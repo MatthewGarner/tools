@@ -8,17 +8,24 @@
    Colour language: each block is filled by its FUEL FAMILY hue (ctx.palette) —
    the gas fleet is one hue in 5 tonal steps (the efficiency staircase); storage
    is one hue + a diagonal hatch + data-storage marker ("not a fuelled plant").
-   dispatched = solid family fill; stranded = same fill, dimmed. Rent overlay
+   dispatched = solid family fill; not dispatched = same fill, dimmed. Rent overlay
    (translucent accent) on any dispatched block bidding below the clearing price —
    for storage that overlay IS the arbitrage spread. Marginal block + clearing
    line = accent; clearingPrice < 0 = err tint below £0 + worded label. */
 import {esc, txt, tint, wrapText} from '../../assets/svg.js';
 import {dispatch} from './engine.js';
+import {storageBid} from './stack.js';
 
 const FONT = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";   // Swiss Phase 4
 const r2 = n => Math.round(n * 100) / 100;
 export const fmtGW = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '');
 const fmtPrice = v => Math.round(v).toString();
+/* THE money formatter: a negative amount is −£30 (U+2212 before the currency symbol), never £-30.
+   Rounds to `dp` places; a figure that rounds to zero carries no sign. */
+export const fmtMoney = (v, dp = 0) => {
+  const f = 10 ** dp, x = Math.round(v * f) / f;
+  return (x < 0 ? '−' : '') + '£' + Math.abs(x);
+};
 /* Rent is (£/MWh) x GW, which is £k an hour (1 GW = 1,000 MW) — printed as that, never as a bare "£/h". */
 export const fmtRent = v => v > 0 && v < 0.5 ? '<£1k/h' : `£${Math.round(v).toLocaleString('en-GB')}k/h`;
 /* A shortfall under 0.1 GW reads in MW, so a real gap never prints as "0 GW". */
@@ -31,9 +38,9 @@ const LOW_WIND = 0.2;      // availability below which "the wind has dropped" is
 /* The aria-live one-liner under the controls. */
 export function outcomeLine(result, state){
   if(isShort(result)){
-    return `No price clears · last offer ${result.marginalName} at £${fmtPrice(result.clearingPrice)}/MWh · ${fmtShort(result.unmet)} unmet`;
+    return `No price clears · last offer ${result.marginalName} at ${fmtMoney(result.clearingPrice)}/MWh · ${fmtShort(result.unmet)} unmet`;
   }
-  return `Clears £${fmtPrice(result.clearingPrice)}/MWh · ${result.marginalName || 'no marginal plant'} · demand ${fmtGW(state.demand)} GW`;
+  return `Clears ${fmtMoney(result.clearingPrice)}/MWh · ${result.marginalName || 'no marginal plant'} · demand ${fmtGW(state.demand)} GW`;
 }
 
 /* The import assumption, in plain words, from the live stack's imports block. A figure the reader has
@@ -47,7 +54,7 @@ export function importLine(generators, installed, adv){
   const inst = installed != null ? ` of ${fmtGW(installed)} GW installed` : '';
   const cap = capEdited ? `${fmtGW(g.capacity)} GW offered (edited)${installed != null ? `, ${fmtGW(installed)} GW installed` : ''}`
                         : `${fmtGW(g.capacity)} GW${inst} offered`;
-  const price = bidEdited ? `at £${Math.round(g.cost)}/MWh (edited)` : `at an assumed neighbour price of £${Math.round(g.cost)}/MWh`;
+  const price = bidEdited ? `at ${fmtMoney(g.cost)}/MWh (edited)` : `at an assumed neighbour price of ${fmtMoney(g.cost)}/MWh`;
   return `Imports: ${cap}, ${price}.`;
 }
 
@@ -57,7 +64,7 @@ export function receiptLines(state, {worldLabel, gas, carbon, importsInstalled, 
   const imp = importLine(state.generators, importsInstalled, adv);
   return [`${worldLabel} · demand ${fmtGW(state.demand)} GW · gas ${gas} p/th · carbon £${carbon}/t.`,
     ...(imp ? [imp] : []),
-    ...state.generators.filter(g => !(imp && g.family === 'imports')).map(g => `${g.name}: ${Math.round(g.capacity * 100) / 100} GW offered at £${Math.round(g.cost * 100) / 100}/MWh.`)];
+    ...state.generators.filter(g => !(imp && g.family === 'imports')).map(g => `${g.name}: ${Math.round(g.capacity * 100) / 100} GW offered at ${fmtMoney(g.cost, 2)}/MWh.`)];
 }
 
 /* The plant callout's arithmetic line. `installed` (GW, or null) is given for wind and solar. */
@@ -65,9 +72,9 @@ export function calloutMath(gen, pp, installed, priced = true){
   const isVre = gen.family === 'wind' || gen.family === 'solar';
   const availClause = (isVre && installed != null)
     ? `${fmtGW(gen.capacity)} GW available now (of ${fmtGW(installed)} GW installed) — `
-    : `${fmtGW(gen.capacity)} GW at £${Math.round(gen.cost)}/MWh — `;
+    : `${fmtGW(gen.capacity)} GW at ${fmtMoney(gen.cost)}/MWh — `;
   return availClause +
-    `${fmtGW(pp.dispatchedMW)} GW dispatched, ${fmtGW(pp.strandedMW)} GW stranded, ${priced ? `rent ${fmtRent(pp.rent)}` : 'no price clears'}`;
+    `${fmtGW(pp.dispatchedMW)} GW dispatched, ${fmtGW(pp.strandedMW)} GW not dispatched, ${priced ? `rent ${fmtRent(pp.rent)}` : 'no price clears'}`;
 }
 
 /* Fuel-family palette — validated with the dataviz validate_palette.js against the
@@ -109,7 +116,7 @@ function famColour(g, palette){
    no marginal plant sets no price, and quotes no figure. */
 export function buildVerdictParts(result, state){
   return {line: buildVerdict(result, state),
-    fig: result.marginalName && !isShort(result) ? `£${fmtPrice(result.clearingPrice)}/MWh` : ''};
+    fig: result.marginalName && !isShort(result) ? `${fmtMoney(result.clearingPrice)}/MWh` : ''};
 }
 
 export function buildVerdict(result, state){
@@ -118,12 +125,19 @@ export function buildVerdict(result, state){
   if(result.marginalName && isShort(result)){
     const offered = result.sorted.reduce((t, g) => t + g.capacity, 0);
     parts.push(`No price clears: ${fmtGW(state.demand)} GW of demand is more than the ${fmtGW(offered)} GW offered. ` +
-      `The last offer is ${result.marginalName} at £${fmtPrice(cp)}/MWh, and ${fmtShort(result.unmet)} goes unmet.`);
+      `The last offer is ${result.marginalName} at ${fmtMoney(cp)}/MWh, and ${fmtShort(result.unmet)} goes unmet.`);
   } else if(result.marginalName){
-    parts.push(`${fmtGW(state.demand)} GW of demand clears at £${fmtPrice(cp)}/MWh — ` +
+    parts.push(`${fmtGW(state.demand)} GW of demand clears at ${fmtMoney(cp)}/MWh — ` +
       `${result.marginalName} is the marginal plant and sets the price.`);
   } else {
     parts.push('No demand to clear — nothing dispatches, and no plant sets a price.');
+  }
+  /* storage's offer is not a market observation: say where this model's figure comes from */
+  const marginal = result.sorted.find(g => g.name === result.marginalName);
+  if(marginal?.storage && !isShort(result)){
+    const b = marginal.basis;   // a bid that no longer equals charging cost ÷ efficiency has been hand-edited
+    if(b && marginal.cost !== Math.round(storageBid(b.chargePrice, b.rte))) parts.push(`Its offer is the ${fmtMoney(marginal.cost)}/MWh you edited.`);
+    else if(b) parts.push(`Its offer is this model's assumed ${fmtMoney(b.chargePrice)} charging cost ÷ ${Math.round(b.rte * 100)}% round-trip efficiency.`);
   }
   if(result.marginalName === 'Hydrogen' || result.marginalName === 'Gas-CCS'){
     parts.push(state.wind != null && state.wind < LOW_WIND
@@ -187,7 +201,7 @@ export function renderStack(state, ctx, opts = {}){
       // texture marks the non-plain-fuel blocks: storage hatch, CCS dots, hydrogen cross-hatch
       const texId = g.storage ? 'mo-hatch' : g.family === 'ccs' ? 'mo-dots' : g.family === 'hydrogen' ? 'mo-cross' : null;
       const texAttr = g.storage ? " data-storage='1'" : g.family === 'ccs' ? " data-tex='ccs'" : g.family === 'hydrogen' ? " data-tex='h2'" : '';
-      const plantLabel = `${g.name} — £${fmtPrice(g.cost)}/MWh, ${fmtGW(pp.dispatchedMW)} GW dispatched`;
+      const plantLabel = `${g.name} — ${fmtMoney(g.cost)}/MWh, ${fmtGW(pp.dispatchedMW)} GW dispatched`;
       const rows = [`<g data-plant='${esc(g.name)}'${texAttr} tabindex='0' role='button' aria-label='${esc(plantLabel)}'>`];
       if(pp.dispatchedMW > 0){
         rows.push(`<rect x='${r2(xA)}' y='${r2(yTop)}' width='${r2(xB - xA)}' height='${r2(h)}' fill='${fill}'` +
@@ -269,8 +283,8 @@ export function renderStack(state, ctx, opts = {}){
   // £0 line
   P.push(`<line class='zero-line' x1='${r2(x0)}' y1='${r2(sy(0))}' x2='${r2(x1)}' y2='${r2(sy(0))}' stroke='${C.border}' stroke-width='1.5'/>`);
   P.push(txt(x0 - 10, sy(0) + 4, '£0', 12, C.muted, {anchor: 'end'}));
-  P.push(txt(x0 - 10, y0 + 4, `£${fmtPrice(pMax)}`, 11, C.muted, {anchor: 'end'}));
-  P.push(txt(x0 - 10, y1 + 4, `£${fmtPrice(pMin)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(txt(x0 - 10, y0 + 4, `${fmtMoney(pMax)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(txt(x0 - 10, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
 
   // family-run labels under the axis (in-place identity — never colour-only)
   // opts.labelCollide === 'drop' (opt-in; intraday's storage-less stack) adds
@@ -315,10 +329,10 @@ export function renderStack(state, ctx, opts = {}){
   P.push(`<line class='clearing-line' x1='${r2(x0)}' y1='${r2(sy(cp))}' x2='${r2(x1)}' y2='${r2(sy(cp))}' ` +
     `stroke='${clearCol}' stroke-width='2' stroke-dasharray='6 4'/>`);
   const clearLabel = isShort(result)
-    ? (isNarrow ? `last offer £${fmtPrice(cp)}/MWh` : `no price clears — last offer £${fmtPrice(cp)}/MWh`)
+    ? (isNarrow ? `last offer ${fmtMoney(cp)}/MWh` : `no price clears — last offer ${fmtMoney(cp)}/MWh`)
     : isNarrow
-    ? `£${fmtPrice(cp)}/MWh` + (cp < 0 ? ' — paying' : '')
-    : (cp < 0 ? `paying to generate — £${fmtPrice(cp)}/MWh clears` : `clears at £${fmtPrice(cp)}/MWh`);
+    ? `${fmtMoney(cp)}/MWh` + (cp < 0 ? ' — paying' : '')
+    : (cp < 0 ? `paying to generate — ${fmtMoney(cp)}/MWh clears` : `clears at ${fmtMoney(cp)}/MWh`);
   P.push(txt(isNarrow ? x0 : x1, sy(cp) - 8, clearLabel, 12.5, clearCol, {anchor: isNarrow ? 'start' : 'end', weight: 700}));
 
   // demand line — opts.demandLabel (opt-in, intraday) replaces the annotation
@@ -363,16 +377,16 @@ export function renderStack(state, ctx, opts = {}){
 
 export function toMarkdown(state, result){
   const verdictText = buildVerdict(result, state);
-  const lines = ['| Plant | Cost £/MWh | Dispatched GW | Stranded GW | Rent |', '|---|---|---|---|---|'];
+  const lines = ['| Plant | Cost £/MWh | Dispatched GW | Not dispatched (GW) | Rent |', '|---|---|---|---|---|'];
   for(const g of result.sorted){
     if(g.capacity <= 0) continue;
     const pp = result.perPlant[g.name];
-    lines.push(`| ${g.name} | ${fmtPrice(g.cost)} | ${fmtGW(pp.dispatchedMW)} | ${fmtGW(pp.strandedMW)} | ${isShort(result) ? 'no price clears' : fmtRent(pp.rent)} |`);
+    lines.push(`| ${g.name} | ${fmtPrice(g.cost).replace('-', '−')} | ${fmtGW(pp.dispatchedMW)} | ${fmtGW(pp.strandedMW)} | ${isShort(result) ? 'no price clears' : fmtRent(pp.rent)} |`);
   }
   return `**Merit order** — ${verdictText}\n\n` + lines.join('\n') +
     (isShort(result)
-      ? `\n\nNo price clears · demand ${fmtGW(state.demand)} GW · last offer ${result.marginalName} at £${fmtPrice(result.clearingPrice)}/MWh · ${fmtShort(result.unmet)} unmet`
-      : `\n\nClears at £${fmtPrice(result.clearingPrice)}/MWh · demand ${fmtGW(state.demand)} GW` +
+      ? `\n\nNo price clears · demand ${fmtGW(state.demand)} GW · last offer ${result.marginalName} at ${fmtMoney(result.clearingPrice)}/MWh · ${fmtShort(result.unmet)} unmet`
+      : `\n\nClears at ${fmtMoney(result.clearingPrice)}/MWh · demand ${fmtGW(state.demand)} GW` +
         (result.marginalName ? ` · marginal ${result.marginalName}` : '')) +
     `\n\nenergy.matthewgarner.me/merit-order`;
 }
