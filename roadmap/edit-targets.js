@@ -206,8 +206,7 @@ export function setSpan(text, srcLine, span){
      new token in canonical position (after any brackets), normalising a
      non-canonical line along the way. */
   head = head.replace(/\s+x\d+(?=\s*\[|\s*$)/i, '');
-  /* parse also reads a trailing xN at the very end of the line (after note/link) as the span: drop that one too,
-     or the line would end up carrying two tokens. */
+  /* parse also reads a trailing xN after the note/link: drop it, or the line would carry two tokens */
   tail = tail.replace(/\s+x\d+\s*$/i, '');
   lines[srcLine] = (n > 1 ? head.trimEnd() + ' x' + n : head.trimEnd()) + tail;
   return lines.join('\n');

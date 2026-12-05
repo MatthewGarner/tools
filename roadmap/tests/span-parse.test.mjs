@@ -118,7 +118,7 @@ test('a span in both places: the title-adjacent one wins and a soft warning says
   assert.equal(it.span, 2);
   assert.equal(it.note, 'some note');
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /^line 3: .*x3.*ignored/);
+  assert.match(m.warnings[0], /^line 3: .*ignored x3/);
 });
 
 test('without a time axis a trailing x2 after a note stays note text', () => {
