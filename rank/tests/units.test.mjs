@@ -229,3 +229,49 @@ test('no leftover sentence under one week; capacity left is stated when there is
   assert.doesNotMatch(unitsVerdict(plan([['A', '1k', '4.5']], 5)).body, /left over/);
   assert.match(unitsVerdict(plan([['A', '1k', '4']], 10)).body, /6 weeks are left over\./);
 });
+
+/* ---------- paste ---------- */
+import {parseUnitsPaste, unitsPasteMessage} from '../units.js';
+test('paste: a header maps by name in any order, extra columns are ignored and named', () => {
+  const r = parseUnitsPaste('Initiative\tWeeks\tOwner\tBenefit\tDepends on\nOffline reading\t5-8\tAna\t£150k-£320k\tSync\nSync\t6\tBo\t£0\t');
+  assert.deepEqual(r.items, [{name: 'Offline reading', v: '£150k-£320k', w: '5-8', needs: 'Sync'}, {name: 'Sync', v: '£0', w: '6', needs: ''}]);
+  assert.deepEqual(r.ignored, ['Owner']);
+  assert.match(unitsPasteMessage(r), /Ignored columns: Owner\./);
+});
+test('paste: the header aliases the brief names', () => {
+  for(const [v, w, n] of [['value', 'weeks', 'needs'], ['Revenue', 'Effort', 'Blocked by'], ['saving', 'estimate', 'dependency'], ['£', 'size', 'after'], ['worth', 'weeks', 'depends on']]){
+    const r = parseUnitsPaste(`Title | ${v} | ${w} | ${n}\n| A | 5k | 3 | B |\n| B | 1k | 2 | |`);
+    assert.deepEqual(r.items.map(i => [i.name, i.v, i.w, i.needs]), [['A', '5k', '3', 'B'], ['B', '1k', '2', '']], v);
+  }
+});
+test('paste: without a header it is positional, in comma, tab or pipe form, and markdown separators are not rows', () => {
+  const a = parseUnitsPaste('A, £80k-£140k, 4-6, B\nB, 50k, 3'), b = parseUnitsPaste('A\t£80k-£140k\t4-6\tB\nB\t50k\t3'), c = parseUnitsPaste('| A | £80k-£140k | 4-6 | B |\n|---|---|---|---|\n| B | 50k | 3 | |');
+  assert.deepEqual(a.items, b.items); assert.deepEqual(a.items.map(i => i.name), ['A', 'B']); assert.deepEqual(c.items.map(i => i.v), ['£80k-£140k', '50k']);
+  assert.deepEqual(a.bad, []); assert.equal(a.header, null);
+});
+test('paste: a thousands comma in a comma row is one number only when the row would otherwise have too many cells', () => {
+  assert.deepEqual(parseUnitsPaste('Offline, £120,000, 5-8, Sync, Resume').items, [{name: 'Offline', v: '£120,000', w: '5-8', needs: 'Sync, Resume'}]);
+  assert.deepEqual(parseUnitsPaste('Offline, £120,000-£260,000, 5-8').items[0].v, '£120,000-£260,000');
+  assert.deepEqual(parseUnitsPaste('Offline\t£120,000\t5-8').items[0].v, '£120,000', 'tab rows are never split on commas');
+  assert.deepEqual(parseUnitsPaste('Offline, 120,000, 5-8, Sync').items[0], {name: 'Offline', v: '120,000', w: '5-8', needs: 'Sync'}, 'an unreadable plain reading falls back to the joined number');
+});
+test('paste: skipped rows say why; needs that match nothing are listed', () => {
+  const r = parseUnitsPaste('Initiative, Value, Weeks, Needs\nA, 5k, 3, Zed\nB, lots, 2\nC, 4k\nD, 4k, 0\nE, , 3\nF, 1k, 2, a');
+  assert.deepEqual(r.items.map(i => i.name), ['A', 'F']);
+  assert.deepEqual(r.bad.map(b => [b.line, b.reason]), [[3, 'the value “lots” cannot be read'], [4, 'the weeks are empty'], [5, 'the weeks “0” cannot be read'], [6, 'the value is empty']]);
+  assert.deepEqual(r.unmatched.map(u => u.text), ['Zed']);
+  assert.equal(r.items[1].needs, 'a', 'a unique prefix (a for A) is matched, not reported');
+  const msg = unitsPasteMessage(r);
+  assert.match(msg, /^2 imported\. Skipped: line 3 “B, lots, 2” \(the value “lots” cannot be read\); line 4/);
+  assert.match(msg, /Needs that match no initiative: “Zed” \(on A\)/);
+});
+test('paste: a header without a value or weeks column is an error that names it; nothing imported', () => {
+  const r = parseUnitsPaste('Name, Value, Owner\nA, 5k, Ana');
+  assert.deepEqual(r.items, []); assert.deepEqual(r.missing, ['weeks']);
+  assert.match(unitsPasteMessage(r), /no weeks column/);
+});
+test('paste: four rows with a header, and an empty paste', () => {
+  const r = parseUnitsPaste('Item, Value, Weeks\nA, 1k, 1\nB, 2k, 2\nC, 3k, 3\nD, 4k, 4');
+  assert.equal(r.items.length, 4); assert.equal(unitsPasteMessage(r), '');
+  assert.match(unitsPasteMessage(parseUnitsPaste('')), /^No rows parsed/);
+});

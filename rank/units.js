@@ -314,3 +314,86 @@ function closureHas(rows, item, target){
   while(stack.length){ const k = stack.pop(); if(k === target) return true; if(seen.has(k)) continue; seen.add(k); stack.push(...rows.find(x => x.i === k).needs); }
   return false;
 }
+
+/* ---------- paste: name, value, weeks[, needs] ---------- */
+const ALIASES = {
+  name: ['item', 'initiative', 'name', 'title', 'summary'],
+  v: ['value', 'benefit', 'revenue', 'saving', 'savings', '£', '$', '€', 'worth', 'value a year'],
+  w: ['weeks', 'effort', 'estimate', 'size', 'week'],
+  needs: ['needs', 'depends on', 'dependency', 'dependencies', 'blocked by', 'after'],
+};
+const aliasOf = c => { const k = String(c).trim().toLowerCase(); return Object.keys(ALIASES).find(a => ALIASES[a].includes(k)) || null; };
+const thousands = s => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1\u0001');
+const unthousands = s => s.replace(/\u0001/g, ',');
+export function parseUnitsPaste(text){
+  const items = [], bad = [], ignored = [];
+  let header = null, map = {name: 0, v: 1, w: 2, needs: 3}, mapped = false, maxCols = 4, missing = [];
+  const skip = (line, t, reason) => bad.push({line, text: t, reason});
+  const lines = String(text ?? '').split(/\r?\n/);
+  for(let li = 0; li < lines.length; li++){
+    const raw = lines[li].trim(), at = li + 1;
+    if(!raw) continue;
+    if(/^\|?[\s:|-]+\|?$/.test(raw)) continue;
+    let cells, sep;
+    if(raw.includes('|')){ sep = 'pipe'; cells = raw.replace(/^\|/, '').replace(/\|$/, '').split('|').map(s => s.trim()); }
+    else if(raw.includes('\t')){ sep = 'tab'; cells = raw.split('\t').map(s => s.trim()); }
+    else {
+      sep = 'comma'; cells = raw.split(',').map(s => s.trim());
+      const readable = c => c.length >= 3 && readValue(c[1]) && readWeeks(c[2]);
+      if(cells.length > maxCols || !readable(cells)){
+        const merged = thousands(raw).split(',').map(s => unthousands(s.trim()));
+        if(merged.length >= 3 && readable(merged) && (cells.length > maxCols || !readable(cells))) cells = merged;
+      }
+    }
+    if(!header && !items.length){
+      const aliases = cells.map(aliasOf);
+      const dataLike = cells.length >= 3 && readValue(cells[1]) && readWeeks(cells[2]);
+      const hasText = cells.slice(1).some(c => c !== '') && !dataLike && cells.slice(1).every(c => !readValue(c) && !readWeeks(c));
+      if(!dataLike && (aliases.some(a => a && a !== 'name') || hasText)){
+        header = {line: at, text: raw};
+        if(aliases.some(a => a && a !== 'name')){
+          const col = k => aliases.indexOf(k);
+          const nm = col('name');
+          map = {v: col('v'), w: col('w'), needs: col('needs')};
+          map.name = nm >= 0 ? nm : [...cells.keys()].find(i => !Object.values(map).includes(i)) ?? 0;
+          mapped = true; maxCols = cells.length;
+          missing = [['v', 'value'], ['w', 'weeks']].filter(([k]) => map[k] < 0).map(([, n]) => n);
+          if(missing.length) break;
+          cells.forEach((c, i) => { if(c && !Object.values(map).includes(i)) ignored.push(c); });
+        }
+        continue;
+      }
+    }
+    const nameCell = cells[map.name] ?? '';
+    let vCell, wCell, nCell;
+    if(mapped){ vCell = cells[map.v] ?? ''; wCell = cells[map.w] ?? ''; nCell = map.needs >= 0 ? cells[map.needs] ?? '' : ''; }
+    else {
+      if(cells.length < 3){ skip(at, raw, 'needs a name, a value and weeks'); continue; }
+      vCell = cells[1]; wCell = cells[2]; nCell = cells.slice(3).join(sep === 'comma' ? ', ' : ' ');
+    }
+    if(!nameCell){ skip(at, raw, 'has no name'); continue; }
+    if(vCell === '' || wCell === ''){ skip(at, raw, 'the ' + (vCell === '' && wCell === '' ? 'value and weeks are' : vCell === '' ? 'value is' : 'weeks are') + ' empty'); continue; }
+    if(!readValue(vCell)){ skip(at, raw, 'the value “' + vCell + '” cannot be read'); continue; }
+    if(!readWeeks(wCell)){ skip(at, raw, 'the weeks “' + wCell + '” cannot be read'); continue; }
+    items.push({name: nameCell, v: vCell, w: wCell, needs: nCell});
+  }
+  /* needs that match no imported item (or match more than one) */
+  const names = items.map(i => i.name), unmatched = [];
+  items.forEach((it, i) => {
+    const r = readNeeds(it.needs, names, i);
+    r.unknown.forEach(u => unmatched.push({item: it.name, text: u.text, reason: u.reason}));
+    r.ambiguous.forEach(a => unmatched.push({item: it.name, text: a.text, reason: 'matches more than one initiative'}));
+  });
+  return {items, bad, header, ignored, missing, unmatched};
+}
+export function unitsPasteMessage({items, bad, ignored = [], missing = [], unmatched = []}, limit = 6){
+  const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
+  const parts = [];
+  if(missing.length) return 'The header has no ' + missing.join(' or ') + ' column. Name them Value and Weeks, or paste the rows without a header.';
+  if(!items.length) parts.push('No rows parsed — expected: name, value, weeks, then what it needs, per line.');
+  else if(bad.length || ignored.length || unmatched.length) parts.push(items.length + ' imported.');
+  if(ignored.length) parts.push('Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.');
+  if(bad.length) parts.push('Skipped: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.');
+  if(unmatched.length) parts.push('Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.');
+  return parts.join(' ');
+}
