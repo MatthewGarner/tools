@@ -1020,6 +1020,28 @@ for(const theme of FLOW_THEMES){
   await page.close();
 }
 
+/* rank paste import: says what it clamped and what it skipped (RK paste report), and the message wraps on a phone */
+if(scope.wants("rank")){
+  const page = await browser.newPage({viewport: {width: 375, height: 812}, reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#pastebtn').click();
+  await page.locator('#pastearea').fill('Name\tValue\tTime\tRisk\tEffort\nSteady upgrade\t6\t5\t5\t4\nWind ramp nowcast\t8\t7\t5\t13\nLegacy migration\t40\t3\t3\t4\nTBD\t?\t?\t?');
+  await page.locator('#pastego').click();
+  const report = (await page.locator('#perr').innerText()).trim();
+  check('rank paste: the message says what was clamped, from what, and which line was skipped',
+    report.startsWith('3 imported.') && report.includes('Wind ramp nowcast (Effort 13 → 10)') &&
+    report.includes('Legacy migration (Value 40 → 10)') && /Skipped: line 5 “TBD/.test(report));
+  check('rank paste: the pasted header row is not counted as a skipped line', !/line 1 /.test(report));
+  const box = await page.evaluate(() => {
+    const r = document.getElementById('perr').getBoundingClientRect();
+    return {right: r.right, vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth};
+  });
+  check('rank paste: the long message wraps inside a 375px screen (no sideways scroll)', box.right <= box.vw + 0.5 && box.sw <= box.vw + 1);
+  check('rank paste: no console errors', errors.length === 0);
+  await page.close();
+}
+
 /* ---- tree ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("tree")) continue;
