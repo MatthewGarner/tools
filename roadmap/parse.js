@@ -585,6 +585,18 @@ export function parse(text){
       condTag = null;
     }
 
+    /* A span written at the very end of the line, after the note and/or the link, is read as the span on a time
+       axis (the canonical spelling is title-adjacent: `Title xN -- note -> url`). Only when a note or link
+       precedes it; otherwise the end of the line IS the title-adjacent position and is read below. */
+    let tailSpan = null;
+    if(model.timeAxis){
+      const tm = line.match(/\s+x(\d+)\s*$/i);
+      if(tm && /\s(?:--|->)\s/.test(line.slice(0, tm.index))){
+        tailSpan = Math.max(1, parseInt(tm[1], 10));
+        line = line.slice(0, tm.index).trim();
+      }
+    }
+
     let url = null;
     const linkMatch = line.match(/\s->\s+(\S+)\s*$/);
     if(linkMatch){
@@ -610,12 +622,18 @@ export function parse(text){
       if(model.timeAxis){
         span = declaredSpan = Math.max(1, parseInt(xM[1], 10));
         line = line.slice(0, xM.index).trim();
+        if(tailSpan !== null){
+          model.warnings.push('line ' + (ln+1) + ': span written twice — x' + span + ' after the title is kept, x' +
+            tailSpan + ' at the end of the line ignored');
+          tailSpan = null;
+        }
       } else if(parseInt(xM[1], 10) > 1){
         model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) +
           ' — spans need a time axis (horizons: quarterly/monthly …); "' + xM[0].trim() +
           '" kept as part of the title');
       }
     }
+    if(tailSpan !== null) span = declaredSpan = tailSpan;
     if(span > 1){
       const nHz = model.horizons.length;
       const declaredEnd = currentH + span - 1;

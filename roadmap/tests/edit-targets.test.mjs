@@ -214,15 +214,17 @@ test('setSpan keeps the token AFTER the status and BEFORE the note (parse strips
   assert.equal(it.title, 'A');
 });
 
-test('setSpan never eats a token out of the user’s NOTE', () => {
-  /* parse strips the note BEFORE the span token, so a note may legitimately end in
-     "x2". A whole-line regex would delete it on every right-edge drag. */
-  const doc = 'horizons: quarterly from Q3 2026 x4\nQ3 2026\nCore: A -- twice weekly x2\n';
+test('setSpan on a line that already carries a trailing xN writes one canonical token, never two', () => {
+  /* parse reads a trailing xN after the note as the span too, so the writer must replace it,
+     not leave a second token behind. */
+  const doc = 'horizons: quarterly from Q3 2026 x4\nQ3 2026\nCore: A -- note x2\n';
   const out = setSpan(doc, 2, 3);
-  assert.match(out, /^Core: A x3 -- twice weekly x2$/m);
+  assert.match(out, /^Core: A x3 -- note$/m);
   const it = parse(out).items[0];
   assert.equal(it.span, 3);
-  assert.equal(it.note, 'twice weekly x2', 'the note is intact');
+  assert.equal(it.note, 'note');
+  const withLink = setSpan('horizons: quarterly from Q3 2026 x4\nQ3 2026\nCore: A -- note -> https://example.com x2\n', 2, 1);
+  assert.match(withLink, /^Core: A -- note -> https:\/\/example\.com$/m);
 });
 
 test('the MIDDLE drag preserves duration for free — the token travels with the line', () => {

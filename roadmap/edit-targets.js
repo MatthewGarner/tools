@@ -186,9 +186,8 @@ export const setStory = (text, story) =>
 
 /* Rewrite the `xN` token on one line.
    Operate ONLY on the head of the line — the part before ` -- note` / ` -> url`.
-   parse strips the note BEFORE the token, so a note may legitimately END in "x2"
-   ("Core: A -- twice weekly x2"): a whole-line regex would delete it out of the
-   user's note on every right-edge drag. */
+   The title-adjacent token is the canonical one this writes. parse also reads a trailing xN at the very end of the
+   line (after the note/link) as the span, so that one is dropped from the tail as well. */
 export function setSpan(text, srcLine, span){
   const n = Math.max(1, Math.floor(span));
   const lines = text.split(/\r?\n/);
@@ -207,6 +206,9 @@ export function setSpan(text, srcLine, span){
      new token in canonical position (after any brackets), normalising a
      non-canonical line along the way. */
   head = head.replace(/\s+x\d+(?=\s*\[|\s*$)/i, '');
+  /* parse also reads a trailing xN at the very end of the line (after note/link) as the span: drop that one too,
+     or the line would end up carrying two tokens. */
+  tail = tail.replace(/\s+x\d+\s*$/i, '');
   lines[srcLine] = (n > 1 ? head.trimEnd() + ' x' + n : head.trimEnd()) + tail;
   return lines.join('\n');
 }
