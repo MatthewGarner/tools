@@ -35,6 +35,20 @@ test('rank heterogeneous tuples reject misplaced types before entering the engin
  const d=definitions.rank,s=structuredClone(d.initialState);s.c[0]=[2,'Value'];assert.throws(()=>validateState(d,s));
  const next=applyControl(d,d.initialState,'value',5);assert.equal(next.c[0][1],5);assert.equal(d.initialState.c[0][1],3);
 });
+test('rank: a scores link renders the score view, a pounds-and-weeks link renders the plan view, from the page functions',()=>{
+ const d=definitions.rank,s=d.initialState;
+ const scores=d.views.ranking.render(s,context()),plan=d.views.plan.render(s,context());
+ assert.match(scores.html,/class="rrow/);assert.doesNotMatch(scores.html,/class="urow/);
+ assert.match(plan.html,/class="urow/);assert.doesNotMatch(plan.html,/class="rrow/);
+ assert.match(plan.summary,/^4 of 7 are settled for 28 weeks\./);
+ assert.match(plan.html,/enabler for Offline reading · in /);
+ const wide=applyControl(d,s,'capacity',40);assert.equal(wide.u.c,40);assert.equal(s.u.c,28);
+ assert.notEqual(d.views.plan.render(wide,context()).summary,plan.summary);
+ assert.ok(d.views.plan.controls.includes('capacity'));assert.ok(!d.views.ranking.controls.includes('capacity'));
+ assert.throws(()=>validateState(d,{...s,u:{i:[['x','£1k','2']],c:10}}));
+ assert.throws(()=>validateState(d,{...s,u:{...s.u,c:0}}));
+ const noUnits=structuredClone(s);delete noUnits.u;validateState(d,noUnits);   // an older scores link has no u
+});
 test('bad domain inputs fail explicitly instead of switching to another example',()=>{
  const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.t=s.t.replace('15yr','300yr'),'energy-intraday':s=>s.p.fleetGW=12000,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
  for(const [id,change]of Object.entries(mutations)){const d=definitions[id],s=structuredClone(d.initialState);change(s);assert.throws(()=>validateState(d,s),id);}
