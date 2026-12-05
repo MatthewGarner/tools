@@ -149,9 +149,22 @@ function tableAt(lines, i){
     return {kind: 'tsv', rows: run(l => l.includes('\t'), l => l.replace(/\r$/, '').split('\t').map(c => c.trim()))};
   }
   if(t.includes(',') && next && !BULLET.test(raw)){
-    const head = csvCells(t);
-    if(head && head.length >= 2 && head.some(c => ROLES.title.includes(headerKey(c)))){
-      return {kind: 'csv', rows: run(l => l.includes(','), l => csvCells(l.trim()))};
+    /* a header, not a sentence: short cells, a name the import knows, and a next line of the same width */
+    const head = csvCells(t), second = csvCells(next);
+    if(head && head.length >= 2 && looksLikeHeader(head) && head.every(c => c && c.length <= 40 && !/[.!?]$/.test(c)) &&
+       (!second || second.length === head.length)){
+      const rows = [];
+      let end = i - 1;
+      for(let j = i; j < lines.length && lines[j].trim() && lines[j].includes(','); j++){
+        let rec = lines[j].trim(), last = j;
+        while(csvCells(rec) === null && last + 1 < lines.length) rec += '\n' + lines[++last];   // a quoted cell that runs over lines
+        const cells = csvCells(rec);
+        // a quote that never closes costs its own line, not the rest of the document
+        if(cells){ rows.push({ln: j + 1, cells: cells.map(c => c.replace(/\s*\n\s*/g, ' '))}); j = last; }
+        else rows.push({ln: j + 1, cells: null});
+        end = j;
+      }
+      return {kind: 'csv', rows, end};
     }
   }
   return null;
@@ -178,7 +191,7 @@ function tokenise(lines){
         blocks.push({type: 'heading', ln, level: 7, text: cleanHeading(m[1] || m[2])}); continue;
       }
       const tb = tableAt(lines, i);
-      if(tb){ blocks.push({type: 'table', ln, kind: tb.kind, rows: tb.rows}); i += tb.rows.length - 1; continue; }
+      if(tb){ blocks.push({type: 'table', ln, kind: tb.kind, rows: tb.rows}); i = tb.end ?? i + tb.rows.length - 1; continue; }
     }
     if((m = raw.match(BULLET))){
       const box = m[3].match(/^\[(.)\]\s+(.*)$/);

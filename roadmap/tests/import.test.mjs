@@ -196,6 +196,27 @@ LAN-203,Tablet layout,Open,Q2 2027,App`);
   ]);
 });
 
+test('a comma-separated export: a quoted cell that runs over lines, and a header with no item column', () => {
+  const got = run('Summary,Status,Description\nOffline reading,Done,"First line\n\nsecond, line"\nSync,In progress,ok\n\nA closing remark.');
+  clean(got, 2);
+  assert.deepEqual(got.cards, [['Now', '', 'Offline reading', 'done', 'First line second, line'], ['Now', '', 'Sync', 'doing', 'ok']]);
+  assert.deepEqual(got.skipped, [[7, 7]], 'the lines inside the cell are not counted as left out');
+
+  const open = run('Summary,Status\nOffline reading,"Done\nSync,In progress');
+  clean(open, 1);
+  assert.deepEqual(open.cards.map(c => c[2]), ['Sync'], 'a quote that never closes costs its own line only');
+  assert.deepEqual(open.skipped, [[2, 2]]);
+
+  const noItem = run('Thing,Status\nOffline reading,Done\nSync,In progress');
+  clean(noItem, 2);
+  assert.deepEqual(noItem.cards.map(c => [c[2], c[3]]), [['Offline reading', 'done'], ['Sync', 'doing']]);
+  assert.ok(noItem.notes.some(n => /Thing/.test(n.text)));
+
+  const prose = run('## Now\n- Offline reading\nStatus, owner and date are below.\nMore to follow, we think.');
+  clean(prose, 1);
+  assert.deepEqual(prose.skipped, [[3, 4]], 'a sentence with commas is not a table');
+});
+
 test('a spreadsheet paste with dates: months when they fit in eight, quarters when they do not', () => {
   const months = run('Initiative\tTeam\tTarget date\tNotes\nOffline reading\tApp\t2027-01-15\tBeta in December\nSync across devices\tPlatform\t2027-02-03\t\nLibrary lending\tGrowth\t2027-04-20\tNeeds a partner');
   clean(months, 3);
