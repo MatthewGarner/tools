@@ -38,6 +38,7 @@ export function inspectionFacts(model, identity){
       ['Bet', item.bet ? item.bet.name + (item.bet.outcome ? ' · ' + item.bet.outcome : '') : 'None'],
       ...(item.needRefs && item.needRefs.length ? [['Needs', item.needRefs.map(ref =>
         item.needs.some(n => n.title.toLowerCase() === ref.toLowerCase() || n.title.toLowerCase().startsWith(ref.toLowerCase())) ? ref : ref + ' (matches no item)').join('; ')]] : []),
+      ...(item.fixed ? [['Fixed date', item.fixed.label]] : []),
       ...(item.waiters && item.waiters.length ? [['Waited on by', item.waiters.map(w => w.title).join('; ')]] : []),
       ['Source', 'Line ' + item.srcLine],
     ],

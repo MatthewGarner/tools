@@ -4,6 +4,8 @@ import {wrapText} from '../assets/svg.js';
 import {STATUS_LABEL, activeCount, condCount} from './parse.js';
 import {cardTag, registerOutcomeGroups, betChain} from './cond-parts.js';
 import {needsFacts} from './needs-parts.js';
+/* status and fixed-date facts read semibold; the rest stay regular */
+const factWeight = fact => fact.kind === 'status' || fact.kind === 'fixed' ? 600 : 400;
 import {resolveTypography} from '../assets/chapter-fonts.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
@@ -169,7 +171,7 @@ export function layoutChapter(model, ctx = {}){
     if(facts.length && sideFacts){
       let fy = 0;
       for(const fact of facts){
-        const b=text(fact.text,w*.30,meta,{weight:fact.kind === 'status' ? 600 : 400});
+        const b=text(fact.text,w*.30,meta,{weight:factWeight(fact)});
         blocks.push({...b,x:w*.70,y:fy,kind:fact.kind,status:fact.status});
         fy += b.lines.length*b.step+6;
       }
@@ -179,7 +181,7 @@ export function layoutChapter(model, ctx = {}){
       // Pack metadata by measured width; a long condition gets its own wrapped line.
       let fx = 0, lineHeight = 0;
       for(const fact of facts){
-        const b = text(fact.text, w - pad * 2, meta, {weight:fact.kind === 'status' ? 600 : 400});
+        const b = text(fact.text, w - pad * 2, meta, {weight:factWeight(fact)});
         const bw = Math.min(w - pad * 2, Math.max(...b.lines.map(t => measure(t,b.font)),0));
         if(fx && fx + bw > w - pad * 2){cursor += lineHeight + sp(5); fx = 0; lineHeight = 0;}
         blocks.push({...b, x:fx, y:cursor, kind:fact.kind, status:fact.status});
@@ -312,7 +314,7 @@ export function layoutChapter(model, ctx = {}){
         const values=[item.lane || '—',model.horizons[item.h],chapterFacts({...model,sourceModel:ctx.sourceModel},item,{showLane:false,diff:ctx.diff})];
         values.forEach((value,index)=>{
           const facts=Array.isArray(value)?value:[{text:value,kind:index===0?'lane':'horizon'}];let fy=(b.blocks.find(t=>t.kind==='title')?.size||meta)-meta;   // the metadata shares the title's baseline
-          for(const fact of facts){let t=text(fact.text,widths[index+1]-24,meta,{weight:fact.kind==='status'?600:400});if(index<2 && t.lines.length>5){wideFields.push({...text((index===0?'Workstream: ':'Horizon: ')+fact.text,inner,meta),kind:fact.kind});t=text('See below',widths[index+1]-24,meta);}b.blocks.push({...t,x,y:fy,kind:fact.kind,status:fact.status});fy+=t.lines.length*t.step+5;}
+          for(const fact of facts){let t=text(fact.text,widths[index+1]-24,meta,{weight:factWeight(fact)});if(index<2 && t.lines.length>5){wideFields.push({...text((index===0?'Workstream: ':'Horizon: ')+fact.text,inner,meta),kind:fact.kind});t=text('See below',widths[index+1]-24,meta);}b.blocks.push({...t,x,y:fy,kind:fact.kind,status:fact.status});fy+=t.lines.length*t.step+5;}
           maxH=Math.max(maxH,fy+(compactSlide?14:22));x+=widths[index+1];
         });
         for(const field of wideFields){b.blocks.push({...field,x:0,y:maxH});maxH+=field.lines.length*field.step+12;}

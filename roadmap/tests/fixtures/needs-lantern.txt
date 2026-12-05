@@ -13,4 +13,4 @@ Core: Book clubs x2
 Q4 2027
 Growth: Publisher storefront [needs: Publisher licensing sign-off]
 Platform: E-reader sync [needs: Sync engine rewrite]
-Platform: Data export for readers [needs: Sync engine rewrite] -- regulatory deadline
+Platform: Data export for readers [fixed: 2027-11-30] [needs: Sync engine rewrite] -- regulatory deadline

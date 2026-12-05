@@ -130,6 +130,7 @@ try{
    assert.ok(got.text.includes('needs Sync engine rewrite (at risk)'),key+' needs line: '+got.text.slice(0,900));
    assert.ok(got.text.includes('needs Publisher licensing sign-off (blocked)'),key+' blocked need');
    assert.ok(got.text.includes('1 waits on this'),key+' singular waits-on line');
+   assert.ok(got.text.includes('Fixed 30 Nov 2027'),key+' fixed-date line: '+got.text.slice(0,900));
   }
   assert.ok(got.pageWidth<=got.viewport+1,key+' sideways scroll');
   await page.screenshot({path:out+'/'+key+'.png',fullPage:true});

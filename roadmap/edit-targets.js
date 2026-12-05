@@ -1,5 +1,5 @@
 /* Pure line rewrites for edit-in-place on the roadmap diagram. No DOM. */
-import {parse, STATUS_ALIASES, isStatusWord} from './parse.js';
+import {parse, STATUS_ALIASES, isStatusWord, parseFixedDate} from './parse.js';
 import {moveItem} from './edit.js';
 
 export const STATUSES = ['done', 'doing', 'risk', 'blocked'];
@@ -9,6 +9,8 @@ export const validators = {
   title(v){ const s = v.trim(); return s.length > 0 && !/[[\]\n]/.test(s) && !s.includes(' -- '); },
   note(v){ return !/[\n[\]]/.test(v) && !v.includes(' -- ') && !LINK_DELIMITER.test(v); },
   /* a list of titles, ";"-separated: each one has to be safe to write inside a bracket tag */
+  /* empty removes the date; anything else has to read as one */
+  fixed(v){ return !String(v ?? '').trim() || !!parseFixedDate(v); },
   needs(v){ return splitNeeds(v).every(t => !/[\n[\]]/.test(t) && !t.includes(' -- ') && !LINK_DELIMITER.test(t)) && !/\n/.test(v); },
 };
 
@@ -453,6 +455,32 @@ export function setNeeds(text, srcLine, titles){
   const xtok = xm ? stem.slice(xm.index) : '';
   if(xm) stem = stem.slice(0, xm.index);
   return replaceLineAt(lines, srcLine, stem.trimEnd() + refs.map(t => ' [needs: ' + t + ']').join('') + xtok + tail);
+}
+
+/* ---- fixed date: [fixed: 2027-11-30] ----
+   Always written as ISO, whatever the user typed. An existing tag is rewritten in place,
+   a new one lands after the bracket run and before xN (beside [needs: …]); an empty
+   value removes it; a value that does not read as a date changes nothing. */
+export function setFixed(text, srcLine, value){
+  const raw = String(value ?? '').trim();
+  const when = raw ? parseFixedDate(raw) : null;
+  if(raw && !when) return text;
+  const lines = text.split(/\r?\n/);
+  if(srcLine < 0 || srcLine >= lines.length) return text;
+  const [head, tail] = headCut(lines[srcLine]);
+  const fixedRe = /\s*\[\s*fixed\s*:[^\]]*\]/gi;
+  const hadTag = /\[\s*fixed\s*:/i.test(head);
+  if(hadTag && when){
+    let done = false;
+    const swapped = head.replace(fixedRe, m => done ? '' : (done = true, (/^\s/.test(m) ? ' ' : '') + '[fixed: ' + when.iso + ']'));
+    return replaceLineAt(lines, srcLine, swapped.replace(/ {2,}/g, ' ').trimEnd() + tail);
+  }
+  let stem = head.replace(fixedRe, '').replace(/ {2,}/g, ' ').trimEnd();
+  if(!when) return hadTag ? replaceLineAt(lines, srcLine, stem + tail) : text;
+  const xm = stem.match(/\s+x\d+\s*$/i);
+  const xtok = xm ? stem.slice(xm.index) : '';
+  if(xm) stem = stem.slice(0, xm.index);
+  return replaceLineAt(lines, srcLine, stem.trimEnd() + ' [fixed: ' + when.iso + ']' + xtok + tail);
 }
 
 /* Ensure a horizon's header line exists. Appends "HorizonName" at the END if

@@ -78,6 +78,21 @@ if(selected('chapter')){
     variants['chapter-needs-' + style + '-narrow'] = renderChapter(model,{...ctxBase,width:360,edit:true,today:'2027-01-10'});
   }
 
+  /* fixed dates: the acceptance document, every view, both themes, slides and the phone relayout */
+  const fixedSource = 'title: Lantern 2027 plan\nheadline: Sync engine gates half the year, and the data export is due 30 Nov\ndate: 2027-01-10\nhorizons: quarterly from Q1 2027 x4\n' +
+    'Q1 2027\nCore: Resume where you left off [in progress] -- top-requested fix\nGrowth: Referral flow [at risk] -- waiting on app-store review\nPlatform: Sync engine rewrite [at risk] x2 -- conflicts are the top support driver\n' +
+    'Q2 2027\nPlatform: Offline downloads [needs: Sync engine rewrite]\nGrowth: Publisher licensing sign-off [blocked] -- legal review outstanding\n' +
+    'Q3 2027\nCore: Book clubs x2\nQ4 2027\nGrowth: Publisher storefront [needs: Publisher licensing sign-off]\nPlatform: E-reader sync [needs: Sync engine rewrite]\n' +
+    'Platform: Data export for readers [fixed: 2027-11-30] [needs: Sync engine rewrite] -- regulatory deadline';
+  for(const style of ['grid','board','focus','register']){
+    const model = parse('style: ' + style + '\n' + fixedSource);
+    for(const [theme,context] of [['light',ctxBase],['dark',ctxDark]]){
+      variants['chapter-fixed-' + style + '-' + theme] = renderChapter(model,{...context,today:'2027-01-10'});
+      renderChapterPages(model,{...context,today:'2027-01-10'}).pages.forEach((svg,i)=>{variants['chapter-fixed-'+style+'-'+theme+'-slide-'+i]=svg;});
+    }
+    variants['chapter-fixed-' + style + '-narrow'] = renderChapter(model,{...ctxBase,width:360,edit:true,today:'2027-01-10'});
+  }
+
 }
 
 /* tree fixtures (dates normalised so captures are stable) */

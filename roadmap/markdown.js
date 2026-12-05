@@ -47,6 +47,7 @@ function itemMetadata(it){
   if(it.bet) parts.push('[bet: ' + it.bet.name + (it.bet.outcome ? ' ' + it.bet.outcome : '') + ']');
   if(it.cond) parts.push('[' + it.cond.when + ' ' + it.cond.name + ']');
   for(const ref of it.needRefs || []) parts.push('[needs: ' + ref + ']');
+  if(it.fixed) parts.push('[fixed: ' + it.fixed.iso + ']');
   if(Number.isInteger(it.declaredSpan) && it.declaredSpan > 1) parts.push('x' + it.declaredSpan);
   return parts.length ? ' ' + parts.join(' ') : '';
 }

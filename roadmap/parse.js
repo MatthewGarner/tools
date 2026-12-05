@@ -16,6 +16,32 @@ export const PALETTE_NAMES = ['ocean', 'slate', 'ember', 'plum'];
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
+/* A fixed date: `2027-11-30`, `2027-11`, `30 Nov 2027`, `Nov 2027` (full month names too).
+   The tool writes ISO back; a month alone means "by the end of that month". */
+const MONTH_FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const monthNo = name => {
+  const l = String(name).toLowerCase();
+  if(l === 'sept') return 9;
+  return l.length >= 3 ? MONTH_FULL.findIndex(f => f.startsWith(l)) + 1 : 0;
+};
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const two = n => String(n).padStart(2, '0');
+export function parseFixedDate(value){
+  const s = String(value ?? '').trim();
+  let m, y, mo, d = null;
+  if((m = s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/))){ y = +m[1]; mo = +m[2]; d = m[3] ? +m[3] : null; }
+  else if((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))){ d = +m[1]; mo = monthNo(m[2]); y = +m[3]; }
+  else if((m = s.match(/^([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))){ mo = monthNo(m[1]); y = +m[2]; }
+  else return null;
+  if(!(mo >= 1 && mo <= 12) || y < 1900 || y > 2200) return null;
+  if(d !== null && (d < 1 || d > daysIn(y, mo))) return null;
+  const month = MONTHS[mo - 1];
+  return {iso: y + '-' + two(mo) + (d === null ? '' : '-' + two(d)), precision: d === null ? 'month' : 'day', y, m: mo, d,
+    label: (d === null ? '' : d + ' ') + month + ' ' + y};
+}
+/* the last day a fixed date allows, as YYYY-MM-DD */
+const fixedDeadline = f => f.y + '-' + two(f.m) + '-' + two(f.d === null ? daysIn(f.y, f.m) : f.d);
+
 export function genHorizons(spec){
   const m = spec.match(/^(monthly|quarterly)\s+from\s+(.+?)\s*x\s*(\d+)$/i);
   if(!m) return null;
@@ -314,9 +340,45 @@ function dependencyTier(model){
     (others ? ' — ' + others + ' other flagged ' + (others === 1 ? 'item also holds' : 'items also hold') + ' up work.' : '.')};
 }
 
+/* A fixed date the plan runs past: the earliest date speaks (ties by source line). */
+function missedFixedTier(model){
+  const late = model.items.filter(it => missesFixed(model, it))
+    .sort((a, b) => fixedDeadline(a.fixed).localeCompare(fixedDeadline(b.fixed)) || a.srcLine - b.srcLine);
+  if(!late.length) return null;
+  const it = late[0];
+  return {fig: it.fixed.label, line: it.title + ' is planned to finish after its fixed date, ' + it.fixed.label + '.'};
+}
+/* A fixed item that waits, directly or through a chain, on something at risk or blocked. */
+function fixedWaitTier(model){
+  const items = model.items;
+  const cand = items.map((it, i) => ({it, i})).filter(({it}) => it.fixed && it.status !== 'done' && it.worldState !== 'dropped')
+    .sort((a, b) => fixedDeadline(a.it.fixed).localeCompare(fixedDeadline(b.it.fixed)) || a.it.srcLine - b.it.srcLine);
+  for(const {it, i} of cand){
+    const seen = new Set([i]); let queue = [i];
+    while(queue.length){
+      const next = [];
+      for(const q of queue) for(const n of items[q].needs || []){
+        if(n.cycle || seen.has(n.index)) continue;
+        seen.add(n.index);
+        const need = items[n.index];
+        if(need.status === 'done' || need.worldState === 'dropped') continue;
+        if(FLAGGED.has(need.status))
+          return {fig: it.fixed.label, line: it.title + ' is fixed for ' + it.fixed.label + ' and waits on ' + need.title + ', which is ' + FLAG_WORD[need.status] + '.'};
+        next.push(n.index);
+      }
+      queue = next;
+    }
+  }
+  return null;
+}
+
 export function roadmapVerdict(model){
   if(!model || !model.items || !model.items.length) return null;
   const first = model.horizons[0];
+
+  /* a commitment date the plan misses, then one that rests on flagged work */
+  const missed = missedFixedTier(model) || fixedWaitTier(model);
+  if(missed) return missed;
 
   /* 0 — work held up: something still to do waits on a need that is at risk or
      blocked. It outranks the WIP limit; with no needs written it never speaks. */
@@ -520,6 +582,7 @@ export function parse(text, opts = {}){
 
     let status = null, betTag = null, condTag = null;
     const needRefs = [];
+    let fixedTag = null;
     line = line.replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
       const tag = tagRaw.trim();
       const s = STATUS_ALIASES[statusKey(tag)];
@@ -629,6 +692,20 @@ export function parse(text, opts = {}){
         else model.warnings.push('line ' + (ln+1) + ': [needs:] names no item — like [needs: Sync engine rewrite] — ignored');
         return '';
       }
+      /* [fixed: 2027-11-30] — one per item; a commitment date, not a hint */
+      const fixedM = tag.match(/^fixed\s*:\s*(.*)$/i) || (/^fixed$/i.test(tag) ? ['', ''] : null);
+      if(fixedM){
+        const when = parseFixedDate(fixedM[1]);
+        if(!when) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027 — ignored');
+        else if(fixedTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line ignored — first wins');
+        else fixedTag = when;
+        return '';
+      }
+      const fixedNear = tag.match(/^fixed\s+(\S.*)$/i);
+      if(fixedNear){
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — did you mean "[fixed: ' + fixedNear[1].trim() + ']"? — ignored');
+        return '';
+      }
       const needsNear = tag.match(/^needs\s+(\S.*)$/i);
       if(needsNear){
         model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — did you mean "[needs: ' + needsNear[1].trim() + ']"? — ignored');
@@ -710,7 +787,7 @@ export function parse(text, opts = {}){
     if(!model.lanes.includes(lane)) model.lanes.push(lane);
     model.items.push({lane, h: currentH, title: line, note, status, url,
       span, declaredSpan, spanEnd, srcLine: ln,
-      needRefs, needs: [], waiters: [],
+      needRefs, needs: [], waiters: [], fixed: fixedTag,
       bet: betTag ? {name: betTag.name, outcome: betTag.outcome} : null,
       cond: condTag ? {name: condTag.name, when: condTag.when} : null});
   }
@@ -742,6 +819,7 @@ export function parse(text, opts = {}){
   model.items = baked.items;
   model.bets = baked.bets;
   model.warnings.push(...baked.warnings);
+  checkFixed(model, opts.today || new Date().toISOString().slice(0, 10));
   /* group: outcome only means anything on the register — checked once, here,
      after style/horizons (which set timeAxis) are both fully resolved,
      because group: may be written before either in the config block. */
@@ -750,6 +828,43 @@ export function parse(text, opts = {}){
     if(eff !== 'register') model.warnings.push('group: only affects the register view');
   }
   return model;
+}
+
+/* Where a fixed date falls on a GENERATED axis, as a column index (negative before the
+   axis, past its end after it); null on a named axis, which has no calendar to compare. */
+function dateColumn(model, f){
+  if(!model.timeAxis) return null;
+  const first = String(model.horizons[0]);
+  let m;
+  if((m = first.match(/^Q([1-4])\s*(\d{4})$/i))) return (f.y * 4 + Math.floor((f.m - 1) / 3)) - (+m[2] * 4 + (+m[1] - 1));
+  if((m = first.match(/^([A-Za-z]{3,})\s+(\d{4})$/)) && monthNo(m[1])) return (f.y * 12 + f.m - 1) - (+m[2] * 12 + monthNo(m[1]) - 1);
+  return null;
+}
+/* the column an item's plan ends in, counting the part that runs off the board */
+const lastColumn = it => it.h + Math.max(1, it.declaredSpan || it.span || 1) - 1;
+/* true when the plan ends in a later column than the one holding the fixed date */
+function missesFixed(model, it){
+  if(!it.fixed || it.status === 'done' || it.worldState === 'dropped') return false;
+  const col = dateColumn(model, it.fixed);
+  return col !== null && lastColumn(it) > col;
+}
+
+/* Fixed dates against the plan: planned past the date (generated axis only), and a date
+   already past relative to `date:` (when readable) or today. Runs after the world is
+   baked, so work that never runs and finished work stay quiet. */
+function checkFixed(model, today){
+  const ref = parseFixedDate(model.dateStr);
+  const refIso = ref ? (ref.d === null ? ref.iso + '-01' : ref.iso) : today;
+  for(const it of model.items){
+    if(!it.fixed || it.status === 'done' || it.worldState === 'dropped') continue;
+    if(missesFixed(model, it)){
+      const last = lastColumn(it);
+      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" runs to ' +
+        (it.spanEnd || model.horizons[Math.min(last, model.horizons.length - 1)]) + ' but is fixed for ' + it.fixed.label);
+    }
+    if(fixedDeadline(it.fixed) < refIso)
+      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" is fixed for ' + it.fixed.label + ', which is already past (' + refIso + ')');
+  }
 }
 
 /* Levenshtein distance, stopping early once it must exceed `max`. */

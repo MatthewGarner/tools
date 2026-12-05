@@ -289,6 +289,16 @@ swimlanes, WIP limits, and a deck export.
     required: an item may need work in the same column; needing something in a *later* column warns.
     When something not done waits on a flagged need, the auto verdict says so
     (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
+  - `[fixed: 2027-11-30]` is a commitment date that will not move (a contract, a launch, a regulation).
+    It reads `2027-11-30`, `2027-11`, `30 Nov 2027` or `Nov 2027` (full month names and `1st`/`2nd` work too;
+    a month alone means the end of that month) and is written back as ISO. One per item; a second is ignored.
+    Every view and export shows it as a semibold `Fixed 30 Nov 2027` line. On a generated time axis the plan is
+    checked against it: an item whose columns (with its `xN`) run past the date's period warns, and the auto
+    verdict says `Data export is planned to finish after its fixed date, 30 Nov 2027.`; a fixed item waiting on
+    something `[risk]` or `[blocked]` (directly or through a chain) reads `Data export is fixed for 30 Nov 2027
+    and waits on Sync engine rewrite, which is at risk.` Both outrank the other verdict lines; an authored
+    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. A date already past (against
+    `date:` when it is readable, else today) warns; done and dropped items stay quiet.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
     `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
@@ -321,7 +331,8 @@ conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[i
 a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
 several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
 earlier column than something it needs; a needed item that never runs in the current world; the near-miss
-`[needs Title]` (missing colon);
+`[needs Title]` (missing colon); a `[fixed: …]` that is not a date, a second one on a line, the near-miss
+`[fixed 2027-03-31]` (missing colon), an item that runs past its fixed date, and a fixed date already past;
 a cascade cycle (reads unresolved); a malformed or duplicate `basis:` datum (the whole
 projection basis is ignored).
 
@@ -341,7 +352,7 @@ Platform: Enterprise SSO [needs: Onboarding revamp]
 Platform: Retention engine [bet: retention]
 Platform: Proactive nudges [if retention]
 Later
-Billing: Usage-based pricing
+Billing: Usage-based pricing [fixed: 2031-03-31]
 Billing: Manual outreach fallback [unless retention]
 ```
 

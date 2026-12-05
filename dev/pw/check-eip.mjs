@@ -991,7 +991,7 @@ if(scope.wants("roadmap")){
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   await tapCard("Resume shield");
-  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Condition…|Move to…|Inspect item|Remove item')));
+  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Condition…|Move to…|Inspect item|Remove item')));
 
   await p.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('roadmap: menu Rename opens the title input prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === 'Resume shield')));
@@ -1626,7 +1626,7 @@ if(scope.wants("roadmap")){
   // for coarse pointers that reroute in-card field taps ----
   await tapCard('Rename target');
   check('register: the card menu offers a Lane… row', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') ===
-      'Rename…|Edit note…|Status…|Needs…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
+      'Rename…|Edit note…|Status…|Needs…|Fixed date…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
   await p.locator('.eip-pop button', {hasText: 'Lane…'}).click();
   check('register: Lane… opens the lane input prefilled with the current lane', await until(async () => (await p.locator('.eip-input').inputValue() === 'Core')));
   await p.locator('.eip-input').fill('Ops');
@@ -1943,7 +1943,7 @@ if(scope.wants("roadmap")){
   const line = await p.locator('#preview svg g[data-edit="cardmenu"]')
     .filter({hasText: 'Ship it'}).first().getAttribute('data-line');
   await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
-  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Move to…|Inspect item|Remove item')));
+  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Move to…|Inspect item|Remove item')));
 
   check('roadmap: no console/page errors (chart Lane… absence)', errs.length === 0);
   await p.close();
@@ -2010,6 +2010,61 @@ if(scope.wants("roadmap")){
   check('roadmap: one undo restores the removed tag', (await src()) === withNeed);
 
   check('roadmap: no console/page errors (Needs…)', errs.length === 0);
+  await p.close();
+}
+
+/* ---- roadmap: Fixed date… on the card menu. Typed any readable way, written back as ISO;
+   one undo reverts; empty removes; a value that is not a date is refused and writes nothing. ---- */
+if(scope.wants("roadmap")){
+  const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
+  const errs = trackErrors(p);
+  await p.goto(BASE.replace('/tree/', '/roadmap/'), {waitUntil: 'networkidle'});
+  await focusRoadmapSource(p);
+  await p.keyboard.press('ControlOrMeta+a');
+  await p.keyboard.press('Delete');
+  const doc = 'NOW\nCore: Sync engine\nNEXT\nCore: Offline downloads [at risk] -- n\n';
+  await p.keyboard.insertText(doc);
+  await p.waitForTimeout(700);
+  const src = () => p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await untilValue(src, v => v && v.includes('Offline downloads'));
+  const undo = () => undoStep(p, () => focusRoadmapSource(p));
+  const tap = async () => {
+    const line = await p.locator('#preview svg g[data-edit="cardmenu"]').filter({hasText: 'Offline downloads'}).first().getAttribute('data-line');
+    await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
+    await p.locator('.eip-pop button', {hasText: 'Fixed date…'}).click();
+  };
+
+  await tap();
+  check('roadmap: Fixed date… on an item with none opens an EMPTY input', await until(async () => (await p.locator('.eip-input').count() === 1 && await p.locator('.eip-input').inputValue() === '')));
+  await p.locator('.eip-input').fill('30 Nov 2027');
+  await p.keyboard.press('Enter');
+  const tWrite = await untilValue(src, v => v.includes('[fixed:'));
+  check('roadmap: Fixed date… writes ISO after the status, before the note', tWrite.includes('Offline downloads [at risk] [fixed: 2027-11-30] -- n'));
+  check('roadmap: the card now shows the date', await until(async () => (await p.locator('#preview svg').textContent()).includes('Fixed 30 Nov 2027')));
+  await undo();
+  check('roadmap: one undo reverts the fixed-date edit', (await src()) === baseline);
+
+  await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('Delete');
+  await p.keyboard.insertText(doc.replace('[at risk]', '[at risk] [fixed: 2027-11-30]'));
+  await p.waitForTimeout(700);
+  const withDate = await untilValue(src, v => v.includes('[fixed: 2027-11-30]'));
+  await tap();
+  check('roadmap: Fixed date… is prefilled with the written date', await until(async () => (await p.locator('.eip-input').inputValue()) === '2027-11-30'));
+  await p.locator('.eip-input').fill('not a date');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  check('roadmap: a value that is not a date writes nothing', (await src()) === withDate);
+  await p.keyboard.press('Escape');
+
+  await tap();
+  await p.locator('.eip-input').fill('');
+  await p.keyboard.press('Enter');
+  const tGone = await untilValue(src, v => !v.includes('fixed:'));
+  check('roadmap: clearing the field removes the tag and nothing else', tGone === baseline);
+  await undo();
+  check('roadmap: one undo restores the removed date', (await src()) === withDate);
+
+  check('roadmap: no console/page errors (Fixed date…)', errs.length === 0);
   await p.close();
 }
 

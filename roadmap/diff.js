@@ -20,6 +20,12 @@ const duplicateTitles = model => {
 
 /* What an item depends on, as written: a changed need is worth reporting even when the item did not move. */
 const needsKey = item => (item.needRefs || []).map(ref => diffItems.norm(ref)).sort().join('|');
+const fixedKey = item => item.fixed ? item.fixed.iso : '';
+/* which of the two dependency-ish fields changed, as the badge words it */
+const changedWhat = (before, item) => {
+  const n = needsKey(before) !== needsKey(item), f = fixedKey(before) !== fixedKey(item);
+  return n && f ? 'needs and fixed date changed' : n ? 'needs changed' : f ? 'fixed date changed' : '';
+};
 const byTitle = model => new Map(model.items.map(item => [diffItems.norm(item.title), item]));
 
 export function roadmapDiff(oldModel, model, since){
@@ -35,13 +41,13 @@ export function roadmapDiff(oldModel, model, since){
     if(added.has(key)) return {kind:'new', label:'New'};
     const moved = diff.moved.get(key);
     const before = oldItems.get(key);
-    const changed = before && needsKey(before) !== needsKey(item) ? 'needs changed' : '';
+    const changed = before ? changedWhat(before, item) : '';
     if(moved) return {kind:'moved', label:'was ' + moved.from + (changed ? ' · ' + changed : '')};
-    return changed ? {kind:'changed', label:'Needs changed'} : null;
+    return changed ? {kind:'changed', label:changed[0].toUpperCase() + changed.slice(1)} : null;
   };
   const oldItems = byTitle(oldModel);
   const edited = model.items.some(item => !ambiguous.has(diffItems.norm(item.title)) && oldItems.has(diffItems.norm(item.title)) &&
-    needsKey(oldItems.get(diffItems.norm(item.title))) !== needsKey(item));
+    changedWhat(oldItems.get(diffItems.norm(item.title)), item));
   return {
     badge,
     added: diff.added.map(entry => entry.title),

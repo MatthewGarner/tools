@@ -1,4 +1,4 @@
-/* Pure facts for dependencies (and, later, fixed dates) — shared by every roadmap
+/* Pure facts for dependencies and fixed dates — shared by every roadmap
    surface through chapterFacts, exactly as cond-parts.js hands back the condition
    tag: plain {text, kind, status} data, no painting. A document without [needs: …]
    gets no facts at all, so nothing new is drawn for it. */
@@ -16,5 +16,7 @@ export function needsFacts(item){
   }
   const waiting = (item.waiters || []).length;
   if(waiting) facts.push({text: (waiting === 1 ? '1 waits' : waiting + ' wait') + ' on this', kind: 'waits'});
+  /* a fixed date is a commitment, so it reads in ink and semibold, not muted */
+  if(item.fixed) facts.push({text: 'Fixed ' + item.fixed.label, kind: 'fixed'});
   return facts;
 }
