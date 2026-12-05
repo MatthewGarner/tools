@@ -260,6 +260,25 @@ for(const theme of FLOW_THEMES){
   await page.close();
 }
 
+/* proxy hunt: a small label leaves air above the heading beneath it (its baseline to the heading's capital top) */
+if(scope.wants("proxy")){
+  for(const width of [375, 1280]){
+    const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + '/proxy/', {waitUntil: 'networkidle'});
+    await page.waitForSelector('#preview svg text');
+    const gaps = await page.evaluate(() => {
+      const texts = [...document.querySelectorAll('#preview svg text')];
+      return texts.map((t, i) => [t, texts[i + 1]]).filter(([t]) => /^(REVIEW STATE|AUTHOR-STATED VERDICT)/.test(t.textContent))
+        .map(([label, head]) => (+head.getAttribute('y') - 0.72 * +head.getAttribute('font-size')) - +label.getAttribute('y'));
+    });
+    check('proxy(' + width + '): the review-state label clears the verdict by 2px or more (gap ' + gaps.map(g => g.toFixed(1)).join(', ') + ')',
+      gaps.length >= 1 && gaps.every(g => g >= 2));
+    check('proxy(' + width + '): no console errors for the label check', errors.length === 0);
+    await page.close();
+  }
+}
+
 for(const theme of FLOW_THEMES){
   if(!scope.wants("cycles")) continue;
   const {page, errors} = await freshPage('/energy/cycles/', theme);
@@ -986,6 +1005,29 @@ for(const theme of FLOW_THEMES){
   await page.close();
 }
 
+/* fermi, a divisor whose range crosses zero: the page says there is no single answer instead of "Probably around" */
+if(scope.wants("fermi")){
+  const {page, errors} = await freshPage('/fermi/');
+  await page.waitForTimeout(500);
+  await page.locator('#reviewp50').click();
+  await page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+  await page.locator('#formula').waitFor({state: 'visible'});
+  await page.locator('#formula').fill('revenue / (price_a - price_b)');
+  await page.waitForSelector('.vrow', {state: 'attached'});
+  const ranges = {revenue: ['80k', '120k'], price_a: ['40', '60'], price_b: ['45', '65']};
+  for(const [name, [lo, hi]] of Object.entries(ranges)){
+    const row = page.locator('.vrow', {has: page.locator('.vname', {hasText: new RegExp('^' + name + '$')})});
+    await row.locator('.vlo').fill(lo); await row.locator('.vhi').fill(hi);
+  }
+  await page.waitForTimeout(900);
+  const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
+  check('fermi: a divisor crossing zero is called "No single answer", naming it',
+    /^“No single answer: price_a − price_b is below zero in \d+% of runs and above it in \d+%/.test(verdict) && !/Probably around/.test(verdict));
+  check('fermi: the page shows no confident verdict anywhere for it', !/Probably around/.test(await page.locator('#results').innerText()));
+  check('fermi: no console errors with a crossing divisor', errors.length === 0);
+  await page.close();
+}
+
 /* ---- rank ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("rank")) continue;
@@ -1017,6 +1059,28 @@ for(const theme of FLOW_THEMES){
   check('rank(' + theme + '): typed scores normalise to the supported range on commit',
     await firstScore.inputValue() === '10');
   check('rank(' + theme + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* rank paste import: says what it clamped and what it skipped (RK paste report), and the message wraps on a phone */
+if(scope.wants("rank")){
+  const page = await browser.newPage({viewport: {width: 375, height: 812}, reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#pastebtn').click();
+  await page.locator('#pastearea').fill('Name\tValue\tTime\tRisk\tEffort\nSteady upgrade\t6\t5\t5\t4\nWind ramp nowcast\t8\t7\t5\t13\nLegacy migration\t40\t3\t3\t4\nTBD\t?\t?\t?');
+  await page.locator('#pastego').click();
+  const report = (await page.locator('#perr').innerText()).trim();
+  check('rank paste: the message says what was clamped, from what, and which line was skipped',
+    report.startsWith('3 imported.') && report.includes('Wind ramp nowcast (Effort 13 → 10)') &&
+    report.includes('Legacy migration (Value 40 → 10)') && /Skipped: line 5 “TBD/.test(report));
+  check('rank paste: the pasted header row is not counted as a skipped line', !/line 1 /.test(report));
+  const box = await page.evaluate(() => {
+    const r = document.getElementById('perr').getBoundingClientRect();
+    return {right: r.right, vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth};
+  });
+  check('rank paste: the long message wraps inside a 375px screen (no sideways scroll)', box.right <= box.vw + 0.5 && box.sw <= box.vw + 1);
+  check('rank paste: no console errors', errors.length === 0);
   await page.close();
 }
 
@@ -1348,7 +1412,22 @@ for(const theme of FLOW_THEMES){
     backSvg.includes('Referral flow v2') && backSvg.includes('PORTFOLIO'));
   check('bets(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('bets(' + theme + '): no console errors', errors.length === 0);
+  /* a document with a stray indented line: the warning names the line, in words, never "[object Object]".
+     A fresh page: the open one rewrites its own hash, so a same-document hash change would not load this text. */
   await page.close();
+  const warnHash = await (async () => {
+    const {page: probe} = await freshPage('/bets/', theme);
+    const hash = await probe.evaluate(async () => (await import('/assets/series.js')).encodeHash({
+      t: 'Plan\n  Alpha: stake 10, odds 30-50%, payoff 40-90\n    not a kill line\n'}));
+    await probe.close();
+    return hash;
+  })();
+  const warned = await freshPage('/bets/#' + warnHash, theme);
+  await warned.page.waitForSelector('#warns li', {state: 'attached'});
+  const warnTexts = await warned.page.locator('#warns li').allTextContents();
+  check('bets(' + theme + '): a bad line is warned as "line N: …", not [object Object]',
+    warnTexts.length > 0 && warnTexts.every(t => /^line \d+: /.test(t) && !t.includes('[object')) && warnTexts[0].startsWith('line 3: '));
+  await warned.page.close();
 }
 
 /* ---- timeline ---- */

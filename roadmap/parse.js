@@ -82,6 +82,8 @@ function near(a, b){
   return true;
 }
 
+/* a bare line that reads as a period: Q3, Q3 2027, March, H2 27, 2027, or now/next/… */
+const TEMPORAL_WORD = /^(?:q[1-4]|h[12]|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(?:20)?\d{2})?$|^20\d{2}$|^(?:now|next|later|soon|future|backlog|done)$/i;
 const snippet = s => '"' + s.slice(0, 30) + (s.length > 30 ? '…' : '') + '"';
 
 /* deck export compositions (roadmap/render-deck.js). `style:` is null when unset —
@@ -469,6 +471,11 @@ export function parse(text){
       else preHeader.push(ln + 1);
       continue;
     }
+    /* a bare period word that is no column: stays a card, but is likely a mistyped header */
+    if(!hNear && TEMPORAL_WORD.test(asHeader) && !/[[\]]|\s--\s|\s->\s|:\s/.test(line)){
+      model.warnings.push('line ' + (ln+1) + ': ' + snippet(asHeader) + ' is not one of this roadmap\'s columns (' +
+        model.horizons.join(' / ') + ') — read as an item; to make it a column, add it to horizons:');
+    }
     let lane = '';
     const laneMatch = line.match(/^([^[\]]+?)\s*:\s+(.*)$/);
     if(laneMatch){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
@@ -585,6 +592,16 @@ export function parse(text){
       condTag = null;
     }
 
+    /* time axis: a trailing xN after a note/link is the span too (canonical is title-adjacent, read below) */
+    let tailSpan = null;
+    if(model.timeAxis){
+      const tm = line.match(/\s+x(\d+)\s*$/i);
+      if(tm && /\s(?:--|->)\s/.test(line.slice(0, tm.index))){
+        tailSpan = Math.max(1, parseInt(tm[1], 10));
+        line = line.slice(0, tm.index).trim();
+      }
+    }
+
     let url = null;
     const linkMatch = line.match(/\s->\s+(\S+)\s*$/);
     if(linkMatch){
@@ -610,12 +627,17 @@ export function parse(text){
       if(model.timeAxis){
         span = declaredSpan = Math.max(1, parseInt(xM[1], 10));
         line = line.slice(0, xM.index).trim();
+        if(tailSpan !== null){
+          model.warnings.push('line ' + (ln+1) + ': span written twice — kept x' + span + ', ignored x' + tailSpan);
+          tailSpan = null;
+        }
       } else if(parseInt(xM[1], 10) > 1){
         model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) +
           ' — spans need a time axis (horizons: quarterly/monthly …); "' + xM[0].trim() +
           '" kept as part of the title');
       }
     }
+    if(tailSpan !== null) span = declaredSpan = tailSpan;
     if(span > 1){
       const nHz = model.horizons.length;
       const declaredEnd = currentH + span - 1;

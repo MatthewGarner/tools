@@ -53,7 +53,7 @@ The grammars share conventions, with tool-specific details in each section:
 |---|---|---|---|---|---|
 | [paths](#paths) | ✓ | ✓ | ✓ | `date` `today` `style` `verdict` | `decision name:` blocks, period headers, then `Lane: Item [status] [if/unless] -- note -> url` |
 | [proxy](#proxy) | ✓ | ✓ | ✓ | `date` `outcome` `proxy` `action` `mode` | intended theory, protected outcomes and up to three failure theories |
-| [roadmap](#roadmap) | ✓ | ✓ | ✓ | `date` `headline` `story` `horizons` `wip` `fade` `style` `font` `focus` `verdict` `group` `basis` | `HORIZON` header, then `Lane: Item [status] [bet:/if/unless] -- note -> url xN` |
+| [roadmap](#roadmap) | ✓ | ✓ | ✓ | `date` `headline` `story` `horizons` `wip` `fade` `style` `font` `focus` `verdict` `group` `basis` | `HORIZON` header, then `Lane: Item [status] [bet:/if/unless] xN -- note -> url` |
 | [wardley](#wardley) | ✓ | ✓ | ✓ | `anchor` `verdict` | `Name @ stage` and `A -> B -> C` edges |
 | [bets](#bets) | ✓ | ✓\* | ✓\* | `unit` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
 | [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note` |
@@ -269,7 +269,7 @@ swimlanes, WIP limits, and a deck export.
 **Node syntax:**
 - A line equal to a horizon name (case-insensitive, trailing `:` optional) opens that
   **column**: `NOW`, `Next`, `Later`.
-- Under a column, each line is an **item**: `[Lane:] Title [status] [-- note] [-> url] [xN]`.
+- Under a column, each line is an **item**: `[Lane:] Title [status] [xN] [-- note] [-> url]`.
   - `Lane:` optional swimlane prefix (`Platform: …`).
   - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases).
   - `[bet: name]` flags this item as a fork point (`name` is letters/digits/hyphens only);
@@ -279,7 +279,9 @@ swimlanes, WIP limits, and a deck export.
     at most one condition per item.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
-    `-> url` is a link; `xN` spans N columns (time axis only).
+    `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
+    the title and status, as the app writes it. A trailing `xN` at the very end of the line
+    (after the note or link) is read as the span too; if both are present the first wins.
 
 The slide preview includes commentary by default; **Titles only** is an explicit export
 choice. Single slides download as PNG; multi-slide sets download as one ZIP. SVG and

@@ -260,3 +260,30 @@ test('hostile authored text is escaped and every renderer emits strict finite SV
     for(const tag of svg.match(/<[^!/][^>]*>/g) || []) assert.match(tag, TAG, `malformed tag ${tag}`);
   }
 });
+
+/* A small label above a heading must leave air: the label's baseline to the top of the heading's capitals is at
+   least 4px (capitals rise 0.72 of the font size above the baseline). */
+function labelGaps(svg){
+  const texts = [...svg.matchAll(/<text x="[^"]*" y="([^"]*)" font-size="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
+    .map(m => ({y:+m[1], size:+m[2], text:m[3]}));
+  const gaps = [];
+  texts.forEach((label, i) => {
+    if(!/^(REVIEW STATE|AUTHOR-STATED VERDICT)/.test(label.text)) return;
+    const heading = texts[i + 1];
+    gaps.push({label:label.text, gap:(heading.y - heading.size * 0.72) - label.y});
+  });
+  return gaps;
+}
+
+test('header labels leave clear air above the verdict and the author-stated line', () => {
+  const src = `${source()}\nverdict: Proceed with caution for 2 cohorts.`;
+  const hunt = project(parse(src)), full = fullHuntProjection(parse(src));
+  for(const [name, svg] of [
+    ['wide', renderHunt(hunt, context({width:1180}))], ['narrow', renderHuntNarrow(hunt, context({width:390}))],
+    ['receipt', renderHuntReceipt(hunt, context({width:520}))], ['export', renderHunt(full, context({width:1180}))],
+  ]){
+    const gaps = labelGaps(svg);
+    assert.equal(gaps.length, 2, name + ' has both labels');
+    for(const g of gaps) assert.ok(g.gap >= 4 && g.gap <= 8, name + ' ' + g.label + ' gap ' + g.gap);
+  }
+});

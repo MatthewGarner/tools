@@ -46,20 +46,20 @@ export function ratioStr(r){
 /* One number grammar, shared by the formula box and the range boxes. Digits may be grouped
    by underscores, or by commas in threes (never a decimal comma); one decimal point, a
    trailing dot is fine. The range boxes also take a sign (ASCII or the page's own minus),
-   an exponent (1e+6) and a one-letter magnitude suffix. */
+   an exponent (1e+6), a one-letter magnitude suffix, a leading £ $ € (dropped) or a trailing % (÷100). */
 const MANTISSA = /^(?:\d+(?:_\d+)*|\d{1,3}(?:,\d{3})+)?(?:\.(?:\d+(?:_\d+)*)?)?$/;
 export function readMantissa(text){
   if(!/\d/.test(text) || !MANTISSA.test(text)) return NaN;
   return parseFloat(text.replace(/[,_]/g, ''));
 }
 export function readNumber(s){
-  const m = String(s).trim().match(/^([-−]?)([\d.,_]+)(?:[eE]([-−+]?\d+))?\s*([kKmMbBtT])?$/);
-  if(!m) return null;
-  const base = readMantissa(m[2]);
+  const m = String(s).trim().match(/^([-−]?)([£$€]?)([-−]?)([\d.,_]+)(?:[eE]([-−+]?\d+))?\s*([kKmMbBtT]|%)?$/);
+  if(!m || (m[1] && m[3]) || (m[2] && m[6] === '%')) return null;   // a doubled sign, or a currency sign on a percent
+  const base = readMantissa(m[4]);
   if(!isFinite(base)) return null;
-  const num = m[3] ? parseFloat(m[2].replace(/[,_]/g, '') + 'e' + m[3].replace('−', '-')) : base;
-  const suffix = m[4] || '';
-  const value = (m[1] ? -1 : 1) * num * (SUFFIX[suffix.toLowerCase()] || 1);
+  const num = m[5] ? parseFloat(m[4].replace(/[,_]/g, '') + 'e' + m[5].replace('−', '-')) : base;
+  const pct = m[6] === '%', suffix = pct ? '' : m[6] || '';
+  const value = (m[1] || m[3] ? -1 : 1) * num * (SUFFIX[suffix.toLowerCase()] || 1) / (pct ? 100 : 1);
   return isFinite(value) ? {value, suffix} : null;
 }
 export function parseNum(s){
@@ -359,6 +359,40 @@ export function simulateModel({ast, varNames, ranges, dists}, {seed, n, pinName 
   const raw = out.slice();
   out = Float64Array.from(out).sort();
   return {raw, sorted: out};
+}
+
+/* ---------- divisors that cross zero ---------- */
+const PREC = {'+': 1, '-': 1, '*': 2, '/': 2, '^': 4}, SHOWN = {'+': ' + ', '-': ' − ', '*': ' × ', '/': ' ÷ ', '^': '^'};
+/* a subtree as the page writes it (− × ÷), bracketed only where the grouping needs it */
+export function nodeText(n, parent = 0, right = false){
+  if(n.t === 'num') return String(n.v);
+  if(n.t === 'var') return n.name;
+  if(n.t === 'neg') return '−' + nodeText(n.e, 3);
+  const p = PREC[n.op], text = nodeText(n.l, p) + SHOWN[n.op] + nodeText(n.r, p, true);
+  return p < parent || (p === parent && right && (n.op === '-' || n.op === '/')) ? '(' + text + ')' : text;
+}
+/* each division whose denominator takes both signs: {text, negative, positive} (shares of runs). Its own seeded pass
+   with simulateModel's sampler construction and order, so nothing is drawn from the estimate's stream. */
+export function divisorCrossings({ast, varNames, ranges, dists}, {seed, n = 2000}){
+  const divisions = [];
+  (function walk(node){
+    if(node.t === 'neg') walk(node.e);
+    else if(node.t === 'bin'){ if(node.op === '/') divisions.push(node.r); walk(node.l); walk(node.r); }
+  })(ast);
+  if(!divisions.length) return [];
+  const rand = mulberry32(seed), gauss = gaussian(rand), samplers = Object.create(null), env = Object.create(null);
+  for(const name of varNames) samplers[name] = samplerFor(ranges[name][0], ranges[name][1], dists[name], rand, gauss);
+  const tally = divisions.map(() => ({neg: 0, pos: 0}));
+  for(let i = 0; i < n; i++){
+    for(const name of varNames) env[name] = samplers[name]();
+    divisions.forEach((d, k) => { const v = evalNode(d, env); if(v < 0) tally[k].neg++; else if(v > 0) tally[k].pos++; });
+  }
+  const out = [];
+  divisions.forEach((d, k) => {
+    const {neg, pos} = tally[k], text = nodeText(d);
+    if(neg && pos && !out.some(c => c.text === text)) out.push({text, negative: neg / n, positive: pos / n});
+  });
+  return out;
 }
 
 /* ---------- exact answers for product-type formulas ---------- */

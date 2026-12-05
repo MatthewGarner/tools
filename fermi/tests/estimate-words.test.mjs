@@ -137,9 +137,9 @@ test('FM-19: the hover share is a share of all runs', () => {
 test('FM-15: the waiting message names the box it could not read', () => {
   const msg = waitingMessage([
     {name: 'households', lo: '', hi: '4M'},
-    {name: 'share_with_piano', lo: '2%', hi: '8'},
+    {name: 'share_with_piano', lo: '2 pct', hi: '8'},
     {name: 'a', lo: 'x', hi: ''}]);
-  assert.equal(msg, 'Waiting on ranges for: households (low box empty); share_with_piano (low box “2%” can’t be read); a (low box “x” can’t be read, high box empty).');
+  assert.equal(msg, 'Waiting on ranges for: households (low box empty); share_with_piano (low box “2 pct” can’t be read); a (low box “x” can’t be read, high box empty).');
 });
 
 test('FM-Q5: a one-letter suffix that is also an input warns', () => {

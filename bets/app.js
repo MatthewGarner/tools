@@ -34,7 +34,7 @@ import {autoloadExample, shouldPersist} from '../assets/mobile.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {STARTER} from './starter.js';
-import {NSIM_TEXT, lossText, outcomeText} from './format.js';
+import {NSIM_TEXT, lossText, outcomeText, warningText} from './format.js';
 for(const el of document.querySelectorAll('[data-runs]')) el.textContent = NSIM_TEXT;   // the count on the page is the engine's constant
 
 const $ = id => document.getElementById(id);
@@ -228,7 +228,7 @@ function drawPicture(){
     if(!safety.safe) warnings.push({line: safety.line, msg: safety.warning});
   }
   if(simError) warnings.push('the simulation could not solve these numbers (' + simError + ') — the figures are the last that worked');
-  renderWarningList($('warns'), warnings);
+  renderWarningList($('warns'), warnings.map(warningText));
   setActionsEnabled(!!lastSvg);
 }
 const refresh = rafBatched(doRefresh);
