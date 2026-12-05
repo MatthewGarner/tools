@@ -32,7 +32,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 }
 // Fetched on first use, not at load: the Your work panel. Budgets measure first paint; the chunk has its own cap.
 // Likewise Roadmap's importer, fetched when the import box opens, and the assistant brief builder (File > Copy syntax for an assistant).
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js']);
+// And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'rank/units-app.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -627,6 +628,12 @@ test('the Roadmap importer chunk stays small', () => {
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
   // import.js alone, 27.9k: parse.js, its only import, is already in first paint.
   assert.ok(bytes <= 30_000, 'Roadmap importer chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('the Rank pounds-and-weeks chunk stays small', () => {
+  const chunk = [...moduleGraph('rank/units-app.js')].filter(f => !pageLoad('rank/index.html').has(f));
+  const bytes = chunk.reduce((a, f) => a + size(f), 0);
+  assert.ok(bytes <= 50_000, 'Rank units chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('no orphaned shipped modules', () => {

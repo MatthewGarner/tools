@@ -25,6 +25,9 @@ const state = {
   sw: 1,               // score wobble: ± points
 };
 let lastResult = null;
+/* the mode: 'scores' (this file) or 'units' (pounds and weeks, ./units-app.js, loaded the first time it is opened).
+   Each keeps its own rows; a saved link that carries units rows but opens on scores keeps them untouched in `pendingU`. */
+let mode = 'scores', U = null, pendingU = null, wantUnits = false;
 /* the verdict as PLAIN prose — the doc export quotes it, and must never inherit
    the display block's kicker or its marked-up figure */
 let verdictText = '';
@@ -308,7 +311,7 @@ function paintLive(){
   syncLive();
 }
 function syncLive(){
-  liveEl.classList.toggle('on', livePhone.matches && liveFocus && !liveSeen && !!liveBtn.textContent);
+  liveEl.classList.toggle('on', mode === 'scores' && livePhone.matches && liveFocus && !liveSeen && !!liveBtn.textContent);
   liveEl.classList.toggle('stale', $('results').classList.contains('pending') || !!timer);
 }
 const liveField = el => el === liveBtn || (!!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.closest('main'));
@@ -398,6 +401,8 @@ function hashState(){
     k: state.k, w: state.ww, s: state.sw,
   };
   if($('oda').value.trim() || $('odb').value.trim()) s.o = [$('oda').value, $('odb').value];
+  if(U) s.u = U.link(); else if(pendingU) s.u = pendingU;   // alongside the scores fields, never instead of them
+  if(mode === 'units') s.m = 'u';
   return s;
 }
 function writeHash(){ return writeHashState(hashState()); }
@@ -414,6 +419,7 @@ async function readHash(){
     const ww = readWobbleWeights(s.w), sw = readWobbleScores(s.s);
     if(ww !== null) state.ww = ww;
     if(sw !== null) state.sw = sw;
+    if(s.u && typeof s.u === 'object' && Array.isArray(s.u.i)){ pendingU = s.u; wantUnits = s.m === 'u'; }
     if(Array.isArray(s.o)){
       $('oda').value = String(s.o[0] || '');
       $('odb').value = String(s.o[1] || '');
@@ -558,6 +564,37 @@ $('pastego').addEventListener('click', () => {
   $('rows').querySelector('.iname')?.focus({preventScroll:true});   // the Import button closed: focus goes to the first imported row
   schedule(50);
 });
+/* ---------- the two modes ---------- */
+const hashLink = async () => { const link = new URL(location.pathname, location.origin); link.hash = await encodeHash(hashState()); return link.href; };
+async function ensureUnits(){
+  if(U) return;
+  const {mountUnits, readUnitsLink} = await import('./units-app.js');
+  if(U) return;
+  const units = pendingU ? readUnitsLink({m: 'u', u: pendingU}).units : null;
+  U = mountUnits({$, persist: () => scheduleHashOnly(400), hashLink, initial: units});
+  pendingU = null;
+}
+function offerMode(){
+  provide(mode === 'units'
+    ? {blank: U.blank, examples: U.examples}
+    : {blank: () => loadItems(STARTER.items, STARTER.k), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => loadItems(ex.items, ex.k)}))});
+}
+async function setMode(next){
+  if(next === mode) return;
+  if(next === 'units') await ensureUnits();
+  mode = next;
+  const units = mode === 'units';
+  $('pane-scores').hidden = units; $('resultcard').hidden = units;
+  $('pane-units').hidden = !units; $('uresultcard').hidden = !units;
+  $('mode-scores').setAttribute('aria-pressed', String(!units));
+  $('mode-units').setAttribute('aria-pressed', String(units));
+  offerMode();
+  if(units){ clearTimeout(timer); timer = null; U.render(); } else schedule(0);   // scores re-simulates on return, as after any edit
+  scheduleHashOnly(50);
+}
+$('mode-scores').addEventListener('click', () => setMode('scores'));
+$('mode-units').addEventListener('click', () => setMode('units'));
+
 const loadItems = (items, k) => {
   clearRemovalHistory();
   state.items = items.map(r => ({name:r[0], s:r.slice(1, 4), e:r[4]}));
@@ -567,7 +604,7 @@ const loadItems = (items, k) => {
 };
 /* File > New and Examples; rank opens on a full example and the only other route to your own
    list was deleting five rows one at a time. */
-provide({blank: () => loadItems(STARTER.items, STARTER.k), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => loadItems(ex.items, ex.k)}))});
+offerMode();
 
 if(await readHash()){ syncCapacity(); $('ww').value = state.ww; $('sw').value = state.sw; renderOrderDiff(); }
 else {
@@ -583,8 +620,8 @@ paintKicker($('kicker'), '04', 'Ranking that survives its own uncertainty');
 wireCopyVerdict($('verdict'));
 renderHead();
 renderRows();
-compute();
-renderResults();
+if(wantUnits) await setMode('units');
+else { compute(); renderResults(); }
 for(const el of document.querySelectorAll('[data-boot]')) el.removeAttribute('data-boot');
 
 /* print is the light ranking alone: the page is light for the moment the sheet is made, then returns to the viewer's theme */

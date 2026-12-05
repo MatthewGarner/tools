@@ -1,0 +1,226 @@
+/* Rank in pounds and weeks: the mode's table, results and copy. Loaded when the mode is first opened (see app.js),
+   so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
+import {captureFlip, applyFlip} from '../assets/motion.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, parseUnitsPaste, unitsPasteMessage, unitsToLink, fmtWeeks, N_TEXT} from './units.js';
+import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_RULE, UNITS_HINT} from './units-render.js';
+import {UNITS_EXAMPLES, UNITS_STARTER} from './units-examples.js';
+
+export {readUnitsLink} from './units.js';
+/* the stylesheet comes with the module: nothing below paints until it has loaded */
+await new Promise(done => {
+  const css = document.createElement('link');
+  css.rel = 'stylesheet'; css.href = new URL('./units.css', import.meta.url).href; css.onload = css.onerror = done;
+  document.head.append(css);
+});
+const PANE = `      <div class="tblwrap">
+        <table id="utbl" data-capability="views.assumptions">
+          <thead><tr><th><span class="lbl">Initiative</span></th><th><span class="lbl">Value a year</span></th><th><span class="lbl">Weeks</span></th><th><span class="lbl">Needs</span></th><th></th></tr></thead>
+          <tbody id="urows"></tbody>
+        </table>
+      </div>
+      <div id="unames" hidden></div>
+      <div class="toolbar">
+        <button class="btn" id="uaddrow">＋ Add initiative</button>
+        <button class="btn" id="upastebtn">Paste from spreadsheet</button>
+      </div>
+      <p class="uhint" id="uhint"></p>
+      <p class="uproblems perr" id="uproblems" role="status"></p>
+      <div class="pastebox" id="upastebox">
+        <p class="hint">One row per initiative: name, value a year, weeks, then what it needs (optional). With a header row, columns are found by name (Value, Weeks, Needs). Tabs, commas, or markdown-table pipes all work. Replaces the current table.</p>
+        <textarea id="upastearea" spellcheck="false" placeholder="Offline reading	£150k-£320k	5-8	Sync engine rewrite"></textarea>
+        <div style="margin-top:8px">
+          <button class="btn" id="upastego" data-capability="imports.spreadsheet">Import</button>
+          <span class="perr" id="uperr"></span>
+        </div>
+      </div>
+    `;
+const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a value a year and weeks of effort above. The result is what fits in your capacity, and how sure that is.</p>
+    <div id="uresults" data-capability="views.stability" hidden>
+      <div class="metrics" id="umetrics" hidden></div>
+      <div class="khead">
+        <h2>What fits</h2>
+        <label class="kpick">Capacity: <input id="ucap" type="number" min="1" step="1" value="12" aria-label="Capacity in weeks of effort"> weeks</label>
+      </div>
+      <div class="verdict-block" id="uverdict" aria-live="polite" aria-atomic="true" hidden></div>
+      <p class="subverdict" id="usubverdict" aria-live="polite" aria-atomic="true"></p>
+      <div id="urrows"></div>
+      <div class="legend" id="ulegend"></div>
+      <p class="subverdict urule" id="urule"></p>
+      <div class="actions">
+        <button class="btn primary" id="ucopydoc" data-capability="presentationExports.markdown">Copy as markdown</button>
+        <span class="method" id="ufootnote"></span>
+      </div>
+      <p class="export-status" id="uexportstatus" role="status" aria-live="polite" hidden></p>
+    </div>
+  `;
+const rowsOf = list => list.map(r => ({name: r[0], v: r[1], w: r[2], needs: r[3]}));
+
+export function mountUnits({$, persist, hashLink, initial}){
+  const state = initial ? {items: initial.items.map(r => ({...r})), cap: initial.cap} : {items: rowsOf(UNITS_EXAMPLES[0].items), cap: UNITS_EXAMPLES[0].cap};
+  $('pane-units').innerHTML = PANE; $('uresultcard').innerHTML = RESULTS;
+  const ids = new WeakMap(); let nextId = 0;
+  const idOf = it => ids.get(it) ?? (ids.set(it, ++nextId), nextId);
+  let last = null, timer = null, removed = null;
+
+  $('uhint').textContent = UNITS_HINT;
+  $('urule').textContent = UNITS_RULE;
+  $('ulegend').innerHTML =
+    '<span class="key"><span class="swatch"></span> in the plan: median weeks, in sequence</span>' +
+    '<span class="key"><span class="swatch outline"></span> left out</span>' +
+    '<span class="key"><span class="swatch capline"></span> capacity</span>' +
+    '<span class="key">in N% = share of the ' + N_TEXT + ' simulations where the item is in the plan</span>' +
+    '<span class="key"><span class="knifepill" style="display:inline-block">knife-edge</span> = in the plan in 15% to 85% of runs</span>';
+  $('ufootnote').textContent = unitsFootnote();
+  wireCopyVerdict($('uverdict'));
+
+  /* ---------- table ---------- */
+  const touched = r => [r.name, r.v, r.w, r.needs].some(x => String(x).trim());
+  const needsBad = (r, i) => { const x = readNeeds(r.needs, state.items.map(q => q.name), i); return x.unknown.length > 0 || x.ambiguous.length > 0; };
+  const flag = (el, bad) => { if(bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); };
+  function flagRow(tr, r, i){
+    const t = touched(r);
+    flag(tr.querySelector('.ucv input'), t && !readValue(r.v));
+    flag(tr.querySelector('.ucw input'), t && !readWeeks(r.w));
+    flag(tr.querySelector('.ucn input'), needsBad(r, i));
+  }
+  const flagAll = () => [...$('urows').querySelectorAll('tr:not(.undorow)')].forEach((tr, i) => state.items[i] && flagRow(tr, state.items[i], i));
+  function datalists(){
+    const holder = $('unames'); holder.textContent = '';
+    state.items.forEach((_, i) => {
+      const dl = document.createElement('datalist'); dl.id = 'un-' + i;
+      state.items.forEach((o, j) => { if(j !== i && o.name.trim()){ const op = document.createElement('option'); op.value = o.name; dl.append(op); } });
+      holder.append(dl);
+    });
+  }
+  const glide = fn => { const y = scrollY, old = captureFlip($('urows'), 'data-k'); fn(); if(scrollY !== y) scrollTo(scrollX, y); applyFlip($('urows'), 'data-k', old); };
+  function cell(r, i, field, label, cls, cap){
+    const td = document.createElement('td'); td.dataset.label = label; td.className = cls;
+    const inp = document.createElement('input'); inp.className = 'uin' + (field === 'needs' ? ' plain' : ''); inp.type = 'text'; inp.value = r[field];
+    inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', (r.name.trim() || 'Initiative ' + (i + 1)) + ' ' + cap);
+    inp.placeholder = field === 'v' ? '£80k-£140k' : field === 'w' ? '4-6' : '';
+    if(field === 'needs') inp.setAttribute('list', 'un-' + i);
+    inp.addEventListener('input', () => { r[field] = inp.value; flagRow(inp.closest('tr'), r, i); if(field === 'needs') flagAll(); schedule(120); persist(); });
+    td.append(inp); return td;
+  }
+  function renderRows(){
+    const tb = $('urows'); tb.textContent = ''; datalists();
+    const undoRow = () => {
+      const tr = document.createElement('tr'), td = document.createElement('td');
+      tr.className = 'undorow'; td.colSpan = 5; tr.dataset.k = 'undo';
+      const what = document.createElement('span'); what.className = 'undowhat'; what.textContent = 'Removed ' + (removed.item.name.trim() || 'an initiative');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Undo removal';
+      b.addEventListener('click', undo); td.append(what, b); tr.append(td); return tr;
+    };
+    state.items.forEach((r, i) => {
+      if(removed && removed.index === i) tb.append(undoRow());
+      const tr = document.createElement('tr'); tr.dataset.k = idOf(r);
+      const tdn = document.createElement('td'); tdn.dataset.label = 'Initiative';
+      const nm = document.createElement('input'); nm.className = 'iname'; nm.value = r.name; nm.placeholder = 'Initiative name'; nm.title = r.name; nm.autocomplete = 'off';
+      nm.setAttribute('aria-label', 'Initiative ' + (i + 1) + ' name');
+      nm.addEventListener('input', () => { r.name = nm.value; nm.title = nm.value; datalists(); flagAll(); schedule(120); persist(); });
+      tdn.append(nm); tr.append(tdn);
+      tr.append(cell(r, i, 'v', 'Value a year', 'ucv', 'value a year'), cell(r, i, 'w', 'Weeks', 'ucw', 'weeks'), cell(r, i, 'needs', 'Needs', 'ucn', 'needs'));
+      const tdd = document.createElement('td'), del = document.createElement('button');
+      del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Remove ' + (r.name || 'initiative'));
+      del.addEventListener('click', () => {
+        removed = {item: r, index: i};
+        glide(() => { state.items.splice(i, 1); renderRows(); });
+        schedule(50); persist();
+        $('urows').querySelector('.undorow button')?.focus({preventScroll: true});
+      });
+      tdd.append(del); tr.append(tdd); tb.append(tr);
+      flagRow(tr, r, i);
+    });
+    if(removed && removed.index >= state.items.length) tb.append(undoRow());
+  }
+  function undo(){
+    if(!removed) return;
+    const {item, index} = removed; removed = null;
+    state.items.splice(Math.min(index, state.items.length), 0, item);
+    glide(() => renderRows()); schedule(0); persist();
+    $('urows').querySelectorAll('tr:not(.undorow)')[Math.min(index, state.items.length - 1)]?.querySelector('.iname')?.focus({preventScroll: true});
+  }
+
+  /* ---------- results ---------- */
+  const problemText = w => w.text && w.kind === 'unreadable' ? w.text : w.message;
+  function render(){
+    const R = last = planUnits({items: state.items, cap: state.cap});
+    const lines = R.warnings.map(problemText), shown = lines.slice(0, 6);
+    $('uproblems').textContent = '';
+    for(const t of shown){ const sp = document.createElement('span'); sp.textContent = t; $('uproblems').append(sp); }
+    if(lines.length > 6){ const sp = document.createElement('span'); sp.textContent = 'and ' + (lines.length - 6) + ' more.'; $('uproblems').append(sp); }
+    const has = R.readable > 0;
+    $('uph').hidden = has; $('uresults').hidden = !has;
+    if(!has) return;
+    const v = unitsVerdict(R);
+    paintMetrics($('umetrics'), '', [fmtWeeks(R.cap) + (R.cap === 1 ? ' week capacity' : ' weeks capacity')]);
+    paintVerdict($('uverdict'), v.headline, v.fig);
+    $('usubverdict').textContent = v.body.trim();
+    const holder = $('urrows'), old = captureFlip(holder, 'data-item-idx');
+    holder.innerHTML = unitsResultRows(R);
+    applyFlip(holder, 'data-item-idx', old);
+  }
+  function schedule(ms){ clearTimeout(timer); timer = setTimeout(() => { timer = null; render(); }, ms); }
+
+  $('uaddrow').addEventListener('click', () => {
+    state.items.push({name: '', v: '', w: '', needs: ''});
+    renderRows();
+    const added = [...$('urows').querySelectorAll('tr:not(.undorow)')].at(-1);
+    added.classList.add('row-in'); added.querySelector('.iname').focus();
+    schedule(50); persist();
+  });
+  $('ucap').addEventListener('input', () => { const c = parseFloat($('ucap').value); if(c > 0){ state.cap = c; schedule(120); persist(); } });
+  $('ucap').addEventListener('change', () => { $('ucap').value = state.cap; });
+
+  /* ---------- paste ---------- */
+  const open = () => $('upastebox').classList.contains('open');
+  function setPaste(on, focus = true){ $('upastebox').classList.toggle('open', on); $('upastebtn').setAttribute('aria-expanded', String(on)); if(on && focus) $('upastearea').focus(); }
+  $('upastebtn').setAttribute('aria-expanded', 'false');
+  $('upastebtn').addEventListener('click', () => setPaste(!open()));
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && open() && ($('upastebox').contains(document.activeElement) || document.activeElement === $('upastebtn'))){
+      e.preventDefault(); setPaste(false); $('upastebtn').focus({preventScroll: true});
+    }
+  });
+  $('upastego').addEventListener('click', () => {
+    const result = parseUnitsPaste($('upastearea').value), message = unitsPasteMessage(result);
+    $('uperr').textContent = message;
+    if(!result.items.length) return;
+    removed = null; state.items = result.items; renderRows();
+    if(!message){ setPaste(false, false); $('upastearea').value = ''; }
+    $('urows').querySelector('.iname')?.focus({preventScroll: true});
+    schedule(50); persist();
+  });
+
+  /* ---------- copy ---------- */
+  let copyTimer = 0;
+  $('ucopydoc').addEventListener('click', async () => {
+    clearTimeout(timer); timer = null; render();
+    if(!last || !last.readable) return;
+    const link = await hashLink();
+    const txt = unitsMarkdown({result: last, verdict: unitsVerdict(last), items: state.items, link});
+    const say = t => { $('uexportstatus').textContent = t; $('uexportstatus').hidden = !t; };
+    say('');
+    try{
+      await navigator.clipboard.writeText(txt);
+      $('ucopydoc').textContent = 'Copied';
+      clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('ucopydoc').textContent = 'Copy as markdown'; }, 2000);
+    }catch(e){ say('Copy blocked by this browser. The Markdown is in the prompt that opened: copy it from there.'); prompt('Copy this:', txt); }
+  });
+
+  /* ---------- what the page needs ---------- */
+  const load = ({items, cap}) => {
+    removed = null; state.items = rowsOf(items); state.cap = cap; $('ucap').value = cap;
+    renderRows(); schedule(50); persist();
+  };
+  $('ucap').value = state.cap;
+  renderRows(); render();
+  return {
+    state, render, schedule,
+    link: () => unitsToLink(state),
+    set(units){ removed = null; state.items = units.items.map(r => ({...r})); state.cap = units.cap; $('ucap').value = state.cap; renderRows(); render(); },
+    blank: () => load({items: UNITS_STARTER.items, cap: UNITS_STARTER.cap}),
+    examples: UNITS_EXAMPLES.map(ex => ({name: ex.name, pick: () => load(ex)})),
+  };
+}
