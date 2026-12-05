@@ -200,8 +200,9 @@ test('money prints compactly with the typed symbol', () => {
     ['£80k', '£1.2m', '£950', '£33k', '£2.7k', '$1.5k', '£0', '£1m', '€12m']);
 });
 test('headlines: N of M, All N, Nothing, and the singular forms', () => {
-  assert.equal(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).headline, '5 of 7 fit in 28 weeks.');
-  assert.equal(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).fig, '5');
+  assert.equal(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).headline, '4 of 7 are settled for 28 weeks.', 'anything contested: the headline is about what is settled');
+  assert.equal(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).fig, '4');
+  assert.equal(unitsVerdict(plan([['A', '1k', '3'], ['B', '1k', '3'], ['C', '1k', '30']], 6)).headline, '2 of 3 fit in 6 weeks.', 'nothing contested: how many fit');
   const all = unitsVerdict(plan([['A', '1k', '10'], ['B', '1k', '10'], ['C', '1k', '10'], ['D', '1k', '10'], ['E', '1k', '10']], 60));
   assert.equal(all.headline, 'All 5 fit in 60 weeks.'); assert.equal(all.fig, '5');
   const none = unitsVerdict(plan([['Big job', '£50k', '9'], ['Small job', '£5k', '6', ''], ['Chain', '£1k', '2', 'Big job']], 4));
@@ -210,18 +211,20 @@ test('headlines: N of M, All N, Nothing, and the singular forms', () => {
   assert.equal(unitsVerdict(plan([['A', '1k', '1'], ['B', '1k', '30']], 1)).headline, '1 of 2 fits in 1 week.');
   assert.equal(unitsVerdict(plan([], 5)).headline, 'Nothing to plan yet.');
 });
-test('the body keeps its order: settled in, contested, the plan sentence, prerequisites, leftover weeks', () => {
+test('the body keeps its order: settled in, the contest as a trade, the plan sentence, prerequisites, leftover weeks', () => {
   const v = unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)), b = v.body;
   const at = s => { const i = b.indexOf(s); assert.ok(i >= 0, s + ' in ' + b); return i; };
-  assert.ok(at('are settled in.') < at('Contested: ') && at('Contested: ') < at('The plan is worth ') && at('The plan is worth ') < at('is in because') && at('is in because') < at('left over.'));
+  assert.ok(at('are in on any reading of the ranges.') < at('On best estimates') && at('On best estimates') < at('The plan is worth ') && at('The plan is worth ') < at('is in because') && at('is in because') < at('left over.'));
   assert.match(b, /The plan is worth £\d+k to £\d+k a year and takes \d+ to \d+ weeks; it fits in 28 weeks in \d+% of runs\./);
   assert.match(b, /Sync engine rewrite is in because Offline reading needs it\./);
-  assert.match(b, /Contested: Club challenges \(\d+%\), Home widget \(\d+%\)\./);
+  assert.match(b, /On best estimates Club challenges takes [\d.]+ of the remaining [\d.]+ weeks \(in \d+% of runs\)\./);
+  assert.doesNotMatch(b, /Contested:/);
   assert.deepEqual(v.contested.map(x => x.name), ['Club challenges', 'Home widget']);
 });
-test('every percentage the body prints is the row\'s own rounded pIn, and the plan sentence is the plan block\'s', () => {
+test('every percentage the body prints is the row\'s own rounded pIn, or a set share the plan reports', () => {
   const r = plan(UNITS_EXAMPLES[0].items, 28), b = unitsVerdict(r).body;
-  for(const x of r.items.filter(x => isContested(x.pIn))) assert.ok(b.includes(x.name + ' (' + Math.round(x.pIn * 100) + '%)'));
+  assert.ok(b.includes('(in ' + Math.round(r.items.find(x => x.name === 'Club challenges').pIn * 100) + '% of runs)'));
+  assert.ok(b.includes('In ' + Math.round(r.plan.alt.share * 100) + '% of runs'));
   assert.ok(b.includes('in ' + runsShare(r.plan.fitShare) + ' of runs'));
   assert.equal(runsShare(0.999), 'over 99%'); assert.equal(runsShare(0.001), 'under 1%');
 });
@@ -296,7 +299,7 @@ test('a link: pre-change links are scores links; the mode and rows travel in m a
 });
 
 import {decodeHash} from '../../assets/series.js';
-import {unitsMarkdown} from '../units-render.js';
+import {unitsMarkdown, unitsResultRows} from '../units-render.js';
 test('a literal link made before the mode existed decodes to a scores link', async () => {
   const LEGACY = 'eyJjIjpbWyJWYWx1ZSIsM10sWyJUaW1lIGNyaXRpY2FsaXR5IiwyXSxbIlJpc2sgcmVkdWN0aW9uIiwxXV0sImUiOlsiRWZmb3J0IiwxXSwiaSI6W1siQWxwaGEiLDgsNSwzLDRdLFsiQmV0YSIsNSw3LDQsM10sWyJHYW1tYSIsNiw2LDYsNV1dLCJrIjoyLCJ3Ijo1MCwicyI6MX0=';
   const s = await decodeHash(LEGACY);
@@ -369,4 +372,48 @@ test('R2: days convert at five a week and say so; months, sprints, points and ho
     assert.match(unitsPasteMessage(r), new RegExp('weeks column is in ' + unit.replace(/s$/, '') + 's?\\b.*convert it to weeks first', 'i'), unit);
   }
   assert.equal(parseUnitsPaste('Item | Value | Effort (weeks)\nA | 10k | 2').items.length, 1);
+});
+
+/* ---------- round 2: R3 plan sets, R4 enablers ---------- */
+const TAB = parseUnitsPaste(TRACKER).items;
+test('R3: fixed figures give one plan set: planShare 1 and no alternative', () => {
+  const r = plan([['A', '100k', '3'], ['B', '10k', '2'], ['C', '5k', '9']], 6);
+  assert.equal(r.plan.planShare, 1); assert.equal(r.plan.alt, null);
+});
+test('R3: the alternative set is the most common other set, with what goes in and out', () => {
+  const adds = plan([['A', '100k', '3'], ['B', '10k', '1.2-6']], 5);   // B is out at the median (3 + 2.7 > 5) but fits in a quarter of runs, when it is quick
+  assert.equal(byName(adds, 'B').inPlan, false);
+  assert.deepEqual([adds.plan.alt.in, adds.plan.alt.out], [['B'], []]);
+  assert.ok(Math.abs(adds.plan.planShare + adds.plan.alt.share - 1) < 1e-9, 'two sets between them cover every run');
+  assert.match(unitsVerdict(adds).body, /In \d+% of runs the plan also includes B\./);
+  const drops = plan([['A', '100k', '3'], ['B', '10k', '1-3']], 5);   // B is in at the median but not when it runs slow
+  assert.equal(byName(drops, 'B').inPlan, true);
+  assert.deepEqual([drops.plan.alt.in, drops.plan.alt.out], [[], ['B']]);
+  assert.match(unitsVerdict(drops).body, /In \d+% of runs the plan drops B\./);
+});
+test('R3: the tracker table at 20 weeks is settled-first and the trade names the alternative', () => {
+  const r = planUnits({items: TAB, cap: 20}), v = unitsVerdict(r);
+  assert.equal(v.headline, '2 of 6 are settled for 20 weeks.'); assert.equal(v.fig, '2');
+  assert.match(v.body, /^ Data pipeline hardening and Forecast retrain are in on any reading of the ranges\. On best estimates Trader dashboard v2 takes [\d.]+ of the remaining [\d.]+ weeks \(in 49% of runs\)\. In \d+% of runs Alerting rewrite and Mobile approvals go in instead\./);
+  assert.deepEqual(r.plan.alt.in, ['Alerting rewrite', 'Mobile approvals']); assert.deepEqual(r.plan.alt.out, ['Trader dashboard v2']);
+  assert.ok(r.plan.planShare > 0 && r.plan.planShare < 1);
+  if(r.plan.planShare >= r.plan.alt.share) assert.match(v.body, /This exact plan comes up in \d+% of runs\./);
+  assert.match(v.body, /The plan is worth/);
+});
+test('R3: when nothing is contested the headline counts what fits', () => {
+  const v = unitsVerdict(plan([['A', '100k', '3'], ['B', '10k', '2'], ['C', '5k', '9']], 6));
+  assert.equal(v.headline, '2 of 3 fit in 6 weeks.'); assert.doesNotMatch(v.body, /On best estimates/);
+});
+test('R4: a zero-value prerequisite is an enabler for what pulled it in, not a £0 a week verdict', () => {
+  const r = planUnits({items: TAB, cap: 20});
+  const pipe = byName(r, 'Data pipeline hardening');
+  assert.deepEqual(pipe.dependents, [TAB.findIndex(x => x.name === 'Forecast retrain')]);
+  assert.match(unitsResultRows(r), /enabler for Forecast retrain · in 90%/);
+  assert.doesNotMatch(unitsResultRows(r), /£0 a week/);
+  const two = plan([['Base', '0', '2'], ['A', '50k', '2', 'Base'], ['B', '40k', '2', 'Base']], 10);
+  assert.match(unitsResultRows(two), /enabler for A and B · in/);
+  const md = unitsMarkdown({result: two, verdict: unitsVerdict(two), items: rows([['Base', '0', '2'], ['A', '50k', '2', 'Base'], ['B', '40k', '2', 'Base']])});
+  assert.match(md, /\| Base \| 0 \| 2 \| {2}\| enabler for A and B \|/);
+  const alone = plan([['Lonely', '0', '2'], ['A', '50k', '2']], 10);
+  assert.match(unitsResultRows(alone), /£0 a week/);
 });

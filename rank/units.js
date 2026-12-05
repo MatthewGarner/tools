@@ -228,12 +228,19 @@ export function planUnits({items = [], cap} = {}){
       zV[j * N + s] = R * Math.cos(a); zW[j * N + s] = R * Math.sin(a);
     }
   });
+  /* the exact plan SETS across the runs: a bitmask while it fits in a double, else the sorted places */
+  const maskable = m <= 52, setCounts = new Map();
+  const keyOf = sq => { if(maskable){ let k = 0; for(const j of sq) k += Math.pow(2, j); return k; } return sq.slice().sort((a, b) => a - b).join(','); };
+  const centralKey = keyOf(seq);
   const val = new Float64Array(m), wk = new Float64Array(m);
   const inCount = new Float64Array(m), totW = new Float64Array(N), totV = new Float64Array(N);
   let fits = 0;
   for(let s = 0; s < N; s++){
     for(let j = 0; j < m; j++){ val[j] = sample(dV[j], zV[j * N + s]); wk[j] = sample(dW[j], zW[j * N + s]); }
-    for(const j of choosePlan(val, wk, g.tcOrder, capW)) inCount[j]++;
+    const sq = choosePlan(val, wk, g.tcOrder, capW);
+    for(const j of sq) inCount[j]++;
+    const key = keyOf(sq), seen = setCounts.get(key);
+    if(seen) seen.n++; else setCounts.set(key, {n: 1, set: sq.slice()});
     let tw = 0, tv = 0;
     for(const j of seq){ tw += wk[j]; tv += val[j]; }
     totW[s] = tw; totV[s] = tv;
@@ -261,16 +268,24 @@ export function planUnits({items = [], cap} = {}){
   const orderJ = [...seq, ...left];
   const posOf = new Map(orderJ.map((j, p) => [j, p + 1]));
   const rowOf = j => live[j].row;
+  /* what the plan would look like most often if it were not this one */
+  let altEntry = null;
+  for(const [key, e] of setCounts) if(key !== centralKey && (!altEntry || e.n > altEntry.n)) altEntry = e;
+  const inSeq = new Set(seq), byPlace = j => posOf.get(j);
+  const alt = altEntry && {share: altEntry.n / N,
+    out: seq.filter(j => !altEntry.set.includes(j)).map(j => live[j].name),
+    in: altEntry.set.filter(j => !inSeq.has(j)).sort((a, b) => a - b).map(j => live[j].name)};
+  const dependentsOf = j => live.map((_, k) => k).filter(k => k !== j && g.tcOrder[k].includes(j) && (!inPlan[j] || inPlan[k])).sort((a, b) => byPlace(a) - byPlace(b)).map(rowOf);
   const out = live.map((r, j) => {
     const [start, end] = inPlan[j] ? startEnd.get(j) : [planEnd, planEnd + cWk[j]];
     return {i: r.row, name: r.name, inPlan: !!inPlan[j], pos: posOf.get(j), start, end, weeks: cWk[j], value: cVal[j],
       perWeek: perWeek(j), ownPerWeek: cVal[j] / cWk[j], withNeeds: withNeeds(j), pIn: inCount[j] / N, needs: g.needs[j].map(rowOf), neededBy: neededBy[j].map(rowOf),
-      pulledIn: !!pulledFlag[j], valueRange: [r.v.lo, r.v.hi], weeksRange: [r.w.lo, r.w.hi]};
+      pulledIn: !!pulledFlag[j], dependents: dependentsOf(j), valueRange: [r.v.lo, r.v.hi], weeksRange: [r.w.lo, r.w.hi]};
   });
   const byRow = new Map(out.map(o => [o.i, o]));
   const q = (a, p) => quantile(a, p);
   const plan = {count: seq.length, weeksP5: q(sw, .05), weeksP50: q(sw, .5), weeksP95: q(sw, .95),
-    valueP5: q(sv, .05), valueP50: q(sv, .5), valueP95: q(sv, .95), fitShare: seq.length ? fits / N : 0, unused: capW - planEnd, centralWeeks: planEnd};
+    valueP5: q(sv, .05), valueP50: q(sv, .5), valueP95: q(sv, .95), fitShare: seq.length ? fits / N : 0, planShare: (setCounts.get(centralKey)?.n ?? 0) / N, alt, unused: capW - planEnd, centralWeeks: planEnd};
   const order = orderJ.map(rowOf);
   return {order, rows: order.map(i => byRow.get(i)), items: out, plan, warnings, symbol, n: N, cap: capW, readable: m};
 }
@@ -286,10 +301,15 @@ export function unitsVerdict(r){
   }
   const {plan, rows, cap, symbol, readable} = r, capText = weeksWord(cap);
   const count = plan.count;
+  const settled = rows.filter(s => isSettledIn(s.pIn)), contested = rows.filter(s => isContested(s.pIn));
   let headline, fig;
   if(count === 0){ headline = 'Nothing fits in ' + capText + '.'; fig = ''; }
   else if(readable === 1){ headline = 'The only initiative fits in ' + capText + '.'; fig = ''; }
   else if(count === readable){ headline = 'All ' + count + ' fit in ' + capText + '.'; fig = String(count); }
+  else if(contested.length){
+    if(settled.length){ headline = settled.length + ' of ' + readable + (settled.length === 1 ? ' is' : ' are') + ' settled for ' + capText + '.'; fig = String(settled.length); }
+    else { headline = 'Nothing is settled for ' + capText + '.'; fig = ''; }
+  }
   else { headline = count + ' of ' + readable + (count === 1 ? ' fits' : ' fit') + ' in ' + capText + '.'; fig = String(count); }
   const parts = [];
   if(count === 0){
@@ -306,11 +326,26 @@ export function unitsVerdict(r){
       ', at ' + weeksWord(best.W) + '.' : 'No initiative has a value above zero.');
     return {headline, fig, contested: [], body: ' ' + parts.join(' ')};
   }
-  const settled = rows.filter(s => isSettledIn(s.pIn));
-  const contested = rows.filter(s => isContested(s.pIn));
-  if(settled.length) parts.push(joinNames(settled.map(s => s.name)) + (settled.length === 1 ? ' is' : ' are') + ' settled in.');
-  if(contested.length) parts.push('Contested: ' + contested.map(s => s.name + ' (' + pctShown(s.pIn) + '%)').join(', ') + '.');
-  parts.push('The plan is worth ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)).replace(/^(\S+) to /, '$1 to ') +
+  if(settled.length) parts.push(joinNames(settled.map(s => s.name)) + (settled.length === 1 ? ' is' : ' are') + ' in on any reading of the ranges.');
+  if(contested.length){
+    /* the contest, stated as a trade: what the best estimates put in the weeks left over, and what else happens */
+    const inContest = contested.filter(s => s.inPlan);
+    const left = cap - rows.filter(s => s.inPlan && isSettledIn(s.pIn)).reduce((a, s) => a + s.weeks, 0);
+    if(inContest.length){
+      const used = inContest.reduce((a, s) => a + s.weeks, 0), many = inContest.length > 1;
+      parts.push('On best estimates ' + (many ? joinNames(inContest.map(s => s.name + ' (' + pctShown(s.pIn) + '%)')) + ' take ' : inContest[0].name + ' takes ') +
+        fmtWeeks(used) + ' of the remaining ' + fmtWeeks(left) + ' weeks' + (many ? '.' : ' (in ' + pctShown(inContest[0].pIn) + '% of runs).'));
+    }
+    const alt = plan.alt;
+    if(alt){
+      const sameOut = alt.out.length === inContest.length && alt.out.every(n => inContest.some(s => s.name === n)), who = joinNames(alt.in), share = runsShare(alt.share);
+      if(alt.in.length && alt.out.length) parts.push('In ' + share + ' of runs ' + who + (alt.in.length === 1 ? ' goes' : ' go') + ' in instead' + (sameOut ? '' : ' of ' + joinNames(alt.out)) + '.');
+      else if(alt.in.length) parts.push('In ' + share + ' of runs the plan also includes ' + who + '.');
+      else parts.push('In ' + share + ' of runs the plan drops ' + joinNames(alt.out) + '.');
+      if(plan.planShare >= alt.share) parts.push('This exact plan comes up in ' + runsShare(plan.planShare) + ' of runs.');
+    }
+  }
+  parts.push('The plan is worth ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)) +
     ' a year and takes ' + range(plan.weeksP5, plan.weeksP95, v => String(Math.round(v))) + ' weeks; it fits in ' + capText +
     ' in ' + runsShare(plan.fitShare) + ' of runs.');
   const inPlan = rows.filter(s => s.inPlan), pulled = inPlan.filter(s => s.pulledIn);
