@@ -490,3 +490,24 @@ export function readUnitsLink(s){
   return {mode: s.m === 'u' ? 'units' : 'scores', units: {items, cap}};
 }
 export const unitsToLink = ({items, cap}) => ({i: items.map(r => [r.name, r.v, r.w, r.needs]), c: cap});
+
+/* Renaming row `index` from oldName to newName: the other rows' needs that matched the old name (exact, or the unique prefix
+   readNeeds allows) are rewritten to the new one. `items` already holds the new name. Returns [{index, needs}] for the rows that change. */
+export function renameNeeds(items, index, oldName, newName){
+  const next = String(newName ?? '').trim(), prev = String(oldName ?? '').trim();
+  if(!next || !prev || next === prev) return [];
+  const names = items.map((it, k) => k === index ? prev : it.name), changes = [];
+  items.forEach((it, k) => {
+    if(k === index || !String(it.needs ?? '').trim()) return;
+    let changed = false;
+    const needs = String(it.needs).split(/([,;])/).map(tok => {
+      if(tok === ',' || tok === ';' || !tok.trim()) return tok;
+      const hit = readNeeds(tok, names, k);
+      if(hit.idx.length !== 1 || hit.idx[0] !== index || hit.unknown.length || hit.ambiguous.length) return tok;
+      changed = true;
+      return tok.match(/^\s*/)[0] + next + tok.match(/\s*$/)[0];
+    }).join('');
+    if(changed) changes.push({index: k, needs});
+  });
+  return changes;
+}

@@ -314,10 +314,10 @@
     <div class="toolbar">
       <button class="btn" id="addrow">＋ Add initiative</button>
       <button class="btn" id="pastebtn">Paste from spreadsheet</button>
-      <span class="note">Scores 1–10. Weighted benefits ÷ effort (WSJF-style). Rename criteria and weights to match your scheme.</span>
+      <span class="note" id="snote">Scores 1–10. Weighted benefits ÷ effort (WSJF-style). Rename criteria and weights to match your scheme.</span>
     </div>
     <div class="pastebox" id="pastebox">
-      <p class="hint">One row per initiative: name, then 4 numbers (Value, Time criticality, Risk reduction, Effort). Tabs, commas, or markdown-table pipes all work — paste straight from Excel, Sheets, or a doc. Replaces the current table.</p>
+      <p class="hint" id="phint">One row per initiative: name, then 4 numbers (Value, Time criticality, Risk reduction, Effort). Tabs, commas, or markdown-table pipes all work — paste straight from Excel, Sheets, or a doc. Replaces the current table.</p>
       <textarea id="pastearea" spellcheck="false" placeholder="Onboarding revamp	8	7	5	6"></textarea>
       <div style="margin-top:8px">
         <button class="btn" id="pastego" data-capability="imports.spreadsheet">Import</button>
@@ -368,7 +368,7 @@
     <div id="odrows"></div>
   </section>
 
-  <section class="about">
+  <section class="about" id="about-scores">
     <h2>Why wobble the weights?</h2>
     <div class="prose">
     <p>Weighted prioritisation scores are guesses wearing a suit. This runs your scoring thousands of times with the weights and scores wobbled, and tells you which ranks survive — and which are noise you shouldn't argue about.</p>

@@ -44,6 +44,15 @@ const clampWeight = value => Math.max(0, Number(value.toPrecision(12)));
 
 /* examples + default weights live in ./examples.js (pure, invariant-tested) */
 
+/* the two sentences about the grid follow its actual criteria: their count and their names */
+const andList = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+function paintHints(){
+  const names = [...state.criteria.map(c => c.name.trim() || 'Criterion'), state.effort.name.trim() || 'Effort'];
+  $('phint').textContent = 'One row per initiative: name, then ' + names.length + ' numbers (' + names.join(', ') + '). Tabs, commas, or markdown-table pipes all work — paste straight from Excel, Sheets, or a doc. With a header row, columns are found by those names, in any order. Replaces the current table.';
+  $('pastearea').placeholder = 'Onboarding revamp' + names.map((_, i) => '\t' + [8, 7, 5, 6, 4, 3][i % 6]).join('');
+  $('snote').textContent = 'Scores 1–10. Weighted ' + andList(names.slice(0, -1)) + ' ÷ ' + names.at(-1) + ' (WSJF-style). Rename criteria and weights to match your scheme.';
+}
+
 /* ---------- table rendering ---------- */
 function renderHead(){
   const tr = $('headrow');
@@ -79,7 +88,7 @@ function renderHead(){
     // name edit updates BOTH fields; no resim (names don't affect the numeric result — batch 7)
     const setName = (v, src) => { c.name = v; if(src !== nm) nm.value = v; if(src !== sname) sname.value = v;
       w.setAttribute('aria-label', v + ' weight'); swn.setAttribute('aria-label', (v || 'Criterion') + ' weight, typed'); ssl.setAttribute('aria-label', (v || 'Criterion') + ' weight');
-      renderRows(); scheduleHashOnly(400); };
+      paintHints(); renderRows(); scheduleHashOnly(400); };
     nm.addEventListener('input', () => setName(nm.value, nm));
     sname.addEventListener('input', () => setName(sname.value, sname));
     // drag/type ANY control = live deterministic re-rank (FLIP); MC re-runs on commit (change).
@@ -156,7 +165,7 @@ function renderHead(){
   const enm = document.createElement('input');
   enm.className = 'cname'; enm.value = state.effort.name;
   enm.setAttribute('aria-label', 'Effort criterion name');
-  enm.addEventListener('input', () => { state.effort.name = enm.value; renderRows(); scheduleHashOnly(400); });   // name-only: no resim (see above)
+  enm.addEventListener('input', () => { state.effort.name = enm.value; paintHints(); renderRows(); scheduleHashOnly(400); });   // name-only: no resim (see above)
   const ed = document.createElement('div');
   ed.className = 'wrow'; ed.innerHTML = '<span>÷ divisor</span>';
   the.append(enm, ed);
@@ -300,7 +309,8 @@ function liveReweight(){
 /* ---------- the phone readout ---------- */
 const liveEl = $('liveread'), liveBtn = liveEl.querySelector('button');
 const livePhone = matchMedia('(pointer: coarse) and (max-width: 700px)');
-let liveFocus = false, liveSeen = true;
+let liveFocus = false;
+const seen = new Map();   // result holder id -> on screen, for whichever mode is showing
 /* written once per settled ranking, and only when it differs, so a screen reader hears it once per settle */
 function paintLive(){
   const R = lastResult;
@@ -311,17 +321,20 @@ function paintLive(){
   syncLive();
 }
 function syncLive(){
-  liveEl.classList.toggle('on', mode === 'scores' && livePhone.matches && liveFocus && !liveSeen && !!liveBtn.textContent);
-  liveEl.classList.toggle('stale', $('results').classList.contains('pending') || !!timer);
+  const units = mode === 'units';
+  if(units){ const t = U.liveText(document.activeElement) || (liveFocus ? liveBtn.textContent : ''); if(t !== liveBtn.textContent) liveBtn.textContent = t; }
+  liveEl.classList.toggle('on', livePhone.matches && liveFocus && !(seen.get(units ? 'urrows' : 'rrows') ?? true) && !!liveBtn.textContent);
+  liveEl.classList.toggle('stale', units ? U.pending() : $('results').classList.contains('pending') || !!timer);
 }
 const liveField = el => el === liveBtn || (!!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.closest('main'));
 document.addEventListener('focusin', e => { liveFocus = liveField(e.target); syncLive(); });
 document.addEventListener('focusout', () => setTimeout(() => { liveFocus = liveField(document.activeElement); syncLive(); }, 0));
-new IntersectionObserver(entries => { liveSeen = entries[entries.length - 1].isIntersecting; syncLive(); }).observe($('rrows'));
+const liveWatch = new IntersectionObserver(entries => { for(const e of entries) seen.set(e.target.id, e.isIntersecting); syncLive(); });
+liveWatch.observe($('rrows'));
 livePhone.addEventListener?.('change', syncLive);
 liveBtn.addEventListener('click', () => {
   document.activeElement?.blur?.();
-  $('results').scrollIntoView({behavior: motionStill() ? 'auto' : 'smooth', block: 'start'});
+  (mode === 'units' ? $('uresultcard') : $('results')).scrollIntoView({behavior: motionStill() ? 'auto' : 'smooth', block: 'start'});
 });
 
 /* ---------- render results ---------- */
@@ -571,7 +584,8 @@ async function ensureUnits(){
   const {mountUnits, readUnitsLink} = await import('./units-app.js');
   if(U) return;
   const units = pendingU ? readUnitsLink({m: 'u', u: pendingU}).units : null;
-  U = mountUnits({$, persist: () => scheduleHashOnly(400), hashLink, initial: units});
+  U = mountUnits({$, persist: () => scheduleHashOnly(400), hashLink, initial: units, onRender: () => syncLive()});
+  liveWatch.observe($('urrows'));
   pendingU = null;
 }
 function offerMode(){
@@ -584,12 +598,14 @@ async function setMode(next){
   if(next === 'units') await ensureUnits();
   mode = next;
   const units = mode === 'units';
-  $('pane-scores').hidden = units; $('resultcard').hidden = units;
+  $('pane-scores').hidden = units; $('resultcard').hidden = units; $('about-scores').hidden = units;
+  const aboutUnits = document.getElementById('about-units'); if(aboutUnits) aboutUnits.hidden = !units;
   $('pane-units').hidden = !units; $('uresultcard').hidden = !units;
   $('mode-scores').setAttribute('aria-pressed', String(!units));
   $('mode-units').setAttribute('aria-pressed', String(units));
   offerMode();
-  if(units){ clearTimeout(timer); timer = null; U.render(); } else schedule(0);   // scores re-simulates on return, as after any edit
+  if(units){ clearTimeout(timer); timer = null; U.render(); } else { schedule(0); paintLive(); }
+  syncLive();   // scores re-simulates on return, as after any edit
   scheduleHashOnly(50);
 }
 $('mode-scores').addEventListener('click', () => setMode('scores'));
@@ -618,6 +634,7 @@ else {
 paintWobble();
 paintKicker($('kicker'), '04', 'Ranking that survives its own uncertainty');
 wireCopyVerdict($('verdict'));
+paintHints();
 renderHead();
 renderRows();
 if(wantUnits) await setMode('units');

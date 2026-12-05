@@ -2,7 +2,8 @@
    so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
 import {captureFlip, applyFlip} from '../assets/motion.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
-import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, parseUnitsPaste, unitsPasteMessage, unitsToLink, fmtWeeks, N_TEXT} from './units.js';
+import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteMessage, unitsToLink, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
+import {pctStr} from './engine.js';
 import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_RULE, UNITS_HINT} from './units-render.js';
 import {UNITS_EXAMPLES, UNITS_STARTER} from './units-examples.js';
 
@@ -56,13 +57,21 @@ const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a valu
   `;
 const rowsOf = list => list.map(r => ({name: r[0], v: r[1], w: r[2], needs: r[3]}));
 
-export function mountUnits({$, persist, hashLink, initial}){
+export function mountUnits({$, persist, hashLink, initial, onRender = () => {}}){
   const state = initial ? {items: initial.items.map(r => ({...r})), cap: initial.cap} : {items: rowsOf(UNITS_EXAMPLES[0].items), cap: UNITS_EXAMPLES[0].cap};
   $('pane-units').innerHTML = PANE; $('uresultcard').innerHTML = RESULTS;
   const ids = new WeakMap(); let nextId = 0;
   const idOf = it => ids.get(it) ?? (ids.set(it, ++nextId), nextId);
-  let last = null, timer = null, removed = null;
+  let last = null, lastVerdict = null, timer = null, removed = null;
+  const was = new WeakMap();   // the name each row's needs were last in step with
 
+  const about = document.createElement('section');
+  about.className = 'about'; about.id = 'about-units';
+  about.innerHTML = '<h2>What the plan does and does not say</h2><div class="prose">' +
+    '<p>A single figure is taken as exact. A range is a 90% interval: you would give 90% odds that the true number sits between the low and the high, so the middle is likeliest and either tail is possible. This page plans ' + N_TEXT + ' times with every range drawn at random, and counts how often each item makes it in.</p>' +
+    '<p>The rule is the same in every run: take whatever gives the most value a year per week of effort, counting its unfinished needs in both, while it fits in the capacity. “In N%” is the share of runs where the item is in that run’s own plan; ' + SETTLED_IN + '% or more is settled in, ' + SETTLED_OUT + '% or less settled out, and between is contested. The line on each strip is the capacity: a bar that crosses it did not fit at the median weeks.</p>' +
+    '<p>It does not schedule people. The capacity is one pool of effort, nothing runs in parallel, and value is a steady yearly figure with no ramp, delay or discounting. It shows which choices are firm under your ranges, not what will happen.</p></div>';
+  $('about-scores').after(about);
   $('uhint').textContent = UNITS_HINT;
   $('urule').textContent = UNITS_RULE;
   $('ulegend').innerHTML =
@@ -118,7 +127,19 @@ export function mountUnits({$, persist, hashLink, initial}){
       const tdn = document.createElement('td'); tdn.dataset.label = 'Initiative';
       const nm = document.createElement('input'); nm.className = 'iname'; nm.value = r.name; nm.placeholder = 'Initiative name'; nm.title = r.name; nm.autocomplete = 'off';
       nm.setAttribute('aria-label', 'Initiative ' + (i + 1) + ' name');
-      nm.addEventListener('input', () => { r.name = nm.value; nm.title = nm.value; datalists(); flagAll(); schedule(120); persist(); });
+      if(!was.has(r)) was.set(r, r.name);
+      nm.addEventListener('input', () => {
+        const prev = was.get(r); r.name = nm.value; nm.title = nm.value;
+        /* a rename carries the other rows' needs with it (a blank name waits: the old name stays the anchor) */
+        if(nm.value.trim()){
+          for(const c of renameNeeds(state.items, i, prev, nm.value)){
+            state.items[c.index].needs = c.needs;
+            $('urows').querySelectorAll('tr:not(.undorow)')[c.index].querySelector('.ucn input').value = c.needs;
+          }
+          was.set(r, nm.value);
+        }
+        datalists(); flagAll(); schedule(120); persist();
+      });
       tdn.append(nm); tr.append(tdn);
       tr.append(cell(r, i, 'v', 'Value a year', 'ucv', 'value a year'), cell(r, i, 'w', 'Weeks', 'ucw', 'weeks'), cell(r, i, 'needs', 'Needs', 'ucn', 'needs'));
       const tdd = document.createElement('td'), del = document.createElement('button');
@@ -153,13 +174,14 @@ export function mountUnits({$, persist, hashLink, initial}){
     const has = R.readable > 0;
     $('uph').hidden = has; $('uresults').hidden = !has;
     if(!has) return;
-    const v = unitsVerdict(R);
+    const v = lastVerdict = unitsVerdict(R);
     paintMetrics($('umetrics'), '', [fmtWeeks(R.cap) + (R.cap === 1 ? ' week capacity' : ' weeks capacity')]);
     paintVerdict($('uverdict'), v.headline, v.fig);
     $('usubverdict').textContent = v.body.trim();
     const holder = $('urrows'), old = captureFlip(holder, 'data-item-idx');
     holder.innerHTML = unitsResultRows(R);
     applyFlip(holder, 'data-item-idx', old);
+    onRender();
   }
   function schedule(ms){ clearTimeout(timer); timer = setTimeout(() => { timer = null; render(); }, ms); }
 
@@ -218,6 +240,14 @@ export function mountUnits({$, persist, hashLink, initial}){
   renderRows(); render();
   return {
     state, render, schedule,
+    pending: () => !!timer,
+    /* the phone read-out: the headline, then the row being edited */
+    liveText(el){
+      if(!last || !last.readable || !lastVerdict) return '';
+      const tr = el?.closest?.('#urows tr:not(.undorow)'), at = tr ? [...$('urows').querySelectorAll('tr:not(.undorow)')].indexOf(tr) : -1;
+      const x = last.items.find(y => y.i === at);
+      return lastVerdict.headline + (x ? ' · ' + x.name + ': in ' + pctStr(x.pIn) : '');
+    },
     link: () => unitsToLink(state),
     set(units){ removed = null; state.items = units.items.map(r => ({...r})); state.cap = units.cap; $('ucap').value = state.cap; renderRows(); render(); },
     blank: () => load({items: UNITS_STARTER.items, cap: UNITS_STARTER.cap}),
