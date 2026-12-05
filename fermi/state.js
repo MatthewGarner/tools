@@ -151,11 +151,7 @@ export function receiptChipLabel(receipt){
     : r.status === 'not-used' ? 'Gauge · not used' : 'Gauge · review needed';
 }
 
-/* Has the formula been replaced rather than edited? True only when both formulas name
-   variables and share none. The question and unit an example, template or link brought
-   with it describe that formula, so they go when it does. Pure. */
+/* replaced, not edited: both formulas name variables and share none. Pure. */
 export function formulaReplaced(arrivedNames, currentNames){
-  if(!arrivedNames?.length || !currentNames?.length) return false;
-  const arrived = new Set(arrivedNames);
-  return !currentNames.some(name => arrived.has(name));
+  return !!arrivedNames?.length && !!currentNames?.length && !currentNames.some(n => arrivedNames.includes(n));
 }

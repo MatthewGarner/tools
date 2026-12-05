@@ -116,10 +116,10 @@ test('calling divisorCrossings for the second variant leaves every existing figu
 test('each variant\'s caution is named, A first; a clean variant adds nothing', () => {
   const cb = words.divisorCaution(engine.divisorCrossings(b, {seed: SEEDS.B}));
   const ca = words.divisorCaution(engine.divisorCrossings(a, {seed: SEEDS.A}));
-  const lines = words.namedCautionLines('B', cb);
+  const lines = words.cautionLines(cb, 'B');
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^Variant B: No single answer: gap is below zero in 21% of runs and above it in 79%/);
   assert.ok(!/[“”]/.test(lines[0]));
-  assert.deepEqual(words.namedCautionLines('A', ca), []);
-  assert.deepEqual(words.namedCautionLines('A', null), []);
+  assert.deepEqual(words.cautionLines(ca, 'A'), []);
+  assert.deepEqual(words.cautionLines(null, 'A'), []);
 });

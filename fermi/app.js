@@ -8,7 +8,7 @@ import {histLayout} from './histlayout.js';
 import {mountPour, pourVerdict} from './pour.js';
 import {confess, asciiNum, CAP} from './solve.js';
 import {SEEDS, N, POUR_GRAINS, CF_SEED, CF_N} from './seeds.js';
-import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, cautionLines, namedCautionLines, p50Name, probText, evenOdds, invalidNote,
+import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, cautionLines, p50Name, probText, evenOdds, invalidNote,
   unmeasuredNote, underflowNote, arithmeticSentence, waitingMessage, suffixWarnings, distOverrideNotes,
   estimateMethod, rangeAria, nothingPlausible, cashflowMethod, pctProb} from './words.js';
 import {simulateCashflow} from './cashflow.js';
@@ -170,23 +170,15 @@ function snapshot(){
     thresh: threshStr,
   };
 }
-/* The question and unit are stored only in these two fields (and, from there, in each
-   variant's snapshot and the URL). One that arrived with an example, a template or a link
-   describes the formula it arrived with: replace that formula wholesale and they go, unless
-   the user has typed in the field since. Anything else that loads a snapshot never clears. */
+/* a question/unit that arrived with the formula (example, template, link) goes when that formula is replaced; typed ones stay */
 let arrival = null;
-function formulaNames(src){
-  try{ return collectVars(parse(tokenize(src.trim())), []); }catch(e){ return null; }
-}
-function markArrival(){
-  arrival = {names: formulaNames($('formula').value) || [], typedQuestion: false, typedUnit: false};
-}
+const formulaNames = src => { try{ return collectVars(parse(tokenize(src.trim())), []); }catch(e){ return null; } };
+const markArrival = () => { arrival = {names: formulaNames($('formula').value) || [], q: 0, u: 0}; };
 function dropArrivedContext(){
-  if(!arrival) return;
-  const names = formulaNames($('formula').value);
+  const names = arrival && formulaNames($('formula').value);
   if(!names || !formulaReplaced(arrival.names, names)) return;
-  if(!arrival.typedQuestion) $('estimatequestion').value = '';
-  if(!arrival.typedUnit) $('estimateunit').value = '';
+  if(!arrival.q) $('estimatequestion').value = '';
+  if(!arrival.u) $('estimateunit').value = '';
   arrival = null;
 }
 function loadSnap(s){
@@ -274,7 +266,6 @@ function computeScenario(snap, scen){
     }
     const sum = summariseEstimate({ast, varNames: names, ranges, dists}, {seed: SEEDS[scen], n: N});
     if(sum.raw.length < N * 0.5) return null;
-    /* the same caution this variant gets when it is the one on screen: its own seed, a pass that draws nothing from the figures' */
     sum.caution = divisorCaution(divisorCrossings({ast, varNames: names, ranges, dists}, {seed: SEEDS[scen]}));
     return sum;
   }catch(e){ return null; }
@@ -721,16 +712,16 @@ function renderResults(){
   paintMetrics($('metrics'), '', []);
   updateModelTrace();
   reviewDetail();
-  const otherLetter = active === 'A' ? 'B' : 'A';
-  const sayText = r.caution.sentence ? (compareOn ? 'Variant ' + active + ': ' : '') + r.caution.sentence : verdictSentence(p10Text, p50Text, p90Text, unit);
+  const otherLetter = active === 'A' ? 'B' : 'A', named = compareOn ? 'Variant ' + active + ': ' : '';
+  const sayText = r.caution.sentence ? named + r.caution.sentence : verdictSentence(p10Text, p50Text, p90Text, unit);
   const ratio = (r.p10 > 0) ? r.p90 / r.p10 : NaN;
   const spreadText = isFinite(ratio)
     ? 'Spread: ×' + ratioStr(ratio) + ' (P90 / P10)' + (ratio > 10 ? ' — an order-of-magnitude answer, and that’s fine.' : '')
     : 'Spread: ' + fmt(r.p90 - r.p10) + ' (P90 − P10)';
   const notes = [];
   if(r.invalid > 0) notes.push(invalidNote(r.invalid, N));
-  notes.push(...(compareOn ? r.caution.notes.map(t => 'Variant ' + active + ': ' + t) : r.caution.notes));
-  if(compareOn) notes.push(...namedCautionLines(otherLetter, lastBy[otherLetter]?.caution));
+  notes.push(...r.caution.notes.map(t => named + t));
+  if(compareOn) notes.push(...cautionLines(lastBy[otherLetter]?.caution, otherLetter));
   if(r.unmeasured.length) notes.push(unmeasuredNote(r.unmeasured));
   const tiny = underflowNote(r.sorted, r.ranges, r.ast);
   if(tiny) notes.push(tiny);
@@ -1336,9 +1327,7 @@ for(const ex of EXAMPLES){
   $('chips').appendChild(b);
 }
 /* what a copied summary says about divisors that cross zero, as plain sentences */
-/* in compare mode, both variants' cautions, A then B, each named */
-const compareCautionLines = () => ['A', 'B'].flatMap(k => namedCautionLines(k, k === active ? last?.caution : lastBy[k]?.caution));
-const cautionsForCopy = () => compareOn ? compareCautionLines() : cautionLines(last.caution);
+const cautionsForCopy = () => compareOn ? ['A', 'B'].flatMap(k => cautionLines(k === active ? last.caution : lastBy[k]?.caution, k)) : cautionLines(last.caution);
 $('copy').addEventListener('click', async () => {
   ensureFreshEstimate();
   if(!last) return;
@@ -1407,7 +1396,7 @@ function distExport(embed = true){
     outline: other && L.ok ? outlineOf(other, L) : null, outlineColor: otherLetter === 'A' ? C.accent : C.accent2,
     compare: compareOn ? {active, other: other ? otherLetter : ''} : null,
     variants: compareOn && other ? [variantOf('A', lastBy.A, active === 'A' ? snapshot() : scenStore.A), variantOf('B', lastBy.B, active === 'B' ? snapshot() : scenStore.B)] : null,
-    cautions: compareOn && other ? namedCautionLines(otherLetter, other.caution) : [],
+    cautions: other ? cautionLines(other.caution, otherLetter) : [],
     compareText: cmpP ? 'B exceeds A in ' + cmpP + ' (independently sampled; sensitivity, not a chance state).' : '',
   }, {colors: C, measure, fonts: EXPORT_FONTS}));
 }
@@ -1417,8 +1406,8 @@ wireExports({buttons: {dlsvg: $('distsvg'), dlpng: $('png'), copypng: $('distcop
 wirePrintArtefact({getSvg: () => lightly(() => pageMode === 'cf' ? cfExport(false) : view === 'tree' ? treeExport(false) : distExport(false))});
 
 $('formula').addEventListener('input', () => { dropArrivedContext(); schedule(120); });
-$('estimatequestion').addEventListener('input', () => { if(arrival) arrival.typedQuestion = true; schedule(120); });
-$('estimateunit').addEventListener('input', () => { if(arrival) arrival.typedUnit = true; schedule(120); });
+$('estimatequestion').addEventListener('input', () => { if(arrival) arrival.q = 1; schedule(120); });
+$('estimateunit').addEventListener('input', () => { if(arrival) arrival.u = 1; schedule(120); });
 $('editmodel').addEventListener('click', () => setAuthorOpen(true, {focus:true}));
 $('returntoreview').addEventListener('click', () => setAuthorOpen(false, {focus:true}));
 for(const key of ['p10', 'p50', 'p90']){

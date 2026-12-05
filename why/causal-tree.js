@@ -51,10 +51,10 @@ function measureEntry(entry, model, diff, measure, widthOverride = null){
     assumption.note = state(assumption.node); assumption.badge = badge(assumption, diff);
     assumption.warning = nodeWarning(model, assumption.node);
     assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 10px sans-serif', assumption.w - 12, measure) : [];
-    assumption.h = Math.max(44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + 8);
+    assumption.h = Math.max(44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + (assumption.warning ? 4 : 0) + 8);
   });
   const assumptions = entry.assumptions.length ? 19 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) + 8 : 0;
-  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + 10;
+  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + (entry.warning ? 4 : 0) + 10;
 }
 
 /* The layout model is immutable: connectors only ever cross their reserved gutter,
