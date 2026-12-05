@@ -1,0 +1,231 @@
+/* Rank in pounds and weeks: the readers, the plan rule, the simulation and the verdict. */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readValue, readWeeks, readNeeds, dist, sample, normalCdf, choosePlan, planUnits, unitsVerdict, fmtMoney,
+  N, N_TEXT, Z90, isSettledIn, isSettledOut, isContested, runsShare} from '../units.js';
+import {verdictCopy} from '../engine.js';
+import {UNITS_EXAMPLES} from '../examples.js';
+
+const rows = list => list.map(([name, v, w, needs = '']) => ({name, v, w, needs}));
+const plan = (list, cap) => planUnits({items: rows(list), cap});
+const byName = (r, name) => r.items.find(x => x.name === name);
+
+/* ---------- readers ---------- */
+test('readValue: every accepted form', () => {
+  const v = (s, lo, hi = lo, symbol = '') => assert.deepEqual(readValue(s), {lo, hi, symbol}, JSON.stringify(s));
+  v('80000', 80000); v('80k', 80000); v('£80k', 80000, 80000, '£'); v('1.2m', 1.2e6); v('$1.2M', 1.2e6, 1.2e6, '$');
+  v('£80k-£140k', 80000, 140000, '£'); v('80k–140k', 80000, 140000); v('80k - 140k', 80000, 140000); v('80k to 140k', 80000, 140000);
+  v('80-140k', 80000, 140000); v('€80-140k', 80000, 140000, '€'); v('120,000', 120000); v('£1,200,000', 1.2e6, 1.2e6, '£');
+  v('£80k/yr', 80000, 80000, '£'); v('£80k a year', 80000, 80000, '£'); v('80k pa', 80000); v('80k p.a.', 80000); v('£80k per year', 80000, 80000, '£');
+  v('0', 0); v('£0', 0, 0, '£'); v('0-50k', 0, 50000); v('0.5m-1.5m', 5e5, 1.5e6);
+  v('140k-80k', 80000, 140000);                       // low and high swapped
+  v('  £950 ', 950, 950, '£'); v('1.5k', 1500);
+});
+test('readValue: rejects', () => {
+  for(const bad of ['', '  ', 'abc', '-5', '-80k', '£-80k', '80k-', '-', '80k 140k', '1,5', '80k-140k-200k', '1.2.3k', 'k', '£', null, undefined])
+    assert.equal(readValue(bad), null, JSON.stringify(bad));
+});
+test('readWeeks: every accepted form and its rejects', () => {
+  const w = (s, lo, hi = lo) => assert.deepEqual(readWeeks(s), {lo, hi}, JSON.stringify(s));
+  w('4', 4); w('4-6', 4, 6); w('4–6w', 4, 6); w('5 weeks', 5); w('2.5', 2.5); w('1 week', 1); w('3 wks', 3); w('4 to 6', 4, 6); w('6-4', 4, 6); w(' 7w ', 7);
+  for(const bad of ['', '0', '0-3', '-2', 'abc', '4-', 'w', '4-6-8', '1,5', null]) assert.equal(readWeeks(bad), null, JSON.stringify(bad));
+});
+test('readNeeds: exact (any case), unique prefix, comma or semicolon, no self-need, ambiguity and unknowns reported', () => {
+  const names = ['Sync engine rewrite', 'Offline reading', 'Offline maps', 'Resume position', ''];
+  assert.deepEqual(readNeeds('sync engine rewrite', names), {idx: [0], unknown: [], ambiguous: []});
+  assert.deepEqual(readNeeds('Sync; resume', names).idx, [0, 3]);
+  assert.deepEqual(readNeeds('Sync, Resume position, sync', names).idx, [0, 3], 'repeats are one need');
+  assert.deepEqual(readNeeds('offline reading', names).idx, [1], 'an exact name beats the prefix it shares with another');
+  const amb = readNeeds('offline', names);
+  assert.deepEqual(amb.idx, []); assert.deepEqual(amb.ambiguous, [{text: 'offline', matches: [1, 2]}]);
+  const unk = readNeeds('payments, Sync', names);
+  assert.deepEqual(unk.idx, [0]); assert.deepEqual(unk.unknown.map(u => u.text), ['payments']);
+  const self = readNeeds('Resume position', names, 3);
+  assert.deepEqual(self.idx, []); assert.equal(self.unknown[0].reason, 'an initiative cannot need itself');
+  assert.deepEqual(readNeeds('', names), {idx: [], unknown: [], ambiguous: []});
+  assert.deepEqual(readNeeds(' , ; ', names).idx, []);
+});
+
+/* ---------- distributions ---------- */
+test('a range is a lognormal 90% interval; its median is sqrt(lo*hi)', () => {
+  const d = dist(80000, 140000);
+  assert.equal(d.kind, 'lognormal');
+  assert.ok(Math.abs(d.median - Math.sqrt(80000 * 140000)) < 1e-9);
+  assert.ok(Math.abs(sample(d, 0) - d.median) < 1e-6, 'z = 0 is the median');
+  assert.ok(Math.abs(sample(d, -Z90) - 80000) < 1, 'z = -1.645 is the 5th percentile');
+  assert.ok(Math.abs(sample(d, Z90) - 140000) < 1, 'z = 1.645 is the 95th percentile');
+});
+test('a single figure is fixed; a range from 0 is uniform on [0, hi] with median hi/2', () => {
+  assert.deepEqual([dist(5, 5).kind, dist(5, 5).median, sample(dist(5, 5), 3)], ['fixed', 5, 5]);
+  const u = dist(0, 100);
+  assert.deepEqual([u.kind, u.median], ['uniform', 50]);
+  assert.ok(Math.abs(sample(u, 0) - 50) < 1e-6);
+  assert.ok(sample(u, -9) >= 0 && sample(u, 9) <= 100);
+  assert.ok(Math.abs(normalCdf(1.6448536) - 0.95) < 1e-6 && Math.abs(normalCdf(-1) - 0.158655) < 1e-5);
+  assert.equal(dist(0, 0).kind, 'fixed');
+});
+test('the simulated runs reproduce the typed interval: the plan\'s value percentiles bracket a lone item\'s range', () => {
+  const r = plan([['A', '£80k-£140k', '4']], 10);
+  assert.ok(Math.abs(r.plan.valueP5 - 80000) / 80000 < 0.03, String(r.plan.valueP5));
+  assert.ok(Math.abs(r.plan.valueP95 - 140000) / 140000 < 0.03, String(r.plan.valueP95));
+  assert.ok(Math.abs(r.plan.valueP50 - Math.sqrt(80000 * 140000)) / 105830 < 0.02);
+  assert.equal(r.items[0].value, dist(80000, 140000).median);
+});
+
+/* ---------- the plan rule, worked by hand ---------- */
+test('a prerequisite is pulled in by its dependent, ahead of it, and counts toward the bundle', () => {
+  // A (0, 4w) <- B (100k, 4w): bundle £100k over 8w = 12.5k/w beats C at 10k/w. Capacity 8 is then spent.
+  const r = plan([['A', '0', '4'], ['B', '100k', '4', 'A'], ['C', '10k', '1']], 8);
+  assert.deepEqual(r.order, [0, 1, 2]);
+  assert.deepEqual(r.items.map(x => [x.name, x.inPlan, x.pos, x.start, x.end]), [['A', true, 1, 0, 4], ['B', true, 2, 4, 8], ['C', false, 3, 8, 9]]);
+  assert.deepEqual(r.items.map(x => x.pIn), [1, 1, 0]);
+  assert.equal(r.plan.count, 2); assert.equal(r.plan.fitShare, 1); assert.equal(r.plan.unused, 0);
+  assert.deepEqual(byName(r, 'B').needs, [0]); assert.deepEqual(byName(r, 'A').neededBy, [1]);
+  assert.equal(byName(r, 'A').pulledIn, true); assert.equal(byName(r, 'B').pulledIn, false);
+});
+test('a zero-value enabler is never chosen on its own', () => {
+  const r = plan([['A', '0', '1'], ['C', '10k', '5']], 6);
+  assert.deepEqual(r.items.map(x => x.inPlan), [false, true]);
+  const none = plan([['A', '0', '1'], ['C', '10k', '5']], 3);
+  assert.equal(none.plan.count, 0); assert.equal(unitsVerdict(none).headline, 'Nothing fits in 3 weeks.');
+});
+test('a later, smaller item fills the capacity a bigger one could not use', () => {
+  // A 20k/w takes 5 of 7; B (15k/w, 6w) no longer fits; C (12k/w, 1w) does.
+  const r = plan([['A', '100k', '5'], ['B', '90k', '6'], ['C', '12k', '1']], 7);
+  assert.deepEqual(r.items.map(x => x.inPlan), [true, false, true]);
+  assert.deepEqual(r.order, [0, 2, 1]);
+  assert.equal(r.plan.unused, 1);
+});
+test('ties go to the earlier row', () => {
+  const r = plan([['First', '60k', '3'], ['Second', '60k', '3']], 3);
+  assert.deepEqual(r.items.map(x => x.inPlan), [true, false]);
+  const rev = plan([['Second', '60k', '3'], ['First', '60k', '3']], 3);
+  assert.equal(rev.items[0].name, 'Second'); assert.equal(rev.items[0].inPlan, true);
+});
+test('choosePlan alone: the plan rule is one function over arrays', () => {
+  assert.deepEqual(choosePlan([0, 100, 10], [4, 4, 1], [[], [0], []], 8), [0, 1]);
+});
+test('a cycle is ignored and warned: each item stands on its own', () => {
+  const r = plan([['A', '50k', '2', 'B'], ['B', '50k', '2', 'A'], ['C', '10k', '2', 'A']], 10);
+  assert.deepEqual(r.warnings.filter(w => w.kind === 'cycle').map(w => w.names), [['A', 'B']]);
+  assert.deepEqual(r.items.map(x => x.inPlan), [true, true, true]);
+  assert.deepEqual(byName(r, 'A').needs, []); assert.deepEqual(byName(r, 'B').needs, []);
+  assert.deepEqual(byName(r, 'C').needs, [0], 'a need on a cycle member is kept: that member has no needs of its own');
+  assert.deepEqual(r.items.map(x => x.pIn), [1, 1, 1]);
+});
+test('unknown, ambiguous and unreadable-row needs are warned and ignored; unreadable rows are left out', () => {
+  const r = plan([['Alpha one', '50k', '2', 'nothing'], ['Alpha two', '50k', '2', 'alpha'], ['Broken', 'lots', '2'], ['D', '10k', '1', 'Broken'], ['', '', '']], 10);
+  const kinds = r.warnings.map(w => w.kind).sort();
+  assert.deepEqual(kinds, ['ambiguous-need', 'need-unreadable', 'unknown-need', 'unreadable']);
+  assert.deepEqual(r.items.map(x => x.name), ['Alpha one', 'Alpha two', 'D']);
+  assert.equal(r.readable, 3);
+  assert.ok(!r.warnings.some(w => w.i === 4), 'a wholly blank row is silent');
+});
+
+/* ---------- the simulation ---------- */
+test('same input, same output, run after run', () => {
+  const list = UNITS_EXAMPLES[0].items;
+  assert.deepEqual(plan(list, 28), plan(list, 28));
+});
+test('N is 8,000 and every surface can print it', () => { assert.equal(N, 8000); assert.equal(N_TEXT, '8,000'); assert.equal(plan([['A', '1k', '1']], 5).n, 8000); });
+test('independent items with ample capacity stay at 100% whatever range another row is given', () => {
+  for(const second of ['£10k', '£1k-£900k', '£0-£500k'])
+    for(const wk of ['2', '1-30']){
+      const r = plan([['A', '£80k-£140k', '4-6'], ['B', second, wk]], 1000);
+      assert.deepEqual(r.items.map(x => x.pIn), [1, 1], second + ' / ' + wk);
+    }
+});
+test('a row\'s draws do not move when a neighbour\'s range, or readability, changes', () => {
+  const a = plan([['A', '£80k-£140k', '4-6'], ['B', '£10k', '2']], 1000);
+  const b = plan([['A', '£80k-£140k', '4-6'], ['B', '£1k-£400k', '1-9']], 1000);
+  const c = plan([['A', '£80k-£140k', '4-6'], ['B', 'oops', '']], 1000);
+  assert.ok(a.plan.count === 2 && b.plan.count === 2);
+  const alone = plan([['A', '£80k-£140k', '4-6']], 1000);
+  assert.deepEqual([c.plan.valueP5, c.plan.weeksP95], [alone.plan.valueP5, alone.plan.weeksP95]);
+});
+test('fitShare: 1 with fixed weeks that fit, 0 when nothing fits, between when ranges straddle the capacity', () => {
+  assert.equal(plan([['A', '10k', '4'], ['B', '10k', '5']], 9).plan.fitShare, 1);
+  const none = plan([['A', '10k', '10']], 5);
+  assert.deepEqual([none.plan.count, none.plan.fitShare], [0, 0]);
+  const mid = plan([['A', '10k', '8-12']], 10).plan.fitShare;
+  assert.ok(mid > 0.3 && mid < 0.7, String(mid));
+});
+test('the plan\'s totals come from the central plan\'s set: weeks p5 <= p50 <= p95 and value likewise', () => {
+  const p = plan(UNITS_EXAMPLES[0].items, 28).plan;
+  assert.ok(p.weeksP5 < p.weeksP50 && p.weeksP50 < p.weeksP95 && p.valueP5 < p.valueP50 && p.valueP50 < p.valueP95);
+  assert.ok(Math.abs(p.unused - (28 - p.centralWeeks)) < 1e-9);
+});
+
+/* ---------- the default examples ---------- */
+test('the default example tells its story: a zero-value prerequisite, settled in, contested, settled out, honestly at risk', () => {
+  const ex = UNITS_EXAMPLES[0], r = plan(ex.items, ex.cap);
+  assert.equal(ex.cap, 28);
+  const sync = byName(r, 'Sync engine rewrite');
+  assert.equal(sync.value, 0); assert.equal(sync.inPlan, true); assert.equal(sync.pulledIn, true, 'the plan pulls in a zero-value prerequisite');
+  assert.ok(r.items.filter(x => isSettledIn(x.pIn)).length >= 2);
+  assert.ok(r.items.filter(x => isContested(x.pIn)).length >= 2, 'a contested pair');
+  assert.ok(r.items.some(x => isSettledOut(x.pIn)));
+  assert.ok(r.plan.fitShare > 0.4 && r.plan.fitShare < 0.8, String(r.plan.fitShare));
+  assert.deepEqual(r.warnings, []);
+  const seq = r.items.filter(x => x.inPlan).sort((x, y) => x.pos - y.pos);
+  seq.forEach((x, i) => assert.equal(x.start, i ? seq[i - 1].end : 0, 'each plan item starts where the last ended'));
+});
+test('the ops example has a two-step chain that comes in as a block', () => {
+  const ex = UNITS_EXAMPLES[1], r = plan(ex.items, ex.cap);
+  assert.deepEqual(byName(r, 'Autoscaling for peak days').needs, [1]);
+  assert.deepEqual(byName(r, 'Containerise services').needs, [0]);
+  assert.ok(['Standardise build images', 'Containerise services', 'Autoscaling for peak days'].every(n => byName(r, n).inPlan));
+  assert.ok(r.order.indexOf(0) < r.order.indexOf(1) && r.order.indexOf(1) < r.order.indexOf(2));
+});
+test('left-out items are ordered by their own value per week; plan items by sequence; positions are 1..n', () => {
+  const r = plan(UNITS_EXAMPLES[0].items, 28);
+  assert.deepEqual(r.rows.map(x => x.pos), r.rows.map((_, i) => i + 1));
+  const left = r.rows.filter(x => !x.inPlan).map(x => x.perWeek);
+  assert.deepEqual(left, [...left].sort((a, b) => b - a));
+  for(const x of r.rows.filter(x => !x.inPlan)) assert.equal(x.start, r.plan.centralWeeks);
+});
+
+/* ---------- the words ---------- */
+test('thresholds are the ones verdictCopy uses, applied to percentages as printed', () => {
+  assert.equal(isSettledIn(0.845), true); assert.equal(isSettledIn(0.844), false);
+  assert.equal(isSettledOut(0.15), true); assert.equal(isSettledOut(0.155), false);
+  const top = p => verdictCopy([{name: 'A', ptop: p}, {name: 'B', ptop: .05}], 1).headline;
+  assert.match(top(0.845), /settled/); assert.doesNotMatch(top(0.845), /Nothing/);
+  assert.match(top(0.844), /Nothing is settled/);
+  const contested = p => verdictCopy([{name: 'A', ptop: p}, {name: 'B', ptop: .9}], 1).contested.length;
+  assert.equal(contested(0.15), 0); assert.equal(contested(0.155), 1);
+});
+test('money prints compactly with the typed symbol', () => {
+  assert.deepEqual([fmtMoney(80000), fmtMoney(1.2e6), fmtMoney(950), fmtMoney(33166), fmtMoney(2739), fmtMoney(1500, '$'), fmtMoney(0), fmtMoney(999600), fmtMoney(12.4e6, '€')],
+    ['£80k', '£1.2m', '£950', '£33k', '£2.7k', '$1.5k', '£0', '£1m', '€12m']);
+});
+test('headlines: N of M, All N, Nothing, and the singular forms', () => {
+  assert.equal(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).headline, '5 of 7 fit in 28 weeks.');
+  assert.equal(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).fig, '5');
+  const all = unitsVerdict(plan([['A', '1k', '10'], ['B', '1k', '10'], ['C', '1k', '10'], ['D', '1k', '10'], ['E', '1k', '10']], 60));
+  assert.equal(all.headline, 'All 5 fit in 60 weeks.'); assert.equal(all.fig, '5');
+  const none = unitsVerdict(plan([['Big job', '£50k', '9'], ['Small job', '£5k', '6', ''], ['Chain', '£1k', '2', 'Big job']], 4));
+  assert.equal(none.headline, 'Nothing fits in 4 weeks.'); assert.equal(none.fig, '');
+  assert.match(none.body, /Small job.* 6 weeks\./, 'names the smallest qualifying bundle and its weeks');
+  assert.equal(unitsVerdict(plan([['A', '1k', '1'], ['B', '1k', '30']], 1)).headline, '1 of 2 fits in 1 week.');
+  assert.equal(unitsVerdict(plan([], 5)).headline, 'Nothing to plan yet.');
+});
+test('the body keeps its order: settled in, contested, the plan sentence, prerequisites, leftover weeks', () => {
+  const v = unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)), b = v.body;
+  const at = s => { const i = b.indexOf(s); assert.ok(i >= 0, s + ' in ' + b); return i; };
+  assert.ok(at('are settled in.') < at('Contested: ') && at('Contested: ') < at('The plan is worth ') && at('The plan is worth ') < at('is in because') && at('is in because') < at('left over.'));
+  assert.match(b, /The plan is worth £\d+k to £\d+k a year and takes \d+ to \d+ weeks; it fits in 28 weeks in \d+% of runs\./);
+  assert.match(b, /Sync engine rewrite is in because Offline reading needs it\./);
+  assert.match(b, /Contested: Club challenges \(\d+%\), Home widget \(\d+%\)\./);
+  assert.deepEqual(v.contested.map(x => x.name), ['Club challenges', 'Home widget']);
+});
+test('every percentage the body prints is the row\'s own rounded pIn, and the plan sentence is the plan block\'s', () => {
+  const r = plan(UNITS_EXAMPLES[0].items, 28), b = unitsVerdict(r).body;
+  for(const x of r.items.filter(x => isContested(x.pIn))) assert.ok(b.includes(x.name + ' (' + Math.round(x.pIn * 100) + '%)'));
+  assert.ok(b.includes('in ' + runsShare(r.plan.fitShare) + ' of runs'));
+  assert.equal(runsShare(0.999), 'over 99%'); assert.equal(runsShare(0.001), 'under 1%');
+});
+test('no leftover sentence under one week; capacity left is stated when there is some', () => {
+  assert.doesNotMatch(unitsVerdict(plan([['A', '1k', '4.5']], 5)).body, /left over/);
+  assert.match(unitsVerdict(plan([['A', '1k', '4']], 10)).body, /6 weeks are left over\./);
+});

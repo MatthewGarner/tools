@@ -1,0 +1,316 @@
+/* Rank in pounds and weeks: a pure engine, separate from engine.js.
+
+   Each initiative has a value a year and weeks of effort (one figure, or a 90% range), and may need other
+   initiatives finished first. One pool of weeks (the capacity) is spent in order of value per week, an
+   item's unfinished needs counting towards its weeks and its value. The same rule gives the central plan
+   (medians) and the plan of every simulated run, so "in N% of runs" is the plan rule's own answer, not a
+   second opinion.
+
+   Random draws: every readable row owns a stream (mulberry32 seeded from SEED and the row's place) and
+   in every run draws exactly two standard normals from it, value then weeks, whatever its cells hold. So
+   editing one row's range, or a half-typed cell on another row, never moves any other row's draws.
+   Normals come from Box-Muller (two uniforms per pair, no rejection), so the draw count never depends on
+   the data. A value range starting at 0 is uniform on [0, hi]: its value normal goes through the normal CDF. */
+import {mulberry32, quantile, Z90} from '../assets/series.js';
+export {Z90};
+
+export const N = 8000;
+export const N_TEXT = N.toLocaleString('en-US');
+export const SEED = 0x7A11;
+/* The same lines verdictCopy applies in engine.js, to percentages as printed (a test holds them together) */
+export const SETTLED_IN = 85, SETTLED_OUT = 15;
+export const pctShown = p => Math.round(p * 100);
+export const isSettledIn = p => pctShown(p) >= SETTLED_IN;
+export const isSettledOut = p => pctShown(p) <= SETTLED_OUT;
+export const isContested = p => !isSettledIn(p) && !isSettledOut(p);
+
+/* ---------- readers ---------- */
+const SYMBOLS = '£$€';
+const SEP = /\s*(?:-|–|—|\bto\b)\s*/i;
+const YEAR_TAIL = /\s*(?:\/\s*(?:yr|year|y)|per\s+year|a\s+year|p\.?\s?a\.?)\s*$/i;
+const NUM = /^(\d+(?:\.\d+)?|\.\d+)\s*([km])?$/i;
+const SUFFIX = {k: 1e3, m: 1e6};
+const cleanThousands = s => s.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+
+function parseMoney(part){
+  const m = NUM.exec(part.trim());
+  return m ? {n: parseFloat(m[1]), suf: m[2] ? m[2].toLowerCase() : ''} : null;
+}
+export function readValue(str){
+  if(typeof str !== 'string' && typeof str !== 'number') return null;
+  let s = String(str).trim();
+  if(!s) return null;
+  s = s.replace(YEAR_TAIL, '');
+  let symbol = '';
+  for(const ch of s) if(SYMBOLS.includes(ch)){ symbol = ch; break; }
+  s = cleanThousands(s.replace(/[£$€]/g, '')).trim();
+  if(!s || s.startsWith('-') || s.startsWith('–') || s.startsWith('—')) return null;
+  const parts = s.split(SEP);
+  if(parts.length > 2) return null;
+  const read = parts.map(parseMoney);
+  if(read.some(r => !r)) return null;
+  if(read.length === 2 && !read[0].suf && read[1].suf) read[0].suf = read[1].suf;
+  const figs = read.map(r => r.n * (SUFFIX[r.suf] || 1));
+  const [lo, hi] = figs.length === 1 ? [figs[0], figs[0]] : figs;
+  if(!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+  return lo <= hi ? {lo, hi, symbol} : {lo: hi, hi: lo, symbol};
+}
+
+const WEEKS_TAIL = /\s*(?:weeks?|wks?|w)\s*$/i;
+export function readWeeks(str){
+  if(typeof str !== 'string' && typeof str !== 'number') return null;
+  let s = String(str).trim();
+  if(!s) return null;
+  s = s.replace(WEEKS_TAIL, '');
+  if(!s || s.startsWith('-') || s.startsWith('–') || s.startsWith('—')) return null;
+  const parts = s.split(SEP);
+  if(parts.length > 2) return null;
+  const nums = parts.map(p => /^(\d+(?:\.\d+)?|\.\d+)$/.test(p.trim()) ? parseFloat(p) : NaN);
+  if(nums.some(v => !(v > 0) || !Number.isFinite(v))) return null;
+  const [lo, hi] = nums.length === 1 ? [nums[0], nums[0]] : nums;
+  return lo <= hi ? {lo, hi} : {lo: hi, hi: lo};
+}
+
+/* names: every row's name; self: this row's place, which it cannot need. Returns idx (row places), unknown
+   ({text, reason}) and ambiguous ({text, matches}). */
+export function readNeeds(str, names, self = -1){
+  const out = {idx: [], unknown: [], ambiguous: []};
+  const lower = names.map(n => String(n ?? '').trim().toLowerCase());
+  for(const raw of String(str ?? '').split(/[,;]/)){
+    const text = raw.trim();
+    if(!text) continue;
+    const key = text.toLowerCase();
+    let hits = lower.flatMap((n, i) => n && n === key ? [i] : []);
+    if(!hits.length) hits = lower.flatMap((n, i) => n && n.startsWith(key) ? [i] : []);
+    if(hits.length > 1){ out.ambiguous.push({text, matches: hits}); continue; }
+    if(!hits.length){ out.unknown.push({text, reason: 'no initiative has that name'}); continue; }
+    if(hits[0] === self){ out.unknown.push({text, reason: 'an initiative cannot need itself'}); continue; }
+    if(!out.idx.includes(hits[0])) out.idx.push(hits[0]);
+  }
+  return out;
+}
+
+/* ---------- distributions ---------- */
+export function dist(lo, hi){
+  if(lo === hi) return {kind: 'fixed', lo, hi, median: lo};
+  if(lo === 0) return {kind: 'uniform', lo, hi, median: hi / 2};
+  const a = Math.log(lo), b = Math.log(hi);
+  return {kind: 'lognormal', lo, hi, mu: (a + b) / 2, sigma: (b - a) / (2 * Z90), median: Math.sqrt(lo * hi)};
+}
+/* Φ, Abramowitz and Stegun 7.1.26 (error under 1.5e-7, far below the Monte Carlo noise) */
+export function normalCdf(z){
+  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+}
+export const sample = (d, z) => d.kind === 'fixed' ? d.lo : d.kind === 'uniform' ? d.hi * normalCdf(z) : Math.exp(d.mu + d.sigma * z);
+
+/* ---------- money and weeks, as printed ---------- */
+export function fmtMoney(v, symbol = '£'){
+  const sym = symbol || '£', x = Math.abs(v), sign = v < 0 ? '-' : '';
+  const trim = n => String(Math.round(n * 10) / 10);
+  if(x < 999.5) return sign + sym + Math.round(x);
+  if(x < 999500){ const k = x / 1e3; return sign + sym + (k < 10 ? trim(k) : Math.round(k)) + 'k'; }
+  const m = x / 1e6; return sign + sym + (m < 10 ? trim(m) : Math.round(m)) + 'm';
+}
+export const fmtWeeks = w => String(Math.round(w * 10) / 10);
+const weeksWord = w => fmtWeeks(w) + (Math.round(w * 10) / 10 === 1 ? ' week' : ' weeks');
+
+/* ---------- the plan rule ----------
+   One function for the central case and every run. val/wk are per-item arrays over the readable items;
+   tcOrder[i] is item i's unfinished-or-not transitive needs in dependency order (needs first). Returns the
+   chosen items in sequence; `pulled` (optional Uint8Array) marks items that came in as someone's prerequisite. */
+export function choosePlan(val, wk, tcOrder, cap, pulled){
+  const m = val.length, chosen = new Uint8Array(m), seq = [];
+  if(pulled) pulled.fill(0);
+  let remaining = cap;
+  for(;;){
+    let best = -1, bestRatio = -Infinity, bestW = 0;
+    for(let i = 0; i < m; i++){
+      if(chosen[i]) continue;
+      let W = wk[i], V = val[i];
+      for(const j of tcOrder[i]) if(!chosen[j]){ W += wk[j]; V += val[j]; }
+      if(V <= 0 || W > remaining + 1e-9) continue;
+      const ratio = V / W;
+      if(ratio > bestRatio){ best = i; bestRatio = ratio; bestW = W; }
+    }
+    if(best < 0) break;
+    for(const j of tcOrder[best]) if(!chosen[j]){ chosen[j] = 1; seq.push(j); if(pulled) pulled[j] = 1; }
+    chosen[best] = 1; seq.push(best);
+    remaining -= bestW;
+  }
+  return seq;
+}
+
+/* ---------- the model ---------- */
+const isBlank = s => !String(s ?? '').trim();
+function graph(m, directNeeds){
+  /* cyclic items: reachable from themselves. Their needs are dropped. */
+  const reach = i => { const seen = new Set(), stack = [...directNeeds[i]]; while(stack.length){ const j = stack.pop(); if(seen.has(j)) continue; seen.add(j); stack.push(...directNeeds[j]); } return seen; };
+  const cyclic = Array.from({length: m}, (_, i) => reach(i).has(i));
+  const groups = [];
+  const placed = new Set();
+  for(let i = 0; i < m; i++){
+    if(!cyclic[i] || placed.has(i)) continue;
+    const ri = reach(i), g = [i];
+    for(let j = i + 1; j < m; j++) if(cyclic[j] && ri.has(j) && reach(j).has(i)) g.push(j);
+    g.forEach(x => placed.add(x)); groups.push(g);
+  }
+  const needs = directNeeds.map((d, i) => cyclic[i] ? [] : d.slice());
+  const tcOrder = needs.map(() => []);
+  for(let i = 0; i < m; i++){
+    const seen = new Set([i]), out = [];
+    const visit = j => { if(seen.has(j)) return; seen.add(j); for(const k of [...needs[j]].sort((a, b) => a - b)) visit(k); out.push(j); };
+    for(const k of [...needs[i]].sort((a, b) => a - b)) visit(k);
+    tcOrder[i] = out;
+  }
+  return {needs, tcOrder, groups};
+}
+
+export function planUnits({items = [], cap} = {}){
+  const warnings = [];
+  const rows = items.map((it, row) => {
+    const v = readValue(it.v), w = readWeeks(it.w);
+    const name = String(it.name ?? '').trim() || 'Initiative ' + (row + 1);
+    const touched = !isBlank(it.name) || !isBlank(it.v) || !isBlank(it.w) || !isBlank(it.needs);
+    return {row, name, v, w, ok: !!(v && w), touched, src: it};
+  });
+  const live = rows.filter(r => r.ok), m = live.length;
+  rows.filter(r => !r.ok && r.touched).forEach(r => {
+    const bad = !r.v && !r.w ? 'value and weeks' : !r.v ? 'value' : 'weeks';
+    warnings.push({kind: 'unreadable', i: r.row, name: r.name, field: bad,
+      text: r.name + ': the ' + bad + (bad === 'value and weeks' ? ' cannot' : ' cannot') + ' be read, so it is left out.'});
+  });
+  const symbol = live.map(r => r.v.symbol).find(Boolean) || '£';
+  const capOk = Number.isFinite(+cap) && +cap > 0;
+  const capW = capOk ? +cap : 0;
+  const empty = {order: [], rows: [], items: [], plan: null, warnings, symbol, n: N, cap: capW, readable: m};
+  if(!m) return empty;
+
+  /* needs, in the readable items' own places */
+  const place = new Map(live.map((r, j) => [r.row, j]));
+  const names = rows.map(r => r.src.name);
+  const directNeeds = live.map(() => []);
+  live.forEach((r, j) => {
+    const rd = readNeeds(r.src.needs, names, r.row);
+    rd.unknown.forEach(u => warnings.push({kind: 'unknown-need', i: r.row, name: r.name, text: u.text, reason: u.reason,
+      message: r.name + ': “' + u.text + '” is ignored (' + u.reason + ').'}));
+    rd.ambiguous.forEach(a => warnings.push({kind: 'ambiguous-need', i: r.row, name: r.name, text: a.text,
+      message: r.name + ': “' + a.text + '” matches more than one initiative, so it is ignored.'}));
+    rd.idx.forEach(x => {
+      if(place.has(x)) directNeeds[j].push(place.get(x));
+      else warnings.push({kind: 'need-unreadable', i: r.row, name: r.name, text: names[x],
+        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks, so the need is ignored.'});
+    });
+  });
+  const g = graph(m, directNeeds);
+  g.groups.forEach(grp => warnings.push({kind: 'cycle', names: grp.map(j => live[j].name),
+    message: 'These need each other, so their needs are ignored: ' + grp.map(j => live[j].name).join(', ') + '.'}));
+
+  /* central plan */
+  const dV = live.map(r => dist(r.v.lo, r.v.hi)), dW = live.map(r => dist(r.w.lo, r.w.hi));
+  const cVal = dV.map(d => d.median), cWk = dW.map(d => d.median);
+  const pulled = new Uint8Array(m);
+  const seq = choosePlan(cVal, cWk, g.tcOrder, capW, pulled);
+  const inPlan = new Uint8Array(m); seq.forEach(j => { inPlan[j] = 1; });
+  const pulledFlag = Uint8Array.from(pulled);
+
+  /* the runs */
+  const zV = new Float64Array(m * N), zW = new Float64Array(m * N);
+  live.forEach((r, j) => {
+    const rand = mulberry32(Math.imul(SEED ^ (r.row + 1), 0x9E3779B1) ^ 0x85EBCA6B);
+    for(let s = 0; s < N; s++){
+      const u1 = rand(), u2 = rand(), R = Math.sqrt(-2 * Math.log(1 - u1)), a = 2 * Math.PI * u2;
+      zV[j * N + s] = R * Math.cos(a); zW[j * N + s] = R * Math.sin(a);
+    }
+  });
+  const val = new Float64Array(m), wk = new Float64Array(m);
+  const inCount = new Float64Array(m), totW = new Float64Array(N), totV = new Float64Array(N);
+  let fits = 0;
+  for(let s = 0; s < N; s++){
+    for(let j = 0; j < m; j++){ val[j] = sample(dV[j], zV[j * N + s]); wk[j] = sample(dW[j], zW[j * N + s]); }
+    for(const j of choosePlan(val, wk, g.tcOrder, capW)) inCount[j]++;
+    let tw = 0, tv = 0;
+    for(const j of seq){ tw += wk[j]; tv += val[j]; }
+    totW[s] = tw; totV[s] = tv;
+    if(tw <= capW + 1e-9) fits++;
+  }
+  const sw = Float64Array.from(totW).sort(), sv = Float64Array.from(totV).sort();
+
+  /* items and order */
+  let clock = 0;
+  const startEnd = new Map();
+  seq.forEach(j => { startEnd.set(j, [clock, clock + cWk[j]]); clock += cWk[j]; });
+  const planEnd = clock;
+  const neededBy = live.map(() => []);
+  g.needs.forEach((ns, j) => ns.forEach(k => neededBy[k].push(j)));
+  const perWeek = j => cVal[j] / cWk[j];
+  const left = live.map((_, j) => j).filter(j => !inPlan[j]).sort((a, b) => perWeek(b) - perWeek(a) || a - b);
+  const orderJ = [...seq, ...left];
+  const posOf = new Map(orderJ.map((j, p) => [j, p + 1]));
+  const rowOf = j => live[j].row;
+  const out = live.map((r, j) => {
+    const [start, end] = inPlan[j] ? startEnd.get(j) : [planEnd, planEnd + cWk[j]];
+    return {i: r.row, name: r.name, inPlan: !!inPlan[j], pos: posOf.get(j), start, end, weeks: cWk[j], value: cVal[j],
+      perWeek: perWeek(j), pIn: inCount[j] / N, needs: g.needs[j].map(rowOf), neededBy: neededBy[j].map(rowOf),
+      pulledIn: !!pulledFlag[j], valueRange: [r.v.lo, r.v.hi], weeksRange: [r.w.lo, r.w.hi]};
+  });
+  const byRow = new Map(out.map(o => [o.i, o]));
+  const q = (a, p) => quantile(a, p);
+  const plan = {count: seq.length, weeksP5: q(sw, .05), weeksP50: q(sw, .5), weeksP95: q(sw, .95),
+    valueP5: q(sv, .05), valueP50: q(sv, .5), valueP95: q(sv, .95), fitShare: seq.length ? fits / N : 0, unused: capW - planEnd, centralWeeks: planEnd};
+  const order = orderJ.map(rowOf);
+  return {order, rows: order.map(i => byRow.get(i)), items: out, plan, warnings, symbol, n: N, cap: capW, readable: m};
+}
+
+/* ---------- the verdict, in verdictCopy's shape ---------- */
+const joinNames = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+export const runsShare = p => p > .995 ? 'over 99%' : p < .005 ? 'under 1%' : pctShown(p) + '%';
+const range = (a, b, f) => f(a) === f(b) ? 'about ' + f(a) : f(a) + ' to ' + f(b);
+
+export function unitsVerdict(r){
+  if(!r || !r.readable || !r.plan){
+    return {headline: 'Nothing to plan yet.', fig: '', contested: [], body: ' Give at least one initiative a value a year and weeks of effort.'};
+  }
+  const {plan, rows, cap, symbol, readable} = r, capText = weeksWord(cap);
+  const count = plan.count;
+  let headline, fig;
+  if(count === 0){ headline = 'Nothing fits in ' + capText + '.'; fig = ''; }
+  else if(readable === 1){ headline = 'The only initiative fits in ' + capText + '.'; fig = ''; }
+  else if(count === readable){ headline = 'All ' + count + ' fit in ' + capText + '.'; fig = String(count); }
+  else { headline = count + ' of ' + readable + (count === 1 ? ' fits' : ' fit') + ' in ' + capText + '.'; fig = String(count); }
+  const parts = [];
+  if(count === 0){
+    /* the smallest qualifying bundle: lowest total weeks among items whose bundle has value above 0 */
+    let best = null;
+    for(const it of rows){
+      const closure = new Set(), stack = [...it.needs];
+      while(stack.length){ const k = stack.pop(); if(closure.has(k)) continue; closure.add(k); stack.push(...rows.find(x => x.i === k).needs); }
+      const members = [it, ...[...closure].map(k => rows.find(x => x.i === k))];
+      const W = members.reduce((a, x) => a + x.weeks, 0), V = members.reduce((a, x) => a + x.value, 0);
+      if(V > 0 && (!best || W < best.W - 1e-9)) best = {it, W};
+    }
+    parts.push(best ? 'The smallest piece of work worth doing is ' + best.it.name + (best.W > best.it.weeks + 1e-9 ? ' with what it needs' : '') +
+      ', at ' + weeksWord(best.W) + '.' : 'No initiative has a value above zero.');
+    return {headline, fig, contested: [], body: ' ' + parts.join(' ')};
+  }
+  const settled = rows.filter(s => isSettledIn(s.pIn));
+  const contested = rows.filter(s => isContested(s.pIn));
+  if(settled.length) parts.push(joinNames(settled.map(s => s.name)) + (settled.length === 1 ? ' is' : ' are') + ' settled in.');
+  if(contested.length) parts.push('Contested: ' + contested.map(s => s.name + ' (' + pctShown(s.pIn) + '%)').join(', ') + '.');
+  parts.push('The plan is worth ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)).replace(/^(\S+) to /, '$1 to ') +
+    ' a year and takes ' + range(plan.weeksP5, plan.weeksP95, v => String(Math.round(v))) + ' weeks; it fits in ' + capText +
+    ' in ' + runsShare(plan.fitShare) + ' of runs.');
+  const inPlan = rows.filter(s => s.inPlan), pulled = inPlan.filter(s => s.pulledIn);
+  for(const p of pulled){
+    const by = inPlan.filter(s => s.i !== p.i && closureHas(rows, s, p.i));
+    if(by.length) parts.push(p.name + ' is in because ' + joinNames(by.map(s => s.name)) + (by.length === 1 ? ' needs' : ' need') + ' it.');
+  }
+  if(plan.unused >= 1) parts.push(weeksWord(plan.unused) + (Math.round(plan.unused * 10) / 10 === 1 ? ' is' : ' are') + ' left over.');
+  return {headline, fig, contested, body: ' ' + parts.join(' ')};
+}
+function closureHas(rows, item, target){
+  const seen = new Set(), stack = [...item.needs];
+  while(stack.length){ const k = stack.pop(); if(k === target) return true; if(seen.has(k)) continue; seen.add(k); stack.push(...rows.find(x => x.i === k).needs); }
+  return false;
+}
