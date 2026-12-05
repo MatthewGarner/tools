@@ -118,6 +118,8 @@ export function leverLine(sens, fullLabel){
 export function verdictSentence(p10, p50, p90, unit){
   return '“Probably around ' + p50 + (unit ? ' ' + unit : '') + ' — four runs in five land between ' + p10 + ' and ' + p90 + '.”';
 }
+/* the middle figure is a best guess only while there is one answer to guess at */
+export const p50Name = split => split ? 'middle run' : 'best guess';
 /* A divisor that takes both signs (engine.divisorCrossings): the quotient flips sign and has no limit at zero. A smaller
    side of 10% or more replaces the verdict (sentence); 0.5% to 10% adds a note under the results. Several: the sentence
    names the worst, the rest become notes. */

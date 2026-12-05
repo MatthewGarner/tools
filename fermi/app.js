@@ -8,7 +8,7 @@ import {histLayout} from './histlayout.js';
 import {mountPour, pourVerdict} from './pour.js';
 import {confess, asciiNum, CAP} from './solve.js';
 import {SEEDS, N, POUR_GRAINS, CF_SEED, CF_N} from './seeds.js';
-import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, probText, evenOdds, invalidNote,
+import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, p50Name, probText, evenOdds, invalidNote,
   unmeasuredNote, underflowNote, arithmeticSentence, waitingMessage, suffixWarnings, distOverrideNotes,
   estimateMethod, rangeAria, nothingPlausible, cashflowMethod, pctProb} from './words.js';
 import {simulateCashflow} from './cashflow.js';
@@ -111,7 +111,7 @@ function reviewDetail(){
   }
   const selected = reviewSelection;
   const values = {p10:last.p10, p50:last.p50, p90:last.p90};
-  const names = {p10:'P10 — low case', p50:'P50 — best guess', p90:'P90 — high case'};
+  const names = {p10:'P10 — low case', p50:'P50 — ' + p50Name(!!last.caution.sentence), p90:'P90 — high case'};
   const explanations = {
     p10:'Nine of ten simulated outcomes sit above this point.',
     p50:'Half of simulated outcomes sit above and half below this point.',
@@ -743,6 +743,7 @@ function renderResults(){
   $('p50').textContent = p50Text;
   $('p90').textContent = p90Text;
   paintVerdict($('verdict'), sayText, r.caution.sentence ? '' : p50Text);
+  $('reviewp50').querySelector('.tl').textContent = 'P50 · ' + p50Name(!!r.caution.sentence);
   $('provenance').textContent = 'Input receipts: ' + receiptSummary(r.varNames) +
     '. They describe how each range entered this model, not how certain it is.';
   $('spread').textContent = spreadText;
@@ -1372,7 +1373,7 @@ function distExport(embed = true){
   return (embed ? embedChapterFonts : svg => svg)(renderResultCard({
     question: $('estimatequestion').value.trim(), unit: $('estimateunit').value.trim(), formula: $('formula').value.trim(),
     p10: r.p10, p50: r.p50, p90: r.p90, p10Text: fmt(r.p10), p50Text: fmt(r.p50), p90Text: fmt(r.p90),
-    verdict: shown.verdict, spread: shown.spread, method: shown.method,
+    verdict: shown.verdict, split: !!r.caution?.sentence, spread: shown.spread, method: shown.method,
     layout: L, fill: own, threshold: tv, loText: L.ok ? fmt(L.lo) : '', hiText: L.ok ? fmt(L.hi) : '',
     threshText: tv !== null ? 'Chance the answer exceeds ' + fmt(tv) + ' = ' + threshPctText() : '',
     outline: other && L.ok ? outlineOf(other, L) : null, outlineColor: otherLetter === 'A' ? C.accent : C.accent2,

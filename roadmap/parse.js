@@ -474,7 +474,7 @@ export function parse(text){
     /* a bare period word that is no column: stays a card, but is likely a mistyped header */
     if(!hNear && TEMPORAL_WORD.test(asHeader) && !/[[\]]|\s--\s|\s->\s|:\s/.test(line)){
       model.warnings.push('line ' + (ln+1) + ': ' + snippet(asHeader) + ' is not one of this roadmap\'s columns (' +
-        model.horizons.join(' / ') + ') — read as an item; to make it a column, list it under horizons:');
+        model.horizons.join(' / ') + ') — read as an item; to make it a column, add it to horizons:');
     }
     let lane = '';
     const laneMatch = line.match(/^([^[\]]+?)\s*:\s+(.*)$/);
