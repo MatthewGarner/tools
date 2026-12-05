@@ -1,3 +1,4 @@
+import {sourceBaseline} from './_harness.mjs';
 import {openExamples, openFileMenu} from './_harness.mjs';
 /* Smoke checks for every tool + the landing page. The quality bar: each tool
    loads, its primary flow produces output, and the console stays clean.
@@ -1098,7 +1099,7 @@ for(const theme of FLOW_THEMES){
   check('tree(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('tree(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('tree(' + theme + '): Tab indents, Shift-Tab restores', await (async () => {
-    const before = await page.evaluate(() => localStorage.getItem('tree-src'));
+    const before = await sourceBaseline(page, 'tree-src');
     await page.locator('.cm-content').click();
     await page.keyboard.press('Tab');
     await page.waitForTimeout(300);

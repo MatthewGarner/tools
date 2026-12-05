@@ -1,3 +1,4 @@
+import {sourceBaseline} from './_harness.mjs';
 import {openExamples} from './_harness.mjs';
 /* Hero-layout checks for the three DSL tools: rail collapse, zoom, URL state, stacking. */
 import {chromium, devices} from 'playwright';
@@ -366,7 +367,7 @@ if(scope.wants("tree")){
   await openExamples(page); await page.getByRole('button', {name: 'Bid or no bid'}).click();
   await page.waitForTimeout(500);
   check('/tree/ coarse: indent bar visible', await page.locator('.cm-indentbar').isVisible());
-  const before = await page.evaluate(() => localStorage.getItem('tree-src'));
+  const before = await sourceBaseline(page, 'tree-src');
   await page.locator('.cm-content').tap();
   await page.getByRole('button', {name: 'Indent line'}).tap();
   await page.waitForTimeout(300);

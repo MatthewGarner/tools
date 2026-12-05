@@ -30,7 +30,7 @@ import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {applyLineOps} from '../assets/editor-common.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {STARTER} from './starter.js';
@@ -196,7 +196,7 @@ function doRefresh(){
   model = parse(lastText);
   simError = '';
   paintModel();
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'bets-src', lastText); }catch(e){}
+  try{ if(shouldSaveSource(lastText)) saveTrackedWork(localStorage,'bets-src', lastText); }catch(e){}
   clearTimeout(hashTimer);
   // Suppressed autoload never gets a deferred URL write.
   if(shouldPersist()) hashTimer = setTimeout(writeHash, 400);
@@ -462,7 +462,7 @@ wireCopyVerdict($('verdict'));
   /* the first artefact is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { typed.cancel(); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(text){ editor.setText(text); first(); }
-  else if(autoloadExample(() => editor.setText(EXAMPLES[0].src))){ first(); }
+  else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())){ first(); }
   else refresh();
 })();
 

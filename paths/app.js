@@ -38,7 +38,7 @@ import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify}
 import {readHashState, writeHashState, PALETTES, scheme} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
 import {paintKicker} from '../assets/verdict.js';
@@ -1222,7 +1222,7 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) want()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'paths-src', text); }catch(_){ }
+  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'paths-src', text); }catch(_){ }
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -1796,7 +1796,7 @@ onThemeChange(rerender);
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
   if(text){ editor.setText(text); typed.cancel(); doRefresh(); }
-  else if(autoloadExample(() => editor.setText(LANTERN))){ typed.cancel(); doRefresh(); }
+  else if(autoloadExample(() => editor.setText(LANTERN), () => editor.getText())){ typed.cancel(); doRefresh(); }
   else refresh();
 })();
 

@@ -10,7 +10,7 @@ import {createEditor} from './editor.js';
 import {validators, editField, addKeyLine, removeKeyLine, addedKeyTarget,
   addKeyReturnIdentity} from './edit-targets.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {autoloadExample, shouldPersist} from '../../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
@@ -294,7 +294,7 @@ function render(){
   setActionsEnabled(!!out && !previewRevision.blocked);
 }
 function persistAndScheduleHash(text){
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'cycles-src', text); }catch(e){}
+  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'cycles-src', text); }catch(e){}
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -514,7 +514,7 @@ watchNarrowBucket(stageEl, rerender);
     try{ text = localStorage.getItem('cycles-src') || ''; }catch(e){}
   }
   if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src))) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
