@@ -316,3 +316,57 @@ test('markdown: title, verdict, the six-column table in order, then the rule and
   assert.match(table[2], /No \(in <1% of runs\) \|$/);
   assert.match(md, /Ranges are 90% intervals · 8,000 simulations · deterministic · one pool of effort; it does not schedule people in parallel · \[live table\]\(https:\/\/x\.test\/rank\/#z:abc\)_$/);
 });
+
+/* ---------- round 2: R1 headers by word, R2 units in a header ---------- */
+const TRACKER = `| Initiative | Annual value | Effort (weeks) | Depends on |
+|---|---|---|---|
+| Forecast retrain | £200k-£450k | 6-10 | Data pipeline hardening |
+| Data pipeline hardening | 0 | 4-6 | |
+| Trader dashboard v2 | £80k-£150k | 5-8 | |
+| Alerting rewrite | 40k-90k | 3-5 | |
+| Settlement reconciliation | £120,000-£260,000 | 8-12 | Data pipeline hardening |
+| Mobile approvals | 30k | 2 | |`;
+test('R1: a header is matched by the words in each cell (the tracker table imports whole)', () => {
+  const r = parseUnitsPaste(TRACKER);
+  assert.deepEqual(r.missing, []);
+  assert.deepEqual(r.items.map(i => [i.name, i.v, i.w, i.needs]), [
+    ['Forecast retrain', '£200k-£450k', '6-10', 'Data pipeline hardening'], ['Data pipeline hardening', '0', '4-6', ''],
+    ['Trader dashboard v2', '£80k-£150k', '5-8', ''], ['Alerting rewrite', '40k-90k', '3-5', ''],
+    ['Settlement reconciliation', '£120,000-£260,000', '8-12', 'Data pipeline hardening'], ['Mobile approvals', '30k', '2', '']]);
+  assert.equal(unitsPasteMessage(r), '');
+});
+test('R1: a cell with two roles goes to the first role not taken; derived columns lose to a plainer match', () => {
+  const r = parseUnitsPaste('Epic | Value per week | Benefit | Size | Blocked by | Owner\nA | 9k | £50k | 3 | | Ana');
+  assert.deepEqual(r.items, [{name: 'A', v: '£50k', w: '3', needs: ''}]);
+  assert.deepEqual(r.ignored, ['Value per week', 'Owner']);
+  const two = parseUnitsPaste('Item value | Weeks\nA | 3');
+  assert.deepEqual(two.missing, ['value'], 'Item value is the name column (first role), so no value column is left');
+  assert.deepEqual(parseUnitsPaste('Feature, Worth, Estimate, After\nA, 1k, 2, B\nB, 1k, 1').items.map(i => i.needs), ['B', '']);
+  assert.deepEqual(parseUnitsPaste('Saving £, Weeks, Thing\n1k, 2, A').items, [{name: 'A', v: '1k', w: '2', needs: ''}]);   // the unmatched column is the name
+});
+test('R2: (£k), £k/yr, (k), (£m), (m) scale a column\'s bare numbers and the stored text reads back true', () => {
+  const t = (head, cell) => parseUnitsPaste('Item | ' + head + ' | Weeks\nA | ' + cell + ' | 3').items[0].v;
+  assert.equal(t('Value (£k)', '200'), '£200k');
+  assert.equal(t('Value (£k)', '80-140'), '£80k-£140k');
+  assert.equal(t('Value £k/yr', '200'), '£200k');
+  assert.equal(t('Value (k)', '200'), '200k');
+  assert.equal(t('Value (£m)', '1.2'), '£1.2m');
+  assert.equal(t('Value (m)', '1.2'), '1.2m');
+  assert.equal(t('Value (£k)', '£50k'), '£50k', 'a cell with its own suffix keeps it');
+  assert.equal(t('Value (£k)', '2m'), '2m');
+  assert.equal(t('Value (£k)', '0'), '£0');
+  assert.deepEqual(readValue(t('Value (£k)', '200')), {lo: 200000, hi: 200000, symbol: '£'});
+  assert.equal(t('Value', '200'), '200', 'no unit in the header, no scaling');
+  assert.match(unitsPasteMessage(parseUnitsPaste('Item | Value (£k) | Weeks\nA | 200 | 3')), /Value read in £k/);
+});
+test('R2: days convert at five a week and say so; months, sprints, points and hours import nothing', () => {
+  const d = parseUnitsPaste('Item | Value | Effort (days)\nA | 10k | 10\nB | 5k | 5-10\nC | 1k | 3');
+  assert.deepEqual(d.items.map(i => i.w), ['2', '1-2', '0.6']);
+  assert.match(unitsPasteMessage(d), /Effort converted from days at 5 days a week\./);
+  for(const unit of ['months', 'sprints', 'points', 'hours', 'month']){
+    const r = parseUnitsPaste('Item | Value | Effort (' + unit + ')\nA | 10k | 2');
+    assert.deepEqual(r.items, [], unit);
+    assert.match(unitsPasteMessage(r), new RegExp('weeks column is in ' + unit.replace(/s$/, '') + 's?\\b.*convert it to weeks first', 'i'), unit);
+  }
+  assert.equal(parseUnitsPaste('Item | Value | Effort (weeks)\nA | 10k | 2').items.length, 1);
+});

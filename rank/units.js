@@ -328,18 +328,33 @@ function closureHas(rows, item, target){
 }
 
 /* ---------- paste: name, value, weeks[, needs] ---------- */
-const ALIASES = {
-  name: ['item', 'initiative', 'name', 'title', 'summary'],
-  v: ['value', 'benefit', 'revenue', 'saving', 'savings', '£', '$', '€', 'worth', 'value a year'],
-  w: ['weeks', 'effort', 'estimate', 'size', 'week'],
-  needs: ['needs', 'depends on', 'dependency', 'dependencies', 'blocked by', 'after'],
+/* A header cell takes a role from the whole words in it. A cell that fits two roles goes to the first not yet taken
+   (name, value, weeks, needs); a derived column ("Value per week") only stands in for the value when nothing plainer does. */
+const ROLE_WORDS = {
+  name: ['item', 'initiative', 'name', 'title', 'summary', 'feature', 'epic'],
+  v: ['value', 'benefit', 'revenue', 'saving', 'savings', 'worth', '£', '$', '€'],
+  w: ['weeks', 'effort', 'estimate', 'size'],
+  needs: ['needs', 'depends', 'dependency', 'dependencies', 'blocked', 'after'],
 };
-const aliasOf = c => { const k = String(c).trim().toLowerCase(); return Object.keys(ALIASES).find(a => ALIASES[a].includes(k)) || null; };
+const ROLES = ['name', 'v', 'w', 'needs'];
+const words = c => String(c).toLowerCase().match(/[£$€]|[a-z]+/g) || [];
+const rolesOf = c => { const w = words(c); return ROLES.filter(r => w.some(x => ROLE_WORDS[r].includes(x))); };
+const BARE = /^([£$€]?)\s*(\d[\d,]*(?:\.\d+)?|\.\d+)$/;
+const WEEK_UNITS_REFUSED = ['months', 'month', 'sprints', 'sprint', 'points', 'point', 'hours', 'hour'];
+const num2 = n => String(Math.round(n * 100) / 100);
+/* a cell whose every figure is bare is rewritten to carry the column's unit; a cell with its own suffix is left alone */
+function rewriteBare(text, fn){
+  const parts = String(text).trim().split(SEP);
+  if(parts.length > 2) return text;
+  const m = parts.map(p => BARE.exec(p.trim()));
+  if(m.some(x => !x)) return text;
+  return m.map(x => fn(x[1], x[2].replace(/,/g, ''))).join('-');
+}
 const thousands = s => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1\u0001');
 const unthousands = s => s.replace(/\u0001/g, ',');
 export function parseUnitsPaste(text){
-  const items = [], bad = [], ignored = [];
-  let header = null, map = {name: 0, v: 1, w: 2, needs: 3}, mapped = false, maxCols = 4, missing = [];
+  const items = [], bad = [], ignored = [], notes = [];
+  let header = null, map = {name: 0, v: 1, w: 2, needs: 3}, mapped = false, maxCols = 4, missing = [], unitError = null, vUnit = null, daysToWeeks = false;
   const skip = (line, t, reason) => bad.push({line, text: t, reason});
   const lines = String(text ?? '').split(/\r?\n/);
   for(let li = 0; li < lines.length; li++){
@@ -358,20 +373,35 @@ export function parseUnitsPaste(text){
       }
     }
     if(!header && !items.length){
-      const aliases = cells.map(aliasOf);
+      const roles = cells.map(rolesOf);
       const dataLike = cells.length >= 3 && readValue(cells[1]) && readWeeks(cells[2]);
+      const byWord = roles.some(r => r.some(x => x !== 'name'));
       const hasText = cells.slice(1).some(c => c !== '') && !dataLike && cells.slice(1).every(c => !readValue(c) && !readWeeks(c));
-      if(!dataLike && (aliases.some(a => a && a !== 'name') || hasText)){
+      if(!dataLike && (byWord || hasText)){
         header = {line: at, text: raw};
-        if(aliases.some(a => a && a !== 'name')){
-          const col = k => aliases.indexOf(k);
-          const nm = col('name');
-          map = {v: col('v'), w: col('w'), needs: col('needs')};
-          map.name = nm >= 0 ? nm : [...cells.keys()].find(i => !Object.values(map).includes(i)) ?? 0;
+        if(byWord){
+          const taken = new Set(), m = {};
+          for(const role of ROLES){
+            const cand = cells.map((_, i) => i).filter(i => !taken.has(i) && roles[i].includes(role));
+            const plain = cand.filter(i => !words(cells[i]).includes('per'));
+            const pick = (plain.length ? plain : role === 'v' ? cand : [])[0];
+            if(pick !== undefined){ m[role] = pick; taken.add(pick); }
+          }
+          if(m.name === undefined) m.name = cells.findIndex((_, i) => !taken.has(i) && !roles[i].length) >= 0 ? cells.findIndex((_, i) => !taken.has(i) && !roles[i].length) : [...cells.keys()].find(i => !taken.has(i)) ?? 0;
+          taken.add(m.name);
+          map = {name: m.name, v: m.v ?? -1, w: m.w ?? -1, needs: m.needs ?? -1};
           mapped = true; maxCols = cells.length;
           missing = [['v', 'value'], ['w', 'weeks']].filter(([k]) => map[k] < 0).map(([, n]) => n);
           if(missing.length) break;
           cells.forEach((c, i) => { if(c && !Object.values(map).includes(i)) ignored.push(c); });
+          const vh = cells[map.v].match(/(?<![A-Za-z])([£$€]?)\s*(k|m)(?![A-Za-z])/i);
+          if(vh) vUnit = {sym: vh[1], suf: vh[2].toLowerCase()};
+          const wu = words(cells[map.w]);
+          const refused = WEEK_UNITS_REFUSED.find(u => wu.includes(u));
+          if(refused){ unitError = refused; break; }
+          daysToWeeks = wu.includes('days') || wu.includes('day');
+          if(vUnit) notes.push('Value read in ' + vUnit.sym + vUnit.suf + ': a bare 200 is stored as ' + (vUnit.sym || '') + '200' + vUnit.suf + '.');
+          if(daysToWeeks) notes.push('Effort converted from days at 5 days a week.');
         }
         continue;
       }
@@ -383,6 +413,8 @@ export function parseUnitsPaste(text){
       if(cells.length < 3){ skip(at, raw, 'needs a name, a value and weeks'); continue; }
       vCell = cells[1]; wCell = cells[2]; nCell = cells.slice(3).join(sep === 'comma' ? ', ' : ' ');
     }
+    if(vUnit && vCell) vCell = rewriteBare(vCell, (sym, n) => (sym || vUnit.sym) + (n === '0' ? '0' : n + vUnit.suf));
+    if(daysToWeeks && wCell) wCell = rewriteBare(wCell, (_, n) => num2(parseFloat(n) / 5));
     if(!nameCell){ skip(at, raw, 'has no name'); continue; }
     if(vCell === '' || wCell === ''){ skip(at, raw, 'the ' + (vCell === '' && wCell === '' ? 'value and weeks are' : vCell === '' ? 'value is' : 'weeks are') + ' empty'); continue; }
     if(!readValue(vCell)){ skip(at, raw, 'the value “' + vCell + '” cannot be read'); continue; }
@@ -396,14 +428,16 @@ export function parseUnitsPaste(text){
     r.unknown.forEach(u => unmatched.push({item: it.name, text: u.text, reason: u.reason}));
     r.ambiguous.forEach(a => unmatched.push({item: it.name, text: a.text, reason: 'matches more than one initiative'}));
   });
-  return {items, bad, header, ignored, missing, unmatched};
+  return {items: unitError ? [] : items, bad, header, ignored, missing, unmatched, notes, unitError};
 }
-export function unitsPasteMessage({items, bad, ignored = [], missing = [], unmatched = []}, limit = 6){
+export function unitsPasteMessage({items, bad, ignored = [], missing = [], unmatched = [], notes = [], unitError = null}, limit = 6){
   const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
   const parts = [];
+  if(unitError) return 'The weeks column is in ' + (unitError.endsWith('s') ? unitError : unitError + 's') + ', not weeks. Convert it to weeks first, then paste again.';
   if(missing.length) return 'The header has no ' + missing.join(' or ') + ' column. Name them Value and Weeks, or paste the rows without a header.';
   if(!items.length) parts.push('No rows parsed — expected: name, value, weeks, then what it needs, per line.');
-  else if(bad.length || ignored.length || unmatched.length) parts.push(items.length + ' imported.');
+  else if(bad.length || ignored.length || unmatched.length || notes.length) parts.push(items.length + ' imported.');
+  parts.push(...notes);
   if(ignored.length) parts.push('Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.');
   if(bad.length) parts.push('Skipped: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.');
   if(unmatched.length) parts.push('Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.');
