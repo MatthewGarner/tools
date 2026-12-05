@@ -1,7 +1,7 @@
-import {CONFIG_KEYS, BLOCK_FIELDS, parse} from './parse.js';
+import {CONFIG_KEYS, BLOCK_FIELDS, parse, splitKeyLine, parseBlockStart, isLegacyLane, continuation, ID_RULE, suggestId} from './parse.js';
 /* Pure text rewrites for /case edit-in-place. No DOM; the text is the model. */
 
-const CONFIG_LINE = new RegExp('^(' + CONFIG_KEYS.join('|') + ')\\s*:', 'i');
+const looksLikeSetting = text => { const kv = splitKeyLine(text); return !!kv && CONFIG_KEYS.includes(kv.key); };
 
 export const validators = {
   /* a label sits between [Lane:] and -> — no newline, no ->, no // and not a
@@ -9,7 +9,7 @@ export const validators = {
   label(v){
     const s = v.trim();
     return s.length > 0 && !/[\r\n]/.test(s) && !s.includes('->') &&
-      !s.includes('//') && !CONFIG_LINE.test(s);
+      !s.includes('//') && !looksLikeSetting(s);
   },
   note(v){ return !/[\r\n]/.test(v) && !v.includes('->'); },
   question(v){ return !/[\r\n]/.test(v) && !hasConfigComment(v); },
@@ -31,41 +31,41 @@ const joinLines = ({lines, ending}) => lines.join(ending);
 
 // A config-like word may be an indented review field or a legacy exhibit lane.
 // Native edits must use precisely the same declaration boundaries as parsing.
-function configIndices(lines, key){
+// → [{start, end}]: a setting's own line and any lines that continue its value.
+function configSpans(lines, key){
   let block = false;
   const found = [];
   for(let index = 0; index < lines.length; index++){
     const raw = lines[index], line = raw.trim();
     if(!line || line.startsWith('//')) continue;
     if(block && /^\s/.test(raw)) continue;
-    block = /^(option|claim|review)\s+[a-z][a-z0-9_-]*\s*:/i.test(line);
+    block = !!parseBlockStart(line);
     if(block) continue;
-    const match = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
-    if(!match || match[1].toLowerCase() !== key) continue;
-    const legacyLane = !['title', 'question', 'status', 'verdict', 'palette', 'accent'].includes(key) && /\s->\s+\S+(?:\s+\/\/.*)?$/.test(match[2]);
-    if(!legacyLane) found.push(index);
+    const match = splitKeyLine(line);
+    if(!match || match.key !== key || !CONFIG_KEYS.includes(key) || isLegacyLane(key, match.value)) continue;
+    found.push({start: index, end: continuation(lines, index).end});
   }
   return found;
 }
 
 function setConfigValue(text, key, value, afterKeys = []){
   const source = textLines(text);
-  const matching = configIndices(source.lines, key);
+  const matching = configSpans(source.lines, key);
   // The parser makes the last duplicate config line authoritative, so native
   // edits must target the same one. Clearing removes every duplicate to avoid
   // revealing an older hidden value instead of the requested empty state.
-  const at = matching.at(-1) ?? -1;
+  const at = matching.at(-1);
   const v = String(value).trim();
-  if(at >= 0){
+  if(at){
     if(v){
-      const comment = source.lines[at].match(/(\s\/\/.*)$/);
-      source.lines[at] = key + ': ' + v + (comment ? comment[0] : '');
+      const comment = source.lines[at.start].match(/(\s\/\/.*)$/);
+      source.lines.splice(at.start, at.end - at.start + 1, key + ': ' + v + (comment ? comment[0] : ''));
     }
-    else source.lines = source.lines.filter((_, index) => !matching.includes(index));
+    else for(const span of [...matching].reverse()) source.lines.splice(span.start, span.end - span.start + 1);
     return joinLines(source);
   }
   if(!v) return text;
-  const anchor = afterKeys.map(candidate => configIndices(source.lines, candidate).at(-1) ?? -1).find(index => index >= 0) ?? -1;
+  const anchor = afterKeys.map(candidate => configSpans(source.lines, candidate).at(-1)?.end ?? -1).find(index => index >= 0) ?? -1;
   source.lines.splice(anchor + 1, 0, key + ': ' + v);
   return joinLines(source);
 }
@@ -143,14 +143,18 @@ export function setBlockField(text, kind, id, key, value){
   }
   let end = start + 1;
   while(end < source.lines.length && (!source.lines[end].trim() || /^\s/.test(source.lines[end]) || /^\/\//.test(source.lines[end]))) end++;
+  // A field is an indented "key: …" line plus any deeper lines that continue it; both go together.
   const matches = [];
-  for(let i = start + 1; i < end; i++) if(new RegExp('^\\s+' + key + '\\s*:', 'i').test(source.lines[i])) matches.push(i);
+  for(let i = start + 1; i < end; i++){
+    const kv = /^\s/.test(source.lines[i]) ? splitKeyLine(source.lines[i]) : null;
+    if(kv && kv.key === key) matches.push({start: i, end: continuation(source.lines, i).end});
+  }
   const val = String(value).trim();
   if(val){
     const at = matches.at(-1);
-    if(at == null) source.lines.splice(start + 1, 0, '  ' + key + ': ' + val);
-    else source.lines[at] = '  ' + key + ': ' + val;
-  }else source.lines = source.lines.filter((_, index) => !matches.includes(index));
+    if(!at) source.lines.splice(start + 1, 0, '  ' + key + ': ' + val);
+    else source.lines.splice(at.start, at.end - at.start + 1, source.lines[at.start].match(/^\s*/)[0] + key + ': ' + val);
+  }else for(const span of [...matches].reverse()) source.lines.splice(span.start, span.end - span.start + 1);
   return joinLines(source);
 }
 
@@ -158,9 +162,9 @@ export function appendBlock(text, kind, values = {}){
   if(!BLOCK_FIELDS[kind]) return text;
   const label = String(values.label || 'New ' + kind);
   if(/[\r\n]/.test(label) || hasConfigComment(label)) return text;
-  const source = String(text), ids = new Set([...source.matchAll(/^(?:option|claim|review)\s+([a-z][a-z0-9_-]*)\s*:/gmi)].map(match => match[1]));
+  const source = String(text), ids = new Set(source.split(/\r?\n/).filter(l => !/^\s/.test(l)).map(l => parseBlockStart(l)).filter(Boolean).map(b => b.valid ? b.rawId : suggestId(b.rawId, b.kind)));
   let id = values.id || kind, suffix = 2;
-  if(!/^[a-z][a-z0-9_-]*$/i.test(id)) return text;
+  if(!ID_RULE.test(id)) return text;
   const base = id;
   while(ids.has(id)) id = base + '-' + suffix++;
   const lines = [kind + ' ' + id + ': ' + label];

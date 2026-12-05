@@ -673,15 +673,26 @@ mean an experiment was approved while rollout remains undecided.
 
 Config: `title:`, `question:`, `headline:`, `status:` (`open` | `decided` | `parked`),
 `decision:`, `unresolved:`, `verdict:` (authored; `off` hides it), `owner:`, `date:`
-and `review-by:` (real `YYYY-MM-DD` dates), `reconsider:`, `constraints:`, `view:`
+and `review-by:` (a `YYYY-MM-DD` date, or plain words such as `end of March`, kept as written;
+a date-shaped value that is not a real day is warned), `reconsider:`, `constraints:`, `view:`
 (`brief` | `compare` | `review`), `font:` (`chapter` | `dm-sans`), `theme:`
 (`system` | `light` | `dark`), `palette:` and six-digit hex `accent:`. View and
 appearance controls edit these source settings; there is one presentation state.
 
-Blocks have a unique id, a label, and indented single-line fields:
+Keys are not case-sensitive and may be written with spaces or hyphens: `Review by:`,
+`review-by:` and `reviewBy:` are the same key. Enumerated values (`status`, `view`, `font`,
+`theme`, `basis`) are not case-sensitive either. A line that starts with a known key is
+that setting, whatever its value contains; `decision: Move from v1 -> v2` is a decision.
+An arrow makes a link only when a URL (`https://…`) or a site path (`/fermi/#…`) follows it.
+
+Blocks have a unique id, a label, and indented fields. An id is one word of letters, digits,
+`-` or `_` and may start with a digit (`option 1:`, `claim A:`, `claim opt-2:`); an id with
+spaces is warned once and read under a suggested id (`option big win:` becomes `big-win`).
+A field's value may continue on the indented lines under it; a continuation line is not
+shaped like another field (`name: …`).
 
 - `option id: Label`: `value`, `requires`, `downside`, `reconsider`.
-- `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`),
+- `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`; `judgment` is read as `judgement`),
   `detail`, `qualification`, `assumptions`, `url`.
 - `review id: Label`: `date`, `change`, `implication`, `decision`, `url`, `previous`.
   Each review is a separate authored record; a later decision does not overwrite
@@ -698,7 +709,13 @@ Legacy exhibits remain valid alongside claims: `[Lane:] Label -> url [// note]`.
 Their existing suite-only allowlist remains unchanged; other URLs stay visible as
 dead exhibits. Use a claim's `url:` for an explicit external reference. Comments
 start with `//` at a whitespace boundary. Blank lines do not end a block; the next
-unindented declaration does. Unknown fields produce soft line-numbered warnings.
+unindented declaration does.
+
+Warnings, all soft and line-numbered: `unknown option field "cost:"` names the field and lists
+the accepted ones, and the line is ignored; `not recognised` is a line that is neither a
+key and value, a block, nor an exhibit (three or more in a row are one warning with the
+line range); `"->" needs a URL or site path after it` is an arrow to plain words, so the
+line was ignored; a `basis` outside the four words is left unstated.
 
 ```dsl tool=case
 title: Morrow / Paid tier

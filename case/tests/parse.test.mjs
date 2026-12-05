@@ -40,7 +40,7 @@ test('exhibit without a link warns and is skipped; label required', () => {
   const m = parse('just some words\nMoney: -> /fermi/#x');
   assert.equal(m.exhibits.length, 0);
   assert.equal(m.warnings.length, 2);
-  assert.match(m.warnings[0], /needs a link/);
+  assert.match(m.warnings[0], /^line 1: not recognised\./);
   assert.match(m.warnings[1], /needs a label/);
 });
 
