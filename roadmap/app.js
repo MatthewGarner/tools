@@ -834,6 +834,10 @@ attachEditInPlace($('verdict').parentElement, {
 });
 
 /* ---------- example + import chips ---------- */
+/* loads on File open so the click can write at once (Safari) */
+let copier;
+const loadCopier = () => (copier ||= import('../assets/assistant-copy.js'));
+document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && loadCopier().catch(() => {}));
 mountModelLink({getState: modelLinkState});
 provide({
   blank: () => { editor.setText(STARTER); ws.setCollapsed(true); },
@@ -843,7 +847,9 @@ provide({
     $('importbox').classList.toggle('open');
     $('importreport').hidden = true;
     if($('importbox').classList.contains('open')){ $('importarea').focus(); loadImporter().catch(() => {}); }
-  }},
+  },
+  'copy-syntax': () => loadCopier().then(m => m.copyBrief('roadmap'),
+    () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; })},
 });
 
 /* ---------- exports ---------- */

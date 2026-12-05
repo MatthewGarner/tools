@@ -1,0 +1,39 @@
+/* "Copy syntax for an assistant": fetch DSL.md, build the brief for one tool (assistant-brief.js) and put it on
+   the clipboard. Loaded on first use, and again when the File menu opens so the module is ready by the click.
+   clipboard.write is called inside the click and handed a promise for the text, so Safari keeps the click's
+   activation while DSL.md loads (the Copy PNG pattern in exports.js). If the clipboard refuses, the text goes
+   in a box to copy by hand (copyDialog, the same fallback as Share). */
+import {assistantBrief} from './assistant-brief.js';
+import {copyDialog} from './model-link.js';
+
+/* the tools that offer the control: what the brief calls each and where it lives */
+const TOOLS = {roadmap: {name: 'Roadmap', url: 'https://tools.matthewgarner.me/roadmap/'}};
+
+export function copyBrief(tool){
+  const {name, url} = TOOLS[tool];
+  const status = document.querySelector('.tool-status'), button = document.querySelector('[data-shell-file] summary');
+  const title = 'Copy syntax for an assistant';
+  const text = (async () => {
+    const response = await fetch('/DSL.md');
+    if(!response.ok) throw new Error('DSL.md ' + response.status);
+    const brief = assistantBrief(await response.text(), {tool, name, url});
+    if(!brief) throw new Error('no section for ' + tool);
+    return brief;
+  })();
+  text.catch(() => {});
+  const done = () => { status.textContent = 'Syntax copied. Paste it into your assistant, then your material under it.'; };
+  const blocked = async () => {
+    let brief;
+    try{ brief = await text; }
+    catch{ status.textContent = 'Could not load the syntax reference. Check your connection and try again.'; return; }
+    status.textContent = 'Copy blocked. Select the text in the box and copy it.';
+    copyDialog({title, label: 'Select and copy this text', text: brief, button});
+  };
+  status.textContent = '';
+  try{
+    if(navigator.clipboard?.write && window.ClipboardItem)
+      navigator.clipboard.write([new ClipboardItem({'text/plain': text.then(t => new Blob([t], {type: 'text/plain'}))})]).then(done, blocked);
+    else if(navigator.clipboard?.writeText) text.then(t => navigator.clipboard.writeText(t)).then(done, blocked);
+    else blocked();
+  }catch{ blocked(); }
+}

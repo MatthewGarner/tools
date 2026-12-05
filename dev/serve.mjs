@@ -24,7 +24,7 @@ if(process.argv.includes('--exit-with-parent')){
 }
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
-  '.woff2':'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json'};
+  '.woff2':'font/woff2', '.md': 'text/markdown; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json'};
 const ENERGY_REDIR = new Set(energyRedirectSources());   /* bare tool path → trailing-slash */
 const TOOL_REDIR = new Set(toolRedirectSources());       /* bare tool path → trailing-slash */
 const LEGACY_REDIR = new Map(legacyRedirects().map(r => [r.source, r.destination]));   /* /product → the front door's Instruments */
