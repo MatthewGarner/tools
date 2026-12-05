@@ -29,3 +29,25 @@ expresses imprecision in the authored scorecard, not delivery or outcome risk.
 **Knife edge**: an item whose deterministic rank changes after a ±10% change
 to one criterion weight. It is a local fragility probe, distinct from the
 Monte Carlo top-*k* probability.
+
+## Pounds and weeks
+
+A second mode (`units.js`) plans one pool of effort instead of ranking scores. It
+shares the words *settled in*, *settled out* and *contested* with the scores mode
+(85% and 15%, applied to percentages as printed) but not their meaning.
+
+**In the plan, in N%**: the share of simulated runs whose *own* plan, built by the
+same rule from that run's draws, includes the item. It is not the chance the
+central plan's items are delivered, and a left-out item can have a higher share
+than a plan item when the two compete for the same weeks.
+
+**Knife-edge** here means contested in that sense (in the plan in 15% to 85% of
+runs). It is unrelated to the weight probe above.
+
+**Fits in N% of runs**: the central plan's own set of items, summed over each
+run's weeks, is within the capacity. The plan rule never chooses a set that
+overflows at the medians, so this is the plan's risk, not a second ranking.
+
+**Value per week** is the rate the plan rule used: an item taken with unfinished
+needs counts them in both value and weeks; a prerequisite pulled in for someone
+else shows its own (often £0). It is not always value divided by weeks.
