@@ -8,7 +8,7 @@ import {histLayout} from './histlayout.js';
 import {mountPour, pourVerdict} from './pour.js';
 import {confess, asciiNum, CAP} from './solve.js';
 import {SEEDS, N, POUR_GRAINS, CF_SEED, CF_N} from './seeds.js';
-import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, p50Name, probText, evenOdds, invalidNote,
+import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, cautionLines, namedCautionLines, p50Name, probText, evenOdds, invalidNote,
   unmeasuredNote, underflowNote, arithmeticSentence, waitingMessage, suffixWarnings, distOverrideNotes,
   estimateMethod, rangeAria, nothingPlausible, cashflowMethod, pctProb} from './words.js';
 import {simulateCashflow} from './cashflow.js';
@@ -24,7 +24,7 @@ import {rafBatched, debounced} from '../assets/schedule.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {effectiveHorizon, cashflowHashState, cashflowTailNote, parseCashflowInputs, periodsFromLink} from './interactions.js';
 import {packScen as packEstimateScenario, unpackScen as unpackEstimateScenario,
-  normalizeReceipt, receiptLabel} from './state.js';
+  normalizeReceipt, receiptLabel, formulaReplaced} from './state.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {targetHashState, validHandoffMeta} from '../assets/handoff.js';
 
@@ -170,7 +170,27 @@ function snapshot(){
     thresh: threshStr,
   };
 }
+/* The question and unit are stored only in these two fields (and, from there, in each
+   variant's snapshot and the URL). One that arrived with an example, a template or a link
+   describes the formula it arrived with: replace that formula wholesale and they go, unless
+   the user has typed in the field since. Anything else that loads a snapshot never clears. */
+let arrival = null;
+function formulaNames(src){
+  try{ return collectVars(parse(tokenize(src.trim())), []); }catch(e){ return null; }
+}
+function markArrival(){
+  arrival = {names: formulaNames($('formula').value) || [], typedQuestion: false, typedUnit: false};
+}
+function dropArrivedContext(){
+  if(!arrival) return;
+  const names = formulaNames($('formula').value);
+  if(!names || !formulaReplaced(arrival.names, names)) return;
+  if(!arrival.typedQuestion) $('estimatequestion').value = '';
+  if(!arrival.typedUnit) $('estimateunit').value = '';
+  arrival = null;
+}
 function loadSnap(s){
+  arrival = null;
   $('formula').value = s ? s.f : '';
   $('estimatequestion').value = s?.question || '';
   $('estimateunit').value = s?.unit || '';
@@ -254,6 +274,8 @@ function computeScenario(snap, scen){
     }
     const sum = summariseEstimate({ast, varNames: names, ranges, dists}, {seed: SEEDS[scen], n: N});
     if(sum.raw.length < N * 0.5) return null;
+    /* the same caution this variant gets when it is the one on screen: its own seed, a pass that draws nothing from the figures' */
+    sum.caution = divisorCaution(divisorCrossings({ast, varNames: names, ranges, dists}, {seed: SEEDS[scen]}));
     return sum;
   }catch(e){ return null; }
 }
@@ -699,14 +721,16 @@ function renderResults(){
   paintMetrics($('metrics'), '', []);
   updateModelTrace();
   reviewDetail();
-  const sayText = r.caution.sentence ?? verdictSentence(p10Text, p50Text, p90Text, unit);
+  const otherLetter = active === 'A' ? 'B' : 'A';
+  const sayText = r.caution.sentence ? (compareOn ? 'Variant ' + active + ': ' : '') + r.caution.sentence : verdictSentence(p10Text, p50Text, p90Text, unit);
   const ratio = (r.p10 > 0) ? r.p90 / r.p10 : NaN;
   const spreadText = isFinite(ratio)
     ? 'Spread: ×' + ratioStr(ratio) + ' (P90 / P10)' + (ratio > 10 ? ' — an order-of-magnitude answer, and that’s fine.' : '')
     : 'Spread: ' + fmt(r.p90 - r.p10) + ' (P90 − P10)';
   const notes = [];
   if(r.invalid > 0) notes.push(invalidNote(r.invalid, N));
-  notes.push(...r.caution.notes);
+  notes.push(...(compareOn ? r.caution.notes.map(t => 'Variant ' + active + ': ' + t) : r.caution.notes));
+  if(compareOn) notes.push(...namedCautionLines(otherLetter, lastBy[otherLetter]?.caution));
   if(r.unmeasured.length) notes.push(unmeasuredNote(r.unmeasured));
   const tiny = underflowNote(r.sorted, r.ranges, r.ast);
   if(tiny) notes.push(tiny);
@@ -1287,12 +1311,14 @@ function loadExample(ex){
   $('estimateunit').value = ex.u || '';
   for(const [k, [lo, hi]] of Object.entries(ex.v)) varState.set(k, {lo, hi, dist:'auto'});
   varRowsSig = '';
+  markArrival();
   lint();
 }
 function startBlank(){
   if(pageMode !== 'est') setMode('est');
   if(compareOn){ compareOn = false; scenStore.B = null; lastBy.B = null; active = 'A'; renderTabs(); }
   $('formula').value = ''; $('estimatequestion').value = ''; $('estimateunit').value = '';
+  arrival = null;
   varState.clear(); threshStr = ''; $('tin').value = ''; varRowsSig = '';
   syncExampleButtons(estimateExampleButtons);
   lint();
@@ -1310,14 +1336,16 @@ for(const ex of EXAMPLES){
   $('chips').appendChild(b);
 }
 /* what a copied summary says about divisors that cross zero, as plain sentences */
-const cautionLines = c => [c.sentence && c.sentence.replace(/[“”]/g, ''), ...c.notes].filter(Boolean);
+/* in compare mode, both variants' cautions, A then B, each named */
+const compareCautionLines = () => ['A', 'B'].flatMap(k => namedCautionLines(k, k === active ? last?.caution : lastBy[k]?.caution));
+const cautionsForCopy = () => compareOn ? compareCautionLines() : cautionLines(last.caution);
 $('copy').addEventListener('click', async () => {
   ensureFreshEstimate();
   if(!last) return;
   await flushEstimateHash();
   const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + ' — ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + ' — ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
     (last.p10 > 0 ? ' (spread ×' + ratioStr(last.p90 / last.p10) + ')' : '') +
-    ' — ' + $('formula').value + ' — Input receipts: ' + receiptSummary(last.varNames) + cautionLines(last.caution).map(t => ' — ' + t).join('') + ' — ' + location.href;
+    ' — ' + $('formula').value + ' — Input receipts: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => ' — ' + t).join('') + ' — ' + location.href;
   try{
     await navigator.clipboard.writeText(txt);
     $('copy').textContent = 'Copied';
@@ -1337,7 +1365,7 @@ $('copydoc').addEventListener('click', async () => {
     threshold: t !== null ? {text: fmt(t), pct: $('tout').textContent} : null,
     vars: currentVarNames.map(name => varState.get(name)).map((st, i) => st && ({name: currentVarNames[i], lo: st.lo, hi: st.hi, uniform: st.dist === 'uni', receipt: receiptLabel(st.base)})).filter(Boolean),
     lever: last.sens.length > 1 ? leverLine(last.sens, isFinite(last.fullRatio) ? '×' + ratioStr(last.fullRatio) : fmt(last.p10) + ' – ' + fmt(last.p90)) : '',
-    pour: pourVerdictText, caution: cautionLines(last.caution).join(' '),
+    pour: pourVerdictText, caution: cautionsForCopy().join(' '),
     confession: lastConfess ? $('confessverdict').textContent.replace(/\s*(Adopt|Undo)$/, '').trim() : '',
     compare: pcmp !== null ? {a: fmt(lastBy.A.p50), b: fmt(lastBy.B.p50), pct: pcmp} : null,
     method: estimateMethod(last.varNames, last.ranges, last.dists, N, !!last.exact), link: location.href});
@@ -1379,6 +1407,7 @@ function distExport(embed = true){
     outline: other && L.ok ? outlineOf(other, L) : null, outlineColor: otherLetter === 'A' ? C.accent : C.accent2,
     compare: compareOn ? {active, other: other ? otherLetter : ''} : null,
     variants: compareOn && other ? [variantOf('A', lastBy.A, active === 'A' ? snapshot() : scenStore.A), variantOf('B', lastBy.B, active === 'B' ? snapshot() : scenStore.B)] : null,
+    cautions: compareOn && other ? namedCautionLines(otherLetter, other.caution) : [],
     compareText: cmpP ? 'B exceeds A in ' + cmpP + ' (independently sampled; sensitivity, not a chance state).' : '',
   }, {colors: C, measure, fonts: EXPORT_FONTS}));
 }
@@ -1387,8 +1416,9 @@ wireExports({buttons: {dlsvg: $('distsvg'), dlpng: $('png'), copypng: $('distcop
 /* print is the current view's artefact alone, light, as a picture */
 wirePrintArtefact({getSvg: () => lightly(() => pageMode === 'cf' ? cfExport(false) : view === 'tree' ? treeExport(false) : distExport(false))});
 
-$('formula').addEventListener('input', () => schedule(120));
-for(const id of ['estimatequestion','estimateunit']) $(id).addEventListener('input', () => schedule(120));
+$('formula').addEventListener('input', () => { dropArrivedContext(); schedule(120); });
+$('estimatequestion').addEventListener('input', () => { if(arrival) arrival.typedQuestion = true; schedule(120); });
+$('estimateunit').addEventListener('input', () => { if(arrival) arrival.typedUnit = true; schedule(120); });
 $('editmodel').addEventListener('click', () => setAuthorOpen(true, {focus:true}));
 $('returntoreview').addEventListener('click', () => setAuthorOpen(false, {focus:true}));
 for(const key of ['p10', 'p50', 'p90']){
@@ -1418,6 +1448,7 @@ if(boot && boot.a && boot.b){
   loadSnap(scenStore[active]);
 }else if(boot){
   loadSnap(unpackEstimateScenario(boot));
+  markArrival();
 }else{
   // open alive: seed the first example so fermi greets you rendered, not blank.
   // hash-safe — writeHash() no-ops until the first real interaction (shouldPersist).
@@ -1429,6 +1460,7 @@ if(boot && boot.a && boot.b){
     $('estimateunit').value = ex.u || '';
     for(const [k, [lo, hi]] of Object.entries(ex.v)) varState.set(k, {lo, hi, dist: 'auto'});
     varRowsSig = '';
+    markArrival();
   });
 }
 renderTabs();

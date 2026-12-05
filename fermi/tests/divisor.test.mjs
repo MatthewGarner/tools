@@ -91,3 +91,35 @@ test('wording: under 0.5% says nothing; several crossings name the worst and not
   assert.match(r.sentence, /b − c is below zero in 40%/);
   assert.equal(r.notes.length, 2);
 });
+
+/* Compare mode asks divisorCrossings about the second variant too. Its own seed, its own stream:
+   every figure already shown stays what it was. The literals below were captured from the code
+   before the second call existed. */
+import {SEEDS, N} from '../seeds.js';
+const VARIANT_A = () => mk('visits * rate / spend', {visits: [1000, 2000], rate: [0.02, 0.05], spend: [2, 5]});
+const VARIANT_B = () => mk('visits * rate / gap', {visits: [1000, 2000], rate: [0.02, 0.05], gap: [-1, 3]});
+const figures = m => { const s = engine.summariseEstimate(m, {seed: SEEDS[m === a ? 'A' : 'B'], n: N}); return [s.p10, s.p50, s.p90]; };
+const a = VARIANT_A(), b = VARIANT_B();
+
+test('calling divisorCrossings for the second variant leaves every existing figure identical', () => {
+  const LITERAL_A = [7.977840984732958, 14.142135623730955, 25.069439260914862];
+  const LITERAL_B = [-87.03457502258125, 27.0333139466508, 125.81236792345743];
+  assert.deepEqual(figures(a), LITERAL_A);
+  assert.deepEqual(figures(b), LITERAL_B);
+  assert.deepEqual(engine.divisorCrossings(a, {seed: SEEDS.A}), []);
+  const second = engine.divisorCrossings(b, {seed: SEEDS.B});
+  assert.deepEqual(second, [{text: 'gap', negative: 0.2065, positive: 0.7935}]);
+  assert.deepEqual(figures(a), LITERAL_A, 'A unchanged after the crossings pass');
+  assert.deepEqual(figures(b), LITERAL_B, 'B unchanged after the crossings pass');
+});
+
+test('each variant\'s caution is named, A first; a clean variant adds nothing', () => {
+  const cb = words.divisorCaution(engine.divisorCrossings(b, {seed: SEEDS.B}));
+  const ca = words.divisorCaution(engine.divisorCrossings(a, {seed: SEEDS.A}));
+  const lines = words.namedCautionLines('B', cb);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^Variant B: No single answer: gap is below zero in 21% of runs and above it in 79%/);
+  assert.ok(!/[“”]/.test(lines[0]));
+  assert.deepEqual(words.namedCautionLines('A', ca), []);
+  assert.deepEqual(words.namedCautionLines('A', null), []);
+});
