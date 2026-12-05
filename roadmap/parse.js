@@ -2,11 +2,15 @@
 import {parseProjectionBasis} from '../assets/projection-basis.js';
 export const DEFAULT_HORIZONS = ['Now', 'Next', 'Later'];
 export const STATUS_ALIASES = {
-  'done':'done', 'shipped':'done',
-  'doing':'doing', 'in-progress':'doing', 'wip':'doing', 'started':'doing',
-  'risk':'risk', 'at-risk':'risk',
+  'done':'done', 'shipped':'done', 'complete':'done', 'completed':'done',
+  'doing':'doing', 'in-progress':'doing', 'in progress':'doing', 'wip':'doing', 'started':'doing',
+  'risk':'risk', 'at-risk':'risk', 'at risk':'risk',
   'blocked':'blocked', 'stuck':'blocked',
 };
+/* Words that mean "nothing to flag": accepted silently, written nowhere. */
+export const QUIET_STATUS = new Set(['on track', 'on-track', 'not started', 'not-started', 'todo', 'to do', 'to-do', 'planned']);
+const statusKey = tag => String(tag).trim().toLowerCase().replace(/\s+/g, ' ');
+export const isStatusWord = tag => !!STATUS_ALIASES[statusKey(tag)] || QUIET_STATUS.has(statusKey(tag));
 export const STATUS_LABEL = {done:'Done', doing:'In progress', risk:'At risk', blocked:'Blocked'};
 export const PALETTE_NAMES = ['ocean', 'slate', 'ember', 'plum'];
 
@@ -483,8 +487,9 @@ export function parse(text){
     let status = null, betTag = null, condTag = null;
     line = line.replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
       const tag = tagRaw.trim();
-      const s = STATUS_ALIASES[tag.toLowerCase()];
+      const s = STATUS_ALIASES[statusKey(tag)];
       if(s){ status = s; return ''; }   // status stays LAST-wins — deliberately unlike bet/cond below
+      if(QUIET_STATUS.has(statusKey(tag))) return '';   // "on track", "todo": nothing to say, nothing written
 
       /* [bet: name] / [bet: name won|lost] — the fork itself. First bet token on
          a line wins; a second is a duplicate and warns rather than silently

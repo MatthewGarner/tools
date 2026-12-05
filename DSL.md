@@ -271,7 +271,9 @@ swimlanes, WIP limits, and a deck export.
   **column**: `NOW`, `Next`, `Later`.
 - Under a column, each line is an **item**: `[Lane:] Title [status] [xN] [-- note] [-> url]`.
   - `Lane:` optional swimlane prefix (`Platform: …`).
-  - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases).
+  - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases, including the
+    spaced forms people type: `[in progress]`, `[at risk]`, `[complete]`). `[on track]`, `[not started]`,
+    `[todo]`, `[to do]` and `[planned]` are read as "no status": accepted silently, written nowhere.
   - `[bet: name]` flags this item as a fork point (`name` is letters/digits/hyphens only);
     `[bet: name won]` / `[bet: name lost]` writes the resolution once reality answers — a
     written resolution always beats a bare declaration, whatever order the lines are in.

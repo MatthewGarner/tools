@@ -1,7 +1,7 @@
 /* Roadmap DSL language on the shared editor core. Horizons are dynamic, so the
    language lives in a Compartment and setHorizons reconfigures it. */
 import {createEditorCore, StreamLanguage, Compartment, tags as t} from '../assets/editor-common.js';
-import {STATUS_ALIASES, DEFAULT_HORIZONS} from './parse.js';
+import {isStatusWord, DEFAULT_HORIZONS} from './parse.js';
 
 function makeLang(horizons){
   const hset = new Set(horizons.map(h => h.toLowerCase()));
@@ -19,7 +19,7 @@ function makeLang(horizons){
       }
       if(stream.match(/^\[[^\]]+\]/)){
         const tag = stream.current().slice(1, -1).trim().toLowerCase();
-        return STATUS_ALIASES[tag] ? 'atom' : 'invalid';
+        return isStatusWord(tag) ? 'atom' : 'invalid';
       }
       if(stream.match(/^\s->\s+\S+\s*$/)) return 'link';
       if(stream.match(/^\s--\s.*$/)) return 'meta';
