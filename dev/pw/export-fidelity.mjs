@@ -12,7 +12,8 @@ import {deflateRawSync} from 'node:zlib';
 import {report, tally} from './_harness.mjs';
 import {checkGeometry, measureSvgInPage, checkSelfContained, checkPicture, checkSlideSet, checkTimelineAxis, checkPngScale, printProbe, checkPrintSheets} from './export-checks.mjs';
 import {parse as parseRoadmap} from '../../roadmap/parse.js';
-import {roadmapToMarkdown, markdownToRoadmapDsl} from '../../roadmap/markdown.js';
+import {roadmapToMarkdown} from '../../roadmap/markdown.js';
+import {markdownToRoadmapDsl} from '../../roadmap/import.js';
 
 const T = process.env.BASE || 'http://localhost:8087';
 const results = [];
