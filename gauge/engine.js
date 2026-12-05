@@ -135,6 +135,10 @@ export const ordinal = n => {
 };
 const andList = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
 
+/* the pooled order as plain lines, one option per line: pastes straight into Rank's
+   "Do two orders agree?" box */
+export const orderLines = s => s.order.map(j => s.perOption[j].option).join('\n');
+
 export function isRanking(v, k){
   if(!Array.isArray(v) || v.length !== k) return false;
   const seen = new Set();

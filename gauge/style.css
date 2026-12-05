@@ -173,3 +173,31 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
   .compose-toolbar .viewtoggle #viewparticipant{grid-column:1 / -1;grid-row:2}
   .compose-toolbar #startbtn{width:100%}
 }
+
+/* ---- rank: tap options in order (participant + preview form) ----
+   Real buttons, 48px tall; the number badge is the only state that is not text. */
+.ranklist{display:flex;flex-direction:column;gap:8px}
+.rankopt{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 12px;
+  font:inherit;font-size:15px;text-align:left;color:var(--ink);background:var(--card);
+  border:1px solid var(--border);border-radius:0;cursor:pointer}
+.rankopt:focus-visible,.rankreset:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rankopt:disabled{cursor:default;opacity:.7}
+.rankno{flex:none;display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;
+  border:1.5px dashed var(--border);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.rankopt.placed{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+.rankopt.placed .rankno{border:0;background:var(--accent);color:var(--card)}
+.ranklab{flex:1;min-width:0;overflow-wrap:anywhere}
+.rankfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.rankfoot .hint{margin:8px 0}
+.rankreset{flex:none;min-height:44px;padding:0 4px;font:inherit;font-size:13px;font-weight:600;
+  color:var(--accent-ink);background:none;border:0;text-decoration:underline;cursor:pointer}
+.rankreset[hidden]{display:none}
+.rankreset:disabled{opacity:.5;cursor:default}
+/* Copy order under a revealed ranking */
+.rank-copy{margin:10px 0 0;padding:6px 0;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.rank-copy .rc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rank-copy .rc-q{min-width:0;overflow-wrap:anywhere}
+.rank-copy .rc-btn{min-height:44px;padding:0 4px;font:inherit;font-size:13px;font-weight:600;color:var(--accent-ink);
+  background:none;border:0;text-decoration:underline;cursor:pointer}
+.rank-copy .rc-fallback{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px 10px;font:13px/1.5 ui-monospace,Menlo,monospace;
+  color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:0;resize:none}

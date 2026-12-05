@@ -30,6 +30,7 @@ import {gaugeImport} from './import-state.js';
 import {targetHashState} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
 import {STARTER} from './starter.js';
+import {wireRankPicks} from './rank-form.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
@@ -55,6 +56,7 @@ Beta cohort renews :: prob`},
   {name: 'Confidence auction', src:
 `title: Feature bets
 Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish
+What should we build first? :: rank Offline downloads | Book clubs | Onboarding polish | Reading goals
 How confident are we in the estimate? :: prob`},
   {name: 'What does “likely” mean?', src:
 `title: What does “likely” mean here?
@@ -71,6 +73,7 @@ names: off
 
 /* Slider <-> output sync for any live form under `root` (compose preview + participant). */
 export function wireFormEvents(root){
+  wireRankPicks(root);
   root.addEventListener('input', e => {
     const el = e.target;
     if(el.matches && el.matches('input[data-part="prob"]')){
@@ -83,7 +86,7 @@ export function wireFormEvents(root){
 
 /* Compose-stage metrics, read straight off the parsed model so they move with the
    editor: how many questions, of which kinds, and whether answers carry names. */
-const TYPE_WORD = {prob: 'probability', range: 'quantity', chips: 'confidence auction'};
+const TYPE_WORD = {prob: 'probability', range: 'quantity', chips: 'confidence auction', rank: 'ranking'};
 const sampleReceipt = stats => '<details class="receipt-disclosure"><summary>Reading receipt · ' +
   stats.length + ' questions</summary><section class="result-receipt" data-result-receipt aria-label="Sample reading receipt"><ol>' +
   stats.map(s => '<li><strong>' + esc(s.question.text) + '</strong><span>' + s.n + ' response' +
@@ -129,8 +132,8 @@ async function initCompose(hash){
       else $('viewform').focus({preventScroll: true});
     });
   };
-  const addqMenu = ['prob', 'range', 'chips'].map(t => ({
-    label: t === 'prob' ? 'Probability' : t === 'range' ? 'Range' : 'Chips',
+  const addqMenu = ['prob', 'range', 'chips', 'rank'].map(t => ({
+    label: {prob: 'Probability', range: 'Range', chips: 'Chips', rank: 'Rank'}[t],
     commit: {kind: 'addq', line: -1, oldRaw: '', value: t},
   }));
   let pendingQuestionAdd = null;
@@ -147,8 +150,8 @@ async function initCompose(hash){
   const composeEip = attachEditInPlace($('preview'), {
     kinds: {
       qtext:   {validate: v => renameQuestion('X :: prob', v) != null},
-      qtype:   {menu: el => ['prob', 'range', 'chips'].map(t => ({
-        label: {prob: 'Probability', range: 'Range', chips: 'Chips'}[t], on: t === el.dataset.raw,
+      qtype:   {menu: el => ['prob', 'range', 'chips', 'rank'].map(t => ({
+        label: {prob: 'Probability', range: 'Range', chips: 'Chips', rank: 'Rank'}[t], on: t === el.dataset.raw,
         commit: {kind: 'qtype', line: +el.dataset.line, oldRaw: el.dataset.raw, value: t},
       }))},
       unit:    {validate: v => v.trim() !== '' && !v.includes('::')},

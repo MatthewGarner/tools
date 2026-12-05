@@ -1,5 +1,5 @@
 /* Console + participant DOM wiring. All rendering/stats come from the pure modules. */
-import {sessionStats, markdownSummary, mergeFinal, delphiStats, countLabel, verdictOf, delphiVerdictOf} from './engine.js';
+import {sessionStats, markdownSummary, mergeFinal, delphiStats, countLabel, verdictOf, delphiVerdictOf, orderLines} from './engine.js';
 import {resolveVerdict} from '../assets/verdict-core.js';   // `verdict:` — the console headline must agree with the artefact band
 import {fermiHandoff, fermiHandoffIssue} from './handoff.js';
 import {handoffHref, handoffMeta} from '../assets/handoff.js';
@@ -42,8 +42,47 @@ const discussionQueue = (stats, delphi = null) => {
   return '<p class="discussion-queue"><span>Discussion queue</span> ' + discuss.length + ' question' +
     (discuss.length === 1 ? '' : 's') + ' need discussion · ' + esc(copy) + '</p>';
 };
+/* Copy order: one row per revealed ranking with at least two answers (one answer is
+   not a pooled order). The text is the pooled order, one option per line. */
+const rankCopy = stats => {
+  const rows = stats.map((s, i) => ({s, i})).filter(({s}) => s.question.type === 'rank' && s.n >= 2 && s.order);
+  if(!rows.length) return '';
+  return '<div class="rank-copy" data-rank-copy>' + rows.map(({s, i}) =>
+    '<div class="rc-row"><span class="rc-q">' + (i + 1) + '. ' + esc(s.question.text) + '</span>' +
+    '<button type="button" class="rc-btn" data-copy-order="' + i + '" aria-label="Copy order for question ' + (i + 1) + '">Copy order</button></div>').join('') + '</div>';
+};
+const wiredCopy = new WeakSet();
+const wireCopyOrder = (el, getStats) => {
+  if(wiredCopy.has(el)) return;
+  wiredCopy.add(el);
+  el.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-copy-order]');
+    if(!btn) return;
+    const s = getStats()[+btn.dataset.copyOrder];
+    if(!s || !s.order) return;
+    const text = orderLines(s);
+    const row = btn.closest('.rc-row');
+    row.querySelector('.rc-fallback')?.remove();
+    const copied = await tryClipboardWrite(navigator.clipboard, text);
+    if(!copied){
+      const ta = document.createElement('textarea');
+      ta.className = 'rc-fallback';
+      ta.readOnly = true;
+      ta.rows = s.order.length;
+      ta.value = text;
+      ta.setAttribute('aria-label', 'Pooled order, one option per line');
+      row.appendChild(ta);
+      ta.focus();
+      ta.select();
+    }
+    btn.textContent = copied ? 'Copied' : 'Select order to copy';
+    setTimeout(() => { btn.textContent = 'Copy order'; }, 1800);
+  });
+};
 const paintResult = (el, svg, stats, delphi = null) => {
-  el.innerHTML = svg + discussionQueue(stats, delphi) + '<details class="receipt-disclosure"><summary>Reading receipt · ' +
+  wireCopyOrder(el, () => el.__stats);
+  el.__stats = stats;
+  el.innerHTML = svg + discussionQueue(stats, delphi) + rankCopy(stats) + '<details class="receipt-disclosure"><summary>Reading receipt · ' +
     stats.length + ' questions</summary>' + resultReceipt(stats, delphi) + '</details>';
 };
 /* Honest console counts: the responses actually in (the same max the overlay

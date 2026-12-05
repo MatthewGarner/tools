@@ -1,7 +1,7 @@
 /* model + per-question stats → overlay SVG string. Pure; colours from ctx only. */
 import {esc, tint, wrapText} from '../assets/svg.js';
 import {fmt} from '../assets/series.js';
-import {verdictOf, delphiVerdictOf} from './engine.js';
+import {verdictOf, delphiVerdictOf, ordinal} from './engine.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
@@ -257,6 +257,94 @@ function chipsPanel(q, s, cw, c, measure, narrow){
   return {h, body: parts.join('')};
 }
 
+
+/* Ranking reveal: one row per option in POOLED order — place number, label, then a strip
+   of k cells (place 1 at the left) whose fill strength is the share of the room that put
+   the option at that place (Rank's result-row language: track cells, accent at stepped
+   opacities, the count printed in the cell so no number rests on colour alone), then
+   `mean 1.6 · 5 of 8 first`. An adjacent pair that under two thirds of the room agree on
+   gets a risk-coloured bracket and `split 5–3` in the gap between its two rows. */
+const RANK_STEPS = [[0.75, 1], [0.5, 0.7], [0.25, 0.45], [0, 0.22]];   // share above → fill opacity
+const rankOpacity = share => (RANK_STEPS.find(([above]) => share > above) || [0, 0])[1];
+const meanText = o => o.mean.toFixed(1);
+
+function rankPanel(q, s, cw, c, measure, narrow){
+  const k = q.options.length, n = s.n, parts = [];
+  const track = c.track || c.border;
+  const FONT = '600 12px ' + SANS;
+  const numW = narrow ? 22 : 28;
+  const gapRow = j => s.contested.some(p => p.at === j) ? 20 : 8;
+  let x0, cellW, labelW, rightX;
+  if(narrow){
+    x0 = numW;
+    cellW = Math.floor((cw - x0 - 2 * (k - 1)) / k);
+  } else {
+    labelW = Math.min(230, Math.max(80, ...q.options.map(o => measure(o, FONT) + 12)));
+    const rightW = Math.max(...s.perOption.map(o => measure('mean ' + meanText(o) + ' · ' + o.first + ' of ' + n + ' first', '11px ' + SANS))) + 4;
+    x0 = numW + labelW + 12;
+    cellW = Math.min(48, Math.floor((cw - x0 - rightW - 16 - 2 * (k - 1)) / k));
+    rightX = x0 + k * cellW + 2 * (k - 1) + 16;
+  }
+  const stripW = k * cellW + 2 * (k - 1);
+  let y = 0;
+  /* place captions over the strip: 1st … kth */
+  for(let p = 0; p < k; p++) parts.push('<text x="' + (x0 + p * (cellW + 2) + cellW / 2) + '" y="' + (y + 10) +
+    '" text-anchor="middle" font-size="10" fill="' + c.muted + '">' + ordinal(p + 1) + '</text>');
+  y += 16;
+  const tops = [];
+  s.order.forEach((j, pos) => {
+    const o = s.perOption[j];
+    const share = o.counts.map(v => v / n);
+    const lines = wrapText(o.option, FONT, narrow ? cw - numW : labelW - 8, measure);
+    const right = 'mean ' + meanText(o) + ' · ' + o.first + ' of ' + n + ' first';
+    const top = y;
+    tops.push(top);
+    parts.push('<text x="0" y="' + (top + 13) + '" font-size="13" font-weight="700" fill="' + c.ink + '">' + (pos + 1) + '</text>');
+    lines.forEach((t, i) => parts.push('<text x="' + numW + '" y="' + (top + 13 + i * 15) +
+      '" font-size="12" font-weight="600" fill="' + c.ink + '">' + esc(t) + '</text>'));
+    let stripY, rowH;
+    if(narrow){
+      const ry = top + 13 + lines.length * 15;
+      parts.push('<text x="' + numW + '" y="' + (ry - 1) + '" font-size="11" fill="' + c.muted + '">' + esc(right) + '</text>');
+      stripY = ry + 5;
+      rowH = stripY - top + 18;
+    } else {
+      stripY = top + Math.max(0, (lines.length * 15 - 18) / 2);
+      parts.push('<text x="' + rightX + '" y="' + (stripY + 13) + '" font-size="11" fill="' + c.muted + '">' + esc(right) + '</text>');
+      rowH = Math.max(lines.length * 15 + 2, 18);
+    }
+    share.forEach((f, p) => {
+      const cx = x0 + p * (cellW + 2);
+      if(o.counts[p] === 0){
+        parts.push('<rect x="' + cx + '" y="' + stripY + '" width="' + cellW + '" height="18" fill="' + track + '"/>');
+        return;
+      }
+      const op = rankOpacity(f);
+      parts.push('<rect x="' + cx + '" y="' + stripY + '" width="' + cellW + '" height="18" fill="' + c.accent +
+        '" fill-opacity="' + op + '"/>');
+      parts.push('<text x="' + (cx + cellW / 2) + '" y="' + (stripY + 13) + '" text-anchor="middle" font-size="11" font-weight="600" fill="' +
+        (op >= 0.7 ? c.card : c.ink) + '">' + o.counts[p] + '</text>');
+    });
+    y = top + rowH + gapRow(pos);
+  });
+  /* contested brackets in the gaps */
+  s.contested.forEach(pair => {
+    const a = tops[pair.at], b = tops[pair.at + 1];
+    const x = 8;
+    parts.push('<path d="M' + (x + 3) + ' ' + (a + 19) + 'H' + x + 'V' + (b - 5) + 'H' + (x + 3) + '" fill="none" stroke="' + c.status.risk + '" stroke-width="1.5"/>');
+    parts.push('<text x="' + numW + '" y="' + (b - 6) + '" font-size="11" font-weight="600" fill="' + c.status.risk + '">split ' +
+      pair.agree + '–' + pair.against + '</text>');
+  });
+  y -= gapRow(k - 1) - 6;
+  if(s.W != null){
+    const small = 'agreement W ' + s.W.toFixed(2) + ' (0 = none, 1 = identical orders)';
+    const lines = narrow ? wrapText(small, '11px ' + SANS, cw, measure) : [small];
+    lines.forEach((t, i) => parts.push('<text x="0" y="' + (y + 11 + i * 14) + '" font-size="11" fill="' + c.muted + '">' + esc(t) + '</text>'));
+    y += 6 + lines.length * 14;
+  }
+  return {h: y + 2, body: parts.join('')};
+}
+
 export function renderOverlay(model, stats, ctx, opts = {}){
   const c = ctx.colors, measure = ctx.measure;
   const delphi = opts.delphi || null, round1 = opts.round1 || null, sample = opts.sample === true;
@@ -338,6 +426,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
     const inner = isMsg ? messagePanel(s.headline, c, narrow ? cw : 0, measure)
       : q.type === 'chips' ? (dl ? messagePanel(delphi[i].headline, c, narrow ? cw : 0, measure)
         : chipsPanel(q, s, cw, c, measure, narrow))
+      : q.type === 'rank' ? rankPanel(q, s, cw, c, measure, narrow)
       : q.type === 'range' ? rangePanel(q, s, cw, c, dl, narrow, measure)
       : probPanel(s, cw, c, dl, narrow, measure);
     const panelH = PP + headH + inner.h + PP;
