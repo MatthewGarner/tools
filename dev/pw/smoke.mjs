@@ -1111,7 +1111,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   check(tag + 'scores mode is the default and the units pane is not shown', await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && !await page.locator('#pane-units').isVisible());
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
-  check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '5 of 7 fit in 28 weeks.');
+  check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '4 of 7 are settled for 28 weeks.');
   check(tag + 'the capacity kicker, header and rows', /28 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()) && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
   check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
   check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
@@ -1137,7 +1137,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   // capacity
   await page.locator('#ucap').fill('10');
   await until(async () => /10 weeks/.test(await page.locator('#uverdict .vline').innerText()));
-  check(tag + 'changing capacity re-plans', /fit in 10 weeks\.|fits in 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && /10 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()));
+  check(tag + 'changing capacity re-plans', /settled for 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && /10 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()));
   await page.locator('#ucap').fill('28');
   // problems
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');
@@ -1176,6 +1176,48 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   const fonts = await page.evaluate(() => [...document.querySelectorAll('#urows input')].map(e => parseFloat(getComputedStyle(e).fontSize)));
   if(label === '375') check(tag + 'inputs are 16px or more', Math.min(...fonts) >= 16);
   check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+/* rank, pounds and weeks, round 2: header paste, enabler rows, rename, about text, hints, phone read-out */
+if(scope.wants("rank")){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units round 2: ';
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  const hint = (await page.locator('#phint').innerText()), snote = await page.locator('#snote').innerText();
+  check(tag + 'scores hints name the page\'s own criteria count', /4 numbers \(Value, Time criticality, Risk reduction, Effort\)/.test(hint) && /Weighted Value, Time criticality and Risk reduction ÷ Effort/.test(snote));
+  check(tag + 'the units about text is not shown in scores mode', await page.locator('#about-units').count() === 0 || !await page.locator('#about-units').isVisible());
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  check(tag + 'units mode shows its about text and hides the scores one', await page.locator('#about-units').isVisible() && !await page.locator('#about-scores').isVisible() && /8,000/.test(await page.locator('#about-units').innerText()));
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill('| Initiative | Annual value | Effort (weeks) | Depends on |\n|---|---|---|---|\n| Forecast retrain | £200k-£450k | 6-10 | Data pipeline hardening |\n| Data pipeline hardening | 0 | 4-6 | |\n| Trader dashboard v2 | £80k-£150k | 5-8 | |\n| Alerting rewrite | 40k-90k | 3-5 | |\n| Settlement reconciliation | £120,000-£260,000 | 8-12 | Data pipeline hardening |\n| Mobile approvals | 30k | 2 | |');
+  await page.locator('#upastego').click();
+  await until(async () => (await page.locator('#urrows .nmtext').count()) === 6);
+  await page.locator('#ucap').fill('20');
+  await until(async () => /20 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  const vline = (await page.locator('#uverdict .vline').innerText()).trim();
+  check(tag + 'the table imports by header words and leads with what is settled (' + vline + ')', /^2 of 6 are settled for 20 weeks\./.test(vline) && await page.locator('#urows tr').nth(0).locator('input').first().inputValue() === 'Forecast retrain');
+  check(tag + 'a zero-value prerequisite prints as an enabler', /enabler for (Forecast retrain|Forecast retrain and Settlement reconciliation)/.test(await page.locator('#urrows').innerText()));
+  await page.locator('#urows tr').nth(1).locator('input').first().fill('Data pipeline v2');
+  const allNeeds = await page.locator('#urows .ucn input').evaluateAll(els => els.map(e => e.value));
+  check(tag + 'renaming an initiative rewrites the needs that named it', allNeeds.filter(v => v === 'Data pipeline v2').length === 2 && !allNeeds.some(v => /hardening/.test(v)));
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+if(scope.wants("rank")){
+  const ctx = await browser.newContext({viewport: {width: 390, height: 664}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#mode-units').tap();
+  await page.locator('#uverdict .vline').waitFor();
+  const first = page.locator('#urows tr').nth(0).locator('.ucn input');
+  await first.focus();
+  await page.evaluate(() => window.scrollTo(0, 99999));
+  await until(async () => await page.locator('#liveread').isVisible());
+  const live = (await page.locator('#liveread').innerText()).replace(/\s+/g, ' ');
+  check('rank units phone: the live read-out follows the row being edited (' + live.trim() + ')', /: in \d+%|: in (over|under) /.test(live) && /settled|fit/.test(live));
   await ctx.close();
 }
 if(scope.wants("rank")){
