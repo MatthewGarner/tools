@@ -41,3 +41,13 @@
 @media (prefers-reduced-motion:reduce){
   .stage .preview svg [data-select-theory]{transition:none}
 }
+
+/* Print: the full-hunt drawing, fitted to the page width, on the light theme, with no site chrome or editor. */
+#printview{display:none}
+@media print{
+  @page{margin:12mm}
+  body>*{display:none!important}
+  body>#printview{display:block!important}
+  #printview svg{display:block;width:100%;height:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

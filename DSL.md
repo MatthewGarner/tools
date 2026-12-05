@@ -46,6 +46,10 @@ The grammars share conventions, with tool-specific details in each section:
   a claim on your artefact should be a claim you made — where a tool props its line up
   with a supporting sentence (`tree`'s evidence, `timeline`'s operational bits), that
   goes too, because it was explaining a line you replaced.
+  `paths`, `case` and `proxy` read `verdict:` too, each in its own way (see their sections):
+  `paths` takes your line or `off`; `case` shows it under the question when there is no
+  `headline:`, and `off` hides it; `proxy` shows it as a labelled note beside the tool's own
+  review state, never in place of it, and `off` hides only the note.
 
 ## What each tool supports
 
@@ -74,6 +78,56 @@ The grammars share conventions, with tool-specific details in each section:
 **`/proxy`** — test whether pressure on an operating metric can harm the desired
 outcome or a protected outcome. It records authored theories and reported
 patterns separately; neither proves a causal mechanism.
+
+**Layout.** Top-level `key: value` lines, then blocks. A block is a heading at column zero
+that ends in a colon (`intended-theory:`, `protects:`, `failure-theory name:`,
+`reported-pattern:`), with its lines indented by two or more spaces or a tab. Keys and
+block names are not case-sensitive and may use spaces or hyphens (`Harmed outcome:` is
+`harmed-outcome:`). Enumerated values are not case-sensitive either. `//` starts a comment
+at a whitespace boundary. A bullet is `-` or `*`, with or without a space after it.
+
+**Top-level keys.**
+
+| Key | Needed | Meaning |
+|---|---|---|
+| `outcome:` | yes | the outcome you want |
+| `proxy:` | yes | the measure under pressure, never a step in a causal route |
+| `action:` | yes | the action whose consequences you are testing |
+| `mode:` | defaults to `optimise` | `optimise` or `monitor` (`optimize` is read as `optimise`) |
+| `optimisation-pressure:` | when `mode: monitor` | the target the monitored measure is under |
+| `trade-off:` | no | a named conflict between two protected outcomes |
+| `decision-rule:` | when `trade-off:` is set | how the conflict is settled; empty leaves it undecided |
+| `verdict:` | no | your own hunt-level note (see below) |
+| `title:`, `date:` (`YYYY-MM-DD`), `palette:`, `accent:` | no | context and colour |
+
+A key declared twice keeps its first value (`verdict:` keeps its last).
+
+**Blocks.**
+
+- `intended-theory:` one block, one field: `mechanism:`. Needed.
+- `protects:` up to 20 bullets, each a protected outcome, one per line.
+- `failure-theory id:` up to 3 blocks, each needing `mechanism:`, `harmed-outcome:`,
+  `guardrail:`, `basis:` (`reasoned-mechanism` or `speculative-concern`) and `weaken-with:`.
+  `support:` is optional. `harmed-outcome:` must match the `outcome:` line or a `protects:`
+  bullet (case, spacing and punctuation round the name are ignored).
+- `reported-pattern:` one block of `proxy-reading:`, `outcome-reading:`, `outcome:`,
+  `population:`, `horizon:`, `comparator:` and `source:`. `outcome:` may be left out only
+  when a single outcome is declared. It is context, not evidence of a mechanism.
+
+**One verdict.** The tool writes one verdict for the whole hunt. The page, the live drawing
+and every full-hunt export show the same words, whichever failure theory is selected. It
+reads `Do not optimise “proxy” alone` (or `Monitor “proxy” against “pressure”`) and names
+the paired guardrails once every theory is complete and reasoned; otherwise it says what
+is missing (naming each field and theory) or which concern to stress-test. Selecting a
+theory changes only its receipt. `verdict:` is your own note, shown beside the tool's
+verdict and labelled as yours; `verdict: off` hides only the note.
+
+**Warnings** are soft and carry the line number. The same fault on three or more lines is
+one warning with the line range (for example, 180 protected outcomes past the limit of 20).
+`unknown ... field` lists the accepted fields. `harmed-outcome ... matches no outcome in
+this hunt` lists the outcomes it could mean. `is missing ...` names the field a failure
+theory or the reported pattern lacks. `trade-off is declared without a decision-rule` and
+`monitor mode needs optimisation-pressure` are the two conditional requirements above.
 
 ```dsl tool=proxy
 title: Lantern invite pressure

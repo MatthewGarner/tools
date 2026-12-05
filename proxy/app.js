@@ -45,6 +45,18 @@ function fullSvg(){
   return renderHunt(fullHuntProjection(model),
     {colors:themeColors(), dark:isDark(), measure, interactive:false});
 }
+/* Print is the full hunt on the light theme, whatever the page is showing: the colours are read from the
+   light tokens in the same turn (no frame is painted between), then the page's own theme is put back. */
+function printSvg(){
+  if(!model || !hunt) return '';
+  const root = document.documentElement, was = root.dataset.theme;
+  root.dataset.theme = 'light';
+  const colors = themeColors();
+  if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
+  // The live drawing owns the title and description ids; a second copy must not repeat them.
+  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false})
+    .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, '');
+}
 function receiptSvg(){
   if(!hunt?.selectedReceipt) return null;
   return renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure});
@@ -108,6 +120,7 @@ function paintAuthorVerdict(){
     boundary.hidden = false;
     return;
   }
+  paintVerdict(statement, '', '');   // clears the old document's text as well as hiding the slot
   statement.hidden = true;
   boundary.hidden = true;
   add.hidden = false;
@@ -133,6 +146,7 @@ function doRefresh(){
     preview.innerHTML = lastSvg;
     ws.applyZoom();
   }
+  $('printview').innerHTML = printSvg();
   renderChrome();
   renderWarningList($('warns'), model.warnings || []);
   setActionsEnabled(Boolean(lastSvg));
