@@ -309,6 +309,9 @@ function semanticHead(hunt, suffix = 'Proxy Hunt'){
     `<desc id="proxy-hunt-description">${esc(description)}</desc>`;
 }
 
+/* label baseline to the first baseline of the line under it: that line's capitals (0.72 em) plus 6px of air */
+const labelLead = size => Math.ceil(size * .72) + 6;
+
 function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'HUNT-LEVEL'} = {}){
   const titleLines = textLines(hunt.title || 'Proxy Hunt', width, measure, narrow ? 22 : 25, 700);
   const verdictLines = textLines(hunt.verdict?.line || 'No verdict available.', width, measure, narrow ? 16 : 18, 750);
@@ -325,7 +328,8 @@ function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'HUNT-LE
   let cursor = y + Math.max(39, 15 + dateLines.length * 12);
   svg += drawLines(titleLines, x, cursor, narrow ? 22 : 25, C.ink,
     {weight:700, lineHeight:narrow ? 29 : 32}); cursor += titleLines.length * (narrow ? 29 : 32) + 9;
-  svg += txt(x, cursor + 7, 'REVIEW STATE · TOOL-DERIVED', 8, C.muted, {weight:800, tracking:.8}); cursor += 20;
+  svg += txt(x, cursor + 7, 'REVIEW STATE · TOOL-DERIVED', 8, C.muted, {weight:800, tracking:.8});
+  cursor += 7 + labelLead(narrow ? 16 : 18);
   svg += drawLines(verdictLines, x, cursor, narrow ? 16 : 18, C.ink,
     {weight:750, lineHeight:narrow ? 22 : 25}); cursor += verdictLines.length * (narrow ? 22 : 25);
   if(limitLines.length){ cursor += 6; svg += drawLines(limitLines, x, cursor, 10, C.muted, {weight:650, lineHeight:14});
@@ -333,7 +337,8 @@ function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'HUNT-LE
   if(authoredLines.length){
     cursor += 13;
     svg += txt(x, cursor + 7, `AUTHOR-STATED VERDICT · ${authoredScope}`, 8, C.accentInk,
-      {weight:800, tracking:.75}); cursor += 20;
+      {weight:800, tracking:.75});
+    cursor += 7 + labelLead(narrow ? 14 : 15);
     svg += drawLines(authoredLines, x, cursor, narrow ? 14 : 15, C.ink,
       {weight:700, lineHeight:narrow ? 20 : 22}); cursor += authoredLines.length * (narrow ? 20 : 22);
   }

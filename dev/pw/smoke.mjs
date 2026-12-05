@@ -260,6 +260,25 @@ for(const theme of FLOW_THEMES){
   await page.close();
 }
 
+/* proxy hunt: a small label leaves air above the heading beneath it (its baseline to the heading's capital top) */
+if(scope.wants("proxy")){
+  for(const width of [375, 1280]){
+    const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + '/proxy/', {waitUntil: 'networkidle'});
+    await page.waitForSelector('#preview svg text');
+    const gaps = await page.evaluate(() => {
+      const texts = [...document.querySelectorAll('#preview svg text')];
+      return texts.map((t, i) => [t, texts[i + 1]]).filter(([t]) => /^(REVIEW STATE|AUTHOR-STATED VERDICT)/.test(t.textContent))
+        .map(([label, head]) => (+head.getAttribute('y') - 0.72 * +head.getAttribute('font-size')) - +label.getAttribute('y'));
+    });
+    check('proxy(' + width + '): the review-state label clears the verdict by 2px or more (gap ' + gaps.map(g => g.toFixed(1)).join(', ') + ')',
+      gaps.length >= 1 && gaps.every(g => g >= 2));
+    check('proxy(' + width + '): no console errors for the label check', errors.length === 0);
+    await page.close();
+  }
+}
+
 for(const theme of FLOW_THEMES){
   if(!scope.wants("cycles")) continue;
   const {page, errors} = await freshPage('/energy/cycles/', theme);
