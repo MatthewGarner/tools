@@ -813,6 +813,29 @@ if(scope.wants("duel")){
   await page.close();
 }
 
+/* ---- alarm: the filled "Pin a claim" button reads in every state and both themes.
+   A muted-text rule on the chip once beat the primary button's own label colour (1.4:1). ---- */
+for(const theme of ['light', 'dark']){
+  if(!scope.wants("alarm")) continue;
+  const {page} = await freshPage('/alarm/', theme);
+  await page.waitForTimeout(400);
+  const ratio = () => page.locator('#claimBtn').evaluate(el => {
+    const rgb = c => c.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+    const s = getComputedStyle(el), a = lum(rgb(s.color)), b = lum(rgb(s.backgroundColor));
+    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  });
+  const rest = await ratio();
+  await page.locator('#claimBtn').hover(); await page.waitForTimeout(250);
+  const hover = await ratio();
+  await page.mouse.move(0, 0); await page.locator('#claimBtn').focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(250);
+  const focus = await ratio();
+  await page.locator('#claimBtn').evaluate(el => { el.disabled = true; }); await page.waitForTimeout(250);
+  const disabled = await ratio();
+  check('alarm(' + theme + '): Pin a claim label holds 4.5:1 at rest, hover, focus and disabled (' + [rest, hover, focus, disabled].map(n => n.toFixed(1)).join(' / ') + ')',
+    [rest, hover, focus, disabled].every(n => n >= 4.5));
+  await page.close();
+}
+
 /* ---- alarm (base-rate playground) ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("alarm")) continue;
