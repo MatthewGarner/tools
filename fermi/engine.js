@@ -361,6 +361,40 @@ export function simulateModel({ast, varNames, ranges, dists}, {seed, n, pinName 
   return {raw, sorted: out};
 }
 
+/* ---------- divisors that cross zero ---------- */
+const PREC = {'+': 1, '-': 1, '*': 2, '/': 2, '^': 4}, SHOWN = {'+': ' + ', '-': ' − ', '*': ' × ', '/': ' ÷ ', '^': '^'};
+/* a subtree as the page writes it (− × ÷), bracketed only where the grouping needs it */
+export function nodeText(n, parent = 0, right = false){
+  if(n.t === 'num') return String(n.v);
+  if(n.t === 'var') return n.name;
+  if(n.t === 'neg') return '−' + nodeText(n.e, 3);
+  const p = PREC[n.op], text = nodeText(n.l, p) + SHOWN[n.op] + nodeText(n.r, p, true);
+  return p < parent || (p === parent && right && (n.op === '-' || n.op === '/')) ? '(' + text + ')' : text;
+}
+/* each division whose denominator takes both signs: {text, negative, positive} (shares of runs). Its own seeded pass
+   with simulateModel's sampler construction and order, so nothing is drawn from the estimate's stream. */
+export function divisorCrossings({ast, varNames, ranges, dists}, {seed, n = 2000}){
+  const divisions = [];
+  (function walk(node){
+    if(node.t === 'neg') walk(node.e);
+    else if(node.t === 'bin'){ if(node.op === '/') divisions.push(node.r); walk(node.l); walk(node.r); }
+  })(ast);
+  if(!divisions.length) return [];
+  const rand = mulberry32(seed), gauss = gaussian(rand), samplers = Object.create(null), env = Object.create(null);
+  for(const name of varNames) samplers[name] = samplerFor(ranges[name][0], ranges[name][1], dists[name], rand, gauss);
+  const tally = divisions.map(() => ({neg: 0, pos: 0}));
+  for(let i = 0; i < n; i++){
+    for(const name of varNames) env[name] = samplers[name]();
+    divisions.forEach((d, k) => { const v = evalNode(d, env); if(v < 0) tally[k].neg++; else if(v > 0) tally[k].pos++; });
+  }
+  const out = [];
+  divisions.forEach((d, k) => {
+    const {neg, pos} = tally[k], text = nodeText(d);
+    if(neg && pos && !out.some(c => c.text === text)) out.push({text, negative: neg / n, positive: pos / n});
+  });
+  return out;
+}
+
 /* ---------- exact answers for product-type formulas ---------- */
 export const Z80 = 1.2815515655446004;           // Φ⁻¹(0.90): P10 and P90 sit at ∓Z80 sigma
 

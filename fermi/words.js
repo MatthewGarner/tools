@@ -118,6 +118,22 @@ export function leverLine(sens, fullLabel){
 export function verdictSentence(p10, p50, p90, unit){
   return '“Probably around ' + p50 + (unit ? ' ' + unit : '') + ' — four runs in five land between ' + p10 + ' and ' + p90 + '.”';
 }
+/* A divisor that takes both signs (engine.divisorCrossings): the quotient flips sign and has no limit at zero. A smaller
+   side of 10% or more replaces the verdict (sentence); 0.5% to 10% adds a note under the results. Several: the sentence
+   names the worst, the rest become notes. */
+const crossPct = share => share >= 0.1 ? Math.round(share * 100) + '%' : sig(share * 100, 2) + '%';
+export function divisorCaution(crossings){
+  const small = c => Math.min(c.negative, c.positive);
+  const ranked = (crossings || []).filter(c => small(c) >= 0.005).sort((a, b) => small(b) - small(a));
+  const noteFor = c => c.text + ' is a divisor that crosses zero: below it in ' + crossPct(c.negative) + ' of runs, above it in ' +
+    crossPct(c.positive) + ' — the quotient has no limit near zero, so the tails are less certain than they look.';
+  if(!ranked.length || small(ranked[0]) < 0.1) return {sentence: null, notes: ranked.map(noteFor)};
+  const [worst, ...others] = ranked, below = Math.round(worst.negative * 100);
+  return {
+    sentence: '“No single answer: ' + worst.text + ' is below zero in ' + below + '% of runs and above it in ' + (100 - below) +
+      '%, so the result flips sign and has no limit where the divisor passes through zero.”',
+    notes: others.map(noteFor)};
+}
 /* "already at even odds" is about P(>T) being within 2 points of 50%, not how near T is to P50.
    Takes an estimate summary (exact or counted) or, for plain arrays, a sorted sample. */
 export function evenOdds(src, t){

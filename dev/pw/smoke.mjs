@@ -986,6 +986,29 @@ for(const theme of FLOW_THEMES){
   await page.close();
 }
 
+/* fermi, a divisor whose range crosses zero: the page says there is no single answer instead of "Probably around" */
+if(scope.wants("fermi")){
+  const {page, errors} = await freshPage('/fermi/');
+  await page.waitForTimeout(500);
+  await page.locator('#reviewp50').click();
+  await page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+  await page.locator('#formula').waitFor({state: 'visible'});
+  await page.locator('#formula').fill('revenue / (price_a - price_b)');
+  await page.waitForSelector('.vrow', {state: 'attached'});
+  const ranges = {revenue: ['80k', '120k'], price_a: ['40', '60'], price_b: ['45', '65']};
+  for(const [name, [lo, hi]] of Object.entries(ranges)){
+    const row = page.locator('.vrow', {has: page.locator('.vname', {hasText: new RegExp('^' + name + '$')})});
+    await row.locator('.vlo').fill(lo); await row.locator('.vhi').fill(hi);
+  }
+  await page.waitForTimeout(900);
+  const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
+  check('fermi: a divisor crossing zero is called "No single answer", naming it',
+    /^“No single answer: price_a − price_b is below zero in \d+% of runs and above it in \d+%/.test(verdict) && !/Probably around/.test(verdict));
+  check('fermi: the page shows no confident verdict anywhere for it', !/Probably around/.test(await page.locator('#results').innerText()));
+  check('fermi: no console errors with a crossing divisor', errors.length === 0);
+  await page.close();
+}
+
 /* ---- rank ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("rank")) continue;
