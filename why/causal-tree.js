@@ -12,7 +12,9 @@ const state = node => (node.kind === 'solution' || node.kind === 'assumption') ?
 const broken = node => node.kind === 'assumption' && node.status === 'broken';
 const kind = node => ['outcome', 'opportunity', 'solution', 'assumption'].includes(node.kind) ? node.kind : 'opportunity';
 const type = entry => entry.kind === 'outcome' ? {size:18, leading:22, weight:700, width:220} : entry.kind === 'opportunity' ? {size:15, leading:19, weight:650, width:208} : entry.kind === 'solution' ? {size:14, leading:18, weight:650, width:196} : {size:12, leading:15, weight:650, width:174};
-const nodeWarning = (model, node) => ((model.warnings || []).find(w => w.startsWith('line ' + (node.srcLine + 1) + ':')) || '').replace(/^line \d+:\s*/, '');
+/* The note inside a node only points at the source line: the full sentence lives in the warnings
+   list under the editor, where it has room. A long sentence here broke mid-word and left the node. */
+const nodeWarning = (model, node) => (model.warnings || []).some(w => w.startsWith('line ' + (node.srcLine + 1) + ':')) ? 'line ' + (node.srcLine + 1) : '';
 const nodeTrail = entry => entry.trail.slice(0, -1).map(node => node.label).join(' › ');
 const semanticName = entry => entry.kind + ' · ' + entry.trail.map(node => node.label).join(' › ') + (state(entry.node) ? ' · ' + state(entry.node) : '');
 const menu = entry => ' data-edit="cardmenu-' + entry.kind + '" data-line="' + entry.node.srcLine + '" data-raw="" data-menu=""' + btnAttrs('More options: ' + semanticName(entry));
@@ -196,6 +198,7 @@ function narrow(model, ctx, diff, c){
     let cy = entry.y + entry.menuH;
     if(entry.note){ if(ctx.edit) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + (entry.x + 10) + '" y="' + (cy + 2) + '" width="96" height="44" fill="transparent" pointer-events="all"/>'); out.push('<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (cy + 29) + '" font-size="10" font-weight="700" letter-spacing="1" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>'); cy += 48; }
     cy = drawAssumptions(out, entry, c, ctx.edit, cy);
+    entry.warningLines.forEach((line, index) => out.push('<text data-causal-diagnostic-line="' + entry.node.srcLine + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (entry.y + entry.h - entry.warningLines.length * 12 + index * 12 - 5) + '" font-size="10" fill="' + c.muted + '">' + esc(line) + '</text>'));
     out.push('</g>'); y += entry.h + 13;
   }
   const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 10px sans-serif', W - pad * 2, measure) : [];

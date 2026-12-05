@@ -79,6 +79,11 @@ function normalisedSourceSpan(line, label){
   }
   const outcome = normalised.slice(searchStart, labelLimit).match(/^outcome\s*:\s*/i);
   if(outcome) searchStart += outcome[0].length;
+  /* A leading "Opportunity:" / "Solution:" / "Assumption:" is dropped from the label
+     when it names the line's own kind, so it is syntax here too. When the parser kept
+     it (it disagrees with the kind) the label itself starts with it, and it is not. */
+  const kindLabel = normalised.slice(searchStart, labelLimit).match(/^(?:opportunity|solution|assumption)\s*:\s*/i);
+  if(kindLabel && !label.toLowerCase().startsWith(kindLabel[0].toLowerCase())) searchStart += kindLabel[0].length;
   const start = normalised.indexOf(label, searchStart);
   if(start < 0 || start + label.length > labelLimit) return null;
   const end = start + label.length;

@@ -855,6 +855,51 @@ if(scope.wants("why")){
   await p.close();
 }
 
+/* ---- why: source-warning notes and every other word stay inside their node.
+   The production repro document (natural status words, a long unknown one, a stray
+   assumption) at desktop and phone width, in both lenses. Text boxes are measured in
+   SVG user space against the card rect; a note that wraps mid-word or runs past the
+   border fails here. ---- */
+if(scope.wants("why")){
+  const doc = ['outcome: Readers finish more books',
+    '  Opportunity: People forget where they stopped reading across their devices',
+    '    Sync reading position across phone tablet and web automatically [building]',
+    '      ? Readers actually switch devices in the middle of a single book',
+    '    Send a gentle reminder when a book has been idle for a week [mystery-status-with-a-very-long-word]',
+    '  Opportunity: Starting the next book takes too long',
+    '    Recommend a next book on the last page [shipped]',
+    '  Orphan need',
+    '    ? A stray assumption with a fairly long sentence under a need'].join('\n');
+  for(const [name, ctxOpts] of [['1280', {viewport: {width: 1280, height: 900}}], ['375', {...devices['iPhone 13']}]]){
+    for(const view of ['ost', 'map']){
+      const ctx = await browser.newContext({...ctxOpts, reducedMotion: 'reduce'});
+      const p = await ctx.newPage();
+      const errs = trackErrors(p);
+      const hash = Buffer.from(unescape(encodeURIComponent(JSON.stringify({t: doc, v: view, e: 1}))), 'binary').toString('base64');
+      await p.goto(BASE.replace('/tree/', '/why/#') + hash, {waitUntil: 'networkidle'});
+      await p.reload({waitUntil: 'networkidle'});
+      await until(async () => (await p.locator('#preview svg text').count()) > 5);
+      const r = await p.evaluate(view => {
+        const bad = []; let texts = 0, notes = 0;
+        const inside = (box, g) => { for(const t of g.querySelectorAll('text')){
+          const b = t.getBBox(); if(!b.width) continue; texts++;
+          if(t.hasAttribute('data-causal-diagnostic-line')){ notes++; if(!/^SOURCE WARNING · line \d+$/.test(t.textContent)) bad.push('long note: ' + t.textContent); }
+          if(b.x < box.x - 0.5 || b.x + b.width > box.x + box.w + 0.5 || b.y < box.y - 0.5 || b.y + b.height > box.y + box.h + 0.5)
+            bad.push(t.textContent + ' @' + Math.round(b.x - box.x) + ',' + Math.round(box.x + box.w - b.x - b.width)); } };
+        if(view === 'ost') for(const g of document.querySelectorAll('#preview svg g[data-causal-card]')){
+          const r = g.querySelector('rect'); inside({x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height')}, g); }
+        else for(const g of document.querySelectorAll('#preview svg g[data-readiness-node]')){
+          const r = g.querySelector('rect[data-hit]'); inside({x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height')}, g); }
+        return {bad, texts, notes};
+      }, view);
+      check('why ' + view + ' @' + name + ': text stays inside its node (' + r.texts + ' texts)' + (r.bad.length ? ' ' + JSON.stringify(r.bad) : ''), r.texts > 8 && r.bad.length === 0);
+      if(view === 'ost') check('why ost @' + name + ': warned nodes carry a short source-warning note', r.notes >= 2);
+      check('why ' + view + ' @' + name + ': no console/page errors', errs.length === 0);
+      await ctx.close();
+    }
+  }
+}
+
 /* ---- why: Delivery Lens keeps the Causal Field's truthful per-kind menus.
    A solution carries Rename/Status/Add-assumption; an unaddressed opportunity
    carries Rename/Add-solution and never a false solution-status picker. ---- */

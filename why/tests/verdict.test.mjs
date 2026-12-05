@@ -180,3 +180,15 @@ test('metrics — empty segments drop out; an empty model hides the row', () => 
   assert.deepEqual(whyMetrics(parse('')), []);
   assert.deepEqual(whyMetrics(null), []);
 });
+
+test('aliased statuses and the repro document: the verdict reads the solutions the author wrote', () => {
+  const r = v(`outcome: Readers finish more books
+  Opportunity: People forget where they stopped reading across their devices
+    Sync reading position across phone tablet and web automatically [building]
+      ? Readers actually switch devices in the middle of a single book
+    Send a gentle reminder when a book has been idle for a week [idea]
+  Opportunity: Starting the next book takes too long
+    Recommend a next book on the last page [shipped]`);
+  assert.equal(r.fig, '1 of 1');
+  assert.equal(r.line, '1 of 1 committed solution is an untested bet — the commitment ran ahead of the discovery.');
+});

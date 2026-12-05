@@ -554,12 +554,22 @@ assumptions, which also projects into a now/next/later roadmap view.
 - `outcome: Label` — a root outcome.
 - A plain indented line — an **opportunity**.
 - `Label [status]` where status is `candidate`, `testing`, `delivering`, `shipped` or
-  `parked` — a **solution**.
+  `parked` — a **solution**. Natural words are accepted, in any case, and read as the
+  canonical status: `building`, `in progress`, `wip`, `doing`, `started` → delivering;
+  `idea`, `proposed`, `backlog`, `todo`, `to do`, `planned` → candidate; `live`, `done`,
+  `released`, `launched`, `complete`, `completed` → shipped; `experiment`, `trial`,
+  `pilot`, `test` → testing; `paused`, `on hold`, `shelved`, `dropped` → parked. Your
+  text stays as you typed it until you change the status from the menu. A bracketed word
+  at the end of a line that is none of these is still a solution, read as `candidate`,
+  with a warning.
+- A leading `Opportunity:`, `Solution:` or `Assumption:` is not syntax. It is dropped from
+  the displayed text when it matches what the line already is (an untagged line, a tagged
+  line, a `?` line); when it does not match, it stays visible so the mismatch shows.
 - `? Label [status]` where status is `untested`, `testing`, `holds` or `broken` — an
   **assumption**; assumptions sit under a solution.
 
 **What it warns about:** unknown palette / accent; an odd indent; an unknown assumption or
-solution status; a top-level line that isn't an `outcome:` (treated as one); an assumption
+solution status (the line is kept, a solution read as `candidate`, an assumption as `untested`); a top-level line that isn't an `outcome:` (treated as one); an assumption
 not under a solution; a solution nested under a solution.
 
 ```dsl tool=why
