@@ -241,12 +241,12 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   return {
     state, render, schedule,
     pending: () => !!timer,
-    /* the phone read-out: the headline, then the row being edited */
+    /* the phone read-out: the row being edited first (the bar is one line and the end is what gets cut), then the headline */
     liveText(el){
       if(!last || !last.readable || !lastVerdict) return '';
       const tr = el?.closest?.('#urows tr:not(.undorow)'), at = tr ? [...$('urows').querySelectorAll('tr:not(.undorow)')].indexOf(tr) : -1;
       const x = last.items.find(y => y.i === at);
-      return lastVerdict.headline + (x ? ' · ' + x.name + ': in ' + pctStr(x.pIn) : '');
+      return (x ? x.name + ': in ' + pctStr(x.pIn) + ' · ' : '') + lastVerdict.headline;
     },
     link: () => unitsToLink(state),
     set(units){ removed = null; state.items = units.items.map(r => ({...r})); state.cap = units.cap; $('ucap').value = state.cap; renderRows(); render(); },
