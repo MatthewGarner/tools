@@ -42,6 +42,15 @@ export function paintTraceScene(scene, context, width, height, cursor = Infinity
   const nominal = scene.frequency.nominalBand;
   g.textBaseline = 'alphabetic'; g.fillStyle = C.muted; g.fillText(nominal.label, x1, sy(nominal.frequency) - 6);
 
+  // the 49.2 Hz limit: quieter than the shedding line (muted, dotted, fainter)
+  const limit = scene.frequency.limit;
+  if(limit){
+    g.globalAlpha = 0.7; g.strokeStyle = C.muted; g.setLineDash([2, 4]);
+    g.beginPath(); g.moveTo(x0, sy(limit.frequency)); g.lineTo(x1, sy(limit.frequency)); g.stroke();
+    g.setLineDash([]); g.fillStyle = C.muted; g.fillText(limit.label, x1, sy(limit.frequency) - 6);
+    g.globalAlpha = 1;
+  }
+
   g.strokeStyle = C.err; g.setLineDash([5, 4]);
   g.beginPath(); g.moveTo(x0, sy(scene.frequency.threshold.frequency)); g.lineTo(x1, sy(scene.frequency.threshold.frequency)); g.stroke();
   g.setLineDash([]); g.fillStyle = C.err; g.fillText(scene.frequency.threshold.label, x1, sy(scene.frequency.threshold.frequency) - 6);
