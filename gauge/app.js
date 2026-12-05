@@ -56,8 +56,8 @@ Beta cohort renews :: prob`},
   {name: 'Confidence auction', src:
 `title: Feature bets
 Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish
-What should we build first? :: rank Offline downloads | Book clubs | Onboarding polish | Reading goals
-How confident are we in the estimate? :: prob`},
+How confident are we in the estimate? :: prob
+What should we build first? :: rank Offline downloads | Book clubs | Onboarding polish | Reading goals`},
   {name: 'What does “likely” mean?', src:
 `title: What does “likely” mean here?
 names: off
