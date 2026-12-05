@@ -79,10 +79,11 @@
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
       <div class="importbox" id="importbox">
-        <p class="hint">Paste a markdown roadmap (<code>### Now</code> headings with <code>-</code> bullets, as exported by this tool or written by hand). Replaces the editor.</p>
+        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Owner, Team), a status and a period (Quarter, Sprint, Due). Replaces the editor.</p>
         <textarea id="importarea" spellcheck="false"></textarea>
         <div style="margin-top:8px"><button class="btn" id="importgo" data-capability="imports.markdown">Convert</button></div>
       </div>
+      <div class="importreport" id="importreport" role="status" hidden></div>
       <ul id="warns"></ul>
       <details class="syntax">
         <summary>Syntax reference</summary>

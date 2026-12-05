@@ -31,7 +31,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
   return walkModules(new URL('../', import.meta.url), entry, seen, skip);
 }
 // Fetched on first use, not at load: the Your work panel. Budgets measure first paint; the chunk has its own cap.
-const LAZY = new Set(['assets/tool-work.js']);
+// Likewise Roadmap's importer, fetched when the import box opens.
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -619,6 +620,13 @@ test('the Your work panel chunk stays small', () => {
   // tool-work.js 13.3k + work-store 7.3k + work-metadata 6.2k + work-actions 2.8k + saved-work-keys and
   // work-reference 2k = 31.6k; recent-ui, template-store and series are already in first paint.
   assert.ok(bytes <= 33_000, 'Your work chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('the Roadmap importer chunk stays small', () => {
+  const chunk = [...moduleGraph('roadmap/import.js')].filter(f => !pageLoad('roadmap/index.html').has(f));
+  const bytes = chunk.reduce((a, f) => a + size(f), 0);
+  // import.js alone, 27.9k: parse.js, its only import, is already in first paint.
+  assert.ok(bytes <= 30_000, 'Roadmap importer chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('no orphaned shipped modules', () => {

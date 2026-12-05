@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {parse} from '../parse.js';
-import {roadmapToMarkdown, markdownToRoadmapDsl} from '../markdown.js';
+import {roadmapToMarkdown} from '../markdown.js';
+import {markdownToRoadmapDsl} from '../import.js';
 
 const dir = new URL('../../dev/fixtures/export-stress/roadmap/', import.meta.url);
 const key = it => JSON.stringify([it.title, it.note || '', it.lane || '', it.h, it.status || null, it.span || 1, it.bet ? [it.bet.name, it.bet.outcome || ''] : null, it.cond ? [it.cond.when, it.cond.name] : null]);

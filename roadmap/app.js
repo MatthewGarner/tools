@@ -30,7 +30,7 @@ import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
 import {createPostDragClickGuard, moveCommit} from './interactions.js';
 import {previewableBet} from './cond-parts.js';
 import {roadmapConditionalityHealth} from './handoff-paths.js';
-import {roadmapToMarkdown, markdownToRoadmapDsl} from './markdown.js';
+import {roadmapToMarkdown} from './markdown.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {resolveBoardWindow, boardCapacityFor} from './board-window.js';
 import {layoutRoadmap} from './layout.js';
@@ -841,7 +841,8 @@ provide({
   items: {'import-markdown': () => {
     ws.setCollapsed(false);
     $('importbox').classList.toggle('open');
-    if($('importbox').classList.contains('open')) $('importarea').focus();
+    $('importreport').hidden = true;
+    if($('importbox').classList.contains('open')){ $('importarea').focus(); loadImporter().catch(() => {}); }
   }},
 });
 
@@ -1050,12 +1051,35 @@ snaps = wireSnapshots({
 });
 
 /* ---------- markdown import ---------- */
-function mdToDsl(md){
-  return markdownToRoadmapDsl(md);
+/* The importer is fetched when the import box opens, not at first paint: most visits never paste a document. */
+let importer = null;
+const loadImporter = () => (importer ||= import('./import.js').catch(error => { importer = null; throw error; }));
+/* What was read, and what was left out, by source line. Built with textContent: the lines quote the pasted text. */
+function showImportReport(shown){
+  const box = $('importreport');
+  box.replaceChildren();
+  const p = document.createElement('p');
+  p.textContent = shown.summary;
+  box.append(p);
+  if(shown.lines.length){
+    const ul = document.createElement('ul');
+    for(const line of shown.lines){ const li = document.createElement('li'); li.textContent = line; ul.append(li); }
+    box.append(ul);
+  }
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button'; dismiss.className = 'btn'; dismiss.textContent = 'Dismiss';
+  dismiss.addEventListener('click', () => { box.hidden = true; });
+  box.append(dismiss);
+  box.hidden = false;
 }
-$('importgo').addEventListener('click', () => {
-  const dsl = mdToDsl($('importarea').value);
-  if(!dsl.trim()) return;
+$('importgo').addEventListener('click', async () => {
+  let reader;
+  try{ reader = await loadImporter(); }
+  catch{ showImportReport({summary: 'Could not load the importer. Reload and try again.', lines: []}); return; }
+  const result = reader.importRoadmap($('importarea').value);
+  showImportReport(reader.formatImportReport(result));
+  const dsl = result.dsl;
+  if(!result.count) return;   // nothing to replace the editor with: keep the paste so it can be fixed
   $('importbox').classList.remove('open');
   $('importarea').value = '';
   /* A Markdown copy does not carry the editor's own settings (wip, fade): an import keeps the ones already set,

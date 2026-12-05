@@ -286,6 +286,23 @@ check('markdown import renders with conditionality and safe link', impSvg.includ
   impSvg.includes('Imported Plan') && impSvg.includes('if signal') &&
   impSvg.includes('href="https://example.test/item"'));
 
+/* import reads a status note as people write one: a # title, ## quarter headings holding task bullets and a
+   table, a ## Later heading with * bullets. Ten cards, three columns, nothing left out, no warnings. */
+await fileItem(page2, 'Import markdown');
+await page2.locator('#importarea').fill(['# Lantern status, December', '', '## Q1 2027', '',
+  '- [x] Offline reading', '- [ ] Sync across devices', '- [ ] Reading streaks — in progress', '',
+  '| Item | Owner | Status |', '|---|---|---|', '| Annotations export | Platform | In progress |',
+  '| Family sharing | Growth | At risk |', '| Store review prompts | Growth | Not started |', '',
+  '## Q2 2027', '', '- [ ] Audiobook pairing', '- [x] Dark mode polish', '',
+  '## Later', '', '* Library lending', '* Translation mode (at risk)'].join('\n'));
+await page2.getByRole('button', {name: 'Convert'}).click();
+/* the last card of the note is on the artefact: the paint the warning list below belongs to has happened */
+await until(() => page2.locator('#preview svg [data-item-title="Translation mode"]').count().then(n => n > 0));
+const noteCards = await page2.locator('#preview svg [data-item-title]').evaluateAll(els => [...new Set(els.map(el => el.getAttribute('data-item-title')))]);
+check('a pasted status note imports as ten cards with no warnings', noteCards.length === 10 &&
+  await page2.locator('#warns li').count() === 0 &&
+  (await page2.locator('#importreport').innerText()).includes('Imported 10 items into 3 columns.'));
+
 // drag-and-drop: drag "Offline downloads" (NEXT/Platform) into LATER/Platform.
 // The flagship doc is a plain now/next/later roadmap → the CHART, whose drag is
 // the lane×horizon cell gesture (data-cell) — distinct from the horizon-band

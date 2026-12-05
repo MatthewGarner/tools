@@ -143,8 +143,8 @@ test('status words from trackers and sheets map onto the four statuses', () => {
     'Done': 'done', 'Closed': 'done', 'Shipped': 'done', 'Complete': 'done', 'Released': 'done', 'Resolved': 'done',
     'In progress': 'doing', 'In Progress': 'doing', 'IN PROGRESS': 'doing', 'Doing': 'doing', 'Started': 'doing', 'In review': 'doing',
     'At risk': 'risk', 'AT RISK': 'risk', 'Delayed': 'risk', 'Off track': 'risk',
-    'Blocked': 'blocked', 'On hold': 'blocked',
-    'Not started': null, 'To do': null, 'To Do': null, 'Backlog': null, 'Open': null, 'Planned': null, '': null,
+    'Blocked': 'blocked', 'On hold': 'blocked', 'Paused': 'blocked',
+    'Selected for Development': null, 'Not started': null, 'To do': null, 'To Do': null, 'Backlog': null, 'Open': null, 'Planned': null, '': null,
   };
   const rows = Object.keys(words);
   const got = run('| Item | Status |\n|---|---|\n' + rows.map((w, i) => `| Card ${i} | ${w} |`).join('\n'));
@@ -276,12 +276,11 @@ test('text the roadmap syntax would misread is kept as title text', () => {
   assert.match(c.title, /^Move billing .+ ledger$/); assert.equal(c.url, null);
   assert.equal(d.lane, ''); assert.match(d.title, /^Date .*pick the launch day$/);
 
-  const bullets = run('## Now\n- LAN-123: Fix sign-in\n- Billing: Usage pricing\n- Later\n- [bet: signal] Probe');
+  const bullets = run('## Now\n- LAN-123: Fix sign-in\n- Billing: Usage pricing\n- Later\n- Phase 2: publisher dashboard');
   clean(bullets, 4);
   assert.deepEqual(bullets.cards.map(c => c[1]), ['', 'Billing', '', ''], 'an issue key is not a lane; a short label is');
   assert.match(bullets.m.items[0].title, /LAN-123/);
   assert.match(bullets.m.items[2].title, /Later/, 'a bullet that spells a column name is still a card');
-  assert.equal(bullets.m.items[3].bet.name, 'signal', 'the tool\'s own tokens pass through');
 });
 
 test('sub-headings under a column are lanes, whichever way round the document nests them', () => {
@@ -349,6 +348,14 @@ It runs over two lines.
   assert.equal(nothing.r.count, 0);
   assert.equal(nothing.r.dsl.trim(), '');
   assert.equal(formatImportReport(nothing.r).summary, 'Nothing imported. 2 lines not imported.');
+  const lost = run('## Now\n- Offline reading\n- [done]');
+  assert.equal(lost.r.count, 1);
+  assert.ok(lost.r.report.some(e => e.from === 3), 'a line the roadmap would read as nothing is reported, not counted');
+
+  const indented = run('## Now\n- Offline reading\n\tA tab-indented remark, not a table.');
+  clean(indented, 1);
+  assert.match(indented.r.report.find(e => e.from === 3).text, /plain text/);
+
   assert.deepEqual(importRoadmap('').report, []);
   assert.equal(importRoadmap('').count, 0);
 });

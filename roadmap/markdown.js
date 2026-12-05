@@ -3,13 +3,10 @@
    disappear outside the SVG: bets, conditions, authored spans and safe links. */
 import {STATUS_LABEL, DEFAULT_HORIZONS, genHorizons} from './parse.js';
 
-const STATUS_FROM_LABEL = {'done':'done','in progress':'doing','doing':'doing','at risk':'risk','risk':'risk','blocked':'blocked'};
-
 /* Text inside a title or note never changes how it is read back: the separator between title and note is
    " — ", so a literal one in the text is written as the entity (&mdash;), which every Markdown viewer draws
-   as the same dash, and read back as one. A literal "&mdash;" is written as "&amp;mdash;". */
+   as the same dash, and read back as one (import.js). A literal "&mdash;" is written as "&amp;mdash;". */
 const encodeText = text => String(text ?? '').replace(/&mdash;/g, '&amp;mdash;').replace(/ — /g, ' &mdash; ');
-const decodeText = text => String(text ?? '').replace(/&mdash;/g, '—').replace(/&amp;mdash;/g, '&mdash;');
 
 const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
 
@@ -85,40 +82,5 @@ export function roadmapToMarkdown(model, {href = '', includeStory = false} = {})
   return lines.join('\n');
 }
 
-/* Accept both the established human-only form and roadmapToMarkdown's richer
-   form. Bet/condition/span tokens remain in `item`; parse() owns their meaning. */
-export function markdownToRoadmapDsl(md){
-  const out = [], config = [];
-  for(const raw of md.split(/\r?\n/)){
-    const line = raw.trim();
-    if(!line) continue;
-    let m;
-    if((m = line.match(/^##\s+(.*)$/)) && !line.startsWith('###')){ config.push('title: ' + m[1].trim()); continue; }
-    if((m = line.match(/^`?(horizons|basis|font|palette|accent|style|focus|group|date|verdict):\s*(.*?)`?$/i))){
-      const rawValue = m[2].trim().replace(/`$/, '');
-      config.push(m[1].toLowerCase() + ': ' + rawValue); continue;
-    }
-    if((m = line.match(/^###\s+(.*)$/))){ out.push('', m[1].trim()); continue; }
-    if((m = line.match(/^>\s+(.*)$/))){ config.push('story: ' + m[1].trim()); continue; }
-    if((m = line.match(/^_(.+)_$/)) && !/^_\[Live roadmap\]/.test(line)){ config.push('headline: ' + m[1].trim()); continue; }
-    if((m = line.match(/^[-*]\s+(.*)$/))){
-      let item = m[1].trim();
-      let lane = '', status = '', note = '', url = '';
-      const laneM = item.match(/^\*\*(.+?):?\*\*:?\s+(.*)$/);
-      if(laneM){ lane = laneM[1].replace(/:$/, ''); item = laneM[2]; }
-      const linkM = item.match(/\s->\s+(https?:\/\/\S+)\s*$/i);
-      if(linkM){ url = ' -> ' + linkM[1]; item = item.slice(0, linkM.index).trim(); }
-      const stM = item.match(/_\(([^)]+)\)_/);
-      if(stM){
-        const st = STATUS_FROM_LABEL[stM[1].toLowerCase().trim()];
-        if(st) status = ' [' + st + ']';
-        item = (item.slice(0, stM.index).trimEnd() + ' ' +
-          item.slice(stM.index + stM[0].length).trimStart()).trim();
-      }
-      const noteM = item.match(/^(.*?)\s+—\s+(.*)$/);
-      if(noteM){ item = noteM[1].trim(); note = ' -- ' + noteM[2].trim(); }
-      out.push((lane ? lane + ': ' : '') + decodeText(item) + status + (note ? ' -- ' + decodeText(note.slice(4)) : '') + url);
-    }
-  }
-  return [...config, ...out].join('\n');
-}
+/* Reading Markdown back lives in import.js (fetched when the import box opens): it reads this export and the
+   documents people already have. */

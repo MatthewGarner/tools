@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {roadmapToMarkdown, markdownToRoadmapDsl} from '../markdown.js';
+import {roadmapToMarkdown} from '../markdown.js';
+import {markdownToRoadmapDsl} from '../import.js';
 
 test('markdown export keeps the established plain-roadmap shape', () => {
   const model = parse('title: Lantern\nheadline: Learn first\nNOW\nCore: Probe [doing] -- Talk to users\nNEXT\nCore: Ship');

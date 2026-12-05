@@ -126,6 +126,9 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .importbox textarea{width:100%;min-height:120px;font-size:12.5px;padding:10px;resize:vertical;
   border:1px solid var(--border);border-radius:0;background:var(--bg);color:var(--ink);
   font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.importreport{margin-top:10px;font-size:12.5px;color:var(--ink)}
+.importreport[hidden]{display:none}
+.importreport ul{color:var(--muted);padding-left:18px;margin:6px 0}
 .importbox .hint{font-size:12.5px;color:var(--muted);margin:6px 0 8px}
 /* drag is a fine-pointer (mouse) affordance only — touch-action:none here would
    fight the narrow stack's vertical swipe-to-scroll on a phone; coarse pointers
