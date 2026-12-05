@@ -1,7 +1,7 @@
 # Public-on-GitHub docs, kept off the served site (tidiness, not security).
+# DSL.md is served: Roadmap's "Copy syntax for an assistant" fetches it.
 ARCHITECTURE.md
 README.md
-DSL.md
 
 # Genuinely-private local files. Vercel's default upload set does NOT honour
 # .gitignore, so the documented prod-promote fallback (`npx vercel deploy --prod`

@@ -1,6 +1,7 @@
 /* Real touch edits, source persistence and export recovery in the Chapter shell. */
 import {chromium} from 'playwright';
 import {checkModelLink} from './model-link-check.mjs';
+import {checkAssistantBrief} from './assistant-brief-check.mjs';
 import assert from 'node:assert/strict';
 import {waitChapterSource} from './chapter-state.mjs';
 const browser=await chromium.launch();
@@ -34,6 +35,7 @@ async function note(value, target=card()){
 try{
   await page.goto(base+'/roadmap/');
   await checkModelLink(page);
+  await checkAssistantBrief(page, {tap: true});
   await page.locator('[data-shell-file] summary').tap();
   await page.locator('[data-shell-file] [data-act=examples]').tap();
   const menu = await page.locator('[data-shell-file] .tool-menu').boundingBox();

@@ -31,6 +31,7 @@ for(const path of ['/product/','/product']){
 const labBare=await fetch(BASE+'/lab/knowledge?source=route-check',{redirect:'manual'});
 check('Lab bare-path redirect retains query',new URL(labBare.headers.get('location')||'/',BASE).pathname==='/lab/knowledge/'&&new URL(labBare.headers.get('location')||'/',BASE).search==='?source=route-check');
 note('ARCHITECTURE.md off the served site (tools)', (await fetch(BASE + '/ARCHITECTURE.md')).status === 404);
+check('/DSL.md served (the syntax reference Roadmap hands to an assistant)', (await fetch(BASE + '/DSL.md')).status === 200);
 
 const hex = n => randomBytes(n).toString('hex');
 const id = hex(16), key = hex(16);

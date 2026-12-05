@@ -31,8 +31,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
   return walkModules(new URL('../', import.meta.url), entry, seen, skip);
 }
 // Fetched on first use, not at load: the Your work panel. Budgets measure first paint; the chunk has its own cap.
-// Likewise Roadmap's importer, fetched when the import box opens.
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js']);
+// Likewise Roadmap's importer, fetched when the import box opens, and the assistant brief builder (File > Copy syntax for an assistant).
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -314,7 +314,7 @@ const PAGES = {
      and obsolete export fallbacks. They stay eager so live editing and Copy
      PNG share the same source-local model. Actual 843.9k; retain ~6.1k
      headroom. */
-  'roadmap/index.html': 853_600,
+  'roadmap/index.html': 855_600 /* +2k 2026-12-05 copy syntax for an assistant: the File-menu item, its on-open loader and handler (~0.6k at first paint; the copier and brief builder are lazy). Actual 1,089.2k against a 1,089.1k ceiling before; ~1.9k headroom. */,
   /* 2026-08-09 adversarial-review fix batch (F1-F8): activeCount
      routing for WIP counts, previewableBet's TEXT-WORLD bets contract (+ ctx.textBets threading in
      app.js/render*.js), the setWhatIf/restoreWhatIfFocus keyboard-focus-survives-repaint fix, the
