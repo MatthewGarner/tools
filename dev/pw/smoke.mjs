@@ -1084,6 +1084,108 @@ if(scope.wants("rank")){
   await page.close();
 }
 
+/* rank scores paste: a header maps columns by name, and an empty cell in a markdown row keeps its column */
+if(scope.wants("rank")){
+  const {page, errors} = await freshPage('/rank/');
+  await page.locator('#pastebtn').click();
+  await page.locator('#pastearea').fill('| Initiative | Effort | Owner | Value | Time criticality | Risk reduction |\n|---|---|---|---|---|---|\n| Alpha | 4 | Ana | 8 | 7 | 6 |\n| Beta | 3 | Bo | 5 || 4 |');
+  await page.locator('#pastego').click();
+  const report = (await page.locator('#perr').innerText()).trim();
+  check('rank paste: columns are read by header name, in any order', await page.locator('#rows tr').count() === 1 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && (await page.locator('#rows .score').first().inputValue()) === '8' && (await page.locator('#rows .score').last().inputValue()) === '4');
+  check('rank paste: the ignored column and the empty cell are both named', /Ignored columns: Owner\./.test(report) && /\(Time criticality is empty\)/.test(report));
+  check('rank paste: no console errors with a header', errors.length === 0);
+  await page.close();
+}
+
+/* rank, pounds and weeks: the walk-through at desktop and phone width, the saved state, and scores mode left alone */
+const LEGACY_RANK_HASH = 'eyJjIjpbWyJWYWx1ZSIsM10sWyJUaW1lIGNyaXRpY2FsaXR5IiwyXSxbIlJpc2sgcmVkdWN0aW9uIiwxXV0sImUiOlsiRWZmb3J0IiwxXSwiaSI6W1siQWxwaGEiLDgsNSwzLDRdLFsiQmV0YSIsNSw3LDQsM10sWyJHYW1tYSIsNiw2LDYsNV1dLCJrIjoyLCJ3Ijo1MCwicyI6MX0=';   // a link made before the mode existed
+if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, height: 900}], ['375', {width: 375, height: 812}]]){
+  const ctx = await browser.newContext({viewport, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write']});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units(' + label + '): ';
+  const names = () => page.locator('#urrows .nmtext').allInnerTexts();
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  const scoresVerdict = (await page.locator('#verdict').innerText()).trim();
+  const scoresRows = await page.locator('#rows tr').count();
+  check(tag + 'scores mode is the default and the units pane is not shown', await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && !await page.locator('#pane-units').isVisible());
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '5 of 7 fit in 28 weeks.');
+  check(tag + 'the capacity kicker, header and rows', /28 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()) && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
+  check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
+  check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
+  check(tag + 'the pill, the needs line and a strip on the shared axis', await page.locator('#urrows .urow.knife').count() === 2 && /needs Sync engine rewrite/.test(await page.locator('#urrows .uneeds').first().innerText()) && await page.locator('#urrows .ustrip .ucap').count() === 7);
+  check(tag + 'left-out rows are drawn as outlines and still meet text contrast', await page.evaluate(() => {
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const out = document.querySelector('#urrows .urow.out .nmtext'), bg = getComputedStyle(document.querySelector('#uresultcard')).backgroundColor;
+    const a = lum(getComputedStyle(out).color), b = lum(bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    return document.querySelectorAll('#urrows .useg.out').length === 2 && ratio >= 4.5;
+  }));
+  // editing a value changes the order
+  const before = (await names())[0];
+  await page.locator('#urows tr').nth(6).locator('.ucv input').fill('£900k');
+  await until(async () => (await names())[0] !== before);
+  check(tag + 'editing a value re-orders the rows', (await names())[0] === 'Onboarding redesign');
+  await page.locator('#urows tr').nth(6).locator('.ucv input').fill('£30k-£70k');
+  await until(async () => (await names())[0] === before);
+  // a need pulls its prerequisite in
+  await page.locator('#urows tr').nth(5).locator('.ucn input').fill('sync');
+  await until(async () => /Home widget/.test(await page.locator('#usubverdict').innerText()) && /Sync engine rewrite is in because (Offline reading and Home widget|Home widget and Offline reading) need it/.test(await page.locator('#usubverdict').innerText()));
+  check(tag + 'a need set on an item brings its prerequisite in, and the verdict says why', true);
+  await page.locator('#urows tr').nth(5).locator('.ucn input').fill('');
+  // capacity
+  await page.locator('#ucap').fill('10');
+  await until(async () => /10 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  check(tag + 'changing capacity re-plans', /fit in 10 weeks\.|fits in 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && /10 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()));
+  await page.locator('#ucap').fill('28');
+  // problems
+  await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');
+  await until(async () => await page.locator('#urows tr').nth(2).locator('.ucw input').getAttribute('aria-invalid') === 'true' && /weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: the weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
+  await page.locator('#urows tr').nth(2).locator('.ucw input').fill('2-3');
+  // paste four rows with a header
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill('Item\tBenefit\tEffort\tDepends on\nSign-in\t£5,000\t2\t\nProfile page\t£20k-£60k\t3-5\tSign-in\nExport\t£8k\t4\t\nSearch\t£30k\t6-8\tProfile');
+  await page.locator('#upastego').click();
+  await until(async () => (await names()).length === 4);
+  check(tag + 'pasting four rows with a header imports them by name', (await page.locator('#upastebox.open').count()) === 0 && (await page.locator('#urows tr').nth(1).locator('.ucn input').inputValue()) === 'Sign-in');
+  // markdown
+  await page.locator('#ucopydoc').click();
+  await until(async () => (await page.locator('#ucopydoc').innerText()) === 'Copied');
+  const md = await page.evaluate(() => navigator.clipboard.readText());
+  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 simulations/.test(md) && /\[live table\]/.test(md));
+  // reload keeps the state
+  const sig = (await page.locator('#uverdict .vline').innerText()).trim();
+  await page.waitForTimeout(900);
+  await page.reload({waitUntil: 'networkidle'});
+  await page.locator('#uverdict .vline').waitFor();
+  check(tag + 'a reload opens the same mode with the same rows and verdict', (await page.locator('#uverdict .vline').innerText()).trim() === sig && (await names()).length === 4 && await page.locator('#mode-units').getAttribute('aria-pressed') === 'true');
+  // back to scores
+  await page.locator('#mode-scores').click();
+  await page.locator('#verdict .vline').waitFor();
+  await until(async () => (await page.locator('#verdict').innerText()).trim() === scoresVerdict);
+  check(tag + 'switching back finds scores mode untouched', (await page.locator('#verdict').innerText()).trim() === scoresVerdict && await page.locator('#rows tr').count() === scoresRows && await page.locator('#resultcard').isVisible() && !await page.locator('#uresultcard').isVisible());
+  await page.locator('#mode-units').click();
+  check(tag + 'and the units rows are still there', (await names()).length === 4);
+  // layout
+  const geo = await page.evaluate(() => ({sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
+    inputs: [...document.querySelectorAll('#urows input, #ucap, #uaddrow, #upastebtn')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height))}));
+  check(tag + 'no sideways page scroll (' + geo.sw + ' of ' + geo.vw + ')', geo.sw <= geo.vw + 1);
+  if(label === '375') check(tag + 'every input and button is at least 44px tall (' + Math.min(...geo.inputs) + ')', Math.min(...geo.inputs) >= 44);
+  const fonts = await page.evaluate(() => [...document.querySelectorAll('#urows input')].map(e => parseFloat(getComputedStyle(e).fontSize)));
+  if(label === '375') check(tag + 'inputs are 16px or more', Math.min(...fonts) >= 16);
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+if(scope.wants("rank")){
+  const {page, errors} = await freshPage('/rank/#' + LEGACY_RANK_HASH);
+  check('rank units: a link made before the mode existed opens as scores, as it always did', await page.locator('#rows tr').count() === 3 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && await page.locator('#resultcard').isVisible() && /top 2/i.test(await page.locator('#metrics').innerText()));
+  check('rank units: and does not load the units module', !(await page.evaluate(() => performance.getEntriesByType('resource').some(r => /units/.test(r.name)))));
+  check('rank units: no console errors on the old link', errors.length === 0);
+  await page.close();
+}
+
 /* ---- tree ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("tree")) continue;

@@ -294,3 +294,25 @@ test('a link: pre-change links are scores links; the mode and rows travel in m a
   assert.equal(readUnitsLink({u: link.u}).mode, 'scores', 'rows without m keep the scores mode: both modes keep their rows');
   assert.equal(readUnitsLink({m: 'u', u: {i: [['A']], c: -3}}).units.cap, DEFAULT_CAP);
 });
+
+import {decodeHash} from '../../assets/series.js';
+import {unitsMarkdown} from '../units-render.js';
+test('a literal link made before the mode existed decodes to a scores link', async () => {
+  const LEGACY = 'eyJjIjpbWyJWYWx1ZSIsM10sWyJUaW1lIGNyaXRpY2FsaXR5IiwyXSxbIlJpc2sgcmVkdWN0aW9uIiwxXV0sImUiOlsiRWZmb3J0IiwxXSwiaSI6W1siQWxwaGEiLDgsNSwzLDRdLFsiQmV0YSIsNSw3LDQsM10sWyJHYW1tYSIsNiw2LDYsNV1dLCJrIjoyLCJ3Ijo1MCwicyI6MX0=';
+  const s = await decodeHash(LEGACY);
+  assert.deepEqual(s.i[0], ['Alpha', 8, 5, 3, 4]);
+  assert.deepEqual(readUnitsLink(s), {mode: 'scores', units: null});
+});
+test('markdown: title, verdict, the six-column table in order, then the rule and footnote; names are escaped', () => {
+  const items = rows([['A|b', '£80k', '3', ''], ['Needs *A*', '£10k', '2', 'A|b'], ['Later', '£1k', '30', '']]);
+  const r = planUnits({items, cap: 6}), md = unitsMarkdown({result: r, verdict: unitsVerdict(r), items, link: 'https://x.test/rank/#z:abc'});
+  const lines = md.split('\n');
+  assert.match(lines[0], /^\*\*Prioritisation in pounds and weeks: 6 weeks of capacity/);
+  assert.ok(lines[2].startsWith('2 of 3 fit in 6 weeks.'));
+  assert.ok(lines.includes('| Initiative | Value a year | Weeks | Needs | Value per week | In plan |'));
+  const table = lines.filter(l => /^\| (A|Needs|Later)/.test(l));
+  assert.deepEqual(table.map(l => l.split(' | ')[0]), ['| A\\|b', '| Needs \\*A\\*', '| Later']);
+  assert.match(table[0], /£27k \| Yes \(in >99% of runs\) \|$/);
+  assert.match(table[2], /No \(in <1% of runs\) \|$/);
+  assert.match(md, /Ranges are 90% intervals · 8,000 simulations · deterministic · one pool of effort; it does not schedule people in parallel · \[live table\]\(https:\/\/x\.test\/rank\/#z:abc\)_$/);
+});

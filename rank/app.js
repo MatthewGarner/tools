@@ -548,7 +548,7 @@ document.addEventListener('keydown', e => {
   }
 });
 $('pastego').addEventListener('click', () => {
-  const names = state.criteria.length === 3 ? [...state.criteria.map(c => c.name), state.effort.name] : undefined;
+  const names = [...state.criteria.map(c => c.name), state.effort.name];   // the page's own columns, whatever their number
   const result = parsePaste($('pastearea').value, names);
   const message = pasteMessage(result), {items} = result;
   $('perr').textContent = message;
