@@ -253,9 +253,11 @@ swimlanes, WIP limits, and a deck export.
   first non-empty horizon when absent, blank, or naming no real horizon.
 - `verdict:` — `off` to suppress the verdict, or your own line. Authored verdicts travel
   with the artifact and exports; automatic diagnosis appears while editing the source.
-- `group:` the register's grouping lens, `lane` (default) or `outcome`: `group: outcome`
+- `group:` the register's grouping lens, `lane` (default), `outcome` or `status`: `group: outcome`
   regroups the register into either-way / only-if-a-bet-pays-off / only-if-it-doesn't / not-needed
-  sections instead of by horizon. Affects only the `register` style — elsewhere it warns.
+  sections instead of by horizon; `group: status` into Blocked / At risk / In progress / Not started /
+  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date.
+  Affects only the `register` style — elsewhere it warns.
 - `basis:` identifies a delivery projection made from one exact Paths world. It is absent
   on an ordinary roadmap and atomic when present:
   `basis: paths "Growth decisions"; answered pricing=yes@2026-08-03; assumed groups=no@2026-08-12`.

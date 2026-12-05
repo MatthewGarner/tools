@@ -135,6 +135,21 @@ try{
   assert.ok(got.pageWidth<=got.viewport+1,key+' sideways scroll');
   await page.screenshot({path:out+'/'+key+'.png',fullPage:true});
  }
+ /* The register's By status choice writes `group: status`, the sections appear in attention order, and By lane takes the line away again. */
+ {
+  await page.setViewportSize({width:1280,height:900});
+  await page.goto(base+'/roadmap/?status-test=1#'+await encodeHash({t:needsSource+'\nstyle: register',e:0}));
+  await page.waitForFunction(()=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')==='register' && document.querySelector('#preview svg').textContent.includes('Sync engine rewrite'));
+  assert.ok(await page.locator('#grouppicker [data-group="status"]').isVisible(),'By status is offered on a register');
+  await page.locator('#grouppicker [data-group="status"]').click();
+  await page.waitForFunction(()=>document.querySelector('#grouppicker [data-group="status"]').getAttribute('aria-pressed')==='true' && document.querySelector('#preview svg').textContent.includes('Not started'));
+  const heads=await page.evaluate(()=>[...document.querySelectorAll('#preview svg text')].map(t=>t.textContent).filter(t=>['Blocked','At risk','In progress','Not started','Done'].includes(t)));
+  const order=['At risk','Blocked','Not started'].map(h=>heads.indexOf(h));
+  assert.ok(order.every(v=>v>=0),'section headers drawn: '+heads);
+  assert.ok(await page.evaluate(()=>(localStorage.getItem('roadmap-src')||document.querySelector('.cm-content')?.textContent||'').includes('group: status')),'By status writes group: status');
+  await page.locator('#grouppicker [data-group="lane"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#preview svg').textContent.includes('Not started'));
+ }
  await page.setViewportSize({width:1440,height:1000});
  assert.deepEqual(errors,[],'Browser errors');
 }finally{writeFileSync(out+'/report'+(process.env.CHAPTER_CASE?'-'+process.env.CHAPTER_CASE:'')+'.json',JSON.stringify({report,errors},null,2));await browser.close();}

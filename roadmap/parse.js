@@ -533,8 +533,8 @@ export function parse(text, opts = {}){
          "group" collide with this key and vanish (spec's data-loss vector). */
       else if(key === 'group'){
         const g = val.toLowerCase();
-        if(g === 'lane' || g === 'outcome') model.group = g;
-        else model.warnings.push('line ' + (ln+1) + ': group: wants lane or outcome — reading lane');
+        if(g === 'lane' || g === 'outcome' || g === 'status') model.group = g;
+        else model.warnings.push('line ' + (ln+1) + ': group: wants lane, outcome or status — reading lane');
       }
       else {
         const gen = genHorizons(val);
@@ -820,10 +820,10 @@ export function parse(text, opts = {}){
   model.bets = baked.bets;
   model.warnings.push(...baked.warnings);
   checkFixed(model, opts.today || new Date().toISOString().slice(0, 10));
-  /* group: outcome only means anything on the register — checked once, here,
+  /* group: outcome and group: status only mean anything on the register — checked once, here,
      after style/horizons (which set timeAxis) are both fully resolved,
      because group: may be written before either in the config block. */
-  if(model.group === 'outcome'){
+  if(model.group === 'outcome' || model.group === 'status'){
     const eff = model.style || 'grid';
     if(eff !== 'register') model.warnings.push('group: only affects the register view');
   }

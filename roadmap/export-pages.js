@@ -357,6 +357,8 @@ function absorbThin(drafts, model, fitsPage, heightPage){
   return list;
 }
 
+const STATUS_RANK = {blocked:0, risk:1, doing:2, '':3, done:4};
+
 export function exportPages(model, {
   horizonsPerPage = EXPORT_HORIZONS_PER_PAGE,
   pageUnits,
@@ -391,7 +393,9 @@ export function exportPages(model, {
     ? themedPages(model, windows, style, fitsPage, heightPage, stableThemes)
     : windows.flatMap(window => {
       const fits = items => fitsPage(items, window.horizons);
-      const items = window.items.slice().sort((a,b) => a.h - b.h || a.export.sourceIndex - b.export.sourceIndex);
+      /* the register's status lens fills slides in attention order, so Blocked is on the first one */
+      const rank = style === 'register' && model.group === 'status' ? item => STATUS_RANK[item.status || ''] ?? 3 : () => 0;
+      const items = window.items.slice().sort((a,b) => rank(a) - rank(b) || a.h - b.h || a.export.sourceIndex - b.export.sourceIndex);
       // Geometry is the capacity rule when available. A pre-bucket creates
       // stranded continuations that no subsequent packing pass can recombine.
       let groups = packColumns ? columnChunks(items,style,fits) : geometryChunks(items,style,fits);
