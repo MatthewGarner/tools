@@ -286,10 +286,33 @@ for(const theme of FLOW_THEMES){
   await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
   await page.waitForTimeout(1000);
   check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
-  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('Cycles are worth'));
+  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('A cycle is worth'));
   check('cycles(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
+  /* 2026-12 energy audit C10: with a model the assumption select is shown */
+  check('cycles(' + theme + '): the assumption select is visible once there are targets', await page.locator('.energy-target-picker select').isVisible());
   check('cycles(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('cycles(' + theme + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* cycles: 2026-12 energy audit C10 — with no model the empty assumption select is hidden, and a long
+   unbroken warning wraps inside the editor column instead of clipping at its edge. */
+if(scope.wants("cycles")){
+  const {page, errors} = await freshPage('/energy/cycles/', 'light');
+  await showSourceIfReading(page);
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('merchant: 60..180');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('toll: 95');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('floor: 70');
+  await page.waitForTimeout(1200);
+  check('cycles: no model, the empty assumption select is hidden', !(await page.locator('.energy-target-picker select').isVisible()));
+  check('cycles: no model, the Edit assumption button stays (disabled)', await page.locator('.energy-target-picker .btn').isDisabled());
+  const fits = await page.evaluate(() => [...document.querySelectorAll('#warns li')].map(li => li.scrollWidth <= li.clientWidth + 1));
+  check('cycles: ' + fits.length + ' long warnings wrap inside their column', fits.length >= 2 && fits.every(Boolean));
+  check('cycles: no console errors for the empty-model check', errors.length === 0);
   await page.close();
 }
 

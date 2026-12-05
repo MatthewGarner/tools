@@ -614,10 +614,20 @@ parameters fed to a Monte-Carlo engine. There is no node structure — every lin
 - Optional: `second:` second-cycle capture %, `augment:` augmentation cost (£/kWh),
   `discount:` discount rate % (default 8), plus `title:`, `palette:`, `accent:`.
 - Values are a number or a `lo..hi` range; `%` fields are read as percentages.
+- Accepted spellings: `battery: 0.05GW / 0.1GWh` (GW and GWh are converted); `spread: £30..£110`
+  (a `£` on the numbers; spread cannot be below 0); `cycles: 6000 over 15 years` (`yr`, `yrs`,
+  `year` and `years` all work); `fade: 20% over 6000 cycles` (per-cycle fade 20/6000 percent) and
+  `fade: 80% at 6000 cycles` (capacity *retained*, so per-cycle fade (100−80)/6000 percent), also
+  as ranges on the percent (`78..82% at 6000 cycles`). The line prints back as written.
+- A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
+  so, and a required key refused this way counts as missing.
 
 **What it warns about:** an unreadable line or unknown key; a bad `battery` / `cycles` format;
 a range that wants a number (or an inverted one, swapped); a horizon over 30 years;
-`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line.
+`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line; a spread below 0; an
+unusual duration (MWh ÷ MW above 8 hours or below 0.5 hours: power does not change the result);
+fade × the cycle budget above 100% of capacity; drift that compounds the spread past 10× or
+below a tenth over the horizon.
 
 ```dsl tool=energy/cycles
 title: Wexcombe cycle budget

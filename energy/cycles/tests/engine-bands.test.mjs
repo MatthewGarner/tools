@@ -57,9 +57,9 @@ test('deterministic under seed', () => {
 test('verdicts: templates carry the defined numbers', () => {
   const o = simulate(parse(FULL), N);
   const t = verdict('threshold', o);
-  assert.match(t, /Cycles are worth £\d/);
-  assert.match(t, /only dispatch above/);
-  assert.match(t, /runs? (out of|in) 10/);
+  assert.match(t, /A cycle is worth £\d/);
+  assert.match(t, /only dispatch when the day’s spread clears about £\d/);
+  assert.match(t, /runs? in 10|every run|no run/);
   const s = verdict('second', o);
   assert.match(s, /second cycle earns £/);
   assert.match(s, /£[\d.]+[kM]?\/yr net/);

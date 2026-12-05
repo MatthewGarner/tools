@@ -18,8 +18,10 @@ export function mountTargetPicker(host, {label, getTargets, open}){
     const targets = getTargets();
     select.replaceChildren(...targets.map(({name}, i) => { const o=document.createElement('option'); o.value=String(i); o.textContent=name; return o; }));
     if([...select.options].some(o=>o.value===previous)) select.value=previous;
+    select.hidden = !targets.length;   // an empty select beside a disabled button is noise
     button.disabled = !targets.length;
   };
   button.addEventListener('click', () => { const target=getTargets()[Number(select.value)]; if(target) open(target, button); });
+  refresh();   // before the first render there are no targets: start hidden and disabled, not an empty select beside a live button
   return refresh;
 }

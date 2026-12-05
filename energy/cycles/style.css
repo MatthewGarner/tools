@@ -33,3 +33,5 @@
   background: var(--card); border: 1px solid var(--border); border-radius:0;
   padding: 3px 11px; box-shadow: var(--shadow); pointer-events: none;
 }
+/* long unbroken warning tokens (the key list in "don't know …") wrap instead of clipping at the rail edge */
+#warns li{overflow-wrap:anywhere}

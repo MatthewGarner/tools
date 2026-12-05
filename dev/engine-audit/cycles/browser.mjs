@@ -50,7 +50,7 @@ await lineCaretTo('cycles: 6000 over 1');
 await page.keyboard.press('Shift+ArrowLeft'); await page.keyboard.type('0'); await page.waitForTimeout(1200);   // replace the 1: "over 0yr"
 const w0 = await warns(), s1 = await svg();
 check('0yr: warning says why', /at least 1 year/.test(w0), w0.slice(0, 160));
-check('0yr: the last good picture is still there', s1.length > 1000 && /Cycles are worth/.test(s1), 'svg length ' + s1.length);
+check('0yr: the last good picture is still there', s1.length > 1000 && /A cycle is worth/.test(s1), 'svg length ' + s1.length);
 check('0yr: worker not disabled', await alive());
 await page.keyboard.press('Backspace'); await page.waitForTimeout(500);   // "over yr": an incomplete line blanks the page, as it always has
 check('over yr (incomplete, not refused): placeholder as before', /Missing: cycles/.test(await page.locator('#preview').innerText()));
@@ -61,7 +61,7 @@ check('10yr: result differs from the 15-year one (it really re-ran)', v2 !== bas
 check('10yr: worker still alive', await alive());
 // 0 MWh
 await setAndWait(model(10).replace('200MWh', '0MWh'), 1200);
-check('0MWh: refused with a warning, picture kept', /MWh above 0/.test(await warns()) && /Cycles are worth/.test(await svg()), (await warns()).slice(0, 120));
+check('0MWh: refused with a warning, picture kept', /MWh above 0/.test(await warns()) && /A cycle is worth/.test(await svg()), (await warns()).slice(0, 120));
 await setAndWait(model(10).replace('200MWh', '20MWh'), 1200);   // 20 MWh: valid, different asset
 await setAndWait(model(10).replace('200MWh', '200MWh'), 2500);
 check('back to 200MWh: simulates and worker alive', /each in year 1/.test(await verdict()) && await alive());

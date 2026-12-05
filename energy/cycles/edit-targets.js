@@ -25,8 +25,14 @@ export function editField(line, field, value){
   if(!spec) return line;
   const [key, which] = spec;
   if(!new RegExp('^\\s*' + key + '\\s*:', 'i').test(line)) return line;
+  let v = value.trim();
+  /* the pills show MW and MWh; a line written in GW / GWh takes the typed value back in its own unit */
+  if(key === 'battery'){
+    const u = line.match(new RegExp('^\\s*battery\\s*:\\s*' + N + '\\s*(MW|GW)\\s*/\\s*' + N + '\\s*(MWh|GWh)', 'i'));
+    if(u && /^g/i.test(u[which + 1]) && /^-?\d+(\.\d+)?$/.test(v)) v = String(Number((parseFloat(v) / 1000).toPrecision(12)));
+  }
   let i = -1;
-  return line.replace(new RegExp(N, 'g'), m => (++i === which) ? value.trim() : m);
+  return line.replace(new RegExp(N, 'g'), m => (++i === which) ? v : m);
 }
 
 /* ---- structure edits: add / remove an optional key line (phone card menu) ----

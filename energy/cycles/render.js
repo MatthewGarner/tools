@@ -7,12 +7,18 @@
    attributes (numbers and escaped strings only inside them). */
 import {esc, txt, tint, wrapText, editTarget} from '../../assets/svg.js';
 import {niceTicks} from '../../assets/series.js';
-import {fmtUnit, fmtPrice, fmtRough, verdict, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
+import {fmtUnit, fmtPrice, fmtRough, verdict, LEAVES_OUT, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => String(Number(Number(v).toPrecision(4)));
+/* the fade pill prints the line as written: per-cycle numbers, or "N% over M cycles" / "N% at M cycles" */
+function fadeParts(model){
+  const f = model.fadeForm;
+  if(f) return {lo: numStr(f.lo), hi: numStr(f.hi), suffix: '% ' + f.kind + ' ' + numStr(f.cycles) + ' cycles'};
+  return {lo: numStr(model.fade.lo * 100), hi: numStr(model.fade.hi * 100), suffix: '%'};
+}
 
 /* nice axis ticks: ≤6 steps of 1/2/5×10^k */
 
@@ -46,7 +52,9 @@ export function render(model, out, ctx, {edit = false} = {}){
   const kMid = (1 / ((model.rte.lo + model.rte.hi) / 2) - 1) * ((model.charge.lo + model.charge.hi) / 2);
   /* shared £/MWh NET axis domain for bands 1–2 */
   const netMax = base.S1.v[base.S1.n - 1] - kMid;
-  const axMin = 0, axMax = Math.max(netMax * 1.04, out.threshold.p90 * 1.2);
+  /* no threshold to draw (zero warranty budget, or no spread to earn): the axis follows the days alone */
+  const noBar = !!(out.threshold.noBudget || out.threshold.noSpread);
+  const axMin = 0, axMax = noBar ? netMax * 1.04 : Math.max(netMax * 1.04, out.threshold.p90 * 1.2);
   const vX = v => Math.max(x0, Math.min(x1, x0 + (v - axMin) / (axMax - axMin || 1) * (x1 - x0)));
 
   /* narrow mode: pills flow-wrap. `flow` (when on) overrides the passed x/y with a
@@ -151,12 +159,12 @@ export function render(model, out, ctx, {edit = false} = {}){
   const b1w = [
     pillW(b.mw + 'MW'), pillW(b.mwh + 'MWh'),
     rangePW('spread', numStr(model.spread.lo), numStr(model.spread.hi)),
-    rangePW('fade', numStr(model.fade.lo * 100), numStr(model.fade.hi * 100), '%'),
+    rangePW('fade', fadeParts(model).lo, fadeParts(model).hi, fadeParts(model).suffix),
     pillW('budget ' + cy.budget), pillW('over ' + cy.years + 'yr'),
     ...(!model.chargeDefaulted ? [rangePW('charge', numStr(model.charge.lo), numStr(model.charge.hi))] : []),
     rangePW('rte', numStr(model.rte.lo * 100), numStr(model.rte.hi * 100), '%'),
     rangePW('calendar', numStr(model.calendar.lo * 100), numStr(model.calendar.hi * 100), '%'),
-    pillW(bindPill(out.threshold.bindingShare))];   // exact drawn string (matches the pill below)
+    ...(noBar ? [] : [pillW(bindPill(out.threshold.bindingShare))])];   // exact drawn string (matches the pill below)
   const b2w = (model.second && out.second) ? [
     pillW('second ' + Math.round(model.second.lo * 100) + '..' + Math.round(model.second.hi * 100) + '%'),
     pillW('+' + fmtRough(out.second.dRev, '£/yr') + ' gross'), pillW('−' + fmtRough(out.second.dWear, '£/yr') + ' wear'),
@@ -194,9 +202,11 @@ export function render(model, out, ctx, {edit = false} = {}){
   {
     const ry = y + 40, rh = 34, wy = ry + rh;
     /* don't-cycle shading left of τ */
-    parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, tauX - x0).toFixed(1) +
-      '\' height=\'' + rh + '\' fill=\'' + tint(C.err) + '\'/>');
-    parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
+    if(!noBar){
+      parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, tauX - x0).toFixed(1) +
+        '\' height=\'' + rh + '\' fill=\'' + tint(C.err) + '\'/>');
+      parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
+    }
     /* day ribbon (net £/MWh) */
     let d = 'M' + x0 + ' ' + wy;
     bins({v: base.S1.v.map(v => Math.max(axMin, v - kMid)), n: base.S1.n}, axMin, axMax)
@@ -205,6 +215,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     parts.push('<path d=\'' + d + '\' fill=\'' + tint(C.ink) + '\' stroke=\'none\'/>');
     parts.push(txt(x1 - 4, ry + 12, 'ribbon = days', 11, C.muted, {anchor: 'end'}));
     /* τ line + belief whisker */
+    if(!noBar){
     parts.push('<line x1=\'' + tauX.toFixed(1) + '\' y1=\'' + (ry - 6) + '\' x2=\'' + tauX.toFixed(1) +
       '\' y2=\'' + (wy + 10) + '\' stroke=\'' + accent + '\' stroke-width=\'2.5\'/>');
     parts.push('<rect x=\'' + vX(out.threshold.p10).toFixed(1) + '\' y=\'' + (wy + 10 - 4) + '\' width=\'' +
@@ -216,6 +227,7 @@ export function render(model, out, ctx, {edit = false} = {}){
       11.5, C.muted, {anchor: isNarrow ? 'start' : 'middle'}));
     parts.push(txt(Math.min(x1 - 4, tauX + 14), ry + 26,
       '~' + Math.round(out.threshold.clearingDays) + ' days a year clear', 11.5, C.ink));
+    }
     /* pills: two rows of editable params, then the binding readout */
     const row1 = y + B1H - wrapN(vT) * 22 - 66, row2 = row1 + 28;
     if(isNarrow) startFlow(y + B1H - wrapN(vT) * 22 - b1Rows * 28 - 10);
@@ -223,7 +235,8 @@ export function render(model, out, ctx, {edit = false} = {}){
     px += pill(px, row1, b.mw + 'MW', {field: 'mw', raw: numStr(b.mw), line: ln('battery')});
     px += pill(px, row1, b.mwh + 'MWh', {field: 'mwh', raw: numStr(b.mwh), line: ln('battery')});
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
-    px += rangePill(px, row1, 'fade', numStr(model.fade.lo * 100), numStr(model.fade.hi * 100), 'fade', ln('fade'), '%');
+    const fp = fadeParts(model);
+    px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
     px += pill(px, row1, 'budget ' + cy.budget, {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
     pill(px, row1, 'over ' + cy.years + 'yr', {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
     px = 44;
@@ -231,7 +244,7 @@ export function render(model, out, ctx, {edit = false} = {}){
       px += rangePill(px, row2, 'charge', numStr(model.charge.lo), numStr(model.charge.hi), 'charge', ln('charge'));
     px += rangePill(px, row2, 'rte', numStr(model.rte.lo * 100), numStr(model.rte.hi * 100), 'rte', ln('rte'), '%');
     px += rangePill(px, row2, 'calendar', numStr(model.calendar.lo * 100), numStr(model.calendar.hi * 100), 'cal', ln('calendar'), '%');
-    pill(px, row2,
+    if(!noBar) pill(px, row2,
       bindPill(out.threshold.bindingShare), {col: C.muted});
     if(vT){
       parts.push('<rect x=\'48\' y=\'' + (y + B1H - wrapN(vT) * 22 - 6) + '\' width=\'4\' height=\'' + (wrapN(vT) * 22) + '\' fill=\'' + accent + '\'/>');
@@ -250,10 +263,10 @@ export function render(model, out, ctx, {edit = false} = {}){
     bins({v: base.S2.v.map(v => Math.max(axMin, v - kMid)), n: base.S2.n}, axMin, axMax)
       .forEach((b, i) => { d += ' L' + vX(axMin + (i + 0.5) / 64 * (axMax - axMin)).toFixed(1) + ' ' + (wy - b * rh).toFixed(1); });
     d += ' L' + x1 + ' ' + wy + ' Z';
-    parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, tauX - x0).toFixed(1) +
+    if(!noBar) parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, tauX - x0).toFixed(1) +
       '\' height=\'' + rh + '\' fill=\'' + tint(C.err) + '\'/>');
     parts.push('<path d=\'' + d + '\' fill=\'' + tint(C.ink) + '\' stroke=\'none\'/>');
-    parts.push('<line x1=\'' + tauX.toFixed(1) + '\' y1=\'' + (ry - 6) + '\' x2=\'' + tauX.toFixed(1) +
+    if(!noBar) parts.push('<line x1=\'' + tauX.toFixed(1) + '\' y1=\'' + (ry - 6) + '\' x2=\'' + tauX.toFixed(1) +
       '\' y2=\'' + (wy + 6) + '\' stroke=\'' + accent + '\' stroke-width=\'2.5\'/>');
     parts.push(txt(x1 - 4, ry + 12, isNarrow ? '2nd-cycle days' : 'second-cycle days (same bar)', 11, C.muted, {anchor: 'end'}));
     if(isNarrow) startFlow(y + B2H - wrapN(vS) * 22 - b2Rows * 28 - 10);
@@ -355,12 +368,13 @@ export function render(model, out, ctx, {edit = false} = {}){
 export function toMarkdown(model, out){
   if(!out) return '';
   const t = out.threshold;
-  const lines = [
-    '| Fact | Value |', '|---|---|',
+  const noBar = t.noBudget || t.noSpread;
+  const lines = ['| Fact | Value |', '|---|---|'];
+  if(!noBar) lines.push(
     '| Cycle price in year 1 (τ) | ' + fmtPrice(t.p10) + ' / ' + fmtPrice(t.p50) + ' / ' + fmtPrice(t.p90) + ' (P10/P50/P90) |',
+    '| Spread a day must clear in year 1 | ' + fmtPrice(t.need.p10) + ' / ' + fmtPrice(t.need.p50) + ' / ' + fmtPrice(t.need.p90) + ' (P10/P50/P90) |',
     '| Days clearing in year 1 | ' + Math.round(t.clearingDays) + '/yr |',
-    '| Binding in year 1 | warranty ' + bindPercents(t.bindingShare)[0] + '% · wear ' + bindPercents(t.bindingShare)[1] + '% |',
-  ];
+    '| Binding in year 1 | warranty ' + bindPercents(t.bindingShare)[0] + '% · wear ' + bindPercents(t.bindingShare)[1] + '% |');
   if(out.second) lines.push('| Second cycle | +' + fmtRough(out.second.dRev, '£/yr') + ' gross, −' +
     fmtRough(out.second.dWear, '£/yr') + ' wear, ' + fmtRough(out.second.dNet, '£/yr') + ' net |');
   if(out.augment) lines.push('| Augment window | ' + (out.augment.window ? 'years ' + out.augment.window[0] + '–' + out.augment.window[1] : 'never') +
@@ -374,5 +388,6 @@ export function toMarkdown(model, out){
       : verdict(b, out);
     if(v) lines.push('- ' + v);
   }
+  lines.push('', '### What this leaves out', '', ...LEAVES_OUT.map(x => '- ' + x));
   return (model.title ? '## ' + model.title + '\n\n' : '') + lines.join('\n');
 }
