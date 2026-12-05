@@ -1348,7 +1348,22 @@ for(const theme of FLOW_THEMES){
     backSvg.includes('Referral flow v2') && backSvg.includes('PORTFOLIO'));
   check('bets(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('bets(' + theme + '): no console errors', errors.length === 0);
+  /* a document with a stray indented line: the warning names the line, in words, never "[object Object]".
+     A fresh page: the open one rewrites its own hash, so a same-document hash change would not load this text. */
   await page.close();
+  const warnHash = await (async () => {
+    const {page: probe} = await freshPage('/bets/', theme);
+    const hash = await probe.evaluate(async () => (await import('/assets/series.js')).encodeHash({
+      t: 'Plan\n  Alpha: stake 10, odds 30-50%, payoff 40-90\n    not a kill line\n'}));
+    await probe.close();
+    return hash;
+  })();
+  const warned = await freshPage('/bets/#' + warnHash, theme);
+  await warned.page.waitForSelector('#warns li', {state: 'attached'});
+  const warnTexts = await warned.page.locator('#warns li').allTextContents();
+  check('bets(' + theme + '): a bad line is warned as "line N: …", not [object Object]',
+    warnTexts.length > 0 && warnTexts.every(t => /^line \d+: /.test(t) && !t.includes('[object')) && warnTexts[0].startsWith('line 3: '));
+  await warned.page.close();
 }
 
 /* ---- timeline ---- */
