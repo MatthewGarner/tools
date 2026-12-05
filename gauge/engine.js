@@ -114,6 +114,120 @@ export function chipsStats(answers, options){
     headline, discuss: kind !== 'settled'};
 }
 
+
+/* ---- rank: an order, not a number ----
+   Each answer is `ranks[i]` = the place (1 = first) a participant gave option i, a
+   permutation of 1..k. Pooled order = ascending mean place; a tie on mean is settled by
+   the head-to-head majority (wins counted inside the tied group, so a three-way cycle
+   falls through to source order rather than depending on sort internals).
+   W is Kendall's coefficient of concordance for complete rankings without ties:
+   W = 12·S / (m²·(k³ − k)), S = Σ (place total − mean place total)². 0.7 is the
+   conventional "strong agreement" reading of W in Delphi ranking studies
+   (Schmidt 1997, "Managing Delphi surveys using nonparametric statistical techniques");
+   it is a convention, not a significance test. */
+export const RANK_ALIGNED_W = 0.7;
+const RANK_FIRST_SHARE = 2 / 3;      // share of the room that must agree on first place
+const RANK_PAIR_AGREE = 2 / 3;       // an adjacent pair is contested below this share
+
+export const ordinal = n => {
+  const t = n % 100, u = n % 10;
+  return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th');
+};
+const andList = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+
+export function isRanking(v, k){
+  if(!Array.isArray(v) || v.length !== k) return false;
+  const seen = new Set();
+  for(const x of v){
+    if(!Number.isInteger(x) || x < 1 || x > k || seen.has(x)) return false;
+    seen.add(x);
+  }
+  return true;
+}
+
+/* Kendall's W over complete rankings; null below two participants or two options */
+export function kendallW(rankings, k){
+  const m = rankings.length;
+  if(m < 2 || k < 2) return null;
+  const totals = Array.from({length: k}, (_, j) => rankings.reduce((s, r) => s + r[j], 0));
+  const mid = m * (k + 1) / 2;
+  const S = totals.reduce((s, t) => s + (t - mid) * (t - mid), 0);
+  return 12 * S / (m * m * (k * k * k - k));
+}
+
+function rankOrder(rankings, k){
+  const m = rankings.length;
+  const totals = Array.from({length: k}, (_, j) => rankings.reduce((s, r) => s + r[j], 0));
+  const beats = (a, b) => rankings.reduce((s, r) => s + (r[a] < r[b] ? 1 : 0), 0);
+  const order = [];
+  const idx = totals.map((_, j) => j).sort((a, b) => totals[a] - totals[b] || a - b);
+  for(let i = 0; i < k;){
+    let e = i;
+    while(e < k && totals[idx[e]] === totals[idx[i]]) e++;
+    const group = idx.slice(i, e);
+    const wins = new Map(group.map(a => [a, group.reduce((s, b) => s + (a !== b && beats(a, b) > beats(b, a) ? 1 : 0), 0)]));
+    group.sort((a, b) => wins.get(b) - wins.get(a) || a - b);
+    order.push(...group);
+    i = e;
+  }
+  return {order, totals, beats, m};
+}
+
+export function rankStats(answers, options){
+  const n = answers.length, k = options.length;
+  if(n === 0) return {kind: 'empty', n, headline: 'No responses yet.', discuss: false};
+  const rows = answers.map(a => ({...a, ranks: a.ranks}));
+  const rankings = rows.map(r => r.ranks);
+  const {order, totals, beats} = rankOrder(rankings, k);
+  const perOption = options.map((option, j) => {
+    const counts = Array.from({length: k}, () => 0);
+    for(const r of rankings) counts[r[j] - 1]++;
+    return {option, index: j, total: totals[j], mean: totals[j] / n, counts, first: counts[0]};
+  });
+  const names = idxs => idxs.map(j => options[j]);
+  const base = {n, rows, perOption, order, W: null, firstShare: null, contested: [], levelTop: [order[0]], levelBottom: [order[k - 1]]};
+  const orderText = r => names(r.map((_, i) => r.indexOf(i + 1))).join(', ');   // option labels by place
+  if(n === 1) return {...base, kind: 'single', discuss: false,
+    headline: 'One order given: ' + names(order).join(', then ') + '.'};
+  if(n === 2){
+    const same = rankings[0].every((v, j) => v === rankings[1][j]);
+    return {...base, kind: 'few', discuss: !same,
+      headline: same ? 'Both gave the same order: ' + names(order).join(', then ') + '.'
+        : 'The two orders differ: ' + orderText(rankings[0]) + ' and ' + orderText(rankings[1]) + '.'};
+  }
+  const W = kendallW(rankings, k);
+  const head = order[0];
+  const firstShare = perOption[head].first / n;
+  /* "level" = the same mean place. The head-to-head still orders them (and a cycle
+     falls to source order), but a headline must not crown one of them first/last */
+  const level = (a, b) => totals[a] === totals[b];
+  const levelTop = [head];
+  for(let i = 1; i < k && level(head, order[i]); i++) levelTop.push(order[i]);
+  const tail = order[k - 1], levelBottom = [tail];
+  for(let i = k - 2; i >= 0 && level(tail, order[i]); i--) levelBottom.unshift(order[i]);
+  const contested = [];
+  for(let i = 0; i + 1 < k; i++){
+    const a = order[i], b = order[i + 1];
+    const agree = beats(a, b), against = beats(b, a);
+    if(agree < RANK_PAIR_AGREE * n) contested.push({at: i, a, b, agree, against});
+  }
+  const tag = g => g.length > 1 ? andList(names(g)) + ' (tied)' : options[g[0]];
+  let kind, headline;
+  if(W >= RANK_ALIGNED_W){
+    kind = 'aligned';
+    headline = 'Strong agreement on the order: ' + tag(levelTop) + ' first, ' + tag(levelBottom) + ' last.';
+  } else if(firstShare >= RANK_FIRST_SHARE && levelTop.length === 1){
+    kind = 'firstonly';
+    headline = 'The room agrees on ' + options[head] + ' first; the order after that is contested.';
+  } else {
+    kind = 'open';
+    headline = levelTop.length > 1
+      ? 'No agreed order: ' + andList(names(levelTop)) + ' are level at the top.'
+      : 'No agreed order: ' + options[head] + ' leads with ' + perOption[head].first + ' of ' + n + ' first places.';
+  }
+  return {...base, kind, W, firstShare, contested, levelTop, levelBottom, headline, discuss: kind !== 'aligned'};
+}
+
 export function sessionStats(model, responses){
   return model.questions.map((q, i) => {
     const answers = [];
@@ -123,8 +237,10 @@ export function sessionStats(model, responses){
       if(q.type === 'range' && Array.isArray(v)) answers.push({low: v[0], high: v[1], name: r.name});
       else if(q.type === 'prob' && typeof v === 'number') answers.push({value: v, name: r.name});
       else if(q.type === 'chips' && Array.isArray(v) && v.length === q.options.length) answers.push({alloc: v, name: r.name});
+      else if(q.type === 'rank' && isRanking(v, q.options.length)) answers.push({ranks: v, name: r.name});
     }
     const s = q.type === 'range' ? rangeStats(answers)
+      : q.type === 'rank' ? rankStats(answers, q.options)
       : q.type === 'chips' ? chipsStats(answers, q.options)
       : probStats(answers);
     return {...s, question: q};
@@ -190,12 +306,46 @@ export function mergeFinal(r1, r2){
 
 const NARROWED = 25, WIDENED = -10;   // convergence % thresholds for the headline
 
+
+/* Rank in Delphi: the disagreement is 1 − W, so "narrowed" reads exactly as it does for
+   spreads: how much of the round-1 disagreement the second round removed. Chips are
+   excluded because a chip split has no pooled value to compare (everyone's budget is
+   their own conviction scale); a ranking is on one shared scale, so W is comparable. */
+function rankDelphi(q, i, a1, af, n2){
+  const valid = vs => vs.filter(v => isRanking(v, q.options.length));
+  const r1 = valid(a1), rf = valid(af), n = rf.length;
+  const out = {question: q, n, n2, spread1: 0, spread2: 0, convergencePct: 0, W1: null, W2: null};
+  if(n === 0) return {...out, headline: 'No responses in either round.'};
+  if(n === 1) return {...out, headline: 'Only one response — nothing to compare.'};
+  const stat = rankStats(rf.map(ranks => ({ranks})), q.options);
+  const pooledText = 'pooled order ' + stat.order.map(j => q.options[j]).join(', ');
+  if(n < 3 || r1.length < 3){
+    const W2 = n >= 3 ? stat.W : null;
+    return {...out, W2, pooledText, headline: n < 3
+      ? 'Fewer than three responses — ' + pooledText + '; agreement is not measured.'
+      : 'Round 1 had fewer than three responses, so the rounds cannot be compared — ' + pooledText +
+        ', agreement W ' + W2.toFixed(2) + '.'};
+  }
+  const W1 = kendallW(r1, q.options.length), W2 = stat.W;
+  const spread1 = 1 - W1, spread2 = 1 - W2;
+  const convergencePct = spread1 > 1e-9 ? (1 - spread2 / spread1) * 100 : 0;
+  const w = 'agreement W ' + W1.toFixed(2) + ' to ' + W2.toFixed(2);
+  let headline;
+  if(spread1 <= 1e-9 && spread2 > 1e-9) headline = 'Agreement fell after discussion — W 1.00 to ' + W2.toFixed(2) + '; ' + pooledText + '.';
+  else if(spread1 <= 1e-9) headline = 'The room agreed on the order in round 1 and held — ' + pooledText + '.';
+  else if(convergencePct >= NARROWED) headline = 'Second round narrowed the disagreement ' + Math.round(convergencePct) + '% — ' + w + '; ' + pooledText + '.';
+  else if(convergencePct <= WIDENED) headline = 'Agreement fell after discussion — ' + w.replace('agreement ', '') + '; ' + pooledText + '.';
+  else headline = 'The second round barely moved — genuine disagreement. ' + w[0].toUpperCase() + w.slice(1) + '; ' + pooledText + '.';
+  return {...out, spread1, spread2, convergencePct, W1, W2, pooledText, headline};
+}
+
 export function delphiStats(model, r1, r2){
   const fin = mergeFinal(r1, r2);
   return model.questions.map((q, i) => {
     const pick = entries => entries.map(e => e.values[i]).filter(v => v != null);
     if(q.type === 'chips') return {question: q, n: pick(fin).length, n2: pick(r2).length,
       excluded: true, convergencePct: 0, headline: "Chips don't pool — compare the two reveals."};
+    if(q.type === 'rank') return rankDelphi(q, i, pick(r1), pick(fin), pick(r2).length);
     const a1 = pick(r1), af = pick(fin);
     const n = af.length;
     let spread1 = 0, spread2 = 0, pooled = null, pooledRange = null, pooledMid = null;
@@ -271,6 +421,17 @@ export function markdownSummary(model, stats, delphi){
         ' · spread ' + pct(s.rows[0].value) + '–' + pct(s.rows[s.n - 1].value));
       if(s.camps) out.push('- camps: ' + s.camps.lo.n + ' near ' + pct(s.camps.lo.center) +
         ', ' + s.camps.hi.n + ' near ' + pct(s.camps.hi.center));
+    } else if(q.type === 'rank'){
+      out.push('- ' + s.n + ' responses' + (s.W == null ? '' : ' · agreement W ' + s.W.toFixed(2) + ' (0 = none, 1 = identical orders)'), '');
+      out.push('| Option | Mean place | First places | Places given |', '| --- | --- | --- | --- |');
+      for(const j of s.order){
+        const o = s.perOption[j];
+        out.push('| ' + mdLiteral(o.option) + ' | ' + o.mean.toFixed(1) + ' | ' + o.first + ' of ' + s.n + ' | ' + o.counts.join(', ') + ' |');
+      }
+      out.push('', 'Places given counts the people who put the option 1st, 2nd and so on.');
+      if(s.contested.length) out.push('');
+      for(const c of s.contested)
+        out.push('- split between ' + mdLiteral(s.perOption[c.a].option) + ' and ' + mdLiteral(s.perOption[c.b].option) + ': ' + c.agree + '–' + c.against);
     } else if(q.type === 'chips'){
       for(const o of s.perOption)
         out.push('- ' + mdLiteral(o.option) + ': ' + Math.round(o.share) + '% of chips · ' +
