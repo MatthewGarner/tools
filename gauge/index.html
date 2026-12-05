@@ -98,6 +98,8 @@
           <dd>a quantity question — answered as a 90% range, in the unit you name</dd>
           <dt><code data-try="">Pick the bet :: chips A | B | C</code></dt>
           <dd>a confidence auction — each person splits 100 chips across the options</dd>
+          <dt><code data-try="">What first? :: rank A | B | C</code></dt>
+          <dd>an order — each person taps the options in order, most important first (2–8 options)</dd>
         </dl>
       </details>
     </aside>
@@ -114,7 +116,10 @@
         <button id="viewparticipant" aria-pressed="false">Preview participant view</button>
         <button id="viewreveal" class="on" data-capability="views.sample-reveal" aria-pressed="true">Sample reveal</button>
       </div>
-      <button class="btn primary" id="startbtn" disabled>Start session</button>
+      <div class="start-actions">
+        <button class="btn" id="askbtn">Ask your own</button>
+        <button class="btn primary" id="startbtn" disabled>Start session</button>
+      </div>
       </div>
       <p class="viewhint" id="viewhint">Synthetic sample responses show how the reveal works.</p>
       <div class="metrics" id="metrics" hidden></div>

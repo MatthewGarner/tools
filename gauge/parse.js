@@ -71,3 +71,18 @@ export function parse(text){
   }
   return model;
 }
+
+/* What a session is called when it has no `title:`: the first question, shortened at a
+   word boundary. Everything that shows a title (header, participant view, exports, the
+   share text) goes through here so none of them ever says "Untitled". */
+export const TITLE_MAX = 60;
+export function displayTitle(model, fallback = 'Gauge session'){
+  if(model.title) return model.title;
+  const q = model.questions[0];
+  if(!q) return fallback;
+  const text = q.text.replace(/\s+/g, ' ').trim();
+  if(text.length <= TITLE_MAX) return text;
+  const cut = text.slice(0, TITLE_MAX - 1);
+  const at = cut.lastIndexOf(' ');
+  return (at > TITLE_MAX / 2 ? cut.slice(0, at) : cut).replace(/[\s,;:.\-–—]+$/, '') + '…';
+}

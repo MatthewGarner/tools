@@ -14,6 +14,7 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {schemaFingerprint, draftKey, encodeDraft, decodeDraft} from './draft.js';
 import {tryClipboardWrite, requestLock} from './safety.js';
 import {esc} from '../assets/svg.js';
+import {displayTitle} from './parse.js';
 
 const ENDED = 'This session has ended — sessions live 24 hours.';
 
@@ -98,7 +99,7 @@ const showOverlay = (el, headEl, model, responses, ctx, metEl) => {
   const stats = sessionStats(model, responses);
   paintResult(el, renderOverlay(model, stats, ctx(), {width: narrowWidth(el)}), stats);
   setHead(headEl);
-  if(metEl) paintMetrics(metEl, model.title || 'Gauge session', consoleCounts(model, stats, false));
+  if(metEl) paintMetrics(metEl, displayTitle(model), consoleCounts(model, stats, false));
 };
 /* width only on screen (narrowWidth of the host element) — export paths omit it */
 const delphiSvg = (model, r1, r2, ctx, width) =>
@@ -106,17 +107,17 @@ const delphiSvg = (model, r1, r2, ctx, width) =>
     {delphi: delphiStats(model, r1, r2), round1: sessionStats(model, r1), width});
 const setDelphiHead = (headEl, model, r1, r2, metEl) => {
   setHead(headEl);
-  if(metEl) paintMetrics(metEl, model.title || 'Gauge session',
+  if(metEl) paintMetrics(metEl, displayTitle(model),
     consoleCounts(model, sessionStats(model, mergeFinal(r1, r2)), true));
 };
 const delphiMd = (model, r1, r2) =>
   markdownSummary(model, sessionStats(model, mergeFinal(r1, r2)), delphiStats(model, r1, r2));
-const slugOf = model => ((model.title || 'gauge')).toLowerCase()
+const slugOf = model => displayTitle(model, 'gauge').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sessionStatus = ($, text) => { $('csessionstatus').textContent = text; };
 
 export function initConsole({model, text, relay, ctx, $, id, key}){
-  $('ctitle').textContent = model.title || 'Gauge session';
+  $('ctitle').textContent = displayTitle(model);
   let joinUrl = '';   // filled when the encode lands (~1ms) — the copy button reads the variable, never a stale capture
   $('copylink').disabled = true;
   encodeHash({t: text, id}).then(s => {
@@ -328,7 +329,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
       /* Never embed a facilitator key from the live-session URL in a Fermi
          link that may be copied. The return stays useful without widening
          access to the source session. */
-      handoffMeta('gauge', 'range-estimate', model.title || 'Gauge ranges', '/gauge/'));
+      handoffMeta('gauge', 'range-estimate', displayTitle(model, 'Gauge ranges'), '/gauge/'));
     if(href) location.href = href;
     else sessionStatus($, 'This result is too large to open in Fermi. Export it instead.');
   });
@@ -382,7 +383,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
 }
 
 export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
-  $('ptitle').textContent = model.title || 'Gauge session';
+  $('ptitle').textContent = displayTitle(model);
   $('pform').innerHTML = renderForm(model);
   wireFormEvents($('pform'));
 

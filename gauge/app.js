@@ -3,7 +3,7 @@ import {workToken} from '../assets/work-reference.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide, withdraw} from '../assets/recent-ui.js';
 /* Boot, mode routing, compose/solo mode, exports. */
-import {parse} from './parse.js';
+import {parse, displayTitle} from './parse.js';
 import {resolveVerdict} from '../assets/verdict-core.js';   // the composer headline is a verdict mirror too
 import {sessionStats, sampleMarkdownSummary, verdict} from './engine.js';
 import {renderForm} from './render-form.js';
@@ -29,7 +29,7 @@ import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handof
 import {gaugeImport} from './import-state.js';
 import {targetHashState} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
-import {STARTER} from './starter.js';
+import {BLANK} from './starter.js';
 import {wireRankPicks} from './rank-form.js';
 
 const $ = id => document.getElementById(id);
@@ -147,6 +147,12 @@ async function initCompose(hash){
     editor.view.dispatch({changes: {from: source.from, to: source.to, insert: text},
       userEvent: 'input.complete'});
   };
+  /* the in-place input commits on Enter AND on blur; only Enter should carry on to the next field */
+  let enterAt = 0;
+  document.addEventListener('keydown', e => { enterAt = e.key === 'Enter' ? performance.now() : 0; }, true);
+  const enterJustPressed = () => performance.now() - enterAt < 200;
+  const PLACEHOLDER_OPTION = /^Option [A-H]$/;
+  const openOption = (line, opt) => void composeEip.openAt({kind: 'opt', line, data: {opt}}, {timeout: 1500});
   const composeEip = attachEditInPlace($('preview'), {
     kinds: {
       qtext:   {validate: v => renameQuestion('X :: prob', v) != null},
@@ -219,6 +225,13 @@ async function initCompose(hash){
           replaceFreshQuestion(line, next);     // don't merge the naming edit into the add history event
           pendingQuestionAdd = null;
         } else editor.replaceLine(line, next);
+        /* Authoring flow for an ordered/split question: choosing the type lands in its first option,
+           and Enter on an option moves on to the next one that still carries its placeholder name. */
+        if(kind === 'qtype' && (value === 'chips' || value === 'rank')) openOption(line, 0);
+        if(kind === 'opt' && enterJustPressed()){
+          const options = parse(next).questions[0]?.options || [], j = +el.dataset.opt + 1;
+          if(j < options.length && PLACEHOLDER_OPTION.test(options[j])) openOption(line, j);
+        }
       }
     },
   });
@@ -257,7 +270,7 @@ async function initCompose(hash){
     }
     paint(out, REVEAL); lastOut = out;
     $('revealhead').textContent = '';
-    paintMetrics($('metrics'), model.questions.length ? (model.title || 'Gauge session') : '',
+    paintMetrics($('metrics'), model.questions.length ? displayTitle(model) : '',
       model.questions.length ? composeCounts(model) : []);
     renderWarnings();
     $('startbtn').disabled = !model.questions.length;
@@ -300,8 +313,21 @@ async function initCompose(hash){
   $('viewreveal').addEventListener('click', () => setView('reveal'));
   wireFormEvents($('preview'));
 
+  /* Ask your own: replace the document with one blank question, through the editor so Undo
+     brings the previous one back, then land in the question text with the placeholder
+     selected. A saved question set that was open is let go first — the blank must not be
+     written into it. File > New leads here too. */
+  function askYourOwn(){
+    if(activeSaved !== null){ activeSaved = null; renderSaved(); }
+    editor.setText(BLANK);
+    setView('form');
+    const line = parse(BLANK).questions[0].srcLine;
+    void composeEip.openAt({kind: 'qtext', line}, {timeout: 1500});
+  }
+  $('askbtn').addEventListener('click', askYourOwn);
+
   /* examples */
-  provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
+  provide({blank: askYourOwn, examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
 
   function leaveImport(text){
     transient = false;
@@ -328,7 +354,7 @@ async function initCompose(hash){
       if(transient){ saveIncoming(); return; }
       const text = editor.getText(); if(!parse(text).questions.length) return;
       const list = loadSaved('gauge-saved');
-      list.push({name: (parse(text).title || 'Question set ' + (list.length + 1)).slice(0, 28), src: text});
+      list.push({name: displayTitle(parse(text), 'Question set ' + (list.length + 1)).slice(0, 28), src: text});
       if(!storeSaved('gauge-saved', list)){ $('saveerror').textContent = 'Could not save this question set.'; return; }
       activeSaved = list.length - 1; $('saveerror').textContent = ''; renderSaved();
       },
@@ -338,7 +364,7 @@ async function initCompose(hash){
   function saveIncoming(){
     if(!transient) return;
     const text = editor.getText(), list = loadSaved('gauge-saved');
-    const name = (parse(text).title || 'Imported question set').slice(0, 28);
+    const name = displayTitle(parse(text), 'Imported question set').slice(0, 28);
     if(!storeSaved('gauge-saved', [...list, {name, src: text}])){
       $('saveerror').textContent = 'Could not save this draft in this browser.'; return;
     }
@@ -355,7 +381,7 @@ async function initCompose(hash){
   /* exports (sample reveal) */
   const svgString = () => (model && model.questions.length)
     ? renderOverlay(model, sessionStats(model, sampleResponses(model)), ctx(), {sample: true}) : null;
-  const slug = () => ((model && model.title) || 'gauge').toLowerCase()
+  const slug = () => (model ? displayTitle(model, 'gauge') : 'gauge').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},

@@ -4,6 +4,7 @@ import {fmt} from '../assets/series.js';
 import {verdictOf, delphiVerdictOf, ordinal} from './engine.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
+import {displayTitle} from './parse.js';
 
 /* single-quoted family names: these stacks land inside double-quoted SVG
    attributes, where an embedded double quote is invalid XML (breaks PNG export) */
@@ -363,7 +364,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
     head.push(pill(W - PAD, PAD - 4, 'delphi round 2', c.accent, measure));
     y += 24;
   }
-  const title = model.title || 'Gauge the room';
+  const title = displayTitle(model, 'Gauge the room');
   const titleLines = wrapText(title, '700 22px ' + SERIF, panelW - (delphi && !narrow ? 180 : 0), measure);
   titleLines.forEach((t, i) => {
     if(i) y += 26;
@@ -458,7 +459,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
      safe (it never hides interactive descendants); the same headline is
      also mirrored as HTML next to this overlay (session.js/app.js) */
   const svgLabel = (sample ? 'Synthetic sample, not participant data — ' : '') +
-    (model.title || 'Gauge the room') + (vv.line ? ' — ' + vv.line : '');
+    displayTitle(model, 'Gauge the room') + (vv.line ? ' — ' + vv.line : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
     '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '" role="img" aria-label="' +
     esc(svgLabel) + '">' +
