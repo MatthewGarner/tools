@@ -3,6 +3,7 @@
 import {wrapText} from '../assets/svg.js';
 import {STATUS_LABEL, activeCount, condCount} from './parse.js';
 import {cardTag, registerOutcomeGroups, betChain} from './cond-parts.js';
+import {needsFacts} from './needs-parts.js';
 import {resolveTypography} from '../assets/chapter-fonts.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
@@ -38,6 +39,7 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, diff
   if(item.status) facts.push({text:STATUS_LABEL[item.status] || item.status, kind:'status', status:item.status});
   const tag = cardTag(model, item);
   if(tag) facts.push({text:tag.label, kind:'condition'});
+  facts.push(...needsFacts(item));
   const ex = item.export;
   const source = model.sourceModel || model;
   const start = ex?.sourceStart ?? item.h;

@@ -8,7 +8,14 @@ const LINK_DELIMITER = /\s->\s/;
 export const validators = {
   title(v){ const s = v.trim(); return s.length > 0 && !/[[\]\n]/.test(s) && !s.includes(' -- '); },
   note(v){ return !/[\n[\]]/.test(v) && !v.includes(' -- ') && !LINK_DELIMITER.test(v); },
+  /* a list of titles, ";"-separated: each one has to be safe to write inside a bracket tag */
+  needs(v){ return splitNeeds(v).every(t => !/[\n[\]]/.test(t) && !t.includes(' -- ') && !LINK_DELIMITER.test(t)) && !/\n/.test(v); },
 };
+
+/* The Needs… field is one line of titles; ";" separates them (a title may hold commas). */
+export function splitNeeds(value){
+  return String(value ?? '').split(';').map(t => t.trim()).filter(Boolean);
+}
 
 /* Does this bracket-tag content read as a STATUS word (done/doing/risk/blocked,
    plus their aliases) rather than a bet/cond token? Shared by every rewrite
@@ -425,6 +432,27 @@ export function clearCondition(text, srcLine){
   if(!condRe.test(head)) return text;
   const newHead = head.replace(condRe, '').replace(/ {2,}/g, ' ').trimEnd();
   return replaceLineAt(lines, srcLine, newHead + tail);
+}
+
+/* ---- dependency tags: [needs: Title of another item] ----
+   One edit writes, replaces or removes ALL of a line's needs tags (the field shows
+   them together). Only the HEAD is touched, so a note that holds bracket-shaped text
+   is never rewritten. A fresh tag lands after the [status]/[bet]/[if] run and before xN
+   — "Lane: Title [status] [bet…] [if…] [needs…] xN -- note -> url". A title that
+   matches no item is written all the same: parse warns, and the warning explains it. */
+export function setNeeds(text, srcLine, titles){
+  const refs = (titles || []).map(t => String(t).trim()).filter(Boolean);
+  if(!refs.every(t => validators.needs(t))) return text;
+  const lines = text.split(/\r?\n/);
+  if(srcLine < 0 || srcLine >= lines.length) return text;
+  const [head, tail] = headCut(lines[srcLine]);
+  const needsRe = /\s*\[\s*needs\s*:[^\]]*\]/gi;
+  let stem = head.replace(needsRe, '').replace(/ {2,}/g, ' ').trimEnd();
+  if(!refs.length) return head === stem ? text : replaceLineAt(lines, srcLine, stem + tail);
+  const xm = stem.match(/\s+x\d+\s*$/i);
+  const xtok = xm ? stem.slice(xm.index) : '';
+  if(xm) stem = stem.slice(0, xm.index);
+  return replaceLineAt(lines, srcLine, stem.trimEnd() + refs.map(t => ' [needs: ' + t + ']').join('') + xtok + tail);
 }
 
 /* Ensure a horizon's header line exists. Appends "HorizonName" at the END if

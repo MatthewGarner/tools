@@ -285,9 +285,43 @@ function forkTier(model){
     ' on the ' + b.display + ' bet — the plan forks there, and says so.'};
 }
 
+/* ---------- verdict: what is held up (dependencies) ----------
+   A need that is [risk] or [blocked] (so never done) and has at least one live,
+   not-done dependent. Links inside a needs cycle read unresolved and never speak;
+   an item that never runs in this world neither waits nor holds anyone up. */
+const FLAG_WORD = {risk: 'at risk', blocked: 'blocked'};
+function heldUp(model){
+  const items = model.items, byNeed = new Map();
+  items.forEach((it, i) => {
+    if(it.status === 'done' || it.worldState === 'dropped') return;
+    for(const n of it.needs || []){
+      const need = items[n.index];
+      if(n.cycle || !FLAGGED.has(need.status) || need.worldState === 'dropped') continue;
+      if(!byNeed.has(n.index)) byNeed.set(n.index, []);
+      byNeed.get(n.index).push(i);
+    }
+  });
+  return byNeed;
+}
+function dependencyTier(model){
+  const byNeed = heldUp(model);
+  if(!byNeed.size) return null;
+  const ranked = [...byNeed.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
+  const [needIdx, waiting] = ranked[0], need = model.items[needIdx];
+  const fig = plural(waiting.length, 'item');
+  const others = ranked.length - 1;
+  return {fig, line: fig + ' ' + (waiting.length === 1 ? 'waits' : 'wait') + ' on ' + need.title + ', which is ' + FLAG_WORD[need.status] +
+    (others ? ' — ' + others + ' other flagged ' + (others === 1 ? 'item also holds' : 'items also hold') + ' up work.' : '.')};
+}
+
 export function roadmapVerdict(model){
   if(!model || !model.items || !model.items.length) return null;
   const first = model.horizons[0];
+
+  /* 0 — work held up: something still to do waits on a need that is at risk or
+     blocked. It outranks the WIP limit; with no needs written it never speaks. */
+  const held = dependencyTier(model);
+  if(held) return held;
 
   /* 1 — a column over its declared wip limit: the limit is a plan the author
      already made, so breaking it outranks everything else. The worst column
@@ -350,7 +384,7 @@ export function roadmapVerdict(model){
    independently recoverable settings. Returning an error for any malformed
    clause lets parse() discard the WHOLE value instead of accidentally
    presenting a partial world as the plan's basis. */
-export function parse(text){
+export function parse(text, opts = {}){
   const model = {title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
     lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'ocean', accent:null, font:'Chapter',
     style:null, focus:undefined, timeAxis:false, bets:{}, verdict:null, group:'lane', basis:null};
@@ -485,6 +519,7 @@ export function parse(text){
     if(laneMatch){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
 
     let status = null, betTag = null, condTag = null;
+    const needRefs = [];
     line = line.replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
       const tag = tagRaw.trim();
       const s = STATUS_ALIASES[statusKey(tag)];
@@ -585,6 +620,21 @@ export function parse(text){
         return '';
       }
 
+      /* [needs: Title of another item] — repeat it for several. Resolved after every
+         line is read (a title may name an item further down). */
+      const needsM = tag.match(/^needs\s*:\s*(.*)$/i) || (/^needs$/i.test(tag) ? ['', ''] : null);
+      if(needsM){
+        const ref = needsM[1].trim();
+        if(ref) needRefs.push(ref);
+        else model.warnings.push('line ' + (ln+1) + ': [needs:] names no item — like [needs: Sync engine rewrite] — ignored');
+        return '';
+      }
+      const needsNear = tag.match(/^needs\s+(\S.*)$/i);
+      if(needsNear){
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — did you mean "[needs: ' + needsNear[1].trim() + ']"? — ignored');
+        return '';
+      }
+
       model.warnings.push('line ' + (ln+1) + ': unknown status [' + tag + '] — ignored (use done / doing / risk / blocked)');
       return '';
     }).trim();
@@ -660,6 +710,7 @@ export function parse(text){
     if(!model.lanes.includes(lane)) model.lanes.push(lane);
     model.items.push({lane, h: currentH, title: line, note, status, url,
       span, declaredSpan, spanEnd, srcLine: ln,
+      needRefs, needs: [], waiters: [],
       bet: betTag ? {name: betTag.name, outcome: betTag.outcome} : null,
       cond: condTag ? {name: condTag.name, when: condTag.when} : null});
   }
@@ -686,6 +737,7 @@ export function parse(text){
      re-appends warnings, so a what-if preview can never disagree with the text
      world about what's wrong with the text (see deriveWorld's comment). */
   buildBets(model);
+  resolveNeeds(model);
   const baked = deriveWorld(model, {});
   model.items = baked.items;
   model.bets = baked.bets;
@@ -698,6 +750,92 @@ export function parse(text){
     if(eff !== 'register') model.warnings.push('group: only affects the register view');
   }
   return model;
+}
+
+/* Levenshtein distance, stopping early once it must exceed `max`. */
+function editDistance(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length: b.length + 1}, (_, j) => j);
+  for(let i = 1; i <= a.length; i++){
+    const cur = [i];
+    for(let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/* [needs: …] references → item links. The reference is another item's TITLE,
+   case-insensitive and trimmed; with no exact match, the one item whose title
+   starts with it. Sets, per item, `needs` ([{index, title, status, cycle?}], source
+   order) and `waiters` ([{index, title}] — who waits on it). Every problem is a
+   soft, line-numbered warning and the link is simply not made. Links inside a
+   cycle are kept (the author wrote them) but flagged, and read unresolved for
+   ordering. World-dependent facts (a needed item dropped by its bet) are deriveWorld's. */
+function resolveNeeds(model){
+  const items = model.items;
+  if(!items.some(it => it.needRefs.length)) return;
+  const key = t => t.trim().toLowerCase();
+  const lower = items.map(it => key(it.title));
+  const lineList = idx => idx.map(i => items[i].srcLine + 1).join(', ');
+  items.forEach((it, from) => {
+    for(const ref of it.needRefs){
+      const r = key(ref);
+      let hits = lower.flatMap((t, i) => t === r ? [i] : []);
+      if(!hits.length) hits = lower.flatMap((t, i) => t.startsWith(r) ? [i] : []);
+      if(hits.length > 1){
+        model.warnings.push('line ' + (it.srcLine + 1) + ': "' + ref + '" matches more than one item (lines ' + lineList(hits) + ') — need ignored');
+      } else if(hits.length === 1){
+        const to = hits[0];
+        if(to === from) model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs itself — need ignored');
+        else if(!it.needs.some(n => n.index === to)) it.needs.push({index: to, title: items[to].title, status: items[to].status});
+      } else {
+        const near = items.filter((o, i) => i !== from).map(o => o.title).find(t => editDistance(r, key(t), 2) <= 2);
+        model.warnings.push('line ' + (it.srcLine + 1) + ': no item titled "' + ref + '"' +
+          (near ? ' — did you mean "' + near + '"?' : '') + ' — need ignored');
+      }
+    }
+  });
+  items.forEach((it, from) => it.needs.forEach(n => items[n.index].waiters.push({index: from, title: it.title})));
+
+  /* cycles: a link u→v is in a cycle when v reaches u again */
+  const reach = (start, goal) => {
+    const seen = new Set(), stack = [start];
+    while(stack.length){
+      const u = stack.pop();
+      for(const n of items[u].needs){
+        if(n.index === goal) return true;
+        if(!seen.has(n.index)){ seen.add(n.index); stack.push(n.index); }
+      }
+    }
+    return false;
+  };
+  const named = new Set();
+  items.forEach((it, u) => it.needs.forEach(n => {
+    if(!reach(n.index, u)) return;
+    n.cycle = true;
+    if(named.has(u)) return;
+    /* one warning per cycle, spoken from its earliest line: walk it round */
+    const members = items.map((_, i) => i).filter(i => i === u || (reach(u, i) && reach(i, u)));
+    members.forEach(i => named.add(i));
+    const first = members.reduce((a, b) => items[b].srcLine < items[a].srcLine ? b : a);
+    const path = [first];
+    for(let cur = first, guard = 0; guard < members.length; guard++){
+      const nxt = items[cur].needs.find(x => members.includes(x.index) && (x.index === first || !path.includes(x.index)));
+      if(!nxt) break;
+      path.push(nxt.index); cur = nxt.index;
+      if(cur === first) break;
+    }
+    model.warnings.push('line ' + (items[first].srcLine + 1) + ': "' + items[first].title + '" sits in a needs cycle (' +
+      path.map(i => items[i].title).join(' → ') + ') — those links read unresolved');
+  }));
+
+  items.forEach(it => it.needs.forEach(n => {
+    const need = items[n.index];
+    if(n.cycle || it.h >= need.h) return;
+    model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" is in ' + model.horizons[it.h] +
+      ' but needs "' + need.title + '", which is in ' + model.horizons[need.h]);
+  }));
 }
 
 /* Structural bet/condition bookkeeping — independent of any world (resolved,
@@ -872,6 +1010,15 @@ function deriveWorld(model, assumed){
         worldWarnings.push('line ' + (it.srcLine + 1) + ': [done] item is conditioned on bet "' +
           it.cond.name + '", ' + clause + ' — done outranks the fork, kept');
       }
+    }
+  }
+  for(const it of items){   // a needed item that never runs: the dependent keeps its tag, and the warning says so
+    if(it.worldState === 'dropped') continue;
+    for(const n of it.needs || []){
+      const need = items[n.index];
+      if(need.worldState !== 'dropped') continue;
+      worldWarnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs "' + need.title +
+        '", which never runs — it is not needed under its condition' + (need.cond ? ' ("' + need.cond.name + '")' : ''));
     }
   }
   for(const nameLc in bets) bets[nameLc].effective = effectiveOf(nameLc);

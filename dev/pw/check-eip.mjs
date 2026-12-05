@@ -991,7 +991,7 @@ if(scope.wants("roadmap")){
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   await tapCard("Resume shield");
-  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Condition…|Move to…|Inspect item|Remove item')));
+  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Condition…|Move to…|Inspect item|Remove item')));
 
   await p.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('roadmap: menu Rename opens the title input prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === 'Resume shield')));
@@ -1626,7 +1626,7 @@ if(scope.wants("roadmap")){
   // for coarse pointers that reroute in-card field taps ----
   await tapCard('Rename target');
   check('register: the card menu offers a Lane… row', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') ===
-      'Rename…|Edit note…|Status…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
+      'Rename…|Edit note…|Status…|Needs…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
   await p.locator('.eip-pop button', {hasText: 'Lane…'}).click();
   check('register: Lane… opens the lane input prefilled with the current lane', await until(async () => (await p.locator('.eip-input').inputValue() === 'Core')));
   await p.locator('.eip-input').fill('Ops');
@@ -1943,9 +1943,73 @@ if(scope.wants("roadmap")){
   const line = await p.locator('#preview svg g[data-edit="cardmenu"]')
     .filter({hasText: 'Ship it'}).first().getAttribute('data-line');
   await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
-  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Move to…|Inspect item|Remove item')));
+  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Move to…|Inspect item|Remove item')));
 
   check('roadmap: no console/page errors (chart Lane… absence)', errs.length === 0);
+  await p.close();
+}
+
+/* ---- roadmap: Needs… on the card menu. One undoable source edit writes, replaces or
+   removes the [needs: …] tags; a title that matches nothing is still written, and
+   the warning list explains it. ---- */
+if(scope.wants("roadmap")){
+  const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
+  const errs = trackErrors(p);
+  await p.goto(BASE.replace('/tree/', '/roadmap/'), {waitUntil: 'networkidle'});
+  await focusRoadmapSource(p);
+  await p.keyboard.press('ControlOrMeta+a');
+  await p.keyboard.press('Delete');
+  const doc = 'NOW\nCore: Sync engine\nNEXT\nCore: Offline downloads [at risk] -- n\n';
+  await p.keyboard.insertText(doc);
+  await p.waitForTimeout(700);
+  const src = () => p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await untilValue(src, v => v && v.includes('Offline downloads'));
+  const undo = () => undoStep(p, () => focusRoadmapSource(p));
+  const tap = async () => {
+    const line = await p.locator('#preview svg g[data-edit="cardmenu"]').filter({hasText: 'Offline downloads'}).first().getAttribute('data-line');
+    await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
+    await p.locator('.eip-pop button', {hasText: 'Needs…'}).click();
+  };
+
+  // (a) write: an empty input; the typed title lands as a tag before the note, and the card says what it needs
+  await tap();
+  check('roadmap: Needs… on an item with none opens an EMPTY input', await until(async () => (await p.locator('.eip-input').count() === 1 && await p.locator('.eip-input').inputValue() === '')));
+  await p.locator('.eip-input').fill('Sync engine');
+  await p.keyboard.press('Enter');
+  const tWrite = await untilValue(src, v => v.includes('[needs: Sync engine]'));
+  check('roadmap: Needs… writes [needs: …] after the status, before the note', tWrite.includes('Offline downloads [at risk] [needs: Sync engine] -- n'));
+  check('roadmap: the card now says what it needs, and the other says who waits', await until(async () => {
+    const t = await p.locator('#preview svg').textContent();
+    return t.includes('needs Sync engine') && t.includes('1 waits on this');
+  }));
+  await undo();
+  check('roadmap: one undo reverts the needs edit', (await src()) === baseline);
+
+  // (b) replace: prefilled with what is written; a title that matches nothing is still written, and warned about
+  await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('Delete');
+  await p.keyboard.insertText(doc.replace('[at risk]', '[at risk] [needs: Sync engine]'));
+  await p.waitForTimeout(700);
+  const withNeed = await untilValue(src, v => v.includes('[needs: Sync engine]'));
+  await tap();
+  check('roadmap: Needs… is prefilled with the written titles', await until(async () => (await p.locator('.eip-input').inputValue()) === 'Sync engine'));
+  await p.locator('.eip-input').fill('Sync engine; Nothing like it');
+  await p.keyboard.press('Enter');
+  const tTwo = await untilValue(src, v => v.includes('[needs: Nothing like it]'));
+  check('roadmap: Needs… writes one tag per title, in order', tTwo.includes('[needs: Sync engine] [needs: Nothing like it]'));
+  check('roadmap: a title matching nothing is written and the warning names it', await until(async () => (await p.locator('#warns li').allInnerTexts()).some(t => t.includes('no item titled "Nothing like it"'))));
+  await undo();
+  check('roadmap: one undo reverts the replace', (await src()) === withNeed);
+
+  // (c) remove: an empty field takes the tags away, leaving the rest of the line alone
+  await tap();
+  await p.locator('.eip-input').fill('');
+  await p.keyboard.press('Enter');
+  const tGone = await untilValue(src, v => !v.includes('needs:'));
+  check('roadmap: clearing the field removes the tag and nothing else', tGone === baseline);
+  await undo();
+  check('roadmap: one undo restores the removed tag', (await src()) === withNeed);
+
+  check('roadmap: no console/page errors (Needs…)', errs.length === 0);
   await p.close();
 }
 

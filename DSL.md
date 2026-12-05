@@ -279,6 +279,16 @@ swimlanes, WIP limits, and a deck export.
     written resolution always beats a bare declaration, whatever order the lines are in.
     `[if name]` / `[unless name]` make an item conditional on that bet paying off (or not);
     at most one condition per item.
+  - `[needs: Title of another item]` records a dependency; repeat it for several:
+    `Offline downloads [blocked] [needs: Sync engine rewrite] [needs: Licensing sign-off]`. The reference is
+    another item's **title**, matched case-insensitively after trimming; with no exact match, the one item whose
+    title starts with it is taken, otherwise it is unresolved (and warns). There are no ids. Every view and
+    export shows the dependent a quiet `needs Sync engine rewrite` line and the needed item `2 wait on this`;
+    when the need is `[risk]` or `[blocked]` (and not done) the line is drawn in that status's colour with its
+    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. A column of its own is not
+    required: an item may need work in the same column; needing something in a *later* column warns.
+    When something not done waits on a flagged need, the auto verdict says so
+    (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
     `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
@@ -308,6 +318,10 @@ conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[i
 (missing colon/space); a bet nothing conditions on; a conditioned item in the first horizon
 (a maybe in the commitment column); a conditioned item in an earlier horizon than its bet;
 `[done]` conditioned on an unresolved, lost, or never-ran bet; `[doing]` on a dropped item;
+a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
+several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
+earlier column than something it needs; a needed item that never runs in the current world; the near-miss
+`[needs Title]` (missing colon);
 a cascade cycle (reads unresolved); a malformed or duplicate `basis:` datum (the whole
 projection basis is ignored).
 
@@ -323,7 +337,7 @@ focus: Later
 NOW
 Platform: Onboarding revamp [doing] -- cut signup steps
 NEXT
-Platform: Enterprise SSO
+Platform: Enterprise SSO [needs: Onboarding revamp]
 Platform: Retention engine [bet: retention]
 Platform: Proactive nudges [if retention]
 Later

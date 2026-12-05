@@ -18,6 +18,10 @@ const duplicateTitles = model => {
   return duplicates;
 };
 
+/* What an item depends on, as written: a changed need is worth reporting even when the item did not move. */
+const needsKey = item => (item.needRefs || []).map(ref => diffItems.norm(ref)).sort().join('|');
+const byTitle = model => new Map(model.items.map(item => [diffItems.norm(item.title), item]));
+
 export function roadmapDiff(oldModel, model, since){
   const ambiguous = new Set([...duplicateTitles(oldModel), ...duplicateTitles(model)]);
   const diff = diffItems(flatHorizon(oldModel), flatHorizon(model), {
@@ -30,14 +34,20 @@ export function roadmapDiff(oldModel, model, since){
     if(ambiguous.has(key)) return null;
     if(added.has(key)) return {kind:'new', label:'New'};
     const moved = diff.moved.get(key);
-    return moved ? {kind:'moved', label:'was ' + moved.from} : null;
+    const before = oldItems.get(key);
+    const changed = before && needsKey(before) !== needsKey(item) ? 'needs changed' : '';
+    if(moved) return {kind:'moved', label:'was ' + moved.from + (changed ? ' · ' + changed : '')};
+    return changed ? {kind:'changed', label:'Needs changed'} : null;
   };
+  const oldItems = byTitle(oldModel);
+  const edited = model.items.some(item => !ambiguous.has(diffItems.norm(item.title)) && oldItems.has(diffItems.norm(item.title)) &&
+    needsKey(oldItems.get(diffItems.norm(item.title))) !== needsKey(item));
   return {
     badge,
     added: diff.added.map(entry => entry.title),
     dropped: diff.dropped.map(entry => entry.title),
     since: String(since || 'Selected baseline'),
-    any: diff.any,
+    any: diff.any || edited,
     ambiguous: ambiguous.size ? [...ambiguous] : null,
   };
 }

@@ -64,6 +64,20 @@ if(selected('chapter')){
   variants['chapter-comparison'] = renderChapter(parse('style: register\nstory: The next release follows the evidence\n'+chapterSource),{...ctxBase,diff:{any:true,since:'June baseline',dropped:['Legacy import'],badge:()=>({kind:'new',label:'New'})}});
   variants['chapter-dm-sans'] = renderChapter(parse('style: focus\nfont: DM Sans\n'+chapterSource),ctxBase);
 
+  /* dependencies: the needs / waits-on lines in every view, both themes, slides and the phone relayout */
+  const needsSource = 'title: Lantern roadmap\nheadline: Sync gates half the year\ndate: 2027-01-10\nhorizons: quarterly from Q1 2027 x4\n' +
+    'Q1 2027\nPlatform: Sync engine rewrite [at risk] x2 -- Conflicts are the top support driver\nGrowth: Publisher licensing sign-off [blocked] -- Legal review outstanding\n' +
+    'Q2 2027\nPlatform: Offline downloads [needs: Sync engine rewrite]\nQ3 2027\nCore: Old groundwork [done]\n' +
+    'Q4 2027\nGrowth: Publisher storefront [needs: Publisher licensing sign-off]\nPlatform: E-reader sync [needs: Sync engine rewrite] [needs: Old groundwork] -- Pick up on any device';
+  for(const style of ['grid','board','focus','register']){
+    const model = parse('style: ' + style + '\n' + needsSource);
+    for(const [theme,context] of [['light',ctxBase],['dark',ctxDark]]){
+      variants['chapter-needs-' + style + '-' + theme] = renderChapter(model,{...context,today:'2027-01-10'});
+      renderChapterPages(model,{...context,today:'2027-01-10'}).pages.forEach((svg,i)=>{variants['chapter-needs-'+style+'-'+theme+'-slide-'+i]=svg;});
+    }
+    variants['chapter-needs-' + style + '-narrow'] = renderChapter(model,{...ctxBase,width:360,edit:true,today:'2027-01-10'});
+  }
+
 }
 
 /* tree fixtures (dates normalised so captures are stable) */

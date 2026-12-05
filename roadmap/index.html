@@ -80,7 +80,7 @@
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
       <div class="importbox" id="importbox">
-        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Owner, Team), a status and a period (Quarter, Sprint, Due). Replaces the editor.</p>
+        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Owner, Team), a status, a period (Quarter, Sprint, Due) and what it depends on (Depends on, Blocked by). Replaces the editor.</p>
         <textarea id="importarea" spellcheck="false"></textarea>
         <div style="margin-top:8px"><button class="btn" id="importgo" data-capability="imports.markdown">Convert</button></div>
       </div>
@@ -137,6 +137,8 @@
           <dd>declare the item a <em>bet</em> — a fork the plan turns on. Click its capsule (or use the card menu) to preview each world; when reality answers, resolve it in the text: <code>[bet: referrals won]</code> / <code>[bet: referrals lost]</code></dd>
           <dt><code data-try="">Personalisation [if referrals]</code></dt>
           <dd>happens only if the bet pays off; <code>[unless referrals]</code> marks the fallback if it doesn't. Conditional items retain their condition while the fork is open; work no longer needed stays visible with a struck-through title when it closes. When the fork can move without losing meaning, the conditional-work summary can start an incomplete <a href="/paths/">Paths</a> decision plan for you to finish</dd>
+          <dt><code data-try="">Offline downloads [needs: Sync engine rewrite]</code></dt>
+          <dd>depends on another item, by its title (repeat the tag for several). The card says what it needs, the other card says how many wait on it, and a need that is at risk or blocked shows its status. The Needs… card menu writes it for you</dd>
           <dt><code data-try="">… -- note text</code></dt>
           <dd>optional subtitle or commentary beneath the title; wraps and continues across slides when needed</dd>
           <dt><code data-try="">… -&gt; https://jira/PROJ-42</code></dt>
