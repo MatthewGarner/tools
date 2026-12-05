@@ -2,6 +2,7 @@
    authored learning contracts and evaluator-backed consequences stay separate. */
 
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
@@ -9,10 +10,7 @@ import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../ass
 const MIN_READABLE_SCALE = 0.9;
 const RESULT_BASIS = 'Result changes are computed from current Paths conditions at the evaluated date; not a delivery commitment.';
 
-function nameOf(decision){
-  const value = String(decision?.name || decision?.key || 'Decision');
-  return value ? value[0].toUpperCase() + value.slice(1) : value;
-}
+const nameOf = decision => displayName(decision);
 
 function questionFragment(decision, limit = 92){
   const value = String(decision?.question || nameOf(decision)).replace(/\s+/g, ' ').trim();
@@ -51,7 +49,7 @@ function dossierHead(agenda, selected){
     `Evidence sufficient when: ${stopless(selected.evidenceStandard || 'not authored')}. ` +
     `If yes: ${stopless(selected.outcomes?.yes?.summary || 'No modeled plan or downstream changes for this outcome')}. ` +
     `If no: ${stopless(selected.outcomes?.no?.summary || 'No modeled plan or downstream changes for this outcome')}.`;
-  return `<title id="paths-agenda-name">${esc(`${agenda.title || 'Paths'} — Learning agenda`)}</title>` +
+  return `<title id="paths-agenda-name">${esc(`${agenda.title || UNTITLED} — Learning agenda`)}</title>` +
     `<desc id="paths-agenda-description">${esc(`${verdict ? `Verdict: ${verdict.replace(/[.!?]+$/, '')}. ` : ''}${counts}. ${RESULT_BASIS}${selection}`)}</desc>`;
 }
 
@@ -359,7 +357,7 @@ function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, i
 
 function dossierHeader(agenda, x, y, width, C, measure, narrow){
   const titleSize = narrow ? 24 : 29;
-  const title = {lines:wrapped(agenda.title || 'Paths', width - (!narrow && agenda.date ? 180 : 0), measure, `700 ${titleSize}px ${SANS}`)};
+  const title = {lines:wrapped(agenda.title || UNTITLED, width - (!narrow && agenda.date ? 180 : 0), measure, `700 ${titleSize}px ${SANS}`)};
   const verdict = verdictOf(agenda), verdictLines = verdict ? dossierBlock(verdict, width, measure, false, true) : null;
   let svg = `<g data-kind="agenda-header">` + txt(x, y + 9, 'LEARNING AGENDA', 9, C.accentInk, {weight:800, tracking:1.2});
   let ty = y + 40;
@@ -443,8 +441,8 @@ export function renderLearningAgendaReceipt(agenda, ctx = {}){
   const entry = selectedDecision(agenda, ctx);
   if(!entry) return '';
   const width = Math.max(620, Number(ctx?.width) || 760), pad = 32, inner = width - pad * 2;
-  const headingLines = wrapped(agenda.title || 'Paths', inner - 150, measure, `700 22px ${SANS}`);
-  const heading = {lines:headingLines.length ? headingLines : ['Paths'], lineHeight:28, height:Math.max(1, headingLines.length) * 28};
+  const headingLines = wrapped(agenda.title || UNTITLED, inner - 150, measure, `700 22px ${SANS}`);
+  const heading = {lines:headingLines.length ? headingLines : [UNTITLED], lineHeight:28, height:Math.max(1, headingLines.length) * 28};
   const introLines = wrapped('Scoped receipt for one selected decision. The full Learning Agenda remains the complete artefact.',
     inner, measure, `600 10px ${SANS}`);
   const basisLines = wrapped(RESULT_BASIS, inner, measure, `600 9px ${SANS}`);

@@ -154,10 +154,10 @@ test('Learning Agenda spells out direct, negated, AND, OR and downstream conditi
   const agenda = fixture();
   const high = agenda.active.find(entry => entry.key === 'high-reach');
   assert.equal(high.reach, 4, 'completed conditional history is excluded from yes / no reach');
-  assert.ok(high.impact.direct.some(value => /High yes.*High-reach = yes/.test(value)));
-  assert.ok(high.impact.direct.some(value => /High no.*High-reach = no/.test(value)));
+  assert.ok(high.impact.direct.some(value => /High yes.*High reach = yes/.test(value)));
+  assert.ok(high.impact.direct.some(value => /High no.*High reach = no/.test(value)));
   assert.ok(high.impact.shared.some(value => /High joint.*necessary, not sufficient.*Gate = yes/.test(value)));
-  assert.ok(high.impact.shared.some(value => /High either.*either High-reach = yes or Low-reach = yes/.test(value)));
+  assert.ok(high.impact.shared.some(value => /High either.*either High reach = yes or Low reach = yes/.test(value)));
   const gate = agenda.active.find(entry => entry.key === 'gate');
   assert.ok(gate.impact.downstream.some(value => /may open Should blocked proceed\?/i.test(value)));
 });
@@ -170,7 +170,7 @@ test('each dossier entry preserves compact evaluator-backed yes and no plan effe
   assert.equal(yesWork['High yes'].effect, 'Would be in the plan');
   assert.equal(noWork['High yes'].effect, 'Would not be pursued');
   assert.equal(yesWork['High joint'].relation, 'AND');
-  assert.match(yesWork['High joint'].requirement, /High-reach = yes and Gate = yes/);
+  assert.match(yesWork['High joint'].requirement, /High reach = yes and Gate = yes/);
   assert.equal(yesWork['High either'].relation, 'OR');
   assert.equal(high.outcomes.yes.empty, false);
 

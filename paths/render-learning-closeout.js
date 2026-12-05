@@ -3,13 +3,14 @@
    never evaluates evidence quality, causal truth, or the delivery projection. */
 
 import {esc, txt, wash} from '../assets/svg.js';
+import {displayName} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 
 const label = value => String(value || '—').replace(/-/g, ' ').replace(/^./, first => first.toUpperCase());
-const nameOf = decision => String(decision?.name || decision?.key || 'Decision').replace(/^./, first => first.toUpperCase());
+const nameOf = decision => displayName(decision);
 
 function textBlock(value, width, measure, {size = 12, weight = 550, lineHeight = 17} = {}){
   const lines = wrapped(value || 'Not authored', width, measure, `${weight} ${size}px ${SANS}`);

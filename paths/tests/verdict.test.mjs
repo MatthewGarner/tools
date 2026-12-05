@@ -61,8 +61,8 @@ test('reach is composed from a real document with five unconditional and three c
   const result = verdictFor(`${decision('groups')}\nNOW\n  Core: Shared one\n  Core: Shared two\n  Core: Shared three\n  Core: Shared four\n  Core: Shared five\n  Core: Conditional one [if groups]\n  Core: Conditional two [if groups]\n  Core: Conditional three [if groups]`);
 
   assert.deepEqual(result, {
-    line:'Three of eight items depend on the groups answer, due 15 December.',
-    fig:'Three of eight',
+    line:'Three of the eight open items depend on the groups answer, due 15 December.',
+    fig:'Three of the eight',
   });
   assertDisplay(result);
 });
@@ -114,16 +114,16 @@ test('an answered question does not rank for reach; the settled line wins', () =
 test('reach reads singular for one item and plural for several', () => {
   const head = 'today: 2026-12-01\ndecision groups:\n  question: q?\n  signal: s\n  owner: o\n  answer-by: 2026-12-15\n';
   const one = verdict(project(parse(head + 'NOW\n  Core: S1\n  Core: S2\nLATER\n  Core: A [if groups]'), '2026-12-01'));
-  assert.equal(one.line, 'One of three items depends on the groups answer, due 15 December.');
+  assert.equal(one.line, 'One of the three open items depends on the groups answer, due 15 December.');
   const many = verdict(project(parse(head + 'NOW\n  Core: S1\n  Core: S2\n  Core: S3\n  Core: S4\n  Core: S5\n' +
     'LATER\n  Core: A [if groups]\n  Core: B [if groups]\n  Core: C [if not groups]'), '2026-12-01'));
-  assert.equal(many.line, 'Three of eight items depend on the groups answer, due 15 December.');
+  assert.equal(many.line, 'Three of the eight open items depend on the groups answer, due 15 December.');
 });
 
 test('a ranked question without a due date never emits an empty due phrase', () => {
   const doc = 'decision groups:\n  question: q?\n  signal: s\n  owner: o\n' +
     'LATER\n  Core: A [if groups]';
   const result = verdict(project(parse(doc), '2026-12-01'));
-  assert.equal(result.line, 'One of one items depends on the groups answer.');
+  assert.equal(result.line, 'The one open item depends on the groups answer.');
   assert.doesNotMatch(result.line, /due\s*\./i);
 });

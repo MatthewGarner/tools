@@ -1,6 +1,7 @@
 /* /paths Possible Plans artefact. Pure: consumes the existing plan projection. */
 
 import {esc, txt, wash, wrapText} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
@@ -88,7 +89,7 @@ function boundedTokens(value, maxWidth, measure, font){
 }
 
 function titleLines(value, width, measure, size = 24){
-  return hardWrapped(String(value || 'Untitled paths'), width, measure, `700 ${size}px ${SERIF}`);
+  return hardWrapped(String(value || UNTITLED), width, measure, `700 ${size}px ${SERIF}`);
 }
 
 function artifactData(projection, ctx){
@@ -100,7 +101,7 @@ function artifactData(projection, ctx){
     : [`${assignmentCount} ${assignmentCount === 1 ? 'combination' : 'combinations'} of answers`,
       `${plans.length} distinct ${plans.length === 1 ? 'plan' : 'plans'}`,
       `${projection.items?.length || 0} ${(projection.items?.length || 0) === 1 ? 'item' : 'items'}`];
-  return {title:String(projection.title || 'Untitled paths'),
+  return {title:String(projection.title || UNTITLED),
     date:projection.dateStr === 'off' ? '' : String(projection.dateStr || projection.today || ctx.today || ''),
     worlds, plans, assignmentCount, counts, readout:verdict(projection)};
 }
@@ -135,7 +136,7 @@ function statusOf(item){
 }
 
 function decisionName(projection, key){
-  return String(projection.decisionByName?.[key]?.name || key || 'an answer');
+  return displayName(projection.decisionByName?.[key] || key || 'an answer');
 }
 
 function assumptionApplies(currentItem, plan, kind = 'assumption'){

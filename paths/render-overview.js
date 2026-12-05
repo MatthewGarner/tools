@@ -2,6 +2,7 @@
    membership arrive in overviewProjection; this file only lays them out. */
 
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
@@ -41,12 +42,10 @@ function statusLabel(item){
   return ['done', 'doing', 'risk', 'blocked'].includes(status) ? status.toUpperCase() : '';
 }
 
-function decisionName(decision){
-  return String(decision?.name || decision?.key || 'Decision');
-}
+const decisionName = decision => displayName(decision);
 
 function titleOf(overview){
-  return String(overview?.title || 'Roadmap overview');
+  return String(overview?.title || UNTITLED);
 }
 
 function verdictOf(overview){

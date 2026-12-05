@@ -27,8 +27,8 @@ test('real matrix merges equivalent assignments and shows full mechanical assign
   assert.match(svg, /Launch paths/);
   assert.match(svg, /4 combinations of answers, 2 distinct plans/);
   assert.match(svg, /COVERS 3 COMBINATIONS OF ANSWERS/);
-  assert.match(svg, /groups — Answer: yes/);
-  assert.match(svg, /pricing — Answer: no/);
+  assert.match(svg, /Groups — If yes/);
+  assert.match(svg, /Pricing — If no/);
   assert.match(svg, /Foundation/);
   assert.match(svg, /Either route/);
   assert.match(svg, /Included/);
@@ -41,10 +41,10 @@ test('conditional headers call every unreached question Not open yet while cells
     decision('stalled', '\n  when: groups not') +
     'NOW\n  Growth: Group work [if groups]\n  Market: Price work [if pricing]\n' +
     '  Core: Stalled work [if stalled]');
-  assert.match(svg, /pricing — Not open yet/);
-  assert.match(svg, /stalled — Not open yet/);
+  assert.match(svg, /Pricing — Not open yet/);
+  assert.match(svg, /Stalled — Not open yet/);
   assert.match(svg, /Following an assumed yes/);
-  assert.match(svg, /Waiting for stalled/);
+  assert.match(svg, /Waiting for Stalled/);
 });
 
 test('condition errors keep their exact repair label in wide and narrow cells', () => {
@@ -61,18 +61,19 @@ test('plan headers give contextual truth for relevant authored, held and conditi
     decision('held', '\n  when: missing\n  answer: yes 2026-08-01') +
     'NOW\n  Core: A work [if a]\n  Core: B work [if b]\n  Core: Held work [if held]';
   const svg = render(doc);
-  assert.doesNotMatch(svg, /settled — Answer: yes/,
+  assert.doesNotMatch(svg, /Settled — Answer: yes/,
     'a settled decision with no matrix dependency is not header context');
-  assert.match(svg, /held — Not open yet/);
-  assert.match(svg, /a — Answer: yes/);
-  assert.match(svg, /b — Answer: yes/);
-  assert.match(svg, /a — Answer: no/);
-  assert.match(svg, /b — Not open yet/);
+  assert.match(svg, /Held — Not open yet/);
+  assert.match(svg, /A — If yes/);
+  assert.match(svg, /B — If yes/);
+  assert.match(svg, /A — If no/);
+  assert.match(svg, /B — Not open yet/);
 });
 
 test('unbroken valid titles and decision names hard-wrap without narrow overflow or text loss', () => {
   const longDecision = 'decision-' + 'x'.repeat(90);
   const waitingDecision = 'waiting-' + 'y'.repeat(90);
+  const shownLong = 'Decision ' + 'x'.repeat(90), shownWaiting = 'Waiting ' + 'y'.repeat(90);
   const longTitle = 'T'.repeat(120);
   const itemTitle = 'I'.repeat(130);
   const doc = `style: plans\ntitle: ${longTitle}\n${decision(longDecision)}` +
@@ -82,17 +83,17 @@ test('unbroken valid titles and decision names hard-wrap without narrow overflow
   const projection = project(parse(doc), '2026-08-11');
   const svg = renderPlansNarrow(projection, {...context(projection), width:320});
   assert.match(svg, /width="320"/);
-  assert.match(svg, new RegExp(`<title>[^<]*${longDecision} — Answer: yes`));
-  assert.match(svg, new RegExp(`${waitingDecision} — Not open yet`));
+  assert.match(svg, new RegExp(`<title>[^<]*${shownLong} — If yes`));
+  assert.match(svg, new RegExp(`${shownWaiting} — Not open yet`));
   assert.match(svg, new RegExp(`<title>${itemTitle}<\/title>`));
   assert.match(svg, /Waiting for/);
   assert.doesNotMatch(svg, new RegExp(`<text[^>]*>${longTitle}<`),
     'long title is split rather than overflowing one visible text node');
   assert.doesNotMatch(svg, new RegExp(`<text[^>]*>${itemTitle}<`),
     'long item is split rather than overflowing one visible text node');
-  assert.doesNotMatch(svg, new RegExp(`<text[^>]*>[^<]*${longDecision}`),
+  assert.doesNotMatch(svg, new RegExp(`<text[^>]*>[^<]*${shownLong}`),
     'long decision names are split in headers and bounded in the verdict');
-  assert.doesNotMatch(svg, new RegExp(`<text[^>]*>[^<]*${waitingDecision}`),
+  assert.doesNotMatch(svg, new RegExp(`<text[^>]*>[^<]*${shownWaiting}`),
     'long waiting labels are split rather than overflowing a state row');
   for(const match of svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)){
     if(/text-anchor="(?:end|middle)"/.test(match[1])) continue;
@@ -132,7 +133,7 @@ test('narrow plans relayout is plan-first and preserves status, dependencies and
   assert.match(svg, /POSSIBLE PLAN 1/);
   assert.match(svg, /RISK · Included|RISK · Not needed/);
   assert.match(svg, /DOING · Included/);
-  assert.match(svg, /groups — Answer: yes/);
+  assert.match(svg, /Groups — If yes/);
   assert.ok(svg.indexOf('data-kind="artifact-verdict"') < svg.indexOf('data-kind="narrow-plan"'),
     'the phone verdict should precede the long plan stack');
 });
