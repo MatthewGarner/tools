@@ -46,20 +46,20 @@ export function ratioStr(r){
 /* One number grammar, shared by the formula box and the range boxes. Digits may be grouped
    by underscores, or by commas in threes (never a decimal comma); one decimal point, a
    trailing dot is fine. The range boxes also take a sign (ASCII or the page's own minus),
-   an exponent (1e+6) and a one-letter magnitude suffix. */
+   an exponent (1e+6), a one-letter magnitude suffix, a leading £ $ € (dropped) or a trailing % (÷100). */
 const MANTISSA = /^(?:\d+(?:_\d+)*|\d{1,3}(?:,\d{3})+)?(?:\.(?:\d+(?:_\d+)*)?)?$/;
 export function readMantissa(text){
   if(!/\d/.test(text) || !MANTISSA.test(text)) return NaN;
   return parseFloat(text.replace(/[,_]/g, ''));
 }
 export function readNumber(s){
-  const m = String(s).trim().match(/^([-−]?)([\d.,_]+)(?:[eE]([-−+]?\d+))?\s*([kKmMbBtT])?$/);
-  if(!m) return null;
-  const base = readMantissa(m[2]);
+  const m = String(s).trim().match(/^([-−]?)([£$€]?)([-−]?)([\d.,_]+)(?:[eE]([-−+]?\d+))?\s*([kKmMbBtT]|%)?$/);
+  if(!m || (m[1] && m[3]) || (m[2] && m[6] === '%')) return null;   // a doubled sign, or a currency sign on a percent
+  const base = readMantissa(m[4]);
   if(!isFinite(base)) return null;
-  const num = m[3] ? parseFloat(m[2].replace(/[,_]/g, '') + 'e' + m[3].replace('−', '-')) : base;
-  const suffix = m[4] || '';
-  const value = (m[1] ? -1 : 1) * num * (SUFFIX[suffix.toLowerCase()] || 1);
+  const num = m[5] ? parseFloat(m[4].replace(/[,_]/g, '') + 'e' + m[5].replace('−', '-')) : base;
+  const pct = m[6] === '%', suffix = pct ? '' : m[6] || '';
+  const value = (m[1] || m[3] ? -1 : 1) * num * (SUFFIX[suffix.toLowerCase()] || 1) / (pct ? 100 : 1);
   return isFinite(value) ? {value, suffix} : null;
 }
 export function parseNum(s){
