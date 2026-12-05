@@ -27,3 +27,23 @@ test('a keydown also re-enables persistence', async () => {
   fire('keydown');
   assert.equal(mod.shouldPersist(), true);
 });
+
+test('shouldSaveSource refuses the untouched example, then saves once the text has differed', async () => {
+  const {mod, fire} = await load();
+  mod.autoloadExample(() => {}, () => 'EXAMPLE');
+  assert.equal(mod.shouldSaveSource('EXAMPLE'), false);   // suppressed
+  fire('pointerdown');
+  assert.equal(mod.shouldPersist(), true);                // URL writes resume on a tap
+  assert.equal(mod.shouldSaveSource('EXAMPLE'), false);   // ...but the untouched example is not saved
+  assert.equal(mod.shouldSaveSource('EXAMPLE'), false);
+  assert.equal(mod.shouldSaveSource('EXAMPLE!'), true);   // edited
+  assert.equal(mod.shouldSaveSource('EXAMPLE'), true);    // sticky: undoing back still saves
+});
+
+test('shouldSaveSource without a reader behaves as shouldPersist', async () => {
+  const {mod, fire} = await load();
+  mod.autoloadExample(() => {});
+  assert.equal(mod.shouldSaveSource('x'), false);
+  fire('keydown');
+  assert.equal(mod.shouldSaveSource('x'), true);
+});

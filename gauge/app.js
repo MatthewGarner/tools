@@ -22,7 +22,7 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
@@ -259,7 +259,7 @@ async function initCompose(hash){
     renderWarnings();
     $('startbtn').disabled = !model.questions.length;
     if(!transient && shouldPersist()){
-      if(activeSaved === null){
+      if(activeSaved === null && shouldSaveSource(text)){
         try{ saveTrackedWork(localStorage,'gauge-src', text); $('saveerror').textContent = ''; }
         catch(e){ $('saveerror').textContent = 'Could not remember this draft in this browser.'; }
       }
@@ -412,7 +412,7 @@ async function initCompose(hash){
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
   if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src))) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 }
 
 /* ---------- mode routing ---------- */

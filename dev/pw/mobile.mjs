@@ -132,6 +132,54 @@ for(const [name, url] of AUTOLOAD){
   await page.close();
 }
 
+/* An untouched auto-loaded example is never saved as the reader's work: a tap
+   (which re-enables URL writes) plus a re-render (a rotation) must leave storage
+   empty, so the next visit is still a first run. Each tool gets a FRESH context,
+   because storage is shared within one. The positive control types into the
+   editor and expects the source to be saved, proving the negative can be true. */
+// tools whose source rail opens through a visible tab at phone width (the rest stack or hide the editor differently)
+const POSITIVE_CONTROL = new Set(['roadmap', 'why', 'tree', 'map', 'timeline', 'bets', 'wardley', 'paths', 'proxy', 'cycles', 'risk']);
+for(const [name, url] of AUTOLOAD){
+  if(!scope.wants(name)) continue;
+  const c = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
+  const page = await c.newPage();
+  const loaded = await page.goto(url, {waitUntil: 'networkidle'}).then(() => true).catch(() => false);
+  if(!loaded){ ok(false, name + ': page loads'); await c.close(); continue; }
+  await page.waitForTimeout(900);
+  const hasEditor = await page.locator('.cm-content').count() > 0;
+  await page.locator('h1').first().tap();
+  await page.waitForTimeout(300);
+  await page.setViewportSize({width: 844, height: 390});
+  await page.waitForTimeout(1200);
+  const stored = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('-src') || k.startsWith('mg:work-meta:')));
+  const keys = await stored();
+  ok(keys.length === 0, `${name}: an untouched example is not saved as work after a tap and a rotation${keys.length ? ' — ' + keys.join(', ') : ''}`);
+  const second = await c.newPage();
+  await second.goto(url, {waitUntil: 'networkidle'});
+  await second.waitForTimeout(900);
+  ok(await second.evaluate(() => location.hash) === '', `${name}: a second visit is still a first run (no hash)`);
+  ok(await second.evaluate(() => !!document.querySelector('.stage svg, .preview svg, #chartwrap svg, #stage svg, main svg')),
+    `${name}: a second visit still renders the default example`);
+  await second.close();
+  if(hasEditor && POSITIVE_CONTROL.has(name)){
+    await page.setViewportSize({width: 390, height: 844});
+    await page.waitForTimeout(600);
+    const cm = page.locator('.cm-content').first();
+    if(!(await cm.isVisible())){
+      // the rail is closed: open it through its visible tab (some narrow layouts stack the editor and have no tab)
+      await page.getByRole('button', {name: /^(Edit .*source|Show source editor)$/i}).first().click({timeout: 5000});
+    }
+    await cm.waitFor({state: 'visible'});
+    await cm.click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type('\n# edited');
+    await page.waitForFunction(() => Object.keys(localStorage).some(k => k.endsWith('-src')), null, {timeout: 5000}).catch(() => {});
+    const after = await stored();
+    ok(after.some(k => k.endsWith('-src')), `${name}: an edited source is saved as work (positive control)`);
+  }
+  await c.close();
+}
+
 // Painted-charts gate (2026-07-30, the intraday-blank lesson): every other check
 // in this suite runs with reducedMotion:'reduce', which skips the reveal path
 // entirely — so the suite never saw motion.js hold a below-the-fold chart at

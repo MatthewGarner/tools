@@ -1,3 +1,4 @@
+import {sourceBaseline} from './_harness.mjs';
 import {openExamples, openExportMenu} from './_harness.mjs';
 /* Edit-in-place browser checks (tree). */
 import {chromium, devices} from 'playwright';
@@ -124,7 +125,7 @@ if(scope.wants('tree')){
 await page.goto(BASE, {waitUntil: 'networkidle'});
 await openExamples(page); await page.getByRole('button', {name: 'Bid or no bid'}).click();
 await page.waitForTimeout(500);
-const before = await page.evaluate(() => localStorage.getItem('tree-src'));
+const before = await sourceBaseline(page, 'tree-src');
 const rec0 = (await page.locator('#preview svg').innerHTML()).includes('Submit bid');
 
 /* B3 (I-7): Win's own probability is now a HOT (load-bearing) number — the priced-insistence
@@ -203,7 +204,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
     }
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   };
-  const t0 = await page.evaluate(() => localStorage.getItem('tree-src'));
+  const t0 = await sourceBaseline(page, 'tree-src');
   const undo = () => undoStep(page);
 
   // decision node ("Submit bid", srcLine 4): Rename, Edit value, Add option, Remove branch
@@ -479,7 +480,7 @@ if(scope.wants('tree')){
     /* TR-4: Adopt (0.3) and Reject (0.7) have no rest sibling. Moving Adopt to 0.4 rewrites Reject to 0.6 in
        the SAME undoable edit, so the text says what the slider said */
     await page.locator('#exploreClose').click();
-    const before = await page.evaluate(() => localStorage.getItem('tree-src'));
+    const before = await sourceBaseline(page, 'tree-src');
     await page.locator('[data-edit="prob"][data-line="3"]').first().click();
     await page.locator('#exploreRange').waitFor({state: 'visible'});
     await page.locator('#exploreRange').evaluate(el => {
@@ -531,7 +532,7 @@ if(scope.wants("tree")){
   await p.keyboard.press('Delete');
   await p.keyboard.insertText('Root\n  Branch A\n    Sub1: 10\n    Sub2: 20\n  Branch B: 5');
   await p.waitForTimeout(700);
-  const before = await p.evaluate(() => localStorage.getItem('tree-src'));
+  const before = await sourceBaseline(p, 'tree-src');
   // "Branch A" is srcLine 1 by construction (line 0 is the root) — the
   // card-menu <g> itself carries no label text (unlike roadmap's single-
   // group card markup), so tree tests key off the known line, same idiom
@@ -574,7 +575,7 @@ if(scope.wants("tree")){
   await p.keyboard.press('Delete');
   await p.keyboard.insertText('Chance\n  A (p=0.4): 10\n  Note: sub label: 20\n  B: 30');
   await p.waitForTimeout(700);
-  const before = await p.evaluate(() => localStorage.getItem('tree-src'));
+  const before = await sourceBaseline(p, 'tree-src');
 
   // srcLine 2 = "  Note: sub label: 20" — real p (defaulted 0), no annotation yet
   check('tree: the parse-defaulted sibling already carries an inline prob target with an empty raw',
@@ -640,7 +641,7 @@ if(scope.wants("why")){
     await p.waitForTimeout(300);
     await tapCardMenu(p, await body.boundingBox(), line);
   };
-  const baseline = await p.evaluate(() => localStorage.getItem('why-src'));
+  const baseline = await sourceBaseline(p, 'why-src');
   const undo = () => undoStep(p);
 
   /* "Reading reminders" (srcLine 5) carries two assumptions (srcLine 6 "readers
@@ -838,7 +839,7 @@ if(scope.wants("why")){
   const hash = Buffer.from(unescape(encodeURIComponent(JSON.stringify(seed))), 'binary').toString('base64');
   await p.goto(BASE.replace('/tree/', '/why/#') + hash, {waitUntil: 'networkidle'});
   await p.waitForTimeout(700);
-  const baseline = await p.evaluate(() => localStorage.getItem('why-src'));
+  const baseline = await sourceBaseline(p, 'why-src');
   const secondLine = p.locator('#preview svg g[data-causal-node="3"] text:not([data-edit]):not([data-causal-state])').first();
   const secondBox = await secondLine.boundingBox();
   await p.mouse.click(secondBox.x + secondBox.width / 2, secondBox.y + secondBox.height / 2);
@@ -874,7 +875,7 @@ if(scope.wants("why")){
     await p.waitForTimeout(300);
     await tapCardMenu(p, await body.boundingBox(), line);
   };
-  const baseline = await p.evaluate(() => localStorage.getItem('why-src'));
+  const baseline = await sourceBaseline(p, 'why-src');
   const undo = () => undoStep(p);
 
   await tapCard(5);
@@ -987,7 +988,7 @@ if(scope.wants("roadmap")){
     const line = await lineOfCard(title);
     await tapCardMenu(p, cardBody(line), line);
   };
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   await tapCard("Resume shield");
@@ -1107,7 +1108,7 @@ if(scope.wants("roadmap")){
     (await p.locator('#preview svg [data-edit="status"][data-line="' + line + '"]').count()) === 0 &&
     (await p.locator('#preview svg [data-edit="note"][data-line="' + line + '"]').count()) === 0);
 
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   // (a) Status… — must open the real options picker, never silence
@@ -1239,7 +1240,7 @@ if(scope.wants("roadmap")){
     const line = await lineOfCard(title);
     await tapCardMenu(p, cardBody(line), line);
   };
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   // ---- Resolve… ----
@@ -1507,7 +1508,7 @@ if(scope.wants("roadmap")){
     await tapCardMenu(p, rowOf(title).locator('rect[data-hit]'));
   };
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
 
   // ---- rename via the title cell ----
   await p.locator('[data-edit=\"title\"][data-raw=\"Rename target\"]').first().click();
@@ -1680,7 +1681,7 @@ if(scope.wants("roadmap")){
     await tapCardMenu(p, rowOf(title).locator('rect[data-hit]'));
   };
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
 
   // ---- rename via the card's title field ----
   await p.locator('[data-edit=\"title\"][data-raw=\"Rename target\"]').first().click();
@@ -1793,7 +1794,7 @@ if(scope.wants("roadmap")){
     await tapCardMenu(p, cardOf(title).locator('rect[data-hit]'));
   };
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
 
   // ================= HERO: full inline edit targets =================
 
@@ -1976,7 +1977,7 @@ if(scope.wants("roadmap")){
   await tapCardMenu(p, cardBox, line);
   check('roadmap narrow-register: the menu still offers Lane… (the MODEL is register-styled)', await until(async () => (await p.locator('.eip-pop button', {hasText: 'Lane…'}).count() === 1)));
 
-  const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await sourceBaseline(p, 'roadmap-src');
   await p.locator('.eip-pop button', {hasText: 'Lane…'}).click();
   check('roadmap narrow-register: Lane… opens an EMPTY input (not silence)', await until(async () => (await p.locator('.eip-input').count() === 1 && await p.locator('.eip-input').inputValue() === '')));
   await p.locator('.eip-input').fill('Core');
@@ -2073,7 +2074,7 @@ if(scope.wants("map")){
     const box = await cardBody(line).boundingBox();
     await p.mouse.click(box.x + 4, box.y + box.height / 2);
   };
-  const baseline = await p.evaluate(() => localStorage.getItem('map-src'));
+  const baseline = await sourceBaseline(p, 'map-src');
   const undo = () => undoStep(p, async () => {
     if(!(await p.locator('.cm-content').isVisible()))
       await p.getByRole('button', {name: 'Edit map source'}).click();
@@ -2306,7 +2307,7 @@ if(scope.wants("risk")){
   if(await source.isVisible()) await source.click();
   await openExamples(p); await p.getByRole('button', {name: 'Route to market'}).click();
   await p.waitForTimeout(600);
-  const before = await p.evaluate(() => localStorage.getItem('risk-src'));
+  const before = await sourceBaseline(p, 'risk-src');
   await p.locator('[data-field="level"]').first().click();
   check('risk: overlay opens prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === '70')));
   await p.locator('.eip-input').fill('90');
@@ -2332,7 +2333,7 @@ if(scope.wants("cycles")){
   if(await source.isVisible()) await source.click();
   await openExamples(p); await p.getByRole('button', {name: 'Wexcombe base case'}).click();
   await p.waitForTimeout(1000);
-  const before = await p.evaluate(() => localStorage.getItem('cycles-src'));
+  const before = await sourceBaseline(p, 'cycles-src');
   await p.locator('[data-field="budget"]').first().click();
   check('cycles: overlay prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === '6000')));
   await p.locator('.eip-input').fill('3000');
@@ -2783,7 +2784,7 @@ if(scope.wants("wardley", "timeline", "bets")){
       await mpage.mouse.click(b.x + 10, b.y + 6);   // the card's top padding sliver
       await mpage.waitForTimeout(300);
     };
-    const btSrc = () => mpage.evaluate(() => localStorage.getItem('bets-src'));
+    const btSrc = () => sourceBaseline(mpage, 'bets-src');
     const btBase = await btSrc();
   
     /* The visible odds glyph itself—not the hidden menu plane—must route to
@@ -2888,7 +2889,7 @@ if(scope.wants("cycles")){
   if(await source.isVisible()) await source.click();
   await openExamples(mpage); await mpage.getByRole('button', {name: 'Wexcombe base case'}).click();
   await mpage.waitForTimeout(900);
-  const cySrc = () => mpage.evaluate(() => localStorage.getItem('cycles-src'));
+  const cySrc = () => sourceBaseline(mpage, 'cycles-src');
   // scroll the target to centre, then click fresh viewport coords (see block note)
   /* cycles renders through a worker: while a render is pending the preview is
      inert and taps are (correctly) rejected as stale. Fixed sleeps outlast the
@@ -3162,7 +3163,7 @@ if(scope.wants("bets")){
   await p.goto((process.env.BASE || 'http://localhost:8087') + '/bets/', {waitUntil: 'networkidle'});
   await openExamples(p); await p.getByRole('button', {name: 'Lantern portfolio'}).click();
   await p.waitForTimeout(500);
-  const baseline = await p.evaluate(() => localStorage.getItem('bets-src'));
+  const baseline = await sourceBaseline(p, 'bets-src');
   const undo = () => undoStep(p);
 
   // direct odds edit on "Referral flow v2" (srcLine 5): commits + re-renders
@@ -3375,11 +3376,11 @@ if(scope.wants("why", "map", "roadmap")){
     await p.getByRole('button', {name: 'Edit tree source'}).click();
     await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click();
     await p.waitForTimeout(700);
-    const baseline = await p.evaluate(() => localStorage.getItem('why-src'));
+    const baseline = await sourceBaseline(p, 'why-src');
     await settledTap(p, p.locator('[data-edit="astatus"][data-raw="testing"]').first());
     check('phone why: astatus tap opens the cycle popover — no instant commit', await until(async () => (await p.locator('.eip-pop').count() === 1)));
     check('phone why: doc text UNCHANGED while the popover is open',
-      (await p.evaluate(() => localStorage.getItem('why-src'))) === baseline);
+      (await sourceBaseline(p, 'why-src')) === baseline);
     check('phone why: popover lists the four states with the current one marked',
       (await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'untested|testing|holds|broken' &&
       (await p.locator('.eip-pop button.on').innerText()) === 'testing');
@@ -3444,7 +3445,7 @@ if(scope.wants("why", "map", "roadmap")){
     await p.getByRole('button', {name: 'Edit map source'}).click();
     await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click();
     await p.waitForTimeout(700);
-    const baseline = await p.evaluate(() => localStorage.getItem('map-src'));
+    const baseline = await sourceBaseline(p, 'map-src');
     check('phone map: Field keeps destructive remove marks out of the resting map',
       (await p.locator('[data-edit="removeitem"]').count()) === 0);
     await settledTap(p, p.locator('#preview svg g[data-edit="cardmenu"] rect[data-hit]').first());
@@ -3452,7 +3453,7 @@ if(scope.wants("why", "map", "roadmap")){
       await p.locator('.eip-pop button', {hasText: 'Rename…'}).count() === 1 &&
       await p.locator('.eip-pop button.danger', {hasText: 'Remove'}).count() === 1)));
     check('phone map: doc text UNCHANGED while the menu is open',
-      (await p.evaluate(() => localStorage.getItem('map-src'))) === baseline);
+      (await sourceBaseline(p, 'map-src')) === baseline);
     await p.locator('.eip-pop button.danger', {hasText: 'Remove'}).click();
     const removed = await untilValue(() => p.evaluate(() => localStorage.getItem('map-src')),
     removed => (removed !== baseline &&
@@ -3537,7 +3538,7 @@ if(scope.wants("why", "map", "roadmap")){
        (a copy of the check below, requiring a popover not yet opened) only worked by
        accident, because running out its 4000ms ceiling happened to wait long enough. */
     await p.waitForTimeout(700);
-    const baseline = await p.evaluate(() => localStorage.getItem('roadmap-src'));
+    const baseline = await sourceBaseline(p, 'roadmap-src');
     await sliverTap(p, p.locator('#preview svg g[data-edit="cardmenu"] rect[data-hit]').first());
     /* the negative half of this assertion needs the write debounce to ELAPSE: polling returns a frame after the action, so "nothing was written" would be read before a regressive late write could land. 250ms > the editor's 120ms debounce. */
     await new Promise(r => setTimeout(r, 250));
@@ -3583,7 +3584,7 @@ if(scope.wants("timeline")){
   const seed=Buffer.from(JSON.stringify({t:'title: Tablet editing\nApp: Beta 2026-10 .. 2026-11\nApp: Launch 2026-12 .. 2027-01',e:0})).toString('base64');
   await p.goto(BASE.replace('/tree/', '/timeline/#')+seed, {waitUntil: 'networkidle'});
   await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('Tablet editing'));
-  const baseline = await p.evaluate(() => localStorage.getItem('timeline-src'));
+  const baseline = await sourceBaseline(p, 'timeline-src');
   const menu = p.locator('[data-edit="cardmenu"]').first();
   const box = await untilValue(() => menu.boundingBox(), b => b && b.width >= 44 && b.height >= 44);
   check('tablet timeline: milestone menu owns a 44px target', box.width >= 44 && box.height >= 44);

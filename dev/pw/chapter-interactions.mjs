@@ -4,6 +4,7 @@ import {checkModelLink} from './model-link-check.mjs';
 import {checkAssistantBrief} from './assistant-brief-check.mjs';
 import assert from 'node:assert/strict';
 import {waitChapterSource} from './chapter-state.mjs';
+import {until} from './_harness.mjs';
 const browser=await chromium.launch();
 const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
 const page=await context.newPage();page.setDefaultTimeout(5000);
@@ -71,9 +72,11 @@ try{
     await page.waitForFunction(()=>document.querySelector('[data-item-title="Resume your reading"]')?.dataset.noteRaw==='Ready for the deck.');
     const add=page.getByRole('button',{name:'Add item to Now',exact:true});
     // Reload may expose restored item text before the responsive paint installs
-    // its Add target. Measure the target only after that paint makes it visible.
+    // its Add target, and that paint can replace the button between waitFor and the
+    // measurement. Poll until the button has a box, then assert its height.
     await add.waitFor({state:'visible'});
-    assert.ok((await add.boundingBox()).height>=44);
+    const addBox=await until(()=>add.boundingBox(),{timeout:5000});
+    assert.ok(addBox&&addBox.height>=44,'Add item to Now is a tap target of at least 44px');
     await settledTap(add);await page.getByRole('textbox',{name:'Edit additem',exact:true}).fill('New initiative');await page.getByRole('textbox',{name:'Edit additem',exact:true}).press('Enter');
     await saved(revised.replace('\nNEXT','\nNew initiative\nNEXT'));
     await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(revised);
