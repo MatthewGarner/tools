@@ -151,7 +151,20 @@ receipt.
 **Plan items:** a column-zero period heading opens a section. Its two-space-indented items
 are `Lane: Title [status] [if expression] -- note -> url`. Status is `done`, `doing`, `risk`
 or `blocked`; expressions use one uniform `and` or `or`, with optional `not`. `[unless x]`
-is an alias for `[if not x]`.
+is an alias for `[if not x]`. Status words other than those four, such as `[in progress]`, are
+warned about and ignored.
+
+`->` starts a link only when a URL (`https://…`), a site path (`/docs/x`) or a bare domain
+(`example.com/x`) follows it; anywhere else it is part of the title, so `Migrate v1 -> v2` keeps
+both versions. ` -- note` always starts the note.
+
+Forgiving reads, each reported in the warnings: a `Lane: Title` line at column zero is read as an
+item under the period above it (with no period above, it is kept in "Now" and warned); a leading
+Markdown bullet (`-`, `*`, `1.`) is dropped; `# Heading` on the first line is read as the title and
+a later `# Heading` as a period; inside a `decision` block a field written `answer by:` is read as
+`answer-by:`, and a line that is not a field is warned about and skipped without ending the block.
+A decision heading that is not one word (`decision Trader Trial:`) is warned about, with the name
+to use instead, and its indented lines are ignored.
 
 ```dsl tool=paths
 title: Lantern — winter paths

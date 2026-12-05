@@ -16,7 +16,7 @@ const complete = (name, extra = '') => `decision ${name}:\n  question: ${name}?\
 
 test('every parse warning has its owning phase, exact source line and dedupe key', () => {
   let model = parse('NOW\ndecision Coach Pricing:');
-  one(model, 'invalid-decision-heading', 2, 'parse', 'line 2: "decision Coach Pricing:" is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing:"');
+  one(model, 'invalid-decision-heading', 2, 'parse', 'line 2: "decision Coach Pricing:" is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing:"; its indented lines are ignored');
 
   model = parse('NOW\n\tCore: A');
   one(model, 'tab-indent', 2, 'parse', 'line 2: tab used for indentation — read as 2 spaces; replace it with 2 spaces');
