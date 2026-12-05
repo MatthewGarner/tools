@@ -11,10 +11,18 @@ export function defaultLabel(kind, p){
   return 'Insure @' + p.attach;
 }
 
+/* the unit text with spacing and case ignored, so "£k/MW/yr" and "£K / MW / yr" are the same unit */
+const unitKey = u => String(u).replace(/\s+/g, '').toLowerCase();
+
 export function parse(text){
   const model = {title: '', palette: 'ember', accent: null, unit: '£k/MW/yr', verdict: null,
     merchant: null, structures: [], warnings: []};
   const lines = String(text).split(/\r?\n/);
+  /* unit: may come after merchant:, so read it first (the last non-empty one wins, as below) */
+  for(const raw of lines){
+    const um = raw.replace(/(^|\s)\/\/.*$/, '').trim().match(/^unit\s*:\s*(.*)$/i);
+    if(um && um[1].trim()) model.unit = um[1].trim();
+  }
 
   for(let ln = 0; ln < lines.length; ln++){
     let line = lines[ln].trim();
@@ -28,7 +36,7 @@ export function parse(text){
       const key = config[1].toLowerCase(), val = config[2].trim();
       if(key === 'title') model.title = val;
       else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
-      else if(key === 'unit') model.unit = val || model.unit;
+      else if(key === 'unit') model.unit = val || model.unit;   // already read above; kept so the line is still consumed
       else if(key === 'palette'){
         if(PALETTE_NAMES.includes(val.toLowerCase())) model.palette = val.toLowerCase();
         else warn('unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
@@ -48,8 +56,18 @@ export function parse(text){
     if(lm){ label = lm[1].trim() || null; body = body.slice(0, lm.index).trim(); }
 
     if(kind === 'merchant'){
-      const r = body.match(new RegExp('^(' + NUM + ')\\s*\\.\\.\\s*(' + NUM + ')$'));
-      if(!r){ warn('merchant wants a 90% range like 60..180'); continue; }
+      /* 40..110, £40..£110, 40 to 110, 40–110 — optionally followed by the document's unit (40..110 £k/MW/yr) */
+      const r = body.match(new RegExp('^£?\\s*(' + NUM + ')\\s*(?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*(' + NUM + ')(?:\\s+(\\S.*))?$', 'i'));
+      if(!r){
+        warn('merchant wants a 90% range like 60..180');
+        if(/^[£$€]?k(\/|$)/i.test(model.unit) && /\dk\b/i.test(body))
+          warn('the unit is already thousands (' + model.unit + '), so write 40..110, not 40k..110k');
+        continue;
+      }
+      if(r[3] && unitKey(r[3]) !== unitKey(model.unit)){
+        warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + ', line not used');
+        continue;
+      }
       let lo = parseFloat(r[1]), hi = parseFloat(r[2]);
       if(lo > hi){ warn('merchant range is inverted — swapping'); const t = lo; lo = hi; hi = t; }
       if(lo === hi) warn('a zero-width range claims a certainty nobody has');
@@ -86,6 +104,9 @@ export function parse(text){
       } else params.share = 1;
       if(params.fee < 0) warn('negative fee — clamping to 0');
       params.fee = Math.max(0, params.fee || 0);
+      if(params.share === 0)
+        warn('floor at ' + params.level + ' with a 0% share keeps none of the upside, so it pays a fixed ' +
+          Number((params.level - params.fee).toPrecision(6)) + ' (a toll), not a floor');
       delete params.fixed;
     } else if(kind === 'toll'){
       if(!('fixed' in params)){ warn('toll wants a fixed payment, like "toll: 95"'); continue; }
@@ -97,6 +118,8 @@ export function parse(text){
       }
       if(params.premium < 0){ warn('negative premium — clamping to 0'); params.premium = 0; }
       if(!('limit' in params)) params.limit = Infinity;
+      else if(params.limit < 0){ warn('negative limit — clamping to 0'); params.limit = 0; }
+      if(params.limit === 0) warn('limit 0 can never pay — the cover costs its premium and returns nothing');
       delete params.fixed;
     }
     model.structures.push({kind, label: label || defaultLabel(kind, params), params, srcLine: ln});
@@ -105,14 +128,26 @@ export function parse(text){
   /* merchant-dependent honesty warnings */
   if(model.merchant){
     const {lo, hi} = model.merchant;
-    const mid = (lo + hi) / 2;
+    /* the median of the distribution the engine actually fits: lognormal above 0, a normal when the range reaches 0 */
+    const median = lo > 0 ? Math.sqrt(lo * hi) : (lo + hi) / 2;
     const at = ln => 'line ' + (ln + 1) + ': ';
     for(const s of model.structures){
       if(s.kind === 'floor' && s.params.level >= hi)
         model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is above your P95 — it always binds; this is really a toll');
       if(s.kind === 'floor' && s.params.level <= lo)
         model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is below your P5 — it never binds; is that intended?');
-      if(s.kind === 'insure' && s.params.attach >= mid)
+      if(s.kind === 'toll'){
+        /* what beats merchant is the payment after its fee */
+        const net = s.params.fixed - s.params.fee;
+        const said = s.params.fixed + (s.params.fee ? ' (' + Number(net.toPrecision(6)) + ' after the fee)' : '');
+        if(net >= hi)
+          model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is above your P95 — it always beats merchant; is that intended?');
+        if(net <= lo)
+          model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is below your P5 — it never beats merchant; is that intended?');
+      }
+      if(s.kind === 'insure' && s.params.attach >= hi)
+        model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover');
+      else if(s.kind === 'insure' && s.params.attach >= median)
         model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' insures the median year — cover usually sits in the tail');
     }
   } else if(model.structures.length){

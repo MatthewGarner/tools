@@ -653,15 +653,19 @@ floor / toll / insurance structures, each scored as a payoff transform.
 
 **Node syntax** — a required merchant range, then any of three structures (each takes an
 optional trailing `"label"`):
-- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required).
+- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required). Also read:
+  `£40..£110`, `40 to 110`, `40–110`, and a trailing unit that matches `unit:`
+  (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
+  `40k..110k` stays refused (when `unit:` is already thousands the warning says so).
 - `floor: LEVEL [share N%] [fee N]` — a revenue floor.
 - `toll: FIXED [fee N]` — a fixed tolling payment.
 - `insure: premium P attach A [limit L]` — an insurance structure.
 
 **What it warns about:** unknown palette / accent; an unrecognised line kind; a bad or
 inverted merchant range; a second merchant line (ignored); a parameter not applicable to its
-structure; a missing required parameter; honesty checks (a floor above P95 or below P5, an
-insurance attach at the median).
+structure; a missing required parameter; honesty checks (a floor or a toll above P95 or at or
+below P5; an insurance attach above P95, or at the fitted median); a floor with `share 0%` (a
+fixed payment, i.e. a toll); an insurance `limit 0` (it can never pay).
 
 ```dsl tool=energy/risk
 title: Route to market

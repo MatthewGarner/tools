@@ -99,7 +99,7 @@
         <h4>Structures</h4>
         <dl>
           <dt><code data-try="">merchant: 60..180</code></dt>
-          <dd>your 90% range for the merchant year (required, one per model)</dd>
+          <dd>your 90% range for the merchant year (required, one per model). <code>£40..£110</code>, <code>40 to 110</code> and <code>40–110</code> work too; a unit after it must match <code>unit:</code></dd>
           <dt><code data-try="">floor: 70 share 60% fee 5</code></dt>
           <dd>topped up to 70; you keep 60% of revenue above it; fee 5</dd>
           <dt><code data-try="">toll: 95</code></dt>
@@ -130,7 +130,7 @@
             <button class="btn" id="dlsvg">SVG</button>
           </div>
         </details>
-        <span class="method">Click a row to focus its verdict · click any number on the diagram to edit it</span>
+        <span class="method">Click a row to focus its verdict · click any number on the diagram to edit it · the diamond is the median (P50), the bar P10–P90</span>
       </div>
     </section>
 </div>
@@ -141,7 +141,7 @@
     <div class="prose">
     <p>Merchant, floor+share, toll or insure — the route-to-market argument, with every structure drawn as what it is: a payoff transform on the same uncertain year. What upside you sold, what protection you bought, what the fees really were.</p>
     <p>Route-to-market gets argued with adjectives — "safe", "leaves money on the table", "market risk" — when every structure on the table is just a payoff transform on the same uncertain year. Draw them on one axis and the argument changes: the floor is a put you paid for in upside share, the toll is certainty priced at the whole distribution. The quotable numbers fall out — what upside you sold on average, what protection you bought, what the fees were once separated from the risk terms. Binding probabilities get an honesty check: two numbers don't pin down a left tail, so when the lognormal and normal fits disagree materially, the verdict says "12–22% depending on tail shape" instead of pretending.</p>
-    <p>Named simplifications, so the tool can't oversell itself: the toll is modelled as a fully fixed payment — availability incentives and performance obligations are out of scope. Insure is a clean indemnity with an attachment point and a limit — no deductibles, no basis risk. Every structure is evaluated on the same merchant year, so counterparty credit risk — a floor is only as good as whoever wrote it — is explicitly not priced. And it's one representative year: multi-year sequencing, debt covenants and path-dependence belong to a cashflow model, not this comparison.</p>
+    <p>Named simplifications, so the tool can't oversell itself. The toll is modelled as a fully fixed payment — availability incentives and performance obligations are out of scope. Insure is a clean indemnity with an attachment point and a limit — no deductibles, no basis risk. Every structure is evaluated on the same merchant year, so counterparty credit risk — a floor is only as good as whoever wrote it — is explicitly not priced. It’s one representative year: multi-year sequencing, debt covenants and path-dependence belong to a cashflow model, not this comparison.</p>
     <p>The tool prices the trade; it never says "choose the toll" — that depends on a risk appetite no simulation should claim to know. Sources: the real-options framing of revenue floors as puts; Douglas Hubbard on calibrated 90% intervals (<em>How to Measure Anything</em>).</p>
     </div>
   </section>
