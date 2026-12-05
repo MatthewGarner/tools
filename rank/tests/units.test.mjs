@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readValue, readWeeks, readNeeds, dist, sample, normalCdf, choosePlan, planUnits, unitsVerdict, fmtMoney,
   N, N_TEXT, Z90, isSettledIn, isSettledOut, isContested, runsShare} from '../units.js';
 import {verdictCopy} from '../engine.js';
-import {UNITS_EXAMPLES} from '../examples.js';
+import {UNITS_EXAMPLES} from '../units-examples.js';
 
 const rows = list => list.map(([name, v, w, needs = '']) => ({name, v, w, needs}));
 const plan = (list, cap) => planUnits({items: rows(list), cap});
@@ -231,7 +231,7 @@ test('no leftover sentence under one week; capacity left is stated when there is
 });
 
 /* ---------- paste ---------- */
-import {parseUnitsPaste, unitsPasteMessage} from '../units.js';
+import {parseUnitsPaste, unitsPasteMessage, readUnitsLink, unitsToLink, DEFAULT_CAP} from '../units.js';
 test('paste: a header maps by name in any order, extra columns are ignored and named', () => {
   const r = parseUnitsPaste('Initiative\tWeeks\tOwner\tBenefit\tDepends on\nOffline reading\t5-8\tAna\t£150k-£320k\tSync\nSync\t6\tBo\t£0\t');
   assert.deepEqual(r.items, [{name: 'Offline reading', v: '£150k-£320k', w: '5-8', needs: 'Sync'}, {name: 'Sync', v: '£0', w: '6', needs: ''}]);
@@ -274,4 +274,23 @@ test('paste: four rows with a header, and an empty paste', () => {
   const r = parseUnitsPaste('Item, Value, Weeks\nA, 1k, 1\nB, 2k, 2\nC, 3k, 3\nD, 4k, 4');
   assert.equal(r.items.length, 4); assert.equal(unitsPasteMessage(r), '');
   assert.match(unitsPasteMessage(parseUnitsPaste('')), /^No rows parsed/);
+});
+
+test('value per week is the rate the rule used: a bundle head counts its unfinished needs, a pulled-in prerequisite shows its own', () => {
+  const r = plan([['A', '0', '4'], ['B', '100k', '4', 'A'], ['C', '10k', '1']], 8);
+  assert.equal(byName(r, 'B').perWeek, 12500); assert.equal(byName(r, 'B').withNeeds, true); assert.equal(byName(r, 'B').ownPerWeek, 25000);
+  assert.equal(byName(r, 'A').perWeek, 0); assert.equal(byName(r, 'A').withNeeds, false);
+  assert.equal(byName(r, 'C').perWeek, 10000); assert.equal(byName(r, 'C').withNeeds, false);
+  // a left-out item with an unfinished need is judged with it: 50k over 2+8 weeks, not 50k over 2
+  const left = plan([['Big enabler', '0', '8'], ['Quick win', '50k', '2', 'Big enabler'], ['Plain', '3k', '1']], 2);
+  assert.equal(byName(left, 'Plain').inPlan, true);
+  assert.equal(byName(left, 'Quick win').perWeek, 5000); assert.equal(byName(left, 'Quick win').withNeeds, true);
+});
+test('a link: pre-change links are scores links; the mode and rows travel in m and u', () => {
+  assert.deepEqual(readUnitsLink({c: [['Value', 3]], e: ['Effort', 1], i: [['A', 5, 5, 5, 5]], k: 1, w: 50, s: 1}), {mode: 'scores', units: null});
+  assert.deepEqual(readUnitsLink(null), {mode: 'scores', units: null});
+  const link = {m: 'u', u: unitsToLink({items: [{name: 'A', v: '£80k-£140k', w: '4-6', needs: 'B'}], cap: 20})};
+  assert.deepEqual(readUnitsLink(link), {mode: 'units', units: {items: [{name: 'A', v: '£80k-£140k', w: '4-6', needs: 'B'}], cap: 20}});
+  assert.equal(readUnitsLink({u: link.u}).mode, 'scores', 'rows without m keep the scores mode: both modes keep their rows');
+  assert.equal(readUnitsLink({m: 'u', u: {i: [['A']], c: -3}}).units.cap, DEFAULT_CAP);
 });

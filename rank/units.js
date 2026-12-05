@@ -119,10 +119,13 @@ const weeksWord = w => fmtWeeks(w) + (Math.round(w * 10) / 10 === 1 ? ' week' : 
 /* ---------- the plan rule ----------
    One function for the central case and every run. val/wk are per-item arrays over the readable items;
    tcOrder[i] is item i's unfinished-or-not transitive needs in dependency order (needs first). Returns the
-   chosen items in sequence; `pulled` (optional Uint8Array) marks items that came in as someone's prerequisite. */
-export function choosePlan(val, wk, tcOrder, cap, pulled){
+   chosen items in sequence; `pulled` (optional Uint8Array) marks items that came in as someone's prerequisite and
+   `rates` (optional Float64Array) holds, for each item taken as a bundle's head, the value per week it was taken at
+   (its unfinished needs counted in both) and `bundled` whether it brought any unfinished needs with it. */
+export function choosePlan(val, wk, tcOrder, cap, pulled, rates, bundled){
   const m = val.length, chosen = new Uint8Array(m), seq = [];
   if(pulled) pulled.fill(0);
+  if(rates){ rates.fill(NaN); bundled.fill(0); }
   let remaining = cap;
   for(;;){
     let best = -1, bestRatio = -Infinity, bestW = 0;
@@ -135,8 +138,9 @@ export function choosePlan(val, wk, tcOrder, cap, pulled){
       if(ratio > bestRatio){ best = i; bestRatio = ratio; bestW = W; }
     }
     if(best < 0) break;
-    for(const j of tcOrder[best]) if(!chosen[j]){ chosen[j] = 1; seq.push(j); if(pulled) pulled[j] = 1; }
+    for(const j of tcOrder[best]) if(!chosen[j]){ chosen[j] = 1; seq.push(j); if(pulled) pulled[j] = 1; if(bundled) bundled[best] = 1; }
     chosen[best] = 1; seq.push(best);
+    if(rates) rates[best] = bestRatio;
     remaining -= bestW;
   }
   return seq;
@@ -210,8 +214,8 @@ export function planUnits({items = [], cap} = {}){
   /* central plan */
   const dV = live.map(r => dist(r.v.lo, r.v.hi)), dW = live.map(r => dist(r.w.lo, r.w.hi));
   const cVal = dV.map(d => d.median), cWk = dW.map(d => d.median);
-  const pulled = new Uint8Array(m);
-  const seq = choosePlan(cVal, cWk, g.tcOrder, capW, pulled);
+  const pulled = new Uint8Array(m), rates = new Float64Array(m), bundled = new Uint8Array(m);
+  const seq = choosePlan(cVal, cWk, g.tcOrder, capW, pulled, rates, bundled);
   const inPlan = new Uint8Array(m); seq.forEach(j => { inPlan[j] = 1; });
   const pulledFlag = Uint8Array.from(pulled);
 
@@ -244,7 +248,15 @@ export function planUnits({items = [], cap} = {}){
   const planEnd = clock;
   const neededBy = live.map(() => []);
   g.needs.forEach((ns, j) => ns.forEach(k => neededBy[k].push(j)));
-  const perWeek = j => cVal[j] / cWk[j];
+  /* value per week as the rule sees it: a plan item at the rate it was taken at, a left-out item against the plan as
+     it stands (needs already in the plan are done; the rest count in both its weeks and its value). A prerequisite
+     pulled in for someone else shows its own. */
+  const bundleOf = j => g.tcOrder[j].filter(k => !inPlan[k]);
+  const perWeek = j => {
+    if(inPlan[j]) return Number.isNaN(rates[j]) ? cVal[j] / cWk[j] : rates[j];
+    const b = bundleOf(j); return (cVal[j] + b.reduce((a, k) => a + cVal[k], 0)) / (cWk[j] + b.reduce((a, k) => a + cWk[k], 0));
+  };
+  const withNeeds = j => inPlan[j] ? !!bundled[j] : bundleOf(j).length > 0;
   const left = live.map((_, j) => j).filter(j => !inPlan[j]).sort((a, b) => perWeek(b) - perWeek(a) || a - b);
   const orderJ = [...seq, ...left];
   const posOf = new Map(orderJ.map((j, p) => [j, p + 1]));
@@ -252,7 +264,7 @@ export function planUnits({items = [], cap} = {}){
   const out = live.map((r, j) => {
     const [start, end] = inPlan[j] ? startEnd.get(j) : [planEnd, planEnd + cWk[j]];
     return {i: r.row, name: r.name, inPlan: !!inPlan[j], pos: posOf.get(j), start, end, weeks: cWk[j], value: cVal[j],
-      perWeek: perWeek(j), pIn: inCount[j] / N, needs: g.needs[j].map(rowOf), neededBy: neededBy[j].map(rowOf),
+      perWeek: perWeek(j), ownPerWeek: cVal[j] / cWk[j], withNeeds: withNeeds(j), pIn: inCount[j] / N, needs: g.needs[j].map(rowOf), neededBy: neededBy[j].map(rowOf),
       pulledIn: !!pulledFlag[j], valueRange: [r.v.lo, r.v.hi], weeksRange: [r.w.lo, r.w.hi]};
   });
   const byRow = new Map(out.map(o => [o.i, o]));
@@ -397,3 +409,15 @@ export function unitsPasteMessage({items, bad, ignored = [], missing = [], unmat
   if(unmatched.length) parts.push('Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.');
   return parts.join(' ');
 }
+
+/* ---------- the link: `m: 'u'` picks the mode, `u: {i: [[name, value, weeks, needs]], c: weeks}` holds its rows.
+   Both ride beside the scores fields; a link without them is a scores link and opens as it always did. ---------- */
+export const DEFAULT_CAP = 12;
+export function readUnitsLink(s){
+  const u = s && typeof s === 'object' ? s.u : null;
+  if(!u || !Array.isArray(u.i)) return {mode: 'scores', units: null};
+  const items = u.i.slice(0, 200).map(r => { const a = Array.isArray(r) ? r : []; return {name: String(a[0] ?? ''), v: String(a[1] ?? ''), w: String(a[2] ?? ''), needs: String(a[3] ?? '')}; });
+  const cap = Number.isFinite(+u.c) && +u.c > 0 ? +u.c : DEFAULT_CAP;
+  return {mode: s.m === 'u' ? 'units' : 'scores', units: {items, cap}};
+}
+export const unitsToLink = ({items, cap}) => ({i: items.map(r => [r.name, r.v, r.w, r.needs]), c: cap});
