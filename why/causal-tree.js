@@ -152,6 +152,8 @@ function wide(model, ctx, diff, c){
   if(dropped.length){ let y = H - 18 - (dropped.length - 1) * 14; dropped.forEach(line => { out.push('<text data-causal-dropped="" x="44" y="' + y + '" font-size="10" font-weight="600" fill="' + c.muted + '" text-decoration="line-through">' + esc(line) + '</text>'); y += 14; }); }
   return out.join('') + '</svg>';
 }
+/* phone: the title's first baseline sits (title size + 4) under the last breadcrumb baseline, not a flat 12 (capitals rise ~0.72 em) */
+const crumbGap = entry => entry.pathLines.length ? type(entry).size - 8 : 0;
 function narrow(model, ctx, diff, c){
   /* The mobile stage is already inset by its workspace. Keep a precise 16px
      internal edge so even a depth-clamped source claim has a 300px reading
@@ -171,13 +173,13 @@ function narrow(model, ctx, diff, c){
     /* One measured context line carries both stage and full ancestry. It keeps
        the direct state plane below—not under—a wrapped context or label on a
        coarse phone without repeating a PATH label and a separate stage label. */
-    entry.menuH += entry.pathLines.length * 12;
+    entry.menuH += entry.pathLines.length * 12 + crumbGap(entry);
     /* The compact state control owns a full row below the menu plane. That
        row must be measured into the card before a ruled assumption band begins:
        otherwise a solution state and its first assumption contend for one
        coarse hit area, and standalone malformed assumptions paint below their
        own card boundary. */
-    entry.h += entry.pathLines.length * 12 + (entry.note ? 48 : 0);
+    entry.h += entry.pathLines.length * 12 + crumbGap(entry) + (entry.note ? 48 : 0);
     rows.push(entry); entry.children.forEach(prep);
   };
   tree.forEach(prep); let y = 30;
@@ -189,7 +191,7 @@ function narrow(model, ctx, diff, c){
     out.push('<g' + attrs(entry) + '><rect x="' + entry.x + '" y="' + entry.y + '" width="' + entry.w + '" height="' + entry.h + '" fill="' + c.card + '" stroke="' + (entry.kind === 'outcome' ? c.ink : c.border) + '" stroke-width="' + (entry.kind === 'outcome' ? 2 : 1) + '"/>');
     if(ctx.edit) out.push('<rect' + menu(entry) + ' data-hit="" x="' + entry.x + '" y="' + entry.y + '" width="' + menuW + '" height="' + entry.menuH + '" fill="transparent" pointer-events="all"/>');
     let ty = entry.y + (entry.pathLines.length ? 14 : 18 + spec.size); const path = entry.pathLines;
-    if(path.length){ out.push('<g data-causal-breadcrumb="' + esc(entry.path) + '" pointer-events="none">'); path.forEach(line => { out.push('<text x="' + (entry.x + 10) + '" y="' + ty + '" font-size="9" font-weight="600" letter-spacing=".25" fill="' + c.muted + '">' + esc(line) + '</text>'); ty += 12; }); out.push('</g>'); }
+    if(path.length){ out.push('<g data-causal-breadcrumb="' + esc(entry.path) + '" pointer-events="none">'); path.forEach(line => { out.push('<text x="' + (entry.x + 10) + '" y="' + ty + '" font-size="9" font-weight="600" letter-spacing=".25" fill="' + c.muted + '">' + esc(line) + '</text>'); ty += 12; }); ty += crumbGap(entry); out.push('</g>'); }
     entry.lines.forEach((line, index) => { out.push('<text' + (ctx.edit && index === 0 ? rename(entry) : ' pointer-events="none"') + ' x="' + (entry.x + 10) + '" y="' + ty + '" font-size="' + spec.size + '" font-weight="' + spec.weight + '" fill="' + c.ink + '">' + esc(line) + '</text>'); ty += spec.leading; });
     let cy = entry.y + entry.menuH;
     if(entry.note){ if(ctx.edit) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + (entry.x + 10) + '" y="' + (cy + 2) + '" width="96" height="44" fill="transparent" pointer-events="all"/>'); out.push('<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (cy + 29) + '" font-size="10" font-weight="700" letter-spacing="1" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>'); cy += 48; }

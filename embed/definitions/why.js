@@ -9,4 +9,5 @@ const v1=sourceDefinition({id:'why',title:'Why',description:'An editable, author
   views:{model:{title:'Model',description:'The complete authored model in its native reading view.',controls:['source','view'],render(s,ctx){const m=parse(s.t),c=context(ctx);return {svg:(s.v==='ost'?renderCausalField:renderDeliveryLens)(m,project(m),c),summary:sourceSummary('Why',m,(m.title||'Causal model')+': outcomes, opportunities, solutions and their explicit assumptions.')} ;}}}
 });
 // Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-export const definition={...v1,version:2};
+// Version 3: the phone outline gives a card's title room under its breadcrumb.
+export const definition={...v1,version:3};

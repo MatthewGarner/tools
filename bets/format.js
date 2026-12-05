@@ -114,3 +114,12 @@ export function togetherNote(independent, shared){
   return 'Moving together lowers the chance of a loss here (' + lossText(shared) + ' against ' +
     lossText(independent) + ')' + (width(shared) > width(independent) ? ' and widens the swing.' : '.');
 }
+
+/* One line of the warning list under the editor: "line 4: message". Parser warnings are {line, msg}; the
+   simulation notice is a plain string. An entry with no usable line prints as its message alone. */
+export function warningText(w){
+  if(w == null) return '';
+  if(typeof w === 'string') return w;
+  const msg = String(w.msg ?? '');
+  return Number.isInteger(w.line) && w.line > 0 ? 'line ' + w.line + ': ' + msg : msg;
+}

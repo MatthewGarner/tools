@@ -34,7 +34,7 @@ test('FM-14/15: parseNum reads what the page prints and refuses the rest', () =>
   assert.equal(parseNum('5.'), 5);
   assert.equal(parseNum('1_000'), 1000);
   assert.equal(parseNum('.5'), 0.5);
-  for(const bad of ['1,5', '1.2.3', '12abc', '5%', '£5', '5bn', '', '  ', '1 000', '1,0000', '--5', '1e', 'e5'])
+  for(const bad of ['1,5', '1.2.3', '12abc', '5bn', '', '  ', '1 000', '1,0000', '--5', '1e', 'e5'])
     assert.ok(Number.isNaN(parseNum(bad)), JSON.stringify(bad));
   assert.deepEqual(readNumber('3m'), {value: 3e6, suffix: 'm'});
   assert.deepEqual(readNumber('3'), {value: 3, suffix: ''});
@@ -125,4 +125,17 @@ test('FM-21: one probability printer for every surface: tenths in both tails, ne
   assert.equal(pctProb(0.9051), '90.5%');
   assert.equal(pctProb(0), '<0.1%');
   assert.equal(pctProb(1), '>99.9%');
+});
+
+test('range boxes read a currency sign and a trailing percent', () => {
+  for(const [text, want] of [['£35', 35], ['$35', 35], ['€35', 35], ['-£35', -35], ['£-35', -35], ['−£35', -35], ['£1.2m', 1.2e6],
+    ['£1,500', 1500], ['5%', 0.05], ['12.5 %', 0.125], ['-5%', -0.05], ['100%', 1], ['0.5%', 0.005]])
+    assert.ok(Math.abs(parseNum(text) - want) < 1e-12, text + ' → ' + parseNum(text));
+  assert.deepEqual(readNumber('5%'), {value: 0.05, suffix: ''});
+  assert.deepEqual(readNumber('£1.2m'), {value: 1.2e6, suffix: 'm'});
+});
+
+test('percent with a magnitude suffix, a doubled sign, a bare sign or a stray symbol stays unreadable', () => {
+  for(const bad of ['5k%', '5%k', '5m%', '-£-5', '£', '%', '£%', '5%%', '£5%', '5£', '£ £5', '£e5'])
+    assert.ok(Number.isNaN(parseNum(bad)), JSON.stringify(bad));
 });

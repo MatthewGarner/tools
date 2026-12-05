@@ -3,7 +3,7 @@ import {offer as provide} from '../assets/recent-ui.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* Simulation + verdict copy live in ./engine.js (pure, tested); this script owns the DOM. */
 import {simulate, verdictCopy, flipAnalysis, flipCopy, orderDiff, orderDiffCopy, perRowKnife, sliderScale,
-  readWeight, readWobbleWeights, readWobbleScores, readLinkItems, parsePaste, weightWobbleText, wobbleFactorText, mdCell, NSIM_TEXT} from './engine.js';
+  readWeight, readWobbleWeights, readWobbleScores, readLinkItems, parsePaste, pasteMessage, weightWobbleText, wobbleFactorText, mdCell, NSIM_TEXT} from './engine.js';
 import {readHashState, writeHashState, encodeHash, fmt} from '../assets/series.js';
 import {captureFlip, applyFlip, motionStill} from '../assets/motion.js';
 import {EXAMPLES, DEFAULT_CRITERIA, DEFAULT_EFFORT} from './examples.js';
@@ -542,18 +542,16 @@ document.addEventListener('keydown', e => {
   }
 });
 $('pastego').addEventListener('click', () => {
-  const {items, bad} = parsePaste($('pastearea').value);
-  const err = $('perr');
-  if(!items.length){
-    err.textContent = 'No rows parsed — expected: name, then 4 numbers per line.';
-    return;
-  }
-  err.textContent = bad.length ? items.length + ' imported; ' + bad.length + ' line(s) skipped (couldn’t read 4 numbers).' : '';
+  const names = state.criteria.length === 3 ? [...state.criteria.map(c => c.name), state.effort.name] : undefined;
+  const result = parsePaste($('pastearea').value, names);
+  const message = pasteMessage(result), {items} = result;
+  $('perr').textContent = message;
+  if(!items.length) return;
   clearRemovalHistory();
   state.items = items;
   syncCapacity();
   renderRows();
-  if(!bad.length){
+  if(!message){
     setPaste(false, {focus: false});
     $('pastearea').value = '';
   }

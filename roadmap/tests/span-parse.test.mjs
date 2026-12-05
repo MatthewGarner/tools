@@ -79,3 +79,51 @@ test('horizonContinuation continues quarters and months, and refuses a non-time 
   assert.deepEqual(horizonContinuation(['Nov 2026', 'Dec 2026']).slice(0, 2), ['Jan 2027', 'Feb 2027']);
   assert.equal(horizonContinuation(['Now', 'Next', 'Later']), null);
 });
+
+/* a span written at the very END of the line, after the note and/or the link, is read too: DSL.md used to document
+   `[-- note] [-> url] [xN]`, and the title-adjacent spelling is the one the app writes. */
+test('a trailing xN after a note is the span, not note text', () => {
+  const it = parse(QUARTERLY + 'Q3 2026\nCore: Thing -- some note x2').items[0];
+  assert.equal(it.span, 2);
+  assert.equal(it.note, 'some note');
+  assert.equal(it.title, 'Thing');
+});
+
+test('a trailing xN after a link is the span and the link survives', () => {
+  const it = parse(QUARTERLY + 'Q3 2026\nCore: Thing -> https://example.com/a x3').items[0];
+  assert.equal(it.span, 3);
+  assert.equal(it.url, 'https://example.com/a');
+  assert.equal(it.title, 'Thing');
+});
+
+test('a trailing xN after note and link: span, note and link all read', () => {
+  const it = parse(QUARTERLY + 'Q3 2026\nCore: Thing -- some note -> https://example.com x2').items[0];
+  assert.equal(it.span, 2);
+  assert.equal(it.note, 'some note');
+  assert.equal(it.url, 'https://example.com');
+});
+
+test('the title-adjacent span stays canonical and reads exactly as before', () => {
+  const m = parse(QUARTERLY + 'Q3 2026\nCore: Thing x2 -- some note -> https://example.com');
+  const it = m.items[0];
+  assert.equal(it.span, 2);
+  assert.equal(it.note, 'some note');
+  assert.equal(it.url, 'https://example.com');
+  assert.deepEqual(m.warnings, []);
+});
+
+test('a span in both places: the title-adjacent one wins and a soft warning says the other was ignored', () => {
+  const m = parse(QUARTERLY + 'Q3 2026\nCore: Thing x2 -- some note x3');
+  const it = m.items[0];
+  assert.equal(it.span, 2);
+  assert.equal(it.note, 'some note');
+  assert.equal(m.warnings.length, 1);
+  assert.match(m.warnings[0], /^line 3: .*ignored x3/);
+});
+
+test('without a time axis a trailing x2 after a note stays note text', () => {
+  const m = parse('Now\nCore: Thing -- twice weekly x2');
+  assert.equal(m.items[0].note, 'twice weekly x2');
+  assert.equal(m.items[0].span, 1);
+  assert.deepEqual(m.warnings, []);
+});

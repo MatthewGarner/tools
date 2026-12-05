@@ -1,14 +1,14 @@
 /* Formula parsing + Monte Carlo + sensitivity live in ./engine.js (pure, tested);
    this script owns the DOM. */
 import {parseNum, tokenize, parse, collectVars, evalNode,
-  distMedian, effDist, Z90, summariseEstimate, probExceeds, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
+  distMedian, effDist, Z90, summariseEstimate, divisorCrossings, probExceeds, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
 import {readHashState, writeHashState, encodeHash} from '../assets/series.js';
 import {renderDriverTree} from './render-driver.js';
 import {histLayout} from './histlayout.js';
 import {mountPour, pourVerdict} from './pour.js';
 import {confess, asciiNum, CAP} from './solve.js';
 import {SEEDS, N, POUR_GRAINS, CF_SEED, CF_N} from './seeds.js';
-import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, probText, evenOdds, invalidNote,
+import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, p50Name, probText, evenOdds, invalidNote,
   unmeasuredNote, underflowNote, arithmeticSentence, waitingMessage, suffixWarnings, distOverrideNotes,
   estimateMethod, rangeAria, nothingPlausible, cashflowMethod, pctProb} from './words.js';
 import {simulateCashflow} from './cashflow.js';
@@ -111,7 +111,7 @@ function reviewDetail(){
   }
   const selected = reviewSelection;
   const values = {p10:last.p10, p50:last.p50, p90:last.p90};
-  const names = {p10:'P10 — low case', p50:'P50 — best guess', p90:'P90 — high case'};
+  const names = {p10:'P10 — low case', p50:'P50 — ' + p50Name(!!last.caution.sentence), p90:'P90 — high case'};
   const explanations = {
     p10:'Nine of ten simulated outcomes sit above this point.',
     p50:'Half of simulated outcomes sit above and half below this point.',
@@ -621,8 +621,10 @@ function lint(){
   const bases = Object.fromEntries(varNames.map(name => [name, normalizeReceipt(varState.get(name)?.base)]).filter(([, base]) => base));
   const rangeTexts = varNames.map(name => ({name, lo: varState.get(name).lo, hi: varState.get(name).hi}));
   const extraNotes = [...suffixWarnings({toks, ranges: rangeTexts, varNames}), ...distOverrideNotes(varNames, ranges, dists)];
+  /* a divisor that takes both signs: the verdict gives way to a caution, or a note follows it (words.divisorCaution) */
+  const caution = divisorCaution(divisorCrossings({ast, varNames, ranges, dists}, {seed: SEEDS[active]}));
   last = {ast, ranges, dists, bases, varNames, valid: sorted, sorted, exact, p10, p50, p90, sens, fullRatio, unmeasured,
-    invalid: N - sorted.length, extraNotes};
+    invalid: N - sorted.length, extraNotes, caution};
   // pour needs at least one ranged driver AND a finite all-medians point estimate to pour FROM
   // (e.g. a / b with b crossing 0 pins to a 0 divisor → no spout); disable with a reason, never a dead button.
   const meds = Object.create(null); for(const n of varNames){ const [lo, hi] = ranges[n]; meds[n] = lo === hi ? lo : distMedian(lo, hi, dists[n]); }
@@ -697,13 +699,14 @@ function renderResults(){
   paintMetrics($('metrics'), '', []);
   updateModelTrace();
   reviewDetail();
-  const sayText = verdictSentence(p10Text, p50Text, p90Text, unit);
+  const sayText = r.caution.sentence ?? verdictSentence(p10Text, p50Text, p90Text, unit);
   const ratio = (r.p10 > 0) ? r.p90 / r.p10 : NaN;
   const spreadText = isFinite(ratio)
     ? 'Spread: ×' + ratioStr(ratio) + ' (P90 / P10)' + (ratio > 10 ? ' — an order-of-magnitude answer, and that’s fine.' : '')
     : 'Spread: ' + fmt(r.p90 - r.p10) + ' (P90 − P10)';
   const notes = [];
   if(r.invalid > 0) notes.push(invalidNote(r.invalid, N));
+  notes.push(...r.caution.notes);
   if(r.unmeasured.length) notes.push(unmeasuredNote(r.unmeasured));
   const tiny = underflowNote(r.sorted, r.ranges, r.ast);
   if(tiny) notes.push(tiny);
@@ -739,7 +742,8 @@ function renderResults(){
   $('p10').textContent = p10Text;
   $('p50').textContent = p50Text;
   $('p90').textContent = p90Text;
-  paintVerdict($('verdict'), sayText, p50Text);
+  paintVerdict($('verdict'), sayText, r.caution.sentence ? '' : p50Text);
+  $('reviewp50').querySelector('.tl').textContent = 'P50 · ' + p50Name(!!r.caution.sentence);
   $('provenance').textContent = 'Input receipts: ' + receiptSummary(r.varNames) +
     '. They describe how each range entered this model, not how certain it is.';
   $('spread').textContent = spreadText;
@@ -1305,13 +1309,15 @@ for(const ex of EXAMPLES){
   estimateExampleButtons.push(b);
   $('chips').appendChild(b);
 }
+/* what a copied summary says about divisors that cross zero, as plain sentences */
+const cautionLines = c => [c.sentence && c.sentence.replace(/[“”]/g, ''), ...c.notes].filter(Boolean);
 $('copy').addEventListener('click', async () => {
   ensureFreshEstimate();
   if(!last) return;
   await flushEstimateHash();
   const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + ' — ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + ' — ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
     (last.p10 > 0 ? ' (spread ×' + ratioStr(last.p90 / last.p10) + ')' : '') +
-    ' — ' + $('formula').value + ' — Input receipts: ' + receiptSummary(last.varNames) + ' — ' + location.href;
+    ' — ' + $('formula').value + ' — Input receipts: ' + receiptSummary(last.varNames) + cautionLines(last.caution).map(t => ' — ' + t).join('') + ' — ' + location.href;
   try{
     await navigator.clipboard.writeText(txt);
     $('copy').textContent = 'Copied';
@@ -1331,7 +1337,7 @@ $('copydoc').addEventListener('click', async () => {
     threshold: t !== null ? {text: fmt(t), pct: $('tout').textContent} : null,
     vars: currentVarNames.map(name => varState.get(name)).map((st, i) => st && ({name: currentVarNames[i], lo: st.lo, hi: st.hi, uniform: st.dist === 'uni', receipt: receiptLabel(st.base)})).filter(Boolean),
     lever: last.sens.length > 1 ? leverLine(last.sens, isFinite(last.fullRatio) ? '×' + ratioStr(last.fullRatio) : fmt(last.p10) + ' – ' + fmt(last.p90)) : '',
-    pour: pourVerdictText,
+    pour: pourVerdictText, caution: cautionLines(last.caution).join(' '),
     confession: lastConfess ? $('confessverdict').textContent.replace(/\s*(Adopt|Undo)$/, '').trim() : '',
     compare: pcmp !== null ? {a: fmt(lastBy.A.p50), b: fmt(lastBy.B.p50), pct: pcmp} : null,
     method: estimateMethod(last.varNames, last.ranges, last.dists, N, !!last.exact), link: location.href});
@@ -1367,7 +1373,7 @@ function distExport(embed = true){
   return (embed ? embedChapterFonts : svg => svg)(renderResultCard({
     question: $('estimatequestion').value.trim(), unit: $('estimateunit').value.trim(), formula: $('formula').value.trim(),
     p10: r.p10, p50: r.p50, p90: r.p90, p10Text: fmt(r.p10), p50Text: fmt(r.p50), p90Text: fmt(r.p90),
-    verdict: shown.verdict, spread: shown.spread, method: shown.method,
+    verdict: shown.verdict, split: !!r.caution?.sentence, spread: shown.spread, method: shown.method,
     layout: L, fill: own, threshold: tv, loText: L.ok ? fmt(L.lo) : '', hiText: L.ok ? fmt(L.hi) : '',
     threshText: tv !== null ? 'Chance the answer exceeds ' + fmt(tv) + ' = ' + threshPctText() : '',
     outline: other && L.ok ? outlineOf(other, L) : null, outlineColor: otherLetter === 'A' ? C.accent : C.accent2,

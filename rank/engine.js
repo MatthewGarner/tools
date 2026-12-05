@@ -30,28 +30,52 @@ const fmtX = f => (Math.round(f * 100) / 100) + '×';
 export const wobbleFactorText = ww => ww > 0 ? 'up to ' + fmtX(1 + ww / 100) + ' larger or smaller' : 'no wobble';
 export const weightWobbleText = ww => ww > 0 ? 'weights ' + wobbleFactorText(ww) : 'no weight wobble';
 
-/* paste import: "name, V, T, R, E" rows (comma, tab or | separated). Pure. */
-export function parsePaste(text){
-  const items = [], bad = [];
-  for(const rawLine of text.split(/\r?\n/)){
-    const line = rawLine.trim();
-    if(!line) continue;
-    if(/^\|?[\s:|-]+\|?$/.test(line)) continue;            // markdown separator row
+/* paste import: "name, V, T, R, E" rows (comma, tab or | separated). Pure. Beside `items`: `changed` (cells stored
+   differently from typed), `bad` ({line, text, reason}), `header` (first non-numeric row, before any data) */
+const PASTE_COLUMNS = ['Value', 'Time criticality', 'Risk reduction', 'Effort'];
+export function parsePaste(text, columns = PASTE_COLUMNS){
+  const items = [], bad = [], changed = [];
+  let header = null;
+  const skip = (line, text, reason) => bad.push({line, text, reason});
+  text.split(/\r?\n/).forEach((rawLine, li) => {
+    const line = rawLine.trim(), at = li + 1;
+    if(!line) return;
+    if(/^\|?[\s:|-]+\|?$/.test(line)) return;   // markdown separator row
     let parts;
     if(line.includes('|')) parts = line.split('|').map(s => s.trim()).filter(Boolean);
     else if(line.includes('\t')) parts = line.split('\t').map(s => s.trim());
     else parts = line.split(',').map(s => s.trim());
-    if(parts.length < 5){ bad.push(line); continue; }
-    const nums = parts.slice(-4).map(Number);
+    if(parts.length < 5) return skip(at, line, 'needs a name and four numbers');
+    const cells = parts.slice(-4), nums = cells.map(Number);
     if(nums.some(v => !isFinite(v) || v <= 0)){
-      // probably a header row — skip silently if nothing numeric at all
-      if(parts.slice(-4).every(v => isNaN(Number(v)))) continue;
-      bad.push(line); continue;
+      if(cells.every(v => isNaN(Number(v)))){
+        if(!header && !items.length){ header = {line: at, text: line}; return; }
+        return skip(at, line, 'no numbers in the score cells');
+      }
+      return skip(at, line, 'needs four numbers above 0');
     }
-    const scores = nums.map(v => readScore(v));
-    items.push({name: parts.slice(0, parts.length - 4).join(' '), s: scores.slice(0, 3), e: scores[3]});
+    const scores = nums.map(v => readScore(v)), name = parts.slice(0, -4).join(' ');
+    scores.forEach((stored, ci) => { if(stored !== nums[ci]) changed.push({name, column: columns[ci], typed: nums[ci], stored}); });
+    items.push({name, s: scores.slice(0, 3), e: scores[3]});
+  });
+  return {items, bad, changed, header};
+}
+
+/* the line under the paste box: empty when nothing changed or was skipped; lists `limit` of each */
+export function pasteMessage({items, bad, changed}, limit = 6){
+  const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
+  const parts = [];
+  if(!items.length) parts.push('No rows parsed — expected: name, then 4 numbers per line.');
+  else if(changed.length || bad.length) parts.push(items.length + ' imported.');
+  if(changed.length){
+    const shown = changed.slice(0, limit).map(c => c.name + ' (' + c.column + ' ' + c.typed + ' → ' + c.stored + ')');
+    parts.push('Changed to fit the 1–10 scale: ' + shown.join('; ') + more(changed.length) + '.');
   }
-  return {items, bad};
+  if(bad.length){
+    const shown = bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')');
+    parts.push('Skipped: ' + shown.join('; ') + more(bad.length) + '.');
+  }
+  return parts.join(' ');
 }
 
 /* a saved link's rows: every cell read through the same bounds as a typed one. An

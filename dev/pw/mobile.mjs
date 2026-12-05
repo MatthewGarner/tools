@@ -1068,6 +1068,16 @@ if(scope.wants("why")){
   });
   ok(tree.outline && tree.cards >= 3 && tree.count >= 3, `why: Causal Tree phone renders source-order outline cards (${tree.cards})`);
   ok(tree.route, 'why: Causal Tree phone keeps a full visible causal breadcrumb');
+  /* the last breadcrumb line's baseline to the top of the title's capitals (0.72 em): 2px or more of air, and the card still holds its text */
+  const crumbs = await page.evaluate(() => [...document.querySelectorAll('#preview svg [data-causal-breadcrumb]')].map(g => {
+    const last = g.lastElementChild, title = g.nextElementSibling, card = g.parentElement, box = card.querySelector('rect');
+    const bottom = +box.getAttribute('y') + +box.getAttribute('height');
+    return {gap: (+title.getAttribute('y') - 0.72 * +title.getAttribute('font-size')) - +last.getAttribute('y'),
+      inside: [...card.querySelectorAll('text')].every(t => +t.getAttribute('y') <= bottom)};
+  }));
+  ok(crumbs.length >= 2 && crumbs.every(c => c.gap >= 2),
+    `why: every breadcrumb clears the title beneath it by 2px or more (gaps ${crumbs.map(c => c.gap.toFixed(1)).join(', ')})`);
+  ok(crumbs.every(c => c.inside), 'why: the card grows with the breadcrumb gap, every line stays inside its border');
   ok(tree.targets, 'why: Causal Tree phone menu and state targets are all at least 44px');
   ok(tree.scrollWidth <= tree.width + 1, `why: Causal Tree phone has no page h-scroll (${tree.scrollWidth} <= ${tree.width})`);
   const baseline = await page.evaluate(() => localStorage.getItem('why-src'));

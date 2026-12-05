@@ -3,7 +3,7 @@
 export const mdEscape = s => String(s ?? '').replace(/[\\|*_`\[\]<>]/g, '\\$&');
 
 /* data: {question, unit, formula, p10, p50, p90, ratio, threshold: {text, pct} | null, vars: [{name, lo, hi, uniform, receipt}],
-   lever, pour, confession, compare: {a, b, pct} | null, method, link}. Figures arrive as the page prints them. */
+   lever, pour, caution, confession, compare: {a, b, pct} | null, method, link}. Figures arrive as the page prints them. */
 export function estimateMarkdown(d){
   const lines = [];
   if(d.question) lines.push(mdEscape(d.question), '');
@@ -12,6 +12,7 @@ export function estimateMarkdown(d){
   let head = 'P50 ≈ **' + d.p50 + '** · 80% range ' + d.p10 + ' – ' + d.p90;
   if(d.ratio) head += ' (spread ×' + d.ratio + ')';
   lines.push(head);
+  if(d.caution) lines.push('', '**' + mdEscape(d.caution) + '**');
   if(d.threshold) lines.push('P(> ' + mdEscape(d.threshold.text) + ') = ' + d.threshold.pct);
   lines.push('');
   lines.push('Assumptions (90% intervals' + (d.vars.some(v => v.uniform) ? '; a uniform input is its full range' : '') + '):');
