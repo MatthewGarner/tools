@@ -1,4 +1,5 @@
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, saved trees, exports, boot. */
@@ -773,3 +774,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'palette', 'accent', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'tree', editor});
