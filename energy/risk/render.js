@@ -5,9 +5,10 @@ import {esc, txt, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.j
 import {niceTicks} from '../../assets/series.js';
 import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT, RANGE_KEY} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
+import {plainNum} from '../number-form.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
-const num = v => v === Infinity ? '∞' : (Math.round(v * 100) / 100).toString();
+const num = v => v === Infinity ? '∞' : plainNum(Math.round(v * 100) / 100, 12);
 /* axis labels: a true minus sign (num() also feeds the editable raw values, which must stay parseable) */
 const axisNum = v => v < 0 ? '−' + num(-v) : num(v);
 

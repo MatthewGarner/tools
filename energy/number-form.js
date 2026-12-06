@@ -1,3 +1,4 @@
+import {fmt} from '../assets/series.js';
 /* Numbers the Energy text pages (Risk, Cycles) do not read whole. One decision, applied by both
    parsers: scientific notation is NOT accepted (1e3, 9e1, 1e999), nor is a thousands comma (5,000),
    a decimal comma (1,5), a doubled sign (--5), a doubled percent (50%%), a k on a figure (5k) or a number with more than
@@ -43,4 +44,26 @@ export function say(n, digits = 4){
   if(a >= 1e15) return sign + 'over 1,000,000,000,000,000';
   if(a < 1e-6) return sign + 'under 0.000001';
   return String(Number(v.toPrecision(digits)));
+}
+
+/* assets/series.js fmt(), without the two places it prints an exponent: below 0.001 (1.4e-4) and above
+   a quadrillion. Tiny figures show as 4 decimal places (or 0), huge ones as "over 1,000T". */
+export function fmtShown(v){
+  if(!Number.isFinite(v)) return fmt(v);
+  const a = Math.abs(v);
+  if(a >= 1e15) return (v < 0 ? '−' : '') + 'over 1,000T';
+  if(a > 0 && a < 0.001) return a < 0.00005 ? '0' : (v < 0 ? '−' : '') + String(Number(a.toFixed(4)));
+  return fmt(v);
+}
+
+/* A number for a label: four significant digits, never an exponent. A tiny figure is written out in
+   decimals (0.0000000001), a huge one is said in words (say()). */
+export function plainNum(v, digits = 4){
+  const n = Number(v);
+  if(!Number.isFinite(n)) return say(n);
+  const s = String(Number(n.toPrecision(digits)));
+  if(!/e/i.test(s)) return s;
+  const a = Math.abs(n);
+  if(a < 1) return Number(n.toPrecision(digits)).toFixed(Math.min(20, Math.ceil(-Math.log10(a)) + digits)).replace(/0+$/, '').replace(/\.$/, '');
+  return say(n);
 }

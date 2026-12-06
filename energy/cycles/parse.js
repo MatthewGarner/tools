@@ -58,6 +58,7 @@ export function parse(text){
     m.cycles = {budget, years: Math.round(parseFloat(yearsRaw))};
     if(perDay !== null) m.cycles.perDay = perDay;
     if(m.cycles.years < 1) refuse('cycles needs a horizon of at least 1 year (' + yearsRaw + 'yr rounds to ' + m.cycles.years + ')');
+    else if(m.cycles.years > 100) refuse('cycles needs a horizon of no more than 100 years (' + yearsRaw + ' years is far past what any warranty or belief supports; 30 is the honest cap)');
     else if(String(m.cycles.years) !== String(parseFloat(yearsRaw))) warn('horizon ' + yearsRaw + 'yr rounded to ' + m.cycles.years);
     if(m.cycles.years > 30) warn('a ' + m.cycles.years + '-year horizon — beliefs this far out are decoration; 30 is the honest cap');
   };

@@ -10,10 +10,11 @@ import {niceTicks} from '../../assets/series.js';
 import {fmtUnit, fmtPrice, fmtRough, verdict, LEAVES_OUT, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {placeLabels} from './labels.js';
+import {plainNum} from '../number-form.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
-const numStr = v => String(Number(Number(v).toPrecision(4)));
+const numStr = v => plainNum(v);
 /* the same grouping the receipt and the warnings use ("10,950"); display only, the edit targets keep the bare number */
 const grp = s => String(s).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 const group = v => grp(numStr(v));

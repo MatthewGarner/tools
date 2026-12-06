@@ -3,6 +3,7 @@
    Every number the UI quotes is defined in this file and only here.
    Spec: docs/superpowers/specs/2026-07-06-cycle-budget-design.md §2. */
 import {mulberry32, gaussian, quantile, fmt, rangeSampler} from '../../assets/series.js';
+import {fmtShown} from '../number-form.js';
 import {complete} from './parse.js';
 import {rangeQuantile} from '../../assets/quantile-grid.js';
 
@@ -278,7 +279,7 @@ export function simulate(model, {seed = 1, n = 10000} = {}){
 export function fmtUnit(v, unit){
   const m = String(unit).match(/^([£$€])(.*)$/);
   const z = Math.abs(v) < 1e-9;
-  const s = fmt(z ? 0 : Math.abs(v));
+  const s = fmtShown(z ? 0 : Math.abs(v));
   /* a negative amount is −£30, never £−30 */
   const sign = !z && v < 0 ? '−' : '';
   return m ? sign + m[1] + s + m[2] : sign + s + ' ' + unit;

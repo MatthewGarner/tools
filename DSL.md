@@ -849,6 +849,7 @@ optional trailing `"label"`):
   (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
   `45k..130k` is read as `45..130` with one warning when `unit:` is already thousands (the default
   `£k/MW/yr`), and refused when it is not.
+- Numbers are written in plain digits, here and on `/cycles`: scientific notation (`1e3`), a thousands or decimal comma (`5,000`, `1,5`), a doubled sign (`--5`) or percent (`50%%`) and a figure of more than 15 digits are not read. The line is not used, and the warning says what was written and what to write (`1e3 is not read; write 1000`). A `merchant:` line that cannot be read is reported as unreadable, not as missing.
 - `floor: LEVEL [share N%] [fee N]` — a revenue floor.
 - `toll: FIXED [fee N]` — a fixed tolling payment.
 - `insure: premium P attach A [limit L]` — an insurance structure.
