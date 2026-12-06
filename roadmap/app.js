@@ -537,7 +537,9 @@ function doRefresh(){
     const nativeWidth = model.style === 'board' ? 1440 : chapterNativeWidth(model);
     // Source authoring reflows to the available stage; exports keep native width.
     const authorWidth = !ws.collapsed() && !ws.reading() ? Math.min(nativeWidth, previewEl.clientWidth) : nativeWidth;
-    const svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
+    let svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
+    /* a word that cannot fit the squeezed pane is never cut: keep the natural width and let the pane pan */
+    if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
     if(svg !== lastSvg){
       // drop-reorder / date edits glide cards to their new home (shared FLIP,
       // keyed data-key=title, zoom-scale-aware). Gated to drops via flipNext.

@@ -60,7 +60,19 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
   return facts;
 }
 
+/* The squeezed authoring layout (a live render narrower than the plan's own width, not a phone): titles
+   step down a pixel at a time until no title word is cut, never below TITLE_FLOOR — 14px is still above
+   the 12.5px facts under it, so the title stays the loudest line on a card. Words that still break are
+   reported (`wordsBreak`) and the page keeps the natural width instead. Exports never take this path. */
+const TITLE_FLOOR = 14;
 export function layoutChapter(model, ctx = {}){
+  const squeezed = !ctx.slide && ctx.width >= 520 && ctx.width < chapterNativeWidth(model) && !ctx.layoutProbe;
+  if(!squeezed) return layoutOnce(model, ctx);
+  let drop = 0, L = layoutOnce(model, {...ctx, titleDrop: 0});
+  while(L.brokenTitles && drop < 22 - TITLE_FLOOR) L = layoutOnce(model, {...ctx, titleDrop: ++drop});
+  return {...L, wordsBreak: L.brokenTitles || L.brokenOther, titleDrop: drop};
+}
+function layoutOnce(model, ctx = {}){
   const measure = ctx.measure || defaultMeasure;
   const type = resolveTypography(model);
   const style = ctx.style || model.style || 'grid';
@@ -82,7 +94,7 @@ export function layoutChapter(model, ctx = {}){
   const metaBase = phone ? 12 : compactSlide ? 14 : CHAPTER_TYPE.meta;
   const noteBase = phone ? 16 : compactSlide ? 16 : CHAPTER_TYPE.note;
   const meta = q(metaBase);
-  const itemSize = q(phone ? 20 : compactSlide ? 20 : style === 'grid' ? 22 : CHAPTER_TYPE.item);
+  const itemSize = Math.max(ctx.titleDrop ? TITLE_FLOOR : 0, q(phone ? 20 : compactSlide ? 20 : style === 'grid' ? 22 : CHAPTER_TYPE.item) - (ctx.titleDrop || 0));
   const noteSize = q(noteBase);
   const headingSize = q(phone ? 32 : compactSlide ? 32 : CHAPTER_TYPE.section);
   const addSpace = ctx.edit && !ctx.slide ? 48 : 0;
@@ -340,7 +352,10 @@ export function layoutChapter(model, ctx = {}){
     // lanes and horizons, so the furniture sits in the same place on every slide of the set.
     const railLanes=ctx.slide ? [...new Set(sourceModel.items.map(i=>i.lane||''))] : lanes;
     const longLanes=railLanes.some(l=>text(l,182,28,{family:type.display}).lines.length>3);
-    const rail=!longLanes && railLanes.some(Boolean)?Math.min(210,inner*.16):0;
+    /* squeezed: the lane column is at least as wide as its longest word; if that is too much of the pane the names run across the top */
+    const laneWord=ctx.titleDrop!==undefined?Math.max(0,...railLanes.flatMap(l=>String(l).split(/\s+/)).map(w=>measure(w,fontSpec(type.display,28,type.displayWeight)))) + 30:0;
+    const wideLane=ctx.titleDrop!==undefined && laneWord>inner*.3;
+    const rail=!longLanes && !wideLane && railLanes.some(Boolean)?Math.min(210,Math.max(inner*.16,laneWord)):0;
     const gx=margin+rail, cw=(inner-rail)/model.horizons.length;
     let headerH=0;
     if(ctx.slide){
@@ -366,7 +381,7 @@ export function layoutChapter(model, ctx = {}){
     const laneLabelRows=[];   // a long lane name sits across the columns, so the column rules stop short of it
     for(const lane of lanes){
       const top=y, tracks=[];
-      if(lane && longLanes){const label=text(lane,inner,18,{weight:500});sections.push({name:lane,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true,lane,laneTop:top});laneLabelRows.push([y,y+label.lines.length*label.step+8]);y+=label.lines.length*label.step+18;}
+      if(lane && (longLanes||wideLane)){const label=text(lane,inner,18,{weight:500});sections.push({name:lane,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true,lane,laneTop:top});laneLabelRows.push([y,y+label.lines.length*label.step+8]);y+=label.lines.length*label.step+18;}
       const items=model.items.filter(i=>i.lane===lane).slice().sort((a,b)=>a.h-b.h||a.srcLine-b.srcLine);
       for(const item of items){
         const span=Math.max(1,Math.min(item.span||1,model.horizons.length-item.h));
@@ -376,7 +391,7 @@ export function layoutChapter(model, ctx = {}){
       }
       for(const track of tracks){for(const row of track.rows){row.y=y;row.h=track.height;rows.push(row);} y+=track.height+(compactGrid?4:8);}
       y=Math.max(y,top+80);
-      if(lane && !longLanes){const label=text(lane,rail-28,28,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y:top+12,w:rail-28,h:label.lines.length*label.step,lane,laneTop:top,label,small:true});y=Math.max(y,top+label.lines.length*label.step+28);}
+      if(lane && !longLanes && !wideLane){const label=text(lane,rail-28,28,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y:top+12,w:rail-28,h:label.lines.length*label.step,lane,laneTop:top,label,small:true});y=Math.max(y,top+label.lines.length*label.step+28);}
       for(const h of allIndices)dropzones.push({x:gx+h*cw,y:top,w:cw,h:y-top,horizon:h,lane});
       if(lane)panels.push({x:margin-14,y:top+6,w:3,h:Math.max(44,y-top-12),role:'accent'});
       y+=addSpace;lines.push({x:margin-14,y,x2:width-rightPad,y2:y});y+=10;
@@ -434,5 +449,8 @@ export function layoutChapter(model, ctx = {}){
   // The Board's accent bar and tint panel run to the cursor (a card gap below the last card); on a slide they stop at the body bottom
   if(ctx.slide)for(const p of panels)if(p.role==='accent'||p.role==='tint')p.h=Math.min(p.h,bodyBottom-p.y);
   const fits=(ctx.slide ? inkBottom<=bodyBottom : footerY+36<=height) && allText.every(b=>b.x>=0 && b.x+Math.max(...b.lines.map(t=>measure(t,b.font)),0)<=width+1);
-  return {style,width,height,phone,type,margin,bodyTop,rows,sections,panels,lines,header,dropzones,footerY:ctx.slide?height-30:height-26,fits,railXFurniture,headerBand,contentBottom:bottom,inkBottom,bodyBottom,scale:k,boardIndices};
+  const split = b => b.text && b.lines.join(' ').split(' ').filter(Boolean).length > b.text.split(/\s+/).filter(Boolean).length;
+  const brokenTitles = rows.some(r => r.blocks.some(b => b.kind === 'title' && split(b)));
+  const brokenOther = rows.some(r => r.blocks.some(b => b.kind !== 'title' && split(b))) || sections.some(s => s.label && split(s.label));
+  return {brokenTitles,brokenOther,style,width,height,phone,type,margin,bodyTop,rows,sections,panels,lines,header,dropzones,footerY:ctx.slide?height-30:height-26,fits,railXFurniture,headerBand,contentBottom:bottom,inkBottom,bodyBottom,scale:k,boardIndices};
 }

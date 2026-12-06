@@ -32,7 +32,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 }
 // Fetched on first use, not at load: the Your work panel. Budgets measure first paint; the chunk has its own cap.
 // Likewise Roadmap's importer, fetched when the import box opens, and the assistant brief builder (File > Copy syntax for an assistant).
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js']);
+// Roadmap's Needs… checklist and the needs/fixed tag writers load when those card-menu rows are used.
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -627,6 +628,12 @@ test('the Roadmap importer chunk stays small', () => {
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
   // import.js alone, 27.9k: parse.js, its only import, is already in first paint.
   assert.ok(bytes <= 30_000, 'Roadmap importer chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('the Roadmap card-menu editors (Needs… checklist, tag writers) stay a small lazy chunk', () => {
+  const chunk = [...moduleGraph('roadmap/needs-menu.js'), ...moduleGraph('roadmap/edit-links.js')].filter((f, i, all) => all.indexOf(f) === i && !pageLoad('roadmap/index.html').has(f));
+  const bytes = chunk.reduce((a, f) => a + size(f), 0);
+  assert.ok(bytes <= 12_000, 'Roadmap editors chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('no orphaned shipped modules', () => {
