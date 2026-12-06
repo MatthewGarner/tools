@@ -1,6 +1,7 @@
 /* Case's source-backed native forms replace its former SVG edit-in-place surface.
    These flows cover the same phone/keyboard/undo contract plus reference history. */
 import {chromium} from 'playwright';
+import {EXAMPLES} from '../../case/examples.js';
 import {openExamples, trackErrors, report, tally, until, untilValue} from './_harness.mjs';
 const BASE=process.env.BASE||'http://localhost:8087';
 const browser=await chromium.launch();
@@ -42,8 +43,12 @@ await saved.close();
 await page.goto(BASE+'/case/',{waitUntil:'networkidle'});
 await openExamples(page);
 await page.locator('[data-shell-examples-list]').getByRole('button',{name:'Morrow · paid tier',exact:true}).click();
-await until(doc);
-const original=await doc();
+/* An untouched example is not saved work (assets/mobile.js shouldSaveSource), even
+   when picked from the Examples menu: the document before the first edit is the
+   example constant, and storage stays null until the text first differs from it. */
+const original=EXAMPLES.find(e=>e.id==='morrow').text;
+await until(()=>page.locator('#preview').textContent().then(t=>t.includes('Paid-tier launch remains undecided')));
+check('picked example is not saved work until edited',await doc()===null);
 check('Brief separates the approved pilot from the unresolved launch',(await page.locator('#preview').textContent()).includes('Paid-tier launch remains undecided'));
 await page.locator('[data-kind="claim"]').first().focus();
 await page.keyboard.press('Enter');
@@ -56,6 +61,7 @@ await page.getByLabel('Qualification',{exact:true}).fill('Conditional on the aut
 await page.getByRole('button',{name:'Save changes',exact:true}).click();
 await untilValue(doc,d=>d.includes('no guarantee.'));
 check('native form updates portable source',(await doc()).includes('qualification: Conditional on the authored inputs; no guarantee.'));
+check('first form edit is saved as work, not the bare example',(await doc())!==null&&(await doc())!==original);
 const edited=await doc();
 await page.getByRole('button',{name:'Edit source',exact:true}).click();
 await page.locator('.cm-content').click();await page.keyboard.press('ControlOrMeta+z');
@@ -116,6 +122,54 @@ check('deck preview has a real 16:9 slide',await page.locator('#deckcanvas svg')
 const download=page.waitForEvent('download');await page.getByRole('button',{name:'SVG slides',exact:true}).click();
 const file=await download;const {readFile}=await import('node:fs/promises');const zip=await readFile(await file.path());
 check('SVG deck ZIP includes source and embedded typography',zip.includes(Buffer.from('case-source.txt'))&&zip.includes(Buffer.from('data-chapter-fonts="embedded"'))&&zip.readUInt32LE(0)===0x04034b50);
+
+/* The deck dialog keeps its actions in view without scrolling the page or the dialog. */
+for(const [name,size] of [['1280x900',{width:1280,height:900}],['1024x768',{width:1024,height:768}],['iPhone 13',{width:390,height:844}]]){
+  await page.setViewportSize(size);await page.waitForTimeout(150);
+  const fit=await page.evaluate(()=>{const d=document.querySelector('#deckdialog').getBoundingClientRect();return {dialogBottom:d.bottom,vh:innerHeight,buttons:[...document.querySelectorAll('#deckdialog .dialog-actions button')].map(b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&r.width>0;})};});
+  check('deck dialog actions are in view at '+name+' ('+fit.buttons.length+' buttons, dialog bottom '+Math.round(fit.dialogBottom)+' of '+fit.vh+')',fit.buttons.length===3&&fit.buttons.every(Boolean)&&fit.dialogBottom<=fit.vh+1);
+}
+await page.setViewportSize({width:1500,height:1000});
+// The deck's own Print / PDF: record what the print path produces.
+await page.evaluate(()=>{window.__printed=0;window.print=()=>{window.__printed++;};});
+await page.getByRole('button',{name:'Print / PDF',exact:true}).click();
+await page.emulateMedia({media:'print'});
+const deckPdf=await page.pdf({preferCSSPageSize:true});
+const {writeFile:wf,mkdtemp}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {execFileSync}=await import('node:child_process');
+const tmp=await mkdtemp(tmpdir()+'/case-print-');
+await wf(tmp+'/deck.pdf',deckPdf);
+const pageCount=pdf=>(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
+check('deck Print / PDF prints the slides, one per page ('+pageCount(deckPdf)+' pages)',await page.evaluate(()=>window.__printed)===1&&pageCount(deckPdf)>=2);
+await page.emulateMedia({media:'screen'});await page.evaluate(()=>document.body.classList.remove('print-deck'));
+// Browser print of the page: the current view of the brief, on the light theme, without chrome or the editor.
+await page.emulateMedia({media:'print'});
+const printed=await page.evaluate(()=>{const v=document.querySelector('#printview'),r=v.getBoundingClientRect(),svg=v.querySelector('svg');return {shown:getComputedStyle(v).display!=='none'&&r.height>100,fill:svg.querySelector('rect').getAttribute('fill'),chrome:[...document.querySelectorAll('.mg-masthead,#workspace,#inspector,.mg-footer')].every(el=>el.getBoundingClientRect().height===0)};});
+check('Case source is dark while print is light: '+(await doc()).includes('theme: dark'),(await doc()).includes('theme: dark'));
+check('print media shows the brief on the light theme with the site chrome and editor hidden',printed.shown&&printed.fill==='#F6F3ED'&&printed.chrome);
+const pagePdf=await page.pdf({format:'A4'});await wf(tmp+'/page.pdf',pagePdf);
+let pdfText='';try{pdfText=execFileSync('pdftotext',[tmp+'/page.pdf','-'],{encoding:'utf8'});}catch{pdfText=null;}
+const question=(await doc()).match(/^question:\s*(.+)$/m)?.[1]||'';const verdictLine=(await doc()).match(/^headline:\s*(.+)$/m)?.[1]||(await doc()).match(/^verdict:\s*(.+)$/m)?.[1]||'';   // the page leads with the headline when there is one, else the verdict
+check('printed PDF carries the question and the verdict'+(pdfText===null?' (pdftotext unavailable: DOM assertion only)':''),pdfText===null?(await page.locator('#printview').textContent()).includes(question.slice(0,30)):pdfText.replace(/\s+/g,' ').includes(question.slice(0,30))&&pdfText.replace(/\s+/g,' ').includes(verdictLine.slice(0,30)));
+await page.emulateMedia({media:'screen'});
+// The closed rail has no tab at desktop width (a chevron there sat on the decision's kicker): Edit source opens it,
+// says so to assistive technology, and closing from the tab hands focus back to that button.
+{
+  const rail=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+  await rail.goto(BASE+'/case/',{waitUntil:'networkidle'});await rail.locator('#preview svg').first().waitFor();
+  const state=()=>rail.evaluate(()=>{const tab=document.getElementById('railtab'),btn=document.getElementById('editsource'),cm=document.querySelector('.cm-content');
+    const seen=e=>!!e&&e.checkVisibility()&&getComputedStyle(e).visibility!=='hidden';
+    return{tab:seen(tab),expanded:btn.getAttribute('aria-expanded'),controls:btn.getAttribute('aria-controls'),editor:seen(cm),focus:document.activeElement.id||document.activeElement.tagName};});
+  const closed=await state();
+  check('rail closed at 1280: no tab is drawn, Edit source is the control and reports collapsed',!closed.tab&&closed.expanded==='false'&&closed.controls==='cmhost'&&!closed.editor);
+  check('a plain load leaves focus where it was',closed.focus==='BODY');
+  await rail.locator('#editsource').click();await until(async()=>(await state()).editor);
+  const open=await state();
+  check('Edit source opens the rail, reports expanded and shows the tab that closes it',open.editor&&open.expanded==='true'&&open.tab);
+  await rail.locator('#railtab').click();await until(async()=>!(await state()).editor);await until(async()=>(await state()).focus==='editsource').catch(()=>{});
+  const shut=await state();
+  check('closing from the tab hides it again and returns focus to Edit source',!shut.tab&&shut.expanded==='false'&&shut.focus==='editsource');
+  await rail.close();
+}
 if(errors.length)console.log('Browser errors:',errors);
 check('no console or page errors',errors.length===0);
-await browser.close();console.log(results.join('\n'));report('case',{...tally(results),min:25});
+await browser.close();console.log(results.join('\n'));report('case',{...tally(results),min:30});

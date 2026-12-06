@@ -1,5 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* URL-local Proxy Hunt shell: source -> parse -> project -> render. */
 import {parse} from './parse.js';
@@ -15,7 +16,7 @@ import {wireExports} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -44,6 +45,18 @@ function fullSvg(){
   /* Static full exports are invariant to the transient live selection. */
   return renderHunt(fullHuntProjection(model),
     {colors:themeColors(), dark:isDark(), measure, interactive:false});
+}
+/* Print is the full hunt on the light theme, whatever the page is showing: the colours are read from the
+   light tokens in the same turn (no frame is painted between), then the page's own theme is put back. */
+function printSvg(){
+  if(!model || !hunt) return '';
+  const root = document.documentElement, was = root.dataset.theme;
+  root.dataset.theme = 'light';
+  const colors = themeColors();
+  if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
+  // The live drawing owns the title and description ids; a second copy must not repeat them.
+  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false})
+    .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, '');
 }
 function receiptSvg(){
   if(!hunt?.selectedReceipt) return null;
@@ -108,6 +121,7 @@ function paintAuthorVerdict(){
     boundary.hidden = false;
     return;
   }
+  paintVerdict(statement, '', '');   // clears the old document's text as well as hiding the slot
   statement.hidden = true;
   boundary.hidden = true;
   add.hidden = false;
@@ -133,12 +147,13 @@ function doRefresh(){
     preview.innerHTML = lastSvg;
     ws.applyZoom();
   }
+  $('printview').innerHTML = printSvg();
   renderChrome();
   renderWarningList($('warns'), model.warnings || []);
   setActionsEnabled(Boolean(lastSvg));
   $('receiptpng').disabled = !hunt?.selectedReceipt;
   $('receiptsvg').disabled = !hunt?.selectedReceipt;
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'proxy-src', text); }catch(_){ }
+  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'proxy-src', text); }catch(_){ }
   scheduleHash();
 }
 const refresh = rafBatched(doRefresh);
@@ -241,7 +256,8 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   if(hash && hash.e === 0) ws.setCollapsed(true);
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
   if(text) editor.setText(text);
-  else autoloadExample(() => editor.setText(EXAMPLES[0].src));
+  else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText());
 })();
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'proxy', editor, reset: () => { selectedTheoryId = null; }});

@@ -50,14 +50,14 @@ test('interactive wide questions are named keyboard buttons carrying stable pars
   const svg = renderInteractiveDoc(decisionBlock('groups') +
     'LATER\n  Growth: Club challenges [if groups]', {selectedKey:'groups'});
   assert.match(svg, /role="group" aria-labelledby="paths-tree-name paths-tree-description"/);
-  assert.match(svg, /data-kind="question" data-select-decision="" data-decision-key="groups" data-line="0" data-selected="true" aria-expanded="true" aria-controls="decision-inspector" tabindex="0" role="button" aria-label="Inspect question groups — 7 days overdue"/);
+  assert.match(svg, /data-kind="question" data-select-decision="" data-decision-key="groups" data-line="0" data-selected="true" aria-expanded="true" aria-controls="decision-inspector" tabindex="0" role="button" aria-label="Inspect question Groups — 7 days overdue"/);
 });
 
 test('interactive collapsed breadcrumbs retain a 44px hit target and answer-labelled button', () => {
   const svg = renderInteractiveDoc(decisionBlock('groups', '  answer: yes 2026-12-10\n') +
     'LATER\n  Growth: Club challenges [if groups]', {width:1});
   assert.match(svg, /data-kind="breadcrumb" data-select-decision="" data-decision-key="groups"/);
-  assert.match(svg, /aria-label="Inspect question groups — Answer: yes"/);
+  assert.match(svg, /aria-label="Inspect question Groups — Answer: yes"/);
   assert.match(svg, /<rect data-hit=""[^>]*height="44" fill="transparent"/);
 });
 
@@ -87,7 +87,7 @@ test('an unconditional item reads Included', () => {
 test('an open question with no assumption leaves its items Waiting for that question, by name', () => {
   const svg = renderDoc('today: 2026-12-01\n' + decisionBlock('groups') +
     'LATER\n  Growth: Club challenges [if groups]', '2026-12-01');
-  assert.match(svg, /Waiting for groups/);
+  assert.match(svg, /Waiting for Groups/);
   assert.doesNotMatch(svg, /Following an assumed/);
 });
 
@@ -95,7 +95,7 @@ test('an in-force assumption reads Following an assumed yes, never Waiting', () 
   const svg = renderDoc('today: 2026-12-22\n' + decisionBlock('groups', '  assume: yes 2026-12-22\n') +
     'LATER\n  Growth: Club challenges [if groups]');
   assert.match(svg, /Following an assumed yes/);
-  assert.doesNotMatch(svg, /Waiting for groups/);
+  assert.doesNotMatch(svg, /Waiting for Groups/);
 });
 
 test('an assumed no is distinguished from an assumed yes', () => {
@@ -158,7 +158,7 @@ test('answered compound work still waiting on another dependency renders wide an
     'LATER\n  Core: Launch after both [if approved and research]';
   for(const svg of [renderDoc(doc, '2026-12-20'), outlineDoc(doc, '2026-12-20')]){
     assert.match(svg, /Launch after both/);
-    assert.match(svg, /Waiting for research/);
+    assert.match(svg, /Waiting for Research/);
     assert.match(svg, /If so/);
   }
 });
@@ -183,7 +183,7 @@ test('answered-no continuations and mixed rejected work keep truthful arm labels
     '  Core: Unbuilt approved work [if approved]';
   for(const svg of [renderDoc(doc, '2026-12-20'), outlineDoc(doc, '2026-12-20')]){
     assert.match(svg, /Launch another way/);
-    assert.match(svg, /Waiting for research/);
+    assert.match(svg, /Waiting for Research/);
     assert.match(svg, /If not/);
     assert.match(svg, /Earlier approved work/);
     assert.match(svg, /Completed/);
@@ -223,7 +223,7 @@ test('a question is labelled with its NAME and state, never its question sentenc
     '  signal: invites per user >= 3\n  owner: growth squad\n  answer-by: 2026-12-15\n' +
     'LATER\n  Growth: Club challenges [if groups]';
   const svg = renderDoc(doc, '2026-12-01');
-  assert.match(svg, />groups</, 'the diamond carries the short name');
+  assert.match(svg, />Groups</, 'the diamond carries the short name');
   assert.doesNotMatch(svg, /Do people add three friends/,
     'the question sentence belongs in the inspector, not on the diamond');
 });
@@ -311,7 +311,7 @@ test('risk and blocked stay small tags; the conditional treatment owns the card'
   const svg = renderDoc('today: 2026-12-01\n' + decisionBlock('groups') +
     'LATER\n  Core: Risky thing [risk] [if groups]', '2026-12-01');
   assert.match(svg, /RISK/);
-  assert.match(svg, /Waiting for groups/, 'the conditional state still owns the card');
+  assert.match(svg, /Waiting for Groups/, 'the conditional state still owns the card');
 });
 
 test('all four work statuses, notes and projected dependency names render as separate card content', () => {
@@ -323,9 +323,9 @@ test('all four work statuses, notes and projected dependency names render as sep
   const svg = renderDoc(doc, '2026-12-01');
   for(const status of ['DONE', 'DOING', 'RISK', 'BLOCKED']) assert.match(svg, new RegExp('>' + status + '<'));
   assert.match(svg, /Preserve this note/);
-  assert.match(svg, /Needs · long-meaningful-decision-name/,
+  assert.match(svg, /Needs · Long meaningful decision name/,
     'the full primary decision name survives in the dependency tag title');
-  assert.match(svg, /Also · coach-pricing/);
+  assert.match(svg, /Also · Coach pricing/);
 });
 
 test('an item whose condition names no known question is kept in a labelled band', () => {
@@ -437,12 +437,12 @@ test('a real wide export is a complete named artefact with frame, regions, and g
   assert.match(svg, /role="img" aria-labelledby="paths-tree-name paths-tree-description"/);
   assert.match(svg, /<title id="paths-tree-name">Lantern paths — decision tree<\/title>/);
   assert.match(svg, /<desc id="paths-tree-description">Dated 2026-12-02\. 1 question, 2 items, 2 possible plans\./);
-  assert.match(svg, /Questions: groups: Open/);
+  assert.match(svg, /Questions: Groups: Open/);
   assert.match(svg, /Work: 1 included, 1 waiting/);
   assert.match(svg, /Tree boundary: 2 possible plans remain/);
   for(const text of ['Lantern paths', '2026-12-02',
     'SHARED WORK · IN EVERY PLAN', 'QUESTION PATHS · CHANGES WITH ANSWERS',
-    'One of two items depends on the groups answer']) assert.match(svg, new RegExp(text));
+    'One of the two open items depends on the groups answer']) assert.match(svg, new RegExp(text));
   assert.match(svg, /data-kind="artifact-verdict"/);
 });
 
@@ -499,7 +499,7 @@ test('the narrow outline carries dependency text and the possible-plan limit bou
   const compound = outlineDoc('today: 2026-12-01\n' + decisionBlock('groups') +
     decisionBlock('pricing') + 'LATER\n  Core: Joint [if groups and pricing] -- dependency note',
   '2026-12-01', 320);
-  for(const text of ['dependency note', 'Needs · groups', 'Also · pricing'])
+  for(const text of ['dependency note', 'Needs · Groups', 'Also · Pricing'])
     assert.match(compound, new RegExp(text));
 });
 
@@ -523,7 +523,7 @@ test('the outline stacks shared work, then each question with its arms', () => {
   assert.match(svg, /Resume position fix/);
   assert.match(svg, /If so/);
   assert.match(svg, /If not/);
-  assert.match(svg, /Waiting for groups/);
+  assert.match(svg, /Waiting for Groups/);
 });
 
 test('the narrow outline names every simple rejected item beneath its Not needed count', () => {
@@ -597,7 +597,7 @@ test('narrow long decision names and overdue deadlines occupy separate rows at 3
     assert.equal(labels.length, 2, `${width}px question header has exactly two text rows`);
     assert.equal(labels[0][1], labels[1][1], `${width}px state starts at the name's left edge`);
     assert.ok(Number(labels[1][2]) > Number(labels[0][2]), `${width}px baselines are disjoint`);
-    assert.match(labels[0][3], /international-coach/);
+    assert.match(labels[0][3], /International coach/);
     assert.equal(labels[1][3], '7 days overdue · Due 15 Dec',
       `${width}px retains both overdue state and due date`);
   }

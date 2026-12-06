@@ -71,6 +71,8 @@
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
+          <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
+          <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
           <a href="/backup/" data-act="backup">Backup &amp; restore</a>
         </div>
       </details>
@@ -92,11 +94,11 @@
         <h4>Config</h4>
         <dl>
           <dt><code data-try="">battery: 100MW / 200MWh</code></dt>
-          <dd>nameplate power / energy (required)</dd>
+          <dd>nameplate power / energy (required); GW and GWh also work. Power does not change the result: only the energy does</dd>
           <dt><code data-try="">spread: 35..85</code></dt>
-          <dd>£/MWh: the day's best <em>achieved</em> spread, 90% range across days (required)</dd>
+          <dd>£/MWh: the day's best <em>achieved</em> spread, 90% range across days, never below 0 (required). A £ on the numbers is fine</dd>
           <dt><code data-try="">charge: 15..45</code></dt>
-          <dd>£/MWh buy price for the efficiency penalty; assumed 45% of spread if omitted</dd>
+          <dd>£/MWh buy price for the efficiency penalty; <code>45% of spread</code> works too. If omitted: 45% of the median spread, the same every day</dd>
           <dt><code data-try="">second: 35..60%</code></dt>
           <dd>second cycle's spread as % of the day's best — a good second happens on a good day</dd>
           <dt><code data-try="">drift: -4..0 %/yr</code></dt>
@@ -104,11 +106,11 @@
           <dt><code data-try="">rte: 86..90%</code></dt>
           <dd>round-trip efficiency (required)</dd>
           <dt><code data-try="">fade: 0.006..0.012 %/cycle</code></dt>
-          <dd>cycle ageing, % of nameplate per full cycle (required)</dd>
+          <dd>cycle ageing, % of nameplate per full cycle (required). The datasheet wording works too: <code>20% over 6000 cycles</code> (lost) or <code>80% at 6000 cycles</code> (retained)</dd>
           <dt><code data-try="">calendar: 1.0..1.8 %/yr</code></dt>
           <dd>calendar ageing — happens anyway (required)</dd>
           <dt><code data-try="">cycles: 6000 over 15yr</code></dt>
-          <dd>warranty budget; <code>over</code> also sets the horizon (required)</dd>
+          <dd>warranty budget; <code>over</code> also sets the horizon (required). <code>15yr</code> or <code>15 years</code>. <code>1.5/day over 20 years</code> works too. A budget of 0 means no cycles are allowed</dd>
           <dt><code data-try="">augment: 120..180 £/kWh</code></dt>
           <dd>enables the augment-when band</dd>
           <dt><code data-try="">discount: 7..10%</code></dt>
@@ -151,7 +153,7 @@
     <div class="prose">
     <p>A battery's warranty is a budget and every cycle spends it. One set of beliefs — spreads, fade, calendar ageing — priced at three horizons: what a cycle is worth today, whether the second cycle pays this year, and when augmentation stops being early and starts being late.</p>
     <p>Desks argue "should we cycle for this spread?" with instinct; warranty managers answer with a cap; this tool answers with a price. A cycle destroys a little capacity forever — that has a value. And it spends one unit of a finite warranty budget — that has a shadow price whenever the budget rations you below the days worth cycling. The dispatch threshold is whichever is higher, and the tool says which one is doing the work: "cycles are worth £41 each; it's the warranty doing the rationing, not the wear." The second cycle and the augmentation window are the same beliefs read at the year and asset-life horizons — a policy difference and a re-simulated remainder, never a partial formula.</p>
-    <p>Named simplifications, so the tool can't oversell itself: <em>spread</em> is the achieved spread — market depth and dispatch quality are your problem, not the model's. Degradation is linear in cycles and time on the ranges you state — a belief container, not electrochemistry; bring your OEM's curve as a range, not a point. The charge-price leg is a level, not a shape. Augmentation restores nameplate and inherits the remaining warranty budget. And spreads stay flat over the life unless you say otherwise with <code>drift:</code> — omitting it flatters augmentation, and the tool warns you so.</p>
+    <p>Named simplifications, so the tool can't oversell itself. Spread is the achieved spread — market depth and dispatch quality are your problem, not the model’s. Power (MW) is shown but does not change the result, so the spread you enter must be the spread a battery of this duration captures. Degradation is linear in cycles and time on the ranges you state — a belief container, not electrochemistry; bring your OEM’s curve as a range, not a point. The charge-price leg is a level, not a shape. Augmentation restores nameplate and inherits the remaining warranty budget. Spreads stay flat over the life unless you say otherwise with <code>drift:</code> — omitting it flatters augmentation, and the tool warns you so.</p>
     <p>The tool prices your stated beliefs; it never claims the market will look like your ranges, and it isn't a dispatch optimiser. Sources: Douglas Hubbard on calibrated 90% intervals (<em>How to Measure Anything</em>).</p>
     </div>
   </section>

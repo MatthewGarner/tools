@@ -1,6 +1,7 @@
 /* /paths Possible Plans artefact. Pure: consumes the existing plan projection. */
 
 import {esc, txt, wash, wrapText} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
@@ -88,7 +89,7 @@ function boundedTokens(value, maxWidth, measure, font){
 }
 
 function titleLines(value, width, measure, size = 24){
-  return hardWrapped(String(value || 'Untitled paths'), width, measure, `700 ${size}px ${SERIF}`);
+  return hardWrapped(String(value || UNTITLED), width, measure, `700 ${size}px ${SERIF}`);
 }
 
 function artifactData(projection, ctx){
@@ -100,7 +101,7 @@ function artifactData(projection, ctx){
     : [`${assignmentCount} ${assignmentCount === 1 ? 'combination' : 'combinations'} of answers`,
       `${plans.length} distinct ${plans.length === 1 ? 'plan' : 'plans'}`,
       `${projection.items?.length || 0} ${(projection.items?.length || 0) === 1 ? 'item' : 'items'}`];
-  return {title:String(projection.title || 'Untitled paths'),
+  return {title:String(projection.title || UNTITLED),
     date:projection.dateStr === 'off' ? '' : String(projection.dateStr || projection.today || ctx.today || ''),
     worlds, plans, assignmentCount, counts, readout:verdict(projection)};
 }
@@ -135,7 +136,7 @@ function statusOf(item){
 }
 
 function decisionName(projection, key){
-  return String(projection.decisionByName?.[key]?.name || key || 'an answer');
+  return displayName(projection.decisionByName?.[key] || key || 'an answer');
 }
 
 function assumptionApplies(currentItem, plan, kind = 'assumption'){
@@ -312,7 +313,7 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
     svg += '<g data-kind="plan-item-row"><title>' + esc(entry.item.title || 'Untitled item') + '</title>' +
       rect(x, rowY, width, entry.height, fill) + line(x, rowY, x + width, rowY, C.border, 1);
     const status = statusOf(entry.item);
-    svg += txt(x + 14, rowY + 16, String(entry.item.period || '').toUpperCase(), 8, C.muted,
+    svg += txt(x + 14, rowY + 16, periodLabel(entry.item, status, itemWidth - 28, measure), 8, C.muted,
       {weight:700, tracking:0.7});
     if(status) svg += txt(x + itemWidth - 14, rowY + 16, status.toUpperCase(), 8, C[status],
       {weight:700, anchor:'end', tracking:0.5});
@@ -380,6 +381,13 @@ function narrowHeader(data, width, C, measure){
   return {svg, height:y + 14};
 }
 
+/* The period name shares a line with the status tag. A long heading is clipped to what the tag leaves
+   free, so it can never run underneath DONE / DOING / RISK / BLOCKED. */
+function periodLabel(item, status, lineWidth, measure){
+  const tag = status ? safeMeasure(measure, status.toUpperCase(), '700 8px ' + SANS) + 16 : 0;
+  return clipped(String(item.period || '').toUpperCase(), lineWidth - tag - 8, measure, '700 8px ' + SANS);
+}
+
 function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
   const assignment = assignmentRows(plan, width - 28, measure);
   const assignmentsHeight = Math.max(14, assignment.reduce((sum, row) => sum + (row.kind === 'gap' ? 7 : 13), 0));
@@ -412,7 +420,7 @@ function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
   for(const [rowIndex, row] of itemRows.entries()){
     svg += '<g data-kind="narrow-plan-item"><title>' + esc(row.item.title || 'Untitled item') + '</title>';
     if(rowIndex) svg += line(x + 14, rowY, x + width - 14, rowY, C.border, 1);
-    svg += txt(x + 14, rowY + 15, String(row.item.period || '').toUpperCase(), 8, C.muted,
+    svg += txt(x + 14, rowY + 15, periodLabel(row.item, row.status, width - 28, measure), 8, C.muted,
       {weight:700, tracking:0.7});
     if(row.status) svg += txt(x + width - 14, rowY + 15, row.status.toUpperCase(), 8, C[row.status],
       {weight:700, anchor:'end'});

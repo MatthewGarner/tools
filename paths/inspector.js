@@ -2,6 +2,8 @@
    DOM construction; this module owns selection continuity and display words so
    they can be tested without importing app.js or inventing projection shapes. */
 
+import {displayName} from './names.js';
+
 export function resolveSelectedDecision(projected, selected){
   if(!projected || !selected) return null;
   const decisions = Array.isArray(projected.decisions) ? projected.decisions : [];
@@ -27,11 +29,6 @@ function testability(decision){
     ? {kind:'untestable', label:'Needs ' + missing.map(field => labels[field]).join(' + '), missing}
     : {kind:'testable', label:'Testable', missing:[]};
 }
-
-const sentence = value => {
-  const text = String(value || '');
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
-};
 
 /* The item's state is the evaluator's. The evidence only words the reason: an item can be
    included because its question never arose (an [unless child] fallback when child's host
@@ -61,15 +58,25 @@ function treatment(item){
   return 'Included';
 }
 
+/* the host question of a "never arose" reason, found among the opening condition's own evidence so
+   it is named the way every other view names it */
+const lowerFirst = value => value[0].toLowerCase() + value.slice(1);
+
+function hostDisplay(decision, reason){
+  const host = (decision?.whenResult?.evidence || []).map(member => member.decision)
+    .find(candidate => candidate?.key && candidate.key === reason?.hostKey);
+  return displayName(host || reason?.host || reason?.hostKey || 'its host');
+}
+
 /* the stated reason when the item's condition was settled by a question that never arose */
 function neverAroseReason(item){
   const member = (item?.conditionResult?.evidence || []).find(entry => entry.reason && entry.decision);
   if(!member) return '';
-  const host = member.reason.host || member.reason.hostKey || 'its host';
-  const who = sentence(member.decision.name || member.decision.key);
+  const host = hostDisplay(member.decision, member.reason);
+  const who = displayName(member.decision);
   return item.itemState === 'in-plan'
-    ? `${who} never arose (${sentence(host)} = ${member.reason.direction})`
-    : `${who} no longer applies after ${sentence(host)} = ${member.reason.direction}`;
+    ? `${who} never arose (${host} = ${member.reason.direction})`
+    : `${who} no longer applies after ${host} = ${member.reason.direction}`;
 }
 
 function affected(item){
@@ -93,7 +100,7 @@ function answerNotice(decision, answer){
     return 'Answer kept, but not used until this question opens.';
   if(decision.availability === 'moot'){
     /* the host's actual answer, as the evaluator recorded it, not an assumed "no" */
-    const why = decision.mootReason ? `${decision.mootReason.host} was ${decision.mootReason.direction}`
+    const why = decision.mootReason ? `${lowerFirst(hostDisplay(decision, decision.mootReason))} was ${decision.mootReason.direction}`
       : 'its opening condition was not met';
     return `Answer kept, but not used because ${why}; this question did not apply.`;
   }

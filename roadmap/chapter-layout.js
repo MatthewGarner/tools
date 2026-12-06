@@ -2,7 +2,10 @@
    Coordinates use a 1440-unit composition; slides scale it to 1920×1080. */
 import {wrapText} from '../assets/svg.js';
 import {STATUS_LABEL, activeCount, condCount} from './parse.js';
-import {cardTag, registerOutcomeGroups, betChain} from './cond-parts.js';
+import {cardTag, registerOutcomeGroups, registerStatusGroups, betChain} from './cond-parts.js';
+import {needsFacts} from './needs-parts.js';
+/* status and fixed-date facts read semibold; the rest stay regular */
+const factWeight = fact => fact.kind === 'status' || fact.kind === 'fixed' ? 600 : 400;
 import {resolveTypography} from '../assets/chapter-fonts.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
@@ -32,14 +35,16 @@ export function chapterHero(model){
   const named = model.horizons.findIndex(h => h.toLowerCase() === String(model.focus || '').toLowerCase());
   return named >= 0 ? named : Math.max(0, model.horizons.findIndex((_, h) => model.items.some(i => i.h === h)));
 }
-export function chapterFacts(model, item, {showLane = true, showRun = true, diff} = {}){
+export function chapterFacts(model, item, {showLane = true, showRun = true, showHorizon = false, diff} = {}){
   const facts = [];
   if(showLane && item.lane) facts.push({text:item.lane, kind:'lane'});
+  if(showHorizon) facts.push({text:model.horizons[item.h], kind:'horizon'});
   if(item.status) facts.push({text:STATUS_LABEL[item.status] || item.status, kind:'status', status:item.status});
   const tag = cardTag(model, item);
   if(tag) facts.push({text:tag.label, kind:'condition'});
-  const ex = item.export;
   const source = model.sourceModel || model;
+  facts.push(...needsFacts(item, source.items));
+  const ex = item.export;
   const start = ex?.sourceStart ?? item.h;
   const end = ex?.sourceEnd ?? item.h + Math.max(1, item.span || 1) - 1;
   if((showRun && end > start) || item.spanEnd) facts.push({text:'Runs ' + source.horizons[start] + ' — ' + (item.spanEnd || source.horizons[end]), kind:'run'});
@@ -55,7 +60,19 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, diff
   return facts;
 }
 
+/* The squeezed authoring layout (a live render narrower than the plan's own width, not a phone): titles
+   step down a pixel at a time until no title word is cut, never below TITLE_FLOOR — 14px is still above
+   the 12.5px facts under it, so the title stays the loudest line on a card. Words that still break are
+   reported (`wordsBreak`) and the page keeps the natural width instead. Exports never take this path. */
+const TITLE_FLOOR = 14;
 export function layoutChapter(model, ctx = {}){
+  const squeezed = !ctx.slide && ctx.width >= 520 && ctx.width < chapterNativeWidth(model) && !ctx.layoutProbe;
+  if(!squeezed) return layoutOnce(model, ctx);
+  let drop = 0, L = layoutOnce(model, {...ctx, titleDrop: 0});
+  while(L.brokenTitles && drop < 22 - TITLE_FLOOR) L = layoutOnce(model, {...ctx, titleDrop: ++drop});
+  return {...L, wordsBreak: L.brokenTitles || L.brokenOther, titleDrop: drop};
+}
+function layoutOnce(model, ctx = {}){
   const measure = ctx.measure || defaultMeasure;
   const type = resolveTypography(model);
   const style = ctx.style || model.style || 'grid';
@@ -77,7 +94,7 @@ export function layoutChapter(model, ctx = {}){
   const metaBase = phone ? 12 : compactSlide ? 14 : CHAPTER_TYPE.meta;
   const noteBase = phone ? 16 : compactSlide ? 16 : CHAPTER_TYPE.note;
   const meta = q(metaBase);
-  const itemSize = q(phone ? 20 : compactSlide ? 20 : style === 'grid' ? 22 : CHAPTER_TYPE.item);
+  const itemSize = Math.max(ctx.titleDrop ? TITLE_FLOOR : 0, q(phone ? 20 : compactSlide ? 20 : style === 'grid' ? 22 : CHAPTER_TYPE.item) - (ctx.titleDrop || 0));
   const noteSize = q(noteBase);
   const headingSize = q(phone ? 32 : compactSlide ? 32 : CHAPTER_TYPE.section);
   const addSpace = ctx.edit && !ctx.slide ? 48 : 0;
@@ -149,13 +166,13 @@ export function layoutChapter(model, ctx = {}){
   const bodyTop = y;
   const titleOf = item => item.export?.fragment?.title ?? item.title;
   const noteOf = item => ctx.titlesOnly ? '' : item.export?.fragment?.note ?? item.note;
-  function itemRow(item, w, {rail = false, showLane = true, showRun = true, compact = false} = {}){
+  function itemRow(item, w, {rail = false, showLane = true, showRun = true, showHorizon = false, compact = false} = {}){
     const pad = style === 'grid' && !phone ? sp(compactGrid ? 4 : 12) : 0;
     const sideFacts = style === 'focus' && !phone && !rail;
     const contentW = sideFacts ? w * .70 - 24 : w - pad * 2;
     const title = text(titleOf(item), contentW, compact && !compactSlide ? Math.max(itemSize - 2, 21) : itemSize, {weight:500});
     const note = noteOf(item) ? text(noteOf(item), contentW, noteSize) : null;
-    const facts = chapterFacts({...model,sourceModel:ctx.sourceModel}, item, {showLane, showRun,diff:ctx.diff});
+    const facts = chapterFacts({...model,sourceModel:ctx.sourceModel}, item, {showLane, showRun, showHorizon,diff:ctx.diff});
     if(style === 'focus' && !rail && item.cond && item.status !== 'done'){
       const chain = betChain(sourceModel,item);
       if(chain.length > 1) facts.push({text:'Hinges on ' + chain.map(b=>b.display + ' ('+ b.state +')').join(' → '),kind:'condition'});
@@ -167,7 +184,7 @@ export function layoutChapter(model, ctx = {}){
     if(facts.length && sideFacts){
       let fy = 0;
       for(const fact of facts){
-        const b=text(fact.text,w*.30,meta,{weight:fact.kind === 'status' ? 600 : 400});
+        const b=text(fact.text,w*.30,meta,{weight:factWeight(fact)});
         blocks.push({...b,x:w*.70,y:fy,kind:fact.kind,status:fact.status});
         fy += b.lines.length*b.step+6;
       }
@@ -177,7 +194,7 @@ export function layoutChapter(model, ctx = {}){
       // Pack metadata by measured width; a long condition gets its own wrapped line.
       let fx = 0, lineHeight = 0;
       for(const fact of facts){
-        const b = text(fact.text, w - pad * 2, meta, {weight:fact.kind === 'status' ? 600 : 400});
+        const b = text(fact.text, w - pad * 2, meta, {weight:factWeight(fact)});
         const bw = Math.min(w - pad * 2, Math.max(...b.lines.map(t => measure(t,b.font)),0));
         if(fx && fx + bw > w - pad * 2){cursor += lineHeight + sp(5); fx = 0; lineHeight = 0;}
         blocks.push({...b, x:fx, y:cursor, kind:fact.kind, status:fact.status});
@@ -204,16 +221,26 @@ export function layoutChapter(model, ctx = {}){
     for(const item of items){ const row=itemRow(item,w,options); row.x=x;row.y=bottom;rows.push(row);bottom += row.h + (phone ? 12 : sp(compactSlide ? 10 : 16)); }
     return bottom;
   }
+  /* the register's regrouping lenses (outcome, status) replace the per-horizon sections with their own */
+  const sectioned = model.group==='outcome' || model.group==='status';
+  const sectionGroups = (m,rows) => m.group==='status' ? registerStatusGroups(m,rows) : registerOutcomeGroups(m,rows);
   const allIndices = model.horizons.map((_,i)=>i);
   const boardIndices = style === 'board' && ctx.boardWindow?.indices ? ctx.boardWindow.indices : allIndices;
   if(phone){
     const indices = style === 'board' ? boardIndices : style === 'focus' ? [localHero,...allIndices.filter(i=>i!==localHero)] : allIndices;
-    for(const h of indices){
+    /* register by status on a phone: the sections run first, down the page, and each card names its own horizon */
+    const phoneStatus=style==='register' && model.group==='status';
+    if(phoneStatus)for(const group of registerStatusGroups(model,model.items)){
+      const label=text(group.label,inner,headingSize,{family:type.display,weight:type.displayWeight});
+      sections.push({name:group.label,x:margin,y,w:inner,h:label.lines.length*label.step+16,label,small:true});y+=label.lines.length*label.step+16;
+      y=list(group.items,margin,y,inner,{showHorizon:true});y+=14;
+    }
+    for(const h of phoneStatus?[]:indices){
       const top=y;
       y=section(model.horizons[h],margin,y,inner,h,{lens:style==='focus'});
       if(style === 'grid' || style === 'register'){
         const items=model.items.filter(i=>i.h===h);
-        const groups=style==='register' && model.group==='outcome' ? registerOutcomeGroups(model,items) : [...new Set(items.map(i=>i.lane || ''))].map(label=>({label,items:items.filter(i=>(i.lane||'')===label)}));
+        const groups=style==='register' && sectioned ? sectionGroups(model,items) : [...new Set(items.map(i=>i.lane || ''))].map(label=>({label,items:items.filter(i=>(i.lane||'')===label)}));
         for(const group of groups){
           const groupItems=group.items;
           if(group.label){ const label=text(group.label,inner,meta,{weight:600});sections.push({name:group.label,x:margin,y,w:inner,h:label.step+12,label,horizon:h,small:true});y+=label.step+12; }
@@ -223,7 +250,7 @@ export function layoutChapter(model, ctx = {}){
       const through=style==='grid' ? model.items.filter(i=>i.h<h && i.h+Math.max(1,i.span||1)>h && (i.worldState!=='dropped'||i.status==='doing')) : [];
       if(through.length){const label=text('Also running: '+through.map(i=>i.title).join(' · '),inner,noteSize);sections.push({name:'Also running',x:margin,y,w:inner,h:label.lines.length*label.step+18,label,small:true,horizon:h});y+=label.lines.length*label.step+18;}
       if(!model.items.some(i=>i.h===h) && !through.length){ const label=text('No work planned',inner,noteSize);sections.push({name:'No work planned',x:margin,y,w:inner,h:label.step+24,label,small:true,horizon:h});y+=label.step+24; }
-      if(!(style==='register' && model.group==='outcome'))dropzones.push({x:margin,y:top,w:inner,h:Math.max(70,y-top),horizon:h,lane:''}); y+=30+addSpace;
+      if(!(style==='register' && sectioned))dropzones.push({x:margin,y:top,w:inner,h:Math.max(70,y-top),horizon:h,lane:''}); y+=30+addSpace;
     }
   }else if(style === 'focus'){
     const top=y;
@@ -276,7 +303,7 @@ export function layoutChapter(model, ctx = {}){
     let cx=margin;
     headerBand={y0:y-4,y1:y+38};
     names.forEach((name,i)=>{const label=text(name,widths[i]-20,meta,{weight:600});sections.push({name,x:cx,y,w:widths[i],h:26,label,small:true});cx+=widths[i];});y+=38;
-    if(ctx.slide && model.group!=='outcome'){
+    if(ctx.slide && !sectioned){
       const empty=model.horizons.filter(name=>!sourceModel.items.some(i=>sourceModel.horizons[i.h]===name));
       if(empty.length){
         const label=text(empty.join(', ')+' · No work planned',inner,meta);
@@ -284,23 +311,23 @@ export function layoutChapter(model, ctx = {}){
         y+=label.lines.length*label.step+24;
       }
     }
-    const groups=model.group==='outcome' ? registerOutcomeGroups(model,model.items) : allIndices.map(h=>({h,items:model.items.filter(i=>i.h===h)}));
+    const groups=sectioned ? sectionGroups(model,model.items) : allIndices.map(h=>({h,items:model.items.filter(i=>i.h===h)}));
     for(const group of groups){
       const items=group.items;
       if(!items.length){
         // A continuation contains only this page's rows. Work elsewhere in the
         // complete plan is not an empty horizon and must not consume placeholder space.
         if(ctx.slide)continue;
-        if(model.group!=='outcome'){const label=text(model.horizons[group.h]+' · No work planned',inner,meta);sections.push({name:label.text,x:margin,y,w:inner,h:44,label,small:true});dropzones.push({x:margin,y,w:inner,h:44,horizon:group.h});y+=64+addSpace;}
+        if(!sectioned){const label=text(model.horizons[group.h]+' · No work planned',inner,meta);sections.push({name:label.text,x:margin,y,w:inner,h:44,label,small:true});dropzones.push({x:margin,y,w:inner,h:44,horizon:group.h});y+=64+addSpace;}
         continue;
       }
       const top=y;
-      if(model.group!=='outcome'){
+      if(!sectioned){
         const index=sourceModel.horizons.indexOf(model.horizons[group.h]);
         const label=text(String(index+1).padStart(2,'0'),60,24,{weight:400});
         sections.push({name:label.text,x:24,y:top+6,w:60,h:40,label,small:true,rail:true});
       }
-      if(model.group==='outcome'){const label=text(group.label,inner,24,{family:type.display,weight:type.displayWeight});sections.push({name:group.label,x:margin,y,w:inner,h:label.step+18,label,small:true});y+=label.step+18;}
+      if(sectioned){const label=text(group.label,inner,24,{family:type.display,weight:type.displayWeight});sections.push({name:group.label,x:margin,y,w:inner,h:label.step+18,label,small:true});y+=label.step+18;}
       for(const item of items){
         const b=itemRow(item,widths[0]-28,{showLane:false,showRun:false});
         b.blocks=b.blocks.filter(t=>t.kind==='title'||t.kind==='note');
@@ -310,13 +337,13 @@ export function layoutChapter(model, ctx = {}){
         const values=[item.lane || '—',model.horizons[item.h],chapterFacts({...model,sourceModel:ctx.sourceModel},item,{showLane:false,diff:ctx.diff})];
         values.forEach((value,index)=>{
           const facts=Array.isArray(value)?value:[{text:value,kind:index===0?'lane':'horizon'}];let fy=(b.blocks.find(t=>t.kind==='title')?.size||meta)-meta;   // the metadata shares the title's baseline
-          for(const fact of facts){let t=text(fact.text,widths[index+1]-24,meta,{weight:fact.kind==='status'?600:400});if(index<2 && t.lines.length>5){wideFields.push({...text((index===0?'Workstream: ':'Horizon: ')+fact.text,inner,meta),kind:fact.kind});t=text('See below',widths[index+1]-24,meta);}b.blocks.push({...t,x,y:fy,kind:fact.kind,status:fact.status});fy+=t.lines.length*t.step+5;}
+          for(const fact of facts){let t=text(fact.text,widths[index+1]-24,meta,{weight:factWeight(fact)});if(index<2 && t.lines.length>5){wideFields.push({...text((index===0?'Workstream: ':'Horizon: ')+fact.text,inner,meta),kind:fact.kind});t=text('See below',widths[index+1]-24,meta);}b.blocks.push({...t,x,y:fy,kind:fact.kind,status:fact.status});fy+=t.lines.length*t.step+5;}
           maxH=Math.max(maxH,fy+(compactSlide?14:22));x+=widths[index+1];
         });
         for(const field of wideFields){b.blocks.push({...field,x:0,y:maxH});maxH+=field.lines.length*field.step+12;}
         b.x=margin;b.y=y;b.w=inner;b.h=maxH;b.register=true;rows.push(b);y+=maxH+6;
       }
-      if(model.group!=='outcome'){dropzones.push({x:margin,y:top,w:inner,h:y-top,horizon:group.h});y+=addSpace;}
+      if(!sectioned){dropzones.push({x:margin,y:top,w:inner,h:y-top,horizon:group.h});y+=addSpace;}
     }
   }else{
     const slideLanes = l => model.items.some(i=>i.lane===l);
@@ -325,7 +352,10 @@ export function layoutChapter(model, ctx = {}){
     // lanes and horizons, so the furniture sits in the same place on every slide of the set.
     const railLanes=ctx.slide ? [...new Set(sourceModel.items.map(i=>i.lane||''))] : lanes;
     const longLanes=railLanes.some(l=>text(l,182,28,{family:type.display}).lines.length>3);
-    const rail=!longLanes && railLanes.some(Boolean)?Math.min(210,inner*.16):0;
+    /* squeezed: the lane column is at least as wide as its longest word; if that is too much of the pane the names run across the top */
+    const laneWord=ctx.titleDrop!==undefined?Math.max(0,...railLanes.flatMap(l=>String(l).split(/\s+/)).map(w=>measure(w,fontSpec(type.display,28,type.displayWeight)))) + 30:0;
+    const wideLane=ctx.titleDrop!==undefined && laneWord>inner*.3;
+    const rail=!longLanes && !wideLane && railLanes.some(Boolean)?Math.min(210,Math.max(inner*.16,laneWord)):0;
     const gx=margin+rail, cw=(inner-rail)/model.horizons.length;
     let headerH=0;
     if(ctx.slide){
@@ -351,7 +381,7 @@ export function layoutChapter(model, ctx = {}){
     const laneLabelRows=[];   // a long lane name sits across the columns, so the column rules stop short of it
     for(const lane of lanes){
       const top=y, tracks=[];
-      if(lane && longLanes){const label=text(lane,inner,18,{weight:500});sections.push({name:lane,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true,lane,laneTop:top});laneLabelRows.push([y,y+label.lines.length*label.step+8]);y+=label.lines.length*label.step+18;}
+      if(lane && (longLanes||wideLane)){const label=text(lane,inner,18,{weight:500});sections.push({name:lane,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true,lane,laneTop:top});laneLabelRows.push([y,y+label.lines.length*label.step+8]);y+=label.lines.length*label.step+18;}
       const items=model.items.filter(i=>i.lane===lane).slice().sort((a,b)=>a.h-b.h||a.srcLine-b.srcLine);
       for(const item of items){
         const span=Math.max(1,Math.min(item.span||1,model.horizons.length-item.h));
@@ -361,7 +391,7 @@ export function layoutChapter(model, ctx = {}){
       }
       for(const track of tracks){for(const row of track.rows){row.y=y;row.h=track.height;rows.push(row);} y+=track.height+(compactGrid?4:8);}
       y=Math.max(y,top+80);
-      if(lane && !longLanes){const label=text(lane,rail-28,28,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y:top+12,w:rail-28,h:label.lines.length*label.step,lane,laneTop:top,label,small:true});y=Math.max(y,top+label.lines.length*label.step+28);}
+      if(lane && !longLanes && !wideLane){const label=text(lane,rail-28,28,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y:top+12,w:rail-28,h:label.lines.length*label.step,lane,laneTop:top,label,small:true});y=Math.max(y,top+label.lines.length*label.step+28);}
       for(const h of allIndices)dropzones.push({x:gx+h*cw,y:top,w:cw,h:y-top,horizon:h,lane});
       if(lane)panels.push({x:margin-14,y:top+6,w:3,h:Math.max(44,y-top-12),role:'accent'});
       y+=addSpace;lines.push({x:margin-14,y,x2:width-rightPad,y2:y});y+=10;
@@ -419,5 +449,8 @@ export function layoutChapter(model, ctx = {}){
   // The Board's accent bar and tint panel run to the cursor (a card gap below the last card); on a slide they stop at the body bottom
   if(ctx.slide)for(const p of panels)if(p.role==='accent'||p.role==='tint')p.h=Math.min(p.h,bodyBottom-p.y);
   const fits=(ctx.slide ? inkBottom<=bodyBottom : footerY+36<=height) && allText.every(b=>b.x>=0 && b.x+Math.max(...b.lines.map(t=>measure(t,b.font)),0)<=width+1);
-  return {style,width,height,phone,type,margin,bodyTop,rows,sections,panels,lines,header,dropzones,footerY:ctx.slide?height-30:height-26,fits,railXFurniture,headerBand,contentBottom:bottom,inkBottom,bodyBottom,scale:k,boardIndices};
+  const split = b => b.text && b.lines.join(' ').split(' ').filter(Boolean).length > b.text.split(/\s+/).filter(Boolean).length;
+  const brokenTitles = rows.some(r => r.blocks.some(b => b.kind === 'title' && split(b)));
+  const brokenOther = rows.some(r => r.blocks.some(b => b.kind !== 'title' && split(b))) || sections.some(s => s.label && split(s.label));
+  return {brokenTitles,brokenOther,style,width,height,phone,type,margin,bodyTop,rows,sections,panels,lines,header,dropzones,footerY:ctx.slide?height-30:height-26,fits,railXFurniture,headerBand,contentBottom:bottom,inkBottom,bodyBottom,scale:k,boardIndices};
 }

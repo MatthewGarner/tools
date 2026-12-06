@@ -48,14 +48,15 @@ export function paramsFor(worldKey, conditionKey){
    today that is Gas spike in the net-zero worlds, where gas is not what sets the price. '' otherwise. */
 import {buildStack} from './stack.js';
 import {dispatch} from './engine.js';
+import {fmtMoney} from './render.js';
 export function conditionNote(worldKey, conditionKey){
   if(!CONDITIONS[conditionKey]) return '';
   const w = WORLDS[worldKey] ?? WORLDS.gbToday;
   const at = key => { const p = paramsFor(worldKey, key); return dispatch(buildStack(p, w.catalogue), p.demand); };
   const a = at(null), b = at(conditionKey);
   if(Math.abs(a.clearingPrice - b.clearingPrice) > 1e-9 || a.marginalName !== b.marginalName || !b.marginalName) return '';
-  const label = CONDITIONS[conditionKey].label, price = Math.round(b.clearingPrice);
+  const label = CONDITIONS[conditionKey].label, price = b.clearingPrice;
   return conditionKey === 'gasSpike'
-    ? `${label} changes nothing in this world: gas is not setting the price — ${b.marginalName} is (£${price}/MWh).`
-    : `${label} leaves the price at £${price}/MWh in this world: ${b.marginalName} still sets it.`;
+    ? `${label} changes nothing in this world: gas is not setting the price — ${b.marginalName} is (${fmtMoney(price)}/MWh).`
+    : `${label} leaves the price at ${fmtMoney(price)}/MWh in this world: ${b.marginalName} still sets it.`;
 }

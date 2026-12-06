@@ -20,4 +20,4 @@ v1.views['drivers'].defaultControls=['people-low', 'people-high'];
 // Version 3: exact percentiles where the formula is a product of log-normal ranges, and driver shares as shares of variance. Earlier versions stay frozen as published.
 // Version 4: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
 // Version 5: range boxes read a currency sign and a trailing percent; a divisor that crosses zero replaces the verdict with a caution.
-export const definition={...v1,version:5};
+export const definition={...v1,version:6};

@@ -1,8 +1,10 @@
+import {sourceBaseline} from './_harness.mjs';
 import {openExamples, openFileMenu} from './_harness.mjs';
 /* Smoke checks for every tool + the landing page. The quality bar: each tool
    loads, its primary flow produces output, and the console stays clean.
    (The roadmap tool has its own deeper suite in check.mjs.) */
 import {chromium} from 'playwright';
+import {encodeHash} from '../../assets/series.js';
 import {readFileSync} from 'node:fs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS, BINDERS} from '../tool-dirs.mjs';
 import {trackErrors, tally, emptyPaint, pickExample, openRoadmapSource, until} from './_harness.mjs';
@@ -286,10 +288,73 @@ for(const theme of FLOW_THEMES){
   await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
   await page.waitForTimeout(1000);
   check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
-  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('Cycles are worth'));
+  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('A cycle is worth'));
   check('cycles(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
+  /* 2026-12 energy audit C10: with a model the assumption select is shown */
+  check('cycles(' + theme + '): the assumption select is visible once there are targets', await page.locator('.energy-target-picker select').isVisible());
   check('cycles(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('cycles(' + theme + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* cycles: 2026-12 energy audit C10 — with no model the empty assumption select is hidden, and a long
+   unbroken warning wraps inside the editor column instead of clipping at its edge. */
+if(scope.wants("cycles")){
+  const {page, errors} = await freshPage('/energy/cycles/', 'light');
+  await showSourceIfReading(page);
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('merchant: 60..180');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('toll: 95');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('floor: 70');
+  await page.waitForTimeout(1200);
+  check('cycles: no model, the empty assumption select is hidden', !(await page.locator('.energy-target-picker select').isVisible()));
+  check('cycles: no model, the Edit assumption button stays (disabled)', await page.locator('.energy-target-picker .btn').isDisabled());
+  const fits = await page.evaluate(() => [...document.querySelectorAll('#warns li')].map(li => li.scrollWidth <= li.clientWidth + 1));
+  check('cycles: ' + fits.length + ' long warnings wrap inside their column', fits.length >= 2 && fits.every(Boolean));
+  check('cycles: no console errors for the empty-model check', errors.length === 0);
+  await page.close();
+}
+
+/* cycles: E-R1 (round 2) — the fade pill in the datasheet forms is measured with its suffix: no two text runs in a
+   pill row overlap, and each ends inside its own pill, at 1280 and at 375. */
+if(scope.wants("cycles")){
+  const SHEET = fade => 'title: Harrow Fields 2-hour battery\nbattery: 50 MW / 100 MWh\nspread: £30..£110 /MWh\ncharge: £20..£50/MWh\nrte: 85..88%\nfade: ' + fade +
+    '\ncalendar: 1..1.5 %/yr\ncycles: 7300 over 20 years\ndrift: -3..1 %/yr\nsecond: 35..55%';
+  const {page, errors} = await freshPage('/energy/cycles/', 'light');
+  await showSourceIfReading(page);
+  for(const fade of ['80% at 7300 cycles', '20% over 6000 cycles', '78..82% at 6000 cycles']){
+    for(const width of [1280, 375]){
+      await page.setViewportSize({width, height: 900});
+      await page.locator('.cm-content').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.insertText(SHEET(fade));
+      await page.waitForTimeout(1800);
+      const bad = await page.evaluate(() => {
+        const svg = document.querySelector('#preview svg'); if(!svg) return ['no svg'];
+        const rects = [...svg.querySelectorAll('rect[height="22"]')];
+        const out = [];
+        const rows = new Map();
+        for(const r of rects){ const y = r.getAttribute('y'); (rows.get(y) || rows.set(y, []).get(y)).push(r); }
+        for(const [y, rs] of rows){
+          const texts = [...svg.querySelectorAll('text')].filter(t => Math.abs(+t.getAttribute('y') - (+y + 15)) < 0.6)
+            .map(t => ({t: t.textContent, b: t.getBoundingClientRect()})).sort((a, b) => a.b.left - b.b.left);
+          const boxes = rs.map(r => r.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+          texts.forEach((x, i) => {
+            if(i + 1 < texts.length && x.b.right > texts[i + 1].b.left + 1.5) out.push('"' + x.t + '" runs into "' + texts[i + 1].t + '"');
+            const box = boxes.find(b => x.b.left >= b.left - 1 && x.b.left < b.right);
+            if(box && x.b.right > box.right + 1.5) out.push('"' + x.t + '" ends outside its pill');
+          });
+          for(let i = 0; i + 1 < boxes.length; i++) if(boxes[i].right > boxes[i + 1].left + 1) out.push('pill rectangles overlap');
+        }
+        return out;
+      });
+      check('cycles: no pill overlaps another with fade: ' + fade + ' at ' + width + 'px' + (bad.length ? ' (' + bad.slice(0, 3).join('; ') + ')' : ''), bad.length === 0);
+    }
+  }
+  check('cycles: no console errors for the pill-overlap check', errors.length === 0);
   await page.close();
 }
 
@@ -319,7 +384,7 @@ if(scope.wants("cycles")){
   await page.waitForTimeout(700);
 
   await page.locator('.cm-content').click();
-  await page.keyboard.press('Meta+ArrowDown');
+  await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.press('Enter');
   await page.keyboard.type('spread: 40..95');
   await page.waitForTimeout(600);
@@ -422,7 +487,7 @@ if(scope.wants("cycles")){
   await page.evaluate(() => { window.__cyclesSimTimeoutMs = 5000; });  // restore before the next edit so its own timer can't race the real sim
   const countBefore = await simCount();
   await page.locator('.cm-content').click();
-  await page.keyboard.press('Meta+ArrowDown');
+  await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.press('Enter');
   await page.keyboard.type('spread: 42..97');
   await page.waitForTimeout(1400);
@@ -812,6 +877,29 @@ if(scope.wants("duel")){
   await page.close();
 }
 
+/* ---- alarm: the filled "Pin a claim" button reads in every state and both themes.
+   A muted-text rule on the chip once beat the primary button's own label colour (1.4:1). ---- */
+for(const theme of ['light', 'dark']){
+  if(!scope.wants("alarm")) continue;
+  const {page} = await freshPage('/alarm/', theme);
+  await page.waitForTimeout(400);
+  const ratio = () => page.locator('#claimBtn').evaluate(el => {
+    const rgb = c => c.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+    const s = getComputedStyle(el), a = lum(rgb(s.color)), b = lum(rgb(s.backgroundColor));
+    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  });
+  const rest = await ratio();
+  await page.locator('#claimBtn').hover(); await page.waitForTimeout(250);
+  const hover = await ratio();
+  await page.mouse.move(0, 0); await page.locator('#claimBtn').focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(250);
+  const focus = await ratio();
+  await page.locator('#claimBtn').evaluate(el => { el.disabled = true; }); await page.waitForTimeout(250);
+  const disabled = await ratio();
+  check('alarm(' + theme + '): Pin a claim label holds 4.5:1 at rest, hover, focus and disabled (' + [rest, hover, focus, disabled].map(n => n.toFixed(1)).join(' / ') + ')',
+    [rest, hover, focus, disabled].every(n => n >= 4.5));
+  await page.close();
+}
+
 /* ---- alarm (base-rate playground) ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("alarm")) continue;
@@ -915,6 +1003,74 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(600);
   const p50 = (await page.locator('#p50').innerText()).trim();
   check('fermi(' + theme + '): example produces a P50 (' + p50 + ')', p50.length > 0 && p50 !== '—');
+  /* The question and unit that arrived with an example describe that formula: replacing it
+     with one sharing no variable clears them; the user's own words are never cleared. */
+  check('fermi(' + theme + '): replacing an example formula drops its question and unit; typed ones stay', await (async () => {
+    const fill = async pg => { await pg.locator('.vrow', {hasText: 'visitors'}).waitFor(); const los = pg.locator('.vrow .vlo'), his = pg.locator('.vrow .vhi');
+      for(let i = 0; i < await los.count(); i++){ await los.nth(i).fill('10'); await his.nth(i).fill('20'); } };
+    const headline = pg => pg.evaluate(() => [document.querySelector('#resultquestion').textContent, document.querySelector('#resultunit').textContent].join('|'));
+    const arrived = await freshPage('/fermi/', theme);
+    await arrived.page.waitForTimeout(500);
+    const before = await headline(arrived.page);
+    await arrived.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    await arrived.page.locator('#formula').fill('visitors * conversion * basket');
+    await fill(arrived.page); await arrived.page.waitForTimeout(500);
+    const cleared = await arrived.page.evaluate(() => document.querySelector('#estimatequestion').value + document.querySelector('#estimateunit').value === '');
+    const after = await headline(arrived.page);
+    const kept = await freshPage('/fermi/', theme);
+    await kept.page.waitForTimeout(500);
+    await kept.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    await kept.page.locator('#estimatequestion').fill('How much will the shop take?');
+    await kept.page.locator('#estimateunit').fill('pounds');
+    await kept.page.locator('#formula').fill('visitors * conversion * basket');
+    await fill(kept.page); await kept.page.waitForTimeout(500);
+    const typed = await headline(kept.page);
+    const part = await freshPage('/fermi/', theme);
+    await part.page.waitForTimeout(500);
+    await part.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    const f = await part.page.locator('#formula').inputValue();
+    await part.page.locator('#formula').fill(f + ' * 2');
+    await part.page.waitForTimeout(400);
+    const edited = await part.page.evaluate(() => document.querySelector('#estimatequestion').value !== '');
+    await arrived.page.close(); await kept.page.close(); await part.page.close();
+    return before.includes('piano tuners') && cleared && after === '|' && typed === 'How much will the shop take?|Results in pounds' && edited;
+  })());
+  /* the goal line is the same class: one that arrived with a link goes with the replaced formula; a typed one stays */
+  check('fermi(' + theme + '): replacing a linked formula drops its goal line too; a typed goal line stays', await (async () => {
+    const link = '/fermi/#' + await encodeHash({f: 'a * b', v: {a: ['1', '2', 'auto'], b: ['3', '4', 'auto']}, t: '5', q: {value: 'How much?'}, u: {value: 'pounds'}});
+    const run = async typed => {
+      const g = await freshPage(link, theme);
+      await g.page.waitForTimeout(700);
+      const arrived = await g.page.locator('#tin').inputValue();
+      await g.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+      if(typed) await g.page.locator('#tin').fill('6');
+      await g.page.locator('#formula').fill('visitors * conversion');
+      await g.page.waitForTimeout(500);
+      const left = await g.page.evaluate(() => [document.querySelector('#tin').value, document.querySelector('#estimatequestion').value, document.querySelector('#estimateunit').value]);
+      await g.page.close();
+      return {arrived, left};
+    };
+    const a = await run(false), b = await run(true);
+    return a.arrived === '5' && a.left.join('|') === '||' && b.left[0] === '6' && b.left[1] === '' ;
+  })());
+  /* compare mode asks both variants about a divisor that reaches zero, and names each */
+  check('fermi(' + theme + '): compare says the caution for the variant that is not on screen, and exports it', await (async () => {
+    const v = (...r) => ({visits: ['1000', '2000', 'auto'], rate: ['0.02', '0.05', 'auto'], ...r[0]});
+    const hash = await encodeHash({a: {f: 'visits * rate / spend', v: v({spend: ['2', '5', 'auto']}), t: ''},
+      b: {f: 'visits * rate / gap', v: v({gap: ['-1', '3', 'auto']}), t: ''}, on: 'A'});
+    const cmp = await freshPage('/fermi/#' + hash, theme);
+    await cmp.page.waitForTimeout(900);
+    const warn = await cmp.page.locator('#warn').innerText();
+    const verdict = await cmp.page.locator('#verdict').innerText();
+    let copied = '';
+    await cmp.page.evaluate(() => { navigator.clipboard.writeText = async t => { window.__copied = t; }; });
+    await cmp.page.locator('#copy').click();
+    await until(async () => await cmp.page.evaluate(() => !!window.__copied));
+    copied = await cmp.page.evaluate(() => window.__copied);
+    await cmp.page.close();
+    return /Variant B: No single answer: gap is below zero/.test(warn) && !/Variant A/.test(warn) && !verdict.includes('No single answer') &&
+      /Variant B: No single answer: gap is below zero/.test(copied);
+  })());
   // a malformed formula must ghost the prior result (not leave it reading as a current answer)
   check('fermi(' + theme + '): malformed formula ghosts the stale result', await (async () => {
     await page.locator('#formula').fill('a * * b');
@@ -1084,6 +1240,234 @@ if(scope.wants("rank")){
   await page.close();
 }
 
+/* rank scores paste: a header maps columns by name, and an empty cell in a markdown row keeps its column */
+if(scope.wants("rank")){
+  const {page, errors} = await freshPage('/rank/');
+  await page.locator('#pastebtn').click();
+  await page.locator('#pastearea').fill('| Initiative | Effort | Owner | Value | Time criticality | Risk reduction |\n|---|---|---|---|---|---|\n| Alpha | 4 | Ana | 8 | 7 | 6 |\n| Beta | 3 | Bo | 5 || 4 |');
+  await page.locator('#pastego').click();
+  const report = (await page.locator('#perr').innerText()).trim();
+  check('rank paste: columns are read by header name, in any order', await page.locator('#rows tr').count() === 1 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && (await page.locator('#rows .score').first().inputValue()) === '8' && (await page.locator('#rows .score').last().inputValue()) === '4');
+  check('rank paste: the ignored column and the empty cell are both named', /Ignored columns: Owner\./.test(report) && /\(Time criticality is empty\)/.test(report));
+  check('rank paste: no console errors with a header', errors.length === 0);
+  await page.close();
+}
+
+/* rank, pounds and weeks: the walk-through at desktop and phone width, the saved state, and scores mode left alone */
+const LEGACY_RANK_HASH = 'eyJjIjpbWyJWYWx1ZSIsM10sWyJUaW1lIGNyaXRpY2FsaXR5IiwyXSxbIlJpc2sgcmVkdWN0aW9uIiwxXV0sImUiOlsiRWZmb3J0IiwxXSwiaSI6W1siQWxwaGEiLDgsNSwzLDRdLFsiQmV0YSIsNSw3LDQsM10sWyJHYW1tYSIsNiw2LDYsNV1dLCJrIjoyLCJ3Ijo1MCwicyI6MX0=';   // a link made before the mode existed
+if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, height: 900}], ['375', {width: 375, height: 812}]]){
+  const ctx = await browser.newContext({viewport, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write']});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units(' + label + '): ';
+  const names = () => page.locator('#urrows .nmtext').allInnerTexts();
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  const scoresVerdict = (await page.locator('#verdict').innerText()).trim();
+  const scoresRows = await page.locator('#rows tr').count();
+  check(tag + 'scores mode is the default and the units pane is not shown', await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && !await page.locator('#pane-units').isVisible());
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '4 of 7 are settled for 28 weeks.');
+  check(tag + 'the capacity kicker, header and rows', /28 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()) && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
+  check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
+  check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
+  check(tag + 'the pill, the needs line and a strip on the shared axis', await page.locator('#urrows .urow.knife').count() === 2 && /needs Sync engine rewrite/.test(await page.locator('#urrows .uneeds').first().innerText()) && await page.locator('#urrows .ustrip .ucap').count() === 7);
+  check(tag + 'left-out rows are drawn as outlines and still meet text contrast', await page.evaluate(() => {
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const out = document.querySelector('#urrows .urow.out .nmtext'), bg = getComputedStyle(document.querySelector('#uresultcard')).backgroundColor;
+    const a = lum(getComputedStyle(out).color), b = lum(bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    return document.querySelectorAll('#urrows .useg.out').length === 2 && ratio >= 4.5;
+  }));
+  // editing a value changes the order
+  const before = (await names())[0];
+  await page.locator('#urows tr').nth(6).locator('.ucv input').fill('£900k');
+  await until(async () => (await names())[0] !== before);
+  check(tag + 'editing a value re-orders the rows', (await names())[0] === 'Onboarding redesign');
+  await page.locator('#urows tr').nth(6).locator('.ucv input').fill('£30k-£70k');
+  await until(async () => (await names())[0] === before);
+  // a need pulls its prerequisite in
+  await page.locator('#urows tr').nth(5).locator('.ucn input').fill('sync');
+  await until(async () => /Home widget/.test(await page.locator('#usubverdict').innerText()) && /Sync engine rewrite is in because (Offline reading and Home widget|Home widget and Offline reading) need it/.test(await page.locator('#usubverdict').innerText()));
+  check(tag + 'a need set on an item brings its prerequisite in, and the verdict says why', true);
+  await page.locator('#urows tr').nth(5).locator('.ucn input').fill('');
+  // capacity
+  await page.locator('#ucap').fill('10');
+  await until(async () => /10 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  check(tag + 'changing capacity re-plans', /settled for 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && /10 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()));
+  await page.locator('#ucap').fill('28');
+  // problems
+  await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');
+  await until(async () => await page.locator('#urows tr').nth(2).locator('.ucw input').getAttribute('aria-invalid') === 'true' && /weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: the weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
+  await page.locator('#urows tr').nth(2).locator('.ucw input').fill('2-3');
+  // paste four rows with a header
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill('Item\tBenefit\tEffort\tDepends on\nSign-in\t£5,000\t2\t\nProfile page\t£20k-£60k\t3-5\tSign-in\nExport\t£8k\t4\t\nSearch\t£30k\t6-8\tProfile');
+  await page.locator('#upastego').click();
+  await until(async () => (await names()).length === 4);
+  check(tag + 'pasting four rows with a header imports them by name', (await page.locator('#upastebox.open').count()) === 0 && (await page.locator('#urows tr').nth(1).locator('.ucn input').inputValue()) === 'Sign-in');
+  // markdown
+  await page.locator('#ucopydoc').click();
+  await until(async () => (await page.locator('#ucopydoc').innerText()) === 'Copied');
+  const md = await page.evaluate(() => navigator.clipboard.readText());
+  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 simulations/.test(md) && /\[live table\]/.test(md));
+  // reload keeps the state
+  const sig = (await page.locator('#uverdict .vline').innerText()).trim();
+  await page.waitForTimeout(900);
+  await page.reload({waitUntil: 'networkidle'});
+  await page.locator('#uverdict .vline').waitFor();
+  check(tag + 'a reload opens the same mode with the same rows and verdict', (await page.locator('#uverdict .vline').innerText()).trim() === sig && (await names()).length === 4 && await page.locator('#mode-units').getAttribute('aria-pressed') === 'true');
+  // back to scores
+  await page.locator('#mode-scores').click();
+  await page.locator('#verdict .vline').waitFor();
+  await until(async () => (await page.locator('#verdict').innerText()).trim() === scoresVerdict);
+  check(tag + 'switching back finds scores mode untouched', (await page.locator('#verdict').innerText()).trim() === scoresVerdict && await page.locator('#rows tr').count() === scoresRows && await page.locator('#resultcard').isVisible() && !await page.locator('#uresultcard').isVisible());
+  await page.locator('#mode-units').click();
+  check(tag + 'and the units rows are still there', (await names()).length === 4);
+  // layout
+  const geo = await page.evaluate(() => ({sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
+    inputs: [...document.querySelectorAll('#urows input, #ucap, #uaddrow, #upastebtn')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height))}));
+  check(tag + 'no sideways page scroll (' + geo.sw + ' of ' + geo.vw + ')', geo.sw <= geo.vw + 1);
+  if(label === '375') check(tag + 'every input and button is at least 44px tall (' + Math.min(...geo.inputs) + ')', Math.min(...geo.inputs) >= 44);
+  const fonts = await page.evaluate(() => [...document.querySelectorAll('#urows input')].map(e => parseFloat(getComputedStyle(e).fontSize)));
+  if(label === '375') check(tag + 'inputs are 16px or more', Math.min(...fonts) >= 16);
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+/* rank, pounds and weeks, round 2: header paste, enabler rows, rename, about text, hints, phone read-out */
+if(scope.wants("rank")){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units round 2: ';
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  const hint = (await page.locator('#phint').innerText()), snote = await page.locator('#snote').innerText();
+  check(tag + 'scores hints name the page\'s own criteria count', /4 numbers \(Value, Time criticality, Risk reduction, Effort\)/.test(hint) && /Weighted Value, Time criticality and Risk reduction ÷ Effort/.test(snote));
+  check(tag + 'the units about text is not shown in scores mode', await page.locator('#about-units').count() === 0 || !await page.locator('#about-units').isVisible());
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  check(tag + 'units mode shows its about text and hides the scores one', await page.locator('#about-units').isVisible() && !await page.locator('#about-scores').isVisible() && /8,000/.test(await page.locator('#about-units').innerText()));
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill('| Initiative | Annual value | Effort (weeks) | Depends on |\n|---|---|---|---|\n| Forecast retrain | £200k-£450k | 6-10 | Data pipeline hardening |\n| Data pipeline hardening | 0 | 4-6 | |\n| Trader dashboard v2 | £80k-£150k | 5-8 | |\n| Alerting rewrite | 40k-90k | 3-5 | |\n| Settlement reconciliation | £120,000-£260,000 | 8-12 | Data pipeline hardening |\n| Mobile approvals | 30k | 2 | |');
+  await page.locator('#upastego').click();
+  await until(async () => (await page.locator('#urrows .nmtext').count()) === 6);
+  await page.locator('#ucap').fill('20');
+  await until(async () => /20 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  const vline = (await page.locator('#uverdict .vline').innerText()).trim();
+  check(tag + 'the table imports by header words and leads with what is settled (' + vline + ')', /^2 of 6 are settled for 20 weeks\./.test(vline) && await page.locator('#urows tr').nth(0).locator('input').first().inputValue() === 'Forecast retrain');
+  check(tag + 'a zero-value prerequisite prints as an enabler', /enabler for (Forecast retrain|Forecast retrain and Settlement reconciliation)/.test(await page.locator('#urrows').innerText()));
+  await page.locator('#urows tr').nth(1).locator('input').first().fill('Data pipeline v2');
+  const allNeeds = await page.locator('#urows .ucn input').evaluateAll(els => els.map(e => e.value));
+  check(tag + 'renaming an initiative rewrites the needs that named it', allNeeds.filter(v => v === 'Data pipeline v2').length === 2 && !allNeeds.some(v => /hardening/.test(v)));
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+/* rank, pounds and weeks, round 3: the best set, rows kept with a bad cell, the import message colours (both themes) */
+if(scope.wants("rank")) for(const scheme of ['light', 'dark']){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce', colorScheme: scheme});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units round 3 (' + scheme + '): ';
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill('Epic\tOwner\tStatus\tEst. annual benefit (£k)\tSize (days)\tBlocked by\nSync engine rewrite\tPriya\tIn progress\t0\t40-60\t\nOffline reading\tTom\tTo do\t120-260\t30-45\tSync engine rewrite\nReading reminders\tAisha\tTo do\t60-90\t10-15\t\nPublisher data export\tTom\tTo do\t80-150\t25-40\tSync engine rewrite\nHome screen widget\tLena\tTo do\t20-70\t15-25\t\nClub challenges\tAisha\tTo do\t50-200\t35-50\tReading reminders\nDark mode polish\tPriya\tDone\t5-10\t5\t\nGift subscriptions\tLena\tTo do\tTBC\t10\t');
+  await page.locator('#upastego').click();
+  await until(async () => (await page.locator('#urows tr').count()) >= 8);
+  const msg = (await page.locator('#uperr').innerText()).trim();
+  check(tag + 'the row with a bad cell is imported and named in the message (' + msg.slice(0, 90) + ')', /^8 imported, 1 needs a value: Gift subscriptions\./.test(msg));
+  const colours = await page.evaluate(() => {
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const bgOf = el => { for(let e = el; e; e = e.parentElement){ const c = getComputedStyle(e).backgroundColor; if(!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
+    const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bgOf(el)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+    const info = document.querySelector('#uperr .pm-info'), att = document.querySelector('#uperr .pm-attention'), err = getComputedStyle(document.documentElement).getPropertyValue('--err').trim();
+    return {info: info && getComputedStyle(info).color, att: att && getComputedStyle(att).color, infoRatio: info && ratio(info), attRatio: att && ratio(att)};
+  });
+  check(tag + 'what was imported is ordinary text, not the error colour, and the row to fix is in the warning colour (' + JSON.stringify(colours) + ')', colours.info && colours.att && colours.info !== colours.att && colours.infoRatio >= 4.5 && colours.attRatio >= 4.5);
+  await until(async () => /Gift subscriptions/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: the value cannot be read \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
+  await page.locator('#ucap').fill('26');
+  await until(async () => /26 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  const plannedNames = await page.locator('#urrows .urow:not(.out) .nmtext').allInnerTexts();
+  check(tag + 'the plan is the best set (' + plannedNames.join(', ') + '), and the bad row is not in the table of results', ['Reading reminders', 'Sync engine rewrite', 'Offline reading', 'Publisher data export'].every(n => plannedNames.includes(n)) && plannedNames.length === 4 && !(await page.locator('#urrows').innerText()).includes('Gift subscriptions'));
+  const sub = await page.locator('#usubverdict').innerText();
+  check(tag + 'the sub-verdict says why not the obvious order', /Taking items strictly by value per week would leave out Offline reading and Publisher data export, with 10\.\d weeks unused; this plan is worth about £\d+k a year more\./.test(sub));
+  check(tag + 'the rule line and the footnote say what the plan is', /The plan is the set of items worth the most a year that fits in the weeks/.test(await page.locator('#urule').innerText()) && !/cut short/.test(await page.locator('#ufootnote').innerText()));
+  await page.locator('#ucap').fill('28');
+  await until(async () => /28 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  check(tag + 'leftover weeks name the next item and what it needs', /weeks? (is|are) left over; the next item, [^,]+, needs/.test(await page.locator('#usubverdict').innerText()) || !/left over/.test(await page.locator('#usubverdict').innerText()));
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+/* rank, pounds and weeks, round 4: the plan is worked out off the main thread; typing stays responsive and the answer is the inline one */
+if(scope.wants("rank")){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units off the main thread: ';
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  const hard = Array.from({length: 20}, (_, i) => { const v = 90 + (i * 37) % 21, w = 9 + (i * 17) % 3; return `Item ${i + 1}\t£${v - 12}k-£${v + 12}k\t${w - 1}-${w + 1}\t${i % 4 === 3 ? 'Item ' + i : ''}`; }).join('\n');
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill(hard);
+  await page.locator('#upastego').click();
+  await until(async () => (await page.locator('#urows tr').count()) >= 20);
+  await page.locator('#ucap').fill('100');
+  await until(async () => await page.locator('#uresultcard').getAttribute('data-sim') === 'final' && /100 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  await page.evaluate(() => {
+    window.__gap = 0; window.__t = performance.now();
+    const tick = t => { window.__gap = Math.max(window.__gap, t - window.__t); window.__t = t; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    const el = document.getElementById('ucap'); window.__lat = [];
+    el.addEventListener('keydown', () => { window.__down = performance.now(); }); el.addEventListener('input', () => { window.__lat.push(performance.now() - window.__down); });
+  });
+  await page.locator('#ucap').focus();
+  await page.keyboard.press('End');
+  await page.keyboard.type('1', {delay: 0});          // a run is asked for after the debounce
+  await page.waitForTimeout(160);
+  const sawPending = await page.locator('#uresultcard').getAttribute('data-sim');
+  const keep = (await page.locator('#uverdict .vline').innerText()).trim();
+  await page.keyboard.type('2', {delay: 0});          // typing while a run is (or was just) in flight
+  await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+  await page.waitForTimeout(400);                      // past the 120ms debounce, so the last run has been asked for
+  await until(async () => await page.locator('#uresultcard').getAttribute('data-sim') === 'final');
+  const probe = await page.evaluate(() => ({gap: window.__gap, lat: Math.max(...window.__lat), n: window.__lat.length, value: document.getElementById('ucap').value}));
+  check(tag + 'while a run is in flight the old verdict stays on screen (' + keep.slice(0, 40) + ') and the page said ' + sawPending, keep.length > 0 && /100/.test(keep));
+  check(tag + 'a keystroke lands within 100ms and no frame is held longer than 100ms (' + Math.round(probe.lat) + ' ms, ' + Math.round(probe.gap) + ' ms)', probe.n >= 3 && probe.lat < 100 && probe.gap < 100);
+  const same = await page.evaluate(async () => {
+    const U = await import('/rank/units.js');
+    const items = [...document.querySelectorAll('#urows tr:not(.undorow)')].map(tr => { const v = [...tr.querySelectorAll('input')].map(i => i.value); return {name: v[0], v: v[1], w: v[2], needs: v[3]}; });
+    const v = U.unitsVerdict(U.planUnits({items, cap: +document.getElementById('ucap').value}));
+    return {head: v.headline === document.querySelector('#uverdict .vline').innerText.trim(), body: v.body.trim() === document.getElementById('usubverdict').innerText.trim()};
+  });
+  check(tag + 'the final verdict is the one the inline path gives for the same table', same.head && same.body);
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
+if(scope.wants("rank")){
+  const ctx = await browser.newContext({viewport: {width: 390, height: 664}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#mode-units').tap();
+  await page.locator('#uverdict .vline').waitFor();
+  const first = page.locator('#urows tr').nth(0).locator('.ucn input');
+  await first.focus();
+  await page.evaluate(() => window.scrollTo(0, 99999));
+  await until(async () => await page.locator('#liveread').isVisible());
+  const live = (await page.locator('#liveread').innerText()).replace(/\s+/g, ' ');
+  check('rank units phone: the live read-out follows the row being edited (' + live.trim() + ')', /: in \d+%|: in (over|under) /.test(live) && /settled|fit/.test(live));
+  await ctx.close();
+}
+if(scope.wants("rank")){
+  const {page, errors} = await freshPage('/rank/#' + LEGACY_RANK_HASH);
+  check('rank units: a link made before the mode existed opens as scores, as it always did', await page.locator('#rows tr').count() === 3 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && await page.locator('#resultcard').isVisible() && /top 2/i.test(await page.locator('#metrics').innerText()));
+  check('rank units: and does not load the units module', !(await page.evaluate(() => performance.getEntriesByType('resource').some(r => /units/.test(r.name)))));
+  check('rank units: no console errors on the old link', errors.length === 0);
+  await page.close();
+}
+
 /* ---- tree ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("tree")) continue;
@@ -1098,7 +1482,7 @@ for(const theme of FLOW_THEMES){
   check('tree(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('tree(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('tree(' + theme + '): Tab indents, Shift-Tab restores', await (async () => {
-    const before = await page.evaluate(() => localStorage.getItem('tree-src'));
+    const before = await sourceBaseline(page, 'tree-src');
     await page.locator('.cm-content').click();
     await page.keyboard.press('Tab');
     await page.waitForTimeout(300);
@@ -1141,7 +1525,7 @@ for(const theme of FLOW_THEMES){
     await page.getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('outcome: Snap ' + theme);
     await page.waitForTimeout(500);
@@ -1215,7 +1599,7 @@ for(const theme of FLOW_THEMES){
     await page.getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Drift ' + theme + ' @ 90,10');
     await page.waitForTimeout(500);
@@ -1255,7 +1639,7 @@ for(const theme of FLOW_THEMES){
     const rows = (await page.locator('.eip-pop button').allInnerTexts()).join('|');
     await page.locator('.eip-pop button', {hasText: 'Probability'}).click();       // pick a type → inserts
     await page.waitForTimeout(400);
-    return rows === 'Probability|Range|Chips' && await page.locator('#preview .gform .q').count() === 4;
+    return rows === 'Probability|Range|Chips|Rank' && await page.locator('#preview .gform .q').count() === 4;
   })());
   await page.locator('#viewreveal').click();
   await page.waitForTimeout(500);
@@ -1478,7 +1862,7 @@ for(const theme of FLOW_THEMES){
     await page.getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Ops: Snap ' + theme + ' 2027-03 .. 2027-05');
     await page.waitForTimeout(500);
@@ -1742,7 +2126,7 @@ if(scope.wants("flow")){
 for(const [tool, marker] of [['/roadmap/', 'Your roadmap'], ['/timeline/', 'Your programme'],
     ['/wardley/', 'Your landscape'], ['/map/', 'Your assumptions'], ['/why/', 'Your outcome'],
     ['/tree/', 'Your decision'], ['/bets/', 'Your bets'], ['/paths/', 'Your plan'],
-    ['/proxy/', 'Your hunt'], ['/gauge/', 'Your session'], ['/case/', 'Your decision'],
+    ['/proxy/', 'Your hunt'], ['/gauge/', 'Your question'], ['/case/', 'Your decision'],
     ['/energy/cycles/', 'Your cycle budget'], ['/energy/risk/', 'Your route to market']]){
   if(!scope.wants(tool)) continue;
   const {page, errors} = await freshPage(tool);
@@ -1755,9 +2139,10 @@ for(const [tool, marker] of [['/roadmap/', 'Your roadmap'], ['/timeline/', 'Your
   check(tool + ' start: File > New is present', await chip.count() === 1);
   await chip.click();
   /* energy's engines settle off-thread — poll rather than guess a sleep */
-  await page.waitForFunction(m => (document.querySelector('#preview svg')?.textContent || '').includes(m),
+  /* gauge's New is the blank start, which opens on its form (no svg): read the preview itself */
+  await page.waitForFunction(m => ((document.querySelector('#preview svg') || document.querySelector('#preview'))?.textContent || '').includes(m),
     marker, {timeout: 12000}).catch(() => {});
-  const svg = await page.locator('#preview svg').innerHTML().catch(() => '');
+  const svg = await page.locator(await page.locator('#preview svg').count() ? '#preview svg' : '#preview').innerHTML().catch(() => '');
   check(tool + ' start: the starter renders', svg.includes(marker));
   check(tool + ' start: the starter raises no warnings',
     (await page.locator('#warns li').count()) === 0);

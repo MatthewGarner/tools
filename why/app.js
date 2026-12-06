@@ -1,5 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, view toggle, refresh loop, saved trees, exports, boot. */
 import {parse} from './parse.js';
@@ -13,7 +14,7 @@ import {renderDeliveryLens} from './render-delivery-lens.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect} from '../assets/editor-common.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
@@ -135,7 +136,7 @@ function doRefresh(){
   const vd = whyVerdict(model, projection);
   paintVerdict($('verdict'), vd ? vd.line : '', vd ? vd.fig : '');
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'why-src', text); }catch(e){}
+  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'why-src', text); }catch(e){}
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -283,6 +284,15 @@ onThemeChange(rerender);
 
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(previewEl, rerender);
+/* a source-warning note is a button: open the source with that line selected, where the full sentence is listed */
+function showSourceLine(line){
+  clearInspection(); ws.setCollapsed(false);
+  const l = editor.view.state.doc.line(line + 1);
+  editor.view.dispatch({selection: {anchor: l.from, head: l.to}, scrollIntoView: true});
+  editor.view.focus();
+}
+previewEl.addEventListener('click', e => { const t = e.target.closest?.('[data-warn-source]'); if(t) showSourceLine(+t.dataset.warnSource); });
+previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data-warn-source]'); if(t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); showSourceLine(+t.dataset.warnSource); } });
 
 /* ---------- boot ---------- */
 (async function(){
@@ -295,7 +305,7 @@ watchNarrowBucket(previewEl, rerender);
   }
   syncViewToggle();
   if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src))) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
@@ -303,3 +313,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent']);
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'why', editor});

@@ -1,5 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {paintKicker} from '../assets/verdict.js';
 /* State, refresh loop, snapshot slip-compare, edit-in-place, exports, boot. */
@@ -29,7 +30,7 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {starterFor} from './starter.js';
 import {localDay, localISO} from './clock.js';
 
@@ -130,7 +131,7 @@ function doRefresh(){
   $('exportdeck').disabled = !model.items.length;
   /* #93: the hop appears only when there is a merge to premortem (never a dead link) */
   $('topremortem').hidden = !(model && model.items.length && premortemHandoff(model, effToday()));
-  if(shouldPersist()){ try{ saveTrackedWork(localStorage,'timeline-src', text); }catch(e){} }
+  if(shouldSaveSource(text)){ try{ saveTrackedWork(localStorage,'timeline-src', text); }catch(e){} }
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -411,7 +412,7 @@ paintKicker($('kicker'), '02', 'Ranges, not promises');
     try{ text = localStorage.getItem('timeline-src') || ''; }catch(e){}
   }
   if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src))) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
@@ -556,3 +557,4 @@ $('slidepreviewdialog').addEventListener('keydown',event=>{
 });
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'timeline', editor});

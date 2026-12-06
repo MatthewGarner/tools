@@ -131,7 +131,7 @@ test('an undeclared harmed outcome is not accepted as a reference', () => {
     'harmed-outcome: Qualified groups retained after seven days',
     'harmed-outcome: Revenue'));
   assert.equal(model.failureTheories[0].harmedOutcomeRef, null);
-  assert.ok(model.warnings.some(w => w.includes('Revenue') && w.includes('desired outcome or a declared protected outcome')));
+  assert.ok(model.warnings.some(w => w.includes('Revenue') && w.includes('matches no outcome in this hunt') && w.includes('\u201cQualified groups retained after seven days\u201d')));
 });
 
 test('partial reported patterns remain separate and warn for every missing context field', () => {
@@ -228,7 +228,7 @@ test('unknown mode, basis, keys, malformed indentation and empty theory ids reje
     'mode: launch',
     'mystery: value',
     'intended-theory:',
-    '   mechanism: wrong indent',
+    ' mechanism: wrong indent',
     'failure-theory:',
     '  mechanism: nameless',
     'failure-theory named:',
@@ -239,7 +239,7 @@ test('unknown mode, basis, keys, malformed indentation and empty theory ids reje
   assert.equal(model.intendedTheory.mechanism, '');
   assert.equal(model.failureTheories.length, 1);
   assert.equal(model.failureTheories[0].basis, null);
-  for(const fragment of ['unknown mode', 'unknown top-level key', 'expected exactly 2 spaces',
+  for(const fragment of ['unknown mode', 'unknown top-level key', 'indent lines inside a block by 2 or more spaces',
     'failure-theory needs an id', 'unknown basis', 'unknown failure-theory field'])
     assert.ok(model.warnings.some(w => w.includes(fragment)), fragment);
 });
@@ -313,7 +313,7 @@ test('reported patterns must identify their desired or protected outcome when se
     '  outcome-reading: -11%\n  outcome: Revenue'));
   assert.equal(unknown.reportedPattern.outcomeRef, null);
   assert.ok(unknown.warnings.some(w =>
-    w.includes('reported outcome "Revenue" must reference the desired outcome or a declared protected outcome')));
+    w.includes('reported-pattern outcome "Revenue" matches no outcome in this hunt')));
 });
 
 test('a reported pattern can explicitly target the desired outcome', () => {

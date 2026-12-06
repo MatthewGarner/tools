@@ -30,43 +30,83 @@ const fmtX = f => (Math.round(f * 100) / 100) + '×';
 export const wobbleFactorText = ww => ww > 0 ? 'up to ' + fmtX(1 + ww / 100) + ' larger or smaller' : 'no wobble';
 export const weightWobbleText = ww => ww > 0 ? 'weights ' + wobbleFactorText(ww) : 'no weight wobble';
 
-/* paste import: "name, V, T, R, E" rows (comma, tab or | separated). Pure. Beside `items`: `changed` (cells stored
-   differently from typed), `bad` ({line, text, reason}), `header` (first non-numeric row, before any data) */
+/* paste import: "name, then one number per criterion and the effort" rows (comma, tab or | separated). Pure.
+   `columns` are the page's own names, criteria first and effort last, so the row shape follows the table.
+   Beside `items`: `changed` (cells stored differently from typed), `bad` ({line, text, reason}), `header`
+   (first non-numeric row, before any data), `ignored` (header columns the page has no use for) and `missing`
+   (page columns a recognisable header does not carry: nothing is imported then). With a header that names
+   every column, cells are read by name in any order; without one, by position. Empty cells keep their place. */
 const PASTE_COLUMNS = ['Value', 'Time criticality', 'Risk reduction', 'Effort'];
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const countWord = n => NUMBER_WORDS[n] ?? String(n);
+const isNum = c => c !== '' && Number.isFinite(Number(c));
+const listNames = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+function splitCells(line){
+  if(line.includes('|')) return {sep: 'pipe', cells: line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(s => s.trim())};
+  if(line.includes('\t')) return {sep: 'tab', cells: line.split('\t').map(s => s.trim())};
+  return {sep: 'comma', cells: line.split(',').map(s => s.trim())};
+}
 export function parsePaste(text, columns = PASTE_COLUMNS){
-  const items = [], bad = [], changed = [];
-  let header = null;
+  const nc = columns.length, items = [], bad = [], changed = [], ignored = [];
+  let header = null, map = null, nameCol = 0, missing = [];
   const skip = (line, text, reason) => bad.push({line, text, reason});
-  text.split(/\r?\n/).forEach((rawLine, li) => {
-    const line = rawLine.trim(), at = li + 1;
-    if(!line) return;
-    if(/^\|?[\s:|-]+\|?$/.test(line)) return;   // markdown separator row
-    let parts;
-    if(line.includes('|')) parts = line.split('|').map(s => s.trim()).filter(Boolean);
-    else if(line.includes('\t')) parts = line.split('\t').map(s => s.trim());
-    else parts = line.split(',').map(s => s.trim());
-    if(parts.length < 5) return skip(at, line, 'needs a name and four numbers');
-    const cells = parts.slice(-4), nums = cells.map(Number);
-    if(nums.some(v => !isFinite(v) || v <= 0)){
-      if(cells.every(v => isNaN(Number(v)))){
-        if(!header && !items.length){ header = {line: at, text: line}; return; }
-        return skip(at, line, 'no numbers in the score cells');
+  const lines = text.split(/\r?\n/);
+  for(let li = 0; li < lines.length; li++){
+    const line = lines[li].trim(), at = li + 1;
+    if(!line) continue;
+    if(/^\|?[\s:|-]+\|?$/.test(line)) continue;   // markdown separator row
+    const {sep, cells} = splitCells(line);
+    if(!header && !items.length && cells.slice(1).some(c => c !== '') && cells.slice(1).every(c => !isNum(c))){
+      header = {line: at, text: line};
+      const lower = cells.map(c => c.toLowerCase()), found = columns.map(c => lower.indexOf(String(c).trim().toLowerCase()));
+      const hits = found.filter(i => i >= 0).length;
+      if(hits === nc){
+        map = found;
+        nameCol = lower.findIndex((_, i) => !found.includes(i));
+        cells.forEach((c, i) => { if(c && i !== nameCol && !found.includes(i)) ignored.push(c); });
+      } else if(hits > 0 && !(cells.length === nc + 1 && found.every((i, ci) => i < 0 || i === ci + 1))){
+        missing = columns.filter((_, ci) => found[ci] < 0);
+        break;
       }
-      return skip(at, line, 'needs four numbers above 0');
+      continue;
     }
-    const scores = nums.map(v => readScore(v)), name = parts.slice(0, -4).join(' ');
+    const need = 'needs a name and ' + countWord(nc) + ' numbers';
+    let name, vals;
+    if(map){
+      name = cells[nameCol] ?? '';
+      vals = map.map(i => cells[i] ?? '');
+    } else {
+      if(cells.length < nc + 1) { skip(at, line, need); continue; }
+      const lead = cells.slice(0, cells.length - nc);
+      if(lead.length > 1 && (sep !== 'comma' || lead.slice(1).some(c => c === '' || isNum(c)))){
+        skip(at, line, 'has ' + cells.length + ' cells, but a row is a name and ' + countWord(nc) + ' numbers'); continue;
+      }
+      name = lead.join(', ');
+      vals = cells.slice(-nc);
+    }
+    const empty = columns.filter((_, ci) => vals[ci] === '');
+    if(empty.length){ skip(at, line, listNames(empty) + (empty.length === 1 ? ' is' : ' are') + ' empty'); continue; }
+    const nums = vals.map(Number);
+    if(nums.some(v => !isFinite(v) || v <= 0)){
+      skip(at, line, vals.every(v => isNaN(Number(v))) ? 'no numbers in the score cells' : 'needs ' + countWord(nc) + ' numbers above 0');
+      continue;
+    }
+    const scores = nums.map(v => readScore(v));
     scores.forEach((stored, ci) => { if(stored !== nums[ci]) changed.push({name, column: columns[ci], typed: nums[ci], stored}); });
-    items.push({name, s: scores.slice(0, 3), e: scores[3]});
-  });
-  return {items, bad, changed, header};
+    items.push({name, s: scores.slice(0, -1), e: scores[nc - 1]});
+  }
+  return {items, bad, changed, header, ignored, missing, columns: columns.map(String)};
 }
 
 /* the line under the paste box: empty when nothing changed or was skipped; lists `limit` of each */
-export function pasteMessage({items, bad, changed}, limit = 6){
+export function pasteMessage({items, bad, changed, ignored = [], missing = [], columns = PASTE_COLUMNS}, limit = 6){
   const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
   const parts = [];
-  if(!items.length) parts.push('No rows parsed — expected: name, then 4 numbers per line.');
-  else if(changed.length || bad.length) parts.push(items.length + ' imported.');
+  if(missing.length) parts.push('The header has no ' + listNames(missing) + ' column' + (missing.length === 1 ? '' : 's') +
+    '. It needs ' + listNames(columns) + ', or paste the rows without a header.');
+  else if(!items.length) parts.push('No rows parsed — expected: name, then ' + columns.length + ' numbers per line.');
+  else if(changed.length || bad.length || ignored.length) parts.push(items.length + ' imported.');
+  if(ignored.length) parts.push('Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.');
   if(changed.length){
     const shown = changed.slice(0, limit).map(c => c.name + ' (' + c.column + ' ' + c.typed + ' → ' + c.stored + ')');
     parts.push('Changed to fit the 1–10 scale: ' + shown.join('; ') + more(changed.length) + '.');

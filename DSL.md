@@ -46,6 +46,10 @@ The grammars share conventions, with tool-specific details in each section:
   a claim on your artefact should be a claim you made — where a tool props its line up
   with a supporting sentence (`tree`'s evidence, `timeline`'s operational bits), that
   goes too, because it was explaining a line you replaced.
+  `paths`, `case` and `proxy` read `verdict:` too, each in its own way (see their sections):
+  `paths` takes your line or `off`; `case` shows it under the question when there is no
+  `headline:`, and `off` hides it; `proxy` shows it as a labelled note beside the tool's own
+  review state, never in place of it, and `off` hides only the note.
 
 ## What each tool supports
 
@@ -74,6 +78,59 @@ The grammars share conventions, with tool-specific details in each section:
 **`/proxy`** — test whether pressure on an operating metric can harm the desired
 outcome or a protected outcome. It records authored theories and reported
 patterns separately; neither proves a causal mechanism.
+
+**Layout.** Top-level `key: value` lines, then blocks. A block is a heading at column zero
+that ends in a colon (`intended-theory:`, `protects:`, `failure-theory name:`,
+`reported-pattern:`), with its lines indented by two or more spaces or a tab. Keys and
+block names are not case-sensitive and may use spaces or hyphens (`Harmed outcome:` is
+`harmed-outcome:`). Enumerated values are not case-sensitive either. `//` starts a comment
+at a whitespace boundary. A bullet is `-` or `*`, with or without a space after it.
+
+**Top-level keys.**
+
+| Key | Needed | Meaning |
+|---|---|---|
+| `outcome:` | yes | the outcome you want |
+| `proxy:` | yes | the measure under pressure, never a step in a causal route |
+| `action:` | yes | the action whose consequences you are testing |
+| `mode:` | defaults to `optimise` | `optimise` or `monitor` (`optimize` is read as `optimise`) |
+| `optimisation-pressure:` | when `mode: monitor` | the target the monitored measure is under |
+| `trade-off:` | no | a named conflict between two protected outcomes |
+| `decision-rule:` | when `trade-off:` is set | how the conflict is settled; empty leaves it undecided |
+| `verdict:` | no | your own hunt-level note (see below) |
+| `title:`, `date:` (`YYYY-MM-DD`), `palette:`, `accent:` | no | context and colour |
+
+A key declared twice keeps its first value (`verdict:` keeps its last).
+
+**Blocks.**
+
+- `intended-theory:` one block, one field: `mechanism:`. Needed.
+- `protects:` up to 20 bullets, each a protected outcome, one per line.
+- `failure-theory id:` up to 3 blocks, each needing `mechanism:`, `harmed-outcome:`,
+  `guardrail:`, `basis:` (`reasoned-mechanism` or `speculative-concern`) and `weaken-with:`.
+  `basis:` also reads natural words: speculative, speculation, concern, hunch, guess, gut feel
+  mean `speculative-concern`; reasoned, reasoning, mechanism, reasoned argument mean
+  `reasoned-mechanism` (any case, hyphen or space).
+  `support:` is optional. `harmed-outcome:` must match the `outcome:` line or a `protects:`
+  bullet (case, spacing and punctuation round the name are ignored).
+- `reported-pattern:` one block of `proxy-reading:`, `outcome-reading:`, `outcome:`,
+  `population:`, `horizon:`, `comparator:` and `source:`. `outcome:` may be left out only
+  when a single outcome is declared. It is context, not evidence of a mechanism.
+
+**One verdict.** The tool writes one verdict for the whole hunt. The page, the live drawing
+and every full-hunt export show the same words, whichever failure theory is selected. It
+reads `Do not optimise “proxy” alone` (or `Monitor “proxy” against “pressure”`) and names
+the paired guardrails once every theory is complete and reasoned; otherwise it says what
+is missing (naming each field and theory) or which concern to stress-test. Selecting a
+theory changes only its receipt. `verdict:` is your own note, shown beside the tool's
+verdict and labelled as yours; `verdict: off` hides only the note.
+
+**Warnings** are soft and carry the line number. The same fault on three or more lines is
+one warning with the line range (for example, 180 protected outcomes past the limit of 20).
+`unknown ... field` lists the accepted fields. `harmed-outcome ... matches no outcome in
+this hunt` lists the outcomes it could mean. `is missing ...` names the field a failure
+theory or the reported pattern lacks. `trade-off is declared without a decision-rule` and
+`monitor mode needs optimisation-pressure` are the two conditional requirements above.
 
 ```dsl tool=proxy
 title: Lantern invite pressure
@@ -151,7 +208,25 @@ receipt.
 **Plan items:** a column-zero period heading opens a section. Its two-space-indented items
 are `Lane: Title [status] [if expression] -- note -> url`. Status is `done`, `doing`, `risk`
 or `blocked`; expressions use one uniform `and` or `or`, with optional `not`. `[unless x]`
-is an alias for `[if not x]`.
+is an alias for `[if not x]`. Natural words are read as the status they mean, in any case, with a
+hyphen or a space (`[In-Progress]`): doing <- in progress, wip, started, underway; done <- complete,
+completed, shipped, finished; risk <- at risk; blocked <- on hold, stuck. Any other tag is warned
+about and ignored.
+
+`->` starts a link only when a URL (`https://…`), a site path (`/docs/x`) or a bare domain
+(`example.com/x`) follows it; anywhere else it is part of the title, so `Migrate v1 -> v2` keeps
+both versions. ` -- note` always starts the note.
+
+Forgiving reads, each reported in the warnings: a `Lane: Title` line at column zero is read as an
+item under the period above it (with no period above, it is kept in "Now" and warned); a leading
+Markdown bullet (`-`, `*`, `1.`) is dropped; `# Heading` on the first line is read as the title and
+a later `# Heading` as a period; a first line with no items under it, before a decision block or the
+first period, is read as the title when no `title:` is given; inside a `decision` block a field
+written `answer by:` is read as `answer-by:`, `owner - Priya` or `owner = Priya` as `owner: Priya`,
+and any other line that is not a field is warned about and skipped without ending the block.
+A decision heading of up to three words (`decision Trader Trial:`) is read as `trader-trial` with a
+warning, and a condition may name it either way; any other heading that is not one word is warned
+about, with the name to use instead, and its indented lines are ignored.
 
 ```dsl tool=paths
 title: Lantern — winter paths
@@ -253,9 +328,11 @@ swimlanes, WIP limits, and a deck export.
   first non-empty horizon when absent, blank, or naming no real horizon.
 - `verdict:` — `off` to suppress the verdict, or your own line. Authored verdicts travel
   with the artifact and exports; automatic diagnosis appears while editing the source.
-- `group:` the register's grouping lens, `lane` (default) or `outcome`: `group: outcome`
+- `group:` the register's grouping lens, `lane` (default), `outcome` or `status`: `group: outcome`
   regroups the register into either-way / only-if-a-bet-pays-off / only-if-it-doesn't / not-needed
-  sections instead of by horizon. Affects only the `register` style — elsewhere it warns.
+  sections instead of by horizon; `group: status` into Blocked / At risk / In progress / Not started /
+  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date.
+  Affects only the `register` style — elsewhere it warns.
 - `basis:` identifies a delivery projection made from one exact Paths world. It is absent
   on an ordinary roadmap and atomic when present:
   `basis: paths "Growth decisions"; answered pricing=yes@2026-08-03; assumed groups=no@2026-08-12`.
@@ -271,12 +348,34 @@ swimlanes, WIP limits, and a deck export.
   **column**: `NOW`, `Next`, `Later`.
 - Under a column, each line is an **item**: `[Lane:] Title [status] [xN] [-- note] [-> url]`.
   - `Lane:` optional swimlane prefix (`Platform: …`).
-  - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases).
+  - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases, including the
+    spaced forms people type: `[in progress]`, `[at risk]`, `[complete]`). `[on track]`, `[not started]`,
+    `[todo]`, `[to do]` and `[planned]` are read as "no status": accepted silently, written nowhere.
   - `[bet: name]` flags this item as a fork point (`name` is letters/digits/hyphens only);
     `[bet: name won]` / `[bet: name lost]` writes the resolution once reality answers — a
     written resolution always beats a bare declaration, whatever order the lines are in.
     `[if name]` / `[unless name]` make an item conditional on that bet paying off (or not);
     at most one condition per item.
+  - `[needs: Title of another item]` records a dependency; repeat it for several:
+    `Offline downloads [blocked] [needs: Sync engine rewrite] [needs: Licensing sign-off]`. The reference is
+    another item's **title**, matched case-insensitively after trimming; with no exact match, the one item whose
+    title starts with it is taken, otherwise it is unresolved (and warns). There are no ids. Every view and
+    export shows the dependent a quiet `needs Sync engine rewrite` line and the needed item `2 wait on this`;
+    when the need is `[risk]` or `[blocked]` (and not done) the line is drawn in that status's colour with its
+    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. A column of its own is not
+    required: an item may need work in the same column; needing something in a *later* column warns.
+    When something not done waits on a flagged need, the auto verdict says so
+    (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
+  - `[fixed: 2027-11-30]` is a commitment date that will not move (a contract, a launch, a regulation).
+    It reads `2027-11-30`, `2027-11`, `30 Nov 2027` or `Nov 2027` (full month names and `1st`/`2nd` work too;
+    a month alone means the end of that month) and is written back as ISO. One per item; a second is ignored.
+    Every view and export shows it as a semibold `Fixed 30 Nov 2027` line. On a generated time axis the plan is
+    checked against it: an item whose columns (with its `xN`) run past the date's period warns, and the auto
+    verdict says `Data export is planned to finish after its fixed date, 30 Nov 2027.`; a fixed item waiting on
+    something `[risk]` or `[blocked]` (directly or through a chain) reads `Data export is fixed for 30 Nov 2027
+    and waits on Sync engine rewrite, which is at risk.` Both outrank the other verdict lines; an authored
+    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. A date already past (against
+    `date:` when it is readable, else today) warns; done and dropped items stay quiet.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
     `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
@@ -306,6 +405,11 @@ conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[i
 (missing colon/space); a bet nothing conditions on; a conditioned item in the first horizon
 (a maybe in the commitment column); a conditioned item in an earlier horizon than its bet;
 `[done]` conditioned on an unresolved, lost, or never-ran bet; `[doing]` on a dropped item;
+a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
+several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
+earlier column than something it needs; a needed item that never runs in the current world; the near-miss
+`[needs Title]` (missing colon); a `[fixed: …]` that is not a date, a second one on a line, the near-miss
+`[fixed 2027-03-31]` (missing colon), an item that runs past its fixed date, and a fixed date already past;
 a cascade cycle (reads unresolved); a malformed or duplicate `basis:` datum (the whole
 projection basis is ignored).
 
@@ -321,11 +425,11 @@ focus: Later
 NOW
 Platform: Onboarding revamp [doing] -- cut signup steps
 NEXT
-Platform: Enterprise SSO
+Platform: Enterprise SSO [needs: Onboarding revamp]
 Platform: Retention engine [bet: retention]
 Platform: Proactive nudges [if retention]
 Later
-Billing: Usage-based pricing
+Billing: Usage-based pricing [fixed: 2031-03-31]
 Billing: Manual outreach fallback [unless retention]
 ```
 
@@ -554,12 +658,23 @@ assumptions, which also projects into a now/next/later roadmap view.
 - `outcome: Label` — a root outcome.
 - A plain indented line — an **opportunity**.
 - `Label [status]` where status is `candidate`, `testing`, `delivering`, `shipped` or
-  `parked` — a **solution**.
+  `parked` — a **solution**. Natural words are accepted, in any case, and read as the
+  canonical status: `building`, `in progress`, `wip`, `doing`, `started` → delivering;
+  `idea`, `proposed`, `backlog`, `todo`, `to do`, `planned` → candidate; `live`, `done`,
+  `released`, `launched`, `complete`, `completed` → shipped; `experiment`, `trial`,
+  `pilot`, `test` → testing; `paused`, `on hold`, `shelved`, `dropped` → parked. Your
+  text stays as you typed it until you change the status from the menu. A bracketed word
+  at the end of a line that is none of these is still a solution, read as `candidate`,
+  with a warning. Any other bracket is part of the text and stays as typed: `Fix the
+  [iOS] crash` is an opportunity called exactly that.
+- A leading `Opportunity:`, `Solution:` or `Assumption:` is not syntax. It is dropped from
+  the displayed text when it matches what the line already is (an untagged line, a tagged
+  line, a `?` line); when it does not match, it stays visible so the mismatch shows.
 - `? Label [status]` where status is `untested`, `testing`, `holds` or `broken` — an
   **assumption**; assumptions sit under a solution.
 
 **What it warns about:** unknown palette / accent; an odd indent; an unknown assumption or
-solution status; a top-level line that isn't an `outcome:` (treated as one); an assumption
+solution status (the line is kept, a solution read as `candidate`, an assumption as `untested`); a top-level line that isn't an `outcome:` (treated as one); an assumption
 not under a solution; a solution nested under a solution.
 
 ```dsl tool=why
@@ -583,10 +698,12 @@ anonymous, the default), `palette:`, `accent:`.
 - `prob` — a probability (0–100%).
 - `range unit` — a numeric 90% range; give it a **unit** (`range weeks`) or it warns.
 - `chips A | B | C` — a pick from 2–8 `|`-separated options.
+- `rank A | B | C` — an order: each person puts the 2–8 options in order, most important first.
+  The reveal pools the places into one order and reports how far the room agrees on it.
 
 **What it warns about:** a config key after the first question; `names` not `on`/`off`; a line
 that isn't `text :: type`; missing question text; a `range` with no unit; empty or duplicate
-chips, or fewer than 2 / more than 8; an unknown type; more than 20 questions.
+chips or rank options, or fewer than 2 / more than 8; an unknown type; more than 20 questions.
 
 ```dsl tool=gauge
 title: Q3 review
@@ -595,6 +712,7 @@ names: off
 We ship by Q3 :: prob
 Weeks to migrate :: range weeks
 Biggest risk :: chips Scope | Staffing | Tech debt
+What first? :: rank Scope | Staffing | Tech debt
 ```
 
 ## energy/cycles
@@ -614,10 +732,25 @@ parameters fed to a Monte-Carlo engine. There is no node structure — every lin
 - Optional: `second:` second-cycle capture %, `augment:` augmentation cost (£/kWh),
   `discount:` discount rate % (default 8), plus `title:`, `palette:`, `accent:`.
 - Values are a number or a `lo..hi` range; `%` fields are read as percentages.
+- Accepted spellings: `battery: 0.05GW / 0.1GWh` (GW and GWh are converted); `spread: £30..£110`
+  (a `£` on the numbers; spread cannot be below 0); `cycles: 6000 over 15 years` (`yr`, `yrs`,
+  `year` and `years` all work); `fade: 20% over 6000 cycles` (per-cycle fade 20/6000 percent) and
+  `fade: 80% at 6000 cycles` (capacity *retained*, so per-cycle fade (100−80)/6000 percent), also
+  as ranges on the percent (`78..82% at 6000 cycles`). The line prints back as written.
+- Ranges read `lo..hi`, `lo-hi`, `lo–hi`, `lo—hi` and `lo to hi`, spaced or not; a minus that starts a
+  number is its sign (`-4-0` is -4 to 0, `-4--1` is -4 to -1). `charge: 45% of spread` is that share
+  of the *median* spread (a constant £/MWh, exactly what the omitted-`charge:` default does at 45%);
+  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years, and a
+  per-day rate with no term is refused with what it would come to.
+- A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
+  so, and a required key refused this way counts as missing.
 
 **What it warns about:** an unreadable line or unknown key; a bad `battery` / `cycles` format;
 a range that wants a number (or an inverted one, swapped); a horizon over 30 years;
-`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line.
+`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line; a spread below 0; an
+unusual duration (MWh ÷ MW above 8 hours or below 0.5 hours: power does not change the result);
+fade × the cycle budget above 100% of capacity; drift that compounds the spread past 10× or
+below a tenth over the horizon.
 
 ```dsl tool=energy/cycles
 title: Wexcombe cycle budget
@@ -643,15 +776,20 @@ floor / toll / insurance structures, each scored as a payoff transform.
 
 **Node syntax** — a required merchant range, then any of three structures (each takes an
 optional trailing `"label"`):
-- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required).
+- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required). Also read:
+  `£40..£110`, `40 to 110`, `40–110`, and a trailing unit that matches `unit:`
+  (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
+  `45k..130k` is read as `45..130` with one warning when `unit:` is already thousands (the default
+  `£k/MW/yr`), and refused when it is not.
 - `floor: LEVEL [share N%] [fee N]` — a revenue floor.
 - `toll: FIXED [fee N]` — a fixed tolling payment.
 - `insure: premium P attach A [limit L]` — an insurance structure.
 
 **What it warns about:** unknown palette / accent; an unrecognised line kind; a bad or
 inverted merchant range; a second merchant line (ignored); a parameter not applicable to its
-structure; a missing required parameter; honesty checks (a floor above P95 or below P5, an
-insurance attach at the median).
+structure; a missing required parameter; honesty checks (a floor or a toll above P95 or at or
+below P5; an insurance attach above P95, or at the fitted median); a floor with `share 0%` (a
+fixed payment, i.e. a toll); an insurance `limit 0` (it can never pay).
 
 ```dsl tool=energy/risk
 title: Route to market
@@ -673,15 +811,31 @@ mean an experiment was approved while rollout remains undecided.
 
 Config: `title:`, `question:`, `headline:`, `status:` (`open` | `decided` | `parked`),
 `decision:`, `unresolved:`, `verdict:` (authored; `off` hides it), `owner:`, `date:`
-and `review-by:` (real `YYYY-MM-DD` dates), `reconsider:`, `constraints:`, `view:`
+and `review-by:` (a `YYYY-MM-DD` date, or plain words such as `end of March`, kept as written;
+a date-shaped value that is not a real day is warned), `reconsider:`, `constraints:`, `view:`
 (`brief` | `compare` | `review`), `font:` (`chapter` | `dm-sans`), `theme:`
 (`system` | `light` | `dark`), `palette:` and six-digit hex `accent:`. View and
 appearance controls edit these source settings; there is one presentation state.
 
-Blocks have a unique id, a label, and indented single-line fields:
+Keys are not case-sensitive and may be written with spaces or hyphens: `Review by:`,
+`review-by:` and `reviewBy:` are the same key. Enumerated values (`status`, `view`, `font`,
+`theme`, `basis`) are not case-sensitive either. A line that starts with a known key is
+that setting, whatever its value contains; `decision: Move from v1 -> v2` is a decision.
+An arrow makes a link only when a URL (`https://…`) or a site path (`/fermi/#…`) follows it.
+
+Blocks have a unique id, a label, and indented fields. An id is one word of letters, digits,
+`-` or `_` and may start with a digit (`option 1:`, `claim A:`, `claim opt-2:`); an id with
+spaces is warned once and read under a suggested id (`option big win:` becomes `big-win`).
+A field's value may continue on the indented lines under it; a continuation line is not
+shaped like another field (`name: …`).
 
 - `option id: Label`: `value`, `requires`, `downside`, `reconsider`.
-- `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`),
+  Natural names are read as these, with no warning: `requires` also takes `require`, `needs`,
+  `need`, `cost`, `costs`, `effort`, `depends on`, `dependencies`; `downside` takes `downsides`,
+  `risk`, `risks`, `cons`, `con`; `value` takes `benefit`, `benefits`, `upside`, `pros`, `pro`,
+  `outcome`; `reconsider` takes `reconsider if`, `revisit`, `revisit if`. Two lines for one field
+  are both kept, joined with `; `; editing from the page puts the edit on the first of them.
+- `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`; `judgment` is read as `judgement`),
   `detail`, `qualification`, `assumptions`, `url`.
 - `review id: Label`: `date`, `change`, `implication`, `decision`, `url`, `previous`.
   Each review is a separate authored record; a later decision does not overwrite
@@ -698,7 +852,13 @@ Legacy exhibits remain valid alongside claims: `[Lane:] Label -> url [// note]`.
 Their existing suite-only allowlist remains unchanged; other URLs stay visible as
 dead exhibits. Use a claim's `url:` for an explicit external reference. Comments
 start with `//` at a whitespace boundary. Blank lines do not end a block; the next
-unindented declaration does. Unknown fields produce soft line-numbered warnings.
+unindented declaration does.
+
+Warnings, all soft and line-numbered: `unknown option field "cost:"` names the field and lists
+the accepted ones, and the line is ignored; `not recognised` is a line that is neither a
+key and value, a block, nor an exhibit (three or more in a row are one warning with the
+line range); `"->" needs a URL or site path after it` is an arrow to plain words, so the
+line was ignored; a `basis` outside the four words is left unstated.
 
 ```dsl tool=case
 title: Morrow / Paid tier
@@ -731,6 +891,68 @@ review budget: Cost estimate changes
   change: Pilot cost is now estimated at £14k; no customer evidence changed.
   implication: The model preference reverses.
   decision: Reopen the pilot approval before spending.
+```
+
+## rank
+
+Rank in **Pounds and weeks** mode does not read a DSL. It reads a table: one row per initiative,
+with a value a year, the weeks it takes, and what it needs first. Ask for the table, then paste it
+into Rank's own "Paste from spreadsheet" box with the mode set to Pounds and weeks. (The Scores 1-10
+mode takes a different table, scored against criteria; this section is for Pounds and weeks only.)
+A table pasted from a spreadsheet, with tabs, works the same.
+
+**Rows and columns.** Separate columns with `|` (a Markdown table), a tab, or a comma. The separator
+row of a Markdown table is skipped. A header row is optional. With one, the column for each role is
+found by whole words in its text (case ignored), and any other column is ignored and named in the
+import message. Without one, the order is name, value, weeks, needs.
+
+- **Name:** `item`, `initiative`, `name`, `title`, `summary`, `feature`, `epic`
+- **Value:** `value`, `benefit`, `revenue`, `saving`, `savings`, `worth`, `£`, `$`, `€`
+- **Weeks:** `weeks`, `effort`, `estimate`, `size`
+- **Needs:** `needs`, `depends`, `dependency`, `dependencies`, `blocked`, `after`
+
+A column called "Value per week" only stands in for the value when no plainer column does.
+Value and weeks are required in a header; if either is missing nothing is imported.
+
+**Value** is money a year: `£150k`, `£1.2m`, `$40,000`, `0`. A `£`, `$` or `€` sign, a `k` or `m`
+suffix and a trailing "a year" or `/yr` are all optional. A range is two figures joined by `-`,
+`to` or a dash (`60-110`, `£60k to £110k`). A unit in the header sets the unit for bare figures
+in the column: under `Value (£k a year)`, a bare `150-320` means £150k-£320k. A cell with its
+own suffix is left as written. Zero is allowed, and is how an enabler that earns nothing itself
+is written.
+
+**Weeks** is a number or a range (`6-8`; `to` works too), with an optional `weeks` or `wks`.
+A header that says `days` (`Effort (days)`) converts every bare figure at 5 days a week, so
+`25-40` becomes 5-8 weeks. A header in any of `months`, `sprints`, `points` or `hours` is
+refused: the whole paste is rejected until the column is converted to weeks.
+
+**Needs** lists other rows by name, separated by commas or semicolons. A name matches a row
+exactly (case ignored), or, when nothing matches exactly, the one row it is the start of. A need
+that matches no row, matches two, or names the row itself is reported and left out; a row that
+needs something is only planned with that something. Plan capacity in weeks is set on the page
+(the Capacity control in Rank), never in the table.
+
+**Cells it cannot read** do not drop the row. The row is kept as typed, the cell is marked on the
+page, and the import message says which rows need a value or weeks. Only a line with no name, or
+(without a header) fewer than three cells, is skipped, and the message says which.
+
+**Text around the table** is left out and counted in the message: with one code fence, every line
+outside it; and under a header row written with `|` or tabs, any line without that separator. So a
+whole reply (a sentence, the fenced table, notes underneath) can be pasted as it is.
+
+Use fictional or generic initiative names unless the user supplies real ones. Give each row a
+value range and a weeks range rather than a single guess where the figure is uncertain.
+
+```table tool=rank
+| Initiative | Value (£k a year) | Effort (days) | Needs |
+| --- | --- | --- | --- |
+| Sync engine rewrite | 0 | 30-40 | |
+| Offline reading | 150-320 | 25-40 | Sync engine rewrite |
+| Resume position | 60-110 | 10-15 | |
+| Reading reminders | 40-90 | 15-20 | |
+| Club challenges | 50-160 | 30-50 | |
+| Home widget | 45-150 | 30-45 | |
+| Onboarding redesign | 30-70 | 40-60 | |
 ```
 
 ---

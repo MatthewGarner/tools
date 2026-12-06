@@ -103,6 +103,73 @@ for(const theme of ['light', 'dark']){
   }
 }
 
+
+/* Audit 2026-12 wiring: the preset note, the no-fleet outcome line, the Markdown export and the export date label. */
+{
+  const page = await browser.newPage({colorScheme: 'light', reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  try{
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(BASE + '/energy/intraday/', {waitUntil: 'networkidle'});
+    const outcome = () => page.locator('.energy-outcome').textContent();
+    check('intraday outcome: with no fleet only the raw spread is quoted', /^Illustrative day · raw spread £\d+\/MWh$/.test(await outcome()));
+    const NOTE = "Gas spike changes nothing on this day: gas sets no hour's price.";
+    for(const [w, h] of [[1280, 900], [390, 844]]){
+      await page.setViewportSize({width: w, height: h});
+      await page.goto(BASE + '/energy/intraday/', {waitUntil: 'networkidle'});
+      const note = page.locator('#presetnote');
+      const empty = await note.boundingBox();
+      check(`intraday preset note @${w}: empty and takes no height before any preset`, !empty || empty.height === 0);
+      await page.locator('#presets [data-preset="gasSpike"]').click();
+      await page.waitForFunction(() => /changes nothing/.test(document.getElementById('presetnote')?.textContent || ''));
+      const box = await note.boundingBox();
+      check(`intraday preset note @${w}: Gas spike on a day gas does not set shows the sentence, visibly`,
+        (await note.textContent()) === NOTE && await note.isVisible() && box && box.width > 0 && box.height > 0);
+      check(`intraday preset note @${w}: it is a polite live region`, (await note.getAttribute('aria-live')) === 'polite');
+      check(`intraday preset note @${w}: it does not wrap past the viewport`, box && box.x >= 0 && box.x + box.width <= w + 1);
+      check(`intraday preset note @${w}: the sticky outcome line does not repeat it`, !/changes nothing/.test(await outcome()));
+      await page.locator('#presets [data-preset="winter"]').click();
+      await page.waitForFunction(() => !/changes nothing/.test(document.getElementById('presetnote').textContent));
+      const gone = await note.boundingBox();
+      check(`intraday preset note @${w}: Winter weekday clears it and it takes no height`, !(await note.isVisible()) || !gone || gone.height === 0);
+      /* Presets always start from the defaults (app.js), so Gas spike after Winter weekday is the same day as a fresh Gas spike: the note returns. */
+      await page.locator('#presets [data-preset="gasSpike"]').click();
+      await page.waitForFunction(() => /changes nothing/.test(document.getElementById('presetnote').textContent));
+      check(`intraday preset note @${w}: Gas spike after Winter weekday is the same day as a fresh Gas spike, so the note returns`, await note.isVisible());
+      const contrast = await page.evaluate(() => {
+        const el = document.getElementById('presetnote'), cs = getComputedStyle(el);
+        const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+        let bg = el; while(bg && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(bg).backgroundColor)) bg = bg.parentElement;
+        const L1 = lum(cs.color), L2 = lum(getComputedStyle(bg || document.body).backgroundColor);
+        return (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+      });
+      check(`intraday preset note @${w}: ink on its ground is at least 4.5:1 (${contrast.toFixed(1)})`, contrast >= 4.5);
+    }
+    await page.setViewportSize({width: 1280, height: 900});
+    await page.goto(BASE + '/energy/intraday/', {waitUntil: 'networkidle'});
+    await page.locator('#presets [data-preset="gasSpike"]').click();
+    await page.locator('#gas').fill('120'); await page.locator('#gas').dispatchEvent('input');
+    await page.waitForFunction(() => document.getElementById('presetnote').textContent === '');
+    check('intraday preset note: the next edit clears it', (await page.locator('#presetnote').textContent()) === '');
+    await page.locator('#presets [data-preset="bigFleet"]').click();
+    await page.waitForFunction(() => /with fleet/.test(document.querySelector('.energy-outcome').textContent));
+    check('intraday outcome: with a fleet both spreads are quoted', /raw spread £\d+ → with fleet £\d+\/MWh/.test(await outcome()));
+    await page.locator('details.action-disclosure > summary').click();
+    await page.locator('#copydoc').click();
+    await page.waitForFunction(() => /Copied/.test(document.getElementById('copydoc').textContent), null, {timeout: 6000});
+    const md = await page.evaluate(() => navigator.clipboard.readText());
+    check('intraday markdown: Copy as markdown puts the day on the clipboard (verdict, 24-hour table, fleet total, link)',
+      md.startsWith('**Intraday** — ') && (md.match(/^\| \d\d:00 \|/gm) || []).length === 24 && /discharges [\d.]+ GWh/.test(md) && /\[Open this model\]\(https:\/\/energy\.matthewgarner\.me\/intraday\/#/.test(md));
+    const svg = (await downloadBytes(page, '#dlsvg')).bytes.toString('utf8');
+    check('intraday export: the date is labelled as the export date and the day is named, not dated',
+      /Exported \d+ \w{3} \d{4}/.test(svg) && !/Illustrative day · \d/.test(svg) && />Summer weekday · /.test(svg));
+    check('intraday export: the title is the page title', svg.includes('>A day through the stack<') && !svg.includes('A battery’s trading day'));
+    check('intraday markdown: no console errors', errors.length === 0);
+  }catch(error){
+    check(`intraday audit wiring: reports instead of crashing (${error.message})`, false);
+  }finally{ await page.close(); }
+}
+
 console.log(results.join('\n'));
 await browser.close();
-report('intraday-export', {...tally(results), min: 22});
+report('intraday-export', {...tally(results), min: 38});

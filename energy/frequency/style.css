@@ -37,7 +37,7 @@ header:has(>h1) h1{font-family:var(--mg-display,"Oswald Variable",sans-serif);
 /* Keep the full 44px lane interactive; only the painted track is thin. */
 input[type=range]{width:100%;accent-color:var(--mg-accent,var(--accent));
   -webkit-appearance:none;appearance:none;height:44px;border-radius:0;margin:0;
-  background:linear-gradient(var(--mg-line,var(--track)),var(--mg-line,var(--track))) center/100% 4px no-repeat}
+  background:linear-gradient(var(--mg-muted,var(--muted)),var(--mg-muted,var(--muted))) center/100% 4px no-repeat}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
   width:22px;height:22px;border-radius:50%;background:var(--mg-accent,var(--accent));
   border:2px solid var(--mg-paper,var(--bg));box-shadow:none}
@@ -50,7 +50,7 @@ input[type=range]:focus-visible{outline:2px solid var(--mg-accent,var(--accent))
 
 /* Canvas paints transparent pixels: its original surface must stay explicit
    when the surrounding HTML adopts warmer identity colours. */
-#trace{display:block;width:100%;height:320px;background:var(--frequency-trace-surface)}
+#trace{display:block;width:100%;height:320px;scroll-margin-block:8px;background:var(--frequency-trace-surface)}
 .hero-card .metrics{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--mg-line,var(--border))}
 .hero-card .metrics .counts{font-size:14px;line-height:1.5;letter-spacing:0;text-transform:none;color:var(--mg-muted,var(--muted))}
 .effline{font-size:16px;line-height:1.5;color:var(--mg-muted,var(--muted));margin:14px 0 0}

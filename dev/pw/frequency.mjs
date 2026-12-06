@@ -90,7 +90,7 @@ async function downloadSvg(page){
     const exportFile = await downloadSvg(page);
     const exportState = await page.evaluate(svg => ({
       parseError: new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') !== null,
-      labels: ['50 Hz', '48.8 Hz — load shed', 'same grid, no battery'].every(label => svg.includes(label)),
+      labels: ['50 Hz', '49.2 Hz — limit', '48.8 Hz — load shed', 'same grid, no battery'].every(label => svg.includes(label)),
       tiles: [...document.querySelectorAll('#t-rocof, #t-nadir, #t-shed')].map(el => el.textContent.trim()),
     }), exportFile.svg);
     check('frequency export: SVG download names the trace artefact', exportFile.name === 'frequency-inertia.svg');
@@ -140,6 +140,40 @@ async function downloadSvg(page){
   }finally{ await page.close(); }
 }
 
+/* Trip brings the trace into view: on a short desktop and on a phone the button is far from the trace, so
+   the run used to play out of sight. The button must stay on the page, and a trace already in view must not move. */
+for(const [name, viewport, reducedMotion] of [
+  ['desktop 1280x900', {width: 1280, height: 900}, 'no-preference'],
+  ['desktop 1280x900 reduced motion', {width: 1280, height: 900}, 'reduce'],
+  ['phone 375x812', {width: 375, height: 812}, 'no-preference'],
+]){
+  const {page, errors} = await open({viewport, reducedMotion});
+  try{
+    const view = () => page.evaluate(() => {
+      const t = document.getElementById('trace').getBoundingClientRect(), b = document.getElementById('tripbtn').getBoundingClientRect();
+      return {traceTop: t.top, traceBottom: t.bottom, btnTop: b.top, btnBottom: b.bottom, vh: innerHeight, scrollY};
+    });
+    await page.locator('#tripbtn').scrollIntoViewIfNeeded();
+    await page.locator('#tripbtn').click();
+    await page.waitForFunction(() => window.__frequencyPaint.labels.some(label => label.startsWith('nadir ')), null, {timeout: 5000});
+    await page.waitForTimeout(900);   // the smooth scroll settles within a second
+    const after = await view();
+    check(`frequency trip ${name}: the whole trace is in view after Trip`, after.traceTop >= 0 && after.traceBottom <= after.vh);
+    check(`frequency trip ${name}: the Trip button is still on the page, within reach of a scroll`, after.btnTop < after.vh + 200 && after.btnBottom > 0);
+    if(name.startsWith('desktop 1280x900') && !name.includes('reduced')){
+      await page.evaluate(() => scrollTo(0, 0));
+      const before = await view();
+      check('frequency trip desktop: a trace already in view does not move the page', before.traceTop >= 0 && before.traceBottom <= before.vh);
+      await page.locator('#tripbtn').evaluate(el => el.click());   // click without Playwright's own scrolling
+      await page.waitForTimeout(900);
+      check('frequency trip desktop: clicking Trip with the trace in view leaves the scroll position alone', (await view()).scrollY === 0);
+    }
+    check(`frequency trip ${name}: no console errors`, errors.length === 0);
+  }catch(error){
+    check(`frequency trip ${name}: reports instead of crashing (${error.message})`, false);
+  }finally{ await page.close(); }
+}
+
 console.log(results.join('\n'));
 await browser.close();
-report('frequency', {...tally(results), min: 12});
+report('frequency', {...tally(results), min: 24});

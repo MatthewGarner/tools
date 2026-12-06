@@ -8,6 +8,7 @@ import {SHELL_MANIFEST, VIEWPORTS, isEnergy} from '../shell-manifest.mjs';
 import {shellRegion} from '../sync-shell.mjs';
 import {SOURCE_TOOLS} from '../../assets/saved-work-keys.js';
 import {scopeFor} from './_scope.mjs';
+import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -120,7 +121,19 @@ const rangeModel = (selector, values) => ({
 Object.assign(MODEL, {
   cycles: dsl, risk: dsl, frequency: rangeModel('#inertia', ['', '100', '150', '200']),
   'merit-order': rangeModel('#demand', ['', '20', '30', '50']), intraday: rangeModel('#trough', ['', '20', '25', '30']),
-  timeline: dsl, case: dsl, gauge: dsl,
+  timeline: dsl, case: dsl,
+  /* Gauge's New is "Ask your own": the product's own BLANK constant, one untitled question and
+     nothing else. The edit form shows exactly that one question (no picture yet), no example or
+     earlier work remains in the document, and what storage holds is the blank, never the
+     earlier document. Storage settles on a debounce, so this is polled with the rest. */
+  gauge: {...dsl, isBlank: async p => {
+    const doc = await docOf(p);
+    if(doc !== GAUGE_BLANK || /^title:/m.test(doc) || /shell-/.test(doc)) return false;
+    const saved = await p.evaluate(() => localStorage.getItem('gauge-src'));
+    if(saved !== null && saved !== GAUGE_BLANK) return false;
+    const titles = await p.locator('#preview .qtitle').allTextContents();
+    return titles.length === 1 && titles[0] === 'Your question' && await p.locator('#preview svg').count() === 0;
+  }},
   premortem: {
     async edit(p, n){ await p.locator(framed).first().fill(['', 'shell-one', 'shell-two', 'shell-three'][n]); },
     read: async p => { const v = await p.locator(framed).first().inputValue(); return v === 'shell-one' ? 'one' : v === 'shell-two' ? 'two' : /^legacy-/.test(v) ? v : 'other'; },
@@ -1138,7 +1151,11 @@ for(const dir of SHELLS){
 /* ---- hand-off from provide() and the two mount functions, on a synthetic stamped page ---- */
 if(!scope.focused && MODE === 'core'){
   scope.unscoped();
-  const entry = {...SHELL_MANIFEST.why, shell: true};
+  /* The fixture page supplies the standard controls only, so its header carries no tool items: Why's own File items
+     (the assistant pair since 2026-12-06) would wait for a module this synthetic page never loads, and the header would
+     rightly never report ready. That rule is asserted on its own below. */
+  const entry = {...SHELL_MANIFEST.why, shell: true, items: []};
+  const withItem = {...entry, items: [{id: 'fixture-item', label: 'Fixture item'}]};
   const fixture = script => `<!doctype html><html lang="en" data-mg-section="tools"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/assets/identity/theme-init.js"></script><link rel="stylesheet" href="/assets/identity/identity.css"><link rel="stylesheet" href="/assets/identity-tools.css">
 <link rel="stylesheet" href="/assets/tool-shell.css"><script type="module" src="/assets/tool-shell.js"></script></head>
@@ -1171,6 +1188,26 @@ mountModelLink({getState: () => ({t: 'fixture'})});`);
     ok(errors.length === 0, 'hand-off: no console errors (' + errors.join(' | ').slice(0, 120) + ')');
     await context.close();
     }catch(error){ ok(false, `hand-off fixture: stopped — ${String(error).split('\n')[0]}`); await closeLeftovers(); }
+  }
+  {
+  try{
+    /* a stamped File item the page has not supplied keeps the header not ready and the item disabled; supplying it finishes the wiring */
+    const html = fixture(`provide({blank: () => log('start'), examples: [{name: 'Alpha example', pick: () => log('alpha')}]});
+mountModelLink({getState: () => ({t: 'fixture'})});
+window.supply = () => provide({items: {'fixture-item': () => log('item')}});`).replace(shellRegion('why', entry), shellRegion('why', withItem));
+    const context = await browser.newContext(laptopOpts), page = await context.newPage(), errors = trackErrors(page);
+    await context.route(T + '/why/', route => route.fulfill({contentType: 'text/html', body: html}));
+    await page.goto(T + '/why/', {waitUntil: 'networkidle'});
+    await page.locator('[data-act=share]:not([disabled])').waitFor({state: 'attached', timeout: 15000});
+    const before = await page.evaluate(() => ({ready: document.querySelector('[data-tool-header]').hasAttribute('data-shell-ready'), disabled: document.querySelector('[data-item=fixture-item]').disabled}));
+    ok(!before.ready && before.disabled, 'hand-off: a File item the page has not supplied is disabled and the header is not ready (' + JSON.stringify(before) + ')');
+    await page.evaluate(() => window.supply());
+    await ready(page);
+    await fileItem(page, 'Fixture item');
+    ok(await page.locator('#log').textContent() === 'item;', 'hand-off: once supplied the item runs the page\'s handler and the header is ready (log ' + JSON.stringify(await page.locator('#log').textContent()) + ')');
+    ok(errors.length === 0, 'hand-off item: no console errors (' + errors.join(' | ').slice(0, 120) + ')');
+    await context.close();
+    }catch(error){ ok(false, `hand-off item fixture: stopped — ${String(error).split('\n')[0]}`); await closeLeftovers(); }
   }
   /* the Your work panel is lazy: failing to load it and the panel itself throwing are different messages */
   for(const [label, mode, want] of [

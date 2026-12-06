@@ -42,7 +42,8 @@ export const SUITE_TOOLS = {
   'intraday-export.mjs': ['energy/intraday'], 'frequency.mjs': ['energy/frequency'],
   'check.mjs': ['roadmap'], 'chapter.mjs': ['roadmap','case'],
   'chapter-interactions.mjs': ['roadmap'], 'timeline.mjs': ['timeline'], 'export-fidelity.mjs': ['roadmap','timeline'],
-  'paths-budget.mjs': ['paths'], 'map.mjs': ['map','gauge'], 'case.mjs': ['case'],
+  'paths-budget.mjs': ['paths'], 'map.mjs': ['map','gauge'], 'case.mjs': ['case'], 'proxy.mjs': ['proxy'],
+  'assistant-roundtrip.mjs': ['rank','proxy','roadmap','timeline','why','gauge','energy/cycles','energy/risk','case'],
   'gauge.mjs': ['gauge','fermi'], 'signal.mjs': ['signal-vs-noise'],
   'pwa.mjs': CORE_TOOLS, 'pwa-upgrade.mjs': CORE_TOOLS,
 };

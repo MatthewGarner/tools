@@ -60,6 +60,8 @@
           <div class="tool-examples" data-shell-examples-list hidden></div>
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
+          <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
+          <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
           <a href="/backup/" data-act="backup">Backup &amp; restore</a>
         </div>
       </details>
@@ -104,6 +106,7 @@
 <dialog id="editdialog" aria-labelledby="editheading"><form id="editform"><header><h2 id="editheading">Edit</h2><button type="button" data-close="editdialog" data-icon="close" aria-label="Close editor"></button></header><div id="editfields"></div><p id="editerror" role="alert"></p><div class="dialog-actions"><button type="button" data-close="editdialog">Cancel</button><button type="submit" class="btn primary">Save changes</button></div></form></dialog>
 <dialog id="replacedialog" aria-labelledby="replaceheading"><header><h2 id="replaceheading">Replace captured reference</h2><button data-close="replacedialog" data-icon="close" aria-label="Close replacement"></button></header><p>The earlier reference stays in a dated review. Your decision changes only when you edit it.</p><label>New reference URL<input id="replacementurl" type="url"></label><button id="comparereference">Compare references</button><div id="referencecomparison" hidden><div class="reference-pair"><label>Previous captured state<textarea id="previousstate" readonly></textarea></label><label>Proposed state<textarea id="nextstate" readonly></textarea></label></div><label>What changed?<textarea id="replacementchange" required></textarea></label><label>What does this mean for the decision?<textarea id="replacementimplication" required></textarea></label><button id="adoptreference" class="btn primary">Adopt reference and record review</button></div><p id="replaceerror" role="alert"></p></dialog>
 <dialog id="deckdialog" aria-labelledby="deckheading"><header><h2 id="deckheading">Review deck</h2><button data-close="deckdialog" data-icon="close" aria-label="Close deck preview"></button></header><div id="deckcanvas"></div><div class="deck-navigation"><button id="deckprev">Previous</button><span id="deckposition"></span><button id="decknext">Next</button></div><div class="dialog-actions"><button id="deckpng">PNG slides</button><button id="decksvg" data-capability="presentationExports.svg">SVG slides</button><button id="deckprint">Print / PDF</button></div><p id="deckerror" role="status"></p></dialog>
+<div id="printview" aria-hidden="true"></div>
 <div id="printpages" aria-hidden="true"></div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->

@@ -198,6 +198,17 @@ export function registerOutcomeGroups(model, rows){
   return groups;
 }
 
+/* The register's `group: status` lens: what needs attention first. Blocked, At risk, In
+   progress, Not started (no status), Done — empty sections omitted. Within a section the
+   rows keep horizon order, then the order they were written. A pure regrouping, like the
+   outcome lens: it reads the item's status as drawn and nothing else. */
+const STATUS_SECTIONS = [['blocked', 'Blocked'], ['risk', 'At risk'], ['doing', 'In progress'], [null, 'Not started'], ['done', 'Done']];
+export function registerStatusGroups(model, rows){
+  const byHorizon = [...rows].sort((a, b) => a.h - b.h);
+  return STATUS_SECTIONS.map(([status, label]) => ({kind: 'status-' + (status || 'none'), label, items: byHorizon.filter(it => (it.status || null) === status)}))
+    .filter(g => g.items.length);
+}
+
 /* Section header tint, by kind — reusing the same validated status-pill
    fill/ink pairs the board's zone washes (S3) already ride: pays-off tracks
    the done family, doesn't tracks blocked, cycle/not-needed/either stay

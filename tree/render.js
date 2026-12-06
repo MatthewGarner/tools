@@ -3,13 +3,17 @@
 import {fmt} from '../assets/series.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {renderDensity} from './render-density.js';
-import {closeCall} from './comparison.js';
+import {closeCall, unvalued} from './comparison.js';
 
 export const TOKENS = {slideScale: 1.35};
 
 export function treeVerdictParts(model, results){
   const none = {line: '', fig: ''};
   if(!model.root || model.root.kind !== 'decision') return resolveVerdict(model.verdict, none);
+  /* No outcome has a value yet (names typed before numbers, or a pasted note): all of them are worth 0, so
+     "too close to call" or "Choose the first" would be a claim about nothing. */
+  if(unvalued(model))
+    return resolveVerdict(model.verdict, {line: 'No values yet. Give each outcome a value to compare the options.', fig: ''});
   const rec = results.policy.get(model.root);
   const st = results.stats.get(model.root);
   if(!rec || !st) return resolveVerdict(model.verdict, none);

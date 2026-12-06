@@ -6,3 +6,9 @@ names: off
 
 A claim you want the room to price :: prob
 A quantity you want bounded :: range your unit`;
+
+/* "Ask your own" and File > New: one untitled question and nothing to delete. The title
+   line is absent on purpose — the session is then named after its first question. */
+export const BLANK = `names: off
+
+Your question :: prob`;

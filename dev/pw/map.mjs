@@ -58,14 +58,19 @@ await page.getByRole('button', {name: 'Edit map source'}).click();
 await openExamples(page);
 await page.getByRole('button', {name: ASSUMPTION_MAP.name}).click();
 /* Assumption map IS EXAMPLES[0], i.e. the doc already auto-loaded on screen, so no
-   text change is coming. What this click does change is persistence: the first-run
-   autoload runs under assets/mobile.js's suppression and `map-src` stays NULL until
-   a real interaction, so storage turning non-null is this click's own refresh. */
-await until(doc);
-const before = await doc();
-check('baseline: card at 30,90', before.includes('@ 30,90'));
+   text change is coming. An untouched example is not saved work (assets/mobile.js
+   shouldSaveSource), even when re-picked from the Examples menu: `map-src` stays NULL
+   until the text first differs from the example. So the baseline document is read
+   from where it truly is, the editor, and must equal the example the suite imports. */
+const before = ASSUMPTION_MAP.src;
+const editorText = () => page.locator('.cm-content').innerText();
+check('baseline: editor holds the example text',
+  (await editorText()).replace(/\s+/g, ' ').trim() === before.replace(/\s+/g, ' ').trim());
+check('baseline: card at 30,90', before.includes('@ 30,90') && (await editorText()).includes('@ 30,90'));
+check('rule: re-picked untouched example is not saved work', await doc() === null);
 await dragTo('#preview svg g[data-line="3"]', 0.8, 0.3);   // "Readers finish the first book they start"
 const after = await doc();
+check('rule: first real edit is saved as work', after !== null && after !== before);
 const m = after.split('\n')[3].match(/@ (\d+),(\d+)/);
 check('drag: line rewrote @ x,y', !!m && !after.includes('@ 30,90'));
 check('drag: landed near 80,30', !!m && Math.abs(+m[1] - 80) <= 3 && Math.abs(+m[2] - 30) <= 3);

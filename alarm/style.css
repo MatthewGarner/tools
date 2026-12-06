@@ -12,7 +12,6 @@ main{display:flex;flex-direction:column;gap:20px}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .chip.on{border-color:var(--accent);color:var(--accent-ink)}
-.chip.ghost{border-style:dashed;color:var(--muted)}
 .chip.claimed{background:var(--accent);color:var(--card);border-color:var(--accent);
   font-weight:600;cursor:default}
 

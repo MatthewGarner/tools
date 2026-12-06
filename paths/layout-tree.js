@@ -2,6 +2,7 @@
    references only; SVG and display copy belong to render-tree.js. */
 
 import {SANS} from './face.js';
+import {displayName} from './names.js';
 
 export const TREE_GEOMETRY = Object.freeze({
   marginX: 36,
@@ -92,7 +93,7 @@ function itemHeight(item, width, measure){
 }
 
 function crumbWidth(crumb, measure){
-  const label = crumb?.decision?.name || crumb?.decision?.key || crumb?.key || '';
+  const label = crumb?.decision ? displayName(crumb.decision) : crumb?.key ? displayName(crumb.key) : '';
   return Math.max(104, Math.min(176, safeMeasure(measure, label, '600 12px ' + SANS) + 42));
 }
 

@@ -12,8 +12,8 @@ export const QUESTION_TEMPLATE = 'New question :: prob';
 
 /* Type -> the kind tail a fresh question of that type needs. →range gets a
    placeholder unit (tap the pill to fix — matches parse's "add a unit" nudge);
-   →chips gets the 2-option minimum. */
-const TAIL = {prob: 'prob', range: 'range units', chips: 'chips Option A | Option B'};
+   →chips gets the 2-option minimum; →rank starts with three, so there is something to order. */
+const TAIL = {prob: 'prob', range: 'range units', chips: 'chips Option A | Option B', rank: 'rank Option A | Option B | Option C'};
 
 /* Where a new question line goes: after the last question, else after the
    config block, else at the end of the doc. Returns a 0-based line index and
@@ -86,6 +86,9 @@ export function setType(line, type){
   if(!parts) return null;
   if(!TAIL[type]) return null;
   if(parts.q.type === type) return null;
+  /* chips and rank share an option list: switching between them keeps the options */
+  if(parts.q.options && (type === 'chips' || type === 'rank'))
+    return rebuild(parts.indent, parts.text, type + ' ' + parts.q.options.join(' | '));
   return rebuild(parts.indent, parts.text, TAIL[type]);
 }
 
@@ -98,12 +101,12 @@ export function setUnit(line, unit){
   return rebuild(parts.indent, parts.text, 'range ' + u);
 }
 
-/* ---- chip options: read/rewrite the "chips A | B | C" tail ---- */
+/* ---- options: read/rewrite the "chips A | B | C" / "rank A | B | C" tail ---- */
 function chipOptions(parts){
-  return parts.q.type === 'chips' ? parts.q.options.slice() : null;
+  return parts.q.options ? parts.q.options.slice() : null;   // chips and rank both carry options
 }
 function withOptions(parts, options){
-  return rebuild(parts.indent, parts.text, 'chips ' + options.join(' | '));
+  return rebuild(parts.indent, parts.text, parts.q.type + ' ' + options.join(' | '));
 }
 
 export function renameOption(line, i, label){

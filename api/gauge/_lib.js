@@ -33,14 +33,26 @@ function toObj(flat){
 }
 
 const num01 = x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100;
-/* an array answer is EITHER a range pair (lo ≤ hi, any finite) OR a chip
-   allocation (2–8 values each 0–100 summing to exactly 100). The client knows
-   which from the question type; the relay only checks the shape. A 2-element
-   array that is both an ordered pair AND sums to 100 validates either way. */
+/* an array answer is ONE of three forms: a range pair (lo ≤ hi, any finite), a chip
+   allocation (2–8 values each 0–100 summing to exactly 100), or a ranking (2–8
+   distinct integers that are exactly a permutation of 1..n: the place given to each
+   option, 1 = first). The client knows which from the question type; the relay only
+   checks the shape. The forms may overlap — a 2-element array that is both an ordered
+   pair AND sums to 100 validates either way, and [1, 2] is both a pair and a ranking —
+   and an array that is any one of them passes. Still numbers only: no label, no text. */
+function validRanking(v){
+  if(v.length < 2 || v.length > 8) return false;
+  const seen = new Set();
+  for(const x of v){
+    if(!Number.isInteger(x) || x < 1 || x > v.length || seen.has(x)) return false;
+    seen.add(x);
+  }
+  return true;
+}
 function validArrayValue(v){
   if(v.length === 2 && v.every(x => typeof x === 'number' && Number.isFinite(x)) && v[0] <= v[1]) return true;
-  if(v.length >= 2 && v.length <= 8 && v.every(num01)) return v.reduce((s, x) => s + x, 0) === 100;
-  return false;
+  if(v.length >= 2 && v.length <= 8 && v.every(num01) && v.reduce((s, x) => s + x, 0) === 100) return true;
+  return validRanking(v);
 }
 export function validValues(values){
   if(!Array.isArray(values) || values.length < 1 || values.length > 20) return false;
@@ -105,7 +117,7 @@ export async function putResponse(kv, id, body, ip){
   if(!body || typeof body !== 'object') return bad('body');
   const {participantId, values, name} = body;
   if(!PID_RE.test(String(participantId))) return bad('participantId');
-  if(!validValues(values)) return bad('values must be null | 0–100 | [low, high] with low ≤ high | chip array (2–8 summing to 100), max 20');
+  if(!validValues(values)) return bad('values must be null | 0–100 | [low, high] with low ≤ high | chip array (2–8 summing to 100) | ranking (a permutation of 1..n, 2–8), max 20');
   const [metaRaw, revealed, round, revealed2] = await kv.pipeline([
     ['HGET', key(id), 'meta'], ['HGET', key(id), 'revealed'],
     ['HGET', key(id), 'round'], ['HGET', key(id), 'revealed2']]);

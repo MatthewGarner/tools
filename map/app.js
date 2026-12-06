@@ -1,5 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {parse} from './parse.js';
 import {resolve, zoneFor} from './zones.js';
@@ -10,7 +11,7 @@ import {createEditor} from './editor.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref} from '../assets/handoff.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
@@ -103,7 +104,7 @@ function doRefresh(){
   paintMetrics($('metrics'), model && model.items.length ? (model.title || 'Map') : '', ro ? ro.counts.filter(Boolean) : []);
   setActionsEnabled(!!lastSvg);
   $('togauge').hidden = !gaugeHandoff(model, ro);
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'map-src', text); }catch(e){}
+  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'map-src', text); }catch(e){}
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -383,10 +384,11 @@ onThemeChange(rerender);
     try{ text = localStorage.getItem('map-src') || ''; }catch(e){}
   }
   if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src))) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['preset', 'title', 'palette', 'accent', 'x', 'y', 'zones', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'map', editor});

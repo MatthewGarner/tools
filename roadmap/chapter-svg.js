@@ -3,7 +3,7 @@ import {esc, btnAttrs} from '../assets/svg.js';
 import {mix} from '../assets/series.js';
 import {layoutChapter} from './chapter-layout.js';
 import {exportPages, exportPageCoverage} from './export-pages.js';
-import {previewableBet} from './cond-parts.js';
+import {previewableBet, registerStatusGroups, registerOutcomeGroups} from './cond-parts.js';
 
 const e = value => esc(String(value ?? ''));
 const n = value => Math.round(value * 100) / 100;
@@ -36,7 +36,7 @@ export function renderChapter(model,ctx={}){
   const layout=ctx.layout || layoutChapter(model,ctx),C=chapterColors(model,ctx);
   const {width:W,height:H,margin:M}=layout;
   const slide=!!ctx.slide,scale=slide?4/3:1;
-  const s=[`<svg xmlns="http://www.w3.org/2000/svg"${attrs({width:n(W*scale),height:n(H*scale),viewBox:`0 0 ${W} ${H}`,'font-family':layout.type.body,'data-chapter-layout':layout.style,'data-min-readable-scale':layout.phone?1:.7,'data-board-layout':layout.style==='board'?(layout.phone?'phone':'wide'):null,'data-register-layout':layout.style==='register'?(layout.phone?'phone':'wide'):null,'data-focus-layout':layout.style==='focus'?(layout.phone?'phone':'wide'):null,
+  const s=[`<svg xmlns="http://www.w3.org/2000/svg"${attrs({width:n(W*scale),height:n(H*scale),viewBox:`0 0 ${W} ${H}`,'font-family':layout.type.body,'data-chapter-layout':layout.style,'data-words-break':layout.wordsBreak?'':null,'data-min-readable-scale':layout.phone?1:.7,'data-board-layout':layout.style==='board'?(layout.phone?'phone':'wide'):null,'data-register-layout':layout.style==='register'?(layout.phone?'phone':'wide'):null,'data-focus-layout':layout.style==='focus'?(layout.phone?'phone':'wide'):null,
     'data-header-band':layout.headerBand&&!slide?`${n(layout.headerBand.y0)} ${n(layout.headerBand.y1)}`:null,'data-body-top':slide?n(layout.bodyTop):null,'data-content-bottom':slide?n(layout.inkBottom):null,'data-body-bottom':slide&&layout.bodyBottom!=null?n(layout.bodyBottom):null,'data-scale':slide?n(layout.scale):null,'data-slide-group':slide&&ctx.page?.groupId!=null?ctx.page.groupId:null})}>`,
     `<title>${e(model.title||'Roadmap')}</title>`,
     `<desc>${e([model.headline,model.story,basisSummary(model.basis)].filter(Boolean).join(' — ')||model.title||'Roadmap')}</desc>`,rect(0,0,W,H,C.bg)];
@@ -61,7 +61,7 @@ export function renderChapter(model,ctx={}){
   }
   for(const row of layout.rows){
     const item=row.item, edit=ctx.edit&&!item.ghost;
-    s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
+    s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-fixed-raw':edit&&item.fixed?item.fixed.iso:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
     // Dropped work stays editable. Transparent paint preserves the whole-card
     // hit area; fill="none" makes its padding invisible to pointer hit testing.
     if(layout.style==='grid'&&!layout.phone)s.push(rect(row.x,row.y,row.w,row.h,item.worldState==='dropped'?'transparent':C.band,
@@ -69,7 +69,7 @@ export function renderChapter(model,ctx={}){
     else s.push(rect(row.x,row.y,row.w,row.h,'transparent',{'data-hit':edit?'':null}));
     for(const b of row.blocks){
       const ink=row.rail?C.railInk:C.ink;
-      const colour=b.kind==='status'?(row.rail?C.railStatus:C.status)[b.status]||ink:b.kind==='title'?ink:row.rail?C.railInk:C.muted;
+      const colour=b.kind==='status'?(row.rail?C.railStatus:C.status)[b.status]||ink:b.kind==='title'||b.kind==='fixed'?(row.rail?C.railInk:ink):b.kind==='needs'&&b.status?(row.rail?C.railStatus:C.status)[b.status]||C.muted:row.rail?C.railInk:C.muted;
       const kinds=['title','note','status','lane'];
       const label=b.kind==='title'?'Rename: ':b.kind==='note'?'Edit note: ':b.kind==='lane'?'Edit lane: ':'Change status: ';
       const extra=edit&&!ctx.coarse&&kinds.includes(b.kind)?editAttrs(b.kind,item,label+item.title):{};
@@ -122,6 +122,8 @@ function scopeOptions(page,pages,style){
   const names=p=>{
     if(style==='grid')return (p.lanes||[]).filter(l=>l&&p.model.items.some(i=>i.lane===l));
     if(style==='focus')return p.horizons;
+    /* a register grouped by status or outcome is read by its sections, so the footer names those */
+    if(style==='register'&&(p.model.group==='status'||p.model.group==='outcome'))return (p.model.group==='status'?registerStatusGroups:registerOutcomeGroups)(p.model,p.model.items).map(g=>g.label);
     const idx=[...new Set(p.model.items.map(i=>i.h))].sort((x,y)=>x-y);
     return idx.map(h=>p.horizons[h]);
   };

@@ -4,7 +4,7 @@
    XML discipline: txt()/esc() for content; hand-built tags single-quoted,
    numbers only. Root <svg> carries double-quoted integer width/height so the
    PNG export path (svgToCanvas) can read them. */
-import {txt, esc} from '../../assets/svg.js';
+import {txt, esc, wrapText} from '../../assets/svg.js';
 import {verdict, effectiveInertia, fmtHz} from './engine.js';
 import {buildTraceScene} from './scene.js';
 
@@ -24,7 +24,11 @@ export function projectTraceScene(scene, frame = TRACE_SVG_FRAME){
 
 export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace', footer = ''} = {}){
   const C = {...FALLBACK_COLORS, ...(ctx.colors || {})};
-  const {width: W, height: H, x0, x1, y0, y1} = TRACE_SVG_FRAME;
+  const {width: W, height: H0, x0, x1, y0, y1} = TRACE_SVG_FRAME;
+  // the verdict is the footer: wrap it to the trace width, growing the canvas a line per wrap
+  const FOOTER_LINE = 18, FOOTER_FONT = '14px sans-serif';
+  const footerRows = footer ? wrapText(footer, FOOTER_FONT, x1 - x0, ctx.measure || (s => s.length * 7)) : [];
+  const H = H0 + Math.max(0, footerRows.length - 1) * FOOTER_LINE;
   const {x: sx, y: sy} = projectTraceScene(scene);
   const {nominalBand, threshold, gridTicks} = scene.frequency;
   const P = [];
@@ -46,6 +50,12 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
     P.push(txt(x0 - 8, sy(tick.frequency) + 4, String(tick.frequency), 12, C.muted, {anchor: 'end'}));
   }
   P.push(txt(x1, sy(nominalBand.frequency) - 6, nominalBand.label, 12, C.muted, {anchor: 'end'}));
+  // the 49.2 Hz limit: quieter than the shedding line (muted, dotted, fainter)
+  const {limit} = scene.frequency;
+  if(limit){
+    P.push(line(limit.frequency, C.muted, '2 4', 0.7));
+    P.push(`<g opacity='0.8'>${txt(x1, sy(limit.frequency) - 6, limit.label, 12, C.muted, {anchor: 'end'})}</g>`);
+  }
   P.push(line(threshold.frequency, C.err, '5 4'));
   P.push(txt(x1, sy(threshold.frequency) - 6, threshold.label, 12, C.err, {anchor: 'end'}));
 
@@ -74,7 +84,7 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
   P.push(txt(x0, y1 + 22, scene.axes.start.label, 12, C.muted));
   P.push(txt(x1, y1 + 22, scene.axes.end.label, 12, C.muted, {anchor: 'end'}));
 
-  if(footer) P.push(txt(x0, H - 30, footer, 14, C.ink));
+  footerRows.forEach((row, i) => P.push(txt(x0, H0 - 30 + i * FOOTER_LINE, row, 14, C.ink)));
   P.push('</svg>');
   return P.join('');
 }

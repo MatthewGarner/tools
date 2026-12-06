@@ -11,7 +11,7 @@ const lang = StreamLanguage.define({
         stream.match(/^\s*[a-z]+\s*:/i); return 'keyword';
       }
     }
-    if(stream.match(/^::\s*(prob|range\b[^/]*)\s*$/i)) return 'atom';
+    if(stream.match(/^::\s*(prob|range\b[^/]*|chips\b.*|rank\b.*)\s*$/i)) return 'atom';
     stream.next();
     return null;
   },

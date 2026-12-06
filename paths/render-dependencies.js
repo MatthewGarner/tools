@@ -2,6 +2,7 @@
    routes come only from each item's complete authored condition. */
 
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
@@ -17,13 +18,10 @@ const MIN_READABLE_SCALE = 0.86;
 
 const r2 = value => (Math.round(Number(value) * 100) / 100).toString();
 
-function nameOf(decision){
-  const value = String(decision?.name || decision?.key || 'Decision');
-  return value ? value[0].toUpperCase() + value.slice(1) : value;
-}
+const nameOf = decision => displayName(decision);
 
 function titleOf(overview){
-  return String(overview?.title || 'Roadmap dependencies');
+  return String(overview?.title || UNTITLED);
 }
 
 function rootRole(ctx){

@@ -6,6 +6,45 @@ import {PALETTE_NAMES} from '../assets/series.js';
 export const SOLUTION_STATUSES = ['candidate', 'testing', 'delivering', 'shipped', 'parked'];
 export const ASSUMPTION_STATUSES = ['untested', 'testing', 'holds', 'broken'];
 
+/* Natural words an author reaches for, read as the canonical solution status.
+   Solution lines only: an assumption keeps its own four words. The source keeps
+   what was typed until a menu rewrites it; the model always carries the canonical word. */
+const STATUS_ALIASES = {
+  delivering: ['building', 'in progress', 'wip', 'doing', 'started'],
+  candidate: ['idea', 'proposed', 'backlog', 'todo', 'to do', 'planned'],
+  shipped: ['live', 'done', 'released', 'launched', 'complete', 'completed'],
+  testing: ['experiment', 'trial', 'pilot', 'test'],
+  parked: ['paused', 'on hold', 'shelved', 'dropped'],
+};
+const ALIAS_TO_STATUS = new Map(Object.entries(STATUS_ALIASES).flatMap(([status, words]) => words.map(w => [w, status])));
+/* case, hyphens and runs of spaces do not matter: "In-Progress" is "in progress" */
+const solutionStatus = tag => {
+  const t = tag.toLowerCase().replace(/[-_\s]+/g, ' ').trim();
+  return SOLUTION_STATUSES.includes(t) ? t : (ALIAS_TO_STATUS.get(t) || null);
+};
+
+/* Which bracket on a line is its status tag. A bracket is label text unless it is picked:
+   1. the first bracket holding a status the line's kind knows (solution words and aliases; the four
+      assumption words on a "?" line), wherever it sits;
+   2. else a bracket that ends the line (unknown, so the caller warns);
+   3. any other bracket stays in the label as typed. An outcome line takes only rule 1.
+   Pure, shared with edit-targets and the editor so all three agree on the bracket. */
+export function findStatusTag(line){
+  const t = line.trim(), isAssumption = t.startsWith('?');
+  const found = [...line.matchAll(/\[([^\]]+)\]/g)]
+    .map(m => ({index: m.index, end: m.index + m[0].length, raw: m[1].trim()})).filter(f => f.raw);
+  const known = w => isAssumption ? ASSUMPTION_STATUSES.includes(w) : !!solutionStatus(w);
+  const hit = found.find(f => known(f.raw.toLowerCase()));
+  if(hit) return {...hit, known: true};
+  const last = found.at(-1);
+  return last && !/^outcome\s*:/i.test(t) && !line.slice(last.end).trim() ? {...last, known: false} : null;
+}
+
+/* A leading "Opportunity:" / "Solution:" / "Assumption:" is not grammar. It is dropped
+   from the label only when it names the kind the line already has: "Solution: x" with no
+   status tag is an opportunity, and keeping its prefix visible is what shows that. */
+const KIND_LABEL = {opportunity: /^opportunity\s*:\s*/i, solution: /^solution\s*:\s*/i, assumption: /^assumption\s*:\s*/i};
+
 export function parse(text){
   const model = {title: '', palette: 'ocean', accent: null, outcomes: [], warnings: []};
   const lines = text.split(/\r?\n/);
@@ -38,8 +77,9 @@ export function parse(text){
     const level = Math.round(spaces / 2);
 
     /* status tag anywhere in the line */
-    let tag = null, body = line;
-    body = body.replace(/\[([^\]]+)\]/, (m, t) => { tag = t.trim().toLowerCase(); return ''; }).trim();
+    const found = findStatusTag(line);
+    const tag = found ? found.raw.toLowerCase() : null, rawTag = found ? found.raw : '', tagIsLast = !!found && !found.known;
+    let body = found ? (line.slice(0, found.index) + line.slice(found.end)).trim() : line;
 
     const isAssumption = body.startsWith('?');
     if(isAssumption) body = body.slice(1).trim();
@@ -53,12 +93,21 @@ export function parse(text){
     } else if(outcomeM){
       kind = 'outcome';
       label = outcomeM[1].trim();
-    } else if(tag && SOLUTION_STATUSES.includes(tag)){
+    } else if(tag && solutionStatus(tag)){
       kind = 'solution';
-      status = tag;
+      status = solutionStatus(tag);
+    } else if(tag && tagIsLast){
+      /* the bracket shows what the author meant: keep it a solution, read as a candidate */
+      kind = 'solution';
+      status = 'candidate';
+      warn('unknown status [' + rawTag + '], read as candidate (use ' + SOLUTION_STATUSES.slice(0, -1).join(', ') + ' or ' + SOLUTION_STATUSES.at(-1) + ')');
     } else {
       if(tag) warn('unknown status [' + tag + '] — line treated as an opportunity (use ' + SOLUTION_STATUSES.join('/') + ')');
       kind = 'opportunity';
+    }
+    if(KIND_LABEL[kind]){
+      const bare = label.replace(KIND_LABEL[kind], '');
+      if(bare && bare !== label) label = bare;
     }
     if(!label){ warn('missing label'); label = '(unnamed)'; }
 

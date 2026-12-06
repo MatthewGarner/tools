@@ -199,10 +199,10 @@ function narrowRows(entries, measure, width, policy){
 
 /* Returns renderer-neutral rectangles and deterministic composition metadata.
    intent: live-wide | native | live-narrow | presentation. */
-export function layoutTree(model, results, {measure, intent = 'native', width = 480, evRows} = {}){
+export function layoutTree(model, results, {measure, intent = 'native', width = 480, evRows, neutral = false} = {}){
   if(!model || !model.root) return null;
   const entries = allNodes(model.root);
-  const policy = onPolicySet(model.root, results);
+  const policy = neutral ? new Set() : onPolicySet(model.root, results);   // nothing chosen: no path is drawn as the policy
   const selected = policySelection(model.root, results);
   const depth = maxDepth(model.root);
   const leaves = leafCount(model.root);

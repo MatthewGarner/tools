@@ -47,3 +47,10 @@ test('authored text cannot become markup', () => {
   assert.ok(!/<script|<img|<b>/.test(svg));
   assert.match(svg, /&lt;script&gt;/);
 });
+
+test('compare mode: the other variant\'s caution is said on the card, named', () => {
+  const line = 'Variant B: gap is a divisor that crosses zero: below it in 21% of runs, above it in 79%.';
+  const compare = {compare: {active: 'A', other: 'B'}, variants: [{name: 'A', formula: 'a', p10: '1', p50: '2', p90: '3'}, {name: 'B', formula: 'b', p10: '4', p50: '5', p90: '6'}]};
+  assert.ok(texts(renderResultCard({...base, ...compare, cautions: [line]}, ctx)).join(' ').includes('Variant B: gap is a divisor'));
+  assert.ok(!texts(renderResultCard({...base, ...compare, cautions: []}, ctx)).join(' ').includes('divisor'));
+});

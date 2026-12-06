@@ -171,7 +171,7 @@ function patternStrip(pattern, x, y, width, C, measure, narrow){
   const rows = Math.ceil(fields.length / cols);
   const rowHeights = Array.from({length:rows}, (_, row) => Math.max(...planned.slice(row * cols, row * cols + cols)
     .map(lines => 25 + lines.length * (narrow ? 17 : 14))));
-  const caveatLines = textLines(`${pattern.caveat} ${pattern.mechanismStatement}`, inner, measure, 10, 700);
+  const caveatLines = textLines(pattern.caveat, inner, measure, 10, 700);
   const height = inset + 24 + rowHeights.reduce((sum, h) => sum + h, 0) + gap * Math.max(0, rows - 1) +
     14 + caveatLines.length * 14 + inset;
   let svg = `<g data-kind="reported-pattern">` + rect(x, y, width, height, wash(C.accent, '06'),
@@ -245,7 +245,7 @@ function receiptPanel(receipt, x, y, width, C, measure, {
   const fieldHeight = fields.reduce((sum, entry) => sum + 20 + entry.lines.length * (narrow ? 18 : 16) + 11, 0);
   const caveat = [shown(receipt?.causalLimitation)];
   if(receipt?.reportedPattern)
-    caveat.push('Reported pattern does not establish causality.', 'Mechanism remains a hypothesis.');
+    caveat.push('Reported pattern does not establish causality.');
   const caveatPlans = caveat.map(value => textLines(value, inner, measure, 10, 700));
   const caveatHeight = caveatPlans.reduce((sum, lines) => sum + lines.length * 15, 0);
   const pattern = receiptPatternContext(receipt?.reportedPattern, x + inset, 0, inner, C, measure, narrow);
@@ -296,7 +296,7 @@ function causalLimitBand(hunt, x, y, width, C, measure, narrow){
 function semanticHead(hunt, suffix = 'Proxy Hunt'){
   const theorySummary = (hunt.failureTheories || []).map(theory =>
     `${theory.id}: ${theory.route?.mechanism || 'mechanism not authored'}; status ${theory.registerLabel}.`).join(' ');
-  const pattern = hunt.reportedPattern ? ` ${hunt.reportedPattern.caveat} ${hunt.reportedPattern.mechanismStatement}` : '';
+  const pattern = hunt.reportedPattern ? ` ${hunt.reportedPattern.caveat}` : '';
   const causalLimit = hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || '';
   const authored = hunt.authoredVerdict?.line
     ? ` Author-stated verdict (hunt-level annotation, not a theory conclusion): ${hunt.authoredVerdict.line}.`
@@ -304,7 +304,7 @@ function semanticHead(hunt, suffix = 'Proxy Hunt'){
   const description = `Tool-derived review state: ${hunt.verdict?.line || 'Unavailable'}. ` +
     `Intended theory: ${hunt.intendedRoute?.action || 'action not authored'}; ${hunt.intendedRoute?.mechanism || 'mechanism not authored'}; ` +
     `${hunt.intendedRoute?.outcome || 'outcome not authored'}. Failure theories: ${theorySummary || 'challenge not yet articulated.'} ` +
-    `Causal limit: ${causalLimit}.${authored}${pattern}`;
+    `Causal limit: ${causalLimit.replace(/\.+$/, '')}.${authored}${pattern}`;
   return `<title id="proxy-hunt-name">${esc(`${hunt.title || suffix} — ${suffix}`)}</title>` +
     `<desc id="proxy-hunt-description">${esc(description)}</desc>`;
 }
@@ -312,16 +312,19 @@ function semanticHead(hunt, suffix = 'Proxy Hunt'){
 /* label baseline to the first baseline of the line under it: that line's capitals (0.72 em) plus 6px of air */
 const labelLead = size => Math.ceil(size * .72) + 6;
 
-function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'HUNT-LEVEL'} = {}){
+function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'HUNT-LEVEL', kicker = '', limitBelow = false} = {}){
   const titleLines = textLines(hunt.title || 'Proxy Hunt', width, measure, narrow ? 22 : 25, 700);
   const verdictLines = textLines(hunt.verdict?.line || 'No verdict available.', width, measure, narrow ? 16 : 18, 750);
-  const limitLines = hunt.verdict?.limit ? textLines(hunt.verdict.limit, width, measure, 10, 650) : [];
+  /* Small print: the causal limit, and in a full export the bookkeeping and scope. Never the headline. */
+  /* A full export and a receipt carry the causal limit in their own band, so it is not said twice. */
+  const smallPrint = [limitBelow || hunt.scopeNote ? '' : hunt.verdict?.limit, hunt.scopeNote ? hunt.bookkeeping : '', hunt.scopeNote].filter(Boolean).join(' ');
+  const limitLines = smallPrint ? textLines(smallPrint, width, measure, 10, 650) : [];
   const authoredLines = hunt.authoredVerdict?.line
     ? textLines(hunt.authoredVerdict.line, width, measure, narrow ? 14 : 15, 700) : [];
   const dateLines = textLines(`AUTHORED DATE · ${hunt.date || 'NOT STATED'}`, Math.min(240, width * .42),
     measure, 8, 750);
   const status = hunt.status === 'ready' ? 'review ready' : hunt.status;
-  let svg = txt(x, y + 8, `PROXY HUNT · ${s(status).toUpperCase()}`, 9,
+  let svg = txt(x, y + 8, kicker || `PROXY HUNT · ${s(status).toUpperCase()}`, 9,
     hunt.verdict?.authoritative ? C.accentInk : C.urgent, {weight:800, tracking:1.1});
   svg += drawLines(dateLines, x + width, y + 8, 8, C.muted,
     {weight:750, lineHeight:12, anchor:'end'});
@@ -495,7 +498,8 @@ export function renderHuntReceipt(hunt, ctx = {}){
   const narrow = width < 440;
   let y = 24;
   const head = header(hunt, pad, y, content, C, measure, narrow,
-    {authoredScope:'HUNT-LEVEL · NOT A THEORY CONCLUSION'}); y += head.height + 18;
+    {authoredScope:'HUNT-LEVEL · NOT A THEORY CONCLUSION', limitBelow:true,
+      kicker:`RECEIPT FOR FAILURE THEORY \u201c${hunt.selectedReceipt?.id || ''}\u201d · HUNT ${(hunt.status === 'ready' ? 'review ready' : hunt.status).toUpperCase()}`}); y += head.height + 18;
   const target = targetBand(hunt, pad, y, content, C, measure, narrow); y += target.height + 18;
   const receipt = receiptPanel(hunt.selectedReceipt, pad, y, content, C, measure,
     {narrow, label:'FAILURE THEORY RECEIPT · SCOPED'}); y += receipt.height + 24;
@@ -504,7 +508,7 @@ export function renderHuntReceipt(hunt, ctx = {}){
   const description = `Scoped receipt for ${hunt.selectedReceipt?.id || 'no selected theory'}. ` +
     `Tool-derived review state: ${hunt.verdict?.line || ''}. ` +
     `${hunt.authoredVerdict?.line ? `Author-stated hunt-level annotation, not a theory conclusion: ${hunt.authoredVerdict.line}. ` : ''}` +
-    `Causal limit: ${hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || ''}`;
+    `Causal limit: ${(hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || '').replace(/\.+$/, '')}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" ` +
     `font-family="${SANS}" role="img" aria-labelledby="proxy-hunt-receipt-name proxy-hunt-receipt-description">` +
     `<title id="proxy-hunt-receipt-name">${esc(title)}</title><desc id="proxy-hunt-receipt-description">${esc(description)}</desc>` +

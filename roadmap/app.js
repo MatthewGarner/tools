@@ -1,4 +1,5 @@
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, snapshots, saved roadmaps, import, exports, drag, boot. */
 import {onThemeChange, renderWarningList, measure, isDark, themeColors, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
@@ -20,13 +21,14 @@ import {createEditor} from './editor.js';
 import {moveItem} from './edit.js';
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
 import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
+import {parseFixedDate} from './parse.js';
 import {createPostDragClickGuard, moveCommit} from './interactions.js';
 import {previewableBet} from './cond-parts.js';
 import {roadmapConditionalityHealth} from './handoff-paths.js';
@@ -536,7 +538,9 @@ function doRefresh(){
     const nativeWidth = model.style === 'board' ? 1440 : chapterNativeWidth(model);
     // Source authoring reflows to the available stage; exports keep native width.
     const authorWidth = !ws.collapsed() && !ws.reading() ? Math.min(nativeWidth, previewEl.clientWidth) : nativeWidth;
-    const svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
+    let svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
+    /* a word that cannot fit the squeezed pane is never cut: keep the natural width and let the pane pan */
+    if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
     if(svg !== lastSvg){
       // drop-reorder / date edits glide cards to their new home (shared FLIP,
       // keyed data-key=title, zoom-scale-aware). Gated to drops via flipNext.
@@ -563,7 +567,7 @@ function doRefresh(){
   $('verdict').parentElement.dataset.raw = model.verdict == null ? '' : String(model.verdict);
   syncDeckActions();
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldPersist()) saveTrackedWork(localStorage,'roadmap-src', text); }catch(e){}
+  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'roadmap-src', text); }catch(e){}
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -697,7 +701,7 @@ function itemMenu(m, srcLine, whatIfMap){
   // Every Chapter item supports the same fields. Empty fields and coarse-pointer
   // cards use data-*-raw fallbacks, so supporting items need no hidden controls.
   const rows = [{label: 'Rename…', opens: 'title'}, {label: 'Edit note…', opens: 'note'},
-    {label: 'Status…', opens: 'status'}];
+    {label: 'Status…', opens: 'status'}, {label: 'Needs…', panel: () => import('./needs-menu.js').then(mod => mod.needsPanel(m, item))}, {label: 'Fixed date…', opens: 'fixed'}];
   if(resolveRow) rows.push(resolveRow);
   rows.push(...whatIfRows);
   if(conditionRow) rows.push(conditionRow);
@@ -715,6 +719,8 @@ const eip = attachEditInPlace($('preview'), {
     title: {validate: eipValidators.title, hint: 'enter a name for the item.'},
     note: {validate: eipValidators.note},
     status: {options: EDIT_STATUSES},
+    /* [fixed: …] — typed any readable way, written back as ISO; empty removes it */
+    fixed: {validate: v => !v.trim() || !!parseFixedDate(v), hint: 'write a date like 2027-11-30, 30 Nov 2027 or Nov 2027.', placeholder: '2027-11-30'},
     lane: {validate: (v) => { const s = v.trim(); return !CONFIG_KEYS.test(s) && !/[\n[\]]/.test(v) && !s.startsWith('//') && !v.includes(': '); }},
     additem: {validate: eipValidators.title},
     cardmenu: {menu: (el) => itemMenu(model, +el.dataset.line, whatIf)},
@@ -780,6 +786,14 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
       if(next !== cur) editor.setText(next);
       return;
     }
+    if(kind === 'fixed' || kind === 'needsset'){
+      /* the tag writers load on first use; the edit is still one setText, so one undo step */
+      import('./edit-links.js').then(({setNeeds, setFixed}) => {
+        const cur = editor.getText(), next = kind === 'fixed' ? setFixed(cur, lineNo, newValue) : setNeeds(cur, lineNo, JSON.parse(newValue));
+        if(next !== cur) editor.setText(next);
+      });
+      return;
+    }
     if(kind === 'clearcondition'){
       const cur = editor.getText(), next = clearCondition(cur, lineNo);
       if(next !== cur) editor.setText(next);
@@ -834,11 +848,8 @@ attachEditInPlace($('verdict').parentElement, {
 });
 
 /* ---------- example + import chips ---------- */
-/* loads on File open so the click can write at once (Safari) */
-let copier;
-const loadCopier = () => (copier ||= import('../assets/assistant-copy.js'));
-document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && loadCopier().catch(() => {}));
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'roadmap', editor});   // Copy syntax for an assistant, Paste source, the unread-source line
 provide({
   blank: () => { editor.setText(STARTER); ws.setCollapsed(true); },
   examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),
@@ -847,9 +858,7 @@ provide({
     $('importbox').classList.toggle('open');
     $('importreport').hidden = true;
     if($('importbox').classList.contains('open')){ $('importarea').focus(); loadImporter().catch(() => {}); }
-  },
-  'copy-syntax': () => loadCopier().then(m => m.copyBrief('roadmap'),
-    () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; })},
+  }},
 });
 
 /* ---------- exports ---------- */
@@ -1492,7 +1501,7 @@ prepareTypography();
   snaps.refresh();
   sourceReady = true;
   if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src))) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */

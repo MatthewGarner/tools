@@ -1,4 +1,5 @@
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {SHARE_MAX} from '../assets/model-link.js';
@@ -7,6 +8,7 @@ import {parse, classifyReference, CONFIG_KEYS} from './parse.js';
 import {project, inspectReview, inspectReference} from './review-model.js';
 import {renderReview, reviewColors, reviewTypography} from './render.js';
 import {buildCaseDeck} from './deck-svg.js';
+import {caseMarkdown} from './markdown.js';
 import {createEditor} from './editor.js';
 import {setConfig, setBlockField, appendBlock, editLabel, editNote} from './edit-targets.js';
 import {EXAMPLES, DEFAULT_TEXT} from './examples.js';
@@ -15,7 +17,7 @@ import {readHashState, writeHashState, decodeHash} from '../assets/series.js';
 import {measure, renderWarningList, download, svgToCanvas, pngRasterPlan, slugify} from '../assets/app-common.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {debounced} from '../assets/schedule.js';
-import {autoloadExample, shouldPersist} from '../assets/mobile.js';
+import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {loadChapterFonts, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {mountActionIcons, actionIcon} from '../assets/action-icons.js';
@@ -28,7 +30,7 @@ const status=message=>$('appstatus').textContent=message;
 const dark=()=>model?.theme==='dark'||(model?.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
 const ctx=()=>({dark:dark(),measure,width:$('preview').clientWidth||960});
 const editor=createEditor({parent:$('cmhost'),doc:'',onChange:debounced(refresh,120)});
-const ws=initWorkspace({workspace:$('workspace'),tab:$('railtab'),preview:$('preview'),zoomHost:$('zoomctl'),initialCollapsed:true,onCollapseChange(){scheduleHash();}});
+const ws=initWorkspace({workspace:$('workspace'),tab:$('railtab'),preview:$('preview'),zoomHost:$('zoomctl'),initialCollapsed:true,onCollapseChange(){$('editsource').setAttribute('aria-expanded',String(!$('workspace').classList.contains('collapsed')));scheduleHash();}});
 mountTouchUndo(document.querySelector('.actions'),editor);
 mountActionIcons();
 wireSyntaxTry(document.querySelector('.syntax'),editor,CONFIG_KEYS);
@@ -63,6 +65,8 @@ function paint(){
   const focused=document.activeElement?.dataset,focusKey=focused?.kind?focused.kind+':'+focused.id:null;
   chooseDefault();appearance();
   $('preview').innerHTML=renderReview(model,ctx(),{live:true,selected});
+  // Printing shows the current view, always on the light theme, at a fixed measure; the live preview stays untouched.
+  $('printview').innerHTML=renderReview(model,{dark:false,measure,width:960},{});
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===model.view)));
   $('addentry').textContent=model.view==='compare'?'Add alternative':model.view==='review'?'Record review':'Add reason';
   paintInspector();warnings();
@@ -71,7 +75,7 @@ function paint(){
 async function refresh(){
   const source=editor.getText(),turn=++revision;
   model=project(parse(source));paint();
-  if(shouldPersist())try{saveTrackedWork(localStorage,'case-src',source);}catch{}
+  if(shouldSaveSource(source))try{saveTrackedWork(localStorage,'case-src',source);}catch{}
   scheduleHash();
   try{const inspected=await inspectReview(parse(source));if(turn!==revision)return;model=inspected;paint();}catch{if(turn===revision)status('Some captured references could not be inspected. Their source is preserved.');}
 }
@@ -109,6 +113,9 @@ $('focusdialog').addEventListener('close',()=>{document.querySelector('.review-l
 $('preview').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-kind]')){event.preventDefault();event.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
 for(const b of document.querySelectorAll('[data-view]'))b.addEventListener('click',()=>{selected='';editor.setText(setConfig(editor.getText(),'view',b.dataset.view));});
 $('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())editor.view.focus();});
+$('editsource').setAttribute('aria-expanded',String(!ws.collapsed()));$('editsource').setAttribute('aria-controls','cmhost');
+// The closed rail has no tab (case.css): closing it from the tab sends focus to the Edit source button that opens it.
+$('railtab').addEventListener('click',()=>requestAnimationFrame(()=>{if(ws.collapsed())$('editsource').focus({preventScroll:true});}));
 $('editdecision').addEventListener('click',()=>openEdit('config',model));
 $('addentry').addEventListener('click',()=>openEdit(model.view==='compare'?'option':model.view==='review'?'review':'claim',null));
 for(const id of ['font','theme','accent'])$(id).addEventListener('change',()=>editor.setText(setConfig(editor.getText(),id,$(id).value)));
@@ -121,7 +128,7 @@ function openEdit(kind,item){
   $('editfields').innerHTML=fieldNames[kind].map(key=>{
     const value=item?.[key==='review-by'?'reviewBy':key]||(key==='date'&&kind==='review'?new Date().toISOString().slice(0,10):'');
     const options=key==='basis'?['','judgement','assumption','observation','model']:key==='status'?['open','decided','parked']:null;
-    return `<label>${e(labels[key]||key[0].toUpperCase()+key.slice(1))}${options?`<select aria-label="${e(labels[key]||key[0].toUpperCase()+key.slice(1))}" name="${key}">${options.map(v=>`<option value="${v}"${value===v?' selected':''}>${v||'Not stated'}</option>`).join('')}</select>`:`<${!['owner','date','review-by','url','previous'].includes(key)?'textarea':'input'} aria-label="${e(labels[key]||key[0].toUpperCase()+key.slice(1))}" name="${key}"${['date','review-by'].includes(key)?' type="date"':''}${key==='label'?' required':''}${!['owner','date','review-by','url','previous'].includes(key)?`>${e(value)}</textarea>`:` value="${e(value)}">`}`}</label>`;
+    return `<label>${e(labels[key]||key[0].toUpperCase()+key.slice(1))}${options?`<select aria-label="${e(labels[key]||key[0].toUpperCase()+key.slice(1))}" name="${key}">${options.map(v=>`<option value="${v}"${value===v?' selected':''}>${v||'Not stated'}</option>`).join('')}</select>`:`<${!['owner','date','review-by','url','previous'].includes(key)?'textarea':'input'} aria-label="${e(labels[key]||key[0].toUpperCase()+key.slice(1))}" name="${key}"${['date','review-by'].includes(key)&&(!value||/^\d{4}-\d{2}-\d{2}$/.test(value))?' type="date"':''}${key==='label'?' required':''}${!['owner','date','review-by','url','previous'].includes(key)?`>${e(value)}</textarea>`:` value="${e(value)}">`}`}</label>`;
   }).join('');$('editerror').textContent='';$('editdialog').showModal();for(const field of $('editfields').querySelectorAll('textarea'))expandProse(field);
 }
 function expandProse(field){field.style.height='auto';field.style.height=field.scrollHeight+'px';}
@@ -158,15 +165,11 @@ $('adoptreference').addEventListener('click',()=>{
 });
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>$(b.dataset.close).close());
 provide({shareMax: SHARE_MAX, blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => { selected = ''; editor.setText(ex.text); }}))});
+mountAssistantItems({tool: 'case', editor, reset: () => { selected = ''; }});
 $('savesource').addEventListener('click',()=>download(slug()+'.case.txt',new Blob([editor.getText()],{type:'text/plain;charset=utf-8'})));
 $('opensource').addEventListener('change',async()=>{const file=$('opensource').files[0];if(!file)return;if(file.size>1000000){status('Source files can be up to 1 MB.');return;}editor.setText(await file.text());$('opensource').value='';status('Source opened.');});
-function markdown(){
-  const out=['# '+model.title,'',model.headline||(model.verdict==='off'?'':model.verdict)||'',model.question||'',''];
-  for(const key of ['decision','unresolved','owner','date','reviewBy','reconsider','constraints'])if(model[key])out.push(key+': '+model[key],'');
-  for(const [title,entries,keys] of [['Reasons',model.claims,['basis','detail','qualification','assumptions','url']],['Alternatives',model.options,['value','requires','downside','reconsider']],['Reviews',model.reviews,['date','change','implication','decision','previous','url']]])if(entries.length){out.push('## '+title,'');for(const it of entries){out.push('### '+it.label,'');for(const k of keys)if(it[k])out.push(k+': '+it[k],'');}}
-  return out.join('\n');
-}
-$('copymd').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(markdown());status('Review copied as Markdown.');}catch{download(slug()+'.md',new Blob([markdown()],{type:'text/markdown'}));status('Clipboard unavailable; Markdown downloaded.');}});
+const markdown=()=>caseMarkdown(project(model),{href:location.href});
+$('copymd').addEventListener('click',async()=>{const md=markdown();try{await navigator.clipboard.writeText(md);status('Review copied as Markdown.');}catch{download(slug()+'.md',new Blob([md],{type:'text/markdown'}));status('Clipboard unavailable; Markdown downloaded.');}});
 function png(svg){return new Promise((resolve,reject)=>{const plan=pngRasterPlan(svg);if(!plan.ok)return reject(new Error(plan.detail));svgToCanvas(svg,canvas=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG encoding failed')),'image/png'),error=>reject(new Error(error.detail)));});}
 async function makeDeck(){const source=editor.getText(),snapshot=await inspectReview(parse(source));const result=buildCaseDeck(snapshot,{dark:snapshot.theme==='dark'||(snapshot.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches),measure});deckSource=source;deckSlug=slugify(snapshot.title||'case');if(!result.complete)throw new Error('Some content cannot fit safely. Save source before exporting.');return result.pages.map(p=>({...p,svg:embedChapterFonts(p.svg)}));}
 function showPage(index){pageIndex=Math.max(0,Math.min(index,deck.length-1));$('deckcanvas').innerHTML=deck[pageIndex].svg.replace(/<style\b[^>]*data-chapter-fonts="embedded"[^>]*>[\s\S]*?<\/style>/g,'');$('deckposition').textContent=`${pageIndex+1} / ${deck.length} · ${deck[pageIndex].title}`;$('deckprev').disabled=pageIndex===0;$('decknext').disabled=pageIndex===deck.length-1;}
@@ -177,10 +180,11 @@ async function exportDeck(format){
   try{const files=[];for(let i=0;i<deck.length;i++){button.textContent=`Preparing ${i+1} / ${deck.length}`;files.push({name:`${deckSlug}-${String(i+1).padStart(2,'0')}.${format}`,bytes:format==='png'?new Uint8Array(await(await png(deck[i].svg)).arrayBuffer()):new TextEncoder().encode(deck[i].svg)});}files.push({name:'case-source.txt',bytes:new TextEncoder().encode(deckSource)});download(deckSlug+'-'+format+'-slides.zip',createSlideZip(files));$('deckerror').textContent='Slide set downloaded with the portable source.';}catch(error){$('deckerror').textContent=error.message;}finally{button.disabled=false;button.textContent=label;}
 }
 $('deckpng').addEventListener('click',()=>exportDeck('png'));$('decksvg').addEventListener('click',()=>exportDeck('svg'));
-$('deckprint').addEventListener('click',()=>{$('printpages').innerHTML=deck.map(p=>'<section>'+p.svg+'</section>').join('');$('deckdialog').close();window.print();});
+addEventListener('afterprint',()=>document.body.classList.remove('print-deck'));
+$('deckprint').addEventListener('click',()=>{$('printpages').innerHTML=deck.map(p=>'<section>'+p.svg.replace(/<style\b[^>]*data-chapter-fonts="embedded"[^>]*>[\s\S]*?<\/style>/g,'')+'</section>').join('');$('deckdialog').close();document.body.classList.add('print-deck');window.print();});
 $('copypng').addEventListener('click',async()=>{try{const first=(await makeDeck())[0];await navigator.clipboard.write([new ClipboardItem({'image/png':await png(first.svg)})]);status('Decision slide copied. Export deck includes the complete review.');}catch(error){status('Could not copy the slide. Use Export deck to download PNG pages.');}});
 new ResizeObserver(debounced(paint,100)).observe($('preview'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
-(async()=>{try{await loadChapterFonts();ready=true;const hash=await readHashState();let source=typeof hash?.t==='string'?hash.t:'';if(hash?.t&&hash.e!==0)ws.setCollapsed(false);if(!source)try{source=localStorage.getItem('case-src')||'';}catch{}if(source)editor.setText(source);else if(!autoloadExample(()=>editor.setText(DEFAULT_TEXT)))refresh();}catch(error){status(error.message);}})();
+(async()=>{try{await loadChapterFonts();ready=true;const hash=await readHashState();let source=typeof hash?.t==='string'?hash.t:'';if(hash?.t&&hash.e!==0)ws.setCollapsed(false);if(!source)try{source=localStorage.getItem('case-src')||'';}catch{}if(source)editor.setText(source);else if(!autoloadExample(()=>editor.setText(DEFAULT_TEXT),()=>editor.getText()))refresh();}catch(error){status(error.message);}})();
 
 mountRecentSave({getState:()=>({t:editor.getText(),...(ws.collapsed()?{e:0}:{})})});

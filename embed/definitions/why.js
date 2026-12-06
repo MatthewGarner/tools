@@ -10,4 +10,4 @@ const v1=sourceDefinition({id:'why',title:'Why',description:'An editable, author
 });
 // Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
 // Version 3: the phone outline gives a card's title room under its breadcrumb.
-export const definition={...v1,version:3};
+export const definition={...v1,version:4};

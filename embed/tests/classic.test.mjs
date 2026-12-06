@@ -12,7 +12,7 @@ const colors={card:'#fff',border:'#ddd',ink:'#222',muted:'#667',accent:'#08c',bg
 const context=(dark=false,width=390)=>({width,dark,theme:dark?'dark':'light',today:'2026-10-03',colors:{...colors,...dark?{card:'#1a1a19',bg:'#121212',ink:'#f1f1ee',muted:'#aaa',border:'#333'}:{}},measure:t=>String(t).length*7});
 for(const id of ids)test(id+' has a bounded native state, portable handoff and deterministic views',async()=>{
  const d=definitions[id],before=JSON.stringify(d.initialState);definitionMetadata(d);
- assert.equal(d.id,id);assert.equal(d.version,({'alarm':2,'bets':4,'case':3,'duel':2,'energy-cycles':3,'energy-frequency':4,'energy-intraday':4,'energy-merit-order':4,'energy-risk':3,'fermi':5,'flow':3,'gauge':2,'map':2,'paths':4,'premortem':2,'proxy':3,'rank':4,'roadmap':5,'signal-vs-noise':2,'timeline':5,'tree':3,'wardley':2,'why':3})[id]??1);   // each tool's current version; 2026-11-14 moved every classic tool up one because the shared drawing, export and workspace code inside their bundles changed (feel and export round); earlier versions stay frozen
+ assert.equal(d.id,id);assert.equal(d.version,({'alarm':2,'bets':4,'case':4,'duel':2,'energy-cycles':4,'energy-frequency':5,'energy-intraday':5,'energy-merit-order':5,'energy-risk':4,'fermi':6,'flow':3,'gauge':3,'map':2,'paths':5,'premortem':2,'proxy':4,'rank':5,'roadmap':6,'signal-vs-noise':2,'timeline':5,'tree':4,'wardley':2,'why':4})[id]??1);   // each tool's current version; 2026-12-06 moved fourteen up one (Rank pounds and weeks, Roadmap needs, Gauge ranking, the Paths, Case, Proxy, Tree and Energy audit fixes, and the shared workspace code they bundle); 2026-11-14 moved every classic tool up one because the shared drawing, export and workspace code inside their bundles changed (feel and export round); earlier versions stay frozen
  const s=validateState(d,d.initialState),href=fullToolURL(d,s);
  assert.deepEqual(await decodeHash(new URL(href).hash.slice(1)),s);
  const projected=d.project?d.project(s):undefined;
@@ -34,6 +34,20 @@ for(const id of ids)test(id+' has a bounded native state, portable handoff and d
 test('rank heterogeneous tuples reject misplaced types before entering the engine',()=>{
  const d=definitions.rank,s=structuredClone(d.initialState);s.c[0]=[2,'Value'];assert.throws(()=>validateState(d,s));
  const next=applyControl(d,d.initialState,'value',5);assert.equal(next.c[0][1],5);assert.equal(d.initialState.c[0][1],3);
+});
+test('rank: a scores link renders the score view, a pounds-and-weeks link renders the plan view, from the page functions',()=>{
+ const d=definitions.rank,s=d.initialState;
+ const scores=d.views.ranking.render(s,context()),plan=d.views.plan.render(s,context());
+ assert.match(scores.html,/class="rrow/);assert.doesNotMatch(scores.html,/class="urow/);
+ assert.match(plan.html,/class="urow/);assert.doesNotMatch(plan.html,/class="rrow/);
+ assert.match(plan.summary,/^4 of 7 are settled for 28 weeks\./);
+ assert.match(plan.html,/enabler for Offline reading · in /);
+ const wide=applyControl(d,s,'capacity',40);assert.equal(wide.u.c,40);assert.equal(s.u.c,28);
+ assert.notEqual(d.views.plan.render(wide,context()).summary,plan.summary);
+ assert.ok(d.views.plan.controls.includes('capacity'));assert.ok(!d.views.ranking.controls.includes('capacity'));
+ assert.throws(()=>validateState(d,{...s,u:{i:[['x','£1k','2']],c:10}}));
+ assert.throws(()=>validateState(d,{...s,u:{...s.u,c:0}}));
+ const noUnits=structuredClone(s);delete noUnits.u;validateState(d,noUnits);   // an older scores link has no u
 });
 test('bad domain inputs fail explicitly instead of switching to another example',()=>{
  const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.t=s.t.replace('15yr','300yr'),'energy-intraday':s=>s.p.fleetGW=12000,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};

@@ -58,7 +58,7 @@ test('projects causal routes without putting the proxy or readings on either rou
   assert.equal(p.failureTheories[0].registerLabel, 'reasoned');
   assert.equal(p.verdict.authoritative, true);
   assert.equal(p.verdict.line,
-    'Do not optimise Invitation rate alone: Prompts create low-intent invitations and noisier groups. Carry Qualified group retention after seven days as the paired measure.');
+    'Do not optimise \u201cInvitation rate\u201d alone. Carry \u201cQualified group retention after seven days\u201d as the paired measure.');
 });
 
 test('projects authored palette and accent configuration for every renderer', () => {
@@ -81,13 +81,12 @@ test('a complete reported pattern stays in an evidence strip with both causal li
     source: 'Author-entered product reading',
     complete: true,
     caveat: 'Reported pattern does not establish causality.',
-    mechanismStatement: 'Mechanism remains a hypothesis.',
   });
   assert.equal(p.failureTheories[0].registerLabel, 'reported pattern');
   assert.ok(!('reportedPattern' in p.failureTheories[0].route));
   assert.equal(p.verdict.authoritative, true);
   assert.match(p.verdict.limit, /authored hypothesis, not proof of causal effect/i);
-  assert.match(p.verdict.limit, /Mechanism remains a hypothesis/i);
+  assert.doesNotMatch(p.verdict.limit, /Mechanism remains a hypothesis/i, 'the causal limit is said once');
 });
 
 test('a partial reported pattern is labelled incomplete and does not upgrade a theory', () => {
@@ -164,8 +163,8 @@ test('speculative concerns are complete but never authoritative', () => {
   assert.equal(p.failureTheories[0].registerLabel, 'speculative');
   assert.deepEqual(p.verdict, {
     authoritative: false,
-    line: 'Stress-test before making this a target.',
-    limit: 'The mechanism is an authored hypothesis, not proof of causal effect. A reported pattern can motivate investigation; it does not establish this mechanism or a causal effect.',
+    line: 'Stress-test \u201clow-intent\u201d before making \u201cInvitation rate\u201d a target: it is a speculative concern.',
+    limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
   });
 });
 
@@ -177,7 +176,7 @@ test('no failure theory is an incomplete challenge, never endorsement', () => {
   assert.equal(p.status, 'challenge not yet articulated');
   assert.deepEqual(p.verdict, {
     authoritative: false,
-    line: 'Incomplete review — not endorsement.',
+    line: 'Incomplete review, not endorsement: no failure theory is stated yet.',
     limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
   });
 });
@@ -214,7 +213,8 @@ test('an inspectable ready receipt cannot make a hunt authoritative while a sibl
   assert.equal(first.selectedReceipt.id, 'low-intent');
   assert.equal(first.failureTheories[0].status, 'ready');
   assert.equal(first.verdict.authoritative, false);
-  assert.equal(first.verdict.line, 'Complete this hunt before treating the review as a guardrail.');
+  assert.equal(first.verdict.line, 'Complete the failure theories before treating the review as a guardrail: \u201cspam\u201d is missing guardrail.');
+  assert.deepEqual(incomplete.verdict, first.verdict, 'the verdict does not depend on the selected theory');
   assert.equal(incomplete.status, 'needs completion');
   assert.equal(incomplete.selectedTheoryId, 'spam');
   assert.equal(incomplete.selectedReceipt.id, 'spam');
@@ -237,7 +237,7 @@ test('monitor mode is incomplete without its authored optimisation pressure', ()
   assert.equal(complete.status, 'ready');
   assert.equal(complete.verdict.authoritative, true);
   assert.equal(complete.verdict.line,
-    'Monitor Invitation rate against Aggressive acquisition targets: Prompts create low-intent invitations and noisier groups. Carry Qualified group retention after seven days as the paired measure.');
+    'Monitor \u201cInvitation rate\u201d against \u201cAggressive acquisition targets\u201d. Carry \u201cQualified group retention after seven days\u201d as the paired measure.');
 });
 
 test('an authored guardrail trade-off blocks a ready verdict until a decision rule exists', () => {
@@ -265,7 +265,7 @@ test('missing core fields take precedence over theory rhetoric', () => {
   assert.equal(p.status, 'needs completion');
   assert.deepEqual(p.verdict, {
     authoritative: false,
-    line: 'Complete the target, action and intended theory before reviewing the proxy.',
+    line: 'Add the missing field before reviewing the proxy: proxy.',
     limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
   });
 });
@@ -292,6 +292,6 @@ test('blank or off suppresses only the author-stated verdict', () => {
     const p = project(parse(`${source()}\nverdict: ${value}`));
     assert.equal(p.authoredVerdict, null);
     assert.equal(p.verdict.authoritative, true);
-    assert.match(p.verdict.line, /Do not optimise Invitation rate alone/);
+    assert.match(p.verdict.line, /Do not optimise \u201cInvitation rate\u201d alone/);
   }
 });

@@ -26,6 +26,45 @@ const RETIREMENT_FIELD_SET = new Set(RETIREMENT_FIELDS);
 
 const quote = value => `"${value}"`;
 
+/* Natural words for the four statuses. Matching ignores case and treats a hyphen,
+   an underscore and a space alike ("In-Progress" is "in progress"). */
+const STATUS_ALIASES = {
+  'in progress':'doing', 'wip':'doing', 'started':'doing', 'underway':'doing',
+  'complete':'done', 'completed':'done', 'shipped':'done', 'finished':'done',
+  'at risk':'risk',
+  'on hold':'blocked', 'stuck':'blocked',
+};
+const statusWord = tag => {
+  const lower = tag.toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+  return STATUS.has(lower) ? lower : STATUS_ALIASES[lower] || null;
+};
+
+/* Decision names written with spaces ("decision Trader Trial:") are read under a
+   one-word id. The list is found before the main pass so a condition above the heading
+   resolves too. */
+const SPACED_NAMES = new WeakMap();
+const SPACED_HEADING = /^decision\s+([a-z0-9][a-z0-9-]*(?:\s+[a-z0-9][a-z0-9-]*){1,2})\s*:$/i;
+const slugOf = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+function spacedNames(lines){
+  const found = [];
+  for(const line of lines){
+    const m = SPACED_HEADING.exec(line.replace(/(^|\s)\/\/.*$/, '').trim());
+    if(m && /^\S/.test(line)) found.push({words:m[1].trim().split(/\s+/), slug:slugOf(m[1])});
+  }
+  return found.sort((x, y) => y.words.length - x.words.length);
+}
+function resolveSpaced(raw, model){
+  let out = raw;
+  for(const {words, slug} of SPACED_NAMES.get(model) || []){
+    const pattern = new RegExp('(^|[^a-z0-9-])' + words.map(w => w.replace(/[^a-z0-9-]/gi, '')).join('\\s+') + '(?![a-z0-9-])', 'gi');
+    out = out.replace(pattern, (_, before) => before + slug);
+  }
+  return out;
+}
+
+/* "->" opens a link only when a URL, a site path or a bare domain follows it. */
+const LINK_TARGET = /^(?:https?:\/\/\S+|\/\S*|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/?#]\S*)?)$/i;
+
 export function isValidDate(value){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
   if(!m) return false;
@@ -249,8 +288,8 @@ function parseEventField(content, line, decision, event, kind, add){
   } else event[property] = value;
 }
 
-function addCondition(raw, line, add, kind){
-  const condition = parseCondition(raw);
+function addCondition(raw, line, add, kind, model){
+  const condition = parseCondition(model ? resolveSpaced(raw, model) : raw);
   condition.srcLine = line - 1;
   condition.kind = kind;
   if(!condition.valid) conditionWarning(add, line, `if ${raw}`, condition);
@@ -263,19 +302,20 @@ function parseItem(raw, line, period, model, add, warnUnmatched = true){
   text = text.replace(/\[([^\]]*)\]/g, (_, tagRaw) => {
     const tag = tagRaw.trim();
     const lower = tag.toLowerCase();
-    if(STATUS.has(lower)){
+    const word = statusWord(tag);
+    if(word){
       if(status){
-        add('parse', 'duplicate-status', line, `${status}:${lower}`,
+        add('parse', 'duplicate-status', line, `${status}:${word}`,
           `line ${line}: both "[${statusToken}]" and "[${tag}]" are present — "[${tag}]" is used because it appears last; keep one status`);
       }
-      status = lower; statusToken = tag;
+      status = word; statusToken = tag;
       return '';
     }
     let m = /^if\s+(.+)$/i.exec(tag);
     let kind = 'if';
     if(!m){ m = /^unless\s+(.+)$/i.exec(tag); kind = 'unless'; }
     if(m){
-      const source = kind === 'unless' ? `not ${m[1].trim()}` : m[1].trim();
+      const source = resolveSpaced(kind === 'unless' ? `not ${m[1].trim()}` : m[1].trim(), model);
       const parsed = parseCondition(source);
       parsed.srcLine = line - 1; parsed.kind = kind; parsed.original = tag;
       if(condition){
@@ -294,13 +334,15 @@ function parseItem(raw, line, period, model, add, warnUnmatched = true){
 
   let note = '', url = null;
   const noteAt = text.search(/\s--\s+/);
-  const urlAt = text.search(/\s->\s+/);
+  let urlAt = -1;
+  for(const arrow of text.matchAll(/\s->\s+(\S+)/g)){
+    if(LINK_TARGET.test(arrow[1])){ urlAt = arrow.index; url = arrow[1]; break; }
+  }
   if(noteAt >= 0){
     const start = noteAt + text.slice(noteAt).match(/^\s*--\s+/)[0].length;
     const end = urlAt > noteAt ? urlAt : text.length;
     note = text.slice(start, end).trim();
   }
-  if(urlAt >= 0) url = text.slice(urlAt).replace(/^\s*->\s+/, '').trim().split(/\s+/)[0] || null;
   const metadataAt = [noteAt, urlAt].filter(n => n >= 0).sort((a, b) => a - b)[0];
   if(metadataAt !== undefined) text = text.slice(0, metadataAt).trim();
 
@@ -408,7 +450,8 @@ function build(model, add){
   for(const decision of model.decisions) visit(decision);
 
   for(const decision of model.decisions){
-    if(!(uses.get(decision.key) || []).length){
+    /* An answered decision has done its job; "nothing depends on it" is only noise there. */
+    if(!(uses.get(decision.key) || []).length && !decision.answer){
       const line = decision.srcLine + 1;
       add('build', 'unused-decision', line, decision.key,
         `line ${line}: nothing depends on decision ${quote(decision.name)} — use it in an item condition or remove it`);
@@ -416,18 +459,36 @@ function build(model, add){
   }
 }
 
+/* Does an item come next, before another period heading or a decision block? Items are
+   indented lines, Markdown bullets and column-0 "Lane: Title" lines. */
+function itemFollows(lines, index){
+  for(let i = index + 1; i < lines.length; i++){
+    const line = lines[i];
+    if(!line.trim() || /^\s*\/\//.test(line)) continue;
+    if(/^[ \t]/.test(line)) return true;
+    const content = line.trim();
+    if(/^(?:[-*+]|\d+[.)])\s+\S/.test(content)) return true;
+    if(/^(title|date|today|style|verdict|palette|accent)\s*:/i.test(content)) continue;
+    return /^[^:]+:\s+\S/.test(content) && !/^decision\b/i.test(content);
+  }
+  return false;
+}
+
 export function parse(text){
   const model = {title:'', dateStr:null, today:null, style:'brief', verdict:null,
     palette:'ocean', accent:null, decisions:[], decisionByName:nameMap(), periods:[], items:[], warnings:[]};
   const add = warningSink(model);
   const lines = String(text ?? '').replace(/\r/g, '').split('\n');
+  SPACED_NAMES.set(model, spacedNames(lines));
   let block = null;
   const periods = new Map();
+  let firstContent = 0;
 
   for(let index = 0; index < lines.length; index++){
     const lineNo = index + 1;
     let physical = lines[index];
     if(!physical.trim() || /^\s*\/\//.test(physical)) continue;
+    if(block?.type === 'ignored-decision' && /^[ \t]/.test(physical)) continue;
     const tabIndent = /^(?: *\t)+/.test(physical) || /^\t/.test(physical);
     if(tabIndent){
       add('parse', 'tab-indent', lineNo, 'indent',
@@ -456,6 +517,25 @@ export function parse(text){
     let content = physical.trim();
     content = content.replace(/(^|\s)\/\/.*$/, '').trim();
     if(!content) continue;
+    /* A Markdown bullet or list number is formatting, not part of the line. */
+    const bullet = /^(?:[-*+]|\d+[.)])\s+(?=\S)/.exec(content);
+    if(bullet) content = content.slice(bullet[0].length).trim();
+    let fromHeading = false;
+    const heading = indent === 0 ? /^(#{1,6})\s+(.+?)(?:\s+#+)?$/.exec(content) : null;
+    if(heading){
+      const text = heading[2].trim();
+      if(heading[1].length === 1 && !model.title && !model.periods.length && !model.decisions.length){
+        model.title = text;
+        add('parse', 'markdown-heading', lineNo, content,
+          `line ${lineNo}: ${quote(content)} read as the title — write ${quote('title: ' + text)} to say so directly`);
+        continue;
+      }
+      add('parse', 'markdown-heading', lineNo, content,
+        `line ${lineNo}: ${quote(content)} read as the period ${quote(text.replace(/:$/, ''))} — write the period name on its own line, without "#"`);
+      content = text; fromHeading = true;
+    }
+    if(!content) continue;
+    if(!firstContent) firstContent = lineNo;
 
     const config = /^(title|date|today|style|verdict|palette|accent)\s*:\s*(.*)$/i.exec(content);
     if(config && (indent === 0 || block?.type === 'period')){
@@ -503,9 +583,26 @@ export function parse(text){
         model.decisions.push(decision); block = {type:'decision', decision};
         continue;
       }
+      const spaced = SPACED_HEADING.exec(content);
+      if(spaced){
+        const key = slugOf(spaced[1]);
+        add('parse', 'spaced-decision-name', lineNo, content,
+          `line ${lineNo}: decision name ${quote(spaced[1].trim().replace(/\s+/g, ' '))} is not one word — read as ${quote(key)}; write ${quote('decision ' + key + ':')} to remove this warning`);
+        const decision = {name:key, key, srcLine:index,
+          question:null, signal:null, reading:null, learn:null, enough:null, owner:null, answerBy:null,
+          when:null, assumption:null, answer:null, answers:[], closeOut:null, fieldLines:{}, cycle:false};
+        model.decisions.push(decision); block = {type:'decision', decision};
+        continue;
+      }
       if(/^decision/i.test(content)){
         const period = block?.type === 'period' ? block.period : (model.periods.at(-1) || implicitPeriod(model));
-        if(/:$/.test(content)){
+        if(/^decision(?:\s+\S[^:]*)?:$/i.test(content)){
+          const suggested = content.replace(/^decision\s*/i, '').replace(/:$/, '')
+            .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'coach-pricing';
+          add('parse', 'invalid-decision-heading', lineNo, content,
+            `line ${lineNo}: ${quote(content)} is not a valid decision heading — use one word with letters, numbers or hyphens, such as ${quote('decision ' + suggested + ':')}; its indented lines are ignored`);
+          block = {type:'ignored-decision'};
+        } else if(/:$/.test(content)){
           add('parse', 'invalid-decision-heading', lineNo, content,
             `line ${lineNo}: ${quote(content)} is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing:"`);
           parseItem(content, lineNo, period, model, add, false);
@@ -518,17 +615,52 @@ export function parse(text){
         }
         continue;
       }
+      /* A column-0 line shaped "Lane: Title" is an item whose indent was lost, never a period. */
+      if(!fromHeading && /^[^:]+:\s+\S/.test(content)){
+        let period;
+        if(block?.type === 'period') period = block.period;
+        else if(model.periods.length){
+          period = model.periods.at(-1);
+          add('parse', 'item-after-decision', lineNo, content,
+            `line ${lineNo}: ${quote(content)} follows a decision block — read as an item in ${quote(period.name)}; put a period heading above it to be clear`);
+        } else {
+          period = implicitPeriod(model);
+          const item = parseItem(content, lineNo, period, model, add);
+          add('parse', 'item-before-period', lineNo, content,
+            `line ${lineNo}: ${quote(item.lane + ': ' + item.title)} looks like an item but has no period above it. Add a period line such as NOW first.`);
+          block = {type:'period', period};
+          continue;
+        }
+        parseItem(content, lineNo, period, model, add);
+        block = {type:'period', period};
+        continue;
+      }
       const name = content.replace(/:$/, '').trim();
       const key = name.toLowerCase();
       const priorPeriod = periods.get(key) || model.periods.find(p => p.name.toLowerCase() === key);
-      if(priorPeriod){
+      if(priorPeriod && priorPeriod.implicit){
+        /* The first heading adopts the period that stray items already opened. */
+        priorPeriod.implicit = false; priorPeriod.srcLine = index;
+        periods.set(key, priorPeriod); block = {type:'period', period:priorPeriod};
+      } else if(priorPeriod){
         const period = priorPeriod;
         add('parse', 'duplicate-period', lineNo, key,
           `line ${lineNo}: period ${quote(name)} already appears on line ${period.srcLine == null ? lineNo : period.srcLine + 1} — items below continue in the existing ${quote(period.name)} period; keep one heading`);
         block = {type:'period', period};
+      } else if(!fromHeading && !model.title && lineNo === firstContent && !/:$/.test(content) &&
+        !/^(now|next|later|soon|done|backlog|someday|q[1-4]|h[12]|(19|20)\d\d)\b/i.test(name) &&
+        !model.periods.length && !model.decisions.length && !itemFollows(lines, index)){
+        /* The first line, with nothing under it, is the plan's title and no empty period. */
+        model.title = name;
+        add('parse', 'first-line-title', lineNo, content,
+          `line ${lineNo}: ${quote(name)} read as the title — write ${quote('title: ' + name)} to say so directly`);
       } else {
         const period = {name, srcLine:index, implicit:false, items:[]};
         periods.set(key, period); model.periods.push(period); block = {type:'period', period};
+        if(!fromHeading && (name.split(/\s+/).length > 4 || name.length > 40 || /\.$/.test(name))){
+          add('parse', 'long-period-heading', lineNo, name,
+            `line ${lineNo}: ${quote(name)} was read as a period heading — if it is the plan's title, write ${quote('title: ' + name)}; otherwise shorten it`);
+        }
       }
       continue;
     }
@@ -593,12 +725,21 @@ export function parse(text){
           continue;
         }
       }
-      const field = /^([a-z-]+)\s*:\s*(.*)$/i.exec(content);
+      /* Inside a decision block every indented line stays in the block: a known field
+         is read (a spaced or capitalised key such as "answer by" included), an unknown
+         one is warned, and a line that is no "key: value" at all is skipped with a hint. */
+      let field = /^([a-z][a-z _-]*?)\s*:\s*(.*)$/i.exec(content);
+      if(!field){
+        /* "owner - Priya" and "owner = Priya" are the field written with a dash or an equals. */
+        const loose = /^([a-z][a-z _-]*?)\s+[-=]\s+(\S.*)$/i.exec(content);
+        if(loose && FIELDS.has(loose[1].toLowerCase().replace(/[\s_]+/g, '-'))) field = loose;
+      }
       if(field){
-        const key = field[1].toLowerCase(), value = field[2].trim(), decision = activeDecision;
+        const written = field[1].toLowerCase().replace(/\s+/g, ' ');
+        const key = written.replace(/[ _]/g, '-'), value = field[2].trim(), decision = activeDecision;
         if(!FIELDS.has(key)){
           add('parse', 'unknown-decision-field', lineNo, key,
-            `line ${lineNo}: unknown decision field ${quote(key + ':')} — field ignored; use question / signal / reading / learn / enough / owner / answer-by / when / assume / answer`);
+            `line ${lineNo}: unknown decision field ${quote(written + ':')} — field ignored; use question / signal / reading / learn / enough / owner / answer-by / when / assume / answer`);
           continue;
         }
         if(key === 'answer'){
@@ -633,10 +774,17 @@ export function parse(text){
           if(isValidDate(value)) decision.answerBy = value;
           else add('parse', 'invalid-due-date', lineNo, decision.key,
             `line ${lineNo}: answer-by ${quote(value)} is not a valid date — use YYYY-MM-DD; due date ignored`);
-        } else if(key === 'when') decision.when = addCondition(value, lineNo, add, 'when');
+        } else if(key === 'when') decision.when = addCondition(value, lineNo, add, 'when', model);
         else if(key === 'assume') decision.assumption = parseAssumption(value, decision, lineNo, add);
         continue;
       }
+      const dashed = /^([a-z][a-z _-]*?)\s*[-=–—]+\s+(\S.*)$/i.exec(content);
+      const dashedKey = dashed?.[1].toLowerCase().replace(/[ _]+/g, '-');
+      add('parse', 'malformed-decision-field', lineNo, content,
+        `line ${lineNo}: ${quote(content)} is not a decision field — line skipped; ` + (dashed && FIELDS.has(dashedKey)
+          ? `write ${quote(dashedKey + ': ' + dashed[2].trim())}`
+          : 'use "field: value", such as "owner: Priya"'));
+      continue;
     }
 
     let period;

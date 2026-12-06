@@ -199,3 +199,18 @@ export async function openExportMenu(page){
   const disclosure=page.locator('details.action-disclosure').filter({has:page.locator('summary').filter({hasText:/^Export$/})});
   if(!(await disclosure.evaluate(el=>el.open))) await disclosure.locator('summary').first().click();
 }
+
+/* The source as the page holds it before the reader has changed anything. An auto-loaded
+   or example-picked source that still equals the loaded example is deliberately NOT in
+   localStorage yet (see shouldSaveSource in assets/mobile.js), so a baseline read falls
+   back to the editor's own text. After the first edit storage carries every later state. */
+export function sourceBaseline(page, key){
+  return page.evaluate(k => {
+    const saved = localStorage.getItem(k);
+    if(saved !== null) return saved;
+    const dom = document.querySelector('.cm-content');
+    const view = dom && (dom.cmTile?.view || dom.cmView?.view);
+    if(view) return view.state.doc.toString();
+    return dom ? [...dom.querySelectorAll('.cm-line')].map(l => l.textContent).join('\n') : null;
+  }, key);
+}

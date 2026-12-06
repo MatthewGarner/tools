@@ -32,7 +32,6 @@ function patternProjection(pattern){
     source: pattern.source,
     complete: PATTERN_FIELDS.every(field => Boolean(pattern[field])) && Boolean(pattern.outcomeRef),
     caveat: 'Reported pattern does not establish causality.',
-    mechanismStatement: 'Mechanism remains a hypothesis.',
   };
 }
 
@@ -73,33 +72,57 @@ function theoryProjection(model, theory, pattern){
   };
 }
 
-function selectedVerdict(model, selected, pattern, coreComplete, status){
-  if(!coreComplete)
-    return nonAuthoritative('Complete the target, action and intended theory before reviewing the proxy.');
-  if(!model.failureTheories.length)
-    return nonAuthoritative('Incomplete review — not endorsement.');
+/* The ONE verdict a hunt has. It is computed from the whole hunt, so the page,
+   the live drawing and every full-hunt export say the same words whatever theory is
+   selected; selecting a theory changes only its receipt. The author's own verdict is a
+   separate annotation beside it (authoredVerdict), never a replacement. Author text is
+   quoted, never spliced into the grammar of the sentence. */
+const quote = text => `\u201c${text}\u201d`;
+const listOf = items => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items.at(-1);
+const SYNTAX_WORDS = {'harmed outcome': 'harmed-outcome', 'weakening condition': 'weaken-with'};
+
+function huntVerdict(model, failureTheories){
+  const missingCore = [];
+  if(!model?.outcome) missingCore.push('outcome');
+  if(!model?.proxy) missingCore.push('proxy');
+  if(!model?.action) missingCore.push('action');
+  if(!model?.mode) missingCore.push('mode (optimise or monitor)');
+  if(!model?.intendedTheory?.mechanism) missingCore.push('intended-theory mechanism');
+  if(model?.rejected)
+    return nonAuthoritative('This source was too long to read, so nothing was reviewed. Split the hunt rather than truncating it.');
+  if(missingCore.length)
+    return nonAuthoritative(`Add the missing ${missingCore.length === 1 ? 'field' : 'fields'} before reviewing the proxy: ${listOf(missingCore)}.`);
+  if(!failureTheories.length)
+    return nonAuthoritative('Incomplete review, not endorsement: no failure theory is stated yet.');
   if(model.mode === 'monitor' && !model.optimisationPressure)
     return nonAuthoritative('Name the optimisation pressure this guardrail constrains.');
   if(model.tradeOff && !model.decisionRule)
-    return nonAuthoritative('Trade-off not yet decided — author a decision-rule before treating either protected outcome as the guardrail.');
-  if(!selected || selected.status !== 'ready')
-    return nonAuthoritative('Complete this failure theory before treating the review as a guardrail.');
-  if(selected.basis === 'speculative-concern'){
-    const limit = selected.reportedPatternApplies
-      ? `${CAUSAL_LIMIT} A reported pattern can motivate investigation; it does not establish this mechanism or a causal effect.`
-      : CAUSAL_LIMIT;
-    return nonAuthoritative('Stress-test before making this a target.', limit);
-  }
-  if(status !== 'ready')
-    return nonAuthoritative('Complete this hunt before treating the review as a guardrail.');
+    return nonAuthoritative('Trade-off not yet decided \u2014 author a decision-rule before treating either protected outcome as the guardrail.');
+  const incomplete = failureTheories.filter(theory => theory.status !== 'ready');
+  if(incomplete.length)
+    return nonAuthoritative('Complete the failure theories before treating the review as a guardrail: ' +
+      incomplete.map(theory => `${quote(theory.id)} is missing ${listOf(theory.missing.map(word => SYNTAX_WORDS[word] || word))}`).join('; ') + '.');
+  const speculative = failureTheories.filter(theory => theory.basis === 'speculative-concern');
+  if(speculative.length)
+    return nonAuthoritative(`Stress-test ${listOf(speculative.map(theory => quote(theory.id)))} before making ${quote(model.proxy)} a target: ` +
+      `${speculative.length === 1 ? 'it is a speculative concern' : 'they are speculative concerns'}.`);
+  const guardrails = [...new Set(failureTheories.map(theory => theory.guardrail))].map(quote);
+  const carry = `Carry ${listOf(guardrails)} as the paired ${guardrails.length === 1 ? 'measure' : 'measures'}.`;
+  return {authoritative: true,
+    line: model.mode === 'monitor'
+      ? `Monitor ${quote(model.proxy)} against ${quote(model.optimisationPressure)}. ${carry}`
+      : `Do not optimise ${quote(model.proxy)} alone. ${carry}`,
+    limit: CAUSAL_LIMIT};
+}
 
-  const line = model.mode === 'monitor'
-    ? `Monitor ${model.proxy} against ${model.optimisationPressure}: ${selected.route.mechanism}. Carry ${selected.guardrail} as the paired measure.`
-    : `Do not optimise ${model.proxy} alone: ${selected.route.mechanism}. Carry ${selected.guardrail} as the paired measure.`;
-  return {authoritative: true, line,
-    limit: selected.reportedPatternApplies
-      ? `${CAUSAL_LIMIT} Mechanism remains a hypothesis.`
-      : CAUSAL_LIMIT};
+/* Bookkeeping, kept out of the headline: it travels as small print. */
+function bookkeeping(failureTheories){
+  if(!failureTheories.length) return 'No failure theory is stated.';
+  const incomplete = failureTheories.filter(theory => theory.status !== 'ready').length, ready = failureTheories.length - incomplete;
+  const plural = n => n === 1 ? 'theory is' : 'theories are';
+  return incomplete
+    ? `${ready} of ${failureTheories.length} failure ${plural(failureTheories.length)} fully stated; ${incomplete} ${incomplete === 1 ? 'is' : 'are'} incomplete.`
+    : `${failureTheories.length} failure ${plural(failureTheories.length)} fully stated; 0 are incomplete.`;
 }
 
 export function project(model, selectedTheoryId = null){
@@ -154,7 +177,8 @@ export function project(model, selectedTheoryId = null){
       reportedPattern: selected.reportedPatternApplies ? pattern : null,
     } : null,
   };
-  projection.verdict = selectedVerdict(model, selected, pattern, coreComplete, status);
+  projection.verdict = huntVerdict(model, failureTheories);
+  projection.bookkeeping = bookkeeping(failureTheories);
   projection.authoredVerdict = authoredVerdict(model?.verdict);
   return projection;
 }

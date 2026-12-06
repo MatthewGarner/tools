@@ -97,3 +97,51 @@ test('message: nothing imported says so, and still lists what was skipped', () =
   assert.match(msg, /^No rows parsed — expected: name, then 4 numbers per line\./);
   assert.match(msg, /line 1 “nonsense”/);
 });
+
+/* ---------- paste faults found in the audit (red before green) ---------- */
+const PAGE = ['Value', 'Time criticality', 'Risk reduction', 'Effort'];
+
+test('FAULT 1a: a table of two criteria plus effort maps name + three numbers, not the last four cells', () => {
+  const r = parsePaste('Alpha, 5, 6, 7\nBeta, 2, 3, 4', ['Reach', 'Impact', 'Cost']);
+  assert.deepEqual(r.items, [{name: 'Alpha', s: [5, 6], e: 7}, {name: 'Beta', s: [2, 3], e: 4}]);
+  assert.deepEqual(r.bad, []);
+});
+test('FAULT 1b: a header maps columns by name, whatever their order; extra columns are ignored and named', () => {
+  const r = parsePaste('Item | Effort | Owner | Value | Time criticality | Risk reduction\nAlpha | 4 | Ana | 8 | 7 | 6', PAGE);
+  assert.deepEqual(r.items, [{name: 'Alpha', s: [8, 7, 6], e: 4}]);
+  assert.deepEqual(r.ignored, ['Owner']);
+  assert.match(engine.pasteMessage(r), /Ignored columns: Owner\./);
+});
+test('FAULT 1c: the header matching is case-insensitive', () => {
+  const r = parsePaste('name\tVALUE\ttime CRITICALITY\trisk reduction\teffort\nA\t1\t2\t3\t4', PAGE);
+  assert.deepEqual(r.items, [{name: 'A', s: [1, 2, 3], e: 4}]);
+});
+test('FAULT 1d: a header that lacks one of the page\'s columns is an error that names it, and imports nothing', () => {
+  const r = parsePaste('Name, Effort, Value, Risk reduction\nA, 4, 8, 6', PAGE);
+  assert.deepEqual(r.items, []);
+  assert.deepEqual(r.missing, ['Time criticality']);
+  assert.match(engine.pasteMessage(r), /Time criticality/);
+  assert.doesNotMatch(engine.pasteMessage(r), /No rows parsed/);
+});
+test('FAULT 1e: a row with more cells than the table has columns is skipped, not shifted', () => {
+  const r = parsePaste('| A | 8 | 1 | 6 | 4 | 3 |', PAGE);
+  assert.deepEqual(r.items, []);
+  assert.equal(r.bad.length, 1);
+  assert.match(r.bad[0].reason, /6 cells|name and four numbers/);
+});
+test('FAULT 2a: a markdown row with an empty cell (adjacent pipes) keeps its columns and is reported by column', () => {
+  const r = parsePaste('| Name | Value | Time criticality | Risk reduction | Effort |\n|---|---|---|---|---|\n| A | 8 || 6 | 4 |', PAGE);
+  assert.deepEqual(r.items, []);
+  assert.deepEqual(r.bad, [{line: 3, text: '| A | 8 || 6 | 4 |', reason: 'Time criticality is empty'}]);
+  assert.match(engine.pasteMessage(r), /line 3 “\| A \| 8 \|\| 6 \| 4 \|” \(Time criticality is empty\)/);
+});
+test('FAULT 2b: a markdown row with a spaced empty cell is the same', () => {
+  const r = parsePaste('| A | 8 |  | 6 | 4 |', PAGE);
+  assert.deepEqual(r.items, []);
+  assert.equal(r.bad[0].reason, 'Time criticality is empty');
+});
+test('FAULT 2c: a good row after the bad one still imports, columns intact; a tab or comma gap is the same fault', () => {
+  const r = parsePaste('| A | 8 || 6 | 4 |\n| B | 8 | 7 | 6 | 4 |\nC\t8\t\t6\t4\nD, 8, 7, , 4', PAGE);
+  assert.deepEqual(r.items, [{name: 'B', s: [8, 7, 6], e: 4}]);
+  assert.deepEqual(r.bad.map(b => b.reason), ['Time criticality is empty', 'Time criticality is empty', 'Risk reduction is empty']);
+});

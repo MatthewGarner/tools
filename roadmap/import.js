@@ -2,7 +2,7 @@
    spreadsheet paste — and write Roadmap source. Pure text in, text out. Every line that does not become a card is
    named in the report, so nothing disappears silently; every guess is a note. The tool's own Markdown export is
    one of the shapes it reads (see roadmapToMarkdown), so the round trip stays whole. */
-import {parse, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES} from './parse.js';
+import {parse, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES, parseFixedDate} from './parse.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -66,6 +66,16 @@ function parseDate(s){
   if((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/)) && monthIdx(m[1]) >= 0) return {y: +m[3], m: monthIdx(m[1]) + 1, d: +m[2]};
   return null;
 }
+/* a deadline cell the roadmap's own reader does not take: numeric day/month, or month-day-year */
+function fixedFromCell(s){
+  const p = parseDate(s.trim());
+  if(!p) return null;
+  const two = n => String(n).padStart(2, '0');
+  if(p.a === undefined){ const d = parseFixedDate(p.y + '-' + two(p.m) + '-' + two(p.d)); return d; }
+  const dayFirst = p.b > 12 ? false : true, [d, m] = dayFirst ? [p.a, p.b] : [p.b, p.a];
+  const out = parseFixedDate(p.y + '-' + two(m) + '-' + two(d));
+  return out ? (p.a > 12 || p.b > 12 ? out : {guess: out.iso}) : null;
+}
 /* A whole column of dates → one column name each: months if they fit in eight, else quarters. */
 function readDates(values){
   const parsed = values.map(parseDate);
@@ -93,7 +103,12 @@ const ROLES = {
   period: words('horizon,quarter,timeframe,when,period,target,target quarter,target date,target release,release,fix version,sprint,iteration,month,due,due date,eta,date,milestone'),
   note: words('notes,note,comment,comments,commentary,update,details,detail,description'),
   link: words('url,link'),
+  needs: words('depends on,blocked by,needs,dependencies,dependency,depends,requires'),
+  /* only a column that says it is a commitment; "Due date" stays the period */
+  fixed: words('deadline,fixed,fixed date,hard deadline,fixed deadline,deadline date'),
 };
+/* an identifier column is read only to resolve a dependency cell that names another row by its key */
+const KEY_NAMES = words('key,issue key,issue id,id,ticket,ticket id,ref,reference');
 const headerKey = h => h.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/ s$/, '');
 /* Each role takes the columns that share its best-ranked name; a column already taken by an earlier role is not
    offered to a later one (a "Milestone" that is the title is not also the period). */
@@ -234,7 +249,7 @@ function pullStatus(s, status){
 }
 
 /* ---------- making text safe for the Roadmap syntax ---------- */
-const TOKEN = /^(bet:\s*[a-z0-9-]+(\s+(won|lost))?|(if|unless)\s+[a-z0-9-]+)$/i;
+const TOKEN = /^(bet:\s*[a-z0-9-]+(\s+(won|lost))?|(if|unless)\s+[a-z0-9-]+|needs:\s*[^\]]+|fixed:\s*[^\]]+)$/i;
 /* [..] means a status or a bet; anything else in brackets would be warned about and dropped, so it becomes (..) */
 const defang = (s, keep) => s.replace(/\[([^\]]*)\]/g, (all, inner) => TOKEN.test(inner.trim()) || (keep && STATUS_ALIASES[inner.trim().toLowerCase()]) ? all : '(' + inner + ')');
 const tidy = s => s.replace(/\s+->\s+/g, ' → ').replace(/\s+--\s+/g, ' – ').replace(/\s*:+$/, '').replace(/^\/{2,}\s*/, '').trim();   // spacing inside the text is the author's; only the edges are trimmed
@@ -329,7 +344,7 @@ export function importRoadmap(text){
       rows = rows.filter(r => !(r.cells && isSep(r.cells)));
       if(head) rows = rows.slice(1);
     } else if(rows[0].cells && looksLikeHeader(rows[0].cells)){ head = rows[0]; rows = rows.slice(1); }
-    const roles = head ? assignRoles(head.cells) : {roles: {title: [], lane: [], status: [], period: [], note: [], link: []}, taken: new Set()};
+    const roles = head ? assignRoles(head.cells) : {roles: {title: [], lane: [], status: [], period: [], note: [], link: [], needs: [], fixed: []}, taken: new Set()};
     const r = roles.roles, first = (head || rows[0]).ln;
     const used = new Set(roles.taken);
     if(!r.title.length){
@@ -345,6 +360,8 @@ export function importRoadmap(text){
       });
       if(col > 0){ r.status = [col]; used.add(col); }
     }
+    const keyCol = head && r.needs.length ? head.cells.findIndex((c, i) => !used.has(i) && KEY_NAMES.includes(headerKey(c))) : -1;
+    if(keyCol >= 0) used.add(keyCol);
     if(head){
       const unused = head.cells.filter((c, i) => c && !used.has(i));
       if(unused.length) note(head.ln, 'columns not used: ' + unused.join(', '));
@@ -371,8 +388,18 @@ export function importRoadmap(text){
       const status = sw ? statusWord(sw) : '';
       if(status === null) note(row.ln, 'status "' + sw + '" is not one this roadmap has (done / in progress / at risk / blocked): imported without a status');
       const link = cell(row, r.link);
-      const f = {lane: lane || curLane, title: decode(title), status: status || null, note: decode(cell(row, r.note)),
-        url: /^https?:\/\/\S+$/i.test(link) ? link : it.url, table: {hdr: periodHdr}};
+      let fixedIso = '';
+      const fixedCell = cell(row, r.fixed);
+      if(fixedCell){
+        const d = parseFixedDate(fixedCell) || fixedFromCell(fixedCell);
+        if(d && d.iso) fixedIso = d.iso;
+        else if(d && d.guess) { fixedIso = d.guess; note(row.ln, head.cells[r.fixed[0]] + ': "' + fixedCell + '" read day first'); }
+        else note(row.ln, head.cells[r.fixed[0]] + ': "' + fixedCell + '" is not a date: imported without a fixed date');
+      }
+      const f = {fixedIso, lane: lane || curLane, title: decode(title), status: status || null, note: decode(cell(row, r.note)),
+        url: /^https?:\/\/\S+$/i.test(link) ? link : it.url, table: {hdr: periodHdr},
+        keyVal: keyCol >= 0 ? (row.cells[keyCol] || '').trim() : '',
+        needRaw: r.needs.length ? r.needs.map(i => row.cells[i] || '').filter(Boolean).join(';') : '', needHdr: r.needs.length ? head.cells[r.needs[0]] : ''};
       const at = addItem(row.ln, f);
       at.col = period ? useCol(period) : at.col;
     }
@@ -423,6 +450,26 @@ export function importRoadmap(text){
   }
   const find = c => horizons.find(h => h.toLowerCase() === c.toLowerCase());
   const lowerHz = new Set(horizons.map(h => h.toLowerCase()));
+
+  /* a dependency cell names another row by title or by key: written as that row's title, as the roadmap will read it */
+  const lc = v => String(v).trim().toLowerCase();
+  const byName = new Map();
+  for(const it of placed){ if(it.keyVal) byName.set(lc(it.keyVal), it); if(!byName.has(lc(it.title))) byName.set(lc(it.title), it); }
+  for(const it of placed){
+    if(!it.needRaw) continue;
+    const found = [], missing = [];
+    const look = v => byName.get(lc(v));
+    const take = v => { const t = look(v); if(!t) return false; if(t === it) note(it.ln, '"' + v + '" in ' + it.needHdr + ' is this row itself: not imported as a need'); else if(!found.includes(t)) found.push(t); return true; };
+    if(!take(it.needRaw.replace(/;$/, ''))){
+      for(const piece of it.needRaw.split(/[;\n]/).map(v => v.trim()).filter(Boolean)){
+        if(take(piece)) continue;
+        const parts = piece.split(',').map(v => v.trim()).filter(Boolean);
+        if(parts.length > 1) parts.forEach(v => { if(!take(v)) missing.push(v); }); else missing.push(piece);
+      }
+    }
+    for(const v of missing) note(it.ln, '"' + v + '" in ' + it.needHdr + ' matches no row: not imported as a need');
+    it.needTitles = found.map(t => finalTitle(t));
+  }
 
   const body = [], written = [];
   let shown = null;
@@ -488,6 +535,16 @@ function buildHorizons(names){
   return {list, line: list.join(', ')};
 }
 
+/* The title as the roadmap will read it back, so a dependency can name it. */
+function finalTitle(it){
+  let t = tidy(defang(it.title, !it.table)).replace(/\[|\]/g, '');
+  if(!it.lane){
+    t = t.replace(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*/i, '$1 – ');
+    for(let m; (m = t.match(/^([^[\]]+?)\s*:\s+/)); ) t = m[1] + ' – ' + t.slice(m[0].length);
+  }
+  return t.replace(/\s+\[needs:[^\]]*\]/gi, '').trim();
+}
+
 /* One item as a Roadmap line: [Lane: ]Title[ [status]][ -- note][ -> url], with nothing in it that the parser
    would read as something else. */
 function render(it, columns){
@@ -496,7 +553,8 @@ function render(it, columns){
   const note = tidy(defang([it.note, ...it.sub].filter(Boolean).join('; '), false));
   const lane = it.lane ? cleanLane(it.lane) : '';
   if(!title) return null;
-  let line = (lane ? lane + ': ' : '') + title + (it.status ? ' [' + it.status + ']' : '') + (note ? ' -- ' + note : '') + (it.url ? ' -> ' + it.url : '');
+  let line = (lane ? lane + ': ' : '') + title + (it.status ? ' [' + it.status + ']' : '') +
+    (it.needTitles || []).map(t => ' [needs: ' + t + ']').join('') + (it.fixedIso ? ' [fixed: ' + it.fixedIso + ']' : '') + (note ? ' -- ' + note : '') + (it.url ? ' -> ' + it.url : '');
   if(!lane){
     // with no lane, any "word: " before the first bracket would be read as one
     line = line.replace(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*/i, '$1 – ');

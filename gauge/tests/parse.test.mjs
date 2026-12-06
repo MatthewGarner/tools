@@ -129,3 +129,26 @@ test('verdict: a line merely STARTING with off is authored text, not suppression
 Will it ship? :: prob`).verdict,
     'Off the back of Q3 we hold the date');
 });
+
+/* ---- rank question type ---- */
+test('rank question parses options', () => {
+  const m = parse('What first? :: rank Offline | Book clubs | Onboarding');
+  eq(m.warnings.length, 0);
+  deq(m.questions[0], {text: 'What first?', type: 'rank',
+    options: ['Offline', 'Book clubs', 'Onboarding'], unit: null, srcLine: 0});
+});
+
+test('rank warnings: <2 options, >8 options, duplicate, empty label', () => {
+  const one = parse('Q :: rank OnlyOne');
+  aok(one.warnings.some(w => w.includes('rank needs at least 2')));
+  eq(one.questions.length, 0);
+  const nine = parse('Q :: rank a|b|c|d|e|f|g|h|i');
+  eq(nine.questions[0].options.length, 8);
+  aok(nine.warnings.some(w => w.includes('rank takes at most 8')));
+  aok(parse('Q :: rank A | a').warnings.some(w => w.includes('duplicate')));
+  aok(parse('Q :: rank A || B').warnings.some(w => w.includes('empty')));
+});
+
+test('unknown-type warning lists rank', () => {
+  aok(parse('Q :: nonsense').warnings.some(w => w.includes('rank A | B')));
+});

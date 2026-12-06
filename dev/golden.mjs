@@ -64,6 +64,49 @@ if(selected('chapter')){
   variants['chapter-comparison'] = renderChapter(parse('style: register\nstory: The next release follows the evidence\n'+chapterSource),{...ctxBase,diff:{any:true,since:'June baseline',dropped:['Legacy import'],badge:()=>({kind:'new',label:'New'})}});
   variants['chapter-dm-sans'] = renderChapter(parse('style: focus\nfont: DM Sans\n'+chapterSource),ctxBase);
 
+  /* dependencies: the needs / waits-on lines in every view, both themes, slides and the phone relayout */
+  const needsSource = 'title: Lantern roadmap\nheadline: Sync gates half the year\ndate: 2027-01-10\nhorizons: quarterly from Q1 2027 x4\n' +
+    'Q1 2027\nPlatform: Sync engine rewrite [at risk] x2 -- Conflicts are the top support driver\nGrowth: Publisher licensing sign-off [blocked] -- Legal review outstanding\n' +
+    'Q2 2027\nPlatform: Offline downloads [needs: Sync engine rewrite]\nQ3 2027\nCore: Old groundwork [done]\n' +
+    'Q4 2027\nGrowth: Publisher storefront [needs: Publisher licensing sign-off]\nPlatform: E-reader sync [needs: Sync engine rewrite] [needs: Old groundwork] -- Pick up on any device';
+  for(const style of ['grid','board','focus','register']){
+    const model = parse('style: ' + style + '\n' + needsSource);
+    for(const [theme,context] of [['light',ctxBase],['dark',ctxDark]]){
+      variants['chapter-needs-' + style + '-' + theme] = renderChapter(model,{...context,today:'2027-01-10'});
+      renderChapterPages(model,{...context,today:'2027-01-10'}).pages.forEach((svg,i)=>{variants['chapter-needs-'+style+'-'+theme+'-slide-'+i]=svg;});
+    }
+    variants['chapter-needs-' + style + '-narrow'] = renderChapter(model,{...ctxBase,width:360,edit:true,today:'2027-01-10'});
+  }
+
+  /* fixed dates: the acceptance document, every view, both themes, slides and the phone relayout */
+  const fixedSource = 'title: Lantern 2027 plan\nheadline: Sync engine gates half the year, and the data export is due 30 Nov\ndate: 2027-01-10\nhorizons: quarterly from Q1 2027 x4\n' +
+    'Q1 2027\nCore: Resume where you left off [in progress] -- top-requested fix\nGrowth: Referral flow [at risk] -- waiting on app-store review\nPlatform: Sync engine rewrite [at risk] x2 -- conflicts are the top support driver\n' +
+    'Q2 2027\nPlatform: Offline downloads [needs: Sync engine rewrite]\nGrowth: Publisher licensing sign-off [blocked] -- legal review outstanding\n' +
+    'Q3 2027\nCore: Book clubs x2\nQ4 2027\nGrowth: Publisher storefront [needs: Publisher licensing sign-off]\nPlatform: E-reader sync [needs: Sync engine rewrite]\n' +
+    'Platform: Data export for readers [fixed: 2027-11-30] [needs: Sync engine rewrite] -- regulatory deadline';
+  for(const style of ['grid','board','focus','register']){
+    const model = parse('style: ' + style + '\n' + fixedSource);
+    for(const [theme,context] of [['light',ctxBase],['dark',ctxDark]]){
+      variants['chapter-fixed-' + style + '-' + theme] = renderChapter(model,{...context,today:'2027-01-10'});
+      renderChapterPages(model,{...context,today:'2027-01-10'}).pages.forEach((svg,i)=>{variants['chapter-fixed-'+style+'-'+theme+'-slide-'+i]=svg;});
+    }
+    variants['chapter-fixed-' + style + '-narrow'] = renderChapter(model,{...ctxBase,width:360,edit:true,today:'2027-01-10'});
+  }
+
+  /* register by status: the lens that puts attention first. The acceptance document, and a short one whose 3-6 attention items read on a single slide */
+  const statusSmall = 'title: Lantern 2027 plan\nheadline: Four things need a decision this month\ndate: 2027-01-10\nhorizons: quarterly from Q1 2027 x4\n' +
+    'Q1 2027\nGrowth: Referral flow [at risk] -- waiting on app-store review\nPlatform: Sync engine rewrite [at risk] x2 -- conflicts are the top support driver\nCore: Resume where you left off [in progress]\n' +
+    'Q2 2027\nGrowth: Publisher licensing sign-off [blocked] -- legal review outstanding\nPlatform: Offline downloads [needs: Sync engine rewrite]\n' +
+    'Q4 2027\nPlatform: Data export for readers [fixed: 2027-11-30] [at risk] [needs: Sync engine rewrite] -- regulatory deadline\nCore: Old groundwork [done]';
+  for(const [name,source] of [['status',fixedSource],['status-small',statusSmall]]){
+    const model = parse('style: register\ngroup: status\n' + source);
+    for(const [theme,context] of [['light',ctxBase],['dark',ctxDark]]){
+      variants['chapter-' + name + '-register-' + theme] = renderChapter(model,{...context,today:'2027-01-10'});
+      renderChapterPages(model,{...context,today:'2027-01-10'}).pages.forEach((svg,i)=>{variants['chapter-'+name+'-register-'+theme+'-slide-'+i]=svg;});
+    }
+    variants['chapter-' + name + '-register-narrow'] = renderChapter(model,{...ctxBase,width:360,edit:true,today:'2027-01-10'});
+  }
+
 }
 
 /* tree fixtures (dates normalised so captures are stable) */
@@ -454,6 +497,11 @@ if(selected('cycles')){
   const cmAuth = cparse('verdict: Cycle harder, the spread pays\n' + cdoc);
   variants['cycles-verdict-authored'] = crender(cmAuth, csim(cmAuth, {seed: 1, n: 2000}), {...ctxBase});
   const cg = cparse(cdoc.replace('second: 35..60%\n', '').replace('augment: 120..180 £/kWh\n', ''));
+  /* the datasheet wording for fade and a per-day warranty, pinned wide and narrow so the pill row cannot overlap again */
+  const cf = cparse(cdoc.replace('fade: 0.006..0.012 %/cycle', 'fade: 78..82% at 6000 cycles').replace('cycles: 6000 over 15yr', 'cycles: 1.5/day over 15 years').replace('charge: 15..45', 'charge: 40..50% of spread'));
+  const cfo = csim(cf, {seed: 1, n: 2000});
+  variants['cycles-fade-form'] = crender(cf, cfo, {...ctxBase});
+  variants['cycles-fade-form-narrow'] = crender(cf, cfo, {...ctxBase, width: 360});
   variants['cycles-ghosts'] = crender(cg, csim(cg, {seed: 1, n: 2000}), {...ctxBase}, {edit: true});
 
 }

@@ -1,3 +1,4 @@
+import {sourceBaseline} from './_harness.mjs';
 import {openExamples} from './_harness.mjs';
 /* Hero-layout checks for the three DSL tools: rail collapse, zoom, URL state, stacking. */
 import {chromium, devices} from 'playwright';
@@ -366,7 +367,7 @@ if(scope.wants("tree")){
   await openExamples(page); await page.getByRole('button', {name: 'Bid or no bid'}).click();
   await page.waitForTimeout(500);
   check('/tree/ coarse: indent bar visible', await page.locator('.cm-indentbar').isVisible());
-  const before = await page.evaluate(() => localStorage.getItem('tree-src'));
+  const before = await sourceBaseline(page, 'tree-src');
   await page.locator('.cm-content').tap();
   await page.getByRole('button', {name: 'Indent line'}).tap();
   await page.waitForTimeout(300);
@@ -437,6 +438,102 @@ for(const [label, viewport, minFill] of [
     check(`${path} ${label}: no console/page errors`, errors.length === 0);
     await page.close();
   }
+}
+
+/* Paths: the PAGE never scrolls sideways at laptop widths, with the source open or closed. The
+   decision receipt is a 350px rail beside the Brief; the grid used to reserve a 520px artefact
+   column however few periods a plan had, so a one-period plan at 1280px with the source open put the
+   rail 68px past the viewport and cut its text. (The artefact panning inside #preview is a designed
+   state and is not what this measures.) */
+if(scope.wants('/paths/')){
+  const {readFileSync} = await import('node:fs');
+  const {encodeHash} = await import('../../assets/series.js');
+  const fixture = name => readFileSync(new URL('../../paths/tests/fixtures/' + name, import.meta.url), 'utf8');
+  for(const [label, text] of [['arrow plan', fixture('sideways-arrow.txt')], ['reference plan', fixture('sideways-reference.txt')]]){
+    for(const width of [1024, 1280, 1440]){
+      for(const sourceOpen of [false, true]){
+        const page = await browser.newPage({viewport:{width, height:900}, reducedMotion:'reduce'});
+        const errors = trackErrors(page);
+        await page.goto(BASE + '/paths/#' + await encodeHash({t:text, ...(sourceOpen ? {} : {e:0})}), {waitUntil:'networkidle'});
+        await page.waitForSelector('#preview svg');
+        if(sourceOpen && await page.locator('#workspace').evaluate(el => el.classList.contains('collapsed')))
+          await page.locator('#railtab').click();
+        await page.waitForTimeout(450);   // the rail's own width transition
+        const m = await page.evaluate(() => {
+          const receipt = document.querySelector('.overview-receipt');
+          const box = receipt && !receipt.hidden ? receipt.getBoundingClientRect() : null;
+          return {over:document.documentElement.scrollWidth - innerWidth, receiptRight:box ? Math.round(box.right) : 0, inner:innerWidth};
+        });
+        check(`/paths/ ${label} at ${width}, source ${sourceOpen ? 'open' : 'closed'}: the page does not scroll sideways (over by ${m.over}px)`, m.over <= 0);
+        check(`/paths/ ${label} at ${width}, source ${sourceOpen ? 'open' : 'closed'}: the receipt ends inside the window (${m.receiptRight} of ${m.inner})`, m.receiptRight <= m.inner);
+        check(`/paths/ ${label} at ${width}, source ${sourceOpen ? 'open' : 'closed'}: no console/page errors`, errors.length === 0);
+        await page.close();
+      }
+    }
+  }
+}
+
+/* The source tab must never be painted over the artefact's own text. Measured on
+   what the tab PAINTS (its label text rects, or a 12 by 22px glyph box (a 22px Arial chevron is about 9px wide) at the centre of
+   an icon-only tab), not its padded 44px hit box, against every visible text rect
+   elsewhere on the page. Both rail states, at 1280. */
+for(const {path} of TOOLS){
+  if(!scope.wants(path)) continue;
+  const page = await browser.newPage({viewport:{width:1280, height:900}, reducedMotion:'reduce'});
+  await page.goto(BASE + path, {waitUntil:'networkidle'});
+  await page.waitForTimeout(900);
+  const probe = () => page.evaluate(() => {
+    const tab = document.getElementById('railtab');
+    const shown = el => !!el && el.checkVisibility?.() !== false && getComputedStyle(el).visibility !== 'hidden';
+    if(!shown(tab)) return {hidden:true};
+    const clipped = (r, el) => {
+      for(let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement){
+        const o = getComputedStyle(a);
+        if(o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+        const b = a.getBoundingClientRect();
+        if(r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
+      }
+      return false;
+    };
+    const textRects = (root, skip) => {
+      const out = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for(let n; (n = walk.nextNode());){
+        if(!n.textContent.trim()) continue;
+        const el = n.parentElement;
+        if(skip && tab.contains(el)) continue;
+        if(!shown(el) || el.closest('script,style,noscript,template')) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for(const r of rg.getClientRects()) if(r.width > 0 && r.height > 0 && !clipped(r, el)) out.push({t:n.textContent.trim().slice(0, 30), l:r.left, t0:r.top, r:r.right, b:r.bottom});
+      }
+      return out;
+    };
+    const own = textRects(tab, false);
+    const T = tab.getBoundingClientRect();
+    let paint = own.map(x => ({l:x.l, t0:x.t0, r:x.r, b:x.b}));
+    const iconOnly = parseFloat(getComputedStyle(tab).fontSize) < 4 || !own.length;
+    if(iconOnly){ const cx = (T.left + T.right) / 2, cy = (T.top + T.bottom) / 2; paint = [{l:cx - 6, t0:cy - 11, r:cx + 6, b:cy + 11}]; }
+    const hits = [], GAP = 6;   // the brief is 8px of clear air; 6 leaves rounding room and still fails text that abuts
+    for(const x of textRects(document.body, true)) for(const p of paint)
+      if(x.l < p.r + GAP && x.r > p.l - GAP && x.t0 < p.b + GAP && x.b > p.t0 - GAP) hits.push(x.t + ' @' + [x.l, x.t0, x.r, x.b].map(Math.round));
+    const inside = paint.every(p => p.l >= 0 && p.t0 >= 0 && p.r <= innerWidth && p.b <= innerHeight + scrollY + 4000);
+    return {hits, inside, left:T.left >= 0 && T.right <= innerWidth};
+  });
+  let tabHiddenClosed = false;
+  for(const state of ['closed', 'open']){
+    if(tabHiddenClosed) continue;   // Timeline hides the tab while closed and opens from its labelled Edit source button; nothing paints
+    const collapsed = () => page.evaluate(() => document.getElementById('workspace').classList.contains('collapsed') || document.getElementById('workspace').classList.contains('focus-artefact'));
+    if((state === 'closed') !== await collapsed()){
+      const tab = page.locator('#railtab');
+      if(await tab.isVisible()) await tab.click();
+      await page.waitForTimeout(600);
+    }
+    if((state === 'closed') !== await collapsed()){ check(path + ' rail ' + state + ': reached the state', false); continue; }
+    const r = await probe();
+    if(r.hidden){ tabHiddenClosed = state === 'closed'; check(path + ' rail ' + state + ': tab hidden by design, nothing to paint over text', state === 'closed'); continue; }
+    check(path + ' rail ' + state + ': railtab paints over no text' + (r.hits.length ? ' — ' + r.hits.join('; ') : ''), r.hits.length === 0);
+    check(path + ' rail ' + state + ': railtab inside the viewport', r.left && r.inside);
+  }
+  await page.close();
 }
 
 /* Coverage: workspace behaviour is a promise made by every tool that imports the

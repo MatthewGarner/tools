@@ -98,5 +98,103 @@ try{
   await page.screenshot({path:out+'/'+key+'-phone.png',fullPage:true});
   report.push({key,...diagnostics,phone});console.log(key,diagnostics.pages+' slides');
  }
+ /* Dependencies and fixed dates: the quiet lines sit on the card in every view, at desktop and phone width,
+    with no card text over other card text and no sideways scroll. */
+ const needsSource=readFileSync(new URL('../../roadmap/tests/fixtures/needs-lantern.txt',import.meta.url),'utf8');
+ const overlaps=()=>page.evaluate(()=>{
+  const svg=document.querySelector('#preview svg'),box=svg.getBoundingClientRect(),found=[];
+  for(const card of svg.querySelectorAll('g[data-item-title]')){
+   const texts=[...card.querySelectorAll('text')].map(t=>({t:t.textContent,r:t.getBBox()}));
+   for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++){
+    const a=texts[i].r,b=texts[j].r,w=Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x),h=Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y);
+    if(w>1 && h>3)found.push(card.getAttribute('data-item-title')+': "'+texts[i].t+'" over "'+texts[j].t+'"');
+   }
+  }
+  // a long line wraps onto several <text> rows: read each card's rows back as one sentence
+  const text=[...svg.querySelectorAll('g[data-item-title]')].map(c=>[...c.querySelectorAll('text')].map(t=>t.textContent).join(' ')).join(' | ').replace(/\s+/g,' ');
+  return {found,text,pageWidth:document.documentElement.scrollWidth,viewport:innerWidth,svgWidth:box.width};
+ });
+ for(const style of ['grid','board','focus','register'])for(const [width,height] of [[1280,900],[375,812]]){
+  const key='needs-'+style+'-'+width,source=needsSource+'\nstyle: '+style;
+  // a distinct query forces a real document load, as the export fixtures do (CodeMirror virtualizes a large previous source)
+  await page.setViewportSize({width,height});
+  await page.goto(base+'/roadmap/?needs-test='+key+'#'+await encodeHash({t:source,e:0}));
+  await page.waitForFunction(style=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')===style && document.querySelector('#preview svg').textContent.includes('Sync engine rewrite'),style);
+  if(width<500)await page.waitForFunction(()=>document.querySelector('#preview svg')?.getAttribute('data-min-readable-scale')==='1');
+  const got=await overlaps();
+  assert.deepEqual(got.found,[],key+' card text overlaps');
+  // the phone Horizons view shows a window of columns, so it is held to the first column's facts; every other view shows them all
+  const windowed=style==='board' && width<500;
+  assert.ok(got.text.includes('3 wait on this'),key+' waits-on line: '+got.text.slice(0,600));
+  if(!windowed){
+   assert.ok(got.text.includes('needs Sync engine rewrite (at risk)'),key+' needs line: '+got.text.slice(0,900));
+   assert.ok(got.text.includes('needs Publisher licensing sign-off (blocked)'),key+' blocked need');
+   assert.ok(got.text.includes('1 waits on this'),key+' singular waits-on line');
+   assert.ok(got.text.includes('Fixed 30 Nov 2027'),key+' fixed-date line: '+got.text.slice(0,900));
+  }
+  assert.ok(got.pageWidth<=got.viewport+1,key+' sideways scroll');
+  await page.screenshot({path:out+'/'+key+'.png',fullPage:true});
+ }
+ /* The register's By status choice writes `group: status`, the sections appear in attention order, and By lane takes the line away again. */
+ {
+  await page.setViewportSize({width:1280,height:900});
+  await page.goto(base+'/roadmap/?status-test=1#'+await encodeHash({t:needsSource+'\nstyle: register',e:0}));
+  await page.waitForFunction(()=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')==='register' && document.querySelector('#preview svg').textContent.includes('Sync engine rewrite'));
+  assert.ok(await page.locator('#grouppicker [data-group="status"]').isVisible(),'By status is offered on a register');
+  await page.locator('#grouppicker [data-group="status"]').click();
+  await page.waitForFunction(()=>document.querySelector('#grouppicker [data-group="status"]').getAttribute('aria-pressed')==='true' && document.querySelector('#preview svg').textContent.includes('Not started'));
+  const heads=await page.evaluate(()=>[...document.querySelectorAll('#preview svg text')].map(t=>t.textContent).filter(t=>['Blocked','At risk','In progress','Not started','Done'].includes(t)));
+  const order=['At risk','Blocked','Not started'].map(h=>heads.indexOf(h));
+  assert.ok(order.every(v=>v>=0),'section headers drawn: '+heads);
+  assert.ok(await page.evaluate(()=>(localStorage.getItem('roadmap-src')||document.querySelector('.cm-content')?.textContent||'').includes('group: status')),'By status writes group: status');
+  await page.locator('#grouppicker [data-group="lane"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#preview svg').textContent.includes('Not started'));
+ }
+ /* The squeezed authoring pane (1280 wide, source editor open): no title or lane label is ever cut inside a word.
+    Either the layout fits the words, or the page keeps the natural width and pans. */
+ {
+  const plan=`title: Lantern 2027 plan
+horizons: quarterly from Q1 2027 x4
+Q1 2027
+Platform: Sync engine rewrite [at risk] x2 -- two engineers short
+Reading: Resume position [in progress]
+Q2 2027
+Reading: Offline reading [needs: Sync engine rewrite]
+Growth: Reading reminders [not started]
+Q3 2027
+Publishers: Data export for publishers [fixed: 30 Nov 2027] [needs: Sync engine rewrite] x2
+Growth: Club challenges [needs: reading remind]
+Q4 2027
+Reading: Home widget [needs: Offline reading]
+Platform: Legacy sync shutdown [blocked] [needs: Sync engine rewrite] -- waiting on contract`;
+  const laneWords=['Platform','Reading','Growth','Publishers'];
+  await page.setViewportSize({width:1280,height:900});
+  for(const style of ['grid','board','focus','register']){
+   await page.goto(base+'/roadmap/?squeeze-test='+style+'#'+await encodeHash({t:plan+'\nstyle: '+style}));
+   await page.waitForFunction(style=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')===style && document.querySelector('#preview svg').textContent.includes('Legacy'),style);
+   // the source editor open beside the artefact: the page may land in the reading view, so open the editor if it did
+   if(await page.evaluate(()=>document.querySelector('#preview').clientWidth)>1000){await page.getByRole('button',{name:'Edit roadmap source'}).click();}
+   await page.waitForFunction(()=>document.querySelector('#preview').clientWidth<1000);
+   await page.waitForTimeout(500);
+   const got=await page.evaluate(laneWords=>{
+    const svg=document.querySelector('#preview svg'),frag=[],broken=[];
+    const tokens=el=>new Set([...el.querySelectorAll('text')].flatMap(t=>t.textContent.split(/\s+/).filter(Boolean)));
+    // every word of a card title is on the card whole: a word cut across two lines leaves no token equal to it
+    for(const g of svg.querySelectorAll('g[data-item-title]')){const have=tokens(g);for(const w of g.getAttribute('data-item-title').split(/\s+/))if(!have.has(w))broken.push(g.getAttribute('data-item-title')+' / '+w);}
+    // lane labels: each lane word appears whole somewhere, and no leftover piece of one does
+    const all=tokens(svg);
+    for(const w of laneWords)if(!all.has(w))frag.push('missing '+w);
+    for(const tok of all)if(!laneWords.includes(tok)&&tok.length>=2&&laneWords.some(w=>w.length>tok.length+1&&(w.startsWith(tok)||w.endsWith(tok))))frag.push(tok);
+    return {broken,frag,svgWidth:svg.viewBox.baseVal.width,pane:document.querySelector('#preview').clientWidth,flag:svg.hasAttribute('data-words-break')};
+   },laneWords);
+   const titleSize=await page.evaluate(()=>document.querySelector('#preview svg text[data-edit="title"]')?.getAttribute('font-size'));
+   console.log('squeeze',style,JSON.stringify({svgWidth:got.svgWidth,pane:got.pane,flag:got.flag,titleSize}));
+   await page.screenshot({path:out+'/squeeze-'+style+'.png',fullPage:false,clip:{x:0,y:150,width:1280,height:900}});
+   assert.deepEqual(got.broken,[],style+': titles cut inside a word');
+   assert.deepEqual(got.frag,[],style+': lane label fragments');
+   assert.equal(got.flag,false,style+': a layout that still breaks words must not be the one painted');
+  }
+ }
+ await page.setViewportSize({width:1440,height:1000});
  assert.deepEqual(errors,[],'Browser errors');
 }finally{writeFileSync(out+'/report'+(process.env.CHAPTER_CASE?'-'+process.env.CHAPTER_CASE:'')+'.json',JSON.stringify({report,errors},null,2));await browser.close();}

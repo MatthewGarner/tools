@@ -1,0 +1,49 @@
+title: Fleet optimiser — H1 2027 plan
+date: 2026-12-05
+today: 2026-12-05
+verdict: Commit the forecast retrain now; hold intraday re-optimisation until the trader trial reads out
+
+decision da-forecast:
+  question: Does the gradient-boosted day-ahead forecast beat the incumbent by 5% MAE on the winter backtest?
+  signal: MAE improvement on Nov–Jan backtest >= 5%
+  reading: 3.8% on November only
+  learn: Run the full three-month backtest on the 14 sites with clean metering
+  enough: Yes at 5% or better; no below 2%; otherwise keep it open
+  owner: Data science (Priya)
+  answer-by: 2027-01-31
+
+decision trader-trial:
+  question: Will traders accept automated intraday re-bids without manual sign-off?
+  signal: trader overrides per day <= 3 during a two-week shadow trial
+  learn: Shadow-run the re-optimiser for two weeks on the 50 MW Northfield site
+  enough: Yes at 3 or fewer overrides a day; no at 10 or more
+  owner: Trading desk (Tom)
+  answer-by: 2027-02-28
+
+decision bm-registration:
+  question: Will the system operator approve our balancing-mechanism registration for the aggregated fleet?
+  signal: written approval received
+  owner: Commercial (Aisha)
+  answer-by: 2026-11-30
+  assume: yes 2026-12-01
+
+decision extra-hires:
+  when: da-forecast
+  question: Do we get two more data scientists in Q2?
+  signal: headcount approved in the Q2 budget round
+  owner: Head of product
+  answer-by: 2027-03-15
+
+Q1 2027
+  Forecasting: Retrain day-ahead model on 2024–26 data [doing] -- 2 DS × 6 weeks, ~£48k
+  Trading: Shadow intraday re-optimiser on Northfield -- 1 engineer × 4 weeks
+  Platform: Balancing-mechanism dispatch adaptor [if bm-registration] [risk] -- 3 engineers × 8 weeks, £96k
+  Platform: Metering data quality fixes [done]
+Q2 2027
+  Trading: Automated intraday re-bids across fleet [if trader-trial] -- est. £180k/yr uplift
+  Trading: Manual re-bid assistant [unless trader-trial] -- cheaper fallback, £40k/yr
+  Forecasting: Probabilistic price bands [if da-forecast and extra-hires]
+  Forecasting: Keep incumbent forecast, tune features [unless da-forecast]
+H2 2027
+  Platform: Second-market expansion (frequency response) [if bm-registration] -> https://example.com/spec/fr-expansion
+  Trading: Portfolio-level degradation cost model [blocked] -- waiting on warranty data from OEM

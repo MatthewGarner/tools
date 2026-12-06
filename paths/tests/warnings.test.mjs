@@ -15,8 +15,8 @@ function one(model, code, line, phase, message){
 const complete = (name, extra = '') => `decision ${name}:\n  question: ${name}?\n  signal: signal\n  owner: owner\n  answer-by: 2026-12-15${extra}`;
 
 test('every parse warning has its owning phase, exact source line and dedupe key', () => {
-  let model = parse('NOW\ndecision Coach Pricing:');
-  one(model, 'invalid-decision-heading', 2, 'parse', 'line 2: "decision Coach Pricing:" is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing:"');
+  let model = parse('NOW\ndecision Coach Pricing Plan Q1:');
+  one(model, 'invalid-decision-heading', 2, 'parse', 'line 2: "decision Coach Pricing Plan Q1:" is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing-plan-q1:"; its indented lines are ignored');
 
   model = parse('NOW\n\tCore: A');
   one(model, 'tab-indent', 2, 'parse', 'line 2: tab used for indentation — read as 2 spaces; replace it with 2 spaces');
@@ -61,8 +61,8 @@ test('every parse warning has its owning phase, exact source line and dedupe key
   one(model, 'duplicate-condition', 12, 'parse', 'line 12: second condition "[if pricing]" ignored — "[if groups]" appears first; keep one condition');
   model = parse('Later\n  Core: A\nLater');
   one(model, 'duplicate-period', 3, 'parse', 'line 3: period "Later" already appears on line 1 — items below continue in the existing "Later" period; keep one heading');
-  model = parse('Later\ndecision later work');
-  one(model, 'invalid-period-heading', 2, 'parse', 'line 2: "decision later work" cannot be used as a period heading — kept as an item in "Later"; use a heading that does not begin with "decision"');
+  model = parse('Later\n  Core: A\ndecision later work');
+  one(model, 'invalid-period-heading', 3, 'parse', 'line 3: "decision later work" cannot be used as a period heading — kept as an item in "Later"; use a heading that does not begin with "decision"');
   model = parse('Later\ndecisionx:');
   one(model, 'invalid-decision-heading', 2, 'parse', 'line 2: "decisionx:" is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing:"');
   model = parse('style: banana');

@@ -2,8 +2,9 @@
    Run from dev/pw:  node gauge.mjs */
 import {chromium, devices} from 'playwright';
 import {inflateRawSync} from 'node:zlib';
-import {report, tally, openExamples} from './_harness.mjs';
+import {report, tally, openExamples, openFileMenu} from './_harness.mjs';
 import {startServer, evidenceDirectory} from './session.mjs';
+import {installClipboard, fileMenuItem, status as toolStatus} from './assistant-roundtrip-helpers.mjs';
 import {NO_STORE} from '../../api/gauge/_response.js';
 
 const OUT = evidenceDirectory('gauge');
@@ -386,6 +387,524 @@ try{
     check('chips phone: no page h-scroll (' + sw + ' <= ' + vw + ')', sw <= vw + 1);
     await mctx.close();
   }
+
+  /* ---- rank: authored in source, answered by tapping on phones, revealed, copied, exported ---- */
+  {
+    const RANK_SRC = 'title: Lantern order\nnames: off\nWhat should we build first? :: rank Offline reading | Book clubs | Onboarding polish | Reading goals';
+    const fctx = await browser.newContext({viewport: {width: 1280, height: 900}, permissions: ['clipboard-read', 'clipboard-write']});
+    const rf = await fctx.newPage();
+    const errRF = watchErrors(rf);
+    await rf.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    /* authoring in source: the editor text becomes a Rank card with four renamable options */
+    await rf.locator('#railtab').click();
+    await rf.locator('#cmhost .cm-content').click();
+    await rf.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    await rf.keyboard.insertText(RANK_SRC);
+    await rf.locator('#viewform').click();
+    await rf.waitForSelector('.author-question[data-type="rank"]');
+    check('rank source: the form editor shows a Rank card with its four options',
+      (await rf.locator('.author-question .qtypepill').innerText()) === 'Rank' &&
+      await rf.locator('.author-question .chipopt').count() === 4 &&
+      /most important first/.test(await rf.locator('.author-question .hint').innerText()));
+    check('rank source: no parser warnings', await rf.locator('#warns li').count() === 0);
+    await rf.locator('#viewreveal').click();
+    await rf.waitForSelector('#preview svg');
+    check('rank source: the sample reveal draws the ranking picture and its W line',
+      /agreement W \d\.\d\d \(0 = none, 1 = identical orders\)/.test(await rf.locator('#preview svg').innerHTML()));
+    await rf.locator('#startbtn').click();
+    await rf.waitForSelector('#console:not([hidden])', {timeout: 10000});
+    await rf.waitForFunction(() => document.getElementById('joinlink').value.includes('#'), null, {timeout: 10000});
+    const rJoin = await rf.locator('#joinlink').inputValue();
+    check('rank: session started against the local relay', new URL(rJoin).origin === BASE);
+
+    const phone = {...devices['iPhone 13']};
+    const optBtn = (page, name) => page.locator('.rankopt', {hasText: name});
+    const places = page => page.locator('input[data-part=rank]').evaluateAll(els => els.map(e => +e.value || 0));
+    async function rankPage(){
+      const page = await (await browser.newContext(phone)).newPage();
+      const errs = watchErrors(page);
+      await page.goto(rJoin, {waitUntil: 'networkidle'});
+      await page.waitForSelector('.rankopt');
+      return {page, errs};
+    }
+    const submit = async page => {
+      await page.locator('#psubmit').click();
+      await page.waitForFunction(() => document.getElementById('pstatus').textContent.includes('Submitted'));
+    };
+
+    /* participant 1: labels, live region, validation, draft restore, then the order A B C (D automatic) */
+    const p1 = await rankPage();
+    check('rank form: every option is a real button of at least 44px, labelled with what a press does',
+      await p1.page.locator('.rankopt').evaluateAll(bs => bs.every(b => b.tagName === 'BUTTON' && b.getBoundingClientRect().height >= 44)) &&
+      (await optBtn(p1.page, 'Offline reading').getAttribute('aria-label')) === 'Put Offline reading 1st');
+    await optBtn(p1.page, 'Offline reading').click();
+    check('rank form: tapping gives the next place, relabels the button and announces the order',
+      (await optBtn(p1.page, 'Offline reading').getAttribute('aria-label')) === 'Remove Offline reading from 1st place' &&
+      (await optBtn(p1.page, 'Book clubs').getAttribute('aria-label')) === 'Put Book clubs 2nd' &&
+      /Order so far: 1st Offline reading\. 3 left\./.test(await p1.page.locator('.rankstate').innerText()));
+    await optBtn(p1.page, 'Book clubs').click();
+    await p1.page.locator('#psubmit').click();
+    check('rank form: an unfinished order blocks submit with the count left',
+      (await p1.page.locator('.q[data-q="0"] .qerr').innerText()) === 'put every option in order (2 left)');
+    await p1.page.reload({waitUntil: 'networkidle'});
+    await p1.page.waitForSelector('.rankopt');
+    await p1.page.waitForFunction(() => document.querySelector('.rankopt.placed'));
+    check('rank form: a reload restores the draft order', (await places(p1.page)).join() === '1,2,0,0' &&
+      (await p1.page.locator('.rankopt').first().innerText()).includes('Offline reading'));
+    await optBtn(p1.page, 'Onboarding polish').click();
+    check('rank form: the last option left takes the last place on its own', (await places(p1.page)).join() === '1,2,3,4');
+    await submit(p1.page);
+
+    /* participant 2: A C B (D automatic) */
+    const p2 = await rankPage();
+    for(const n of ['Offline reading', 'Onboarding polish', 'Book clubs']) await optBtn(p2.page, n).click();
+    check('rank form: placed options rise to the top in order',
+      (await p2.page.locator('.rankopt .ranklab').allInnerTexts()).join('|') === 'Offline reading|Onboarding polish|Book clubs|Reading goals');
+    await submit(p2.page);
+
+    /* participant 3: release closes the order up. A, B, release A (B is first again), A again: B A C (D automatic) */
+    const p3 = await rankPage();
+    await optBtn(p3.page, 'Offline reading').click();
+    await optBtn(p3.page, 'Book clubs').click();
+    await optBtn(p3.page, 'Offline reading').click();
+    check('rank form: releasing an option closes the later ones up', (await places(p3.page)).join() === '0,1,0,0');
+    await optBtn(p3.page, 'Offline reading').click();
+    await optBtn(p3.page, 'Onboarding polish').click();
+    check('rank form: the order given is B A C D', (await places(p3.page)).join() === '2,1,3,4');
+    await p3.page.locator('.rankreset').click();
+    check('rank form: Start again clears every place', (await places(p3.page)).join() === '0,0,0,0' &&
+      await p3.page.locator('.rankreset').isHidden());
+    for(const n of ['Book clubs', 'Offline reading', 'Onboarding polish']) await optBtn(p3.page, n).click();
+    await submit(p3.page);
+
+    /* a keyboard works: Enter on a focused option places it, and focus stays on it */
+    const p4 = await rankPage();
+    await optBtn(p4.page, 'Reading goals').focus();
+    await p4.page.keyboard.press('Enter');
+    check('rank form: the keyboard places an option and focus stays on it',
+      (await places(p4.page)).join() === '0,0,0,1' && await p4.page.evaluate(() => document.activeElement.classList.contains('rankopt') &&
+        document.activeElement.textContent.includes('Reading goals')));
+    await p4.page.context().close();
+
+    /* 375 wide: no sideways scroll on the form, 44px targets */
+    {
+      const c = await browser.newContext({...devices['iPhone 13'], viewport: {width: 375, height: 812}});
+      const pg = await c.newPage();
+      await pg.goto(rJoin, {waitUntil: 'networkidle'});
+      await pg.locator('.rankopt').first().click();
+      await pg.waitForTimeout(250);
+      const boxes = await pg.locator('.rankopt, .rankreset').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()).map(r => [r.width, r.height]));
+      check('rank form 375: targets ≥44px and no page sideways scroll',
+        boxes.every(([w, h]) => w >= 44 && h >= 44) && await pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+      await c.close();
+    }
+    {
+      const c = await browser.newContext({...devices['iPhone 13']});
+      const pg = await c.newPage();
+      await pg.goto(rJoin, {waitUntil: 'networkidle'});
+      await optBtn(pg, 'Offline reading').click();
+      await optBtn(pg, 'Book clubs').click();
+      await pg.waitForTimeout(300);
+      await pg.screenshot({path: OUT + '/gauge-rank-form-midway-iphone13.png'});
+      await c.close();
+    }
+
+    /* reveal: 1 2 3 4 / 1 3 2 4 / 2 1 3 4 — totals 4, 6, 8, 12, S = 35, W = 12·35/(9·60) = 0.78 */
+    await rf.waitForFunction(() => /3 people/.test(document.getElementById('ccount').textContent), null, {timeout: 20000});
+    await rf.locator('#creveal').click();
+    await rf.locator('#creveal').click();
+    await rf.waitForSelector('#coverlay svg', {timeout: 10000});
+    const rSvg = await rf.locator('#coverlay svg').innerHTML();
+    const receipt = await rf.locator('#coverlay .result-receipt').evaluate(e => e.textContent);
+    check('rank reveal: headline is the hand-computed one',
+      /Strong agreement on the order: Offline reading first, Reading goals last\./.test(receipt));
+    check('rank reveal: W prints as 0.78 in the small print', rSvg.includes('agreement W 0.78 (0 = none, 1 = identical orders)'));
+    check('rank reveal: mean place and first places on the first row', rSvg.includes('mean 1.3 · 2 of 3 first'));
+    const rowOrder = [...rSvg.matchAll(/>(Offline reading|Book clubs|Onboarding polish|Reading goals)<\/text>/g)].map(m => m[1]);
+    check('rank reveal: rows are in pooled order', rowOrder.join('|') === 'Offline reading|Book clubs|Onboarding polish|Reading goals');
+    check('rank reveal: no NaN or undefined', !/NaN|undefined/.test(rSvg));
+    check('rank reveal: no contested pair claimed (every adjacent pair has two thirds)', !/split \d/.test(rSvg));
+    await rf.screenshot({path: OUT + '/gauge-rank-reveal-1280.png', fullPage: true});
+
+    await rf.locator('.rc-btn').click();
+    await rf.waitForFunction(() => document.querySelector('.rc-btn').textContent === 'Copied');
+    check('rank Copy order: the pooled order, one option per line',
+      (await rf.evaluate(() => navigator.clipboard.readText())) === 'Offline reading\nBook clubs\nOnboarding polish\nReading goals');
+    await rf.locator('#cexports').getByText('Export', {exact: true}).click();
+    await rf.locator('#copymd2').click();
+    await rf.waitForTimeout(300);
+    const md = await rf.evaluate(() => navigator.clipboard.readText());
+    check('rank Markdown export: headline, W and the table',
+      md.includes('Strong agreement on the order: Offline reading first, Reading goals last.') &&
+      md.includes('agreement W 0.78 (0 = none, 1 = identical orders)') &&
+      md.includes('| Option | Mean place | First places | Places given |') &&
+      md.includes('| Offline reading | 1.3 | 2 of 3 | 2, 1, 0, 0 |'));
+    const [dl] = await Promise.all([rf.waitForEvent('download', {timeout: 8000}), rf.locator('#dlpng2').click()]);
+    const png = await (await import('node:fs/promises')).readFile(await dl.path());
+    check('rank PNG export: a real PNG, at least 900px wide',
+      png.subarray(1, 4).toString() === 'PNG' && png.readUInt32BE(16) >= 900 && png.readUInt32BE(20) > 200);
+    check('rank: no console errors (facilitator and participants)',
+      errRF.length === 0 && p1.errs.length === 0 && p2.errs.length === 0 && p3.errs.length === 0);
+
+    /* the result on a phone: no sideways scroll, Copy order is a 44px target */
+    {
+      const c = await browser.newContext({...devices['iPhone 13'], viewport: {width: 375, height: 812}});
+      const pg = await c.newPage();
+      await pg.goto(rJoin, {waitUntil: 'networkidle'});
+      await pg.locator('#pview').click();
+      await pg.waitForSelector('#presult svg');
+      const rb = await pg.locator('.rc-btn').boundingBox();
+      check('rank result 375: no sideways scroll and a 44px Copy order',
+        await pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth) && rb.height >= 44);
+      await c.close();
+      const c2 = await browser.newContext({...devices['iPhone 13']});
+      const pg2 = await c2.newPage();
+      await pg2.goto(rJoin, {waitUntil: 'networkidle'});
+      await pg2.locator('#pview').click();
+      await pg2.waitForSelector('#presult svg');
+      await pg2.waitForTimeout(300);
+      await pg2.locator('#presult').screenshot({path: OUT + '/gauge-rank-reveal-iphone13.png'});
+      await c2.close();
+    }
+    await fctx.close();
+  }
+
+  /* ---- Ask your own: a blank start ---- */
+  {
+    const c = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const pg = await c.newPage();
+    const errs = watchErrors(pg);
+    await pg.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await pg.waitForSelector('#preview svg');
+    const typed = () => pg.evaluate(() => { const a = document.activeElement; return a && a.tagName === 'INPUT' ? {v: a.value, s: a.selectionStart, e: a.selectionEnd} : null; });
+    let actions = 0;
+    await pg.locator('#askbtn').click(); actions++;                          // 1: Ask your own
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Your question');
+    const sel = await typed();
+    check('blank start: the caret is in the question text with the placeholder selected', sel.s === 0 && sel.e === sel.v.length);
+    check('blank start: it lands in Edit questions', await pg.locator('#viewform').getAttribute('aria-pressed') === 'true');
+    await pg.keyboard.type('What should we build first?'); await pg.keyboard.press('Enter'); actions++;   // 2: the question
+    await pg.locator('.author-question .qtypepill').click(); actions++;      // 3: the type control, one tap
+    await pg.getByRole('menuitem', {name: 'Rank'}).click(); actions++;       // 4: Rank
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Option A');
+    const sel2 = await typed();
+    check('blank start: choosing Rank puts the caret in the first option, selected', sel2.s === 0 && sel2.e === 8);
+    for(const o of ['Offline reading', 'Book clubs', 'Reading goals']){
+      await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && /^Option [A-H]$/.test(document.activeElement.value));
+      await pg.keyboard.type(o); await pg.keyboard.press('Enter'); actions++;   // 5-7: one field each, Enter moves on
+    }
+    /* Enter on the last option offered a fourth, left untouched: Start session takes it back out */
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Option D');
+    await pg.locator('#startbtn').click(); actions++;                        // 8: Start session
+    await pg.waitForSelector('#console:not([hidden])', {timeout: 10000});
+    await pg.waitForFunction(() => document.getElementById('joinlink').value.includes('#'), null, {timeout: 10000});
+    check('blank start: fresh load to a started three-option rank session in ' + actions + ' actions (limit 8), join link shown',
+      actions <= 8 && (await pg.locator('#joinlink').inputValue()).startsWith(BASE + '/gauge/#') && await pg.locator('#joinlink').isVisible());
+    {
+      const raw = new URL(await pg.locator('#joinlink').inputValue()).hash.slice(1);
+      const t = JSON.parse(inflateRawSync(Buffer.from(raw.slice(2), 'base64url')).toString('utf8')).t;
+      check('blank start: the session holds exactly the three options typed, no leftover placeholder',
+        /:: rank Offline reading \| Book clubs \| Reading goals$/m.test(t));
+    }
+    check('blank start: the untitled session is named after its question',
+      (await pg.locator('#ctitle').innerText()) === 'What should we build first?');
+    await c.close();
+
+    /* Undo brings the example back; File > New goes to the same blank */
+    const c3 = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const u = await c3.newPage();
+    await u.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await u.waitForSelector('#preview svg');
+    const before = await u.locator('#preview svg').getAttribute('aria-label');
+    await u.locator('#askbtn').click();
+    await u.waitForSelector('.author-question');
+    await u.keyboard.press('Escape');
+    check('blank start: the document is one blank question, no title line',
+      await u.locator('.author-question').count() === 1 && /Your question/.test(await u.locator('.author-question .qtitle').innerText()));
+    await u.locator('.touch-undo').click();
+    await u.locator('#viewreveal').click();
+    await u.waitForSelector('#preview svg');
+    check('blank start: Undo brings the example back', (await u.locator('#preview svg').getAttribute('aria-label')) === before);
+    await openFileMenu(u);
+    await u.locator('[data-shell-file] [data-act=new]').click();
+    await u.waitForSelector('.author-question');
+    check('File > New leads to the same blank',
+      await u.locator('.author-question').count() === 1 && /Your question/.test(await u.locator('.author-question .qtitle').innerText()));
+    check('blank start: no console errors', errs.length === 0);
+    await c3.close();
+
+    /* phone: the button is on the first screen, and the card is screenshotted */
+    for(const vp of [{...devices['iPhone 13']}, {...devices['iPhone 13'], viewport: {width: 375, height: 667}}]){
+      const mc = await browser.newContext(vp);
+      const mp = await mc.newPage();
+      await mp.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+      await mp.waitForSelector('#preview svg');
+      const ab = await mp.locator('#askbtn').boundingBox(), sb = await mp.locator('#startbtn').boundingBox();
+      const h = vp.viewport.height;
+      check('blank start ' + vp.viewport.width + '×' + h + ': Ask your own and Start session are on the first screen, ≥44px, side by side',
+        ab.y + ab.height <= h && sb.y + sb.height <= h && ab.height >= 44 && sb.height >= 44 && Math.abs(ab.y - sb.y) < 4);
+      await mp.locator('#askbtn').click();
+      await mp.waitForSelector('.author-question');
+      await mp.waitForTimeout(400);
+      check('blank start ' + vp.viewport.width + ': no sideways scroll',
+        await mp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+      if(vp.viewport.width === 390) await mp.screenshot({path: OUT + '/gauge-blank-start-iphone13.png'});
+      await mc.close();
+    }
+  }
+
+  /* ---- option entry is a list: six options, typed and Entered, no extra taps ---- */
+  {
+    const c = await browser.newContext({...devices['iPhone 13']});
+    const pg = await c.newPage();
+    const errs = watchErrors(pg);
+    await pg.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await pg.waitForSelector('#preview svg');
+    await pg.locator('#askbtn').click();
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Your question');
+    await pg.keyboard.type('Which comes first?'); await pg.keyboard.press('Enter');
+    await pg.locator('.author-question .qtypepill').click();
+    await pg.getByRole('menuitem', {name: 'Rank'}).click();
+    const six = ['Sync engine rewrite', 'Book clubs', 'Offline reading', 'Reading goals', 'Publisher data export', 'Home screen widget'];
+    let typedEntries = 0;
+    for(const o of six){
+      await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && /^Option [A-H]$/.test(document.activeElement.value));
+      await pg.keyboard.type(o); await pg.keyboard.press('Enter'); typedEntries++;
+    }
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && /^Option [A-H]$/.test(document.activeElement.value));
+    await pg.keyboard.press('Enter');   // the offered seventh is left alone: Enter ends the list
+    await pg.waitForFunction(() => document.activeElement?.classList.contains('addopt'));
+    check('option entry: six options go in with six typed entries and Enters, then one Enter ends the list on Add option',
+      typedEntries === 6 && (await pg.locator('.author-question .chipopt').allInnerTexts()).join('|') === six.join('|'));
+    await pg.locator('.addopt').click();
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Option G');
+    const sel = await pg.evaluate(() => ({s: document.activeElement.selectionStart, e: document.activeElement.selectionEnd}));
+    check('option entry: Add option puts the caret in the new option with the placeholder selected', sel.s === 0 && sel.e === 8);
+    await pg.keyboard.press('Escape');
+    await pg.waitForFunction(() => document.querySelectorAll('.author-question .chipopt').length === 6);
+    check('option entry: leaving the offered option untouched takes it back out', true);
+    check('option entry: no console errors', errs.length === 0);
+    await c.close();
+
+    /* a chips card never drops below two options, and stops at eight */
+    const c2 = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const q = await c2.newPage();
+    await q.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await q.locator('#askbtn').click();
+    await q.waitForFunction(() => document.activeElement?.tagName === 'INPUT');
+    await q.keyboard.press('Enter');
+    await q.locator('.author-question .qtypepill').click();
+    await q.getByRole('menuitem', {name: 'Chips'}).click();
+    for(let i = 0; i < 8; i++){
+      await q.waitForFunction(() => document.activeElement?.tagName === 'INPUT');
+      await q.keyboard.type('Pick ' + (i + 1)); await q.keyboard.press('Enter');
+    }
+    await q.waitForFunction(() => document.querySelectorAll('.author-question .chipopt').length === 8);
+    check('option entry: at eight options Enter just commits, no ninth is offered',
+      await q.locator('.author-question .chipopt').count() === 8 && await q.locator('.author-question .addopt').count() === 0);
+    await c2.close();
+  }
+
+  /* ---- a split room: seven phones, two camps ---- */
+  {
+    const SPLIT_SRC = 'title: Platform or growth\nnames: off\nWhat comes first? :: rank Sync engine rewrite | Book clubs | Offline reading | Reading goals | Publisher data export | Home screen widget';
+    /* authored on a desktop (source panel), then run from the same console URL on an iPhone 13 */
+    const author = await (await browser.newContext()).newPage();
+    await author.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await author.locator('#railtab').click();
+    await author.locator('#cmhost .cm-content').click();
+    await author.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    await author.keyboard.insertText(SPLIT_SRC);
+    await author.waitForTimeout(500);
+    await author.locator('#startbtn').click();
+    await author.waitForSelector('#console:not([hidden])', {timeout: 10000});
+    await author.waitForFunction(() => document.getElementById('joinlink').value.includes('#'), null, {timeout: 10000});
+    const join = await author.locator('#joinlink').inputValue();
+    const consoleUrl = author.url();
+    await author.context().close();
+    const fctx = await browser.newContext({...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write']});
+    const rf = await fctx.newPage();
+    await rf.goto(consoleUrl, {waitUntil: 'networkidle'});
+    const names = ['Sync engine rewrite', 'Book clubs', 'Offline reading', 'Reading goals', 'Publisher data export', 'Home screen widget'];
+    const orders = ['SOPCGH', 'SPOGCH', 'SOCPHG', 'OSPCGH', 'CGHOSP', 'CHGOPS', 'GCHSOP'];
+    const key = {S: names[0], C: names[1], O: names[2], G: names[3], P: names[4], H: names[5]};
+    for(const [n, order] of orders.entries()){
+      const ctx = await browser.newContext(devices['iPhone 13']);
+      const page = await ctx.newPage();
+      await page.goto(join, {waitUntil: 'networkidle'});
+      await page.waitForSelector('.rankopt');
+      for(const ch of order.slice(0, 5)) await page.locator('.rankopt', {hasText: key[ch]}).click();
+      if(n === 0) await page.screenshot({path: OUT + '/gauge-rank-form-six-complete-iphone13.png', fullPage: true});
+      await page.locator('#psubmit').click();
+      await page.waitForFunction(() => document.getElementById('pstatus').textContent.includes('Submitted'));
+      await ctx.close();
+    }
+    await rf.waitForFunction(() => /7 people/.test(document.getElementById('ccount').textContent), null, {timeout: 20000});
+    await rf.locator('#creveal').click();
+    await rf.locator('#creveal').click();
+    await rf.waitForSelector('#coverlay svg', {timeout: 10000});
+    check('console: an all-rank session counts responses, not estimates', /7 responses in/i.test(await rf.locator('#cmetrics').innerText()));
+    const receipt = await rf.locator('#coverlay .result-receipt').evaluate(e => e.textContent);
+    const svg = await rf.locator('#coverlay svg').innerHTML();
+    check('split room: the headline says the room splits 4 to 3 and who wants what',
+      receipt.includes('The room splits 4 to 3. Four put Sync engine rewrite and Offline reading first; three put Book clubs and Reading goals first.'));
+    const campLines = await rf.locator('#coverlay svg text[fill]').evaluateAll(ts => ts.map(t => t.textContent));
+    const joined = campLines.join(' ');
+    check('split room: both camp lines are drawn',
+      joined.includes('4 people: Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget') &&
+      joined.includes('3 people: Book clubs, Reading goals, Home screen widget, Offline reading, Sync engine rewrite, Publisher data export'));
+    const inside = await rf.locator('#coverlay svg').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return [...el.querySelectorAll('text')].every(t => { const r = t.getBoundingClientRect(); return r.right <= box.right + 1 && r.left >= box.left - 1; });
+    });
+    check('split room: every line of text stays inside the picture at 390', inside);
+    check('split room: no neighbour split is printed', !/split \d/.test(svg) && !/split \d/.test(receipt));
+    check('split room: three copy rows (pooled, then each camp)',
+      (await rf.locator('.rc-btn').allInnerTexts()).join('|') === 'Copy pooled order|Copy the 4\'s order|Copy the 3\'s order');
+    await rf.locator('.rc-btn', {hasText: 'Copy the 3\'s order'}).click();
+    await rf.waitForFunction(() => /did not agree/.test(document.querySelector('.rc-note').textContent));
+    check('split room: copying says the room did not agree, and the clipboard is names only',
+      (await rf.locator('.rc-note').innerText()) === 'Copied. The room did not agree on this order.' &&
+      (await rf.evaluate(() => navigator.clipboard.readText())) === ['Book clubs', 'Reading goals', 'Home screen widget', 'Offline reading', 'Sync engine rewrite', 'Publisher data export'].join('\n'));
+    await rf.locator('.rc-btn', {hasText: 'Copy the 4\'s order'}).click();
+    await rf.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('Sync engine rewrite\n'));
+    await rf.locator('#cexports').getByText('Export', {exact: true}).click();
+    await rf.locator('#copymd2').click();
+    await rf.waitForTimeout(300);
+    const md = await rf.evaluate(() => navigator.clipboard.readText());
+    check('split room: Markdown has the headline and both camps as bullets',
+      md.includes('The room splits 4 to 3.') && /^- 4 people: Sync engine rewrite, Offline reading/m.test(md) && /^- 3 people: Book clubs, Reading goals/m.test(md));
+    check('split room: the receipt line is singular and the queue reads "1 question needs discussion"',
+      /1 question needs discussion/.test(await rf.locator('.discussion-queue').innerText()) &&
+      /Reading receipt · 1 question$/.test(await rf.locator('.receipt-disclosure summary').innerText()));
+    await rf.waitForTimeout(300);
+    await rf.screenshot({path: OUT + '/gauge-rank-reveal-split-iphone13.png', fullPage: true});
+    await fctx.close();
+  }
+
+  /* ---- the phone cannot open the source: lines the parser drops are listed on the authoring screen itself ---- */
+  {
+    const SOURCE = ['title: Q1 planning check', 'Will offline reading ship by June? :: prob', 'How many weeks for the sync rewrite? :: quantity weeks',
+      'Which matters most? :: rank Offline reading | Home widget', 'Owner is Priya', 'Budget about 12 weeks :: money'].join('\n');
+    const HEAD = 'The source has 3 warnings:';
+    const c = await browser.newContext({...devices['iPhone 13'], serviceWorkers: 'block'});
+    const pg = await c.newPage();
+    const errs = watchErrors(pg);
+    const docText = () => pg.evaluate(() => [...document.querySelectorAll('.cm-content .cm-line')].map(l => l.textContent).join('\n'));
+    /* what a person can read now: the block, its words, its box, judged by what is on screen (never the text of a hidden node) */
+    const block = () => pg.evaluate(() => {
+      const el = document.querySelector('[data-warnings-mirror]');
+      if(!el) return {present: false, source: [...document.querySelectorAll('#warns li')].map(li => li.textContent), items: [], overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, cs: {}};
+      const r = el.getBoundingClientRect(), shown = n => n.checkVisibility() && getComputedStyle(n).visibility !== 'hidden';
+      const items = [...el.querySelectorAll('li')];
+      const box = n => { const b = n.getBoundingClientRect(); return {top: b.top + scrollY, bottom: b.bottom + scrollY, left: b.left, right: b.right}; };
+      const hint = document.getElementById('viewhint'), below = document.querySelector('.author-question') || document.getElementById('preview');
+      return {present: true, visible: shown(el) && r.width > 0 && r.height > 0, inside: r.left >= 0 && r.right <= document.documentElement.clientWidth + 0.5,
+        head: el.querySelector('p') && shown(el.querySelector('p')) ? el.querySelector('p').innerText : null,
+        items: items.filter(shown).map(li => li.innerText), allInside: items.every(li => { const b = li.getBoundingClientRect(); return b.left >= 0 && b.right <= document.documentElement.clientWidth + 0.5; }),
+        hintBottom: box(hint).bottom, top: box(el).top, bottom: box(el).bottom, belowTop: box(below).top,
+        source: [...document.querySelectorAll('#warns li')].map(li => li.textContent),   // the reference list: read from the source, not for what is shown
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        cs: {size: getComputedStyle(items[0] || el).fontSize, colour: getComputedStyle(items[0] || el).color, ws: getComputedStyle(document.querySelector('#warns li') || el).fontSize, wc: getComputedStyle(document.querySelector('#warns li') || el).color}};
+    });
+    const settled = async want => { const t0 = Date.now(); for(;;){ const b = await block(); if(want(b) || Date.now() - t0 > 3500) return b; await pg.waitForTimeout(50); } };
+    await pg.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await pg.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+    await pg.waitForSelector('#preview svg');
+    const before = await docText();
+    check('phone warnings: with nothing dropped there is no block and no gap', (await block()).present === false || !(await block()).visible);
+    check('phone warnings: the source editor is out of reach here (no visible tab)', await pg.locator('#railtab').isVisible() === false);
+    await installClipboard(pg, {text: SOURCE});
+    await fileMenuItem(pg, 'Paste source', true);
+    await pg.waitForFunction(() => /^Source replaced/.test(document.querySelector('.tool-status').textContent));
+    await settled(b => b.present && b.visible);
+    await pg.waitForTimeout(600);   // KEPT SETTLE: the status waits a quiet 250ms after the list stops changing
+    const b1 = await block();
+    check('phone warnings: after Paste source the block is on screen with its heading "' + HEAD + '"', b1.present && b1.visible && b1.head === HEAD);
+    check('phone warnings: it lists the three warnings, the same words in the same order as the source list',
+      b1.source.length === 3 && b1.items.length === 3 && b1.items.join('|') === b1.source.join('|') && /^line 3: unknown question type "quantity weeks"/.test(b1.items[0]) && /^line 5: not a question/.test(b1.items[1]) && /^line 6: unknown question type "money"/.test(b1.items[2]));
+    check('phone warnings: the block and every warning sit inside the viewport and the page does not scroll sideways', b1.inside && b1.allInside && !b1.overflow);
+    check('phone warnings: the warnings take the size and colour #warns li uses', b1.cs.size === b1.cs.ws && b1.cs.colour === b1.cs.wc);
+    check('phone warnings: the status says what happened ("' + await toolStatus(pg) + '")', await toolStatus(pg) === 'Source replaced (6 lines). Undo brings the last one back. 3 warnings.');
+    check('phone warnings: the block sits below the hint and above the content, overlapping neither',
+      b1.top >= b1.hintBottom - 0.5 && b1.bottom <= b1.belowTop + 0.5);
+    await pg.evaluate(() => scrollTo(0, 0));
+    await pg.screenshot({path: OUT + '/gauge-phone-warnings-after-paste-top.png'});
+    await pg.locator('#viewform').tap();
+    const b2 = await settled(b => b.present && b.visible && b.belowTop > b.bottom - 1);
+    check('phone warnings: in Edit questions the block is between the hint and the first question card, overlapping neither',
+      b2.visible && b2.head === HEAD && b2.top >= b2.hintBottom - 0.5 && b2.bottom <= b2.belowTop + 0.5);   // the title and counts strip sits between them, so no tighter bound
+    await pg.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded();
+    await pg.screenshot({path: OUT + '/gauge-phone-warnings-block.png'});
+    /* Undo gives the previous document back and takes the block away with the warnings */
+    await pg.locator('.touch-undo').tap();
+    await settled(b => !b.present || !b.visible);
+    const b3 = await block();
+    check('phone warnings: Undo restores the previous document and the block is gone with no gap', await docText() === before && (!b3.present || !b3.visible) && await pg.locator('#warns li').count() === 0 && !b3.overflow);
+    /* a link whose hash carries that source */
+    await pg.locator('.touch-undo').tap().catch(() => {});
+    await installClipboard(pg, {text: SOURCE});
+    await fileMenuItem(pg, 'Paste source', true);
+    await pg.waitForFunction(() => /^Source replaced/.test(document.querySelector('.tool-status').textContent));
+    await pg.waitForFunction(() => location.hash.length > 20, null, {timeout: 4000});
+    const link = pg.url();
+    const p2 = await c.newPage();
+    await p2.goto(link, {waitUntil: 'networkidle'});
+    await p2.waitForSelector('#preview svg, #preview .formpreview, #preview .placeholder');
+    await p2.waitForFunction(() => document.querySelectorAll('#warns li').length === 3);
+    const viaLink = await p2.evaluate(() => { const el = document.querySelector('[data-warnings-mirror]'); return !!el && el.checkVisibility() && el.querySelectorAll('li').length === 3 && el.querySelector('p').innerText === 'The source has 3 warnings:'; });
+    check('phone warnings: a link whose hash carries the source shows the same block', viaLink);
+    check('phone warnings: no console or page errors', errs.length === 0);
+    await c.close();
+  }
+
+  /* ---- Move up: fixing one place without releasing the rest ---- */
+  {
+    const c = await browser.newContext({...devices['iPhone 13']});
+    const pg = await c.newPage();
+    const join = await (async () => {
+      const f = await (await browser.newContext()).newPage();
+      await f.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+      await f.locator('#railtab').click();
+      await f.locator('#cmhost .cm-content').click();
+      await f.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await f.keyboard.insertText('Order :: rank Sync engine rewrite | Book clubs | Offline reading | Reading goals | Publisher data export | Home screen widget');
+      await f.waitForTimeout(500);
+      await f.locator('#startbtn').click();
+      await f.waitForSelector('#console:not([hidden])');
+      await f.waitForFunction(() => document.getElementById('joinlink').value.includes('#'));
+      return f.locator('#joinlink').inputValue();
+    })();
+    await pg.goto(join, {waitUntil: 'networkidle'});
+    await pg.waitForSelector('.rankopt');
+    const places = () => pg.locator('input[data-part=rank]').evaluateAll(els => els.map(e => +e.value || 0));
+    check('move up: nothing is offered before an option is placed', await pg.locator('.rankup:visible').count() === 0);
+    for(const n of ['Sync engine rewrite', 'Book clubs', 'Offline reading']) await pg.locator('.rankopt', {hasText: n}).click();
+    check('move up: placed rows after the first offer it, the first does not, with a spoken label',
+      await pg.locator('.rankup:visible').count() === 2 &&
+      (await pg.locator('.rankrow').nth(2).locator('.rankup').getAttribute('aria-label')) === 'Move Offline reading up to 2nd' &&
+      await pg.locator('.rankrow').nth(0).locator('.rankup').isHidden());
+    await pg.screenshot({path: OUT + '/gauge-rank-form-six-midway-iphone13.png', fullPage: true});
+    const up = await pg.locator('.rankrow').nth(2).locator('.rankup').boundingBox();
+    await pg.locator('.rankrow').nth(2).locator('.rankup').click();
+    check('move up: swaps with the row above (3rd becomes 2nd), announced, and focus stays on a control of that row',
+      (await places()).join() === '1,3,2,0,0,0' &&
+      /Order so far: 1st Sync engine rewrite, 2nd Offline reading, 3rd Book clubs\. 3 left\./.test(await pg.locator('.rankstate').innerText()) &&
+      await pg.evaluate(() => document.activeElement.closest('.rankrow')?.querySelector('.ranklab').textContent === 'Offline reading'));
+    check('move up: a 44px target, and a button never sits inside a button',
+      up.width >= 44 && up.height >= 44 && await pg.locator('button button').count() === 0);
+    await pg.locator('.rankrow').nth(1).locator('.rankup').click();
+    check('move up: to first leaves Move up hidden on the new first row', (await places()).join() === '2,3,1,0,0,0' &&
+      await pg.locator('.rankrow').nth(0).locator('.rankup').isHidden());
+    await pg.locator('.rankopt', {hasText: 'Reading goals'}).click();
+    await pg.locator('.rankopt', {hasText: 'Publisher data export'}).click();
+    check('move up: tap-to-release still works beside it', (await places()).join() === '2,3,1,4,5,6');
+    await pg.screenshot({path: OUT + '/gauge-rank-form-six-complete2-iphone13.png', fullPage: true});
+    await pg.locator('.rankopt', {hasText: 'Sync engine rewrite'}).click();
+    check('move up: releasing the 2nd closes the later ones up', (await places()).join() === '0,2,1,3,4,5');
+    check('move up: no sideways scroll at 390', await pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await c.close();
+  }
 }catch(error){
   check('unexpected suite error: ' + (error?.message || String(error)), false);
 }finally{
@@ -396,4 +915,4 @@ try{
   server?.stop();
 }
 console.log(results.join('\n'));
-report('gauge', {...tally(results), min: 46});   // ~90% of 52 measured 2026-08-16 (was 20 — 62% could vanish)
+report('gauge', {...tally(results), min: 106});   // ~90% of 118 measured 2026-12-06 (rank, blank start, option entry, move up)

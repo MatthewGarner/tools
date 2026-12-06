@@ -9,4 +9,4 @@ const v1=sourceDefinition({id:'tree',title:'Tree',description:'An editable, auth
 });
 // Version 2: expected values computed exactly, percent probabilities read, 60,000 worlds for the spread, flips in effective probability. Version 1 stays frozen as published.
 // Version 3: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
-export const definition={...v1,version:3};
+export const definition={...v1,version:4};

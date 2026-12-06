@@ -198,6 +198,12 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
              tiny inline targets back on coarse pointers. */
           else open(activeEl, {kind: row.opens,
             raw: activeEl.dataset[row.opens + 'Raw'] || '', forceInput: false});
+        } else if(row.panel){
+          /* a lazily loaded panel (a checklist, say): builds its own popover and mounts it through the same seam */
+          const r = b.getBoundingClientRect();
+          close();
+          Promise.resolve(row.panel()).then(build => build(r, {mount: (pop, o) => mountPopover(pop, r, activeEl, o), close,
+            commit: (kind, value) => { close(); commitAndRestore(kind, +activeEl.dataset.line, '', value, activeEl); }}));
         } else if(row.submenu){
           const r = b.getBoundingClientRect();        // capture BEFORE close() disposes the button
           close();
@@ -215,12 +221,16 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
       });
       pop.appendChild(b);
     }
+    mountPopover(pop, rect, activeEl);
+  }
+  /* Show a built popover with the shared dismiss, clamp and focus behaviour. */
+  function mountPopover(pop, rect, activeEl, focusOptions){
     document.body.appendChild(pop);
     clampToViewport(pop, rect);
     const away = e => { if(!pop.contains(e.target)) close(); };
     active = {input: pop, el: activeEl, away, ignoreScrollUntil: performance.now() + 100};
     document.addEventListener('pointerdown', away, true);
-    trapPopoverFocus(pop, close);
+    trapPopoverFocus(pop, close, focusOptions);
   }
   /* coarse-pointer cycle popover (Rule 1): a multi-value cycle → marked option
      buttons that commit the picked value (empty value reads as "none"); a ['×']

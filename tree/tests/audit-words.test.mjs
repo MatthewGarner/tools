@@ -118,3 +118,18 @@ test('TR-10: the verdict evidence and the slide win rate print the honest share'
   const flat = parse('R\n  A: 10\n  B: 5'), fr = evaluate(flat);
   assert.match(texts(render(flat, fr, {...CTX, intent: 'native'})).replace(/ \| /g, ' '), /in 100% of simulations/, 'with nothing uncertain, all of them is all of them');
 });
+
+test('outcomes with no values at all get no recommendation and no tie: there is nothing to compare yet', () => {
+  for(const src of ['Build or buy\n  Build in house\n  Buy a licence', '| Option | Cost | Weeks |\n| --- | --- | --- |\n| Build | 40 | 6 |']){
+    const m = parse(src), r = evaluate(m), v = treeVerdictParts(m, r);
+    assert.equal(v.line, 'No values yet. Give each outcome a value to compare the options.', src);
+    assert.equal(v.fig, '', src);
+    assert.doesNotMatch(texts(render(m, r, {...CTX, intent: 'native'})), /too close to call|Choose /, src);
+  }
+  const one = parse('Build or buy\n  Build in house: 40k\n  Buy a licence'), or = evaluate(one);
+  assert.match(treeVerdictParts(one, or).line, /^Choose Build in house — expected value £40k/, 'one valued outcome is enough to compare');
+  const zero = parse('Build or buy\n  Build in house: 0\n  Buy a licence: 0'), zr = evaluate(zero);
+  assert.doesNotMatch(treeVerdictParts(zero, zr).line, /No values yet/, 'a typed 0 is a value');
+  const own = parse('verdict: Still gathering quotes\nBuild or buy\n  Build in house\n  Buy a licence');
+  assert.equal(treeVerdictParts(own, evaluate(own)).line, 'Still gathering quotes', 'an authored verdict still wins');
+});

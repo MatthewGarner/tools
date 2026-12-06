@@ -9,4 +9,4 @@ const v1=sourceDefinition({id:'gauge',title:'Gauge',description:'Inspect the sha
 });
 v1.fullTool=fullTool('gauge',{label:'Open these questions in Gauge',description:'The full tool receives the questions. Synthetic sample responses remain an article illustration; no live room is opened.'});
 // Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-export const definition={...v1,version:2};
+export const definition={...v1,version:3};

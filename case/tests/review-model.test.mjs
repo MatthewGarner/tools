@@ -62,7 +62,7 @@ test('safe reference navigation cannot be earned by credentials, relative tricks
   const model = parse('claim x: <script>alert(1)</script>\n  basis: observation\n  detail: A & B < C\n  url: javascript:alert(1)');
   assert.equal(model.claims[0].detail, 'A & B < C', 'rendering owns escaping, never lossy source parsing');
   assert.equal(model.claims[0].reference.safe, false);
-  assert.ok(model.warnings.some(w => /unsafe or malformed/.test(w)));
+  assert.ok(model.warnings.some(w => /not a usable link/.test(w)));
 });
 
 test('a hash only becomes captured after meaningful state decodes; raw links remain exact', async () => {
@@ -91,7 +91,7 @@ test('font, theme and date configuration validates without changing legacy seman
   const model = parse('font: dm-sans\ntheme: dark\nview: compare\nreview-by: 2026-11-13\ndate: 2026-02-30');
   assert.equal(model.font, 'dm-sans'); assert.equal(model.theme, 'dark'); assert.equal(model.view, 'compare');
   assert.equal(model.reviewBy, '2026-11-13'); assert.equal(model.date, '');
-  assert.match(model.warnings[0], /real YYYY-MM-DD/);
+  assert.match(model.warnings[0], /not a real calendar date/);
 });
 
 test('all fictional examples parse and their captured exhibits replay from self-contained state', async () => {

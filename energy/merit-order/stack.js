@@ -33,7 +33,8 @@ export function buildStack(params, catalogue = GB_TODAY){
   const gens = [];
   const push = (name, capacity, cost, opts = {}) =>
     gens.push({name, capacity, cost, carbon: opts.carbon ?? 0, mustRun: !!opts.mustRun,
-               family: opts.family, storage: !!opts.storage, thermal: !!opts.thermal});
+               family: opts.family, storage: !!opts.storage, thermal: !!opts.thermal,
+               ...(opts.basis ? {basis: opts.basis} : {})});
   for(const t of catalogue){
     const b = t.bid;
     if(b.kind === 'vre'){
@@ -48,7 +49,7 @@ export function buildStack(params, catalogue = GB_TODAY){
     } else if(b.kind === 'storage'){
       push(t.label, t.installed * params.storageAvail,
            Math.round(storageBid(params.chargePrice, b.rte)),
-           {family: t.family, storage: true});
+           {family: t.family, storage: true, basis: {chargePrice: params.chargePrice, rte: b.rte}});
     } else if(b.kind === 'imports'){
       push(t.label, Math.min(params.imports, t.installed), b.price, {family: t.family});
     } else if(b.kind === 'gas'){

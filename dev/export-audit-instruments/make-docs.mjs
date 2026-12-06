@@ -144,7 +144,7 @@ Root
 /* ---------------------------------------------------------------- paths */
 const LANTERN = readFileSync(join(ROOT, 'paths/app.js'), 'utf8').match(/const LANTERN = `([\s\S]*?)`;/)[1];
 w('paths/a-example.txt', '// built-in example: Lantern (verbatim)\n' + LANTERN);
-w('paths/b-starter.txt', '// the Start your own skeleton (verbatim)\n' + readFileSync(join(ROOT, 'paths/starter.js'), 'utf8').match(/STARTER = `([\s\S]*?)`/)[1]);
+w('paths/b-starter.txt', '// the Start your own skeleton (verbatim)\n' + (await import('../../paths/starter.js')).STARTER);
 w('paths/c-reference.txt', '// the DSL reference example (answered, assumed, close-out, when:, verdict, palette)\n' + readFileSync(join(ROOT, 'DSL.md'), 'utf8').match(/```dsl tool=paths\n([\s\S]*?)```/)[1]);
 w('paths/d-items-only.txt', '// a plan with items and no decisions\ntitle: Items only\nNOW\n  Core: One thing [doing]\nNEXT\n  Core: Another thing');
 w('paths/e-awkward-text.txt', `// characters that break things

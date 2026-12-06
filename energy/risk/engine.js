@@ -20,7 +20,8 @@ export function payoffs(kind, p){
   if(kind === 'floor'){
     const {level: F, share, fee} = p;
     const pay0 = m => m <= F ? F : F + share * (m - F);
-    return {pay: m => pay0(m) - fee, pay0, fee, bindAt: F};
+    /* a 0% share is a constant payment: it does not "bind" in some years, so there is no probability to report */
+    return {pay: m => pay0(m) - fee, pay0, fee, bindAt: share > 0 ? F : null};
   }
   if(kind === 'toll'){
     const {fixed: T, fee} = p;
@@ -29,7 +30,8 @@ export function payoffs(kind, p){
   }
   const {premium, attach: A, limit: L} = p;
   const pay0 = m => m + Math.min(Math.max(0, A - m), L);
-  return {pay: m => pay0(m) - premium, pay0, fee: premium, bindAt: A};
+  /* a limit of 0 can never pay: no probability to report */
+  return {pay: m => pay0(m) - premium, pay0, fee: premium, bindAt: L > 0 ? A : null};
 }
 
 export function simulate(model, {seed = 1, n = 10000} = {}){
@@ -85,6 +87,8 @@ export function simulate(model, {seed = 1, n = 10000} = {}){
 }
 
 export function fmtUnit(v, unit){
+  /* a negative amount is −£30, never £−30 */
+  if(v < 0 && Math.abs(v) >= 1e-9) return '−' + fmtUnit(-v, unit);
   let m = String(unit).match(/^([£$€])(.*)$/);
   /* a "£k/…" unit already says thousands: from 1000 up, step to millions rather than print "kk" */
   if(m && /^k/.test(m[2]) && Math.abs(v) >= 1000){
@@ -95,15 +99,37 @@ export function fmtUnit(v, unit){
   return m ? m[1] + s + m[2] : s + ' ' + unit;
 }
 
+/* The page's named simplifications: ONE source for the About paragraph (index.html, bound by a test)
+   and the markdown export's "What this leaves out". */
+export const LEAVES_OUT = [
+  'The toll is modelled as a fully fixed payment — availability incentives and performance obligations are out of scope.',
+  'Insure is a clean indemnity with an attachment point and a limit — no deductibles, no basis risk.',
+  'Every structure is evaluated on the same merchant year, so counterparty credit risk — a floor is only as good as whoever wrote it — is explicitly not priced.',
+  'It’s one representative year: multi-year sequencing, debt covenants and path-dependence belong to a cashflow model, not this comparison.',
+];
+
 const pct = p => Math.round(p * 100) + '%';
-function bindClause(bind){
-  if(bind.sensitive === null) return bindWords(bind) + ' (tail-shape check unavailable: the range reaches zero)';
-  return bindWords(bind);
+/* The ONE rounded figure for "how often": whole percent. The chip on the row and the verdict both read it,
+   so they cannot disagree. (Years-in-10 was coarser: 4% and 14% both read "1 year in 10".) */
+export const bindPercent = bind => Math.round(bind.p * 100);
+export function bindChip(row){
+  const b = row.bind;
+  if(!b) return null;
+  return (row.kind === 'toll' ? 'beats merchant ' : 'binds ') + (b.sensitive ? pct(b.lo) + '–' + pct(b.hi) : bindPercent(b) + '%').replace('%–', '–');
 }
-function bindWords(bind){
-  if(bind.sensitive) return pct(bind.lo) + '–' + pct(bind.hi) + ' of years depending on tail shape';
-  const t = Math.round(bind.p * 10);
-  return t === 0 ? 'almost never' : t + ' year' + (t === 1 ? '' : 's') + ' in 10';
+/* "The floor binds …" / "The toll beats merchant …" / "Cover pays …" with the extremes said as they are */
+function bindSentence(row){
+  const {kind, bind} = row;
+  const subject = kind === 'floor' ? 'The floor' : kind === 'toll' ? 'The toll' : 'Cover';
+  const verb = kind === 'floor' ? 'binds' : kind === 'toll' ? 'beats merchant' : 'pays';
+  const unavailable = bind.sensitive === null ? ' (tail-shape check unavailable: the range reaches zero)' : '';
+  if(bind.sensitive) return subject + ' ' + verb + (kind === 'floor' ? ' ' : ' in ') + pct(bind.lo) + '–' + pct(bind.hi) + ' of years depending on tail shape';
+  const n = bindPercent(bind);
+  if(bind.p === 0) return subject + ' never ' + verb + unavailable;
+  if(n === 0) return subject + ' almost never ' + verb + unavailable;
+  if(bind.p === 1) return subject + ' ' + verb + ' in every year' + unavailable;
+  if(n === 100) return subject + ' ' + verb + ' in almost every year' + unavailable;
+  return subject + ' ' + verb + ' in ' + n + '% of years' + unavailable;
 }
 
 /* The trade sentence's ONE key figure (Swiss 6c): the FIRST money figure it
@@ -123,12 +149,17 @@ export function verdict(row, unit){
   const feeBit = fees > 0 ? ' and paid ' + u(fees) + ' in fees' : '';
   const tail = ' — bad year (P10) ' + (worstDelta >= 0 ? 'improves ' : 'worsens ') + u(Math.abs(worstDelta)) +
     ', typical year ' + (typicalDelta >= 0 ? 'gains ' : 'costs ') + u(Math.abs(typicalDelta)) + '.';
+  if(row.kind === 'floor' && row.params.share === 0)
+    return 'This floor keeps none of the upside, so it is a fixed ' + u(row.params.level - row.params.fee) + ' (a toll). You sold ' + u(upsideSold) +
+      ' of average upside' + feeBit + ' for ' + u(downsideBought) + ' of downside protection' + tail;
   if(row.kind === 'floor')
-    return 'The floor binds ' + bindClause(row.bind) + '. You sold ' + u(upsideSold) +
+    return bindSentence(row) + '. You sold ' + u(upsideSold) +
       ' of average upside' + feeBit + ' for ' + u(downsideBought) + ' of downside protection' + tail;
   if(row.kind === 'toll')
-    return 'The toll beats merchant in ' + bindClause(row.bind) + '. You handed over ' + u(upsideSold) +
+    return bindSentence(row) + '. You handed over ' + u(upsideSold) +
       ' of average upside for ' + u(downsideBought) + ' of bad-year cover' + tail;
-  return 'Cover pays in ' + bindClause(row.bind) + '. The ' + u(fees) + ' premium buys ' +
+  if(row.params.limit === 0)
+    return 'Cover never pays. The ' + u(fees) + ' premium buys nothing' + tail;
+  return bindSentence(row) + '. The ' + u(fees) + ' premium buys ' +
     u(downsideBought) + ' of expected payout' + tail;
 }

@@ -168,3 +168,35 @@ test('range pairs still validate by lo ≤ hi', () => {
   vok(validValues([[3, 9]]));
   vok(!validValues([[9, 3]]));           // not lo≤hi AND sums 12 ≠ 100
 });
+
+/* ---- rank arrays (a permutation of 1..n, 2–8 places) ---- */
+test('rank arrays: a permutation of 1..n is a valid value', () => {
+  vok(validValues([[2, 1, 3]]));
+  vok(validValues([[3, 1, 2, 4]]));
+  vok(validValues([[8, 7, 6, 5, 4, 3, 2, 1]]));
+  vok(validValues([[2, 1]]));            // two options: not lo≤hi, not a chip sum — only the rank form admits it
+});
+
+test('rank arrays: repeats, gaps, zero, fractions and nine places are rejected', () => {
+  vok(!validValues([[1, 1, 2]]));
+  vok(!validValues([[0, 1, 2]]));
+  vok(!validValues([[1, 2, 4]]));
+  vok(!validValues([[1.5, 2, 3]]));
+  vok(!validValues([[1, 2, 3, 4, 5, 6, 7, 8, 9]]));
+  vok(!validValues([[3, 2, 1, 1]]));
+});
+
+test('rank arrays leave the other forms unchanged', () => {
+  vok(validValues([[60, 25, 15]]));
+  vok(validValues([[3, 9]]));
+  vok(!validValues([[9, 3]]));
+  vok(!validValues([[60, 25, 10]]));
+});
+
+test('rank answers round-trip through the relay as bare numbers', async () => {
+  const kv = await mk();
+  const r = await putResponse(kv, ID, {participantId: PID, values: [[2, 1, 3]]}, 'ip');
+  assert.equal(r.status, 200);
+  const bad = await putResponse(kv, ID, {participantId: 'd'.repeat(16), values: [[1, 1, 3]]}, 'ip');
+  assert.equal(bad.status, 400);
+});
