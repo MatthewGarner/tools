@@ -366,11 +366,11 @@ swimlanes, WIP limits, and a deck export.
   - `[needs: Title of another item]` records a dependency; repeat it for several:
     `Offline downloads [blocked] [needs: Sync engine rewrite] [needs: Licensing sign-off]`. The reference is
     another item's **title**, matched case-insensitively after trimming; with no exact match, the one item whose
-    title starts with it is taken, otherwise it is unresolved (and warns). There are no ids. Every view and
+    title starts with it is taken, otherwise it is unresolved (and warns). Every view and
     export shows the dependent a quiet `needs Sync engine rewrite` line and the needed item `2 wait on this`;
     when the need is `[risk]` or `[blocked]` (and not done) the line is drawn in that status's colour with its
-    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. A column of its own is not
-    required: an item may need work in the same column; needing something in a *later* column warns.
+    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. Needing work in the same
+    column or an earlier one is the normal case and never warns; only needing something in a *later* column warns.
     When something not done waits on a flagged need, the auto verdict says so
     (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
   - `[key: LAN-101]` is the item's tracker key (one word, at most 32 characters, one per item; a key on two items
