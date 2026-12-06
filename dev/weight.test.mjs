@@ -33,7 +33,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Fetched on first use, not at load: the Your work panel. Budgets measure first paint; the chunk has its own cap.
 // Likewise Roadmap's importer, fetched when the import box opens, and the assistant brief builder (File > Copy syntax for an assistant).
 // Roadmap's Needs… checklist and the needs/fixed tag writers load when those card-menu rows are used.
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js']);
+// And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'rank/units-app.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -634,6 +635,13 @@ test('the Roadmap card-menu editors (Needs… checklist, tag writers) stay a sma
   const chunk = [...moduleGraph('roadmap/needs-menu.js'), ...moduleGraph('roadmap/edit-links.js')].filter((f, i, all) => all.indexOf(f) === i && !pageLoad('roadmap/index.html').has(f));
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
   assert.ok(bytes <= 12_000, 'Roadmap editors chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('the Rank pounds-and-weeks chunk stays small', () => {
+  const chunk = [...moduleGraph('rank/units-app.js')].filter(f => !pageLoad('rank/index.html').has(f));
+  const bytes = chunk.reduce((a, f) => a + size(f), 0);
+  /* 64k -> 76k 2026-12-06: the plan search (bestPlan), the safer-plan sentence, and the off-main-thread run (assets/sim-sequencer.js and sim-pending.js, shared with Bets and Tree). Actual 74.6k. This cap is the mode's own and loads only when the mode opens. */
+  assert.ok(bytes <= 76_000, 'Rank units chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('no orphaned shipped modules', () => {
