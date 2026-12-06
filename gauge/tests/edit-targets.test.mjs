@@ -181,3 +181,17 @@ test('removeOption rejects out-of-range and non-chips lines', () => {
   assert.equal(removeOption('Q :: chips A | B | C', 9), null);
   assert.equal(removeOption('Q :: prob', 0), null);
 });
+
+/* ---- rank: same option editing as chips ---- */
+test('rank: starter tail, setType, and option edits', () => {
+  assert.equal(addQuestionLine('Q :: prob', 'rank').newLine, 'New question :: rank Option A | Option B | Option C');
+  assert.equal(setType('Q :: prob', 'rank'), 'Q :: rank Option A | Option B | Option C');
+  assert.equal(setType('Q :: rank A | B', 'rank'), null);
+  assert.equal(setType('Q :: rank A | B', 'prob'), 'Q :: prob');
+  assert.equal(renameOption('Q :: rank A | B | C', 1, 'Bee'), 'Q :: rank A | Bee | C');
+  assert.equal(addOption('Q :: rank A | B'), 'Q :: rank A | B | Option C');
+  assert.equal(removeOption('Q :: rank A | B | C', 0), 'Q :: rank B | C');
+  assert.equal(removeOption('Q :: rank A | B', 0), null);
+  assert.equal(setType('Q :: chips A | B', 'rank'), 'Q :: rank A | B');          // options carry across
+  assert.equal(setType('Q :: rank A | B | C', 'chips'), 'Q :: chips A | B | C');
+});

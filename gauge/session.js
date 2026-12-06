@@ -1,5 +1,5 @@
 /* Console + participant DOM wiring. All rendering/stats come from the pure modules. */
-import {sessionStats, markdownSummary, mergeFinal, delphiStats, countLabel, verdictOf, delphiVerdictOf} from './engine.js';
+import {sessionStats, markdownSummary, mergeFinal, delphiStats, countLabel, verdictOf, delphiVerdictOf, orderLines, countNoun, discussionLine, receiptTitle} from './engine.js';
 import {resolveVerdict} from '../assets/verdict-core.js';   // `verdict:` — the console headline must agree with the artefact band
 import {fermiHandoff, fermiHandoffIssue} from './handoff.js';
 import {handoffHref, handoffMeta} from '../assets/handoff.js';
@@ -14,6 +14,7 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {schemaFingerprint, draftKey, encodeDraft, decodeDraft} from './draft.js';
 import {tryClipboardWrite, requestLock} from './safety.js';
 import {esc} from '../assets/svg.js';
+import {displayTitle} from './parse.js';
 
 const ENDED = 'This session has ended — sessions live 24 hours.';
 
@@ -39,19 +40,71 @@ const discussionQueue = (stats, delphi = null) => {
     ? insufficient + ' question' + (insufficient === 1 ? ' has' : 's have') + ' fewer than two responses — there is not enough evidence to assess room alignment.'
     : lead ? 'Choose the discussion order before opening round 2.'
     : 'No discussion flags among the responses received. Check who is missing and the assumptions before committing.';
-  return '<p class="discussion-queue"><span>Discussion queue</span> ' + discuss.length + ' question' +
-    (discuss.length === 1 ? '' : 's') + ' need discussion · ' + esc(copy) + '</p>';
+  return '<p class="discussion-queue"><span>Discussion queue</span> ' + discussionLine(discuss.length) + ' · ' + esc(copy) + '</p>';
+};
+/* Copy order: one row per revealed ranking with at least two answers (one answer is
+   not a pooled order). The text is the pooled order, one option per line. */
+const rankCopy = stats => {
+  const rows = stats.map((s, i) => ({s, i})).filter(({s}) => s.question.type === 'rank' && s.n >= 2 && s.order);
+  if(!rows.length) return '';
+  const btn = (i, camp, text, label) => '<button type="button" class="rc-btn" data-copy-order="' + i + '"' +
+    (camp == null ? '' : ' data-camp="' + camp + '"') + ' aria-label="' + esc(label) + '">' + text + '</button>';
+  return '<div class="rank-copy" data-rank-copy>' + rows.map(({s, i}) => {
+    const q = esc(s.question.text);
+    /* a split room offers the pooled order and each camp's own — and says which is which */
+    const buttons = s.camps.length
+      ? btn(i, null, 'Copy pooled order', 'Copy pooled order for question ' + (i + 1)) +
+        s.camps.map((c, k) => btn(i, k, 'Copy the ' + c.size + "'s order", 'Copy the order of the ' + c.size + ' in the ' + (k ? 'second' : 'first') + ' camp for question ' + (i + 1))).join('')
+      : btn(i, null, 'Copy order', 'Copy order for question ' + (i + 1));
+    return '<div class="rc-row"><span class="rc-q">' + (i + 1) + '. ' + q + '</span><span class="rc-btns">' + buttons +
+      '</span><span class="rc-note" role="status"></span></div>';
+  }).join('') + '</div>';
+};
+const wiredCopy = new WeakSet();
+const wireCopyOrder = (el, getStats) => {
+  if(wiredCopy.has(el)) return;
+  wiredCopy.add(el);
+  el.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-copy-order]');
+    if(!btn) return;
+    const s = getStats()[+btn.dataset.copyOrder];
+    if(!s || !s.order) return;
+    const camp = btn.dataset.camp === undefined ? null : +btn.dataset.camp;
+    const text = orderLines(s, camp);
+    const row = btn.closest('.rc-row'), note = row.querySelector('.rc-note');
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+    row.querySelector('.rc-fallback')?.remove();
+    const copied = await tryClipboardWrite(navigator.clipboard, text);
+    if(!copied){
+      const ta = document.createElement('textarea');
+      ta.className = 'rc-fallback';
+      ta.readOnly = true;
+      ta.rows = s.order.length;
+      ta.value = text;
+      ta.setAttribute('aria-label', 'Order, one option per line');
+      row.appendChild(ta);
+      ta.focus();
+      ta.select();
+    }
+    btn.textContent = copied ? 'Copied' : 'Select order to copy';
+    /* a copied order that the room did not agree on must not travel as a decision */
+    note.textContent = copied ? (s.discuss ? 'Copied. The room did not agree on this order.' : 'Copied.') : '';
+    clearTimeout(btn.__t);
+    btn.__t = setTimeout(() => { btn.textContent = label; note.textContent = ''; }, copied && s.discuss ? 5000 : 1800);
+  });
 };
 const paintResult = (el, svg, stats, delphi = null) => {
-  el.innerHTML = svg + discussionQueue(stats, delphi) + '<details class="receipt-disclosure"><summary>Reading receipt · ' +
-    stats.length + ' questions</summary>' + resultReceipt(stats, delphi) + '</details>';
+  wireCopyOrder(el, () => el.__stats);
+  el.__stats = stats;
+  el.innerHTML = svg + discussionQueue(stats, delphi) + rankCopy(stats) + '<details class="receipt-disclosure"><summary>' +
+    receiptTitle(stats.length) + '</summary>' + resultReceipt(stats, delphi) + '</details>';
 };
 /* Honest console counts: the responses actually in (the same max the overlay
    header prints), the questions asked, and which round is on screen. */
 const consoleCounts = (model, stats, delphi) => {
   const n = Math.max(0, ...stats.map(s => s.n));
   const q = model.questions.length;
-  return [n + ' estimate' + (n === 1 ? '' : 's') + ' in',
+  return [n + ' ' + countNoun(model, n) + ' in',
     q + ' question' + (q === 1 ? '' : 's'),
     delphi ? 'Delphi round 2' : ''];
 };
@@ -59,7 +112,7 @@ const showOverlay = (el, headEl, model, responses, ctx, metEl) => {
   const stats = sessionStats(model, responses);
   paintResult(el, renderOverlay(model, stats, ctx(), {width: narrowWidth(el)}), stats);
   setHead(headEl);
-  if(metEl) paintMetrics(metEl, model.title || 'Gauge session', consoleCounts(model, stats, false));
+  if(metEl) paintMetrics(metEl, displayTitle(model), consoleCounts(model, stats, false));
 };
 /* width only on screen (narrowWidth of the host element) — export paths omit it */
 const delphiSvg = (model, r1, r2, ctx, width) =>
@@ -67,17 +120,17 @@ const delphiSvg = (model, r1, r2, ctx, width) =>
     {delphi: delphiStats(model, r1, r2), round1: sessionStats(model, r1), width});
 const setDelphiHead = (headEl, model, r1, r2, metEl) => {
   setHead(headEl);
-  if(metEl) paintMetrics(metEl, model.title || 'Gauge session',
+  if(metEl) paintMetrics(metEl, displayTitle(model),
     consoleCounts(model, sessionStats(model, mergeFinal(r1, r2)), true));
 };
 const delphiMd = (model, r1, r2) =>
   markdownSummary(model, sessionStats(model, mergeFinal(r1, r2)), delphiStats(model, r1, r2));
-const slugOf = model => ((model.title || 'gauge')).toLowerCase()
+const slugOf = model => displayTitle(model, 'gauge').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sessionStatus = ($, text) => { $('csessionstatus').textContent = text; };
 
 export function initConsole({model, text, relay, ctx, $, id, key}){
-  $('ctitle').textContent = model.title || 'Gauge session';
+  $('ctitle').textContent = displayTitle(model);
   let joinUrl = '';   // filled when the encode lands (~1ms) — the copy button reads the variable, never a stale capture
   $('copylink').disabled = true;
   encodeHash({t: text, id}).then(s => {
@@ -289,7 +342,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
       /* Never embed a facilitator key from the live-session URL in a Fermi
          link that may be copied. The return stays useful without widening
          access to the source session. */
-      handoffMeta('gauge', 'range-estimate', model.title || 'Gauge ranges', '/gauge/'));
+      handoffMeta('gauge', 'range-estimate', displayTitle(model, 'Gauge ranges'), '/gauge/'));
     if(href) location.href = href;
     else sessionStatus($, 'This result is too large to open in Fermi. Export it instead.');
   });
@@ -343,7 +396,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
 }
 
 export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
-  $('ptitle').textContent = model.title || 'Gauge session';
+  $('ptitle').textContent = displayTitle(model);
   $('pform').innerHTML = renderForm(model);
   wireFormEvents($('pform'));
 
@@ -366,7 +419,7 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     $('pintro').textContent = locked
       ? 'Round ' + participantRound + ' is revealed and locked. Answers are read-only in this round. Use View results to check for a new round.'
       : data.round === 2 ? 'Round 2 is open. Revise your answers, or keep them: they carry forward.'
-      : 'Answer privately — nobody sees your numbers until the facilitator reveals everyone’s at once. You can edit your answers until then.';
+      : 'Answer privately — nobody sees your answers until the facilitator reveals everyone’s at once. You can edit them until then.';
   };
 
   const readFields = () => [...$('pform').querySelectorAll('input[data-part]')].map(el => ({

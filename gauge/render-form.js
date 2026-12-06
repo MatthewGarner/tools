@@ -24,7 +24,7 @@ export function renderForm(model, opts = {}){
       const title = '<span class="qtitle"' + de('qtext', L, q.text) +
         ' aria-label="Edit question ' + (i + 1) + ' text">' + esc(q.text) + '</span>';
       const typepill = '<span class="qtypepill"' + de('qtype', L, q.type) +
-        ' aria-label="Change question ' + (i + 1) + ' type">' + ({prob: 'Probability', range: 'Range', chips: 'Chips'}[q.type]) + '</span>';
+        ' aria-label="Change question ' + (i + 1) + ' type">' + ({prob: 'Probability', range: 'Range', chips: 'Chips', rank: 'Rank'}[q.type]) + '</span>';
       const del = '<span class="qdel"' + de('removeq', L, '') +
         ' aria-label="Remove question ' + (i + 1) + '">×</span>';
       head = '<p class="qtext qhead"><span class="qnum">' + (i + 1) + '</span>' +
@@ -37,7 +37,9 @@ export function renderForm(model, opts = {}){
       if(q.type === 'range') detail = '<div class="author-details"><span>90% range · unit</span> ' +
         '<span class="unit unitpill' + (q.unit ? '' : ' ghost') + '"' + de('unit', L, q.unit || '') +
         ' aria-label="Edit unit">' + esc(q.unit || 'unit') + '</span></div>';
-      if(q.type === 'chips') detail = '<p class="hint">Participants split 100 chips across these options. Select an option to rename it.</p>' +
+      if(q.type === 'chips' || q.type === 'rank') detail = '<p class="hint">' + (q.type === 'rank'
+        ? 'Participants put these in order, most important first.'
+        : 'Participants split 100 chips across these options.') + ' Select an option to rename it.</p>' +
         q.options.map((opt, j) => '<div class="chiprow"><span class="chipopt"' +
           de('opt', L, opt, ' data-opt="' + j + '"') + ' aria-label="Rename option ' + esc(opt) + '">' + esc(opt) + '</span>' +
           (q.options.length > 2 ? '<span class="rmopt"' + de('rmopt', L, '', ' data-opt="' + j + '"') +
@@ -66,6 +68,25 @@ export function renderForm(model, opts = {}){
       }).join('');
       return '<div class="q" data-q="' + i + '" data-type="chips">' + head + rowsH +
         '<p class="hint">Split 100 chips by conviction — <output class="chipsleft">100</output> left.</p>' +
+        '<p class="qerr" role="alert" hidden></p></div>';
+    }
+    if(q.type === 'rank'){
+      /* one real <button> per option; the place lives in a hidden field so drafts and
+         collectValues read it like every other control. gauge/rank-form.js reorders. */
+      const k = q.options.length;
+      /* a row is a container with two SIBLING buttons (a button never holds a button): the
+         option itself, which places or releases it, and Move up, which swaps it with the
+         row above and is only shown on a placed row that is not first */
+      const rows = q.options.map((opt, j) =>
+        '<div class="rankrow" data-opt="' + j + '"><button type="button" class="rankopt" data-opt="' + j + '" aria-label="Put ' + esc(opt) + ' 1st">' +
+        '<span class="rankno" aria-hidden="true"></span><span class="ranklab">' + esc(opt) + '</span></button>' +
+        '<button type="button" class="rankup" data-opt="' + j + '" aria-label="Move ' + esc(opt) + ' up" hidden><span aria-hidden="true">↑</span></button></div>').join('');
+      const fieldsH = q.options.map((_, j) => '<input type="hidden" data-part="rank" data-opt="' + j + '" value="">').join('');
+      return '<div class="q" data-q="' + i + '" data-type="rank">' + head +
+        '<div class="ranklist" role="group" aria-label="Order for: ' + esc(q.text) + '" data-k="' + k + '">' + rows + '</div>' + fieldsH +
+        '<div class="rankfoot"><p class="hint">Tap in order, most important first.</p>' +
+        '<button type="button" class="rankreset" hidden>Start again</button></div>' +
+        '<p class="sr-only rankstate" role="status" aria-live="polite"></p>' +
         '<p class="qerr" role="alert" hidden></p></div>';
     }
     const unit = q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '';
@@ -110,6 +131,22 @@ export function collectValues(model, fields){
       const sum = alloc.reduce((s, v) => s + v, 0);
       if(sum === 100) values[i] = alloc;
       else errors.push({q: i, msg: 'allocate exactly 100 chips (' + sum + ' allocated)'});
+      return;
+    }
+    if(q.type === 'rank'){
+      const k = q.options.length;
+      const places = q.options.map((_, j) => {
+        const f = fields.find(x => x.q === i && x.part === 'rank' && x.opt === j);
+        return f ? String(f.value).trim() : '';
+      });
+      if(places.every(p => p === '')) return;               // untouched → null
+      const ranks = places.map(p => p === '' ? 0 : +p);
+      const left = ranks.filter(r => !r).length;
+      if(left){ errors.push({q: i, msg: 'put every option in order (' + left + ' left)'}); return; }
+      if(new Set(ranks).size !== k || ranks.some(r => !Number.isInteger(r) || r < 1 || r > k)){
+        errors.push({q: i, msg: 'put every option in order — start again'}); return;
+      }
+      values[i] = ranks;
       return;
     }
     const lo = find(i, 'low'), hi = find(i, 'high');

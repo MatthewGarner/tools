@@ -698,10 +698,12 @@ anonymous, the default), `palette:`, `accent:`.
 - `prob` — a probability (0–100%).
 - `range unit` — a numeric 90% range; give it a **unit** (`range weeks`) or it warns.
 - `chips A | B | C` — a pick from 2–8 `|`-separated options.
+- `rank A | B | C` — an order: each person puts the 2–8 options in order, most important first.
+  The reveal pools the places into one order and reports how far the room agrees on it.
 
 **What it warns about:** a config key after the first question; `names` not `on`/`off`; a line
 that isn't `text :: type`; missing question text; a `range` with no unit; empty or duplicate
-chips, or fewer than 2 / more than 8; an unknown type; more than 20 questions.
+chips or rank options, or fewer than 2 / more than 8; an unknown type; more than 20 questions.
 
 ```dsl tool=gauge
 title: Q3 review
@@ -710,6 +712,7 @@ names: off
 We ship by Q3 :: prob
 Weeks to migrate :: range weeks
 Biggest risk :: chips Scope | Staffing | Tech debt
+What first? :: rank Scope | Staffing | Tech debt
 ```
 
 ## energy/cycles

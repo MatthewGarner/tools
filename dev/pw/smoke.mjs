@@ -1348,7 +1348,7 @@ for(const theme of FLOW_THEMES){
     const rows = (await page.locator('.eip-pop button').allInnerTexts()).join('|');
     await page.locator('.eip-pop button', {hasText: 'Probability'}).click();       // pick a type → inserts
     await page.waitForTimeout(400);
-    return rows === 'Probability|Range|Chips' && await page.locator('#preview .gform .q').count() === 4;
+    return rows === 'Probability|Range|Chips|Rank' && await page.locator('#preview .gform .q').count() === 4;
   })());
   await page.locator('#viewreveal').click();
   await page.waitForTimeout(500);
@@ -1835,7 +1835,7 @@ if(scope.wants("flow")){
 for(const [tool, marker] of [['/roadmap/', 'Your roadmap'], ['/timeline/', 'Your programme'],
     ['/wardley/', 'Your landscape'], ['/map/', 'Your assumptions'], ['/why/', 'Your outcome'],
     ['/tree/', 'Your decision'], ['/bets/', 'Your bets'], ['/paths/', 'Your plan'],
-    ['/proxy/', 'Your hunt'], ['/gauge/', 'Your session'], ['/case/', 'Your decision'],
+    ['/proxy/', 'Your hunt'], ['/gauge/', 'Your question'], ['/case/', 'Your decision'],
     ['/energy/cycles/', 'Your cycle budget'], ['/energy/risk/', 'Your route to market']]){
   if(!scope.wants(tool)) continue;
   const {page, errors} = await freshPage(tool);
@@ -1848,9 +1848,10 @@ for(const [tool, marker] of [['/roadmap/', 'Your roadmap'], ['/timeline/', 'Your
   check(tool + ' start: File > New is present', await chip.count() === 1);
   await chip.click();
   /* energy's engines settle off-thread — poll rather than guess a sleep */
-  await page.waitForFunction(m => (document.querySelector('#preview svg')?.textContent || '').includes(m),
+  /* gauge's New is the blank start, which opens on its form (no svg): read the preview itself */
+  await page.waitForFunction(m => ((document.querySelector('#preview svg') || document.querySelector('#preview'))?.textContent || '').includes(m),
     marker, {timeout: 12000}).catch(() => {});
-  const svg = await page.locator('#preview svg').innerHTML().catch(() => '');
+  const svg = await page.locator(await page.locator('#preview svg').count() ? '#preview svg' : '#preview').innerHTML().catch(() => '');
   check(tool + ' start: the starter renders', svg.includes(marker));
   check(tool + ' start: the starter raises no warnings',
     (await page.locator('#warns li').count()) === 0);

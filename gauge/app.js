@@ -3,7 +3,7 @@ import {workToken} from '../assets/work-reference.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide, withdraw} from '../assets/recent-ui.js';
 /* Boot, mode routing, compose/solo mode, exports. */
-import {parse} from './parse.js';
+import {parse, displayTitle} from './parse.js';
 import {resolveVerdict} from '../assets/verdict-core.js';   // the composer headline is a verdict mirror too
 import {sessionStats, sampleMarkdownSummary, verdict} from './engine.js';
 import {renderForm} from './render-form.js';
@@ -29,7 +29,8 @@ import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handof
 import {gaugeImport} from './import-state.js';
 import {targetHashState} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
-import {STARTER} from './starter.js';
+import {BLANK} from './starter.js';
+import {wireRankPicks} from './rank-form.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
@@ -55,7 +56,8 @@ Beta cohort renews :: prob`},
   {name: 'Confidence auction', src:
 `title: Feature bets
 Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish
-How confident are we in the estimate? :: prob`},
+How confident are we in the estimate? :: prob
+What should we build first? :: rank Offline downloads | Book clubs | Onboarding polish | Reading goals`},
   {name: 'What does “likely” mean?', src:
 `title: What does “likely” mean here?
 names: off
@@ -71,6 +73,7 @@ names: off
 
 /* Slider <-> output sync for any live form under `root` (compose preview + participant). */
 export function wireFormEvents(root){
+  wireRankPicks(root);
   root.addEventListener('input', e => {
     const el = e.target;
     if(el.matches && el.matches('input[data-part="prob"]')){
@@ -83,7 +86,7 @@ export function wireFormEvents(root){
 
 /* Compose-stage metrics, read straight off the parsed model so they move with the
    editor: how many questions, of which kinds, and whether answers carry names. */
-const TYPE_WORD = {prob: 'probability', range: 'quantity', chips: 'confidence auction'};
+const TYPE_WORD = {prob: 'probability', range: 'quantity', chips: 'confidence auction', rank: 'ranking'};
 const sampleReceipt = stats => '<details class="receipt-disclosure"><summary>Reading receipt · ' +
   stats.length + ' questions</summary><section class="result-receipt" data-result-receipt aria-label="Sample reading receipt"><ol>' +
   stats.map(s => '<li><strong>' + esc(s.question.text) + '</strong><span>' + s.n + ' response' +
@@ -129,8 +132,8 @@ async function initCompose(hash){
       else $('viewform').focus({preventScroll: true});
     });
   };
-  const addqMenu = ['prob', 'range', 'chips'].map(t => ({
-    label: t === 'prob' ? 'Probability' : t === 'range' ? 'Range' : 'Chips',
+  const addqMenu = ['prob', 'range', 'chips', 'rank'].map(t => ({
+    label: {prob: 'Probability', range: 'Range', chips: 'Chips', rank: 'Rank'}[t],
     commit: {kind: 'addq', line: -1, oldRaw: '', value: t},
   }));
   let pendingQuestionAdd = null;
@@ -144,11 +147,67 @@ async function initCompose(hash){
     editor.view.dispatch({changes: {from: source.from, to: source.to, insert: text},
       userEvent: 'input.complete'});
   };
+  /* the in-place input commits on Enter AND on blur; only Enter should carry on to the next field */
+  let enterAt = 0;
+  document.addEventListener('keydown', e => { enterAt = e.key === 'Enter' ? performance.now() : 0; }, true);
+  const enterJustPressed = () => performance.now() - enterAt < 200;
+  const PLACEHOLDER_OPTION = /^Option [A-H]$/;
+  const openOption = (line, opt) => void composeEip.openAt({kind: 'opt', line, data: {opt}}, {timeout: 1500});
+  /* An option that was just added and still holds its placeholder name is "entry in progress":
+     Enter on it (or leaving it untouched) takes it back out and ends the list — never below two
+     options — so "type, Enter, type, Enter, Enter" finishes. */
+  let entry = null;   // {line, opt, placeholder}
+  function addAndOpenOption(line, add = true){
+    if(add){
+      const grown = addOption(editor.getLine(line));
+      if(grown == null) return;
+      editor.replaceLine(line, grown);
+    }
+    const options = parse(editor.getLine(line)).questions[0].options;
+    entry = {line, opt: options.length - 1, placeholder: options[options.length - 1]};
+    openOption(line, entry.opt);
+  }
+  function endEntry({focusAdd}){
+    const e = entry;
+    entry = null;
+    if(!e) return;
+    const cur = editor.getLine(e.line), q = parse(cur).questions[0];
+    let remaining = q && q.options ? q.options.length : 0;
+    if(q && q.options && q.options.length > 2 && q.options[e.opt] === e.placeholder && e.opt === q.options.length - 1){
+      const next = removeOption(cur, e.opt);
+      if(next != null){ editor.replaceLine(e.line, next); remaining--; }
+    }
+    if(focusAdd){
+      /* wait for the card that has already lost the option, so focus is not lost to its repaint */
+      const tryFocus = n => {
+        const add = $('preview').querySelector('.addopt[data-line="' + e.line + '"]');
+        const card = add && add.closest('.author-question');
+        if(add && card.querySelectorAll('.chipopt').length === remaining) add.focus({preventScroll: true});
+        else if(n < 30) requestAnimationFrame(() => tryFocus(n + 1));
+      };
+      requestAnimationFrame(() => tryFocus(0));
+    }
+  }
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' || !entry || !e.target.classList?.contains('eip-input')) return;
+    if(e.target.value.trim() !== entry.placeholder) return;
+    e.preventDefault();
+    e.stopPropagation();
+    composeEip.close(false);
+    endEntry({focusAdd: true});
+  }, true);
+  /* blur, not focusout: the input removes itself inside its own blur handler, and a capture listener on the
+     document runs before that handler */
+  document.addEventListener('blur', e => {
+    if(!entry || !e.target.classList?.contains('eip-input')) return;
+    if(e.target.value.trim() === entry.placeholder) queueMicrotask(() => endEntry({focusAdd: false}));
+    else entry = null;   // it was named: entry carries on only from that option's own Enter
+  }, true);
   const composeEip = attachEditInPlace($('preview'), {
     kinds: {
       qtext:   {validate: v => renameQuestion('X :: prob', v) != null},
-      qtype:   {menu: el => ['prob', 'range', 'chips'].map(t => ({
-        label: {prob: 'Probability', range: 'Range', chips: 'Chips'}[t], on: t === el.dataset.raw,
+      qtype:   {menu: el => ['prob', 'range', 'chips', 'rank'].map(t => ({
+        label: {prob: 'Probability', range: 'Range', chips: 'Chips', rank: 'Rank'}[t], on: t === el.dataset.raw,
         commit: {kind: 'qtype', line: +el.dataset.line, oldRaw: el.dataset.raw, value: t},
       }))},
       unit:    {validate: v => v.trim() !== '' && !v.includes('::')},
@@ -216,6 +275,16 @@ async function initCompose(hash){
           replaceFreshQuestion(line, next);     // don't merge the naming edit into the add history event
           pendingQuestionAdd = null;
         } else editor.replaceLine(line, next);
+        /* Option entry is a list. Choosing the type lands in its first option; Enter moves to the next
+           option that still carries its placeholder name, and Enter on the LAST option adds the next
+           one (up to 8) and lands in it. */
+        if(kind === 'qtype' && (value === 'chips' || value === 'rank')) openOption(line, 0);
+        if(kind === 'opt' && enterJustPressed()){
+          const options = parse(next).questions[0]?.options || [], j = +el.dataset.opt + 1;
+          if(j < options.length && PLACEHOLDER_OPTION.test(options[j])) openOption(line, j);
+          else if(j === options.length && options.length < 8) addAndOpenOption(line);
+        }
+        if(kind === 'addopt') addAndOpenOption(line, false);
       }
     },
   });
@@ -254,7 +323,7 @@ async function initCompose(hash){
     }
     paint(out, REVEAL); lastOut = out;
     $('revealhead').textContent = '';
-    paintMetrics($('metrics'), model.questions.length ? (model.title || 'Gauge session') : '',
+    paintMetrics($('metrics'), model.questions.length ? displayTitle(model) : '',
       model.questions.length ? composeCounts(model) : []);
     renderWarnings();
     $('startbtn').disabled = !model.questions.length;
@@ -297,8 +366,21 @@ async function initCompose(hash){
   $('viewreveal').addEventListener('click', () => setView('reveal'));
   wireFormEvents($('preview'));
 
+  /* Ask your own: replace the document with one blank question, through the editor so Undo
+     brings the previous one back, then land in the question text with the placeholder
+     selected. A saved question set that was open is let go first — the blank must not be
+     written into it. File > New leads here too. */
+  function askYourOwn(){
+    if(activeSaved !== null){ activeSaved = null; renderSaved(); }
+    editor.setText(BLANK);
+    setView('form');
+    const line = parse(BLANK).questions[0].srcLine;
+    void composeEip.openAt({kind: 'qtext', line}, {timeout: 1500});
+  }
+  $('askbtn').addEventListener('click', askYourOwn);
+
   /* examples */
-  provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
+  provide({blank: askYourOwn, examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
 
   function leaveImport(text){
     transient = false;
@@ -325,7 +407,7 @@ async function initCompose(hash){
       if(transient){ saveIncoming(); return; }
       const text = editor.getText(); if(!parse(text).questions.length) return;
       const list = loadSaved('gauge-saved');
-      list.push({name: (parse(text).title || 'Question set ' + (list.length + 1)).slice(0, 28), src: text});
+      list.push({name: displayTitle(parse(text), 'Question set ' + (list.length + 1)).slice(0, 28), src: text});
       if(!storeSaved('gauge-saved', list)){ $('saveerror').textContent = 'Could not save this question set.'; return; }
       activeSaved = list.length - 1; $('saveerror').textContent = ''; renderSaved();
       },
@@ -335,7 +417,7 @@ async function initCompose(hash){
   function saveIncoming(){
     if(!transient) return;
     const text = editor.getText(), list = loadSaved('gauge-saved');
-    const name = (parse(text).title || 'Imported question set').slice(0, 28);
+    const name = displayTitle(parse(text), 'Imported question set').slice(0, 28);
     if(!storeSaved('gauge-saved', [...list, {name, src: text}])){
       $('saveerror').textContent = 'Could not save this draft in this browser.'; return;
     }
@@ -352,7 +434,7 @@ async function initCompose(hash){
   /* exports (sample reveal) */
   const svgString = () => (model && model.questions.length)
     ? renderOverlay(model, sessionStats(model, sampleResponses(model)), ctx(), {sample: true}) : null;
-  const slug = () => ((model && model.title) || 'gauge').toLowerCase()
+  const slug = () => (model ? displayTitle(model, 'gauge') : 'gauge').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},
