@@ -209,6 +209,18 @@ export function registerStatusGroups(model, rows){
     .filter(g => g.items.length);
 }
 
+/* The register's `group: owner` lens: one section per owner in the order each first appears in the source, and a
+   last "No owner" section. Rows keep horizon order, then the order they were written. */
+export function registerOwnerGroups(model, rows){
+  const written = [...rows].sort((a, b) => a.srcLine - b.srcLine);
+  const owners = [...new Set(written.filter(it => it.owner).map(it => it.owner))];
+  const byHorizon = [...rows].sort((a, b) => a.h - b.h || a.srcLine - b.srcLine);
+  const out = owners.map(name => ({kind: 'owner', label: name, items: byHorizon.filter(it => it.owner === name)}));
+  const none = byHorizon.filter(it => !it.owner);
+  if(none.length) out.push({kind: 'owner-none', label: 'No owner', items: none});
+  return out;
+}
+
 /* Section header tint, by kind — reusing the same validated status-pill
    fill/ink pairs the board's zone washes (S3) already ride: pays-off tracks
    the done family, doesn't tracks blocked, cycle/not-needed/either stay

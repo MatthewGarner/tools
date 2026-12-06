@@ -30,7 +30,7 @@ test('group: status parses, with no warning on a register, and the near-miss war
   const m = parse('style: register\ngroup: status\n' + SRC);
   assert.equal(m.group, 'status');
   assert.deepEqual(m.warnings.filter(w => /group/.test(w)), []);
-  assert.match(parse('style: register\ngroup: sideways\nNOW\nA').warnings[0], /wants lane, outcome or status/);
+  assert.match(parse('style: register\ngroup: sideways\nNOW\nA').warnings[0], /wants lane, outcome, status or owner/);
   assert.ok(parse('style: board\ngroup: status\nNOW\nA').warnings.includes('group: only affects the register view'));
 });
 

@@ -3,7 +3,7 @@ import {esc, btnAttrs} from '../assets/svg.js';
 import {mix} from '../assets/series.js';
 import {layoutChapter} from './chapter-layout.js';
 import {exportPages, exportPageCoverage} from './export-pages.js';
-import {previewableBet, registerStatusGroups, registerOutcomeGroups} from './cond-parts.js';
+import {previewableBet, registerStatusGroups, registerOutcomeGroups, registerOwnerGroups} from './cond-parts.js';
 
 const e = value => esc(String(value ?? ''));
 const n = value => Math.round(value * 100) / 100;
@@ -61,7 +61,7 @@ export function renderChapter(model,ctx={}){
   }
   for(const row of layout.rows){
     const item=row.item, edit=ctx.edit&&!item.ghost;
-    s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-fixed-raw':edit&&item.fixed?item.fixed.iso:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
+    s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-fixed-raw':edit&&item.fixed?item.fixed.iso:null,'data-owner-raw':edit&&item.owner?item.owner:null,'data-trackerkey-raw':edit&&item.key?item.key:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
     // Dropped work stays editable. Transparent paint preserves the whole-card
     // hit area; fill="none" makes its padding invisible to pointer hit testing.
     if(layout.style==='grid'&&!layout.phone)s.push(rect(row.x,row.y,row.w,row.h,item.worldState==='dropped'?'transparent':C.band,
@@ -74,9 +74,11 @@ export function renderChapter(model,ctx={}){
       const label=b.kind==='title'?'Rename: ':b.kind==='note'?'Edit note: ':b.kind==='lane'?'Edit lane: ':'Change status: ';
       const extra=edit&&!ctx.coarse&&kinds.includes(b.kind)?editAttrs(b.kind,item,label+item.title):{};
       if(b.kind==='title'&&(item.worldState==='dropped'||item.export?.dropped))extra['text-decoration']='line-through';
-      if(b.kind==='title'&&item.url)s.push(`<a href="${e(item.url)}" target="_blank" rel="noopener">`);
+      /* the title links to an explicit -> url; the key links to the same address, or to the one links: makes for it */
+      const href=b.kind==='title'?item.url:b.kind==='key'?item.link:null;
+      if(href)s.push(`<a href="${e(href)}" target="_blank" rel="noopener">`);
       s.push(blockSvg(b,row.x+row.pad+(b.x||0),row.y+b.y,colour,extra));
-      if(b.kind==='title'&&item.url)s.push('</a>');
+      if(href)s.push('</a>');
     }
     if(layout.style!=='grid'||layout.phone)s.push(rule(row.x,row.y+row.h,row.x+row.w,row.y+row.h,row.rail?mix(C.rail,C.railInk,.28):C.border));
     s.push('</g>');
@@ -123,7 +125,7 @@ function scopeOptions(page,pages,style){
     if(style==='grid')return (p.lanes||[]).filter(l=>l&&p.model.items.some(i=>i.lane===l));
     if(style==='focus')return p.horizons;
     /* a register grouped by status or outcome is read by its sections, so the footer names those */
-    if(style==='register'&&(p.model.group==='status'||p.model.group==='outcome'))return (p.model.group==='status'?registerStatusGroups:registerOutcomeGroups)(p.model,p.model.items).map(g=>g.label);
+    if(style==='register'&&(p.model.group==='status'||p.model.group==='outcome'||p.model.group==='owner'))return ({status:registerStatusGroups,outcome:registerOutcomeGroups,owner:registerOwnerGroups}[p.model.group])(p.model,p.model.items).map(g=>g.label);
     const idx=[...new Set(p.model.items.map(i=>i.h))].sort((x,y)=>x-y);
     return idx.map(h=>p.horizons[h]);
   };
