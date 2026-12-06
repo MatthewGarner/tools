@@ -1454,7 +1454,7 @@ if(boot && boot.a && boot.b){
     for(const [k, [lo, hi]] of Object.entries(ex.v)) varState.set(k, {lo, hi, dist: 'auto'});
     varRowsSig = '';
     markArrival();
-  });
+  }, () => { const now = snapshot(); return JSON.stringify([now.f, now.question, now.unit, [...now.vars], now.thresh]); });   // so a tap that changes nothing does not write the URL
 }
 renderTabs();
 lint();

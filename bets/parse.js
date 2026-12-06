@@ -11,7 +11,6 @@
    durable authored id. */
 
 const CONFIG = new Set(['title', 'unit', 'palette', 'accent']);
-const ATTRIBUTE = /[:,]\s*(?:stake|odds|payoff)\s/i;   // a bet line that says at least one of the three
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented
 /* One number reader for stake, payoff and odds. The loose pattern only finds
    the shape ("30-50", "30–50%", "120", "1,000-2,500"); readNumber then insists
@@ -53,8 +52,7 @@ function splitAttrs(text){
 }
 
 export function parse(text){
-  const model = {title: '', unit: '', palette: '', accent: '', groups: [], warnings: [], unreadLines: []};
-  const unread = n => model.unreadLines.push(n);   // a line nothing was made of (see unread-source.js)
+  const model = {title: '', unit: '', palette: '', accent: '', groups: [], warnings: []};
   const warn = (line, msg) => model.warnings.push({line, msg});
   const lines = String(text ?? '').split('\n');
   let seenGroup = false, curGroup = null, curBet = null;
@@ -68,8 +66,8 @@ export function parse(text){
 
     if(indent >= 4){                                    // kill child
       const m = body.match(/^kill:\s*(.*)$/i);
-      if(!m){ warn(srcLine, 'Indented line is not a `kill:` — ignored.'); unread(srcLine); return; }
-      if(!curBet){ warn(srcLine, '`kill:` has no bet above it — ignored.'); unread(srcLine); return; }
+      if(!m){ warn(srcLine, 'Indented line is not a `kill:` — ignored.'); return; }
+      if(!curBet){ warn(srcLine, '`kill:` has no bet above it — ignored.'); return; }
       curBet.kill = parseKill(m[1], srcLine, warn);
       return;
     }
@@ -82,7 +80,6 @@ export function parse(text){
         seenGroup = true;
       }
       curBet = parseBet(body, srcLine, warn);
-      if(!ATTRIBUTE.test(body)) unread(srcLine);
       curGroup.bets.push(curBet);
       return;
     }
@@ -110,7 +107,6 @@ export function parse(text){
     }
     if(cfg && !seenGroup){                              // known-shape config line, unknown key
       warn(srcLine, 'Unknown config key `' + cfg[1] + '` — ignored.');
-      unread(srcLine);
       return;
     }
     // otherwise: a group heading (strip a trailing colon if present)
@@ -120,9 +116,6 @@ export function parse(text){
     model.groups.push(curGroup);
   });
 
-  /* a heading with no bet under it is a line that turned into nothing: a paragraph of prose is a column of them */
-  for(const g of model.groups) if(!g.bets.length) unread(g.srcLine);
-  model.unreadLines.sort((a, b) => a - b);
   assignOccurrenceKeys(model);
   return model;
 }
