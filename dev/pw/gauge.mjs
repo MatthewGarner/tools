@@ -179,6 +179,9 @@ try{
      page says what is true instead of "you can edit them until then" or "Not revealed yet". A's last word was "Not revealed yet". */
   check('participant: before they look again, a page left open still carries its old words (the premise of the next check)',
     /Not revealed yet/.test(await A.page.locator('#pstatus').innerText()) && /You can edit them until then/.test(await A.page.locator('#pintro').innerText()));
+  /* The page ignores a look within 3 s of its last one, and its clock starts when it loads. A fast machine reaches this
+     line sooner than that after A's reload, and the single focus below was then dropped for good (CI, 2026-12-06). */
+  await A.page.waitForFunction(() => performance.now() > 3500);
   await A.page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await A.page.waitForFunction(() => /locked/.test(document.getElementById('pintro').textContent));
   check('participant: coming back after the reveal, the page says the answers are locked and the form is read-only',
