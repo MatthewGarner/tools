@@ -3066,7 +3066,7 @@ if(scope.wants("wardley", "timeline", "bets")){
     // Feature freeze (App, srcLine 1): the full menu, no silent commit
     await tlTapCard(1);
     check('timeline narrow: milestone tap opens the card menu with the expected rows (one popover)',
-      (await mpage.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Dates…|Add actual start…|Status…|Lane…|Add note…|Remove milestone' &&
+      (await mpage.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Dates…|Comes after…|Add actual start…|Status…|Lane…|Add note…|Remove milestone' &&
       await mpage.locator('.eip-pop').count() === 1);
     /* the negative half of this assertion needs the write debounce to ELAPSE: polling returns a frame after the action, so "nothing was written" would be read before a regressive late write could land. 250ms > the editor's 120ms debounce. */
     await new Promise(r => setTimeout(r, 250));

@@ -86,6 +86,36 @@ try{
  assert.equal(seen.size,24);assert.equal(domains.size,1);
  const download=page.waitForEvent('download');await page.locator('#slidedownload').click();await(await download).saveAs(`${out}/six-quarter-slides.zip`);
  evidence.push({sixQuarters:true,pages,complete:seen.size});await c.close();
+ /* dependencies and durations: the chain, its receipt, the Comes after… checklist that stays open, the duration edit */
+ {
+  const chain=`title: Offline launch\ntoday: 2027-02-01\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nEngineering: QA [after: Offline reading] [takes: 3w]\nApp: Store review [after: QA] [takes: 1w..3w]`;
+  const c=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(BASE+'/timeline/#'+enc(chain),{waitUntil:'networkidle'});await ready(p,4);
+  assert.equal(await p.locator('#preview [data-ms="link"]').count(),3,'one link per [after:]');
+  assert.equal(await p.locator('#preview [data-ms="expected-start"]').count(),3,'an expected start for each derived milestone');
+  await p.getByRole('button',{name:'Inspect milestone: Offline reading',exact:true}).click();
+  const receipt=await p.locator('#inspector').innerText();
+  assert.match(receipt,/Starts after\s+Sync engine/);assert.match(receipt,/Takes\s+6 to 8 weeks/);assert.match(receipt,/27 Apr 2027/);assert.match(receipt,/the 90% date is 14 Jun 2027/);
+  await p.getByRole('button',{name:'Close milestone details'}).click();
+  const qa=()=>p.evaluate(()=>localStorage.getItem('timeline-src').split('\n').find(l=>l.startsWith('Engineering: QA')));
+  await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Comes after…').click();
+  await p.locator('.eip-needs .need-row',{hasText:'Sync engine'}).click();
+  await p.waitForFunction(()=>localStorage.getItem('timeline-src').includes('[after: Offline reading] [after: Sync engine]'));
+  assert.equal(await p.locator('.eip-needs').count(),1,'the checklist stays open across a tick');
+  await p.locator('.eip-needs .need-row',{hasText:'Offline reading'}).click();
+  await p.waitForFunction(()=>!localStorage.getItem('timeline-src').includes('[after: Offline reading]'));
+  assert.match(await qa(),/\[after: Sync engine\] \[takes: 3w\]/);
+  await p.keyboard.press('Escape');
+  await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Duration…').click();
+  await p.keyboard.press('ControlOrMeta+a');await p.keyboard.type('5w..9w');await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>localStorage.getItem('timeline-src').includes('[takes: 5w..9w]'));
+  await c.close();
+  const n=await browser.newContext({...devices['iPhone 13'],reducedMotion:'reduce'}),q=await n.newPage();q.on('pageerror',e=>errors.push(e.message));
+  await q.goto(BASE+'/timeline/#'+enc(chain),{waitUntil:'networkidle'});await ready(q,4);
+  assert.equal(await q.locator('#preview [data-ms="link"]').count(),0,'the narrow layout draws no links');
+  assert.match(await q.locator('#preview svg').innerHTML(),/>after Sync engine</,'and names them under the label');
+  await n.close();evidence.push({chain:true});
+ }
  /* closing the source rail from its own tab used to leave focus on nothing (document.body) */
  {
   const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
