@@ -12,7 +12,11 @@ const state = node => (node.kind === 'solution' || node.kind === 'assumption') ?
 const broken = node => node.kind === 'assumption' && node.status === 'broken';
 const kind = node => ['outcome', 'opportunity', 'solution', 'assumption'].includes(node.kind) ? node.kind : 'opportunity';
 const type = entry => entry.kind === 'outcome' ? {size:18, leading:22, weight:700, width:220} : entry.kind === 'opportunity' ? {size:15, leading:19, weight:650, width:208} : entry.kind === 'solution' ? {size:14, leading:18, weight:650, width:196} : {size:12, leading:15, weight:650, width:174};
-const nodeWarning = (model, node) => ((model.warnings || []).find(w => w.startsWith('line ' + (node.srcLine + 1) + ':')) || '').replace(/^line \d+:\s*/, '');
+/* The note inside a node only points at the source line: the full sentence lives in the warnings
+   list under the editor, where it has room. A long sentence here broke mid-word and left the node. */
+const nodeWarning = (model, node) => (model.warnings || []).some(w => w.startsWith('line ' + (node.srcLine + 1) + ':')) ? 'line ' + (node.srcLine + 1) : '';
+/* the full sentence(s) for a node's source line, for the live page's tooltip and screen readers */
+const nodeWarningText = (model, node) => (model.warnings || []).filter(w => w.startsWith('line ' + (node.srcLine + 1) + ':')).map(w => w.replace(/^line \d+:\s*/, '')).join(' ');
 const nodeTrail = entry => entry.trail.slice(0, -1).map(node => node.label).join(' › ');
 const semanticName = entry => entry.kind + ' · ' + entry.trail.map(node => node.label).join(' › ') + (state(entry.node) ? ' · ' + state(entry.node) : '');
 const menu = entry => ' data-edit="cardmenu-' + entry.kind + '" data-line="' + entry.node.srcLine + '" data-raw="" data-menu=""' + btnAttrs('More options: ' + semanticName(entry));
@@ -40,19 +44,19 @@ function measureEntry(entry, model, diff, measure, widthOverride = null){
   const stateReserve = state(entry.node) ? 94 : 20;
   entry.lines = wrapCausal(entry.node.label, spec.weight + ' ' + spec.size + 'px sans-serif', width - stateReserve, measure);
   entry.note = state(entry.node); entry.badge = badge(entry, diff);
-  entry.warning = nodeWarning(model, entry.node);
+  entry.warning = nodeWarning(model, entry.node); entry.warningText = nodeWarningText(model, entry.node);
   entry.warningLines = entry.warning ? wrapCausal('SOURCE WARNING · ' + entry.warning, '400 10px sans-serif', width - 20, measure) : [];
   entry.menuH = Math.max(44, 12 + entry.lines.length * spec.leading + (entry.badge ? 13 : 0));
   entry.assumptions.forEach(assumption => {
     assumption.w = width - 20;
     assumption.lines = wrapCausal(assumption.node.label, '600 11px sans-serif', assumption.w - 72, measure);
     assumption.note = state(assumption.node); assumption.badge = badge(assumption, diff);
-    assumption.warning = nodeWarning(model, assumption.node);
+    assumption.warning = nodeWarning(model, assumption.node); assumption.warningText = nodeWarningText(model, assumption.node);
     assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 10px sans-serif', assumption.w - 12, measure) : [];
-    assumption.h = Math.max(44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + 8);
+    assumption.h = Math.max(44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + (assumption.warning ? 4 : 0) + 8);
   });
   const assumptions = entry.assumptions.length ? 19 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) + 8 : 0;
-  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + 10;
+  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + (entry.warning && !entry.assumptions.length ? 8 : 0) + 10;
 }
 
 /* The layout model is immutable: connectors only ever cross their reserved gutter,
@@ -102,6 +106,15 @@ export function layoutCausalTree(model, ctx, diff = null){
 function attrs(entry){
   return ' data-causal-node="' + entry.node.srcLine + '" data-line="' + entry.node.srcLine + '" data-causal-card="" data-causal-stage="' + entry.kind + '" data-causal-context="' + esc(nodeTrail(entry)) + '" data-causal-x="' + entry.x + '" data-causal-y="' + entry.y + '" data-causal-w="' + entry.w + '" data-causal-h="' + entry.h + '"' + (entry.parent ? ' data-causal-parent="' + entry.parent.node.srcLine + '"' : '') + (broken(entry.node) ? ' data-causal-claim="broken"' : '');
 }
+/* The note under a node. On the live page (edit) it carries the full sentence as a tooltip / accessible
+   name and is a button that opens the source at its line; exports get the bare text only. */
+function drawNote(out, e, c, edit, x, bottom, lh, w){
+  const n = e.warningLines.length;
+  if(!n) return;
+  const top = bottom - n * lh - 5, title = edit ? '<title>' + esc(e.warningText) + '</title>' : '';
+  if(edit) out.push('<rect data-warn-source="' + e.node.srcLine + '" x="' + (x - 3) + '" y="' + (top - 9) + '" width="' + w + '" height="' + (n * lh + 6) + '" fill="transparent" pointer-events="all" style="cursor:pointer"' + btnAttrs('Show source line ' + (e.node.srcLine + 1) + ': ' + e.warningText) + '><title>' + esc(e.warningText) + '</title></rect>');
+  e.warningLines.forEach((line, index) => out.push('<text data-causal-diagnostic-line="' + e.node.srcLine + '" pointer-events="none" x="' + x + '" y="' + (top + index * lh) + '" font-size="10" fill="' + c.muted + '">' + title + esc(line) + '</text>'));
+}
 function drawAssumptions(out, entry, c, edit, y){
   if(!entry.assumptions.length) return y;
   out.push('<line x1="' + (entry.x + 10) + '" y1="' + y + '" x2="' + (entry.x + entry.w - 10) + '" y2="' + y + '" stroke="' + c.border + '"/><text data-causal-assumption-band="' + entry.node.srcLine + '" x="' + (entry.x + 10) + '" y="' + (y + 13) + '" font-size="10" font-weight="700" letter-spacing="1" fill="' + c.muted + '">ASSUMPTION CLAIMS</text>');
@@ -114,7 +127,7 @@ function drawAssumptions(out, entry, c, edit, y){
     assumption.lines.forEach((line, index) => { out.push('<text' + (edit && index === 0 ? rename(assumption) : ' pointer-events="none"') + ' x="' + (entry.x + 10) + '" y="' + ay + '" font-size="11" font-weight="600" fill="' + c.ink + '">' + esc(line) + '</text>'); ay += 13; });
     out.push('<text data-causal-state="' + esc(assumption.node.status) + '" pointer-events="none" x="' + (stateX + 64) + '" y="' + (y + 27) + '" text-anchor="end" font-size="10" font-weight="700" letter-spacing=".45" fill="' + (alert ? c.err : c.muted) + '">' + esc(assumption.note) + '</text>');
     if(assumption.badge) out.push('<text data-causal-diff="' + esc(assumption.badge.toLowerCase()) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (y + assumption.h - 7) + '" font-size="10" font-weight="700" letter-spacing=".7" fill="' + c.muted + '">' + esc(assumption.badge) + '</text>');
-    assumption.warningLines.forEach((line, index) => out.push('<text data-causal-diagnostic-line="' + assumption.node.srcLine + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (y + assumption.h - assumption.warningLines.length * 11 + index * 11 - 5) + '" font-size="10" fill="' + c.muted + '">' + esc(line) + '</text>'));
+    drawNote(out, assumption, c, edit, entry.x + 10, y + assumption.h, 11, assumption.w - 14);
     out.push('</g>'); y += assumption.h;
   }
   return y + 8;
@@ -135,7 +148,7 @@ function drawCard(out, entry, c, edit){
     out.push('<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (stateX + 78) + '" y="' + (entry.y + 27) + '" text-anchor="end" font-size="10" font-weight="700" letter-spacing=".45" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>');
   }
   y = drawAssumptions(out, entry, c, edit, y);
-  entry.warningLines.forEach((line, index) => out.push('<text data-causal-diagnostic-line="' + entry.node.srcLine + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (entry.y + entry.h - entry.warningLines.length * 12 + index * 12 - 5) + '" font-size="10" fill="' + c.muted + '">' + esc(line) + '</text>'));
+  drawNote(out, entry, c, edit, entry.x + 10, entry.y + entry.h, 12, entry.w - 14);
   out.push('</g>');
 }
 function wide(model, ctx, diff, c){
@@ -196,6 +209,7 @@ function narrow(model, ctx, diff, c){
     let cy = entry.y + entry.menuH;
     if(entry.note){ if(ctx.edit) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + (entry.x + 10) + '" y="' + (cy + 2) + '" width="96" height="44" fill="transparent" pointer-events="all"/>'); out.push('<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (cy + 29) + '" font-size="10" font-weight="700" letter-spacing="1" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>'); cy += 48; }
     cy = drawAssumptions(out, entry, c, ctx.edit, cy);
+    drawNote(out, entry, c, ctx.edit, entry.x + 10, entry.y + entry.h, 12, entry.w - 14);
     out.push('</g>'); y += entry.h + 13;
   }
   const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 10px sans-serif', W - pad * 2, measure) : [];

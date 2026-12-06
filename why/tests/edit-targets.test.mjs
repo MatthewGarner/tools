@@ -16,6 +16,25 @@ test('label rewrite preserves prefix glyphs and tags', () => {
   assert.equal(applies.label('outcome: Improve retention', 'Improve retention', 'Grow retention'),
                'outcome: Grow retention');
 });
+test('label rewrite leaves a stripped kind label in the source, even when the label repeats it', () => {
+  assert.equal(applies.label('  Opportunity: Readers forget', 'Readers forget', 'Readers lose their place'),
+               '  Opportunity: Readers lose their place');
+  assert.equal(applies.label('  Opportunity: Opportunity', 'Opportunity', 'Need'), '  Opportunity: Need');
+  assert.equal(applies.label('  Solution: Remind [testing]', 'Remind', 'Nudge'), '  Solution: Nudge [testing]');
+  assert.equal(applies.label('    Opportunity: kept [x]', 'Opportunity: kept', 'Plain'), '    Plain [x]');
+});
+test('status rewrite edits the bracket the parser chose, not the first bracket', () => {
+  assert.equal(applies.status('    Fix the [iOS] crash [shipped]', 'shipped', 'testing'), '    Fix the [iOS] crash [testing]');
+  assert.equal(applies.status('    Fix the [iOS] crash [building]', 'delivering', 'parked'), '    Fix the [iOS] crash [parked]');
+  assert.equal(applies.status('    Fix the [iOS] crash', 'candidate', 'testing'), '    Fix the [iOS] crash [testing]');
+  assert.equal(applies.status('      ? Works on [iOS] too', 'untested', 'holds'), '      ? Works on [iOS] too [holds]');
+  assert.equal(applies.status('    A [done] b [foo]', 'shipped', 'parked'), '    A [parked] b [foo]');
+});
+test('label rewrite works when the label holds a bracket', () => {
+  assert.equal(applies.label('    Fix the [iOS] crash [shipped]', 'Fix the [iOS] crash', 'Fix the crash'), '    Fix the crash [shipped]');
+  assert.equal(applies.label('    Fix the [iOS] crash', 'Fix the [iOS] crash', 'Fix it'), '    Fix it');
+  assert.equal(applies.label('      ? Works on [iOS] too', 'Works on [iOS] too', 'Works'), '      ? Works');
+});
 test('label validator rejects structure-breaking input', () => {
   assert.ok(validators.label('Fine name'));
   assert.ok(!validators.label('[candidate]') && !validators.label('? doubt') && !validators.label('outcome: X'));

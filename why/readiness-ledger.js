@@ -23,7 +23,7 @@ function row(svg, item, x, w, y, ctx, colours, diff){
   const {entry, column, audit = []} = item, n = entry.node;
   const context = entry.trail.map(node => node.label).join(' → ');
   const path = entry.trail.slice(0, -1).map(node => node.label).join(' → ');
-  const pathLines = path ? wrapCausal(path, '400 10px sans-serif', w - 12, ctx.measure || measureFallback) : [];
+  const pathLines = path ? wrapCausal(path, '400 10px sans-serif', w - 24, ctx.measure || measureFallback) : [];
   const lines = wrapCausal(n.label, '600 15px sans-serif', w - 12, ctx.measure || measureFallback);
   const broken = audit.includes('BROKEN ASSUMPTION');
   const change = diff && diff.badge(n);

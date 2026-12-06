@@ -94,6 +94,7 @@ export function renderResultCard(m, ctx){
   if(m.threshText) block(m.threshText, 13, 400, c.ink, {gap: 6});
   /* the variants, both described */
   if(m.variants) for(const v of m.variants) block('Variant ' + v.name + ': ' + v.formula + ' — P10 ' + v.p10 + ' · P50 ' + v.p50 + ' · P90 ' + v.p90, 12.5, 400, c.ink, {gap: 4});
+  if(m.cautions) for(const line of m.cautions) block(line, 12.5, 400, c.ink, {gap: 4});
   if(m.compareText) block(m.compareText, 12.5, 400, c.muted, {gap: 6});
   if(m.question) block('Formula: ' + m.formula, 12.5, 400, c.muted, {gap: 6});
   if(m.method) block(m.method, 12, 400, c.muted, {gap: 0});

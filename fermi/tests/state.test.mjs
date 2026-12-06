@@ -123,3 +123,17 @@ test('an unknown distribution in a link means automatic (FM-28)', () => {
   assert.equal(state.vars.get('b').dist, 'norm');
   assert.equal(state.vars.get('c').dist, 'auto');
 });
+
+/* An example's question and unit belong to the formula they arrived with. */
+import {formulaReplaced} from '../state.js';
+test('a formula that shares no variable with the one that arrived has replaced it', () => {
+  assert.equal(formulaReplaced(['population', 'tuners_per_head'], ['visitors', 'conversion', 'basket']), true);
+});
+test('sharing even one variable name is an edit, not a replacement', () => {
+  assert.equal(formulaReplaced(['a', 'b'], ['b', 'c']), false);
+});
+test('nothing is replaced until both sides name a variable', () => {
+  assert.equal(formulaReplaced([], ['x']), false);
+  assert.equal(formulaReplaced(['x'], []), false);
+  assert.equal(formulaReplaced(null, ['x']), false);
+});

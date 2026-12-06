@@ -1,5 +1,5 @@
 /* Pure line rewrites for edit-in-place on the /why diagram. No DOM. */
-import {parse} from './parse.js';
+import {parse, findStatusTag} from './parse.js';
 
 /* single source in parse.js; the assumption cycle order is that status list */
 export {SOLUTION_STATUSES, ASSUMPTION_STATUSES as ASSUMPTION_CYCLE} from './parse.js';
@@ -65,11 +65,11 @@ function normalisedSourceSpan(line, label){
     if(raw[index] === '\t') { normalised += '  '; offsets.push(index, index); }
     else { normalised += raw[index]; offsets.push(index); }
   }
-  /* The parser removes exactly the first [status] tag before it derives the
+  /* The parser removes exactly the one [status] tag findStatusTag picks before it derives the
      label. A status word can be the same text as the label, so never search
      into that tag. Then skip the two syntactic prefixes which parse.js removes
      from the label itself. */
-  const tag = normalised.match(/\[[^\]]+\]/);
+  const tag = findStatusTag(normalised);
   const labelLimit = tag?.index ?? normalised.length;
   let searchStart = 0;
   while(searchStart < labelLimit && /\s/.test(normalised[searchStart])) searchStart++;
@@ -79,6 +79,11 @@ function normalisedSourceSpan(line, label){
   }
   const outcome = normalised.slice(searchStart, labelLimit).match(/^outcome\s*:\s*/i);
   if(outcome) searchStart += outcome[0].length;
+  /* A leading "Opportunity:" / "Solution:" / "Assumption:" is dropped from the label
+     when it names the line's own kind, so it is syntax here too. When the parser kept
+     it (it disagrees with the kind) the label itself starts with it, and it is not. */
+  const kindLabel = normalised.slice(searchStart, labelLimit).match(/^(?:opportunity|solution|assumption)\s*:\s*/i);
+  if(kindLabel && !label.toLowerCase().startsWith(kindLabel[0].toLowerCase())) searchStart += kindLabel[0].length;
   const start = normalised.indexOf(label, searchStart);
   if(start < 0 || start + label.length > labelLimit) return null;
   const end = start + label.length;
@@ -86,9 +91,10 @@ function normalisedSourceSpan(line, label){
 }
 
 export const applies = {
-  /* replace the [status] tag, or append one if the line has none (untested default) */
+  /* replace the line's [status] tag (the bracket the parser picks), or append one if it has none */
   status(line, _oldRaw, newRaw){
-    if(/\[[^\]]+\]/.test(line)) return line.replace(/\[[^\]]+\]/, '[' + newRaw + ']');
+    const tag = findStatusTag(line);
+    if(tag) return line.slice(0, tag.index) + '[' + newRaw + ']' + line.slice(tag.end);
     return line.replace(/\s*$/, '') + ' [' + newRaw + ']';
   },
   label(line, oldRaw, newRaw){

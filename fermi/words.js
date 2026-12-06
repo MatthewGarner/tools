@@ -136,6 +136,8 @@ export function divisorCaution(crossings){
       '%, so the result flips sign and has no limit where the divisor passes through zero.”',
     notes: others.map(noteFor)};
 }
+/* a caution as plain sentences; with a variant name (compare mode), each line says whose it is */
+export const cautionLines = (c, v) => [c?.sentence?.replace(/[“”]/g, ''), ...(c?.notes || [])].filter(Boolean).map(t => v ? 'Variant ' + v + ': ' + t : t);
 /* "already at even odds" is about P(>T) being within 2 points of 50%, not how near T is to P50.
    Takes an estimate summary (exact or counted) or, for plain arrays, a sorted sample. */
 export function evenOdds(src, t){

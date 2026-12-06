@@ -150,3 +150,8 @@ export function receiptChipLabel(receipt){
   return r.status === 'adopted' ? 'Gauge · adopted'
     : r.status === 'not-used' ? 'Gauge · not used' : 'Gauge · review needed';
 }
+
+/* replaced, not edited: both formulas name variables and share none. Pure. */
+export function formulaReplaced(arrivedNames, currentNames){
+  return !!arrivedNames?.length && !!currentNames?.length && !currentNames.some(n => arrivedNames.includes(n));
+}

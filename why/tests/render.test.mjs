@@ -165,3 +165,30 @@ test('palette shifts the paper for both projections while readiness stays semant
   assert.doesNotMatch(field, /#B04E1E/);
   assert.doesNotMatch(ledger, /#B04E1E/);
 });
+
+/* The in-node note is a pointer, never the message: the full text lives in the warnings list. */
+test('Causal Tree: a source warning inside a node is a short pointer that always fits the node', () => {
+  const doc = 'outcome: O\n  Need\n    A solution with a long enough name to wrap [mystery-status-with-a-very-long-word]\n      ? belief held by readers\n  Other need\n    ? stray assumption here';
+  const m = parse(doc);
+  for(const [name, extra] of [['wide', {}], ['phone', {width: 375}]]){
+    const svg = renderOst(m, project(m), ctx({...extra, measure: t => t.length * 6}));
+    const notes = [...svg.matchAll(/data-causal-diagnostic-line="(\d+)"[^>]* x="([\d.]+)"[^>]*>([^<]*)</g)];
+    assert.ok(notes.length >= 2, name + ': notes drawn');
+    for(const [, , , text] of notes) assert.match(text, /^SOURCE WARNING · line \d+$/, name);
+    assert.doesNotMatch(svg, /unknown status|is not under a solution|treated as/, name + ': full text stays in the list');
+    for(const g of svg.split('<g data-causal-node').slice(1)){
+      const w = +g.match(/data-causal-w="([\d.]+)"/)?.[1];
+      if(!w) continue;
+      for(const [, text] of g.matchAll(/data-causal-diagnostic-line[^>]*>([^<]*)</g)) assert.ok(text.length * 6 <= w - 12, name + ': ' + text);
+    }
+  }
+});
+
+test('Causal Tree: the live page gives a warning note its full sentence and a way to the source; exports stay bare', () => {
+  const m = parse('outcome: O\n  Need\n    Sol [mystery]\n      ? belief');
+  const live = renderOst(m, project(m), ctx({edit: true})), exported = renderOst(m, project(m), ctx());
+  assert.match(live, /<title>unknown status \[mystery\], read as candidate \(use candidate, testing, delivering, shipped or parked\)<\/title>/);
+  assert.match(live, /<rect data-warn-source="2"[^>]*role="button"/);
+  assert.doesNotMatch(exported, /<title>|data-warn-source/, 'no title or hit target in anything an export can reach');
+  assert.match(exported, />SOURCE WARNING · line 3</);
+});

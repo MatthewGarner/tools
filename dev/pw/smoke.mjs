@@ -4,6 +4,7 @@ import {openExamples, openFileMenu} from './_harness.mjs';
    loads, its primary flow produces output, and the console stays clean.
    (The roadmap tool has its own deeper suite in check.mjs.) */
 import {chromium} from 'playwright';
+import {encodeHash} from '../../assets/series.js';
 import {readFileSync} from 'node:fs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS, BINDERS} from '../tool-dirs.mjs';
 import {trackErrors, tally, emptyPaint, pickExample, openRoadmapSource, until} from './_harness.mjs';
@@ -813,6 +814,29 @@ if(scope.wants("duel")){
   await page.close();
 }
 
+/* ---- alarm: the filled "Pin a claim" button reads in every state and both themes.
+   A muted-text rule on the chip once beat the primary button's own label colour (1.4:1). ---- */
+for(const theme of ['light', 'dark']){
+  if(!scope.wants("alarm")) continue;
+  const {page} = await freshPage('/alarm/', theme);
+  await page.waitForTimeout(400);
+  const ratio = () => page.locator('#claimBtn').evaluate(el => {
+    const rgb = c => c.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+    const s = getComputedStyle(el), a = lum(rgb(s.color)), b = lum(rgb(s.backgroundColor));
+    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  });
+  const rest = await ratio();
+  await page.locator('#claimBtn').hover(); await page.waitForTimeout(250);
+  const hover = await ratio();
+  await page.mouse.move(0, 0); await page.locator('#claimBtn').focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(250);
+  const focus = await ratio();
+  await page.locator('#claimBtn').evaluate(el => { el.disabled = true; }); await page.waitForTimeout(250);
+  const disabled = await ratio();
+  check('alarm(' + theme + '): Pin a claim label holds 4.5:1 at rest, hover, focus and disabled (' + [rest, hover, focus, disabled].map(n => n.toFixed(1)).join(' / ') + ')',
+    [rest, hover, focus, disabled].every(n => n >= 4.5));
+  await page.close();
+}
+
 /* ---- alarm (base-rate playground) ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("alarm")) continue;
@@ -916,6 +940,74 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(600);
   const p50 = (await page.locator('#p50').innerText()).trim();
   check('fermi(' + theme + '): example produces a P50 (' + p50 + ')', p50.length > 0 && p50 !== '—');
+  /* The question and unit that arrived with an example describe that formula: replacing it
+     with one sharing no variable clears them; the user's own words are never cleared. */
+  check('fermi(' + theme + '): replacing an example formula drops its question and unit; typed ones stay', await (async () => {
+    const fill = async pg => { await pg.locator('.vrow', {hasText: 'visitors'}).waitFor(); const los = pg.locator('.vrow .vlo'), his = pg.locator('.vrow .vhi');
+      for(let i = 0; i < await los.count(); i++){ await los.nth(i).fill('10'); await his.nth(i).fill('20'); } };
+    const headline = pg => pg.evaluate(() => [document.querySelector('#resultquestion').textContent, document.querySelector('#resultunit').textContent].join('|'));
+    const arrived = await freshPage('/fermi/', theme);
+    await arrived.page.waitForTimeout(500);
+    const before = await headline(arrived.page);
+    await arrived.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    await arrived.page.locator('#formula').fill('visitors * conversion * basket');
+    await fill(arrived.page); await arrived.page.waitForTimeout(500);
+    const cleared = await arrived.page.evaluate(() => document.querySelector('#estimatequestion').value + document.querySelector('#estimateunit').value === '');
+    const after = await headline(arrived.page);
+    const kept = await freshPage('/fermi/', theme);
+    await kept.page.waitForTimeout(500);
+    await kept.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    await kept.page.locator('#estimatequestion').fill('How much will the shop take?');
+    await kept.page.locator('#estimateunit').fill('pounds');
+    await kept.page.locator('#formula').fill('visitors * conversion * basket');
+    await fill(kept.page); await kept.page.waitForTimeout(500);
+    const typed = await headline(kept.page);
+    const part = await freshPage('/fermi/', theme);
+    await part.page.waitForTimeout(500);
+    await part.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    const f = await part.page.locator('#formula').inputValue();
+    await part.page.locator('#formula').fill(f + ' * 2');
+    await part.page.waitForTimeout(400);
+    const edited = await part.page.evaluate(() => document.querySelector('#estimatequestion').value !== '');
+    await arrived.page.close(); await kept.page.close(); await part.page.close();
+    return before.includes('piano tuners') && cleared && after === '|' && typed === 'How much will the shop take?|Results in pounds' && edited;
+  })());
+  /* the goal line is the same class: one that arrived with a link goes with the replaced formula; a typed one stays */
+  check('fermi(' + theme + '): replacing a linked formula drops its goal line too; a typed goal line stays', await (async () => {
+    const link = '/fermi/#' + await encodeHash({f: 'a * b', v: {a: ['1', '2', 'auto'], b: ['3', '4', 'auto']}, t: '5', q: {value: 'How much?'}, u: {value: 'pounds'}});
+    const run = async typed => {
+      const g = await freshPage(link, theme);
+      await g.page.waitForTimeout(700);
+      const arrived = await g.page.locator('#tin').inputValue();
+      await g.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+      if(typed) await g.page.locator('#tin').fill('6');
+      await g.page.locator('#formula').fill('visitors * conversion');
+      await g.page.waitForTimeout(500);
+      const left = await g.page.evaluate(() => [document.querySelector('#tin').value, document.querySelector('#estimatequestion').value, document.querySelector('#estimateunit').value]);
+      await g.page.close();
+      return {arrived, left};
+    };
+    const a = await run(false), b = await run(true);
+    return a.arrived === '5' && a.left.join('|') === '||' && b.left[0] === '6' && b.left[1] === '' ;
+  })());
+  /* compare mode asks both variants about a divisor that reaches zero, and names each */
+  check('fermi(' + theme + '): compare says the caution for the variant that is not on screen, and exports it', await (async () => {
+    const v = (...r) => ({visits: ['1000', '2000', 'auto'], rate: ['0.02', '0.05', 'auto'], ...r[0]});
+    const hash = await encodeHash({a: {f: 'visits * rate / spend', v: v({spend: ['2', '5', 'auto']}), t: ''},
+      b: {f: 'visits * rate / gap', v: v({gap: ['-1', '3', 'auto']}), t: ''}, on: 'A'});
+    const cmp = await freshPage('/fermi/#' + hash, theme);
+    await cmp.page.waitForTimeout(900);
+    const warn = await cmp.page.locator('#warn').innerText();
+    const verdict = await cmp.page.locator('#verdict').innerText();
+    let copied = '';
+    await cmp.page.evaluate(() => { navigator.clipboard.writeText = async t => { window.__copied = t; }; });
+    await cmp.page.locator('#copy').click();
+    await until(async () => await cmp.page.evaluate(() => !!window.__copied));
+    copied = await cmp.page.evaluate(() => window.__copied);
+    await cmp.page.close();
+    return /Variant B: No single answer: gap is below zero/.test(warn) && !/Variant A/.test(warn) && !verdict.includes('No single answer') &&
+      /Variant B: No single answer: gap is below zero/.test(copied);
+  })());
   // a malformed formula must ghost the prior result (not leave it reading as a current answer)
   check('fermi(' + theme + '): malformed formula ghosts the stale result', await (async () => {
     await page.locator('#formula').fill('a * * b');
