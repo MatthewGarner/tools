@@ -291,7 +291,9 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     else {
       const unplacedPred = n.preds.find(w => !placed[w]);
       if(unplacedPred !== undefined){
-        say(v, '"' + n.label + '" comes after "' + nodes[unplacedPred].label + '", which could not be placed, so "' + n.label + '" is left off the chart');
+        /* a predecessor placed backwards is on the chart with a start-by date, so "could not be placed" would contradict the page */
+        const why = nodes[unplacedPred].item?.startBy ? 'has a start-by date but no forecast finish' : 'could not be placed';
+        say(v, '"' + n.label + '" comes after "' + nodes[unplacedPred].label + '", which ' + why + ', so "' + n.label + '" is left off the chart');
         dropped.push(n); continue;
       }
       if(!n.preds.length && n.beforeTarget != null && !n.looped){

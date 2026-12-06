@@ -600,7 +600,7 @@ or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [tak
   - **With only `[takes:]` and `[before:]`** (nothing to start from) it is placed backwards:
     `Start by 12 Jun 2027 to finish 1 week before Publisher conference`, using the P90 duration,
     with the P50 start (19 Jun) as even odds. It has no finish forecast, takes no part in merge
-    risk, and an `[after:]` naming it warns as "could not be placed".
+    risk, and an `[after:]` naming it warns that it has a start-by date but no forecast finish.
   - Merge risk is separate: it asks whether every lane clears the reference date together; a
     deadline asks whether one milestone clears its own date.
   - **For an assistant writing this:** order only (B follows A) is `[after: A]` on B; "must be

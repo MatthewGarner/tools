@@ -64,7 +64,7 @@ test('a point milestone and a plain range both get a chance; decimals work', () 
 });
 test('case 2 never reaches a forecast, and a later [after:] on it is dropped', () => {
   const m = parse('today: 2027-02-01\nPress kit [takes: 2w..3w] [before: Conf]\nPrint [after: Press kit] [takes: 1w]\nConf 2027-07-10 [fixed]\nOps: X 2027-04-01 .. 2027-05-01');
-  assert.ok(m.warnings.some(w => /"Print" comes after "Press kit", which could not be placed/.test(w)), m.warnings.join('|'));
+  assert.ok(m.warnings.some(w => /"Print" comes after "Press kit", which has a start-by date but no forecast finish, so "Print" is left off the chart/.test(w)), m.warnings.join('|'));
   assert.ok(!m.items.some(i => i.label === 'Print'));
   const kit = m.items.find(i => i.label === 'Press kit');
   assert.ok(kit.startBy);
