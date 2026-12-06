@@ -229,7 +229,8 @@ for(const [view, options, phone] of CONTEXTS){
     ok('timeline: no console or page errors', errors.length === 0);
     await context.close();
   }
-  /* a tool whose parser cannot say "not read" still reports its warnings, and never says the document was unread */
+  /* Why with its source closed: the status counts the warnings and points at the control called "Edit tree source". Why used to be a tool
+     whose parser could not say "not read", so this line said nothing of the kind; since 2026-12-06 its warnings are counted, and it does. */
   {
     const context = await browser.newContext({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce', serviceWorkers: 'block'});
     const page = await context.newPage();
@@ -240,7 +241,7 @@ for(const [view, options, phone] of CONTEXTS){
     await fileMenuItem(page, 'Paste source', false);
     await page.waitForTimeout(1500);   // KEPT SETTLE: as above
     const warnings = await page.locator('#warns li').count();
-    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Undo brings the last one back. ${warnings} warnings: open the source to read them.`);
+    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Most of it was not read as Why syntax. Undo brings the last one back. ${warnings} warnings: open the source to read them.`);
     await context.close();
   }
 }
