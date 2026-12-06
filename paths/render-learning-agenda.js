@@ -360,10 +360,13 @@ function dossierHeader(agenda, x, y, width, C, measure, narrow){
   const title = {lines:wrapped(agenda.title || UNTITLED, width - (!narrow && agenda.date ? 180 : 0), measure, `700 ${titleSize}px ${SANS}`)};
   const verdict = verdictOf(agenda), verdictLines = verdict ? dossierBlock(verdict, width, measure, false, true) : null;
   let svg = `<g data-kind="agenda-header">` + txt(x, y + 9, 'LEARNING AGENDA', 9, C.accentInk, {weight:800, tracking:1.2});
-  let ty = y + 40;
+  /* the plan date and the evaluation day are one line when they are the same day, two when they differ;
+     on a phone the second sits above the title, so the title starts below it */
+  const evaluated = agenda.today && agenda.today !== agenda.date;
+  let ty = y + (narrow && agenda.date && evaluated ? 52 : 40);
   for(const value of title.lines){ svg += txt(x, ty, value, narrow ? 24 : 29, C.ink, {weight:700}); ty += narrow ? 29 : 34; }
   if(agenda.date) svg += txt(x + width, y + 9, agenda.date, 9, C.muted, {weight:700, tracking:0.7, anchor:'end'});
-  if(agenda.today) svg += txt(x + width, y + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 8, C.muted,
+  if(evaluated || (agenda.today && !agenda.date)) svg += txt(x + width, y + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 8, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
   if(verdictLines){
     svg += txt(x, ty + 8, 'VERDICT', 8, C.muted, {weight:800, tracking:0.8}); ty += 27;

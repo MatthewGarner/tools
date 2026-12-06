@@ -1,0 +1,23 @@
+Battery optimiser roadmap - Q1 (draft, Matt)
+
+decision forecast:
+  question: does new DA forecast beat old one?
+  owner - Priya (DS)
+  answer by: end of Jan
+  Signal: MAE
+
+decision Trader Trial:
+  question: will traders trust auto rebids
+  owner: Tom
+
+NOW:
+- Forecasting: retrain DA model (6wks, 2 DS) [in progress]
+- Trading: auto-bid for FFR -> depends on forecast [if forecast]
+    Platform: migrate SCADA integration v1 -> v2 [Done]
+
+Next
+  Trading: intraday re-optimisation [If Forecast]  -- £40k/yr uplift est.
+  Trading: manual assistant [if not forecast or trader-trial]
+  Platform: cycle limiter: warranty 1.5 cycles/day [blocked]
+Later
+  Trading: second market

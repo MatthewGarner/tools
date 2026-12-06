@@ -455,7 +455,7 @@ body.overview-sheet-open::before{
 }
 
 .overview-live[data-view="overview"][data-mode="overview"][data-receipt-layout="rail"]{
-  display:grid; grid-template-columns:minmax(520px,1fr) 350px;
+  display:grid; grid-template-columns:minmax(0,1fr) 350px;   /* the Brief's own minimum (briefMinWidth) already decided a rail fits; a fixed 520px floor pushed the rail off the page for plans with few periods */
   grid-template-areas:"roadmap receipt"; align-items:start; gap:16px;
 }
 .overview-live[data-receipt-layout="rail"] .overview-receipt[data-layout="rail"]{

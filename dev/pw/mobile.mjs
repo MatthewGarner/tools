@@ -1325,6 +1325,40 @@ if(scope.wants("why")){
   await sctx.close();
 }
 
+/* Paths on a phone: no text is drawn over other text in the agenda header or in a plan's item rows
+   (the date and "EVALUATED" lines used to sit on the title; a long period heading ran under DONE). */
+if(scope.wants('paths')){
+  const {readFileSync} = await import('node:fs');
+  const {encodeHash} = await import('../../assets/series.js');
+  const fixture = name => readFileSync(new URL('../../paths/tests/fixtures/' + name, import.meta.url), 'utf8');
+  const cases = [
+    ['agenda header', 'style: agenda\n' + fixture('sideways-reference.txt').replace(/^style:.*\n/m, ''), 'agenda-header'],
+    ['plans rows', 'style: plans\n' + fixture('phone-messy.txt'), 'narrow-plan-item'],
+  ];
+  for(const [label, text, group] of cases){
+    const pctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
+    const page = await pctx.newPage();
+    await page.goto(T + '/paths/#' + await encodeHash({t:text, e:0}), {waitUntil:'networkidle'});
+    await page.waitForSelector('#preview svg');
+    await page.waitForTimeout(500);
+    const overlaps = await page.evaluate(group => {
+      const out = [];
+      for(const g of document.querySelectorAll('#preview svg [data-kind="' + group + '"]')){
+        const boxes = [...g.querySelectorAll('text')].filter(t => t.textContent.trim()).map(t => ({text:t.textContent, r:t.getBoundingClientRect()}));
+        for(let i = 0; i < boxes.length; i++) for(let j = i + 1; j < boxes.length; j++){
+          const a = boxes[i].r, b = boxes[j].r;
+          if(Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)
+            out.push(boxes[i].text + ' / ' + boxes[j].text);
+        }
+      }
+      return {out, groups:document.querySelectorAll('#preview svg [data-kind="' + group + '"]').length};
+    }, group);
+    ok(overlaps.groups > 0, `paths phone ${label}: the drawn ${group} is present`);
+    ok(overlaps.out.length === 0, `paths phone ${label}: no text over other text` + (overlaps.out.length ? ' — ' + overlaps.out.slice(0, 3).join(' | ') : ''));
+    await pctx.close();
+  }
+}
+
 await browser.close();
 /* Two floors, whichever is higher. The per-tool expression keeps rising as tools are
    added; the absolute is ~90% of the 398 measured 2026-08-16. Alone, the expression was
