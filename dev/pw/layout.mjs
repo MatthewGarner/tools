@@ -662,7 +662,6 @@ for(const {path, hash, label} of [
   }, LONG);
   check(label + ' at ' + vw + ': the status note covers no title or control (' + (r.hits.join(', ') || 'none') + ')', r.hits.length === 0);
   check(label + ' at ' + vw + ': the whole note is visible, in the title row (or under it when it cannot fit in two lines: ' + (r.dropped ? 'dropped' : 'in row') + '), with no sideways scroll', r.whole && (r.inRow || r.dropped) && !r.over);
-  if(vw === 1280 || vw === 900) await page.screenshot({path: '/private/tmp/claude-501/s/957016732999/scratchpad/polish/roadmap/r2b-toast-wide-' + label.toLowerCase() + '-' + vw + '-light.png', clip: {x: 0, y: 0, width: vw, height: 260}});
   check(label + ' at ' + vw + ': no console errors', errors.length === 0);
   await page.close();
 }
@@ -703,7 +702,6 @@ for(const {path, label} of [
   await page.evaluate(() => window.scrollTo(0, 300));
   const after = await page.evaluate(() => { const s = document.querySelector('.tool-status').getBoundingClientRect(); return innerHeight - s.bottom; });
   check(label + ' phone: the note stays at the bottom of the screen after scrolling (' + Math.round(after) + ')', after >= 0 && after < 40);
-  await page.screenshot({path: '/private/tmp/claude-501/s/957016732999/scratchpad/polish/roadmap/r2b-toast-' + label.toLowerCase().replace(' ', '-') + '-light.png'});
   await ctx.close();
 }
 
