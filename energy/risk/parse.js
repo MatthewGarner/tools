@@ -57,12 +57,22 @@ export function parse(text){
 
     if(kind === 'merchant'){
       /* 40..110, £40..£110, 40 to 110, 40–110 — optionally followed by the document's unit (40..110 £k/MW/yr) */
-      const r = body.match(new RegExp('^£?\\s*(' + NUM + ')\\s*(?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*(' + NUM + ')(?:\\s+(\\S.*))?$', 'i'));
+      let r = body.match(new RegExp('^£?\\s*(' + NUM + ')\\s*(?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*(' + NUM + ')(?:\\s+(\\S.*))?$', 'i'));
       if(!r){
-        warn('merchant wants a 90% range like 60..180');
-        if(/^[£$€]?k(\/|$)/i.test(model.unit) && /\dk\b/i.test(body))
-          warn('the unit is already thousands (' + model.unit + '), so write 40..110, not 40k..110k');
-        continue;
+        /* "45k..130k": a k on both ends. In a thousands unit that is just the unit written twice. */
+        const kk = body.match(new RegExp('^£?\\s*(' + NUM + ')k\\s*(?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*(' + NUM + ')k$', 'i'));
+        const thousands = /^[£$€]?k(\/|$)/i.test(model.unit);
+        if(kk && thousands){
+          warn('merchant ' + body + ' read as ' + kk[1] + '..' + kk[2] + ', because the unit is already thousands (' + model.unit + ')');
+          r = [null, kk[1], kk[2], undefined];
+        } else if(kk){
+          warn('merchant wants a 90% range like 60..180; ' + body + ' carries a k, but the unit (' + model.unit + ') is not in thousands');
+          continue;
+        } else {
+          warn('merchant wants a 90% range like 60..180' +
+            (thousands && /\dk\b/i.test(body) ? '; ' + body + ' has a k on one end only, and the unit is already thousands (' + model.unit + '), so leave it off' : ''));
+          continue;
+        }
       }
       if(r[3] && unitKey(r[3]) !== unitKey(model.unit)){
         warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + ', line not used');

@@ -20,12 +20,29 @@ const FIELDS = {
   discLo: ['discount', 0], discHi: ['discount', 1],
 };
 
+const RANGED = ['spread', 'charge', 'second', 'drift', 'rte', 'fade', 'calendar', 'augment', 'discount'];
+const PER_DAY_LINE = /\/\s*day\b|\bper\s+day\b|\ba\s+day\b/i;
+
 export function editField(line, field, value){
   const spec = FIELDS[field];
   if(!spec) return line;
   const [key, which] = spec;
   if(!new RegExp('^\\s*' + key + '\\s*:', 'i').test(line)) return line;
   let v = value.trim();
+  if(RANGED.includes(key)){
+    /* number, then optionally a separator (.. - – — to) and a second number: a sign belongs to its own number */
+    const re = new RegExp('^(\\s*' + key + '\\s*:\\s*£?\\s*)(' + N + ')((?:\\s*(?:\\.\\.|–|—|-|to)\\s*£?\\s*)(' + N + '))?', 'i');
+    return line.replace(re, (m, pre, a, sepAndB, b) =>
+      pre + (which === 0 ? v : a) + (sepAndB ? sepAndB.slice(0, sepAndB.length - b.length) + (which === 1 ? v : b) : ''));
+  }
+  /* a per-day warranty ("1.5/day over 20 years") has no budget number to edit: the edit states the total instead */
+  if(key === 'cycles' && which === 0 && PER_DAY_LINE.test(line)){
+    const ci = line.search(/(^|\s)\/\/.*$/);
+    const cut = ci >= 0 ? line.slice(0, ci).trimEnd().length : line.length;
+    const head = line.slice(0, cut), tail = line.slice(cut);   // tail keeps its own spacing and the comment
+    const years = head.match(new RegExp('over\\s+(' + N + ')', 'i'));
+    if(years) return head.match(/^\s*cycles\s*:\s*/i)[0] + v + ' over ' + years[1] + 'yr' + tail;
+  }
   /* the pills show MW and MWh; a line written in GW / GWh takes the typed value back in its own unit */
   if(key === 'battery'){
     const u = line.match(new RegExp('^\\s*battery\\s*:\\s*' + N + '\\s*(MW|GW)\\s*/\\s*' + N + '\\s*(MWh|GWh)', 'i'));

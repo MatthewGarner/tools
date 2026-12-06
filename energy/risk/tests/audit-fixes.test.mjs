@@ -154,13 +154,25 @@ test('R6: a unit that differs from unit: is a warning and the line is not used',
   assert.ok(parse('unit: £/kW/yr\nmerchant: 40..110 £/kW/yr').merchant);
 });
 
-test('R6: 40k..110k stays refused, and says the unit is already thousands when it is', () => {
-  const m = parse('merchant: 40k..110k');
-  assert.equal(m.merchant, null);
-  assert.ok(m.warnings.some(w => /merchant wants a 90% range like 60\.\.180/.test(w)));
-  assert.ok(m.warnings.some(w => /unit is already thousands \(£k\/MW\/yr\)/.test(w)), m.warnings.join('|'));
-  const other = parse('unit: £/kW/yr\nmerchant: 40k..110k');
-  assert.ok(!other.warnings.some(w => /already thousands/.test(w)));
+test('R6/E-R5: 40k..110k is read as 40..110 when the unit is already thousands, with ONE warning in the author’s own numbers', () => {
+  const m = parse('merchant: 45k..130k');
+  assert.deepEqual({lo: m.merchant.lo, hi: m.merchant.hi}, {lo: 45, hi: 130});
+  assert.deepEqual(m.warnings, ['line 1: merchant 45k..130k read as 45..130, because the unit is already thousands (£k/MW/yr)']);
+  const two = parse('title: x\nmerchant: 45k to 130k');
+  assert.deepEqual(two.warnings, ['line 2: merchant 45k to 130k read as 45..130, because the unit is already thousands (£k/MW/yr)']);
+  assert.ok(parse('merchant: £45k..£130k').merchant);
+});
+
+test('E-R5: when the unit is not thousands the refusal stays, in the author’s own numbers; one k alone is refused with one warning', () => {
+  const other = parse('unit: £/kW/yr\nmerchant: 45k..130k');
+  assert.equal(other.merchant, null);
+  assert.equal(other.warnings.length, 1, other.warnings.join('|'));
+  assert.match(other.warnings[0], /^line 2: merchant wants a 90% range like 60\.\.180; 45k\.\.130k carries a k, but the unit \(£\/kW\/yr\) is not in thousands/);
+  const one = parse('merchant: 45..130k');
+  assert.equal(one.merchant, null);
+  assert.equal(one.warnings.length, 1, one.warnings.join('|'));
+  assert.match(one.warnings[0], /45\.\.130k/);
+  assert.ok(!/40|110/.test(one.warnings[0] + other.warnings[0]), 'never quotes numbers the author did not type');
 });
 
 test('R6: the editor’s on-canvas rewrite still finds both numbers in the new spellings', () => {

@@ -13,6 +13,13 @@ import {resolveVerdict} from '../../assets/verdict-core.js';
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => String(Number(Number(v).toPrecision(4)));
+const budgetLabel = cy => 'budget ' + numStr(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
+/* the charge pill prints the line as written: £/MWh numbers, or "45% of spread" */
+function chargeParts(model){
+  const f = model.chargeForm;
+  if(f) return {lo: numStr(f.lo), hi: numStr(f.hi), suffix: '% of spread'};
+  return {lo: numStr(model.charge.lo), hi: numStr(model.charge.hi), suffix: ''};
+}
 /* the fade pill prints the line as written: per-cycle numbers, or "N% over M cycles" / "N% at M cycles" */
 function fadeParts(model){
   const f = model.fadeForm;
@@ -71,7 +78,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   const pillW = label => ctx.measure(label, MONO) + 20;
   const rangePW = (key, loS, hiS, suffix = '') => {
     const single = loS === hiS && suffix !== '!';
-    return 20 + ctx.measure(key + ' ', MONO) + ctx.measure(loS, MONO) + (single ? 0 : ctx.measure('..', MONO) + ctx.measure(hiS + suffix, MONO));
+    return 20 + ctx.measure(key + ' ', MONO) + ctx.measure(loS + (single ? suffix : ''), MONO) + (single ? 0 : ctx.measure('..', MONO) + ctx.measure(hiS + suffix, MONO));
   };
   const flowRows = ws => { let x = 44, rows = 1; for(const w of ws){ if(x + w > W - 24 && x > 44){ x = 44; rows++; } x += w + 8; } return rows; };
 
@@ -94,7 +101,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     const wKey = ctx.measure(key + ' ', mono), wLo = ctx.measure(loS, mono),
       wDots = ctx.measure('..', mono), wHi = ctx.measure(hiS + suffix, mono);
     const single = loS === hiS && suffix !== '!';
-    const w = 20 + wKey + wLo + (single ? 0 : wDots + wHi);
+    const w = 20 + wKey + (single ? ctx.measure(loS + suffix, mono) : wLo + wDots + wHi);   // a lone value carries its suffix
     const at = place(w); if(at){ x = at[0]; y = at[1]; }
     parts.push('<rect x=\'' + x.toFixed(1) + '\' y=\'' + y + '\' width=\'' + w.toFixed(1) +
       '\' height=\'22\' rx=\'0\' fill=\'' + tint(accent) + '\'/>');
@@ -160,8 +167,8 @@ export function render(model, out, ctx, {edit = false} = {}){
     pillW(b.mw + 'MW'), pillW(b.mwh + 'MWh'),
     rangePW('spread', numStr(model.spread.lo), numStr(model.spread.hi)),
     rangePW('fade', fadeParts(model).lo, fadeParts(model).hi, fadeParts(model).suffix),
-    pillW('budget ' + cy.budget), pillW('over ' + cy.years + 'yr'),
-    ...(!model.chargeDefaulted ? [rangePW('charge', numStr(model.charge.lo), numStr(model.charge.hi))] : []),
+    pillW(budgetLabel(cy)), pillW('over ' + cy.years + 'yr'),
+    ...(!model.chargeDefaulted ? [rangePW('charge', chargeParts(model).lo, chargeParts(model).hi, chargeParts(model).suffix)] : []),
     rangePW('rte', numStr(model.rte.lo * 100), numStr(model.rte.hi * 100), '%'),
     rangePW('calendar', numStr(model.calendar.lo * 100), numStr(model.calendar.hi * 100), '%'),
     ...(noBar ? [] : [pillW(bindPill(out.threshold.bindingShare))])];   // exact drawn string (matches the pill below)
@@ -237,11 +244,11 @@ export function render(model, out, ctx, {edit = false} = {}){
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
     const fp = fadeParts(model);
     px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
-    px += pill(px, row1, 'budget ' + cy.budget, {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
+    px += pill(px, row1, budgetLabel(cy), {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
     pill(px, row1, 'over ' + cy.years + 'yr', {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
     px = 44;
     if(!model.chargeDefaulted)
-      px += rangePill(px, row2, 'charge', numStr(model.charge.lo), numStr(model.charge.hi), 'charge', ln('charge'));
+      px += rangePill(px, row2, 'charge', chargeParts(model).lo, chargeParts(model).hi, 'charge', ln('charge'), chargeParts(model).suffix);
     px += rangePill(px, row2, 'rte', numStr(model.rte.lo * 100), numStr(model.rte.hi * 100), 'rte', ln('rte'), '%');
     px += rangePill(px, row2, 'calendar', numStr(model.calendar.lo * 100), numStr(model.calendar.hi * 100), 'cal', ln('calendar'), '%');
     if(!noBar) pill(px, row2,

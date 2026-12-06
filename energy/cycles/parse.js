@@ -4,13 +4,19 @@
 import {PALETTE_NAMES} from '../../assets/series.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
-const RANGE = new RegExp('^(' + NUM + ')(?:\\s*\\.\\.\\s*(' + NUM + '))?');
+/* a range is lo..hi, lo-hi, lo–hi, lo—hi or lo to hi, spaced or not. A minus that STARTS a number is a sign:
+   "-4-0" is -4 to 0, "-4--1" is -4 to -1, "30-110" is 30 to 110. */
+const SEP = '(?:\\.\\.|–|—|-|to)';
+const RANGE = new RegExp('^(' + NUM + ')(?:\\s*' + SEP + '\\s*(' + NUM + '))?');
 /* money keys also take a £ on the numbers (£30..£110) */
-const RANGE_GBP = new RegExp('^£?\\s*(' + NUM + ')(?:\\s*\\.\\.\\s*£?\\s*(' + NUM + '))?');
+const RANGE_GBP = new RegExp('^£?\\s*(' + NUM + ')(?:\\s*' + SEP + '\\s*£?\\s*(' + NUM + '))?');
 const MONEY_KEYS = ['spread', 'charge', 'augment'];
 const PCT_UNIT = /^%(\s*\/\s*(yr|year|cycle))?$/i;
 /* fade as manufacturers print it: "20% over 6000 cycles" (lost per cycle = N/M) or "80% at 6000 cycles"
    (capacity RETAINED, lost = (100-N)/M) */
+/* charge as a share of the spread: the default's own rule (a constant, the median spread times the share) */
+const CHARGE_FORM = /^%\s*of\s+(?:the\s+)?(?:median\s+)?spread$/i;
+const PER_DAY = new RegExp('^(' + NUM + ')\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\s+)\\s*day(?:\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?))?$', 'i');
 const FADE_FORM = new RegExp('^%\\s*(over|at)\\s+(' + NUM + ')\\s*(?:full\\s+)?cycles?$', 'i');
 export const REQUIRED = ['battery', 'spread', 'rte', 'fade', 'calendar', 'cycles'];
 const KEYS = ['title', 'verdict', 'accent', 'palette', 'battery', 'spread', 'charge', 'second',
@@ -23,7 +29,7 @@ export const complete = m => m.missing.length === 0 && (m.refused || []).length 
 
 export function parse(text){
   const m = {title: '', verdict: null, accent: null, palette: 'ember', battery: null, spread: null,
-    charge: null, chargeDefaulted: false, second: null, drift: null, rte: null,
+    charge: null, chargeForm: null, chargeDefaulted: false, second: null, drift: null, rte: null,
     fade: null, fadeForm: null, calendar: null, cycles: null, augment: null,
     discount: {lo: 0.08, hi: 0.08}, srcLines: {}, missing: [], refused: [], warnings: []};
   const lines = String(text).split(/\r?\n/);
@@ -78,9 +84,21 @@ export function parse(text){
       continue;
     }
     if(key === 'cycles'){
-      const c = body.match(new RegExp('^(' + NUM + ')\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?)$', 'i'));
+      /* "6000 over 15yr", or a per-day warranty over a term: "1.5/day over 20 years" = 1.5 x 365 x 20 */
+      const pd = body.match(PER_DAY);
+      let c = null, perDay = null;
+      if(pd){
+        if(pd[2] === undefined){
+          warn('cycles: ' + pd[1] + '/day needs a term, for example "' + pd[1] + '/day over 15 years" (' +
+            Math.round(parseFloat(pd[1]) * 365 * 15).toLocaleString('en-GB') + ' cycles)');
+          continue;
+        }
+        perDay = parseFloat(pd[1]);
+        c = [null, String(Math.round(parseFloat(pd[2])) > 0 ? perDay * 365 * Math.round(parseFloat(pd[2])) : 0), pd[2]];
+      } else c = body.match(new RegExp('^(' + NUM + ')\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?)$', 'i'));
       if(!c){ warn('cycles wants "6000 over 15yr"'); continue; }
-      m.cycles = {budget: parseFloat(c[1]), years: Math.round(parseFloat(c[2]))};
+      m.cycles = {budget: perDay === null ? parseFloat(c[1]) : Math.round(parseFloat(c[1])), years: Math.round(parseFloat(c[2]))};
+      if(perDay !== null) m.cycles.perDay = perDay;
       if(m.cycles.years < 1) refuse('cycles needs a horizon of at least 1 year (' + c[2] + 'yr rounds to ' + m.cycles.years + ')');
       else if(String(m.cycles.years) !== String(parseFloat(c[2]))) warn('horizon ' + c[2] + 'yr rounded to ' + m.cycles.years);
       if(m.cycles.years > 30) warn('a ' + m.cycles.years + '-year horizon — beliefs this far out are decoration; 30 is the honest cap');
@@ -111,9 +129,14 @@ export function parse(text){
         r.lo *= 100; r.hi *= 100;
       }
     } else if(money){
+      if(key === 'charge' && CHARGE_FORM.test(r.tail)){
+        m.charge = null; m.chargeForm = {lo: r.lo, hi: r.hi};   // resolved against the spread once every line is read
+        if(r.lo < 0) warn('charge below 0 — treated as 0');
+        continue;
+      }
       const u = r.tail === '' ? null : (r.tail.match(/^(?:£|gbp)?\s*\/\s*(kwh|mwh)$/i) || [])[1];
       const unit = u ? u.toLowerCase() : null;
-      if(r.tail !== '' && !unit){ notUsed('Use £/MWh or £/kWh, with or without £ on the numbers (for example 30..110 £/MWh)'); continue; }
+      if(r.tail !== '' && !unit){ notUsed('Use £/MWh or £/kWh, with or without £ on the numbers (for example 30..110 £/MWh)' + (key === 'charge' ? ', or a share of the spread (45% of spread)' : '')); continue; }
       const perKwh = key === 'augment' ? unit !== 'mwh' : unit === 'kwh';   // augment defaults to £/kWh; spread/charge to £/MWh
       scale = perKwh ? 1000 : 1;
       r.lo *= scale; r.hi *= scale;
@@ -124,7 +147,7 @@ export function parse(text){
     }
     const pct = x => ({lo: x.lo / 100, hi: x.hi / 100});
     if(key === 'spread') m.spread = r;
-    else if(key === 'charge'){ m.charge = r; if(r.lo < 0) warn('charge below 0 — treated as 0'); }
+    else if(key === 'charge'){ m.charge = r; m.chargeForm = null; if(r.lo < 0) warn('charge below 0 — treated as 0'); }
     else if(key === 'second'){ m.second = pct(r); if(r.lo < 0 || r.hi > 100) warn('second is clamped to 0–100% of the day’s best'); }
     else if(key === 'drift') m.drift = pct(r);
     else if(key === 'rte'){
@@ -146,11 +169,12 @@ export function parse(text){
   m.missing = REQUIRED.filter(k => !m[k]);
   if(!m.missing.length){
     const p50 = Math.sqrt(m.spread.lo * m.spread.hi) || m.spread.lo;
+    if(m.chargeForm) m.charge = {lo: Math.max(0, m.chargeForm.lo) / 100 * p50, hi: Math.max(0, m.chargeForm.hi) / 100 * p50};
     if(!m.charge){
       const c = 0.45 * p50;
       m.charge = {lo: c, hi: c};
       m.chargeDefaulted = true;
-      m.warnings.push('no charge: line — assuming charge cost ≈ 45% of spread for the efficiency penalty');
+      m.warnings.push('no charge: line — assuming a charge cost of 45% of the median spread (about £' + numPct(c) + '/MWh), the same every day, for the efficiency penalty');
     } else if(m.rte && (m.rte.lo + m.rte.hi) / 2 > 0){
       // charge only bites as the round-trip efficiency penalty k = (1/rte − 1)·charge
       // (~11% of charge at rte 0.9); comparing charge itself to the spread warned ~9× too eagerly.

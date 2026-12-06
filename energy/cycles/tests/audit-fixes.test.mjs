@@ -141,8 +141,7 @@ test('C4: £ on the numbers, years spelled out, GW and GWh', () => {
   assert.deepEqual(g.warnings, []);
   assert.deepEqual(parse(swap('battery', 'battery: 0.05 GW / 100 MWh')).battery, {mw: 50, mwh: 100});
   assert.equal(parse(swap('battery', 'battery: 1.5/day')).battery, null);
-  const per = parse(swap('cycles', 'cycles: 1.5/day'));
-  assert.ok(has(per, /cycles wants "6000 over 15yr"/), 'the refusal message is unchanged');
+  assert.ok(has(parse(swap('cycles', 'cycles: 1.5 sometimes')), /cycles wants "6000 over 15yr"/), 'a line that is not a warranty still gets the old message');
 });
 
 test('C4: an on-canvas edit of a GW line converts the typed MW back to the unit written', () => {
@@ -317,4 +316,148 @@ test('C5: a spread that starts at 0 with a real high end is read (the engine fit
   const m = parse(swap('spread', 'spread: 0..45').replace('charge: 50..90', 'charge: 10'));
   assert.ok(m.spread && complete(m));
   assert.ok(!has(m, /efficiency penalty/), m.warnings.join('|'));
+});
+
+/* ================= round 2 (live review of the branch) ================= */
+const SHEET = `title: Harrow Fields 2-hour battery
+battery: 50 MW / 100 MWh
+spread: £30..£110 /MWh
+charge: £20..£50/MWh
+rte: 85..88%
+fade: 80% at 7300 cycles
+calendar: 1..1.5 %/yr
+cycles: 7300 over 20 years
+drift: -3..1 %/yr
+second: 35..55%`;
+const sheet = over => SHEET.split('\n').map(l => { const k = l.split(':')[0]; return over[k] !== undefined ? k + ': ' + over[k] : l; }).join('\n');
+/* every drawn text run, with the pill rows it sits in: runs in one row must not overlap, and each run must end
+   inside the pill rectangle it belongs to */
+function pillOverlaps(svg, measure){
+  const rects = [...svg.matchAll(/<rect x='([\d.]+)' y='([\d.]+)' width='([\d.]+)' height='22'/g)].map(m => ({x: +m[1], y: +m[2], w: +m[3]}));
+  const texts = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)<\/text>/g)]
+    .map(m => ({x: +m[1], y: +m[2], t: m[3].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')}));
+  const bad = [];
+  for(const y of new Set(rects.map(r => r.y))){
+    const row = texts.filter(t => t.y === y + 15).sort((a, b) => a.x - b.x);
+    const boxes = rects.filter(r => r.y === y).sort((a, b) => a.x - b.x);
+    row.forEach((t, i) => {
+      const end = t.x + measure(t.t, '600 12px -apple-system,sans-serif');
+      if(i + 1 < row.length && end > row[i + 1].x + 0.5) bad.push('text "' + t.t + '" runs into "' + row[i + 1].t + '"');
+      const box = boxes.find(b => t.x >= b.x && t.x < b.x + b.w);
+      if(box && end > box.x + box.w + 0.5) bad.push('text "' + t.t + '" ends outside its pill');
+    });
+    for(let i = 0; i + 1 < boxes.length; i++) if(boxes[i].x + boxes[i].w > boxes[i + 1].x + 0.5) bad.push('pill rectangles overlap at y=' + y);
+  }
+  return bad;
+}
+const pillCtx = {...ctx, measure: t => String(t).length * 7};
+
+test('E-R1: the fade pill in the new forms is measured with its suffix, so no pill overlaps another (wide, narrow, slide)', () => {
+  for(const fade of ['80% at 7300 cycles', '20% over 6000 cycles', '78..82% at 6000 cycles', '18..22% over 6000 cycles', '0.003..0.006 %/cycle', '0.01']){
+    const m = parse(sheet({fade})), out = simulate(m, N);
+    for(const c of [pillCtx, {...pillCtx, slide: true}, {...pillCtx, width: 360}, {...pillCtx, width: 375}, {...pillCtx, width: 480}]){
+      assert.deepEqual(pillOverlaps(render(m, out, c), c.measure), [], fade + ' @' + (c.width || (c.slide ? 'slide' : 'wide')));
+      assert.deepEqual(pillOverlaps(render(m, out, c, {edit: true}), c.measure), [], fade + ' edit @' + (c.width || 'wide'));
+    }
+  }
+});
+
+test('E-R1: a golden pins the new fade forms, wide and narrow', () => {
+  const g = readFileSync(new URL('../../../dev/golden.mjs', import.meta.url), 'utf8');
+  assert.match(g, /variants\['cycles-fade-form'\]/);
+  assert.match(g, /variants\['cycles-fade-form-narrow'\]/);
+});
+
+/* ---------- E-R2 ---------- */
+test('E-R2: every numeric range reads lo..hi, lo-hi, lo–hi, lo—hi and lo to hi, spaced or not', () => {
+  for(const sep of ['..', '-', '–', '—', ' to ', ' - ', ' – ', '  to  ', 'to']){
+    const m = parse(swap('spread', 'spread: 30' + sep + '110'));
+    assert.deepEqual(m.spread, {lo: 30, hi: 110}, JSON.stringify(sep));
+    assert.deepEqual(m.warnings.filter(w => /unit/.test(w)), [], JSON.stringify(sep));
+  }
+  assert.deepEqual(parse(swap('spread', 'spread: £30-£110 /MWh')).spread, {lo: 30, hi: 110});
+  assert.deepEqual(parse(swap('spread', 'spread: 0.03-0.11 £/kWh')).spread, {lo: 30, hi: 110});
+  assert.deepEqual(parse(swap('charge', 'charge: 50 – 90')).charge, {lo: 50, hi: 90});
+  assert.deepEqual(parse(swap('rte', 'rte: 85-88%')).rte, {lo: 0.85, hi: 0.88});
+  assert.ok(Math.abs(parse(swap('calendar', 'calendar: 1.0 to 1.8 %/yr')).calendar.hi - 0.018) < 1e-12);
+  assert.ok(Math.abs(parse(swap('fade', 'fade: 78-82% at 6000 cycles')).fade.lo - 0.18 / 6000) < 1e-15);
+});
+
+test('E-R2: a leading minus stays a minus; "-4-0" is -4 to 0; "-4--1" is -4 to -1', () => {
+  for(const [src, lo, hi] of [['-4..0', -0.04, 0], ['-4 to 0', -0.04, 0], ['-4-0', -0.04, 0], ['-4 - 0', -0.04, 0], ['-4--1', -0.04, -0.01], ['-4 to -1', -0.04, -0.01], ['-4..-1', -0.04, -0.01]]){
+    const m = parse(swap('drift', 'drift: ' + src + ' %/yr'));
+    assert.ok(m.drift && Math.abs(m.drift.lo - lo) < 1e-12 && Math.abs(m.drift.hi - hi) < 1e-12, src + ' → ' + JSON.stringify(m.drift) + m.warnings);
+  }
+  assert.deepEqual(parse(swap('drift', 'drift: -4 %/yr')).drift && parse(swap('drift', 'drift: -4 %/yr')).drift.lo, -0.04);
+});
+
+test('E-R2: on-canvas edits find the right number whatever the separator', () => {
+  assert.equal(editField('spread: 30-110', 'spreadHi', '120'), 'spread: 30-120');
+  assert.equal(editField('spread: 30–110 /MWh', 'spreadLo', '25'), 'spread: 25–110 /MWh');
+  assert.equal(editField('spread: £30 to £110', 'spreadHi', '120'), 'spread: £30 to £120');
+  assert.equal(editField('drift: -4--1 %/yr', 'driftHi', '-2'), 'drift: -4--2 %/yr');
+  assert.equal(editField('drift: -4-0 %/yr', 'driftLo', '-5'), 'drift: -5-0 %/yr');
+  assert.equal(editField('spread: 30..110', 'spreadHi', '120'), 'spread: 30..120');
+});
+
+/* ---------- E-R3 ---------- */
+test('E-R3: "charge: N% of spread" is that fraction of the median spread, the way the default is, and prints back as written', () => {
+  const m = parse(swap('charge', 'charge: 45% of spread'));
+  const p50 = Math.sqrt(30 * 110);
+  assert.ok(!has(m, /unrecognised unit/), m.warnings.join('|'));
+  assert.ok(Math.abs(m.charge.lo - 0.45 * p50) < 1e-9 && m.charge.hi === m.charge.lo);
+  assert.equal(m.chargeDefaulted, false);
+  const dflt = parse(without('charge'));
+  assert.ok(Math.abs(dflt.charge.lo - 0.45 * p50) < 1e-9, 'same number the default uses');
+  const r = parse(swap('charge', 'charge: 40..50% of the spread'));
+  assert.ok(Math.abs(r.charge.lo - 0.40 * p50) < 1e-9 && Math.abs(r.charge.hi - 0.50 * p50) < 1e-9);
+  assert.ok(flat(render(r, simulate(r, N), ctx)).includes('40..50% of spread'));
+  assert.ok(flat(render(m, simulate(m, N), ctx)).includes('45% of spread'));
+  assert.equal(editField('charge: 40..50% of spread', 'chargeHi', '55'), 'charge: 40..55% of spread');
+});
+
+test('E-R3: the "no charge" warning says what the default really is (a constant: 45% of the median spread)', () => {
+  const w = parse(without('charge')).warnings.find(x => /no charge/.test(x));
+  assert.match(w, /45% of the median spread \(about £[\d.]+\/MWh\)/);
+  assert.match(w, /held constant|the same every day/);
+});
+
+test('E-R3: a percent after charge: without "of spread" is refused and the message offers the form', () => {
+  const m = parse(swap('charge', 'charge: 45%'));
+  assert.ok(m.chargeDefaulted);
+  assert.ok(m.warnings.some(w => /charge: unrecognised unit "%"/.test(w) && /45% of spread/.test(w)), m.warnings.join('|'));
+});
+
+test('E-R3: a charge written as a share of spread is simulated like the number it comes to', () => {
+  const a = simulate(parse(swap('charge', 'charge: 45% of spread')), N);
+  const b = simulate(parse(swap('charge', 'charge: ' + 0.45 * Math.sqrt(30 * 110))), N);
+  assert.deepEqual(a.threshold, b.threshold);
+});
+
+/* ---------- E-R4 ---------- */
+test('E-R4: cycles per day over a term are read as rate x 365 x years, rounded, and print back as written', () => {
+  for(const [src, budget] of [['1.5/day over 20 years', 10950], ['1.5 per day over 20 years', 10950], ['1.5 a day over 20yr', 10950],
+    ['1.5 cycles/day over 20 years', 10950], ['1.5 cycles per day over 20yrs', 10950], ['1.5 cycles a day over 20 year', 10950], ['0.9/day over 15 years', 4928]]){
+    const m = parse(swap('cycles', 'cycles: ' + src));
+    assert.ok(m.cycles, src + ' ' + m.warnings.join('|'));
+    assert.equal(m.cycles.budget, budget, src);
+    assert.equal(m.cycles.years, parseFloat(src.match(/over (\d+)/)[1]));
+    assert.deepEqual(m.warnings.filter(w => /cycles/.test(w)), [], src);
+  }
+  const m = parse(swap('cycles', 'cycles: 1.5/day over 20 years'));
+  assert.ok(flat(render(m, simulate(m, N), ctx)).includes('budget 10950 (1.5/day)'));
+});
+
+test('E-R4: a bare per-day rate is refused with what is missing and what it would come to', () => {
+  const m = parse(swap('cycles', 'cycles: 1.5/day'));
+  assert.equal(m.cycles, null);
+  assert.ok(m.missing.includes('cycles'));
+  assert.ok(m.warnings.includes('line 8: cycles: 1.5/day needs a term, for example "1.5/day over 15 years" (8,213 cycles)'), m.warnings.join('|'));
+});
+
+test('E-R4: an on-canvas edit of the budget on a per-day line rewrites it as "N over Yyr"; the term still edits in place', () => {
+  assert.equal(editField('cycles: 1.5/day over 20 years', 'budget', '11000'), 'cycles: 11000 over 20yr');
+  assert.equal(editField('cycles: 1.5/day over 20 years   // warranty', 'budget', '11000'), 'cycles: 11000 over 20yr   // warranty');
+  assert.equal(editField('cycles: 1.5/day over 20 years', 'years', '25'), 'cycles: 1.5/day over 25 years');
+  assert.equal(editField('cycles: 6000 over 15yr', 'budget', '7000'), 'cycles: 7000 over 15yr');
 });

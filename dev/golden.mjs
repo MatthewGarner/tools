@@ -454,6 +454,11 @@ if(selected('cycles')){
   const cmAuth = cparse('verdict: Cycle harder, the spread pays\n' + cdoc);
   variants['cycles-verdict-authored'] = crender(cmAuth, csim(cmAuth, {seed: 1, n: 2000}), {...ctxBase});
   const cg = cparse(cdoc.replace('second: 35..60%\n', '').replace('augment: 120..180 £/kWh\n', ''));
+  /* the datasheet wording for fade and a per-day warranty, pinned wide and narrow so the pill row cannot overlap again */
+  const cf = cparse(cdoc.replace('fade: 0.006..0.012 %/cycle', 'fade: 78..82% at 6000 cycles').replace('cycles: 6000 over 15yr', 'cycles: 1.5/day over 15 years').replace('charge: 15..45', 'charge: 40..50% of spread'));
+  const cfo = csim(cf, {seed: 1, n: 2000});
+  variants['cycles-fade-form'] = crender(cf, cfo, {...ctxBase});
+  variants['cycles-fade-form-narrow'] = crender(cf, cfo, {...ctxBase, width: 360});
   variants['cycles-ghosts'] = crender(cg, csim(cg, {seed: 1, n: 2000}), {...ctxBase}, {edit: true});
 
 }

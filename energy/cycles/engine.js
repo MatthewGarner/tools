@@ -196,7 +196,7 @@ function augStats(bestYear, forgone){
    it) so any field added to the sim is keyed by default. null ⇒ not simulatable. */
 export function simKey(model){
   if(!model || !complete(model)) return null;
-  const {title, accent, palette, verdict, warnings, srcLines, missing, refused, battery, fadeForm, ...sim} = model;
+  const {title, accent, palette, verdict, warnings, srcLines, missing, refused, battery, fadeForm, chargeForm, ...sim} = model;
   return JSON.stringify({...sim, mwh: battery && battery.mwh});
 }
 
