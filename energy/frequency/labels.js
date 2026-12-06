@@ -3,24 +3,13 @@
    the 49 Hz gridline or the trace itself. Here each takes the nearest spot to its preferred one that touches no
    line, no part of the trace or ghost, no marker and no other label, and stays inside the plot.
    `project` = {x(time), y(Hz)}, `frame` = {x0, x1, y0, y1}, `measure(text)` = text width in px, `size` = font px. */
+import {boxOf, hit, segHits} from '../../assets/label-geometry.js';
 const PAD = 3;                      // clearance kept around every label box
 const OFFSETS = (() => {            // candidate shifts from the preferred spot, nearest first
   const out = [];
   for(let dx = -300; dx <= 300; dx += 6) for(let dy = -160; dy <= 160; dy += 4) out.push([dx, dy, dx * dx + dy * dy]);
   return out.sort((a, b) => a[2] - b[2]);
 })();
-
-const boxOf = (x, y, w, size) => ({x0: x, x1: x + w, y0: y - size * 0.8, y1: y + size * 0.2});
-const hit = (a, b, pad = PAD) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;
-
-function segHits(a, b, box, pad){   // does segment a-b touch the box grown by pad (Liang-Barsky)
-  let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
-  for(const [p, q] of [[-dx, a[0] - (box.x0 - pad)], [dx, box.x1 + pad - a[0]], [-dy, a[1] - (box.y0 - pad)], [dy, box.y1 + pad - a[1]]]){
-    if(p === 0){ if(q < 0) return false; }
-    else { const r = q / p; if(p < 0){ if(r > t1) return false; if(r > t0) t0 = r; } else { if(r < t0) return false; if(r < t1) t1 = r; } }
-  }
-  return true;
-}
 
 const cache = new WeakMap();
 export function placeTraceLabels(scene, frame, project, measure, size){
@@ -43,7 +32,6 @@ export function placeTraceLabels(scene, frame, project, measure, size){
   right(F.nominalBand.label, F.nominalBand.frequency);
   if(F.limit) right(F.limit.label, F.limit.frequency);
   right(F.threshold.label, F.threshold.frequency);
-  if(scene.ghost){ const w = measure(scene.ghost.label); boxes.push(boxOf(sx(scene.ghost.nadir.time) - w / 2, sy(scene.ghost.nadir.frequency) - 10, w, size)); }
   const nx = sx(scene.nadir.time), ny = sy(scene.nadir.frequency);
   boxes.push({x0: nx - 4, x1: nx + 4, y0: ny - 4, y1: ny + 4});   // the nadir marker
 
@@ -60,7 +48,10 @@ export function placeTraceLabels(scene, frame, project, measure, size){
     boxes.push(boxOf(px, py, w, size));
     return {x: px, y: py};
   };
-  const out = {nadir: place(scene.nadir.label, nx - measure(scene.nadir.label) / 2, ny + size + 7)};
+  /* the ghost's own label is placed first (it names a line, so it keeps nearest to it), then the nadir and RoCoF around it */
+  const out = {};
+  if(scene.ghost) out.ghost = place(scene.ghost.label, sx(scene.ghost.nadir.time) - measure(scene.ghost.label) / 2, sy(scene.ghost.nadir.frequency) - 10);
+  out.nadir = place(scene.nadir.label, nx - measure(scene.nadir.label) / 2, ny + size + 7);
   if(scene.rocof) out.rocof = place(scene.rocof.label, sx(scene.rocof.to.time) + 8, sy(scene.rocof.to.frequency) + 4);
   byKey.set(key, out);
   return out;

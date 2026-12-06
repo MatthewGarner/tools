@@ -18,6 +18,28 @@ const scope = scopeFor('webkit.mjs');
 const T = process.env.BASE || 'http://localhost:8087';
 const E = process.env.EBASE || 'http://localhost:8089';
 const SHOTS = process.env.SHOTS ? evidenceDirectory('webkit') : null;
+/* "Response served by service worker is an error" means the worker found no cache entry for a
+   controlled load, which it answers with an error by design (dev/sw-release.mjs fails closed). It has
+   only been seen under parallel load and never alone, so when it happens say what the origin held:
+   a path the worker does not own is answered by the network and gives a same-origin document. */
+async function workerEvidence(ctx, base, path, error){
+  if(!/service worker/i.test(String(error))) return '';
+  const page = await ctx.newPage();
+  try{
+    await page.goto(base + '/__worker-evidence__', {waitUntil: 'domcontentloaded', timeout: 8000});
+    const seen = await page.evaluate(async path => {
+      const keys = await caches.keys();
+      const held = []; for(const key of keys) held.push(key + ':' + (await caches.open(key).then(c => c.keys())).length);
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      const direct = await fetch(path, {cache: 'reload'}).then(r => r.status).catch(e => 'fetch failed');
+      return {caches: held, entry: !!(await caches.match(path)),
+        worker: reg ? ['installing', 'waiting', 'active'].filter(k => reg[k]).map(k => k + '=' + reg[k].state).join(',') : 'none',
+        direct};
+    }, path);
+    return ' [evidence ' + JSON.stringify(seen) + ']';
+  }catch(e){ return ' [evidence unavailable: ' + String(e).split('\n')[0] + ']'; }
+  finally{ await page.close().catch(() => {}); }
+}
 
 // DERIVED from tool-dirs.mjs (+ the two landing pages) so a new tool can never be
 // silently skipped by this real-Safari gate — see mobile.mjs for the same pattern.
@@ -69,7 +91,7 @@ for(const theme of ['light', 'dark']){
       ok(csp.length === 0, label + ': no CSP violations' + (csp.length ? ' — ' + csp.slice(0, 2).join(' | ') : ''));
       if(SHOTS) await page.screenshot({path: SHOTS + '/' + (base === E ? 'energy-' : '') + (path || 'home') + '-' + theme + '.png'});
     }catch(e){
-      ok(false, label + ': loads — ' + String(e).split('\n')[0]);
+      ok(false, label + ': loads — ' + String(e).split('\n')[0] + await workerEvidence(ctx, base, '/' + (path ? path + '/' : ''), e));
     }
     await page.close();
   }
@@ -319,7 +341,7 @@ for(const theme of ['light', 'dark']){
       ok(errs.length === 0, `${name} (webkit ${theme}): reader has no page errors` + (errs.length ? ' — ' + errs[0] : ''));
       ok(csp.length === 0, `${name} (webkit ${theme}): reader has no CSP violations` + (csp.length ? ' — ' + csp[0] : ''));
     }catch(e){
-      ok(false, `${name} (webkit ${theme}): reader flow — ` + String(e).split('\n')[0]);
+      ok(false, `${name} (webkit ${theme}): reader flow — ` + String(e).split('\n')[0] + await workerEvidence(ctx, base, path, e));
     }
     await page.close();
   }

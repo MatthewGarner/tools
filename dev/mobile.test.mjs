@@ -6,7 +6,7 @@ async function load(){
   const listeners = [];
   globalThis.addEventListener = (type, fn) => listeners.push({type, fn});
   const mod = await import('../assets/mobile.js?' + Math.random());
-  return {mod, fire: (type) => listeners.filter(l => l.type === type).forEach(l => l.fn())};
+  return {mod, fire: (type, event) => listeners.filter(l => l.type === type).forEach(l => l.fn(event))};
 }
 
 test('autoloadExample fires on first run and suppresses persistence until first interaction', async () => {
@@ -68,4 +68,80 @@ test('a page whose state is not text can hand over its own reader; the URL write
   assert.equal(mod.shouldPersist(), false);
   state = '{"f":"a*c"}';
   assert.equal(mod.shouldPersist(), true);
+});
+
+/* An example that arrives through the URL (a reload after a view change, a shared link) is not the reader's work either. */
+test('adoptExample: a document that equals a built-in example is not saved, until its text first differs', async () => {
+  const {mod} = await load();
+  let text = 'EXAMPLE B';
+  mod.adoptExample(() => text, ['EXAMPLE A', 'EXAMPLE B']);
+  assert.equal(mod.shouldSaveSource(text), false);        // the reload after a rail collapse
+  assert.equal(mod.shouldSaveSource(text), false);
+  text = 'EXAMPLE B!';
+  assert.equal(mod.shouldSaveSource(text), true);         // a real edit
+  assert.equal(mod.shouldSaveSource('EXAMPLE B'), true);  // sticky: undoing back to the example is still the reader's work
+});
+
+test('adoptExample leaves a document that is not an example alone', async () => {
+  const {mod} = await load();
+  mod.adoptExample(() => 'MY WORK', ['EXAMPLE']);
+  assert.equal(mod.shouldSaveSource('MY WORK'), true);
+});
+
+test('adoptExample never suppresses URL writes: view state keeps round-tripping on an adopted example', async () => {
+  const {mod} = await load();
+  mod.adoptExample(() => 'EXAMPLE', ['EXAMPLE']);
+  assert.equal(mod.shouldPersist(), true);                // a style, zoom or rail change is written
+  assert.equal(mod.shouldSaveSource('EXAMPLE'), false);   // and the reload after it still saves nothing
+});
+
+test('adoptExample after the rail-tab exception: the tab press writes the URL, the reload does not save', async () => {
+  const {mod, fire} = await load();
+  let text = 'EXAMPLE';
+  mod.autoloadExample(() => {}, () => text);              // first visit
+  fire('pointerdown');
+  assert.equal(mod.shouldPersist(), false);               // a tap alone writes nothing
+  fire('click', {target: {closest: sel => sel === '#railtab' ? {} : null}});
+  assert.equal(mod.shouldPersist(), true);                // chosen view is written
+  const reload = await load();                            // the reload: a new page, booted from that URL
+  reload.mod.adoptExample(() => text, ['EXAMPLE']);
+  assert.equal(reload.mod.shouldSaveSource(text), false);
+});
+
+test('picking an example from the File menu is not the reader\'s work, and the reader\'s earlier work is untouched', async () => {
+  const {mod, fire} = await load();
+  let text = 'MY WORK';
+  mod.adoptExample(() => text, ['EXAMPLE']);
+  assert.equal(mod.shouldSaveSource(text), true);         // their work, saved
+  text = 'EXAMPLE';                                         // the menu's own handler loads the example...
+  fire('click', {target: {closest: sel => sel === '[data-shell-examples-list] button' ? {} : null}});   // ...then the click bubbles up
+  assert.equal(mod.shouldSaveSource(text), false);
+  text = 'EXAMPLE!';
+  assert.equal(mod.shouldSaveSource(text), true);
+});
+
+test('a click elsewhere is not a menu pick', async () => {
+  const {mod, fire} = await load();
+  let text = 'EXAMPLE';
+  mod.adoptExample(() => text, []);
+  text = 'TYPED';
+  fire('click', {target: {closest: () => null}});
+  assert.equal(mod.shouldSaveSource(text), true);
+});
+
+test('a click on an Examples button that loads nothing never adopts the reader\'s own text', async () => {
+  const {mod, fire} = await load();
+  const own = 'MY OWN WORK';
+  mod.adoptExample(() => own, ['EXAMPLE']);
+  fire('click', {target: {closest: sel => sel === '[data-shell-examples-list] button' ? {} : null}});   // cancelled or failed pick: text unchanged
+  assert.equal(mod.shouldSaveSource(own), true);
+});
+
+test('a pick is adopted only when the text afterwards is one of the tool\'s examples, also on the autoload path', async () => {
+  const {mod, fire} = await load();
+  let text = 'EXAMPLE A';
+  mod.autoloadExample(() => {}, () => text, ['EXAMPLE A', 'EXAMPLE B']);
+  text = 'EXAMPLE B';
+  fire('click', {target: {closest: sel => sel === '[data-shell-examples-list] button' ? {} : null}});
+  assert.equal(mod.shouldSaveSource('EXAMPLE B'), false);
 });

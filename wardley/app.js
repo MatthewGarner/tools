@@ -21,7 +21,7 @@ import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {mapReadout} from './render.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {makeDragClickGuard} from './drag-click-guard.js';
 import {STARTER} from './starter.js';
@@ -446,8 +446,8 @@ paintKicker($('kicker'), '09', 'The landscape as text');
   if(!text){
     try{ text = localStorage.getItem('wardley-src') || ''; }catch(e){}
   }
-  if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */

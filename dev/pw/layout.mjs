@@ -582,6 +582,157 @@ scope.unscoped();
     (gaps.length ? ' — missing ' + gaps.join('; ') : ''), gaps.length === 0);
 }
 
+/* Roadmap Fit. A generated axis plus an undated column makes five or more columns the ordinary plan, and the time grid
+   used to keep its native width there (2306px for five) and pan silently under a Fit control. Fit now holds the whole
+   artefact in the pane for up to seven columns at 1280, with type no smaller than 0.7 of its designed size (the floor
+   Fit itself enforces: FIT_READABILITY_FLOOR); past that the page says the plan is too wide, never a silent pan. */
+if(scope.wants('/roadmap/')){
+  const DOC = n => 'title: Reading app roadmap\nlinks: https://tracker.example/browse/{key}\nhorizons: quarterly from Q1 2027 x' + (n - 1) + ', Later\n' +
+    'Q1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\n' +
+    'Q2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam] [needs: LAN-101]\nPlatform: Accessibility audit fixes [key: LAN-180] [fixed: 2027-06-28] -- regulator\'s deadline\n' +
+    'Later\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n';
+  for(const vw of [1280, 1440]) for(const cols of [4, 5, 6, 7, 8]){
+    const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + '/roadmap/#' + Buffer.from(DOC(cols), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await page.locator('#preview svg[data-chapter-layout="grid"]').waitFor();
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      let min = Infinity;
+      for(const t of svg.querySelectorAll('text, tspan')){
+        if(!t.textContent.trim()) continue;
+        const fs = parseFloat(getComputedStyle(t).fontSize) || 0;
+        if(fs) min = Math.min(min, fs * scale);
+      }
+      const note = document.querySelector('#fitnote');
+      return {pans: pv.scrollWidth - pv.clientWidth, minText: min, note: !!note && !note.hidden, noteText: note?.textContent || '',
+        fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
+    });
+    const tag = 'roadmap Fit at ' + vw + ', ' + cols + ' columns';
+    check(tag + ': Fit is selected', m.fit === 'true');
+    if(cols <= 7 || vw === 1440){
+      check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
+      if(cols >= 5) check(tag + ': the smallest text is at least 12px (' + m.minText.toFixed(1) + 'px)', m.minText >= 12);
+      check(tag + ': no too-wide note', !m.note);
+    } else {
+      check(tag + ': cannot fit, and the note says how many do and what to do (' + m.noteText.slice(0, 60) + ')', m.note && m.pans > 1 && /\d+ fit at a readable size/.test(m.noteText) && /100%/.test(m.noteText));
+    }
+    check(tag + ': no console errors', errors.length === 0);
+    await page.close();
+  }
+  /* the other views, collapsed rail, in the narrower panes a laptop gives (Fit on) */
+  for(const vw of [1024, 1100]) for(const style of ['board', 'focus', 'register']){
+    const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
+    await page.goto(BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + DOC(5), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await page.locator('#preview svg').waitFor();
+    await page.waitForTimeout(500);
+    const pans = await page.evaluate(() => { const pv = document.querySelector('#preview'); return pv.scrollWidth - pv.clientWidth; });
+    check('roadmap Fit at ' + vw + ', ' + style + ': #preview does not scroll sideways (overflow ' + pans + 'px)', pans <= 1);
+    await page.close();
+  }
+}
+
+/* The status note (paste confirmation, copied link) stands in the title row, right-aligned against File, and never over the
+   tool's name, File, Share or any control. At 1280 and 900 wide, with the longest message any tool emits, its whole text is
+   visible and its box meets nothing in the header or the page's controls. */
+for(const {path, hash, label} of [
+  {path: '/roadmap/', label: 'Roadmap', hash: '#' + Buffer.from('style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\n', 'utf8').toString('base64')},
+  {path: '/timeline/', label: 'Timeline', hash: ''},
+  {path: '/bets/', label: 'Bets', hash: ''},
+]) for(const vw of [1280, 900]){
+  if(!scope.wants(path)) continue;
+  const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
+  await page.waitForTimeout(600);
+  const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+  const r = await page.evaluate(LONG => {
+    const status = document.querySelector('.tool-status');
+    status.textContent = LONG;
+    return new Promise(res => setTimeout(() => {
+    const s = status.getBoundingClientRect();
+    const meets = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < s.right - 0.5 && r.right > s.left + 0.5 && r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5; };
+    const hits = [...document.querySelectorAll('h1, button, summary, a[href], select, input, textarea, [role="button"], [role="tab"]')]
+      .filter(el => !status.contains(el) && el.checkVisibility?.() !== false && meets(el))
+      .map(el => el.id || el.tagName.toLowerCase() + ':' + el.textContent.trim().slice(0, 14));
+    res({dropped: status.classList.contains('is-dropped'), hits, whole: status.scrollHeight <= status.clientHeight + 1, rowH: status.parentElement.getBoundingClientRect().height, inRow: s.top >= status.parentElement.getBoundingClientRect().top - 0.5 && s.bottom <= status.parentElement.getBoundingClientRect().bottom + 0.5, over: document.documentElement.scrollWidth > innerWidth});
+    }, 120));
+  }, LONG);
+  check(label + ' at ' + vw + ': the status note covers no title or control (' + (r.hits.join(', ') || 'none') + ')', r.hits.length === 0);
+  check(label + ' at ' + vw + ': the whole note is visible, in the title row (or under it when it cannot fit in two lines: ' + (r.dropped ? 'dropped' : 'in row') + '), with no sideways scroll', r.whole && (r.inRow || r.dropped) && !r.over);
+  check(label + ' at ' + vw + ': no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* On a 390 phone the status note is a bottom note: fixed to the viewport (so no ancestor's transform or filter has captured it),
+   the whole text visible (no clamp, no ellipsis), inside the screen, and clear of the header, the tool's name, the Edit rail
+   tab and the view picker. The longest message any tool emits is the paste confirmation with a large source, unread syntax
+   and a warning count. */
+for(const {path, label} of [
+  {path: '/roadmap/', label: 'Roadmap'},
+  {path: '/timeline/', label: 'Timeline'},
+  {path: '/map/', label: 'Map'},
+  {path: '/energy/risk/', label: 'Energy risk'},
+]){
+  if(!scope.wants(path)) continue;
+  const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  await page.goto(BASE + path, {waitUntil: 'networkidle'});
+  await page.waitForTimeout(700);
+  const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+  const r = await page.evaluate(LONG => {
+    const status = document.querySelector('.tool-status');
+    status.textContent = LONG;
+    return new Promise(res => setTimeout(() => {
+      const s = status.getBoundingClientRect(), cs = getComputedStyle(status);
+      const meets = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top; };
+      const name = document.querySelector('[data-tool-header] h1, h1');
+      const hits = [...document.querySelectorAll('button, summary, a[href], select, input, textarea, [role="button"], [role="tab"]')]
+        .filter(el => !status.contains(el) && el.checkVisibility?.() !== false && el.getBoundingClientRect().top < 600 && meets(el))
+        .map(el => el.id || el.textContent.trim().slice(0, 20) || el.tagName);
+      res({hits, nameHit: !!name && meets(name), pos: cs.position, whole: status.scrollHeight <= status.clientHeight + 1, ellipsis: cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' && cs.webkitLineClamp !== '', inside: s.top >= 0 && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth, bottomGap: innerHeight - s.bottom, over: document.documentElement.scrollWidth > innerWidth, size: parseFloat(cs.fontSize), full: status.textContent === LONG});
+    }, 50));
+  }, LONG);
+  check(label + ' phone: the status note is fixed to the viewport, inside it, at its bottom (gap ' + Math.round(r.bottomGap) + ')', r.pos === 'fixed' && r.inside && r.bottomGap < 40);
+  check(label + ' phone: the whole longest note is visible, no clamp or ellipsis', r.whole && !r.ellipsis && r.full);
+  check(label + ' phone: the note covers no control in the first screen (' + (r.hits.join(', ') || 'none') + ') and not the tool name', r.hits.length === 0 && !r.nameHit);
+  check(label + ' phone: the note is 12px or more and adds no sideways scroll', r.size >= 12 && !r.over);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  const after = await page.evaluate(() => { const s = document.querySelector('.tool-status').getBoundingClientRect(); return innerHeight - s.bottom; });
+  check(label + ' phone: the note stays at the bottom of the screen after scrolling (' + Math.round(after) + ')', after >= 0 && after < 40);
+  await ctx.close();
+}
+
+/* The Register's grouping (lane, outcome, status, owner) was hidden on a phone, so grouping by owner there meant editing the
+   source. It sits under the view picker now, each choice a 44px target, and the choice changes what is drawn. */
+if(scope.wants('/roadmap/')){
+  const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+  const page = await context.newPage();
+  const errors = trackErrors(page);
+  const src = 'style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\nNext\nCore: Streaks [owner: Sam]\nLater\nCore: Widget\n';
+  await page.goto(BASE + '/roadmap/#' + Buffer.from(src, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+  await page.locator('#preview svg').waitFor();
+  const owner = page.locator('#grouppicker [data-group="owner"]');
+  const shown = await owner.isVisible();
+  check('roadmap phone: the grouping picker is on screen under the Register', shown);
+  if(shown){
+    const box = await owner.boundingBox(), others = await page.locator('#grouppicker button:visible').count();
+    check('roadmap phone: each grouping choice is a 44px target (' + Math.round(box.height) + 'px high, ' + Math.round(box.width) + 'px wide)', box.height >= 44 && box.width >= 44);
+    check('roadmap phone: lane, outcome, status and owner are all offered (' + others + ')', others === 4);
+    check('roadmap phone: the picker stays inside the screen', box.x >= 0 && box.x + box.width <= 390);
+    await owner.click();
+    await page.waitForFunction(() => /No owner/.test(document.querySelector('#preview svg')?.textContent || ''));
+    const text = await page.evaluate(() => document.querySelector('#preview svg').textContent);
+    check('roadmap phone: choosing By owner groups the Register by owner and keeps it on one screen width', /Priya/.test(text) && /No owner/.test(text) &&
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    check('roadmap phone: By owner pressed', await owner.getAttribute('aria-pressed') === 'true');
+  }
+  check('roadmap phone: no console errors', errors.length === 0);
+  await context.close();
+}
+
 console.log(results.join('\n'));
 await browser.close();
 scope.report('layout', {...tally(results), min: 146});   // ~90% of 162 measured 2026-08-18 (was 189 of 211; the shared-module walk narrowed to the deep three, and the review restored the round-trip and width floor to all thirteen)

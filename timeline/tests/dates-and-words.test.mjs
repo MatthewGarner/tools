@@ -172,9 +172,8 @@ test('Starter: built from the day it is made, never stale, warning-free, with a 
   }
 });
 test('Office move example pins its clock and has nothing overdue', async () => {
-  const src = (await import('node:fs')).readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  const a = src.indexOf("name: 'Office move'"), b = src.indexOf('`', src.indexOf('`', a) + 1);
-  const m = parse(src.slice(src.indexOf('`', a) + 1, b));
+  const {EXAMPLES} = await import('../examples.js');
+  const m = parse(EXAMPLES.find(ex => ex.name === 'Office move').src);
   assert.equal(m.today, D('2026-07-01'));
   assert.equal(laneFits(m, m.today).stale, 0);
   assert.doesNotMatch(timelineReadout(m, T), /past (its|their) P90|OVERDUE/);

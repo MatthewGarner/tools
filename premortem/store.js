@@ -4,6 +4,18 @@
 
 export {toLink, fromLink} from './links.js';
 
+/* An example the reader has not changed is not their work: holds(doc) is true while doc is still exactly the seed,
+   and false from the first difference on (and for ever after, so changing it back is still their register). */
+export function unchangedSeed(seed){
+  let text = seed ? JSON.stringify(seed) : null;
+  return {holds(doc){
+    if(text === null) return false;
+    if(JSON.stringify(doc) === text) return true;
+    text = null;
+    return false;
+  }};
+}
+
 const KEY = id => 'premortem:' + id, IDX = 'premortem:index', TRASH = 'premortem:trash';
 
 export function makeStore(backend = localStorage){

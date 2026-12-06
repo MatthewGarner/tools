@@ -204,3 +204,28 @@ test('C11: markdown has "What this leaves out" from the page’s own strings; th
   const text = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
   for(const x of LEAVES_OUT) assert.ok(text.includes(x), 'not on the page: ' + x);
 });
+
+/* ---------- Polish 2026-12: what P5 and P95 are, said on the canvas and in every export ---------- */
+test('P5/P95: the canvas and the markdown say what the merchant ends are, in the engine\'s own terms', () => {
+  const key = engine.RANGE_KEY;
+  assert.match(key || '', /P5.*P95/, 'engine owns one sentence');
+  assert.match(key, /one year in 20/);
+  const {m, s} = run('merchant: 40..110\ntoll: 75');
+  for(const w of [1200, 390]){
+    const t = flat(render(m, s, {...ctx, width: w}));
+    assert.ok(t.includes(key), 'width ' + w + ': ' + t.slice(-300));
+  }
+  assert.ok(toMarkdown(m, s).includes(key), 'markdown');
+});
+
+test('phone: the verdict band keeps a readable measure beside its accent bar (a line holds 28 characters or more)', () => {
+  const {m, s} = run('merchant: 60..180\nfloor: 70 share 60% fee 5\ntoll: 95');
+  const real = t => String(t).length * 8;   // 16px Helvetica is about 8px a character
+  for(const width of [342, 358, 390]){
+    const svg = render(m, s, {...ctx, measure: real, width});
+    const lines = [...svg.matchAll(/<text [^>]*font-size="16"[^>]*>([^<]*)<\/text>/g)].map(x => x[1]);
+    assert.ok(lines.length >= 2, 'verdict drawn at ' + width);
+    const longest = Math.max(...lines.map(l => l.length));
+    assert.ok(longest >= 28, 'longest line at ' + width + ' is ' + longest + ' characters: ' + lines.join(' / '));
+  }
+});

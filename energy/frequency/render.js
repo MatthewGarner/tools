@@ -64,7 +64,6 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
   if(scene.ghost){
     const gpts = scene.ghost.points.map(point => `${r2(sx(point.time))},${r2(sy(point.frequency))}`).join(' ');
     P.push(`<polyline points='${gpts}' fill='none' stroke='${C.muted}' stroke-width='2' stroke-dasharray='6 4' opacity='0.55'/>`);
-    P.push(txt(sx(scene.ghost.nadir.time), sy(scene.ghost.nadir.frequency) - 10, scene.ghost.label, 12, C.muted, {anchor: 'middle'}));
   }
 
   // the frequency trace
@@ -75,6 +74,7 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
   P.push(`<circle cx='${r2(sx(scene.nadir.time))}' cy='${r2(sy(scene.nadir.frequency))}' r='4' fill='${C.ink}'/>`);
   const measure = ctx.measure ? s => ctx.measure(s, '12px sans-serif') : s => s.length * 7;
   const spot = placeTraceLabels(scene, {x0, x1, y0, y1}, {x: sx, y: sy}, measure, 12);   // clear of every line, the trace and each other
+  if(scene.ghost) P.push(txt(spot.ghost.x, spot.ghost.y, scene.ghost.label, 12, C.muted));
   P.push(txt(spot.nadir.x, spot.nadir.y, scene.nadir.label, 12, C.ink));
 
   // RoCoF: the initial fall rate, as a dashed tangent peeling off the trace at t=0

@@ -28,6 +28,19 @@ export const TAG_OWNER = /^owner\s*:\s*(.*)$/i;
 export const keyOk = v => /^\S{1,32}$/.test(v);
 export const ownerOk = v => !!v && !/\s(?:--|->)\s/.test(v) && !/[\r\n]/.test(v);
 /* 'status' | 'bet' | 'cond' | 'needs' | 'fixed' for a bracket tag the parser takes without a warning; null otherwise */
+/* How much of an item line can hold tags: up to the first ` -- ` or ` -> ` that is not inside a bracket (so an
+   owner written `[owner: A -- B]` is still seen, and refused, as a tag). */
+export function tagHeadLength(line){
+  let depth = 0;
+  for(let i = 0; i < line.length; i++){
+    const c = line[i];
+    if(c === '[') depth++;
+    else if(c === ']') depth = Math.max(0, depth - 1);
+    else if(!depth && /^\s(?:--|->)\s/.test(line.slice(i, i + 4))) return i;
+  }
+  return line.length;
+}
+
 export function classifyTag(text){
   const tag = String(text).trim();
   if(isStatusWord(tag)) return 'status';
@@ -638,12 +651,16 @@ export function parse(text, opts = {}){
     }
     let lane = '';
     const laneMatch = line.match(/^([^[\]]+?)\s*:\s+(.*)$/);
-    if(laneMatch){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
+    /* a colon after ` -- ` or ` -> ` belongs to the note or link, never to a lane */
+    if(laneMatch && !/\s(?:--|->)\s/.test(laneMatch[1])){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
 
     let status = null, betTag = null, condTag = null;
     const needRefs = [];
     let fixedTag = null, keyTag = null, ownerTag = null;
-    line = line.replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
+    /* tags live in the head, before ` -- note` / ` -> url`: a bracket in a note is a word, as it is to every writer */
+    const headLen = tagHeadLength(line);
+    const noteTail = line.slice(headLen);
+    line = (line.slice(0, headLen).replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
       const tag = tagRaw.trim();
       const s = STATUS_ALIASES[statusKey(tag)];
       if(s){ status = s; return ''; }   // status stays LAST-wins — deliberately unlike bet/cond below
@@ -799,7 +816,7 @@ export function parse(text, opts = {}){
 
       model.warnings.push('line ' + (ln+1) + ': unknown status [' + tag + '] — ignored (use done / doing / risk / blocked)');
       return '';
-    }).trim();
+    }) + noteTail).trim();
 
     /* self-condition: an item conditioning on the very bet it declares — the
        fork can never answer about itself, so the condition is dropped. */

@@ -43,6 +43,8 @@ body{padding-top:0;font-family:'DM Sans',system-ui,sans-serif}
 .forecast-analysis summary{cursor:pointer;color:var(--ink);width:fit-content;min-height:28px}
 @media (pointer:coarse),(max-width:520px){.forecast-analysis summary{min-height:44px;display:flex;align-items:center}}
 .forecast-analysis p{max-width:100ch;line-height:1.65}
+.forecast-analysis h3{margin:18px 0 6px;font-size:13px;color:var(--ink)}
+.forecast-analysis ul{margin:0;padding:0;list-style:none;max-width:100ch;line-height:1.65}
 #fontstatus{padding:12px 28px}#fontstatus[hidden]{display:none}
 #cmhost .cm-editor{min-height:440px}.handoffstatus{color:var(--st-risk-ink);font-size:13px;max-width:42ch}.handoffstatus:empty{display:none}
 .about{font-size:14px;line-height:1.7;margin-top:44px}.about summary{cursor:pointer;color:var(--muted)}.about p{max-width:85ch}

@@ -36,6 +36,19 @@ export function parseTakes(text){
     written: {n50: num[a], u50: unit[a], n90: num[b], u90: unit[b]}};
 }
 
+/* [before: Label] or [before: Label by 2w]: the reference, and the gap as whole days. A trailing " by X" is the gap only
+   when X is a duration; "Sign off by legal" is a label. */
+export function parseBefore(raw){
+  const text = String(raw).trim();
+  if(!text) return {ok: false, msg: '[before:] names no milestone, like [before: Publisher conference], so it is ignored'};
+  const m = text.match(/^(.*\S)\s+by\s+(\S.*)$/i);
+  if(!m) return {ok: true, ref: text, gapDays: 0};
+  const gap = parseTakes(m[2]);
+  if(gap.ok && gap.single) return {ok: true, ref: m[1].trim(), gapDays: Math.round(gap.p50), gapRaw: m[2].trim()};
+  /* not a duration: the whole text is the label unless the part before "by" is a milestone, which derive.js checks */
+  return {ok: true, ref: text, gapDays: 0, notDuration: {ref: m[1].trim(), rest: m[2].trim()}};
+}
+
 /* ---------- distributions on a day grid: {lo, cdf[]} — cdf[i] = P(finish <= lo + i) ---------- */
 const pointDist = day => ({lo: day, cdf: Float64Array.of(1)});
 const cdfAt = (D, t) => t < D.lo ? 0 : t >= D.lo + D.cdf.length - 1 ? 1 : D.cdf[t - D.lo];
@@ -162,14 +175,21 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   const keys = nodes.map(n => keyOf(n.label));
   const say = (i, msg) => warn(nodes[i].srcLine, msg);
 
+  /* a reference resolves by label alone: the exact one, else the one label that starts with it */
+  const lookup = ref => {
+    const r = keyOf(ref);
+    let hits = keys.flatMap((k, j) => k === r ? [j] : []);
+    if(!hits.length) hits = keys.flatMap((k, j) => r && k.startsWith(r) ? [j] : []);
+    return {hits, r};
+  };
+  const lineList = list => list.map(j => nodes[j].srcLine + 1).join(', ');
+
   /* 1. resolve each [after: …]: exact label, else the one label that starts with it */
   nodes.forEach(n => { n.preds = []; n.predRefs = new Map(); });
-  let refLinks = null;
+  let refLinks = null, beforeLinks = null;
   nodes.forEach((n, i) => {
     for(const ref of n.afterRefs || []){
-      const r = keyOf(ref);
-      let hits = keys.flatMap((k, j) => k === r ? [j] : []);
-      if(!hits.length) hits = keys.flatMap((k, j) => r && k.startsWith(r) ? [j] : []);
+      const {hits, r} = lookup(ref);
       const lines = list => list.map(j => nodes[j].srcLine + 1).join(', ');
       const bad = msg => say(i, msg);
       if(hits.length > 1) bad('"' + ref + '" matches more than one milestone (lines ' + lines(hits) + '), so the link is ignored');
@@ -185,6 +205,28 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
         bad('no milestone called "' + ref + '"' + (near ? ' (did you mean "' + near.label + '"?)' : '') + ', so the link is ignored');
       }
     }
+  });
+
+  /* 1b. resolve each [before: …]: a deadline is only ever checked against a [fixed] date. */
+  nodes.forEach((n, i) => {
+    if(!n.before) return;
+    let {hits, r} = lookup(n.before.ref);
+    let target = null;
+    const nd = n.before.notDuration, ndHits = nd && !hits.length ? lookup(nd.ref).hits : [];
+    if(ndHits.length === 1) say(i, '"' + nd.rest + '" is not a duration. Write [before: ' + nodes[ndHits[0]].label + ' by 2w]');
+    else if(hits.length > 1) say(i, '"' + n.before.ref + '" matches more than one milestone (lines ' + lineList(hits) + '), so the deadline is ignored');
+    else if(hits.length === 1){
+      const t = nodes[hits[0]];
+      if(hits[0] === i) say(i, '"' + n.label + '" is written as due before itself, so the deadline is ignored');
+      else if(t.kind !== 'dated' || t.item.status !== 'fixed')
+        say(i, '[before:] checks against a fixed date. To say "' + t.label + '" comes after "' + n.label + '", write [after: ' + n.label + '] on "' + t.label + '"');
+      else target = hits[0];
+    } else {
+      const near = nodes.find((o, j) => j !== i && editDistance(r, keys[j], 2) <= 2);
+      say(i, 'no milestone called "' + n.before.ref + '"' + (near ? ' (did you mean "' + near.label + '"?)' : '') + ', so the deadline is ignored');
+    }
+    n.beforeTarget = target;
+    if(target != null) (beforeLinks ||= []).push({srcLine: n.srcLine, ref: n.before.ref, targetLine: nodes[target].srcLine});
   });
 
   /* 2. loops: strongly connected groups. Every link inside one goes; the milestones stay named. */
@@ -222,6 +264,14 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
 
   const nodeId = [];                                      // each placed node's cache id: its own inputs plus its predecessors' ids
   const intern = str => { let i = ids.get(str); if(i === undefined){ if(ids.size >= CACHE_MAX){ ids.clear(); dists.clear(); } i = nextId++; ids.set(str, i); } return i; };
+  const deadlineOf = (node, day) => {
+    const t = nodes[node.beforeTarget], d = {day, gapDays: node.before.gapDays, targetLine: t.srcLine, targetLabel: t.label, targetDay: t.item.p50};
+    if(day < today){
+      d.passed = true;
+      warn(node.srcLine, 'the deadline for "' + node.label + '", ' + fmtItemDay({p50: day}) + ', is before today');
+    }
+    return d;
+  };
   for(const v of order){
     const n = nodes[v];
     if(n.kind === 'unplaceable') continue;
@@ -241,8 +291,20 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     else {
       const unplacedPred = n.preds.find(w => !placed[w]);
       if(unplacedPred !== undefined){
-        say(v, '"' + n.label + '" comes after "' + nodes[unplacedPred].label + '", which could not be placed, so "' + n.label + '" is left off the chart');
+        /* a predecessor placed backwards is on the chart with a start-by date, so "could not be placed" would contradict the page */
+        const why = nodes[unplacedPred].item?.startBy ? 'has a start-by date but no forecast finish' : 'could not be placed';
+        say(v, '"' + n.label + '" comes after "' + nodes[unplacedPred].label + '", which ' + why + ', so "' + n.label + '" is left off the chart');
         dropped.push(n); continue;
+      }
+      if(!n.preds.length && n.beforeTarget != null && !n.looped){
+        /* nothing to start from, but it must be done by a date: placed backwards. It has no finish forecast, so it
+           is not "placed" for anything that wants one (a later [after:] on it warns as it does today). */
+        const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays;
+        const sb = {p90Day: day - Math.round(n.takes.p90), p50Day: day - Math.round(n.takes.p50)};
+        sb.single = sb.p90Day === sb.p50Day;
+        item.p50 = item.p90 = day; item.single = true; item.startBy = sb;
+        item.deadline = deadlineOf(n, day);
+        continue;
       }
       if(!n.preds.length){
         if(!n.looped) say(v, '"' + n.label + '" cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
@@ -269,6 +331,12 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     item.drivers = need.map(w => nodes[w].srcLine);       // the predecessors its arithmetic is actually built on
     placed[v] = true;
   }
+  /* a deadline on a milestone that has a forecast: the chance its finish distribution reaches the deadline day */
+  nodes.forEach((n, v) => {
+    if(n.beforeTarget == null || !placed[v] || !n.item) return;
+    const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays;
+    n.item.deadline = {...deadlineOf(n, day), p: cdfAt(dist[v], day)};
+  });
   /* links as plain data (no object cycles): who this comes after, and who waits on it */
   const droppedSet = new Set(dropped);
   const ref = n => ({srcLine: n.srcLine, label: n.item.label, lane: n.item.lane, p50: n.item.p50, p90: n.item.p90});
@@ -286,5 +354,5 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   });
   const unplaced = [...nodes.filter(n => n.kind === 'unplaceable'), ...dropped].sort((a, b) => a.srcLine - b.srcLine)
     .map(n => ({srcLine: n.srcLine, lane: n.lane, label: n.label}));
-  return {dropped: dropped.map(n => n.item), unplaced, refLinks};
+  return {dropped: dropped.map(n => n.item), unplaced, refLinks, beforeLinks};
 }

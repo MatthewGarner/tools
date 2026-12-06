@@ -8,10 +8,10 @@ import {parse} from './parse.js';
 import {simulate, verdict, thresholdFigure, simKey, fmtUnit, RUN} from './engine.js';
 import {render as renderSvg, toMarkdown, receiptLines} from './render.js';
 import {createEditor} from './editor.js';
-import {validators, editField, addKeyLine, removeKeyLine, addedKeyTarget,
+import {validators, editField, pairBudgetEdit, addKeyLine, removeKeyLine, addedKeyTarget,
   addKeyReturnIdentity} from './edit-targets.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
@@ -434,6 +434,15 @@ previewEip = attachEditInPlace($('preview'), {
       if(ln >= 0) editor.removeLine(ln);
       return;
     }
+    if(el.dataset.field === 'budget'){
+      const pair = pairBudgetEdit(editor.getText(), value);
+      if(pair){   // one transaction: the cycles line states the total, the warranty line's term moves into it
+        const doc = editor.view.state.doc, a = doc.line(pair.line + 1), b = doc.line(pair.remove + 1);
+        const rm = pair.remove > pair.line ? {from: a.to, to: b.to} : {from: b.from, to: b.to + (b.to < doc.length ? 1 : 0)};
+        editor.view.dispatch({changes: [{from: a.from, to: a.to, insert: pair.next}, rm], userEvent: 'input.complete'});
+        return;
+      }
+    }
     const cur = editor.getLine(line);
     const next = editField(cur, el.dataset.field, value);
     if(next === cur) return;
@@ -515,8 +524,8 @@ watchNarrowBucket(stageEl, rerender);
   if(!text){
     try{ text = localStorage.getItem('cycles-src') || ''; }catch(e){}
   }
-  if(text) editor.setText(text);
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */

@@ -3,6 +3,8 @@
 import {PALETTE_NAMES} from '../../assets/series.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
+/* every key a line may start with: the config keys, then the four structure kinds (the source editor's highlighter is bound to this list by energy/tests/editor-keys.test.mjs) */
+export const KEYS = ['title', 'palette', 'accent', 'unit', 'verdict', 'merchant', 'floor', 'toll', 'insure'];
 const PARAM_KEYS = {floor: ['share', 'fee'], toll: ['fee'], insure: ['premium', 'attach', 'limit']};
 
 export function defaultLabel(kind, p){

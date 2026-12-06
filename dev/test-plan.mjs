@@ -18,6 +18,7 @@ export const SUITES = JSON.parse(readFileSync(new URL('./pw/package.json', impor
 export const FILTER_TOOLS = {
   'smoke.mjs': CORE_TOOLS,
   'mobile.mjs': CORE_TOOLS,
+  'untouched.mjs': ['roadmap','tree','why','map','wardley','bets','gauge','timeline','case','paths','proxy','premortem','energy/risk','energy/cycles'],
   'webkit.mjs': CORE_TOOLS,
   'layout.mjs': ['roadmap','tree','why','map','wardley','bets','gauge','timeline','case','paths','proxy','energy/risk','energy/cycles'],
   'check-eip.mjs': ['tree','why','roadmap','map','wardley','timeline','bets','gauge','paths','energy/risk','energy/cycles'],

@@ -3,7 +3,7 @@
    (numbers and escaped strings only inside them). */
 import {esc, txt, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.js';
 import {niceTicks} from '../../assets/series.js';
-import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT} from './engine.js';
+import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT, RANGE_KEY} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
@@ -95,8 +95,10 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   const vRaw = model.verdict == null ? '' : String(model.verdict).trim();
   const vAuthored = vRaw !== '' && vRaw.toLowerCase() !== 'off';
   const vText = riskVerdictLine(rows[fi], model);
-  const vLines = !vText ? [] : wrapText(vText, '16px ' + FONT, W - 96 - 60, ctx.measure);
-  const AXIS = isNarrow ? 34 : 52;
+  const vLines = !vText ? [] : wrapText(vText, '16px ' + FONT, isNarrow ? W - 66 - 30 : W - 96 - 60, ctx.measure);
+  /* the range key: phone wraps it under the axis, desktop sets it on a second line under the median key */
+  const keyLines = isNarrow ? wrapText(RANGE_KEY, '12px ' + FONT, W - 96, ctx.measure) : [RANGE_KEY];
+  const AXIS = (isNarrow ? 34 : 52) + keyLines.length * 18 + 4;
   /* phone-only ＋ Add structure capsule sits between the rows and the axis
      (edit && narrow — desktop/export goldens never reach this) */
   const ADDLEG = (edit && isNarrow) ? 52 : 0;
@@ -236,6 +238,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
     /* the key lives on the canvas so a deck screenshot does not depend on the page's own hint */
     parts.push(txt(x0, ay + 40, 'diamond = median (P50) · bar = P10–P90', 12, C.muted));
   }
+  keyLines.forEach((l, k) => parts.push(txt(isNarrow ? 48 : x0, ay + (isNarrow ? 40 : 60) + k * 18, l, 12, C.muted)));
 
   /* verdict band */
   if(vLines.length){
@@ -270,6 +273,7 @@ export function toMarkdown(model, sim){
   } else {
     for(const r of sim.rows){ const v = riskVerdictLine(r, model); if(v) lines.push('- **' + r.label + ':** ' + v); }
   }
+  lines.push('', RANGE_KEY);
   lines.push('', '### What this leaves out', '', ...LEAVES_OUT.map(x => '- ' + x));
   return (model.title ? '## ' + model.title + '\n\n' : '') + lines.join('\n');
 }

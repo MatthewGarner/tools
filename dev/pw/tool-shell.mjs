@@ -9,6 +9,7 @@ import {shellRegion} from '../sync-shell.mjs';
 import {SOURCE_TOOLS} from '../../assets/saved-work-keys.js';
 import {scopeFor} from './_scope.mjs';
 import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
+import {EXAMPLES as TIMELINE_EXAMPLES} from '../../timeline/examples.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -98,7 +99,7 @@ const EXAMPLE_NAMES = {
   wardley: ['Lantern platform', 'Online tea shop'], bets: ['Lantern portfolio', 'Quick gut check'], paths: ['Lantern'],
   proxy: ['Monitor a measure', 'Trade-off pending', 'Two theories'], rank: ['Classic product backlog', 'Lantern feature backlog', 'Ops & infra backlog'],
   roadmap: ['Reading app roadmap', 'Quarterly view', 'Simple (no lanes)'],
-  timeline: ['App launch programme', 'Six-quarter programme', 'Office move', 'Offline launch, a chain'],
+  timeline: TIMELINE_EXAMPLES.map(ex => ex.name),
   cycles: ['Wexcombe base case', 'Tight warranty', 'Optimistic OEM'], risk: ['Route to market', 'Optimiser fees', 'Wind PPA floor'],
   case: ['Morrow · paid tier', 'Lantern · invitations', 'Fieldnote · search', 'Morrow · decision review'],
   gauge: ['Q3 commitment review', 'App launch readiness', 'Confidence auction', 'What does “likely” mean?'],
@@ -465,6 +466,8 @@ for(const dir of SHELLS){
       const wc = await browser.newContext(laptopOpts), wp = await wc.newPage();
       if(dir === 'gauge') await wc.addInitScript(() => { if(!localStorage.getItem('__seeded')){ localStorage.setItem('__seeded', '1'); localStorage.setItem('gauge-saved', JSON.stringify([{name: 'Weekly question set', src: 'title: Weekly questions\nWill requests arrive on time? :: prob'}])); } });
       await wp.goto(originOf(dir) + '/' + dir + '/', {waitUntil: 'networkidle'}); await ready(wp);
+      /* Premortem's example register is not stored until the reader changes it (an untouched example is not work) */
+      if(dir === 'premortem'){ await wp.fill('[data-field="title"]', 'Launch premortem'); await wp.waitForFunction(() => !!localStorage.getItem('premortem:index')); }
       await fileItem(wp, 'Your work…');
       const wd = wp.getByRole('dialog', {name: panelName}); await wd.waitFor();
       const titles = await sectionTitles(wd), row = wd.locator('section[data-sec=workspaces] li').first();
@@ -482,7 +485,7 @@ for(const dir of SHELLS){
       ok((await sectionTitles(wd))[0] === entry.workspaces, `${dir}: restoring it returns it to the head of the dialog`);
       await wd.locator('section[data-sec=workspaces] a.recent-open').first().click();
       await wp.waitForLoadState('networkidle'); await ready(wp);
-      const opened = dir === 'gauge' ? (await docOf(wp)).includes('Weekly questions') : (await wp.locator(framed).first().inputValue()) === 'Lantern 2.0 launch';
+      const opened = dir === 'gauge' ? (await docOf(wp)).includes('Weekly questions') : (await wp.locator(framed).first().inputValue()) === 'Launch premortem';
       ok(opened, `${dir}: opening a ${entry.workspaces.toLowerCase()} record from Your work loads that record`);
       await wc.close();
     }

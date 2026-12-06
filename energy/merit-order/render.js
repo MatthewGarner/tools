@@ -13,6 +13,7 @@
    for storage that overlay IS the arbitrage spread. Marginal block + clearing
    line = accent; clearingPrice < 0 = err tint below £0 + worded label. */
 import {esc, txt, tint, wrapText} from '../../assets/svg.js';
+import {clearOfLine} from '../../assets/label-geometry.js';
 import {dispatch} from './engine.js';
 import {storageBid} from './stack.js';
 
@@ -228,11 +229,13 @@ export function renderStack(state, ctx, opts = {}){
           // demand drag); x-clamp to the plot so a left-edge marginal (e.g. negative-price wind)
           // can't clip off-canvas
           const halfW = ctx.measure(g.name, '700 11px ' + FONT) / 2;
-          const lx = Math.max(x0 + halfW, Math.min(x1 - halfW, midX));
+          const lx = clearOfLine(Math.max(x0 + halfW, Math.min(x1 - halfW, midX)), halfW * 2, sx(state.demand), x0, x1);   // and off the dotted demand line
           rows.push(txt(lx, labelY, g.name, 11, C.accent, {weight: 700, anchor: 'middle'}));
         } else {
           // when demand is unmet no price clears, so the last plant is the last offer, not the price-setter
-          rows.push(txt(midX, labelY, isShort(result) ? 'LAST OFFER' : 'MARGINAL · sets the price', 11, C.accent, {weight: 700, anchor: 'middle', halo: C.card}));
+          const badge = isShort(result) ? 'LAST OFFER' : 'MARGINAL · sets the price';
+          const bx = clearOfLine(midX, ctx.measure(badge, '700 11px ' + FONT), sx(state.demand), x0, x1);   // off the dotted demand line
+          rows.push(txt(bx, labelY, badge, 11, C.accent, {weight: 700, anchor: 'middle', halo: C.card}));
         }
       }
       rows.push('</g>');

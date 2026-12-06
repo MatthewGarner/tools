@@ -9,7 +9,7 @@ export const SHARDS = [
   {name:'eip', suites:['check-eip.mjs','tool-shell-pages-1.mjs','tool-shell-pages-4.mjs'], browsers:'chromium'},
   {name:'mobile-core', suites:['mobile.mjs','pwa.mjs','pwa-upgrade.mjs','recent-work.mjs','chapter-interactions.mjs','export-fidelity.mjs','design-bar.mjs','tool-shell-pages-2.mjs'], browsers:'chromium'},
   {name:'motion-webkit', suites:['motion.mjs','webkit.mjs','check.mjs','paths-budget.mjs','map.mjs','tool-shell-pages-3.mjs'], browsers:'chromium webkit'},
-  {name:'layout-gauge', suites:['chapter.mjs','energy-design-bar.mjs','workshop-design.mjs','first-screen.mjs','tool-shell.mjs','layout.mjs','signal.mjs','intraday-export.mjs','frequency.mjs','case.mjs','proxy.mjs','assistant-roundtrip.mjs'], browsers:'chromium'},
+  {name:'layout-gauge', suites:['chapter.mjs','energy-design-bar.mjs','workshop-design.mjs','first-screen.mjs','tool-shell.mjs','layout.mjs','signal.mjs','intraday-export.mjs','frequency.mjs','case.mjs','proxy.mjs','assistant-roundtrip.mjs','untouched.mjs'], browsers:'chromium'},
 ];
 
 export const ALL_SUITES = SHARDS.flatMap(s => s.suites);
@@ -31,7 +31,7 @@ export const SUITE_SECONDS = {
   'chapter.mjs': 45, 'chapter-interactions.mjs': 20, 'timeline.mjs': 20, 'export-fidelity.mjs': 50,
   'smoke.mjs': 147, 'check-eip.mjs': 208, 'paths-budget.mjs': 28, 'mobile.mjs': 170, 'motion.mjs': 56,
   'layout.mjs': 103, 'webkit.mjs': 56, 'gauge.mjs': 27, 'check.mjs': 30,
-  'pwa.mjs': 15, 'pwa-upgrade.mjs': 4, 'signal.mjs': 4, 'map.mjs': 5, 'case.mjs': 3, 'proxy.mjs': 6, 'assistant-roundtrip.mjs': 60,
+  'pwa.mjs': 15, 'pwa-upgrade.mjs': 4, 'signal.mjs': 4, 'map.mjs': 5, 'case.mjs': 3, 'proxy.mjs': 6, 'assistant-roundtrip.mjs': 60, 'untouched.mjs': 200,
   'intraday-export.mjs': 24, 'frequency.mjs': 10,
 };
 

@@ -130,6 +130,28 @@ try{
   assert.match(await q.locator('#preview svg').innerHTML(),/>after Sync engine</,'and names them under the label');
   await n.close();evidence.push({chain:true});
  }
+ /* deadlines: at 1280 no deadline, After or Takes line breaks mid-phrase in Field or the Register, the Deadlines group is its own list, and the panels open under their row */
+ {
+  const REVIEW=`title: Offline launch\ntoday: 2027-02-01\nProduct: Spec signed off 2027-01-20 [done]\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nEngineering: QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w] // marketing need the build two weeks before\nApp: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference]\nApp: Beta with 200 readers [after: QA] [takes: 2w] [before: Publisher conference by 2w]\nMarketing: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]\nMarketing: Landing page 2027-05-01 .. 2027-06-20 [before: Publisher conf by 10d]\nPublisher conference 2027-07-10 [fixed] [lead: 2w]`;
+  const WHOLE=['≈ 86% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
+  for(const dark of [false,true])for(const style of ['field','register']){
+   const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+   await p.goto(BASE+'/timeline/#'+enc(REVIEW+'\nstyle: '+style),{waitUntil:'networkidle'});await ready(p,9);
+   const texts=await p.locator('#preview svg text').allTextContents();
+   const wanted=style==='field'?WHOLE.filter(t=>!/^(After|Takes)/.test(t)):WHOLE;
+   for(const line of wanted)assert.ok(texts.includes(line),`${style}${dark?' dark':''}: "${line}" is one whole line, in ${JSON.stringify(texts.filter(t=>/finish|before|Start|odds|After|Takes/.test(t)))}`);
+   const [plotW,W]=await p.locator('#preview svg').evaluate(el=>[+el.dataset.plot.split(' ')[1],el.viewBox.baseVal.width]);   // drawn at one width and scaled to fit: measure in drawing units
+   assert.ok(plotW>=W*0.42-1,`${style}: the plot keeps 42% of the width (${Math.round(plotW)} of ${Math.round(W)})`);
+   await p.locator('summary',{hasText:'Forecast analysis'}).click();
+   const list=await p.locator('#deadlinelist li').allTextContents();
+   assert.equal(list[0].startsWith('Beta with 200 readers: ≈ 75% to finish by 26 Jun 2027'),true,'worst first: '+list[0]);
+   assert.ok(list.at(-1).startsWith('Press kit: start by'),'start-by last');
+   assert.ok(!(await p.locator('#readout').innerText()).includes('to finish by'),'the run-on readout holds no deadline');
+   if(!dark&&style==='field')await p.screenshot({path:join(out,'deadlines-1280.png'),fullPage:true});
+   await c.close();
+  }
+  evidence.push({deadlines:true});
+ }
  /* closing the source rail from its own tab used to leave focus on nothing (document.body) */
  {
   const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));

@@ -1,6 +1,6 @@
 /* Pure text rewrites for /timeline edit-in-place. No DOM; the text is the model. */
 import {parse, parseDate, parseLead, parseStarted, STATUSES, STYLES, FONTS} from './parse.js';
-import {parseTakes} from './derive.js';
+import {parseTakes, parseBefore} from './derive.js';
 
 const CONFIG_LINE = /^(title|palette|accent|font|style|today|verdict)\s*:/i;
 const DATE_RE = /\d{4}-\d{2}(?:-\d{2})?/;
@@ -77,6 +77,20 @@ export function setAfter(line, titles){
   return (takes >= 0 ? stem.slice(0, takes) + ' ' + tags + stem.slice(takes) : stem + ' ' + tags) + tail;
 }
 
+/* Write (or clear) the one [before: …] tag on a line: the fixed milestone's title and an optional gap like 2w. It lands
+   after the other tags, always before the // note. A gap that is not one duration is a no-op. */
+/* a gap is empty or one duration like 2w, 10d, 1.5w */
+export const beforeGapOk = g => { const t = String(g ?? '').trim(); if(!t) return true; const p = parseBefore('x by ' + t); return p.ok && p.ref === 'x' && p.gapDays > 0; };
+export function setBefore(line, title, gap = ''){
+  const ref = String(title ?? '').trim(), g = String(gap ?? '').trim();
+  const noteM = line.match(/\s*\/\/.*$/), head = noteM ? line.slice(0, noteM.index) : line, tail = noteM ? line.slice(noteM.index) : '';
+  const stem = head.replace(/\s*\[\s*before\s*:[^\]]*\]/ig, '').trimEnd();
+  if(!ref) return stem + tail;
+  if(!afterTitleOk(ref)) return line;
+  if(!beforeGapOk(g)) return line;
+  return stem + ' [before: ' + ref + (g ? ' by ' + g : '') + ']' + tail;
+}
+
 /* Rename a milestone AND every [after: …] on other lines that resolved to it (exact or unique-prefix), as one rewrite of
    the text, so one undo restores all of it. The parser says which references resolved to which line. */
 export function renameMilestone(text, srcLine, oldRaw, newRaw){
@@ -92,6 +106,16 @@ export function renameMilestone(text, srcLine, oldRaw, newRaw){
       const noteAt = lines[at].indexOf('//'), cut = noteAt < 0 ? lines[at].length : noteAt;
       lines[at] = lines[at].slice(0, cut).replace(/\[\s*after\s*:\s*([^\]]*)\]/gi, (m, ref) => refs.has(ref.trim()) ? '[after: ' + label + ']' : m) + lines[at].slice(cut);
     }
+  }
+  /* a [before: …] that named it follows the rename the same way, gap and all */
+  const dues = new Map();
+  for(const l of parse(text).beforeLinks || []) if(l.targetLine === srcLine) (dues.get(l.srcLine) || dues.set(l.srcLine, new Set()).get(l.srcLine)).add(l.ref.trim());
+  if(afterTitleOk(label)) for(const [at, refs] of dues){
+    const noteAt = lines[at].indexOf('//'), cut = noteAt < 0 ? lines[at].length : noteAt;
+    lines[at] = lines[at].slice(0, cut).replace(/\[\s*before\s*:\s*([^\]]*)\]/gi, (m, inner) => {
+      const p = parseBefore(inner);
+      return p.ok && refs.has(p.ref.trim()) ? '[before: ' + label + (p.gapRaw ? ' by ' + p.gapRaw : '') + ']' : m;
+    }) + lines[at].slice(cut);
   }
   return lines.join('\n');
 }

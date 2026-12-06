@@ -7,8 +7,8 @@ import {duration} from './duration.js';
 
 const keyed = m => m.items.map(it => ({
   key: it.identity || (it.lane + '|' + it.label), label: it.label, lane: it.lane, note: it.note, rawDates: it.rawDates, month: it.month,
-  state: [it.p50, it.p90, it.status || '', it.single ? 'point' : 'range', it.started ?? ''].join(','),
-  p50: it.p50, p90: it.p90, status: it.status || '', single: !!it.single, started: it.started ?? null,
+  state: [it.p50, it.p90, it.status || '', it.single ? 'point' : 'range', it.started ?? '', it.deadline?.day ?? ''].join(','),
+  p50: it.p50, p90: it.p90, status: it.status || '', single: !!it.single, started: it.started ?? null, deadline: it.deadline?.day ?? null,
 }));
 
 export function timelineDiff(oldModel, model){
@@ -18,10 +18,10 @@ export function timelineDiff(oldModel, model){
 export function timelineDiffView(d, since){
   const byKey = new Map();
   const slips = [];
-  let widened = 0, narrowed = 0, completed = 0, statusChanged = 0, startsChanged = 0;
+  let widened = 0, narrowed = 0, completed = 0, statusChanged = 0, startsChanged = 0, deadlinesChanged = 0;
   for(const [k, {from, item}] of d.moved){
-    const [p50, p90, oldStatus = '', oldKind = 'range', oldStart = ''] = String(from).split(',');
-    const oldP50 = Number(p50), oldP90 = Number(p90), oldStarted = oldStart === '' ? null : Number(oldStart);
+    const [p50, p90, oldStatus = '', oldKind = 'range', oldStart = '', oldDue = ''] = String(from).split(',');
+    const oldP50 = Number(p50), oldP90 = Number(p90), oldStarted = oldStart === '' ? null : Number(oldStart), oldDeadline = oldDue === '' ? null : Number(oldDue);
     const slipDays = item.p50 - oldP50;
     const history = [];
     if(oldP50 !== item.p50) history.push('p50');
@@ -29,7 +29,9 @@ export function timelineDiffView(d, since){
     if(oldStatus === 'fixed' && item.status !== 'fixed') history.push('fixed');
     if(oldStatus !== 'fixed' && item.status === 'fixed') history.push('forecast');
     if(oldStarted !== item.started){ history.push('started'); startsChanged++; }
-    byKey.set(k, {oldStarted, oldP50, oldP90, oldStatus, oldKind, history, slipDays});
+    const newDeadline = item.deadline ?? null;
+    if(oldDeadline !== newDeadline){ history.push('deadline'); deadlinesChanged++; }
+    byKey.set(k, {oldDeadline, oldStarted, oldP50, oldP90, oldStatus, oldKind, history, slipDays});
     const nowDone = item.status === 'done' && oldStatus !== 'done';
     if(slipDays !== 0) slips.push({label: item.label, days: slipDays});
     else if(nowDone) completed++;                       // a range marked done: finished, not "narrowed"
@@ -48,6 +50,7 @@ export function timelineDiffView(d, since){
   if(completed) bits.push(completed + ' completed');
   if(statusChanged) bits.push(statusChanged + (statusChanged === 1 ? ' status change' : ' status changes'));
   if(startsChanged) bits.push(startsChanged + (startsChanged === 1 ? ' start changed' : ' starts changed'));
+  if(deadlinesChanged) bits.push(deadlinesChanged + (deadlinesChanged === 1 ? ' deadline changed' : ' deadlines changed'));
   if(d.added.length) bits.push(d.added.length + ' new');
   if(d.dropped.length) bits.push(d.dropped.length + ' dropped');
   const sinceLine = 'Since ' + since + ': ' + (bits.length ? bits.join(' · ') : d.any ? 'changed' : 'nothing moved') + '.';

@@ -29,7 +29,7 @@ const CHARGE_FORM = /^%\s*of\s+(?:the\s+)?(?:median\s+)?spread$/i;
 const PER_DAY = new RegExp('^(' + NUM + ')\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\s+)\\s*day(?:\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?))?$', 'i');
 const FADE_FORM = new RegExp('^%\\s*(over|at)\\s+(' + NUM + ')\\s*(?:full\\s+)?cycles?$', 'i');
 export const REQUIRED = ['battery', 'spread', 'rte', 'fade', 'calendar', 'cycles'];
-const KEYS = ['title', 'verdict', 'accent', 'palette', 'battery', 'spread', 'charge', 'second',
+export const KEYS = ['title', 'verdict', 'accent', 'palette', 'battery', 'spread', 'charge', 'second',
   'drift', 'rte', 'fade', 'calendar', 'cycles', 'warranty', 'augment', 'discount'];
 
 /* refused: inputs the engine cannot solve (0 MWh, a horizon under 1 year ...). A refused model is

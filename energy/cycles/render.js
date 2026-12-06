@@ -9,12 +9,14 @@ import {esc, txt, tint, wrapText, editTarget} from '../../assets/svg.js';
 import {niceTicks} from '../../assets/series.js';
 import {fmtUnit, fmtPrice, fmtRough, verdict, LEAVES_OUT, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
+import {placeLabels} from './labels.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => String(Number(Number(v).toPrecision(4)));
 /* the same grouping the receipt and the warnings use ("10,950"); display only, the edit targets keep the bare number */
-const group = v => numStr(v).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+const grp = s => String(s).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+const group = v => grp(numStr(v));
 const budgetLabel = cy => 'budget ' + group(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
 /* the charge pill prints the line as written: £/MWh numbers, or "45% of spread" */
 function chargeParts(model){
@@ -99,6 +101,7 @@ export function render(model, out, ctx, {edit = false} = {}){
 
   /* one capsule, two editable numbers: "key lo..hi" with lo/hi as separate targets */
   const rangePill = (x, y, key, loS, hiS, fieldBase, line, suffix = '') => {
+    const rawLo = loS, rawHi = hiS; loS = grp(loS); hiS = grp(hiS);   // shown grouped; the edit targets keep the bare numbers
     const mono = '600 12px -apple-system,sans-serif';
     const wKey = ctx.measure(key + ' ', mono), wLo = ctx.measure(loS, mono),
       wDots = ctx.measure('..', mono), wHi = ctx.measure(hiS + suffix, mono);
@@ -111,11 +114,11 @@ export function render(model, out, ctx, {edit = false} = {}){
     const gAttr = f => edit ? ' data-edit=\'num\' data-line=\'' + line + '\' data-raw=\'' + esc(f.raw) +
       '\' data-field=\'' + f.field + '\' style=\'cursor:text\' tabindex=\'0\' role=\'button\'' +
       ' aria-label=\'Edit ' + esc(key) + ' ' + (f.field.endsWith('Lo') ? 'low' : 'high') + ' value\'' : '';
-    parts.push('<g' + gAttr({raw: loS, field: fieldBase + 'Lo'}) + '>' +
+    parts.push('<g' + gAttr({raw: rawLo, field: fieldBase + 'Lo'}) + '>' +
       txt(x + 10 + wKey, y + 15, loS + (single ? suffix : ''), 12, C.ink, {weight: 600}) + '</g>');
     if(!single){
       parts.push(txt(x + 10 + wKey + wLo, y + 15, '..', 12, C.muted, {weight: 600}));
-      parts.push('<g' + gAttr({raw: hiS, field: fieldBase + 'Hi'}) + '>' +
+      parts.push('<g' + gAttr({raw: rawHi, field: fieldBase + 'Hi'}) + '>' +
         txt(x + 10 + wKey + wLo + wDots, y + 15, hiS + suffix, 12, C.ink, {weight: 600}) + '</g>');
     }
     return w + 8;
@@ -188,8 +191,10 @@ export function render(model, out, ctx, {edit = false} = {}){
   const b2Rows = isNarrow ? flowRows(b2w) : 1;
   const b3Rows = isNarrow ? flowRows(b3w) : 1;
   const B1H = isNarrow ? 124 + b1Rows * 28 + wrapN(vT) * 22 : 178 + wrapN(vT) * 22;
-  const B2H = model.second ? (isNarrow ? 96 + b2Rows * 28 + wrapN(vS) * 22 : 128 + wrapN(vS) * 22) : 84;
-  const b3h = model.augment ? (isNarrow ? 322 + b3Rows * 28 + wrapN(vA) * 22 : 250 + 48 + 30 + wrapN(vA) * 22) : 84;
+  /* the shared price axis (bands 1-2) lives in band 2's card, between the ribbon and the pills, so it is wholly inside the band
+     it scales; a band 2 that is only a prompt keeps the axis in its own bottom row */
+  const B2H = model.second ? (isNarrow ? 110 + b2Rows * 28 + wrapN(vS) * 22 : 142 + wrapN(vS) * 22) : (isNarrow ? 112 : 96);
+  const b3h = model.augment ? (isNarrow ? 340 + b3Rows * 28 + wrapN(vA) * 22 : 250 + 48 + 50 + wrapN(vA) * 22) : 84;
   const H = TOP + B1H + GAP + B2H + GAP + b3h + 40;
 
   parts.push('<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'' + W + '\' height=\'' + H +
@@ -251,8 +256,8 @@ export function render(model, out, ctx, {edit = false} = {}){
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
     const fp = fadeParts(model);
     px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
-    /* a rate + warranty pair has no total on any line to edit: the pill is a plain readout (edit the rate or the warranty) */
-    px += pill(px, row1, budgetLabel(cy), cy.fromWarranty ? {col: C.ink} : {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
+    /* a rate + warranty pair has no total on any line: editing the pill states the total on the cycles line (edit-targets pairBudgetEdit) */
+    px += pill(px, row1, budgetLabel(cy), {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
     pill(px, row1, 'over ' + cy.years + 'yr', cy.fromWarranty
       ? {field: 'warrantyYears', raw: numStr(cy.years), line: ln('warranty')}   // the term lives on the warranty line
       : {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
@@ -303,12 +308,12 @@ export function render(model, out, ctx, {edit = false} = {}){
     else parts.push(txt(44, y + 56, 'add second: 40..60% to price the second cycle', 13.5, C.muted));
   }
 
-  /* ================= shared axis for bands 1–2 ================= */
+  /* ================= shared axis for bands 1–2 (inside band 2's card) ================= */
   {
-    const ay = y + B2H + 2;
+    const ay = model.second && out.second ? y + 40 + 30 + 14 : y + B2H - 14;
     for(const t of niceTicks(axMin, axMax))
-      parts.push(txt(vX(t), ay + 12, numStr(t), 11, C.muted, {anchor: 'middle'}));
-    if(!isNarrow) parts.push(txt(x0 - 8, ay + 12, '£/MWh net', 11, C.muted, {anchor: 'end', weight: 600}));
+      parts.push(txt(vX(t), ay, numStr(t), 11, C.muted, {anchor: 'middle'}));
+    if(!isNarrow) parts.push(txt(x0 - 8, ay, '£/MWh net', 11, C.muted, {anchor: 'end', weight: 600}));
   }
 
   /* ================= band 3: the asset life ================= */
@@ -316,16 +321,49 @@ export function render(model, out, ctx, {edit = false} = {}){
   if(model.augment && out.augment){
     card(y, b3h);
     caption(y + 26, 'THE ASSET LIFE');
-    const fy = y + 44, fh = 190;
-    const yrX = i => x0 + (i + 0.5) / out.H * (x1 - x0);
+    const fy = y + (isNarrow ? 62 : 44), fh = 190;
+    /* the two end-of-line labels get their own gutter right of the plot, so each sits beside the line it names */
+    const MS = t => ctx.measure(t, '10.5px ' + FONT);
+    const sohT = 'SoH ' + Math.round(out.soh[out.H - 1].p50 * 100) + '%';
+    const burnT = Math.round(out.burndown[out.H - 1]) + ' cycles left';
+    const xe = x1 - Math.ceil(Math.max(MS(sohT), MS(burnT))) - 14;
+    const yrX = i => x0 + (i + 0.5) / out.H * (xe - x0);
     const maxRev = Math.max(...out.fan.map(f => f.p90)) || 1;
     const rY = v => fy + fh - v / maxRev * fh;
+    const sy = fy + fh + 26, sh = 40;
+    const b0 = out.burndown[0] || 1;
+    const poly = pts => pts.slice(1).map((q, i) => [pts[i], q]);
+    const fanP90 = out.fan.map((f, i) => [yrX(i), rY(f.p90)]), fanP10 = out.fan.map((f, i) => [yrX(i), rY(f.p10)]),
+      fanP50 = out.fan.map((f, i) => [yrX(i), rY(f.p50)]);
+    const sohPts = out.soh.map((s, i) => [yrX(i), sy + sh - s.p50 * sh]), budPts = out.burndown.map((bd, i) => [yrX(i), sy + sh - (bd / b0) * sh]);
+    /* every second year from 11 years up, and wider steps when the labels would otherwise touch (a 30-year life on a phone) */
+    const yw = ctx.measure('y' + out.H, '10.5px ' + FONT) + 8;
+    let yStep = out.H > 10 ? 2 : 1; while(yStep < out.H && (xe - x0) / out.H * yStep < yw) yStep++;
+    const years = []; for(let i = 0; i < out.H; i += yStep) years.push(i);
+    const yearBoxes = years.map(i => { const t = 'y' + (i + 1), w = ctx.measure(t, '10.5px ' + FONT); return {x0: yrX(i) - w / 2, x1: yrX(i) + w / 2, y0: fy + fh + 16 - 8.4, y1: fy + fh + 16 + 2.1}; });
+    const capW = ctx.measure('THE ASSET LIFE', '11.5px ' + FONT) * 1.25;
+    const capBox = {x0: 44, x1: 44 + capW, y0: y + 26 - 9.2, y1: y + 26 + 2.3};
+    const startT = fmtUnit(out.fan[0].p50, '£/yr'), fanT = isNarrow ? 'fan P10–P90' : 'revenue fan P10–P90';
+    const wMid = out.augment.window ? (yrX(out.augment.window[0] - 1) + yrX(out.augment.window[1] - 1)) / 2 : 0;
+    const M = (t, size) => ctx.measure(t, size + 'px ' + FONT);
+    /* upper plot: the window label, the first-year figure and the fan key; lower strip: the two end labels */
+    const top = placeLabels({frame: {x0: 30, x1: W - 30, y0: y + 34, y1: fy + fh + 2}, measure: M,
+      segs: [...poly(fanP90), ...poly(fanP10), ...poly(fanP50)], boxes: [capBox, ...yearBoxes],
+      labels: [
+        {id: 'start', text: startT, size: 11, anchor: isNarrow ? 'start' : 'end', x: isNarrow ? 48 : x0 - 8, y: isNarrow ? fy - 8 : rY(out.fan[0].p50) + 4},
+        {id: 'fan', text: fanT, size: 11, anchor: 'end', x: x1 - 4, y: fy + 12},
+        ...(out.augment.window ? [{id: 'win', text: 'augment window', size: 11, anchor: 'middle', x: wMid, y: isNarrow ? fy + fh - 8 : fy + 14}] : [])]});
+    const low = placeLabels({frame: {x0: x0, x1: W - 30, y0: sy - 6, y1: sy + sh + 10}, measure: M,
+      segs: [...poly(sohPts), ...poly(budPts), [[x0, sy + sh + 4], [xe, sy + sh + 4]]], boxes: [],
+      labels: [
+        {id: 'soh', text: sohT, size: 10.5, anchor: 'start', x: yrX(out.H - 1) + 8, y: sy + sh - out.soh[out.H - 1].p50 * sh + 4},
+        {id: 'burn', text: burnT, size: 10.5, anchor: 'start', x: yrX(out.H - 1) + 8, y: sy + sh - (out.burndown[out.H - 1] / b0) * sh + 4}]});
     /* augment window shading */
     if(out.augment.window){
       const [w0, w1] = out.augment.window;
       parts.push('<rect x=\'' + (yrX(w0 - 1) - 8).toFixed(1) + '\' y=\'' + fy + '\' width=\'' +
         (yrX(w1 - 1) - yrX(w0 - 1) + 16).toFixed(1) + '\' height=\'' + fh + '\' fill=\'' + tint(accent) + '\'/>');
-      parts.push(txt((yrX(w0 - 1) + yrX(w1 - 1)) / 2, isNarrow ? fy + fh - 8 : fy + 14, 'augment window', 11, C.ink, {anchor: 'middle'}));
+      parts.push(txt(top.win.x, top.win.y, 'augment window', 11, C.ink, {anchor: 'middle'}));
     }
     /* fan */
     let up = '', dn = '';
@@ -337,24 +375,21 @@ export function render(model, out, ctx, {edit = false} = {}){
     let mid = '';
     out.fan.forEach((f, i) => { mid += (i ? ' L' : 'M') + yrX(i).toFixed(1) + ' ' + rY(f.p50).toFixed(1); });
     parts.push('<path d=\'' + mid + '\' fill=\'none\' stroke=\'' + accent + '\' stroke-width=\'2.5\'/>');
-    parts.push(txt(isNarrow ? 48 : x0 - 8, isNarrow ? fy + 12 : rY(out.fan[0].p50) + 4, fmtUnit(out.fan[0].p50, '£/yr'), 11, C.muted, {anchor: isNarrow ? 'start' : 'end'}));
-    parts.push(txt(x1 - 4, fy + 12, isNarrow ? 'fan P10–P90' : 'revenue fan P10–P90', 11, C.muted, {anchor: 'end'}));
+    parts.push(txt(top.start.x, top.start.y, startT, 11, C.muted, {anchor: isNarrow ? 'start' : 'end'}));
+    parts.push(txt(top.fan.x, top.fan.y, fanT, 11, C.muted, {anchor: 'end'}));
     /* years axis */
-    for(let i = 0; i < out.H; i += (out.H > 10 ? 2 : 1))
+    for(const i of years)
       parts.push(txt(yrX(i), fy + fh + 16, 'y' + (i + 1), 10.5, C.muted, {anchor: 'middle'}));
     /* state strip */
-    const sy = fy + fh + 26, sh = 40;
-    parts.push('<line x1=\'' + x0 + '\' y1=\'' + (sy + sh + 4) + '\' x2=\'' + x1 + '\' y2=\'' + (sy + sh + 4) +
+    parts.push('<line x1=\'' + x0 + '\' y1=\'' + (sy + sh + 4) + '\' x2=\'' + xe + '\' y2=\'' + (sy + sh + 4) +
       '\' stroke=\'' + C.border + '\'/>');
     let sohD = '', budD = '';
-    const b0 = out.burndown[0] || 1;
-    out.soh.forEach((s, i) => { sohD += (i ? ' L' : 'M') + yrX(i).toFixed(1) + ' ' + (sy + sh - s.p50 * sh).toFixed(1); });
-    out.burndown.forEach((b, i) => { budD += (i ? ' L' : 'M') + yrX(i).toFixed(1) + ' ' + (sy + sh - (b / b0) * sh).toFixed(1); });
+    sohPts.forEach((q, i) => { sohD += (i ? ' L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); });
+    budPts.forEach((q, i) => { budD += (i ? ' L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); });
     parts.push('<path d=\'' + sohD + '\' fill=\'none\' stroke=\'' + C.muted + '\' stroke-width=\'1.5\'/>');
     parts.push('<path d=\'' + budD + '\' fill=\'none\' stroke=\'' + accent + '\' stroke-width=\'1.5\' stroke-dasharray=\'4 3\'/>');
-    parts.push(txt(x1 + 0, sy + sh - out.soh[out.H - 1].p50 * sh, 'SoH ' + Math.round(out.soh[out.H - 1].p50 * 100) + '%', 10.5, C.muted, {anchor: 'end'}));
-    parts.push(txt(x1 + 0, sy + sh - (out.burndown[out.H - 1] / b0) * sh + 12,
-      Math.round(out.burndown[out.H - 1]) + ' cycles left', 10.5, C.muted, {anchor: 'end'}));
+    parts.push(txt(low.soh.x, low.soh.y, sohT, 10.5, C.muted));
+    parts.push(txt(low.burn.x, low.burn.y, burnT, 10.5, C.muted));
     /* pills + verdict */
     if(isNarrow) startFlow(y + b3h - wrapN(vA) * 22 - b3Rows * 28 - 10);
     let px = 44;

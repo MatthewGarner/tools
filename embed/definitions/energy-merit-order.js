@@ -12,4 +12,4 @@ v1.views['stack'].defaultControls=['demand', 'wind', 'gas'];
 // Version 2 (2026-11-13 engine audit): rent prints as £k an hour; with unmet demand the verdict says no price clears (last offer and shortfall) instead of quoting the dearest offer as a clearing price; "the wind has dropped" only when wind availability is low; shortfalls under 0.1 GW print in MW. Version 1 stays frozen as published.
 // Version 3: the import assumption is stated for the current world.
 // Version 4: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
-export const definition={...v1,version:5};
+export const definition={...v1,version:6};

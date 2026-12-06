@@ -59,8 +59,7 @@ export function paintTraceScene(scene, context, width, height, cursor = Infinity
   if(scene.ghost){
     g.globalAlpha = 0.55; g.strokeStyle = C.muted; g.lineWidth = 2; g.setLineDash([6, 4]);
     path(g, scene.ghost.points, sx, sy); g.stroke();
-    g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = C.muted; g.textAlign = 'center';
-    g.fillText(scene.ghost.label, sx(scene.ghost.nadir.time), sy(scene.ghost.nadir.frequency) - 8);
+    g.setLineDash([]); g.globalAlpha = 1;
   }
 
   g.strokeStyle = C.accent; g.lineWidth = 2.5; g.beginPath();
@@ -76,6 +75,7 @@ export function paintTraceScene(scene, context, width, height, cursor = Infinity
   g.font = '11px ' + FONT;
   const measure = s => g.measureText ? g.measureText(s).width : s.length * 6.5;
   const spot = placeTraceLabels(scene, {x0, x1, y0: canvasTraceFrame(width, height).y0, y1}, {x: sx, y: sy}, measure, 11);
+  if(scene.ghost){ g.fillStyle = C.muted; g.textAlign = 'left'; g.fillText(scene.ghost.label, spot.ghost.x, spot.ghost.y); }
   if(cursor >= scene.nadir.time){
     g.fillStyle = C.ink; g.beginPath(); g.arc(sx(scene.nadir.time), sy(scene.nadir.frequency), 4, 0, Math.PI * 2); g.fill();
     g.textAlign = 'left'; g.fillText(scene.nadir.label, spot.nadir.x, spot.nadir.y);

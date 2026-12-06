@@ -219,3 +219,26 @@ test('ordinary shared links strip transient handoff provenance', async () => {
   assert.equal(shared.x, undefined);
   assert.equal(shared.title, 'Imported');
 });
+
+test('an example register is held back until it first differs, then saves as any register does', async () => {
+  const {unchangedSeed} = await import('../store.js');
+  const store = makeStore(shim());
+  const doc = {id: 'example-lantern', title: 'Lantern', entries: [newEntry('r')], phase: 'FRAME'};
+  const seed = unchangedSeed(doc);
+  assert.equal(seed.holds(doc), true);                 // first open and every repaint: nothing saved
+  assert.equal(seed.holds(structuredClone(doc)), true);
+  assert.deepEqual(store.list(), []);
+  doc.title = 'Lantern 2.1';                           // one real change
+  assert.equal(seed.holds(doc), false);
+  store.save(doc);
+  assert.equal(store.list().length, 1);
+  doc.title = 'Lantern';                               // sticky: changing back is still the reader's register
+  assert.equal(seed.holds(doc), false);
+});
+
+test('a document that is not the held example is never held', async () => {
+  const {unchangedSeed} = await import('../store.js');
+  const seed = unchangedSeed({id: 'example-lantern', title: 'x'});
+  assert.equal(seed.holds({id: 'd1', title: ''}), false);   // a new register
+  assert.equal(unchangedSeed(null).holds({id: 'a'}), false);
+});

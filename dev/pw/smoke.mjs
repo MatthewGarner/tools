@@ -700,9 +700,13 @@ for(const theme of FLOW_THEMES){
     (await page.inputValue('[data-field="title"]')).trim().length > 0
     && (await page.locator('#gatewhy').innerText()).trim() === ''
     && !(await page.locator('#next').isDisabled()));
-  // first-run seeds + saves the example, so a reload lands on the home list; start
-  // a clean premortem for the wizard-flow counts (exercises the real "new" path)
+  // the example is shown but not stored until it is changed, so a reload greets with it again and stores nothing
   await page.reload(); await page.waitForTimeout(300);
+  check('premortem(' + theme + '): an unchanged example is not stored, and a reload shows it again',
+    (await page.inputValue('[data-field="title"]')).trim().length > 0
+    && await page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('premortem:'))));
+  // start a clean premortem for the wizard-flow counts (exercises the real "new" path, from the register list)
+  await page.click('#homebtn'); await page.waitForTimeout(200);
   await page.click('#newbtn'); await page.waitForTimeout(200);
   // FRAME → fill → next
   await page.fill('[data-field="title"]', 'Lantern launch');
@@ -739,6 +743,7 @@ for(const theme of FLOW_THEMES){
   const {page, errors} = await freshPage('/premortem/', theme);
   await page.waitForTimeout(350);
   await page.reload(); await page.waitForTimeout(250);
+  await page.click('#homebtn'); await page.waitForTimeout(150);   // the unchanged example greets again; the list is behind Registers
   await page.click('#newparade'); await page.waitForTimeout(120);
   await page.fill('[data-field="title"]', 'Lantern breakthrough');
   await page.fill('[data-field="question"]', 'It is a runaway success. What did we do?');

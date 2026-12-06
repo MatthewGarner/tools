@@ -390,7 +390,9 @@ swimlanes, WIP limits, and a deck export.
     on or before the end of the last dated period (`"Data export" is in Later but is fixed for 30 Nov 2027`); a date
     beyond the axis says nothing about undated work. A date already past (against
     `date:` when it is readable, else today) warns; done and dropped items stay quiet.
-  - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
+  - `-- note` optional subtitle or commentary beneath the item title. Every `[tag]` is read only before the note
+    (and before `-> url`): square brackets after ` -- ` are plain words, so `-- see the [needs: design] thread` records
+    no need. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
     `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
     the title and status, as the app writes it. A trailing `xN` at the very end of the line
@@ -545,8 +547,8 @@ Growth bets
 - `verdict:` `off` suppresses the verdict; any other text becomes the authored verdict.
 
 **Node syntax:** each milestone is
-`[Lane:] Label DATE [.. DATE] [status] [started: YYYY-MM-DD] [lead: 6w] [after: Label] [// note]`,
-or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [takes: 6w..8w] [// note]`.
+`[Lane:] Label DATE [.. DATE] [status] [started: YYYY-MM-DD] [lead: 6w] [after: Label] [before: Label [by 2w]] [// note]`,
+or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [takes: 6w..8w] [before: Label [by 2w]] [// note]`.
 - Finish dates are `YYYY-MM` (treated as mid-month, displayed at month precision) or
   `YYYY-MM-DD`. A range uses `..` (or an en/em-dash) between P50 and P90 finish dates.
   The interval is uncertainty about the finish, not the duration of work.
@@ -586,6 +588,24 @@ or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [tak
 - A **dated milestone** may also carry `[after: …]` and no `[takes:]`: its dates stay as
   written, the link is drawn, and the tool warns when its P50 falls before the P50 of
   something it comes after.
+- `[before: Label]` or `[before: Label by 2w]` is a **deadline**: the named `[fixed]` milestone's
+  date, minus the gap (one duration in days or weeks, decimals allowed). The reference
+  resolves exactly as `[after:]` does. One per milestone; a second warns and is ignored. The
+  target must be `[fixed]`; anything else warns and the tag is ignored. `[before:]` on a
+  `[done]` or `[fixed]` milestone warns and is ignored. It never moves a date:
+  - **With a forecast** (a written range, or derived from `[after:]` / `[started:]` plus
+    `[takes:]`) the tool states the chance the milestone finishes on or before the deadline
+    (for a derived one, off its day-grid finish distribution; for a written range, the Normal),
+    e.g. `Due 26 Jun 2027, 2 weeks before Publisher conference · ≈ 75%`.
+  - **With only `[takes:]` and `[before:]`** (nothing to start from) it is placed backwards:
+    `Start by 12 Jun 2027 to finish 1 week before Publisher conference`, using the P90 duration,
+    with the P50 start (19 Jun) as even odds. It has no finish forecast, takes no part in merge
+    risk, and an `[after:]` naming it warns that it has a start-by date but no forecast finish.
+  - Merge risk is separate: it asks whether every lane clears the reference date together; a
+    deadline asks whether one milestone clears its own date.
+  - **For an assistant writing this:** order only (B follows A) is `[after: A]` on B; "must be
+    done N before a fixed date" is `[before: Fixed by N]` on the milestone; "nothing to start from
+    but must be done by" is `[takes:]` plus `[before:]`. Never write `[before:]` to mean order.
 - A single **undone, un-fixed** finish date warns about false precision. Supply a
   P90 range or mark the point as an actual completion or fixed event.
 
@@ -599,7 +619,7 @@ no interval is split across pages, and no milestone or commentary is silently om
 unreadable, too many or reversed dates; unknown tags; invalid or repeated starts and
 leads; unreadable, reversed, zero, negative or over-ten-year `[takes:]`; `[after Label]` or
 `[takes 6w]` without the colon; an `[after:]` that matches nothing, several, or itself;
-loops of `[after:]` links; a derived milestone with `[takes:]` but nothing to start from, or
+loops of `[after:]` links; a derived milestone with `[takes:]` but nothing to start from (and no usable `[before:]`), a `[before:]` that matches nothing, several, itself, or a milestone that is not `[fixed]`, or whose `by` is not one duration, or
 with `[after:]` but no `[takes:]`, or after one that could not be placed (these are left off
 the chart and named); `[takes:]` on a line with dates or on `[done]` / `[fixed]`; a dated
 milestone forecast before what it comes after; incompatible tags; starts after today or finish; ranges on completed/fixed
@@ -616,7 +636,7 @@ today: 2026-09-05
 App: Beta cut 2026-09-18 .. 2026-10-02 [started: 2026-08-24]
 App: Store review 2026-10 .. 2026-11 [risk] // External review timing
 Marketing: Landing page 2026-09-01 [done] [started: 2026-08-20]
-Release build [after: Beta cut] [takes: 2w..4w]
+Release build [after: Beta cut] [takes: 2w..4w] [before: Conference by 2w]
 Conference 2026-12-15 [fixed] [lead: 6w]
 ```
 

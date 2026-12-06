@@ -2,6 +2,7 @@ import {fmtDay, fmtItemDay} from './parse.js';
 import {duration, takesText} from './duration.js';
 import {timingFacts} from './timing.js';
 import {decisionLead, leadDuration} from './lrm.js';
+import {gapPhrase, chanceText, againstDeadline} from './deadline.js';
 import {actionIcon} from '../assets/action-icons.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = day => fmtDay(day, {month:false});
@@ -38,16 +39,23 @@ export function inspectorHTML(item, today, editing = false){
     <div class="form-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn" type="button" id="inspectcancel">Cancel</button></div>
   </form>`;
   const names = list => list.map(l => l.label).join(', ');
-  if(item.derived && !Number.isInteger(item.started)) html += group(fact('Starts after', names(item.after || [])));
+  if(item.derived && !item.startBy && !Number.isInteger(item.started)) html += group(fact('Starts after', names(item.after || [])));
   if(!fixed && Number.isInteger(timing.started)){
     html += group(fact('Started', date(timing.started)) + (timing.valid && Number.isInteger(timing.elapsedDays) ? fact(done ? 'Actual duration' : 'Elapsed', duration(timing.elapsedDays)) : ''));
   }
   if(item.derived) html += group(fact('Takes', takesText(item.takes)));
-  html += group(fixed ? fact('Fixed event',finishDate(item)) : done ? fact('Actual finish',finishDate(item)) : fact('P50 finish',fmtItemDay(item,'p50')) + fact(item.single ? 'Uncertainty' : 'P90 finish',item.single ? 'Not recorded' : fmtItemDay(item,'p90')));
+  if(item.startBy) html += group(fact('Start by', date(item.startBy.p90Day)) + (item.startBy.single ? '' : fact('Even odds if started', date(item.startBy.p50Day))));
+  else html += group(fixed ? fact('Fixed event',finishDate(item)) : done ? fact('Actual finish',finishDate(item)) : fact('P50 finish',fmtItemDay(item,'p50')) + fact(item.single ? 'Uncertainty' : 'P90 finish',item.single ? 'Not recorded' : fmtItemDay(item,'p90')));
   if(timing.valid && !done && Number.isInteger(timing.p50DurationDays)) html += group(fact('Total calendar duration',`${approximate?'Approximately ':''}${duration(timing.p50DurationDays)} at P50${item.single?'':` · ${duration(timing.p90DurationDays)} at P90`}`));
   if(!item.derived && item.after?.length) html += group(fact('Comes after', names(item.after)));
   if(item.waiting?.length) html += group(fact('Then', names(item.waiting)));
   for(const sentence of derivedMechanism(item)) html += `<p class="inspector-note">${esc(sentence)}</p>`;
+  if(item.deadline){
+    const d = item.deadline;
+    html += group(fact('Deadline', date(d.day) + (d.passed ? ' (has passed)' : '')) + fact('Formed as', gapPhrase(d) + ' (' + date(d.targetDay) + ')') +
+      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : d.passed ? '' : fact('Chance of finishing by it', chanceText(item))));
+    if(!item.startBy && !d.passed) html += `<p class="inspector-note">${esc(againstDeadline(item))}.</p>`;
+  }
   const lead = decisionLead(item,today);
   if(lead) html += group(fact('Decide by',date(lead.day)) + fact('Preparation lead',leadDuration(lead.leadDays)) + fact('Decision window',lead.state === 'closed'?'Closed':lead.state === 'today'?'Due today':'Open'));
   if(timing.issue) html += `<p class="inspector-error">${esc(timing.issue)}</p>`;
