@@ -230,6 +230,7 @@ function drawPicture(){
   }
   if(simError) warnings.push('the simulation could not solve these numbers (' + simError + ') — the figures are the last that worked');
   renderWarningList($('warns'), warnings.map(warningText));
+  $('warns').dispatchEvent(new Event('warnings-rendered'));   // the "not read" line (assistant-items.js) may need to appear with no warning in the list
   setActionsEnabled(!!lastSvg);
 }
 const refresh = rafBatched(doRefresh);
@@ -472,4 +473,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'unit']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'bets', editor});
+mountAssistantItems({tool: 'bets', editor, unreadLines: source => parse(source).unreadLines});

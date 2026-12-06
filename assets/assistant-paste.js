@@ -26,7 +26,7 @@ const canOpenSource = () => [...document.querySelectorAll('#railtab, #editsource
 /* One undoable change that replaces the whole document. Sets the status line at once, then, when the page has re-read
    the new source (it lists its warnings in #warns, so the count is what the person sees), says how many warnings there
    are, whether the list is on screen, and whether most of the document was not read as this tool's syntax. */
-function replaceAll(editor, tool, cleaned, reset){
+function replaceAll(editor, tool, cleaned, reset, unreadLines){
   const status = document.querySelector('.tool-status'), warns = document.getElementById('warns');
   const {view} = editor, lines = lineCount(cleaned);
   reset?.();
@@ -41,7 +41,7 @@ function replaceAll(editor, tool, cleaned, reset){
     clearTimeout(quiet); clearTimeout(cap); observer.disconnect();
     const texts = [...warns.children].map(li => li.textContent);
     const message = pasteStatus({lines, warnings: texts.length, listVisible: listOnScreen(warns), canOpen: canOpenSource(),
-      unread: mostlyUnread(cleaned, texts, UNREAD[tool]), name: assistantTarget(tool)?.name ?? ''});
+      unread: mostlyUnread(cleaned, texts, unreadLines ?? UNREAD[tool]), name: assistantTarget(tool)?.name ?? ''});
     if(status.textContent === first) status.textContent = message;
   };
   const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 250); });
@@ -50,14 +50,14 @@ function replaceAll(editor, tool, cleaned, reset){
 }
 
 /* the text from the clipboard (or the box), cleaned for this tool, into the editor; false when there was nothing */
-function apply(editor, tool, text, reset){
+function apply(editor, tool, text, reset, unreadLines){
   const cleaned = cleanSource(text, {tabs: INDENTED.has(tool)});
   if(!cleaned.trim()){ document.querySelector('.tool-status').textContent = NOTHING; return false; }
-  replaceAll(editor, tool, cleaned, reset);
+  replaceAll(editor, tool, cleaned, reset, unreadLines);
   return true;
 }
 
-function pasteDialog({tool, editor, button, reset}){
+function pasteDialog({tool, editor, button, reset, unreadLines}){
   const d = document.createElement('dialog'), h = document.createElement('h2'), f = document.createElement('label'),
     t = document.createElement('textarea'), row = document.createElement('div'), go = document.createElement('button'), no = document.createElement('button');
   d.className = 'model-link-dialog'; d.setAttribute('aria-label', 'Paste source');
@@ -66,21 +66,21 @@ function pasteDialog({tool, editor, button, reset}){
   row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
   f.append(t); row.append(go, no); d.append(h, f, row); document.body.append(d);
   no.addEventListener('click', () => d.close());
-  go.addEventListener('click', () => { apply(editor, tool, t.value, reset); d.close(); });
+  go.addEventListener('click', () => { apply(editor, tool, t.value, reset, unreadLines); d.close(); });
   d.addEventListener('close', () => { d.remove(); button.focus(); });
   d.showModal(); t.focus();
 }
 
 /* `read` is the clipboard.readText() promise the click started (rejected when reading is not possible); `reset` is the
    page's own "a new document" step (drop a selection that no longer exists), the one Examples and New run */
-export async function pasteSource({tool, editor, read, reset}){
+export async function pasteSource({tool, editor, read, reset, unreadLines}){
   const status = document.querySelector('.tool-status'), button = document.querySelector('[data-shell-file] summary');
   status.textContent = '';
   let text;
   try{ text = await read; }
-  catch{ pasteDialog({tool, editor, button, reset}); return; }
+  catch{ pasteDialog({tool, editor, button, reset, unreadLines}); return; }
   if(typeof text !== 'string' || !text.trim()){ status.textContent = NOTHING; return; }
-  apply(editor, tool, text, reset);
+  apply(editor, tool, text, reset, unreadLines);
 }
 
 /* a paste over the whole document (or into an empty one): a fenced answer arrives as its source. Anywhere else the

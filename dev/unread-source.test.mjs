@@ -73,3 +73,27 @@ for(const tool of Object.keys(UNREAD)){
 }
 test('the tools with a pattern are named here, so a tool left out is a decision and not an accident', () =>
   assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline']));
+
+/* Bets and Map read prose as something (a heading with no bets, a label with no position), so their parsers list the lines
+   they could make nothing of and the page hands mostlyUnread a function over them. */
+const prose = `Hi all,
+
+Quick update on the project. We are behind on the migration because the vendor was late.
+The team is tired but positive.
+Next week we plan to finish testing and then decide on launch.
+Let me know if you have any questions or concerns about this.
+
+Thanks,
+Sam
+`;
+for(const tool of ['bets', 'map']){
+  test(`${tool}: a status email reads as mostly unread; the shipped examples and the starter do not`, async () => {
+    const {parse} = await import(ROOT + tool + '/parse.js'), measure = src => parse(src).unreadLines;
+    assert.equal(mostlyUnread(prose, [], measure), true, tool + ' prose');
+    assert.equal(mostlyUnread(note, [], measure), true, tool + ' markdown note');
+    const own = [example(tool)];
+    own.push((await import(ROOT + tool + '/starter.js')).STARTER);
+    if(tool === 'map') for(const e of (await import(ROOT + 'map/examples.js')).EXAMPLES) own.push(e.src);
+    for(const src of own) assert.equal(mostlyUnread(src, [], measure), false, tool + ' own: ' + src.slice(0, 60));
+  });
+}

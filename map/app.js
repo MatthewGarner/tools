@@ -65,6 +65,7 @@ function renderWarnings(){
     if(!safety.safe) warnings.push('line ' + (safety.line + 1) + ': ' + safety.warning);
   }
   renderWarningList($('warns'), warnings);
+  $('warns').dispatchEvent(new Event('warnings-rendered'));   // the "not read" line (assistant-items.js) may need to appear with no warning in the list
 }
 function hasContent(){
   return model && (model.items.length || model.preset || model.grid || model.ruleZones.length);
@@ -391,4 +392,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['preset', 'title', 'palette', 'accent', 'x', 'y', 'zones', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'map', editor});
+mountAssistantItems({tool: 'map', editor, unreadLines: source => parse(source).unreadLines});

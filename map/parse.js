@@ -27,7 +27,7 @@ export function parseRules(src){
 export function parse(text){
   const model = {title: '', palette: 'ocean', accent: null, preset: null, verdict: null,
     axes: {x: null, y: null}, grid: null, cellNames: [], ruleZones: [],
-    items: [], warnings: []};
+    items: [], warnings: [], unreadLines: []};
   const lines = text.split(/\r?\n/);
 
   for(let ln = 0; ln < lines.length; ln++){
@@ -111,6 +111,8 @@ export function parse(text){
       }
     }
     if(!head){ warn('missing label'); head = '(unnamed)'; }
+    /* a label with no position and no field is a line nothing was made of: a paragraph of prose is a column of them */
+    if(x === null && !segs.slice(1).length) model.unreadLines.push(ln + 1);
     model.items.push({label: head, x, y, fields, srcLine: ln});
   }
 

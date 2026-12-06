@@ -12,6 +12,7 @@ const BASE = process.env.BASE || 'http://localhost:8087';
 const EBASE = process.env.EBASE || process.env.ENERGY_BASE || 'http://localhost:' + (process.env.EPORT || 8089);
 const md = readFileSync(new URL('../../DSL.md', import.meta.url), 'utf8');
 const results = [];
+const line = name => `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;
 const ok = (name, pass) => { results.push((pass ? 'PASS ' : 'FAIL ') + name); if(!pass) console.log('FAIL ' + name); };
 
 const TOOLS = [
@@ -133,7 +134,6 @@ for(const [view, options, phone] of CONTEXTS){
     ['case', BASE + '/case/', 'Case file'],
   ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;
-  const line = name => `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;
   const shots = process.env.SHOT_DIR;
   for(const [view, options, phone] of CONTEXTS){
     const context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
@@ -169,6 +169,9 @@ for(const [view, options, phone] of CONTEXTS){
         });
         ok(`${where}: the warnings are on screen in a block of their own, inside the viewport`, !!mirror && mirror.visible && mirror.allInside);
         ok(`${where}: its heading counts them (${mirror?.head})`, !!mirror && mirror.head === `The source has ${warnings} warnings:`);
+        const pointer = await page.evaluate(() => { const p = document.querySelector('[data-warnings-mirror] [data-unread-mirror]'); if(!p) return null;
+          const b = p.getBoundingClientRect(), vw = document.documentElement.clientWidth; return {text: p.innerText, shown: p.checkVisibility() && b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= vw + 0.5}; });
+        ok(`${where}: the block carries the pointer at File > Copy syntax for an assistant, on screen (${pointer?.text})`, !!pointer && pointer.shown && pointer.text === line(name));
         ok(`${where}: each warning reads as the source list's, in its order (${mirror?.items.length} of ${warnings})`, !!mirror && warnings > 0 && mirror.items.length === warnings && mirror.items.join('|') === mirror.source.join('|'));
         ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). Most of it was not read as Gauge syntax. Undo brings the last one back. ${warnings} warnings.`);
         if(shots){ await page.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded(); await page.screenshot({path: `${shots}/gauge-390-warnings.png`}); }
@@ -242,12 +245,48 @@ for(const [view, options, phone] of CONTEXTS){
   }
 }
 
+/* ---- Bets and Map take prose as something (a heading with no bets, a label with no position) and list no "not read" warning,
+   so their parsers name the lines they made nothing of. A status email pasted through File > Paste source, or typed into the
+   editor, gets the line and the status sentence; each tool's own example does not. ---- */
+{
+  const email = `Hi all,\n\nQuick update on the project. We are behind on the migration because the vendor was late.\nThe team is tired but positive.\nNext week we plan to finish testing and then decide on launch.\nLet me know if you have any questions or concerns about this.\n\nThanks,\nSam\n`;
+  for(const [section, path, name] of [['bets', BASE + '/bets/', 'Bets'], ['map', BASE + '/map/', 'Map']]){
+    for(const [view, options, phone] of CONTEXTS){
+      const where = `${section} at ${view}`, context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
+      const page = await context.newPage(), errors = trackErrors(page);
+      page.setDefaultTimeout(8000);
+      await page.goto(path, {waitUntil: 'networkidle'});
+      await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+      await page.locator('#preview svg').first().waitFor();
+      await installClipboard(page, {text: email});
+      await fileMenuItem(page, 'Paste source', phone);
+      await until(async () => (await status(page)).startsWith('Source replaced'), {timeout: 6000});
+      await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms and the status waits a quiet 250ms
+      ok(`${where}: a pasted status email says most of it was not read (${await status(page)})`, (await status(page)).includes(`Most of it was not read as ${name} syntax.`));
+      await page.locator('[data-unread-note]').waitFor({state: 'attached'});
+      ok(`${where}: and the line points at Copy syntax for an assistant`, (await page.locator('[data-unread-note]').textContent()) === line(name));
+      await installClipboard(page, {text: '```dsl\n' + exampleOf(md, section) + '\n```'});
+      await fileMenuItem(page, 'Paste source', phone);
+      ok(`${where}: its own example takes the line away again`, !!(await until(async () => (await page.locator('[data-unread-note]').count()) === 0, {timeout: 6000})));
+      /* typed straight into the editor: the line follows the document, with no warning list moving */
+      await openEditor(page, phone);
+      await page.locator('.cm-content').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.evaluate(text => { const data = new DataTransfer(); data.setData('text/plain', text);
+        document.querySelector('.cm-content').dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true})); }, email);
+      ok(`${where}: the same email pasted into the editor gets the line`, !!(await until(async () => (await page.locator('[data-unread-note]').count()) === 1, {timeout: 6000})));
+      ok(`${where}: no console or page errors`, errors.length === 0);
+      await context.close();
+    }
+  }
+}
+
 /* ---- the same Markdown note into every tool with a section in DSL.md: it never throws (a tokenizer that does not
    advance, an engine that cannot read the lines), and the line appears exactly where the tool can say "not read" ---- */
 {
   const ALL = [
     ['proxy', BASE + '/proxy/', true], ['paths', BASE + '/paths/', false], ['roadmap', BASE + '/roadmap/', true], ['wardley', BASE + '/wardley/', false],
-    ['bets', BASE + '/bets/', false], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', false], ['tree', BASE + '/tree/', false],
+    ['bets', BASE + '/bets/', true], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', true], ['tree', BASE + '/tree/', false],
     ['why', BASE + '/why/', false], ['gauge', BASE + '/gauge/', true], ['energy/cycles', EBASE + '/cycles/', true], ['energy/risk', EBASE + '/risk/', true],
     ['case', BASE + '/case/', true],
   ];
