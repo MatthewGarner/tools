@@ -2,7 +2,7 @@
    (UTC), so the renderer and the slip differ do plain arithmetic. Soft
    line-numbered warnings, never hard errors; srcLine on every item. */
 import {PALETTE_NAMES} from '../assets/series.js';
-import {parseTakes, deriveNodes} from './derive.js';
+import {parseTakes, parseBefore, deriveNodes} from './derive.js';
 import {localDay} from './clock.js';
 
 const DAY = 86400000;
@@ -118,6 +118,7 @@ export function parse(text, {today: clock, cache = true} = {}){
 
     let status = null, leadDays = null, started = null, takes = null, takesBad = false;
     const afterRefs = [];
+    let before = null;
     body = body.replace(/\[([^\]]+)\]/g, (m, t) => {
       const tag = t.trim().toLowerCase();
       if(STATUSES.includes(tag)){
@@ -155,16 +156,22 @@ export function parse(text, {today: clock, cache = true} = {}){
           takes = {p50: parsed.p50, p90: parsed.p90, single: parsed.single, raw, written: parsed.written};
           if(parsed.swapped) warn('[takes: ' + raw + '] was reversed, so it is swapped to put the shorter, P50, first');
         }
-      } else if(/^after\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: did you mean "[after: ' + t.trim().replace(/^after\s+/i, '') + ']"? It is ignored');
+      } else if(/^before\s*:/i.test(tag)){
+        const parsed = parseBefore(t.trim().replace(/^before\s*:\s*/i, ''));
+        if(before !== null) warn('more than one [before:], using the first');
+        else if(!parsed.ok) warn(parsed.msg);
+        else before = parsed;
+      } else if(/^before\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: did you mean "[before: ' + t.trim().replace(/^before\s+/i, '') + ']"? It is ignored');
+      else if(/^after\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: did you mean "[after: ' + t.trim().replace(/^after\s+/i, '') + ']"? It is ignored');
       else if(/^takes\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: did you mean "[takes: ' + t.trim().replace(/^takes\s+/i, '') + ']"? It is ignored');
-      else warn('unknown tag [' + t.trim() + '] — use ' + STATUSES.join(' / ') + ' / lead: 6w / started: YYYY-MM-DD / after: Label / takes: 6w..8w');
+      else warn('unknown tag [' + t.trim() + '] — use ' + STATUSES.join(' / ') + ' / lead: 6w / started: YYYY-MM-DD / after: Label / before: Label / takes: 6w..8w');
       return '';
     }).trim();
 
     const firstDate = body.match(DATE_RE);
     const loose = unreadFragment(firstDate ? body.slice(0, firstDate.index) : body);
     if(loose) warn('couldn’t read the date "' + loose + '" — dates are YYYY-MM or YYYY-MM-DD, two digits each');
-    if(!firstDate && (takes || takesBad || afterRefs.length)){
+    if(!firstDate && (takes || takesBad || afterRefs.length || before)){
       /* no date, but a dependency or a duration: either a DERIVED milestone (its finish is
          worked out from what it comes after and how long it takes) or one that cannot be placed */
       let head = body, lane = '';
@@ -172,12 +179,12 @@ export function parse(text, {today: clock, cache = true} = {}){
       if(laneM){ lane = laneM[1].trim(); head = laneM[2].trim(); }
       if(!head){ warn('missing label'); head = '(unnamed)'; }
       const name = '"' + head.slice(0, 30) + '"';
-      const base = {srcLine: ln, lane, label: head, afterRefs, takes, started};
+      const base = {srcLine: ln, lane, label: head, afterRefs, takes, started, before};
       if(takes && (status === 'done' || status === 'fixed')){
         warn(name + ' is [' + status + '] with no date. Give it a date; [takes: …] does not apply to it');
         nodes.push({...base, kind: 'unplaceable'}); continue;
       }
-      if(takes && !afterRefs.length && started === null){
+      if(takes && !afterRefs.length && started === null && !before){
         warn(name + ' cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
         nodes.push({...base, kind: 'unplaceable'}); continue;
       }
@@ -190,6 +197,7 @@ export function parse(text, {today: clock, cache = true} = {}){
       lane = laneNames.get(laneKey);
       const item = {lane, label: head, p50: null, p90: null, month: {p50: false, p90: false}, rawDates: takes.raw, status: status === 'risk' ? 'risk' : null,
         note, single: false, leadDays: null, started, srcLine: ln, derived: true, takes, afterRefs};
+      if(before) item.beforeRef = before;
       model.items.push(item);
       nodes.push({...base, lane, kind: 'derived', item}); continue;
     }
@@ -262,8 +270,10 @@ export function parse(text, {today: clock, cache = true} = {}){
       warn('"' + head.slice(0, 30) + '" has dates, so they are used as written and [takes: …] is ignored' + (status === 'done' || status === 'fixed' ? ' (it does not apply to a [' + status + '] milestone)' : ''));
     const item = {lane, label: head, p50, p90, month: single ? {p50: month.p50, p90: month.p50} : month, rawDates: dateText, status, note, single, leadDays, started, srcLine: ln};
     if(afterRefs.length){ item.afterRefs = afterRefs; }
+    if(before && (status === 'done' || status === 'fixed')){ warn('[before:] does not apply to a [' + status + '] milestone, so it is ignored'); before = null; }
+    if(before) item.beforeRef = before;
     model.items.push(item);
-    nodes.push({srcLine: ln, lane, label: head, kind: 'dated', item, afterRefs});
+    nodes.push({srcLine: ln, lane, label: head, kind: 'dated', item, afterRefs, before});
   }
   // today: is order-free. Validate actual facts after the final config wins.
   if(model.today !== null) for(const item of model.items){
@@ -272,17 +282,18 @@ export function parse(text, {today: clock, cache = true} = {}){
   }
   /* dependencies and durations: link what was written, work out every derived finish, and
      leave off the chart whatever cannot be placed (each is named by a warning) */
-  if(nodes.some(n => n.afterRefs?.length || n.kind !== 'dated')){
-    const {dropped, unplaced, refLinks} = deriveNodes(nodes, model.today ?? clock ?? localDay(), {
+  if(nodes.some(n => n.afterRefs?.length || n.before || n.kind !== 'dated')){
+    const {dropped, unplaced, refLinks, beforeLinks} = deriveNodes(nodes, model.today ?? clock ?? localDay(), {
       warn: (srcLine, msg) => model.warnings.push('line ' + (srcLine + 1) + ': ' + msg), fmtItemDay, cache});
     if(unplaced.length) model.unplaced = unplaced;           // named by a warning, and listed by the Register
+    if(beforeLinks) model.beforeLinks = beforeLinks;         // every [before: …] that resolved, so a rename can carry it
     if(refLinks) model.refLinks = refLinks;                  // every [after: …] that resolved: which line, as written, to which line
     if(dropped.length){
       model.items = model.items.filter(it => !dropped.includes(it));
       const kept = new Set(model.items.map(it => it.lane));
       model.lanes = model.lanes.filter(l => kept.has(l));
     }
-    for(const it of model.items) if(it.derived && it.single)
+    for(const it of model.items) if(it.derived && it.single && !it.startBy)
       model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.label.slice(0, 30) + '" has no range: a single date and a single duration claim certainty nobody has. Give the duration a range like [takes: 3w..4w], or mark it [fixed]');
   }
   /* Snapshot comparison must not silently merge repeated labels. A lane remains

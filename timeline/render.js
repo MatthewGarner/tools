@@ -6,6 +6,7 @@ import {duration, takesText} from './duration.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {decisionLead, leadDuration, leadReceipt, primaryDecisionLead} from './lrm.js';
 import {renderField} from './render-field.js';
+import {pc, approx, deadlineSentences, dueLine, evenOddsLine} from './deadline.js';
 
 /* ONE today for every surface: the document's own `today:` when it has one, else the
    clock the caller passes. Applied at each public entry point, so no consumer can
@@ -38,8 +39,8 @@ const staleTailOf = n => n ? ' \u00b7 ' + n + (n > 1
 function restParts(model, today){
   const items = model.items;
   const fits = laneFits(model, today);
-  const upcoming = items.filter(i => i.status !== 'done' && i.p50 >= today).sort((a, b) => a.p50 - b.p50)[0];
-  const ranged = items.filter(i => !i.single);
+  const upcoming = items.filter(i => !i.startBy && i.status !== 'done' && i.p50 >= today).sort((a, b) => a.p50 - b.p50)[0];
+  const ranged = items.filter(i => !i.single && !i.startBy);
   const widest = ranged.length ? ranged.reduce((a, b) => (b.p90 - b.p50) > (a.p90 - a.p50) ? b : a) : null;
   const parts = [];
   const primary = primaryDecisionLead(model, today);
@@ -83,18 +84,6 @@ function restBits(model, today){
   return restParts(model, today).map(p => p.text).join('  ');
 }
 
-/* A probability model never prints a bare 0% or 100%. Both bounds are REACHABLE
-   here, not theoretical: normCdf uses A&S 7.1.26, whose correction term underflows
-   below double epsilon around 8.5σ — for a lane with σ ≈ 23 days that is a deadline
-   about seven months clear of the plan. So saturate unconditionally; a `p < 1`
-   style guard is false exactly when it is needed. */
-const pc = p => {
-  const r = Math.round(p * 100);
-  if(r >= 100) return '>99%';
-  if(r <= 0) return '<1%';
-  return r + '%';
-};
-const approx = s => /^[<>]/.test(s) ? s : '\u2248 ' + s;     // never "≈ <1%"
 /* the merge-bias verdict copy — full (plain-text readout, wraps) + short (in-chart). */
 function mergeCopy(mb){
   const pAll = pc(mb.pAll);
@@ -153,7 +142,7 @@ function mergeCopy(mb){
 export function timelineReadout(model, today){
   today = effToday(model, today);
   const mb = mergeBias(model, today);
-  return [mb ? mergeCopy(mb).full : null, restBits(model, today)].filter(Boolean).join('  ');
+  return [mb ? mergeCopy(mb).full : null, restBits(model, today), ...deadlineSentences(model)].filter(Boolean).join('  ');
 }
 
 /* The Swiss 6b verdict contract: the ONE display line the artefact leads with,
@@ -218,16 +207,17 @@ export function toMarkdown(model, diff, url, today){
   if(v) lines.push('**' + v + '**', '');
   if(diff) lines.push(diff.sinceLine, '');
   /* After and Takes columns exist only when some milestone uses them, so an ordinary document's table is unchanged */
-  const showAfter = model.items.some(it => it.after?.length), showTakes = model.items.some(it => it.derived);
-  lines.push('| Milestone | Lane | Started | P50 | P90 |' + (showAfter ? ' After |' : '') + (showTakes ? ' Takes |' : '') + ' Status / decision lead | Note |');
-  lines.push('|---|---|---|---|---|' + (showAfter ? '---|' : '') + (showTakes ? '---|' : '') + '---|---|');
+  const showAfter = model.items.some(it => it.after?.length), showTakes = model.items.some(it => it.derived), showDue = model.items.some(it => it.deadline);
+  lines.push('| Milestone | Lane | Started | P50 | P90 |' + (showAfter ? ' After |' : '') + (showTakes ? ' Takes |' : '') + (showDue ? ' Deadline |' : '') + ' Status / decision lead | Note |');
+  lines.push('|---|---|---|---|---|' + (showAfter ? '---|' : '') + (showTakes ? '---|' : '') + (showDue ? '---|' : '') + '---|---|');
   for(const it of model.items){
     const clock = decisionLead(it, today);
-    lines.push('| ' + cell(it.label) + ' | ' + cell(it.lane || '—') + ' | ' + (it.started != null ? fmtDay(it.started) : it.derived && it.startP50 != null ? 'expected ' + fmtDay(it.startP50) : '—') + ' | ' + fmtItemDay(it, 'p50') + ' | ' +
-      (it.single ? (it.status === 'done' ? 'done' : it.status === 'fixed' ? 'fixed' : 'no range')
+    lines.push('| ' + cell(it.label) + ' | ' + cell(it.lane || '—') + ' | ' + (it.started != null ? fmtDay(it.started) : it.derived && it.startP50 != null ? 'expected ' + fmtDay(it.startP50) : '—') + ' | ' + (it.startBy ? 'not forecast' : fmtItemDay(it, 'p50')) + ' | ' +
+      (it.startBy ? '—' : it.single ? (it.status === 'done' ? 'done' : it.status === 'fixed' ? 'fixed' : 'no range')
         : fmtItemDay(it, 'p90')) + ' | ' +
       (showAfter ? cell((it.after || []).map(a => a.label).join(', ')) + ' | ' : '') +
       (showTakes ? (it.derived ? takesText(it.takes) : '') + ' | ' : '') +
+      (showDue ? cell([dueLine(it), evenOddsLine(it)].filter(Boolean).join('; ')) + ' | ' : '') +
       ((it.status || '') + (clock ? ' · decide by ' + fmtDay(clock.day) + ' (' + leadDuration(clock.leadDays) + ' lead)' : '')) + ' | ' +
       cell(it.note) + ' |');
   }
@@ -235,6 +225,10 @@ export function toMarkdown(model, diff, url, today){
     lines.push('');
     for(const sl of diff.slips)
       lines.push('- ' + cell(sl.label) + ' ' + (sl.days > 0 ? 'slipped +' : 'pulled in −') + duration(sl.days));
+  }
+  if(model.unplaced?.length){
+    lines.push('', '**Not placed**', '');
+    for(const u of model.unplaced) lines.push('- ' + cell(u.label) + (u.lane ? ' (' + cell(u.lane) + ')' : ''));
   }
   lines.push('');
   const provenance = typeof url === 'string' && url

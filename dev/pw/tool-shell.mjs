@@ -9,6 +9,7 @@ import {shellRegion} from '../sync-shell.mjs';
 import {SOURCE_TOOLS} from '../../assets/saved-work-keys.js';
 import {scopeFor} from './_scope.mjs';
 import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
+import {EXAMPLES as TIMELINE_EXAMPLES} from '../../timeline/examples.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -98,7 +99,7 @@ const EXAMPLE_NAMES = {
   wardley: ['Lantern platform', 'Online tea shop'], bets: ['Lantern portfolio', 'Quick gut check'], paths: ['Lantern'],
   proxy: ['Monitor a measure', 'Trade-off pending', 'Two theories'], rank: ['Classic product backlog', 'Lantern feature backlog', 'Ops & infra backlog'],
   roadmap: ['Reading app roadmap', 'Quarterly view', 'Simple (no lanes)'],
-  timeline: ['App launch programme', 'Six-quarter programme', 'Office move', 'Offline launch, a chain'],
+  timeline: TIMELINE_EXAMPLES.map(ex => ex.name),
   cycles: ['Wexcombe base case', 'Tight warranty', 'Optimistic OEM'], risk: ['Route to market', 'Optimiser fees', 'Wind PPA floor'],
   case: ['Morrow · paid tier', 'Lantern · invitations', 'Fieldnote · search', 'Morrow · decision review'],
   gauge: ['Q3 commitment review', 'App launch readiness', 'Confidence auction', 'What does “likely” mean?'],

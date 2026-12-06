@@ -225,3 +225,22 @@ test('timeline: a 40-milestone derived chain parses cold under 30ms, and re-pars
   assert.equal(strip(parse(chain(''))), strip(parse(chain(''), {cache: false})), 'cached and uncached agree');
   assert.equal(strip(parse(chain('again'))), strip(parse(chain(''), {cache: false})), 'a warm cache agrees too');
 });
+
+test('timeline: the same chain with a [before:] deadline on every milestone keeps both budgets', async () => {
+  const {parse} = await import('../timeline/parse.js');
+  const {clearDeriveCache} = await import('../timeline/derive.js');
+  const chain = note => ['today: 2027-02-01', 'Base 2027-03-01 .. 2027-04-01',
+    'Handover 2028-01-01 [fixed]', ...Array.from({length: 39}, (_, i) => `Lane ${i % 3}: Step ${i + 1} [after: ${i ? 'Step ' + i : 'Base'}] [takes: 2w..4w] [before: Handover by 1w]` + (i === 38 && note ? ' // ' + note : ''))].join('\n');
+  const best = fn => { let m = Infinity; for(let i = 0; i < 3; i++){ const t0 = performance.now(); fn(); m = Math.min(m, performance.now() - t0); } return m; };
+  const cold = best(() => { clearDeriveCache(); parse(chain('')); });
+  clearDeriveCache(); parse(chain(''));
+  let n = 0;
+  const warm = best(() => parse(chain('note ' + n++)));
+  assert.equal(parse(chain('')).items.filter(i => i.deadline && i.deadline.p >= 0).length, 39);
+  assert.ok(cold < 30 * PERF_SCALE, 'cold parse ' + cold.toFixed(1) + 'ms > 30ms budget');
+  assert.ok(warm < 5 * PERF_SCALE, 're-parse ' + warm.toFixed(1) + 'ms > 5ms budget');
+  const strip = m => JSON.stringify(m.items.map(i => [i.label, i.p50, i.p90, i.startP50]));
+  clearDeriveCache();
+  assert.equal(strip(parse(chain(''))), strip(parse(chain(''), {cache: false})), 'cached and uncached agree');
+  assert.equal(strip(parse(chain('again'))), strip(parse(chain(''), {cache: false})), 'a warm cache agrees too');
+});

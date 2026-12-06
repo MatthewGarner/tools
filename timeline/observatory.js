@@ -8,6 +8,7 @@ import {fmtDay, fmtItemDay, dayToISO} from './parse.js';
 import {timingFacts} from './timing.js';
 import {decisionLead, leadReceipt, leadDuration} from './lrm.js';
 import {takesText} from './duration.js';
+import {dueLine, evenOddsLine} from './deadline.js';
 
 const DAY=86400000;
 const e=v=>esc(String(v??''));
@@ -21,14 +22,14 @@ const font=(family,size,weight=400)=>`${weight} ${size}px "${family}"`;
 const fallback=(s,f)=>String(s).length*(Number(f.match(/([\d.]+)px/)?.[1])||16)*.55;
 export const observatoryColors=(model,ctx={})=>{const c=chapterColors(model,ctx);return {...c,err:c.status.blocked,card:c.bg};};
 const text=(x,y,value,size,fill,extra={})=>`<text${attrs({x:n(x),y:n(y),'font-size':size,fill,...extra})}>${e(value)}</text>`;
-const date=(it,end='p50')=>it.unplaced?(end==='p50'?'not placed':''):fmtItemDay(it,end);
+const date=(it,end='p50')=>it.unplaced?(end==='p50'?'not placed':''):it.startBy?(end==='p50'?'No forecast':''):fmtItemDay(it,end);
 const finish=it=>it.unplaced?'not placed':it.status==='fixed'?`${date(it)} · Fixed`:it.status==='done'?`${date(it)} · Done`:it.single?`${date(it)} · Range needed`:date(it)===date(it,'p90')?`Finish ${date(it)}`:`Finish ${date(it)} – ${date(it,'p90')}`;
 const afterNames=it=>(it.after||[]).map(a=>a.label).join(', ');
 const startDay=it=>it.started!=null?it.started:it.derived&&it.startP50!=null?it.startP50:it.p50;
 const signed=days=>`${days>0?'+':'−'}${Math.abs(days)} ${Math.abs(days)===1?'day':'days'}`;   // the exact movement receipt: stays in days, never rounded
 
 // The register's two date columns; their wrapped height is part of the row.
-const p90Label=it=>it.unplaced?'':it.single?it.status==='fixed'?'Fixed':it.status==='done'?'Done':'Range needed':date(it,'p90');
+const p90Label=it=>it.unplaced||it.startBy?'':it.single?it.status==='fixed'?'Fixed':it.status==='done'?'Done':'Range needed':date(it,'p90');
 function state(it,today){return it.status==='fixed'&&it.p50<today?'OVERDUE':it.status==='risk'?'RISK':it.ghost?'DROPPED':'';}
 function block(value,w,size,type,measure,{weight=400,family=type.body,kind='text'}={}){
   const lines=wrapText(String(value||''),font(family,size,weight),Math.max(20,w),measure);
@@ -38,11 +39,16 @@ const dateDrop=(blocks,size)=>{const b=blocks.find(x=>x.kind==='label')||blocks[
 function paintBlock(b,x,y,fill,extra={}){
   return b.lines.map((s,i)=>text(x,y+b.size+i*b.step,s,b.size,b.color||fill,{'font-family':b.family,'font-weight':b.weight,...extra})).join('');
 }
+// The Register's one quiet column: what it comes after, how long it takes, and the deadline.
+function detailBlocks(it,w,size,type,measure){
+  if(!w||it.unplaced)return [];
+  return [it.after?.length?'After '+afterNames(it):'',it.derived?'Takes '+takesText(it.takes):'',dueLine(it),evenOddsLine(it)].filter(Boolean).map(v=>block(v,w-14,size,type,measure));
+}
 function monthStart(d){const a=new Date(d*DAY);return Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1)/DAY;}
 function addMonths(d,count){const a=new Date(d*DAY);return Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+count,1)/DAY;}
 export function observatoryDomain(model,today,diff){
   const old=diff?[...diff.byKey.values()].flatMap(it=>[it.oldP50,it.oldP90,it.oldStarted]):[];
-  const days=[today,...model.items.flatMap(it=>[it.p50,it.p90,it.started,it.startP50,decisionLead(it,today)?.day]),
+  const days=[today,...model.items.flatMap(it=>[it.p50,it.p90,it.started,it.startP50,decisionLead(it,today)?.day,it.deadline?.day,it.startBy?.p90Day]),
     ...(diff?.droppedItems||[]).flatMap(it=>[it.p50,it.p90,it.started]),...old].filter(Number.isFinite);
   const min=Math.min(...days),max=Math.max(...days);
   return {lo:monthStart(min),hi:Math.max(addMonths(monthStart(max),1),addMonths(monthStart(min),2))};
@@ -72,6 +78,7 @@ function axisTicks(domain,width,measure,type,size){
   }
   return result;
 }
+const NOT_PLACED='Not placed';
 function entryList(model,diff,style){
   const items=model.items.map(it=>({...it}));
   if(diff?.droppedItems?.length)items.push(...diff.droppedItems.map(it=>({...it,identity:it.key,ghost:true,lane:it.lane||''})));
@@ -79,8 +86,10 @@ function entryList(model,diff,style){
      "not placed" where its dates would be, so a missing line is visible without reading the warnings */
   if(style==='register'&&model.unplaced?.length)items.push(...model.unplaced.map(u=>({lane:u.lane,label:u.label,srcLine:u.srcLine,unplaced:true,single:false,status:null,note:null,month:{},
     identity:'unplaced|'+u.srcLine,p50:NaN,p90:NaN})));
-  const lanes=[...new Set([...model.lanes,...items.map(it=>it.lane)])];
-  const ordered=lanes.flatMap(l=>items.filter(it=>it.lane===l));
+  const placedItems=items.filter(it=>!it.unplaced),unplacedItems=items.filter(it=>it.unplaced);
+  const lanes=[...new Set([...model.lanes,...placedItems.map(it=>it.lane)])];
+  // the milestones that could not be placed close the Register under their own band, so they never read as the last lane's
+  const ordered=[...lanes.flatMap(l=>placedItems.filter(it=>it.lane===l)),...unplacedItems.map(it=>({...it,lane:NOT_PLACED}))];
   if(style!=='decisions')return ordered;
   // Decision clocks get the first reading surface; the remaining forecasts stay visible.
   return [...ordered.filter(it=>decisionLead(it)),...ordered.filter(it=>!decisionLead(it))];
@@ -98,19 +107,24 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
   const size=slide?q(22):phone?17:17,noteSize=slide?q(22):14,metaBase=slide?22:14,meta=slide?q(22):14;
   const titleSize=slide?52:phone?38:W<1000?48:60;
   const inner=W-M*2,register=style==='register'&&!phone;
-  const extras=register&&(model.items.some(it=>it.after?.length||it.derived)||(diff?.droppedItems||[]).some(it=>it.after?.length||it.derived));
-  const rail=phone?inner:register?Math.min(slide?Math.round(470*k):470,inner*(slide?.4:.34))*(extras?.78:1):Math.min(slide?Math.round(530*k):340,inner*(slide?.42:.36));
+  const hasDetail=it=>it.after?.length||it.derived||it.deadline;
+  const extras=register&&(model.items.some(hasDetail)||(diff?.droppedItems||[]).some(hasDetail));
+  let rail=phone?inner:register?Math.min(slide?Math.round(470*k):470,inner*(slide?.4:.34)):Math.min(slide?Math.round(530*k):340,inner*(slide?.42:.36));
   // A date column is as wide as its widest date at this size, so a date never wraps (a P50/P90 column, F6).
-  let dateW=register?(slide?sp(172):136):0,afterW=0,takesW=0;
+  let dateW=register?(slide?sp(172):136):0,detailW=0;
   if(register){
     const f=font(type.body,noteSize),allItems=[...model.items,...(diff?.droppedItems||[])];
     const widest=Math.max(0,...allItems.flatMap(it=>[date(it),p90Label(it)]).map(t=>measure(t,f)),...(model.unplaced?.length?[measure('not placed',f)]:[]));
-    dateW=Math.max(dateW,Math.ceil(widest+18));
-    // After and Takes columns exist only when some milestone uses them
-    if(allItems.some(it=>it.after?.length))afterW=slide?sp(190):150;
-    if(allItems.some(it=>it.derived))takesW=Math.max(slide?sp(120):96,Math.ceil(Math.max(...allItems.filter(it=>it.derived).map(it=>measure(takesText(it.takes),f)))+18));
+    if(extras){
+      /* After, Takes and the deadline share ONE column of quiet lines, and the plot keeps at least 45% of the width:
+         the date columns take what they measure, the details a share of what is left, the label rail the rest. */
+      dateW=Math.ceil(widest+18);
+      const room=W-M*2-28-Math.ceil(W*.45)-dateW*2;
+      detailW=Math.round(Math.min(room*.42,slide?sp(300):240));
+      rail=Math.max(slide?sp(200):190,room-detailW);
+    }else dateW=Math.max(dateW,Math.ceil(widest+18));
   }
-  const plotX=M+rail+dateW*2+afterW+takesW+ (phone?0:28),plotW=phone?inner:W-M-plotX;
+  const plotX=M+rail+dateW*2+detailW+ (phone?0:28),plotW=phone?inner:W-M-plotX;
   const title=block(model.title||'Milestone timeline',inner,titleSize,type,measure,{family:type.display,weight:type.displayWeight,kind:'title'});
   let y=M+(slide?16:27)+title.lines.length*title.step+(slide?12:24);
   const header=[{...title,x:M,y:M+22}];
@@ -128,7 +142,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     // Lane names wrap inside the label column, so a long name never runs over a gridline (A5).
     if(lane!==previous){
       if(previous!==null)y+=8;
-      if(lane){const b=block(lane.toUpperCase(),phone?inner-60:rail-36,meta,type,measure,{weight:600});const h=Math.max(44,b.lines.length*b.step+18);sections.push({lane:it.lane,label:lane,b,y,h});y+=h;}
+      if(lane){const b=block(lane.toUpperCase(),phone?inner-60:rail-36,meta,type,measure,{weight:600});const h=Math.max(44,b.lines.length*b.step+18);sections.push({lane:it.unplaced?'':it.lane,label:lane,b,y,h,notPlaced:!!it.unplaced});y+=h;}
       previous=lane;
     }
     const blocks=[],push=(value,kind,fs=noteSize,opts={})=>{
@@ -140,10 +154,12 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
         if(b.lines.length>native)overwraps++;
       }
     };
-    push(it.label+(it.single&&!['fixed','done'].includes(it.status)?' ±?':''),'label',size,{weight:500});
-    if(!register)push(finish(it),'dates');
-    if(it.derived&&!register)push('Takes '+takesText(it.takes),'takes');
+    push(it.label+(it.single&&!it.startBy&&!['fixed','done'].includes(it.status)?' ±?':''),'label',size,{weight:500});
+    if(!register&&!it.startBy)push(finish(it),'dates');
+    if(it.derived&&!register&&!it.startBy)push('Takes '+takesText(it.takes),'takes');
+    if(it.startBy&&!register)push('Takes '+takesText(it.takes),'takes');
     if(it.after?.length&&(phone||(slide&&!register)))push('after '+afterNames(it),'after');
+    if(!register&&it.deadline){push(dueLine(it),'deadline');push(evenOddsLine(it),'deadline');}
     if(it.started!=null&&(slide||phone||register))push('Started '+fmtDay(it.started),'started');
     if(it.note)push(it.note,'note');
     if(state(it,today))push(state(it,today),'state');
@@ -155,6 +171,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
       if(historic.oldP90!==it.p90)push('P90 '+signed(it.p90-historic.oldP90),'change');
       if(historic.history?.includes('started'))push(historic.oldStarted==null?'Start recorded':it.started==null?'Start removed':'Start changed from '+fmtDay(historic.oldStarted),'change');
       if(historic.oldStatus!==(it.status||''))push(`Previously ${historic.oldStatus||'forecast'}`,'change');
+      if(historic.history?.includes('deadline'))push(historic.oldDeadline==null?'Deadline added':it.deadline==null?'Deadline removed':'Deadline changed from '+fmtDay(historic.oldDeadline),'change');
     }
     if(diff?.newKeys?.has(key(it)))push('NEW','change');
     // Pagination fragments repeat the intact interval; only measured copy continues.
@@ -164,7 +181,11 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     const graph=phone?42:0;
     let regH=0;
     const dateOff=dateDrop(actual,noteSize);
-    if(register)for(const [v,w] of [[date(it),dateW],[p90Label(it),dateW],[it.after?.length?afterNames(it):'',afterW],[it.derived?takesText(it.takes):'',takesW]]){if(!v||!w)continue;const b=block(v,w-14,noteSize,type,measure);regH=Math.max(regH,dateOff+b.lines.length*b.step+sp(slide?6:14));}
+    if(register){
+      for(const [v,w] of [[date(it),dateW],[p90Label(it),dateW]]){if(!v||!w)continue;const b=block(v,w-14,noteSize,type,measure);regH=Math.max(regH,dateOff+b.lines.length*b.step+sp(slide?6:14));}
+      const dh=detailBlocks(it,detailW,noteSize,type,measure).reduce((a,b)=>a+b.lines.length*b.step,0);
+      if(dh)regH=Math.max(regH,dateOff+dh+sp(slide?6:14));
+    }
     const h=Math.max(slide?sp(48):72,by+sp(slide?6:14)+graph,regH);
     const row={it,blocks:actual,x:M,y,w:inner,h,cy:phone?y+h-24:y+h/2,clock};rows.push(row);y+=h;
   }
@@ -184,15 +205,20 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     if(verdict){verdict.y=bodyLimit-verdict.lines.length*verdict.step;bodyLimit=verdict.y-20;}
   }
   const contentBottom=legendY+28+(edit?44:0),H=slide?slideH:Math.max(phone?0:620,contentBottom+M);
-  return {W,H,M,inner,type,measure,style,today,slide,phone,register,rail,dateW,afterW,takesW,plotX:phone?M:plotX,plotW,meta,metaBase,size,noteSize,header,rulerY,yearY,todayY,top,rows,sections,bodyBottom,verdict,legendY,contentBottom,edit,
-    nextKey:key(model.items.filter(it=>it.status!=='done'&&it.p50>=today).sort((a,b)=>a.p50-b.p50)[0]||model.items[0]||{lane:'',label:''}),domain:domain||observatoryDomain(model,today,diff),overwraps,fits:slide?y<=bodyLimit:contentBottom<=H-M,entries:source,footerY,bodyLimit,bodyEnd:y,scale:k};
+  return {W,H,M,inner,type,measure,style,today,slide,phone,register,rail,dateW,detailW,plotX:phone?M:plotX,plotW,meta,metaBase,size,noteSize,header,rulerY,yearY,todayY,top,rows,sections,bodyBottom,verdict,legendY,contentBottom,edit,
+    nextKey:key(model.items.filter(it=>!it.startBy&&it.status!=='done'&&it.p50>=today).sort((a,b)=>a.p50-b.p50)[0]||model.items[0]||{lane:'',label:''}),domain:domain||observatoryDomain(model,today,diff),overwraps,fits:slide?y<=bodyLimit:contentBottom<=H-M,entries:source,footerY,bodyLimit,bodyEnd:y,scale:k};
 }
-function drawMarks(it,row,L,C,diff){
+/* A mark that a dependency link passes under gets a thin halo in the page colour, so the link reads as running behind it. */
+const touches=(segs,x1,y1,x2,y2,m=3)=>segs.some(g=>Math.min(g.x1,g.x2)<=x2+m&&Math.max(g.x1,g.x2)>=x1-m&&Math.min(g.y1,g.y2)<=y2+m&&Math.max(g.y1,g.y2)>=y1-m);
+function drawMarks(it,row,L,C,diff,segs=[]){
   if(it.unplaced)return '';
   const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW;
   const y=row.cy,x50=X(it.p50),x90=X(it.p90),s=[],r=L.slide?5:4.5;
   const ink=it.ghost?C.muted:it.status==='done'?C.status.done:it.status==='fixed'&&it.p50<L.today?C.err:C.accent;
   const old=diff?.byKey.get(key(it));
+  // put(): the halo (only where a link passes under the mark's box) and then the mark itself
+  const put=(box,halo,shape)=>{if(!it.ghost&&touches(segs,...box))s.push(halo);s.push(shape);};
+  const hLine=(x1,y1,x2,y2,w)=>line(x1,y1,x2,y2,C.bg,{'stroke-width':w+4,'stroke-linecap':'round'});
   if(old){
     const oy=y-(L.style==='review'?17:12),ox=X(old.oldP50),op=X(old.oldP90);
     const history=(kind,draw)=>`<g data-field-history="${kind}" data-field-history-inert="" pointer-events="none">${draw}</g>`;
@@ -203,24 +229,38 @@ function drawMarks(it,row,L,C,diff){
   }
   if(it.started!=null){
     const xs=X(it.started);
-    if(timingFacts(it,L.today).valid)s.push(line(xs,y,x50,y,C.muted,{'data-ms':'start-span','stroke-dasharray':'2 4'}));
-    s.push(rect(xs-r,y-r,r*2,r*2,C.bg,{stroke:C.muted,'stroke-width':1.5,'data-ms':'started','aria-label':'Started '+fmtDay(it.started)}));
+    if(timingFacts(it,L.today).valid)put([Math.min(xs,x50),y-1,Math.max(xs,x50),y+1],hLine(xs,y,x50,y,1),line(xs,y,x50,y,C.muted,{'data-ms':'start-span','stroke-dasharray':'2 4'}));
+    put([xs-r,y-r,xs+r,y+r],rect(xs-r-2,y-r-2,r*2+4,r*2+4,C.bg),rect(xs-r,y-r,r*2,r*2,C.bg,{stroke:C.muted,'stroke-width':1.5,'data-ms':'started','aria-label':'Started '+fmtDay(it.started)}));
   }
-  if(it.derived&&it.started==null&&it.startP50!=null&&!it.ghost){
+  if(it.derived&&it.started==null&&it.startP50!=null&&!it.ghost&&!it.startBy){
     // An EXPECTED start (the median start the arithmetic gives) is a dashed outline; an actual start is a solid one.
     const xs=X(it.startP50);
-    s.push(line(xs,y,x50,y,C.muted,{'data-ms':'expected-start-span','stroke-dasharray':'2 4'}));
-    s.push(rect(xs-r,y-r,r*2,r*2,C.bg,{stroke:C.muted,'stroke-width':1.5,'stroke-dasharray':'2 2','data-ms':'expected-start','aria-label':'Expected start '+fmtDay(it.startP50)}));
+    put([Math.min(xs,x50),y-1,Math.max(xs,x50),y+1],hLine(xs,y,x50,y,1),line(xs,y,x50,y,C.muted,{'data-ms':'expected-start-span','stroke-dasharray':'2 4'}));
+    put([xs-r,y-r,xs+r,y+r],rect(xs-r-2,y-r-2,r*2+4,r*2+4,C.bg),rect(xs-r,y-r,r*2,r*2,C.bg,{stroke:C.muted,'stroke-width':1.5,'stroke-dasharray':'2 2','data-ms':'expected-start','aria-label':'Expected start '+fmtDay(it.startP50)}));
+  }
+  if(it.startBy){
+    // No finish forecast: only where the work must start, and a quiet dashed span to the deadline. Ink, never the accent of a P50/P90.
+    const xs=X(it.startBy.p90Day),xd=X(it.deadline.day);
+    put([Math.min(xs,xd),y-1,Math.max(xs,xd),y+1],hLine(xs,y,xd,y,1),line(xs,y,xd,y,C.ink,{'data-ms':'start-by-span','stroke-dasharray':'6 4','stroke-width':1}));
+    put([xs-2,y-8,xs+6,y+8],rect(xs-3,y-9,10,18,C.bg),`<path data-ms="start-by" d="M ${n(xs+5)} ${n(y-7)} H ${n(xs)} V ${n(y+7)} H ${n(xs+5)}" fill="none" stroke="${C.ink}" stroke-width="2" aria-label="Start by ${e(fmtDay(it.startBy.p90Day))}"/>`);
   }
   if(!it.single){
-    s.push(line(x50,y,x90,y,ink,{'data-ms':'whisker','stroke-width':2,width:n(x90-x50)}));
-    s.push(line(x90,y-7,x90,y+7,ink,{'data-ms':'p90','stroke-width':1.5}));
+    put([Math.min(x50,x90),y-1,Math.max(x50,x90),y+1],hLine(x50,y,x90,y,2),line(x50,y,x90,y,ink,{'data-ms':'whisker','stroke-width':2,width:n(x90-x50)}));
+    put([x90-1,y-7,x90+1,y+7],hLine(x90,y-7,x90,y+7,1.5),line(x90,y-7,x90,y+7,ink,{'data-ms':'p90','stroke-width':1.5}));
   }
   const mark={'data-ms':'p50','data-mskey':key(it),'data-next':key(it)===L.nextKey?'':null};
-  if(it.status==='fixed'){
-    s.push(line(x50,y-12,x50,y+12,ink,{...mark,'stroke-width':1.5}));
+  if(it.startBy){/* no P50 mark: there is no finish forecast */}
+  else if(it.status==='fixed'){
+    put([x50-6,y-12,x50+6,y+12],hLine(x50,y-12,x50,y+12,1.5),line(x50,y-12,x50,y+12,ink,{...mark,'stroke-width':1.5}));
     s.push(`<path d="M ${n(x50)} ${n(y-6)} l 6 6 -6 6 -6 -6 Z" fill="${C.bg}" stroke="${ink}"/>`);
-  }else s.push(circle(x50,y,r,ink,mark));
+  }else put([x50-r,y-r,x50+r,y+r],circle(x50,y,r+2,C.bg),circle(x50,y,r,ink,mark));
+  if(it.deadline){
+    // The deadline: a hollow ink triangle pointing down at the row, on the deadline date. Not a P50, not a P90 cap, and not
+    // the up-pointing Decide-by mark above a fixed event.
+    const dx=X(it.deadline.day);
+    put([dx-6,y-15,dx+6,y-2],`<path d="M ${n(dx-7)} ${n(y-16)} h 14 l -7 14 Z" fill="${C.bg}" stroke="${C.bg}" stroke-width="3"/>`,
+      `<g data-deadline="" aria-label="${e('Due '+fmtDay(it.deadline.day))}"><path data-ms="deadline" d="M ${n(dx-5)} ${n(y-14)} h 10 l -5 11 Z" fill="${C.bg}" stroke="${C.ink}" stroke-width="1.5"/></g>`);
+  }
   if(row.clock){
     const cx=X(row.clock.day),cy=y-16;
     s.push(`<g data-lrm="" aria-label="${e(leadReceipt(it,L.today).text)}">`+line(cx,cy,x50,cy,C.muted,{'stroke-dasharray':'7 3'})+`<path data-ms="lrm" d="M ${n(cx)} ${n(cy-5)} l 5 10 -10 0 Z" fill="${C.bg}" stroke="${C.ink}"/></g>`);
@@ -228,10 +268,10 @@ function drawMarks(it,row,L,C,diff){
   return s.join('');
 }
 /* A dependency: a hairline from the predecessor's P50 point, straight down (or up) to the dependent's row, then across to its
-   start mark. The plot holds no text, so it never crosses a label or a date; the narrow layout has no such guarantee, so it
-   prints "after X" under the label instead and draws nothing. */
-function drawLinks(L,C){
-  if(L.phone)return '';
+   start mark. Links are drawn BEHIND every mark; the plot holds no text, so they never cross a label or a date. The narrow
+   layout has no such guarantee, so it prints "after X" under the label instead and draws nothing. */
+function linkGeoms(L){
+  if(L.phone)return [];
   const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW,r=L.slide?5:4.5;
   const by=new Map(L.rows.filter(w=>!w.it.ghost).map(w=>[w.it.srcLine,w]));
   const out=[];
@@ -242,12 +282,16 @@ function drawLinks(L,C){
       const xp=X(pr.it.p50),yp=pr.cy,xs=X(startDay(it)),ys=row.cy,dir=ys>yp?1:-1;
       const off=w=>w.it.status==='fixed'?13:r+2,ahead=r+4;
       const y0=yp+dir*off(pr),sign=xs>xp?1:-1,close=Math.abs(xs-xp)<=r+4;
-      let d,head;
-      if(close){d=`M ${n(xp)} ${n(y0)} V ${n(ys-dir*ahead)}`;head=`M ${n(xp)} ${n(ys-dir*(ahead-5))} l -3 ${-dir*5} 6 0 Z`;}
-      else{d=`M ${n(xp)} ${n(y0)} V ${n(ys)} H ${n(xs-sign*ahead)}`;head=`M ${n(xs-sign*(ahead-5))} ${n(ys)} l ${-sign*5} -3 0 6 Z`;}
-      out.push(`<g data-ms="link" data-link="${e(key(pr.it)+'>'+key(it))}"><path${attrs({d,fill:'none',stroke:C.muted,'stroke-width':1})}/><path${attrs({d:head,fill:C.muted})}/></g>`);
+      let d,head,segs;
+      if(close){d=`M ${n(xp)} ${n(y0)} V ${n(ys-dir*ahead)}`;head=`M ${n(xp)} ${n(ys-dir*(ahead-5))} l -3 ${-dir*5} 6 0 Z`;segs=[{x1:xp,y1:y0,x2:xp,y2:ys-dir*ahead}];}
+      else{d=`M ${n(xp)} ${n(y0)} V ${n(ys)} H ${n(xs-sign*ahead)}`;head=`M ${n(xs-sign*(ahead-5))} ${n(ys)} l ${-sign*5} -3 0 6 Z`;segs=[{x1:xp,y1:y0,x2:xp,y2:ys},{x1:xp,y1:ys,x2:xs-sign*ahead,y2:ys}];}
+      out.push({d,head,segs,id:key(pr.it)+'>'+key(it)});
     }
   }
+  return out;
+}
+function drawLinks(links,C){
+  const out=links.map(g=>`<g data-ms="link" data-link="${e(g.id)}"><path${attrs({d:g.d,fill:'none',stroke:C.muted,'stroke-width':1})}/><path${attrs({d:g.head,fill:C.muted})}/></g>`);
   return out.length?`<g data-links="" pointer-events="none" aria-hidden="true">${out.join('')}</g>`:'';
 }
 function editTarget(kind,it,x,y,raw,label){return `<rect${attrs({'data-edit':kind,'data-line':it.srcLine,'data-raw':raw,'pointer-events':'none',x,y,width:1,height:1,fill:'none'})}${btnAttrs(label)}/>`;}
@@ -261,11 +305,13 @@ function paint(model,L,ctx,diff,page){
   const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW;
   const axis=axisTicks(L.domain,L.plotW,L.measure,L.type,L.meta);
   for(const t of axis.ticks){const x=X(t.day);s.push(text(x,L.rulerY,t.label,L.meta,C.muted,{'data-axis':'tick'}));if(t.yearLabel)s.push(text(x,L.yearY,t.yearLabel,L.meta,C.muted,{'data-axis':'year'}));if(!L.phone)s.push(line(x,L.top,x,L.bodyBottom,C.border,{'stroke-dasharray':'2 4'}));}
-  if(L.register){s.push(text(L.M,L.rulerY,'Milestone',L.meta,C.muted),text(L.M+L.rail,L.rulerY,'P50',L.meta,C.muted),text(L.M+L.rail+L.dateW,L.rulerY,'P90',L.meta,C.muted));if(L.afterW)s.push(text(L.M+L.rail+L.dateW*2,L.rulerY,'After',L.meta,C.muted));if(L.takesW)s.push(text(L.M+L.rail+L.dateW*2+L.afterW,L.rulerY,'Takes',L.meta,C.muted));}
+  if(L.register){s.push(text(L.M,L.rulerY,'Milestone',L.meta,C.muted),text(L.M+L.rail,L.rulerY,'P50',L.meta,C.muted),text(L.M+L.rail+L.dateW,L.rulerY,'P90',L.meta,C.muted));if(L.detailW)s.push(text(L.M+L.rail+L.dateW*2,L.rulerY,'Details',L.meta,C.muted));}
   const todayX=X(L.today);s.push(line(todayX,L.todayY+6,todayX,L.phone?L.top-2:L.bodyBottom,C.accent,{'data-today':''}));
   const todayLabel='Today · '+fmtDay(L.today).replace(/ \d{4}$/,'');
   s.push(text(Math.max(L.plotX,Math.min(L.W-L.M-L.measure(todayLabel,font(L.type.body,L.meta)),todayX+6)),L.todayY,todayLabel,L.meta,C.accent,{'data-axis':'today'}));
-  for(const g of L.sections){s.push(`<g data-lane-heading="${e(g.lane)}">`,rect(L.M,g.y,L.inner,g.h,C.band,{'data-lane':g.lane}),line(L.M,g.y,L.W-L.M,g.y,C.border),line(L.M,g.y+g.h,L.W-L.M,g.y+g.h,C.border),paintBlock(g.b,L.M+12,g.y+10,C.muted),'</g>');if(L.edit)s.push(addRoute(g.lane,L,C,g.y));}
+  for(const g of L.sections){s.push(`<g data-lane-heading="${e(g.lane)}">`,rect(L.M,g.y,L.inner,g.h,C.band,{'data-lane':g.lane}),line(L.M,g.y,L.W-L.M,g.y,C.border),line(L.M,g.y+g.h,L.W-L.M,g.y+g.h,C.border),paintBlock(g.b,L.M+12,g.y+10,C.muted),'</g>');if(L.edit&&!g.notPlaced)s.push(addRoute(g.lane,L,C,g.y));}
+  const links=linkGeoms(L),linkSegs=links.flatMap(g=>g.segs);
+  s.push(drawLinks(links,C));                              // behind every row's marks
   for(const row of L.rows){
     const it=row.it,k=key(it),selected=ctx.selectedKey===k&&!it.ghost;
     const timing=it.status==='fixed'?'fixed':it.status==='done'?'completed':'forecast';
@@ -282,11 +328,10 @@ function paint(model,L,ctx,diff,page){
       const value=block(date(it),L.dateW-14,L.noteSize,L.type,L.measure);
       s.push(paintBlock(value,x,dy,C.muted));
       s.push(paintBlock(block(p90Label(it),L.dateW-14,L.noteSize,L.type,L.measure),x+L.dateW,dy,C.muted));
-      if(L.afterW&&it.after?.length)s.push(paintBlock(block(afterNames(it),L.afterW-14,L.noteSize,L.type,L.measure),x+L.dateW*2,dy,C.muted));
-      if(L.takesW&&it.derived)s.push(paintBlock(block(takesText(it.takes),L.takesW-14,L.noteSize,L.type,L.measure),x+L.dateW*2+L.afterW,dy,C.muted));
+      let ly=dy;for(const b of detailBlocks(it,L.detailW,L.noteSize,L.type,L.measure)){s.push(paintBlock(b,x+L.dateW*2,ly,C.muted));ly+=b.lines.length*b.step;}
     }
     if(L.phone)s.push(line(todayX,row.cy-12,todayX,row.cy+12,C.accent));
-    s.push(`<g pointer-events="none">${drawMarks(it,row,L,C,diff)}</g>`);
+    s.push(`<g pointer-events="none">${drawMarks(it,row,L,C,diff,linkSegs)}</g>`);
     
     if(L.edit&&!it.ghost){
       // Separate menu has a real 44px target; hidden edit anchors resolve its input routes.
@@ -295,9 +340,8 @@ function paint(model,L,ctx,diff,page){
     }
     s.push(line(row.x,row.y+row.h,row.x+row.w,row.y+row.h,C.border),'</g>');
   }
-  s.push(drawLinks(L,C));
   if(L.verdict)s.push(paintBlock(L.verdict,L.M,L.verdict.y,C.ink,L.edit?{'data-edit':'verdict','data-raw':model.verdict,role:'button',tabindex:0,'aria-label':'Edit verdict'}:{}));
-  const legend=[['started','Started',model.items.some(it=>it.started!=null)],['expected','Expected start',model.items.some(it=>it.derived&&it.started==null)],['p50','P50 finish',true],['p90','P90 finish',true],['fixed','Fixed',model.items.some(it=>it.status==='fixed')],['link','Comes after',!L.phone&&L.rows.some(w=>w.it.after?.length&&!w.it.ghost)],['decide','Decide by',model.items.some(it=>decisionLead(it,L.today))],['previous','Previous forecast',!!diff&&[...diff.byKey.values()].some(h=>h.history?.length)]].filter(([, ,show])=>show);   // exactly the marks this set draws
+  const legend=[['started','Started',model.items.some(it=>it.started!=null)],['expected','Expected start',model.items.some(it=>it.derived&&it.started==null)],['p50','P50 finish',true],['p90','P90 finish',true],['fixed','Fixed',model.items.some(it=>it.status==='fixed')],['link','Comes after',!L.phone&&L.rows.some(w=>w.it.after?.length&&!w.it.ghost)],['decide','Decide by',model.items.some(it=>decisionLead(it,L.today))],['due','Due by',model.items.some(it=>it.deadline&&!it.ghost)],['startby','Start by',model.items.some(it=>it.startBy&&!it.ghost)],['previous','Previous forecast',!!diff&&[...diff.byKey.values()].some(h=>h.history?.length)]].filter(([, ,show])=>show);   // exactly the marks this set draws
   let lx=L.M,ly=L.legendY;
   for(const [kind,label] of legend){const w=L.measure(label,font(L.type.body,L.metaBase))+38;if(lx+w>L.W-L.M){lx=L.M;ly+=26;}
     if(kind==='started')s.push(rect(lx,ly-9,8,8,C.bg,{stroke:C.muted}));
@@ -307,6 +351,8 @@ function paint(model,L,ctx,diff,page){
     if(kind==='p90')s.push(line(lx,ly-5,lx+13,ly-5,C.accent),line(lx+13,ly-11,lx+13,ly+1,C.accent));
     if(kind==='fixed')s.push(`<path d="M ${lx+4} ${ly-11} l 5 6 -5 6 -5 -6 Z" fill="${C.bg}" stroke="${C.accent}"/>`);
     if(kind==='decide')s.push(`<path d="M ${lx+4} ${ly-11} l 5 10 -10 0 Z" fill="${C.bg}" stroke="${C.ink}"/>`);
+    if(kind==='due')s.push(`<path d="M ${lx} ${ly-10} h 9 l -4.5 9 Z" fill="${C.bg}" stroke="${C.ink}" stroke-width="1.5"/>`);
+    if(kind==='startby')s.push(`<path d="M ${lx+6} ${ly-11} H ${lx+1} V ${ly+1} H ${lx+6}" fill="none" stroke="${C.ink}" stroke-width="2"/>`,line(lx+6,ly-5,lx+13,ly-5,C.ink,{'stroke-dasharray':'4 3'}));
     if(kind==='previous')s.push(circle(lx+4,ly-5,4,C.bg,{stroke:C.muted}));
     s.push(text(lx+22,ly,label,L.metaBase,C.muted));lx+=w;
   }

@@ -64,7 +64,7 @@ const fitOf = it => ({p50: it.p50, p90: it.p90, sigma: (it.p90 - it.p50) / Z_P90
    links. An open milestone that a DERIVED open milestone is built on (directly or down a chain of
    derived ones) is left out: the later one being done implies it. A dated milestone covers nothing. And two lanes that still count
    but both wait on the same open work are not independent — see `sharedWork`. */
-const isOpen = it => it.status !== 'done' && it.status !== 'fixed';
+const isOpen = it => it.status !== 'done' && it.status !== 'fixed' && !it.startBy;   // a start-by milestone has no finish forecast
 function dependencyFacts(model){
   const bySrc = new Map(model.items.map(it => [it.srcLine, it]));
   if(!model.items.some(it => it.after?.length)) return null;

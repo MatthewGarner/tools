@@ -5,13 +5,15 @@ import {mountModelLink} from '../assets/model-link.js';
 import {paintKicker} from '../assets/verdict.js';
 /* State, refresh loop, snapshot slip-compare, edit-in-place, exports, boot. */
 import {parse, STATUSES} from './parse.js';
+import {EXAMPLES} from './examples.js';
+import {ROW} from './menu-labels.js';
 import {render, toMarkdown, timelineVerdict, timelineReadout} from './render.js';
 import {timelineDiff, timelineDiffView} from './diff.js';
 import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
 import {createEditor} from './editor.js';
 import {validators, editLabel, editDates, setStatus, setLane, editNote,
-  addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter, renameMilestone} from './edit-targets.js';
+  addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter, setBefore, beforeGapOk, renameMilestone} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -41,52 +43,6 @@ const todayDay = () => localDay();
 const todayISO = () => localISO();
 const effToday = () => model && model.today != null ? model.today : todayDay();
 
-const EXAMPLES = [
-  {name: 'App launch programme', src:
-`title: Lantern — launch forecast
-today: 2026-09-05
-style: field
-font: Chapter
-accent: #326752
-App: Beta cut 2026-09-18 .. 2026-10-02 [started: 2026-08-14]
-App: Store review 2026-10-19 .. 2026-11-16 // External review timing
-Assurance: Privacy audit 2026-10-12 .. 2026-11-23 [started: 2026-08-24] // Independent assessment
-Launch: Campaign ready 2026-11-02 .. 2026-11-16
-Launch: Launch forecast 2026-11-20 .. 2026-12-11
-Launch: Conference 2026-12-15 [fixed]`},
-  {name: 'Six-quarter programme', src:
-`title: Northstar — six-quarter programme
-today: 2026-09-05
-style: field
-font: DM Sans
-Platform: Architecture approved 2026-10-12 .. 2026-11-16 [started: 2026-08-24]
-Platform: Pilot ready 2027-02 .. 2027-03 // Validate with the first cohort
-Platform: General availability 2027-05 .. 2027-07
-Experience: Research complete 2026-11 .. 2026-12 [started: 2026-09-01]
-Experience: New onboarding 2027-03 .. 2027-05
-Experience: International launch 2027-09 .. 2027-12 // Localisation and support readiness
-Assurance: External audit 2027-08 .. 2027-10
-Assurance: Contract renewal 2027-12-15 [fixed] [lead: 8w]`},
-  {name: 'Office move', src:
-`title: Office move
-today: 2026-07-01
-Lease signed 2026-06-20 [done]
-Old lease expires 2027-02-28 [fixed] [lead: 6w]
-Fit-out: Design approved 2026-07 .. 2026-08
-Fit-out: Construction done 2026-09 .. 2026-12 // contractor's range, not ours
-IT: Network installed 2026-11 .. 2027-01
-IT: Desks and AV 2026-12 .. 2027-01
-Move-in day 2027-01 .. 2027-02`},
-  {name: 'Offline launch, a chain', src:
-`title: Offline launch
-today: 2027-02-01
-Product: Spec signed off 2027-01-20 [done]
-Engineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]
-Engineering: Offline reading [after: Sync engine] [takes: 6w..8w]
-Engineering: QA [after: Offline reading] [takes: 3w]
-App: Store review [after: QA] [takes: 1w..3w] // took three weeks last time
-Publisher conference 2027-07-10 [fixed] [lead: 2w]`}
-];
 
 let model = null, lastSvg = '', hashTimer = null;
 let snaps = null;
@@ -189,16 +145,16 @@ let motionOverride;                         // 'none' for theme/relayout re-rend
 function milestoneMenu(m, srcLine){
   const it = m && m.items.find(i => i.srcLine === srcLine);
   /* a milestone that could not be placed is not in the model's items: rename it, note it, or remove it */
-  if(!it) return [{label: 'Rename…', opens: 'label'}, {label: 'Add note…', opens: 'note'}, {label: 'Remove milestone', danger: true}];
+  if(!it) return [{label: ROW.rename, opens: 'label'}, {label: ROW.addNote, opens: 'note'}, {label: ROW.remove, danger: true}];
   const cur = (it && it.status) || '';
-  const statusRow = {label: 'Status…', submenu: ['', ...STATUSES].map(st => ({
+  const statusRow = {label: ROW.status, submenu: ['', ...STATUSES].map(st => ({
     label: st || 'none', on: cur === st,
     commit: {kind: 'status', line: srcLine, oldRaw: cur, value: st},
   }))};
   /* existing lanes are quick-picks; "New lane…" opens the setlane anchor's input
      so any name (existing or brand-new) can be typed — a lane exists once one
      item carries it. */
-  const laneRow = {label: 'Lane…', submenu: [
+  const laneRow = {label: ROW.lane, submenu: [
     ...m.lanes.filter(Boolean).map(l => ({
       label: l, on: !!(it && it.lane === l),
       commit: {kind: 'setlane', line: srcLine, oldRaw: (it && it.lane) || '', value: l},
@@ -210,15 +166,23 @@ function milestoneMenu(m, srcLine){
     const cur = editor.getLine(srcLine), next = setAfter(cur, refs);
     if(next !== cur){ editor.replaceLine(srcLine, next); refreshNow(); }
   };
+  /* the deadline panel: one choice and a gap, each change one edit; false tells the panel the gap is not a duration */
+  const applyBefore = (title, gap) => {
+    if(!beforeGapOk(gap)) return false;
+    const cur = editor.getLine(srcLine), next = setBefore(cur, title, gap);
+    if(next !== cur){ editor.replaceLine(srcLine, next); refreshNow(); }
+    return true;
+  };
   return [
-    {label: 'Rename…', opens: 'label'},
-    it?.derived ? {label: 'Duration…', opens: 'takes'} : {label: 'Dates…', opens: 'dates'},
-    {label: 'Comes after…', panel: () => import('./after-menu.js').then(mod => mod.afterPanel(m, it, applyAfter))},
-    ...(it?.status === 'fixed' ? [] : [{label: it?.started != null ? 'Edit actual start…' : 'Add actual start…', opens: 'started'}]),
+    {label: ROW.rename, opens: 'label'},
+    it?.derived ? {label: ROW.duration, opens: 'takes'} : {label: ROW.dates, opens: 'dates'},
+    {label: ROW.after, panel: () => import('./after-menu.js').then(mod => mod.afterPanel(m, it, applyAfter))},
+    ...(it?.status === 'fixed' || it?.status === 'done' ? [] : [{label: ROW.due, panel: () => import('./before-menu.js').then(mod => mod.beforePanel(m, it, applyBefore))}]),
+    ...(it?.status === 'fixed' ? [] : [{label: it?.started != null ? ROW.editStart : ROW.addStart, opens: 'started'}]),
     statusRow,
     laneRow,
-    {label: (it && it.note) ? 'Edit note…' : 'Add note…', opens: 'note'},
-    {label: 'Remove milestone', danger: true},
+    {label: (it && it.note) ? ROW.editNote : ROW.addNote, opens: 'note'},
+    {label: ROW.remove, danger: true},
   ];
 }
 
