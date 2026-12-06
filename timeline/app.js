@@ -8,6 +8,7 @@ import {parse, STATUSES} from './parse.js';
 import {EXAMPLES} from './examples.js';
 import {ROW} from './menu-labels.js';
 import {render, toMarkdown, timelineVerdict, timelineReadout, timelineDeadlines} from './render.js';
+import {deadlineSummary} from './deadline.js';
 import {timelineDiff, timelineDiffView} from './diff.js';
 import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
@@ -94,6 +95,7 @@ function doRefresh(){
   $('readout').textContent = timelineReadout(model, effToday());
   const due = timelineDeadlines(model);                    // its own group, one per line, worst first
   $('deadlines').hidden = !due.length;
+  document.querySelector('.forecast-analysis summary').textContent = deadlineSummary(model, effToday());
   $('deadlinelist').replaceChildren(...due.map(t => Object.assign(document.createElement('li'), {textContent: t})));
   setActionsEnabled(!!lastSvg);
   $('exportdeck').disabled = !model.items.length;
@@ -554,3 +556,12 @@ $('slidepreviewdialog').addEventListener('keydown',event=>{
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'timeline', editor});
+
+/* On a phone the shared status note is fixed to the foot of the screen, where the milestone sheet also sits. Tell the
+   sheet how much room the note takes, so its last controls rest above the note rather than under it. */
+{
+  const note = document.querySelector('.tool-status'), root = document.documentElement;
+  const room = () => root.style.setProperty('--status-room', note.offsetHeight && getComputedStyle(note).position === 'fixed' ? note.offsetHeight + 12 + 'px' : '0px');
+  new ResizeObserver(room).observe(note);
+  addEventListener('resize', room);
+}

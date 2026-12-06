@@ -57,3 +57,40 @@ export function againstDeadline(it){
   };
   return it.single ? side('The finish', it.p50) : side('P50', it.p50) + '; ' + side('P90', it.p90);
 }
+
+/* Where the [before:] commitments stand today, worst first. Gone = the deadline, or the start-by date, is already behind
+   us; then the lowest chance; then the earliest start-by still ahead (it has no chance to rank by). */
+export function deadlineStanding(model, today){
+  const list = deadlineItems(model);
+  if(!list.length) return null;
+  const startPassed = it => !!it.startBy && it.startBy.p90Day < today;
+  const byLine = (a, b) => a.srcLine - b.srcLine;
+  const gone = list.filter(it => it.deadline.passed || startPassed(it)).sort(byLine);
+  const chance = list.filter(it => !it.startBy && !it.deadline.passed).sort((a, b) => a.deadline.p - b.deadline.p || byLine(a, b));
+  const ahead = list.filter(it => it.startBy && !startPassed(it)).sort((a, b) => a.startBy.p90Day - b.startBy.p90Day || byLine(a, b));
+  const worst = gone[0] || chance[0] || ahead[0];
+  const kind = gone[0] ? (worst.deadline.passed ? 'passed' : 'startPassed') : chance[0] ? 'chance' : 'startBy';
+  return {count: list.length, gone: gone.length, worst, kind, tightest: chance[0] ? pc(chance[0].deadline.p) : '', tightestP: chance[0] ? chance[0].deadline.p : null, startBy: ahead[0] ? fmtDay(ahead[0].startBy.p90Day) : ''};
+}
+
+/* the sentence and the one figure the verdict quotes for the worst commitment (the Deadlines list's own words) */
+export function worstDeadlineLine(st){
+  const it = st.worst, d = it.deadline;
+  if(st.kind === 'startPassed') return {line: it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' has passed (to ' + finishPhrase(d) + ').', fig: fmtDay(it.startBy.p90Day)};
+  const line = deadlineSentence(it);
+  return {line, fig: st.kind === 'passed' ? fmtDay(d.day) : st.kind === 'chance' ? pc(d.p) : fmtDay(it.startBy.p90Day)};
+}
+
+/* "3 deadlines, tightest 75%": the short form of where the commitments stand */
+export function deadlineCount(st, {approxFig = false} = {}){
+  if(!st) return '';
+  const bits = [st.count + (st.count === 1 ? ' deadline' : ' deadlines')];
+  if(st.gone) bits.push(st.gone + ' passed');
+  if(st.tightest) bits.push('tightest ' + (approxFig ? approx(st.tightest) : st.tightest));
+  else if(!st.gone && st.startBy) bits.push('start by ' + st.startBy);
+  return bits.join(', ');
+}
+export function deadlineSummary(model, today){
+  const st = deadlineStanding(model, today);
+  return st ? 'Forecast analysis: ' + deadlineCount(st) : 'Forecast analysis';
+}

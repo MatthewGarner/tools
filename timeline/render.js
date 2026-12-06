@@ -6,7 +6,7 @@ import {duration, takesText} from './duration.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {decisionLead, leadDuration, leadReceipt, primaryDecisionLead} from './lrm.js';
 import {renderField} from './render-field.js';
-import {pc, approx, deadlineSentences, dueLines} from './deadline.js';
+import {pc, approx, deadlineSentences, dueLines, deadlineStanding, worstDeadlineLine, deadlineCount} from './deadline.js';
 export {deadlineSentences as timelineDeadlines};
 
 /* ONE today for every surface: the document's own `today:` when it has one, else the
@@ -120,7 +120,7 @@ function mergeCopy(mb){
       : '80% lands on the deadline day';
     const pre = 'Fixed: ' + d.label + ' ' + fmtQuoted(d.day, d.bareMonth) + ' — ' + mb.rangedLanes + ' ranged lanes clear it ';
     const post = '; ' + shortConf + '.';
-    return {full, short: pre + pStr + post, fig: uniqueFig(pre, pStr, post, pAll)};
+    return {full, short: pre + pStr + post, fig: uniqueFig(pre, pStr, post, pAll), brief: pre + pStr + '.'};
   }
 
   /* the external commitment died with work still open — nothing else in the
@@ -135,7 +135,7 @@ function mergeCopy(mb){
   // ones aren't in the joint); drop the ≈ when the value is already an inequality.
   const pre = 'Merge risk: all ' + mb.rangedLanes + ' ranged lanes by ' + fmtQuoted(mb.byDate, mb.byMonth) + ' ';
   const shown = approx(pAll), post = ' — 80% needs ' + fmtDay(mb.d80) + ' (+' + laterStr + ').';
-  return {full, short: pre + shown + post, fig: uniqueFig(pre, shown, post, pAll)};
+  return {full, short: pre + shown + post, fig: uniqueFig(pre, shown, post, pAll), brief: pre + shown + '.'};
 }
 
 /* plain-text merge/operational readout — no app consumer since the poster
@@ -174,6 +174,19 @@ export function timelineVerdict(model, today){
        decision fact without turning every operational aside into slide copy. */
     return {...resolved, clock: model.verdict != null && !!resolved.line ? clockReceipt : ''};
   };
+  /* [before:] deadlines are the author's written commitments. The worst one leads when it is below
+     90%, already gone, or nothing else actionable (a merge or a decision clock) would lead; merge risk
+     and the clock then move to the supporting line. An authored verdict keeps its own precedence above. */
+  const st = model.verdict == null ? deadlineStanding(model, today) : null;
+  const ownLine = st && (st.kind === 'passed' || st.kind === 'startPassed' || (st.kind === 'chance' && st.tightestP < 0.9) || (!mb && !clock));
+  if(ownLine){
+    const w = worstDeadlineLine(st), pre = w.line.slice(0, st.worst.label.length + 2);
+    const tail = w.line.slice(pre.length), at = tail.indexOf(w.fig);
+    const fig = uniqueFig(pre + tail.slice(0, at), w.fig, tail.slice(at + w.fig.length), w.fig);
+    const more = [...(mb ? [mergeCopy(mb).brief] : []), ...parts.map(p => p.text)];
+    return {line: w.line, fig, rest: more.join('  '), clock: ''};
+  }
+  const count = st ? deadlineCount(st, {approxFig: true}) : '';
   /* A decision clock is more immediately actionable than an aggregate fit. It
      leads when present; merge risk stays in the supporting line, not erased. */
   if(clock){
@@ -182,9 +195,10 @@ export function timelineVerdict(model, today){
        that place, so keep the clock as a supporting operational receipt. */
     const clockParts = (model.verdict == null ? parts.slice(1) : parts).map(p => p.text);
     if(mb) clockParts.unshift(mergeCopy(mb).short);
+    if(count) clockParts.unshift(count);
     return auth({line: receipt.text, fig: fmtDay(clock.day), rest: clockParts.join('  ')});
   }
-  if(mb){ const c = mergeCopy(mb); return auth({line: c.short, fig: c.fig, rest}); }
+  if(mb){ const c = mergeCopy(mb); return auth({line: c.short, fig: c.fig, rest: [count, rest].filter(Boolean).join('  ')}); }
   if(!parts.length) return auth({line: '', fig: '', rest: ''});
   return auth({line: parts[0].text, fig: parts[0].fig, rest: parts.slice(1).map(p => p.text).join('  ')});
 }
