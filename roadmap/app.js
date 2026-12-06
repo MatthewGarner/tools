@@ -143,6 +143,14 @@ function columnsThatFit(m, width, ctx){
   }
   return 1;
 }
+/* Spotlight and Register can be laid out as the phone's single column at any width. When the squeezed wide layout would cut a
+   word, that is the Fit layout (titles 20px, nothing under 12px), not a pan under a control that reads Fit. Null when the
+   view has no such layout or a word still would not fit. */
+function singleColumnFit(m, ctx, width){
+  if(m.style !== 'focus' && m.style !== 'register') return null;
+  const layout = layoutChapter(m, {...ctx, width, phone:true});
+  return layout.brokenTitles || layout.brokenOther ? null : renderChapter(m, {...ctx, width, layout});
+}
 function syncFitNote(m, cannotFit, fits){
   const note = $('fitnote');
   note.hidden = !cannotFit;
@@ -562,10 +570,13 @@ function doRefresh(){
     if(reflowFit){
       const layout = layoutChapter(projected, {...liveCtx, width:authorWidth});
       fitFits = !layout.wordsBreak && !(layout.titleDrop > FIT_TITLE_DROP_MAX);
-      svg = fitFits ? renderChapter(projected, {...liveCtx, width:authorWidth, layout}) : renderChapter(projected, {...liveCtx, width:nativeWidth});
+      if(fitFits) svg = renderChapter(projected, {...liveCtx, width:authorWidth, layout});
+      else if(svg = singleColumnFit(projected, liveCtx, authorWidth)) fitFits = true;
+      else svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
     } else svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
-    /* a word that cannot fit the squeezed pane is never cut: keep the natural width and let the pane pan */
-    if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
+    /* a word that cannot fit the squeezed pane is never cut: Spotlight and Register take the phone's single column at this
+       width, and any other view keeps the natural width and lets the pane pan */
+    if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = singleColumnFit(projected, liveCtx, authorWidth) || renderChapter(projected, {...liveCtx, width:nativeWidth});
     syncFitNote(projected, reflowFit && !fitFits, reflowFit && !fitFits ? columnsThatFit(projected, authorWidth, liveCtx) : 0);
     fitReflowing = !!reflowFit;
     if(svg !== lastSvg){

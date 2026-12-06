@@ -2316,6 +2316,33 @@ if(scope.wants("roadmap")){
   await p.close();
 }
 
+/* ---- roadmap: with the rail open in a 600px pane, Spotlight and Register lay themselves out for the pane (the phone's single
+   column) and a change paints the artefact ONCE: one character typed in the source, and one step of the window's width. ---- */
+if(scope.wants("roadmap")){
+  const doc = 'title: Reading app roadmap\nhorizons: quarterly from Q1 2027 x4, Later\nQ1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\nQ2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam]\nLater\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n';
+  for(const style of ['focus', 'register', 'board']){
+    const p = await browser.newPage({viewport: {width: 1116, height: 900}, reducedMotion: 'reduce'});
+    const errs = trackErrors(p);
+    await p.goto(BASE.replace('/tree/', '/roadmap/') + '#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await focusRoadmapSource(p);
+    await p.waitForTimeout(700);
+    const paints = async act => {
+      await p.evaluate(() => { window.__paints = 0; window.__mo?.disconnect(); window.__mo = new MutationObserver(() => { window.__paints++; }); window.__mo.observe(document.getElementById('preview'), {childList: true}); });
+      await act();
+      await p.waitForTimeout(900);
+      return p.evaluate(() => window.__paints);
+    };
+    /* a title every view shows (the first horizon with work is the Board's and Spotlight's first screen) gains a letter */
+    const typed = await paints(async () => { await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.insertText('style: ' + style + '\n' + doc.replace('Sync engine rewrite', 'Sync engine rewrites')); });
+    check('roadmap ' + style + ', rail open, 600px pane: a source edit paints the artefact once (' + typed + ')', typed === 1);
+    const resized = await paints(async () => { await p.setViewportSize({width: 1076, height: 900}); });
+    check('roadmap ' + style + ', rail open: a 40px change of the window paints the artefact once (' + resized + ')', resized === 1);
+    check('roadmap ' + style + ', rail open: the pane does not scroll sideways', await p.evaluate(() => { const pv = document.getElementById('preview'); return pv.scrollWidth - pv.clientWidth <= 1; }));
+    check('roadmap ' + style + ', rail open: no console/page errors', errs.length === 0);
+    await p.close();
+  }
+}
+
 /* ---- roadmap: narrow Register preserves its own editing surface. It no
    longer falls back to the generic chart: its lane target remains real, while
    the card menu provides the same action for a concise resting artifact. ---- */

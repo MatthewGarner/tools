@@ -634,6 +634,49 @@ if(scope.wants('/roadmap/')){
   }
 }
 
+/* Roadmap Fit with the source rail OPEN. The pane beside the rail is 520 to 700 wide on a laptop, and Horizons, Spotlight and
+   Register used to keep their 1440 native width there and pan under a control that reads Fit, with only the advice. Each view
+   is laid out for the pane instead: nothing pans, no word is cut, and nothing is below 11.5px (titles 16px or more). The
+   viewport is the pane plus the rail and the page's own margins (516px), so the pane is the width named. */
+if(scope.wants('/roadmap/')){
+  const OPEN_DOCS = {
+    'five columns': 'title: Reading app roadmap\nhorizons: quarterly from Q1 2027 x4, Later\n' +
+      'Q1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\n' +
+      'Q2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam] [needs: LAN-101]\nPlatform: Accessibility audit fixes [key: LAN-180] [fixed: 2027-06-28] -- regulator\'s deadline\n' +
+      'Later\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n',
+    'now, next, later': 'title: Reading app\nhorizons: Now, Next, Later\nNow\nCore: Resume where you stopped on every device [doing] [owner: Priya] -- sync across phone and tablet\n' +
+      'Next\nSocial: Reading streaks [risk]\nAccessibility remediation programme [doing]\nLater\nPublishers: Publisher data export [blocked]\n',
+  };
+  for(const [docName, doc] of Object.entries(OPEN_DOCS)) for(const style of ['board', 'focus', 'register']) for(const pane of [520, 600, 700]){
+    const page = await browser.newPage({viewport: {width: pane + 516, height: 900}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await page.locator('#preview svg').waitFor();
+    const tab = page.locator('#railtab');
+    if(await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
+    await page.waitForTimeout(900);
+    const m = await page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      let min = Infinity;
+      for(const t of svg.querySelectorAll('text, tspan')){
+        if(!t.textContent.trim()) continue;
+        const fs = parseFloat(getComputedStyle(t).fontSize) || 0;
+        if(fs) min = Math.min(min, fs * scale);
+      }
+      return {pane: pv.clientWidth, pans: pv.scrollWidth - pv.clientWidth, minText: min, words: svg.hasAttribute('data-words-break'), fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed'),
+        open: document.querySelector('#railtab')?.getAttribute('aria-expanded')};
+    });
+    const tag = 'roadmap Fit, rail open, ' + docName + ', ' + style + ', pane ' + m.pane;
+    check(tag + ': the rail is open and Fit is selected', m.open === 'true' && m.fit === 'true');
+    check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
+    check(tag + ': no word is cut', !m.words);
+    check(tag + ': the smallest text is at least 11.5px (' + m.minText.toFixed(1) + 'px)', m.minText >= 11.5);
+    check(tag + ': no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
 /* The status note (paste confirmation, copied link) stands in the title row, right-aligned against File, and never over the
    tool's name, File, Share or any control. At 1280 and 900 wide, with the longest message any tool emits, its whole text is
    visible and its box meets nothing in the header or the page's controls. */
