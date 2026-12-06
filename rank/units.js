@@ -122,7 +122,7 @@ const weeksWord = w => fmtWeeks(w) + (Math.round(w * 10) / 10 === 1 ? ' week' : 
    chosen items in sequence; `pulled` (optional Uint8Array) marks items that came in as someone's prerequisite and
    `rates` (optional Float64Array) holds, for each item taken as a bundle's head, the value per week it was taken at
    (its unfinished needs counted in both) and `bundled` whether it brought any unfinished needs with it. */
-export function choosePlan(val, wk, tcOrder, cap, pulled, rates, bundled){
+export function choosePlan(val, wk, tcOrder, cap, pulled, rates, bundled, allowed){
   const m = val.length, chosen = new Uint8Array(m), seq = [];
   if(pulled) pulled.fill(0);
   if(rates){ rates.fill(NaN); bundled.fill(0); }
@@ -130,7 +130,7 @@ export function choosePlan(val, wk, tcOrder, cap, pulled, rates, bundled){
   for(;;){
     let best = -1, bestRatio = -Infinity, bestW = 0;
     for(let i = 0; i < m; i++){
-      if(chosen[i]) continue;
+      if(chosen[i] || (allowed && !allowed[i])) continue;
       let W = wk[i], V = val[i];
       for(const j of tcOrder[i]) if(!chosen[j]){ W += wk[j]; V += val[j]; }
       if(V <= 0 || W > remaining + 1e-9) continue;
@@ -144,6 +144,80 @@ export function choosePlan(val, wk, tcOrder, cap, pulled, rates, bundled){
     remaining -= bestW;
   }
   return seq;
+}
+
+/* ---------- the plan rule, as it stands ----------
+   The plan is the set of items worth the most a year that fits in the capacity, closed under needs (an item is in only if
+   everything it needs is in). Ties: fewer weeks, then the earlier source order (the set holding the first item the two differ on).
+   An item that adds no value and that no chosen item needs is never in: it only adds weeks.
+   Depth-first branch and bound. Items are tried in order of their own value per week; including one pulls in its unmet needs,
+   excluding one rules out everything that needs it. The bound is the value so far plus a fractional knapsack over the undecided
+   items on their own value per week, which ignores needs and so can only be too generous. The search starts from the greedy
+   plan, so the answer is never worse than taking items by value per week. It stops after SEARCH_NODE_CAP nodes and the best
+   found stands, with info.exact = false. The same function plans the central case and every run.
+   Returns the chosen items in sequence (needs first, then bundles by value per week), as choosePlan does with the same
+   `pulled`, `rates` and `bundled` outputs. */
+export const SEARCH_NODE_CAP = 4000;
+const EPS = 1e-9, same = (a, b) => Math.abs(a - b) <= EPS * Math.max(1, Math.abs(a), Math.abs(b));
+const dependentsCache = new WeakMap();
+const dependentsOf = tcOrder => {
+  let d = dependentsCache.get(tcOrder);
+  if(!d){ d = tcOrder.map(() => []); tcOrder.forEach((ns, i) => ns.forEach(j => d[j].push(i))); dependentsCache.set(tcOrder, d); }
+  return d;
+};
+export function bestPlan(val, wk, tcOrder, cap, pulled, rates, bundled, info){
+  const m = val.length, dep = dependentsOf(tcOrder);
+  const greedy = choosePlan(val, wk, tcOrder, cap);
+  const bestSet = new Uint8Array(m);
+  let bestV = 0, bestW = 0;
+  for(const j of greedy){ bestSet[j] = 1; bestV += val[j]; bestW += wk[j]; }
+  const better = (V, W, st) => {
+    if(!same(V, bestV)) return V > bestV;
+    if(!same(W, bestW)) return W < bestW;
+    for(let i = 0; i < m; i++){ const a = st[i] === 1 ? 1 : 0; if(a !== bestSet[i]) return a === 1; }
+    return false;
+  };
+  const order = Array.from({length: m}, (_, i) => i).filter(i => val[i] > 0 && wk[i] > 0)
+    .sort((a, b) => val[b] / wk[b] - val[a] / wk[a] || a - b);
+  const state = new Uint8Array(m);   // 0 undecided, 1 in, 2 out
+  let nodes = 0, exact = true, V = 0, W = 0;
+  const bound = from => {
+    let room = cap - W, b = V;
+    for(let k = from; k < order.length && room > 0; k++){
+      const i = order[k]; if(state[i]) continue;
+      if(wk[i] <= room){ b += val[i]; room -= wk[i]; } else { b += val[i] * room / wk[i]; room = 0; }
+    }
+    return b;
+  };
+  const visit = k => {
+    if(!exact) return;
+    if(++nodes > SEARCH_NODE_CAP){ exact = false; return; }
+    if(V >= bestV - EPS * Math.max(1, bestV) && better(V, W, state)){ bestV = V; bestW = W; for(let i = 0; i < m; i++) bestSet[i] = state[i] === 1 ? 1 : 0; }
+    while(k < order.length && state[order[k]]) k++;
+    if(k >= order.length) return;
+    if(bound(k) < bestV - EPS * Math.max(1, Math.abs(bestV))) return;
+    const i = order[k], added = [];
+    /* include: the item and its unmet needs */
+    let addW = 0, ok = true;
+    const nd = tcOrder[i];
+    for(let q = 0; q <= nd.length; q++){ const j = q < nd.length ? nd[q] : i; if(state[j] === 2){ ok = false; break; } if(state[j] === 0){ added.push(j); addW += wk[j]; } }
+    if(ok && W + addW <= cap + EPS){
+      let addV = 0; for(const j of added){ state[j] = 1; addV += val[j]; }
+      V += addV; W += addW;
+      visit(k + 1);
+      V -= addV; W -= addW; for(const j of added) state[j] = 0;
+    }
+    /* exclude: the item and everything that needs it */
+    const out = [], di = dep[i];
+    if(state[i] === 0){ state[i] = 2; out.push(i); }
+    for(let q = 0; q < di.length; q++){ const j = di[q]; if(state[j] === 0){ state[j] = 2; out.push(j); } }
+    visit(k + 1);
+    for(const j of out) state[j] = 0;
+  };
+  visit(0);
+  if(info) info.exact = exact;
+  /* the sequence: the chosen set, taken in the greedy order among themselves */
+  return choosePlan(val, wk, tcOrder, Infinity, pulled, rates, bundled, bestSet);
 }
 
 /* ---------- the model ---------- */
@@ -182,8 +256,9 @@ export function planUnits({items = [], cap} = {}){
   const live = rows.filter(r => r.ok), m = live.length;
   rows.filter(r => !r.ok && r.touched).forEach(r => {
     const bad = !r.v && !r.w ? 'value and weeks' : !r.v ? 'value' : 'weeks';
+    const typed = [!r.v && !isBlank(r.src.v) ? String(r.src.v).trim() : '', !r.w && !isBlank(r.src.w) ? String(r.src.w).trim() : ''].filter(Boolean);
     warnings.push({kind: 'unreadable', i: r.row, name: r.name, field: bad,
-      text: r.name + ': the ' + bad + (bad === 'value and weeks' ? ' cannot' : ' cannot') + ' be read, so it is left out.'});
+      text: r.name + ': the ' + bad + (typed.length ? ' cannot be read (' + typed.join('; ') + ').' : bad === 'value and weeks' ? ' are empty.' : ' is empty.').replace('the weeks is', 'the weeks are')});
   });
   const symbol = live.map(r => r.v.symbol).find(Boolean) || '£';
   const capOk = Number.isFinite(+cap) && +cap > 0;
@@ -215,7 +290,8 @@ export function planUnits({items = [], cap} = {}){
   const dV = live.map(r => dist(r.v.lo, r.v.hi)), dW = live.map(r => dist(r.w.lo, r.w.hi));
   const cVal = dV.map(d => d.median), cWk = dW.map(d => d.median);
   const pulled = new Uint8Array(m), rates = new Float64Array(m), bundled = new Uint8Array(m);
-  const seq = choosePlan(cVal, cWk, g.tcOrder, capW, pulled, rates, bundled);
+  const centralInfo = {}, seq = bestPlan(cVal, cWk, g.tcOrder, capW, pulled, rates, bundled, centralInfo);
+  const greedySeq = choosePlan(cVal, cWk, g.tcOrder, capW);   // strictly by value per week: kept for the comparison sentence only
   const inPlan = new Uint8Array(m); seq.forEach(j => { inPlan[j] = 1; });
   const pulledFlag = Uint8Array.from(pulled);
 
@@ -234,10 +310,12 @@ export function planUnits({items = [], cap} = {}){
   const centralKey = keyOf(seq);
   const val = new Float64Array(m), wk = new Float64Array(m);
   const inCount = new Float64Array(m), totW = new Float64Array(N), totV = new Float64Array(N);
-  let fits = 0;
+  let fits = 0, cutShort = 0;
+  const runInfo = {};
   for(let s = 0; s < N; s++){
     for(let j = 0; j < m; j++){ val[j] = sample(dV[j], zV[j * N + s]); wk[j] = sample(dW[j], zW[j * N + s]); }
-    const sq = choosePlan(val, wk, g.tcOrder, capW);
+    const sq = bestPlan(val, wk, g.tcOrder, capW, undefined, undefined, undefined, runInfo);
+    if(!runInfo.exact) cutShort++;
     for(const j of sq) inCount[j]++;
     const key = keyOf(sq), seen = setCounts.get(key);
     if(seen) seen.n++; else setCounts.set(key, {n: 1, set: sq.slice()});
@@ -286,6 +364,19 @@ export function planUnits({items = [], cap} = {}){
   const q = (a, p) => quantile(a, p);
   const plan = {count: seq.length, weeksP5: q(sw, .05), weeksP50: q(sw, .5), weeksP95: q(sw, .95),
     valueP5: q(sv, .05), valueP50: q(sv, .5), valueP95: q(sv, .95), fitShare: seq.length ? fits / N : 0, planShare: (setCounts.get(centralKey)?.n ?? 0) / N, alt, unused: capW - planEnd, centralWeeks: planEnd};
+  /* what taking items strictly by value per week would have done, and the best left-out piece of work */
+  const sumOf = (list, a) => list.reduce((t, j) => t + a[j], 0);
+  const gSet = new Set(greedySeq), gain = sumOf(seq, cVal) - sumOf(greedySeq, cVal);
+  const gDiff = seq.some(j => !gSet.has(j)) || greedySeq.some(j => !inPlan[j]);
+  const greedy = gDiff && gain > 1e-6 ? {gain, unused: capW - sumOf(greedySeq, cWk),
+    leaveOut: seq.filter(j => !gSet.has(j) && cVal[j] > 0).sort((a, b) => a - b).map(j => live[j].name),
+    instead: greedySeq.filter(j => !inPlan[j] && cVal[j] > 0).sort((a, b) => a - b).map(j => live[j].name)} : null;
+  const nextJ = left.find(j => perWeek(j) > 0 && Number.isFinite(perWeek(j)));
+  const next = nextJ === undefined ? null : (() => {
+    const b = bundleOf(nextJ);
+    return {name: live[nextJ].name, withNeeds: b.length > 0, weeks: cWk[nextJ] + sumOf(b, cWk), range: b.length ? null : [live[nextJ].w.lo, live[nextJ].w.hi]};
+  })();
+  Object.assign(plan, {exact: centralInfo.exact, cutShort, greedy, next});
   const order = orderJ.map(rowOf);
   return {order, rows: order.map(i => byRow.get(i)), items: out, plan, warnings, symbol, n: N, cap: capW, readable: m};
 }
@@ -348,12 +439,20 @@ export function unitsVerdict(r){
   parts.push('The plan is worth ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)) +
     ' a year and takes ' + range(plan.weeksP5, plan.weeksP95, v => String(Math.round(v))) + ' weeks; it fits in ' + capText +
     ' in ' + runsShare(plan.fitShare) + ' of runs.');
+  if(plan.greedy){
+    const g = plan.greedy;
+    parts.push('Taking items strictly by value per week would ' + (g.leaveOut.length ? 'leave out ' + joinNames(g.leaveOut) : 'give a different set of items') +
+      (g.unused >= 1 ? ', with ' + weeksWord(g.unused) + ' unused' : '') + '; this plan is worth about ' + fmtMoney(g.gain, symbol) + ' a year more.');
+  }
   const inPlan = rows.filter(s => s.inPlan), pulled = inPlan.filter(s => s.pulledIn);
   for(const p of pulled){
     const by = inPlan.filter(s => s.i !== p.i && closureHas(rows, s, p.i));
     if(by.length) parts.push(p.name + ' is in because ' + joinNames(by.map(s => s.name)) + (by.length === 1 ? ' needs' : ' need') + ' it.');
   }
-  if(plan.unused >= 1) parts.push(weeksWord(plan.unused) + (Math.round(plan.unused * 10) / 10 === 1 ? ' is' : ' are') + ' left over.');
+  if(plan.unused >= 1){
+    const nx = plan.next, left = weeksWord(plan.unused) + (Math.round(plan.unused * 10) / 10 === 1 ? ' is' : ' are') + ' left over';
+    parts.push(nx ? left + '; the next item, ' + nx.name + ', needs ' + (nx.range ? range(nx.range[0], nx.range[1], fmtWeeks) + ' weeks.' : 'about ' + fmtWeeks(nx.weeks) + ' weeks with its needs.') : left + '.');
+  }
   return {headline, fig, contested, body: ' ' + parts.join(' ')};
 }
 function closureHas(rows, item, target){
@@ -388,7 +487,7 @@ function rewriteBare(text, fn){
 const thousands = s => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1\u0001');
 const unthousands = s => s.replace(/\u0001/g, ',');
 export function parseUnitsPaste(text){
-  const items = [], bad = [], ignored = [], notes = [];
+  const items = [], bad = [], ignored = [], notes = [], fix = [];
   let header = null, map = {name: 0, v: 1, w: 2, needs: 3}, mapped = false, maxCols = 4, missing = [], unitError = null, vUnit = null, daysToWeeks = false;
   const skip = (line, t, reason) => bad.push({line, text: t, reason});
   const lines = String(text ?? '').split(/\r?\n/);
@@ -451,9 +550,8 @@ export function parseUnitsPaste(text){
     if(vUnit && vCell) vCell = rewriteBare(vCell, (sym, n) => (sym || vUnit.sym) + (n === '0' ? '0' : n + vUnit.suf));
     if(daysToWeeks && wCell) wCell = rewriteBare(wCell, (_, n) => num2(parseFloat(n) / 5));
     if(!nameCell){ skip(at, raw, 'has no name'); continue; }
-    if(vCell === '' || wCell === ''){ skip(at, raw, 'the ' + (vCell === '' && wCell === '' ? 'value and weeks are' : vCell === '' ? 'value is' : 'weeks are') + ' empty'); continue; }
-    if(!readValue(vCell)){ skip(at, raw, 'the value “' + vCell + '” cannot be read'); continue; }
-    if(!readWeeks(wCell)){ skip(at, raw, 'the weeks “' + wCell + '” cannot be read'); continue; }
+    const vBad = !readValue(vCell), wBad = !readWeeks(wCell);
+    if(vBad || wBad) fix.push({name: nameCell, field: vBad && wBad ? 'value and weeks' : vBad ? 'value' : 'weeks', line: at});   // kept as typed; the page marks the cell
     items.push({name: nameCell, v: vCell, w: wCell, needs: nCell});
   }
   /* needs that match no imported item (or match more than one) */
@@ -463,21 +561,30 @@ export function parseUnitsPaste(text){
     r.unknown.forEach(u => unmatched.push({item: it.name, text: u.text, reason: u.reason}));
     r.ambiguous.forEach(a => unmatched.push({item: it.name, text: a.text, reason: 'matches more than one initiative'}));
   });
-  return {items: unitError ? [] : items, bad, header, ignored, missing, unmatched, notes, unitError};
+  return {items: unitError ? [] : items, bad, fix: unitError ? [] : fix, header, ignored, missing, unmatched, notes, unitError};
 }
-export function unitsPasteMessage({items, bad, ignored = [], missing = [], unmatched = [], notes = [], unitError = null}, limit = 6){
+/* The import message as segments, so the page can colour what was done as ordinary text and only what needs attention as a warning.
+   kind: 'info' (what was imported, notes, ignored columns), 'attention' (rows to fix, skipped lines, needs that match nothing),
+   'error' (nothing was imported). `attach` joins a segment to the one before it without a space. */
+export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [], unmatched = [], notes = [], unitError = null}, limit = 6){
   const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
+  if(unitError) return [{t: 'The weeks column is in ' + (unitError.endsWith('s') ? unitError : unitError + 's') + ', not weeks. Convert it to weeks first, then paste again.', kind: 'error'}];
+  if(missing.length) return [{t: 'The header has no ' + missing.join(' or ') + ' column. Name them Value and Weeks, or paste the rows without a header.', kind: 'error'}];
   const parts = [];
-  if(unitError) return 'The weeks column is in ' + (unitError.endsWith('s') ? unitError : unitError + 's') + ', not weeks. Convert it to weeks first, then paste again.';
-  if(missing.length) return 'The header has no ' + missing.join(' or ') + ' column. Name them Value and Weeks, or paste the rows without a header.';
-  if(!items.length) parts.push('No rows parsed — expected: name, value, weeks, then what it needs, per line.');
-  else if(bad.length || ignored.length || unmatched.length || notes.length) parts.push(items.length + ' imported.');
-  parts.push(...notes);
-  if(ignored.length) parts.push('Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.');
-  if(bad.length) parts.push('Skipped: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.');
-  if(unmatched.length) parts.push('Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.');
-  return parts.join(' ');
+  if(!items.length) parts.push({t: 'No rows parsed — expected: name, value, weeks, then what it needs, per line.', kind: 'error'});
+  else if(fix.length){
+    const fields = new Set(fix.map(f => f.field)), what = fields.size > 1 || fields.has('value and weeks') ? 'a value or weeks' : fields.has('value') ? 'a value' : 'weeks';
+    parts.push({t: items.length + ' imported', kind: 'info'},
+      {t: ', ' + fix.length + (fix.length === 1 ? ' needs ' : ' need ') + what + ': ' + fix.slice(0, limit).map(f => f.name).join(', ') + more(fix.length) + '.', kind: 'attention', attach: true});
+  }
+  else if(bad.length || ignored.length || unmatched.length || notes.length) parts.push({t: items.length + ' imported.', kind: 'info'});
+  notes.forEach(t => parts.push({t, kind: 'info'}));
+  if(ignored.length) parts.push({t: 'Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.', kind: 'info'});
+  if(bad.length) parts.push({t: 'Skipped: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.', kind: 'attention'});
+  if(unmatched.length) parts.push({t: 'Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.', kind: 'attention'});
+  return parts;
 }
+export const unitsPasteMessage = (result, limit) => unitsPasteParts(result, limit).map((p, i) => (i && !p.attach ? ' ' : '') + p.t).join('');
 
 /* ---------- the link: `m: 'u'` picks the mode, `u: {i: [[name, value, weeks, needs]], c: weeks}` holds its rows.
    Both ride beside the scores fields; a link without them is a scores link and opens as it always did. ---------- */

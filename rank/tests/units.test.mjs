@@ -1,7 +1,7 @@
 /* Rank in pounds and weeks: the readers, the plan rule, the simulation and the verdict. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readValue, readWeeks, readNeeds, dist, sample, normalCdf, choosePlan, planUnits, unitsVerdict, fmtMoney,
+import {readValue, readWeeks, readNeeds, dist, sample, normalCdf, choosePlan, bestPlan, SEARCH_NODE_CAP, planUnits, unitsVerdict, fmtMoney,
   N, N_TEXT, Z90, isSettledIn, isSettledOut, isContested, runsShare} from '../units.js';
 import {verdictCopy} from '../engine.js';
 import {UNITS_EXAMPLES} from '../units-examples.js';
@@ -214,7 +214,7 @@ test('headlines: N of M, All N, Nothing, and the singular forms', () => {
 test('the body keeps its order: settled in, the contest as a trade, the plan sentence, prerequisites, leftover weeks', () => {
   const v = unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)), b = v.body;
   const at = s => { const i = b.indexOf(s); assert.ok(i >= 0, s + ' in ' + b); return i; };
-  assert.ok(at('are in on any reading of the ranges.') < at('On best estimates') && at('On best estimates') < at('The plan is worth ') && at('The plan is worth ') < at('is in because') && at('is in because') < at('left over.'));
+  assert.ok(at('are in on any reading of the ranges.') < at('On best estimates') && at('On best estimates') < at('The plan is worth ') && at('The plan is worth ') < at('is in because') && at('is in because') < at('left over; the next item, Home widget, needs 6 to 9 weeks.'));
   assert.match(b, /The plan is worth £\d+k to £\d+k a year and takes \d+ to \d+ weeks; it fits in 28 weeks in \d+% of runs\./);
   assert.match(b, /Sync engine rewrite is in because Offline reading needs it\./);
   assert.match(b, /On best estimates Club challenges takes [\d.]+ of the remaining [\d.]+ weeks \(in \d+% of runs\)\./);
@@ -258,15 +258,24 @@ test('paste: a thousands comma in a comma row is one number only when the row wo
   assert.deepEqual(parseUnitsPaste('Offline\t£120,000\t5-8').items[0].v, '£120,000', 'tab rows are never split on commas');
   assert.deepEqual(parseUnitsPaste('Offline, 120,000, 5-8, Sync').items[0], {name: 'Offline', v: '120,000', w: '5-8', needs: 'Sync'}, 'an unreadable plain reading falls back to the joined number');
 });
-test('paste: skipped rows say why; needs that match nothing are listed', () => {
-  const r = parseUnitsPaste('Initiative, Value, Weeks, Needs\nA, 5k, 3, Zed\nB, lots, 2\nC, 4k\nD, 4k, 0\nE, , 3\nF, 1k, 2, a');
-  assert.deepEqual(r.items.map(i => i.name), ['A', 'F']);
-  assert.deepEqual(r.bad.map(b => [b.line, b.reason]), [[3, 'the value “lots” cannot be read'], [4, 'the weeks are empty'], [5, 'the weeks “0” cannot be read'], [6, 'the value is empty']]);
+test('paste: a row with a cell that cannot be read is kept as typed and flagged; only a row with no name is skipped; needs that match nothing are listed', () => {
+  const r = parseUnitsPaste('Initiative, Value, Weeks, Needs\nA, 5k, 3, Zed\nB, lots, 2\nC, 4k\nD, 4k, 0\nE, , 3\nF, 1k, 2, a\n, 3k, 2');
+  assert.deepEqual(r.items.map(i => [i.name, i.v, i.w]), [['A', '5k', '3'], ['B', 'lots', '2'], ['C', '4k', ''], ['D', '4k', '0'], ['E', '', '3'], ['F', '1k', '2']]);
+  assert.deepEqual(r.bad.map(b => [b.line, b.reason]), [[8, 'has no name']]);
+  assert.deepEqual(r.fix.map(f => [f.name, f.field]), [['B', 'value'], ['C', 'weeks'], ['D', 'weeks'], ['E', 'value']]);
   assert.deepEqual(r.unmatched.map(u => u.text), ['Zed']);
-  assert.equal(r.items[1].needs, 'a', 'a unique prefix (a for A) is matched, not reported');
+  assert.equal(r.items[5].needs, 'a', 'a unique prefix (a for A) is matched, not reported');
   const msg = unitsPasteMessage(r);
-  assert.match(msg, /^2 imported\. Skipped: line 3 “B, lots, 2” \(the value “lots” cannot be read\); line 4/);
+  assert.match(msg, /^6 imported, 4 need a value or weeks: B, C, D, E\. Skipped: line 8 “, 3k, 2” \(has no name\)\./);
   assert.match(msg, /Needs that match no initiative: “Zed” \(on A\)/);
+  assert.equal(unitsPasteMessage(parseUnitsPaste('Item\tValue\tWeeks\nGift subscriptions\tTBC\t3\nA\t5k\t2')), '2 imported, 1 needs a value: Gift subscriptions.');
+  assert.equal(unitsPasteMessage(parseUnitsPaste('Item\tValue\tWeeks\nGift\t4k\tsoon\nA\t5k\t2')), '2 imported, 1 needs weeks: Gift.');
+});
+test('K2: a kept row with a bad cell is listed under the table as typed and is left out of the plan until fixed', () => {
+  const r = plan([['Gift subscriptions', 'TBC', '3'], ['Soon', '4k', 'soon'], ['Neither', '', 'x'], ['Good', '10k', '2']], 10);
+  assert.deepEqual(r.warnings.filter(w => w.kind === 'unreadable').map(w => w.text), [
+    'Gift subscriptions: the value cannot be read (TBC).', 'Soon: the weeks cannot be read (soon).', 'Neither: the value and weeks cannot be read (x).']);
+  assert.deepEqual(r.items.map(x => x.name), ['Good']);
 });
 test('paste: a header without a value or weeks column is an error that names it; nothing imported', () => {
   const r = parseUnitsPaste('Name, Value, Owner\nA, 5k, Ana');
@@ -394,7 +403,7 @@ test('R3: the alternative set is the most common other set, with what goes in an
 test('R3: the tracker table at 20 weeks is settled-first and the trade names the alternative', () => {
   const r = planUnits({items: TAB, cap: 20}), v = unitsVerdict(r);
   assert.equal(v.headline, '2 of 6 are settled for 20 weeks.'); assert.equal(v.fig, '2');
-  assert.match(v.body, /^ Data pipeline hardening and Forecast retrain are in on any reading of the ranges\. On best estimates Trader dashboard v2 takes [\d.]+ of the remaining [\d.]+ weeks \(in 49% of runs\)\. In \d+% of runs Alerting rewrite and Mobile approvals go in instead\./);
+  assert.match(v.body, /^ Data pipeline hardening and Forecast retrain are in on any reading of the ranges\. On best estimates Trader dashboard v2 takes [\d.]+ of the remaining [\d.]+ weeks \(in \d+% of runs\)\. In \d+% of runs Alerting rewrite and Mobile approvals go in instead\./);
   assert.deepEqual(r.plan.alt.in, ['Alerting rewrite', 'Mobile approvals']); assert.deepEqual(r.plan.alt.out, ['Trader dashboard v2']);
   assert.ok(r.plan.planShare > 0 && r.plan.planShare < 1);
   if(r.plan.planShare >= r.plan.alt.share) assert.match(v.body, /This exact plan comes up in \d+% of runs\./);
@@ -408,7 +417,7 @@ test('R4: a zero-value prerequisite is an enabler for what pulled it in, not a �
   const r = planUnits({items: TAB, cap: 20});
   const pipe = byName(r, 'Data pipeline hardening');
   assert.deepEqual(pipe.dependents, [TAB.findIndex(x => x.name === 'Forecast retrain')]);
-  assert.match(unitsResultRows(r), /enabler for Forecast retrain · in 90%/);
+  assert.match(unitsResultRows(r), /enabler for Forecast retrain · in (?:&gt;)?\d+%/);
   assert.doesNotMatch(unitsResultRows(r), /£0 a week/);
   const two = plan([['Base', '0', '2'], ['A', '50k', '2', 'Base'], ['B', '40k', '2', 'Base']], 10);
   assert.match(unitsResultRows(two), /enabler for A and B · in/);
@@ -416,4 +425,137 @@ test('R4: a zero-value prerequisite is an enabler for what pulled it in, not a �
   assert.match(md, /\| Base \| 0 \| 2 \| {2}\| enabler for A and B \|/);
   const alone = plan([['Lonely', '0', '2'], ['A', '50k', '2']], 10);
   assert.match(unitsResultRows(alone), /£0 a week/);
+});
+
+/* ---------- K1: the plan is the set worth the most a year that fits, closed under needs ---------- */
+const TRACKER26 = [
+  ['Sync engine rewrite', '0', '8-12'],
+  ['Offline reading', '120k-260k', '6-9', 'Sync engine rewrite'],
+  ['Reading reminders', '60k-90k', '2-3'],
+  ['Publisher data export', '80k-150k', '5-8', 'Sync engine rewrite'],
+  ['Home screen widget', '20k-70k', '3-5'],
+  ['Club challenges', '50k-200k', '7-10', 'Reading reminders'],
+  ['Dark mode polish', '5k-10k', '1'],
+];
+test('K1 fixture: the tracker table at 26 weeks takes the set worth most, not the greedy order', () => {
+  /* Medians (weeks, £k a year): Sync 9.80, 0 | Offline 7.35, 176.6 | Reminders 2.45, 73.5 | Export 6.32, 109.5 |
+     Widget 3.87, 37.4 | Club 8.37, 100.0 | Dark mode 1.00, 7.1.
+     Greedy by value per week: Reminders, Club, Widget, Dark mode = 15.7 wk, £218k, 10.3 weeks idle.
+     A set worked by hand: Reminders + Sync + Offline + Widget + Dark mode = 24.5 wk, £295k.
+     The best set (checked by brute force below): Reminders + Sync + Offline + Export = 25.9 wk, £359.6k. */
+  const r = plan(TRACKER26, 26), inSet = new Set(r.items.filter(x => x.inPlan).map(x => x.name));
+  assert.deepEqual([...inSet].sort(), ['Offline reading', 'Publisher data export', 'Reading reminders', 'Sync engine rewrite']);
+  assert.ok(Math.abs(r.plan.centralWeeks - 25.9) < .05 && r.plan.unused < .2, 'weeks ' + r.plan.centralWeeks);
+  assert.equal(r.plan.exact, true);
+  assert.equal(r.plan.cutShort, 0);
+  const med = TRACKER26.map(([, v, w]) => { const rv = readValue(v), rw = readWeeks(w); return [dist(rv.lo, rv.hi).median, dist(rw.lo, rw.hi).median]; });
+  const needsOf = [[], [0], [], [0], [], [2], []], ref = brute(med.map(x => x[0]), med.map(x => x[1]), needsOf, 26);
+  assert.equal(ref.mask, 1 | 2 | 4 | 8, 'brute force agrees on the set');
+  const greedy = r.plan.greedy;
+  assert.deepEqual(greedy.leaveOut, ['Offline reading', 'Publisher data export']);
+  assert.ok(greedy.gain > 130e3 && greedy.unused > 10);
+});
+
+/* a brute-force reference: every subset closed under needs; the most value, then fewest weeks, then the earlier source order */
+function brute(val, wk, needsOf, cap){
+  const m = val.length; let best = null;
+  const close = mask => { for(let i = 0; i < m; i++) if(mask >> i & 1) for(const j of needsOf[i]) if(!(mask >> j & 1)) return false; return true; };
+  for(let mask = 0; mask < (1 << m); mask++){
+    if(!close(mask)) continue;
+    let V = 0, W = 0; for(let i = 0; i < m; i++) if(mask >> i & 1){ V += val[i]; W += wk[i]; }
+    if(W > cap + 1e-9) continue;
+    const better = !best || V > best.V + 1e-9 || (Math.abs(V - best.V) <= 1e-9 && (W < best.W - 1e-9 || (Math.abs(W - best.W) <= 1e-9 && firstDiffIn(mask, best.mask))));
+    if(better) best = {mask, V, W};
+  }
+  return best;
+}
+const firstDiffIn = (a, b) => { const d = a ^ b; if(!d) return false; const low = d & -d; return !!(a & low); };
+function rng(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function instance(rand, ints){
+  const m = 1 + Math.floor(rand() * 12), val = [], wk = [], direct = [];
+  for(let i = 0; i < m; i++){
+    const zero = rand() < .2;
+    val.push(zero ? 0 : ints ? 1 + Math.floor(rand() * 9) : rand() * 100);
+    wk.push(ints ? 1 + Math.floor(rand() * 6) : .2 + rand() * 9);
+    const d = []; for(let j = 0; j < i; j++) if(rand() < (m > 4 ? .2 : .1)) d.push(j);   // only earlier items: no cycles
+    direct.push(d);
+  }
+  const tc = direct.map(() => []), needsOf = direct.map(() => new Set());
+  for(let i = 0; i < m; i++){ const seen = new Set(), st = [...direct[i]]; while(st.length){ const j = st.pop(); if(seen.has(j)) continue; seen.add(j); st.push(...direct[j]); } needsOf[i] = [...seen]; tc[i] = [...seen].sort((a, b) => a - b); }
+  const cap = [0, 1e-6, rand() * 5, rand() * wk.reduce((a, b) => a + b, 0)][Math.floor(rand() * 4)];
+  return {val, wk, tc, needsOf, cap};
+}
+test('K1 property: branch and bound equals brute force on seeded random instances (needs chains, zero-value enablers, tiny capacity)', () => {
+  const rand = rng(20261206); let exactCount = 0;
+  for(let n = 0; n < 1500; n++){
+    const {val, wk, tc, needsOf, cap} = instance(rand, n % 2 === 0), info = {};
+    const seq = bestPlan(Float64Array.from(val), Float64Array.from(wk), tc, cap, undefined, undefined, undefined, info);
+    const ref = brute(val, wk, needsOf, cap);
+    let mask = 0; for(const j of seq) mask |= 1 << j;
+    assert.equal(new Set(seq).size, seq.length);
+    if(info.exact){
+      exactCount++;
+      const V = seq.reduce((a, j) => a + val[j], 0), W = seq.reduce((a, j) => a + wk[j], 0);
+      assert.ok(Math.abs(V - ref.V) <= 1e-9, 'value ' + V + ' vs ' + ref.V + ' #' + n);
+      assert.ok(Math.abs(W - ref.W) <= 1e-9, 'weeks #' + n);
+      if(n % 2 === 0) assert.equal(mask, ref.mask, 'set #' + n);
+    }
+  }
+  assert.equal(exactCount, 1500, 'twelve items never reach the node cap');
+});
+test('K1: the answer is never worse than the greedy plan, and a capped search says so', () => {
+  const rand = rng(7), m = 30, val = new Float64Array(m), wk = new Float64Array(m), tc = [];
+  for(let i = 0; i < m; i++){ val[i] = 90 + rand() * 20; wk[i] = 9 + rand() * 2; tc.push(i > 0 && i % 5 === 0 ? [i - 1] : []); }
+  const cap = wk.reduce((a, b) => a + b, 0) / 2, info = {};
+  const seq = bestPlan(val, wk, tc, cap, undefined, undefined, undefined, info), gr = choosePlan(val, wk, tc, cap);
+  const sum = s => s.reduce((a, j) => a + val[j], 0);
+  assert.ok(sum(seq) >= sum(gr) - 1e-9);
+  assert.equal(info.exact, false, 'a hard 30-item case is cut short at SEARCH_NODE_CAP (' + SEARCH_NODE_CAP + ')');
+});
+
+test('K1: the sub-verdict says why not the obvious order, with the real names and figures, and only when the plans differ', () => {
+  const r = plan(TRACKER26, 26), b = unitsVerdict(r).body, g = r.plan.greedy;
+  assert.match(b, /Taking items strictly by value per week would leave out Offline reading and Publisher data export, with 10\.\d weeks unused; this plan is worth about £\d+k a year more\./);
+  assert.ok(b.indexOf('Taking items strictly') > b.indexOf('The plan is worth ') && b.indexOf('Taking items strictly') < b.indexOf('is in because'));
+  assert.equal(`£${Math.round(g.gain / 1e3)}k`, b.match(/about (£\d+k) a year more/)[1]);
+  const same = unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).body;
+  assert.doesNotMatch(same, /strictly by value per week/);
+  assert.equal(plan(UNITS_EXAMPLES[0].items, 28).plan.greedy, null);
+});
+test('K1: leftover weeks name the next item and what it needs; a bundle says so; nothing left out says nothing more', () => {
+  assert.match(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).body, /1\.1 weeks are left over; the next item, Home widget, needs 6 to 9 weeks\./);
+  const bundle = unitsVerdict(plan([['Base', '0', '2'], ['A', '50k', '5', 'Base'], ['B', '40k', '1']], 4)).body;
+  assert.match(bundle, /left over; the next item, A, needs about 7 weeks with its needs\./);
+  const all = unitsVerdict(plan([['A', '50k', '2'], ['B', '40k', '1']], 10)).body;
+  assert.match(all, /7 weeks are left over\.$/);
+});
+test('K1: a run that hits the search cap is counted and the plan says so', () => {
+  const hard = Array.from({length: 30}, (_, i) => ['Item ' + (i + 1), '90k-110k', '9-11', i % 5 === 4 ? 'Item ' + i : '']);
+  const r = plan(hard, 150);
+  assert.ok(r.plan.cutShort > 0 && r.plan.cutShort <= 8000, 'cut short ' + r.plan.cutShort);
+  assert.equal(r.plan.exact, false);
+  assert.equal(plan(TRACKER26, 26).plan.cutShort, 0);
+});
+test('K4: the Markdown title is about this mode and carries no rank-stability parenthesis', () => {
+  const r = plan(UNITS_EXAMPLES[0].items, 26), md = unitsMarkdown({result: r, verdict: unitsVerdict(r), items: rows(UNITS_EXAMPLES[0].items)});
+  assert.equal(md.split('\n')[0], '**Prioritisation in pounds and weeks: 26 weeks of capacity**');
+  assert.doesNotMatch(md, /rank stability/);
+});
+test('K1: the footnote and the rule say what the plan is; a cut-short search is named in plain words; the embed and Markdown print the same sentences', async () => {
+  const {unitsFootnote, UNITS_RULE, unitsResultRows: rowsHtml} = await import('../units-render.js');
+  assert.equal(UNITS_RULE, 'The plan is the set of items worth the most a year that fits in the weeks, with each item’s needs included. Rows are ordered by value a year per week of effort.');
+  const r = plan(TRACKER26, 26);
+  assert.doesNotMatch(unitsFootnote(r), /cut short/);
+  const hard = plan(Array.from({length: 30}, (_, i) => ['Item ' + (i + 1), '90k-110k', '9-11', i % 5 === 4 ? 'Item ' + i : '']), 150);
+  assert.match(unitsFootnote(hard), new RegExp('the search for the best plan was cut short in [\\d,]+ of 8,000 runs; those use the best plan found$'));
+  const verdict = unitsVerdict(r), md = unitsMarkdown({result: r, verdict, items: rows(TRACKER26)});
+  const why = verdict.body.match(/Taking items strictly[^;]*; this plan is worth about £\d+k a year more\./)[0];
+  assert.ok(md.includes(why), 'Markdown carries the why-not-greedy sentence: ' + why);
+  assert.ok(md.includes(UNITS_RULE));
+  const {definition} = await import('../../embed/definitions/rank.js');
+  const s = structuredClone(definition.initialState); s.u = {i: TRACKER26.map(([a, b, c, d = '']) => [a, b, c, d]), c: 26};
+  const out = definition.views.plan.render(s, {});
+  assert.ok(out.summary.includes(verdict.body.trim()) && out.summary.startsWith(verdict.headline), 'the embed summary is the page verdict');
+  assert.ok(out.html.includes(rowsHtml(r)) && out.html.includes(unitsFootnote(r).replace(/&/g, '&amp;')), 'the embed draws the page rows and footnote');
+  assert.ok(out.html.includes(verdict.body.trim().replace(/&/g, '&amp;')));
 });

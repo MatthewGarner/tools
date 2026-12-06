@@ -2,7 +2,7 @@
    so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
 import {captureFlip, applyFlip} from '../assets/motion.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
-import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteMessage, unitsToLink, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
+import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteParts, unitsToLink, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
 import {pctStr} from './engine.js';
 import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_RULE, UNITS_HINT} from './units-render.js';
 import {UNITS_EXAMPLES, UNITS_STARTER} from './units-examples.js';
@@ -32,7 +32,7 @@ const PANE = `      <div class="tblwrap">
         <textarea id="upastearea" spellcheck="false" placeholder="Offline reading	£150k-£320k	5-8	Sync engine rewrite"></textarea>
         <div style="margin-top:8px">
           <button class="btn" id="upastego" data-capability="imports.spreadsheet">Import</button>
-          <span class="perr" id="uperr"></span>
+          <span class="pmsg" id="uperr" role="status"></span>
         </div>
       </div>
     `;
@@ -69,7 +69,7 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   about.className = 'about'; about.id = 'about-units';
   about.innerHTML = '<h2>What the plan does and does not say</h2><div class="prose">' +
     '<p>A single figure is taken as exact. A range is a 90% interval: you would give 90% odds that the true number sits between the low and the high, so the middle is likeliest and either tail is possible. This page plans ' + N_TEXT + ' times with every range drawn at random, and counts how often each item makes it in.</p>' +
-    '<p>The rule is the same in every run: take whatever gives the most value a year per week of effort, counting its unfinished needs in both, while it fits in the capacity. “In N%” is the share of runs where the item is in that run’s own plan; ' + SETTLED_IN + '% or more is settled in, ' + SETTLED_OUT + '% or less settled out, and between is contested. The line on each strip is the capacity: a bar that crosses it did not fit at the median weeks.</p>' +
+    '<p>The rule is the same in every run: the plan is the set of items worth the most a year that fits in the capacity, with each item’s needs included. “In N%” is the share of runs where the item is in that run’s own plan; ' + SETTLED_IN + '% or more is settled in, ' + SETTLED_OUT + '% or less settled out, and between is contested. The line on each strip is the capacity: a bar that crosses it did not fit at the median weeks.</p>' +
     '<p>It does not schedule people. The capacity is one pool of effort, nothing runs in parallel, and value is a steady yearly figure with no ramp, delay or discounting. It shows which choices are firm under your ranges, not what will happen.</p></div>';
   $('about-scores').after(about);
   $('uhint').textContent = UNITS_HINT;
@@ -174,6 +174,7 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     const has = R.readable > 0;
     $('uph').hidden = has; $('uresults').hidden = !has;
     if(!has) return;
+    $('ufootnote').textContent = unitsFootnote(R);
     const v = lastVerdict = unitsVerdict(R);
     paintMetrics($('umetrics'), '', [fmtWeeks(R.cap) + (R.cap === 1 ? ' week capacity' : ' weeks capacity')]);
     paintVerdict($('uverdict'), v.headline, v.fig);
@@ -206,8 +207,9 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     }
   });
   $('upastego').addEventListener('click', () => {
-    const result = parseUnitsPaste($('upastearea').value), message = unitsPasteMessage(result);
-    $('uperr').textContent = message;
+    const result = parseUnitsPaste($('upastearea').value), parts = unitsPasteParts(result), message = parts.length;
+    $('uperr').textContent = '';
+    parts.forEach((p, i) => { const sp = document.createElement('span'); sp.className = 'pm-' + p.kind; sp.textContent = (i && !p.attach ? ' ' : '') + p.t; $('uperr').append(sp); });
     if(!result.items.length) return;
     removed = null; state.items = result.items; renderRows();
     if(!message){ setPaste(false, false); $('upastearea').value = ''; }

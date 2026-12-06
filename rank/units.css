@@ -8,6 +8,7 @@ td .uin[aria-invalid="true"]{border-color:var(--err);box-shadow:inset 0 0 0 1px 
 .uhint{font-size:12.5px;color:var(--muted);margin:10px 0 0}
 .uproblems{margin:8px 0 0;font-size:13px;color:var(--err)}.uproblems:empty{display:none}
 .uproblems span{display:block}
+.pastebox .pmsg{font-size:13px;margin-left:10px}.pm-info{color:var(--ink)}.pm-attention{color:var(--st-risk-ink)}.pm-error{color:var(--err)}
 .urule{margin:16px 0 0}
 .urow{display:grid;grid-template-columns:30px minmax(190px,1.2fr) minmax(140px,1.4fr) 170px;
   gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}

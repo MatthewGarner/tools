@@ -1206,6 +1206,44 @@ if(scope.wants("rank")){
   check(tag + 'no console errors', errors.length === 0);
   await ctx.close();
 }
+/* rank, pounds and weeks, round 3: the best set, rows kept with a bad cell, the import message colours (both themes) */
+if(scope.wants("rank")) for(const scheme of ['light', 'dark']){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce', colorScheme: scheme});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units round 3 (' + scheme + '): ';
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill('Epic\tOwner\tStatus\tEst. annual benefit (£k)\tSize (days)\tBlocked by\nSync engine rewrite\tPriya\tIn progress\t0\t40-60\t\nOffline reading\tTom\tTo do\t120-260\t30-45\tSync engine rewrite\nReading reminders\tAisha\tTo do\t60-90\t10-15\t\nPublisher data export\tTom\tTo do\t80-150\t25-40\tSync engine rewrite\nHome screen widget\tLena\tTo do\t20-70\t15-25\t\nClub challenges\tAisha\tTo do\t50-200\t35-50\tReading reminders\nDark mode polish\tPriya\tDone\t5-10\t5\t\nGift subscriptions\tLena\tTo do\tTBC\t10\t');
+  await page.locator('#upastego').click();
+  await until(async () => (await page.locator('#urows tr').count()) >= 8);
+  const msg = (await page.locator('#uperr').innerText()).trim();
+  check(tag + 'the row with a bad cell is imported and named in the message (' + msg.slice(0, 90) + ')', /^8 imported, 1 needs a value: Gift subscriptions\./.test(msg));
+  const colours = await page.evaluate(() => {
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const bgOf = el => { for(let e = el; e; e = e.parentElement){ const c = getComputedStyle(e).backgroundColor; if(!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
+    const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bgOf(el)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+    const info = document.querySelector('#uperr .pm-info'), att = document.querySelector('#uperr .pm-attention'), err = getComputedStyle(document.documentElement).getPropertyValue('--err').trim();
+    return {info: info && getComputedStyle(info).color, att: att && getComputedStyle(att).color, infoRatio: info && ratio(info), attRatio: att && ratio(att)};
+  });
+  check(tag + 'what was imported is ordinary text, not the error colour, and the row to fix is in the warning colour (' + JSON.stringify(colours) + ')', colours.info && colours.att && colours.info !== colours.att && colours.infoRatio >= 4.5 && colours.attRatio >= 4.5);
+  await until(async () => /Gift subscriptions/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: the value cannot be read \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
+  await page.locator('#ucap').fill('26');
+  await until(async () => /26 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  const plannedNames = await page.locator('#urrows .urow:not(.out) .nmtext').allInnerTexts();
+  check(tag + 'the plan is the best set (' + plannedNames.join(', ') + '), and the bad row is not in the table of results', ['Reading reminders', 'Sync engine rewrite', 'Offline reading', 'Publisher data export'].every(n => plannedNames.includes(n)) && plannedNames.length === 4 && !(await page.locator('#urrows').innerText()).includes('Gift subscriptions'));
+  const sub = await page.locator('#usubverdict').innerText();
+  check(tag + 'the sub-verdict says why not the obvious order', /Taking items strictly by value per week would leave out Offline reading and Publisher data export, with 10\.\d weeks unused; this plan is worth about £\d+k a year more\./.test(sub));
+  check(tag + 'the rule line and the footnote say what the plan is', /The plan is the set of items worth the most a year that fits in the weeks/.test(await page.locator('#urule').innerText()) && !/cut short/.test(await page.locator('#ufootnote').innerText()));
+  await page.locator('#ucap').fill('28');
+  await until(async () => /28 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  check(tag + 'leftover weeks name the next item and what it needs', /weeks? (is|are) left over; the next item, [^,]+, needs/.test(await page.locator('#usubverdict').innerText()) || !/left over/.test(await page.locator('#usubverdict').innerText()));
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
 if(scope.wants("rank")){
   const ctx = await browser.newContext({viewport: {width: 390, height: 664}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
   const page = await ctx.newPage();
