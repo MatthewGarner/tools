@@ -12,3 +12,14 @@ export function segHits(a, b, box, pad){
   }
   return true;
 }
+
+/* The centre x for a label of width w, kept off a vertical line at lineX: unchanged when it already clears the line by `gap`,
+   otherwise moved to whichever side of the line is nearer and fits inside [lo, hi] (unchanged if neither fits). */
+export function clearOfLine(cx, w, lineX, lo, hi, gap = 6){
+  const left = cx - w / 2;
+  if(left - gap >= lineX || left + w + gap <= lineX) return cx;
+  const fits = [lineX - gap - w, lineX + gap].filter(l => l >= lo && l + w <= hi);
+  if(!fits.length) return cx;
+  fits.sort((a, b) => Math.abs(a - left) - Math.abs(b - left));
+  return fits[0] + w / 2;
+}
