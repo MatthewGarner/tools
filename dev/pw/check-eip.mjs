@@ -2143,6 +2143,35 @@ if(scope.wants("roadmap")){
   await p.locator('.eip-needs input').fill('number 7');
   check('roadmap: searching narrows the rows' + tag, await until(async () => (await p.locator('.eip-needs button.need-row:visible').count()) === 1));
   await p.keyboard.press('Escape');
+  // (e) the checklist stays open: three ticks in one visit are three undoable edits, focus stays on the row ticked,
+  // and Done, Escape or a tap outside closes it
+  const three = 'NOW\nCore: Alpha\nCore: Beta\nCore: Gamma\nNEXT\nCore: Offline downloads -- n\n';
+  const threeBase = await setDoc(three);
+  await tap();
+  await p.locator('.eip-needs button.need-row', {hasText: 'Alpha'}).click();
+  await untilValue(src, v => v.includes('[needs: Alpha]'));
+  check('roadmap: the checklist is still open after a tick' + tag, await p.locator('.eip-needs').count() === 1);
+  check('roadmap: the ticked row is marked and keeps focus' + tag, await until(async () => (await p.locator('.eip-needs button.need-row.on', {hasText: 'Alpha'}).count()) === 1 &&
+    (await p.evaluate(() => document.activeElement && document.activeElement.textContent.includes('Alpha')))));
+  await p.locator('.eip-needs button.need-row', {hasText: 'Gamma'}).click();
+  const twoTags = await untilValue(src, v => v.includes('[needs: Gamma]'));
+  check('roadmap: a second tick adds to the first, on the same line' + tag, twoTags.includes('Offline downloads [needs: Alpha] [needs: Gamma] -- n'));
+  await p.locator('.eip-needs button.need-row.on', {hasText: 'Alpha'}).click();
+  const unticked = await untilValue(src, v => !v.includes('[needs: Alpha]'));
+  check('roadmap: unticking in the open checklist removes only that tag' + tag, unticked.includes('Offline downloads [needs: Gamma] -- n'));
+  await p.locator('.eip-needs button.need-done').click();
+  check('roadmap: Done closes the checklist' + tag, await until(async () => (await p.locator('.eip-needs').count()) === 0));
+  await undo();
+  check('roadmap: one undo reverts one tick, not the whole visit' + tag, await until(async () => (await src()).includes('[needs: Alpha] [needs: Gamma]')));
+  await setDoc(three);
+  await tap();
+  await p.locator('.eip-needs button.need-row', {hasText: 'Beta'}).click();
+  await untilValue(src, v => v.includes('[needs: Beta]'));
+  await p.keyboard.press('Escape');
+  check('roadmap: Escape closes the checklist' + tag, await until(async () => (await p.locator('.eip-needs').count()) === 0));
+  await tap();
+  await p.mouse.click(5, 5);
+  check('roadmap: a tap outside closes the checklist' + tag, await until(async () => (await p.locator('.eip-needs').count()) === 0));
   check('roadmap: no console/page errors (Needs…)' + tag, errs.length === 0);
   await p.close();
   }
@@ -2200,6 +2229,57 @@ if(scope.wants("roadmap")){
   check('roadmap: one undo restores the removed date', (await src()) === withDate);
 
   check('roadmap: no console/page errors (Fixed date…)', errs.length === 0);
+  await p.close();
+}
+
+/* ---- roadmap: Owner… and Key… on the card menu, both set where nothing is written yet. One undo each;
+   empty removes; a key with a space is refused; the card shows the quiet line and the key links via links:. ---- */
+if(scope.wants("roadmap")){
+  const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
+  const errs = trackErrors(p);
+  await p.goto(BASE.replace('/tree/', '/roadmap/'), {waitUntil: 'networkidle'});
+  await focusRoadmapSource(p);
+  await p.keyboard.press('ControlOrMeta+a');
+  await p.keyboard.press('Delete');
+  const doc = 'links: https://tracker.example.com/browse/\nNOW\nCore: Sync engine\nNEXT\nCore: Offline downloads [at risk] -- n\n';
+  await p.keyboard.insertText(doc);
+  await p.waitForTimeout(700);
+  const src = () => p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await untilValue(src, v => v && v.includes('Offline downloads'));
+  const undo = () => undoStep(p, () => focusRoadmapSource(p));
+  const tap = async row => {
+    const line = await p.locator('#preview svg g[data-edit="cardmenu"]').filter({hasText: 'Offline downloads'}).first().getAttribute('data-line');
+    await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
+    await p.locator('.eip-pop button', {hasText: row}).click();
+  };
+  await tap('Owner…');
+  check('roadmap: Owner… on an item with none opens an empty input', await until(async () => (await p.locator('.eip-input').count() === 1 && await p.locator('.eip-input').inputValue() === '')));
+  await p.locator('.eip-input').fill('Priya');
+  await p.keyboard.press('Enter');
+  const o = await untilValue(src, v => v.includes('[owner:'));
+  check('roadmap: Owner… writes the tag after the status, before the note', o.includes('Offline downloads [at risk] [owner: Priya] -- n'));
+  await tap('Key…');
+  await p.locator('.eip-input').fill('LAN 1');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  check('roadmap: a key with a space writes nothing', (await src()) === o);
+  await p.keyboard.press('Escape');
+  await tap('Key…');
+  await p.locator('.eip-input').fill('LAN-114');
+  await p.keyboard.press('Enter');
+  const k = await untilValue(src, v => v.includes('[key: LAN-114]'));
+  check('roadmap: Key… writes the tag beside the owner', k.includes('[owner: Priya] [key: LAN-114] -- n'));
+  check('roadmap: the card shows the quiet line, and the key links through links:', await until(async () => (await p.locator('#preview svg').textContent()).includes('LAN-114 · Priya') &&
+    (await p.locator('#preview svg a[href="https://tracker.example.com/browse/LAN-114"]').count()) === 1));
+  await tap('Owner…');
+  check('roadmap: Owner… is prefilled with the written owner', await until(async () => (await p.locator('.eip-input').inputValue()) === 'Priya'));
+  await p.locator('.eip-input').fill('');
+  await p.keyboard.press('Enter');
+  const gone = await untilValue(src, v => !v.includes('owner:'));
+  check('roadmap: clearing Owner… removes the tag and nothing else', gone.includes('Offline downloads [at risk] [key: LAN-114] -- n'));
+  await undo(); await undo(); await undo();
+  check('roadmap: undo steps back through each edit to the start', await until(async () => (await src()) === baseline));
+  check('roadmap: no console/page errors (Owner…, Key…)', errs.length === 0);
   await p.close();
 }
 
@@ -2827,12 +2907,13 @@ if(scope.wants("wardley", "timeline", "bets")){
     await settledTap(mpage, mpage.locator('[data-edit="componentmenu"][data-raw="Library"]').first());
     // open the checklist: 6 other components, existing deps marked, anchor + self absent
     await settledTap(mpage, mpage.locator('.eip-pop button', {hasText: 'Needs…'}));
-    check('wardley needs: checklist lists every OTHER component (anchor + self absent)', await until(async () => (await mpage.locator('.eip-pop button').count() === 6 &&
+    check('wardley needs: checklist lists every OTHER component (anchor + self absent)', await until(async () => (await mpage.locator('.eip-pop button').count() === 7 &&   /* six components and Done */
       await mpage.locator('.eip-pop button', {hasText: 'Library'}).count() === 0 &&
       await mpage.locator('.eip-pop button', {hasText: 'Reading'}).count() === 0)));
     check('wardley needs: exactly the existing deps are marked on',
       (await mpage.locator('.eip-pop button.on').allInnerTexts()).sort().join('|') ===
       'Notification service|Recommendations');
+    check('wardley needs: the checklist ends with Done', (await mpage.locator('.eip-pop button').last().innerText()) === 'Done');
     /* the negative half of this assertion needs the write debounce to ELAPSE: polling returns a frame after the action, so "nothing was written" would be read before a regressive late write could land. 250ms > the editor's 120ms debounce. */
     await new Promise(r => setTimeout(r, 250));
     check('wardley needs: opening menu + checklist commits NOTHING (no silent commit)',
@@ -2852,6 +2933,9 @@ if(scope.wants("wardley", "timeline", "bets")){
       /^Reading -> Library$/m.test(wsrc1) &&
       /^Recommendations -> Catalogue DB$/m.test(wsrc1) &&
       !/Library\s*->\s*Recommendations/.test(wsrc1));
+    check('wardley needs: the checklist stays open after a toggle, with the mark updated and focus on the row', await until(async () =>
+      (await mpage.locator('.eip-pop button.on').allInnerTexts()).join('|') === 'Notification service' &&
+      await mpage.evaluate(() => (document.activeElement?.textContent || '') === 'Recommendations')));
     /* Phone is a source-order ledger, not the wide Field's metric header. Prove
        the redraw through the factual dependency rows it is designed to expose. */
     check('wardley needs: the phone ledger redraws the removed dependency facts',
