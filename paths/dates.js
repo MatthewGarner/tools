@@ -25,8 +25,7 @@ export function shiftDates(source, authoredOn, today){
   return String(source).replace(/\b\d{4}-\d{2}-\d{2}\b/g, date => addDays(date, days));
 }
 
-/* Is `text` the `example` as made on some other day? Every date in it moved by the same whole days (shiftDates), and
-   nothing else differs. One date moved alone, or one character typed, is an edit and is not. */
+/* Is `text` the `example` made on another day: every date moved by the same days, nothing else changed? */
 const DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 export function isExampleOfAnotherDay(text, example){
   text = String(text); example = String(example);

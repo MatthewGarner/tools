@@ -159,6 +159,19 @@ check('remove item: contextual action removes the line', !(await doc()).includes
   }
   await phone.close();
 }
+/* The phone ledger is drawn at the width the page gives it (362 at 390, 332 at 360), not at a fixed 390: it used to run past the card, so the
+   plane lost its right edge and each row's menu was cut off. Nothing in the artefact may end beyond the viewport. */
+for(const width of [390, 360]){
+  const narrow = await browser.newContext({...devices['iPhone 13'], viewport: {width, height: 844}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+  const p = await narrow.newPage();
+  await p.goto(BASE + '/map/', {waitUntil: 'networkidle'});
+  await p.locator('#preview svg[data-narrow]').waitFor();
+  const edge = await p.evaluate(() => { const svg = document.querySelector('#preview svg[data-narrow]'), box = svg.getBoundingClientRect(), host = document.getElementById('preview').getBoundingClientRect();
+    return {svg: box.right, host: host.right, view: innerWidth, widest: Math.max(...[...svg.querySelectorAll('rect, line, text, g[data-line]')].map(e => e.getBoundingClientRect().right))}; });
+  check(`map at ${width} wide: the artefact ends inside its container (svg ${edge.svg.toFixed(0)}, container ${edge.host.toFixed(0)}, widest part ${edge.widest.toFixed(0)}, viewport ${edge.view})`,
+    edge.svg <= edge.host + 0.5 && edge.widest <= edge.host + 0.5 && edge.widest <= edge.view);
+  await narrow.close();
+}
 check('suite: no console errors', errors.length === 0);
 if(errors.length) results.push(...errors.slice(0, 3));
 console.log(results.join('\n'));

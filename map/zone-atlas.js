@@ -169,34 +169,34 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
 }
 
 function narrow(model,resolved,ro,ctx,C,diff){
-  const W=390,p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=lines(model.title||model.preset||'Map','700 22px '+DISPLAY,W-p*2,measure);
+  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=lines(model.title||model.preset||'Map','700 22px '+DISPLAY,W-p*2,measure);
   let y=32;
-  out.push('<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="390" height="1" viewBox="0 0 390 1" font-family="'+FONT+'">','<rect width="390" height="1" fill="'+C.bg+'"/>');
+  out.push('<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="1" viewBox="0 0 '+W+' 1" font-family="'+FONT+'">','<rect width="'+W+'" height="1" fill="'+C.bg+'"/>');
   title.forEach((line,index)=>out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y+index*25)+'" font-family="'+DISPLAY+'" font-size="22" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
   y+=title.length*25+16;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="'+C.muted+'">SOURCE ORDER · PLACEMENT AUDIT</text>'); y+=21;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".8" fill="'+C.muted+'">X · '+esc(upper(resolved.x.label))+' — '+esc(upper(resolved.x.low||'LOW'))+' TO '+esc(upper(resolved.x.high||'HIGH'))+'</text>'); y+=14;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".8" fill="'+C.muted+'">Y · '+esc(upper(resolved.y.label))+' — '+esc(upper(resolved.y.low||'LOW'))+' TO '+esc(upper(resolved.y.high||'HIGH'))+'</text>'); y+=14;
-  const px=p,py=y,pw=W-p*2,ph=128;
+  const px=p,py=y,pw=W-p*2,ph=128,LW=Math.min(232,W-146);   // a label and its rename hit end before the 44 wide menu hit
   out.push('<rect data-plane="1"'+(edit?' data-position-hit=""':'')+' x="'+px+'" y="'+py+'" width="'+pw+'" height="'+ph+'" fill="'+C.card+'" stroke="'+C.border+'"/>');
   if(resolved.grid){for(let col=1;col<resolved.grid.cols;col++)out.push('<line x1="'+n(px+pw*col/resolved.grid.cols)+'" y1="'+py+'" x2="'+n(px+pw*col/resolved.grid.cols)+'" y2="'+n(py+ph)+'" stroke="'+C.border+'"/>');for(let row=1;row<resolved.grid.rows;row++)out.push('<line x1="'+px+'" y1="'+n(py+ph*row/resolved.grid.rows)+'" x2="'+n(px+pw)+'" y2="'+n(py+ph*row/resolved.grid.rows)+'" stroke="'+C.border+'"/>');}
   const flags=flagSet(ro); for(const record of sourceItems(model,ro))if(record.item.x!=null)out.push(marker(px+record.item.x/100*pw,py+(1-record.item.y/100)*ph,flags.has(record.item.srcLine),C,3));
   y=py+ph+26;
   for(const record of sourceItems(model,ro)){
-    const item=record.item,bad=flags.has(item.srcLine),label=lines(item.label,'650 13px '+FONT,232,measure),rowH=Math.max(66,48+label.length*15),entry=item.x==null?null:ro.zones.find(z=>z.items.some(value=>value.srcLine===item.srcLine)),firstField=item.fields[0];
+    const item=record.item,bad=flags.has(item.srcLine),label=lines(item.label,'650 13px '+FONT,LW,measure),rowH=Math.max(66,48+label.length*15),entry=item.x==null?null:ro.zones.find(z=>z.items.some(value=>value.srcLine===item.srcLine)),firstField=item.fields[0];
     out.push('<g data-line="'+item.srcLine+'"'+(item.x==null?' data-tray="1"':'')+(edit?' data-edit="cardmenu"'+btnAttrs('More options: '+item.label)+(firstField?' data-field-raw="'+esc(firstField.val)+'" data-key="'+esc(firstField.key)+'"':'')+' data-menu=""':'')+'>');
     if(edit)out.push('<rect data-hit="" x="'+(W-p-44)+'" y="'+n(y-22)+'" width="44" height="44" fill="'+C.card+'" fill-opacity="0"/>');
     out.push('<line x1="'+p+'" y1="'+n(y+rowH-22)+'" x2="'+(W-p)+'" y2="'+n(y+rowH-22)+'" stroke="'+C.border+'"/>',marker(p+7,y-7,bad,C,3),'<text x="'+(p+20)+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".7" fill="'+C.muted+'">'+record.id+'</text>');
     if(edit) out.push('<g data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"'+btnAttrs('Rename: '+item.label)+' data-title-hit="">');
     label.forEach((line,index)=>out.push('<text pointer-events="none" x="'+(p+54)+'" y="'+n(y+index*15)+'" font-size="13" font-weight="650" fill="'+(bad?C.err:C.ink)+'">'+esc(line)+'</text>'));
-    if(edit) out.push('<rect data-title-hit="" x="'+(p+48)+'" y="'+n(y-21)+'" width="250" height="'+Math.max(44,label.length*15+15)+'" fill="'+C.card+'" fill-opacity="0"/></g>');
+    if(edit) out.push('<rect data-title-hit="" x="'+(p+48)+'" y="'+n(y-21)+'" width="'+(LW+18)+'" height="'+Math.max(44,label.length*15+15)+'" fill="'+C.card+'" fill-opacity="0"/></g>');
     const fact=item.x==null?'UNPLACED':'@ '+item.x+', '+item.y+(entry?' · '+upper(entry.zone.name):'');
     out.push('<text pointer-events="none" x="'+(p+54)+'" y="'+n(y+label.length*15+9)+'" font-size="9.5" font-weight="600" letter-spacing=".45" fill="'+(bad?C.err:C.muted)+'">'+esc(fact)+(bad && !/TEST FIRST/.test(fact)?' · TEST FIRST':'')+'</text>'+(edit?'<text pointer-events="none" x="'+(W-p)+'" y="'+y+'" text-anchor="end" font-size="16" fill="'+C.muted+'">⋯</text>':'')+'</g>');
     y+=rowH;
   }
   if(edit){out.push(editTarget('<text class="quiet-add" x="'+p+'" y="'+n(y+10)+'" font-size="11" font-weight="600" fill="'+C.muted+'">＋ Add item</text>',{x:p-8,y:y-22,w:112,h:44,bg:C.bg},{kind:'additem',line:-1,raw:'',label:'Add item'}));y+=42;}
   if(ro.verdict){out.push('<line x1="'+p+'" y1="'+n(y+4)+'" x2="'+(W-p)+'" y2="'+n(y+4)+'" stroke="'+C.border+'"/>');y+=26;out.push('<text x="'+p+'" y="'+y+'" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="'+C.muted+'">VERDICT</text>');y+=18;for(const line of lines(ro.verdict,'650 15px '+DISPLAY,W-p*2,measure)){out.push('<text x="'+p+'" y="'+y+'" font-family="'+DISPLAY+'" font-size="15" font-weight="650" fill="'+C.ink+'">'+esc(line)+'</text>');y+=19;}}
-  const H=Math.ceil(y+24);out[0]='<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="390" height="'+H+'" viewBox="0 0 390 '+H+'" font-family="'+FONT+'">';out[1]='<rect width="390" height="'+H+'" fill="'+C.bg+'"/>';out.push('</svg>');return out.join('');
+  const H=Math.ceil(y+24);out[0]='<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+FONT+'">';out[1]='<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>';out.push('</svg>');return out.join('');
 }
 
 export function renderZoneAtlas(model,resolved,ro,ctx,diff=null){

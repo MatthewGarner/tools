@@ -341,6 +341,22 @@ test('narrow dense map becomes a source-order placement ledger', () => {
   assert.match(svg, /SOURCE ORDER · PLACEMENT AUDIT/);
 });
 
+test('the phone ledger is drawn at the width it has, so nothing is cut off at the right on a 360 or a 362 wide container', () => {
+  const src = 'preset: assumptions\ntitle: Dense\n' + Array.from({length: 4}, (_, i) => `Item ${i + 1} @ ${20 * i + 10},50`).join('\n');
+  for(const width of [320, 340, 362, 390, 519]){
+    const svg = run(src, {width, edit: true});
+    assert.equal(+svg.match(/<svg[^>]*width="(\d+)"/)[1], width, 'the svg is as wide as its container: ' + width);
+    assert.ok(svg.includes(`viewBox="0 0 ${width} `), 'and its viewBox: ' + width);
+    const plane = svg.match(/data-plane="1"[^>]*x="([\d.]+)"[^>]*width="([\d.]+)"/);
+    assert.ok(+plane[1] + +plane[2] <= width, 'the plane ends inside it: ' + width);
+    const hits = [...svg.matchAll(/<rect data-hit="" x="([\d.]+)" [^>]*width="44"/g)].map(m => +m[1] + 44);
+    assert.ok(hits.length && hits.every(r => r <= width), 'the 44 wide menu hits end inside it: ' + width);
+    const labels = [...svg.matchAll(/<rect data-title-hit="" x="([\d.]+)" [^>]*width="([\d.]+)"/g)];
+    const menus = [...svg.matchAll(/<rect data-hit="" x="([\d.]+)" [^>]*width="44"/g)].map(m => +m[1]);
+    assert.ok(labels.every(l => +l[1] + +l[2] <= Math.min(...menus)), 'a label hit never overlaps the menu hit: ' + width);
+  }
+});
+
 test('small maps across core presets retain direct labels', () => {
   for(const preset of ['futures', 'assumptions', 'risk']){
     const svg = run(`preset: ${preset}\nOne @ 20,80\nTwo @ 80,20`);
