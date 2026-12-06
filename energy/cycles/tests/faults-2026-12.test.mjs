@@ -120,7 +120,7 @@ test('warranty: with the pair read, the pill for the year count edits the warran
   const text = withPair('cycles: 1.5/day', 'warranty: 20 years');
   const m = parse(text);
   const svg = render(m, simulate(m, N), ctx, {edit: true});
-  assert.ok(svg.includes('10950') && svg.includes('(1.5/day)'));
+  assert.ok(svg.includes('10,950') && svg.includes('(1.5/day)'));
   assert.equal(editField('warranty: 20 years', 'warrantyYears', '15'), 'warranty: 15 years');
 });
 
@@ -160,3 +160,16 @@ for(const [label, width] of [['1200 canonical', undefined], ['1280 slide', 1280]
           assert.fail('label (' + me[0].x0.toFixed(0) + '..' + me[0].x1.toFixed(0) + ') meets ' + k.kind + ' "' + k.s + '" (' + k.x0.toFixed(0) + '..' + k.x1.toFixed(0) + ')');
       }
     });
+
+/* ---------- thousands separators: the pills agree with the receipt and warnings ("10,950", not "10950") ---------- */
+test('pills: the cycle budget, MW and MWh carry thousands separators, and editing still hands over the bare number', () => {
+  const m = parse(swap('cycles', 'cycles: 5475 over 15yr').replace('battery: 50MW / 100MWh', 'battery: 1200MW / 2400MWh'));
+  const svg = render(m, simulate(m, N), ctx, {edit: true});
+  const text = svg.replace(/<[^>]+>/g, '|');
+  assert.ok(text.includes('budget 5,475'), 'budget pill');
+  assert.ok(text.includes('1,200MW') && text.includes('2,400MWh'), 'battery pills');
+  assert.ok(svg.includes("data-raw='5475'") && svg.includes("data-raw='1200'"), 'the edit target keeps the bare number');
+  const pair = parse(withPair('cycles: 1.5/day', 'warranty: 20 years'));
+  assert.ok(render(pair, simulate(pair, N), ctx).replace(/<[^>]+>/g, '|').includes('budget 10,950 (1.5/day)'));
+  assert.ok(!/budget \d{4,}/.test(text), 'no four-digit budget left bare');
+});

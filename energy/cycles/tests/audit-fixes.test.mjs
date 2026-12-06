@@ -446,7 +446,7 @@ test('E-R4: cycles per day over a term are read as rate x 365 x years, rounded, 
     assert.deepEqual(m.warnings.filter(w => /cycles/.test(w)), [], src);
   }
   const m = parse(swap('cycles', 'cycles: 1.5/day over 20 years'));
-  assert.ok(flat(render(m, simulate(m, N), ctx)).includes('budget 10950 (1.5/day)'));
+  assert.ok(flat(render(m, simulate(m, N), ctx)).includes('budget 10,950 (1.5/day)'));
 });
 
 test('E-R4: a bare per-day rate is refused with what is missing and what it would come to', () => {

@@ -13,7 +13,9 @@ import {resolveVerdict} from '../../assets/verdict-core.js';
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => String(Number(Number(v).toPrecision(4)));
-const budgetLabel = cy => 'budget ' + numStr(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
+/* the same grouping the receipt and the warnings use ("10,950"); display only, the edit targets keep the bare number */
+const group = v => numStr(v).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+const budgetLabel = cy => 'budget ' + group(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
 /* the charge pill prints the line as written: £/MWh numbers, or "45% of spread" */
 function chargeParts(model){
   const f = model.chargeForm;
@@ -164,7 +166,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   /* narrow: pre-measure how many rows the pills wrap to, so band heights fit */
   const b = model.battery, cy = model.cycles;
   const b1w = [
-    pillW(b.mw + 'MW'), pillW(b.mwh + 'MWh'),
+    pillW(group(b.mw) + 'MW'), pillW(group(b.mwh) + 'MWh'),
     rangePW('spread', numStr(model.spread.lo), numStr(model.spread.hi)),
     rangePW('fade', fadeParts(model).lo, fadeParts(model).hi, fadeParts(model).suffix),
     pillW(budgetLabel(cy)), pillW('over ' + cy.years + 'yr'),
@@ -244,8 +246,8 @@ export function render(model, out, ctx, {edit = false} = {}){
     const row1 = y + B1H - wrapN(vT) * 22 - 66, row2 = row1 + 28;
     if(isNarrow) startFlow(y + B1H - wrapN(vT) * 22 - b1Rows * 28 - 10);
     let px = 44;
-    px += pill(px, row1, b.mw + 'MW', {field: 'mw', raw: numStr(b.mw), line: ln('battery')});
-    px += pill(px, row1, b.mwh + 'MWh', {field: 'mwh', raw: numStr(b.mwh), line: ln('battery')});
+    px += pill(px, row1, group(b.mw) + 'MW', {field: 'mw', raw: numStr(b.mw), line: ln('battery')});
+    px += pill(px, row1, group(b.mwh) + 'MWh', {field: 'mwh', raw: numStr(b.mwh), line: ln('battery')});
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
     const fp = fadeParts(model);
     px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
