@@ -1244,6 +1244,52 @@ if(scope.wants("rank")) for(const scheme of ['light', 'dark']){
   check(tag + 'no console errors', errors.length === 0);
   await ctx.close();
 }
+/* rank, pounds and weeks, round 4: the plan is worked out off the main thread; typing stays responsive and the answer is the inline one */
+if(scope.wants("rank")){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  const errors = trackErrors(page);
+  const tag = 'rank units off the main thread: ';
+  await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+  await page.locator('#mode-units').click();
+  await page.locator('#uverdict .vline').waitFor();
+  const hard = Array.from({length: 20}, (_, i) => { const v = 90 + (i * 37) % 21, w = 9 + (i * 17) % 3; return `Item ${i + 1}\t£${v - 12}k-£${v + 12}k\t${w - 1}-${w + 1}\t${i % 4 === 3 ? 'Item ' + i : ''}`; }).join('\n');
+  await page.locator('#upastebtn').click();
+  await page.locator('#upastearea').fill(hard);
+  await page.locator('#upastego').click();
+  await until(async () => (await page.locator('#urows tr').count()) >= 20);
+  await page.locator('#ucap').fill('100');
+  await until(async () => await page.locator('#uresultcard').getAttribute('data-sim') === 'final' && /100 weeks/.test(await page.locator('#uverdict .vline').innerText()));
+  await page.evaluate(() => {
+    window.__gap = 0; window.__t = performance.now();
+    const tick = t => { window.__gap = Math.max(window.__gap, t - window.__t); window.__t = t; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    const el = document.getElementById('ucap'); window.__lat = [];
+    el.addEventListener('keydown', () => { window.__down = performance.now(); }); el.addEventListener('input', () => { window.__lat.push(performance.now() - window.__down); });
+  });
+  await page.locator('#ucap').focus();
+  await page.keyboard.press('End');
+  await page.keyboard.type('1', {delay: 0});          // a run is asked for after the debounce
+  await page.waitForTimeout(160);
+  const sawPending = await page.locator('#uresultcard').getAttribute('data-sim');
+  const keep = (await page.locator('#uverdict .vline').innerText()).trim();
+  await page.keyboard.type('2', {delay: 0});          // typing while a run is (or was just) in flight
+  await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+  await page.waitForTimeout(400);                      // past the 120ms debounce, so the last run has been asked for
+  await until(async () => await page.locator('#uresultcard').getAttribute('data-sim') === 'final');
+  const probe = await page.evaluate(() => ({gap: window.__gap, lat: Math.max(...window.__lat), n: window.__lat.length, value: document.getElementById('ucap').value}));
+  check(tag + 'while a run is in flight the old verdict stays on screen (' + keep.slice(0, 40) + ') and the page said ' + sawPending, keep.length > 0 && /100/.test(keep));
+  check(tag + 'a keystroke lands within 100ms and no frame is held longer than 100ms (' + Math.round(probe.lat) + ' ms, ' + Math.round(probe.gap) + ' ms)', probe.n >= 3 && probe.lat < 100 && probe.gap < 100);
+  const same = await page.evaluate(async () => {
+    const U = await import('/rank/units.js');
+    const items = [...document.querySelectorAll('#urows tr:not(.undorow)')].map(tr => { const v = [...tr.querySelectorAll('input')].map(i => i.value); return {name: v[0], v: v[1], w: v[2], needs: v[3]}; });
+    const v = U.unitsVerdict(U.planUnits({items, cap: +document.getElementById('ucap').value}));
+    return {head: v.headline === document.querySelector('#uverdict .vline').innerText.trim(), body: v.body.trim() === document.getElementById('usubverdict').innerText.trim()};
+  });
+  check(tag + 'the final verdict is the one the inline path gives for the same table', same.head && same.body);
+  check(tag + 'no console errors', errors.length === 0);
+  await ctx.close();
+}
 if(scope.wants("rank")){
   const ctx = await browser.newContext({viewport: {width: 390, height: 664}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
   const page = await ctx.newPage();

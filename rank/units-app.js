@@ -2,6 +2,8 @@
    so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
 import {captureFlip, applyFlip} from '../assets/motion.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {createSimSequencer} from '../assets/sim-sequencer.js';
+import {createSimPending} from '../assets/sim-pending.js';
 import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteParts, unitsToLink, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
 import {pctStr} from './engine.js';
 import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_RULE, UNITS_HINT} from './units-render.js';
@@ -165,8 +167,34 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
 
   /* ---------- results ---------- */
   const problemText = w => w.text && w.kind === 'unreadable' ? w.text : w.message;
+  /* The plan is worked out off the main thread (units-worker.js, the same planUnits). An edit asks for a run; the previous verdict and
+     rows stay on screen, dimmed if the run takes over 100ms, until the figures for this table arrive. A table already worked out
+     is drawn at once from the memo. With no worker the same function runs here, and the sequencer answers before request returns. */
+  const pend = createSimPending({host: $('uresultcard')});
+  const memo = new Map();
+  const remember = (key, R) => { memo.delete(key); memo.set(key, R); if(memo.size > 8) memo.delete(memo.keys().next().value); };
+  const seqr = createSimSequencer({
+    spawn({message, failure}){
+      try{
+        const w = new Worker(new URL('./units-worker.js', import.meta.url), {type: 'module'});
+        w.onmessage = ({data}) => message(data);
+        w.onerror = failure; w.onmessageerror = failure;
+        return w;
+      }catch(e){ return null; }
+    },
+    runSync: payload => planUnits(payload),
+    onResult(key, R){ remember(key, R); paint(R); pend.end(); },
+    onError(){ pend.fail(); },
+  });
   function render(){
-    const R = last = planUnits({items: state.items, cap: state.cap});
+    const payload = {items: state.items.map(r => ({name: r.name, v: r.v, w: r.w, needs: r.needs})), cap: state.cap}, key = JSON.stringify(payload);
+    const hit = memo.get(key);
+    if(hit){ seqr.cancel(); paint(hit); pend.end(); return; }
+    pend.begin();
+    seqr.request(key, payload);
+  }
+  function paint(R){
+    last = R;
     const lines = R.warnings.map(problemText), shown = lines.slice(0, 6);
     $('uproblems').textContent = '';
     for(const t of shown){ const sp = document.createElement('span'); sp.textContent = t; $('uproblems').append(sp); }
@@ -221,6 +249,7 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   let copyTimer = 0;
   $('ucopydoc').addEventListener('click', async () => {
     clearTimeout(timer); timer = null; render();
+    await new Promise(done => pend.whenFinal(done));   // the Markdown is of the final figures, never the dimmed ones
     if(!last || !last.readable) return;
     const link = await hashLink();
     const txt = unitsMarkdown({result: last, verdict: unitsVerdict(last), items: state.items, link});
@@ -242,7 +271,7 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   renderRows(); render();
   return {
     state, render, schedule,
-    pending: () => !!timer,
+    pending: () => !!timer || !pend.isFinal(),
     /* the phone read-out: the row being edited first (the bar is one line and the end is what gets cut), then the headline */
     liveText(el){
       if(!last || !last.readable || !lastVerdict) return '';
