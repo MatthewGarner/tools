@@ -312,7 +312,10 @@ swimlanes, WIP limits, and a deck export.
   say *why*.
 - `horizons:` either a comma list of 2–8 names (default `Now, Next, Later`), or a generator:
   `horizons: quarterly from Q3 2026 x4` or `horizons: monthly from Aug 2026 x6`. A generated
-  (time) axis is what enables `xN` spans.
+  (time) axis is what enables `xN` spans. Follow it with one or two undated columns for work that has no date:
+  `horizons: quarterly from Q1 2027 x4, Later` (also `then Later`, `+ Later`, `…, Later, Not planned`). Dates,
+  spans and the fixed-date check use only the dated columns; a span stops at the last dated one, and `xN` on
+  an item in an undated column is ignored. The Time grid draws the undated columns after a break, headed "No date".
 - `wip:` a number (default 6) or `off` — the per-column work-in-progress limit; a breach is
   an editor warning, not a slide.
 - `fade:` retained for older documents. Chapter preserves full text contrast in every horizon.
@@ -328,10 +331,14 @@ swimlanes, WIP limits, and a deck export.
   first non-empty horizon when absent, blank, or naming no real horizon.
 - `verdict:` — `off` to suppress the verdict, or your own line. Authored verdicts travel
   with the artifact and exports; automatic diagnosis appears while editing the source.
-- `group:` the register's grouping lens, `lane` (default), `outcome` or `status`: `group: outcome`
+- `links:` a base address for tracker keys: `links: https://tracker.example.com/browse/` adds the key on the end;
+  with `{key}` in it, the key goes there instead. http(s) only. An item with a key and no `-> url` of its own links to
+  the result; its own `-> url` always wins.
+- `group:` the register's grouping lens, `lane` (default), `outcome`, `status` or `owner`: `group: outcome`
   regroups the register into either-way / only-if-a-bet-pays-off / only-if-it-doesn't / not-needed
   sections instead of by horizon; `group: status` into Blocked / At risk / In progress / Not started /
-  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date.
+  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date; `group: owner` into one
+  section per owner in the order they first appear, then No owner.
   Affects only the `register` style — elsewhere it warns.
 - `basis:` identifies a delivery projection made from one exact Paths world. It is absent
   on an ordinary roadmap and atomic when present:
@@ -366,6 +373,10 @@ swimlanes, WIP limits, and a deck export.
     required: an item may need work in the same column; needing something in a *later* column warns.
     When something not done waits on a flagged need, the auto verdict says so
     (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
+  - `[key: LAN-101]` is the item's tracker key (one word, at most 32 characters, one per item; a key on two items
+    warns). `[owner: Priya]` is free text, one per item. Both show as one quiet line under the title (`LAN-101 · Priya`),
+    the key being the link when there is one, and as Key and Owner columns in the Register. `[needs: LAN-101]`
+    may name an item by its key; a key match is tried before any title. Titles-only slides leave the line out.
   - `[fixed: 2027-11-30]` is a commitment date that will not move (a contract, a launch, a regulation).
     It reads `2027-11-30`, `2027-11`, `30 Nov 2027` or `Nov 2027` (full month names and `1st`/`2nd` work too;
     a month alone means the end of that month) and is written back as ISO. One per item; a second is ignored.
@@ -374,7 +385,9 @@ swimlanes, WIP limits, and a deck export.
     verdict says `Data export is planned to finish after its fixed date, 30 Nov 2027.`; a fixed item waiting on
     something `[risk]` or `[blocked]` (directly or through a chain) reads `Data export is fixed for 30 Nov 2027
     and waits on Sync engine rewrite, which is at risk.` Both outrank the other verdict lines; an authored
-    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. A date already past (against
+    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. An item in an undated column counts the same way when its date falls
+    on or before the end of the last dated period (`"Data export" is in Later but is fixed for 30 Nov 2027`); a date
+    beyond the axis says nothing about undated work. A date already past (against
     `date:` when it is readable, else today) warns; done and dropped items stay quiet.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
@@ -408,7 +421,10 @@ conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[i
 a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
 several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
 earlier column than something it needs; a needed item that never runs in the current world; the near-miss
-`[needs Title]` (missing colon); a `[fixed: …]` that is not a date, a second one on a line, the near-miss
+`[needs Title]` (missing colon); an empty, second or near-miss (`[key LAN-101]`) `[key: …]` or `[owner: …]`, a key
+with a space or over 32 characters, an owner holding ` -- ` or ` -> `, and two items with one key; a `links:` that is
+not an http(s) address; undated columns after the generated axis beyond two, naming a period, or named twice; a span
+on an item in an undated column; an item in an undated column fixed for a date the dated columns reach; a `[fixed: …]` that is not a date, a second one on a line, the near-miss
 `[fixed 2027-03-31]` (missing colon), an item that runs past its fixed date, and a fixed date already past;
 a cascade cycle (reads unresolved); a malformed or duplicate `basis:` datum (the whole
 projection basis is ignored).
@@ -418,18 +434,20 @@ title: Team roadmap
 headline: We are betting the quarter on retention
 story: We chose depth over breadth after the pilot
 palette: ocean
-horizons: Now, Next, Later
+links: https://tracker.example.com/browse/
+horizons: quarterly from Q1 2027 x4, Later
 wip: 6
-style: focus
-focus: Later
-NOW
-Platform: Onboarding revamp [doing] -- cut signup steps
-NEXT
-Platform: Enterprise SSO [needs: Onboarding revamp]
+style: register
+group: owner
+Q1 2027
+Platform: Onboarding revamp [doing] [key: LAN-101] [owner: Priya] x2 -- cut signup steps
+Q2 2027
+Platform: Enterprise SSO [key: LAN-114] [owner: Sam] [needs: LAN-101]
 Platform: Retention engine [bet: retention]
 Platform: Proactive nudges [if retention]
+Q4 2027
+Billing: Usage-based pricing [fixed: 2027-11-30]
 Later
-Billing: Usage-based pricing [fixed: 2031-03-31]
 Billing: Manual outreach fallback [unless retention]
 ```
 
