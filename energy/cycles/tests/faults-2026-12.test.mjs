@@ -173,3 +173,15 @@ test('pills: the cycle budget, MW and MWh carry thousands separators, and editin
   assert.ok(render(pair, simulate(pair, N), ctx).replace(/<[^>]+>/g, '|').includes('budget 10,950 (1.5/day)'));
   assert.ok(!/budget \d{4,}/.test(text), 'no four-digit budget left bare');
 });
+
+/* ---------- a yearly fade figure is calendar fade ---------- */
+test('fade given per year: the warning sends a yearly figure to calendar:', () => {
+  for(const unit of ['%/yr', '%/year', '% / yr']){
+    const m = parse(swap('fade', 'fade: 1.5 ' + unit));
+    const w = m.warnings.find(x => /^line 6: fade: unrecognised unit/.test(x));
+    assert.ok(w && /a yearly figure is calendar fade: write it on the calendar: line, for example calendar: 1.5 %\/yr/i.test(w), unit + ' -> ' + m.warnings.join(' | '));
+    assert.ok(m.missing.includes('fade'));
+  }
+  /* a unit that is not a year gets only the per-cycle advice */
+  assert.ok(!/calendar/.test(parse(swap('fade', 'fade: 1.5 %/day')).warnings.join(' | ')));
+});

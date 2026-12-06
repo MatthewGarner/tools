@@ -158,7 +158,8 @@ export function parse(text){
         const a = per(r.lo), z = per(r.hi);
         r.lo = Math.min(a, z); r.hi = Math.max(a, z);
       } else if(r.tail && !PCT_UNITS[key].re.test(r.tail)){
-        notUsed(PCT_UNITS[key].say);
+        notUsed(PCT_UNITS[key].say + (key === 'fade' && /^%\s*\/\s*(yr|year)$/i.test(r.tail)
+          ? '. A yearly figure is calendar fade: write it on the calendar: line, for example calendar: ' + numPct(r.lo) + (r.hi !== r.lo ? '..' + numPct(r.hi) : '') + ' %/yr' : ''));
         continue;
       }
       if(!r.tail && FRACTION_OK.includes(key) && r.lo > 0 && r.hi <= 1){
