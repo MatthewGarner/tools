@@ -129,9 +129,6 @@ export function readLinkItems(rows, nc){
   });
 }
 
-/* Markdown cell: a | or a line break in a name would split or break the row */
-export const mdCell = value => String(value ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
-
 export function simulate(state, {nsim = NSIM, seed = SEED} = {}){
   const items = [], origin = [];          // origin[j]: the row's own place in state.items
   state.items.forEach((it, oi) => { if(it.s.every(v => isFinite(v)) && isFinite(it.e)){ items.push(it); origin.push(oi); } });
