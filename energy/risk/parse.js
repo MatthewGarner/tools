@@ -88,6 +88,7 @@ export function parse(text){
     }
 
     const params = {};
+    let rest = body;   // what the parameter readers below leave unread: named afterwards, never ignored silently
     const lead = body.match(new RegExp('^(' + NUM + ')\\s*'));
     if(lead){
       params[kind === 'floor' ? 'level' : 'fixed'] = parseFloat(lead[1]);
@@ -95,6 +96,7 @@ export function parse(text){
       if(kind === 'insure') warn('insure ignores a leading number (' + lead[1] + ') — write "premium P attach A"');
     }
     for(const m of body.matchAll(new RegExp('\\b(share|fee|premium|attach|limit)\\s+(' + NUM + ')\\s*(%?)', 'gi'))){
+      rest = rest.replace(m[0], ' ');
       const k = m[1].toLowerCase();
       if(!PARAM_KEYS[kind].includes(k)){ warn(k + ' doesn’t apply to ' + kind); continue; }
       params[k] = parseFloat(m[2]);
@@ -103,6 +105,21 @@ export function parse(text){
         warn('share ' + m[2] + ' read as a fraction (' + Math.round(params[k] * 100) + '%) — write the percent, like "share ' + Math.round(params[k] * 100) + '%"');
         params[k] *= 100;
       }
+    }
+
+    /* a trailing unit matching unit: is the document's own unit and reads as nothing (as on merchant:) */
+    if(lead) rest = rest.replace(lead[0], ' ');
+    if(model.unit) rest = rest.split(model.unit).join(' ');
+    rest = rest.replace(new RegExp('\\s*' + NUM + '\\s*', 'g'), ' ').trim();
+    if(rest){
+      const tok = rest.split(/\s+/)[0];
+      const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      /* a word that follows a number and has no number after it is a unit ("80 kg"); one with a number after it is a key ("deductible 5") */
+      const unitLike = new RegExp(NUM + '\\s*' + esc).test(body) && !new RegExp(esc + '\\s+' + NUM).test(body);
+      const reads = {floor: 'A floor reads a level, "share N%" and "fee N"', toll: 'A toll reads a fixed payment and "fee N"',
+        insure: 'Cover reads "premium P", "attach A" and "limit L"'}[kind];
+      warn(kind + ': unrecognised ' + (unitLike ? 'unit ' : '') + '"' + tok + '", line not used. ' + reads);
+      continue;
     }
 
     if(kind === 'floor'){

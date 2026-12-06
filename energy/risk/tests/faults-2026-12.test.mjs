@@ -43,3 +43,32 @@ test('the parse warning no longer claims "never" when the figure is a few percen
   assert.ok(w.some(x => /^line 2: floor at 59 is below your P5, so it binds in under 5% of years/.test(x)) && !w.some(x => /never binds/.test(x)), w.join(' | '));
   assert.deepEqual(go('merchant: 60..180\nfloor: 62').w, []);
 });
+
+/* ---------- parameters a structure line does not read are named, and the line is not used ---------- */
+const UNREAD = [
+  ['floor: 70 share 80 kg', /^line 2: floor: unrecognised unit "kg", line not used\. A floor reads a level, "share N%" and "fee N"/],
+  ['floor: 70 share 60 percent', /^line 2: floor: unrecognised unit "percent", line not used\./],
+  ['floor: 70 shere 60%', /^line 2: floor: unrecognised "shere", line not used\. A floor reads/],
+  ['toll: 95 fee 5 gbp', /^line 2: toll: unrecognised unit "gbp", line not used\. A toll reads a fixed payment and "fee N"/],
+  ['toll: 95 fixd', /^line 2: toll: unrecognised "fixd", line not used\./],
+  ['insure: premium 6 attach 65 limit 30 pounds', /^line 2: insure: unrecognised unit "pounds", line not used\. Cover reads "premium P", "attach A" and "limit L"/],
+  ['insure: premium 6 attach 65 deductible 5', /^line 2: insure: unrecognised "deductible", line not used\./],
+];
+for(const [line, re] of UNREAD)
+  test('unread parameter: "' + line + '" is named and the line is not used', () => {
+    const m = parse('merchant: 60..180\n' + line);
+    assert.ok(m.warnings.some(w => re.test(w)), m.warnings.join(' | '));
+    assert.equal(m.structures.length, 0);
+  });
+
+test('unread parameter: every form accepted on purpose still reads, with no warning', () => {
+  for(const line of ['floor: 70', 'floor: 70 share 60%', 'floor: 70 share 60 %', 'floor: 70 share 60% fee 5', 'floor: 70 fee 5 share 60%',
+    'floor: 70 £k/MW/yr share 60%', 'toll: 95', 'toll: 95 fee 5', 'toll: 95 fee 5 "Fixed deal"', 'insure: premium 6 attach 65 limit 30',
+    'insure: attach 65 premium 6', 'floor: 70 share 60% "Optimiser floor"']){
+    const m = parse('merchant: 60..180\n' + line);
+    assert.equal(m.structures.length, 1, line + ' ' + m.warnings.join(' | '));
+    assert.ok(!m.warnings.some(w => /unrecognised/.test(w)), line + ' -> ' + m.warnings.join(' | '));
+  }
+  const frac = parse('merchant: 60..180\nfloor: 70 share 0.6');
+  assert.equal(frac.structures.length, 1);
+});
