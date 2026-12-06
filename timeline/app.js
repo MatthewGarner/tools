@@ -11,7 +11,7 @@ import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
 import {createEditor} from './editor.js';
 import {validators, editLabel, editDates, setStatus, setLane, editNote,
-  addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig} from './edit-targets.js';
+  addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -77,6 +77,15 @@ Fit-out: Construction done 2026-09 .. 2026-12 // contractor's range, not ours
 IT: Network installed 2026-11 .. 2027-01
 IT: Desks and AV 2026-12 .. 2027-01
 Move-in day 2027-01 .. 2027-02`},
+  {name: 'Offline launch, a chain', src:
+`title: Offline launch
+today: 2027-02-01
+Product: Spec signed off 2027-01-20 [done]
+Engineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]
+Engineering: Offline reading [after: Sync engine] [takes: 6w..8w]
+Engineering: QA [after: Offline reading] [takes: 3w]
+App: Store review [after: QA] [takes: 1w..3w] // took three weeks last time
+Publisher conference 2027-07-10 [fixed] [lead: 2w]`}
 ];
 
 let model = null, lastSvg = '', hashTimer = null;
@@ -194,9 +203,15 @@ function milestoneMenu(m, srcLine){
     })),
     {label: 'New lane…', opens: 'setlane'},
   ]};
+  /* the checklist stays open while you tick: each tick is one edit, applied through here */
+  const applyAfter = refs => {
+    const cur = editor.getLine(srcLine), next = setAfter(cur, refs);
+    if(next !== cur){ editor.replaceLine(srcLine, next); refreshNow(); }
+  };
   return [
     {label: 'Rename…', opens: 'label'},
-    {label: 'Dates…', opens: 'dates'},
+    it?.derived ? {label: 'Duration…', opens: 'takes'} : {label: 'Dates…', opens: 'dates'},
+    {label: 'Comes after…', panel: () => import('./after-menu.js').then(mod => mod.afterPanel(m, it, applyAfter))},
     ...(it?.status === 'fixed' ? [] : [{label: it?.started != null ? 'Edit actual start…' : 'Add actual start…', opens: 'started'}]),
     statusRow,
     laneRow,
@@ -209,6 +224,7 @@ const eip = attachEditInPlace($('preview'), {
   kinds: {
     label: {validate: validators.label, hint: 'enter a name without a date or tag.'},
     dates: {validate: validators.dates, hint: 'use a date like 2026-10-21, or a P50 .. P90 range.'},
+    takes: {validate: validators.takes, hint: 'use a duration like 6w..8w or 3w (days or weeks).'},
     /* the real state list (not the ['cycle'] sentinel): a FINE click still steps
        '' → done → risk → '' instantly (edit-in-place hands us the next value), a
        COARSE tap opens the marked picker — no silent status commit on any coarse
@@ -256,6 +272,7 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
       : kind === 'started' ? editStarted(line, newValue)
       : kind === 'note' ? editNote(line, oldRaw, newValue)
       : kind === 'dates' ? editDates(line, oldRaw, newValue)
+      : kind === 'takes' ? editTakes(line, oldRaw, newValue)
       : editLabel(line, oldRaw, newValue);
     if(newLine !== line) editor.replaceLine(lineNo, newLine);
 }
@@ -447,6 +464,9 @@ for(const [id,key] of [['fontchoice','font'],['accentchoice','accent']]) $(id).a
   editor.setText(setConfig(editor.getText(),key,$(id).value));refresh();
 });
 $('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())editor.view.focus();});   // the rail is visible from the first frame of the open, so focus lands
+/* closing the rail from its own tab would leave focus on nothing (document.body): hand it to Edit source, but only when the
+   reader closed the rail from the tab, never on a plain page load or when the tab opened the rail */
+$('railtab').addEventListener('click',()=>requestAnimationFrame(()=>{if(ws.collapsed())$('editsource').focus({preventScroll:true});}));
 $('editsource').setAttribute('aria-expanded','false');
 $('editsource').setAttribute('aria-controls','cmhost');
 // #themechoice delegates to the shared appearance controller through its
@@ -523,13 +543,13 @@ $('inspector').addEventListener('submit',event=>{
   const values={label:form.elements.label.value,dates:form.elements.dates.value,note:form.elements.note.value,started:form.elements.started.value,status:form.elements.status.value};
   let error='';
   if(!validators.label(values.label))error='Enter a name without a date or DSL tag.';
-  else if(!validators.dates(values.dates))error='Use a valid finish date or a P50 .. P90 range.';
+  else if(item.derived ? !validators.takes(values.dates) : !validators.dates(values.dates))error=item.derived?'Use a duration like 6w..8w or 3w.':'Use a valid finish date or a P50 .. P90 range.';
   else if(!validators.note(values.note))error='Keep commentary on one line.';
   else if(values.status!=='fixed' && !validators.started(values.started))error='Use a full calendar date for the actual start.';
   if(error){$('inspecterror').textContent=error;$('inspecterror').hidden=false;return;}
   let line=editor.getLine(item.srcLine);
   line=editLabel(line,item.label,values.label);
-  line=editDates(line,item.rawDates,values.dates);
+  line=item.derived?editTakes(line,item.rawDates,values.dates):editDates(line,item.rawDates,values.dates);
   line=setStatus(line,values.status);
   line=editStarted(line,values.status==='fixed'?'':values.started);
   line=editNote(line,item.note || '',values.note);

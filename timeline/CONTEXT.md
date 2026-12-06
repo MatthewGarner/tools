@@ -26,7 +26,8 @@ not that every other milestone must precede it.
 **Decision lead**:
 An explicitly authored preparation time on a fixed event, written
 `[lead: 6w]`. It is the time needed after a decision and before that event.
-It is not a duration forecast and does not create a dependency graph.
+It is not a duration forecast and creates no `[after:]` link: a fixed event is
+a date, not work that something waits on.
 
 **Last responsible moment (LRM)**:
 The derived **decide-by** date: fixed-event date minus its decision lead. It
@@ -41,7 +42,37 @@ urgent planning condition, not a rewritten forecast.
 **Merge risk**:
 The probability-modelled chance that all independent lane forecasts clear a
 date. It remains separate from a decision clock; `[fixed]` alone does not make
-an event a binding programme dependency.
+an event a binding programme dependency. Links change what counts as
+independent, in two ways. An open milestone that another open milestone comes
+after, directly or through a chain, is left out: the later one being done
+implies it, and a lane left with nothing open by this rule is left out and
+named, with what it is counted through. And two lanes that still count but both
+wait on the same open work are not independent, so the product understates the
+chance: the readout says the figure is a floor.
+
+**Predecessor**:
+A milestone another one comes after, written `[after: Label]` on the later one
+and matched by label alone (lane not included). A link is a claim about order,
+not a promise: a dated milestone keeps its dates and is only checked against
+its predecessors; a derived milestone's finish is worked out from them. A
+predecessor that another listed predecessor already comes after, directly or
+through a chain, plays no part in the arithmetic, because the later one
+finishing implies it. Predecessors are otherwise treated as independent of each
+other, which understates how often they slip together, and a derived finish
+treats its start and its duration as independent of each other.
+
+**Duration**:
+An authored estimate of working time from the moment the work starts, written
+`[takes: 6w..8w]`. It is not the uncertainty interval of a date. It is fitted as
+a lognormal with the written P50 as its median and the written P90 as its 90th
+percentile (a single value is a point), so it cannot be negative and may
+overrun more than it underruns. A **derived milestone** has no date: its finish
+is its start plus its duration, on a day grid, never by sampling. Its start is
+the actual start when one is written (predecessors then play no part), and
+otherwise the latest of its predecessors' finishes and today, because work that
+has not started cannot start before today. Its median start is an expected
+start, drawn differently from an actual start. The sum of two late cases is not
+the late case of the sum, and the tool must not print it as one.
 
 **Lane**:
 One workstream: it is finished when every open ranged item in it is, so its

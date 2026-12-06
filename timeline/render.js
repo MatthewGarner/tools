@@ -2,7 +2,7 @@
    module keeps only its semantic helpers and public output routes. */
 import {fmtDay, fmtItemDay, fmtQuoted} from './parse.js';
 import {mergeBias, laneVsDeadline, laneFits} from './mergebias.js';
-import {duration} from './duration.js';
+import {duration, takesText} from './duration.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {decisionLead, leadDuration, leadReceipt, primaryDecisionLead} from './lrm.js';
 import {renderField} from './render-field.js';
@@ -217,13 +217,17 @@ export function toMarkdown(model, diff, url, today){
   const v = timelineVerdict(model, today).line;
   if(v) lines.push('**' + v + '**', '');
   if(diff) lines.push(diff.sinceLine, '');
-  lines.push('| Milestone | Lane | Started | P50 | P90 | Status / decision lead | Note |');
-  lines.push('|---|---|---|---|---|---|---|');
+  /* After and Takes columns exist only when some milestone uses them, so an ordinary document's table is unchanged */
+  const showAfter = model.items.some(it => it.after?.length), showTakes = model.items.some(it => it.derived);
+  lines.push('| Milestone | Lane | Started | P50 | P90 |' + (showAfter ? ' After |' : '') + (showTakes ? ' Takes |' : '') + ' Status / decision lead | Note |');
+  lines.push('|---|---|---|---|---|' + (showAfter ? '---|' : '') + (showTakes ? '---|' : '') + '---|---|');
   for(const it of model.items){
     const clock = decisionLead(it, today);
-    lines.push('| ' + cell(it.label) + ' | ' + cell(it.lane || '—') + ' | ' + (it.started != null ? fmtDay(it.started) : '—') + ' | ' + fmtItemDay(it, 'p50') + ' | ' +
+    lines.push('| ' + cell(it.label) + ' | ' + cell(it.lane || '—') + ' | ' + (it.started != null ? fmtDay(it.started) : it.derived && it.startP50 != null ? 'expected ' + fmtDay(it.startP50) : '—') + ' | ' + fmtItemDay(it, 'p50') + ' | ' +
       (it.single ? (it.status === 'done' ? 'done' : it.status === 'fixed' ? 'fixed' : 'no range')
         : fmtItemDay(it, 'p90')) + ' | ' +
+      (showAfter ? cell((it.after || []).map(a => a.label).join(', ') || '—') + ' | ' : '') +
+      (showTakes ? (it.derived ? takesText(it.takes) : '—') + ' | ' : '') +
       ((it.status || '') + (clock ? ' · decide by ' + fmtDay(clock.day) + ' (' + leadDuration(clock.leadDays) + ' lead)' : '')) + ' | ' +
       cell(it.note) + ' |');
   }

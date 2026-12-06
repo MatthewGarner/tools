@@ -170,3 +170,31 @@ test('a document with no links or durations is untouched', () => {
   const m = parse('today: 2027-01-01\nA 2027-04-01 .. 2027-05-01\nB 2027-06-01 [fixed]');
   assert.equal(m.items.every(i => !i.derived && !(i.after && i.after.length)), true);
 });
+
+import {inspectorHTML, derivedMechanism} from '../inspector.js';
+const text = html => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+
+test('inspector receipt: starts after, takes, the dates, then the mechanism, in that order', () => {
+  const m = parse(WORKED);
+  const t = text(inspectorHTML(by(m, 'Offline reading'), m.today));
+  const order = ['Starts after', 'Sync engine', 'Takes', '6 to 8 weeks', 'P50 finish', '27 Apr 2027', 'P90 finish', '14 Jun 2027', 'Adding the two late cases gives 25 Jun 2027', 'the 90% date is 14 Jun 2027'];
+  let at = -1;
+  for(const part of order){ const i = t.indexOf(part, at + 1); assert.ok(i > at, part + ' in ' + t); at = i; }
+  assert.match(t, /Then\|QA/);
+  assert.match(t, /The middle date is 1 day later than adding the middles/);
+});
+
+test('inspector receipt: an actual start reads Started, and a dated milestone lists what it comes after', () => {
+  const m = parse('today: 2027-02-10\nPred 2027-04-01 .. 2027-05-01\nWork [started: 2027-02-01] [takes: 4w..9w]\nLater 2027-06-01 .. 2027-07-01 [after: Pred]');
+  const t = text(inspectorHTML(by(m, 'Work'), m.today));
+  assert.match(t, /Started\|1 Feb 2027/);
+  assert.doesNotMatch(t, /Starts after/);
+  assert.match(text(inspectorHTML(by(m, 'Later'), m.today)), /Comes after\|Pred/);
+  assert.match(text(inspectorHTML(by(m, 'Pred'), m.today)), /Then\|Later/);
+});
+
+test('the mechanism sentences are left out when several predecessors make them untrue', () => {
+  const m = parse('today: 2027-01-01\nA 2027-03-01 .. 2027-05-01\nB 2027-03-01 .. 2027-05-01\nN [after: A] [after: B] [takes: 4w..9w]');
+  assert.deepEqual(derivedMechanism(by(m, 'N')), []);
+  assert.equal(derivedMechanism(by(parse(WORKED), 'Store review')).length, 2);
+});

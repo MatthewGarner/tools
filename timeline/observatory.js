@@ -7,6 +7,7 @@ import {resolveTypography,fontStack} from '../assets/chapter-fonts.js';
 import {fmtDay, fmtItemDay, dayToISO} from './parse.js';
 import {timingFacts} from './timing.js';
 import {decisionLead, leadReceipt, leadDuration} from './lrm.js';
+import {takesText} from './duration.js';
 
 const DAY=86400000;
 const e=v=>esc(String(v??''));
@@ -22,6 +23,8 @@ export const observatoryColors=(model,ctx={})=>{const c=chapterColors(model,ctx)
 const text=(x,y,value,size,fill,extra={})=>`<text${attrs({x:n(x),y:n(y),'font-size':size,fill,...extra})}>${e(value)}</text>`;
 const date=(it,end='p50')=>fmtItemDay(it,end);
 const finish=it=>it.status==='fixed'?`${date(it)} · Fixed`:it.status==='done'?`${date(it)} · Done`:it.single?`${date(it)} · Range needed`:date(it)===date(it,'p90')?`Finish ${date(it)}`:`Finish ${date(it)} – ${date(it,'p90')}`;
+const afterNames=it=>(it.after||[]).map(a=>a.label).join(', ');
+const startDay=it=>it.started!=null?it.started:it.derived&&it.startP50!=null?it.startP50:it.p50;
 const signed=days=>`${days>0?'+':'−'}${Math.abs(days)} ${Math.abs(days)===1?'day':'days'}`;   // the exact movement receipt: stays in days, never rounded
 
 // The register's two date columns; their wrapped height is part of the row.
@@ -39,7 +42,7 @@ function monthStart(d){const a=new Date(d*DAY);return Date.UTC(a.getUTCFullYear(
 function addMonths(d,count){const a=new Date(d*DAY);return Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+count,1)/DAY;}
 export function observatoryDomain(model,today,diff){
   const old=diff?[...diff.byKey.values()].flatMap(it=>[it.oldP50,it.oldP90,it.oldStarted]):[];
-  const days=[today,...model.items.flatMap(it=>[it.p50,it.p90,it.started,decisionLead(it,today)?.day]),
+  const days=[today,...model.items.flatMap(it=>[it.p50,it.p90,it.started,it.startP50,decisionLead(it,today)?.day]),
     ...(diff?.droppedItems||[]).flatMap(it=>[it.p50,it.p90,it.started]),...old].filter(Number.isFinite);
   const min=Math.min(...days),max=Math.max(...days);
   return {lo:monthStart(min),hi:Math.max(addMonths(monthStart(max),1),addMonths(monthStart(min),2))};
@@ -91,15 +94,19 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
   const size=slide?q(22):phone?17:17,noteSize=slide?q(22):14,metaBase=slide?22:14,meta=slide?q(22):14;
   const titleSize=slide?52:phone?38:W<1000?48:60;
   const inner=W-M*2,register=style==='register'&&!phone;
-  const rail=phone?inner:register?Math.min(slide?Math.round(470*k):470,inner*(slide?.4:.34)):Math.min(slide?Math.round(530*k):340,inner*(slide?.42:.36));
+  const extras=register&&(model.items.some(it=>it.after?.length||it.derived)||(diff?.droppedItems||[]).some(it=>it.after?.length||it.derived));
+  const rail=phone?inner:register?Math.min(slide?Math.round(470*k):470,inner*(slide?.4:.34))*(extras?.78:1):Math.min(slide?Math.round(530*k):340,inner*(slide?.42:.36));
   // A date column is as wide as its widest date at this size, so a date never wraps (a P50/P90 column, F6).
-  let dateW=register?(slide?sp(172):136):0;
+  let dateW=register?(slide?sp(172):136):0,afterW=0,takesW=0;
   if(register){
     const f=font(type.body,noteSize),allItems=[...model.items,...(diff?.droppedItems||[])];
     const widest=Math.max(0,...allItems.flatMap(it=>[date(it),p90Label(it)]).map(t=>measure(t,f)));
     dateW=Math.max(dateW,Math.ceil(widest+18));
+    // After and Takes columns exist only when some milestone uses them
+    if(allItems.some(it=>it.after?.length))afterW=slide?sp(190):150;
+    if(allItems.some(it=>it.derived))takesW=Math.max(slide?sp(120):96,Math.ceil(Math.max(...allItems.filter(it=>it.derived).map(it=>measure(takesText(it.takes),f)))+18));
   }
-  const plotX=M+rail+dateW*2+ (phone?0:28),plotW=phone?inner:W-M-plotX;
+  const plotX=M+rail+dateW*2+afterW+takesW+ (phone?0:28),plotW=phone?inner:W-M-plotX;
   const title=block(model.title||'Milestone timeline',inner,titleSize,type,measure,{family:type.display,weight:type.displayWeight,kind:'title'});
   let y=M+(slide?16:27)+title.lines.length*title.step+(slide?12:24);
   const header=[{...title,x:M,y:M+22}];
@@ -131,6 +138,8 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     };
     push(it.label+(it.single&&!['fixed','done'].includes(it.status)?' ±?':''),'label',size,{weight:500});
     if(!register)push(finish(it),'dates');
+    if(it.derived&&!register)push('Takes '+takesText(it.takes),'takes');
+    if(it.after?.length&&(phone||(slide&&!register)))push('after '+afterNames(it),'after');
     if(it.started!=null&&(slide||phone||register))push('Started '+fmtDay(it.started),'started');
     if(it.note)push(it.note,'note');
     if(state(it,today))push(state(it,today),'state');
@@ -151,7 +160,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     const graph=phone?42:0;
     let regH=0;
     const dateOff=dateDrop(actual,noteSize);
-    if(register)for(const v of [date(it),p90Label(it)]){const b=block(v,dateW-14,noteSize,type,measure);regH=Math.max(regH,dateOff+b.lines.length*b.step+sp(slide?6:14));}
+    if(register)for(const [v,w] of [[date(it),dateW],[p90Label(it),dateW],[it.after?.length?afterNames(it):'',afterW],[it.derived?takesText(it.takes):'',takesW]]){if(!v||!w)continue;const b=block(v,w-14,noteSize,type,measure);regH=Math.max(regH,dateOff+b.lines.length*b.step+sp(slide?6:14));}
     const h=Math.max(slide?sp(48):72,by+sp(slide?6:14)+graph,regH);
     const row={it,blocks:actual,x:M,y,w:inner,h,cy:phone?y+h-24:y+h/2,clock};rows.push(row);y+=h;
   }
@@ -171,7 +180,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     if(verdict){verdict.y=bodyLimit-verdict.lines.length*verdict.step;bodyLimit=verdict.y-20;}
   }
   const contentBottom=legendY+28+(edit?44:0),H=slide?slideH:Math.max(phone?0:620,contentBottom+M);
-  return {W,H,M,inner,type,measure,style,today,slide,phone,register,rail,dateW,plotX:phone?M:plotX,plotW,meta,metaBase,size,noteSize,header,rulerY,yearY,todayY,top,rows,sections,bodyBottom,verdict,legendY,contentBottom,edit,
+  return {W,H,M,inner,type,measure,style,today,slide,phone,register,rail,dateW,afterW,takesW,plotX:phone?M:plotX,plotW,meta,metaBase,size,noteSize,header,rulerY,yearY,todayY,top,rows,sections,bodyBottom,verdict,legendY,contentBottom,edit,
     nextKey:key(model.items.filter(it=>it.status!=='done'&&it.p50>=today).sort((a,b)=>a.p50-b.p50)[0]||model.items[0]||{lane:'',label:''}),domain:domain||observatoryDomain(model,today,diff),overwraps,fits:slide?y<=bodyLimit:contentBottom<=H-M,entries:source,footerY,bodyLimit,bodyEnd:y,scale:k};
 }
 function drawMarks(it,row,L,C,diff){
@@ -192,6 +201,12 @@ function drawMarks(it,row,L,C,diff){
     if(timingFacts(it,L.today).valid)s.push(line(xs,y,x50,y,C.muted,{'data-ms':'start-span','stroke-dasharray':'2 4'}));
     s.push(rect(xs-r,y-r,r*2,r*2,C.bg,{stroke:C.muted,'stroke-width':1.5,'data-ms':'started','aria-label':'Started '+fmtDay(it.started)}));
   }
+  if(it.derived&&it.started==null&&it.startP50!=null&&!it.ghost){
+    // An EXPECTED start (the median start the arithmetic gives) is a dashed outline; an actual start is a solid one.
+    const xs=X(it.startP50);
+    s.push(line(xs,y,x50,y,C.muted,{'data-ms':'expected-start-span','stroke-dasharray':'2 4'}));
+    s.push(rect(xs-r,y-r,r*2,r*2,C.bg,{stroke:C.muted,'stroke-width':1.5,'stroke-dasharray':'2 2','data-ms':'expected-start','aria-label':'Expected start '+fmtDay(it.startP50)}));
+  }
   if(!it.single){
     s.push(line(x50,y,x90,y,ink,{'data-ms':'whisker','stroke-width':2,width:n(x90-x50)}));
     s.push(line(x90,y-7,x90,y+7,ink,{'data-ms':'p90','stroke-width':1.5}));
@@ -207,6 +222,29 @@ function drawMarks(it,row,L,C,diff){
   }
   return s.join('');
 }
+/* A dependency: a hairline from the predecessor's P50 point, straight down (or up) to the dependent's row, then across to its
+   start mark. The plot holds no text, so it never crosses a label or a date; the narrow layout has no such guarantee, so it
+   prints "after X" under the label instead and draws nothing. */
+function drawLinks(L,C){
+  if(L.phone)return '';
+  const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW,r=L.slide?5:4.5;
+  const by=new Map(L.rows.filter(w=>!w.it.ghost).map(w=>[w.it.srcLine,w]));
+  const out=[];
+  for(const row of L.rows){
+    const it=row.it;if(it.ghost||!it.after?.length)continue;
+    for(const a of it.after){
+      const pr=by.get(a.srcLine);if(!pr)continue;
+      const xp=X(pr.it.p50),yp=pr.cy,xs=X(startDay(it)),ys=row.cy,dir=ys>yp?1:-1;
+      const off=w=>w.it.status==='fixed'?13:r+2,ahead=r+4;
+      const y0=yp+dir*off(pr),sign=xs>xp?1:-1,close=Math.abs(xs-xp)<=r+4;
+      let d,head;
+      if(close){d=`M ${n(xp)} ${n(y0)} V ${n(ys-dir*ahead)}`;head=`M ${n(xp)} ${n(ys-dir*(ahead-5))} l -3 ${-dir*5} 6 0 Z`;}
+      else{d=`M ${n(xp)} ${n(y0)} V ${n(ys)} H ${n(xs-sign*ahead)}`;head=`M ${n(xs-sign*(ahead-5))} ${n(ys)} l ${-sign*5} -3 0 6 Z`;}
+      out.push(`<g data-ms="link" data-link="${e(key(pr.it)+'>'+key(it))}"><path${attrs({d,fill:'none',stroke:C.muted,'stroke-width':1})}/><path${attrs({d:head,fill:C.muted})}/></g>`);
+    }
+  }
+  return out.length?`<g data-links="" pointer-events="none" aria-hidden="true">${out.join('')}</g>`:'';
+}
 function editTarget(kind,it,x,y,raw,label){return `<rect${attrs({'data-edit':kind,'data-line':it.srcLine,'data-raw':raw,'pointer-events':'none',x,y,width:1,height:1,fill:'none'})}${btnAttrs(label)}/>`;}
 function addRoute(lane,L,C,y){return `<g data-add-control="" data-edit="additem" data-line="-1" data-raw="" data-lane="${e(lane)}"${btnAttrs(lane?'Add milestone into '+lane:'Add unlaned milestone')}>${rect(L.W-L.M-48,y,44,44,'transparent',{'data-hit':''})}${text(L.W-L.M-26,y+28,'+',22,C.muted,{'text-anchor':'middle'})}</g>`;}
 function paint(model,L,ctx,diff,page){
@@ -218,7 +256,7 @@ function paint(model,L,ctx,diff,page){
   const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW;
   const axis=axisTicks(L.domain,L.plotW,L.measure,L.type,L.meta);
   for(const t of axis.ticks){const x=X(t.day);s.push(text(x,L.rulerY,t.label,L.meta,C.muted,{'data-axis':'tick'}));if(t.yearLabel)s.push(text(x,L.yearY,t.yearLabel,L.meta,C.muted,{'data-axis':'year'}));if(!L.phone)s.push(line(x,L.top,x,L.bodyBottom,C.border,{'stroke-dasharray':'2 4'}));}
-  if(L.register){s.push(text(L.M,L.rulerY,'Milestone',L.meta,C.muted),text(L.M+L.rail,L.rulerY,'P50',L.meta,C.muted),text(L.M+L.rail+L.dateW,L.rulerY,'P90',L.meta,C.muted));}
+  if(L.register){s.push(text(L.M,L.rulerY,'Milestone',L.meta,C.muted),text(L.M+L.rail,L.rulerY,'P50',L.meta,C.muted),text(L.M+L.rail+L.dateW,L.rulerY,'P90',L.meta,C.muted));if(L.afterW)s.push(text(L.M+L.rail+L.dateW*2,L.rulerY,'After',L.meta,C.muted));if(L.takesW)s.push(text(L.M+L.rail+L.dateW*2+L.afterW,L.rulerY,'Takes',L.meta,C.muted));}
   const todayX=X(L.today);s.push(line(todayX,L.todayY+6,todayX,L.phone?L.top-2:L.bodyBottom,C.accent,{'data-today':''}));
   const todayLabel='Today · '+fmtDay(L.today).replace(/ \d{4}$/,'');
   s.push(text(Math.max(L.plotX,Math.min(L.W-L.M-L.measure(todayLabel,font(L.type.body,L.meta)),todayX+6)),L.todayY,todayLabel,L.meta,C.accent,{'data-axis':'today'}));
@@ -226,7 +264,7 @@ function paint(model,L,ctx,diff,page){
   for(const row of L.rows){
     const it=row.it,k=key(it),selected=ctx.selectedKey===k&&!it.ghost;
     const timing=it.status==='fixed'?'fixed':it.status==='done'?'completed':'forecast';
-    s.push(`<g${attrs({'data-field-item':k,'data-field-timing':timing,'data-field-state':state(it,L.today).toLowerCase()||it.status||'forecast','data-field-p50-day':dayToISO(it.p50),'data-field-p90-day':dayToISO(it.p90),'data-field-started-day':it.started!=null?dayToISO(it.started):null,'data-source-line':it.srcLine,'data-source-index':it._src,'data-fragment':it._frag?`${it._frag.index+1}/${it._frag.total}`:null,'data-dropped':it.ghost?'':null})}>`);
+    s.push(`<g${attrs({'data-field-item':k,'data-field-timing':timing,'data-field-state':state(it,L.today).toLowerCase()||it.status||'forecast','data-field-p50-day':dayToISO(it.p50),'data-field-p90-day':dayToISO(it.p90),'data-field-started-day':it.started!=null?dayToISO(it.started):null,'data-field-derived':it.derived?'':null,'data-field-expected-start-day':it.derived&&it.started==null&&it.startP50!=null?dayToISO(it.startP50):null,'data-field-after':it.after?.length?it.after.map(a=>a.identity||a.label).join('|'):null,'data-source-line':it.srcLine,'data-source-index':it._src,'data-fragment':it._frag?`${it._frag.index+1}/${it._frag.total}`:null,'data-dropped':it.ghost?'':null})}>`);
     s.push(rect(row.x,row.y,row.w,row.h,selected?C.tint:'transparent',{'data-selection':selected?'':null,stroke:selected?C.accent:'none'}));
     if(L.edit&&!it.ghost)s.push(`<g data-inspect="${e(k)}" data-line="${it.srcLine}"${btnAttrs('Inspect milestone: '+it.label)}>${rect(row.x,row.y,row.w,row.h,'transparent',{'data-inspect-hit':''})}</g>`);
     // Visible facts belong to row inspection; editing has its own explicit menu.
@@ -239,6 +277,8 @@ function paint(model,L,ctx,diff,page){
       const value=block(date(it),L.dateW-14,L.noteSize,L.type,L.measure);
       s.push(paintBlock(value,x,dy,C.muted));
       s.push(paintBlock(block(p90Label(it),L.dateW-14,L.noteSize,L.type,L.measure),x+L.dateW,dy,C.muted));
+      if(L.afterW&&it.after?.length)s.push(paintBlock(block(afterNames(it),L.afterW-14,L.noteSize,L.type,L.measure),x+L.dateW*2,dy,C.muted));
+      if(L.takesW&&it.derived)s.push(paintBlock(block(takesText(it.takes),L.takesW-14,L.noteSize,L.type,L.measure),x+L.dateW*2+L.afterW,dy,C.muted));
     }
     if(L.phone)s.push(line(todayX,row.cy-12,todayX,row.cy+12,C.accent));
     s.push(`<g pointer-events="none">${drawMarks(it,row,L,C,diff)}</g>`);
@@ -246,15 +286,18 @@ function paint(model,L,ctx,diff,page){
     if(L.edit&&!it.ghost){
       // Separate menu has a real 44px target; hidden edit anchors resolve its input routes.
       s.push(`<g data-edit="cardmenu" data-line="${it.srcLine}" data-menu=""${btnAttrs('More options: '+it.label)}>${rect(L.W-L.M-44,row.y,44,44,'transparent',{'data-hit':''})}${text(L.W-L.M-22,row.y+27,'⋯',22,C.muted,{'text-anchor':'middle','data-empty-control':''})}</g>`);
-      for(const [kind,raw,label] of [['label',it.label,'Edit label'],['dates',it.rawDates,'Edit dates'],['status',it.status||'','Status'],['setlane',it.lane,'Lane'],['note',it.note||'','Note'],['started',it.started!=null?dayToISO(it.started):'','Started'],['removeitem','','Remove']])s.push(editTarget(kind,it,row.x,row.y,raw,label+': '+it.label));
+      for(const [kind,raw,label] of [['label',it.label,'Edit label'],[it.derived?'takes':'dates',it.rawDates,it.derived?'Edit duration':'Edit dates'],['status',it.status||'','Status'],['setlane',it.lane,'Lane'],['note',it.note||'','Note'],['started',it.started!=null?dayToISO(it.started):'','Started'],['removeitem','','Remove']])s.push(editTarget(kind,it,row.x,row.y,raw,label+': '+it.label));
     }
     s.push(line(row.x,row.y+row.h,row.x+row.w,row.y+row.h,C.border),'</g>');
   }
+  s.push(drawLinks(L,C));
   if(L.verdict)s.push(paintBlock(L.verdict,L.M,L.verdict.y,C.ink,L.edit?{'data-edit':'verdict','data-raw':model.verdict,role:'button',tabindex:0,'aria-label':'Edit verdict'}:{}));
-  const legend=[['started','Started',model.items.some(it=>it.started!=null)],['p50','P50 finish',true],['p90','P90 finish',true],['fixed','Fixed',model.items.some(it=>it.status==='fixed')],['decide','Decide by',model.items.some(it=>decisionLead(it,L.today))],['previous','Previous forecast',!!diff&&[...diff.byKey.values()].some(h=>h.history?.length)]].filter(([, ,show])=>show);   // exactly the marks this set draws
+  const legend=[['started','Started',model.items.some(it=>it.started!=null)],['expected','Expected start',model.items.some(it=>it.derived&&it.started==null)],['p50','P50 finish',true],['p90','P90 finish',true],['fixed','Fixed',model.items.some(it=>it.status==='fixed')],['link','Comes after',!L.phone&&L.rows.some(w=>w.it.after?.length&&!w.it.ghost)],['decide','Decide by',model.items.some(it=>decisionLead(it,L.today))],['previous','Previous forecast',!!diff&&[...diff.byKey.values()].some(h=>h.history?.length)]].filter(([, ,show])=>show);   // exactly the marks this set draws
   let lx=L.M,ly=L.legendY;
   for(const [kind,label] of legend){const w=L.measure(label,font(L.type.body,L.metaBase))+38;if(lx+w>L.W-L.M){lx=L.M;ly+=26;}
     if(kind==='started')s.push(rect(lx,ly-9,8,8,C.bg,{stroke:C.muted}));
+    if(kind==='expected')s.push(rect(lx,ly-9,8,8,C.bg,{stroke:C.muted,'stroke-dasharray':'2 2'}));
+    if(kind==='link')s.push(line(lx,ly-5,lx+11,ly-5,C.muted),`<path d="M ${lx+14} ${ly-5} l -5 -3 0 6 Z" fill="${C.muted}"/>`);
     if(kind==='p50')s.push(circle(lx+4,ly-5,4,C.accent));
     if(kind==='p90')s.push(line(lx,ly-5,lx+13,ly-5,C.accent),line(lx+13,ly-11,lx+13,ly+1,C.accent));
     if(kind==='fixed')s.push(`<path d="M ${lx+4} ${ly-11} l 5 6 -5 6 -5 -6 Z" fill="${C.bg}" stroke="${C.accent}"/>`);

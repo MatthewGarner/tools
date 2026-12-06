@@ -60,7 +60,7 @@ The grammars share conventions, with tool-specific details in each section:
 | [roadmap](#roadmap) | ✓ | ✓ | ✓ | `date` `headline` `story` `horizons` `wip` `fade` `style` `font` `focus` `verdict` `group` `basis` | `HORIZON` header, then `Lane: Item [status] [bet:/if/unless] xN -- note -> url` |
 | [wardley](#wardley) | ✓ | ✓ | ✓ | `anchor` `verdict` | `Name @ stage` and `A -> B -> C` edges |
 | [bets](#bets) | ✓ | ✓\* | ✓\* | `unit` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
-| [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note` |
+| [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note`, or `Label [after: Label] [takes: 6w..8w]` |
 | [map](#map) | ✓ | ✓ | ✓ | `preset` `x` `y` `zones` `verdict` | `Label @ x,y :: field: value`, plus `zone …:` directives |
 | [tree](#tree) | ✓ | ✓ | ✓ | `currency` `verdict` | indented tree; `Label (p=…) : value` |
 | [why](#why) | ✓ | ✓ | ✓ | — | indented tree; `outcome:` / `? assumption` / `Solution [status]` |
@@ -545,7 +545,8 @@ Growth bets
 - `verdict:` `off` suppresses the verdict; any other text becomes the authored verdict.
 
 **Node syntax:** each milestone is
-`[Lane:] Label DATE [.. DATE] [status] [started: YYYY-MM-DD] [lead: 6w] [// note]`.
+`[Lane:] Label DATE [.. DATE] [status] [started: YYYY-MM-DD] [lead: 6w] [after: Label] [// note]`,
+or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [takes: 6w..8w] [// note]`.
 - Finish dates are `YYYY-MM` (treated as mid-month, displayed at month precision) or
   `YYYY-MM-DD`. A range uses `..` (or an en/em-dash) between P50 and P90 finish dates.
   The interval is uncertainty about the finish, not the duration of work.
@@ -568,6 +569,22 @@ Growth bets
 - `[lead: 6w]` or `[lead: 10d]` on `[fixed]` supplies positive preparation time. Its
   decide-by date is the fixed date minus that lead. It is separate from actual start
   and from forecast duration; non-fixed leads warn and are ignored.
+- `[after: Label]` says this milestone comes after another one. The reference is the other
+  milestone's label (no lane), matched case-insensitively; with no exact match, the one
+  milestone whose label starts with it. Repeat the tag for several predecessors. It may
+  name a `[done]` or `[fixed]` milestone. A name that matches nothing, matches several,
+  names the milestone itself, or closes a loop warns and the link is ignored.
+- `[takes: 6w..8w]` is how long the work takes once it can start: a P50..P90 duration in
+  days or weeks (`d`, `w`, `days`, `weeks`; `6..8w` puts the unit on both ends; `[takes: 3w]`
+  is a single value). It is an estimate of working time, not the uncertainty of a date.
+- A **derived milestone** has no date, a `[takes:]`, and `[after:]` or `[started: YYYY-MM-DD]`.
+  The tool works out its P50 and P90 finish from when the work can start (the later of
+  what it comes after, and today, or the actual start) and the duration, and draws it like
+  any other range, with an expected start mark. **Write the durations as given and never add
+  dates up yourself**: the sum of two P90s is not the P90 of the sum, and the tool knows that.
+- A **dated milestone** may also carry `[after: …]` and no `[takes:]`: its dates stay as
+  written, the link is drawn, and the tool warns when its P50 falls before the P50 of
+  something it comes after.
 - A single **undone, un-fixed** finish date warns about false precision. Supply a
   P90 range or mark the point as an actual completion or fixed event.
 
@@ -579,7 +596,12 @@ no interval is split across pages, and no milestone or commentary is silently om
 
 **What it warns about:** unknown font / style / palette; bad accent / today; missing,
 unreadable, too many or reversed dates; unknown tags; invalid or repeated starts and
-leads; incompatible tags; starts after today or finish; ranges on completed/fixed
+leads; unreadable, reversed, zero, negative or over-ten-year `[takes:]`; `[after Label]` or
+`[takes 6w]` without the colon; an `[after:]` that matches nothing, several, or itself;
+loops of `[after:]` links; a derived milestone with `[takes:]` but nothing to start from, or
+with `[after:]` but no `[takes:]`, or after one that could not be placed (these are left off
+the chart and named); `[takes:]` on a line with dates or on `[done]` / `[fixed]`; a dated
+milestone forecast before what it comes after; incompatible tags; starts after today or finish; ranges on completed/fixed
 items; bare single forecast dates.
 
 ```dsl tool=timeline
@@ -593,6 +615,7 @@ today: 2026-09-05
 App: Beta cut 2026-09-18 .. 2026-10-02 [started: 2026-08-24]
 App: Store review 2026-10 .. 2026-11 [risk] // External review timing
 Marketing: Landing page 2026-09-01 [done] [started: 2026-08-20]
+Release build [after: Beta cut] [takes: 2w..4w]
 Conference 2026-12-15 [fixed] [lead: 6w]
 ```
 

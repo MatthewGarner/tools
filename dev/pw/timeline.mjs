@@ -86,5 +86,17 @@ try{
  assert.equal(seen.size,24);assert.equal(domains.size,1);
  const download=page.waitForEvent('download');await page.locator('#slidedownload').click();await(await download).saveAs(`${out}/six-quarter-slides.zip`);
  evidence.push({sixQuarters:true,pages,complete:seen.size});await c.close();
+ /* closing the source rail from its own tab used to leave focus on nothing (document.body) */
+ {
+  const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(BASE+'/timeline/',{waitUntil:'networkidle'});await p.locator('#preview svg').first().waitFor();
+  const focus=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.tagName);
+  assert.equal(await focus(),'BODY','a plain load leaves focus where it was');
+  await p.locator('#editsource').click();await p.locator('.cm-content').waitFor({state:'visible'});
+  await p.locator('#railtab').click();await p.waitForFunction(()=>document.getElementById('editsource').getAttribute('aria-expanded')==='false');
+  await p.waitForFunction(()=>document.activeElement.id==='editsource',null,{timeout:3000}).catch(()=>{});
+  assert.equal(await focus(),'editsource','closing the rail from its tab returns focus to Edit source');
+  await c.close();evidence.push({railFocus:true});
+ }
  assert.deepEqual(errors,[]);writeFileSync(`${out}/report.json`,JSON.stringify({passed:true,evidence,errors},null,2));console.log('PASS Timeline Observatory: themes, phone, four views, source controls, starts, undo, complete PNG and ZIP exports.');
 }finally{await browser.close();}

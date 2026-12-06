@@ -1,5 +1,6 @@
 /* Pure text rewrites for /timeline edit-in-place. No DOM; the text is the model. */
 import {parse, parseDate, parseLead, parseStarted, STATUSES, STYLES, FONTS} from './parse.js';
+import {parseTakes} from './derive.js';
 
 const CONFIG_LINE = /^(title|palette|accent|font|style|today|verdict)\s*:/i;
 const DATE_RE = /\d{4}-\d{2}(?:-\d{2})?/;
@@ -10,6 +11,7 @@ export const validators = {
     return s.length > 0 && !s.includes('\n') && !s.startsWith('//') &&
       !DATE_RE.test(s) && !CONFIG_LINE.test(s) && !s.includes('[');
   },
+  takes(v){ return !/[\r\n]/.test(v) && parseTakes(v).ok; },
   started(v){ return !/[\r\n]/.test(v) && (!v.trim() || parseStarted(v) !== null); },
   dates(v){
     const parts = v.trim().split(/\s*(?:\.\.|–|—)\s*/).filter(Boolean);
@@ -29,8 +31,17 @@ export const validators = {
 };
 
 export function editLabel(line, oldRaw, newRaw){
-  const date = line.match(DATE_RE);
-  if(!date || date.index == null) return line;
+  const noteAt = line.indexOf('//'), body = noteAt < 0 ? line : line.slice(0, noteAt);
+  const date = body.replace(/\[[^\]]*\]/g, t => ' '.repeat(t.length)).match(DATE_RE);
+  if(!date || date.index == null){
+    /* a derived milestone has no date: its label runs up to the first tag */
+    const tag = line.search(/\[/);
+    if(tag < 0) return line;
+    const head = line.slice(0, tag), lane = head.match(/^([^:\[]+):\s*/), start = lane ? lane[0].length : 0;
+    const label = head.slice(start).trimEnd();
+    if(label !== oldRaw) return line;
+    return head.slice(0, start) + newRaw.trim() + head.slice(start + label.length) + line.slice(tag);
+  }
   const head = line.slice(0, date.index);
   const lane = head.match(/^([^:]+):\s*/);
   const labelStart = lane ? lane[0].length : 0;
@@ -38,6 +49,32 @@ export function editLabel(line, oldRaw, newRaw){
   if(label !== oldRaw) return line;
   const separator = head.slice(labelStart + label.length);
   return head.slice(0, labelStart) + newRaw.trim() + separator + line.slice(date.index);
+}
+
+/* A derived milestone's "dates" are its duration: rewrite the [takes: …] tag in place. A dated line has no duration. */
+export function editTakes(line, oldRaw, newRaw){
+  const raw = String(newRaw ?? '').trim();
+  if(!validators.takes(raw)) return line;
+  const noteM = line.match(/\s*\/\/.*$/), head = noteM ? line.slice(0, noteM.index) : line, tail = noteM ? line.slice(noteM.index) : '';
+  if(!/\[\s*takes\s*:/i.test(head)) return line;
+  let done = false;
+  return head.replace(/\[\s*takes\s*:[^\]]*\]/ig, () => done ? '' : (done = true, '[takes: ' + raw + ']')).replace(/ {2,}/g, ' ').trimEnd() + tail;
+}
+
+/* A milestone title is safe to write inside an [after: …] tag. */
+export const afterTitleOk = t => !/[\n[\]]/.test(t) && !String(t).includes('//') && !!String(t).trim();
+
+/* Write the whole set of [after: …] tags on a line: the checklist hands over every title it wants. New tags land just
+   before [takes:] when there is one, otherwise at the end of the tags, always before the // note. */
+export function setAfter(line, titles){
+  const refs = (titles || []).map(t => String(t).trim()).filter(Boolean);
+  if(!refs.every(afterTitleOk)) return line;
+  const noteM = line.match(/\s*\/\/.*$/), head = noteM ? line.slice(0, noteM.index) : line, tail = noteM ? line.slice(noteM.index) : '';
+  const stem = head.replace(/\s*\[\s*after\s*:[^\]]*\]/ig, '').trimEnd();
+  const tags = refs.map(t => '[after: ' + t + ']').join(' ');
+  if(!tags) return stem + tail;
+  const takes = stem.search(/\s*\[\s*takes\s*:/i);
+  return (takes >= 0 ? stem.slice(0, takes) + ' ' + tags + stem.slice(takes) : stem + ' ' + tags) + tail;
 }
 
 export function editDates(line, oldRaw, newRaw){
@@ -109,7 +146,7 @@ export function setLane(line, newLane){
   const head = (noteM ? line.slice(0, noteM.index) : line).trimEnd();
   const tail = noteM ? line.slice(noteM.index) : '';
   const laneM = head.match(/^([^:]+):\s*(.*)$/);
-  const body = (laneM && !DATE_RE.test(laneM[1])) ? laneM[2] : head.trimStart();
+  const body = (laneM && !DATE_RE.test(laneM[1]) && !laneM[1].includes('[')) ? laneM[2] : head.trimStart();
   return (name ? name + ': ' + body : body) + tail;
 }
 

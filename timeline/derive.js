@@ -112,20 +112,24 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay}){
   const say = (i, msg) => warn(nodes[i].srcLine, msg);
 
   /* 1. resolve each [after: …]: exact label, else the one label that starts with it */
-  nodes.forEach(n => { n.preds = []; });
+  nodes.forEach(n => { n.preds = []; n.predRefs = new Map(); });
   nodes.forEach((n, i) => {
     for(const ref of n.afterRefs || []){
       const r = keyOf(ref);
       let hits = keys.flatMap((k, j) => k === r ? [j] : []);
       if(!hits.length) hits = keys.flatMap((k, j) => r && k.startsWith(r) ? [j] : []);
       const lines = list => list.map(j => nodes[j].srcLine + 1).join(', ');
-      if(hits.length > 1) say(i, '"' + ref + '" matches more than one milestone (lines ' + lines(hits) + ') — link ignored');
+      const bad = msg => say(i, msg);
+      if(hits.length > 1) bad('"' + ref + '" matches more than one milestone (lines ' + lines(hits) + ') — link ignored');
       else if(hits.length === 1){
-        if(hits[0] === i) say(i, '"' + n.label + '" is written as coming after itself — link ignored');
-        else if(!n.preds.includes(hits[0])) n.preds.push(hits[0]);
+        if(hits[0] === i) bad('"' + n.label + '" is written as coming after itself — link ignored');
+        else {
+          if(!n.preds.includes(hits[0])) n.preds.push(hits[0]);
+          (n.predRefs.get(hits[0]) || n.predRefs.set(hits[0], []).get(hits[0])).push(ref);
+        }
       } else {
         const near = nodes.find((o, j) => j !== i && editDistance(r, keys[j], 2) <= 2);
-        say(i, 'no milestone called "' + ref + '"' + (near ? ' — did you mean "' + near.label + '"?' : '') + ' — link ignored');
+        bad('no milestone called "' + ref + '"' + (near ? ' — did you mean "' + near.label + '"?' : '') + ' — link ignored');
       }
     }
   });
@@ -200,8 +204,8 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay}){
   }
   /* links as plain data (no object cycles): who this comes after, and who waits on it */
   const droppedSet = new Set(dropped);
-  const ref = n => ({srcLine: n.srcLine, label: n.item.label, lane: n.item.lane});
-  nodes.forEach(n => { if(n.item && !droppedSet.has(n)){ n.preds = n.preds.filter(w => placed[w]); if(n.kind === 'derived' || n.afterRefs?.length) n.item.after = n.preds.map(w => ref(nodes[w])); } });
+  const ref = n => ({srcLine: n.srcLine, label: n.item.label, lane: n.item.lane, p50: n.item.p50, p90: n.item.p90});
+  nodes.forEach(n => { if(n.item && !droppedSet.has(n)){ n.preds = n.preds.filter(w => placed[w]); if(n.kind === 'derived' || n.afterRefs?.length) n.item.after = n.preds.map(w => ({...ref(nodes[w]), refs: n.predRefs.get(w) || []})); } });
   nodes.forEach(n => { if(n.item && !droppedSet.has(n)) for(const w of n.preds) (nodes[w].item.waiting ||= []).push(ref(n)); });
 
   /* 4. a dated milestone before something it comes after */
