@@ -37,3 +37,15 @@
   .mapping-workspace:not(.collapsed) .railtab{margin:0 0 0 10px}
   .mapping-workspace:not(.collapsed) .railtab::before{display:none}
 }
+/* In the reading state the source return route owns a quiet strip above the
+   two view tabs. It must not collide with the current lens or its explanation. */
+@media (min-width:901px){
+  .mapping-workspace.collapsed .railtab{
+    top:8px;left:18px;width:auto;min-width:44px;padding:0 12px 0 14px;
+    background:var(--card);font-family:inherit;font-size:12px;font-weight:600;
+    line-height:1.2;letter-spacing:.02em;opacity:1;
+  }
+  .mapping-workspace.collapsed .railtab::before{left:0}
+  .mapping-workspace.collapsed .railtab::after{content:''}
+  .mapping-workspace.collapsed .stage{padding-top:62px}
+}

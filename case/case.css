@@ -20,3 +20,6 @@ dialog{box-sizing:border-box;width:min(720px,calc(100vw - 32px));max-height:90vh
 
 /* Dialogs keep their actions in view: the header and footer stay, the middle scrolls. */
 #deckdialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);overflow:hidden}#deckdialog #deckcanvas{flex:1 1 auto;min-height:0;overflow:auto}#deckdialog>*{flex:none}#deckdialog>#deckcanvas{flex:1 1 auto}#deckdialog .dialog-actions{margin-top:12px}#deckdialog .deck-navigation{margin-top:10px}#deckdialog p#deckerror{margin:8px 0 0;min-height:0}
+
+/* Closed rail: the chevron sits in its own band between the view row and the decision, not on the kicker. */
+@media (min-width:901px){.workspace.collapsed .review-layout,.workspace.focus-artefact .review-layout{margin-top:44px}}

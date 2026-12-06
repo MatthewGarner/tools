@@ -473,6 +473,69 @@ if(scope.wants('/paths/')){
   }
 }
 
+/* The source tab must never be painted over the artefact's own text. Measured on
+   what the tab PAINTS (its label text rects, or a 12 by 22px glyph box (a 22px Arial chevron is about 9px wide) at the centre of
+   an icon-only tab), not its padded 44px hit box, against every visible text rect
+   elsewhere on the page. Both rail states, at 1280. */
+for(const {path} of TOOLS){
+  if(!scope.wants(path)) continue;
+  const page = await browser.newPage({viewport:{width:1280, height:900}, reducedMotion:'reduce'});
+  await page.goto(BASE + path, {waitUntil:'networkidle'});
+  await page.waitForTimeout(900);
+  const probe = () => page.evaluate(() => {
+    const tab = document.getElementById('railtab');
+    const shown = el => !!el && el.checkVisibility?.() !== false && getComputedStyle(el).visibility !== 'hidden';
+    if(!shown(tab)) return {hidden:true};
+    const clipped = (r, el) => {
+      for(let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement){
+        const o = getComputedStyle(a);
+        if(o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+        const b = a.getBoundingClientRect();
+        if(r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
+      }
+      return false;
+    };
+    const textRects = (root, skip) => {
+      const out = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for(let n; (n = walk.nextNode());){
+        if(!n.textContent.trim()) continue;
+        const el = n.parentElement;
+        if(skip && tab.contains(el)) continue;
+        if(!shown(el) || el.closest('script,style,noscript,template')) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for(const r of rg.getClientRects()) if(r.width > 0 && r.height > 0 && !clipped(r, el)) out.push({t:n.textContent.trim().slice(0, 30), l:r.left, t0:r.top, r:r.right, b:r.bottom});
+      }
+      return out;
+    };
+    const own = textRects(tab, false);
+    const T = tab.getBoundingClientRect();
+    let paint = own.map(x => ({l:x.l, t0:x.t0, r:x.r, b:x.b}));
+    const iconOnly = parseFloat(getComputedStyle(tab).fontSize) < 4 || !own.length;
+    if(iconOnly){ const cx = (T.left + T.right) / 2, cy = (T.top + T.bottom) / 2; paint = [{l:cx - 6, t0:cy - 11, r:cx + 6, b:cy + 11}]; }
+    const hits = [], GAP = 6;   // the brief is 8px of clear air; 6 leaves rounding room and still fails text that abuts
+    for(const x of textRects(document.body, true)) for(const p of paint)
+      if(x.l < p.r + GAP && x.r > p.l - GAP && x.t0 < p.b + GAP && x.b > p.t0 - GAP) hits.push(x.t + ' @' + [x.l, x.t0, x.r, x.b].map(Math.round));
+    const inside = paint.every(p => p.l >= 0 && p.t0 >= 0 && p.r <= innerWidth && p.b <= innerHeight + scrollY + 4000);
+    return {hits, inside, left:T.left >= 0 && T.right <= innerWidth};
+  });
+  let tabHiddenClosed = false;
+  for(const state of ['closed', 'open']){
+    if(tabHiddenClosed) continue;   // Timeline hides the tab while closed and opens from its labelled Edit source button; nothing paints
+    const collapsed = () => page.evaluate(() => document.getElementById('workspace').classList.contains('collapsed') || document.getElementById('workspace').classList.contains('focus-artefact'));
+    if((state === 'closed') !== await collapsed()){
+      const tab = page.locator('#railtab');
+      if(await tab.isVisible()) await tab.click();
+      await page.waitForTimeout(600);
+    }
+    if((state === 'closed') !== await collapsed()){ check(path + ' rail ' + state + ': reached the state', false); continue; }
+    const r = await probe();
+    if(r.hidden){ tabHiddenClosed = state === 'closed'; check(path + ' rail ' + state + ': tab hidden by design, nothing to paint over text', state === 'closed'); continue; }
+    check(path + ' rail ' + state + ': railtab paints over no text' + (r.hits.length ? ' — ' + r.hits.join('; ') : ''), r.hits.length === 0);
+    check(path + ' rail ' + state + ': railtab inside the viewport', r.left && r.inside);
+  }
+  await page.close();
+}
+
 /* Coverage: workspace behaviour is a promise made by every tool that imports the
    shared module, so membership is derived from the imports rather than remembered.
    The list had sat at 10 of 13 since case, paths and proxy shipped. */

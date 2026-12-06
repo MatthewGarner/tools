@@ -129,3 +129,9 @@ body:has(.stage .preview .placeholder[data-boot]) :is(.workspace > *, .workspace
 /* a run is going (assets/sim-pending.js): the simulated figures and the verdict are the last result, dimmed once the wait is long enough to be seen */
 .preview[data-sim-dim] svg [data-mc],.preview[data-sim-dim] svg [data-verdict]{opacity:.6}
 .actions button[data-working]{opacity:.6;cursor:progress}
+
+/* Closed rail: the source chevron owns a row above the artefact instead of sitting on its title strip (the Why/Map pattern). */
+@media (min-width:901px){
+  .workspace.collapsed .railtab,.workspace.focus-artefact .railtab{top:8px}
+  .workspace.collapsed .stage,.workspace.focus-artefact .stage{padding-top:62px}
+}
