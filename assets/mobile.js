@@ -6,6 +6,7 @@
 let _suppress = false;
 let _example = null;   // the auto-loaded source text while it is still unedited, else null
 let _read = null;
+let _adopted = null;   // an example handed to the page (a link, a menu pick) and not yet changed by the reader
 /* Tools guard their writeHashState writes with this so an auto-loaded example never
    rewrites a blank URL. Writes are debounced ~400ms; a one-shot flag cleared on the
    first genuine interaction is race-free (the guarded write is skipped until then). */
@@ -22,6 +23,8 @@ const untouched = () => { try{ return !_chose && _example !== null && _read !== 
    `read` function passed to autoloadExample it behaves as shouldPersist. */
 export function shouldSaveSource(text){
   if(_suppress) return false;
+  if(_adopted !== null && text === _adopted) return false;
+  _adopted = null;
   if(_example !== null && text === _example) return false;
   _example = null;
   return true;
@@ -42,3 +45,15 @@ export function autoloadExample(load, read){
   _example = read ? read() : null;
   return true;
 }
+
+/* The load-from-URL twin of autoloadExample: text that equals a built-in example and has not differed during
+   this visit is not the reader's work, however it arrived (a reload after a view change, a shared link). Unlike
+   autoloadExample it never suppresses URL writes, so view state keeps round-tripping. */
+export function adoptExample(read, examples){
+  _read = _read || read;
+  try{ const now = read(); _adopted = examples.includes(now) ? now : null; }catch(e){ _adopted = null; }
+}
+/* An example picked from File > Examples is adopted the same way (bubble phase: the menu has already loaded it). */
+if(typeof addEventListener === 'function') addEventListener('click', e => {
+  if(e.target.closest?.('[data-shell-examples-list] button') && _read) try{ _adopted = _read(); }catch(err){}
+});

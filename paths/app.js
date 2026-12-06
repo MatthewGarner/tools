@@ -39,7 +39,7 @@ import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify}
 import {readHashState, writeHashState, PALETTES, scheme} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
 import {paintKicker} from '../assets/verdict.js';
@@ -1801,7 +1801,7 @@ onThemeChange(rerender);
     try{ text = localStorage.getItem('paths-src') || ''; }catch(_){ }
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
-  if(text){ editor.setText(text); typed.cancel(); doRefresh(); }
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday()]); typed.cancel(); doRefresh(); }
   else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText())){ typed.cancel(); doRefresh(); }
   else refresh();
 })();

@@ -23,7 +23,7 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
@@ -501,7 +501,7 @@ async function initCompose(hash){
     }
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
-  if(text) editor.setText(text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 }
 

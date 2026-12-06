@@ -11,7 +11,7 @@ import {render, treeVerdictParts} from './render.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect, applyLineOps} from '../assets/editor-common.js';
 import {readHashState, writeHashState, fmt} from '../assets/series.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
@@ -765,7 +765,7 @@ onThemeChange(rerender);
   }
   /* the first tree is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
-  if(text){ editor.setText(text); first(); }
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())){ first(); }
   else refresh();
 })();

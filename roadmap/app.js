@@ -21,7 +21,7 @@ import {createEditor} from './editor.js';
 import {moveItem} from './edit.js';
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
@@ -1541,7 +1541,7 @@ prepareTypography();
   }
   snaps.refresh();
   sourceReady = true;
-  if(text) editor.setText(text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 

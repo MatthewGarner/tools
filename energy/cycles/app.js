@@ -11,7 +11,7 @@ import {createEditor} from './editor.js';
 import {validators, editField, pairBudgetEdit, addKeyLine, removeKeyLine, addedKeyTarget,
   addKeyReturnIdentity} from './edit-targets.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
@@ -524,7 +524,7 @@ watchNarrowBucket(stageEl, rerender);
   if(!text){
     try{ text = localStorage.getItem('cycles-src') || ''; }catch(e){}
   }
-  if(text) editor.setText(text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 

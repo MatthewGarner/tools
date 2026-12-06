@@ -32,7 +32,7 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
 import {starterFor} from './starter.js';
 import {localDay, localISO} from './clock.js';
 
@@ -403,7 +403,7 @@ paintKicker($('kicker'), '02', 'Ranges, not promises');
   if(!text){
     try{ text = localStorage.getItem('timeline-src') || ''; }catch(e){}
   }
-  if(text) editor.setText(text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
 })();
 
