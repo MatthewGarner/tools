@@ -1,6 +1,7 @@
 /* Case's source-backed native forms replace its former SVG edit-in-place surface.
    These flows cover the same phone/keyboard/undo contract plus reference history. */
 import {chromium} from 'playwright';
+import {EXAMPLES} from '../../case/examples.js';
 import {openExamples, trackErrors, report, tally, until, untilValue} from './_harness.mjs';
 const BASE=process.env.BASE||'http://localhost:8087';
 const browser=await chromium.launch();
@@ -42,8 +43,12 @@ await saved.close();
 await page.goto(BASE+'/case/',{waitUntil:'networkidle'});
 await openExamples(page);
 await page.locator('[data-shell-examples-list]').getByRole('button',{name:'Morrow · paid tier',exact:true}).click();
-await until(doc);
-const original=await doc();
+/* An untouched example is not saved work (assets/mobile.js shouldSaveSource), even
+   when picked from the Examples menu: the document before the first edit is the
+   example constant, and storage stays null until the text first differs from it. */
+const original=EXAMPLES.find(e=>e.id==='morrow').text;
+await until(()=>page.locator('#preview').textContent().then(t=>t.includes('Paid-tier launch remains undecided')));
+check('picked example is not saved work until edited',await doc()===null);
 check('Brief separates the approved pilot from the unresolved launch',(await page.locator('#preview').textContent()).includes('Paid-tier launch remains undecided'));
 await page.locator('[data-kind="claim"]').first().focus();
 await page.keyboard.press('Enter');
@@ -56,6 +61,7 @@ await page.getByLabel('Qualification',{exact:true}).fill('Conditional on the aut
 await page.getByRole('button',{name:'Save changes',exact:true}).click();
 await untilValue(doc,d=>d.includes('no guarantee.'));
 check('native form updates portable source',(await doc()).includes('qualification: Conditional on the authored inputs; no guarantee.'));
+check('first form edit is saved as work, not the bare example',(await doc())!==null&&(await doc())!==original);
 const edited=await doc();
 await page.getByRole('button',{name:'Edit source',exact:true}).click();
 await page.locator('.cm-content').click();await page.keyboard.press('ControlOrMeta+z');

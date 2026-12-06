@@ -6,7 +6,7 @@ import {openExamples} from './_harness.mjs';
    The root runner supplies explicit BASE/EBASE origins. Direct runs use BASE
    for the tools origin and start an owned energy server unless EBASE is given. */
 import {chromium, devices} from 'playwright';
-import {report, tally, pickExample, until, openRoadmapSource} from './_harness.mjs';
+import {report, tally, pickExample, until, untilValue, openRoadmapSource} from './_harness.mjs';
 import {startServer} from './session.mjs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS} from '../tool-dirs.mjs';
 import {EXAMPLES as RANK_EXAMPLES} from '../../rank/examples.js';
@@ -24,14 +24,24 @@ const check = (name, ok) => results.push((ok ? 'PASS ' : 'FAIL ') + name);
 
 /* What these probes mean to prove is that the tool's OWN flow ran offline — and for
    the DSL tools that is directly observable rather than guessable. The first-run
-   autoload renders under assets/mobile.js's persistence suppression, so `<tool>-src`
-   stays NULL until a genuine interaction; the chip click is that interaction, and
-   app.js persists in the same tick it paints. So storage turning non-null means this
-   click's refresh has run.
+   autoload renders under assets/mobile.js's persistence suppression, and a source is
+   saved only once its text differs from the auto-loaded example, so see `persisted`
+   below for what "this click's refresh has run" can honestly mean.
    Polling the rendered `#preview svg` instead would be the "already true before the
    action" trap: eleven of these tools autoload an artefact, so the svg is on screen
    before the click and the wait would do nothing at all. */
-const persisted = (p, key) => until(() => p.evaluate(k => localStorage.getItem(k), key));
+/* Settled = this click's setText has run. Where it picked a DIFFERENT example the text moved and
+   storage turns non-null; where it re-picked the one the first-run autoload already put on screen
+   nothing moves and nothing is saved (assets/mobile.js shouldSaveSource: an untouched example is
+   not work), so there storage staying null is the correct state. `was` is read before the click and
+   must be a real string, or an editor that had not mounted yet would read as "unchanged". */
+const docText = p => p.evaluate(() => document.querySelector('.cm-content')?.cmTile?.view.state.doc.toString() ?? null);
+/* the editor mounts and the autoload fills it after domcontentloaded: wait for a non-empty document */
+const docBefore = p => untilValue(() => docText(p), t => typeof t === 'string' && t.length > 0);
+const persisted = (p, key, was) => {
+  if(typeof was !== 'string') throw new Error('persisted: no editor text before the click for ' + key);
+  return until(async () => await p.evaluate(k => localStorage.getItem(k), key) !== null || await docText(p) === was);
+};
 const shown = (p, sel) => until(() => p.locator(sel).count());
 async function showSourceIfReading(page, timeout = 5000){
   const source = page.getByRole('button', {name: 'Show source editor'});
@@ -79,15 +89,15 @@ async function installAndWait(page){
        counts equal, this degrades to a 4s wait and a correct pass — never a false
        green.) */
     ['/rank/', async p => { const was = await p.locator('.rankbar').count(); await openExamples(p); await p.getByRole('button', {name: OPS_INFRA_BACKLOG.name}).click(); await until(() => p.locator('.rankbar').count().then(n => n !== was)); return await p.locator('.rankbar').count() === OPS_INFRA_BACKLOG.items.length; }],
-    ['/roadmap/', async p => { await openRoadmapSource(p); await openExamples(p); await p.getByRole('button', {name: 'Reading app roadmap'}).click(); await persisted(p, 'roadmap-src'); return await p.locator('#preview svg').count() === 1; }],
-    ['/why/', async p => { await p.getByRole('button', {name: 'Edit tree source'}).click(); await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click(); await persisted(p, 'why-src'); return await p.locator('#preview svg').count() === 1; }],
-    ['/tree/', async p => { await openExamples(p); await p.getByRole('button', {name: 'Bid or no bid'}).click(); await persisted(p, 'tree-src'); return await p.locator('#preview svg').count() === 1; }],
-    ['/map/', async p => { await p.getByRole('button', {name: 'Edit map source'}).click(); await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click(); await persisted(p, 'map-src'); return await p.locator('#preview svg').count() === 1; }],
-    ['/gauge/', async p => { await openExamples(p); await p.locator('[data-shell-examples-list]').getByRole('button', {name: 'Q3 commitment review'}).click(); await persisted(p, 'gauge-src'); return await p.locator('#preview svg').count() === 1; }],
+    ['/roadmap/', async p => { await openRoadmapSource(p); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Reading app roadmap'}).click(); await persisted(p, 'roadmap-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/why/', async p => { await p.getByRole('button', {name: 'Edit tree source'}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click(); await persisted(p, 'why-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/tree/', async p => { const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Bid or no bid'}).click(); await persisted(p, 'tree-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/map/', async p => { await p.getByRole('button', {name: 'Edit map source'}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click(); await persisted(p, 'map-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/gauge/', async p => { const was = await docBefore(p); await openExamples(p); await p.locator('[data-shell-examples-list]').getByRole('button', {name: 'Q3 commitment review'}).click(); await persisted(p, 'gauge-src', was); return await p.locator('#preview svg').count() === 1; }],
     ['/flow/', async p => { await shown(p, '#verdictwrap svg'); return await p.locator('#verdictwrap svg').count() === 1; }],
-    ['/timeline/', async p => { await showSourceIfReading(p); await openExamples(p); await p.getByRole('button', {name: 'App launch programme'}).click(); await persisted(p, 'timeline-src'); return await p.locator('#preview svg').count() === 1; }],
-    ['/wardley/', async p => { await p.getByRole('button', {name: 'Edit landscape source'}).click(); await openExamples(p); await p.getByRole('button', {name: 'Lantern platform'}).click(); await persisted(p, 'wardley-src'); return await p.locator('#preview svg').count() === 1; }],
-    ['/bets/', async p => { await openExamples(p); await p.getByRole('button', {name: 'Lantern portfolio'}).click(); await persisted(p, 'bets-src'); return await p.locator('#preview svg').count() === 1; }],
+    ['/timeline/', async p => { await showSourceIfReading(p); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'App launch programme'}).click(); await persisted(p, 'timeline-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/wardley/', async p => { await p.getByRole('button', {name: 'Edit landscape source'}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern platform'}).click(); await persisted(p, 'wardley-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/bets/', async p => { const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern portfolio'}).click(); await persisted(p, 'bets-src', was); return await p.locator('#preview svg').count() === 1; }],
     /* the gate canvas is sized by the first paint, so width>100 is false until it runs */
     ['/alarm/', async p => { await until(() => p.locator('#gate').evaluate(c => c.width > 100)); return await p.locator('#distwrap svg').count() === 1 && await p.locator('#gate').evaluate(c => c.width > 100); }],
     ['/duel/', async p => { await p.locator('#start').click(); await shown(p, '#duelwrap [data-pick]'); return await p.locator('#duelwrap [data-pick]').count() === 2; }],
@@ -97,7 +107,7 @@ async function installAndWait(page){
        shipped, and paths is the largest page in the suite. The coverage assertion
        below is what stops it falling behind a fourth time. */
     ['/signal-vs-noise/', async p => { await shown(p, 'svg'); return await p.locator('svg').count() >= 1; }],
-    ['/case/', async p => { await openExamples(p); await p.locator('[data-shell-examples-list]').getByRole('button', {name: 'Morrow · paid tier', exact: true}).click(); await persisted(p, 'case-src'); return await p.locator('#preview svg').count() === 1; }],
+    ['/case/', async p => { const was = await docBefore(p); await openExamples(p); await p.locator('[data-shell-examples-list]').getByRole('button', {name: 'Morrow · paid tier', exact: true}).click(); await persisted(p, 'case-src', was); return await p.locator('#preview svg').count() === 1; }],
     /* paths keeps its rail collapsed, so the chip row is in the DOM but not clickable
        until the railtab is opened — the same shape smoke.mjs handles for wardley/map.
        KEPT SLEEP (2026-08-18): the branch below turns on isVisible(), and during the
@@ -106,7 +116,7 @@ async function installAndWait(page){
        Playwright's full 30s timeout being told "element is not stable" / "not visible".
        Waiting for the element to be attached is not waiting for the layout to settle,
        and settled-ness is what this branch reads. The post-click wait below IS a poll. */
-    ['/paths/', async p => { await openExamples(p); await p.getByRole('button', {name: 'Lantern', exact: true}).click(); await persisted(p, 'paths-src'); return await p.locator('#preview svg').count() === 1; }],
+    ['/paths/', async p => { const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern', exact: true}).click(); await persisted(p, 'paths-src', was); return await p.locator('#preview svg').count() === 1; }],
   ];
   /* Coverage: the offline promise is "every tool works after one online open", so a
      tool missing from this list is an unkept promise, not a gap in a test. Derived

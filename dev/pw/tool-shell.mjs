@@ -8,6 +8,7 @@ import {SHELL_MANIFEST, VIEWPORTS, isEnergy} from '../shell-manifest.mjs';
 import {shellRegion} from '../sync-shell.mjs';
 import {SOURCE_TOOLS} from '../../assets/saved-work-keys.js';
 import {scopeFor} from './_scope.mjs';
+import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -120,7 +121,19 @@ const rangeModel = (selector, values) => ({
 Object.assign(MODEL, {
   cycles: dsl, risk: dsl, frequency: rangeModel('#inertia', ['', '100', '150', '200']),
   'merit-order': rangeModel('#demand', ['', '20', '30', '50']), intraday: rangeModel('#trough', ['', '20', '25', '30']),
-  timeline: dsl, case: dsl, gauge: dsl,
+  timeline: dsl, case: dsl,
+  /* Gauge's New is "Ask your own": the product's own BLANK constant, one untitled question and
+     nothing else. The edit form shows exactly that one question (no picture yet), no example or
+     earlier work remains in the document, and what storage holds is the blank, never the
+     earlier document. Storage settles on a debounce, so this is polled with the rest. */
+  gauge: {...dsl, isBlank: async p => {
+    const doc = await docOf(p);
+    if(doc !== GAUGE_BLANK || /^title:/m.test(doc) || /shell-/.test(doc)) return false;
+    const saved = await p.evaluate(() => localStorage.getItem('gauge-src'));
+    if(saved !== null && saved !== GAUGE_BLANK) return false;
+    const titles = await p.locator('#preview .qtitle').allTextContents();
+    return titles.length === 1 && titles[0] === 'Your question' && await p.locator('#preview svg').count() === 0;
+  }},
   premortem: {
     async edit(p, n){ await p.locator(framed).first().fill(['', 'shell-one', 'shell-two', 'shell-three'][n]); },
     read: async p => { const v = await p.locator(framed).first().inputValue(); return v === 'shell-one' ? 'one' : v === 'shell-two' ? 'two' : /^legacy-/.test(v) ? v : 'other'; },
