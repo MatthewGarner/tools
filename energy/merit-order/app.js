@@ -10,7 +10,8 @@ import {renderStack, toMarkdown, buildVerdict, buildVerdictParts, outcomeLine, i
 import {buildStack, applyAdv, editAdv, importsOffer} from './stack.js';
 import {DEFAULT_PARAMS, CONDITIONS, paramsFor, conditionNote, WORLDS} from './scenarios.js';
 import {encodeStateV2, decodeStateV2} from './state.js';
-import {readHashState, writeHashState, stateChangedFromBoot} from '../../assets/series.js';
+import {readHashState, writeHashState} from '../../assets/series.js';
+import {stateChangedFromBoot} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
