@@ -1,7 +1,7 @@
 import {openExamples} from './_harness.mjs';
 /* Map deep suite: real mouse drag writes @ x,y; tray placement; zone-rename
    edit-in-place (insert path); undo restores. */
-import {chromium} from 'playwright';
+import {chromium, devices} from 'playwright';
 import {trackErrors, report, tally, pickExample, until, untilValue} from './_harness.mjs';
 import {EXAMPLES} from '../../map/examples.js';
 import {parse} from '../../map/parse.js';
@@ -143,6 +143,22 @@ await page.locator('.eip-pop button', {hasText: 'Remove'}).click();
 await untilValue(doc, d => !d.includes('Suite-added item'));
 check('remove item: contextual action removes the line', !(await doc()).includes('Suite-added item'));
 
+/* On a phone the mapping family's source link sits in the page flow (position: static) with a 2px accent bar before it. The bar
+   was still absolutely positioned, so it escaped to the top-left corner of the workspace: a small blue bar with nothing beside it.
+   (map, why and wardley share assets/mapping-workspace.css.) */
+{
+  const phone = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block'});
+  for(const tool of ['map', 'why', 'wardley']){
+    const p = await phone.newPage();
+    await p.goto(BASE + '/' + tool + '/', {waitUntil: 'networkidle'});
+    const tab = await p.evaluate(() => { const t = document.querySelector('.railtab'), bar = getComputedStyle(t, '::before'), cs = getComputedStyle(t);
+      return {shown: t.checkVisibility(), position: cs.position, bar: bar.position, barShown: bar.content !== 'none' && bar.display !== 'none'}; });
+    check(`${tool} on a phone: the source link is in the flow (${tab.position}), shown, with its bar`, tab.shown && tab.position !== 'absolute' && tab.barShown);
+    check(`${tool} on a phone: the bar before the source link is not positioned out of the flow (${tab.bar})`, tab.position === 'static' ? tab.bar !== 'absolute' : true);
+    await p.close();
+  }
+  await phone.close();
+}
 check('suite: no console errors', errors.length === 0);
 if(errors.length) results.push(...errors.slice(0, 3));
 console.log(results.join('\n'));

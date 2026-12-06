@@ -32,7 +32,7 @@
   .mapping-workspace.collapsed .rail{display:none}
   .mapping-workspace .railtab{display:inline-flex;position:static;transform:none;width:auto;min-height:44px;margin:0 0 12px;opacity:1;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:0;color:var(--accent-ink)}
   .mapping-workspace.collapsed .railtab,.mapping-workspace.focus-artefact .railtab{font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:0}
-  .mapping-workspace .railtab::before{content:'';display:inline-block;width:2px;height:20px;margin-right:9px;background:var(--accent)}
+  .mapping-workspace .railtab::before,.workspace.mapping-workspace.collapsed .railtab::before,.workspace.mapping-workspace.focus-artefact .railtab::before{content:'';position:static;display:inline-block;width:2px;height:20px;margin-right:9px;background:var(--accent)}   /* in the flow: the workspace's absolute bar would land in the page's top-left corner */
   .mapping-workspace .railtab::after{content:''}
   .mapping-workspace:not(.collapsed) .railtab{margin:0 0 0 10px}
   .mapping-workspace:not(.collapsed) .railtab::before{display:none}
