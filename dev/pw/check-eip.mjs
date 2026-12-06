@@ -883,7 +883,7 @@ if(scope.wants("why")){
         const bad = []; let texts = 0, notes = 0;
         const inside = (box, g) => { for(const t of g.querySelectorAll('text')){
           const b = t.getBBox(); if(!b.width) continue; texts++;
-          if(t.hasAttribute('data-causal-diagnostic-line')){ notes++; if(!/^SOURCE WARNING · line \d+$/.test(t.textContent)) bad.push('long note: ' + t.textContent); }
+          if(t.hasAttribute('data-causal-diagnostic-line')){ notes++; const shown = [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(''); if(!/^SOURCE WARNING · line \d+$/.test(shown)) bad.push('long note: ' + shown); }
           if(b.x < box.x - 0.5 || b.x + b.width > box.x + box.w + 0.5 || b.y < box.y - 0.5 || b.y + b.height > box.y + box.h + 0.5)
             bad.push(t.textContent + ' @' + Math.round(b.x - box.x) + ',' + Math.round(box.x + box.w - b.x - b.width)); } };
         if(view === 'ost') for(const g of document.querySelectorAll('#preview svg g[data-causal-card]')){
@@ -898,6 +898,39 @@ if(scope.wants("why")){
       await ctx.close();
     }
   }
+}
+
+/* ---- why: a source-warning note leads somewhere. Its full sentence is the tooltip / accessible name,
+   and clicking it (or Enter on it) opens the collapsed source editor with that line selected. ---- */
+if(scope.wants("why")){
+  const doc = ['outcome: Readers finish more books', '  Opportunity: People forget where they stopped',
+    '    Sync reading position across phone tablet and web [mystery-status]', '      ? Readers actually switch devices',
+    '    Send a gentle reminder [building]'].join('\n');
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
+  const p = await ctx.newPage();
+  const errs = trackErrors(p);
+  const hash = Buffer.from(unescape(encodeURIComponent(JSON.stringify({t: doc, v: 'ost'}))), 'binary').toString('base64');
+  await p.goto(BASE.replace('/tree/', '/why/#') + hash, {waitUntil: 'networkidle'});
+  await p.reload({waitUntil: 'networkidle'});
+  const note = p.locator('#preview svg rect[data-warn-source="2"]');
+  await note.waitFor();
+  check('why: the note carries the full warning sentence as its tooltip and accessible name',
+    (await note.locator('title').textContent()).includes('unknown status [mystery-status], read as candidate') &&
+    (await note.getAttribute('aria-label')).includes('unknown status [mystery-status]'));
+  check('why: the source editor starts collapsed', await p.locator('#workspace.collapsed').count() === 1);
+  await note.click();
+  check('why: clicking the note opens the source editor with that line selected', await until(async () =>
+    await p.locator('#workspace.collapsed').count() === 0 &&
+    await p.evaluate(() => document.getSelection().toString().trim() === 'Sync reading position across phone tablet and web [mystery-status]')));
+  await p.locator('#editsource, [aria-label="Hide source editor"], button:has-text("Hide")').first().click({timeout: 1500}).catch(() => {});
+  await p.reload({waitUntil: 'networkidle'});
+  await p.locator('#preview svg rect[data-warn-source="2"]').focus();
+  await p.keyboard.press('Enter');
+  check('why: Enter on the focused note does the same', await until(async () =>
+    await p.locator('#workspace.collapsed').count() === 0 &&
+    await p.evaluate(() => document.getSelection().toString().includes('mystery-status'))));
+  check('why: no console/page errors (note to source)', errs.length === 0);
+  await ctx.close();
 }
 
 /* ---- why: Delivery Lens keeps the Causal Field's truthful per-kind menus.

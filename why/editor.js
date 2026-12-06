@@ -1,5 +1,6 @@
 /* Why DSL language on the shared editor core. */
 import {makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
+import {findStatusTag} from './parse.js';
 
 const lang = StreamLanguage.define({
   token(stream){
@@ -12,8 +13,11 @@ const lang = StreamLanguage.define({
       if(/^outcome\s*:/i.test(line)){ stream.match(/^\s*outcome\s*:/i); return 'heading'; }
       if(stream.match(/^\s*\?/)) return 'meta';
     }
-    if(stream.match(/^\[broken\]/)) return 'invalid';
-    if(stream.match(/^\[[^\]]+\]/)) return 'atom';
+    /* only the bracket the parser takes as the status is coloured; any other is label text */
+    if(stream.peek() === '['){
+      const tag = findStatusTag(stream.string);
+      if(tag && tag.index === stream.pos){ stream.match(/^\[[^\]]+\]/); return tag.raw.toLowerCase() === 'broken' ? 'invalid' : 'atom'; }
+    }
     stream.next();
     return null;
   },

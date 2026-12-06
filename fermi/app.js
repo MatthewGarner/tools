@@ -173,12 +173,13 @@ function snapshot(){
 /* a question/unit that arrived with the formula (example, template, link) goes when that formula is replaced; typed ones stay */
 let arrival = null;
 const formulaNames = src => { try{ return collectVars(parse(tokenize(src.trim())), []); }catch(e){ return null; } };
-const markArrival = () => { arrival = {names: formulaNames($('formula').value) || [], q: 0, u: 0}; };
+const markArrival = () => { arrival = {names: formulaNames($('formula').value) || [], q: 0, u: 0, t: 0}; };
 function dropArrivedContext(){
   const names = arrival && formulaNames($('formula').value);
   if(!names || !formulaReplaced(arrival.names, names)) return;
   if(!arrival.q) $('estimatequestion').value = '';
   if(!arrival.u) $('estimateunit').value = '';
+  if(!arrival.t){ threshStr = ''; $('tin').value = ''; }
   arrival = null;
 }
 function loadSnap(s){
@@ -1059,6 +1060,7 @@ function drawHist(hoverIdx, output = null){
   canvas.addEventListener('pointermove', e => {
     if(draggingHandle){                                   // M2: no hover tooltip during a drag; move the line live
       const v = valAt(e.clientX); if(v === null) return;
+      if(arrival) arrival.t = 1;
       threshStr = threshFmt(v); $('tin').value = threshStr; renderThresh(); drawHist();
       e.preventDefault(); return;
     }
@@ -1105,6 +1107,7 @@ function drawHist(hoverIdx, output = null){
     const rect = canvas.getBoundingClientRect();
     const idx = Math.max(0, Math.min(bins.length - 1, Math.floor((e.clientX - rect.left) / (rect.width / bins.length))));
     const b = bins[idx];
+    if(arrival) arrival.t = 1;
     threshStr = threshFmt((b.v0 + b.v1) / 2);
     $('tin').value = threshStr;
     renderThresh();
@@ -1122,6 +1125,7 @@ function drawHist(hoverIdx, output = null){
 })();
 const confessDebounced = debounced(runConfession, 500);   // I3: the typed path must not solve per keystroke
 $('tin').addEventListener('input', () => {
+  if(arrival) arrival.t = 1;
   threshStr = $('tin').value;
   renderThresh();          // cheap P(>T), per keystroke
   drawHist();

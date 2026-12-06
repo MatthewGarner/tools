@@ -561,7 +561,8 @@ assumptions, which also projects into a now/next/later roadmap view.
   `pilot`, `test` → testing; `paused`, `on hold`, `shelved`, `dropped` → parked. Your
   text stays as you typed it until you change the status from the menu. A bracketed word
   at the end of a line that is none of these is still a solution, read as `candidate`,
-  with a warning.
+  with a warning. Any other bracket is part of the text and stays as typed: `Fix the
+  [iOS] crash` is an opportunity called exactly that.
 - A leading `Opportunity:`, `Solution:` or `Assumption:` is not syntax. It is dropped from
   the displayed text when it matches what the line already is (an untagged line, a tagged
   line, a `?` line); when it does not match, it stays visible so the mismatch shows.

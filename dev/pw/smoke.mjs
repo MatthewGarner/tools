@@ -971,6 +971,24 @@ for(const theme of FLOW_THEMES){
     await arrived.page.close(); await kept.page.close(); await part.page.close();
     return before.includes('piano tuners') && cleared && after === '|' && typed === 'How much will the shop take?|Results in pounds' && edited;
   })());
+  /* the goal line is the same class: one that arrived with a link goes with the replaced formula; a typed one stays */
+  check('fermi(' + theme + '): replacing a linked formula drops its goal line too; a typed goal line stays', await (async () => {
+    const link = '/fermi/#' + await encodeHash({f: 'a * b', v: {a: ['1', '2', 'auto'], b: ['3', '4', 'auto']}, t: '5', q: {value: 'How much?'}, u: {value: 'pounds'}});
+    const run = async typed => {
+      const g = await freshPage(link, theme);
+      await g.page.waitForTimeout(700);
+      const arrived = await g.page.locator('#tin').inputValue();
+      await g.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+      if(typed) await g.page.locator('#tin').fill('6');
+      await g.page.locator('#formula').fill('visitors * conversion');
+      await g.page.waitForTimeout(500);
+      const left = await g.page.evaluate(() => [document.querySelector('#tin').value, document.querySelector('#estimatequestion').value, document.querySelector('#estimateunit').value]);
+      await g.page.close();
+      return {arrived, left};
+    };
+    const a = await run(false), b = await run(true);
+    return a.arrived === '5' && a.left.join('|') === '||' && b.left[0] === '6' && b.left[1] === '' ;
+  })());
   /* compare mode asks both variants about a divisor that reaches zero, and names each */
   check('fermi(' + theme + '): compare says the caution for the variant that is not on screen, and exports it', await (async () => {
     const v = (...r) => ({visits: ['1000', '2000', 'auto'], rate: ['0.02', '0.05', 'auto'], ...r[0]});

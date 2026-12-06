@@ -105,11 +105,40 @@ test('unknown trailing status stays a solution, read as candidate, with a warnin
   assert.deepEqual(m.warnings, ['line 3: unknown status [foo], read as candidate (use candidate, testing, delivering, shipped or parked)']);
 });
 
-test('an unknown bracket that is not the end of the line is content, not a status', () => {
-  const m = parse('outcome: O\n  Need\n    Fix the [iOS] crash on launch');
-  const n = m.outcomes[0].children[0].children[0];
+/* Which bracket is the status: the first known one anywhere, else one that ends the line; any other is label text. */
+const line3 = text => { const m = parse('outcome: O\n  Need\n    ' + text); return {m, n: m.outcomes[0].children[0].children[0]}; };
+
+test('a bracket that is not a status is label text: no rewrite, no warning', () => {
+  const {m, n} = line3('Fix the [iOS] crash on the store page');
   assert.equal(n.kind, 'opportunity');
-  assert.ok(m.warnings.some(w => w.startsWith('line 3: unknown status [ios]')));
+  assert.equal(n.label, 'Fix the [iOS] crash on the store page');
+  assert.deepEqual(m.warnings, []);
+  const a = parse('outcome: O\n  Need\n    Sol [candidate]\n      ? Works on [iOS] too').outcomes[0].children[0].children[0].children[0];
+  assert.deepEqual([a.kind, a.status, a.label], ['assumption', 'untested', 'Works on [iOS] too']);
+});
+
+test('a known status wins over other brackets; a closing bracket that is not known is the unknown tag', () => {
+  let {m, n} = line3('Fix the [iOS] crash [shipped]');
+  assert.deepEqual([n.kind, n.status, n.label, m.warnings.length], ['solution', 'shipped', 'Fix the [iOS] crash', 0]);
+  ({m, n} = line3('Sync [building] stuff'));
+  assert.deepEqual([n.kind, n.status], ['solution', 'delivering']);
+  ({m, n} = line3('Fix [iOS] [foo]'));
+  assert.deepEqual([n.kind, n.status, n.label], ['solution', 'candidate', 'Fix [iOS]']);
+  assert.deepEqual(m.warnings, ['line 3: unknown status [foo], read as candidate (use candidate, testing, delivering, shipped or parked)']);
+  ({m, n} = line3('A [done] b [foo]'));
+  assert.deepEqual([n.status, n.label, m.warnings.length], ['shipped', 'A  b [foo]', 0]);
+});
+
+test('assumption brackets follow the assumption words only', () => {
+  const a = text => parse('outcome: O\n  Need\n    Sol [candidate]\n      ' + text).outcomes[0].children[0].children[0].children[0];
+  assert.deepEqual([a('? Works on [iOS] [holds]').status, a('? Works on [iOS] [holds]').label], ['holds', 'Works on [iOS]']);
+  assert.equal(a('? a [done] b').label, 'a [done] b');
+  assert.equal(a('? a [broken] b').status, 'broken');
+});
+
+test('an outcome keeps unknown brackets in its label', () => {
+  const m = parse('outcome: Grow [foo]');
+  assert.deepEqual([m.outcomes[0].label, m.warnings.length], ['Grow [foo]', 0]);
 });
 
 test('the production repro document: both solutions are solutions, nothing else is warned', () => {

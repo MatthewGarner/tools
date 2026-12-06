@@ -23,6 +23,23 @@ const solutionStatus = tag => {
   return SOLUTION_STATUSES.includes(t) ? t : (ALIAS_TO_STATUS.get(t) || null);
 };
 
+/* Which bracket on a line is its status tag. A bracket is label text unless it is picked:
+   1. the first bracket holding a status the line's kind knows (solution words and aliases; the four
+      assumption words on a "?" line), wherever it sits;
+   2. else a bracket that ends the line (unknown, so the caller warns);
+   3. any other bracket stays in the label as typed. An outcome line takes only rule 1.
+   Pure, shared with edit-targets and the editor so all three agree on the bracket. */
+export function findStatusTag(line){
+  const t = line.trim(), isAssumption = t.startsWith('?');
+  const found = [...line.matchAll(/\[([^\]]+)\]/g)]
+    .map(m => ({index: m.index, end: m.index + m[0].length, raw: m[1].trim()})).filter(f => f.raw);
+  const known = w => isAssumption ? ASSUMPTION_STATUSES.includes(w) : !!solutionStatus(w);
+  const hit = found.find(f => known(f.raw.toLowerCase()));
+  if(hit) return {...hit, known: true};
+  const last = found.at(-1);
+  return last && !/^outcome\s*:/i.test(t) && !line.slice(last.end).trim() ? {...last, known: false} : null;
+}
+
 /* A leading "Opportunity:" / "Solution:" / "Assumption:" is not grammar. It is dropped
    from the label only when it names the kind the line already has: "Solution: x" with no
    status tag is an opportunity, and keeping its prefix visible is what shows that. */
@@ -60,12 +77,9 @@ export function parse(text){
     const level = Math.round(spaces / 2);
 
     /* status tag anywhere in the line */
-    let tag = null, rawTag = '', tagIsLast = false, body = line;
-    body = body.replace(/\[([^\]]+)\]/, (m, t, at) => {
-      rawTag = t.trim(); tag = rawTag.toLowerCase();
-      tagIsLast = !line.slice(at + m.length).trim();
-      return '';
-    }).trim();
+    const found = findStatusTag(line);
+    const tag = found ? found.raw.toLowerCase() : null, rawTag = found ? found.raw : '', tagIsLast = !!found && !found.known;
+    let body = found ? (line.slice(0, found.index) + line.slice(found.end)).trim() : line;
 
     const isAssumption = body.startsWith('?');
     if(isAssumption) body = body.slice(1).trim();
