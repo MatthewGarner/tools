@@ -440,6 +440,39 @@ for(const [label, viewport, minFill] of [
   }
 }
 
+/* Paths: the PAGE never scrolls sideways at laptop widths, with the source open or closed. The
+   decision receipt is a 350px rail beside the Brief; the grid used to reserve a 520px artefact
+   column however few periods a plan had, so a one-period plan at 1280px with the source open put the
+   rail 68px past the viewport and cut its text. (The artefact panning inside #preview is a designed
+   state and is not what this measures.) */
+if(scope.wants('/paths/')){
+  const {readFileSync} = await import('node:fs');
+  const {encodeHash} = await import('../../assets/series.js');
+  const fixture = name => readFileSync(new URL('../../paths/tests/fixtures/' + name, import.meta.url), 'utf8');
+  for(const [label, text] of [['arrow plan', fixture('sideways-arrow.txt')], ['reference plan', fixture('sideways-reference.txt')]]){
+    for(const width of [1024, 1280, 1440]){
+      for(const sourceOpen of [false, true]){
+        const page = await browser.newPage({viewport:{width, height:900}, reducedMotion:'reduce'});
+        const errors = trackErrors(page);
+        await page.goto(BASE + '/paths/#' + await encodeHash({t:text, ...(sourceOpen ? {} : {e:0})}), {waitUntil:'networkidle'});
+        await page.waitForSelector('#preview svg');
+        if(sourceOpen && await page.locator('#workspace').evaluate(el => el.classList.contains('collapsed')))
+          await page.locator('#railtab').click();
+        await page.waitForTimeout(450);   // the rail's own width transition
+        const m = await page.evaluate(() => {
+          const receipt = document.querySelector('.overview-receipt');
+          const box = receipt && !receipt.hidden ? receipt.getBoundingClientRect() : null;
+          return {over:document.documentElement.scrollWidth - innerWidth, receiptRight:box ? Math.round(box.right) : 0, inner:innerWidth};
+        });
+        check(`/paths/ ${label} at ${width}, source ${sourceOpen ? 'open' : 'closed'}: the page does not scroll sideways (over by ${m.over}px)`, m.over <= 0);
+        check(`/paths/ ${label} at ${width}, source ${sourceOpen ? 'open' : 'closed'}: the receipt ends inside the window (${m.receiptRight} of ${m.inner})`, m.receiptRight <= m.inner);
+        check(`/paths/ ${label} at ${width}, source ${sourceOpen ? 'open' : 'closed'}: no console/page errors`, errors.length === 0);
+        await page.close();
+      }
+    }
+  }
+}
+
 /* Coverage: workspace behaviour is a promise made by every tool that imports the
    shared module, so membership is derived from the imports rather than remembered.
    The list had sat at 10 of 13 since case, paths and proxy shipped. */

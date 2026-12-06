@@ -14,7 +14,8 @@ import {BASIS_KINDS, CARRY_FORWARD_KINDS, CLOSE_OUT_FIELDS,
   CLOSE_OUT_FIELD_PROPERTIES} from './learning-closeout.js';
 
 const FIELD_ORDER = new Map(DECISION_FIELDS.map((field, index) => [field, index]));
-const FIELD = /^([a-z-]+)\s*:\s*(.*)$/i;
+const SPACED_FIELD = /^([a-z][a-z _-]*?)\s*:\s*(.*)$/i;
+const LOOSE_FIELD = /^([a-z][a-z _-]*?)\s+[-=]\s+(\S.*)$/i;
 const CONFIG = /^(title|date|today|style|verdict|palette|accent)\s*:/i;
 const DIRECTIONS = new Set(['yes', 'no']);
 const CLOSE_OUT_ORDER = new Map(CLOSE_OUT_FIELDS.map((field, index) => [field, index]));
@@ -55,9 +56,9 @@ function decisionBlock(text, srcLine){
       if(CONFIG.test(content)) continue;
       break;
     }
-    const match = FIELD.exec(content);
-    if(!match) break;
-    const key = match[1].toLowerCase();
+    const match = SPACED_FIELD.exec(content) || LOOSE_FIELD.exec(content);
+    if(!match) continue;
+    const key = match[1].toLowerCase().replace(/[\s_]+/g, '-');
     if(FIELD_ORDER.has(key)) fields.push({key, line});
   }
   return {decision, fields, lines};
@@ -117,6 +118,9 @@ export function setTitle(text, value){
     ];
   } else if(!String(text ?? '').trim()) {
     ops = [{line:0, text:`title: ${title}`}];
+  } else if(inferred(text)){
+    /* The title was read from a line ("# Heading" or a first line); that line becomes the setting. */
+    ops = [{line:inferred(text).line - 1, text:`title: ${title}`}];
   } else {
     let at = lines.length;
     for(let line = 0; line < lines.length; line++){
@@ -132,10 +136,20 @@ export function setTitle(text, value){
   return parse(applyOps(text, ops)).title === title ? ops : null;
 }
 
-function rewriteLine(line, value){
+function inferred(text){
+  const model = parse(text);
+  return model.warnings.find(w => w.code === 'first-line-title' ||
+    (w.code === 'markdown-heading' && / read as the title — /.test(w.message))) || null;
+}
+
+function rewriteLine(line, value, key = null){
   const {code, comment} = splitComment(line);
-  const match = /^(\s*[a-z-]+\s*:\s*).*$/i.exec(code);
-  return match[1] + value + comment;
+  /* A key written "answer by:" is rewritten as the canonical "answer-by:". */
+  const match = /^(\s*)([a-z][a-z _-]*?)(\s*:\s*).*$/i.exec(code);
+  if(match) return match[1] + (key || match[2]) + match[3] + value + comment;
+  /* A field written "owner - Priya" comes back as "owner: value". */
+  const loose = /^(\s*)([a-z][a-z _-]*?)\s+[-=]\s+.*$/i.exec(code);
+  return loose[1] + (key || loose[2]) + ': ' + value + comment;
 }
 
 function insertField(block, key, value){
@@ -156,7 +170,7 @@ function fieldOps(text, srcLine, key, value){
   if(!value) return hits.map(hit => ({line:hit.line, text:null}));
   if(!hits.length) return insertField(block, key, value);
   return [
-    {line:hits[0].line, text:rewriteLine(block.lines[hits[0].line], value)},
+    {line:hits[0].line, text:rewriteLine(block.lines[hits[0].line], value, key)},
     ...hits.slice(1).map(hit => ({line:hit.line, text:null})),
   ];
 }

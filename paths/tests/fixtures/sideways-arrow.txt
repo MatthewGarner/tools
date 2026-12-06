@@ -1,0 +1,9 @@
+decision f:
+  question: q?
+  signal: s
+  owner: o
+  answer-by: 2027-01-01
+NOW
+  Platform: Migrate SCADA v1 -> v2 [if f]
+  Platform: Rename FFR -- DC -- DM products
+  Trading: P&L: daily report

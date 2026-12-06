@@ -1,6 +1,7 @@
 /* /paths wide Tree SVG. Pure: consumes treeProjection + treeLayout output. */
 
 import {btnAttrs, esc, txt, wash, wrapText} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
@@ -86,7 +87,7 @@ function artifactData(tree, ctx){
   const terminal = tree.terminal ? tree.terminal.kind === 'limit'
     ? 'Tree boundary: enumeration limit reached; ' + combinationsLabel(tree.terminal)
     : 'Tree boundary: ' + planCountLabel(tree.terminal) + ' remain' : '';
-  return {model, title:String(model.title || 'Untitled paths'), date, counts,
+  return {model, title:String(model.title || UNTITLED), date, counts,
     decisionSummary, workSummary:states, terminal, readout:readout || {line:'', fig:''}};
 }
 
@@ -204,7 +205,7 @@ function boundedTokens(value, maxWidth, measure, font){
    wrapped prose. The question belongs in the inspector; the label is the short
    name the author chose. */
 function decisionName(decision){
-  return String(decision?.name ?? decision?.key ?? '');
+  return decision?.name == null && decision?.key == null ? '' : displayName(decision);
 }
 
 /* Dates read as "15 Dec" in capsules and metadata (display dictionary); the raw

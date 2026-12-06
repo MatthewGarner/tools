@@ -3,7 +3,7 @@
 
 import {evaluate} from './evaluate.js';
 import {verdict, dueLabel} from './verdict.js';
-import {nameMap, cloneNames} from './names.js';
+import {nameMap, cloneNames, displayName} from './names.js';
 
 const REPAIR_WARNING_CODES = new Set([
   'conflicting-answers', 'invalid-answer-value', 'invalid-answer-date',
@@ -13,10 +13,9 @@ const REPAIR_WARNING_CODES = new Set([
   'missing-owner', 'missing-due-date',
 ]);
 
-const sentenceName = value => {
-  const text = String(value || '');
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
-};
+/* the host of a "never arose" reason, named the way every other view names a decision */
+const hostName = (reason, decisionByName) =>
+  displayName(decisionByName?.[reason?.hostKey] || reason?.host || reason?.hostKey || 'its host');
 
 const lowerFirst = value => {
   const text = String(value || '');
@@ -34,7 +33,7 @@ function directionFor(term){
 
 function termView(term, decisionByName){
   const decision = decisionByName[term.key];
-  return {...term, key:term.key, name:decision?.name || term.name, negated:!!term.negated,
+  return {...term, key:term.key, name:decision?.name || term.name, question:decision?.question || '', negated:!!term.negated,
     direction:directionFor(term)};
 }
 
@@ -46,8 +45,8 @@ export function conditionView(condition, decisionByName = {}){
 
 function joinTerms(terms, operator){
   /* a question that never arose has no answer to quote: it is not "= no" (PA-4) */
-  const words = terms.map(term => term.reason ? `${sentenceName(term.name)} never arose`
-    : `${sentenceName(term.name)} = ${term.direction}`);
+  const words = terms.map(term => term.reason ? `${displayName(term)} never arose`
+    : `${displayName(term)} = ${term.direction}`);
   if(words.length < 2) return words[0] || 'its condition';
   return words.join(operator === 'or' ? ' or ' : ' and ');
 }
@@ -61,7 +60,7 @@ function evidenceTerms(item, decisionByName){
     seen.add(term.key);
     const decision = decisionByName[term.key];
     const rawValue = member.rawValue ?? decision?.value;
-    out.push({key:term.key, name:decision?.name || term.name, negated:!!term.negated,
+    out.push({key:term.key, name:decision?.name || term.name, question:decision?.question || '', negated:!!term.negated,
       direction:rawValue === 'true' ? 'yes' : rawValue === 'false' ? 'no' : directionFor(term),
       reason:member.reason || null});
   }
@@ -77,7 +76,7 @@ function assumptionTerms(item, decisionByName){
     const decision = decisionByName[term.key];
     if(seen.has(term.key) || !decision?.assumption?.inForce || (named?.length && !named.includes(term.key))) return [];
     seen.add(term.key);
-    return [{key:term.key, name:decision.name, direction:decision.assumption.direction}];
+    return [{key:term.key, name:decision.name, question:decision.question || '', direction:decision.assumption.direction}];
   });
 }
 
@@ -110,8 +109,7 @@ export function itemDisplayState(item, projected){
     const evidence = evidenceTerms(item, decisionByName);
     const exclusion = evidence.find(term => term.reason);
     if(exclusion?.reason){
-      const host = exclusion.reason.host || exclusion.reason.hostKey || 'its host';
-      return {kind:'not-pursuing', sentence:`Not pursuing — ${sentenceName(exclusion.name)} no longer applies after ${sentenceName(host)} = ${exclusion.reason.direction}`};
+      return {kind:'not-pursuing', sentence:`Not pursuing — ${displayName(exclusion)} no longer applies after ${hostName(exclusion.reason, decisionByName)} = ${exclusion.reason.direction}`};
     }
     return {kind:'not-pursuing', sentence:`Not pursuing after ${joinTerms(evidence.length ? evidence : condition.terms,
       condition.operator)}`};
@@ -158,22 +156,22 @@ export function decisionRepairEvidence(projected, decision){
   return reasons;
 }
 
-function mootReason(decision){
+function mootReason(decision, decisionByName){
   const reason = decision.mootReason;
-  return reason ? `${sentenceName(reason.host)} = ${reason.direction}` : decision.when?.source || 'its opening condition';
+  return reason ? `${hostName(reason, decisionByName)} = ${reason.direction}` : decision.when?.source || 'its opening condition';
 }
 
 export function decisionCurrentState(projected, decision, repairs = decisionRepairEvidence(projected, decision)){
   if(repairs.length) return {kind:'repair', sentence:'Logic needs repair'};
   const held = !!(decision.answer || decision.assumption);
   if(decision.availability === 'moot') return {kind:'moot',
-    sentence:`${held ? 'Stored, not active — ' : ''}No longer applies after ${mootReason(decision)}`};
+    sentence:`${held ? 'Stored, not active — ' : ''}No longer applies after ${mootReason(decision, projectedDecisionMap(projected))}`};
   if(decision.availability === 'dormant') return {kind:'dormant',
     sentence:`${held ? 'Stored, not active — ' : ''}Not open yet${decision.when?.source ? ` — opens when ${decision.when.source}` : ''}`};
   if(decision.effectiveAnswer) return {kind:'answered',
     sentence:`Answered ${decision.effectiveAnswer}${decision.late ? ' — recorded late' : ''}`};
   if(decision.assumption?.inForce) return {kind:'assumption',
-    sentence:`Working to the assumption ${sentenceName(decision.name)} = ${decision.assumption.direction}`};
+    sentence:`Working to the assumption ${displayName(decision)} = ${decision.assumption.direction}`};
   /* an assumption that has not started yet is not in force: say when it will */
   if(decision.overdue) return {kind:'overdue',
     sentence:`Unanswered — overdue since ${decision.answerBy}${decision.assumption?.date
@@ -357,7 +355,7 @@ function impactRepairEvidence(projected, decision, relatedItems){
 }
 
 function termSentence(term){
-  return `${sentenceName(term.name)} = ${term.direction}`;
+  return `${displayName(term)} = ${term.direction}`;
 }
 
 function branchWorkSentence(outcome){
@@ -378,7 +376,7 @@ function branchDecisionSentence(state){
 
 function impactNarrativeProjection(impact){
   const selected = impact.decision;
-  const selectedName = sentenceName(selected.name || selected.key);
+  const selectedName = displayName(selected);
   const direct = ['yes', 'no'].flatMap(direction => impact.direct[direction].map(entry => ({
     identity:entry.item.identity, title:entry.item.title, direction,
     sentence:`${entry.item.title} — changes directly when ${selectedName} = ${direction}`,
@@ -393,10 +391,10 @@ function impactNarrativeProjection(impact){
     sentence:`${entry.item.title} — either ${joinTerms(entry.condition.terms, 'or')} can unlock this work`,
   }));
   const mayOpen = impact.whenEffects.mayOpen.map(entry => ({key:entry.key, direction:entry.direction,
-    sentence:`If answered ${entry.direction}, may open ${entry.question || sentenceName(entry.name)}`}));
+    sentence:`If answered ${entry.direction}, may open ${entry.question || displayName(entry)}`}));
   const makesIrrelevant = impact.whenEffects.makesIrrelevant.map(entry => ({key:entry.key,
     direction:entry.direction,
-    sentence:`If answered ${entry.direction}, makes ${entry.question || sentenceName(entry.name)} irrelevant`}));
+    sentence:`If answered ${entry.direction}, makes ${entry.question || displayName(entry)} irrelevant`}));
   const completedHistory = impact.completedHistory.map(entry => ({identity:entry.item.identity,
     title:entry.item.title,
     sentence:`${entry.item.title} — completed history; ${lowerFirst(entry.item.displayState.sentence)}`}));
@@ -412,7 +410,7 @@ function impactNarrativeProjection(impact){
       requirement:joinTerms(entry.condition.terms, entry.condition.operator),
       sentence:branchWorkSentence(entry[direction])})),
     decisions:impact.whenEffects.all.map(entry => ({key:entry.key,
-      question:entry.question || sentenceName(entry.name), relation:entry.relation,
+      question:entry.question || displayName(entry), relation:entry.relation,
       sentence:branchDecisionSentence(entry[direction])})),
   }]));
   return {

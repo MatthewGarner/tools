@@ -1,5 +1,7 @@
 /* /paths verdict selection. Pure; presentation consumes the returned copy. */
 
+import {displayName} from './names.js';
+
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
 function proseNumber(value, capital = false){
@@ -28,8 +30,10 @@ export function dueLabel(date){
   return `${day} ${months[month - 1]}`;
 }
 
+/* the display name, lower-cased for the middle of a sentence ("the bm registration answer") */
 function decisionName(decision){
-  return decision.name || decision.question || decision.key || 'question';
+  const name = displayName(decision, 'question');
+  return name[0].toLowerCase() + name.slice(1);
 }
 
 function dueOrder(left, right){
@@ -129,12 +133,15 @@ export function verdict(projection){
     .sort((left, right) => right.reach - left.reach || dueOrder(left, right));
   if(ranked.length){
     const decision = ranked[0];
-    const fig = `${proseNumber(decision.reach, true)} of ${proseNumber(projection.reachDenominator)}`;
+    /* the denominator counts the open items (done ones are history), so say so */
+    const open = projection.reachDenominator;
+    const fig = open === 1 ? 'The one open item'
+      : `${proseNumber(decision.reach, true)} of the ${proseNumber(open)}`;
     /* the noun agrees with the denominator, the verb with the count (house nOfT) */
-    const verb = decision.reach === 1 ? 'depends' : 'depend';
+    const verb = open === 1 || decision.reach === 1 ? 'depends' : 'depend';
     const due = dueLabel(decision.answerBy);
     const deadline = due ? `, due ${due}` : '';
-    return {line:`${fig} items ${verb} on the ${decisionName(decision)} answer${deadline}.`, fig};
+    return {line:`${fig}${open === 1 ? '' : ' open items'} ${verb} on the ${decisionName(decision)} answer${deadline}.`, fig};
   }
 
   if(!decisions.length){

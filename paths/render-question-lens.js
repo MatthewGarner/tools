@@ -4,6 +4,7 @@
    work they govern. */
 
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
@@ -14,13 +15,10 @@ const MIN_READABLE_SCALE = 0.93;
 
 const r2 = value => (Math.round(Number(value) * 100) / 100).toString();
 
-function nameOf(value){
-  const text = String(value?.name || value?.key || 'Question');
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
-}
+const nameOf = value => displayName(value, 'Question');
 
 function titleOf(overview){
-  return String(overview?.title || 'Roadmap questions');
+  return String(overview?.title || UNTITLED);
 }
 
 function verdictOf(overview){

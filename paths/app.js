@@ -4,7 +4,7 @@ import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, saved paths, exports, boot. */
 import {parse, CONFIG_KEYS} from './parse.js';
 import {project} from './project.js';
-import {cloneNames} from './names.js';
+import {cloneNames, displayName, UNTITLED} from './names.js';
 import {oversizedUrlWarning} from './evaluate.js';
 import {treeProjection} from './tree.js';
 import {treeLayout} from './layout-tree.js';
@@ -43,7 +43,8 @@ import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/worksp
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
 import {paintKicker} from '../assets/verdict.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-import {STARTER} from './starter.js';
+import {starterFor} from './starter.js';
+import {shiftDates} from './dates.js';
 
 const $ = id => document.getElementById(id);
 const preview = $('preview');
@@ -145,7 +146,11 @@ LATER
   Core: Weekly digest [unless reminders]
   Growth: Club challenges [if groups]`;
 
-const EXAMPLES = [{name:'Lantern', src:LANTERN}];
+/* The example is dated so that on its authoring day it shows an overdue question being worked to an
+   assumption. Its dates move by whole days to today, so it shows that state on any day, not a stale one. */
+const LANTERN_AUTHORED_ON = '2026-08-10';
+const lanternToday = () => shiftDates(LANTERN, LANTERN_AUTHORED_ON, todayString);
+const EXAMPLES = [{name:'Lantern', src:lanternToday}];
 let model = null, projection = null, topology = null, overview = null, overviewImpact = null;
 let lastSvg = '', hashTimer = null, inboundHandoff = null;
 let urlStateOversized = false, hashAttempt = 0;
@@ -180,7 +185,7 @@ function resetProjectionChoice(){
   projectionPanelMessage = '';
 }
 
-function answerName(key){ return model?.decisionByName?.[key]?.name || key; }
+function answerName(key){ return displayName(model?.decisionByName?.[key] || key); }
 function answerLabel(key, direction){ return `${answerName(key)} — ${direction === 'yes' ? 'Yes' : 'No'}`; }
 
 function projectionChoices(){
@@ -1117,7 +1122,7 @@ function doRefresh(){
   const selectedStatus = overviewImpact
     ? ` Selected question: ${overviewImpact.decision.question || overviewImpact.decision.name}. ${(selectedAgendaEntry?.currentState || overviewImpact.currentState).sentence}.`
     : '';
-  $('summary').textContent = `${model.title || 'Untitled paths'}. ${counts}${readout?.line ? `. ${readout.line}` : ''}${selectedStatus}`;
+  $('summary').textContent = `${model.title || UNTITLED}. ${counts}${readout?.line ? `. ${readout.line}` : ''}${selectedStatus}`;
   const surfaceMetrics = overviewSurfaceMetrics();
   /* A wide rail is part of the Brief composition. At laptop widths, begin with
      the roadmap fully visible; a decision click is the deliberate reveal. */
@@ -1332,7 +1337,7 @@ $('roadmap-projection').addEventListener('click', async event => {
   const returnTo = await handoffReturnHref('/paths/',
     {t:source, ...(ws.collapsed() ? {e:0} : {})});
   const href = returnTo && await handoffHref('/roadmap/', {t:built.text},
-    handoffMeta('paths', 'delivery-projection', latest.title || 'Paths', returnTo));
+    handoffMeta('paths', 'delivery-projection', latest.title || UNTITLED, returnTo));
   if(source !== editor.getText() || !href){
     const changed = source !== editor.getText();
     resetProjectionChoice(); projectionPanelMessage = changed
@@ -1670,8 +1675,8 @@ const ws = initWorkspace({
   },
 });
 
-const startFrom = example => editor.setText(example.src);
-provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
+const startFrom = example => editor.setText(typeof example.src === 'function' ? example.src() : example.src);
+provide({blank: () => startFrom({src: starterFor(todayString)}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
 
 /* Everything that leaves the page is drawn in the house face and carries it embedded, and shows the view as it is on the page,
@@ -1796,7 +1801,7 @@ onThemeChange(rerender);
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
   if(text){ editor.setText(text); typed.cancel(); doRefresh(); }
-  else if(autoloadExample(() => editor.setText(LANTERN), () => editor.getText())){ typed.cancel(); doRefresh(); }
+  else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText())){ typed.cancel(); doRefresh(); }
   else refresh();
 })();
 

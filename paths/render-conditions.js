@@ -3,6 +3,7 @@
    a false causal order. */
 
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
@@ -15,10 +16,7 @@ const MIN_READABLE_SCALE = 0.88;
 
 const r2 = value => (Math.round(Number(value) * 100) / 100).toString();
 
-function nameOf(value){
-  const text = String(value?.name || value?.key || 'Decision');
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
-}
+const nameOf = value => displayName(value);
 
 function termDirection(term){
   return String(term?.direction || (term?.negated ? 'no' : 'yes')).toLowerCase();
@@ -84,7 +82,7 @@ function rootRole(ctx){
 
 function accessibleHead(overview, ctx){
   const conditional = (overview.items || []).filter(item => item.condition).length;
-  const title = String(overview.title || 'Roadmap') + ' — conditions atlas';
+  const title = String(overview.title || UNTITLED) + ' — conditions atlas';
   const verdict = String(typeof overview?.verdict === 'string'
     ? overview.verdict : overview?.verdict?.line || '');
   const selected = (overview.decisions || []).find(decision => decision.key === ctx?.selectedKey);
@@ -103,7 +101,7 @@ function accessibleHead(overview, ctx){
 function artifactHeader(overview, width, C, measure, narrow = false){
   const pad = narrow ? NARROW_PAD : PAD;
   const titleSize = narrow ? 22 : 25;
-  const titleLines = wrapped(overview.title || 'Roadmap', width - pad * 2 - (narrow ? 0 : 160), measure,
+  const titleLines = wrapped(overview.title || UNTITLED, width - pad * 2 - (narrow ? 0 : 160), measure,
     `700 ${titleSize}px ${SERIF}`);
   let y = pad + titleSize;
   let svg = '<g data-kind="conditions-header">';

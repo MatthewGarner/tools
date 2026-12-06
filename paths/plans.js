@@ -1,7 +1,7 @@
 /* Possible-plan enumeration for /paths. Pure and memoised per parsed model. */
 
 import {evaluate, projectItemStates, resolveDecisions} from './evaluate.js';
-import {nameMap, cloneNames} from './names.js';
+import {nameMap, cloneNames, displayName} from './names.js';
 
 export const PLAN_CAP = 6;
 const CACHE = new WeakMap();
@@ -62,12 +62,24 @@ function assignmentRows(decisions, current, index = 0, assignment = nameMap(), o
   return out;
 }
 
-function labelsFor(decisions, projected){
+/* What a plan header says about one question. A recorded answer is a fact; in a possible plan the
+   other answers are suppositions ("If yes"), except where the supposition is the one an assumption
+   already in force makes ("Assumed yes"), which is what the items that follow it are labelled. */
+function answerLabel(state, current, key){
+  const direction = state.effectiveAnswer;
+  if(state.answer?.direction) return `Answer: ${direction}`;
+  const assumed = current.decisionByName[key]?.assumption;
+  if(assumed?.inForce && assumed.direction === direction)
+    return `Assumed ${direction}`;
+  return `If ${direction}`;
+}
+
+function labelsFor(decisions, projected, current){
   return decisions.map(decision => {
     const state = projected.decisionByName[decision.key];
     return state.availability === 'active' && state.effectiveAnswer
-      ? `${decision.name} — Answer: ${state.effectiveAnswer}`
-      : `${decision.name} — Not open yet`;
+      ? `${displayName(decision)} — ${answerLabel(state, current, decision.key)}`
+      : `${displayName(decision)} — Not open yet`;
   });
 }
 
@@ -75,12 +87,12 @@ function labelsFor(decisions, projected){
    different job: explain every authored decision in that world, including
    settled questions and conditional questions the assignment never opened.
    Keep the two ledgers separate so adding context cannot change world count. */
-export function contextualLabelsFor(decisions, projected){
+export function contextualLabelsFor(decisions, projected, current){
   return decisions.map(decision => {
     const state = projected.decisionByName[decision.key];
-    if(state?.availability !== 'active') return `${decision.name} — Not open yet`;
-    if(state.effectiveAnswer) return `${decision.name} — Answer: ${state.effectiveAnswer}`;
-    return `${decision.name} — Not open yet`;
+    if(state?.availability !== 'active') return `${displayName(decision)} — Not open yet`;
+    if(state.effectiveAnswer) return `${displayName(decision)} — ${answerLabel(state, current, decision.key)}`;
+    return `${displayName(decision)} — Not open yet`;
   });
 }
 
@@ -176,8 +188,8 @@ function calculate(model, today){
   for(const answers of assignments){
     const projected = evaluate(model, today, answers);
     const signature = equivalenceSignature(projected.items);
-    const labels = labelsFor(enumerable, projected);
-    const contextLabels = contextualLabelsFor(contextualDecisions, projected);
+    const labels = labelsFor(enumerable, projected, current);
+    const contextLabels = contextualLabelsFor(contextualDecisions, projected, current);
     if(merged.has(signature)){
       const entry = merged.get(signature);
       entry.covers++;
