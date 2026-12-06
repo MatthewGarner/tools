@@ -13,6 +13,12 @@ export function treeVerdictParts(model, results){
   const rec = results.policy.get(model.root);
   const st = results.stats.get(model.root);
   if(!rec || !st) return resolveVerdict(model.verdict, none);
+  /* Every outcome still unvalued (names typed before numbers, or a pasted note): all of them are
+     worth 0, so "too close to call" or "Choose the first" would be a claim about nothing. */
+  const leaves = [];
+  (function walk(node){ node.children.length ? node.children.forEach(walk) : leaves.push(node); })(model.root);
+  if(leaves.every(leaf => leaf.noValue))
+    return resolveVerdict(model.verdict, {line: 'No values yet. Give each outcome a value to compare the options.', fig: ''});
   const cur = model.currency || '£';
   const money = value => (value < 0 ? '−' : '') + cur + fmt(Math.abs(value));
   const fig = money(st.mean);

@@ -142,6 +142,7 @@ export function parse(text){
       if(!node.value){
         model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" has no value — treated as 0');
         node.value = {lo: 0, hi: 0};
+        node.noValue = true;
       }
       if(isWideRange(node.value)) model.warnings.push('line ' + (node.srcLine + 1) + ': ' + wideRangeSentence(node.label, node.valueRaw));
       return;
