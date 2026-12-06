@@ -80,9 +80,10 @@ export function render(model, out, ctx, {edit = false} = {}){
   const startFlow = y => { flow.on = true; flow.x = 44; flow.y = y; flow.rows = 1; };
   /* width-only calc (no draw), for pre-measuring wrapped row counts before heights */
   const pillW = label => ctx.measure(label, MONO) + 20;
+  const KEY_GAP = 5;   // label to value: a fixed gap, never a measured trailing space (that measures near zero on some renders)
   const rangePW = (key, loS, hiS, suffix = '') => {
     const single = loS === hiS && suffix !== '!';
-    return 20 + ctx.measure(key + ' ', MONO) + ctx.measure(loS + (single ? suffix : ''), MONO) + (single ? 0 : ctx.measure('..', MONO) + ctx.measure(hiS + suffix, MONO));
+    return 20 + ctx.measure(key, MONO) + KEY_GAP + ctx.measure(loS + (single ? suffix : ''), MONO) + (single ? 0 : ctx.measure('..', MONO) + ctx.measure(hiS + suffix, MONO));
   };
   const flowRows = ws => { let x = 44, rows = 1; for(const w of ws){ if(x + w > W - 24 && x > 44){ x = 44; rows++; } x += w + 8; } return rows; };
 
@@ -103,7 +104,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   const rangePill = (x, y, key, loS, hiS, fieldBase, line, suffix = '') => {
     const rawLo = loS, rawHi = hiS; loS = grp(loS); hiS = grp(hiS);   // shown grouped; the edit targets keep the bare numbers
     const mono = '600 12px -apple-system,sans-serif';
-    const wKey = ctx.measure(key + ' ', mono), wLo = ctx.measure(loS, mono),
+    const wKey = ctx.measure(key, mono) + KEY_GAP, wLo = ctx.measure(loS, mono),
       wDots = ctx.measure('..', mono), wHi = ctx.measure(hiS + suffix, mono);
     const single = loS === hiS && suffix !== '!';
     const w = 20 + wKey + (single ? ctx.measure(loS + suffix, mono) : wLo + wDots + wHi);   // a lone value carries its suffix
@@ -350,7 +351,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     const wMid = out.augment.window ? (yrX(out.augment.window[0] - 1) + yrX(out.augment.window[1] - 1)) / 2 : 0;
     const M = (t, size) => ctx.measure(t, size + 'px ' + FONT);
     /* upper plot: the window label, the first-year figure and the fan key; lower strip: the two end labels */
-    const top = placeLabels({frame: {x0: 30, x1: W - 30, y0: y + 34, y1: fy + fh + 2}, measure: M,
+    const top = placeLabels({frame: {x0: 44, x1: W - 44, y0: y + 34, y1: fy + fh + 2}, measure: M,
       segs: [...poly(fanP90), ...poly(fanP10), ...poly(fanP50)], boxes: [capBox, ...yearBoxes],
       labels: [
         {id: 'start', text: startT, size: 11, anchor: isNarrow ? 'start' : 'end', x: isNarrow ? 48 : xa - 8, y: isNarrow ? fy - 24 : rY(out.fan[0].p50) + 4},
