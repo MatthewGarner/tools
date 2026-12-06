@@ -123,3 +123,40 @@ test('warranty: with the pair read, the pill for the year count edits the warran
   assert.ok(svg.includes('10950') && svg.includes('(1.5/day)'));
   assert.equal(editField('warranty: 20 years', 'warrantyYears', '15'), 'warranty: 15 years');
 });
+
+/* ---------- fault 3: the "don’t cycle" label sits clear of every mark ---------- */
+const attr = (tag, a) => { const r = tag.match(new RegExp('\\s' + a + "='([^']*)'")) || tag.match(new RegExp('\\s' + a + '="([^"]*)"')); return r ? r[1] : null; };
+function marks(svg){
+  const out = [];
+  for(const t of svg.match(/<text [^>]*>[^<]*<\/text>/g) || []){
+    const size = +attr(t, 'font-size'), s = t.replace(/<[^>]+>/g, ''), w = ctx.measure(s) * size / 11;
+    const x = +attr(t, 'x'), anchor = attr(t, 'text-anchor');
+    const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    out.push({kind: 'text', s, x0, x1: x0 + w, y0: +attr(t, 'y') - size * 0.8, y1: +attr(t, 'y') + size * 0.2});
+  }
+  for(const l of svg.match(/<line [^>]*\/>/g) || []){
+    const sw = +attr(l, 'stroke-width') || 1;
+    out.push({kind: 'line', s: 'line', x0: Math.min(+attr(l, 'x1'), +attr(l, 'x2')) - sw / 2, x1: Math.max(+attr(l, 'x1'), +attr(l, 'x2')) + sw / 2,
+      y0: Math.min(+attr(l, 'y1'), +attr(l, 'y2')), y1: Math.max(+attr(l, 'y1'), +attr(l, 'y2'))});
+  }
+  for(const r of svg.match(/<rect [^>]*height='8'[^>]*\/>/g) || [])   // the belief whisker
+    out.push({kind: 'whisker', s: 'whisker', x0: +attr(r, 'x'), x1: +attr(r, 'x') + +attr(r, 'width'), y0: +attr(r, 'y'), y1: +attr(r, 'y') + 8});
+  return out;
+}
+const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const THIN = ['5..15', '10..30', '20..45', '3..9'];
+for(const [label, width] of [['1200 canonical', undefined], ['1280 slide', 1280], ['375', 375], ['390', 390]])
+  for(const sp of THIN)
+    test('don’t cycle: label clear of every mark, spread ' + sp + ' at ' + label, () => {
+      const m = parse(swap('spread', 'spread: ' + sp));
+      const out = simulate(m, N);
+      for(const dark of [false, true]){
+        const svg = render(m, out, {...ctx, dark, width, slide: width === 1280});
+        const all = marks(svg), me = all.filter(k => k.s === 'don’t cycle');
+        assert.equal(me.length, 1, 'label drawn once');
+        const W = +attr(svg.match(/<svg [^>]*>/)[0], 'width');
+        assert.ok(me[0].x0 >= 24 && me[0].x1 <= W - 24, 'label inside the card: ' + me[0].x0 + '..' + me[0].x1);
+        for(const k of all) if(k !== me[0] && hit(me[0], k))
+          assert.fail('label (' + me[0].x0.toFixed(0) + '..' + me[0].x1.toFixed(0) + ') meets ' + k.kind + ' "' + k.s + '" (' + k.x0.toFixed(0) + '..' + k.x1.toFixed(0) + ')');
+      }
+    });

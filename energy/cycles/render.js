@@ -212,7 +212,12 @@ export function render(model, out, ctx, {edit = false} = {}){
     if(!noBar){
       parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, tauX - x0).toFixed(1) +
         '\' height=\'' + rh + '\' fill=\'' + tint(C.err) + '\'/>');
-      parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
+      /* centred in the shading when the whole word fits with room either side; when the cycle price is low the
+         shading is narrower than the word, and a centred label would be struck through by the price line,
+         so it sits just right of the line instead, above the "days a year clear" note */
+      const dcW = ctx.measure('don’t cycle', '11px ' + FONT);
+      if(tauX - x0 >= dcW + 12) parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
+      else parts.push(txt(tauX + 14, ry + 12, 'don’t cycle', 11, C.err));
     }
     /* day ribbon (net £/MWh) */
     let d = 'M' + x0 + ' ' + wy;
