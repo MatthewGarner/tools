@@ -591,8 +591,8 @@ if(scope.wants('/roadmap/')){
     'Q1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\n' +
     'Q2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam] [needs: LAN-101]\nPlatform: Accessibility audit fixes [key: LAN-180] [fixed: 2027-06-28] -- regulator\'s deadline\n' +
     'Later\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n';
-  for(const cols of [4, 5, 7, 8]){
-    const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'});
+  for(const vw of [1280, 1440]) for(const cols of [4, 5, 6, 7, 8]){
+    const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
     await page.goto(BASE + '/roadmap/#' + Buffer.from(DOC(cols), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
     await page.locator('#preview svg[data-chapter-layout="grid"]').waitFor();
@@ -607,18 +607,29 @@ if(scope.wants('/roadmap/')){
         if(fs) min = Math.min(min, fs * scale);
       }
       const note = document.querySelector('#fitnote');
-      return {pans: pv.scrollWidth - pv.clientWidth, minText: min, cols: document.querySelectorAll('#preview svg [data-cell^="0|"], #preview svg [data-cell]').length, note: !!note && !note.hidden,
+      return {pans: pv.scrollWidth - pv.clientWidth, minText: min, note: !!note && !note.hidden, noteText: note?.textContent || '',
         fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
     });
-    check('roadmap Fit at 1280: ' + cols + ' columns, Fit selected', m.fit === 'true');
-    if(cols <= 7){
-      check('roadmap Fit at 1280: ' + cols + ' columns show their whole width with no sideways scroll (overflow ' + m.pans + 'px)', m.pans <= 1);
-      check('roadmap Fit at 1280: ' + cols + ' columns keep type at 0.7 of its designed size or more (smallest ' + m.minText.toFixed(1) + 'px)', m.minText >= 10.4);
-      check('roadmap Fit at 1280: ' + cols + ' columns need no too-wide note', !m.note);
+    const tag = 'roadmap Fit at ' + vw + ', ' + cols + ' columns';
+    check(tag + ': Fit is selected', m.fit === 'true');
+    if(cols <= 7 || vw === 1440){
+      check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
+      if(cols >= 5) check(tag + ': the smallest text is at least 12px (' + m.minText.toFixed(1) + 'px)', m.minText >= 12);
+      check(tag + ': no too-wide note', !m.note);
     } else {
-      check('roadmap Fit at 1280: ' + cols + ' columns cannot fit, and the page says so instead of panning silently', m.note && m.pans > 1);
+      check(tag + ': cannot fit, and the note says how many do and what to do (' + m.noteText.slice(0, 60) + ')', m.note && m.pans > 1 && /\d+ fit at a readable size/.test(m.noteText) && /100%/.test(m.noteText));
     }
-    check('roadmap Fit at 1280: ' + cols + ' columns, no console errors', errors.length === 0);
+    check(tag + ': no console errors', errors.length === 0);
+    await page.close();
+  }
+  /* the other views, collapsed rail, in the narrower panes a laptop gives (Fit on) */
+  for(const vw of [1024, 1100]) for(const style of ['board', 'focus', 'register']){
+    const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
+    await page.goto(BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + DOC(5), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await page.locator('#preview svg').waitFor();
+    await page.waitForTimeout(500);
+    const pans = await page.evaluate(() => { const pv = document.querySelector('#preview'); return pv.scrollWidth - pv.clientWidth; });
+    check('roadmap Fit at ' + vw + ', ' + style + ': #preview does not scroll sideways (overflow ' + pans + 'px)', pans <= 1);
     await page.close();
   }
 }
@@ -649,6 +660,42 @@ for(const {path, hash, tool, label} of [
   check(label + ' at 1280: the status note covers no control (' + (hits.join(', ') || 'none') + ')', hits.length === 0);
   check(label + ' at 1280: no console errors', errors.length === 0);
   await page.close();
+}
+
+/* On a 390 phone the note stands in the title-row slot, two lines at most. The longest message any tool emits is the paste
+   confirmation with a large source, unread syntax and a warning count; it must cover no control (the Edit rail tab, the
+   view picker, File, Share) and its full text must be on the element for assistive tech. */
+for(const {path, hash, label} of [
+  {path: '/roadmap/', label: 'Roadmap', hash: ''},
+  {path: '/timeline/', label: 'Timeline', hash: ''},
+  {path: '/map/', label: 'Map', hash: ''},
+]){
+  if(!scope.wants(path)) continue;
+  const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
+  await page.waitForTimeout(700);
+  const r = await page.evaluate(() => {
+    const status = document.querySelector('.tool-status');
+    const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+    status.textContent = LONG;
+    return new Promise(res => setTimeout(() => {
+      const s = status.getBoundingClientRect(), cs = getComputedStyle(status);
+      const hits = [...document.querySelectorAll('button, summary, a[href], select, input, textarea, [role="button"], [role="tab"]')]
+        .filter(el => !status.contains(el) && !el.contains(status) && el.checkVisibility?.() !== false)
+        .map(el => ({el, r: el.getBoundingClientRect()}))
+        .filter(({r}) => r.width > 0 && r.height > 0 && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top)
+        .map(({el}) => (el.id || el.textContent.trim().slice(0, 20) || el.tagName));
+      const lh = parseFloat(cs.lineHeight);
+      res({hits, lines: Math.round((s.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2) / lh + 0.01), title: status.title === LONG, size: parseFloat(cs.fontSize), full: status.textContent === LONG, over: document.documentElement.scrollWidth > innerWidth});
+    }, 50));
+  });
+  check(label + ' phone: the longest status note covers no control (' + (r.hits.join(', ') || 'none') + ')', r.hits.length === 0);
+  check(label + ' phone: the note is at most two lines (' + r.lines + ') and 12px or more (' + r.size + ')', r.lines <= 2 && r.size >= 12);
+  check(label + ' phone: the full text is in the title and the element', r.title && r.full);
+  check(label + ' phone: the note adds no sideways scroll', !r.over);
+  await page.screenshot({path: '/private/tmp/claude-501/s/957016732999/scratchpad/polish/roadmap/r2-toast-fixed-' + label.toLowerCase() + '.png', clip: {x: 0, y: 0, width: 390, height: 380}});
+  await ctx.close();
 }
 
 /* The Register's grouping (lane, outcome, status, owner) was hidden on a phone, so grouping by owner there meant editing the

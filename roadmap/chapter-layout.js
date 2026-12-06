@@ -123,7 +123,10 @@ function layoutOnce(model, ctx = {}){
   const railWidth = hasRail ? width - railX : 0;
   const text = (value, maxWidth, size, {family = type.body, weight = 400} = {}) => {
     const font = fontSpec(family, size, weight);
-    return {text:String(value || ''), lines:wrapText(String(value || ''), font, Math.max(20, maxWidth), measure), font, family, weight, size, step:Math.ceil(size * (compactSlide ? 1.2 : 1.3))};
+    let lines = wrapText(String(value || ''), font, Math.max(20, maxWidth), measure);
+    /* a fixed date is read whole: when the line must break it breaks after "Fixed", and inside the date only as a last resort */
+    if(lines.length > 1 && /^Fixed \S/.test(String(value))) lines = ['Fixed', ...wrapText(String(value).slice(6), font, Math.max(20, maxWidth), measure)];
+    return {text:String(value || ''), lines, font, family, weight, size, step:Math.ceil(size * (compactSlide ? 1.2 : 1.3))};
   };
   const headerText = (value, maxWidth, size, options = {}) => {
     if(!value) return;
@@ -313,7 +316,8 @@ function layoutOnce(model, ctx = {}){
     });
     y=bottom+addSpace;
     if(boardIndices.includes(0))panels.push({x:margin-14,y:top,w:3,h:Math.max(120,y-top),role:'accent'});
-    if(boardIndices.length>1)panels.push({x:margin+(boardIndices.length-1)*(cw+gap)-14,y:top-10,w:cw+28,h:Math.max(160,y-top+10),role:'tint'});
+    /* the tint marks the plan's own last horizon (Later), so it is drawn only where that column is shown, never on whichever column ends a window */
+    if(boardIndices.length>1 && model.horizons[boardIndices[boardIndices.length-1]]===sourceModel.horizons[sourceModel.horizons.length-1])panels.push({x:margin+(boardIndices.length-1)*(cw+gap)-14,y:top-10,w:cw+28,h:Math.max(160,y-top+10),role:'tint'});
   }else if(style === 'register'){
     panels.push({x:0,y:0,w:88,h:810,role:'spine'});
     /* Key and Owner columns exist only when some item has the field (read from the whole plan, so every slide of a set
@@ -321,11 +325,19 @@ function layoutOnce(model, ctx = {}){
     const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
     const shares=hasKey&&hasOwner?[.33,.115,.11,.13,.115,.20]:hasKey?[.38,.115,.13,.115,.26]:hasOwner?[.38,.12,.13,.115,.255]:[.43,.13,.13,.31];
     const kinds=['title',...(hasKey?['key']:[]),...(hasOwner?['owner']:[]),'lane','horizon','status'];
-    /* the Horizon column is wide enough for the longest horizon name at this set's type size (the title column gives up the
-       difference), so a name like "Not planned" is never split across two lines; one longer than a sixth of the table still wraps */
-    const hCol=kinds.indexOf('horizon');
-    const hNeed=Math.max(0,...sourceModel.horizons.map(name=>measure(name,fontSpec(type.body,meta,400))))+28;
-    if(hNeed/inner>shares[hCol]){const take=Math.min(hNeed/inner,.17)-shares[hCol];shares[hCol]+=take;shares[0]-=take;}
+    /* a column is wide enough for its longest unbreakable piece at this set's type size (the title column gives up the
+       difference), so "Not planned", a key or "Workstream" is never split across two lines. The horizon name is kept whole
+       (one longer than a sixth of the table still wraps). Wide tables already clear this, so they do not move. */
+    const word=(value,weight=400)=>measure(String(value),fontSpec(type.body,meta,weight));
+    const longest=(values,weight)=>Math.max(0,...values.flatMap(v=>String(v||'').split(/\s+/)).map(w=>word(w,weight)));
+    const names0={key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon'};
+    kinds.forEach((kind,i)=>{
+      if(i===0||kind==='status')return;
+      const values=kind==='key'?sourceModel.items.map(x=>x.key):kind==='owner'?sourceModel.items.map(x=>x.owner):kind==='lane'?sourceModel.items.map(x=>x.lane||'—'):[];
+      const body=kind==='horizon'?Math.max(0,...sourceModel.horizons.map(name=>word(name))):longest(values,400);
+      const need=(Math.max(body,word(names0[kind],600)))+28;
+      if(need/inner>shares[i]){const take=Math.min(need/inner,kind==='horizon'?.17:.2)-shares[i];if(take>0){shares[i]+=take;shares[0]-=take;}}
+    });
     const widths=shares.map(f=>inner*f);
     const names=kinds.map(k=>({title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'}[k]));
     let cx=margin;
@@ -419,7 +431,7 @@ function layoutOnce(model, ctx = {}){
     const laneLabelRows=[];   // a long lane name sits across the columns, so the column rules stop short of it
     for(const lane of lanes){
       const top=y, tracks=[];
-      if(lane && (longLanes||wideLane)){const label=text(lane,inner,18,{weight:500});sections.push({name:lane,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true,lane,laneTop:top});laneLabelRows.push([y,y+label.lines.length*label.step+8]);y+=label.lines.length*label.step+18;}
+      if(lane && (longLanes||wideLane)){const label=text(lane,inner,24,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true,lane,laneTop:top});laneLabelRows.push([y,y+label.lines.length*label.step+8]);y+=label.lines.length*label.step+18;}
       const items=model.items.filter(i=>i.lane===lane).slice().sort((a,b)=>a.h-b.h||a.srcLine-b.srcLine);
       for(const item of items){
         const span=Math.max(1,Math.min(item.span||1,model.horizons.length-item.h));

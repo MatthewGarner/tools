@@ -651,7 +651,8 @@ export function parse(text, opts = {}){
     }
     let lane = '';
     const laneMatch = line.match(/^([^[\]]+?)\s*:\s+(.*)$/);
-    if(laneMatch){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
+    /* a colon after ` -- ` or ` -> ` belongs to the note or link, never to a lane */
+    if(laneMatch && !/\s(?:--|->)\s/.test(laneMatch[1])){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
 
     let status = null, betTag = null, condTag = null;
     const needRefs = [];

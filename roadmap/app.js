@@ -37,7 +37,6 @@ import {roadmapConditionalityHealth} from './handoff-paths.js';
 import {roadmapToMarkdown} from './markdown.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {resolveBoardWindow, boardCapacityFor} from './board-window.js';
-import {layoutRoadmap} from './layout.js';
 import {inspectionFacts, inspectionIdentity} from './inspect-item.js';
 import {STARTER} from './starter.js';
 
@@ -116,7 +115,7 @@ function makeDiff(model){
 }
 
 /* ---------- refresh loop ---------- */
-let model = null, lastSvg = '', hashTimer = null, inboundHandoff = null, boardWindowStart = null, gridStack = false, boardCapacityLast = null;
+let model = null, lastSvg = '', hashTimer = null, inboundHandoff = null, boardWindowStart = null, boardCapacityLast = null;
 let sourceReady = false;
 let previousStageWidth = 0, fitReflowing = false;
 let inspectedIdentity = null, inspectOpener = null, inspectionSource = null;
@@ -134,18 +133,20 @@ function fitReflows(nativeWidth, narrow){
   const pane = previewEl.clientWidth;
   return pane >= 520 && pane < nativeWidth * FIT_READABILITY_FLOOR ? pane : 0;
 }
-/* When even the reflowed grid cannot reach that floor, say so rather than pan under a control that reads Fit. */
-function syncFitNote(m, cannotFit){
+/* When even the reflowed grid cannot reach that floor, say so rather than pan under a control that reads Fit, and say what
+   the reader can do: how many columns do fit here, and that 100% shows them all with a sideways scroll. */
+function columnsThatFit(m, width, ctx){
+  for(let k = m.horizons.length - 1; k >= 2; k--){
+    const part = {...m, horizons: m.horizons.slice(0, k), items: m.items.filter(i => i.h < k), datedCount: Math.min(m.datedCount ?? k, k)};
+    const layout = layoutChapter(part, {...ctx, width});
+    if(!layout.wordsBreak && !(layout.titleDrop > FIT_TITLE_DROP_MAX)) return k;
+  }
+  return 1;
+}
+function syncFitNote(m, cannotFit, fits){
   const note = $('fitnote');
   note.hidden = !cannotFit;
-  if(cannotFit) note.textContent = 'This plan has ' + m.horizons.length + ' columns, too many to fit at a readable size in this width. Scroll sideways, or switch to Horizons, which pages through them.';
-}
-function shouldGridStack(m){
-  if(!m || (m.style && m.style !== 'grid')) return false;
-  const width = previewEl.getBoundingClientRect().width;
-  if(width < 520) return false;   // the phone bucket already selects the same stack
-  const floor = layoutRoadmap(m, {kind:'native', measure, width}).bounds.minWidth * 0.70;
-  return width > 0 && width < floor;
+  if(cannotFit) note.textContent = 'This plan has ' + m.horizons.length + ' columns and ' + fits + ' fit at a readable size in this width. Choose 100% and scroll sideways to see all of them, or switch to Horizons, which pages through them.';
 }
 /* ---------- what-if preview (A4) ---------- */
 /* Per-bet preview map, view-state only — never text, never hash (spec §3).
@@ -525,7 +526,6 @@ function doRefresh(){
   syncGroupPicker(model);
   const liveWidth = renderWidth();
   const narrow = !!liveWidth && liveWidth < 520;
-  gridStack = shouldGridStack(model);
   syncBoardWindow(model);
   syncHeadline(model);
   if(document.activeElement !== $('fontchoice')) $('fontchoice').value=model.font;
@@ -566,7 +566,7 @@ function doRefresh(){
     } else svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
     /* a word that cannot fit the squeezed pane is never cut: keep the natural width and let the pane pan */
     if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
-    syncFitNote(model, reflowFit && !fitFits);
+    syncFitNote(projected, reflowFit && !fitFits, reflowFit && !fitFits ? columnsThatFit(projected, authorWidth, liveCtx) : 0);
     fitReflowing = !!reflowFit;
     if(svg !== lastSvg){
       // drop-reorder / date edits glide cards to their new home (shared FLIP,
@@ -1503,11 +1503,11 @@ watchNarrowBucket(previewEl, rerender);
 new ResizeObserver(() => {
   const widthChanged = previewEl.clientWidth !== previousStageWidth;
   previousStageWidth = previewEl.clientWidth;
-  const next = shouldGridStack(model);
+  const reflowNow = !!model && fitReflows(model.style === 'board' ? 1440 : chapterNativeWidth(model), renderWidth() < 520 && !!renderWidth());
   const capacityChanged = model?.style === 'board' && boardCapacity(model) !== boardCapacityLast;
   // Inspector margins only change zoom in reading view. Replacing the SVG
   // there would detach the card that regains focus when its receipt closes.
-  if((widthChanged && (!ws.collapsed() && !ws.reading() || fitReflowing)) || next !== gridStack || capacityChanged){ gridStack = next; rerender(); }
+  if((widthChanged && (!ws.collapsed() && !ws.reading() || fitReflowing)) || reflowNow !== fitReflowing || capacityChanged) rerender();
 }).observe(previewEl);
 
 /* ---------- boot: hash > localStorage > empty ---------- */

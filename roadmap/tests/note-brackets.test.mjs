@@ -61,3 +61,14 @@ test('card-menu writes keep tags in the head and the note unchanged', () => {
   assert.deepEqual(parse(setKey(src, 1, 'K-1')).items[0].needRefs, []);
   assert.equal(parse(setNeeds(src, 1, ['Design'])).items[0].needRefs.length, 1);
 });
+
+test('a colon after the note or link marker never makes a lane', () => {
+  for(const line of ['Thing -- see: this', 'Thing [doing] -- see: this', 'Thing -> https://x.example/a: b']){
+    const it = parse('NOW\n' + line).items[0];
+    assert.equal(it.lane, '', line);
+    assert.ok(it.title.startsWith('Thing'), line);
+  }
+  const it = parse('NOW\nCore: Thing -- see: this').items[0];
+  assert.equal(it.lane, 'Core');
+  assert.equal(it.note, 'see: this');
+});

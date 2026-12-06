@@ -145,7 +145,7 @@ function init(row){
   });
   /* Results fade after a while so the line never lingers over the page. */
   let timer;
-  new MutationObserver(() => { clearTimeout(timer); if(status.textContent) timer = setTimeout(() => { status.textContent = ''; }, 8000); })
+  new MutationObserver(() => { clearTimeout(timer); status.title = status.textContent; if(status.textContent) timer = setTimeout(() => { status.textContent = ''; }, 8000); })
     .observe(status, {childList: true, characterData: true, subtree: true});
 }
 
