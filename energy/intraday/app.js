@@ -15,8 +15,9 @@ import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.
      (900 only as pre-layout/export fallback) instead of the old 520px bucket-flip
      pinned-900 pattern, so the band fills its real width; a debounced ResizeObserver
      re-renders on any >8px change, not just the <520 flip. */
-import {runDay, hourStack, DAY_DEFAULTS, dayLabel} from './day.js';
-import {renderDay, buildDayVerdictParts, DAY_LIMITATION} from './render-day.js';
+import {runDay, hourStack, DAY_DEFAULTS, PRESETS, dayLabel, presetNote} from './day.js';
+import {renderDay, buildDayVerdictParts, outcomeLine, assumptionLines, DAY_LIMITATION} from './render-day.js';
+import {toMarkdown} from './markdown.js';
 import {renderDayStackExport} from './render-export.js';
 import {renderStack, MERIT_PALETTE} from '../merit-order/diagram.js';
 import {GB_TODAY} from '../merit-order/model.js';
@@ -30,13 +31,6 @@ import {mountMotion} from '../../assets/motion.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {REVEAL} from './motion-spec.js';
 import {calloutOwnsFocus, findPlantTarget, calloutPosition} from './interaction.js';
-
-export const PRESETS = {
-  winter:    {label: 'Winter weekday',      mutate: {trough: 30, peak: 47, solarPeak: 2, sunrise: 8, sunset: 16}},
-  summerSun: {label: 'Sunny summer Sunday', mutate: {trough: 24, peak: 35, solarPeak: 10, sunrise: 5, sunset: 21}},
-  gasSpike:  {label: 'Gas spike',           mutate: {gas: 250}},
-  bigFleet:  {label: 'Big fleet',           mutate: {fleetGW: 10, fleetH: 2}},
-};
 
 if(typeof document !== 'undefined') boot();
 
@@ -83,12 +77,15 @@ async function boot(){
     getTargets: () => hourStack(p, hour).map(g => ({name:g.name})),
     open: ({name}, button) => openCallout(name, findPlantTarget(stackEl, name) || button),
   });
+  const presetNoteNow = () => preset ? presetNote(PRESETS[preset].label, PRESETS[preset].mutate) : '';
   function refresh(){
     // If a timed frame replaces the SVG while its callout owns focus, restore
     // that focus to the same named band in the fresh SVG after the swap.
     const calloutFocus = closeCallout({restore: false});
     result = runDay(p);
-    outcome.textContent = `Illustrative day · raw spread £${Math.round(result.raw.spread)} → with fleet £${Math.round(result.flat.spread)}/MWh`;
+    outcome.textContent = outcomeLine(result, p);
+    // a preset that changed nothing says so, under the buttons, until the next edit clears `preset`
+    $('presetnote').textContent = presetNoteNow();
     updatePlants();
     const colors = themeColors();
 
@@ -310,10 +307,7 @@ async function boot(){
     measure,
   });
   const getCompositeExport = () => withReceipt(renderDayStackExport(exportSnapshot()), {
-    lines: [
-      `Demand trough ${p.trough} / peak ${p.peak} GW · solar peak ${p.solarPeak} GW, sunrise ${p.sunrise}:00 / sunset ${p.sunset}:00 · wind ${Math.round(p.wind*100)}%.`,
-      `Gas ${p.gas} p/th · carbon £${p.carbon}/t · fleet ${p.fleetGW} GW × ${p.fleetH} h · round-trip efficiency ${Math.round(p.rte*100)}%.`,
-    ], limitation: DAY_LIMITATION,
+    lines: assumptionLines(p), limitation: DAY_LIMITATION,
     link: shareLink(), colors: themeColors(), measure,
   });
   wireExports({
@@ -326,7 +320,8 @@ async function boot(){
       dlpng: 'Download day + stack PNG — available within the raster limit',
       dlsvg: 'Download day + stack SVG — exhaustive at any supported size',
     },
-    buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
+    getMarkdown: () => toMarkdown(result, p, shareLink(), presetNoteNow()),
+    buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
   });
   onThemeChange(refresh);
   reducedMotion.addEventListener('change', refresh);

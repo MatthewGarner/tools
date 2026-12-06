@@ -48,3 +48,29 @@ try{
   await context.close();
  }
 }finally{await browser.close();}
+
+/* Slider tracks: the painted track must reach 3:1 (WCAG 1.4.11) against the surface it sits on, in both themes.
+   Merit order's track was --track on the card (1.04:1 light, 1.08:1 dark) and Frequency's --mg-line on the page (1.6:1, 2.4:1). */
+{
+ const browser2=await chromium.launch();
+ try{
+  const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
+  const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05)};
+  const rgb=s=>s.match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0,3).map(Number);
+  for(const tool of ['merit-order','frequency']) for(const scheme of ['light','dark']) for(const width of [1280,390]){
+   const context=await browser2.newContext({viewport:{width,height:844},colorScheme:scheme,reducedMotion:'reduce'});
+   const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
+   const {track,surface}=await page.locator('input[type=range]').first().evaluate(el=>{
+    const cs=getComputedStyle(el);
+    const track=(cs.backgroundImage.match(/rgba?\([^)]+\)/)||[cs.backgroundColor])[0];
+    let n=el,surface='rgb(255, 255, 255)';
+    for(;n;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&!/rgba\(0, 0, 0, 0\)|transparent/.test(c)){surface=c;break}}
+    return {track,surface};
+   });
+   const r=ratio(rgb(track),rgb(surface));
+   assert.ok(r>=3,`${tool} ${scheme} ${width}px: slider track ${track} on ${surface} is ${r.toFixed(2)}:1, needs 3:1`);
+   await context.close();
+  }
+  console.log('PASS Energy merit-order and frequency: slider tracks reach 3:1 in light and dark, desktop and phone');
+ }finally{await browser2.close();}
+}

@@ -46,7 +46,7 @@ test('intraday export SVG stays pinned at width 900', () => {
 test('buildDayVerdict: names the price-setting fuel at peak and trough (changeover readout)', () => {
   const p = {...DAY_DEFAULTS, fleetGW: 0};
   const v = buildDayVerdict(runDay(p), p);
-  assert.match(v, /gas sets the £\d+ peak/, 'gas (the CCGT bands) named as the peak price-setter');
+  assert.match(v, /Gas sets the £\d+ peak/, 'gas (the CCGT bands) named as the peak price-setter');
   assert.match(v, /Waste\/CHP the £\d+ floor/, 'the overnight-trough setter is named too');
   assert.match(v, /from \d\d:00/, 'plateau timing retained');
   assert.doesNotMatch(v, /CCGT \d\d%/, 'gas bands collapse to "gas" in the readout, not "CCGT 54%"');
@@ -379,7 +379,7 @@ test('renderDay: forExport adds the page bg + chart card, a date (only with ctx.
   const svg = renderDay(r, p, {...ctxAt(900), today: '10 Jul 2026'}, {forExport: true});
   assert.match(svg, /<rect x='0' y='0' width='900'[^>]*fill='#[0-9a-fA-F]{6}'\/>/, 'page bg rect');
   assert.match(svg, /<rect x='100'[^>]*rx='0' fill='#[0-9a-fA-F]{6}' stroke='#[0-9a-fA-F]{6}'\/>/, 'chart-card rect (plot-left − 16 = 100)');
-  assert.match(svg, /text-anchor="end"[^>]*>10 Jul 2026<\/text>/, 'date top-right when ctx.today is a string');
+  assert.match(svg, /text-anchor="end"[^>]*>Exported 10 Jul 2026<\/text>/, 'export date top-right, labelled, when ctx.today is a string');
   assert.match(svg, /spread £\d+ · trough \d\d:00 · peak \d\d:00 · fleet 6 GW/, 'metrics line (fleet term present)');
   const noDate = renderDay(r, p, ctxAt(900), {forExport: true});
   assert.doesNotMatch(noDate, /10 Jul 2026/, 'no date (deterministic) without ctx.today');
@@ -488,7 +488,7 @@ test('buildDayVerdict: a single-hour extreme still reads "at hh:00" (non-plateau
   const spike = {raw: {spread: 50, prices: [10, 30, 60, 30, 15], troughHour: 0, peakHour: 2,
     hours: [{marginal: 'Wind'}, {marginal: 'Biomass'}, {marginal: 'CCGT 60%'}, {marginal: 'Biomass'}, {marginal: 'Wind'}]}};
   const v = buildDayVerdict(spike, {fleetGW: 0});
-  assert.match(v, /gas sets the £60 peak at 02:00/);
+  assert.match(v, /Gas sets the £60 peak at 02:00/);
   assert.match(v, /Wind the £10 floor at 00:00/);
 });
 

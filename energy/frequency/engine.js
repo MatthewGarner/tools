@@ -32,6 +32,13 @@ export const UFLS_STAGES = [
   {f: 48.2, shed: 0.05}, {f: 48.0, shed: 0.10}, {f: 47.8, shed: 0.05},
 ];
 
+/* Ofgem, "Frequency Risk and Control Report 2025 Authority Decision" (28 May 2026): secure all BMU-only
+   events "to keep resulting frequency deviations within 49.2 Hz and 50.5 Hz". */
+export const LIMIT_HZ = 49.2;
+
+/* ENA Engineering Recommendation G99: loss-of-mains RoCoF protection at 1 Hz/s (0.5 s delay). Not modelled. */
+export const LOM_ROCOF = 1;
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export function effectiveInertia(eSync, eGfmReq, battMW){
@@ -153,13 +160,47 @@ export function verdictFigure(r){
   return r ? hz(r.nadir.f) + ' Hz' : '';
 }
 
+/* "a" or "an" as the number is spoken: an eight, eleven, eighteen, eighty, eight hundred; a hundred and
+   eighty, a one point eight. Only the integer part is read. */
+export function aOrAn(n){
+  const whole = String(Math.trunc(Math.abs(+n)));
+  return whole[0] === '8' || whole === '11' || whole === '18' ? 'an' : 'a';
+}
+const capitalised = s => s[0].toUpperCase() + s.slice(1);
+
 export function verdict(r, p){
+  const nadirHz = hz(r.nadir.f);
   const shed = r.shedOccurred
     ? ` Load shedding catches it — ~${Math.round(r.shedTotal * 100)}% of demand disconnected to save the rest.`
-    : ` The nadir holds at ${hz(r.nadir.f)} Hz, clear of the ${UFLS_STAGES[0].f} Hz shedding line.`;
+    : r.nadir.f >= LIMIT_HZ
+      ? ` The nadir holds at ${nadirHz} Hz, inside the ${LIMIT_HZ} Hz limit the GB system is secured to.`
+      : ` The nadir holds at ${nadirHz} Hz, above the ${UFLS_STAGES[0].f} Hz shedding line but below the ${LIMIT_HZ} Hz limit.`;
+  // judged on the printed figure, so "above 1 Hz/s" never sits beside "1.00 Hz/s"
+  const lom = +hz(r.rocof) > LOM_ROCOF
+    ? ` The RoCoF is above the ${LOM_ROCOF} Hz/s loss-of-mains setting, and any trips it causes are not modelled.` : '';
   const gfm = Math.round(r.eEff - p.eSync);
-  const grid = gfm > 0 ? `${Math.round(r.eEff)} GVA·s grid (${Math.round(p.eSync)} synchronous + ${gfm} grid-forming)`
-    : `${Math.round(p.eSync)} GVA·s grid`;
-  return `A ${p.trip} GW loss on a ${grid} falls at ` +
-    `${hz(r.rocof)} Hz/s and bottoms at ${hz(r.nadir.f)} Hz.${shed}`;
+  const inertia = Math.round(gfm > 0 ? r.eEff : p.eSync);
+  const grid = gfm > 0 ? `${inertia} GVA·s grid (${Math.round(p.eSync)} synchronous + ${gfm} grid-forming)`
+    : `${inertia} GVA·s grid`;
+  return `${capitalised(aOrAn(p.trip))} ${p.trip} GW loss on ${aOrAn(inertia)} ${grid} falls at ` +
+    `${hz(r.rocof)} Hz/s and bottoms at ${nadirHz} Hz.${shed}${lom}`;
+}
+
+/* The lines under the verdict. Each lift is one lever alone against none (leverDeltas), so they overlap. */
+export function deltaText(p, d){
+  const services = [
+    {mw: p.dcMw, name: 'Dynamic Containment', delta: d.dc, suffix: ''},
+    {mw: p.dmMw, name: 'Dynamic Moderation', delta: d.dm, suffix: ''},
+    {mw: p.drMw, name: 'Dynamic Regulation', delta: d.dr, suffix: ' (slow — mostly after the nadir)'},
+  ].filter(s => s.mw > 0);
+  const gfm = p.eGfm > 0;
+  let text = '';
+  if(services.length){
+    text = (services.length > 1 ? 'Each measured alone: ' : 'Measured alone: ') + services.map((s, i) =>
+      (i === 0 ? `${s.name} lifts the nadir ` : `${s.name} `) + hz(s.delta.nadir) + ' Hz' + s.suffix
+    ).join(' · ') + '.';
+    if(services.length > 1 || gfm) text += ' They overlap, so they do not add up.';
+  }
+  if(gfm) text += (text ? ' ' : '') + `Grid-forming eases the slope ${hz(Math.abs(d.gfm.rocof))} Hz/s.`;
+  return text;
 }

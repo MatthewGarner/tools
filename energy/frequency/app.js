@@ -3,7 +3,7 @@ import {wireModelLink} from '../../assets/energy-interaction.js';
 // energy/frequency/app.js
 /* DOM shell: sliders → simulate() → animated canvas trace + readouts + verdict.
    Engine and renderer are pure; the DOM lives only here. */
-import {simulate, verdict, verdictFigure, fmtHz, leverDeltas, GFM_GVAS_PER_GW, HEADROOM_PER_GVAS} from './engine.js';
+import {simulate, verdict, verdictFigure, fmtHz, leverDeltas, deltaText, GFM_GVAS_PER_GW, HEADROOM_PER_GVAS} from './engine.js';
 import {renderTraceScene, toMarkdown, assumptionLines} from './render.js';
 import {buildTraceScene} from './scene.js';
 import {paintTraceScene} from './canvas.js';
@@ -78,30 +78,7 @@ async function boot(){
       `${(v.dr + v.dm + v.dc).toFixed(1)} GW dynamic response`,
     ]);
     const hasBattery = p.drMw > 0 || p.dmMw > 0 || p.dcMw > 0 || p.eGfm > 0;
-    if(hasBattery){
-      const d = leverDeltas(p);
-      // named clauses for each active service, in fastest-to-slowest order; the
-      // verb ("lifts the nadir") appears once, on the first active clause —
-      // later clauses read as a continuation of the same list
-      const services = [
-        {mw: p.dcMw, name: 'Dynamic Containment', delta: d.dc, suffix: ''},
-        {mw: p.dmMw, name: 'Dynamic Moderation', delta: d.dm, suffix: ''},
-        {mw: p.drMw, name: 'Dynamic Regulation', delta: d.dr, suffix: ' (slow — mostly after the nadir)'},
-      ].filter(s => s.mw > 0);
-      let text = '';
-      if(services.length){
-        text = services.map((s, i) =>
-          (i === 0 ? `${s.name} lifts the nadir ` : `${s.name} `) +
-          fmtHz(s.delta.nadir) + ' Hz' + s.suffix
-        ).join(' · ') + '.';
-      }
-      if(p.eGfm > 0){
-        text += (text ? ' ' : '') + `Grid-forming eases the slope ${fmtHz(Math.abs(d.gfm.rocof))} Hz/s.`;
-      }
-      $('deltas').textContent = text;
-    } else {
-      $('deltas').textContent = '';
-    }
+    $('deltas').textContent = hasBattery ? deltaText(p, leverDeltas(p)) : '';
     lastSvg = renderTraceScene(lastScene, {colors: themeColors(), measure}, {ariaLabel: verdictCopy, footer: verdictCopy});
     const still = traceMotionMode({reduced: reducedMotion.matches, hidden: document.hidden, animate}) === 'still';
     drawCanvas(lastScene, still ? Infinity : 0, still);   // Infinity = draw fully at once
@@ -151,7 +128,13 @@ async function boot(){
     refresh(false);
   };
   for(const id of IDS) $(id).addEventListener('input', scheduleRefresh);
-  $('tripbtn').addEventListener('click', () => refresh(true));
+  // Trip sits far from the trace on short or narrow screens: scroll the trace fully into view, least scroll
+  const showTrace = () => {
+    const box = $('trace').getBoundingClientRect();
+    if(box.top >= 0 && box.bottom <= innerHeight) return;
+    $('trace').scrollIntoView({block: 'nearest', inline: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth'});
+  };
+  $('tripbtn').addEventListener('click', () => { refresh(true); showTrace(); });
   for(const btn of presetChips){
     btn.addEventListener('click', () => {
       const preset = PRESETS[btn.dataset.preset];
