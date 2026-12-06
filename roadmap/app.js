@@ -583,6 +583,7 @@ function doRefresh(){
   clearDropChip();   // the repaint has the dragged card in its new slot (or nothing moved): the chip's job is done
   fadeNext = false;
   restoreWhatIfFocus(pv);
+  restoreRerenderFocus(pv);
   /* the header/verdict anatomy rides this same loop — both painters bail out
      when their strings are unchanged, so a keystroke that doesn't move a count
      costs nothing. The authored `verdict:` key (2026-08-09) overrides the
@@ -1495,7 +1496,23 @@ $('preview').addEventListener('keydown', e => {
 });
 
 /* ---------- theme change → re-render ---------- */
-function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
+/* A re-render that the reader did not ask for (a theme change, a pane that changed width while Fit lays the grid out
+   for it) swaps the SVG and would drop keyboard focus to <body>. The focused element is remembered by what it is, not
+   where it is, and the same element in the new markup takes focus back (restoreRerenderFocus, after the paint). */
+let pendingRerenderFocus = null;
+const focusKey = el => el.tagName + '|' + [...el.attributes].filter(a => a.name.startsWith('data-') || a.name === 'aria-label' || a.name === 'role')
+  .map(a => a.name + '=' + a.value).sort().join('|');
+function rerender(){
+  const ae = document.activeElement;
+  if(ae && ae !== previewEl && previewEl.contains(ae)) pendingRerenderFocus = focusKey(ae);
+  lastSvg = ''; paint.reset(); refresh();
+}
+function restoreRerenderFocus(pv){
+  if(!pendingRerenderFocus) return;
+  const key = pendingRerenderFocus; pendingRerenderFocus = null;
+  if(pv.contains(document.activeElement)) return;
+  [...pv.querySelectorAll('[tabindex],[data-whatif],a[href],button')].find(el => focusKey(el) === key)?.focus({preventScroll: true});
+}
 onThemeChange(rerender);
 
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
