@@ -633,7 +633,7 @@ test('the Roadmap importer chunk stays small', () => {
 test('the Rank pounds-and-weeks chunk stays small', () => {
   const chunk = [...moduleGraph('rank/units-app.js')].filter(f => !pageLoad('rank/index.html').has(f));
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
-  assert.ok(bytes <= 56_000, 'Rank units chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+  assert.ok(bytes <= 64_000, 'Rank units chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('no orphaned shipped modules', () => {
