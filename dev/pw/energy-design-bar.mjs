@@ -177,6 +177,14 @@ try{
   for(const [name,sel] of states){
    if(sel){ await page.locator(sel).click(); await page.waitForTimeout(500); }
    const {bad,n}=await labelsOverlap();
+   /* the clearing-price label (12.5px, ends "/MWh" or "— paying") never sits over a plant's bar */
+   const over=await page.evaluate(()=>{
+    const svg=document.querySelector('#chartwrap svg'); const L=[...svg.querySelectorAll('text')].find(t=>t.getAttribute('font-size')==='12.5'&&/\/MWh( — paying)?$/.test(t.textContent));
+    if(!L) return null; const a=L.getBoundingClientRect();
+    const hit=[...svg.querySelectorAll('[data-plant] rect')].find(r=>{const b=r.getBoundingClientRect();return b.width>0&&b.height>0&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1});
+    return hit?L.textContent+' meets a bar':'';
+   });
+   assert.ok(over===''||over===null,`merit-order (phone, ${name}): ${over}`);
    assert.ok(n>=3,`merit-order (phone, ${name}): the check saw ${n} axis labels, expected at least 3`);
    assert.deepEqual(bad,[],`merit-order (phone, ${name}): axis labels overlap: ${bad.join('; ')}`);
   }

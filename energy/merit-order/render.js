@@ -189,10 +189,11 @@ export function renderStack(state, ctx, opts = {}){
   // --- plant stack ---
   const stackRows = [];
   const runs = [];   // {family, name, x0gw, x1gw} contiguous same-family runs, for labels
-  let before = 0;
+  let before = 0, negEndX = x0;   // negEndX: right edge of the last bar that hangs below £0
   for(const g of result.sorted){
     const pp = result.perPlant[g.name];
     const xA = sx(before), xB = sx(before + pp.dispatchedMW), xC = sx(before + g.capacity);
+    if(g.cost < 0) negEndX = Math.max(negEndX, xC);
     const yTop = Math.min(sy(g.cost), sy(0)), yBot = Math.max(sy(g.cost), sy(0));
     const h = Math.max(0, yBot - yTop);
     const isMarginal = result.marginalName === g.name;
@@ -336,7 +337,15 @@ export function renderStack(state, ctx, opts = {}){
     : isNarrow
     ? `${fmtMoney(cp)}/MWh` + (cp < 0 ? ' — paying' : '')
     : (cp < 0 ? `paying to generate — ${fmtMoney(cp)}/MWh clears` : `clears at ${fmtMoney(cp)}/MWh`);
-  P.push(txt(isNarrow ? x0 : x1, sy(cp) - 8, clearLabel, 12.5, clearCol, {anchor: isNarrow ? 'start' : 'end', weight: 700}));
+  /* narrow, negative price: the line sits inside the bars that hang below £0, so the label starts at the left only when
+     those bars leave room; otherwise it ends at the right edge, past them (shortened if it still would not fit) */
+  let clearX = isNarrow ? x0 : x1, clearAnchor = isNarrow ? 'start' : 'end', clearText = clearLabel;
+  if(isNarrow && cp < 0 && !isShort(result)){
+    const w = t => ctx.measure(t, '700 12.5px ' + FONT);
+    clearX = x1; clearAnchor = 'end';
+    if(x1 - w(clearText) < negEndX + 6) clearText = `${fmtMoney(cp)}/MWh`;
+  }
+  P.push(txt(clearX, sy(cp) - 8, clearText, 12.5, clearCol, {anchor: clearAnchor, weight: 700}));
 
   // demand line — opts.demandLabel (opt-in, intraday) replaces the annotation
   // verbatim: its storage fleet nets demand through charge/discharge, so the
