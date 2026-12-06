@@ -30,7 +30,7 @@ const status=message=>$('appstatus').textContent=message;
 const dark=()=>model?.theme==='dark'||(model?.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
 const ctx=()=>({dark:dark(),measure,width:$('preview').clientWidth||960});
 const editor=createEditor({parent:$('cmhost'),doc:'',onChange:debounced(refresh,120)});
-const ws=initWorkspace({workspace:$('workspace'),tab:$('railtab'),preview:$('preview'),zoomHost:$('zoomctl'),initialCollapsed:true,onCollapseChange(){scheduleHash();}});
+const ws=initWorkspace({workspace:$('workspace'),tab:$('railtab'),preview:$('preview'),zoomHost:$('zoomctl'),initialCollapsed:true,onCollapseChange(){$('editsource').setAttribute('aria-expanded',String(!$('workspace').classList.contains('collapsed')));scheduleHash();}});
 mountTouchUndo(document.querySelector('.actions'),editor);
 mountActionIcons();
 wireSyntaxTry(document.querySelector('.syntax'),editor,CONFIG_KEYS);
@@ -113,6 +113,9 @@ $('focusdialog').addEventListener('close',()=>{document.querySelector('.review-l
 $('preview').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-kind]')){event.preventDefault();event.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
 for(const b of document.querySelectorAll('[data-view]'))b.addEventListener('click',()=>{selected='';editor.setText(setConfig(editor.getText(),'view',b.dataset.view));});
 $('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())editor.view.focus();});
+$('editsource').setAttribute('aria-expanded',String(!ws.collapsed()));$('editsource').setAttribute('aria-controls','cmhost');
+// The closed rail has no tab (case.css): closing it from the tab sends focus to the Edit source button that opens it.
+$('railtab').addEventListener('click',()=>requestAnimationFrame(()=>{if(ws.collapsed())$('editsource').focus({preventScroll:true});}));
 $('editdecision').addEventListener('click',()=>openEdit('config',model));
 $('addentry').addEventListener('click',()=>openEdit(model.view==='compare'?'option':model.view==='review'?'review':'claim',null));
 for(const id of ['font','theme','accent'])$(id).addEventListener('change',()=>editor.setText(setConfig(editor.getText(),id,$(id).value)));

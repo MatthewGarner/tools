@@ -151,6 +151,25 @@ let pdfText='';try{pdfText=execFileSync('pdftotext',[tmp+'/page.pdf','-'],{encod
 const question=(await doc()).match(/^question:\s*(.+)$/m)?.[1]||'';const verdictLine=(await doc()).match(/^headline:\s*(.+)$/m)?.[1]||(await doc()).match(/^verdict:\s*(.+)$/m)?.[1]||'';   // the page leads with the headline when there is one, else the verdict
 check('printed PDF carries the question and the verdict'+(pdfText===null?' (pdftotext unavailable: DOM assertion only)':''),pdfText===null?(await page.locator('#printview').textContent()).includes(question.slice(0,30)):pdfText.replace(/\s+/g,' ').includes(question.slice(0,30))&&pdfText.replace(/\s+/g,' ').includes(verdictLine.slice(0,30)));
 await page.emulateMedia({media:'screen'});
+// The closed rail has no tab at desktop width (a chevron there sat on the decision's kicker): Edit source opens it,
+// says so to assistive technology, and closing from the tab hands focus back to that button.
+{
+  const rail=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+  await rail.goto(BASE+'/case/',{waitUntil:'networkidle'});await rail.locator('#preview svg').first().waitFor();
+  const state=()=>rail.evaluate(()=>{const tab=document.getElementById('railtab'),btn=document.getElementById('editsource'),cm=document.querySelector('.cm-content');
+    const seen=e=>!!e&&e.checkVisibility()&&getComputedStyle(e).visibility!=='hidden';
+    return{tab:seen(tab),expanded:btn.getAttribute('aria-expanded'),controls:btn.getAttribute('aria-controls'),editor:seen(cm),focus:document.activeElement.id||document.activeElement.tagName};});
+  const closed=await state();
+  check('rail closed at 1280: no tab is drawn, Edit source is the control and reports collapsed',!closed.tab&&closed.expanded==='false'&&closed.controls==='cmhost'&&!closed.editor);
+  check('a plain load leaves focus where it was',closed.focus==='BODY');
+  await rail.locator('#editsource').click();await until(async()=>(await state()).editor);
+  const open=await state();
+  check('Edit source opens the rail, reports expanded and shows the tab that closes it',open.editor&&open.expanded==='true'&&open.tab);
+  await rail.locator('#railtab').click();await until(async()=>!(await state()).editor);await until(async()=>(await state()).focus==='editsource').catch(()=>{});
+  const shut=await state();
+  check('closing from the tab hides it again and returns focus to Edit source',!shut.tab&&shut.expanded==='false'&&shut.focus==='editsource');
+  await rail.close();
+}
 if(errors.length)console.log('Browser errors:',errors);
 check('no console or page errors',errors.length===0);
 await browser.close();console.log(results.join('\n'));report('case',{...tally(results),min:30});
