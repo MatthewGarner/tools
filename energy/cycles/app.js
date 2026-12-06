@@ -1,5 +1,4 @@
 import {offer as provide} from '../../assets/recent-ui.js';
-import {saveTrackedWork} from '../../assets/work-metadata.js';
 import {mountAssistantItems} from '../../assets/assistant-items.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.js';
@@ -11,7 +10,7 @@ import {createEditor} from './editor.js';
 import {validators, editField, pairBudgetEdit, addKeyLine, removeKeyLine, addedKeyTarget,
   addKeyReturnIdentity} from './edit-targets.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
 import {wireExports, flashButton} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
@@ -305,7 +304,7 @@ function render(){
   $('verdict').closest('.vwrap').toggleAttribute('inert', held);
 }
 function persistAndScheduleHash(text){
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'cycles-src', text); }catch(e){}
+  rememberSource('cycles-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -531,11 +530,13 @@ watchNarrowBucket(stageEl, rerender);
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('cycles-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

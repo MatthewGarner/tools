@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, drag-to-evolve, edit-in-place, snapshots, exports, boot. */
@@ -21,7 +20,7 @@ import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {mapReadout} from './render.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {makeDragClickGuard} from './drag-click-guard.js';
 import {STARTER} from './starter.js';
@@ -136,7 +135,7 @@ function doRefresh(){
   paintMetrics($('metrics'), '', mapCounts());
   renderWarnings();
   setActionsEnabled(!!lastSvg);
-  if(shouldSaveSource(text)){ try{ saveTrackedWork(localStorage,'wardley-src', text); }catch(e){} }
+  rememberSource('wardley-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -442,11 +441,13 @@ paintKicker($('kicker'), '09', 'The landscape as text');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('wardley-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

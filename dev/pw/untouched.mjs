@@ -115,8 +115,8 @@ for(const [name, url] of SOURCE_SAVERS){
     await onPhone.goto(url, {waitUntil: 'networkidle'});
     await onPhone.waitForTimeout(700);
     const phoneAlone = await onPhone.evaluate(() => document.getElementById('workspace')?.className + '|' + document.getElementById('workspace')?.dataset.workspaceView);
+    await onPhone.goto('about:blank');   // a link opened in a fresh tab: opened on this page it now reloads on its own, which a second reload here would abort
     await onPhone.goto(url + openLink, {waitUntil: 'networkidle'});
-    await onPhone.reload({waitUntil: 'networkidle'});
     await onPhone.waitForTimeout(900);
     const phoneLinked = await onPhone.evaluate(() => document.getElementById('workspace')?.className + '|' + document.getElementById('workspace')?.dataset.workspaceView);
     ok(phoneAlone.split('|')[1] === phoneLinked.split('|')[1], `${name}: a link from an open rail leaves the rail alone on a phone (${phoneAlone} / ${phoneLinked})`);

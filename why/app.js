@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, view toggle, refresh loop, saved trees, exports, boot. */
@@ -14,7 +13,7 @@ import {renderDeliveryLens} from './render-delivery-lens.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect} from '../assets/editor-common.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
@@ -136,7 +135,7 @@ function doRefresh(){
   const vd = whyVerdict(model, projection);
   paintVerdict($('verdict'), vd ? vd.line : '', vd ? vd.fig : '');
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'why-src', text); }catch(e){}
+  rememberSource('why-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -298,13 +297,15 @@ previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash && (hash.v === 'map' || hash.v === 'ost')) view = hash.v;
   if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('why-src') || ''; }catch(e){}
   }
   syncViewToggle();
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

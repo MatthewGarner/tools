@@ -196,3 +196,23 @@ export function verdictParts(order, settled, loopsFound, remainingBudget){
 export function verdictCopy(order, settled, loopsFound, remainingBudget){
   return verdictParts(order, settled, loopsFound, remainingBudget).line;
 }
+
+/* A link made by this page: 3 to 20 text contenders, duels between two of them with one the winner. Anything else is refused whole. */
+const LINK_ITEMS_MAX = 20, LINK_DUELS_MAX = 2000;
+export function readLinkState(h){
+  if(!h || typeof h !== 'object' || Array.isArray(h)) return null;
+  const {items, duels} = h;
+  if(h.q !== undefined && (typeof h.q !== 'string' || h.q.length > 2000)) return null;
+  if(!Array.isArray(items) || items.length < 3 || items.length > LINK_ITEMS_MAX) return null;
+  if(!items.every(x => typeof x === 'string' && x.trim() && x.length <= 2000)) return null;
+  if(!Array.isArray(duels) || duels.length > LINK_DUELS_MAX) return null;
+  const n = items.length, at = i => Number.isInteger(i) && i >= 0 && i < n, out = [];
+  for(const d of duels){
+    if(!d || typeof d !== 'object' || Array.isArray(d) || !at(d.a) || !at(d.b) || d.a === d.b || (d.w !== d.a && d.w !== d.b)) return null;
+    const x = {a: d.a, b: d.b, w: d.w};
+    if(d.sup === true) x.sup = true;
+    if(typeof d.tag === 'string') x.tag = d.tag.slice(0, 24);
+    out.push(x);
+  }
+  return {q: h.q ?? '', items: items.slice(), duels: out, finished: h.finished === true};
+}

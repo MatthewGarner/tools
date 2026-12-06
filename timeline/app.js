@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {paintKicker} from '../assets/verdict.js';
@@ -33,7 +32,7 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {starterFor} from './starter.js';
 import {localDay, localISO} from './clock.js';
 
@@ -101,7 +100,7 @@ function doRefresh(){
   $('exportdeck').disabled = !model.items.length;
   /* #93: the hop appears only when there is a merge to premortem (never a dead link) */
   $('topremortem').hidden = !(model && model.items.length && premortemHandoff(model, effToday()));
-  if(shouldSaveSource(text)){ try{ saveTrackedWork(localStorage,'timeline-src', text); }catch(e){} }
+  rememberSource('timeline-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -400,12 +399,14 @@ paintKicker($('kicker'), '02', 'Ranges, not promises');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash && hash.e === 1) ws.restoreRail(1);
   await prepareTypography();
   if(!text){
     try{ text = localStorage.getItem('timeline-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, saved paths, exports, boot. */
@@ -40,7 +39,7 @@ import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify}
 import {readHashState, writeHashState, PALETTES, scheme} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
 import {paintKicker} from '../assets/verdict.js';
@@ -1230,7 +1229,7 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) want()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'paths-src', text); }catch(_){ }
+  rememberSource('paths-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -1792,6 +1791,7 @@ onThemeChange(rerender);
 (async function boot(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   inboundHandoff = validHandoffMeta(hash?.x, {from:'roadmap', kind:'decision-plan'});
   if(inboundHandoff?.returnTo){
     $('handofftitle').textContent = 'Decision-plan starter from ' + (inboundHandoff.label || 'Roadmap');
@@ -1804,7 +1804,8 @@ onThemeChange(rerender);
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
   /* a link or a save made on another day holds the example with that day's dates: it is still the example, and not the reader's work */
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday(), ...(isExampleOfAnotherDay(text, LANTERN) ? [text] : [])]); typed.cancel(); doRefresh(); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday(), ...(isExampleOfAnotherDay(text, LANTERN) ? [text] : [])], linked); typed.cancel(); doRefresh(); }
   else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText(), [lanternToday()])){ typed.cancel(); doRefresh(); }
   else refresh();
 })();

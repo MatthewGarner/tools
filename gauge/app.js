@@ -1,4 +1,3 @@
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {workToken} from '../assets/work-reference.js';
 import {mountRecentSave} from '../assets/recent-work.js';
@@ -23,7 +22,7 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
@@ -335,10 +334,7 @@ async function initCompose(hash){
     renderWarnings();
     $('startbtn').disabled = !model.questions.length;
     if(!transient && shouldPersist()){
-      if(activeSaved === null && shouldSaveSource(text)){
-        try{ saveTrackedWork(localStorage,'gauge-src', text); $('saveerror').textContent = ''; }
-        catch(e){ $('saveerror').textContent = 'Could not remember this draft in this browser.'; }
-      }
+      if(activeSaved === null && rememberSource('gauge-src', text)) $('saveerror').textContent = '';   // a draft the browser will not keep is said in the status note
       if(activeSaved !== null){
         const list = loadSaved('gauge-saved');
         if(list[activeSaved]){
@@ -481,6 +477,7 @@ async function initCompose(hash){
   /* boot */
   const invalidImport = hash && Object.prototype.hasOwnProperty.call(hash, 'x') && !inbound;
   let text = inbound ? inbound.text : (!invalidImport && hash && typeof hash.t === 'string' ? hash.t : '');
+  const linked = text !== '';
   if(inbound){
     $('handofftitle').textContent = 'Draft from Map' + (inbound.meta.label ? ' · ' + inbound.meta.label : '');
     if(inbound.meta.returnTo){
@@ -501,7 +498,8 @@ async function initCompose(hash){
     }
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!linked) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 }
 

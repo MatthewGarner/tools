@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* URL-local Proxy Hunt shell: source -> parse -> project -> render. */
@@ -16,7 +15,7 @@ import {wireExports} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -153,7 +152,7 @@ function doRefresh(){
   setActionsEnabled(Boolean(lastSvg));
   $('receiptpng').disabled = !hunt?.selectedReceipt;
   $('receiptsvg').disabled = !hunt?.selectedReceipt;
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'proxy-src', text); }catch(_){ }
+  rememberSource('proxy-src', text);
   scheduleHash();
 }
 const refresh = rafBatched(doRefresh);
@@ -252,10 +251,12 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
 (async function boot(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash && typeof hash.s === 'string') selectedTheoryId = hash.s;
   if(hash) ws.restoreRail(hash.e);
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
 })();
 
