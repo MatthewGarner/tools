@@ -1,4 +1,5 @@
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, snapshots, saved roadmaps, import, exports, drag, boot. */
 import {onThemeChange, renderWarningList, measure, isDark, themeColors, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
@@ -847,11 +848,8 @@ attachEditInPlace($('verdict').parentElement, {
 });
 
 /* ---------- example + import chips ---------- */
-/* loads on File open so the click can write at once (Safari) */
-let copier;
-const loadCopier = () => (copier ||= import('../assets/assistant-copy.js'));
-document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && loadCopier().catch(() => {}));
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'roadmap', editor});   // Copy syntax for an assistant, Paste source, the unread-source line
 provide({
   blank: () => { editor.setText(STARTER); ws.setCollapsed(true); },
   examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),
@@ -860,9 +858,7 @@ provide({
     $('importbox').classList.toggle('open');
     $('importreport').hidden = true;
     if($('importbox').classList.contains('open')){ $('importarea').focus(); loadImporter().catch(() => {}); }
-  },
-  'copy-syntax': () => loadCopier().then(m => m.copyBrief('roadmap'),
-    () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; })},
+  }},
 });
 
 /* ---------- exports ---------- */

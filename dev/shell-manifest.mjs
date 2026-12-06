@@ -52,30 +52,34 @@ export const VIEWPORTS = Object.freeze({
    which is not the question set). It is the one exemption and it is by id, not by loosened check.
    longName: the title is too long for the phone title row at full size, so the stamped row steps it
    down (data-long-name; a rule keyed on the flag, never on the page's path). */
+/* File > Copy syntax for an assistant, then Paste source: the round trip with an AI assistant, on every tool that
+   has a section in DSL.md (dev/assistant-rollout.test.mjs pins both ways). The page attaches the behaviour with
+   assets/assistant-items.js. */
+const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id: 'paste-source', label: 'Paste source'}];
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});
 
 export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   fermi: {...page('Fermi', '#results', {new: true, examples: true, templates: true, share: true}), shell: true},
   rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true}), shell: true},
-  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'import-markdown', label: 'Import markdown'}, {id: 'copy-syntax', label: 'Copy syntax for an assistant'}]}), shell: true},
-  why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
-  tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
-  map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
-  gauge: {...page('Gauge', '#preview', {new: true, examples: true, templates: true, share: false, workspaces: 'Question sets', ownLink: true}), shell: true},
+  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
+  why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  gauge: {...page('Gauge', '#preview', {new: true, examples: true, templates: true, share: false, workspaces: 'Question sets', ownLink: true, items: ASSISTANT}), shell: true},
   flow: {...page('Flow', '#strip', {new: false, examples: false, templates: false, share: true}), shell: true},
-  timeline: {...page('Timeline', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
-  wardley: {...page('Wardley', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
+  timeline: {...page('Timeline', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  wardley: {...page('Wardley', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   alarm: {...page('Alarm', '#distwrap', {new: false, examples: false, templates: false, share: true}), shell: true},
   duel: {...page('Duel', '#setupcard', {new: false, examples: false, templates: true, share: true}), shell: true},
   premortem: {...page('Premortem', '#wizardview', {new: true, examples: false, templates: true, share: true, workspaces: 'Registers'}), shell: true},
-  bets: {...page('Bets', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
+  bets: {...page('Bets', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   'signal-vs-noise': {...page('Signal vs noise', '#stage', {new: false, examples: false, templates: false, share: true}), shell: true},
-  case: {...page('Case file', '#preview', {new: true, examples: true, templates: false, share: true}), shell: true},
-  paths: {...page('Paths', '#preview', {new: true, examples: true, templates: false, share: true}), shell: true},
-  proxy: {...page('Proxy Hunt', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
-  cycles: {...page('Cycle budget', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
-  risk: {...page('Risk transfer', '#preview', {new: true, examples: true, templates: true, share: true}), shell: true},
+  case: {...page('Case file', '#preview', {new: true, examples: true, templates: false, share: true, items: ASSISTANT}), shell: true},
+  paths: {...page('Paths', '#preview', {new: true, examples: true, templates: false, share: true, items: ASSISTANT}), shell: true},
+  proxy: {...page('Proxy Hunt', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  cycles: {...page('Cycle budget', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  risk: {...page('Risk transfer', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   frequency: {...page('Frequency & inertia', '#trace', {new: false, examples: false, templates: false, share: true, longName: true}), shell: true},
   'merit-order': {...page('Merit order', '#chartwrap', {new: false, examples: false, templates: true, share: true}), shell: true},
   intraday: {...page('A day through the stack', '#stackwrap', {new: false, examples: false, templates: true, share: true, longName: true}), shell: true},

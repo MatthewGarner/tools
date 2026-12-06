@@ -1,5 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* URL-local Proxy Hunt shell: source -> parse -> project -> render. */
 import {parse} from './parse.js';
@@ -259,3 +260,4 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
 })();
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'proxy', editor, reset: () => { selectedTheoryId = null; }});

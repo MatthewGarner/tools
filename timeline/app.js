@@ -1,5 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {paintKicker} from '../assets/verdict.js';
 /* State, refresh loop, snapshot slip-compare, edit-in-place, exports, boot. */
@@ -556,3 +557,4 @@ $('slidepreviewdialog').addEventListener('keydown',event=>{
 });
 
 mountModelLink({getState: modelLinkState});
+mountAssistantItems({tool: 'timeline', editor});

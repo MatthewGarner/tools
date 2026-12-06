@@ -1,4 +1,5 @@
 import {saveTrackedWork} from '../assets/work-metadata.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {workToken} from '../assets/work-reference.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide, withdraw} from '../assets/recent-ui.js';
@@ -381,6 +382,7 @@ async function initCompose(hash){
 
   /* examples */
   provide({blank: askYourOwn, examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
+  mountAssistantItems({tool: 'gauge', editor});
 
   function leaveImport(text){
     transient = false;

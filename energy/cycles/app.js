@@ -1,5 +1,6 @@
 import {offer as provide} from '../../assets/recent-ui.js';
 import {saveTrackedWork} from '../../assets/work-metadata.js';
+import {mountAssistantItems} from '../../assets/assistant-items.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.js';
 /* State, refresh loop, edit-in-place, exports, boot. DOM lives here only. */
@@ -448,6 +449,7 @@ previewEip = attachEditInPlace($('preview'), {
 /* examples and the blank start: File menu */
 const startFrom = ex => editor.setText(ex.src);
 provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
+mountAssistantItems({tool: 'energy/cycles', editor});
 
 const shareLink = () => modelLink('cycles', {t: editor.getText(), e: 0});
 wireModelLink(shareLink);

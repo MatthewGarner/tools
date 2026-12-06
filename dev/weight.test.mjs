@@ -31,10 +31,11 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
   return walkModules(new URL('../', import.meta.url), entry, seen, skip);
 }
 // Fetched on first use, not at load: the Your work panel. Budgets measure first paint; the chunk has its own cap.
-// Likewise Roadmap's importer, fetched when the import box opens, and the assistant brief builder (File > Copy syntax for an assistant).
+// Likewise Roadmap's importer, fetched when the import box opens, and the assistant round trip's modules: the brief builder
+// (File > Copy syntax for an assistant), Paste source, and the line shown when most of a pasted document was not read.
 // Roadmap's Needs… checklist and the needs/fixed tag writers load when those card-menu rows are used.
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'rank/units-app.js']);
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'rank/units-app.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
