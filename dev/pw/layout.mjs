@@ -634,67 +634,76 @@ if(scope.wants('/roadmap/')){
   }
 }
 
-/* The status note (paste confirmation, copied link) must not sit over a control the reader reaches for next. At 1280 the
-   Roadmap Register has its grouping picker straight under the header, which the note used to cover; Timeline and Bets
-   share the shell, so they are held to the same rule. */
-for(const {path, hash, tool, label} of [
-  {path: '/roadmap/', tool: 'roadmap', label: 'Roadmap Register', hash: '#' + Buffer.from('style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\n', 'utf8').toString('base64')},
-  {path: '/timeline/', tool: 'timeline', label: 'Timeline', hash: ''},
-  {path: '/bets/', tool: 'bets', label: 'Bets', hash: ''},
-]){
+/* The status note (paste confirmation, copied link) stands in the title row, right-aligned against File, and never over the
+   tool's name, File, Share or any control. At 1280 and 900 wide, with the longest message any tool emits, its whole text is
+   visible and its box meets nothing in the header or the page's controls. */
+for(const {path, hash, label} of [
+  {path: '/roadmap/', label: 'Roadmap', hash: '#' + Buffer.from('style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\n', 'utf8').toString('base64')},
+  {path: '/timeline/', label: 'Timeline', hash: ''},
+  {path: '/bets/', label: 'Bets', hash: ''},
+]) for(const vw of [1280, 900]){
   if(!scope.wants(path)) continue;
-  const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'});
+  const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
   const errors = trackErrors(page);
   await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
   await page.waitForTimeout(600);
-  const hits = await page.evaluate(() => {
+  const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+  const r = await page.evaluate(LONG => {
     const status = document.querySelector('.tool-status');
-    status.textContent = 'Source replaced (12 lines). Undo brings the last one back. 2 warnings: open the source to read them.';
+    status.textContent = LONG;
+    return new Promise(res => setTimeout(() => {
     const s = status.getBoundingClientRect();
-    return [...document.querySelectorAll('main button, main a[href], main select, main input, main summary, main [role="button"]')]
-      .filter(el => el.checkVisibility?.() !== false)
-      .map(el => ({el, r: el.getBoundingClientRect()}))
-      .filter(({r}) => r.width > 0 && r.height > 0 && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top)
-      .map(({el}) => (el.id || el.textContent.trim().slice(0, 20) || el.tagName));
-  });
-  check(label + ' at 1280: the status note covers no control (' + (hits.join(', ') || 'none') + ')', hits.length === 0);
-  check(label + ' at 1280: no console errors', errors.length === 0);
+    const meets = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < s.right - 0.5 && r.right > s.left + 0.5 && r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5; };
+    const hits = [...document.querySelectorAll('h1, button, summary, a[href], select, input, textarea, [role="button"], [role="tab"]')]
+      .filter(el => !status.contains(el) && el.checkVisibility?.() !== false && meets(el))
+      .map(el => el.id || el.tagName.toLowerCase() + ':' + el.textContent.trim().slice(0, 14));
+    res({dropped: status.classList.contains('is-dropped'), hits, whole: status.scrollHeight <= status.clientHeight + 1, rowH: status.parentElement.getBoundingClientRect().height, inRow: s.top >= status.parentElement.getBoundingClientRect().top - 0.5 && s.bottom <= status.parentElement.getBoundingClientRect().bottom + 0.5, over: document.documentElement.scrollWidth > innerWidth});
+    }, 120));
+  }, LONG);
+  check(label + ' at ' + vw + ': the status note covers no title or control (' + (r.hits.join(', ') || 'none') + ')', r.hits.length === 0);
+  check(label + ' at ' + vw + ': the whole note is visible, in the title row (or under it when it cannot fit in two lines: ' + (r.dropped ? 'dropped' : 'in row') + '), with no sideways scroll', r.whole && (r.inRow || r.dropped) && !r.over);
+  if(vw === 1280 || vw === 900) await page.screenshot({path: '/private/tmp/claude-501/s/957016732999/scratchpad/polish/roadmap/r2b-toast-wide-' + label.toLowerCase() + '-' + vw + '-light.png', clip: {x: 0, y: 0, width: vw, height: 260}});
+  check(label + ' at ' + vw + ': no console errors', errors.length === 0);
   await page.close();
 }
 
-/* On a 390 phone the note stands in the title-row slot, two lines at most. The longest message any tool emits is the paste
-   confirmation with a large source, unread syntax and a warning count; it must cover no control (the Edit rail tab, the
-   view picker, File, Share) and its full text must be on the element for assistive tech. */
-for(const {path, hash, label} of [
-  {path: '/roadmap/', label: 'Roadmap', hash: ''},
-  {path: '/timeline/', label: 'Timeline', hash: ''},
-  {path: '/map/', label: 'Map', hash: ''},
+/* On a 390 phone the status note is a bottom note: fixed to the viewport (so no ancestor's transform or filter has captured it),
+   the whole text visible (no clamp, no ellipsis), inside the screen, and clear of the header, the tool's name, the Edit rail
+   tab and the view picker. The longest message any tool emits is the paste confirmation with a large source, unread syntax
+   and a warning count. */
+for(const {path, label} of [
+  {path: '/roadmap/', label: 'Roadmap'},
+  {path: '/timeline/', label: 'Timeline'},
+  {path: '/map/', label: 'Map'},
+  {path: '/energy/risk/', label: 'Energy risk'},
 ]){
   if(!scope.wants(path)) continue;
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
   const page = await ctx.newPage();
-  await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
+  await page.goto(BASE + path, {waitUntil: 'networkidle'});
   await page.waitForTimeout(700);
-  const r = await page.evaluate(() => {
+  const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+  const r = await page.evaluate(LONG => {
     const status = document.querySelector('.tool-status');
-    const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
     status.textContent = LONG;
     return new Promise(res => setTimeout(() => {
       const s = status.getBoundingClientRect(), cs = getComputedStyle(status);
+      const meets = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top; };
+      const name = document.querySelector('[data-tool-header] h1, h1');
       const hits = [...document.querySelectorAll('button, summary, a[href], select, input, textarea, [role="button"], [role="tab"]')]
-        .filter(el => !status.contains(el) && !el.contains(status) && el.checkVisibility?.() !== false)
-        .map(el => ({el, r: el.getBoundingClientRect()}))
-        .filter(({r}) => r.width > 0 && r.height > 0 && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top)
-        .map(({el}) => (el.id || el.textContent.trim().slice(0, 20) || el.tagName));
-      const lh = parseFloat(cs.lineHeight);
-      res({hits, lines: Math.round((s.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2) / lh + 0.01), title: status.title === LONG, size: parseFloat(cs.fontSize), full: status.textContent === LONG, over: document.documentElement.scrollWidth > innerWidth});
+        .filter(el => !status.contains(el) && el.checkVisibility?.() !== false && el.getBoundingClientRect().top < 600 && meets(el))
+        .map(el => el.id || el.textContent.trim().slice(0, 20) || el.tagName);
+      res({hits, nameHit: !!name && meets(name), pos: cs.position, whole: status.scrollHeight <= status.clientHeight + 1, ellipsis: cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' && cs.webkitLineClamp !== '', inside: s.top >= 0 && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth, bottomGap: innerHeight - s.bottom, over: document.documentElement.scrollWidth > innerWidth, size: parseFloat(cs.fontSize), full: status.textContent === LONG});
     }, 50));
-  });
-  check(label + ' phone: the longest status note covers no control (' + (r.hits.join(', ') || 'none') + ')', r.hits.length === 0);
-  check(label + ' phone: the note is at most two lines (' + r.lines + ') and 12px or more (' + r.size + ')', r.lines <= 2 && r.size >= 12);
-  check(label + ' phone: the full text is in the title and the element', r.title && r.full);
-  check(label + ' phone: the note adds no sideways scroll', !r.over);
-  await page.screenshot({path: '/private/tmp/claude-501/s/957016732999/scratchpad/polish/roadmap/r2-toast-fixed-' + label.toLowerCase() + '.png', clip: {x: 0, y: 0, width: 390, height: 380}});
+  }, LONG);
+  check(label + ' phone: the status note is fixed to the viewport, inside it, at its bottom (gap ' + Math.round(r.bottomGap) + ')', r.pos === 'fixed' && r.inside && r.bottomGap < 40);
+  check(label + ' phone: the whole longest note is visible, no clamp or ellipsis', r.whole && !r.ellipsis && r.full);
+  check(label + ' phone: the note covers no control in the first screen (' + (r.hits.join(', ') || 'none') + ') and not the tool name', r.hits.length === 0 && !r.nameHit);
+  check(label + ' phone: the note is 12px or more and adds no sideways scroll', r.size >= 12 && !r.over);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  const after = await page.evaluate(() => { const s = document.querySelector('.tool-status').getBoundingClientRect(); return innerHeight - s.bottom; });
+  check(label + ' phone: the note stays at the bottom of the screen after scrolling (' + Math.round(after) + ')', after >= 0 && after < 40);
+  await page.screenshot({path: '/private/tmp/claude-501/s/957016732999/scratchpad/polish/roadmap/r2b-toast-' + label.toLowerCase().replace(' ', '-') + '-light.png'});
   await ctx.close();
 }
 

@@ -45,9 +45,9 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 .tool-status:empty{display:none}
 /* Where the stage has a toolbar straight under the header (wide pages) the note stands in the title row, left of File and Share,
    so it never covers a control the reader reaches for next. Narrower pages keep it under the row, where there is room. */
-/* On a phone the note stands in the same slot, two lines at most; the rest is cut and the full text is in its title. */
-@media(max-width:899px){.tool-status{left:0;right:var(--status-right,170px);top:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:none;padding:5px 10px 0;max-height:calc(7px + 2.7em);font-size:12px;line-height:1.35;box-shadow:0 8px 0 0 var(--mg-paper)}.tool-status:empty{display:none}}
-@media(min-width:900px){.tool-status{left:0;right:160px;top:0;display:flex;align-items:center;min-height:48px;max-width:none;box-shadow:none}.tool-status:empty{display:none}}
+/* On a phone the note stands at the bottom of the screen, above the safe area, in full: it never covers the title or a control. */
+@media(max-width:899px){.tool-status{position:fixed;left:16px;right:16px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:none}}
+@media(min-width:900px){.tool-titlerow .tool-status{position:static;order:1;flex:1 1 0;min-width:0;max-width:none;height:48px;margin:0 0 0 8px;padding:0 12px;display:flex;align-items:center;justify-content:flex-end;text-align:right;box-shadow:none}.tool-titlerow .tool-status:empty{display:none}.tool-titlerow:has(.tool-status:not(:empty):not(.is-dropped)) h1{flex:0 0 auto}.tool-titlerow .tool-status.is-dropped{position:absolute;top:calc(100% + 4px);right:0;left:auto;order:0;flex:none;width:max-content;max-width:min(560px,100%);height:auto;margin:0;padding:8px 12px;display:block;text-align:left;box-shadow:0 10px 28px rgb(0 0 0 / .14)}.tool-titlerow .tool-file{order:2}.tool-titlerow .tool-share{order:3}}
 .tool-titlerow :focus-visible,.tool-work :focus-visible{outline:2px solid var(--mg-accent);outline-offset:2px}
 .tool-menu :focus-visible{outline-offset:-2px}
 /* Your work panel: title and Close pinned, body scrolls */
