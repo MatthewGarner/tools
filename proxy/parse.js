@@ -53,6 +53,11 @@ const PATTERN_FIELDS = new Map([
   ['source', 'source'],
 ]);
 
+/* Natural words for a basis, read as the one they mean. */
+const BASIS_WORDS = Object.fromEntries([
+  ...['speculative', 'speculation', 'concern', 'hunch', 'guess', 'gut-feel'].map(word => [word, 'speculative-concern']),
+  ...['reasoned', 'reasoning', 'mechanism', 'reasoned-argument'].map(word => [word, 'reasoned-mechanism']),
+]);
 const canonical = value => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 /* Outcome names are matched loosely: case, extra spaces and punctuation round the name never
    decide whether two lines name the same outcome ("Revenue." and "revenue" are one). */
@@ -108,10 +113,12 @@ export function parse(input){
   const warn = (ln, message) => model.warnings.push(`line ${ln + 1}: ${message}`);
   /* The same fault on many lines is one warning: three or more are summarised with their range. */
   const repeated = new Map();
+  let significant = 0;   // non-blank, non-comment lines seen so far: a run is consecutive in this count
   const repeat = (kind, ln, single, many, name = '') => {
     if(!repeated.has(kind)) repeated.set(kind, {lines: [], names: [], single, many});
     const entry = repeated.get(kind);
     entry.lines.push(ln);
+    (entry.marks ??= []).push(significant);
     if(name && !entry.names.includes(name)) entry.names.push(name);
   };
   const seenTop = new Set();
@@ -174,7 +181,7 @@ export function parse(input){
     const value = readValue(rawValue, sourceKey, ln);
     if(value == null){ node[targetKey] = targetKey === 'basis' ? null : ''; return; }
     if(targetKey === 'basis'){
-      const basis = normKey(value);
+      const basis = BASIS_WORDS[normKey(value)] || normKey(value);
       if(!BASES.includes(basis)){
         node.basis = null;
         warn(ln, `unknown basis "${value}" — use ${BASES.join(' or ')}`);
@@ -189,6 +196,7 @@ export function parse(input){
     const raw = withTabs.replace(/\t/g, '  ');
     const line = raw.trim();
     if(!line || line.startsWith('//')) continue;
+    significant++;
     const indent = raw.match(/^ */)[0].length;
 
     if(indent === 0){
@@ -264,7 +272,8 @@ export function parse(input){
       continue;
     }
     if(!current){
-      warn(ln, 'indented field has no block above it — line ignored');
+      repeat('no-block', ln, n => `line ${n + 1}: indented field has no block above it — line ignored`,
+        (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} indented lines have no block above them and were ignored`);
       continue;
     }
     if(current.ignored) continue;
@@ -365,9 +374,20 @@ export function parse(input){
         'reported-pattern has an outcome-reading but no desired or protected outcome is declared');
     }
   }
-  for(const {lines: at, names, single, many} of repeated.values()){
-    if(at.length >= 3) model.warnings.push(many(at[0], at.at(-1), at.length, names));
-    else for(const n of at) model.warnings.push(single(n));
+  for(const {lines: all, marks, names, single, many} of repeated.values()){
+    if(names.length){   // named kinds are summarised across the document
+      if(all.length >= 3) model.warnings.push(many(all[0], all.at(-1), all.length, names));
+      else for(const n of all) model.warnings.push(single(n));
+      continue;
+    }
+    for(let i = 0; i < all.length;){   // otherwise a run is lines that follow one another
+      let j = i;
+      while(j + 1 < all.length && marks[j + 1] === marks[j] + 1) j++;
+      const at = all.slice(i, j + 1);
+      if(at.length >= 3) model.warnings.push(many(at[0], at.at(-1), at.length, names));
+      else for(const n of at) model.warnings.push(single(n));
+      i = j + 1;
+    }
   }
   if(model.mode === 'monitor' && !model.optimisationPressure)
     model.warnings.push('monitor mode needs optimisation-pressure — name the target pressure this guardrail constrains');

@@ -1,4 +1,4 @@
-import {CONFIG_KEYS, BLOCK_FIELDS, parse, splitKeyLine, parseBlockStart, isLegacyLane, continuation, ID_RULE, suggestId} from './parse.js';
+import {CONFIG_KEYS, BLOCK_FIELDS, parse, splitKeyLine, canonField, parseBlockStart, isLegacyLane, continuation, ID_RULE, suggestId} from './parse.js';
 /* Pure text rewrites for /case edit-in-place. No DOM; the text is the model. */
 
 const looksLikeSetting = text => { const kv = splitKeyLine(text); return !!kv && CONFIG_KEYS.includes(kv.key); };
@@ -143,17 +143,22 @@ export function setBlockField(text, kind, id, key, value){
   }
   let end = start + 1;
   while(end < source.lines.length && (!source.lines[end].trim() || /^\s/.test(source.lines[end]) || /^\/\//.test(source.lines[end]))) end++;
-  // A field is an indented "key: …" line plus any deeper lines that continue it; both go together.
+  /* A field is an indented "key: …" line plus any deeper lines that continue it. Several lines can mean one field
+     (cost and needs both mean requires): their text is shown joined, so saving puts the edit on the first such line,
+     under the key it was written with, and removes the others. Choosing the first keeps the author's own order. */
   const matches = [];
   for(let i = start + 1; i < end; i++){
     const kv = /^\s/.test(source.lines[i]) ? splitKeyLine(source.lines[i]) : null;
-    if(kv && kv.key === key) matches.push({start: i, end: continuation(source.lines, i).end});
+    if(kv && canonField(kind, kv.key) === key) matches.push({start: i, end: continuation(source.lines, i).end, raw: kv.raw.trim()});
   }
   const val = String(value).trim();
   if(val){
-    const at = matches.at(-1);
-    if(!at) source.lines.splice(start + 1, 0, '  ' + key + ': ' + val);
-    else source.lines.splice(at.start, at.end - at.start + 1, source.lines[at.start].match(/^\s*/)[0] + key + ': ' + val);
+    const first = matches[0];
+    if(!first) source.lines.splice(start + 1, 0, '  ' + key + ': ' + val);
+    else{
+      const indent = source.lines[first.start].match(/^\s*/)[0];
+      for(const span of [...matches].reverse()) source.lines.splice(span.start, span.end - span.start + 1, ...(span === first ? [indent + first.raw + ': ' + val] : []));
+    }
   }else for(const span of [...matches].reverse()) source.lines.splice(span.start, span.end - span.start + 1);
   return joinLines(source);
 }

@@ -101,10 +101,87 @@ test('X2: the audit\'s messy document reads with only real warnings', () => {
   assert.equal(m.intendedTheory.mechanism, 'fewer manual reviews = faster bids = more fills');
   assert.deepEqual(m.protectedOutcomes.map(o => o.name), ['battery warranty', 'trader trust']);
   assert.ok(!m.warnings.some(w => /indent|unknown mode|top-level key "title"/.test(w)), m.warnings.join('\n'));
-  assert.ok(m.warnings.some(w => /unknown basis "gut feel"/.test(w)));
+  assert.ok(!m.warnings.some(w => /unknown basis/.test(w)), 'gut feel is read as a speculative concern');
 });
 
 test('X3: the review state names the missing field in the syntax\'s own words', () => {
   const p = project(parse(MONITOR_HUNT.replace('  mechanism: A shorter setup gets teams to useful shared work sooner', '')));
   assert.equal(p.verdict.line, 'Add the missing field before reviewing the proxy: intended-theory mechanism.');
+});
+
+test('C-R2: consecutive indented lines with no block above them are one warning', () => {
+  const m = parse('title: T\nquestion: Q?\n  one\n  two\n  three\n  four\nowner: O');
+  assert.ok(m.warnings.includes('lines 3-6: 4 indented lines have no block above them and were ignored'), m.warnings.join('\n'));
+  assert.equal(parse('title: T\n  one\n  two').warnings.filter(w => /no block above/.test(w)).length, 2, 'one or two stay separate');
+  const split = parse('a: 1\n  x\n  y\n  z\nb: 2\n  x\n  y\n  z').warnings.filter(w => /no block above/.test(w));
+  assert.equal(split.length, 2);
+});
+
+test('C-R2: a Case document pasted into Proxy is a few warnings, not one per line', () => {
+  const doc = `title: Fleet optimiser / Q2 build choice
+question: In Q2, do we build intraday re-optimisation, a better day-ahead forecast, or the balancing-mechanism adaptor?
+headline: Build intraday re-optimisation first; forecast second.
+status: decided
+decision: Fund intraday re-optimisation for Q2 (3 engineers, 10 weeks, £120k)
+unresolved: Whether the forecast retrain also starts in Q2 depends on two extra data-science hires
+verdict: Intraday re-optimisation returns about £180k a year for £120k of build; the forecast returns less and needs people we do not have yet.
+owner: Head of product
+date: 2026-12-05
+review-by: 2027-03-31
+reconsider: Trader overrides in the shadow trial exceed 10 a day, or wholesale spreads fall below £40/MWh.
+constraints: Capacity is 6 engineers and 3 data scientists. Warranty limit of 1.5 cycles a day is non-negotiable.
+view: brief
+option intraday: Intraday re-optimisation
+  value: About £180k a year across the 420 MW fleet (backtest, 2025 prices)
+  requires: 3 engineers for 10 weeks (£120k); trader sign-off on automated re-bids
+  downside: Traders may override too often for the uplift to show
+  reconsider: If the shadow trial shows more than 10 overrides a day
+option forecast: Day-ahead forecast retrain
+  value: £60–90k a year from a 2–4% MAE improvement
+  requires: 2 data scientists for 8 weeks, plus 2 hires not yet approved
+  downside: Gains concentrate on calm days; spike days may not improve
+option bm: Balancing-mechanism adaptor
+  value: Opens a new revenue stack, unpriced until registration is approved
+  requires: Registration approval (due 30 Nov, still outstanding); 3 engineers for 8 weeks
+  downside: Build may sit idle if approval slips
+claim uplift: Re-optimisation is worth about £180k a year
+  basis: model
+  detail: Backtest of 2025 half-hourly prices with the current dispatch engine and a 30-minute re-optimisation loop.
+  qualification: 2025 spreads were wide; a calmer year would reduce the uplift.
+  assumptions: Spreads average £55/MWh; 92% availability; no trader overrides.
+  url: https://example.com/wiki/intraday-backtest
+claim traders: Traders will use automated re-bids
+  basis: observation
+  detail: Five of six traders said in the November retro they would use it daily.
+  qualification: Stated intent, not observed behaviour.
+claim plan: The plan keeps the forecast path open
+  basis: judgement
+  detail: The Paths plan holds the forecast retrain behind the hiring decision.
+  url: /paths/
+review hires: Hiring round result
+  date: 2027-01-20
+  change: Two data-science hires approved for April starts.
+  implication: Forecast retrain can start in May without slowing re-optimisation.
+  decision: Start the forecast retrain in May; re-optimisation scope unchanged.
+`;
+  const m = parse(doc);
+  assert.ok(m.warnings.length <= 8, m.warnings.length + '\n' + m.warnings.join('\n'));
+  assert.ok(m.warnings.some(w => /^lines \d+-\d+: \d+ indented lines have no block above them/.test(w)));
+});
+
+test('C-R3: basis takes natural words, in any case, with hyphens or spaces, without a warning', () => {
+  const basisOf = word => parse('failure-theory a:\n  basis: ' + word);
+  for(const word of ['speculative', 'Speculation', 'concern', 'hunch', 'guess', 'gut feel', 'Gut-Feel'])
+    assert.equal(basisOf(word).failureTheories[0].basis, 'speculative-concern', word);
+  for(const word of ['reasoned', 'reasoning', 'mechanism', 'Reasoned argument', 'reasoned-argument'])
+    assert.equal(basisOf(word).failureTheories[0].basis, 'reasoned-mechanism', word);
+  assert.deepEqual(basisOf('gut feel').warnings.filter(w => /basis/.test(w)), []);
+  assert.match(basisOf('proven').warnings.join('\n'), /unknown basis "proven" \u2014 use reasoned-mechanism or speculative-concern/);
+});
+
+test('C-R3: the audit\'s messy document reads its first theory as a speculative concern missing only weaken-with', () => {
+  const m = parse(MESSY);
+  assert.equal(m.failureTheories[0].basis, 'speculative-concern');
+  assert.ok(!m.warnings.some(w => /unknown basis/.test(w)));
+  assert.ok(m.warnings.includes('line 14: failure theory "1" is missing weaken-with'), m.warnings.join('\n'));
 });

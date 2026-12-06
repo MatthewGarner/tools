@@ -73,9 +73,9 @@ test('C4: a non-date value for a date field is kept as text; a near-miss date is
 });
 
 test('C5: an unknown block field names itself and lists the accepted ones', () => {
-  const m = parse('option a: A\n  cost: 3 engineers\n  value: v');
+  const m = parse('option a: A\n  owner: Pat\n  value: v');
   assert.equal(m.options[0].value, 'v');
-  assert.equal(m.warnings[0], 'line 2: unknown option field "cost:". Option fields are value, requires, downside and reconsider. Line ignored.');
+  assert.equal(m.warnings[0], 'line 2: unknown option field "owner:". Option fields are value, requires, downside and reconsider. Line ignored.');
 });
 
 test('C5: an indented line under a field continues it; a field-shaped line is a field', () => {
@@ -83,7 +83,7 @@ test('C5: an indented line under a field continues it; a field-shaped line is a 
   assert.equal(m.options[0].downside, 'helps calm days, which is not where the money is');
   assert.equal(m.options[0].value, 'v more value text');
   assert.deepEqual(m.warnings, []);
-  assert.match(parse('option a: A\n  value: v\n    cost: 5').warnings[0], /unknown option field "cost:"/);
+  assert.match(parse('option a: A\n  value: v\n    owner: 5').warnings[0], /unknown option field "owner:"/);
   assert.match(parse('option a: A\n  stray words').warnings[0], /^line 2: "stray words" is not a field of option "a"/);
   const cfg = parse('decision: Approve the pilot\n  within budget\nowner: M');
   assert.equal(cfg.decision, 'Approve the pilot within budget');
@@ -119,7 +119,8 @@ test('the audit documents read as written', () => {
   assert.equal(m.options.length, 2);
   assert.equal(m.claims[0].basis, 'observation');
   assert.equal(m.reviewBy, 'end of March');
-  assert.deepEqual(m.warnings, ['line 9: unknown option field "cost:". Option fields are value, requires, downside and reconsider. Line ignored.']);
+  assert.deepEqual(m.warnings, []);
+  assert.equal(m.options[0].requires, '3 engineers');
 });
 
 test('C6: Markdown is a write-up for a reader outside the site', () => {
@@ -130,4 +131,70 @@ test('C6: Markdown is a write-up for a reader outside the site', () => {
   for(const never of ['reviewBy', 'basis: model', '(/paths/'])
     assert.ok(!md.includes(never), never);
   assert.ok(md.indexOf('Verdict') < md.indexOf('Question') && md.indexOf('Question') < md.indexOf('## Decision') && md.indexOf('## Still unresolved') < md.indexOf('Review by') && md.indexOf('Review by') < md.indexOf('## Links'));
+});
+
+const CASE_MESSY = `title: What do we build in Q2?
+status: Decided
+question: Intraday reopt or forecast v3?
+decision: Intraday reopt -> v2
+verdict: going with reopt, it pays back in <1 year
+
+option 1: Intraday re-optimisation
+  value: ~£180k/yr across 420MW fleet
+  cost: 3 engineers x 10 weeks
+  risk: trader trust in auto-rebids
+option 2: Forecast v3
+  value: 2-4% MAE improvement, maybe £60-90k/yr
+  needs: 2 DS for 8 weeks
+  downside: helps calm days more than spike days,
+    which is where the money is
+
+claim traders: Traders want it
+  basis: Observation
+  detail: 5 of 6 traders said in the retro they'd use it daily // Nov retro
+claim backtest: Backtest says £180k
+  basis: model
+  url: see confluence page "Reopt backtest v2"
+
+Owner: Matt
+Review by: end of March
+`;
+
+test('C-R1: natural field names are read as the field they mean, with no warning', () => {
+  const m = parse(['option a: A', '  Cost: 3 engineers', '  risk: trader trust', '  Benefits: 180k', '  Revisit if: spreads fall',
+    'option b: B', '  needs: 2 DS', '  cons: slow', '  upside: 60k', '  reconsider if: never',
+    'option c: C', '  depends on: data', '  Pros: cheap', '  dependencies: x', '  outcome: o', '  revisit: soon', '  downsides: d', '  effort: e'].join('\n'));
+  assert.deepEqual(m.warnings, []);
+  const [a, b, c] = m.options;
+  assert.deepEqual([a.requires, a.downside, a.value, a.reconsider], ['3 engineers', 'trader trust', '180k', 'spreads fall']);
+  assert.deepEqual([b.requires, b.downside, b.value, b.reconsider], ['2 DS', 'slow', '60k', 'never']);
+  assert.deepEqual([c.requires, c.value, c.reconsider, c.downside], ['data; x; e', 'cheap; o', 'soon', 'd']);
+});
+
+test('C-R1: synonyms belong to options only; a claim keeps its own fields', () => {
+  assert.match(parse('claim a: A\n  cost: 5').warnings[0], /unknown claim field "cost:"/);
+  assert.match(parse('option a: A\n  owner: Pat').warnings[0], /unknown option field "owner:"/);
+});
+
+test('C-R1: two lines for one field are both kept, joined in source order', () => {
+  const m = parse('option a: A\n  cost: 3 engineers x 10 weeks\n  needs: sign-off\n  requires: budget');
+  assert.equal(m.options[0].requires, '3 engineers x 10 weeks; sign-off; budget');
+  assert.deepEqual(m.warnings, []);
+});
+
+test('C-R1: editing writes back to the line the text came from; joined lines collapse onto the first', () => {
+  const one = 'option a: A\n  Cost: 3 engineers\n  value: v';
+  assert.equal(setBlockField(one, 'option', 'a', 'requires', '4 engineers'), 'option a: A\n  Cost: 4 engineers\n  value: v');
+  assert.equal(setBlockField(one, 'option', 'a', 'requires', ''), 'option a: A\n  value: v');
+  const two = 'option a: A\n  cost: one\n    more\n  value: v\n  needs: two';
+  assert.equal(setBlockField(two, 'option', 'a', 'requires', 'one; two edited'), 'option a: A\n  cost: one; two edited\n  value: v');
+});
+
+test('C-R1: the audit messy case document gives exactly one warning, and the Markdown keeps the author\'s words', () => {
+  const m = parse(CASE_MESSY);
+  assert.equal(m.warnings.length, 1);
+  assert.match(m.warnings[0], /^line 22: url "see confluence page/);
+  const md = caseMarkdown(m);
+  assert.match(md, /- \*\*What it requires:\*\* 3 engineers x 10 weeks/);
+  assert.match(md, /- \*\*Main downside:\*\* trader trust in auto-rebids/);
 });

@@ -36,7 +36,7 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     out.push('## Alternatives', '');
     for(const o of m.options){
       out.push('### ' + text(o.label), '');
-      for(const [label, key] of [['Expected value or outcome', 'value'], ['What must be true', 'requires'], ['Main downside', 'downside'], ['What would change the choice', 'reconsider']])
+      for(const [label, key] of [['Expected value or outcome', 'value'], ['What it requires', 'requires'], ['Main downside', 'downside'], ['What would change the choice', 'reconsider']])
         if(o[key]) out.push('- **' + label + ':** ' + text(o[key]));
       out.push('');
     }

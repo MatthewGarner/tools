@@ -13,6 +13,16 @@ export const BLOCK_FIELDS = {
   claim: ['basis', 'detail', 'qualification', 'assumptions', 'url'],
   review: ['date', 'change', 'implication', 'decision', 'url', 'previous'],
 };
+/* Natural names an author reaches for, read as the option field they mean (no warning). */
+const OPTION_SYNONYMS = {
+  requires: ['require', 'needs', 'need', 'cost', 'costs', 'effort', 'depends-on', 'dependencies'],
+  downside: ['downsides', 'risk', 'risks', 'cons', 'con'],
+  value: ['benefit', 'benefits', 'upside', 'pros', 'pro', 'outcome'],
+  reconsider: ['reconsider-if', 'revisit', 'revisit-if'],
+};
+const SYNONYM_OF = Object.fromEntries(Object.entries(OPTION_SYNONYMS).flatMap(([field, names]) => names.map(name => [name, field])));
+/* The field a block line means: its own name, or for an option a synonym of it. */
+export const canonField = (kind, key) => kind === 'option' && SYNONYM_OF[key] ? SYNONYM_OF[key] : key;
 const ENUMS = {status: STATUSES, view: ['brief', 'compare', 'review'], font: ['chapter', 'dm-sans'], theme: ['system', 'light', 'dark']};
 const commentValue = value => value.replace(/(^|\s)\/\/.*$/, '').trim();
 export function validDate(value){
@@ -149,6 +159,7 @@ export function parse(text){
         warn(ln, quoteText(line) + ' is not a field of ' + kind + ' "' + block.id + '". Write ' + fieldList(BLOCK_FIELDS[kind]) + ' as "name: text", one per indented line.');
         continue;
       }
+      field.key = canonField(kind, field.key);
       if(!BLOCK_FIELDS[kind].includes(field.key)){
         warn(ln, 'unknown ' + kind + ' field "' + field.raw.trim() + ':". ' + kind[0].toUpperCase() + kind.slice(1) + ' fields are ' + fieldList(BLOCK_FIELDS[kind]) + '. Line ignored.');
         ln = absorb(ln, indentOf(raw)).end;
@@ -166,7 +177,8 @@ export function parse(text){
         value = basis;
       }
       if(key === 'date' && value && ISO_SHAPED.test(value) && !validDate(value)){ warn(ln, 'date "' + value + '" is not a real calendar date. Use YYYY-MM-DD, or plain words such as "last week".'); continue; }
-      block[key] = value;
+      // Two lines for one field are both kept, in source order.
+      block[key] = block[key] && value ? block[key] + '; ' + value : (value || block[key]);
       if(key === 'url' || key === 'previous'){
         const reference = classifyReference(value);
         block[key === 'url' ? 'reference' : 'previousReference'] = reference;

@@ -108,6 +108,9 @@ A key declared twice keeps its first value (`verdict:` keeps its last).
 - `protects:` up to 20 bullets, each a protected outcome, one per line.
 - `failure-theory id:` up to 3 blocks, each needing `mechanism:`, `harmed-outcome:`,
   `guardrail:`, `basis:` (`reasoned-mechanism` or `speculative-concern`) and `weaken-with:`.
+  `basis:` also reads natural words: speculative, speculation, concern, hunch, guess, gut feel
+  mean `speculative-concern`; reasoned, reasoning, mechanism, reasoned argument mean
+  `reasoned-mechanism` (any case, hyphen or space).
   `support:` is optional. `harmed-outcome:` must match the `outcome:` line or a `protects:`
   bullet (case, spacing and punctuation round the name are ignored).
 - `reported-pattern:` one block of `proxy-reading:`, `outcome-reading:`, `outcome:`,
@@ -746,6 +749,11 @@ A field's value may continue on the indented lines under it; a continuation line
 shaped like another field (`name: …`).
 
 - `option id: Label`: `value`, `requires`, `downside`, `reconsider`.
+  Natural names are read as these, with no warning: `requires` also takes `require`, `needs`,
+  `need`, `cost`, `costs`, `effort`, `depends on`, `dependencies`; `downside` takes `downsides`,
+  `risk`, `risks`, `cons`, `con`; `value` takes `benefit`, `benefits`, `upside`, `pros`, `pro`,
+  `outcome`; `reconsider` takes `reconsider if`, `revisit`, `revisit if`. Two lines for one field
+  are both kept, joined with `; `; editing from the page puts the edit on the first of them.
 - `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`; `judgment` is read as `judgement`),
   `detail`, `qualification`, `assumptions`, `url`.
 - `review id: Label`: `date`, `change`, `implication`, `decision`, `url`, `previous`.
