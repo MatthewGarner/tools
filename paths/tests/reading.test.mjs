@@ -248,3 +248,12 @@ test('P-R4/R1: edits rewrite a dashed field in place and an inferred title line 
   assert.deepEqual(titled, [{line:0, text:'title: Battery plan'}]);
   assert.equal(parse('title: Battery plan\n\ndecision a:\n  question: q\nNOW\n  X: y [if a]').periods.length, 1);
 });
+
+test('P-R1: a first line that is a period word stays a period, even with a decision straight after it', () => {
+  for(const word of ['NOW', 'Next', 'Later', 'Q1', 'Q1 2027', 'H2', '2027', 'Backlog']){
+    const model = parse(word + '\n\ndecision a:\n  question: q\nNEXT\n  Core: x [if a]');
+    assert.equal(model.title, '', word + ' must not become the title');
+    assert.equal(find(model, 'first-line-title').length, 0, word);
+    assert.equal(model.periods[0].name, word);
+  }
+});

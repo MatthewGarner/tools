@@ -648,6 +648,7 @@ export function parse(text){
           `line ${lineNo}: period ${quote(name)} already appears on line ${period.srcLine == null ? lineNo : period.srcLine + 1} — items below continue in the existing ${quote(period.name)} period; keep one heading`);
         block = {type:'period', period};
       } else if(!fromHeading && !model.title && lineNo === firstContent && !/:$/.test(content) &&
+        !/^(now|next|later|soon|done|backlog|someday|q[1-4]|h[12]|(19|20)\d\d)\b/i.test(name) &&
         !model.periods.length && !model.decisions.length && !itemFollows(lines, index)){
         /* The first line, with nothing under it, is the plan's title and no empty period. */
         model.title = name;
