@@ -2284,8 +2284,12 @@ if(scope.wants("roadmap")){
   await tap('Owner…');
   check('roadmap: Owner… on an item with none opens an empty input', await until(async () => (await p.locator('.eip-input').count() === 1 && await p.locator('.eip-input').inputValue() === '')));
   await p.locator('.eip-input').fill('Priya');
+  // An edit that makes the card taller resizes the artefact. That resize must not paint it a second time.
+  await p.evaluate(() => { window.__paints = 0; new MutationObserver(() => { window.__paints++; }).observe(document.getElementById('preview'), {childList: true}); });
   await p.keyboard.press('Enter');
   const o = await untilValue(src, v => v.includes('[owner:'));
+  await p.waitForTimeout(600);
+  check('roadmap: an edit that changes the card height paints the artefact once', await p.evaluate(() => window.__paints) === 1);
   check('roadmap: Owner… writes the tag after the status, before the note', o.includes('Offline downloads [at risk] [owner: Priya] -- n'));
   await tap('Key…');
   await p.locator('.eip-input').fill('LAN 1');

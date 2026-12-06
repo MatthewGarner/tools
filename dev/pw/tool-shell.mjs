@@ -466,6 +466,8 @@ for(const dir of SHELLS){
       const wc = await browser.newContext(laptopOpts), wp = await wc.newPage();
       if(dir === 'gauge') await wc.addInitScript(() => { if(!localStorage.getItem('__seeded')){ localStorage.setItem('__seeded', '1'); localStorage.setItem('gauge-saved', JSON.stringify([{name: 'Weekly question set', src: 'title: Weekly questions\nWill requests arrive on time? :: prob'}])); } });
       await wp.goto(originOf(dir) + '/' + dir + '/', {waitUntil: 'networkidle'}); await ready(wp);
+      /* Premortem's example register is not stored until the reader changes it (an untouched example is not work) */
+      if(dir === 'premortem'){ await wp.fill('[data-field="title"]', 'Launch premortem'); await wp.waitForFunction(() => !!localStorage.getItem('premortem:index')); }
       await fileItem(wp, 'Your work…');
       const wd = wp.getByRole('dialog', {name: panelName}); await wd.waitFor();
       const titles = await sectionTitles(wd), row = wd.locator('section[data-sec=workspaces] li').first();
@@ -483,7 +485,7 @@ for(const dir of SHELLS){
       ok((await sectionTitles(wd))[0] === entry.workspaces, `${dir}: restoring it returns it to the head of the dialog`);
       await wd.locator('section[data-sec=workspaces] a.recent-open').first().click();
       await wp.waitForLoadState('networkidle'); await ready(wp);
-      const opened = dir === 'gauge' ? (await docOf(wp)).includes('Weekly questions') : (await wp.locator(framed).first().inputValue()) === 'Lantern 2.0 launch';
+      const opened = dir === 'gauge' ? (await docOf(wp)).includes('Weekly questions') : (await wp.locator(framed).first().inputValue()) === 'Launch premortem';
       ok(opened, `${dir}: opening a ${entry.workspaces.toLowerCase()} record from Your work loads that record`);
       await wc.close();
     }

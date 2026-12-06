@@ -81,7 +81,7 @@ export async function verifyRegularWork(browser,base,out){
   assert.equal(await page.evaluate(()=>localStorage.getItem('roadmap-src')),currentSource);
   assert.equal(new URL(page.url()).search,'');
   // Native Premortem is continued; saved-copy URL imports still mint a separate ID.
-  await page.goto(base+'/premortem/');await recentReady(page);await page.goto(base+'/explore/');await openToolsWork(page);
+  await page.goto(base+'/premortem/');await recentReady(page);await page.fill('[data-field="title"]','Launch premortem');await page.waitForFunction(()=>!!localStorage.getItem('premortem:index'));await page.goto(base+'/explore/');await openToolsWork(page);
   await page.getByLabel('Find saved work',{exact:true}).fill('Premortem');await page.locator('[data-work-kind=workspace]').click();
   await page.locator('#workspace').waitFor();
   assert.equal(await page.locator('#importstrip').isVisible(),false);

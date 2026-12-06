@@ -1520,7 +1520,7 @@ watchNarrowBucket(previewEl, rerender);
 new ResizeObserver(() => {
   const widthChanged = previewEl.clientWidth !== previousStageWidth;
   previousStageWidth = previewEl.clientWidth;
-  const reflowNow = !!model && fitReflows(model.style === 'board' ? 1440 : chapterNativeWidth(model), renderWidth() < 520 && !!renderWidth());
+  const reflowNow = !!(model && fitReflows(model.style === 'board' ? 1440 : chapterNativeWidth(model), renderWidth() < 520 && !!renderWidth()));
   const capacityChanged = model?.style === 'board' && boardCapacity(model) !== boardCapacityLast;
   // Inspector margins only change zoom in reading view. Replacing the SVG
   // there would detach the card that regains focus when its receipt closes.
