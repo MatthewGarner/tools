@@ -22,7 +22,7 @@ import {renderDayStackExport} from './render-export.js';
 import {renderStack, MERIT_PALETTE} from '../merit-order/diagram.js';
 import {GB_TODAY} from '../merit-order/model.js';
 import {encodeDayState, decodeDayState, setParam} from './state.js';
-import {readHashState, writeHashState} from '../../assets/series.js';
+import {readHashState, writeHashState, stateChangedFromBoot} from '../../assets/series.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {debounced} from '../../assets/schedule.js';
@@ -41,6 +41,7 @@ async function boot(){
   /* the scrub starts at 00:00, where Play starts too — landing on 18:00 and then
      jumping back to midnight the moment you pressed Play read as a glitch */
   let p = {...DAY_DEFAULTS}, preset = null, hour = 0, result = null;
+  const urlDirty = stateChangedFromBoot();
   let hashTimer = null, lastPriceSvg = '', lastStackSvg = '';
 
   const restored = decodeDayState(await readHashState());
@@ -139,7 +140,8 @@ async function boot(){
     }
     syncChips();
     clearTimeout(hashTimer);
-    hashTimer = setTimeout(() => writeHashState(encodeDayState(p, preset)), 400);
+    const saved = encodeDayState(p, preset);
+    if(urlDirty(saved)) hashTimer = setTimeout(() => writeHashState(saved), 400);   // an untouched page leaves its URL clean
   }
 
   function syncChips(){

@@ -74,3 +74,43 @@ try{
   console.log('PASS Energy merit-order and frequency: slider tracks reach 3:1 in light and dark, desktop and phone');
  }finally{await browser2.close();}
 }
+
+/* An Energy page the reader has not touched writes nothing: a clean URL, nothing in localStorage, and one Back press
+   leaves it. The first real change writes the model to the URL; a link that carries that model opens to it and stays put.
+   (Frequency, Merit order and Intraday used to write their default state into the URL two seconds after opening.) */
+{
+ const browser3=await chromium.launch();
+ try{
+  for(const tool of ['cycles','risk','frequency','merit-order','intraday']) for(const [seen,viewport] of [['desktop',{width:1280,height:800}],['phone',{width:390,height:844}]]){
+   const context=await browser3.newContext({viewport,reducedMotion:'reduce'});
+   const page=await context.newPage();
+   await page.goto('about:blank');
+   await page.goto(route(tool),{waitUntil:'networkidle'}); await page.locator('#verdict:not([hidden])').waitFor();
+   await page.waitForTimeout(1500);   // KEPT SETTLE: the URL write is debounced ~400ms after a render, so a stray write has landed by now
+   const untouched=await page.evaluate(()=>({hash:location.hash,keys:Object.keys(localStorage)}));
+   assert.equal(untouched.hash,'',`${tool} (${seen}): an untouched page has a clean URL, found ${untouched.hash.slice(0,40)}`);
+   assert.deepEqual(untouched.keys,[],`${tool} (${seen}): an untouched page saves nothing`);
+   await page.goBack();
+   assert.equal(page.url(),'about:blank',`${tool} (${seen}): one Back press leaves the page`);
+   await page.goForward(); await page.locator('#verdict:not([hidden])').waitFor();
+   if(['cycles','risk'].includes(tool)){
+    if(seen==='phone'){await context.close();continue;}   // the phone edits through the card menu; the desktop editor is enough to prove the first change writes
+    if(!(await page.locator('.cm-content').first().isVisible())) await page.locator('#railtab').click();   // the source rail opens collapsed on a first visit
+    await page.locator('.cm-content').first().click(); await page.keyboard.press('ControlOrMeta+End'); await page.keyboard.type(' ');
+    await page.keyboard.type('# note');
+   }else{
+    const range=page.locator('input[type=range]').first();
+    await range.focus(); await page.keyboard.press('ArrowRight');
+   }
+   await page.waitForFunction(()=>location.hash.length>10,null,{timeout:4000}).catch(()=>assert.fail(`${tool} (${seen}): the first change writes the model to the URL`));
+   const hash=await page.evaluate(()=>location.hash);
+   const verdict=await page.locator('#verdict').textContent();
+   const shared=await context.newPage(); await shared.goto(route(tool)+hash,{waitUntil:'networkidle'}); await shared.locator('#verdict:not([hidden])').waitFor();
+   await shared.waitForTimeout(1500);   // KEPT SETTLE: as above
+   assert.equal(await shared.locator('#verdict').textContent(),verdict,`${tool} (${seen}): a shared link opens to the model it carries`);
+   assert.equal(await shared.evaluate(()=>location.hash),hash,`${tool} (${seen}): and leaves its URL as it found it`);
+   await context.close();
+  }
+  console.log('PASS Energy pages: untouched means a clean URL and nothing saved; the first change writes; a shared link opens to its model and stays put');
+ }finally{await browser3.close();}
+}

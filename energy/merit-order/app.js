@@ -10,7 +10,7 @@ import {renderStack, toMarkdown, buildVerdict, buildVerdictParts, outcomeLine, i
 import {buildStack, applyAdv, editAdv, importsOffer} from './stack.js';
 import {DEFAULT_PARAMS, CONDITIONS, paramsFor, conditionNote, WORLDS} from './scenarios.js';
 import {encodeStateV2, decodeStateV2} from './state.js';
-import {readHashState, writeHashState} from '../../assets/series.js';
+import {readHashState, writeHashState, stateChangedFromBoot} from '../../assets/series.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
@@ -37,6 +37,7 @@ async function boot(){
   /* ---- state ---- */
   let state = {world: 'gbToday', condition: null, params: {...WORLDS.gbToday.params}, adv: {}};
   let hashTimer = null;
+  const urlDirty = stateChangedFromBoot();
   let wasNegative = false, lastMarginalName;
   let note = '';   // one-sentence explanation after a Conditions chip that changed nothing; cleared by the next edit
 
@@ -432,7 +433,8 @@ async function boot(){
     if(settle) lastMarginalName = result.marginalName;
 
     clearTimeout(hashTimer);
-    hashTimer = setTimeout(() => writeHashState(encodeStateV2(state)), 400);
+    const saved = encodeStateV2(state);
+    if(urlDirty(saved)) hashTimer = setTimeout(() => writeHashState(saved), 400);   // an untouched page leaves its URL clean
   }
 
   /* ---- exports ---- */
