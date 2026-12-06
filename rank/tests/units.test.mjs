@@ -2,8 +2,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readValue, readWeeks, readNeeds, dist, sample, normalCdf, choosePlan, bestPlan, SEARCH_NODE_CAP, planUnits, unitsVerdict, fmtMoney,
-  N, N_TEXT, Z90, isSettledIn, isSettledOut, isContested, runsShare} from '../units.js';
+  N, N_TEXT, SEED, Z90, isSettledIn, isSettledOut, isContested, runsShare} from '../units.js';
 import {verdictCopy} from '../engine.js';
+import {mulberry32} from '../../assets/series.js';
 import {UNITS_EXAMPLES} from '../units-examples.js';
 
 const rows = list => list.map(([name, v, w, needs = '']) => ({name, v, w, needs}));
@@ -558,4 +559,75 @@ test('K1: the footnote and the rule say what the plan is; a cut-short search is 
   assert.ok(out.summary.includes(verdict.body.trim()) && out.summary.startsWith(verdict.headline), 'the embed summary is the page verdict');
   assert.ok(out.html.includes(rowsHtml(r)) && out.html.includes(unitsFootnote(r).replace(/&/g, '&amp;')), 'the embed draws the page rows and footnote');
   assert.ok(out.html.includes(verdict.body.trim().replace(/&/g, '&amp;')));
+});
+
+/* ---------- L1: what makes a tight plan safe ---------- */
+/* A direct computation from the same draws, written afresh: per-row streams, Box-Muller pairs, the central plan's set, each candidate's closure. */
+function safest(list, cap){
+  const r = plan(list, cap), m = list.length, byIdx = r.items.slice().sort((a, b) => a.i - b.i);
+  const dV = list.map(([, v]) => { const x = readValue(v); return dist(x.lo, x.hi); }), dW = list.map(([, , w]) => { const x = readWeeks(w); return dist(x.lo, x.hi); });
+  const zV = [], zW = [];
+  for(let j = 0; j < m; j++){ const rand = mulberry32(Math.imul(SEED ^ (j + 1), 0x9E3779B1) ^ 0x85EBCA6B); zV.push([]); zW.push([]);
+    for(let s = 0; s < N; s++){ const u1 = rand(), u2 = rand(), R = Math.sqrt(-2 * Math.log(1 - u1)), a = 2 * Math.PI * u2; zV[j].push(R * Math.cos(a)); zW[j].push(R * Math.sin(a)); } }
+  const inPlan = byIdx.filter(x => x.inPlan).map(x => x.i), need = new Map(byIdx.map(x => [x.i, new Set(closure(byIdx, x.i))]));
+  const needed = i => inPlan.some(k => k !== i && need.get(k).has(i));
+  const fit = r.plan.fitShare;
+  const cands = inPlan.filter(i => byIdx[i].value > 0 && !needed(i));
+  const out = cands.map(c => {
+    const drop = new Set([c]); let grew = true;
+    while(grew){ grew = false; for(const e of inPlan) if(!drop.has(e) && byIdx[e].value <= 0 && inPlan.some(k => need.get(k).has(e)) && inPlan.filter(k => need.get(k).has(e)).every(k => drop.has(k))){ drop.add(e); grew = true; } }
+    let ok = 0; const lost = [];
+    for(let s = 0; s < N; s++){
+      let w = 0, l = 0;
+      for(const i of inPlan){ const wi = sample(dW[i], zW[i][s]); if(drop.has(i)) l += sample(dV[i], zV[i][s]); else w += wi; }
+      if(w <= cap + 1e-9) ok++; lost.push(l);
+    }
+    lost.sort((a, b) => a - b);
+    return {name: byIdx[c].name, also: [...drop].filter(x => x !== c).map(x => byIdx[x].name), fit: ok / N, lost: (lost[N / 2 - 1] + lost[N / 2]) / 2};
+  });
+  const good = out.filter(x => x.fit >= .8).sort((a, b) => a.lost - b.lost), pick = good[0] || out.slice().sort((a, b) => b.fit - a.fit || a.lost - b.lost)[0];
+  return {r, fit, pick, out};
+}
+const closure = (items, i) => { const seen = new Set(), st = [...items[i].needs]; while(st.length){ const k = st.pop(); if(seen.has(k)) continue; seen.add(k); st.push(...items[k].needs); } return seen; };
+const saferText = p => p && ('Leaving out ' + p.name + (p.also.length ? ', and ' + p.also.join(' and ') + ' with it,' : '') + ' makes it fit in ' + runsShare(p.fit) + ' of runs and costs about ' + fmtMoney(p.lost) + ' a year.');
+test('L1: the tracker table at 26 weeks says what to drop to be safe, and the numbers are the draws\' own', () => {
+  const {r, fit, pick} = safest(TRACKER26, 26), body = unitsVerdict(r).body;
+  assert.ok(fit < .67);
+  assert.ok(body.includes('it fits in 26 weeks in ' + runsShare(fit) + ' of runs. ' + saferText(pick)), body);
+  assert.ok(pick.fit >= .8, 'a reduced plan that reaches 80% exists here');
+  assert.equal(Math.round(r.plan.safer.fit * 100), Math.round(pick.fit * 100));
+  assert.ok(Math.abs(r.plan.safer.lost - pick.lost) < 1e-6 * pick.lost);
+});
+test('L1: a plan that fits in 67% or more says nothing of the kind', () => {
+  const r = plan(UNITS_EXAMPLES[0].items, 28);
+  assert.ok(r.plan.fitShare >= .67);
+  assert.doesNotMatch(unitsVerdict(r).body, /Leaving out/);
+});
+test('L1: dropping an item also drops the enabler nothing else needs, and says so', () => {
+  const list = [['Base', '0', '4'], ['A', '100k', '4-12', 'Base'], ['B', '2k', '1']], {r, fit, pick} = safest(list, 12);
+  assert.ok(fit < .67 && pick.name === 'A' && pick.also.join() === 'Base', JSON.stringify(pick));
+  assert.ok(unitsVerdict(r).body.includes('fits in 12 weeks in ' + runsShare(fit) + ' of runs. ' + saferText(pick)));
+  assert.match(unitsVerdict(r).body, /Leaving out A, and Base with it, makes it fit in/);
+});
+test('L1: an enabler another kept item needs stays, so only the item goes', () => {
+  const list = [['Base', '0', '20-40'], ['A', '50k', '2-4', 'Base'], ['B', '40k', '2-4', 'Base']], {r, fit, pick, out} = safest(list, 34.5);
+  assert.ok(fit < .67 && out.every(x => x.also.length === 0), JSON.stringify(out));
+  assert.ok(unitsVerdict(r).body.includes(saferText(pick)));
+});
+test('L1: when no single drop reaches 80%, the one with the highest fit is named', () => {
+  const list = [['Base', '0', '20-40'], ['A', '50k', '2-4', 'Base'], ['B', '40k', '2-4', 'Base']], {r, pick, out} = safest(list, 34.5);
+  assert.ok(out.every(x => x.fit < .8), JSON.stringify(out));
+  assert.equal(pick.fit, Math.max(...out.map(x => x.fit)));
+  assert.ok(unitsVerdict(r).body.includes(saferText(pick)));
+});
+test('L1: a single-item plan has no candidate and says nothing', () => {
+  const r = plan([['A', '10k', '4-12']], 7);
+  assert.ok(r.plan.fitShare < .67 && r.plan.safer === null);
+  assert.doesNotMatch(unitsVerdict(r).body, /Leaving out/);
+});
+test('L1: the Markdown and the embed carry the same sentence', async () => {
+  const r = plan(TRACKER26, 26), sentence = unitsVerdict(r).body.match(/Leaving out [^.]*\./)[0];
+  assert.ok(unitsMarkdown({result: r, verdict: unitsVerdict(r), items: rows(TRACKER26)}).includes(sentence));
+  const {definition} = await import('../../embed/definitions/rank.js'), s = structuredClone(definition.initialState); s.u = {i: TRACKER26.map(([a, b, c, d = '']) => [a, b, c, d]), c: 26};
+  assert.ok(definition.views.plan.render(s, {}).summary.includes(sentence));
 });

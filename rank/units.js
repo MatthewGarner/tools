@@ -157,6 +157,7 @@ export function choosePlan(val, wk, tcOrder, cap, pulled, rates, bundled, allowe
    found stands, with info.exact = false. The same function plans the central case and every run.
    Returns the chosen items in sequence (needs first, then bundles by value per week), as choosePlan does with the same
    `pulled`, `rates` and `bundled` outputs. */
+export const SAFE_BELOW = 0.67, SAFE_FIT = 0.8;   // say what makes a plan safer when it fits in fewer than 67% of runs; prefer a drop that reaches 80%
 export const SEARCH_NODE_CAP = 4000;
 const EPS = 1e-9, same = (a, b) => Math.abs(a - b) <= EPS * Math.max(1, Math.abs(a), Math.abs(b));
 const dependentsCache = new WeakMap();
@@ -308,6 +309,23 @@ export function planUnits({items = [], cap} = {}){
   const maskable = m <= 52, setCounts = new Map();
   const keyOf = sq => { if(maskable){ let k = 0; for(const j of sq) k += Math.pow(2, j); return k; } return sq.slice().sort((a, b) => a - b).join(','); };
   const centralKey = keyOf(seq);
+  /* what would make the plan safer: each in-plan item with a value of its own that no other in-plan item needs, dropped with
+     any zero-value enabler nothing left needs. Judged on the same draws the runs below already use. */
+  const needsClosure = j => new Set(g.tcOrder[j]);
+  const candidates = [];
+  for(const c of seq){
+    if(!(cVal[c] > 0) || seq.some(k => k !== c && needsClosure(k).has(c))) continue;
+    const drop = new Set([c]);
+    for(let grew = true; grew;){
+      grew = false;
+      for(const e of seq){
+        if(drop.has(e) || cVal[e] > 0) continue;
+        const users = seq.filter(k => needsClosure(k).has(e));
+        if(users.length && users.every(k => drop.has(k))){ drop.add(e); grew = true; }
+      }
+    }
+    candidates.push({c, drop: [...drop], enablers: [...drop].filter(x => x !== c), fit: 0, lost: new Float64Array(N)});
+  }
   const val = new Float64Array(m), wk = new Float64Array(m);
   const inCount = new Float64Array(m), totW = new Float64Array(N), totV = new Float64Array(N);
   let fits = 0, cutShort = 0;
@@ -323,6 +341,12 @@ export function planUnits({items = [], cap} = {}){
     for(const j of seq){ tw += wk[j]; tv += val[j]; }
     totW[s] = tw; totV[s] = tv;
     if(tw <= capW + 1e-9) fits++;
+    for(const cd of candidates){
+      let dw = 0, dv = 0;
+      for(const j of cd.drop){ dw += wk[j]; dv += val[j]; }
+      cd.lost[s] = dv;
+      if(tw - dw <= capW + 1e-9) cd.fit++;
+    }
   }
   const sw = Float64Array.from(totW).sort(), sv = Float64Array.from(totV).sort();
 
@@ -376,7 +400,14 @@ export function planUnits({items = [], cap} = {}){
     const b = bundleOf(nextJ);
     return {name: live[nextJ].name, withNeeds: b.length > 0, weeks: cWk[nextJ] + sumOf(b, cWk), range: b.length ? null : [live[nextJ].w.lo, live[nextJ].w.hi]};
   })();
-  Object.assign(plan, {exact: centralInfo.exact, cutShort, greedy, next});
+  let safer = null;
+  if(seq.length > 1 && plan.fitShare < SAFE_BELOW && candidates.length){
+    const scored = candidates.map(cd => ({cd, fit: cd.fit / N, lost: quantile(Float64Array.from(cd.lost).sort(), .5)}));
+    const good = scored.filter(x => x.fit >= SAFE_FIT).sort((a, b) => a.lost - b.lost || seq.indexOf(a.cd.c) - seq.indexOf(b.cd.c));
+    const pick = good[0] || scored.sort((a, b) => b.fit - a.fit || a.lost - b.lost)[0];
+    safer = {name: live[pick.cd.c].name, also: pick.cd.enablers.map(j => live[j].name), fit: pick.fit, lost: pick.lost};
+  }
+  Object.assign(plan, {exact: centralInfo.exact, cutShort, greedy, next, safer});
   const order = orderJ.map(rowOf);
   return {order, rows: order.map(i => byRow.get(i)), items: out, plan, warnings, symbol, n: N, cap: capW, readable: m};
 }
@@ -439,6 +470,10 @@ export function unitsVerdict(r){
   parts.push('The plan is worth ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)) +
     ' a year and takes ' + range(plan.weeksP5, plan.weeksP95, v => String(Math.round(v))) + ' weeks; it fits in ' + capText +
     ' in ' + runsShare(plan.fitShare) + ' of runs.');
+  if(plan.safer){
+    const sf = plan.safer;
+    parts.push('Leaving out ' + sf.name + (sf.also.length ? ', and ' + joinNames(sf.also) + ' with it,' : '') + ' makes it fit in ' + runsShare(sf.fit) + ' of runs and costs about ' + fmtMoney(sf.lost, symbol) + ' a year.');
+  }
   if(plan.greedy){
     const g = plan.greedy;
     parts.push('Taking items strictly by value per week would ' + (g.leaveOut.length ? 'leave out ' + joinNames(g.leaveOut) : 'give a different set of items') +
