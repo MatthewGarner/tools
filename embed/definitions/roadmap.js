@@ -10,4 +10,4 @@ const v1=sourceDefinition({id:'roadmap',title:'Roadmap',description:'An editable
 // Versions 1 and 2 stay frozen as published.
 // Version 4: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
 // Version 5: a span written after the note or link is read; a bare period word that is no column warns.
-export const definition={...v1,version:6};
+export const definition={...v1,version:7};
