@@ -45,20 +45,34 @@ test('the parse warning no longer claims "never" when the figure is a few percen
 });
 
 /* ---------- parameters a structure line does not read are named, and the line is not used ---------- */
-const UNREAD = [
+/* a wrong UNIT on a number keeps the line out (the magnitude may be wrong); an unknown WORD is ignored and named, and the rest is drawn */
+const UNIT = [
   ['floor: 70 share 80 kg', /^line 2: floor: unrecognised unit "kg", line not used\. A floor reads a level, "share N%" and "fee N"/],
   ['floor: 70 share 60 percent', /^line 2: floor: unrecognised unit "percent", line not used\./],
-  ['floor: 70 shere 60%', /^line 2: floor: unrecognised "shere", line not used\. A floor reads/],
   ['toll: 95 fee 5 gbp', /^line 2: toll: unrecognised unit "gbp", line not used\. A toll reads a fixed payment and "fee N"/],
-  ['toll: 95 fixd', /^line 2: toll: unrecognised "fixd", line not used\./],
   ['insure: premium 6 attach 65 limit 30 pounds', /^line 2: insure: unrecognised unit "pounds", line not used\. Cover reads "premium P", "attach A" and "limit L"/],
-  ['insure: premium 6 attach 65 deductible 5', /^line 2: insure: unrecognised "deductible", line not used\./],
 ];
-for(const [line, re] of UNREAD)
-  test('unread parameter: "' + line + '" is named and the line is not used', () => {
+for(const [line, re] of UNIT)
+  test('unread unit: "' + line + '" is named and the line is not used', () => {
     const m = parse('merchant: 60..180\n' + line);
     assert.ok(m.warnings.some(w => re.test(w)), m.warnings.join(' | '));
     assert.equal(m.structures.length, 0);
+  });
+
+const WORD = [
+  ['floor: 70 shere 60%', 'floor', 'shere', /A floor reads a level, "share N%" and "fee N"/, p => p.level === 70 && p.share === 1],
+  ['floor: 70 sha', 'floor', 'sha', /A floor reads/, p => p.level === 70 && p.share === 1],
+  ['toll: 95 coffee 5', 'toll', 'coffee', /A toll reads a fixed payment and "fee N"/, p => p.fixed === 95 && p.fee === 0],
+  ['toll: 95 fixd', 'toll', 'fixd', /A toll reads/, p => p.fixed === 95],
+  ['insure: premium 6 attach 65 deductible 5', 'insure', 'deductible', /Cover reads "premium P", "attach A" and "limit L"/, p => p.premium === 6 && p.attach === 65 && p.limit === Infinity],
+];
+for(const [line, kind, word, reads, ok] of WORD)
+  test('unread word: "' + line + '" is ignored and named, and the structure is still drawn', () => {
+    const m = parse('merchant: 60..180\n' + line);
+    const w = m.warnings.find(x => x.startsWith('line 2: ' + kind + ': unrecognised "' + word + '", ignored. '));
+    assert.ok(w && reads.test(w), m.warnings.join(' | '));
+    assert.equal(m.structures.length, 1, 'the readable parts are drawn');
+    assert.ok(ok(m.structures[0].params), JSON.stringify(m.structures[0].params));
   });
 
 test('unread parameter: every form accepted on purpose still reads, with no warning', () => {

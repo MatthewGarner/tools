@@ -118,8 +118,10 @@ export function parse(text){
       const unitLike = new RegExp(NUM + '\\s*' + esc).test(body) && !new RegExp(esc + '\\s+' + NUM).test(body);
       const reads = {floor: 'A floor reads a level, "share N%" and "fee N"', toll: 'A toll reads a fixed payment and "fee N"',
         insure: 'Cover reads "premium P", "attach A" and "limit L"'}[kind];
-      warn(kind + ': unrecognised ' + (unitLike ? 'unit ' : '') + '"' + tok + '", line not used. ' + reads);
-      continue;
+      /* a wrong unit on a number keeps the line out (the magnitude may be wrong); an unknown word is named and
+         ignored while the readable parameters are still drawn, so a half-typed "floor: 70 sha" does not flicker */
+      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '", line not used. ' + reads); continue; }
+      warn(kind + ': unrecognised "' + tok + '", ignored. ' + reads);
     }
 
     if(kind === 'floor'){

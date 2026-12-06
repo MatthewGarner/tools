@@ -792,7 +792,7 @@ optional trailing `"label"`):
 
 **What it warns about:** unknown palette / accent; an unrecognised line kind; a bad or
 inverted merchant range; a second merchant line (ignored); a parameter not applicable to its
-structure; a parameter or unit it does not read (`floor: 70 share 80 kg`: named, and the line is not used); a missing required parameter; honesty checks (a floor or a toll above P95 or at or
+structure; a unit it does not read on a number (`floor: 70 share 80 kg`: named, and the line is not used) or a word it does not read (`toll: 95 coffee 5`: named and ignored, the rest is drawn); a missing required parameter; honesty checks (a floor or a toll above P95 or at or
 below P5; an insurance attach above P95, or at the fitted median); a floor with `share 0%` (a
 fixed payment, i.e. a toll); an insurance `limit 0` (it can never pay).
 
