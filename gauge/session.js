@@ -511,9 +511,7 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     if(r.ok) syncRoundState(r.data);
     return r;
   });
-  /* A participant who looks away while the room reveals comes back to a page that still says "you can edit them until then".
-     When the page is brought to the front again it asks the relay once (a single status read, throttled; not a poll) and
-     says what is true. */
+  /* back at the page after a reveal: one throttled status read (not a poll), then say what is true */
   let lastLook = Date.now();
   const lookAgain = async () => {
     if(document.visibilityState === 'hidden' || Date.now() - lastLook < 3000) return;

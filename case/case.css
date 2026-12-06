@@ -23,5 +23,5 @@ dialog{box-sizing:border-box;width:min(720px,calc(100vw - 32px));max-height:90vh
 
 /* Closed rail: no tab. The toolbar's Edit source button opens it (Timeline's pattern); a chevron here sat on the kicker. */
 .workspace.collapsed .railtab,.workspace.focus-artefact .railtab{display:none}
-/* Open rail: the chevron that closes it sits on the hairline between rail and stage. Give it the room the other workspace tools leave (28px from its centre to the first text) and the page's ink at rest, which the dimmed muted ink did not give on either paper. */
+/* Open rail: room and ink for the chevron on the hairline (28px to the text, as the other tools) */
 @media(min-width:761px){.workspace:not(.collapsed):not(.focus-artefact) .stage{padding-left:28px}.workspace:not(.collapsed):not(.focus-artefact) .railtab{color:var(--case-ink);opacity:.72}.workspace:not(.collapsed):not(.focus-artefact):hover .railtab,.workspace:not(.collapsed):not(.focus-artefact) .railtab:focus-visible{opacity:1}}

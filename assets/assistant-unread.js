@@ -3,7 +3,7 @@
    never inside the warnings list, so no warning count includes it. Loaded the first time the page lists a warning
    (assistant-items.js); the test itself is pure (unread-source.js).
    A page whose warnings list is out of sight on a phone (Gauge) shows the same warnings in a block marked
-   data-warnings-mirror; the line goes there too, as the last thing in the block, so it can be seen where the warnings are. */
+   data-warnings-mirror; the line is copied last in that block. */
 import {mostlyUnread, UNREAD, UNREAD_NOTE} from './unread-source.js';
 import {assistantTarget} from './assistant-target.js';
 

@@ -1,8 +1,7 @@
 /* The assistant round trip on a tool with a DSL.md section: what File > Copy syntax for an assistant and Paste source do,
    a fenced answer pasted over the whole document, and the unread-source line. See assistant-paste.js and
-   assistant-unread.js. `tool` is the DSL.md section; `reset` is the page's "new document" step, where it has one; `unreadLines` is, for a tool whose
-   parser reads prose as something (Bets, Map), the function from source to the numbers of the lines it made nothing of: such a page
-   also tells `warns` 'warnings-rendered' each time it draws, because with no warning in the list nothing else moves. */
+   assistant-unread.js. `tool` is the DSL.md section; `reset` is the page's "new document" step, where it has one; `unreadLines` (Bets, Map): source to the
+   numbers of lines the parser made nothing of; such a page fires 'warnings-rendered' on `warns` each draw. */
 import {offer} from './recent-ui.js';
 
 export function mountAssistantItems({tool, editor, warns = document.getElementById('warns'), reset, copyOnly = false, unreadLines}){
