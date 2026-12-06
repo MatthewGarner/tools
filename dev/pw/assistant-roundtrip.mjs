@@ -124,29 +124,107 @@ for(const [view, options, phone] of CONTEXTS){
   await context.close();
 }
 
-/* ---- Part C: a foreign document gets the line that points at Copy syntax; its own source does not ---- */
+/* ---- Part C: a foreign document gets the line that points at Copy syntax (in the warnings list's own place, size and
+   ink), and the status says so; its own source does not. The seven tools whose parsers can say "not read". ---- */
 {
-  const context = await browser.newContext({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce', serviceWorkers: 'block'});
-  const page = await context.newPage(), errors = trackErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(BASE + '/case/', {waitUntil: 'networkidle'});
-  await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+  const SEVEN = [
+    ['proxy', BASE + '/proxy/', 'Proxy Hunt'], ['roadmap', BASE + '/roadmap/', 'Roadmap'], ['timeline', BASE + '/timeline/', 'Timeline'],
+    ['gauge', BASE + '/gauge/', 'Gauge'], ['energy/cycles', EBASE + '/cycles/', 'Cycle budget'], ['energy/risk', EBASE + '/risk/', 'Risk transfer'],
+    ['case', BASE + '/case/', 'Case file'],
+  ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;
-  const line = 'Most of this was not read as Case file syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.';
-  await installClipboard(page, {text: note});
-  await fileMenuItem(page, 'Paste source', false);
-  await page.locator('[data-unread-note]').waitFor(); 
-  ok('case: a Markdown note shows the line above the warnings', await page.locator('[data-unread-note]').innerText() === line);
-  ok('case: the line sits directly above the warnings list and is not a warning', await page.evaluate(() => document.querySelector('[data-unread-note]').nextElementSibling === document.getElementById('warns') && !document.getElementById('warns').contains(document.querySelector('[data-unread-note]'))));
-  await page.waitForTimeout(1200);   // KEPT SETTLE: as above, the status waits a quiet 250ms for the warnings list
-  const warnings = await page.locator('#warns li').count();
-  ok(`case: the status counts the tool's own warnings only (${warnings})`, warnings > 0 && (await status(page)).endsWith(` ${warnings} warning${warnings === 1 ? '' : 's'} below the editor.`));
-  await installClipboard(page, {text: '```dsl\n' + exampleOf(md, 'case') + '\n```'});
-  await fileMenuItem(page, 'Paste source', false);
-  await until(async () => (await page.locator('[data-unread-note]').count()) === 0);
-  ok('case: its own example takes the line away again', await page.locator('#warns li').count() === 0);
-  ok('case: no console or page errors', errors.length === 0);
-  await context.close();
+  const line = name => `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;
+  const shots = process.env.SHOT_DIR;
+  for(const [view, options, phone] of CONTEXTS){
+    const context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    for(const [section, path, name] of SEVEN){
+      const where = `${section} at ${view}`, page = await context.newPage(), errors = trackErrors(page);
+      page.setDefaultTimeout(8000);
+      await page.goto(path, {waitUntil: 'networkidle'});
+      await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+      await installClipboard(page, {text: note});
+      await fileMenuItem(page, 'Paste source', phone);
+      await page.locator('[data-unread-note]').waitFor({state: 'attached'});
+      await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms, a worker may follow, and the status waits a quiet 250ms
+      const warnings = await page.locator('#warns li').count(), said = await status(page);
+      /* what the person can see before opening anything: is the list on screen, and is there a control named for the source */
+      const listShown = await page.locator('#warns').isVisible();   // in the layout (a phone scrolls to it); false when the rail is collapsed
+      const hasSourceControl = await page.locator('#railtab:visible, #editsource:visible').filter({hasText: /source/i}).count() + await page.locator('#railtab:visible[aria-label*="source" i], #editsource:visible[aria-label*="source" i]').count() > 0;
+      process.stdout.write(`  ${where}: list on screen ${listShown}, control named for the source ${hasSourceControl}\n`);
+      const count = `${warnings} warning${warnings === 1 ? '' : 's'}`;
+      const want = `Source replaced (11 lines). Most of it was not read as ${name} syntax. Undo brings the last one back. ${count}${!listShown && hasSourceControl ? ': open the source to read them.' : '.'}`;
+      ok(`${where}: the status counts the warnings, says most of it was not read, and points at the source only when the list is out of sight and a control opens it ("${said}")`, said === want);
+      if(await page.locator('#railtab:visible, #editsource:visible').count() || await page.locator('.cm-content').isVisible()) await openEditor(page, phone);
+      if(!(await page.locator('#warns').isVisible())){
+        /* Gauge on a phone keeps its editor collapsed and shows no control that opens it, so the list is never on screen there */
+        ok(`${where}: the page has no visible way to the source, so the list stays out of sight (reported, layout not checked)`, section === 'gauge' && phone);
+        await page.close(); continue;
+      }
+      const note$ = page.locator('[data-unread-note]');
+      await note$.scrollIntoViewIfNeeded();
+      ok(`${where}: the line reads as written`, (await note$.textContent()) === line(name));
+      const geo = await page.evaluate(() => {
+        const note = document.querySelector('[data-unread-note]'), r = note.getBoundingClientRect(), first = document.querySelector('#warns li').getBoundingClientRect(),
+          cs = getComputedStyle(note), ws = getComputedStyle(document.querySelector('#warns li'));
+        const bad = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for(let n = walker.nextNode(); n; n = walker.nextNode()){
+          const el = n.parentElement;
+          if(note.contains(n) || !n.textContent.trim() || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName) || el.checkVisibility?.() === false) continue;
+          const range = document.createRange(); range.selectNodeContents(n);
+          for(const t of range.getClientRects()){
+            const ox = Math.min(t.right, r.right) - Math.max(t.left, r.left), oy = Math.min(t.bottom, r.bottom) - Math.max(t.top, r.top);
+            if(t.width >= 1 && t.height >= 1 && ox > 1 && oy > 1) bad.push(el.tagName.toLowerCase() + ':' + n.textContent.trim().slice(0, 30));
+          }
+        }
+        return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, firstLeft: first.left, vw: document.documentElement.clientWidth, size: cs.fontSize, wsize: ws.fontSize, lh: cs.lineHeight, wlh: ws.lineHeight,
+          colour: cs.color, wcolour: ws.color, bad, above: note.getBoundingClientRect().bottom <= first.top + 0.5};
+      });
+      ok(`${where}: the line's left edge is the first warning's (${geo.left.toFixed(1)} and ${geo.firstLeft.toFixed(1)})`, Math.abs(geo.left - geo.firstLeft) <= 1);
+      ok(`${where}: the line is inside the viewport (${geo.left.toFixed(1)}-${geo.right.toFixed(1)} of ${geo.vw})`, geo.left >= 0 && geo.right <= geo.vw + 0.5);
+      ok(`${where}: the line overlaps no other text (${geo.bad.join(', ')})`, geo.bad.length === 0);
+      ok(`${where}: the line sits above the first warning and takes its size and line height (${geo.size}/${geo.lh} against ${geo.wsize}/${geo.wlh})`, geo.above && geo.size === geo.wsize && geo.lh === geo.wlh);
+      ok(`${where}: the line is ink, not the error colour (${geo.colour} against ${geo.wcolour})`, geo.colour !== geo.wcolour);
+      if(shots){ await page.screenshot({path: `${shots}/${section.replace('/', '-')}-${phone ? '390' : '1280'}.png`}); }
+      ok(`${where}: no console or page errors`, errors.length === 0);
+      await page.close();
+    }
+    await context.close();
+  }
+  /* the source open, the list is on screen: the plain count, and Case's own example takes the line away again */
+  {
+    const context = await browser.newContext({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    const page = await context.newPage(), errors = trackErrors(page);
+    page.setDefaultTimeout(8000);
+    await page.goto(BASE + '/timeline/', {waitUntil: 'networkidle'});
+    await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+    await page.locator('#preview svg').first().waitFor();
+    await openEditor(page, false);
+    await installClipboard(page, {text: note});
+    await fileMenuItem(page, 'Paste source', false);
+    await page.waitForTimeout(1500);   // KEPT SETTLE: as above
+    const warnings = await page.locator('#warns li').count();
+    ok(`timeline with the source open: "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. ${warnings} warning${warnings === 1 ? '' : 's'}.`);
+    await installClipboard(page, {text: '```dsl\n' + exampleOf(md, 'timeline') + '\n```'});
+    await fileMenuItem(page, 'Paste source', false);
+    await until(async () => (await page.locator('[data-unread-note]').count()) === 0);
+    ok('timeline: its own example takes the line away again and the status has no warnings', await page.locator('#warns li').count() === 0 && /^Source replaced \(\d+ lines\)\. Undo brings the last one back\.$/.test(await status(page)));
+    ok('timeline: no console or page errors', errors.length === 0);
+    await context.close();
+  }
+  /* a tool whose parser cannot say "not read" still reports its warnings, and never says the document was unread */
+  {
+    const context = await browser.newContext({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto(BASE + '/why/', {waitUntil: 'networkidle'});
+    await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+    await installClipboard(page, {text: note});
+    await fileMenuItem(page, 'Paste source', false);
+    await page.waitForTimeout(1500);   // KEPT SETTLE: as above
+    const warnings = await page.locator('#warns li').count();
+    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Undo brings the last one back. ${warnings} warnings: open the source to read them.`);
+    await context.close();
+  }
 }
 
 /* ---- the same Markdown note into every tool with a section in DSL.md: it never throws (a tokenizer that does not

@@ -13,7 +13,6 @@ export function syncUnreadNote({tool, warns, getText}){
   if(!note){
     note = document.createElement('p');
     note.setAttribute('data-unread-note', '');
-    note.style.cssText = 'margin:8px 0 0;font-size:12.5px;color:var(--ink)';
     warns.before(note);
   }
   note.textContent = UNREAD_NOTE(assistantTarget(tool)?.name ?? '');

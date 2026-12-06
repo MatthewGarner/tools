@@ -5,28 +5,41 @@
    Safari keeps the click's activation while this module loads. If reading is refused or unsupported (Firefox, a
    denied permission) the text goes in a box to paste into by hand, the sibling of Share's copy box (copyDialog). */
 import {cleanSource, stripFence, INDENTED} from './source-clean.js';
+import {pasteStatus} from './paste-status.js';
+import {mostlyUnread, UNREAD} from './unread-source.js';
+import {assistantTarget} from './assistant-target.js';
 
 const NOTHING = 'Nothing to paste. Copy the source first.';
 const lineCount = text => text.replace(/\n$/, '').split('\n').length;
 
-/* One undoable change that replaces the whole document. Sets the status line, which names the warnings once the
-   page has re-read the new source (the page lists them in #warns, so the count is what the person sees). */
-function replaceAll(editor, cleaned, reset){
+const onScreen = el => {
+  const r = el.getBoundingClientRect();
+  return getComputedStyle(el).visibility !== 'hidden' && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0) && r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth;
+};
+/* a control the page calls for the source ("Edit roadmap source", "Show source editor", "Edit source"), visible now; the
+   chevron named "Toggle the editor panel" does not say "source", so a page with only that gets the plain wording */
+const canOpenSource = () => [...document.querySelectorAll('#railtab, #editsource')].some(b => /source/i.test((b.getAttribute('aria-label') || '') + ' ' + b.textContent) && getComputedStyle(b).visibility !== 'hidden' && b.checkVisibility?.() !== false);
+
+/* One undoable change that replaces the whole document. Sets the status line at once, then, when the page has re-read
+   the new source (it lists its warnings in #warns, so the count is what the person sees), says how many warnings there
+   are, whether the list is on screen, and whether most of the document was not read as this tool's syntax. */
+function replaceAll(editor, tool, cleaned, reset){
   const status = document.querySelector('.tool-status'), warns = document.getElementById('warns');
-  const {view} = editor, n = lineCount(cleaned);
+  const {view} = editor, lines = lineCount(cleaned);
   reset?.();
   view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: cleaned}, userEvent: 'input.complete'});
-  const message = `Source replaced (${n} line${n === 1 ? '' : 's'}). Undo brings the last one back.`;
-  status.textContent = message;
+  const first = pasteStatus({lines});
+  status.textContent = first;
   if(!warns) return;
-  /* the page re-reads the source after a short pause, and some pages solve in a worker afterwards: wait for the list
-     to stop changing (a quiet quarter of a second, three seconds at most), then say how many warnings are left */
+  /* some pages solve in a worker after the re-read: wait for the list to stop changing (a quiet quarter of a second,
+     three seconds at most) */
   let quiet, cap;
   const finish = () => {
     clearTimeout(quiet); clearTimeout(cap); observer.disconnect();
-    const count = warns.children.length;
-    if(count && status.textContent === message)
-      status.textContent = `${message} ${count} warning${count === 1 ? '' : 's'} below the editor.`;
+    const texts = [...warns.children].map(li => li.textContent);
+    const message = pasteStatus({lines, warnings: texts.length, listVisible: onScreen(warns), canOpen: canOpenSource(),
+      unread: mostlyUnread(cleaned, texts, UNREAD[tool]), name: assistantTarget(tool)?.name ?? ''});
+    if(status.textContent === first) status.textContent = message;
   };
   const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 250); });
   observer.observe(warns, {childList: true});
@@ -37,7 +50,7 @@ function replaceAll(editor, cleaned, reset){
 function apply(editor, tool, text, reset){
   const cleaned = cleanSource(text, {tabs: INDENTED.has(tool)});
   if(!cleaned.trim()){ document.querySelector('.tool-status').textContent = NOTHING; return false; }
-  replaceAll(editor, cleaned, reset);
+  replaceAll(editor, tool, cleaned, reset);
   return true;
 }
 
