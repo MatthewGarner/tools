@@ -97,7 +97,7 @@ check('syntax highlighting active (' + hlCount + ' styled spans)', hlCount > 5);
 
 // type at end: add an item, preview updates
 await focusRoadmapSource(page);
-await page.keyboard.press('Meta+ArrowDown'); // end of doc
+await page.keyboard.press('ControlOrMeta+End'); // end of doc
 await page.keyboard.press('Enter');
 await page.keyboard.type('Platform: Parity check item [risk]');
 await until(() => page.locator('#preview svg').innerHTML().then(h => h.includes('Parity check item')));
@@ -129,7 +129,7 @@ check('Cmd+Z undoes', undone === before);
 await page.getByText('History', {exact: true}).click();
 await page.getByRole('button', {name: 'Save baseline'}).click();
 await focusRoadmapSource(page);
-await page.keyboard.press('Meta+ArrowDown');
+await page.keyboard.press('ControlOrMeta+End');
 await page.keyboard.press('Enter');
 await page.keyboard.type('Core: Brand new initiative');
 await until(() => roadmapSrc(page).then(s => (s || '').includes('Brand new initiative')));

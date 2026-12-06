@@ -303,7 +303,7 @@ if(scope.wants("cycles")){
   const {page, errors} = await freshPage('/energy/cycles/', 'light');
   await showSourceIfReading(page);
   await page.locator('.cm-content').click();
-  await page.keyboard.press('Meta+a');
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('merchant: 60..180');
   await page.keyboard.press('Enter');
   await page.keyboard.type('toll: 95');
@@ -329,7 +329,7 @@ if(scope.wants("cycles")){
     for(const width of [1280, 375]){
       await page.setViewportSize({width, height: 900});
       await page.locator('.cm-content').click();
-      await page.keyboard.press('Meta+a');
+      await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.insertText(SHEET(fade));
       await page.waitForTimeout(1800);
       const bad = await page.evaluate(() => {
@@ -384,7 +384,7 @@ if(scope.wants("cycles")){
   await page.waitForTimeout(700);
 
   await page.locator('.cm-content').click();
-  await page.keyboard.press('Meta+ArrowDown');
+  await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.press('Enter');
   await page.keyboard.type('spread: 40..95');
   await page.waitForTimeout(600);
@@ -487,7 +487,7 @@ if(scope.wants("cycles")){
   await page.evaluate(() => { window.__cyclesSimTimeoutMs = 5000; });  // restore before the next edit so its own timer can't race the real sim
   const countBefore = await simCount();
   await page.locator('.cm-content').click();
-  await page.keyboard.press('Meta+ArrowDown');
+  await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.press('Enter');
   await page.keyboard.type('spread: 42..97');
   await page.waitForTimeout(1400);
@@ -1525,7 +1525,7 @@ for(const theme of FLOW_THEMES){
     await page.getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('outcome: Snap ' + theme);
     await page.waitForTimeout(500);
@@ -1599,7 +1599,7 @@ for(const theme of FLOW_THEMES){
     await page.getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Drift ' + theme + ' @ 90,10');
     await page.waitForTimeout(500);
@@ -1862,7 +1862,7 @@ for(const theme of FLOW_THEMES){
     await page.getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Ops: Snap ' + theme + ' 2027-03 .. 2027-05');
     await page.waitForTimeout(500);
