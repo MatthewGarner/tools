@@ -1,7 +1,7 @@
 /* Roadmap DSL language on the shared editor core. Horizons are dynamic, so the
    language lives in a Compartment and setHorizons reconfigures it. */
 import {createEditorCore, StreamLanguage, Compartment, tags as t} from '../assets/editor-common.js';
-import {isStatusWord, DEFAULT_HORIZONS} from './parse.js';
+import {classifyTag, DEFAULT_HORIZONS} from './parse.js';
 
 function makeLang(horizons){
   const hset = new Set(horizons.map(h => h.toLowerCase()));
@@ -19,7 +19,8 @@ function makeLang(horizons){
       }
       if(stream.match(/^\[[^\]]+\]/)){
         const tag = stream.current().slice(1, -1).trim().toLowerCase();
-        return isStatusWord(tag) ? 'atom' : 'invalid';
+        const kind = classifyTag(tag);
+        return kind === 'status' ? 'atom' : kind ? 'typeName' : 'invalid';
       }
       if(stream.match(/^\s->\s+\S+\s*$/)) return 'link';
       if(stream.match(/^\s--\s.*$/)) return 'meta';
@@ -39,6 +40,8 @@ export function createEditor({parent, doc, onChange}){
       {tag: t.heading, fontWeight: '700'},
       {tag: t.labelName, color: 'var(--muted)', fontWeight: '600'},
       {tag: t.atom, color: 'var(--accent-ink)', fontWeight: '600'},
+      /* a recognised tag that is not a status (bet, if, needs, fixed): calm, never the error colour */
+      {tag: t.typeName, color: 'var(--muted)', fontWeight: '500'},
       {tag: t.invalid, color: 'var(--err)'},
       {tag: t.link, color: 'var(--accent-ink)', textDecoration: 'underline'},
       {tag: t.meta, color: 'var(--muted)'},

@@ -85,3 +85,27 @@ test('setGroup writes group: status and clears it again for the default', () => 
   assert.equal(setGroup('style: register\nNOW\nA', 'status'), 'style: register\ngroup: status\nNOW\nA');
   assert.equal(setGroup('style: register\ngroup: status\nNOW\nA', 'lane'), 'style: register\nNOW\nA');
 });
+
+test('the slide footer names the sections on that slide, with (continued) on a section carried over', () => {
+  const small = `title: Lantern 2027 plan
+headline: Four things need a decision this month
+date: 2027-01-10
+horizons: quarterly from Q1 2027 x4
+Q1 2027
+Growth: Referral flow [at risk] -- waiting on app-store review
+Platform: Sync engine rewrite [at risk] x2 -- conflicts are the top support driver
+Core: Resume where you left off [in progress]
+Q2 2027
+Growth: Publisher licensing sign-off [blocked] -- legal review outstanding
+Platform: Offline downloads [needs: Sync engine rewrite]
+Q4 2027
+Platform: Data export for readers [fixed: 2027-11-30] [at risk] [needs: Sync engine rewrite] -- regulatory deadline
+Core: Old groundwork [done]`;
+  const pages = renderChapterPages(parse('style: register\ngroup: status\n' + small), {...ctx, measure: t => t.length * 7}).pages.map(visible);
+  assert.ok(pages.length >= 3);
+  assert.ok(pages[0].includes('Blocked and At risk'), pages[0].slice(-120));
+  assert.ok(pages[1].includes('At risk (continued) and In progress'), pages[1].slice(-120));
+  for(const p of pages) assert.ok(!/Q[1-4] 2027( \(continued\))?( and Q[1-4] 2027)? \d of \d/.test(p), 'no horizon names in the footer: ' + p.slice(-80));
+  const lane = renderChapterPages(parse('style: register\n' + small), {...ctx, measure: t => t.length * 7}).pages.map(visible);
+  assert.ok(lane.some(p => /Q[1-4] 2027/.test(p.slice(-60))), 'the lane-grouped register keeps horizon names');
+});

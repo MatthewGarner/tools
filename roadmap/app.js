@@ -26,7 +26,8 @@ import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
-import {resolveBet, setCondition, clearCondition, setNeeds, splitNeeds, setFixed} from './edit-targets.js';
+import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
+import {parseFixedDate} from './parse.js';
 import {createPostDragClickGuard, moveCommit} from './interactions.js';
 import {previewableBet} from './cond-parts.js';
 import {roadmapConditionalityHealth} from './handoff-paths.js';
@@ -697,7 +698,7 @@ function itemMenu(m, srcLine, whatIfMap){
   // Every Chapter item supports the same fields. Empty fields and coarse-pointer
   // cards use data-*-raw fallbacks, so supporting items need no hidden controls.
   const rows = [{label: 'Rename…', opens: 'title'}, {label: 'Edit note…', opens: 'note'},
-    {label: 'Status…', opens: 'status'}, {label: 'Needs…', opens: 'needs'}, {label: 'Fixed date…', opens: 'fixed'}];
+    {label: 'Status…', opens: 'status'}, {label: 'Needs…', panel: () => import('./needs-menu.js').then(mod => mod.needsPanel(m, item))}, {label: 'Fixed date…', opens: 'fixed'}];
   if(resolveRow) rows.push(resolveRow);
   rows.push(...whatIfRows);
   if(conditionRow) rows.push(conditionRow);
@@ -715,10 +716,8 @@ const eip = attachEditInPlace($('preview'), {
     title: {validate: eipValidators.title, hint: 'enter a name for the item.'},
     note: {validate: eipValidators.note},
     status: {options: EDIT_STATUSES},
-    /* [needs: …] tags, edited as one line of titles; a title that matches nothing is still written (the warning explains it) */
-    needs: {validate: eipValidators.needs, hint: 'give titles of other items, separated by semicolons.', placeholder: 'Title of another item; another title'},
     /* [fixed: …] — typed any readable way, written back as ISO; empty removes it */
-    fixed: {validate: eipValidators.fixed, hint: 'write a date like 2027-11-30, 30 Nov 2027 or Nov 2027.', placeholder: '2027-11-30'},
+    fixed: {validate: v => !v.trim() || !!parseFixedDate(v), hint: 'write a date like 2027-11-30, 30 Nov 2027 or Nov 2027.', placeholder: '2027-11-30'},
     lane: {validate: (v) => { const s = v.trim(); return !CONFIG_KEYS.test(s) && !/[\n[\]]/.test(v) && !s.startsWith('//') && !v.includes(': '); }},
     additem: {validate: eipValidators.title},
     cardmenu: {menu: (el) => itemMenu(model, +el.dataset.line, whatIf)},
@@ -784,14 +783,12 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
       if(next !== cur) editor.setText(next);
       return;
     }
-    if(kind === 'needs'){
-      const cur = editor.getText(), next = setNeeds(cur, lineNo, splitNeeds(newValue));
-      if(next !== cur) editor.setText(next);
-      return;
-    }
-    if(kind === 'fixed'){
-      const cur = editor.getText(), next = setFixed(cur, lineNo, newValue);
-      if(next !== cur) editor.setText(next);
+    if(kind === 'fixed' || kind === 'needsset'){
+      /* the tag writers load on first use; the edit is still one setText, so one undo step */
+      import('./edit-links.js').then(({setNeeds, setFixed}) => {
+        const cur = editor.getText(), next = kind === 'fixed' ? setFixed(cur, lineNo, newValue) : setNeeds(cur, lineNo, JSON.parse(newValue));
+        if(next !== cur) editor.setText(next);
+      });
       return;
     }
     if(kind === 'clearcondition'){

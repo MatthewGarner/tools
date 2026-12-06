@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
 import {renderChapter, renderChapterPages, chapterColors} from '../chapter-svg.js';
 import {chapterFacts} from '../chapter-layout.js';
-import {setFixed, validators} from '../edit-targets.js';
+import {setFixed, validateFixed} from '../edit-links.js';
 import {roadmapToMarkdown} from '../markdown.js';
 import {importRoadmap, markdownToRoadmapDsl} from '../import.js';
 import {roadmapDiff} from '../diff.js';
@@ -65,8 +65,8 @@ test('setFixed rewrites an existing tag in place, removes on empty, and ignores 
 });
 
 test('the validator accepts a readable date or nothing', () => {
-  for(const ok of ['', '2027-11-30', '30 Nov 2027', 'Nov 2027']) assert.ok(validators.fixed(ok), ok);
-  for(const bad of ['2027-02-30', 'tomorrow', '11/30/2027']) assert.ok(!validators.fixed(bad), bad);
+  for(const ok of ['', '2027-11-30', '30 Nov 2027', 'Nov 2027']) assert.ok(validateFixed(ok), ok);
+  for(const bad of ['2027-02-30', 'tomorrow', '11/30/2027']) assert.ok(!validateFixed(bad), bad);
 });
 
 /* ---------- Markdown, import ---------- */

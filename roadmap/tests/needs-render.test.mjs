@@ -89,3 +89,11 @@ test('a document without needs renders exactly as before (no new facts on any it
   const m = parse('style: board\nNOW\nA [doing] -- n\nNEXT\nB [bet: x]\nC [if x]');
   for(const it of m.items) assert.deepEqual(chapterFacts(m, it).filter(f => f.kind === 'needs' || f.kind === 'waits'), []);
 });
+
+test('a need that never runs in the current world reads (dropped), muted, like the other states', () => {
+  const m = parse('NOW\nRetention [bet: retention lost]\nNEXT\nNudges [if retention]\nSync [needs: Nudges]');
+  assert.equal(m.items[1].worldState, 'dropped');
+  const f = chapterFacts(m, m.items[2]).find(x => x.kind === 'needs');
+  assert.deepEqual(f, {text: 'needs Nudges (dropped)', kind: 'needs', status: null});
+  for(const style of styles) assert.ok(visible(renderChapter(parse('style: ' + style + '\n' + 'NOW\nRetention [bet: retention lost]\nNEXT\nNudges [if retention]\nSync [needs: Nudges]'), ctx)).includes('needs Nudges (dropped)'), style);
+});

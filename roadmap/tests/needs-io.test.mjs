@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {setNeeds, splitNeeds, validators} from '../edit-targets.js';
+import {setNeeds, needTitleOk} from '../edit-links.js';
 import {roadmapToMarkdown} from '../markdown.js';
 import {importRoadmap, markdownToRoadmapDsl} from '../import.js';
 import {roadmapDiff} from '../diff.js';
@@ -35,13 +35,10 @@ test('setNeeds refuses text that would break the line, and a bad line number', (
   assert.equal(setNeeds('NOW\nOffline', 9, ['A']), 'NOW\nOffline');
 });
 
-test('splitNeeds reads the field: semicolon-separated, trimmed, empties dropped; the validator agrees', () => {
-  assert.deepEqual(splitNeeds(' A ;B;; C '), ['A', 'B', 'C']);
-  assert.deepEqual(splitNeeds(''), []);
-  assert.ok(validators.needs('A; B') && validators.needs('') && !validators.needs('A [B]') && !validators.needs('a -- b'));
+test('needTitleOk: a title is writable inside a tag unless it would break the line', () => {
+  assert.ok(needTitleOk('Sync engine rewrite') && needTitleOk('A; B, C') && needTitleOk('x'));
+  for(const bad of ['a]b', 'a [x', 'a -- b', 'a\nb', 'a -> b']) assert.ok(!needTitleOk(bad), bad);
 });
-
-/* ---------- Markdown out and back ---------- */
 
 test('Markdown carries needs and reads back to the same links, resolved or not', () => {
   const a = parse('horizons: quarterly from Q1 2027 x4\nQ1 2027\nPlatform: Sync engine rewrite [at risk] x2 -- top driver\nQ2 2027\nPlatform: Offline downloads [needs: Sync engine rewrite] -- n\nGrowth: Storefront [needs: Missing thing] [needs: sync]');

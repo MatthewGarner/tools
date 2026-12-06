@@ -3,7 +3,7 @@ import {esc, btnAttrs} from '../assets/svg.js';
 import {mix} from '../assets/series.js';
 import {layoutChapter} from './chapter-layout.js';
 import {exportPages, exportPageCoverage} from './export-pages.js';
-import {previewableBet} from './cond-parts.js';
+import {previewableBet, registerStatusGroups, registerOutcomeGroups} from './cond-parts.js';
 
 const e = value => esc(String(value ?? ''));
 const n = value => Math.round(value * 100) / 100;
@@ -61,7 +61,7 @@ export function renderChapter(model,ctx={}){
   }
   for(const row of layout.rows){
     const item=row.item, edit=ctx.edit&&!item.ghost;
-    s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-needs-raw':edit&&item.needRefs?.length?item.needRefs.join('; '):null,'data-fixed-raw':edit&&item.fixed?item.fixed.iso:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
+    s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-fixed-raw':edit&&item.fixed?item.fixed.iso:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
     // Dropped work stays editable. Transparent paint preserves the whole-card
     // hit area; fill="none" makes its padding invisible to pointer hit testing.
     if(layout.style==='grid'&&!layout.phone)s.push(rect(row.x,row.y,row.w,row.h,item.worldState==='dropped'?'transparent':C.band,
@@ -122,6 +122,8 @@ function scopeOptions(page,pages,style){
   const names=p=>{
     if(style==='grid')return (p.lanes||[]).filter(l=>l&&p.model.items.some(i=>i.lane===l));
     if(style==='focus')return p.horizons;
+    /* a register grouped by status or outcome is read by its sections, so the footer names those */
+    if(style==='register'&&(p.model.group==='status'||p.model.group==='outcome'))return (p.model.group==='status'?registerStatusGroups:registerOutcomeGroups)(p.model,p.model.items).map(g=>g.label);
     const idx=[...new Set(p.model.items.map(i=>i.h))].sort((x,y)=>x-y);
     return idx.map(h=>p.horizons[h]);
   };

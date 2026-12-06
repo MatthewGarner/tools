@@ -1,5 +1,5 @@
 /* Pure line rewrites for edit-in-place on the roadmap diagram. No DOM. */
-import {parse, STATUS_ALIASES, isStatusWord, parseFixedDate} from './parse.js';
+import {parse, STATUS_ALIASES, isStatusWord} from './parse.js';
 import {moveItem} from './edit.js';
 
 export const STATUSES = ['done', 'doing', 'risk', 'blocked'];
@@ -8,16 +8,7 @@ const LINK_DELIMITER = /\s->\s/;
 export const validators = {
   title(v){ const s = v.trim(); return s.length > 0 && !/[[\]\n]/.test(s) && !s.includes(' -- '); },
   note(v){ return !/[\n[\]]/.test(v) && !v.includes(' -- ') && !LINK_DELIMITER.test(v); },
-  /* a list of titles, ";"-separated: each one has to be safe to write inside a bracket tag */
-  /* empty removes the date; anything else has to read as one */
-  fixed(v){ return !String(v ?? '').trim() || !!parseFixedDate(v); },
-  needs(v){ return splitNeeds(v).every(t => !/[\n[\]]/.test(t) && !t.includes(' -- ') && !LINK_DELIMITER.test(t)) && !/\n/.test(v); },
 };
-
-/* The Needs… field is one line of titles; ";" separates them (a title may hold commas). */
-export function splitNeeds(value){
-  return String(value ?? '').split(';').map(t => t.trim()).filter(Boolean);
-}
 
 /* Does this bracket-tag content read as a STATUS word (done/doing/risk/blocked,
    plus their aliases) rather than a bet/cond token? Shared by every rewrite
@@ -257,12 +248,12 @@ export const CONFIG_KEYS = /^(title|date|headline|story|horizons|wip|fade|palett
 
 /* peel the head of a line — the part before ` -- note` / ` -> url` — the same cut
    setSpan uses, so an inserted token/prefix lands in the right place. */
-function headCut(line){
+export function headCut(line){
   const cut = [line.search(/\s--\s/), line.search(/\s->\s/)].filter(i => i >= 0);
   const at = cut.length ? Math.min(...cut) : line.length;
   return [line.slice(0, at), line.slice(at)];
 }
-function replaceLineAt(lines, i, v){ const out = [...lines]; out[i] = v; return out.join('\n'); }
+export function replaceLineAt(lines, i, v){ const out = [...lines]; out[i] = v; return out.join('\n'); }
 
 /* Rewrite / insert / clear the "Lane: " prefix on one line, keeping status/note/xN. */
 export function setLane(text, srcLine, lane){
@@ -434,53 +425,6 @@ export function clearCondition(text, srcLine){
   if(!condRe.test(head)) return text;
   const newHead = head.replace(condRe, '').replace(/ {2,}/g, ' ').trimEnd();
   return replaceLineAt(lines, srcLine, newHead + tail);
-}
-
-/* ---- dependency tags: [needs: Title of another item] ----
-   One edit writes, replaces or removes ALL of a line's needs tags (the field shows
-   them together). Only the HEAD is touched, so a note that holds bracket-shaped text
-   is never rewritten. A fresh tag lands after the [status]/[bet]/[if] run and before xN
-   — "Lane: Title [status] [bet…] [if…] [needs…] xN -- note -> url". A title that
-   matches no item is written all the same: parse warns, and the warning explains it. */
-export function setNeeds(text, srcLine, titles){
-  const refs = (titles || []).map(t => String(t).trim()).filter(Boolean);
-  if(!refs.every(t => validators.needs(t))) return text;
-  const lines = text.split(/\r?\n/);
-  if(srcLine < 0 || srcLine >= lines.length) return text;
-  const [head, tail] = headCut(lines[srcLine]);
-  const needsRe = /\s*\[\s*needs\s*:[^\]]*\]/gi;
-  let stem = head.replace(needsRe, '').replace(/ {2,}/g, ' ').trimEnd();
-  if(!refs.length) return head === stem ? text : replaceLineAt(lines, srcLine, stem + tail);
-  const xm = stem.match(/\s+x\d+\s*$/i);
-  const xtok = xm ? stem.slice(xm.index) : '';
-  if(xm) stem = stem.slice(0, xm.index);
-  return replaceLineAt(lines, srcLine, stem.trimEnd() + refs.map(t => ' [needs: ' + t + ']').join('') + xtok + tail);
-}
-
-/* ---- fixed date: [fixed: 2027-11-30] ----
-   Always written as ISO, whatever the user typed. An existing tag is rewritten in place,
-   a new one lands after the bracket run and before xN (beside [needs: …]); an empty
-   value removes it; a value that does not read as a date changes nothing. */
-export function setFixed(text, srcLine, value){
-  const raw = String(value ?? '').trim();
-  const when = raw ? parseFixedDate(raw) : null;
-  if(raw && !when) return text;
-  const lines = text.split(/\r?\n/);
-  if(srcLine < 0 || srcLine >= lines.length) return text;
-  const [head, tail] = headCut(lines[srcLine]);
-  const fixedRe = /\s*\[\s*fixed\s*:[^\]]*\]/gi;
-  const hadTag = /\[\s*fixed\s*:/i.test(head);
-  if(hadTag && when){
-    let done = false;
-    const swapped = head.replace(fixedRe, m => done ? '' : (done = true, (/^\s/.test(m) ? ' ' : '') + '[fixed: ' + when.iso + ']'));
-    return replaceLineAt(lines, srcLine, swapped.replace(/ {2,}/g, ' ').trimEnd() + tail);
-  }
-  let stem = head.replace(fixedRe, '').replace(/ {2,}/g, ' ').trimEnd();
-  if(!when) return hadTag ? replaceLineAt(lines, srcLine, stem + tail) : text;
-  const xm = stem.match(/\s+x\d+\s*$/i);
-  const xtok = xm ? stem.slice(xm.index) : '';
-  if(xm) stem = stem.slice(0, xm.index);
-  return replaceLineAt(lines, srcLine, stem.trimEnd() + ' [fixed: ' + when.iso + ']' + xtok + tail);
 }
 
 /* Ensure a horizon's header line exists. Appends "HorizonName" at the END if

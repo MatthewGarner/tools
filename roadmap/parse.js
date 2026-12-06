@@ -16,6 +16,29 @@ export const PALETTE_NAMES = ['ocean', 'slate', 'ember', 'plum'];
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
+/* The shapes of the non-status tags, shared by the parser and the editor's highlighter so
+   what the editor calls recognised can never drift from what the parser accepts. */
+export const TAG_BET = /^bet\s*:\s*(.+)$/i;
+export const TAG_COND = /^(if|unless)\s+(.+)$/i;
+export const TAG_NEEDS = /^needs\s*:\s*(.*)$/i;
+export const TAG_FIXED = /^fixed\s*:\s*(.*)$/i;
+/* 'status' | 'bet' | 'cond' | 'needs' | 'fixed' for a bracket tag the parser takes without a warning; null otherwise */
+export function classifyTag(text){
+  const tag = String(text).trim();
+  if(isStatusWord(tag)) return 'status';
+  let m;
+  if((m = tag.match(TAG_BET))){
+    const words = m[1].trim().split(/\s+/).filter(Boolean);
+    const last = words.length >= 2 ? words[words.length - 1].toLowerCase() : null;
+    const name = last === 'won' || last === 'lost' ? words.slice(0, -1).join(' ') : words.length === 1 ? words[0] : '';
+    return /^[a-z0-9-]+$/i.test(name) && !/^(won|lost)$/i.test(name) ? 'bet' : null;
+  }
+  if((m = tag.match(TAG_COND))) return /^[a-z0-9-]+$/i.test(m[2].trim()) ? 'cond' : null;
+  if((m = tag.match(TAG_NEEDS))) return m[1].trim() ? 'needs' : null;
+  if((m = tag.match(TAG_FIXED))) return parseFixedDate(m[1]) ? 'fixed' : null;
+  return null;
+}
+
 /* A fixed date: `2027-11-30`, `2027-11`, `30 Nov 2027`, `Nov 2027` (full month names too).
    The tool writes ISO back; a month alone means "by the end of that month". */
 const MONTH_FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -592,7 +615,7 @@ export function parse(text, opts = {}){
       /* [bet: name] / [bet: name won|lost] — the fork itself. First bet token on
          a line wins; a second is a duplicate and warns rather than silently
          overwriting (a resolution must not be clobbered by a stray later token). */
-      const betM = tag.match(/^bet\s*:\s*(.+)$/i);
+      const betM = tag.match(TAG_BET);
       if(betM){
         const rest = betM[1].trim();
         const words = rest.split(/\s+/).filter(Boolean);
@@ -646,7 +669,7 @@ export function parse(text, opts = {}){
       }
 
       /* [if name] / [unless name] — at most one condition per item; first wins. */
-      const condM = tag.match(/^(if|unless)\s+(.+)$/i);
+      const condM = tag.match(TAG_COND);
       if(condM){
         const when = condM[1].toLowerCase();
         const name = condM[2].trim();
@@ -685,7 +708,7 @@ export function parse(text, opts = {}){
 
       /* [needs: Title of another item] — repeat it for several. Resolved after every
          line is read (a title may name an item further down). */
-      const needsM = tag.match(/^needs\s*:\s*(.*)$/i) || (/^needs$/i.test(tag) ? ['', ''] : null);
+      const needsM = tag.match(TAG_NEEDS) || (/^needs$/i.test(tag) ? ['', ''] : null);
       if(needsM){
         const ref = needsM[1].trim();
         if(ref) needRefs.push(ref);
@@ -693,7 +716,7 @@ export function parse(text, opts = {}){
         return '';
       }
       /* [fixed: 2027-11-30] — one per item; a commitment date, not a hint */
-      const fixedM = tag.match(/^fixed\s*:\s*(.*)$/i) || (/^fixed$/i.test(tag) ? ['', ''] : null);
+      const fixedM = tag.match(TAG_FIXED) || (/^fixed$/i.test(tag) ? ['', ''] : null);
       if(fixedM){
         const when = parseFixedDate(fixedM[1]);
         if(!when) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027 — ignored');
@@ -903,7 +926,11 @@ function resolveNeeds(model){
       } else if(hits.length === 1){
         const to = hits[0];
         if(to === from) model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs itself — need ignored');
-        else if(!it.needs.some(n => n.index === to)) it.needs.push({index: to, title: items[to].title, status: items[to].status});
+        else {
+          /* `refs` keeps the words each link was written with, so an editor can tell which tags a link came from */
+          const have = it.needs.find(n => n.index === to);
+          if(have) have.refs.push(ref); else it.needs.push({index: to, title: items[to].title, status: items[to].status, refs: [ref]});
+        }
       } else {
         const near = items.filter((o, i) => i !== from).map(o => o.title).find(t => editDistance(r, key(t), 2) <= 2);
         model.warnings.push('line ' + (it.srcLine + 1) + ': no item titled "' + ref + '"' +

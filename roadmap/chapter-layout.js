@@ -42,9 +42,9 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
   if(item.status) facts.push({text:STATUS_LABEL[item.status] || item.status, kind:'status', status:item.status});
   const tag = cardTag(model, item);
   if(tag) facts.push({text:tag.label, kind:'condition'});
-  facts.push(...needsFacts(item));
-  const ex = item.export;
   const source = model.sourceModel || model;
+  facts.push(...needsFacts(item, source.items));
+  const ex = item.export;
   const start = ex?.sourceStart ?? item.h;
   const end = ex?.sourceEnd ?? item.h + Math.max(1, item.span || 1) - 1;
   if((showRun && end > start) || item.spanEnd) facts.push({text:'Runs ' + source.horizons[start] + ' — ' + (item.spanEnd || source.horizons[end]), kind:'run'});
