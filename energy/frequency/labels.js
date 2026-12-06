@@ -3,24 +3,13 @@
    the 49 Hz gridline or the trace itself. Here each takes the nearest spot to its preferred one that touches no
    line, no part of the trace or ghost, no marker and no other label, and stays inside the plot.
    `project` = {x(time), y(Hz)}, `frame` = {x0, x1, y0, y1}, `measure(text)` = text width in px, `size` = font px. */
+import {boxOf, hit, segHits} from '../../assets/label-geometry.js';
 const PAD = 3;                      // clearance kept around every label box
 const OFFSETS = (() => {            // candidate shifts from the preferred spot, nearest first
   const out = [];
   for(let dx = -300; dx <= 300; dx += 6) for(let dy = -160; dy <= 160; dy += 4) out.push([dx, dy, dx * dx + dy * dy]);
   return out.sort((a, b) => a[2] - b[2]);
 })();
-
-const boxOf = (x, y, w, size) => ({x0: x, x1: x + w, y0: y - size * 0.8, y1: y + size * 0.2});
-const hit = (a, b, pad = PAD) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;
-
-function segHits(a, b, box, pad){   // does segment a-b touch the box grown by pad (Liang-Barsky)
-  let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
-  for(const [p, q] of [[-dx, a[0] - (box.x0 - pad)], [dx, box.x1 + pad - a[0]], [-dy, a[1] - (box.y0 - pad)], [dy, box.y1 + pad - a[1]]]){
-    if(p === 0){ if(q < 0) return false; }
-    else { const r = q / p; if(p < 0){ if(r > t1) return false; if(r > t0) t0 = r; } else { if(r < t0) return false; if(r < t1) t1 = r; } }
-  }
-  return true;
-}
 
 const cache = new WeakMap();
 export function placeTraceLabels(scene, frame, project, measure, size){

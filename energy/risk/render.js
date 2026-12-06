@@ -95,7 +95,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   const vRaw = model.verdict == null ? '' : String(model.verdict).trim();
   const vAuthored = vRaw !== '' && vRaw.toLowerCase() !== 'off';
   const vText = riskVerdictLine(rows[fi], model);
-  const vLines = !vText ? [] : wrapText(vText, '16px ' + FONT, W - 96 - 60, ctx.measure);
+  const vLines = !vText ? [] : wrapText(vText, '16px ' + FONT, isNarrow ? W - 66 - 30 : W - 96 - 60, ctx.measure);
   /* the range key: phone wraps it under the axis, desktop sets it on a second line under the median key */
   const keyLines = isNarrow ? wrapText(RANGE_KEY, '12px ' + FONT, W - 96, ctx.measure) : [RANGE_KEY];
   const AXIS = (isNarrow ? 34 : 52) + keyLines.length * 18 + 4;

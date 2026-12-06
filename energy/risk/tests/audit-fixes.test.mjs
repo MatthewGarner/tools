@@ -217,3 +217,15 @@ test('P5/P95: the canvas and the markdown say what the merchant ends are, in the
   }
   assert.ok(toMarkdown(m, s).includes(key), 'markdown');
 });
+
+test('phone: the verdict band keeps a readable measure beside its accent bar (a line holds 28 characters or more)', () => {
+  const {m, s} = run('merchant: 60..180\nfloor: 70 share 60% fee 5\ntoll: 95');
+  const real = t => String(t).length * 8;   // 16px Helvetica is about 8px a character
+  for(const width of [342, 358, 390]){
+    const svg = render(m, s, {...ctx, measure: real, width});
+    const lines = [...svg.matchAll(/<text [^>]*font-size="16"[^>]*>([^<]*)<\/text>/g)].map(x => x[1]);
+    assert.ok(lines.length >= 2, 'verdict drawn at ' + width);
+    const longest = Math.max(...lines.map(l => l.length));
+    assert.ok(longest >= 28, 'longest line at ' + width + ' is ' + longest + ' characters: ' + lines.join(' / '));
+  }
+});
