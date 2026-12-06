@@ -24,6 +24,9 @@ function uniqueFig(pre, shown, post, fig){
 
 /* a tail of the readout sentence: lanes left out of the joint, lanes past their P90 */
 const notCountedTail = n => n ? ' \u00b7 ' + n + ' single-date lane' + (n > 1 ? 's' : '') + ' not counted' : '';
+/* a lane whose open work all has other work coming after it: counted through that work */
+const coveredTail = list => (list || []).map(c => ' \u00b7 ' + c.name + ' counted through ' + (c.through.join(' and ') || 'later work')).join('');
+const sharedTail = shared => shared ? ' \u00b7 two lanes wait on the same open work, so they are not independent and this figure is a floor' : '';
 const staleTailOf = n => n ? ' \u00b7 ' + n + (n > 1
   ? ' lanes past their P90 — re-estimate them' : ' lane past its P90 — re-estimate it') : '';
 
@@ -57,7 +60,7 @@ function restParts(model, today){
   const lvd = laneVsDeadline(model, today);
   if(lvd){
     const pre = lvd.name + ' clears the fixed ' + lvd.deadline.label + ' (' + fmtQuoted(lvd.deadline.day, lvd.deadline.bareMonth) + ') ';
-    const shown = approx(pc(lvd.p)), post = ' — one lane, a planning estimate.' + notCountedTail(lvd.excludedSingle) + staleTailOf(lvd.stale);
+    const shown = approx(pc(lvd.p)), post = ' — one lane, a planning estimate.' + notCountedTail(lvd.excludedSingle) + coveredTail(lvd.covered) + staleTailOf(lvd.stale);
     parts.push({text: pre + shown + post, fig: uniqueFig(pre, shown, post, pc(lvd.p))});
   }
   if(upcoming){
@@ -95,7 +98,7 @@ const approx = s => /^[<>]/.test(s) ? s : '\u2248 ' + s;     // never "≈ <1%"
 /* the merge-bias verdict copy — full (plain-text readout, wraps) + short (in-chart). */
 function mergeCopy(mb){
   const pAll = pc(mb.pAll);
-  const tail = notCountedTail(mb.excludedSingle);
+  const tail = notCountedTail(mb.excludedSingle) + coveredTail(mb.covered) + sharedTail(mb.sharedWork);
   // a fitted lane already past its P90 poisons pAll toward optimism — name it in the
   // prose forms (in the chart the stale whisker sits visibly left of the TODAY rule).
   const staleTail = staleTailOf(mb.stale);

@@ -182,3 +182,48 @@ test('no fixed date ⇒ deadline/passed are null and everything else is unchange
   assert.equal(mb.byDate, 120);
   assert.ok(mb.weeksLater >= 0);
 });
+
+/* ---- dependencies: what the lanes calculation may and may not assume ---- */
+import {parse as parseTl} from '../parse.js';
+import {timelineReadout} from '../render.js';
+import {laneFits as fitsOf, mergeBias as mbOf} from '../mergebias.js';
+const TODAY = Date.UTC(2027, 0, 1) / 86400000;
+
+test('an open milestone another open one comes after is left out of the lanes calculation', () => {
+  const m = parseTl('today: 2027-01-01\nPlat: Core 2027-04-01 .. 2027-05-01\nApp: Shell 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]');
+  const f = fitsOf(m, TODAY);
+  // Core is implied by Ship, so the Plat lane has nothing left to count
+  assert.deepEqual(f.lanes.map(l => l.name), ['App']);
+  assert.deepEqual(f.covered, [{name: 'Plat', through: ['App']}]);
+});
+
+test('the readout names a lane left out because its work is counted through another', () => {
+  const m = parseTl('today: 2027-01-01\nPlat: Core 2027-04-01 .. 2027-05-01\nApp: Shell 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review 2027-04-01 .. 2027-06-01');
+  const text = timelineReadout(m, TODAY);
+  assert.match(text, /Plat counted through App/);
+});
+
+test('a done predecessor does not cover anything; only open work is left out', () => {
+  const m = parseTl('today: 2027-01-01\nPlat: Core 2027-01-10 [done]\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review 2027-04-01 .. 2027-06-01');
+  const f = fitsOf(m, TODAY);
+  assert.equal(f.lanes.length, 2);
+  assert.deepEqual(f.covered, []);
+});
+
+test('two counted lanes waiting on the same open work are not independent: the figure is a floor', () => {
+  const doc = 'today: 2027-01-01\nPlat: Core 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review [after: Core] [takes: 3w..5w]';
+  const m = parseTl(doc);
+  assert.equal(mbOf(m, TODAY).sharedWork, true);
+  assert.match(timelineReadout(m, TODAY), /wait on the same open work.*floor/);
+  const alone = parseTl('today: 2027-01-01\nPlat: Core 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review 2027-04-01 .. 2027-06-01');
+  assert.equal(mbOf(alone, TODAY).sharedWork, false);
+  assert.doesNotMatch(timelineReadout(alone, TODAY), /floor/);
+});
+
+test('a document with no links gets exactly the readout it always did', () => {
+  const m = parseTl('today: 2027-01-01\nA: X 2027-03-01 .. 2027-04-01\nB: Y 2027-03-15 .. 2027-05-01');
+  const mb = mbOf(m, TODAY);
+  assert.deepEqual(mb.covered, []);
+  assert.equal(mb.sharedWork, false);
+  assert.doesNotMatch(timelineReadout(m, TODAY), /counted through|floor/);
+});
