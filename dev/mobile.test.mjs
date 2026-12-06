@@ -33,8 +33,7 @@ test('shouldSaveSource refuses the untouched example, then saves once the text h
   mod.autoloadExample(() => {}, () => 'EXAMPLE');
   assert.equal(mod.shouldSaveSource('EXAMPLE'), false);   // suppressed
   fire('pointerdown');
-  assert.equal(mod.shouldPersist(), true);                // URL writes resume on a tap
-  assert.equal(mod.shouldSaveSource('EXAMPLE'), false);   // ...but the untouched example is not saved
+  assert.equal(mod.shouldSaveSource('EXAMPLE'), false);   // a tap alone does not make the untouched example the reader's work
   assert.equal(mod.shouldSaveSource('EXAMPLE'), false);
   assert.equal(mod.shouldSaveSource('EXAMPLE!'), true);   // edited
   assert.equal(mod.shouldSaveSource('EXAMPLE'), true);    // sticky: undoing back still saves
@@ -46,4 +45,27 @@ test('shouldSaveSource without a reader behaves as shouldPersist', async () => {
   assert.equal(mod.shouldSaveSource('x'), false);
   fire('keydown');
   assert.equal(mod.shouldSaveSource('x'), true);
+});
+
+test('after a tap the URL is still not written while the source is the untouched example: a reload would boot from that hash and save it as work', async () => {
+  const {mod, fire} = await load();
+  let text = 'EXAMPLE';
+  mod.autoloadExample(() => {}, () => text);
+  fire('pointerdown');                                    // a tap that only re-renders (theme, view, zoom, rotation)
+  assert.equal(mod.shouldPersist(), false);
+  text = 'EXAMPLE!';                                       // a real edit
+  assert.equal(mod.shouldPersist(), true);
+  assert.equal(mod.shouldSaveSource(text), true);         // the save forgets the example...
+  text = 'EXAMPLE';                                        // ...so undoing back to it keeps writing the URL
+  assert.equal(mod.shouldPersist(), true);
+});
+
+test('a page whose state is not text can hand over its own reader; the URL write still waits for a change', async () => {
+  const {mod, fire} = await load();
+  let state = '{"f":"a*b"}';
+  mod.autoloadExample(() => {}, () => state);
+  fire('keydown');
+  assert.equal(mod.shouldPersist(), false);
+  state = '{"f":"a*c"}';
+  assert.equal(mod.shouldPersist(), true);
 });
