@@ -19,6 +19,7 @@ export async function checkAssistantBrief(page, {tap = false} = {}){
   assert.ok(await item.isEnabled(), 'the item is live once Roadmap has offered it');
   const labels = await page.locator('[data-shell-file] .tool-menu > *').allTextContents();
   assert.equal(labels[labels.findIndex(t => t.trim() === 'Import markdown') + 1].trim(), 'Copy syntax for an assistant', 'it sits directly after Import markdown');
+  assert.equal(labels[labels.findIndex(t => t.trim() === 'Copy syntax for an assistant') + 1].trim(), 'Paste source', 'Paste source follows it');
   await press(item);
   await page.waitForFunction(() => window.pasted);
   const brief = await page.evaluate(() => window.pasted);

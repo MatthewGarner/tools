@@ -43,6 +43,7 @@ export const SUITE_TOOLS = {
   'check.mjs': ['roadmap'], 'chapter.mjs': ['roadmap','case'],
   'chapter-interactions.mjs': ['roadmap'], 'timeline.mjs': ['timeline'], 'export-fidelity.mjs': ['roadmap','timeline'],
   'paths-budget.mjs': ['paths'], 'map.mjs': ['map','gauge'], 'case.mjs': ['case'], 'proxy.mjs': ['proxy'],
+  'assistant-roundtrip.mjs': ['roadmap','timeline','why','energy/risk','case'],
   'gauge.mjs': ['gauge','fermi'], 'signal.mjs': ['signal-vs-noise'],
   'pwa.mjs': CORE_TOOLS, 'pwa-upgrade.mjs': CORE_TOOLS,
 };
