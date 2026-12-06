@@ -1151,7 +1151,11 @@ for(const dir of SHELLS){
 /* ---- hand-off from provide() and the two mount functions, on a synthetic stamped page ---- */
 if(!scope.focused && MODE === 'core'){
   scope.unscoped();
-  const entry = {...SHELL_MANIFEST.why, shell: true};
+  /* The fixture page supplies the standard controls only, so its header carries no tool items: Why's own File items
+     (the assistant pair since 2026-12-06) would wait for a module this synthetic page never loads, and the header would
+     rightly never report ready. That rule is asserted on its own below. */
+  const entry = {...SHELL_MANIFEST.why, shell: true, items: []};
+  const withItem = {...entry, items: [{id: 'fixture-item', label: 'Fixture item'}]};
   const fixture = script => `<!doctype html><html lang="en" data-mg-section="tools"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/assets/identity/theme-init.js"></script><link rel="stylesheet" href="/assets/identity/identity.css"><link rel="stylesheet" href="/assets/identity-tools.css">
 <link rel="stylesheet" href="/assets/tool-shell.css"><script type="module" src="/assets/tool-shell.js"></script></head>
@@ -1184,6 +1188,26 @@ mountModelLink({getState: () => ({t: 'fixture'})});`);
     ok(errors.length === 0, 'hand-off: no console errors (' + errors.join(' | ').slice(0, 120) + ')');
     await context.close();
     }catch(error){ ok(false, `hand-off fixture: stopped — ${String(error).split('\n')[0]}`); await closeLeftovers(); }
+  }
+  {
+  try{
+    /* a stamped File item the page has not supplied keeps the header not ready and the item disabled; supplying it finishes the wiring */
+    const html = fixture(`provide({blank: () => log('start'), examples: [{name: 'Alpha example', pick: () => log('alpha')}]});
+mountModelLink({getState: () => ({t: 'fixture'})});
+window.supply = () => provide({items: {'fixture-item': () => log('item')}});`).replace(shellRegion('why', entry), shellRegion('why', withItem));
+    const context = await browser.newContext(laptopOpts), page = await context.newPage(), errors = trackErrors(page);
+    await context.route(T + '/why/', route => route.fulfill({contentType: 'text/html', body: html}));
+    await page.goto(T + '/why/', {waitUntil: 'networkidle'});
+    await page.locator('[data-act=share]:not([disabled])').waitFor({state: 'attached', timeout: 15000});
+    const before = await page.evaluate(() => ({ready: document.querySelector('[data-tool-header]').hasAttribute('data-shell-ready'), disabled: document.querySelector('[data-item=fixture-item]').disabled}));
+    ok(!before.ready && before.disabled, 'hand-off: a File item the page has not supplied is disabled and the header is not ready (' + JSON.stringify(before) + ')');
+    await page.evaluate(() => window.supply());
+    await ready(page);
+    await fileItem(page, 'Fixture item');
+    ok(await page.locator('#log').textContent() === 'item;', 'hand-off: once supplied the item runs the page\'s handler and the header is ready (log ' + JSON.stringify(await page.locator('#log').textContent()) + ')');
+    ok(errors.length === 0, 'hand-off item: no console errors (' + errors.join(' | ').slice(0, 120) + ')');
+    await context.close();
+    }catch(error){ ok(false, `hand-off item fixture: stopped — ${String(error).split('\n')[0]}`); await closeLeftovers(); }
   }
   /* the Your work panel is lazy: failing to load it and the panel itself throwing are different messages */
   for(const [label, mode, want] of [
