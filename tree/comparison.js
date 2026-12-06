@@ -1,6 +1,18 @@
 /* Pure projection for the fixed-canvas Decision comparison export. */
 import {evalDet, findByLine, loadBearing} from './engine.js';
 
+/* True when the tree has a root and not one outcome has a value yet (names typed before numbers). Every
+   figure such a tree would show is a worth of 0 nobody typed, so nothing is chosen or priced. */
+export function unvalued(model){
+  if(!model?.root) return false;
+  let any = false, every = true;
+  (function walk(node){
+    if(node.children.length){ node.children.forEach(walk); return; }
+    any = true; if(!node.noValue) every = false;
+  })(model.root);
+  return any && every;
+}
+
 function probabilityText(node){
   if(node.p === 'rest') return 'rest';
   if(node.pRaw) return 'p=' + node.pRaw;

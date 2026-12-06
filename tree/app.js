@@ -6,6 +6,7 @@ import {mountModelLink} from '../assets/model-link.js';
 import {parse} from './parse.js';
 import {evalDet, findByLine, probabilityActionState, refMid, sliderExtent, loadBearing, hingesBeyondTrack} from './engine.js';
 import {pricedCopy, seamCopy} from './format.js';
+import {unvalued} from './comparison.js';
 import {render, treeVerdictParts} from './render.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect, applyLineOps} from '../assets/editor-common.js';
@@ -435,7 +436,7 @@ function resyncFocusUI(){
    disagree AT REST (a lognormal mean isn't its midpoint) — this is a PERSISTENT line, not just a
    mid-drag label, and the copy (tree/format.js's seamCopy) never claims the MC verdict flipped. */
 function updateSeam(){
-  if(!model || !model.root || model.root.kind !== 'decision' || !results){
+  if(!model || !model.root || model.root.kind !== 'decision' || !results || unvalued(model)){
     seamEl.hidden = true; seamEl.textContent = ''; return;
   }
   const detRec = evalDet(model).rec;
@@ -458,7 +459,7 @@ function exploreRowsFor(el){
   const kind = el.dataset.edit;
   const probabilityActions = probabilityActionState(node);
   const hasProb = probabilityActions.editable;
-  const hasValue = !!node.value;
+  const hasValue = !!node.value && !node.noValue;   // an unvalued outcome has nothing to explore: it is typed
   const rows = [];
   if(hasProb && kind !== 'cardmenu-chance') rows.push({label: 'Edit probability…', opens: 'prob'});
   /* Explore only makes sense where there's an actual decision to re-route (evalDet/loadBearing's
@@ -714,7 +715,7 @@ function metricCounts(){
   return [
     ...(n !== null ? [n + (n === 1 ? ' option' : ' options')] : []),
     leaves + (leaves === 1 ? ' outcome' : ' outcomes'),
-    ...(st ? ['EV ' + (st.mean < 0 ? '−' : '') + cur + fmt(Math.abs(st.mean))] : []),
+    ...(st && !unvalued(model) ? ['EV ' + (st.mean < 0 ? '−' : '') + cur + fmt(Math.abs(st.mean))] : []),
   ];
 }
 

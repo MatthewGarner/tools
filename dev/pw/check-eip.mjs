@@ -514,6 +514,49 @@ if(scope.wants('tree')){
     check('tree: seam checks leave no console/page errors', errs.length === 0);
     await page.close();
   }
+
+  /* Names typed before numbers: the page recommends nothing, states no expected value, shows each unvalued outcome as
+     "no value", and the outcome stays the place a value is typed. Visible text only (innerText), at 1280 and on a phone. */
+  {
+    const BARE = 'Build or buy\n  Build in house\n  Buy a licence\n  Wait a quarter';
+    const BANNED = /RECOMMENDED PATH|EXPECTED|ALTERNATIVE|CHOSEN|too close to call|higher expected value|Choose |\bEV\b|£0/;
+    const NOTICE = 'No values yet. Give each outcome a value to compare the options.';
+    const drive = async (label, pagePromise, editRow) => {
+      const page = await pagePromise;
+      const errs = trackErrors(page);
+      await page.goto(origin + '/tree/#' + await encodeHash({t: BARE}), {waitUntil: 'networkidle'});
+      await page.locator('#preview svg').waitFor();
+      const shown = async () => (await page.locator('#preview').innerText()).replace(/\s+/g, ' ');
+      check('tree unvalued (' + label + '): the verdict says there are no values yet', await until(async () => (await shown()).includes(NOTICE)));
+      const text = await shown();
+      check('tree unvalued (' + label + '): nothing names a choice or states an expected value: ' + (text.match(BANNED) || ['clean'])[0], !BANNED.test(text));
+      check('tree unvalued (' + label + '): each of the three outcomes shows "no value"', (text.match(/no value/g) || []).length === 3);
+      check('tree unvalued (' + label + '): the header strip carries no EV', !/\bEV\b/.test(await page.locator('#metrics').innerText()));
+      await editRow(page);
+      const src = await untilValue(() => page.evaluate(() => localStorage.getItem('tree-src')), t => t.includes('Build in house: 40k'));
+      check('tree unvalued (' + label + '): typing 40k writes "Build in house: 40k" into the source', /\n  Build in house: 40k\n/.test(src));
+      check('tree unvalued (' + label + '): the artefact then recommends normally', await until(async () => /Choose Build in house/.test(await shown())));
+      check('tree unvalued (' + label + '): leaves no console/page errors', errs.length === 0);
+      await page.close();
+    };
+    await drive('1280', browser.newPage({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'}), async page => {
+      await page.locator('#preview svg [data-edit="value"][data-line="1"]').click();
+      await page.locator('.eip-input').waitFor();
+      check('tree unvalued (1280): clicking "no value" opens the value editor, empty', await page.locator('.eip-input').inputValue() === '');
+      await page.locator('.eip-input').fill('40k');
+      await page.keyboard.press('Enter');
+    });
+    const phoneCtx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
+    await drive('iPhone 13', phoneCtx.newPage(), async page => {
+      const box = await page.locator('#preview svg g[data-edit="cardmenu-leaf"][data-line="1"] rect[data-hit]').boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.locator('.eip-pop button', {hasText: 'Edit value…'}).click();
+      await page.locator('.eip-input').waitFor();
+      await page.locator('.eip-input').fill('40k');
+      await page.keyboard.press('Enter');
+    });
+    await phoneCtx.close();
+  }
 }
 
 /* ---- tree: cardmenu-decision "Edit value…" on a node with NO value yet
