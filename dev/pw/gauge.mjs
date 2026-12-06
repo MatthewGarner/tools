@@ -786,7 +786,7 @@ try{
   {
     const SOURCE = ['title: Q1 planning check', 'Will offline reading ship by June? :: prob', 'How many weeks for the sync rewrite? :: quantity weeks',
       'Which matters most? :: rank Offline reading | Home widget', 'Owner is Priya', 'Budget about 12 weeks :: money'].join('\n');
-    const HEAD = '3 lines of the source were not read:';
+    const HEAD = 'The source has 3 warnings:';
     const c = await browser.newContext({...devices['iPhone 13'], serviceWorkers: 'block'});
     const pg = await c.newPage();
     const errs = watchErrors(pg);
@@ -852,7 +852,7 @@ try{
     await p2.goto(link, {waitUntil: 'networkidle'});
     await p2.waitForSelector('#preview svg, #preview .formpreview, #preview .placeholder');
     await p2.waitForFunction(() => document.querySelectorAll('#warns li').length === 3);
-    const viaLink = await p2.evaluate(() => { const el = document.querySelector('[data-warnings-mirror]'); return !!el && el.checkVisibility() && el.querySelectorAll('li').length === 3 && el.querySelector('p').innerText === '3 lines of the source were not read:'; });
+    const viaLink = await p2.evaluate(() => { const el = document.querySelector('[data-warnings-mirror]'); return !!el && el.checkVisibility() && el.querySelectorAll('li').length === 3 && el.querySelector('p').innerText === 'The source has 3 warnings:'; });
     check('phone warnings: a link whose hash carries the source shows the same block', viaLink);
     check('phone warnings: no console or page errors', errs.length === 0);
     await c.close();

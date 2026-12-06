@@ -309,7 +309,7 @@ async function initCompose(hash){
     const warnings = model ? model.warnings : [];
     renderWarningList($('warns'), warnings);
     renderWarningList($('warnsmirrorlist'), warnings);
-    $('warnsmirrorhead').textContent = warnings.length + (warnings.length === 1 ? ' line' : ' lines') + ' of the source ' + (warnings.length === 1 ? 'was' : 'were') + ' not read:';
+    $('warnsmirrorhead').textContent = 'The source has ' + warnings.length + (warnings.length === 1 ? ' warning:' : ' warnings:');
     $('warnsmirror').hidden = !warnings.length;
   }
   function doRefresh(){

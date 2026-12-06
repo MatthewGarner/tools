@@ -168,7 +168,7 @@ for(const [view, options, phone] of CONTEXTS){
             source: [...document.querySelectorAll('#warns li')].map(li => li.textContent)};   // the source list is hidden here: read as the reference, not as what is shown
         });
         ok(`${where}: the warnings are on screen in a block of their own, inside the viewport`, !!mirror && mirror.visible && mirror.allInside);
-        ok(`${where}: its heading counts them (${mirror?.head})`, !!mirror && mirror.head === `${warnings} lines of the source were not read:`);
+        ok(`${where}: its heading counts them (${mirror?.head})`, !!mirror && mirror.head === `The source has ${warnings} warnings:`);
         ok(`${where}: each warning reads as the source list's, in its order (${mirror?.items.length} of ${warnings})`, !!mirror && warnings > 0 && mirror.items.length === warnings && mirror.items.join('|') === mirror.source.join('|'));
         ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). Most of it was not read as Gauge syntax. Undo brings the last one back. ${warnings} warnings.`);
         if(shots){ await page.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded(); await page.screenshot({path: `${shots}/gauge-390-warnings.png`}); }
