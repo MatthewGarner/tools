@@ -274,7 +274,7 @@ function rankPanel(q, s, cw, c, measure, narrow){
   const track = c.track || c.border;
   const FONT = '600 12px ' + SANS;
   const numW = narrow ? 22 : 28;
-  const gapRow = j => s.contested.some(p => p.at === j) ? 20 : 8;
+  const gapRow = j => s.brackets.some(p => p.at === j) ? 20 : 8;
   let x0, cellW, labelW, rightX;
   if(narrow){
     x0 = numW;
@@ -329,7 +329,7 @@ function rankPanel(q, s, cw, c, measure, narrow){
     y = top + rowH + gapRow(pos);
   });
   /* contested brackets in the gaps */
-  s.contested.forEach(pair => {
+  s.brackets.forEach(pair => {
     const a = tops[pair.at], b = tops[pair.at + 1];
     const x = 8;
     parts.push('<path d="M' + (x + 3) + ' ' + (a + 19) + 'H' + x + 'V' + (b - 5) + 'H' + (x + 3) + '" fill="none" stroke="' + c.status.risk + '" stroke-width="1.5"/>');
@@ -337,6 +337,14 @@ function rankPanel(q, s, cw, c, measure, narrow){
       pair.agree + '–' + pair.against + '</text>');
   });
   y -= gapRow(k - 1) - 6;
+  /* two camps: one line each, the camp's own pooled order, inside the panel */
+  s.camps.forEach(camp => {
+    const text = camp.size + ' people: ' + camp.order.map(j => q.options[j]).join(', ');
+    const lines = wrapText(text, '12px ' + SANS, cw, measure);
+    y += 6;
+    lines.forEach((t, i) => parts.push('<text x="0" y="' + (y + 11 + i * 15) + '" font-size="12" fill="' + c.ink + '">' + esc(t) + '</text>'));
+    y += lines.length * 15;
+  });
   if(s.W != null){
     const small = 'agreement W ' + s.W.toFixed(2) + ' (0 = none, 1 = identical orders)';
     const lines = narrow ? wrapText(small, '11px ' + SANS, cw, measure) : [small];

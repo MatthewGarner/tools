@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {rankStats, sessionStats, delphiStats, delphiVerdictOf, markdownSummary, verdictOf, RANK_ALIGNED_W} from '../engine.js';
+import {rankStats, rankCamps, sessionStats, delphiStats, delphiVerdictOf, markdownSummary, verdictOf, RANK_ALIGNED_W} from '../engine.js';
 import {parse} from '../parse.js';
 
 const OPTS = ['A', 'B', 'C', 'D'];
@@ -131,4 +131,90 @@ test('rank: Delphi reports the change in W between rounds', () => {
   assert.match(d.headline, /^Second round narrowed the disagreement 78% — agreement W 0\.00 to 0\.\d\d; pooled order A, B, C\.$/);
   assert.ok(d.convergencePct >= 25);
   assert.match(delphiVerdictOf([d]).line, /converged/);
+});
+
+/* ---- two camps ----
+   Options in source order: S Sync engine rewrite, C Book clubs, O Offline reading,
+   G Reading goals, P Publisher data export, H Home screen widget. Seven orders (best first):
+     r1 S O P C G H   r2 S P O G C H   r3 S O C P H G   r4 O S P C G H
+     r5 C G H O S P   r6 C H G O P S   r7 G C H S O P
+   Places by option (S C O G P H):
+     r1 1 4 2 5 3 6   r2 1 5 3 4 2 6   r3 1 3 2 6 4 5   r4 2 4 1 5 3 6
+     r5 5 1 4 2 6 3   r6 6 1 4 3 5 2   r7 4 2 5 1 6 3
+   Kendall tau distances (option pairs ordered differently): r2–r6 = 14 is the largest of the 21
+   (next r2–r5 = 12, r4–r7 = 11), so the seeds are r2 and r6. r1, r3, r4 are nearer r2 (2, 4, 3
+   against 12, 10, 11 from r6) and r5, r7 nearer r6 (2, 4 against 12, 10 from r2): camps {r1–r4}
+   and {r5–r7}, and a recount of each camp's pooled order moves nobody.
+   Camp of four, place totals S 5, C 16, O 8, G 20, P 12, H 23 (mean 14): S² = 81+4+36+36+4+81
+   = 242, W = 12·242 / (4²·210) = 0.8643; pooled order S O P C G H.
+   Camp of three, totals S 15, C 4, O 13, G 6, P 17, H 8 (mean 10.5): S² = 137.5,
+   W = 12·137.5 / (3²·210) = 0.8730; pooled order C G H O S P.
+   Whole room, totals S 20, C 20, O 21, G 26, P 29, H 31 (mean 24.5): S² = 117.5,
+   W = 12·117.5 / (7²·210) = 0.1370. */
+const SEVEN_OPTS = ['Sync engine rewrite', 'Book clubs', 'Offline reading', 'Reading goals', 'Publisher data export', 'Home screen widget'];
+const SEVEN = [[1, 4, 2, 5, 3, 6], [1, 5, 3, 4, 2, 6], [1, 3, 2, 6, 4, 5], [2, 4, 1, 5, 3, 6],
+  [5, 1, 4, 2, 6, 3], [6, 1, 4, 3, 5, 2], [4, 2, 5, 1, 6, 3]].map(r => a(r));
+
+test('camps: seven orders split four to three, with hand-computed W and pooled orders', () => {
+  const s = rankStats(SEVEN, SEVEN_OPTS);
+  assert.ok(Math.abs(s.W - 1410 / 10290) < 1e-12);
+  assert.equal(s.kind, 'camps');
+  assert.equal(s.discuss, true);
+  assert.equal(s.headline, 'The room splits 4 to 3. Four put Sync engine rewrite and Offline reading first; three put Book clubs and Reading goals first.');
+  assert.deepEqual(s.camps.map(c => c.members), [[0, 1, 2, 3], [4, 5, 6]]);
+  assert.deepEqual(s.camps.map(c => c.size), [4, 3]);
+  assert.deepEqual(s.camps[0].order, [0, 2, 4, 1, 3, 5]);
+  assert.deepEqual(s.camps[1].order, [1, 3, 5, 2, 0, 4]);
+  assert.ok(Math.abs(s.camps[0].w - 2904 / 3360) < 1e-12);
+  assert.ok(Math.abs(s.camps[1].w - 1650 / 1890) < 1e-12);
+  assert.deepEqual(s.brackets, []);   // no neighbour brackets when the room is two camps
+});
+
+test('camps: the same room in any order of arrival gives the same two camps', () => {
+  const rev = rankStats([...SEVEN].reverse(), SEVEN_OPTS);
+  assert.equal(rev.kind, 'camps');
+  assert.deepEqual(rev.camps.map(c => c.size), [4, 3]);
+  assert.deepEqual(rev.camps.map(c => c.order), [[0, 2, 4, 1, 3, 5], [1, 3, 5, 2, 0, 4]]);
+});
+
+test('camps: four people never report camps; one outlier is not a camp; an agreeing room has none; identical orders have none', () => {
+  const four = rankStats([a([1, 2, 3, 4]), a([1, 2, 3, 4]), a([4, 3, 2, 1]), a([4, 3, 2, 1])], OPTS);
+  assert.deepEqual(four.camps, []);
+  assert.notEqual(four.kind, 'camps');
+  const fwd = [1, 2, 3, 4], back = [4, 3, 2, 1];
+  const outlier = [fwd, fwd, fwd, fwd, fwd, back];
+  assert.equal(rankCamps(outlier, 4), null);            // the split is 5 and 1: a camp of one
+  assert.deepEqual(rankStats(outlier.map(r => a(r)), OPTS).camps, []);
+  assert.deepEqual(rankStats(SEVEN.slice(0, 4).concat(SEVEN.slice(0, 3)), SEVEN_OPTS).camps, []);   // W ≥ 0.5: the room already agrees
+  assert.deepEqual(rankStats([a(fwd), a(fwd), a(fwd), a(fwd), a(fwd)], OPTS).camps, []);
+});
+
+test('camps: a camp that does not agree with itself is not reported', () => {
+  // two clean camps plus noise inside one of them
+  const noisy = [[1, 2, 3, 4], [4, 3, 2, 1], [2, 4, 1, 3], [3, 1, 4, 2], [1, 4, 2, 3]];
+  assert.deepEqual(rankStats(noisy.map(r => a(r)), OPTS).camps, []);
+});
+
+test('camps: only two or fewer contested neighbours are bracketed', () => {
+  // five adjacent pairs contested (the seven-orders room without camps would show five brackets)
+  const s = rankStats(SEVEN, SEVEN_OPTS);
+  assert.equal(s.contested.length, 5);
+  const one = rankStats([a([1, 2, 3]), a([2, 1, 3]), a([2, 1, 3]), a([1, 2, 3]), a([1, 2, 3])], ['A', 'B', 'C']);
+  assert.equal(one.brackets.length, 1);
+});
+
+test('camps: Markdown names both camps as bullet lines and carries no neighbour splits', () => {
+  const m = parse('Order :: rank ' + SEVEN_OPTS.join(' | '));
+  const md = markdownSummary(m, sessionStats(m, SEVEN.map(p => ({values: [p.ranks]}))));
+  assert.match(md, /^- 4 people: Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget$/m);
+  assert.match(md, /^- 3 people: Book clubs, Reading goals, Home screen widget, Offline reading, Sync engine rewrite, Publisher data export$/m);
+  assert.doesNotMatch(md, /split between/);
+});
+
+test('camps: a Delphi round 2 that closes the split reads as a narrowing, not as camps', () => {
+  const m = parse('Order :: rank ' + SEVEN_OPTS.join(' | '));
+  const r1 = SEVEN.map((p, i) => ({who: 'w' + i, values: [p.ranks]}));
+  const r2 = SEVEN.map((p, i) => ({who: 'w' + i, values: [i < 4 ? p.ranks : [1, 4, 2, 5, 3, 6]]}));
+  const d = delphiStats(m, r1, r2)[0];
+  assert.equal(d.headline, 'Second round narrowed the disagreement 91% — agreement W 0.14 to 0.92; pooled order Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget.');
 });

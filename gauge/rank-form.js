@@ -1,8 +1,9 @@
 /* Participant ranking control: tap options in order. DOM wiring only — the answer
    itself lives in one hidden field per option (value = the place, or '') so drafts and
    collectValues treat it like every other control. Placed options rise to the top in
-   order; tapping a placed option releases it and the later ones close up; the last
-   option left takes the last place on its own. No drag. */
+   order; tapping a placed option releases it and the later ones close up; Move up swaps a
+   placed option with the one above it; the last option left takes the last place on its
+   own. No drag. */
 import {ordinal} from './engine.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,33 +21,42 @@ export function paintRank(qEl, {announce = ''} = {}){
   const list = qEl.querySelector('.ranklist');
   if(!list) return;
   const places = state(qEl), k = places.length;
-  const btns = [...list.querySelectorAll('.rankopt')];
-  const first = new Map(btns.map(b => [b, b.getBoundingClientRect().top]));
+  const rows = [...list.querySelectorAll('.rankrow')];
+  const first = new Map(rows.map(r => [r, r.getBoundingClientRect().top]));
   const placed = places.filter(Boolean).length;
-  const byOpt = j => btns.find(b => +b.dataset.opt === j);
+  const rowOf = j => rows.find(r => +r.dataset.opt === j);
   const ordered = [...places.keys()].filter(j => places[j]).sort((a, b) => places[a] - places[b])
     .concat([...places.keys()].filter(j => !places[j]));
   const had = document.activeElement;
-  ordered.forEach(j => list.appendChild(byOpt(j)));
-  if(had && had.classList && had.classList.contains('rankopt')) had.focus({preventScroll: true});
+  ordered.forEach(j => list.appendChild(rowOf(j)));
+  const nameOf = j => rowOf(j).querySelector('.ranklab').textContent;
   ordered.forEach(j => {
-    const b = byOpt(j), label = b.querySelector('.ranklab').textContent;
+    const b = rowOf(j).querySelector('.rankopt'), up = rowOf(j).querySelector('.rankup'), label = nameOf(j);
     b.classList.toggle('placed', !!places[j]);
+    rowOf(j).classList.toggle('placed', !!places[j]);
     b.querySelector('.rankno').textContent = places[j] ? String(places[j]) : '';
     b.setAttribute('aria-label', places[j]
       ? 'Remove ' + label + ' from ' + ordinal(places[j]) + ' place'
       : 'Put ' + label + ' ' + ordinal(placed + 1));
     b.setAttribute('aria-pressed', places[j] ? 'true' : 'false');
+    up.hidden = !(places[j] > 1);
+    up.setAttribute('aria-label', 'Move ' + label + ' up' + (places[j] > 1 ? ' to ' + ordinal(places[j] - 1) : ''));
   });
+  /* appending moved the focused button out of and back into the DOM: put focus back, on
+     the same control, or on the row's option when its Move up has just gone */
+  if(had && had.classList && (had.classList.contains('rankopt') || had.classList.contains('rankup'))){
+    const target = had.hidden ? had.closest('.rankrow').querySelector('.rankopt') : had;
+    target.focus({preventScroll: true});
+  }
   qEl.querySelector('.rankreset').hidden = placed === 0;
   const live = qEl.querySelector('.rankstate');
   if(announce !== null){
-    const text = ordered.filter(j => places[j]).map(j => ordinal(places[j]) + ' ' + byOpt(j).querySelector('.ranklab').textContent).join(', ');
+    const text = ordered.filter(j => places[j]).map(j => ordinal(places[j]) + ' ' + nameOf(j)).join(', ');
     live.textContent = announce || (placed === 0 ? 'Order cleared.'
       : (placed === k ? 'Order complete: ' : 'Order so far: ') + text + (placed < k ? '. ' + (k - placed) + ' left.' : '.'));
   }
   /* FLIP: slide each button from where it was to where it is */
-  if(!reduced()) btns.forEach(b => {
+  if(!reduced()) rows.forEach(b => {
     const dy = first.get(b) - b.getBoundingClientRect().top;
     if(dy && b.animate) b.animate([{transform: 'translateY(' + dy + 'px)'}, {transform: 'none'}],
       {duration: 180, easing: 'cubic-bezier(.2,.7,.2,1)'});
@@ -56,14 +66,23 @@ export function paintRank(qEl, {announce = ''} = {}){
 export function wireRankPicks(root){
   root.addEventListener('click', e => {
     const reset = e.target.closest('.rankreset');
-    const btn = e.target.closest('.rankopt');
-    const qEl = (reset || btn) && (reset || btn).closest('.q[data-type="rank"]');
+    const btn = e.target.closest('.rankopt'), up = e.target.closest('.rankup');
+    const qEl = (reset || btn || up) && (reset || btn || up).closest('.q[data-type="rank"]');
     if(!qEl) return;
     const places = state(qEl), k = places.length;
     if(reset){
       write(qEl, places.map(() => 0));
       paintRank(qEl);
       qEl.querySelector('.rankopt').focus({preventScroll: true});
+    } else if(up){
+      const j = +up.dataset.opt, p = places[j];
+      if(p > 1){
+        const above = places.indexOf(p - 1);
+        places[j] = p - 1;
+        places[above] = p;
+      }
+      write(qEl, places);
+      paintRank(qEl, {announce: ''});
     } else {
       const j = +btn.dataset.opt;
       if(places[j]){

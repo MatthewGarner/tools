@@ -122,3 +122,33 @@ test('Fermi hand-off never carries a rank question', () => {
 test('import-state accepts a rank draft from Map', () => {
   assert.equal(gaugeImport({t: 'Order :: rank A | B'}), null);   // no valid hand-off meta: refused, not crashed
 });
+
+/* ---- two camps and bracket discipline ---- */
+const SEVEN_Q = parse('Order :: rank Sync engine rewrite | Book clubs | Offline reading | Reading goals | Publisher data export | Home screen widget');
+const SEVEN_R = [[1, 4, 2, 5, 3, 6], [1, 5, 3, 4, 2, 6], [1, 3, 2, 6, 4, 5], [2, 4, 1, 5, 3, 6],
+  [5, 1, 4, 2, 6, 3], [6, 1, 4, 3, 5, 2], [4, 2, 5, 1, 6, 3]].map(r => ({values: [r]}));
+
+test('camps overlay: two camp lines inside the panel, no bracket or split text, at 960, 390 and 320', () => {
+  const stats = sessionStats(SEVEN_Q, SEVEN_R);
+  for(const width of [undefined, 390, 320]){
+    const svg = renderOverlay(SEVEN_Q, stats, ctx, {width});
+    assert.doesNotMatch(svg, /split \d/);
+    assert.doesNotMatch(svg, /stroke="#9A6A00" stroke-width="1.5"/);
+    const flat = [...svg.matchAll(/<text x="0" y="[\d.]+" font-size="12" fill="#222">([^<]*)<\/text>/g)].map(m => m[1]);
+    const joined = flat.join(' ');
+    assert.ok(joined.includes('4 people: Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget'));
+    assert.ok(joined.includes('3 people: Book clubs, Reading goals, Home screen widget, Offline reading, Sync engine rewrite, Publisher data export'));
+    const panel = svg.match(/<rect data-gauge-question-index="0" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/);
+    const inner = +panel[2] - (width && width < 520 ? 24 : 36);   // the panel's own padding
+    for(const line of flat) assert.ok(ctx.measure(line) <= inner, 'camp line inside the panel at ' + (width || 960) + ': ' + line);
+  }
+});
+
+test('more than two contested neighbours draw no brackets; one or two still do', () => {
+  const m = parse('Order :: rank A | B | C | D');
+  const resp = [[3, 2, 1, 4], [2, 1, 4, 3], [3, 1, 4, 2], [4, 3, 2, 1], [3, 4, 1, 2]].map(r => ({values: [r]}));
+  const s = sessionStats(m, resp)[0];
+  assert.equal(s.contested.length, 3);
+  assert.equal(s.kind, 'open');
+  assert.doesNotMatch(renderOverlay(m, [s], ctx), /split \d/);
+});

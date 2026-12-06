@@ -74,9 +74,13 @@ export function renderForm(model, opts = {}){
       /* one real <button> per option; the place lives in a hidden field so drafts and
          collectValues read it like every other control. gauge/rank-form.js reorders. */
       const k = q.options.length;
+      /* a row is a container with two SIBLING buttons (a button never holds a button): the
+         option itself, which places or releases it, and Move up, which swaps it with the
+         row above and is only shown on a placed row that is not first */
       const rows = q.options.map((opt, j) =>
-        '<button type="button" class="rankopt" data-opt="' + j + '" aria-label="Put ' + esc(opt) + ' 1st">' +
-        '<span class="rankno" aria-hidden="true"></span><span class="ranklab">' + esc(opt) + '</span></button>').join('');
+        '<div class="rankrow" data-opt="' + j + '"><button type="button" class="rankopt" data-opt="' + j + '" aria-label="Put ' + esc(opt) + ' 1st">' +
+        '<span class="rankno" aria-hidden="true"></span><span class="ranklab">' + esc(opt) + '</span></button>' +
+        '<button type="button" class="rankup" data-opt="' + j + '" aria-label="Move ' + esc(opt) + ' up" hidden><span aria-hidden="true">↑</span></button></div>').join('');
       const fieldsH = q.options.map((_, j) => '<input type="hidden" data-part="rank" data-opt="' + j + '" value="">').join('');
       return '<div class="q" data-q="' + i + '" data-type="rank">' + head +
         '<div class="ranklist" role="group" aria-label="Order for: ' + esc(q.text) + '" data-k="' + k + '">' + rows + '</div>' + fieldsH +

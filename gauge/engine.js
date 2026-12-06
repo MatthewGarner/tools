@@ -138,7 +138,7 @@ const andList = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') +
 
 /* the pooled order as plain lines, one option per line: pastes straight into Rank's
    "Do two orders agree?" box */
-export const orderLines = s => s.order.map(j => s.perOption[j].option).join('\n');
+export const orderLines = (s, camp = null) => (camp == null ? s.order : s.camps[camp].order).map(j => s.perOption[j].option).join('\n');
 
 export function isRanking(v, k){
   if(!Array.isArray(v) || v.length !== k) return false;
@@ -178,6 +178,75 @@ function rankOrder(rankings, k){
   return {order, totals, beats, m};
 }
 
+
+/* ---- two camps ----
+   A room that is split down the middle has a low W and no agreed order, but it is not
+   "no pattern": it is two groups who each agree with themselves. This DESCRIBES the
+   answers given, it is not a significance test and it does not say the room is "really"
+   two populations. Distance between two respondents = Kendall tau distance (the number of
+   option pairs they order differently). Seeds are the most distant pair (ties: earliest in
+   response order); everyone goes to the nearer seed (tie: the first camp); then each camp's
+   pooled order is recomputed and everyone moves to the camp whose pooled order is nearer
+   (tie: stay put), up to RANK_CAMP_PASSES times. Deterministic. */
+export const RANK_CAMP_MIN_N = 5;          // below this a split is two or three people disagreeing
+export const RANK_CAMP_MAX_ROOM_W = 0.5;   // the room as a whole must NOT already agree
+export const RANK_CAMP_MIN_SIZE = 2;       // a camp of one is an outlier, not a camp
+export const RANK_CAMP_MIN_W = 0.7;        // inside each camp: the same convention line as RANK_ALIGNED_W
+const RANK_CAMP_PASSES = 5;
+
+const tauDistance = (r, s) => {
+  let d = 0;
+  for(let a = 0; a < r.length; a++) for(let b = a + 1; b < r.length; b++)
+    if((r[a] - r[b]) * (s[a] - s[b]) < 0) d++;
+  return d;
+};
+const placesOf = order => { const p = []; order.forEach((opt, i) => { p[opt] = i + 1; }); return p; };
+
+export function rankCamps(rankings, k){
+  const m = rankings.length;
+  if(m < RANK_CAMP_MIN_N) return null;
+  let best = -1, si = 0, sj = 1;
+  for(let i = 0; i < m; i++) for(let j = i + 1; j < m; j++){
+    const d = tauDistance(rankings[i], rankings[j]);
+    if(d > best){ best = d; si = i; sj = j; }
+  }
+  let side = rankings.map(r => tauDistance(r, rankings[sj]) < tauDistance(r, rankings[si]) ? 1 : 0);
+  const orders = () => [0, 1].map(c => {
+    const mine = rankings.filter((_, i) => side[i] === c);
+    return mine.length ? rankOrder(mine, k).order : null;
+  });
+  for(let pass = 0; pass < RANK_CAMP_PASSES; pass++){
+    const o = orders();
+    if(!o[0] || !o[1]) return null;
+    const pl = o.map(placesOf);
+    const next = rankings.map((r, i) => {
+      const d0 = tauDistance(r, pl[0]), d1 = tauDistance(r, pl[1]);
+      return d1 < d0 ? 1 : d0 < d1 ? 0 : side[i];
+    });
+    if(next.every((c, i) => c === side[i])) break;
+    side = next;
+  }
+  const camps = [0, 1].map(c => {
+    const members = side.map((x, i) => x === c ? i : -1).filter(i => i >= 0);
+    return {members, size: members.length};
+  });
+  if(camps.some(c => c.size < RANK_CAMP_MIN_SIZE)) return null;
+  for(const c of camps){
+    const mine = c.members.map(i => rankings[i]);
+    c.w = kendallW(mine, k);
+    if(c.w < RANK_CAMP_MIN_W) return null;
+    const pooled = rankOrder(mine, k);
+    c.order = pooled.order;
+    c.totals = pooled.totals;
+  }
+  camps.sort((a, b) => b.size - a.size || a.members[0] - b.members[0]);
+  return camps;
+}
+
+const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const sizeWord = n => n < 10 ? WORDS[n] : String(n);
+const capital = t => t[0].toUpperCase() + t.slice(1);
+
 export function rankStats(answers, options){
   const n = answers.length, k = options.length;
   if(n === 0) return {kind: 'empty', n, headline: 'No responses yet.', discuss: false};
@@ -190,7 +259,7 @@ export function rankStats(answers, options){
     return {option, index: j, total: totals[j], mean: totals[j] / n, counts, first: counts[0]};
   });
   const names = idxs => idxs.map(j => options[j]);
-  const base = {n, rows, perOption, order, W: null, firstShare: null, contested: [], levelTop: [order[0]], levelBottom: [order[k - 1]]};
+  const base = {n, rows, perOption, order, W: null, firstShare: null, contested: [], brackets: [], camps: [], levelTop: [order[0]], levelBottom: [order[k - 1]]};
   const orderText = r => names(r.map((_, i) => r.indexOf(i + 1))).join(', ');   // option labels by place
   if(n === 1) return {...base, kind: 'single', discuss: false,
     headline: 'One order given: ' + names(order).join(', then ') + '.'};
@@ -217,8 +286,26 @@ export function rankStats(answers, options){
     if(agree < RANK_PAIR_AGREE * n) contested.push({at: i, a, b, agree, against});
   }
   const tag = g => g.length > 1 ? andList(names(g)) + ' (tied)' : options[g[0]];
+  /* A bracket says "these two neighbours are split". Where more than two neighbours are
+     split the order as a whole is not agreed, and the headline says so instead. */
+  const brackets = contested.length > 2 ? [] : contested;
+  const camps = W < RANK_CAMP_MAX_ROOM_W ? rankCamps(rankings, k) : null;
   let kind, headline;
-  if(W >= RANK_ALIGNED_W){
+  if(camps){
+    kind = 'camps';
+    /* each camp's own top two; a tie at its top, or a tie across the second place, is
+       said as it is rather than crowned */
+    const top = c => {
+      const tied = [c.order[0]];
+      for(let i = 1; i < k && c.totals[c.order[i]] === c.totals[c.order[0]]; i++) tied.push(c.order[i]);
+      if(tied.length > 1) return andList(names(tied)) + ' (tied)';
+      if(k >= 3 && c.totals[c.order[1]] === c.totals[c.order[2]]) return options[c.order[0]];
+      return k < 2 ? options[c.order[0]] : options[c.order[0]] + ' and ' + options[c.order[1]];
+    };
+    const [a, b] = camps;
+    headline = 'The room splits ' + a.size + ' to ' + b.size + '. ' + capital(sizeWord(a.size)) + ' put ' + top(a) +
+      ' first; ' + sizeWord(b.size) + ' put ' + top(b) + ' first.';
+  } else if(W >= RANK_ALIGNED_W){
     kind = 'aligned';
     headline = 'Strong agreement on the order: ' + tag(levelTop) + ' first, ' + tag(levelBottom) + ' last.';
   } else if(firstShare >= RANK_FIRST_SHARE && levelTop.length === 1){
@@ -230,7 +317,8 @@ export function rankStats(answers, options){
       ? 'No agreed order: ' + andList(names(levelTop)) + ' are level at the top.'
       : 'No agreed order: ' + options[head] + ' leads with ' + perOption[head].first + ' of ' + n + ' first places.';
   }
-  return {...base, kind, W, firstShare, contested, levelTop, levelBottom, headline, discuss: kind !== 'aligned'};
+  const campOut = (camps || []).map(c => ({size: c.size, order: c.order, w: c.w, members: c.members}));
+  return {...base, kind, W, firstShare, contested, brackets, camps: campOut, levelTop, levelBottom, headline, discuss: kind !== 'aligned'};
 }
 
 export function sessionStats(model, responses){
@@ -270,6 +358,13 @@ export function verdictOf(stats){
   return {line: 'Broad agreement on ' + fig + ' items; discuss ' + list + '.', fig};
 }
 export function verdict(stats){ return verdictOf(stats).line; }
+
+/* Console copy that depends on a count. A session of only rankings gathers orders, not
+   estimates, so the counter says "responses"; any probability or range question keeps
+   "estimates". */
+export const countNoun = (model, n) => (model.questions.some(q => q.type === 'prob' || q.type === 'range') ? 'estimate' : 'response') + (n === 1 ? '' : 's');
+export const discussionLine = n => n + ' question' + (n === 1 ? ' needs' : 's need') + ' discussion';
+export const receiptTitle = n => 'Reading receipt · ' + n + ' question' + (n === 1 ? '' : 's');
 
 /* Facilitator response-counter copy. Pure so it can be unit-tested; the console
    just prints the string. In round 2 the denominator is the whole final room
@@ -434,8 +529,11 @@ export function markdownSummary(model, stats, delphi){
         out.push('| ' + mdLiteral(o.option) + ' | ' + o.mean.toFixed(1) + ' | ' + o.first + ' of ' + s.n + ' | ' + o.counts.join(', ') + ' |');
       }
       out.push('', 'Places given counts the people who put the option 1st, 2nd and so on.');
-      if(s.contested.length) out.push('');
-      for(const c of s.contested)
+      if(s.camps.length){
+        out.push('');
+        for(const c of s.camps) out.push('- ' + c.size + ' people: ' + c.order.map(j => mdLiteral(s.perOption[j].option)).join(', '));
+      } else if(s.brackets.length) out.push('');
+      for(const c of s.brackets)
         out.push('- split between ' + mdLiteral(s.perOption[c.a].option) + ' and ' + mdLiteral(s.perOption[c.b].option) + ': ' + c.agree + '–' + c.against);
     } else if(q.type === 'chips'){
       for(const o of s.perOption)

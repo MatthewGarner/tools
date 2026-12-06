@@ -592,12 +592,19 @@ try{
       await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && /^Option [A-H]$/.test(document.activeElement.value));
       await pg.keyboard.type(o); await pg.keyboard.press('Enter'); actions++;   // 5-7: one field each, Enter moves on
     }
-    await pg.waitForFunction(() => [...document.querySelectorAll('.author-question .chipopt')].map(e => e.textContent).join('|') === 'Offline reading|Book clubs|Reading goals');
+    /* Enter on the last option offered a fourth, left untouched: Start session takes it back out */
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Option D');
     await pg.locator('#startbtn').click(); actions++;                        // 8: Start session
     await pg.waitForSelector('#console:not([hidden])', {timeout: 10000});
     await pg.waitForFunction(() => document.getElementById('joinlink').value.includes('#'), null, {timeout: 10000});
     check('blank start: fresh load to a started three-option rank session in ' + actions + ' actions (limit 8), join link shown',
       actions <= 8 && (await pg.locator('#joinlink').inputValue()).startsWith(BASE + '/gauge/#') && await pg.locator('#joinlink').isVisible());
+    {
+      const raw = new URL(await pg.locator('#joinlink').inputValue()).hash.slice(1);
+      const t = JSON.parse(inflateRawSync(Buffer.from(raw.slice(2), 'base64url')).toString('utf8')).t;
+      check('blank start: the session holds exactly the three options typed, no leftover placeholder',
+        /:: rank Offline reading \| Book clubs \| Reading goals$/m.test(t));
+    }
     check('blank start: the untitled session is named after its question',
       (await pg.locator('#ctitle').innerText()) === 'What should we build first?');
     await c.close();
@@ -644,6 +651,183 @@ try{
       await mc.close();
     }
   }
+
+  /* ---- option entry is a list: six options, typed and Entered, no extra taps ---- */
+  {
+    const c = await browser.newContext({...devices['iPhone 13']});
+    const pg = await c.newPage();
+    const errs = watchErrors(pg);
+    await pg.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await pg.waitForSelector('#preview svg');
+    await pg.locator('#askbtn').click();
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Your question');
+    await pg.keyboard.type('Which comes first?'); await pg.keyboard.press('Enter');
+    await pg.locator('.author-question .qtypepill').click();
+    await pg.getByRole('menuitem', {name: 'Rank'}).click();
+    const six = ['Sync engine rewrite', 'Book clubs', 'Offline reading', 'Reading goals', 'Publisher data export', 'Home screen widget'];
+    let typedEntries = 0;
+    for(const o of six){
+      await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && /^Option [A-H]$/.test(document.activeElement.value));
+      await pg.keyboard.type(o); await pg.keyboard.press('Enter'); typedEntries++;
+    }
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && /^Option [A-H]$/.test(document.activeElement.value));
+    await pg.keyboard.press('Enter');   // the offered seventh is left alone: Enter ends the list
+    await pg.waitForFunction(() => document.activeElement?.classList.contains('addopt'));
+    check('option entry: six options go in with six typed entries and Enters, then one Enter ends the list on Add option',
+      typedEntries === 6 && (await pg.locator('.author-question .chipopt').allInnerTexts()).join('|') === six.join('|'));
+    await pg.locator('.addopt').click();
+    await pg.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.value === 'Option G');
+    const sel = await pg.evaluate(() => ({s: document.activeElement.selectionStart, e: document.activeElement.selectionEnd}));
+    check('option entry: Add option puts the caret in the new option with the placeholder selected', sel.s === 0 && sel.e === 8);
+    await pg.keyboard.press('Escape');
+    await pg.waitForFunction(() => document.querySelectorAll('.author-question .chipopt').length === 6);
+    check('option entry: leaving the offered option untouched takes it back out', true);
+    check('option entry: no console errors', errs.length === 0);
+    await c.close();
+
+    /* a chips card never drops below two options, and stops at eight */
+    const c2 = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const q = await c2.newPage();
+    await q.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await q.locator('#askbtn').click();
+    await q.waitForFunction(() => document.activeElement?.tagName === 'INPUT');
+    await q.keyboard.press('Enter');
+    await q.locator('.author-question .qtypepill').click();
+    await q.getByRole('menuitem', {name: 'Chips'}).click();
+    for(let i = 0; i < 8; i++){
+      await q.waitForFunction(() => document.activeElement?.tagName === 'INPUT');
+      await q.keyboard.type('Pick ' + (i + 1)); await q.keyboard.press('Enter');
+    }
+    await q.waitForFunction(() => document.querySelectorAll('.author-question .chipopt').length === 8);
+    check('option entry: at eight options Enter just commits, no ninth is offered',
+      await q.locator('.author-question .chipopt').count() === 8 && await q.locator('.author-question .addopt').count() === 0);
+    await c2.close();
+  }
+
+  /* ---- a split room: seven phones, two camps ---- */
+  {
+    const SPLIT_SRC = 'title: Platform or growth\nnames: off\nWhat comes first? :: rank Sync engine rewrite | Book clubs | Offline reading | Reading goals | Publisher data export | Home screen widget';
+    /* authored on a desktop (source panel), then run from the same console URL on an iPhone 13 */
+    const author = await (await browser.newContext()).newPage();
+    await author.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await author.locator('#railtab').click();
+    await author.locator('#cmhost .cm-content').click();
+    await author.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    await author.keyboard.insertText(SPLIT_SRC);
+    await author.waitForTimeout(500);
+    await author.locator('#startbtn').click();
+    await author.waitForSelector('#console:not([hidden])', {timeout: 10000});
+    await author.waitForFunction(() => document.getElementById('joinlink').value.includes('#'), null, {timeout: 10000});
+    const join = await author.locator('#joinlink').inputValue();
+    const consoleUrl = author.url();
+    await author.context().close();
+    const fctx = await browser.newContext({...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write']});
+    const rf = await fctx.newPage();
+    await rf.goto(consoleUrl, {waitUntil: 'networkidle'});
+    const names = ['Sync engine rewrite', 'Book clubs', 'Offline reading', 'Reading goals', 'Publisher data export', 'Home screen widget'];
+    const orders = ['SOPCGH', 'SPOGCH', 'SOCPHG', 'OSPCGH', 'CGHOSP', 'CHGOPS', 'GCHSOP'];
+    const key = {S: names[0], C: names[1], O: names[2], G: names[3], P: names[4], H: names[5]};
+    for(const [n, order] of orders.entries()){
+      const ctx = await browser.newContext(devices['iPhone 13']);
+      const page = await ctx.newPage();
+      await page.goto(join, {waitUntil: 'networkidle'});
+      await page.waitForSelector('.rankopt');
+      for(const ch of order.slice(0, 5)) await page.locator('.rankopt', {hasText: key[ch]}).click();
+      if(n === 0) await page.screenshot({path: OUT + '/gauge-rank-form-six-complete-iphone13.png', fullPage: true});
+      await page.locator('#psubmit').click();
+      await page.waitForFunction(() => document.getElementById('pstatus').textContent.includes('Submitted'));
+      await ctx.close();
+    }
+    await rf.waitForFunction(() => /7 people/.test(document.getElementById('ccount').textContent), null, {timeout: 20000});
+    await rf.locator('#creveal').click();
+    await rf.locator('#creveal').click();
+    await rf.waitForSelector('#coverlay svg', {timeout: 10000});
+    check('console: an all-rank session counts responses, not estimates', /7 responses in/i.test(await rf.locator('#cmetrics').innerText()));
+    const receipt = await rf.locator('#coverlay .result-receipt').evaluate(e => e.textContent);
+    const svg = await rf.locator('#coverlay svg').innerHTML();
+    check('split room: the headline says the room splits 4 to 3 and who wants what',
+      receipt.includes('The room splits 4 to 3. Four put Sync engine rewrite and Offline reading first; three put Book clubs and Reading goals first.'));
+    const campLines = await rf.locator('#coverlay svg text[fill]').evaluateAll(ts => ts.map(t => t.textContent));
+    const joined = campLines.join(' ');
+    check('split room: both camp lines are drawn',
+      joined.includes('4 people: Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget') &&
+      joined.includes('3 people: Book clubs, Reading goals, Home screen widget, Offline reading, Sync engine rewrite, Publisher data export'));
+    const inside = await rf.locator('#coverlay svg').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return [...el.querySelectorAll('text')].every(t => { const r = t.getBoundingClientRect(); return r.right <= box.right + 1 && r.left >= box.left - 1; });
+    });
+    check('split room: every line of text stays inside the picture at 390', inside);
+    check('split room: no neighbour split is printed', !/split \d/.test(svg) && !/split \d/.test(receipt));
+    check('split room: three copy rows (pooled, then each camp)',
+      (await rf.locator('.rc-btn').allInnerTexts()).join('|') === 'Copy pooled order|Copy the 4\'s order|Copy the 3\'s order');
+    await rf.locator('.rc-btn', {hasText: 'Copy the 3\'s order'}).click();
+    await rf.waitForFunction(() => /did not agree/.test(document.querySelector('.rc-note').textContent));
+    check('split room: copying says the room did not agree, and the clipboard is names only',
+      (await rf.locator('.rc-note').innerText()) === 'Copied. The room did not agree on this order.' &&
+      (await rf.evaluate(() => navigator.clipboard.readText())) === ['Book clubs', 'Reading goals', 'Home screen widget', 'Offline reading', 'Sync engine rewrite', 'Publisher data export'].join('\n'));
+    await rf.locator('.rc-btn', {hasText: 'Copy the 4\'s order'}).click();
+    await rf.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('Sync engine rewrite\n'));
+    await rf.locator('#cexports').getByText('Export', {exact: true}).click();
+    await rf.locator('#copymd2').click();
+    await rf.waitForTimeout(300);
+    const md = await rf.evaluate(() => navigator.clipboard.readText());
+    check('split room: Markdown has the headline and both camps as bullets',
+      md.includes('The room splits 4 to 3.') && /^- 4 people: Sync engine rewrite, Offline reading/m.test(md) && /^- 3 people: Book clubs, Reading goals/m.test(md));
+    check('split room: the receipt line is singular and the queue reads "1 question needs discussion"',
+      /1 question needs discussion/.test(await rf.locator('.discussion-queue').innerText()) &&
+      /Reading receipt · 1 question$/.test(await rf.locator('.receipt-disclosure summary').innerText()));
+    await rf.waitForTimeout(300);
+    await rf.screenshot({path: OUT + '/gauge-rank-reveal-split-iphone13.png', fullPage: true});
+    await fctx.close();
+  }
+
+  /* ---- Move up: fixing one place without releasing the rest ---- */
+  {
+    const c = await browser.newContext({...devices['iPhone 13']});
+    const pg = await c.newPage();
+    const join = await (async () => {
+      const f = await (await browser.newContext()).newPage();
+      await f.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+      await f.locator('#railtab').click();
+      await f.locator('#cmhost .cm-content').click();
+      await f.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await f.keyboard.insertText('Order :: rank Sync engine rewrite | Book clubs | Offline reading | Reading goals | Publisher data export | Home screen widget');
+      await f.waitForTimeout(500);
+      await f.locator('#startbtn').click();
+      await f.waitForSelector('#console:not([hidden])');
+      await f.waitForFunction(() => document.getElementById('joinlink').value.includes('#'));
+      return f.locator('#joinlink').inputValue();
+    })();
+    await pg.goto(join, {waitUntil: 'networkidle'});
+    await pg.waitForSelector('.rankopt');
+    const places = () => pg.locator('input[data-part=rank]').evaluateAll(els => els.map(e => +e.value || 0));
+    check('move up: nothing is offered before an option is placed', await pg.locator('.rankup:visible').count() === 0);
+    for(const n of ['Sync engine rewrite', 'Book clubs', 'Offline reading']) await pg.locator('.rankopt', {hasText: n}).click();
+    check('move up: placed rows after the first offer it, the first does not, with a spoken label',
+      await pg.locator('.rankup:visible').count() === 2 &&
+      (await pg.locator('.rankrow').nth(2).locator('.rankup').getAttribute('aria-label')) === 'Move Offline reading up to 2nd' &&
+      await pg.locator('.rankrow').nth(0).locator('.rankup').isHidden());
+    await pg.screenshot({path: OUT + '/gauge-rank-form-six-midway-iphone13.png', fullPage: true});
+    const up = await pg.locator('.rankrow').nth(2).locator('.rankup').boundingBox();
+    await pg.locator('.rankrow').nth(2).locator('.rankup').click();
+    check('move up: swaps with the row above (3rd becomes 2nd), announced, and focus stays on a control of that row',
+      (await places()).join() === '1,3,2,0,0,0' &&
+      /Order so far: 1st Sync engine rewrite, 2nd Offline reading, 3rd Book clubs\. 3 left\./.test(await pg.locator('.rankstate').innerText()) &&
+      await pg.evaluate(() => document.activeElement.closest('.rankrow')?.querySelector('.ranklab').textContent === 'Offline reading'));
+    check('move up: a 44px target, and a button never sits inside a button',
+      up.width >= 44 && up.height >= 44 && await pg.locator('button button').count() === 0);
+    await pg.locator('.rankrow').nth(1).locator('.rankup').click();
+    check('move up: to first leaves Move up hidden on the new first row', (await places()).join() === '2,3,1,0,0,0' &&
+      await pg.locator('.rankrow').nth(0).locator('.rankup').isHidden());
+    await pg.locator('.rankopt', {hasText: 'Reading goals'}).click();
+    await pg.locator('.rankopt', {hasText: 'Publisher data export'}).click();
+    check('move up: tap-to-release still works beside it', (await places()).join() === '2,3,1,4,5,6');
+    await pg.screenshot({path: OUT + '/gauge-rank-form-six-complete2-iphone13.png', fullPage: true});
+    await pg.locator('.rankopt', {hasText: 'Sync engine rewrite'}).click();
+    check('move up: releasing the 2nd closes the later ones up', (await places()).join() === '0,2,1,3,4,5');
+    check('move up: no sideways scroll at 390', await pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await c.close();
+  }
 }catch(error){
   check('unexpected suite error: ' + (error?.message || String(error)), false);
 }finally{
@@ -654,4 +838,4 @@ try{
   server?.stop();
 }
 console.log(results.join('\n'));
-report('gauge', {...tally(results), min: 86});   // ~90% of 95 measured 2026-12-05 (rank and blank start added; was 46 of 52)
+report('gauge', {...tally(results), min: 106});   // ~90% of 118 measured 2026-12-06 (rank, blank start, option entry, move up)

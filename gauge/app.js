@@ -153,6 +153,56 @@ async function initCompose(hash){
   const enterJustPressed = () => performance.now() - enterAt < 200;
   const PLACEHOLDER_OPTION = /^Option [A-H]$/;
   const openOption = (line, opt) => void composeEip.openAt({kind: 'opt', line, data: {opt}}, {timeout: 1500});
+  /* An option that was just added and still holds its placeholder name is "entry in progress":
+     Enter on it (or leaving it untouched) takes it back out and ends the list — never below two
+     options — so "type, Enter, type, Enter, Enter" finishes. */
+  let entry = null;   // {line, opt, placeholder}
+  function addAndOpenOption(line, add = true){
+    if(add){
+      const grown = addOption(editor.getLine(line));
+      if(grown == null) return;
+      editor.replaceLine(line, grown);
+    }
+    const options = parse(editor.getLine(line)).questions[0].options;
+    entry = {line, opt: options.length - 1, placeholder: options[options.length - 1]};
+    openOption(line, entry.opt);
+  }
+  function endEntry({focusAdd}){
+    const e = entry;
+    entry = null;
+    if(!e) return;
+    const cur = editor.getLine(e.line), q = parse(cur).questions[0];
+    let remaining = q && q.options ? q.options.length : 0;
+    if(q && q.options && q.options.length > 2 && q.options[e.opt] === e.placeholder && e.opt === q.options.length - 1){
+      const next = removeOption(cur, e.opt);
+      if(next != null){ editor.replaceLine(e.line, next); remaining--; }
+    }
+    if(focusAdd){
+      /* wait for the card that has already lost the option, so focus is not lost to its repaint */
+      const tryFocus = n => {
+        const add = $('preview').querySelector('.addopt[data-line="' + e.line + '"]');
+        const card = add && add.closest('.author-question');
+        if(add && card.querySelectorAll('.chipopt').length === remaining) add.focus({preventScroll: true});
+        else if(n < 30) requestAnimationFrame(() => tryFocus(n + 1));
+      };
+      requestAnimationFrame(() => tryFocus(0));
+    }
+  }
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' || !entry || !e.target.classList?.contains('eip-input')) return;
+    if(e.target.value.trim() !== entry.placeholder) return;
+    e.preventDefault();
+    e.stopPropagation();
+    composeEip.close(false);
+    endEntry({focusAdd: true});
+  }, true);
+  /* blur, not focusout: the input removes itself inside its own blur handler, and a capture listener on the
+     document runs before that handler */
+  document.addEventListener('blur', e => {
+    if(!entry || !e.target.classList?.contains('eip-input')) return;
+    if(e.target.value.trim() === entry.placeholder) queueMicrotask(() => endEntry({focusAdd: false}));
+    else entry = null;   // it was named: entry carries on only from that option's own Enter
+  }, true);
   const composeEip = attachEditInPlace($('preview'), {
     kinds: {
       qtext:   {validate: v => renameQuestion('X :: prob', v) != null},
@@ -225,13 +275,16 @@ async function initCompose(hash){
           replaceFreshQuestion(line, next);     // don't merge the naming edit into the add history event
           pendingQuestionAdd = null;
         } else editor.replaceLine(line, next);
-        /* Authoring flow for an ordered/split question: choosing the type lands in its first option,
-           and Enter on an option moves on to the next one that still carries its placeholder name. */
+        /* Option entry is a list. Choosing the type lands in its first option; Enter moves to the next
+           option that still carries its placeholder name, and Enter on the LAST option adds the next
+           one (up to 8) and lands in it. */
         if(kind === 'qtype' && (value === 'chips' || value === 'rank')) openOption(line, 0);
         if(kind === 'opt' && enterJustPressed()){
           const options = parse(next).questions[0]?.options || [], j = +el.dataset.opt + 1;
           if(j < options.length && PLACEHOLDER_OPTION.test(options[j])) openOption(line, j);
+          else if(j === options.length && options.length < 8) addAndOpenOption(line);
         }
+        if(kind === 'addopt') addAndOpenOption(line, false);
       }
     },
   });

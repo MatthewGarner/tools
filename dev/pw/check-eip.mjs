@@ -3674,8 +3674,8 @@ Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish`;
 
   // --- change TYPE: a picker, nothing commits on a bare tap ---
   await gTap('[data-edit="qtype"][data-line="3"]');
-  check('gauge: qtype opens a prob/range/chips picker with prob marked',
-    (await mpage.locator('.eip-pop button').allInnerTexts()).join('|') === 'Probability|Range|Chips' &&
+  check('gauge: qtype opens a prob/range/chips/rank picker with prob marked',
+    (await mpage.locator('.eip-pop button').allInnerTexts()).join('|') === 'Probability|Range|Chips|Rank' &&
     (await mpage.locator('.eip-pop button.on').innerText()) === 'Probability');
   /* the negative half of this assertion needs the write debounce to ELAPSE: polling returns a frame after the action, so "nothing was written" would be read before a regressive late write could land. 250ms > the editor's 120ms debounce. */
   await new Promise(r => setTimeout(r, 250));
@@ -3723,8 +3723,8 @@ Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish`;
 
   // --- add QUESTION via the ＋ Add picker (type choice IS the commit) ---
   await gTap('[data-edit="addq"]');
-  check('gauge: ＋ Add question opens a Probability/Range/Chips picker (no silent add)',
-    (await mpage.locator('.eip-pop button').allInnerTexts()).join('|') === 'Probability|Range|Chips' &&
+  check('gauge: ＋ Add question opens a Probability/Range/Chips/Rank picker (no silent add)',
+    (await mpage.locator('.eip-pop button').allInnerTexts()).join('|') === 'Probability|Range|Chips|Rank' &&
     (await gSrc()) === gBase);
   await gBtn('Chips');
   check('gauge: picking Chips appends a 2-option chips question',

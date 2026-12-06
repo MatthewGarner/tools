@@ -1,5 +1,5 @@
 /* Console + participant DOM wiring. All rendering/stats come from the pure modules. */
-import {sessionStats, markdownSummary, mergeFinal, delphiStats, countLabel, verdictOf, delphiVerdictOf, orderLines} from './engine.js';
+import {sessionStats, markdownSummary, mergeFinal, delphiStats, countLabel, verdictOf, delphiVerdictOf, orderLines, countNoun, discussionLine, receiptTitle} from './engine.js';
 import {resolveVerdict} from '../assets/verdict-core.js';   // `verdict:` — the console headline must agree with the artefact band
 import {fermiHandoff, fermiHandoffIssue} from './handoff.js';
 import {handoffHref, handoffMeta} from '../assets/handoff.js';
@@ -40,17 +40,25 @@ const discussionQueue = (stats, delphi = null) => {
     ? insufficient + ' question' + (insufficient === 1 ? ' has' : 's have') + ' fewer than two responses — there is not enough evidence to assess room alignment.'
     : lead ? 'Choose the discussion order before opening round 2.'
     : 'No discussion flags among the responses received. Check who is missing and the assumptions before committing.';
-  return '<p class="discussion-queue"><span>Discussion queue</span> ' + discuss.length + ' question' +
-    (discuss.length === 1 ? '' : 's') + ' need discussion · ' + esc(copy) + '</p>';
+  return '<p class="discussion-queue"><span>Discussion queue</span> ' + discussionLine(discuss.length) + ' · ' + esc(copy) + '</p>';
 };
 /* Copy order: one row per revealed ranking with at least two answers (one answer is
    not a pooled order). The text is the pooled order, one option per line. */
 const rankCopy = stats => {
   const rows = stats.map((s, i) => ({s, i})).filter(({s}) => s.question.type === 'rank' && s.n >= 2 && s.order);
   if(!rows.length) return '';
-  return '<div class="rank-copy" data-rank-copy>' + rows.map(({s, i}) =>
-    '<div class="rc-row"><span class="rc-q">' + (i + 1) + '. ' + esc(s.question.text) + '</span>' +
-    '<button type="button" class="rc-btn" data-copy-order="' + i + '" aria-label="Copy order for question ' + (i + 1) + '">Copy order</button></div>').join('') + '</div>';
+  const btn = (i, camp, text, label) => '<button type="button" class="rc-btn" data-copy-order="' + i + '"' +
+    (camp == null ? '' : ' data-camp="' + camp + '"') + ' aria-label="' + esc(label) + '">' + text + '</button>';
+  return '<div class="rank-copy" data-rank-copy>' + rows.map(({s, i}) => {
+    const q = esc(s.question.text);
+    /* a split room offers the pooled order and each camp's own — and says which is which */
+    const buttons = s.camps.length
+      ? btn(i, null, 'Copy pooled order', 'Copy pooled order for question ' + (i + 1)) +
+        s.camps.map((c, k) => btn(i, k, 'Copy the ' + c.size + "'s order", 'Copy the order of the ' + c.size + ' in the ' + (k ? 'second' : 'first') + ' camp for question ' + (i + 1))).join('')
+      : btn(i, null, 'Copy order', 'Copy order for question ' + (i + 1));
+    return '<div class="rc-row"><span class="rc-q">' + (i + 1) + '. ' + q + '</span><span class="rc-btns">' + buttons +
+      '</span><span class="rc-note" role="status"></span></div>';
+  }).join('') + '</div>';
 };
 const wiredCopy = new WeakSet();
 const wireCopyOrder = (el, getStats) => {
@@ -61,8 +69,10 @@ const wireCopyOrder = (el, getStats) => {
     if(!btn) return;
     const s = getStats()[+btn.dataset.copyOrder];
     if(!s || !s.order) return;
-    const text = orderLines(s);
-    const row = btn.closest('.rc-row');
+    const camp = btn.dataset.camp === undefined ? null : +btn.dataset.camp;
+    const text = orderLines(s, camp);
+    const row = btn.closest('.rc-row'), note = row.querySelector('.rc-note');
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
     row.querySelector('.rc-fallback')?.remove();
     const copied = await tryClipboardWrite(navigator.clipboard, text);
     if(!copied){
@@ -71,27 +81,30 @@ const wireCopyOrder = (el, getStats) => {
       ta.readOnly = true;
       ta.rows = s.order.length;
       ta.value = text;
-      ta.setAttribute('aria-label', 'Pooled order, one option per line');
+      ta.setAttribute('aria-label', 'Order, one option per line');
       row.appendChild(ta);
       ta.focus();
       ta.select();
     }
     btn.textContent = copied ? 'Copied' : 'Select order to copy';
-    setTimeout(() => { btn.textContent = 'Copy order'; }, 1800);
+    /* a copied order that the room did not agree on must not travel as a decision */
+    note.textContent = copied ? (s.discuss ? 'Copied. The room did not agree on this order.' : 'Copied.') : '';
+    clearTimeout(btn.__t);
+    btn.__t = setTimeout(() => { btn.textContent = label; note.textContent = ''; }, copied && s.discuss ? 5000 : 1800);
   });
 };
 const paintResult = (el, svg, stats, delphi = null) => {
   wireCopyOrder(el, () => el.__stats);
   el.__stats = stats;
-  el.innerHTML = svg + discussionQueue(stats, delphi) + rankCopy(stats) + '<details class="receipt-disclosure"><summary>Reading receipt · ' +
-    stats.length + ' questions</summary>' + resultReceipt(stats, delphi) + '</details>';
+  el.innerHTML = svg + discussionQueue(stats, delphi) + rankCopy(stats) + '<details class="receipt-disclosure"><summary>' +
+    receiptTitle(stats.length) + '</summary>' + resultReceipt(stats, delphi) + '</details>';
 };
 /* Honest console counts: the responses actually in (the same max the overlay
    header prints), the questions asked, and which round is on screen. */
 const consoleCounts = (model, stats, delphi) => {
   const n = Math.max(0, ...stats.map(s => s.n));
   const q = model.questions.length;
-  return [n + ' estimate' + (n === 1 ? '' : 's') + ' in',
+  return [n + ' ' + countNoun(model, n) + ' in',
     q + ' question' + (q === 1 ? '' : 's'),
     delphi ? 'Delphi round 2' : ''];
 };
