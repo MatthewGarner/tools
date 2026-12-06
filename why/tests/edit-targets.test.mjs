@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {applies, validators} from '../edit-targets.js';
+import {parse} from '../parse.js';
 
 test('status rewrite replaces the tag anywhere on the line', () => {
   assert.equal(applies.status('    Reading reminders [testing]', 'testing', 'delivering'),
@@ -95,4 +96,15 @@ test('status vocabularies are single-sourced from parse.js (no drift)', async ()
   const et = await import('../edit-targets.js');
   assert.equal(et.ASSUMPTION_CYCLE, p.ASSUMPTION_STATUSES, 'ASSUMPTION_CYCLE re-exports parse.ASSUMPTION_STATUSES (same array)');
   assert.equal(et.SOLUTION_STATUSES, p.SOLUTION_STATUSES, 'SOLUTION_STATUSES single-sourced');
+});
+
+test('a rename applies when the status tag sits in the middle of the line, and the tag survives', () => {
+  /* the label is what the parser gives, which has lost the tag: "Progress feels invisible  to new readers" */
+  const rename = (line, to) => { const lines = ['outcome: Root', line], node = (function find(n){ return n.srcLine === 1 ? n : n.children.map(find).find(Boolean); })({children: parse(lines.join('\n')).outcomes});
+    return applies.label(line, node.label, to); };
+  assert.equal(rename('  Progress feels invisible [doing] to new readers', 'Readers cannot see progress'), '  Readers cannot see progress [doing]');
+  assert.equal(rename('    ? old [holds] belief', 'new belief'), '    ? new belief [holds]');
+  assert.equal(rename('  Opportunity: Fix [testing]the thing', 'Mend it'), '  Mend it [testing]');
+  assert.equal(rename('  Remind [testing] readers', 'Nudge'), '  Nudge [testing]');
+  assert.equal(rename('  Tag [at the end] of it [shipped]', 'Plain'), '  Plain [shipped]');
 });
