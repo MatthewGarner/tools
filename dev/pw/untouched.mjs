@@ -122,6 +122,40 @@ for(const [name, url] of SOURCE_SAVERS){
     }
   } else console.log(`SKIP ${name}: no source rail at this width`);
   await c6.close();
+  /* (b2) Paths' example carries dates that move with the day (paths/app.js lanternToday), so a link made on one day holds
+     the example with that day's dates. Opened on another day it is still the example: nothing saved; one character then is. */
+  if(name === 'paths'){
+    const made = await browser.newContext(SEEN.desktop);
+    await made.clock.setFixedTime('2026-10-01T12:00:00Z');
+    const maker = await made.newPage();
+    await maker.goto(url, {waitUntil: 'networkidle'});
+    await maker.waitForTimeout(700);
+    let oldLink = '';
+    if(await openSource(maker)){
+      await maker.keyboard.type('x');
+      await maker.waitForTimeout(600);
+      await maker.keyboard.press('Backspace');
+      await maker.waitForTimeout(1100);
+      oldLink = await maker.evaluate(() => location.hash);
+    }
+    await made.close();
+    ok(oldLink.length > 1, `${name}: a link to the untouched example can be made on one day`);
+    if(oldLink.length > 1){
+      const later = await browser.newContext(SEEN.desktop);
+      await later.clock.setFixedTime('2026-10-05T12:00:00Z');
+      const opened = await later.newPage();
+      await opened.goto(url + oldLink, {waitUntil: 'networkidle'});
+      await opened.waitForTimeout(1100);
+      const viaOldLink = await srcKeys(opened);
+      ok(viaOldLink.length === 0, `${name}: a link to the example made on another day is not saved${viaOldLink.length ? ' — ' + viaOldLink.join(', ') : ''}`);
+      if(await openSource(opened)){
+        await opened.keyboard.type('x');
+        await opened.waitForTimeout(1100);
+        ok((await srcKeys(opened)).some(k => k.endsWith('-src')), `${name}: one character typed into it is saved as work`);
+      }
+      await later.close();
+    }
+  }
   /* (d) an example picked from File > Examples is not the reader's work either (it used to be saved as soon as it differed from the first one) */
   const c5 = await browser.newContext(SEEN.desktop);
   const pick = await c5.newPage();

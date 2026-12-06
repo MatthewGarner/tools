@@ -4,6 +4,7 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, saved paths, exports, boot. */
 import {parse, CONFIG_KEYS} from './parse.js';
+import {unreadLines} from './unread.js';
 import {project} from './project.js';
 import {cloneNames, displayName, UNTITLED} from './names.js';
 import {oversizedUrlWarning} from './evaluate.js';
@@ -45,7 +46,7 @@ import {mountMotion, scrollPageTo} from '../assets/motion.js';
 import {paintKicker} from '../assets/verdict.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {starterFor} from './starter.js';
-import {shiftDates} from './dates.js';
+import {shiftDates, isExampleOfAnotherDay} from './dates.js';
 
 const $ = id => document.getElementById(id);
 const preview = $('preview');
@@ -440,6 +441,7 @@ function renderWarnings(){
   }
   if(urlStateOversized) warnings.push(oversizedUrlWarning());
   renderWarningList($('warns'), warnings.map(warning => warning.message || String(warning)));
+  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
 }
 
 function node(tag, className, text){
@@ -1801,7 +1803,8 @@ onThemeChange(rerender);
     try{ text = localStorage.getItem('paths-src') || ''; }catch(_){ }
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday()]); typed.cancel(); doRefresh(); }
+  /* a link or a save made on another day holds the example with that day's dates: it is still the example, and not the reader's work */
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday(), ...(isExampleOfAnotherDay(text, LANTERN) ? [text] : [])]); typed.cancel(); doRefresh(); }
   else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText(), [lanternToday()])){ typed.cancel(); doRefresh(); }
   else refresh();
 })();
@@ -1811,4 +1814,4 @@ export {LANTERN};
 function modelLinkState(){ return targetHashState(
     {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'paths', editor});
+mountAssistantItems({tool: 'paths', editor, unreadLines: source => unreadLines(parse(source))});

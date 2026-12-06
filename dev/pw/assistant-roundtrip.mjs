@@ -281,13 +281,37 @@ for(const [view, options, phone] of CONTEXTS){
   }
 }
 
+/* ---- Paths, Wardley, Tree, Why (and Map again) read a line of prose as something, so a meeting note about a reading app
+   drew no "not read" line and a status that never said so. The same note, pasted at both widths, now gets both. ---- */
+{
+  const meeting = `Reading app sync, Tuesday\n\nAttendees: Priya, Tom, Aisha\n\nWe talked about the offline library. Priya thinks the download queue is the main risk.\nTom will look at the sync bug before the next release.\nAisha wants to cut the bookmarks redesign for now.\n\nNext steps\n- Priya to write up the queue problem\n- Tom to fix sync\n- Revisit bookmarks in the spring\n`;
+  for(const [section, path, name] of [['paths', BASE + '/paths/', 'Paths'], ['wardley', BASE + '/wardley/', 'Wardley'], ['tree', BASE + '/tree/', 'Tree'], ['why', BASE + '/why/', 'Why'], ['map', BASE + '/map/', 'Map']]){
+    for(const [view, options, phone] of CONTEXTS){
+      const where = `${section} at ${view}`, context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
+      const page = await context.newPage(), errors = trackErrors(page);
+      page.setDefaultTimeout(8000);
+      await page.goto(path, {waitUntil: 'networkidle'});
+      await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+      await installClipboard(page, {text: meeting});
+      await fileMenuItem(page, 'Paste source', phone);
+      await until(async () => (await status(page)).includes('Most of it was not read'), {timeout: 6000});
+      await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms and the status waits a quiet 250ms
+      ok(`${where}: a pasted meeting note says most of it was not read (${await status(page)})`, (await status(page)).includes(`Most of it was not read as ${name} syntax.`));
+      await page.locator('[data-unread-note]').waitFor({state: 'attached'});
+      ok(`${where}: and the line points at Copy syntax for an assistant`, (await page.locator('[data-unread-note]').textContent()) === line(name));
+      ok(`${where}: no console or page errors`, errors.length === 0);
+      await context.close();
+    }
+  }
+}
+
 /* ---- the same Markdown note into every tool with a section in DSL.md: it never throws (a tokenizer that does not
    advance, an engine that cannot read the lines), and the line appears exactly where the tool can say "not read" ---- */
 {
   const ALL = [
-    ['proxy', BASE + '/proxy/', true], ['paths', BASE + '/paths/', false], ['roadmap', BASE + '/roadmap/', true], ['wardley', BASE + '/wardley/', false],
-    ['bets', BASE + '/bets/', true], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', true], ['tree', BASE + '/tree/', false],
-    ['why', BASE + '/why/', false], ['gauge', BASE + '/gauge/', true], ['energy/cycles', EBASE + '/cycles/', true], ['energy/risk', EBASE + '/risk/', true],
+    ['proxy', BASE + '/proxy/', true], ['paths', BASE + '/paths/', false], ['roadmap', BASE + '/roadmap/', true], ['wardley', BASE + '/wardley/', true],
+    ['bets', BASE + '/bets/', true], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', true], ['tree', BASE + '/tree/', true],
+    ['why', BASE + '/why/', true], ['gauge', BASE + '/gauge/', true], ['energy/cycles', EBASE + '/cycles/', true], ['energy/risk', EBASE + '/risk/', true],
     ['case', BASE + '/case/', true],
   ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;

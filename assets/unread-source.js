@@ -5,9 +5,10 @@
 
 /* What each tool's own warning says when it could not place a line (the text after `line N: `). A tool is absent when
    its parser reads any line as something (a ghost component, a group, an outcome, a node worth 0, a period heading, an
-   item) and so never says "not read": paths, wardley, tree and why. Their warnings cannot be counted honestly.
-   Bets and Map read prose the same way (a heading with no bets, a label with no position) but their parsers list
-   those lines themselves (`unreadLines`), so their pages hand mostlyUnread a function in place of a pattern. */
+   item) and so never says "not read". Tree, Wardley and Why do warn about those lines in words of their own (a node
+   worth 0, a ghost component, a top-level line taken as an outcome), so a pattern counts them. Bets, Map and Paths read
+   prose without a warning (a heading with no bets, a label with no position, a period heading with nothing under it) but
+   their `unread.js` lists those lines itself (`unreadLines`), so their pages hand mostlyUnread a function in place of a pattern. */
 export const UNREAD = {
   proxy: /line ignored$/,
   roadmap: / — skipped$/,
@@ -16,6 +17,9 @@ export const UNREAD = {
   'energy/cycles': /^don’t know/,
   'energy/risk': /^don’t know/,
   case: /^not recognised\./,
+  tree: /has no value — treated as 0$/,
+  wardley: /has no position — ghost until/,
+  why: /is top-level — treated as an outcome/,
 };
 
 export const UNREAD_NOTE = name =>

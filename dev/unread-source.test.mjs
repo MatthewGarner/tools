@@ -72,7 +72,29 @@ for(const tool of Object.keys(UNREAD)){
   });
 }
 test('the tools with a pattern are named here, so a tool left out is a decision and not an accident', () =>
-  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline']));
+  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline', 'tree', 'wardley', 'why']));
+
+/* Tree, Wardley and Why read a line of prose as something (a node worth 0, a ghost component, an outcome) but say so in a
+   warning of their own, so a pattern names it. A meeting note about a reading app is the foreign document here. */
+const meeting = `Reading app sync, Tuesday
+
+Attendees: Priya, Tom, Aisha
+
+We talked about the offline library. Priya thinks the download queue is the main risk.
+Tom will look at the sync bug before the next release.
+Aisha wants to cut the bookmarks redesign for now.
+
+Next steps
+- Priya to write up the queue problem
+- Tom to fix sync
+- Revisit bookmarks in the spring
+`;
+for(const tool of ['tree', 'wardley', 'why']){
+  test(`${tool}: a meeting note reads as mostly unread`, async () => {
+    const {parse} = await import(ROOT + tool + '/parse.js');
+    assert.equal(mostlyUnread(meeting, parse(meeting).warnings.map(text), UNREAD[tool]), true, tool);
+  });
+}
 
 /* Bets and Map read prose as something (a heading with no bets, a label with no position), so no warning says "not read":
    bets/unread.js and map/unread.js list the lines the parser made nothing of, and the page hands mostlyUnread that function. */
@@ -86,11 +108,13 @@ Let me know if you have any questions or concerns about this.
 Thanks,
 Sam
 `;
-for(const tool of ['bets', 'map']){
+for(const tool of ['bets', 'map', 'paths']){
   test(`${tool}: a status email reads as mostly unread; the shipped examples and the starter do not`, async () => {
     const {parse} = await import(ROOT + tool + '/parse.js'), {unreadLines} = await import(ROOT + tool + '/unread.js'), measure = src => unreadLines(parse(src));
     assert.equal(mostlyUnread(prose, [], measure), true, tool + ' prose');
-    assert.equal(mostlyUnread(note, [], measure), true, tool + ' markdown note');
+    /* Paths reads "Key: value" lines as items with a lane, so a Markdown list of them is read; only prose and bare lines are not */
+    if(tool !== 'paths') assert.equal(mostlyUnread(note, [], measure), true, tool + ' markdown note');
+    assert.equal(mostlyUnread(meeting, [], measure), true, tool + ' meeting note');
     const own = [example(tool)];
     own.push((await import(ROOT + tool + '/starter.js')).STARTER);
     if(tool === 'map') for(const e of (await import(ROOT + 'map/examples.js')).EXAMPLES) own.push(e.src);
