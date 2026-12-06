@@ -99,7 +99,7 @@ export function exportCasePages(model,ctx={}) {
     field('headline','',model.headline,{display:true,size:64}),
     field('question','Question',model.question,{size:25}),
     field('decision','Authorised',model.decision,{size:30}),
-    field('verdict',model.decision?'Judgment':'Decision',model.verdict==='off'?'':model.verdict,{size:28}),
+    field('verdict',model.decision?'Judgement':'Decision',model.verdict==='off'?'':model.verdict,{size:28}),
     field('unresolved','Still open',model.unresolved),
     field('constraints','Hard constraints',model.constraints),
     field('reconsider','Reconsider when',model.reconsider),

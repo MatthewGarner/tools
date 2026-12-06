@@ -46,6 +46,10 @@ The grammars share conventions, with tool-specific details in each section:
   a claim on your artefact should be a claim you made — where a tool props its line up
   with a supporting sentence (`tree`'s evidence, `timeline`'s operational bits), that
   goes too, because it was explaining a line you replaced.
+  `paths`, `case` and `proxy` read `verdict:` too, each in its own way (see their sections):
+  `paths` takes your line or `off`; `case` shows it under the question when there is no
+  `headline:`, and `off` hides it; `proxy` shows it as a labelled note beside the tool's own
+  review state, never in place of it, and `off` hides only the note.
 
 ## What each tool supports
 
@@ -74,6 +78,59 @@ The grammars share conventions, with tool-specific details in each section:
 **`/proxy`** — test whether pressure on an operating metric can harm the desired
 outcome or a protected outcome. It records authored theories and reported
 patterns separately; neither proves a causal mechanism.
+
+**Layout.** Top-level `key: value` lines, then blocks. A block is a heading at column zero
+that ends in a colon (`intended-theory:`, `protects:`, `failure-theory name:`,
+`reported-pattern:`), with its lines indented by two or more spaces or a tab. Keys and
+block names are not case-sensitive and may use spaces or hyphens (`Harmed outcome:` is
+`harmed-outcome:`). Enumerated values are not case-sensitive either. `//` starts a comment
+at a whitespace boundary. A bullet is `-` or `*`, with or without a space after it.
+
+**Top-level keys.**
+
+| Key | Needed | Meaning |
+|---|---|---|
+| `outcome:` | yes | the outcome you want |
+| `proxy:` | yes | the measure under pressure, never a step in a causal route |
+| `action:` | yes | the action whose consequences you are testing |
+| `mode:` | defaults to `optimise` | `optimise` or `monitor` (`optimize` is read as `optimise`) |
+| `optimisation-pressure:` | when `mode: monitor` | the target the monitored measure is under |
+| `trade-off:` | no | a named conflict between two protected outcomes |
+| `decision-rule:` | when `trade-off:` is set | how the conflict is settled; empty leaves it undecided |
+| `verdict:` | no | your own hunt-level note (see below) |
+| `title:`, `date:` (`YYYY-MM-DD`), `palette:`, `accent:` | no | context and colour |
+
+A key declared twice keeps its first value (`verdict:` keeps its last).
+
+**Blocks.**
+
+- `intended-theory:` one block, one field: `mechanism:`. Needed.
+- `protects:` up to 20 bullets, each a protected outcome, one per line.
+- `failure-theory id:` up to 3 blocks, each needing `mechanism:`, `harmed-outcome:`,
+  `guardrail:`, `basis:` (`reasoned-mechanism` or `speculative-concern`) and `weaken-with:`.
+  `basis:` also reads natural words: speculative, speculation, concern, hunch, guess, gut feel
+  mean `speculative-concern`; reasoned, reasoning, mechanism, reasoned argument mean
+  `reasoned-mechanism` (any case, hyphen or space).
+  `support:` is optional. `harmed-outcome:` must match the `outcome:` line or a `protects:`
+  bullet (case, spacing and punctuation round the name are ignored).
+- `reported-pattern:` one block of `proxy-reading:`, `outcome-reading:`, `outcome:`,
+  `population:`, `horizon:`, `comparator:` and `source:`. `outcome:` may be left out only
+  when a single outcome is declared. It is context, not evidence of a mechanism.
+
+**One verdict.** The tool writes one verdict for the whole hunt. The page, the live drawing
+and every full-hunt export show the same words, whichever failure theory is selected. It
+reads `Do not optimise “proxy” alone` (or `Monitor “proxy” against “pressure”`) and names
+the paired guardrails once every theory is complete and reasoned; otherwise it says what
+is missing (naming each field and theory) or which concern to stress-test. Selecting a
+theory changes only its receipt. `verdict:` is your own note, shown beside the tool's
+verdict and labelled as yours; `verdict: off` hides only the note.
+
+**Warnings** are soft and carry the line number. The same fault on three or more lines is
+one warning with the line range (for example, 180 protected outcomes past the limit of 20).
+`unknown ... field` lists the accepted fields. `harmed-outcome ... matches no outcome in
+this hunt` lists the outcomes it could mean. `is missing ...` names the field a failure
+theory or the reported pattern lacks. `trade-off is declared without a decision-rule` and
+`monitor mode needs optimisation-pressure` are the two conditional requirements above.
 
 ```dsl tool=proxy
 title: Lantern invite pressure
@@ -684,15 +741,31 @@ mean an experiment was approved while rollout remains undecided.
 
 Config: `title:`, `question:`, `headline:`, `status:` (`open` | `decided` | `parked`),
 `decision:`, `unresolved:`, `verdict:` (authored; `off` hides it), `owner:`, `date:`
-and `review-by:` (real `YYYY-MM-DD` dates), `reconsider:`, `constraints:`, `view:`
+and `review-by:` (a `YYYY-MM-DD` date, or plain words such as `end of March`, kept as written;
+a date-shaped value that is not a real day is warned), `reconsider:`, `constraints:`, `view:`
 (`brief` | `compare` | `review`), `font:` (`chapter` | `dm-sans`), `theme:`
 (`system` | `light` | `dark`), `palette:` and six-digit hex `accent:`. View and
 appearance controls edit these source settings; there is one presentation state.
 
-Blocks have a unique id, a label, and indented single-line fields:
+Keys are not case-sensitive and may be written with spaces or hyphens: `Review by:`,
+`review-by:` and `reviewBy:` are the same key. Enumerated values (`status`, `view`, `font`,
+`theme`, `basis`) are not case-sensitive either. A line that starts with a known key is
+that setting, whatever its value contains; `decision: Move from v1 -> v2` is a decision.
+An arrow makes a link only when a URL (`https://…`) or a site path (`/fermi/#…`) follows it.
+
+Blocks have a unique id, a label, and indented fields. An id is one word of letters, digits,
+`-` or `_` and may start with a digit (`option 1:`, `claim A:`, `claim opt-2:`); an id with
+spaces is warned once and read under a suggested id (`option big win:` becomes `big-win`).
+A field's value may continue on the indented lines under it; a continuation line is not
+shaped like another field (`name: …`).
 
 - `option id: Label`: `value`, `requires`, `downside`, `reconsider`.
-- `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`),
+  Natural names are read as these, with no warning: `requires` also takes `require`, `needs`,
+  `need`, `cost`, `costs`, `effort`, `depends on`, `dependencies`; `downside` takes `downsides`,
+  `risk`, `risks`, `cons`, `con`; `value` takes `benefit`, `benefits`, `upside`, `pros`, `pro`,
+  `outcome`; `reconsider` takes `reconsider if`, `revisit`, `revisit if`. Two lines for one field
+  are both kept, joined with `; `; editing from the page puts the edit on the first of them.
+- `claim id: Label`: `basis` (`observation` | `assumption` | `model` | `judgement`; `judgment` is read as `judgement`),
   `detail`, `qualification`, `assumptions`, `url`.
 - `review id: Label`: `date`, `change`, `implication`, `decision`, `url`, `previous`.
   Each review is a separate authored record; a later decision does not overwrite
@@ -709,7 +782,13 @@ Legacy exhibits remain valid alongside claims: `[Lane:] Label -> url [// note]`.
 Their existing suite-only allowlist remains unchanged; other URLs stay visible as
 dead exhibits. Use a claim's `url:` for an explicit external reference. Comments
 start with `//` at a whitespace boundary. Blank lines do not end a block; the next
-unindented declaration does. Unknown fields produce soft line-numbered warnings.
+unindented declaration does.
+
+Warnings, all soft and line-numbered: `unknown option field "cost:"` names the field and lists
+the accepted ones, and the line is ignored; `not recognised` is a line that is neither a
+key and value, a block, nor an exhibit (three or more in a row are one warning with the
+line range); `"->" needs a URL or site path after it` is an arrow to plain words, so the
+line was ignored; a `basis` outside the four words is left unstated.
 
 ```dsl tool=case
 title: Morrow / Paid tier

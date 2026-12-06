@@ -116,6 +116,35 @@ check('deck preview has a real 16:9 slide',await page.locator('#deckcanvas svg')
 const download=page.waitForEvent('download');await page.getByRole('button',{name:'SVG slides',exact:true}).click();
 const file=await download;const {readFile}=await import('node:fs/promises');const zip=await readFile(await file.path());
 check('SVG deck ZIP includes source and embedded typography',zip.includes(Buffer.from('case-source.txt'))&&zip.includes(Buffer.from('data-chapter-fonts="embedded"'))&&zip.readUInt32LE(0)===0x04034b50);
+
+/* The deck dialog keeps its actions in view without scrolling the page or the dialog. */
+for(const [name,size] of [['1280x900',{width:1280,height:900}],['1024x768',{width:1024,height:768}],['iPhone 13',{width:390,height:844}]]){
+  await page.setViewportSize(size);await page.waitForTimeout(150);
+  const fit=await page.evaluate(()=>{const d=document.querySelector('#deckdialog').getBoundingClientRect();return {dialogBottom:d.bottom,vh:innerHeight,buttons:[...document.querySelectorAll('#deckdialog .dialog-actions button')].map(b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&r.width>0;})};});
+  check('deck dialog actions are in view at '+name+' ('+fit.buttons.length+' buttons, dialog bottom '+Math.round(fit.dialogBottom)+' of '+fit.vh+')',fit.buttons.length===3&&fit.buttons.every(Boolean)&&fit.dialogBottom<=fit.vh+1);
+}
+await page.setViewportSize({width:1500,height:1000});
+// The deck's own Print / PDF: record what the print path produces.
+await page.evaluate(()=>{window.__printed=0;window.print=()=>{window.__printed++;};});
+await page.getByRole('button',{name:'Print / PDF',exact:true}).click();
+await page.emulateMedia({media:'print'});
+const deckPdf=await page.pdf({preferCSSPageSize:true});
+const {writeFile:wf,mkdtemp}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {execFileSync}=await import('node:child_process');
+const tmp=await mkdtemp(tmpdir()+'/case-print-');
+await wf(tmp+'/deck.pdf',deckPdf);
+const pageCount=pdf=>(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
+check('deck Print / PDF prints the slides, one per page ('+pageCount(deckPdf)+' pages)',await page.evaluate(()=>window.__printed)===1&&pageCount(deckPdf)>=2);
+await page.emulateMedia({media:'screen'});await page.evaluate(()=>document.body.classList.remove('print-deck'));
+// Browser print of the page: the current view of the brief, on the light theme, without chrome or the editor.
+await page.emulateMedia({media:'print'});
+const printed=await page.evaluate(()=>{const v=document.querySelector('#printview'),r=v.getBoundingClientRect(),svg=v.querySelector('svg');return {shown:getComputedStyle(v).display!=='none'&&r.height>100,fill:svg.querySelector('rect').getAttribute('fill'),chrome:[...document.querySelectorAll('.mg-masthead,#workspace,#inspector,.mg-footer')].every(el=>el.getBoundingClientRect().height===0)};});
+check('Case source is dark while print is light: '+(await doc()).includes('theme: dark'),(await doc()).includes('theme: dark'));
+check('print media shows the brief on the light theme with the site chrome and editor hidden',printed.shown&&printed.fill==='#F6F3ED'&&printed.chrome);
+const pagePdf=await page.pdf({format:'A4'});await wf(tmp+'/page.pdf',pagePdf);
+let pdfText='';try{pdfText=execFileSync('pdftotext',[tmp+'/page.pdf','-'],{encoding:'utf8'});}catch{pdfText=null;}
+const question=(await doc()).match(/^question:\s*(.+)$/m)?.[1]||'';const verdictLine=(await doc()).match(/^headline:\s*(.+)$/m)?.[1]||(await doc()).match(/^verdict:\s*(.+)$/m)?.[1]||'';   // the page leads with the headline when there is one, else the verdict
+check('printed PDF carries the question and the verdict'+(pdfText===null?' (pdftotext unavailable: DOM assertion only)':''),pdfText===null?(await page.locator('#printview').textContent()).includes(question.slice(0,30)):pdfText.replace(/\s+/g,' ').includes(question.slice(0,30))&&pdfText.replace(/\s+/g,' ').includes(verdictLine.slice(0,30)));
+await page.emulateMedia({media:'screen'});
 if(errors.length)console.log('Browser errors:',errors);
 check('no console or page errors',errors.length===0);
-await browser.close();console.log(results.join('\n'));report('case',{...tally(results),min:25});
+await browser.close();console.log(results.join('\n'));report('case',{...tally(results),min:30});

@@ -1,88 +1,95 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
+import {project} from '../project.js';
 import {fullHuntProjection} from '../export-projection.js';
 import {INVITATION_HUNT, MONITOR_HUNT, TRADE_OFF_HUNT} from '../example.js';
 
-test('multi-theory full hunt is aggregate and carries no selected receipt', () => {
-  const full = fullHuntProjection(parse(INVITATION_HUNT.replace(
-    'basis: speculative-concern', 'basis: reasoned-mechanism')));
+const reasoned = INVITATION_HUNT.replace('basis: speculative-concern', 'basis: reasoned-mechanism');
+
+test('X1: a hunt has one verdict, whatever is selected and whichever surface shows it', () => {
+  for(const source of [INVITATION_HUNT, reasoned, MONITOR_HUNT, TRADE_OFF_HUNT]){
+    const model = parse(source);
+    const full = fullHuntProjection(model);
+    for(const id of [null, ...model.failureTheories.map(theory => theory.id)])
+      assert.deepEqual(project(model, id).verdict, full.verdict, `selection ${id} changes the verdict`);
+  }
+});
+
+test('X1: bookkeeping is small print, never the headline', () => {
+  const full = fullHuntProjection(parse(reasoned));
   assert.equal(full.failureTheories.length, 2);
   assert.equal(full.selectedTheoryId, null);
   assert.equal(full.selectedReceipt, null);
-  assert.equal(full.verdict.authoritative, false);
-  assert.equal(full.status, 'aggregate review');
-  assert.match(full.verdict.line, /2 failure theories are fully stated/);
-  assert.match(full.verdict.line, /0 are incomplete/);
-  assert.match(full.verdict.line, /No scoped receipt is selected in this full-hunt view/);
+  assert.equal(full.status, 'ready');
+  assert.equal(full.verdict.authoritative, true);
+  assert.equal(full.verdict.line,
+    'Do not optimise “Invitation rate” alone. Carry “Qualified group retention after seven days” and “Support requests per newly active group” as the paired measures.');
+  assert.doesNotMatch(full.verdict.line, /fully stated|incomplete|scoped receipt/i);
+  assert.equal(full.bookkeeping, '2 failure theories are fully stated; 0 are incomplete.');
+  assert.equal(full.scopeNote, 'No scoped receipt is selected in this full-hunt view.');
   assert.match(full.verdict.limit, /authored hypothesis, not proof/i);
 });
 
-test('a ready single-theory full hunt stays aggregate and non-authoritative', () => {
-  const full = fullHuntProjection(parse(MONITOR_HUNT));
-  assert.equal(full.failureTheories.length, 1);
-  assert.equal(full.selectedTheoryId, null);
-  assert.equal(full.selectedReceipt, null);
-  assert.equal(full.status, 'aggregate review');
-  assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /1 failure theory is fully stated/);
-  assert.match(full.verdict.line, /0 are incomplete/);
-  assert.match(full.verdict.line, /No scoped receipt is selected in this full-hunt view/);
-  assert.match(full.verdict.limit, /authored hypothesis, not proof/i);
-});
-
-test('an incomplete theory keeps a multi-theory full hunt from reading as endorsement', () => {
-  const source = `${INVITATION_HUNT}\n\nfailure-theory third:\n  mechanism: An incomplete concern`;
-  const full = fullHuntProjection(parse(source));
-  assert.equal(full.failureTheories.length, 3);
-  assert.equal(full.status, 'aggregate · needs completion');
-  assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /2 of 3 failure theories are fully stated/);
-  assert.match(full.verdict.line, /1 is incomplete/);
-  assert.match(full.verdict.line, /Incomplete review is not endorsement/);
-});
-
-test('full hunt preserves a missing monitor pressure as its decisive global gate', () => {
-  const full = fullHuntProjection(parse(MONITOR_HUNT.replace(
-    'optimisation-pressure: Quarterly activation target\n', '')));
-  assert.equal(full.status, 'aggregate · needs completion');
-  assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /Name the optimisation pressure this guardrail constrains/);
-  assert.match(full.verdict.line, /No scoped receipt is selected/);
-});
-
-test('full hunt preserves speculative review as non-authoritative regardless of selection scope', () => {
+test('a speculative theory anywhere in the hunt keeps the whole verdict non-authoritative', () => {
   const full = fullHuntProjection(parse(INVITATION_HUNT));
-  assert.equal(full.status, 'aggregate · non-authoritative');
   assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /At least one failure theory is speculative/);
-  assert.match(full.verdict.line, /Stress-test it before making this a target/);
-  assert.equal(full.selectedReceipt, null);
+  assert.equal(full.verdict.line, 'Stress-test “support-load” before making “Invitation rate” a target: it is a speculative concern.');
 });
 
-test('full hunt preserves an undecided trade-off instead of flattening it to aggregate-complete', () => {
+test('an incomplete theory names itself and what it lacks', () => {
+  const full = fullHuntProjection(parse(`${INVITATION_HUNT}\n\nfailure-theory third:\n  mechanism: An incomplete concern`));
+  assert.equal(full.failureTheories.length, 3);
+  assert.equal(full.status, 'needs completion');
+  assert.equal(full.verdict.authoritative, false);
+  assert.equal(full.verdict.line, 'Complete the failure theories before treating the review as a guardrail: “third” is missing harmed-outcome, guardrail, weaken-with and basis.');
+  assert.equal(full.bookkeeping, '2 of 3 failure theories are fully stated; 1 is incomplete.');
+});
+
+test('a missing monitor pressure is the decisive global gate', () => {
+  const full = fullHuntProjection(parse(MONITOR_HUNT.replace('optimisation-pressure: Quarterly activation target\n', '')));
+  assert.equal(full.verdict.authoritative, false);
+  assert.equal(full.verdict.line, 'Name the optimisation pressure this guardrail constrains.');
+});
+
+test('a ready monitor hunt reads in the monitor grammar with the author text quoted', () => {
+  const full = fullHuntProjection(parse(MONITOR_HUNT));
+  assert.equal(full.verdict.line, 'Monitor “Setup completion rate” against “Quarterly activation target”. Carry “Useful configurations still active after four weeks” as the paired measure.');
+});
+
+test('an undecided trade-off is preserved, not flattened', () => {
   const full = fullHuntProjection(parse(TRADE_OFF_HUNT));
-  assert.equal(full.status, 'aggregate · trade-off not yet decided');
+  assert.equal(full.status, 'trade-off not yet decided');
   assert.equal(full.verdict.authoritative, false);
   assert.match(full.verdict.line, /Trade-off not yet decided/);
   assert.match(full.verdict.line, /author a decision-rule/);
-  assert.equal(full.selectedReceipt, null);
 });
 
-test('full hunt preserves missing core context before aggregate counts', () => {
-  const full = fullHuntProjection(parse(MONITOR_HUNT.replace(
-    'action: Shorten guided setup and defer advanced choices\n', '')));
-  assert.equal(full.status, 'aggregate · needs completion');
-  assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /Complete the target, action and intended theory/);
-  assert.match(full.verdict.line, /1 failure theory is fully stated/);
-  assert.equal(full.selectedReceipt, null);
+test('X3: missing core fields are named in the syntax\'s own words', () => {
+  const missing = source => fullHuntProjection(parse(source)).verdict.line;
+  assert.equal(missing(MONITOR_HUNT.replace('action: Shorten guided setup and defer advanced choices\n', '')), 'Add the missing field before reviewing the proxy: action.');
+  assert.equal(missing(MONITOR_HUNT.replace('  mechanism: A shorter setup gets teams to useful shared work sooner', '  mechanism:')),
+    'Add the missing field before reviewing the proxy: intended-theory mechanism.');
+  assert.equal(missing(MONITOR_HUNT.replace('outcome: New teams reach their first shared success\n', '').replace('proxy: Setup completion rate\n', '')),
+    'Add the missing fields before reviewing the proxy: outcome and proxy.');
+  assert.equal(missing(MONITOR_HUNT.replace('mode: monitor', 'mode: launch')), 'Add the missing field before reviewing the proxy: mode (optimise or monitor).');
+  assert.doesNotMatch(missing(MONITOR_HUNT.replace('action: Shorten guided setup and defer advanced choices\n', '')), /target/i);
 });
 
-test('full export retains an author-stated hunt annotation without changing aggregate safety', () => {
-  const full = fullHuntProjection(parse(`${MONITOR_HUNT}\nverdict: Share this as a monitored trial.`));
-  assert.deepEqual(full.authoredVerdict, {line: 'Share this as a monitored trial.', fig: ''});
-  assert.equal(full.verdict.authoritative, false);
-  assert.equal(full.selectedReceipt, null);
-  assert.match(full.verdict.line, /No scoped receipt is selected in this full-hunt view/);
+test('an author-stated annotation never changes the one verdict', () => {
+  const plain = fullHuntProjection(parse(MONITOR_HUNT)), annotated = fullHuntProjection(parse(`${MONITOR_HUNT}\nverdict: Share this as a monitored trial.`));
+  assert.deepEqual(annotated.authoredVerdict, {line: 'Share this as a monitored trial.', fig: ''});
+  assert.deepEqual(annotated.verdict, plain.verdict);
+});
+
+test('X4: the causal limit is said once, with or without an applicable reported pattern', () => {
+  for(const source of [INVITATION_HUNT, reasoned, MONITOR_HUNT]){
+    const hunt = project(parse(source), 'low-intent');
+    assert.equal((hunt.verdict.limit.match(/hypothesis/gi) || []).length, 1, hunt.verdict.limit);
+  }
+});
+
+test('X4: author text is quoted into verdicts, never spliced into the grammar', () => {
+  const hunt = project(parse(MONITOR_HUNT.replace('proxy: Setup completion rate', 'proxy: Day-ahead price forecast MAE')));
+  assert.match(hunt.verdict.line, /^Monitor “Day-ahead price forecast MAE” against “Quarterly activation target”\./);
 });

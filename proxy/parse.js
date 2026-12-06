@@ -19,6 +19,7 @@ const TOP_FIELDS = new Map([
   ['action', 'action'],
   ['mode', 'mode'],
   ['optimisation-pressure', 'optimisationPressure'],
+  ['optimization-pressure', 'optimisationPressure'],
   ['trade-off', 'tradeOff'],
   ['decision-rule', 'decisionRule'],
   ['verdict', 'verdict'],
@@ -52,7 +53,19 @@ const PATTERN_FIELDS = new Map([
   ['source', 'source'],
 ]);
 
+/* Natural words for a basis, read as the one they mean. */
+const BASIS_WORDS = Object.fromEntries([
+  ...['speculative', 'speculation', 'concern', 'hunch', 'guess', 'gut-feel'].map(word => [word, 'speculative-concern']),
+  ...['reasoned', 'reasoning', 'mechanism', 'reasoned-argument'].map(word => [word, 'reasoned-mechanism']),
+]);
 const canonical = value => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+/* Outcome names are matched loosely: case, extra spaces and punctuation round the name never
+   decide whether two lines name the same outcome ("Revenue." and "revenue" are one). */
+const loose = value => canonical(value).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+/* Keys and block names: any case; spaces, hyphens or underscores between words are one. */
+const normKey = raw => String(raw).trim().toLowerCase().replace(/[\s_-]+/g, '-');
+const listOf = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' or ' + names.at(-1);
+const quoted = names => names.map(name => `\u201c${name}\u201d`).join(', ');
 const displayKey = key => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 const stripComment = value => value.replace(/\s+\/\/.*$/, '').trim();
 
@@ -98,6 +111,16 @@ export function parse(input){
 
   const lines = text.split(/\r?\n/);
   const warn = (ln, message) => model.warnings.push(`line ${ln + 1}: ${message}`);
+  /* The same fault on many lines is one warning: three or more are summarised with their range. */
+  const repeated = new Map();
+  let significant = 0;   // non-blank, non-comment lines seen so far: a run is consecutive in this count
+  const repeat = (kind, ln, single, many, name = '') => {
+    if(!repeated.has(kind)) repeated.set(kind, {lines: [], names: [], single, many});
+    const entry = repeated.get(kind);
+    entry.lines.push(ln);
+    (entry.marks ??= []).push(significant);
+    if(name && !entry.names.includes(name)) entry.names.push(name);
+  };
   const seenTop = new Set();
   const theoryIds = new Set();
   const protectedNames = new Set();
@@ -126,7 +149,7 @@ export function parse(input){
     model.srcLines[targetKey] = ln;
     if(value == null){ model[targetKey] = targetKey === 'mode' ? null : ''; return; }
     if(targetKey === 'mode'){
-      const mode = value.toLowerCase();
+      const mode = normKey(value).replace(/^optimi[sz]e$/, 'optimise');
       if(!MODES.includes(mode)){
         model.mode = null;
         warn(ln, `unknown mode "${value}" — use ${MODES.join(' or ')}`);
@@ -158,7 +181,7 @@ export function parse(input){
     const value = readValue(rawValue, sourceKey, ln);
     if(value == null){ node[targetKey] = targetKey === 'basis' ? null : ''; return; }
     if(targetKey === 'basis'){
-      const basis = value.toLowerCase();
+      const basis = BASIS_WORDS[normKey(value)] || normKey(value);
       if(!BASES.includes(basis)){
         node.basis = null;
         warn(ln, `unknown basis "${value}" — use ${BASES.join(' or ')}`);
@@ -173,13 +196,13 @@ export function parse(input){
     const raw = withTabs.replace(/\t/g, '  ');
     const line = raw.trim();
     if(!line || line.startsWith('//')) continue;
-    if(withTabs.includes('\t')) warn(ln, 'tab indentation treated as 2 spaces; use spaces to keep the source unambiguous');
+    significant++;
     const indent = raw.match(/^ */)[0].length;
 
     if(indent === 0){
       current = null;
 
-      if(/^intended-theory\s*:\s*$/i.test(line)){
+      if(/^intended[\s_-]*theory\s*:\s*$/i.test(line)){
         if(model.intendedTheory){
           warn(ln, 'second intended-theory block ignored — keep one intended mechanism');
           current = {kind: 'intended', ignored: true};
@@ -195,7 +218,7 @@ export function parse(input){
         continue;
       }
 
-      const failure = /^failure-theory(?:\s+([^:]*?))?\s*:\s*$/i.exec(line);
+      const failure = /^failure[\s_-]*theory(?:\s+([^:]*?))?\s*:\s*$/i.exec(line);
       if(failure){
         const id = (failure[1] || '').trim();
         if(!id){
@@ -219,7 +242,7 @@ export function parse(input){
         continue;
       }
 
-      if(/^reported-pattern\s*:\s*$/i.test(line)){
+      if(/^reported[\s_-]*pattern\s*:\s*$/i.test(line)){
         if(model.reportedPattern){
           warn(ln, 'second reported-pattern block ignored — keep one reported reading context');
           current = {kind: 'pattern', ignored: true};
@@ -230,36 +253,47 @@ export function parse(input){
         continue;
       }
 
-      const top = /^([a-z][\w-]*)\s*:\s*(.*)$/i.exec(line);
+      const top = /^([a-z][\w -]*?)\s*:\s*(.*)$/i.exec(line);
       if(top){
-        const sourceKey = top[1].toLowerCase();
+        const sourceKey = normKey(top[1]);
         const targetKey = TOP_FIELDS.get(sourceKey);
-        if(!targetKey) warn(ln, `unknown top-level key "${sourceKey}" — line ignored`);
+        const accepted = `${[...TOP_FIELDS.keys()].filter(key => key !== 'optimization-pressure').join(', ')}, plus the blocks intended-theory, protects, failure-theory and reported-pattern`;
+        if(!targetKey) repeat('unknown-key', ln,
+          n => `line ${n + 1}: unknown top-level key "${top[1].trim()}" \u2014 line ignored. Keys: ${accepted}.`,
+          (first, last, count, names) => `lines ${first + 1}-${last + 1}: ${count} lines start with keys this tool does not read (${names.slice(0, 6).join(', ')}${names.length > 6 ? ', \u2026' : ''}) \u2014 those lines were ignored. Keys: ${accepted}.`,
+          top[1].trim());
         else setTop(sourceKey, targetKey, top[2], ln);
       } else warn(ln, `cannot read top-level line "${line.slice(0, 60)}" — line ignored`);
       continue;
     }
 
-    if(indent !== 2){
-      warn(ln, `expected exactly 2 spaces inside a block — line ignored`);
+    if(indent < 2){
+      warn(ln, 'indent lines inside a block by 2 or more spaces (or a tab) — line ignored');
       continue;
     }
     if(!current){
-      warn(ln, 'indented field has no block above it — line ignored');
+      repeat('no-block', ln, n => `line ${n + 1}: indented field has no block above it — line ignored`,
+        (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} indented lines have no block above them and were ignored`);
       continue;
     }
     if(current.ignored) continue;
 
     if(current.kind === 'protects'){
-      const item = /^-\s+(.+)$/.exec(line);
-      if(!item){ warn(ln, 'protected outcome wants "- Outcome name" — line ignored'); continue; }
+      const item = /^[-*\u2022]\s*(.+)$/.exec(line);
+      if(!item){
+        repeat('protects-shape', ln, n => `line ${n + 1}: protected outcome wants "- Outcome name" (a - or * bullet) — line ignored`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} lines under protects: are not "- Outcome name" bullets (- or *) — those lines were ignored`);
+        continue;
+      }
       const name = readValue(item[1], 'protected outcome', ln);
       if(name == null || !name){ warn(ln, 'protected outcome is empty — line ignored'); continue; }
-      const key = canonical(name);
+      const key = loose(name);
       if(protectedNames.has(key)){
-        warn(ln, 'protected outcome is already declared — duplicate ignored');
+        repeat('protects-duplicate', ln, n => `line ${n + 1}: protected outcome is already declared — duplicate ignored`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} protected outcomes repeat one already declared — duplicates ignored`);
       } else if(model.protectedOutcomes.length >= MAX_PROTECTED_OUTCOMES){
-        warn(ln, `at most ${MAX_PROTECTED_OUTCOMES} protected outcomes are retained — extra item ignored`);
+        repeat('protects-limit', ln, n => `line ${n + 1}: at most ${MAX_PROTECTED_OUTCOMES} protected outcomes are retained — extra item ignored`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: at most ${MAX_PROTECTED_OUTCOMES} protected outcomes are retained — the extra ${count} items were ignored`);
       } else {
         protectedNames.add(key);
         model.protectedOutcomes.push({name, srcLine: ln});
@@ -267,19 +301,19 @@ export function parse(input){
       continue;
     }
 
-    const child = /^([a-z][\w-]*)\s*:\s*(.*)$/i.exec(line);
+    const child = /^([a-z][\w -]*?)\s*:\s*(.*)$/i.exec(line);
     if(!child){ warn(ln, `cannot read ${current.kind} field "${line.slice(0, 60)}" — line ignored`); continue; }
-    const sourceKey = child[1].toLowerCase();
+    const sourceKey = normKey(child[1]);
     if(current.kind === 'intended'){
-      if(sourceKey !== 'mechanism') warn(ln, `unknown intended-theory field "${sourceKey}" — line ignored`);
+      if(sourceKey !== 'mechanism') warn(ln, `unknown intended-theory field "${child[1].trim()}" — line ignored. The only field is mechanism.`);
       else setChild(current.node, 'mechanism', sourceKey, child[2], ln, 'intended-theory');
     } else if(current.kind === 'failure'){
       const targetKey = THEORY_FIELDS.get(sourceKey);
-      if(!targetKey) warn(ln, `unknown failure-theory field "${sourceKey}" — line ignored`);
+      if(!targetKey) warn(ln, `unknown failure-theory field "${child[1].trim()}" — line ignored. Fields: ${[...THEORY_FIELDS.keys()].join(', ')}.`);
       else setChild(current.node, targetKey, sourceKey, child[2], ln, 'failure-theory');
     } else if(current.kind === 'pattern'){
       const targetKey = PATTERN_FIELDS.get(sourceKey);
-      if(!targetKey) warn(ln, `unknown reported-pattern field "${sourceKey}" — line ignored`);
+      if(!targetKey) warn(ln, `unknown reported-pattern field "${child[1].trim()}" — line ignored. Fields: ${[...PATTERN_FIELDS.keys()].filter(key => !key.startsWith('protected-')).join(', ')}.`);
       else {
         if(sourceKey === 'protected-outcome-reading')
           warn(ln, 'protected-outcome-reading is legacy syntax — use outcome-reading');
@@ -288,17 +322,18 @@ export function parse(input){
     }
   }
 
-  const desiredKey = canonical(model.outcome);
-  const protectedByKey = new Map(model.protectedOutcomes.map(item => [canonical(item.name), item.name]));
+  const desiredKey = loose(model.outcome);
+  const protectedByKey = new Map(model.protectedOutcomes.map(item => [loose(item.name), item.name]));
+  const knownOutcomes = () => quoted([model.outcome, ...model.protectedOutcomes.map(item => item.name)].filter(Boolean));
   for(const theory of model.failureTheories){
-    const refKey = canonical(theory.harmedOutcome);
+    const refKey = loose(theory.harmedOutcome);
     if(refKey && desiredKey && refKey === desiredKey)
       theory.harmedOutcomeRef = {kind: 'desired', name: model.outcome};
     else if(refKey && protectedByKey.has(refKey))
       theory.harmedOutcomeRef = {kind: 'protected', name: protectedByKey.get(refKey)};
     else if(refKey){
       const line = theory.srcLines.harmedOutcome ?? theory.srcLine;
-      warn(line, `harmed outcome "${theory.harmedOutcome}" must reference the desired outcome or a declared protected outcome`);
+      warn(line, `harmed-outcome "${theory.harmedOutcome}" matches no outcome in this hunt (case and punctuation are ignored). Use ${knownOutcomes() ? 'one of ' + knownOutcomes() : 'the text of outcome: or of a line under protects:'}.`);
     }
 
     for(const key of ['mechanism', 'harmedOutcome', 'guardrail', 'basis', 'weakenWith']){
@@ -316,7 +351,7 @@ export function parse(input){
       if(!model.reportedPattern[targetKey])
         warn(model.reportedPattern.srcLine, `reported-pattern is missing ${sourceKey}`);
     }
-    const stated = canonical(model.reportedPattern.outcome);
+    const stated = loose(model.reportedPattern.outcome);
     if(stated){
       if(desiredKey && stated === desiredKey){
         model.reportedPattern.outcomeRef = {kind: 'desired', name: model.outcome, explicit: true};
@@ -324,7 +359,7 @@ export function parse(input){
         model.reportedPattern.outcomeRef = {kind: 'protected', name: protectedByKey.get(stated), explicit: true};
       } else {
         const line = model.reportedPattern.srcLines.outcome ?? model.reportedPattern.srcLine;
-        warn(line, `reported outcome "${model.reportedPattern.outcome}" must reference the desired outcome or a declared protected outcome`);
+        warn(line, `reported-pattern outcome "${model.reportedPattern.outcome}" matches no outcome in this hunt (case and punctuation are ignored). Use ${knownOutcomes() ? 'one of ' + knownOutcomes() : 'the text of outcome: or of a line under protects:'}.`);
       }
     } else if((model.outcome ? 1 : 0) + model.protectedOutcomes.length === 1){
       const only = model.outcome
@@ -337,6 +372,21 @@ export function parse(input){
     } else {
       warn(model.reportedPattern.srcLine,
         'reported-pattern has an outcome-reading but no desired or protected outcome is declared');
+    }
+  }
+  for(const {lines: all, marks, names, single, many} of repeated.values()){
+    if(names.length){   // named kinds are summarised across the document
+      if(all.length >= 3) model.warnings.push(many(all[0], all.at(-1), all.length, names));
+      else for(const n of all) model.warnings.push(single(n));
+      continue;
+    }
+    for(let i = 0; i < all.length;){   // otherwise a run is lines that follow one another
+      let j = i;
+      while(j + 1 < all.length && marks[j + 1] === marks[j] + 1) j++;
+      const at = all.slice(i, j + 1);
+      if(at.length >= 3) model.warnings.push(many(at[0], at.at(-1), at.length, names));
+      else for(const n of at) model.warnings.push(single(n));
+      i = j + 1;
     }
   }
   if(model.mode === 'monitor' && !model.optimisationPressure)

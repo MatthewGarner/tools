@@ -1,0 +1,67 @@
+/* Proxy Hunt reads one verdict everywhere, forgets a replaced document's verdict, accepts the syntax an
+   assistant naturally writes, and prints as the light full-hunt drawing without site chrome. */
+import {chromium} from 'playwright';
+import {trackErrors, report, tally, until, untilValue} from './_harness.mjs';
+import {readFile, writeFile, mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {execFileSync} from 'node:child_process';
+const BASE=process.env.BASE||'http://localhost:8087';
+const browser=await chromium.launch();
+const page=await browser.newPage({viewport:{width:1400,height:1000},colorScheme:'dark',reducedMotion:'reduce'});
+const errors=trackErrors(page),results=[];
+const check=(name,ok)=>results.push((ok?'PASS ':'FAIL ')+name);
+await page.goto(BASE+'/proxy/',{waitUntil:'networkidle'});
+await page.locator('#preview svg').waitFor();
+const pageVerdict=()=>page.locator('#verdict .vline').innerText();
+const visible=svg=>svg.replace(/<title[\s\S]*?<\/title>|<desc[\s\S]*?<\/desc>/g,'').replace(/<[^>]+>/g,'\n').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ');
+async function fullSvg(){
+  await page.locator('.action-disclosure summary').click();
+  const download=page.waitForEvent('download');await page.locator('#dlsvg').click();
+  const text=await readFile(await (await download).path(),'utf8');
+  await page.locator('.action-disclosure summary').click();return text;
+}
+// X1: one verdict.
+const first=await pageVerdict();
+const exported=await fullSvg();
+check('page and full export carry the same verdict, word for word',visible(exported).includes(first.replace(/\s+/g,' ')));
+check('the verdict is not bookkeeping',!/fully stated|scoped receipt/i.test(first));
+const cards=page.locator('[data-select-theory]');
+const n=await cards.count();
+const seen=new Set([first]);
+for(let i=0;i<n;i++){await cards.nth(i).click();await page.waitForTimeout(120);seen.add(await pageVerdict());}
+check('selecting a theory does not change the verdict ('+seen.size+' distinct)',seen.size===1);
+const afterSelect=await fullSvg();
+check('a full export after selecting a card is unchanged',visible(afterSelect)===visible(exported));
+await page.locator('.action-disclosure summary').click();
+const rdl=page.waitForEvent('download');await page.locator('#receiptsvg').click();
+const receipt=await readFile(await (await rdl).path(),'utf8');
+check('a receipt export says it is a receipt for that theory',/RECEIPT FOR FAILURE THEORY/.test(receipt));
+await page.locator('.action-disclosure summary').click();
+// X8: replacing a document replaces its author verdict.
+const type=async text=>{
+  if(!await page.locator('.cm-content').isVisible())await page.locator('#railtab').click();
+  await page.locator('.cm-content').waitFor({state:'visible'});await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+a');await page.keyboard.press('Delete');await page.keyboard.insertText(text);
+  await page.waitForTimeout(500);   // KEPT SETTLE: the editor's 120ms change debounce plus one animation frame
+};
+const mark=await page.locator('#authorverdict').innerText();
+check('the default example shows its author verdict (known positive)',mark.includes('Keep invitation rate paired'));
+await type('outcome: Retention\nproxy: Invites\naction: Prompt people\nintended-theory:\n  mechanism: Friends join');
+check('no stale author verdict text remains anywhere in the DOM after a paste with none',!(await page.evaluate(()=>document.body.innerHTML)).includes('Keep invitation rate paired')&&await page.locator('#authorverdict .vline').count()===0);
+// X2: assistant-style syntax.
+await type(['Title: Auto-accept','Outcome: Revenue','Proxy: Bids auto-accepted','Action: Push to 90%','Mode: Optimize','','Intended theory:','    Mechanism: faster bids','','Protects:','    * Battery warranty','','Failure theory one:','    Mechanism: traders stop looking','    Harmed outcome: battery warranty.','    Guardrail: cycles per day','    Basis: Reasoned mechanism','    Weaken with: cycles stay flat'].join('\n'));
+check('assistant-style source gives no warnings',await page.locator('#warns li').count()===0);
+check('assistant-style source reads as a complete hunt',/Do not optimise/.test(await pageVerdict()));
+// X6: print.
+await page.emulateMedia({media:'print',colorScheme:'dark'});
+const printed=await page.evaluate(()=>{const v=document.querySelector('#printview'),svg=v.querySelector('svg');return {shown:getComputedStyle(v).display!=='none'&&v.getBoundingClientRect().height>200,bg:svg?.querySelector('rect')?.getAttribute('fill'),fits:v.getBoundingClientRect().width<=innerWidth+1,chrome:[...document.querySelectorAll('.mg-masthead,#workspace,.mg-footer,.about')].every(el=>el.getBoundingClientRect().height===0)};});
+check('print shows the full-hunt drawing, fitted, with no site chrome or editor',printed.shown&&printed.fits&&printed.chrome);
+check('print is on the light theme although the page is dark ('+printed.bg+')',/^#?f/i.test(printed.bg||'')||/^rgb\(2[0-9]{2}/.test(printed.bg||''));
+const tmp=await mkdtemp(tmpdir()+'/proxy-print-');const pdf=await page.pdf({format:'A4'});await writeFile(tmp+'/p.pdf',pdf);
+const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
+let text=null;try{text=execFileSync('pdftotext',[tmp+'/p.pdf','-'],{encoding:'utf8'}).replace(/\s+/g,' ');}catch{}
+check('printed PDF is one page and carries the verdict'+(text===null?' (pdftotext unavailable: page count only)':''),pages===1&&(text===null||text.includes('Do not optimise')));
+await page.emulateMedia({media:'screen'});
+if(errors.length)console.log('Browser errors:',errors);
+check('no console or page errors',errors.length===0);
+await browser.close();console.log(results.join('\n'));report('proxy',{...tally(results),min:10});

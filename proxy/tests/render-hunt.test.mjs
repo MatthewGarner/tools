@@ -77,8 +77,9 @@ test('reported readings stay in a scoped pattern strip with both causal limits',
   const copy = visibleText(strip);
   for(const value of ['REPORTED PATTERN', '+18%', '-11%', 'Invited teams', 'Prior 14 days',
     'Previous 14 days', 'Author-entered product reading',
-    'Reported pattern does not establish causality.', 'Mechanism remains a hypothesis.'])
+    'Reported pattern does not establish causality.'])
     assert.match(copy, new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+  assert.doesNotMatch(copy, /Mechanism remains a hypothesis/);
   assert.doesNotMatch(strip, /<line[^>]+marker|data-kind="(?:intended|failure)-route"/);
 });
 
@@ -142,12 +143,12 @@ test('incomplete and speculative theories cannot look like approval', () => {
     '  guardrail: Qualified group retention after seven days\n', '');
   const incomplete = renderHuntNarrow(project(parse(incompleteSource)), context({width:390}));
   assert.match(visibleText(incomplete), /MISSING GUARDRAIL/);
-  assert.match(visibleText(incomplete), /Complete this failure theory before treating the review as a guardrail/);
+  assert.match(visibleText(incomplete), /Complete the failure theories before treating the review as a guardrail/);
 
   const speculative = renderHunt(project(parse(source({basis:'speculative-concern'}))), context({width:1180}));
   assert.match(visibleText(speculative), /SPECULATIVE/);
-  assert.match(visibleText(speculative), /Stress-test before making this a target/);
-  assert.match(visibleText(speculative), /reported pattern can motivate investigation; it does not establish this mechanism or a causal effect/i);
+  assert.match(visibleText(speculative), /Stress-test .low-intent. before making .Invitation rate. a target/);
+  assert.match(visibleText(speculative), /Reported pattern does not establish causality/i);
 });
 
 test('challenge-empty, monitor and undecided trade-off states stay explicit', () => {
@@ -199,8 +200,10 @@ test('scoped receipt contains guardrail, basis, weakening condition and causal c
     'Qualified retention remains comparable in matched cohorts', 'APPLICABLE REPORTED PATTERN',
     'NON-CAUSAL CONTEXT', '+18%', '-11%', 'Invited teams', 'Prior 14 days',
     'Previous 14 days', 'Author-entered product reading',
-    'Reported pattern does not establish causality.', 'Mechanism remains a hypothesis.'])
+    'Reported pattern does not establish causality.'])
     assert.match(copy, new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+  assert.match(copy, /RECEIPT FOR FAILURE THEORY .low-intent./);
+  assert.doesNotMatch(copy, /Mechanism remains a hypothesis/);
   assert.match(svg, /role="img" aria-labelledby="proxy-hunt-receipt-name proxy-hunt-receipt-description"/);
   assert.doesNotMatch(svg, /data-select-theory|tabindex=|role="button"/);
 });
@@ -235,7 +238,7 @@ test('an author-stated verdict is labelled, hunt-level, and never replaces revie
   ]){
     const copy = visibleText(svg);
     assert.match(copy, /REVIEW STATE.*TOOL-DERIVED/i);
-    assert.match(copy, /Stress-test(?: it)? before making this a target/i);
+    assert.match(copy, /Stress-test .low-intent. before making .Invitation rate. a target/i);
     assert.match(copy, /AUTHOR-STATED VERDICT.*HUNT-LEVEL/i);
     assert.match(copy, /Proceed with caution for 2 cohorts/i);
     assert.match(copy, /mechanism is an authored hypothesis, not proof of causal effect/i);
@@ -243,7 +246,7 @@ test('an author-stated verdict is labelled, hunt-level, and never replaces revie
   const receipt = visibleText(renderHuntReceipt(incomplete, context({width:520})));
   assert.match(receipt, /NOT A THEORY CONCLUSION/i);
   assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /At least one failure theory is speculative/i);
+  assert.deepEqual(full.verdict, project(parse(`${source({basis:'speculative-concern'})}\nverdict: ${claimed}`)).verdict, 'the full export and the page read one verdict');
 });
 
 test('hostile authored text is escaped and every renderer emits strict finite SVG', () => {
