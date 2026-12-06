@@ -33,7 +33,7 @@ export function dueLines(it, today){
   if(!d) return [];
   if(d.passed) return ['Deadline ' + fmtDay(d.day) + ' has passed', gapPhrase(d)];
   if(startGone(it, today)) return ['Start by ' + fmtDay(it.startBy.p90Day) + ' has passed', 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [oddsGone(it, today)
-    ? 'even odds date ' + short(it.startBy.p50Day, it.startBy.p90Day) + ' has passed too' : short(it.startBy.p50Day, it.startBy.p90Day) + ' still gives even odds'])];
+    ? 'even-odds date ' + short(it.startBy.p50Day, it.startBy.p90Day) + ' has passed too' : short(it.startBy.p50Day, it.startBy.p90Day) + ' still gives even odds'])];
   if(it.startBy) return ['Start by ' + fmtDay(it.startBy.p90Day), 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds'])];
   return [chanceText(it) + ' to finish by ' + fmtDay(d.day), gapPhrase(d)];
 }
@@ -50,11 +50,20 @@ export function deadlineSentence(it, today){
   return it.label + ': ' + chanceText(it) + ' to finish by ' + fmtDay(d.day) + ' (' + gapPhrase(d) + ').';
 }
 export const deadlineItems = model => model.items.filter(it => it.deadline);
-export function deadlineSentences(model, today){
+/* Worst first, one ranking for the list and the verdict: what has gone (a deadline or a start-by behind today) in source
+   order, then the lowest chance, then the start-by dates still ahead, soonest first. */
+function rankedDeadlines(model, today){
   const list = deadlineItems(model);
-  const rank = it => it.deadline.passed ? -1 : it.deadline.p;
-  const forecast = list.filter(it => !it.startBy).sort((a, b) => rank(a) - rank(b) || a.srcLine - b.srcLine);
-  return [...forecast, ...list.filter(it => it.startBy)].map(it => deadlineSentence(it, today));
+  const byLine = (a, b) => a.srcLine - b.srcLine;
+  const isGone = it => it.deadline.passed || startGone(it, today);
+  return {list,
+    gone: list.filter(isGone).sort(byLine),
+    chance: list.filter(it => !it.startBy && !isGone(it)).sort((a, b) => a.deadline.p - b.deadline.p || byLine(a, b)),
+    ahead: list.filter(it => it.startBy && !isGone(it)).sort((a, b) => a.startBy.p90Day - b.startBy.p90Day || byLine(a, b))};
+}
+export function deadlineSentences(model, today){
+  const r = rankedDeadlines(model, today);
+  return [...r.gone, ...r.chance, ...r.ahead].map(it => deadlineSentence(it, today));
 }
 
 /* where the P50 and P90 sit against the deadline, in days */
@@ -71,13 +80,8 @@ export function againstDeadline(it){
 /* Where the [before:] commitments stand today, worst first. Gone = the deadline, or the start-by date, is already behind
    us; then the lowest chance; then the earliest start-by still ahead (it has no chance to rank by). */
 export function deadlineStanding(model, today){
-  const list = deadlineItems(model);
+  const {list, gone, chance, ahead} = rankedDeadlines(model, today);
   if(!list.length) return null;
-  const startPassed = it => startGone(it, today);
-  const byLine = (a, b) => a.srcLine - b.srcLine;
-  const gone = list.filter(it => it.deadline.passed || startPassed(it)).sort(byLine);
-  const chance = list.filter(it => !it.startBy && !it.deadline.passed).sort((a, b) => a.deadline.p - b.deadline.p || byLine(a, b));
-  const ahead = list.filter(it => it.startBy && !startPassed(it)).sort((a, b) => a.startBy.p90Day - b.startBy.p90Day || byLine(a, b));
   const worst = gone[0] || chance[0] || ahead[0];
   const kind = gone[0] ? (worst.deadline.passed ? 'passed' : 'startPassed') : chance[0] ? 'chance' : 'startBy';
   return {count: list.length, gone: gone.length, worst, kind, tightest: chance[0] ? pc(chance[0].deadline.p) : '', tightestP: chance[0] ? chance[0].deadline.p : null, startBy: ahead[0] ? fmtDay(ahead[0].startBy.p90Day) : ''};

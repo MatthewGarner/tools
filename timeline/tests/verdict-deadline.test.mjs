@@ -111,7 +111,7 @@ test('dueLines: a start-by already behind us says so; the even-odds date shows o
   let k = kit(EVEN_AHEAD);
   assert.deepEqual(dueLines(k.it, k.today), [SAID, 'to finish 1 week before Publisher conference', '19 Jun still gives even odds']);
   k = kit(BOTH_GONE);
-  assert.deepEqual(dueLines(k.it, k.today), [SAID, 'to finish 1 week before Publisher conference', 'even odds date 19 Jun has passed too']);
+  assert.deepEqual(dueLines(k.it, k.today), [SAID, 'to finish 1 week before Publisher conference', 'even-odds date 19 Jun has passed too']);
   k = kit(AHEAD);
   assert.deepEqual(dueLines(k.it, k.today), ['Start by 12 Jun 2027', 'to finish 1 week before Publisher conference', '19 Jun gives even odds']);
 });
@@ -132,7 +132,7 @@ test('wide board, narrow relayout, Register, Copy PNG and deck say it in the sam
   for(const src of [BOTH_GONE + '\nstyle: field', BOTH_GONE + '\nstyle: register']){
     const m = parse(src);
     for(const intent of ['live-wide', 'live-narrow', 'native'])
-      assert.match(flat(render(m, {...ctx, intent, today: m.today, width: intent === 'live-narrow' ? 390 : undefined}, null, {intent})), /Start by 12 Jun 2027 has passed to finish 1 week before Publisher conference even odds date 19 Jun has passed too/, intent + ' ' + src.slice(-8));
+      assert.match(flat(render(m, {...ctx, intent, today: m.today, width: intent === 'live-narrow' ? 390 : undefined}, null, {intent})), /Start by 12 Jun 2027 has passed to finish 1 week before Publisher conference even-odds date 19 Jun has passed too/, intent + ' ' + src.slice(-8));
     const pages = observatoryPages(m, {...ctx, today: m.today}).pages;
     assert.ok(pages.length);
     for(const p of pages) assert.match(flat(p.svg), /Start by 12 Jun 2027 has passed/, 'deck page');
@@ -142,5 +142,17 @@ test('wide board, narrow relayout, Register, Copy PNG and deck say it in the sam
 });
 test('Markdown says it too', () => {
   const k = kit(BOTH_GONE);
-  assert.match(toMarkdown(k.m, null, '', k.today), /Start by 12 Jun 2027 has passed; to finish 1 week before Publisher conference; even odds date 19 Jun has passed too/);
+  assert.match(toMarkdown(k.m, null, '', k.today), /Start by 12 Jun 2027 has passed; to finish 1 week before Publisher conference; even-odds date 19 Jun has passed too/);
+});
+
+/* ---- the Deadlines list is worst first by the verdict's own ranking: gone, then lowest chance, then start-bys ahead ---- */
+test('Deadlines list: a passed deadline or start-by leads, whether or not the milestone has a duration', () => {
+  const m = parse(`today: 2027-06-25
+Engineering: QA 2027-05-18 .. 2027-07-05 [before: Publisher conference by 2w]
+Marketing: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]
+Marketing: Landing page [takes: 1w..2w] [before: Publisher conference by 3w]
+Marketing: Trailer [takes: 1w] [before: Publisher conference]
+Publisher conference 2027-07-10 [fixed]`);
+  const names = timelineDeadlines(m, m.today).map(s => s.split(':')[0]);
+  assert.deepEqual(names, ['Press kit', 'Landing page', 'QA', 'Trailer']);
 });
