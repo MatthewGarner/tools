@@ -82,13 +82,15 @@ export function buildDayVerdictParts(result, p){
 
   // name the price-SETTER, collapsing the gas efficiency bands (CCGT/OCGT) to
   // "gas" — the fuel family, not the specific plant; other units read as-is
-  const setter = name => /^(CCGT|OCGT)/.test(name) ? 'gas' : name;
+  const setter = name => /^(CCGT|OCGT)/.test(name) ? 'Gas' : name;
   if(p.fleetGW <= 0){
     const {prices, hours, troughHour, peakHour} = raw;
+    const top = setter(hours[peakHour].marginal), bottom = setter(hours[troughHour].marginal);
+    const peak = `the £${Math.round(prices[peakHour])} peak ${extremeAt(prices, peakHour)}`;
+    const floor = `the £${Math.round(prices[troughHour])} floor ${extremeAt(prices, troughHour)}`;
     return {fig: `£${Math.round(raw.spread)}`,
-      line: `The day's spread is £${Math.round(raw.spread)}: ${setter(hours[peakHour].marginal)} sets the ` +
-      `£${Math.round(prices[peakHour])} peak ${extremeAt(prices, peakHour)}, ${setter(hours[troughHour].marginal)} the ` +
-      `£${Math.round(prices[troughHour])} floor ${extremeAt(prices, troughHour)}.`};
+      line: `The day's spread is £${Math.round(raw.spread)}` +
+        (top === bottom ? `. ${top} sets both ends of the day: ${peak} and ${floor}.` : `: ${top} sets ${peak}, ${bottom} ${floor}.`)};
   }
   // empty book: a fleet that finds nothing worth trading (spread too thin to
   // cover the round-trip loss) — distinct from a fleet that trades and flattens
@@ -146,11 +148,10 @@ export function buildDayVerdict(result, p){
   return buildDayVerdictParts(result, p).line;
 }
 
-/* The live outcome line. With no fleet the day has one spread, so only the raw one is quoted;
-   `note` is the preset note, if any. */
-export function outcomeLine(result, p, note = ''){
+/* The live outcome line. With no fleet the day has one spread, so only the raw one is quoted. */
+export function outcomeLine(result, p){
   const raw = `Illustrative day · raw spread £${Math.round(result.raw.spread)}`;
-  return (p.fleetGW > 0 ? `${raw} → with fleet £${Math.round(result.flat.spread)}/MWh` : `${raw}/MWh`) + (note ? `. ${note}` : '');
+  return (p.fleetGW > 0 ? `${raw} → with fleet £${Math.round(result.flat.spread)}/MWh` : `${raw}/MWh`);
 }
 
 /* The inputs behind a day, as the receipt and the Markdown both state them. */

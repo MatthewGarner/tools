@@ -45,8 +45,6 @@ test('I3: with no fleet the outcome line quotes only the raw spread', () => {
   assert.equal(RD.outcomeLine(none, DAY_DEFAULTS), 'Illustrative day · raw spread £60/MWh');
   const big = {...DAY_DEFAULTS, fleetGW: 6}, r = runDay(big);
   assert.equal(RD.outcomeLine(r, big), `Illustrative day · raw spread £${Math.round(r.raw.spread)} → with fleet £${Math.round(r.flat.spread)}/MWh`);
-  assert.equal(RD.outcomeLine(none, DAY_DEFAULTS, "Gas spike changes nothing on this day: gas sets no hour's price."),
-    "Illustrative day · raw spread £60/MWh. Gas spike changes nothing on this day: gas sets no hour's price.");
 });
 
 test('I4: the export never presents today as the day shown, and its title is the page title', () => {
@@ -113,4 +111,44 @@ test('I6: "leaves the spread at" says why the figure does not move, and only whe
   assert.ok(said >= 3, 'the clause is exercised: ' + said);
   const p = {...DAY_DEFAULTS, fleetGW: 10}, r = runDay(p);
   assert.match(RD.buildDayVerdictParts(r, p).fig, /^£\d+ of the £\d+$/, 'the key figure is unchanged');
+});
+
+/* Round 2 */
+test('R2-F2: one fuel at both ends is one clause; plant names are capitalised as the chart labels them', () => {
+  const both = {raw: {spread: 9, prices: [83, 83, 92, 92], troughHour: 0, peakHour: 2,
+    hours: [{marginal: 'CCGT 60%'}, {marginal: 'CCGT 60%'}, {marginal: 'OCGT 38%'}, {marginal: 'OCGT 38%'}]}};
+  assert.equal(RD.buildDayVerdictParts(both, {fleetGW: 0}).line,
+    "The day's spread is £9. Gas sets both ends of the day: the £92 peak from 02:00 and the £83 floor from 00:00.");
+  const split = {raw: {spread: 9, prices: [83, 83, 92, 92], troughHour: 0, peakHour: 2,
+    hours: [{marginal: 'Imports'}, {marginal: 'Imports'}, {marginal: 'CCGT 60%'}, {marginal: 'CCGT 60%'}]}};
+  assert.equal(RD.buildDayVerdictParts(split, {fleetGW: 0}).line,
+    "The day's spread is £9: Gas sets the £92 peak from 02:00, Imports the £83 floor from 00:00.");
+  const same = {...both, raw: {...both.raw, hours: both.raw.hours.map(() => ({marginal: 'Imports'}))}};
+  assert.match(RD.buildDayVerdictParts(same, {fleetGW: 0}).line, /Imports sets both ends of the day: the £92 peak from 02:00 and the £83 floor from 00:00\.$/);
+  // the Markdown headline is the same function: a real day where gas sets both ends
+  const real = runDay({...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0});
+  const md = MD.toMarkdown(real, {...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0}, 'x');
+  assert.ok(md.startsWith('**Intraday** — ' + RD.buildDayVerdict(real, {...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0})));
+  assert.match(md.split('\n')[0], /sets both ends of the day|Gas sets the/);
+  assert.doesNotMatch(md.split('\n')[0], /, gas |gas sets/, 'no lower-case gas in the headline');
+});
+
+test('R2-F3: the Markdown carries the preset note on its own line after the headline', () => {
+  const note = PRESETS.gasSpike.label + " changes nothing on this day: gas sets no hour's price.";
+  const r = runDay(DAY_DEFAULTS), md = MD.toMarkdown(r, DAY_DEFAULTS, 'x', note);
+  const lines = md.split('\n');
+  assert.ok(lines[0].startsWith('**Intraday** — '));
+  assert.equal(lines[1], '');
+  assert.equal(lines[2], note);
+  assert.equal(lines[3], '');
+  assert.ok(lines[4].startsWith('| Hour |'));
+  assert.equal(MD.toMarkdown(r, DAY_DEFAULTS, 'x'), MD.toMarkdown(r, DAY_DEFAULTS, 'x', ''), 'no note, no extra line');
+  assert.ok(!MD.toMarkdown(r, DAY_DEFAULTS, 'x').includes('changes nothing'));
+});
+
+test('R2-F1: the preset note has its own live region under the preset chips, and the sticky outcome line no longer repeats it', () => {
+  assert.match(html, /id="presets"[\s\S]*?<\/div>\s*<p id="presetnote" class="preset-note" aria-live="polite"><\/p>/);
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /presetnote/);
+  assert.doesNotMatch(app, /outcomeLine\(result, p, preset/);
 });

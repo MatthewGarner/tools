@@ -46,7 +46,7 @@ test('intraday export SVG stays pinned at width 900', () => {
 test('buildDayVerdict: names the price-setting fuel at peak and trough (changeover readout)', () => {
   const p = {...DAY_DEFAULTS, fleetGW: 0};
   const v = buildDayVerdict(runDay(p), p);
-  assert.match(v, /gas sets the £\d+ peak/, 'gas (the CCGT bands) named as the peak price-setter');
+  assert.match(v, /Gas sets the £\d+ peak/, 'gas (the CCGT bands) named as the peak price-setter');
   assert.match(v, /Waste\/CHP the £\d+ floor/, 'the overnight-trough setter is named too');
   assert.match(v, /from \d\d:00/, 'plateau timing retained');
   assert.doesNotMatch(v, /CCGT \d\d%/, 'gas bands collapse to "gas" in the readout, not "CCGT 54%"');
@@ -488,7 +488,7 @@ test('buildDayVerdict: a single-hour extreme still reads "at hh:00" (non-plateau
   const spike = {raw: {spread: 50, prices: [10, 30, 60, 30, 15], troughHour: 0, peakHour: 2,
     hours: [{marginal: 'Wind'}, {marginal: 'Biomass'}, {marginal: 'CCGT 60%'}, {marginal: 'Biomass'}, {marginal: 'Wind'}]}};
   const v = buildDayVerdict(spike, {fleetGW: 0});
-  assert.match(v, /gas sets the £60 peak at 02:00/);
+  assert.match(v, /Gas sets the £60 peak at 02:00/);
   assert.match(v, /Wind the £10 floor at 00:00/);
 });
 

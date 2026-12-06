@@ -77,13 +77,15 @@ async function boot(){
     getTargets: () => hourStack(p, hour).map(g => ({name:g.name})),
     open: ({name}, button) => openCallout(name, findPlantTarget(stackEl, name) || button),
   });
+  const presetNoteNow = () => preset ? presetNote(PRESETS[preset].label, PRESETS[preset].mutate) : '';
   function refresh(){
     // If a timed frame replaces the SVG while its callout owns focus, restore
     // that focus to the same named band in the fresh SVG after the swap.
     const calloutFocus = closeCallout({restore: false});
     result = runDay(p);
-    // a preset that changed nothing says so, until the next edit clears `preset`
-    outcome.textContent = outcomeLine(result, p, preset ? presetNote(PRESETS[preset].label, PRESETS[preset].mutate) : '');
+    outcome.textContent = outcomeLine(result, p);
+    // a preset that changed nothing says so, under the buttons, until the next edit clears `preset`
+    $('presetnote').textContent = presetNoteNow();
     updatePlants();
     const colors = themeColors();
 
@@ -318,7 +320,7 @@ async function boot(){
       dlpng: 'Download day + stack PNG — available within the raster limit',
       dlsvg: 'Download day + stack SVG — exhaustive at any supported size',
     },
-    getMarkdown: () => toMarkdown(result, p, shareLink()),
+    getMarkdown: () => toMarkdown(result, p, shareLink(), presetNoteNow()),
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
   });
   onThemeChange(refresh);
