@@ -31,7 +31,8 @@ export function assistantBrief(md, {tool, name, url}){
   return [
     `Write source for the ${name} tool at ${url}.\n` +
     'Follow the reference below exactly: the tool reads your text as written and warns about anything it cannot place.\n' +
-    'Reply with the source in one code block. Underneath, list anything from my material that you left out or could not express in the syntax.',
+    'Reply with the source only, in one code block, with no commentary inside the block. Underneath, list anything from my material that you left out or could not express in the syntax.\n' +
+    'I will paste the block back into the tool with File > Paste source.',
     shared, own, 'My material:\n\n',
   ].join('\n\n');
 }

@@ -1,0 +1,75 @@
+/* "Most of this was not read": the pure test behind the line that points a foreign document at File > Copy syntax
+   for an assistant. The warnings are the parsers' own, in the text the page lists them. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {mostlyUnread, UNREAD, UNREAD_NOTE} from '../assets/unread-source.js';
+
+const any = /not read/;
+const lines = n => Array.from({length: n}, (_, i) => 'text ' + (i + 1)).join('\n');
+const one = n => `line ${n}: not read`;
+
+test('more than half unread is true; exactly half is false', () => {
+  const src = lines(8);
+  assert.equal(mostlyUnread(src, [1, 2, 3, 4, 5].map(one), any), true);
+  assert.equal(mostlyUnread(src, [1, 2, 3, 4].map(one), any), false, '4 of 8 is exactly half');
+});
+test('a range counts every line in it', () => {
+  const src = lines(30);
+  assert.equal(mostlyUnread(src, ['lines 8-22: not read'], any), false, '15 of 30 is exactly half');
+  assert.equal(mostlyUnread(src, ['lines 8-23: not read'], any), true, '16 of 30');
+  assert.equal(mostlyUnread(src, ['lines 8–23: not read'], any), true, 'an en dash is a range too');
+});
+test('blank and comment lines are not counted, in the document or in a range', () => {
+  const src = ['a', '', '// note', 'b', 'c', '', 'd', 'e'].join('\n');   // 5 countable
+  assert.equal(mostlyUnread(src, ['lines 1-4: not read'], any), false, 'a and b only: 2 of 5');
+  assert.equal(mostlyUnread(src, ['lines 1-5: not read'], any), true, 'a, b, c: 3 of 5 is more than half');
+});
+test('fewer than four countable lines is false whatever the warnings say', () => {
+  assert.equal(mostlyUnread(lines(3), [1, 2, 3].map(one), any), false);
+  assert.equal(mostlyUnread(['a', '// x', '', 'b', 'c', 'd'].join('\n'), [1, 4, 5, 6].map(one), any), true, 'exactly four countable lines is enough');
+  assert.equal(mostlyUnread('', [], any), false);
+});
+test('a line warned twice counts once, and only warnings that say "not read" count', () => {
+  const src = lines(6);
+  assert.equal(mostlyUnread(src, [one(1), one(1), one(1), one(1)], any), false);
+  assert.equal(mostlyUnread(src, [1, 2, 3, 4].map(n => `line ${n}: tag ignored`), any), false);
+  assert.equal(mostlyUnread(src, [1, 2, 3, 4].map(one), any), true);
+});
+test('warnings without a line number are never counted; objects and singular "line" are read', () => {
+  const src = lines(5);
+  assert.equal(mostlyUnread(src, ['not read', 'not read', 'not read'], any), false);
+  assert.equal(mostlyUnread(src, [{message: 'line 1: not read'}, {message: 'line 2: not read'}, {message: 'line 3: not read'}], any), true);
+});
+test('a tool with no pattern is never told it is unread', () => assert.equal(mostlyUnread(lines(9), [1, 2, 3, 4, 5, 6].map(one), null), false));
+test('the note says what to do, in the words the owner gave', () =>
+  assert.equal(UNREAD_NOTE('Case file'), 'Most of this was not read as Case file syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.'));
+
+/* The real parsers. A Markdown status note is the foreign document; each tool's own DSL.md example is the control. */
+const md = readFileSync(new URL('../DSL.md', import.meta.url), 'utf8');
+const example = tool => new RegExp('```dsl\\s+tool=' + tool.replace('/', '\\/') + '\\s*\\n([\\s\\S]*?)```').exec(md)[1].replace(/\n$/, '');
+const note = `# Q2 build choice
+
+Status: we are leaning to build.
+
+## Options
+- Build in house: 8 weeks, risky
+- Buy a vendor tool: 3 weeks, costs money
+- Do nothing
+
+Owner: Sam
+Review in March, see notes.
+`;
+const text = w => typeof w === 'string' ? w : w.message || (w.line ? `line ${w.line}: ${w.msg}` : w.msg);
+const ROOT = new URL('..', import.meta.url).pathname;
+for(const tool of Object.keys(UNREAD)){
+  test(`${tool}: a Markdown note reads as mostly unread, its own example does not`, async () => {
+    const {parse} = await import(ROOT + tool + '/parse.js');
+    const foreign = parse(note).warnings.map(text);
+    assert.equal(mostlyUnread(note, foreign, UNREAD[tool]), true, tool + ' foreign: ' + JSON.stringify(foreign));
+    const own = example(tool);
+    assert.equal(mostlyUnread(own, parse(own).warnings.map(text), UNREAD[tool]), false, tool + ' own example');
+  });
+}
+test('the tools with a pattern are named here, so a tool left out is a decision and not an accident', () =>
+  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline']));

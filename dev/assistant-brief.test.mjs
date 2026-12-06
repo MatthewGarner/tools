@@ -20,7 +20,8 @@ test('the brief opens with the preamble, names the tool and its address', () => 
   assert.ok(brief.startsWith(
     'Write source for the Roadmap tool at https://tools.matthewgarner.me/roadmap/.\n' +
     'Follow the reference below exactly: the tool reads your text as written and warns about anything it cannot place.\n' +
-    'Reply with the source in one code block. Underneath, list anything from my material that you left out or could not express in the syntax.\n'));
+    'Reply with the source only, in one code block, with no commentary inside the block. Underneath, list anything from my material that you left out or could not express in the syntax.\n' +
+    'I will paste the block back into the tool with File > Paste source.\n'));
 });
 
 test('the brief carries the shared conventions and the tool section verbatim, and nothing else', () => {
