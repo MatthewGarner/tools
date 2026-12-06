@@ -740,8 +740,11 @@ parameters fed to a Monte-Carlo engine. There is no node structure — every lin
 - Ranges read `lo..hi`, `lo-hi`, `lo–hi`, `lo—hi` and `lo to hi`, spaced or not; a minus that starts a
   number is its sign (`-4-0` is -4 to 0, `-4--1` is -4 to -1). `charge: 45% of spread` is that share
   of the *median* spread (a constant £/MWh, exactly what the omitted-`charge:` default does at 45%);
-  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years, and a
-  per-day rate with no term is refused with what it would come to.
+  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years. A datasheet
+  that gives the rate and the warranty apart reads the same way: `cycles: 1.5/day` with
+  `warranty: 20 years` is 10,950 cycles over 20 years, and the export receipt says how it was read. A per-day
+  rate with no term (and no `warranty:` line) is refused with what it would come to; a `warranty:` line
+  with no cycles line is flagged, and one beside a full `cycles: N over Y` line is not used.
 - A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
   so, and a required key refused this way counts as missing. Each key reads only its own units:
   `drift` and `calendar` are per year (`%`, `%/yr`), `fade` per cycle (`%`, `%/cycle`), `rte`,

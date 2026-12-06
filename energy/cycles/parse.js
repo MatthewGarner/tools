@@ -30,7 +30,7 @@ const PER_DAY = new RegExp('^(' + NUM + ')\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\
 const FADE_FORM = new RegExp('^%\\s*(over|at)\\s+(' + NUM + ')\\s*(?:full\\s+)?cycles?$', 'i');
 export const REQUIRED = ['battery', 'spread', 'rte', 'fade', 'calendar', 'cycles'];
 const KEYS = ['title', 'verdict', 'accent', 'palette', 'battery', 'spread', 'charge', 'second',
-  'drift', 'rte', 'fade', 'calendar', 'cycles', 'augment', 'discount'];
+  'drift', 'rte', 'fade', 'calendar', 'cycles', 'warranty', 'augment', 'discount'];
 
 /* refused: inputs the engine cannot solve (0 MWh, a horizon under 1 year ...). A refused model is
    not simulatable; app.js keeps the last good picture and shows the warning (audit CYC-4). */
@@ -51,6 +51,17 @@ export function parse(text){
     if(lo > hi){ warn(what + ' range is inverted — swapping'); const t = lo; lo = hi; hi = t; }
     return {lo, hi, tail: body.slice(r[0].length).trim()};
   };
+
+  /* the years of a cycle budget, shared by "6000 over 15yr" and a datasheet pair ("1.5/day" + "warranty: 20 years") */
+  const setCycles = (budget, yearsRaw, perDay, warn, refuse) => {
+    m.cycles = {budget, years: Math.round(parseFloat(yearsRaw))};
+    if(perDay !== null) m.cycles.perDay = perDay;
+    if(m.cycles.years < 1) refuse('cycles needs a horizon of at least 1 year (' + yearsRaw + 'yr rounds to ' + m.cycles.years + ')');
+    else if(String(m.cycles.years) !== String(parseFloat(yearsRaw))) warn('horizon ' + yearsRaw + 'yr rounded to ' + m.cycles.years);
+    if(m.cycles.years > 30) warn('a ' + m.cycles.years + '-year horizon — beliefs this far out are decoration; 30 is the honest cap');
+  };
+  let rateOnly = null, warranty = null;   // "cycles: 1.5/day" with no term, and "warranty: 20 years": joined after the loop
+  const fmtN = n => Number(n).toLocaleString('en-GB');
 
   for(let ln = 0; ln < lines.length; ln++){
     let line = lines[ln].trim();
@@ -103,11 +114,7 @@ export function parse(text){
       const pd = body.match(PER_DAY);
       let c = null, perDay = null;
       if(pd){
-        if(pd[2] === undefined){
-          warn('cycles: ' + pd[1] + '/day needs a term, for example "' + pd[1] + '/day over 15 years" (' +
-            Math.round(parseFloat(pd[1]) * 365 * 15).toLocaleString('en-GB') + ' cycles)');
-          continue;
-        }
+        if(pd[2] === undefined){ rateOnly = {perDay: parseFloat(pd[1]), ln}; continue; }   // needs a term: a warranty: line may give it
         perDay = parseFloat(pd[1]);
         c = [null, String(Math.round(parseFloat(pd[2])) > 0 ? perDay * 365 * Math.round(parseFloat(pd[2])) : 0), pd[2]];
       } else c = body.match(new RegExp('^(' + NUM + ')\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?)$', 'i'));
@@ -119,11 +126,19 @@ export function parse(text){
         else warn('cycles wants "6000 over 15yr"');
         continue;
       }
-      m.cycles = {budget: perDay === null ? parseFloat(c[1]) : Math.round(parseFloat(c[1])), years: Math.round(parseFloat(c[2]))};
-      if(perDay !== null) m.cycles.perDay = perDay;
-      if(m.cycles.years < 1) refuse('cycles needs a horizon of at least 1 year (' + c[2] + 'yr rounds to ' + m.cycles.years + ')');
-      else if(String(m.cycles.years) !== String(parseFloat(c[2]))) warn('horizon ' + c[2] + 'yr rounded to ' + m.cycles.years);
-      if(m.cycles.years > 30) warn('a ' + m.cycles.years + '-year horizon — beliefs this far out are decoration; 30 is the honest cap');
+      setCycles(perDay === null ? parseFloat(c[1]) : Math.round(parseFloat(c[1])), c[2], perDay, warn, refuse);
+      continue;
+    }
+    if(key === 'warranty'){
+      /* the warranty term as a datasheet prints it, separate from the cycling rate: "warranty: 20 years" */
+      const w = body.match(new RegExp('^(' + NUM + ')\\s*(?:years?|yrs?)$', 'i'));
+      if(!w){
+        const wu = body.match(new RegExp('^' + NUM + '\\s*([a-z]+)$', 'i'));
+        if(wu) warn('warranty: unrecognised unit "' + wu[1] + '", line not used. Write the term in years, for example warranty: 20 years');
+        else warn('warranty wants a term in years, for example "warranty: 20 years"');
+        continue;
+      }
+      warranty = {raw: w[1], ln};
       continue;
     }
     const money = MONEY_KEYS.includes(key);
@@ -186,6 +201,27 @@ export function parse(text){
     else if(key === 'augment'){ m.augment = {lo: r.lo, hi: r.hi}; if(r.lo < 0) warn('augment below 0 — treated as 0'); }
     else if(key === 'discount'){ m.discount = pct(r); if(r.lo < 0.1) warn('discount below 0.1% — the model floors it at 0.1%'); }
     delete r.tail;
+  }
+
+  /* a datasheet gives cycling as a rate and the warranty as a term, on two lines: read them as the one total */
+  const lineNo = l => 'line ' + (l + 1) + ': ';
+  if(rateOnly && warranty){
+    const wy = Math.round(parseFloat(warranty.raw));
+    const warnAt = msg => m.warnings.push(lineNo(warranty.ln) + msg);
+    const refuseAt = msg => { warnAt(msg + ' — nothing can be simulated until this is fixed (the picture stays as it was)'); m.refused.push(msg); };
+    setCycles(wy > 0 ? Math.round(rateOnly.perDay * 365 * wy) : 0, warranty.raw, rateOnly.perDay, warnAt, refuseAt);
+    m.cycles.readAs = numPct(rateOnly.perDay) + ' cycles a day × 365 days × ' + m.cycles.years + ' years = ' + fmtN(m.cycles.budget) +
+      ' cycles over ' + m.cycles.years + ' years';
+    m.cycles.fromWarranty = true;
+  } else if(rateOnly){
+    m.warnings.push(lineNo(rateOnly.ln) + 'cycles: ' + numPct(rateOnly.perDay) + '/day needs a term, for example "' +
+      numPct(rateOnly.perDay) + '/day over 15 years" (' + fmtN(Math.round(rateOnly.perDay * 365 * 15)) + ' cycles), or a separate line such as "warranty: 15 years"');
+  } else if(warranty && !m.cycles){
+    m.warnings.push(lineNo(warranty.ln) + 'warranty: ' + warranty.raw + ' years has no cycles line to go with it. Add the cycling rate, for example "cycles: 1.5/day" (' +
+      fmtN(Math.round(1.5 * 365 * Math.round(parseFloat(warranty.raw)))) + ' cycles over ' + Math.round(parseFloat(warranty.raw)) + ' years), or the total, "' +
+      fmtN(Math.round(1.5 * 365 * Math.round(parseFloat(warranty.raw)))) + ' over ' + Math.round(parseFloat(warranty.raw)) + ' years"');
+  } else if(warranty){
+    m.warnings.push(lineNo(warranty.ln) + 'warranty: ' + warranty.raw + ' years not used: the cycles line already gives its own term, ' + m.cycles.years + ' years');
   }
 
   m.missing = REQUIRED.filter(k => !m[k]);

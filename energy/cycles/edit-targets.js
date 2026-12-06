@@ -15,7 +15,7 @@ const FIELDS = {
   rteLo: ['rte', 0], rteHi: ['rte', 1],
   fadeLo: ['fade', 0], fadeHi: ['fade', 1],
   calLo: ['calendar', 0], calHi: ['calendar', 1],
-  budget: ['cycles', 0], years: ['cycles', 1],
+  budget: ['cycles', 0], years: ['cycles', 1], warrantyYears: ['warranty', 0],
   augLo: ['augment', 0], augHi: ['augment', 1],
   discLo: ['discount', 0], discHi: ['discount', 1],
 };

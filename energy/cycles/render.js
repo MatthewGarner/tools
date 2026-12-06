@@ -244,8 +244,11 @@ export function render(model, out, ctx, {edit = false} = {}){
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
     const fp = fadeParts(model);
     px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
-    px += pill(px, row1, budgetLabel(cy), {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
-    pill(px, row1, 'over ' + cy.years + 'yr', {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
+    /* a rate + warranty pair has no total on any line to edit: the pill is a plain readout (edit the rate or the warranty) */
+    px += pill(px, row1, budgetLabel(cy), cy.fromWarranty ? {col: C.ink} : {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
+    pill(px, row1, 'over ' + cy.years + 'yr', cy.fromWarranty
+      ? {field: 'warrantyYears', raw: numStr(cy.years), line: ln('warranty')}   // the term lives on the warranty line
+      : {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
     px = 44;
     if(!model.chargeDefaulted)
       px += rangePill(px, row2, 'charge', chargeParts(model).lo, chargeParts(model).hi, 'charge', ln('charge'), chargeParts(model).suffix);
@@ -372,6 +375,13 @@ export function render(model, out, ctx, {edit = false} = {}){
   return parts.join('');
 }
 
+/* the model's lines for the export receipt, plus a note when the tool read them as something other than they say */
+export function receiptLines(model, text){
+  const lines = String(text).split('\n').filter(line => line.trim());
+  if(model && model.cycles && model.cycles.readAs) lines.push('Read as: ' + model.cycles.readAs);
+  return lines;
+}
+
 export function toMarkdown(model, out){
   if(!out) return '';
   const t = out.threshold;
@@ -386,6 +396,7 @@ export function toMarkdown(model, out){
     fmtRough(out.second.dWear, '£/yr') + ' wear, ' + fmtRough(out.second.dNet, '£/yr') + ' net |');
   if(out.augment) lines.push('| Augment window | ' + (out.augment.window ? 'years ' + out.augment.window[0] + '–' + out.augment.window[1] : 'never') +
     ' (never in ' + Math.round(out.augment.pNever * 100) + '%) |');
+  if(model.cycles && model.cycles.readAs) lines.push('| Cycle budget, as read | ' + model.cycles.readAs + ' |');
   lines.push('');
   /* `verdict:` governs the threshold line here exactly as it does in the artefact
      (render's vT above) — the two exports must not disagree. */

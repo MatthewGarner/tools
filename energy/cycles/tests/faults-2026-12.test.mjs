@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import {parse, complete} from '../parse.js';
 import {simulate} from '../engine.js';
 import {render, toMarkdown} from '../render.js';
+import * as R from '../render.js';
+import {editField} from '../edit-targets.js';
+const receiptLines = (...a) => R.receiptLines(...a);
 
 const DOC = `battery: 50MW / 100MWh
 spread: 30..110
@@ -58,4 +61,65 @@ test('units: every form accepted on purpose still reads, with no warning from th
     assert.ok(!m.warnings.some(w => /unrecognised unit|wants/.test(w)), line + ' -> ' + m.warnings.join(' | '));
     assert.ok(!m.missing.includes(key), line);
   }
+});
+
+/* ---------- fault 2: a datasheet rate and a separate warranty read as the equivalent total ---------- */
+const withPair = (cyclesLine, warrantyLine) =>
+  DOC.split('\n').map(l => l.startsWith('cycles') ? [cyclesLine, warrantyLine].filter(Boolean).join('\n') : l).join('\n');
+
+test('warranty: "cycles: 1.5/day" with "warranty: 20 years" reads as 1.5 x 365 x 20 over 20 years', () => {
+  const m = parse(withPair('cycles: 1.5/day', 'warranty: 20 years'));
+  assert.deepEqual({budget: m.cycles.budget, years: m.cycles.years, perDay: m.cycles.perDay}, {budget: 10950, years: 20, perDay: 1.5});
+  assert.ok(complete(m), JSON.stringify(m.missing) + m.warnings.join('|'));
+  assert.ok(!m.warnings.some(w => /warranty|needs a term/.test(w)), m.warnings.join(' | '));
+  /* the same model as the one-line form */
+  const one = parse(withPair('cycles: 1.5/day over 20 years'));
+  assert.deepEqual(m.cycles, {...one.cycles, readAs: m.cycles.readAs, fromWarranty: true});
+  assert.equal(simulate(m, N).threshold.p50, simulate(one, N).threshold.p50);
+});
+
+test('warranty: the order of the two lines does not matter, and year spellings all work', () => {
+  const a = parse(withPair('warranty: 20 yrs', 'cycles: 1.5/day'));
+  assert.equal(a.cycles.budget, 10950);
+  for(const u of ['20 year', '20yr', '20 Years'])
+    assert.equal(parse(withPair('cycles: 1.5/day', 'warranty: ' + u)).cycles.years, 20, u);
+});
+
+test('warranty: the receipt and the markdown say how the pair was read', () => {
+  const m = parse(withPair('cycles: 1.5/day', 'warranty: 20 years'));
+  assert.equal(m.cycles.readAs, '1.5 cycles a day × 365 days × 20 years = 10,950 cycles over 20 years');
+  const out = simulate(m, N);
+  assert.ok(toMarkdown(m, out).includes(m.cycles.readAs));
+  assert.ok(receiptLines(m, 'x\ncycles: 1.5/day\nwarranty: 20 years').includes('Read as: ' + m.cycles.readAs));
+  assert.ok(!receiptLines(parse(DOC), DOC).some(l => /^Read as/.test(l)), 'a plain total needs no note');
+});
+
+test('warranty: one of the pair alone warns with what is missing', () => {
+  const rate = parse(withPair('cycles: 1.5/day'));
+  assert.ok(rate.warnings.some(w => /^line 8: cycles: 1\.5\/day needs a term.*warranty:/.test(w)), rate.warnings.join(' | '));
+  assert.ok(rate.missing.includes('cycles'));
+  const only = parse(withPair('', 'warranty: 20 years'));
+  assert.ok(only.warnings.some(w => /warranty: 20 years has no cycles line to go with it.*cycles: 1\.5\/day/.test(w)), only.warnings.join(' | '));
+  assert.ok(only.missing.includes('cycles'));
+});
+
+test('warranty: a full cycles line keeps its own term and the warranty line says it is not used', () => {
+  const m = parse(withPair('cycles: 6000 over 15yr', 'warranty: 20 years'));
+  assert.deepEqual(m.cycles, {budget: 6000, years: 15});
+  assert.ok(m.warnings.some(w => /warranty: .*not used.*15 years/.test(w)), m.warnings.join(' | '));
+});
+
+test('warranty: a bad unit or a term under a year is named', () => {
+  assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20 months')).warnings.some(w => /warranty: unrecognised unit "months", line not used/.test(w)));
+  assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20')).warnings.some(w => /warranty wants a term in years/.test(w)));
+  const short = parse(withPair('cycles: 1.5/day', 'warranty: 0.2 years'));
+  assert.ok(short.refused.length > 0);
+});
+
+test('warranty: with the pair read, the pill for the year count edits the warranty line', () => {
+  const text = withPair('cycles: 1.5/day', 'warranty: 20 years');
+  const m = parse(text);
+  const svg = render(m, simulate(m, N), ctx, {edit: true});
+  assert.ok(svg.includes('10950') && svg.includes('(1.5/day)'));
+  assert.equal(editField('warranty: 20 years', 'warrantyYears', '15'), 'warranty: 15 years');
 });

@@ -453,7 +453,7 @@ test('E-R4: a bare per-day rate is refused with what is missing and what it woul
   const m = parse(swap('cycles', 'cycles: 1.5/day'));
   assert.equal(m.cycles, null);
   assert.ok(m.missing.includes('cycles'));
-  assert.ok(m.warnings.includes('line 8: cycles: 1.5/day needs a term, for example "1.5/day over 15 years" (8,213 cycles)'), m.warnings.join('|'));
+  assert.ok(m.warnings.includes('line 8: cycles: 1.5/day needs a term, for example "1.5/day over 15 years" (8,213 cycles), or a separate line such as "warranty: 15 years"'), m.warnings.join('|'));   // extended by energy faults 2026-12
 });
 
 test('E-R4: an on-canvas edit of the budget on a per-day line rewrites it as "N over Yyr"; the term still edits in place', () => {
