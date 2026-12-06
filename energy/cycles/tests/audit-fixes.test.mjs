@@ -123,7 +123,8 @@ test('C3: units that were already accepted still are, with no change of meaning'
   assert.deepEqual(parse(swap('spread', 'spread: 30..110 £/MWh')).spread, {lo: 30, hi: 110});
   assert.deepEqual(parse(swap('spread', 'spread: 30..110 GBP/MWh')).spread, {lo: 30, hi: 110});
   assert.deepEqual(parse(swap('spread', 'spread: 30..110 /MWh')).spread, {lo: 30, hi: 110});
-  for(const u of ['%', '%/yr', '% / year', '%/cycle'])
+  /* calendar '%/cycle' was accepted only because every percent key shared one unit list; it now warns (energy faults 2026-12) */
+  for(const u of ['%', '%/yr', '% / year'])
     assert.deepEqual(parse(swap('calendar', 'calendar: 1..1.8 ' + u)).warnings.filter(w => /unit/.test(w)), [], u);
   assert.deepEqual(parse(swap('rte', 'rte: 85..88')).rte, {lo: 0.85, hi: 0.88});
 });

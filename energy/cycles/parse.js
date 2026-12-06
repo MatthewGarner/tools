@@ -11,7 +11,17 @@ const RANGE = new RegExp('^(' + NUM + ')(?:\\s*' + SEP + '\\s*(' + NUM + '))?');
 /* money keys also take a £ on the numbers (£30..£110) */
 const RANGE_GBP = new RegExp('^£?\\s*(' + NUM + ')(?:\\s*' + SEP + '\\s*£?\\s*(' + NUM + '))?');
 const MONEY_KEYS = ['spread', 'charge', 'augment'];
-const PCT_UNIT = /^%(\s*\/\s*(yr|year|cycle))?$/i;
+/* the units each percent key reads: a rate per year for drift and calendar, per cycle for fade, a plain
+   percentage for the rest. A unit the key does not read is refused by name (a rate per cycle on drift
+   used to be read as per year without a word); `say` is what the warning tells the author to write. */
+const PCT_UNITS = {
+  drift: {re: /^%(\s*\/\s*(yr|year))?$/i, say: 'Drift is a rate per year: write it as -4..0 %/yr (or -4..0, which means the same)'},
+  calendar: {re: /^%(\s*\/\s*(yr|year))?$/i, say: 'Calendar fade is a rate per year: write it as 1.0..1.8 %/yr (or 1.0..1.8)'},
+  fade: {re: /^%(\s*\/\s*cycle)?$/i, say: 'Fade is a rate per cycle: write it as 0.006..0.012 %/cycle (or 0.006..0.012), or as "20% over 6000 cycles" or "80% at 6000 cycles"'},
+  rte: {re: /^%$/, say: 'rte is a percentage: write it as 86..90%'},
+  second: {re: /^%$/, say: 'second is a percentage of the day’s best: write it as 35..60%'},
+  discount: {re: /^%$/, say: 'discount is a percentage a year: write it as 7..10%'},
+};
 /* fade as manufacturers print it: "20% over 6000 cycles" (lost per cycle = N/M) or "80% at 6000 cycles"
    (capacity RETAINED, lost = (100-N)/M) */
 /* charge as a share of the spread: the default's own rule (a constant, the median spread times the share) */
@@ -72,7 +82,12 @@ export function parse(text){
     }
     if(key === 'battery'){
       const b = body.match(new RegExp('^(' + NUM + ')\\s*(MW|GW)\\s*/\\s*(' + NUM + ')\\s*(MWh|GWh)$', 'i'));
-      if(!b){ warn('battery wants "100MW / 200MWh" (GW and GWh also work)'); continue; }
+      if(!b){
+        const bu = body.match(new RegExp('^' + NUM + '\\s*([a-z]+)\\s*/\\s*' + NUM + '\\s*([a-z]+)$', 'i'));
+        if(bu) warn('battery: unrecognised unit "' + bu[1] + ' / ' + bu[2] + '", line not used. Write power in MW and energy in MWh, for example 100MW / 200MWh (GW and GWh also work)');
+        else warn('battery wants "100MW / 200MWh" (GW and GWh also work)');
+        continue;
+      }
       const toMega = (v, u) => /^g/i.test(u) ? Number((parseFloat(v) * 1000).toPrecision(12)) : parseFloat(v);
       m.battery = {mw: toMega(b[1], b[2]), mwh: toMega(b[3], b[4])};
       if(!(m.battery.mwh > 0) || !(m.battery.mw > 0)) refuse('battery needs MW and MWh above 0');
@@ -96,7 +111,14 @@ export function parse(text){
         perDay = parseFloat(pd[1]);
         c = [null, String(Math.round(parseFloat(pd[2])) > 0 ? perDay * 365 * Math.round(parseFloat(pd[2])) : 0), pd[2]];
       } else c = body.match(new RegExp('^(' + NUM + ')\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?)$', 'i'));
-      if(!c){ warn('cycles wants "6000 over 15yr"'); continue; }
+      if(!c){
+        const cu = body.match(new RegExp('^' + NUM + '\\s+over\\s+' + NUM + '\\s*([a-z]+)$', 'i'));
+        const pu = body.match(new RegExp('^' + NUM + '\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\s+)\\s*([a-z]+)', 'i'));
+        if(cu) warn('cycles: unrecognised unit "' + cu[1] + '", line not used. Write the term in years, for example 6000 over 15 years');
+        else if(pu) warn('cycles: unrecognised unit "per ' + pu[1] + '", line not used. A rate is per day, for example 1.5/day over 20 years');
+        else warn('cycles wants "6000 over 15yr"');
+        continue;
+      }
       m.cycles = {budget: perDay === null ? parseFloat(c[1]) : Math.round(parseFloat(c[1])), years: Math.round(parseFloat(c[2]))};
       if(perDay !== null) m.cycles.perDay = perDay;
       if(m.cycles.years < 1) refuse('cycles needs a horizon of at least 1 year (' + c[2] + 'yr rounds to ' + m.cycles.years + ')');
@@ -120,8 +142,8 @@ export function parse(text){
         const per = n => (form.kind === 'over' ? n : 100 - n) / M;
         const a = per(r.lo), z = per(r.hi);
         r.lo = Math.min(a, z); r.hi = Math.max(a, z);
-      } else if(r.tail && !PCT_UNIT.test(r.tail)){
-        notUsed('Percent fields take a number, optionally with %' + (key === 'fade' ? ' (fade also takes "20% over 6000 cycles" or "80% at 6000 cycles")' : ''));
+      } else if(r.tail && !PCT_UNITS[key].re.test(r.tail)){
+        notUsed(PCT_UNITS[key].say);
         continue;
       }
       if(!r.tail && FRACTION_OK.includes(key) && r.lo > 0 && r.hi <= 1){

@@ -743,7 +743,9 @@ parameters fed to a Monte-Carlo engine. There is no node structure — every lin
   `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years, and a
   per-day rate with no term is refused with what it would come to.
 - A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
-  so, and a required key refused this way counts as missing.
+  so, and a required key refused this way counts as missing. Each key reads only its own units:
+  `drift` and `calendar` are per year (`%`, `%/yr`), `fade` per cycle (`%`, `%/cycle`), `rte`,
+  `second` and `discount` a plain `%`, `battery` MW/GW with MWh/GWh, `cycles` years or `/day`.
 
 **What it warns about:** an unreadable line or unknown key; a bad `battery` / `cycles` format;
 a range that wants a number (or an inverted one, swapped); a horizon over 30 years;
