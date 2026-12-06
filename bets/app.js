@@ -247,7 +247,7 @@ mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: refre
 function modelLinkState(){
   const state = {t: editor.getText()};
   if(view !== 'board') state.v = view;
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -457,7 +457,7 @@ wireCopyVerdict($('verdict'));
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   if(hash && (hash.v === 'board' || hash.v === 'quadrant')) view = hash.v;
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('bets-src') || ''; }catch(e){}
   }

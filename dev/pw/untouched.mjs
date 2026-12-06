@@ -88,6 +88,40 @@ for(const [name, url] of SOURCE_SAVERS){
     ok(viaLink.length === 0, `${name}: a shared link to an unedited example is not saved${viaLink.length ? ' — ' + viaLink.join(', ') : ''}`);
     await c4.close();
   }
+  /* (e) the rail a reader opened comes back open after a reload, on a desktop, and the link it makes does not open the rail
+     for someone on a phone. A rail the reader closed after editing stays closed. */
+  const c6 = await browser.newContext(SEEN.desktop);
+  const keepRail = await c6.newPage();
+  await keepRail.goto(url, {waitUntil: 'networkidle'});
+  await keepRail.waitForTimeout(700);
+  if(await openSource(keepRail)){
+    await keepRail.keyboard.type('x');
+    await keepRail.waitForTimeout(1100);
+    const wasOpen = await railOpen(keepRail), openLink = await keepRail.evaluate(() => location.hash);
+    await keepRail.reload({waitUntil: 'networkidle'});
+    await keepRail.waitForTimeout(1000);
+    ok(wasOpen === 'true' && await railOpen(keepRail) === 'true', `${name}: a rail the reader opened is open again after a reload (was ${wasOpen}, now ${await railOpen(keepRail)})`);
+    const phoneRail = await browser.newContext(SEEN.phone);
+    const onPhone = await phoneRail.newPage();
+    await onPhone.goto(url, {waitUntil: 'networkidle'});
+    await onPhone.waitForTimeout(700);
+    const phoneAlone = await onPhone.evaluate(() => document.getElementById('workspace')?.className + '|' + document.getElementById('workspace')?.dataset.workspaceView);
+    await onPhone.goto(url + openLink, {waitUntil: 'networkidle'});
+    await onPhone.reload({waitUntil: 'networkidle'});
+    await onPhone.waitForTimeout(900);
+    const phoneLinked = await onPhone.evaluate(() => document.getElementById('workspace')?.className + '|' + document.getElementById('workspace')?.dataset.workspaceView);
+    ok(phoneAlone.split('|')[1] === phoneLinked.split('|')[1], `${name}: a link from an open rail leaves the rail alone on a phone (${phoneAlone} / ${phoneLinked})`);
+    await phoneRail.close();
+    const tabNow = keepRail.locator('#railtab');
+    if(await tabNow.isVisible() && await railOpen(keepRail) === 'true'){
+      await tabNow.click();
+      await keepRail.waitForTimeout(1100);
+      await keepRail.reload({waitUntil: 'networkidle'});
+      await keepRail.waitForTimeout(1000);
+      ok(await railOpen(keepRail) === 'false', `${name}: a rail the reader closed after editing stays closed after a reload`);
+    }
+  } else console.log(`SKIP ${name}: no source rail at this width`);
+  await c6.close();
   /* (d) an example picked from File > Examples is not the reader's work either (it used to be saved as soon as it differed from the first one) */
   const c5 = await browser.newContext(SEEN.desktop);
   const pick = await c5.newPage();

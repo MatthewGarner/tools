@@ -299,7 +299,7 @@ previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   if(hash && (hash.v === 'map' || hash.v === 'ost')) view = hash.v;
-  if(hash && hash.e === 1) ws.setCollapsed(false);
+  if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('why-src') || ''; }catch(e){}
   }

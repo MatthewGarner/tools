@@ -65,7 +65,7 @@ function receiptSvg(){
 function modelLinkState(){
   const state = {t:editor.getText()};
   if(selectedTheoryId) state.s = selectedTheoryId;
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -253,7 +253,7 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   if(hash && typeof hash.s === 'string') selectedTheoryId = hash.s;
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
   else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));

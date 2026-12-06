@@ -496,7 +496,7 @@ function setBoardWindowStart(start){
 }
 function modelLinkState(){
   const state = {t: editor.getText()};
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   if(Number.isInteger(boardWindowStart)) state.b = boardWindowStart;
   return targetHashState(state, inboundHandoff);
 }
@@ -639,7 +639,7 @@ $('pathsstarter').addEventListener('click', async () => {
   button.disabled = true;
   try{
     const returnTo = await handoffReturnHref('/roadmap/',
-      {t:editor.getText(), ...(ws.collapsed() ? {e:0} : {})});
+      {t:editor.getText(), ...ws.railHash()});
     const href = returnTo && await handoffHref('/paths/', {t:starter},
       handoffMeta('roadmap', 'decision-plan', model?.title || 'Roadmap', returnTo));
     /* Text can change during async compression. Refuse a stale navigation;
@@ -1547,7 +1547,7 @@ prepareTypography();
       $('handoffreturn').href = inboundHandoff.returnTo;
       $('handoffstrip').hidden = false;
     }
-    if(state.e === 0) ws.setCollapsed(true);
+    ws.restoreRail(state.e);
     if(Number.isInteger(state.b)) boardWindowStart = state.b;
   } else if(location.hash && location.hash.length > 1){
     /* legacy links: hash is the raw base64 source text */

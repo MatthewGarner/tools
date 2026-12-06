@@ -110,7 +110,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function writeHash(){
   const state = {t: editor.getText()};
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   if(focusIdx !== null) state.f = focusIdx;
   if(shouldPersist()) writeHashState(state);
 }
@@ -330,7 +330,7 @@ watchNarrowBucket(stageEl, rerender);
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   if(hash && typeof hash.f === 'number') focusIdx = hash.f;
   if(!text){
     try{ text = localStorage.getItem('risk-src') || ''; }catch(e){}

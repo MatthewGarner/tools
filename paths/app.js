@@ -1336,7 +1336,7 @@ $('roadmap-projection').addEventListener('click', async event => {
   if(!built.ok){ projectionPanelMessage = built.reason; renderProjectionPanel(); return; }
   create.disabled = true; create.textContent = 'Creating…';
   const returnTo = await handoffReturnHref('/paths/',
-    {t:source, ...(ws.collapsed() ? {e:0} : {})});
+    {t:source, ...ws.railHash()});
   const href = returnTo && await handoffHref('/roadmap/', {t:built.text},
     handoffMeta('paths', 'delivery-projection', latest.title || UNTITLED, returnTo));
   if(source !== editor.getText() || !href){
@@ -1796,7 +1796,7 @@ onThemeChange(rerender);
     $('handoffreturn').href = inboundHandoff.returnTo;
     $('handoffstrip').hidden = false;
   }
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('paths-src') || ''; }catch(_){ }
   }
@@ -1809,6 +1809,6 @@ onThemeChange(rerender);
 export {LANTERN};
 
 function modelLinkState(){ return targetHashState(
-    {t:editor.getText(), ...(ws.collapsed() && !sourceAutoFolded ? {e:0} : {})}, inboundHandoff); }
+    {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'paths', editor});

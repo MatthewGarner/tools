@@ -400,7 +400,7 @@ paintKicker($('kicker'), '02', 'Ranges, not promises');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 1) ws.setCollapsed(false);
+  if(hash && hash.e === 1) ws.restoreRail(1);
   await prepareTypography();
   if(!text){
     try{ text = localStorage.getItem('timeline-src') || ''; }catch(e){}

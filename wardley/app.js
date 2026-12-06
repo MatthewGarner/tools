@@ -442,7 +442,7 @@ paintKicker($('kicker'), '09', 'The landscape as text');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 1) ws.setCollapsed(false);
+  if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('wardley-src') || ''; }catch(e){}
   }

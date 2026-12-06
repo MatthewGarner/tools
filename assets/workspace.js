@@ -287,7 +287,7 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
   }).observe(preview, {childList: true});
 
   function setReading(open, {automatic = false} = {}){
-    if(!automatic){ readingOverride=true; readingResolved=true; dropFold(); }
+    if(!automatic){ readingOverride=true; readingResolved=true; dropFold(); if(!open) manualRail = false; }
     reading=!!open;
     workspace.classList.toggle('focus-artefact', reading);
     workspace.dataset.workspaceView = reading ? 'reading' : 'expanded';
@@ -346,6 +346,15 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     reading: () => reading,
     readingPending: () => workspace.classList.contains('reading-pending'),
     setCollapsed,
+    /* The rail a reader opened is a chosen view like the one they collapsed: `e=1` says "open", `e=0` "collapsed", and nothing
+       when the page is in the state it would open in anyway. Apps spread this into their link state. */
+    railHash: () => workspace.classList.contains('collapsed') ? {e:0} : (!reading && manualRail === false ? {e:1} : {}),
+    /* Read it back. A link made from an open rail opens it only where the rail sits beside the artefact: on a phone the
+       source is stacked below it, and a link must not push that on someone who did not ask. */
+    restoreRail(e){
+      if(e === 0) setCollapsed(true);
+      else if(e === 1 && !matchMedia('(pointer: coarse)').matches && gridWorkspace()) setCollapsed(false);
+    },
     applyZoom,                          // run synchronously post-swap so a FLIP reads final-scale rects
     scale: () => {                      // MEASURED effective scale (fit has no numeric zoom)
       const svg = svgEl(); if(!svg) return 1;

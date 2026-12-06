@@ -300,7 +300,7 @@ async function initCompose(hash){
   function writeHash(){
     if(!shouldPersist()) return;
     const state = {t: editor.getText()};
-    if(ws.collapsed()) state.e = 0;
+    Object.assign(state, ws.railHash());
     writeHashState(targetHashState(state, transient ? inbound.meta : null));
   }
   /* One list, two places: #warns in the source rail, and (only where that rail is collapsed with no way to open it, the
@@ -490,7 +490,7 @@ async function initCompose(hash){
     $('handoffstrip').hidden = false;
   }
   mountRecentSave({getState:()=>({t:editor.getText(),e:ws.collapsed()?0:1}),note:'Questions only. Live rooms and responses aren’t saved.'});
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   const workURL=new URL(location.href),workId=workURL.searchParams.get('work');
   if(workId){
     workURL.searchParams.delete('work');history.replaceState(history.state,'',workURL.pathname+workURL.search+workURL.hash);
