@@ -7,7 +7,7 @@ import {paintKicker} from '../assets/verdict.js';
 import {parse, STATUSES} from './parse.js';
 import {EXAMPLES} from './examples.js';
 import {ROW} from './menu-labels.js';
-import {render, toMarkdown, timelineVerdict, timelineReadout} from './render.js';
+import {render, toMarkdown, timelineVerdict, timelineReadout, timelineDeadlines} from './render.js';
 import {timelineDiff, timelineDiffView} from './diff.js';
 import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
@@ -92,6 +92,9 @@ function doRefresh(){
   syncInspector();
   restorePending();
   $('readout').textContent = timelineReadout(model, effToday());
+  const due = timelineDeadlines(model);                    // its own group, one per line, worst first
+  $('deadlines').hidden = !due.length;
+  $('deadlinelist').replaceChildren(...due.map(t => Object.assign(document.createElement('li'), {textContent: t})));
   setActionsEnabled(!!lastSvg);
   $('exportdeck').disabled = !model.items.length;
   /* #93: the hop appears only when there is a merge to premortem (never a dead link) */

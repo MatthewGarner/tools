@@ -49,6 +49,7 @@ export function afterPanel(model, item, apply){
     pop.style.left = rect.left + 'px';
     pop.style.top = (rect.bottom + 4) + 'px';
     pop.style.maxWidth = 'min(360px, calc(100vw - 16px))';
+    pop.style.minWidth = 'min(220px, calc(100vw - 16px))';
     const mark = (b, on) => { b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); b.firstChild.textContent = (on ? '✓ ' : '') + b.dataset.label; };
     const row = (label, sub, {on = false, disabled = false, danger = false, search = '', toggle} = {}) => {
       const b = document.createElement('button');

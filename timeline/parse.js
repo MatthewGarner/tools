@@ -312,5 +312,8 @@ export function parse(text, {today: clock, cache = true} = {}){
   /* links carry the identity of the milestone they point at */
   const idOf = new Map(model.items.map(it => [it.srcLine, it.identity]));
   for(const it of model.items) for(const l of [...(it.after || []), ...(it.waiting || [])]) l.identity = idOf.get(l.srcLine);
+  /* warnings read in line order, whichever phase found them (stable within a line) */
+  const at = w => { const m = /^line (\d+):/.exec(w); return m ? +m[1] : Infinity; };
+  model.warnings = model.warnings.map((w, i) => [w, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(x => x[0]);
   return model;
 }

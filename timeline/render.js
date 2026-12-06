@@ -6,7 +6,8 @@ import {duration, takesText} from './duration.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {decisionLead, leadDuration, leadReceipt, primaryDecisionLead} from './lrm.js';
 import {renderField} from './render-field.js';
-import {pc, approx, deadlineSentences, dueLine, evenOddsLine} from './deadline.js';
+import {pc, approx, deadlineSentences, dueLines} from './deadline.js';
+export {deadlineSentences as timelineDeadlines};
 
 /* ONE today for every surface: the document's own `today:` when it has one, else the
    clock the caller passes. Applied at each public entry point, so no consumer can
@@ -142,7 +143,7 @@ function mergeCopy(mb){
 export function timelineReadout(model, today){
   today = effToday(model, today);
   const mb = mergeBias(model, today);
-  return [mb ? mergeCopy(mb).full : null, restBits(model, today), ...deadlineSentences(model)].filter(Boolean).join('  ');
+  return [mb ? mergeCopy(mb).full : null, restBits(model, today)].filter(Boolean).join('  ');
 }
 
 /* The Swiss 6b verdict contract: the ONE display line the artefact leads with,
@@ -217,7 +218,7 @@ export function toMarkdown(model, diff, url, today){
         : fmtItemDay(it, 'p90')) + ' | ' +
       (showAfter ? cell((it.after || []).map(a => a.label).join(', ')) + ' | ' : '') +
       (showTakes ? (it.derived ? takesText(it.takes) : '') + ' | ' : '') +
-      (showDue ? cell([dueLine(it), evenOddsLine(it)].filter(Boolean).join('; ')) + ' | ' : '') +
+      (showDue ? cell(dueLines(it).join('; ')) + ' | ' : '') +
       ((it.status || '') + (clock ? ' · decide by ' + fmtDay(clock.day) + ' (' + leadDuration(clock.leadDays) + ' lead)' : '')) + ' | ' +
       cell(it.note) + ' |');
   }

@@ -38,7 +38,7 @@ test('case 2: placed backwards from the deadline', () => {
 const warnsOf = text => parse(text).warnings;
 test('warnings: a target that is not fixed names the way out', () => {
   const w = warnsOf('today: 2027-02-01\nBeta 2027-05-01 .. 2027-06-01 [before: Launch]\nLaunch 2027-07-01 .. 2027-08-01');
-  assert.deepEqual(w, ['line 2: [before:] checks against a fixed date. To say "Beta" comes after "Launch", write [after: Beta] on "Launch"']);
+  assert.deepEqual(w, ['line 2: [before:] checks against a fixed date. To say "Launch" comes after "Beta", write [after: Beta] on "Launch"']);
 });
 test('warnings: unknown, near-miss, several, itself, second, done, bad gap', () => {
   const base = 'today: 2027-02-01\nConference 2027-07-10 [fixed]\nConference two 2027-08-10 [fixed]\n';
@@ -47,8 +47,8 @@ test('warnings: unknown, near-miss, several, itself, second, done, bad gap', () 
   assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conference] [before: Conference two]')[0], /more than one \[before:\]/);
   assert.match(warnsOf(base + 'A 2027-05-01 [done] [before: Conference]')[0], /does not apply to a \[done\]/);
   assert.match(warnsOf(base + 'Conference three 2027-09-10 [fixed] [before: Conference]')[0], /does not apply to a \[fixed\]/);
-  assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conference by soon2]')[0], /wants one duration like 2w or 10d/);
-  assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conference by 2w..3w]')[0], /wants one duration/);
+  assert.equal(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conference by soon2]')[0], 'line 4: "soon2" is not a duration. Write [before: Conference by 2w]');
+  assert.equal(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conference by 2w..3w]')[0], 'line 4: "2w..3w" is not a duration. Write [before: Conference by 2w]');
   assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before Conference]')[0], /needs a colon/);
   assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before:]')[0], /names no milestone/);
 });
@@ -78,4 +78,28 @@ test('case 2 with a failed [before:] is the old "nothing to start from"', () => 
 test('[before:] with [started:] or [after:] is case 1', () => {
   const m = parse('today: 2027-02-01\nA [started: 2027-02-01] [takes: 4w..6w] [before: Conf]\nConf 2027-07-10 [fixed]');
   assert.ok(m.items[0].deadline.p > 0.99 && !m.items[0].startBy);
+});
+
+test('the direction of the warning follows the sentence: A before B means B comes after A', () => {
+  const w = warnsOf('today: 2027-02-01\nA 2027-03-15 .. 2027-04-30 [before: B]\nB 2027-05-01 .. 2027-06-01');
+  assert.deepEqual(w, ['line 2: [before:] checks against a fixed date. To say "B" comes after "A", write [after: A] on "B"']);
+});
+test('a gap that is not a duration is named, when the rest resolves to a milestone', () => {
+  const w = warnsOf('today: 2027-02-01\nConf 2027-07-10 [fixed]\nE [takes: 2w] [before: Conf by soon]');
+  assert.equal(w[0], 'line 3: "soon" is not a duration. Write [before: Conf by 2w]');
+  assert.equal(w.length, 2);                                          // and the milestone is then "nothing to start from"
+  assert.match(warnsOf('today: 2027-02-01\nConf 2027-07-10 [fixed]\nE 2027-03-01 .. 2027-04-01 [before: Nope by soon]')[0], /no milestone called "Nope by soon"/);
+});
+test('a deadline already in the past is a warning and has no chance', () => {
+  const m = parse('today: 2027-02-01\nConf 2027-07-10 [fixed]\nH 2027-03-15 .. 2027-04-30 [before: Conf by 30w]\nK [takes: 2w] [before: Conf by 30w]');
+  assert.deepEqual(m.warnings, ['line 3: the deadline for "H", 12 Dec 2026, is before today', 'line 4: the deadline for "K", 12 Dec 2026, is before today']);
+  assert.equal(m.items.find(i => i.label === 'H').deadline.passed, true);
+  assert.equal(m.items.find(i => i.label === 'K').deadline.passed, true);
+  const ok = parse('today: 2027-02-01\nConf 2027-02-01 [fixed]\nH 2027-01-15 .. 2027-01-30 [before: Conf]');
+  assert.equal(ok.items[1].deadline.passed, undefined, 'a deadline on today is not past');
+});
+test('warnings come out in line order, whichever phase found them', () => {
+  const m = parse('today: 2027-02-01\nA 2027-03-01 .. 2027-04-01 [bogus]\nB [after: C] [takes: 1w]\nC [after: Nowhere] [takes: 1w]\nD 2027-03-01 .. 2027-03-02 [wat]\nE [takes: 2w]');
+  const lines = m.warnings.map(w => +w.match(/^line (\d+)/)[1]);
+  assert.deepEqual(lines, [...lines].sort((a, b) => a - b), m.warnings.join(' | '));
 });

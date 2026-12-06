@@ -52,9 +52,9 @@ export function inspectorHTML(item, today, editing = false){
   for(const sentence of derivedMechanism(item)) html += `<p class="inspector-note">${esc(sentence)}</p>`;
   if(item.deadline){
     const d = item.deadline;
-    html += group(fact('Deadline', date(d.day)) + fact('Formed as', gapPhrase(d) + ' (' + date(d.targetDay) + ')') +
-      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : fact('Chance of finishing by it', chanceText(item))));
-    if(!item.startBy) html += `<p class="inspector-note">${esc(againstDeadline(item))}.</p>`;
+    html += group(fact('Deadline', date(d.day) + (d.passed ? ' (has passed)' : '')) + fact('Formed as', gapPhrase(d) + ' (' + date(d.targetDay) + ')') +
+      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : d.passed ? '' : fact('Chance of finishing by it', chanceText(item))));
+    if(!item.startBy && !d.passed) html += `<p class="inspector-note">${esc(againstDeadline(item))}.</p>`;
   }
   const lead = decisionLead(item,today);
   if(lead) html += group(fact('Decide by',date(lead.day)) + fact('Preparation lead',leadDuration(lead.leadDays)) + fact('Decision window',lead.state === 'closed'?'Closed':lead.state === 'today'?'Due today':'Open'));

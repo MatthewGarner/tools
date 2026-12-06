@@ -45,8 +45,8 @@ export function parseBefore(raw){
   if(!m) return {ok: true, ref: text, gapDays: 0};
   const gap = parseTakes(m[2]);
   if(gap.ok && gap.single) return {ok: true, ref: m[1].trim(), gapDays: Math.round(gap.p50), gapRaw: m[2].trim()};
-  if(/\d/.test(m[2])) return {ok: false, msg: '[before: … by ' + m[2].trim() + '] wants one duration like 2w or 10d after "by", so it is ignored'};
-  return {ok: true, ref: text, gapDays: 0};
+  /* not a duration: the whole text is the label unless the part before "by" is a milestone, which derive.js checks */
+  return {ok: true, ref: text, gapDays: 0, notDuration: {ref: m[1].trim(), rest: m[2].trim()}};
 }
 
 /* ---------- distributions on a day grid: {lo, cdf[]} — cdf[i] = P(finish <= lo + i) ---------- */
@@ -210,14 +210,16 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   /* 1b. resolve each [before: …]: a deadline is only ever checked against a [fixed] date. */
   nodes.forEach((n, i) => {
     if(!n.before) return;
-    const {hits, r} = lookup(n.before.ref);
+    let {hits, r} = lookup(n.before.ref);
     let target = null;
-    if(hits.length > 1) say(i, '"' + n.before.ref + '" matches more than one milestone (lines ' + lineList(hits) + '), so the deadline is ignored');
+    const nd = n.before.notDuration, ndHits = nd && !hits.length ? lookup(nd.ref).hits : [];
+    if(ndHits.length === 1) say(i, '"' + nd.rest + '" is not a duration. Write [before: ' + nodes[ndHits[0]].label + ' by 2w]');
+    else if(hits.length > 1) say(i, '"' + n.before.ref + '" matches more than one milestone (lines ' + lineList(hits) + '), so the deadline is ignored');
     else if(hits.length === 1){
       const t = nodes[hits[0]];
       if(hits[0] === i) say(i, '"' + n.label + '" is written as due before itself, so the deadline is ignored');
       else if(t.kind !== 'dated' || t.item.status !== 'fixed')
-        say(i, '[before:] checks against a fixed date. To say "' + n.label + '" comes after "' + t.label + '", write [after: ' + n.label + '] on "' + t.label + '"');
+        say(i, '[before:] checks against a fixed date. To say "' + t.label + '" comes after "' + n.label + '", write [after: ' + n.label + '] on "' + t.label + '"');
       else target = hits[0];
     } else {
       const near = nodes.find((o, j) => j !== i && editDistance(r, keys[j], 2) <= 2);
@@ -263,8 +265,12 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   const nodeId = [];                                      // each placed node's cache id: its own inputs plus its predecessors' ids
   const intern = str => { let i = ids.get(str); if(i === undefined){ if(ids.size >= CACHE_MAX){ ids.clear(); dists.clear(); } i = nextId++; ids.set(str, i); } return i; };
   const deadlineOf = (node, day) => {
-    const t = nodes[node.beforeTarget];
-    return {day, gapDays: node.before.gapDays, targetLine: t.srcLine, targetLabel: t.label, targetDay: t.item.p50};
+    const t = nodes[node.beforeTarget], d = {day, gapDays: node.before.gapDays, targetLine: t.srcLine, targetLabel: t.label, targetDay: t.item.p50};
+    if(day < today){
+      d.passed = true;
+      warn(node.srcLine, 'the deadline for "' + node.label + '", ' + fmtItemDay({p50: day}) + ', is before today');
+    }
+    return d;
   };
   for(const v of order){
     const n = nodes[v];

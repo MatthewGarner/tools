@@ -28,6 +28,7 @@ export function beforePanel(model, item, apply){
     pop.style.left = rect.left + 'px';
     pop.style.top = (rect.bottom + 4) + 'px';
     pop.style.maxWidth = 'min(360px, calc(100vw - 16px))';
+    pop.style.minWidth = 'min(220px, calc(100vw - 16px))';
     const btns = [];
     const mark = () => btns.forEach(b => { const on = b.dataset.title === title; b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); b.firstChild.textContent = (on ? '✓ ' : '') + b.dataset.label; });
     const row = (label, sub, {value, disabled = false}) => {

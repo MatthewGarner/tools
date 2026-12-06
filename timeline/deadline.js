@@ -20,38 +20,37 @@ const finishPhrase = d => d.gapDays ? 'finish ' + duration(d.gapDays) + ' before
 /* the same day without its year when it is in the same year as the other one, so "12 Jun 2027; 19 Jun gives even odds" */
 const short = (day, ref) => fmtDay(day).replace(/ \d{4}$/, '') + (new Date(day * 86400000).getUTCFullYear() === new Date(ref * 86400000).getUTCFullYear() ? '' : fmtDay(day).slice(-5));
 
-export const chanceText = it => it.deadline && it.deadline.p != null ? approx(pc(it.deadline.p)) : '';
+export const chanceText = it => it.deadline && it.deadline.p != null && !it.deadline.passed ? approx(pc(it.deadline.p)) : '';
 
-/* the quiet line under a milestone, every style */
-export function dueLine(it){
+/* The lines every surface prints under a milestone: short, each one whole, so none breaks mid-phrase. Line 1 is the
+   figure; the last line may be as long as a milestone name. */
+export function dueLines(it){
   const d = it.deadline;
-  if(!d) return '';
-  if(it.startBy) return 'Start by ' + fmtDay(it.startBy.p90Day) + ' to ' + finishPhrase(d);
-  return 'Due ' + fmtDay(d.day) + ', ' + gapPhrase(d) + ' · ' + chanceText(it);
-}
-/* case 2 only: the optimistic start, a second quiet line */
-export function evenOddsLine(it){
-  const s = it.startBy;
-  return s && !s.single ? short(s.p50Day, s.p90Day) + ' gives even odds' : '';
+  if(!d) return [];
+  if(d.passed) return ['Deadline ' + fmtDay(d.day) + ' has passed', gapPhrase(d)];
+  if(it.startBy) return ['Start by ' + fmtDay(it.startBy.p90Day), 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds'])];
+  return [chanceText(it) + ' to finish by ' + fmtDay(d.day), gapPhrase(d)];
 }
 
-/* one sentence for the Forecast analysis, worst first */
+/* one sentence for the Deadlines list, worst first */
 export function deadlineSentence(it){
   const d = it.deadline;
+  if(d.passed) return it.label + ': deadline ' + fmtDay(d.day) + ' has passed (' + gapPhrase(d) + ').';
   if(it.startBy) return it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' to ' + finishPhrase(d) + (it.startBy.single ? '' : ' (' + short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds)') + '.';
   return it.label + ': ' + chanceText(it) + ' to finish by ' + fmtDay(d.day) + ' (' + gapPhrase(d) + ').';
 }
 export const deadlineItems = model => model.items.filter(it => it.deadline);
 export function deadlineSentences(model){
   const list = deadlineItems(model);
-  const forecast = list.filter(it => !it.startBy).sort((a, b) => a.deadline.p - b.deadline.p || a.srcLine - b.srcLine);
+  const rank = it => it.deadline.passed ? -1 : it.deadline.p;
+  const forecast = list.filter(it => !it.startBy).sort((a, b) => rank(a) - rank(b) || a.srcLine - b.srcLine);
   return [...forecast, ...list.filter(it => it.startBy)].map(deadlineSentence);
 }
 
 /* where the P50 and P90 sit against the deadline, in days */
 export function againstDeadline(it){
   const d = it.deadline;
-  if(!d || it.startBy) return '';
+  if(!d || it.startBy || d.passed) return '';
   const side = (name, day) => {
     const gap = d.day - day;
     return name + ' is ' + (gap === 0 ? 'on it' : days(gap) + (gap > 0 ? ' inside it' : ' past it'));
