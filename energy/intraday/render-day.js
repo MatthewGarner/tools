@@ -20,7 +20,7 @@
 
    House anatomy: an in-plane letterspaced title (both screen + export, merit-
    order's exact style). forExport additionally gets a page bg + chart-card
-   rect, a date top-right (only when ctx.today is a string — pure/deterministic
+   rect, an export date top-right, labelled as such (only when ctx.today is a string — pure/deterministic
    otherwise), a metrics line, and the verdict wrapped to the plot width in its
    own band below the strip — the root height grows to hold it. The plot-left
    constant matches renderStack's (116 wide / 44 narrow) so the two cards' plots
@@ -107,9 +107,17 @@ export function buildDayVerdictParts(result, p){
   // a whole pound; a small fleet that trades without moving the peak/trough
   // "leaves the day's spread at X"
   const Xr = Math.round(raw.spread), Yr = Math.round(flat.spread);
+  /* "leaves the spread at £X" reads as a contradiction beside a margin that falls with fleet size, so say
+     what is true of the hours: the extremes the spread is made of stay put, the hours the fleet trades
+     (the only ones whose net demand it changes) move. Said only when both are so. */
+  const top = a => Math.round(Math.max(...a)), bottom = a => Math.round(Math.min(...a));
+  const extremesStay = top(flat.prices) === top(raw.prices) && bottom(flat.prices) === bottom(raw.prices);
+  const tradedMove = flat.hours.some((x, h) => (sched.charge[h] > 0.01 || sched.discharge[h] > 0.01) &&
+    Math.abs(flat.prices[h] - raw.prices[h]) >= 0.5);
   const verb = (Xr - Yr >= 1)
     ? `flattens the day's spread £${Xr} → £${Yr}`
-    : `leaves the day's spread at £${Xr}`;
+    : `leaves the day's spread at £${Xr}` +
+      (extremesStay && tradedMove ? ' (the highest and lowest hourly prices do not move; the hours it trades do)' : '');
   /* Tank, not dropped-GWh: a bare "6.9 GWh" has no denominator; "43% of the tank"
      carries its own scale and is the number the SoC lane draws. From PEAK SoC/cap —
      the lane's own number — so line and ribbon can never disagree. "The day it MADE"
@@ -130,13 +138,26 @@ export function buildDayVerdictParts(result, p){
 }
 
 /* The export's limitation line: the scope of the "perfect foresight" the verdict quotes. */
-export const DAY_LIMITATION = 'Illustrative fixed day shape and GB fleet; perfect foresight and one cycle a day, no network constraints. Generated date is not a market observation.';
+export const DAY_LIMITATION = 'Illustrative fixed day shape and GB fleet; perfect foresight and one cycle a day, no network constraints. The export date is not the date of the day shown.';
 
 /* The plain line — every existing consumer (the export SVG, the markdown, the
    aria-label) wants only this. */
 export function buildDayVerdict(result, p){
   return buildDayVerdictParts(result, p).line;
 }
+
+/* The live outcome line. With no fleet the day has one spread, so only the raw one is quoted;
+   `note` is the preset note, if any. */
+export function outcomeLine(result, p, note = ''){
+  const raw = `Illustrative day · raw spread £${Math.round(result.raw.spread)}`;
+  return (p.fleetGW > 0 ? `${raw} → with fleet £${Math.round(result.flat.spread)}/MWh` : `${raw}/MWh`) + (note ? `. ${note}` : '');
+}
+
+/* The inputs behind a day, as the receipt and the Markdown both state them. */
+export const assumptionLines = p => [
+  `Demand trough ${p.trough} / peak ${p.peak} GW · solar peak ${p.solarPeak} GW, sunrise ${p.sunrise}:00 / sunset ${p.sunset}:00 · wind ${Math.round(p.wind*100)}%.`,
+  `Gas ${p.gas} p/th · carbon £${p.carbon}/t · fleet ${p.fleetGW} GW × ${p.fleetH} h · round-trip efficiency ${Math.round(p.rte*100)}%.`,
+];
 
 export function renderDay(result, p, ctx, opts = {}){
   const {width, colors} = ctx;
@@ -205,7 +226,7 @@ export function renderDay(result, p, ctx, opts = {}){
     11.5, colors.muted, {weight: 700, tracking: '.08em'}));
   if(opts.forExport){
     if(typeof ctx.today === 'string')
-      parts.push(txt(width - M.r, 20, ctx.today, 11, colors.muted, {anchor: 'end'}));
+      parts.push(txt(width - M.r, 20, 'Exported ' + ctx.today, 11, colors.muted, {anchor: 'end'}));
     const fleetTerm = p.fleetGW > 0 ? ` · fleet ${r1(p.fleetGW)} GW` : '';
     const metrics = isNarrow
       ? `spread £${Math.round(raw.spread)}${fleetTerm}`

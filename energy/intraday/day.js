@@ -23,6 +23,13 @@ export const DAY_DEFAULTS = {
   fleetGW: 0, fleetH: 2, rte: 0.85,        // the day-aware storage fleet
 };
 
+export const PRESETS = {
+  winter:    {label: 'Winter weekday',      mutate: {trough: 30, peak: 47, solarPeak: 2, sunrise: 8, sunset: 16}},
+  summerSun: {label: 'Sunny summer Sunday', mutate: {trough: 24, peak: 35, solarPeak: 10, sunrise: 5, sunset: 21}},
+  gasSpike:  {label: 'Gas spike',           mutate: {gas: 250}},
+  bigFleet:  {label: 'Big fleet',           mutate: {fleetGW: 10, fleetH: 2}},
+};
+
 /* The name the page gives the day it is showing: the default day is a summer weekday; any other
    shape is a custom day. Only the shape controls count (a gas or fleet edit leaves the day's shape). */
 export function dayLabel(p){
@@ -242,4 +249,17 @@ export function runDay(p, catalogue = GB_TODAY){
     dischargedGWh,
     droppedGWh: planDischargedGWh - dischargedGWh,
   };
+}
+
+/* One plain sentence when a preset leaves the day exactly where the defaults have it: today that is Gas spike,
+   because gas sets no hour's price (a gas-set hour would move with the gas price). '' otherwise. `base` is the
+   day the preset applies to. */
+export function presetNote(label, mutate, base = DAY_DEFAULTS){
+  const keys = Object.keys(mutate).filter(k => mutate[k] !== base[k]);
+  if(!keys.length) return '';
+  const a = runDay(base), b = runDay({...base, ...mutate});
+  const same = (x, y) => x.every((v, i) => v === y[i]);
+  if(!(same(a.raw.prices, b.raw.prices) && same(a.flat.prices, b.flat.prices) &&
+       same(a.sched.charge, b.sched.charge) && same(a.sched.discharge, b.sched.discharge))) return '';
+  return keys.every(k => k === 'gas') ? `${label} changes nothing on this day: gas sets no hour's price.` : `${label} changes nothing on this day.`;
 }

@@ -2,7 +2,7 @@
    day's shape and the selected hour's book — so the portable artefact keeps
    both on one artboard instead of silently choosing one. */
 import {txt, esc, wrapText} from '../../assets/svg.js';
-import {hourStack} from './day.js';
+import {hourStack, dayLabel} from './day.js';
 import {renderDay, buildDayVerdictParts} from './render-day.js';
 import {renderStack} from '../merit-order/diagram.js';
 
@@ -47,7 +47,7 @@ export function renderDayStackExport(snapshot){
   if(!result || !params || typeof measure !== 'function' || !Number.isInteger(hour) || hour < 0 || hour > 23)
     throw new Error('intraday export requires a complete day snapshot');
   const C = colors;
-  const childCtx = {width: WIDTH - 80, height: 420, colors: C, palette, measure, today: date};
+  const childCtx = {width: WIDTH - 80, height: 420, colors: C, palette, measure};   // no date: the day shown is not today
   const priceSvg = renderDay(result, params, childCtx, {forExport: true, cursor: hour});
   const demand = result.flat.hours[hour].demand;
   const stackSvg = renderStack({generators: hourStack(params, hour, catalogue), demand},
@@ -57,16 +57,16 @@ export function renderDayStackExport(snapshot){
   const verdictLines = wrapText(verdict, '12px ' + FONT, WIDTH - 200, measure);
   const footer = Math.max(52, 36 + (verdictLines.length - 1) * 18);
   const L = exportLayout(price, stack, WIDTH, footer);
-  const scenario = 'Illustrative day · ' + (date ? `${date} · ${params.fleetGW > 0 ? `${params.fleetGW} GW fleet` : 'no storage fleet'}` :
-    (params.fleetGW > 0 ? `${params.fleetGW} GW fleet` : 'no storage fleet'));
+  const scenario = `${dayLabel(params)} · ${params.fleetGW > 0 ? `${params.fleetGW} GW fleet` : 'no storage fleet'} · illustrative`;
   const hourLabel = String(hour).padStart(2, '0') + ':00';
   const metrics = `24 hours · spread £${Math.round(result.raw.spread)} · selected hour ${hourLabel} · net demand ${Math.round(demand * 10) / 10} GW`;
   const aria = `Intraday day and merit-order stack at ${hourLabel}. ${scenario}. ${verdict}`;
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${L.width}" height="${Math.round(L.height)}" viewBox="0 0 ${L.width} ${Math.round(L.height)}" font-family="${FONT}" data-tool="intraday-day-stack" role="img" aria-label="${esc(aria)}">`];
   parts.push(`<rect width="${L.width}" height="${Math.round(L.height)}" fill="${C.bg || C.card}"/>`);
   parts.push(txt(40, 34, 'E5 · INTRADAY', 11.5, C.accent, {weight: 700, tracking: '.08em'}));
-  parts.push(txt(40, 72, 'A battery’s trading day', 28, C.ink, {weight: 700}));
+  parts.push(txt(40, 72, 'A day through the stack', 28, C.ink, {weight: 700}));   // the page's own title
   parts.push(txt(40, 98, scenario, 12, C.muted));
+  if(date) parts.push(txt(L.width - 40, 34, `Exported ${date}`, 11, C.muted, {anchor: 'end'}));   // the file's date, never the modelled day's
   parts.push(txt(L.width - 40, 72, `SELECTED HOUR · ${hourLabel}`, 11.5, C.accent, {weight: 700, tracking: '.08em', anchor: 'end'}));
   parts.push(txt(L.width - 40, 98, metrics, 11, C.muted, {anchor: 'end'}));
   parts.push(`<rect x="${L.price.x - 16}" y="${L.price.y - 16}" width="${L.price.width + 32}" height="${L.price.height + 32}" fill="${C.card}" stroke="${C.border || C.grid || C.card}"/>`);

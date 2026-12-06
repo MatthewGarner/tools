@@ -17,8 +17,8 @@ test('composite export is deterministic and carries both complete day and select
   assert.equal(a, b);
   assert.match(a, /^<svg[^>]+data-tool="intraday-day-stack"/);
   assert.match(a, /SELECTED HOUR · 18:00/);
-  assert.match(a, /20 Aug 2026/);
-  assert.match(a, /aria-label="Intraday day and merit-order stack at 18:00\. Illustrative day · 20 Aug 2026 · 6 GW fleet\./);
+  assert.match(a, /Exported 20 Aug 2026/);
+  assert.match(a, /aria-label="Intraday day and merit-order stack at 18:00\. Summer weekday · 6 GW fleet · illustrative\./);
   assert.match(a, /data-cursor='18'/);
   assert.match(a, /MARGINAL · sets the price/);
   assert.match(a, /E5 · INTRADAY/);

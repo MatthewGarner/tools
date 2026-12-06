@@ -103,6 +103,42 @@ for(const theme of ['light', 'dark']){
   }
 }
 
+
+/* Audit 2026-12 wiring: the preset note, the no-fleet outcome line, the Markdown export and the export date label. */
+{
+  const page = await browser.newPage({colorScheme: 'light', reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  try{
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(BASE + '/energy/intraday/', {waitUntil: 'networkidle'});
+    const outcome = () => page.locator('.energy-outcome').textContent();
+    check('intraday outcome: with no fleet only the raw spread is quoted', /^Illustrative day · raw spread £\d+\/MWh$/.test(await outcome()));
+    await page.locator('#presets [data-preset="gasSpike"]').click();
+    await page.waitForFunction(() => /changes nothing/.test(document.querySelector('.energy-outcome').textContent));
+    check('intraday outcome: Gas spike on a day gas does not set says it changes nothing',
+      (await outcome()).endsWith("Gas spike changes nothing on this day: gas sets no hour's price."));
+    await page.locator('#gas').fill('120'); await page.locator('#gas').dispatchEvent('input');
+    await page.waitForFunction(() => !/changes nothing/.test(document.querySelector('.energy-outcome').textContent));
+    check('intraday outcome: the next edit clears the note', !/changes nothing/.test(await outcome()));
+    await page.locator('#presets [data-preset="bigFleet"]').click();
+    await page.waitForFunction(() => /with fleet/.test(document.querySelector('.energy-outcome').textContent));
+    check('intraday outcome: with a fleet both spreads are quoted', /raw spread £\d+ → with fleet £\d+\/MWh/.test(await outcome()));
+    await page.locator('details.action-disclosure > summary').click();
+    await page.locator('#copydoc').click();
+    await page.waitForFunction(() => /Copied/.test(document.getElementById('copydoc').textContent), null, {timeout: 6000});
+    const md = await page.evaluate(() => navigator.clipboard.readText());
+    check('intraday markdown: Copy as markdown puts the day on the clipboard (verdict, 24-hour table, fleet total, link)',
+      md.startsWith('**Intraday** — ') && (md.match(/^\| \d\d:00 \|/gm) || []).length === 24 && /discharges [\d.]+ GWh/.test(md) && /\[Open this model\]\(https:\/\/energy\.matthewgarner\.me\/intraday\/#/.test(md));
+    const svg = (await downloadBytes(page, '#dlsvg')).bytes.toString('utf8');
+    check('intraday export: the date is labelled as the export date and the day is named, not dated',
+      /Exported \d+ \w{3} \d{4}/.test(svg) && !/Illustrative day · \d/.test(svg) && />Summer weekday · /.test(svg));
+    check('intraday export: the title is the page title', svg.includes('>A day through the stack<') && !svg.includes('A battery’s trading day'));
+    check('intraday markdown: no console errors', errors.length === 0);
+  }catch(error){
+    check(`intraday audit wiring: reports instead of crashing (${error.message})`, false);
+  }finally{ await page.close(); }
+}
+
 console.log(results.join('\n'));
 await browser.close();
-report('intraday-export', {...tally(results), min: 22});
+report('intraday-export', {...tally(results), min: 30});
