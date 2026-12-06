@@ -6,6 +6,8 @@
 
 .wrap{max-width:var(--w-band);margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:0 24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:0;box-shadow:var(--shadow);padding:20px}
+/* the cards sit in <main>, not in .wrap, so .wrap's flex gap never reached them: space them as Merit order's board does */
+.card + .card{margin-top:24px}
 .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 18px;margin-top:12px}
 /* min-width:0 overrides the flex/grid automatic-minimum-size default (content
    intrinsic width) — without it a longer label ("Storage fleet") + wider output

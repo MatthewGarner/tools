@@ -135,3 +135,20 @@ try{
   await context.close();
  }finally{await browser4.close();}
 }
+
+/* Intraday's three sections are separate cards (each has its own border and shadow), so they sit the family's 24px apart,
+   as Merit order's do. They had gap 0: the cards were stacked by .wrap's flex gap until the shared shell moved them into <main>. */
+{
+ const browser5=await chromium.launch();
+ try{
+  for(const [seen,viewport] of [['desktop',{width:1280,height:800}],['phone',{width:390,height:844}]]){
+   const context=await browser5.newContext({viewport,reducedMotion:'reduce'});
+   const page=await context.newPage(); await page.goto(route('intraday')); await page.locator('#verdict:not([hidden])').waitFor();
+   const gaps=await page.evaluate(()=>{const c=[...document.querySelectorAll('main > .card')].map(e=>e.getBoundingClientRect());return c.slice(1).map((r,i)=>Math.round(r.top-c[i].bottom))});
+   assert.equal(gaps.length,2,'intraday has three cards');
+   for(const g of gaps) assert.ok(Math.abs(g-24)<=2,`intraday (${seen}): cards sit 24px apart, found ${gaps}`);
+   await context.close();
+  }
+  console.log('PASS Energy intraday: its three cards sit the family gap apart on desktop and phone');
+ }finally{await browser5.close();}
+}
