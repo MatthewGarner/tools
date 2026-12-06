@@ -3,6 +3,7 @@ import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {parse} from './parse.js';
+import {unreadLines} from './unread.js';
 import {resolve, zoneFor} from './zones.js';
 import {readout, toMarkdown} from './readout.js';
 import {render} from './render.js';
@@ -65,7 +66,7 @@ function renderWarnings(){
     if(!safety.safe) warnings.push('line ' + (safety.line + 1) + ': ' + safety.warning);
   }
   renderWarningList($('warns'), warnings);
-  $('warns').dispatchEvent(new Event('warnings-rendered'));   // the "not read" line (assistant-items.js) may need to appear with no warning in the list
+  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
 }
 function hasContent(){
   return model && (model.items.length || model.preset || model.grid || model.ruleZones.length);
@@ -392,4 +393,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['preset', 'title', 'palette', 'accent', 'x', 'y', 'zones', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'map', editor, unreadLines: source => parse(source).unreadLines});
+mountAssistantItems({tool: 'map', editor, unreadLines: source => unreadLines(parse(source))});

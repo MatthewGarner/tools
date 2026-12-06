@@ -74,8 +74,8 @@ for(const tool of Object.keys(UNREAD)){
 test('the tools with a pattern are named here, so a tool left out is a decision and not an accident', () =>
   assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline']));
 
-/* Bets and Map read prose as something (a heading with no bets, a label with no position), so their parsers list the lines
-   they could make nothing of and the page hands mostlyUnread a function over them. */
+/* Bets and Map read prose as something (a heading with no bets, a label with no position), so no warning says "not read":
+   bets/unread.js and map/unread.js list the lines the parser made nothing of, and the page hands mostlyUnread that function. */
 const prose = `Hi all,
 
 Quick update on the project. We are behind on the migration because the vendor was late.
@@ -88,7 +88,7 @@ Sam
 `;
 for(const tool of ['bets', 'map']){
   test(`${tool}: a status email reads as mostly unread; the shipped examples and the starter do not`, async () => {
-    const {parse} = await import(ROOT + tool + '/parse.js'), measure = src => parse(src).unreadLines;
+    const {parse} = await import(ROOT + tool + '/parse.js'), {unreadLines} = await import(ROOT + tool + '/unread.js'), measure = src => unreadLines(parse(src));
     assert.equal(mostlyUnread(prose, [], measure), true, tool + ' prose');
     assert.equal(mostlyUnread(note, [], measure), true, tool + ' markdown note');
     const own = [example(tool)];
@@ -97,3 +97,13 @@ for(const tool of ['bets', 'map']){
     for(const src of own) assert.equal(mostlyUnread(src, [], measure), false, tool + ' own: ' + src.slice(0, 60));
   });
 }
+
+test('bets/unread.js names the lines that turned into nothing, from the parsed model', async () => {
+  const {parse} = await import(ROOT + 'bets/parse.js'), {unreadLines} = await import(ROOT + 'bets/unread.js');
+  const doc = ['title: T', 'Empty heading', 'Group', '  Real: stake 10, odds 40-60%, payoff 20-30', '  Name only', '    not a kill', 'Heading: x'].join('\n');
+  assert.deepEqual(unreadLines(parse(doc)), [2, 5, 6, 7]);   // the empty headings, the bare name and the stray indented line
+});
+test('map/unread.js names the labels with no position and no field', async () => {
+  const {parse} = await import(ROOT + 'map/parse.js'), {unreadLines} = await import(ROOT + 'map/unread.js');
+  assert.deepEqual(unreadLines(parse('title: T\nA claim @ 10,20\nBare words\nWith field :: test: x\nAnother bare line')), [3, 5]);
+});
