@@ -631,3 +631,37 @@ test('L1: the Markdown and the embed carry the same sentence', async () => {
   const {definition} = await import('../../embed/definitions/rank.js'), s = structuredClone(definition.initialState); s.u = {i: TRACKER26.map(([a, b, c, d = '']) => [a, b, c, d]), c: 26};
   assert.ok(definition.views.plan.render(s, {}).summary.includes(sentence));
 });
+
+/* An assistant's whole reply pasted into the box: a fenced table, then notes. Found by pasting a real reply. */
+const REPLY = ['Here is the table:', '', '```', '| Initiative | Value | Weeks | Needs |', '| --- | --- | --- | --- |',
+  '| Offline reading | £180k-£260k | 8-10 | Sync engine rewrite |', '| Sync engine rewrite | 0 | 6-9 | |', '```', '',
+  'Left out or not expressible in the table:', '', '- **Owner** column (Sam, Priya, Jo, Ana): Rank has no owner field.',
+  '- **Capacity**: set on the page, roughly 26 weeks.'].join('\n');
+test('a whole assistant reply imports the table rows only, and says how many other lines it left out', () => {
+  const r = parseUnitsPaste(REPLY);
+  assert.deepEqual(r.items.map(i => i.name), ['Offline reading', 'Sync engine rewrite']);
+  assert.deepEqual([r.bad, r.fix, r.unmatched], [[], [], []]);
+  assert.equal(r.notRows, 4);
+  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines were not table rows and were left out.');
+});
+test('the same table with no fence: lines without the header row\'s separator are not rows', () => {
+  const r = parseUnitsPaste(REPLY.split('\n').filter(l => !l.startsWith('```')).join('\n'));
+  assert.deepEqual(r.items.map(i => i.name), ['Offline reading', 'Sync engine rewrite']);
+  assert.deepEqual([r.bad, r.fix, r.unmatched], [[], [], []]);
+  assert.equal(r.notRows, 4);
+  const tabs = parseUnitsPaste('From the planning sheet:\nInitiative\tAnnual benefit\tWeeks\nOffline reading\t£180k\t8\nWe have one quarter, two engineers.');
+  assert.deepEqual(tabs.items.map(i => i.name), ['Offline reading']);
+  assert.deepEqual([tabs.bad, tabs.fix], [[], []]);
+  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines were not table rows and were left out.');
+});
+test('a fenced comma table keeps the notes outside the fence out, and a plain paste is read as before', () => {
+  const r = parseUnitsPaste('```csv\nInitiative,Value,Weeks\nOffline reading,£180k,8\n```\nNote: value is a guess, weeks from Sam, check both.');
+  assert.deepEqual(r.items.map(i => i.name), ['Offline reading']);
+  assert.equal(r.notRows, 1);
+  const plain = parseUnitsPaste('Offline reading, £180k, 8\nBad line\nHome widget, £30k, 3');
+  assert.deepEqual(plain.items.map(i => i.name), ['Offline reading', 'Home widget']);
+  assert.equal(plain.bad.length, 1, 'with no header and no fence a short line is still reported as skipped');
+  assert.equal(plain.notRows, 0);
+  const one = parseUnitsPaste('| Initiative | Value | Weeks |\n| A | £1k | 1 |\nnote');
+  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line was not a table row and was left out.');
+});

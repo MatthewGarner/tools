@@ -526,9 +526,16 @@ export function parseUnitsPaste(text){
   let header = null, map = {name: 0, v: 1, w: 2, needs: 3}, mapped = false, maxCols = 4, missing = [], unitError = null, vUnit = null, daysToWeeks = false;
   const skip = (line, t, reason) => bad.push({line, text: t, reason});
   const lines = String(text ?? '').split(/\r?\n/);
+  /* A reply from an assistant is a table inside one code fence with a sentence before it and notes after. With exactly
+     one fenced block only the lines inside it can be rows; the fence lines themselves are never rows. Once a header row
+     has set the separator (pipes or tabs), a line without it is a note, not a row. Such lines are counted, not listed. */
+  const fences = lines.map((l, i) => /^\s*(`{3,}|~{3,})/.test(l) ? i : -1).filter(i => i >= 0);
+  const inBlock = fences.length === 2 ? i => i > fences[0] && i < fences[1] : () => true;
+  let notRows = 0, headerSep = null;
   for(let li = 0; li < lines.length; li++){
     const raw = lines[li].trim(), at = li + 1;
-    if(!raw) continue;
+    if(!raw || fences.includes(li)) continue;
+    if(!inBlock(li)){ notRows++; continue; }
     if(/^\|?[\s:|-]+\|?$/.test(raw)) continue;
     let cells, sep;
     if(raw.includes('|')){ sep = 'pipe'; cells = raw.replace(/^\|/, '').replace(/\|$/, '').split('|').map(s => s.trim()); }
@@ -541,6 +548,7 @@ export function parseUnitsPaste(text){
         if(merged.length >= 3 && readable(merged) && (cells.length > maxCols || !readable(cells))) cells = merged;
       }
     }
+    if(headerSep && sep !== headerSep){ notRows++; continue; }
     if(!header && !items.length){
       const roles = cells.map(rolesOf);
       const dataLike = cells.length >= 3 && readValue(cells[1]) && readWeeks(cells[2]);
@@ -548,6 +556,7 @@ export function parseUnitsPaste(text){
       const hasText = cells.slice(1).some(c => c !== '') && !dataLike && cells.slice(1).every(c => !readValue(c) && !readWeeks(c));
       if(!dataLike && (byWord || hasText)){
         header = {line: at, text: raw};
+        if(sep !== 'comma') headerSep = sep;
         if(byWord){
           const taken = new Set(), m = {};
           for(const role of ROLES){
@@ -589,6 +598,10 @@ export function parseUnitsPaste(text){
     if(vBad || wBad) fix.push({name: nameCell, field: vBad && wBad ? 'value and weeks' : vBad ? 'value' : 'weeks', line: at});   // kept as typed; the page marks the cell
     items.push({name: nameCell, v: vCell, w: wCell, needs: nCell});
   }
+  if(headerSep){   // a sentence above the table was read before the header was known
+    const mark = headerSep === 'pipe' ? '|' : '\t';
+    for(let i = bad.length - 1; i >= 0; i--) if(bad[i].line < header.line && !bad[i].text.includes(mark)){ bad.splice(i, 1); notRows++; }
+  }
   /* needs that match no imported item (or match more than one) */
   const names = items.map(i => i.name), unmatched = [];
   items.forEach((it, i) => {
@@ -596,12 +609,12 @@ export function parseUnitsPaste(text){
     r.unknown.forEach(u => unmatched.push({item: it.name, text: u.text, reason: u.reason}));
     r.ambiguous.forEach(a => unmatched.push({item: it.name, text: a.text, reason: 'matches more than one initiative'}));
   });
-  return {items: unitError ? [] : items, bad, fix: unitError ? [] : fix, header, ignored, missing, unmatched, notes, unitError};
+  return {items: unitError ? [] : items, bad, fix: unitError ? [] : fix, header, ignored, missing, unmatched, notes, unitError, notRows};
 }
 /* The import message as segments, so the page can colour what was done as ordinary text and only what needs attention as a warning.
    kind: 'info' (what was imported, notes, ignored columns), 'attention' (rows to fix, skipped lines, needs that match nothing),
    'error' (nothing was imported). `attach` joins a segment to the one before it without a space. */
-export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [], unmatched = [], notes = [], unitError = null}, limit = 6){
+export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [], unmatched = [], notes = [], unitError = null, notRows = 0}, limit = 6){
   const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
   if(unitError) return [{t: 'The weeks column is in ' + (unitError.endsWith('s') ? unitError : unitError + 's') + ', not weeks. Convert it to weeks first, then paste again.', kind: 'error'}];
   if(missing.length) return [{t: 'The header has no ' + missing.join(' or ') + ' column. Name them Value and Weeks, or paste the rows without a header.', kind: 'error'}];
@@ -612,9 +625,10 @@ export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [
     parts.push({t: items.length + ' imported', kind: 'info'},
       {t: ', ' + fix.length + (fix.length === 1 ? ' needs ' : ' need ') + what + ': ' + fix.slice(0, limit).map(f => f.name).join(', ') + more(fix.length) + '.', kind: 'attention', attach: true});
   }
-  else if(bad.length || ignored.length || unmatched.length || notes.length) parts.push({t: items.length + ' imported.', kind: 'info'});
+  else if(bad.length || ignored.length || unmatched.length || notes.length || notRows) parts.push({t: items.length + ' imported.', kind: 'info'});
   notes.forEach(t => parts.push({t, kind: 'info'}));
   if(ignored.length) parts.push({t: 'Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.', kind: 'info'});
+  if(notRows) parts.push({t: notRows === 1 ? '1 other line was not a table row and was left out.' : notRows + ' other lines were not table rows and were left out.', kind: 'info'});
   if(bad.length) parts.push({t: 'Skipped: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.', kind: 'attention'});
   if(unmatched.length) parts.push({t: 'Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.', kind: 'attention'});
   return parts;

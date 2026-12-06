@@ -936,6 +936,10 @@ needs something is only planned with that something. Plan capacity in weeks is s
 page, and the import message says which rows need a value or weeks. Only a line with no name, or
 (without a header) fewer than three cells, is skipped, and the message says which.
 
+**Text around the table** is left out and counted in the message: with one code fence, every line
+outside it; and under a header row written with `|` or tabs, any line without that separator. So a
+whole reply (a sentence, the fenced table, notes underneath) can be pasted as it is.
+
 Use fictional or generic initiative names unless the user supplies real ones. Give each row a
 value range and a weeks range rather than a single guess where the figure is uncertain.
 
