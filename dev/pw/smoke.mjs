@@ -1085,7 +1085,7 @@ for(const theme of FLOW_THEMES){
   // a malformed formula must ghost the prior result (not leave it reading as a current answer)
   check('fermi(' + theme + '): malformed formula ghosts the stale result', await (async () => {
     await page.locator('#formula').fill('a * * b');
-    await page.locator('#results.is-stale').waitFor({timeout: 5000}).catch(() => {});   // the state this check reads: the old result ghosted
+    await page.locator('#err').waitFor({state: 'visible', timeout: 5000}).catch(() => {});   // the state this check reads: the error shown with the old result ghosted (is-stale alone is already true while the edit is pending)
     const staleShown = await page.locator('#results.is-stale').count() === 1
       && await page.locator('#err').evaluate(e => getComputedStyle(e).display !== 'none');
     await page.getByRole('button', {name: 'Weekly meeting, annual cost'}).click(); // restore
