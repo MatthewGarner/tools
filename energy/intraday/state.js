@@ -5,7 +5,7 @@
    input → null (caller falls back to defaults). Decoded numerics are clamped
    to RANGES: the engine's back-off is quadratic in fleetGW·fleetH, so a
    crafted hash (fleetGW: 5000) must not be able to hang the page. No DOM. */
-import {DAY_DEFAULTS} from './day.js';
+import {DAY_DEFAULTS, PRESETS} from './day.js';
 
 /* [lo, hi] per param — matches the UI slider bounds (index.html) */
 /* The defaults a v:1 link was written against (the day before the season-consistent default). A v:1 hash
@@ -29,11 +29,13 @@ export function encodeDayState(p, preset = null){
 }
 
 export function decodeDayState(obj){
-  if(!obj || (obj.v !== 1 && obj.v !== 2) || typeof obj.p !== 'object' || !obj.p) return null;
+  if(!obj || typeof obj !== 'object' || (obj.v !== 1 && obj.v !== 2) || typeof obj.p !== 'object' || !obj.p || Array.isArray(obj.p)) return null;
+  // the preset is checked against the page's own presets, own keys only ('__proto__', 'toString' are not presets)
+  if(obj.c != null && !(typeof obj.c === 'string' && Object.hasOwn(PRESETS, obj.c))) return null;
   const base = obj.v === 1 ? {...DAY_DEFAULTS, ...LEGACY_DEFAULTS_V1} : DAY_DEFAULTS;
   const p = {...base};
   for(const k of Object.keys(DAY_DEFAULTS)){
-    if(!(k in obj.p)) continue;
+    if(!Object.hasOwn(obj.p, k)) continue;
     const raw = obj.p[k];
     // only a number or a numeric string counts: Number(null), Number('') and Number(true) would
     // otherwise read as 0 / 1 and clamp to a slider end instead of taking the default

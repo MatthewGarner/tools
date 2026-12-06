@@ -11,7 +11,7 @@ import {buildStack, applyAdv, editAdv, importsOffer} from './stack.js';
 import {DEFAULT_PARAMS, CONDITIONS, paramsFor, conditionNote, WORLDS} from './scenarios.js';
 import {encodeStateV2, decodeStateV2} from './state.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {stateChangedFromBoot} from '../../assets/hash-boot.js';
+import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
@@ -454,8 +454,9 @@ async function boot(){
 
   /* ---- boot: URL state (v2), else GB-today defaults ---- */
   const restored = decodeStateV2(await readHashState());
+  noteUnreadableLink(restored);
   if(restored){
-    const world = WORLDS[restored.world] ? restored.world : 'gbToday';   // guard an unknown/corrupt world key
+    const world = restored.world;   // decodeStateV2 has already checked it against WORLDS
     state = {world, condition: restored.condition,
              params: {...WORLDS[world].params, ...restored.params},
              adv: restored.adv || {}};

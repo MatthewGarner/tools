@@ -7,9 +7,9 @@ import {simulate, verdict, verdictFigure, fmtHz, leverDeltas, deltaText, GFM_GVA
 import {renderTraceScene, toMarkdown, assumptionLines} from './render.js';
 import {buildTraceScene} from './scene.js';
 import {paintTraceScene} from './canvas.js';
-import {PRESETS, paramsFromControls} from './state.js';
+import {PRESETS, paramsFromControls, decodeFreqState} from './state.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {stateChangedFromBoot} from '../../assets/hash-boot.js';
+import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
@@ -178,10 +178,11 @@ async function boot(){
 
   // restore state from the URL, else default (guard s.dr/s.dm for older links
   // saved before those levers existed)
-  const s = await readHashState();
+  const s = decodeFreqState(await readHashState());
+  noteUnreadableLink(s);
   if(s){
     $('inertia').value = s.i; $('trip').value = s.tr;
-    $('dr').value = s.dr ?? 0; $('dm').value = s.dm ?? 0;
+    $('dr').value = s.dr; $('dm').value = s.dm;
     $('dc').value = s.dc; $('gfm').value = s.g;
   }
   /* masthead + kicker: static page furniture, painted once (Swiss 6c) */
