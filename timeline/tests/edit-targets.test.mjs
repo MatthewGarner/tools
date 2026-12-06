@@ -230,3 +230,32 @@ test('the Comes after… rows: ticks, loops and unreadable references', () => {
   const dup = parseSrc('X 2027-03-01 .. 2027-04-01\nY: X 2027-03-01 .. 2027-04-01\nZ [after: X] [started: 2027-02-01] [takes: 1w]');
   assert.match(afterChoices(dup, dup.items[2]).rows[0].reason, /another milestone has this name/);
 });
+
+import {renameMilestone} from '../edit-targets.js';
+const LINKED = 'today: 2027-02-01\nEng: Sync engine 2027-03-15 .. 2027-04-30\nEng: Offline reading [after: sync ENGINE] [takes: 6w..8w]\nApp: QA [after: Sync] [after: Offline reading] [takes: 3w]\nApp: Release 2027-07-01 .. 2027-07-20 [after: Sync engine]';
+
+test('renaming a milestone rewrites every [after:] that resolved to it, exact or prefix, in one edit', () => {
+  const next = renameMilestone(LINKED, 1, 'Sync engine', 'Sync service');
+  const lines = next.split('\n');
+  assert.equal(lines[1], 'Eng: Sync service 2027-03-15 .. 2027-04-30');
+  assert.equal(lines[2], 'Eng: Offline reading [after: Sync service] [takes: 6w..8w]');
+  assert.equal(lines[3], 'App: QA [after: Sync service] [after: Offline reading] [takes: 3w]');
+  assert.equal(lines[4], 'App: Release 2027-07-01 .. 2027-07-20 [after: Sync service]');
+  const m = parseSrc(next), before = parseSrc(LINKED);
+  assert.deepEqual(m.warnings, before.warnings);
+  assert.deepEqual(m.items.map(i => [i.p50, i.p90]), before.items.map(i => [i.p50, i.p90]));
+  assert.equal(m.items[1].after[0].label, 'Sync service');
+});
+
+test('renaming leaves alone a reference that pointed at something else, and a name that cannot be written in a tag', () => {
+  const next = renameMilestone(LINKED, 2, 'Offline reading', 'Offline mode');
+  assert.match(next, /\[after: Offline mode\] \[takes: 3w\]/);
+  assert.match(next, /\[after: Sync\] /);
+  assert.equal(renameMilestone(LINKED, 1, 'Sync engine', 'Sync]engine').split('\n')[2], LINKED.split('\n')[2]);
+  assert.equal(renameMilestone(LINKED, 1, 'Wrong', 'X'), LINKED);
+});
+
+test('a document with no links renames exactly as editLabel does', () => {
+  const t = 'A 2027-03-01 .. 2027-04-01\nB 2027-03-01 .. 2027-04-01';
+  assert.equal(renameMilestone(t, 0, 'A', 'Alpha'), 'Alpha 2027-03-01 .. 2027-04-01\nB 2027-03-01 .. 2027-04-01');
+});

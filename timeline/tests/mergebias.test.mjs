@@ -227,3 +227,38 @@ test('a document with no links gets exactly the readout it always did', () => {
   assert.equal(mb.sharedWork, false);
   assert.doesNotMatch(timelineReadout(m, TODAY), /counted through|floor/);
 });
+
+/* ---- only a DERIVED milestone covers what it comes after ---- */
+const MESSY = `today: 2027-02-01
+Platform: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]
+Design: Reader redesign 2027-04-01 .. 2027-05-15
+Apps: Offline reading [after: Sync engine] [after: Reader redesign] [takes: 6w..8w]
+Apps: QA [after: Offline reading] [takes: 3w]
+Growth: Launch email 2027-06-01 .. 2027-06-10 [after: QA]
+Launch: Conference 2027-07-10 [fixed] [lead: 2w]`;
+
+test('a dated milestone with [after:] covers nothing: QA stays in the product', () => {
+  const m = parseTl(MESSY);
+  const f = fitsOf(m, TODAY);
+  assert.deepEqual(f.lanes.map(l => l.name).sort(), ['Apps', 'Growth']);
+  assert.equal(f.lanes.find(l => l.name === 'Apps').p50, m.items.find(i => i.label === 'QA').p50);
+  assert.deepEqual(f.covered.map(c => c.name).sort(), ['Design', 'Platform']);
+  assert.deepEqual(f.covered.find(c => c.name === 'Platform').through, ['Apps']);
+  const mb = mbOf(m, TODAY);
+  assert.ok(mb.pAll < 0.95, 'figure is ' + mb.pAll);          // it was ">99%" when Launch email stood in for QA
+  assert.match(timelineReadout(m, TODAY), /Apps/);
+  assert.doesNotMatch(timelineReadout(m, TODAY), /Apps counted through/);
+});
+
+test('a derived milestone with an actual start is not built on its predecessors, so it covers none', () => {
+  const m = parseTl('today: 2027-02-01\nA: Base 2027-04-01 .. 2027-05-01\nB: Work [after: Base] [started: 2027-02-10] [takes: 4w..8w]\nC: Other 2027-04-01 .. 2027-06-01');
+  assert.deepEqual(fitsOf(m, TODAY).covered, []);
+  assert.equal(fitsOf(m, TODAY).lanes.length, 3);
+});
+
+test('coverage follows a chain of derived milestones but stops at a dated one', () => {
+  const chain = parseTl('today: 2027-02-01\nA: Base 2027-04-01 .. 2027-05-01\nB: Mid [after: Base] [takes: 2w..4w]\nC: Top [after: Mid] [takes: 2w..4w]\nD: Other 2027-04-01 .. 2027-06-01');
+  assert.deepEqual(fitsOf(chain, TODAY).covered.map(c => c.name).sort(), ['A', 'B']);
+  const broken = parseTl('today: 2027-02-01\nA: Base 2027-04-01 .. 2027-05-01\nB: Mid 2027-05-10 .. 2027-06-10 [after: Base]\nC: Top [after: Mid] [takes: 2w..4w]\nD: Other 2027-04-01 .. 2027-06-01');
+  assert.deepEqual(fitsOf(broken, TODAY).covered.map(c => c.name), ['B']);   // Base is not part of Top's arithmetic
+});

@@ -43,10 +43,13 @@ urgent planning condition, not a rewritten forecast.
 The probability-modelled chance that all independent lane forecasts clear a
 date. It remains separate from a decision clock; `[fixed]` alone does not make
 an event a binding programme dependency. Links change what counts as
-independent, in two ways. An open milestone that another open milestone comes
-after, directly or through a chain, is left out: the later one being done
-implies it, and a lane left with nothing open by this rule is left out and
-named, with what it is counted through. And two lanes that still count but both
+independent, in two ways. An open milestone that a derived open milestone is
+built on, directly or down a chain of derived ones, is left out: the later one
+being done implies it. A dated milestone covers nothing, because its dates are
+only what was written and its forecast does not depend on what it comes after;
+a derived one with an actual start covers nothing either. A lane left with
+nothing open by this rule is left out and named, with what it is counted
+through. And two lanes that still count but both
 wait on the same open work are not independent, so the product understates the
 chance: the readout says the figure is a floor.
 

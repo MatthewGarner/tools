@@ -77,6 +77,25 @@ export function setAfter(line, titles){
   return (takes >= 0 ? stem.slice(0, takes) + ' ' + tags + stem.slice(takes) : stem + ' ' + tags) + tail;
 }
 
+/* Rename a milestone AND every [after: …] on other lines that resolved to it (exact or unique-prefix), as one rewrite of
+   the text, so one undo restores all of it. The parser says which references resolved to which line. */
+export function renameMilestone(text, srcLine, oldRaw, newRaw){
+  const lines = String(text).split(/\r?\n/);
+  const renamed = editLabel(lines[srcLine] ?? '', oldRaw, newRaw);
+  if(renamed === lines[srcLine]) return text;
+  lines[srcLine] = renamed;
+  const label = String(newRaw).trim();
+  if(afterTitleOk(label)){
+    const hits = new Map();                                // line -> the references on it that pointed here
+    for(const l of parse(text).refLinks || []) if(l.targetLine === srcLine) (hits.get(l.srcLine) || hits.set(l.srcLine, new Set()).get(l.srcLine)).add(l.ref.trim());
+    for(const [at, refs] of hits){
+      const noteAt = lines[at].indexOf('//'), cut = noteAt < 0 ? lines[at].length : noteAt;
+      lines[at] = lines[at].slice(0, cut).replace(/\[\s*after\s*:\s*([^\]]*)\]/gi, (m, ref) => refs.has(ref.trim()) ? '[after: ' + label + ']' : m) + lines[at].slice(cut);
+    }
+  }
+  return lines.join('\n');
+}
+
 export function editDates(line, oldRaw, newRaw){
   if(!validators.dates(newRaw) || parse(line).items[0]?.rawDates !== oldRaw) return line;
   // Tags can precede or interrupt dates. Mask them before locating the finish
@@ -205,7 +224,8 @@ export function addedItemTarget(add, label){
 }
 
 export function removeItemLine(text, srcLine){
-  return parse(text).items.some(i => i.srcLine === srcLine);
+  const m = parse(text);
+  return m.items.some(i => i.srcLine === srcLine) || (m.unplaced || []).some(i => i.srcLine === srcLine);
 }
 
 /* An actual start is an optional work fact. Keep comments literal, and never

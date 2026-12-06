@@ -576,7 +576,8 @@ or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [tak
   names the milestone itself, or closes a loop warns and the link is ignored.
 - `[takes: 6w..8w]` is how long the work takes once it can start: a P50..P90 duration in
   days or weeks (`d`, `w`, `days`, `weeks`; `6..8w` puts the unit on both ends; `[takes: 3w]`
-  is a single value). It is an estimate of working time, not the uncertainty of a date.
+  is a single value; decimals such as `1.5w` are fine). It is an estimate of working time, not the
+  uncertainty of a date.
 - A **derived milestone** has no date, a `[takes:]`, and `[after:]` or `[started: YYYY-MM-DD]`.
   The tool works out its P50 and P90 finish from when the work can start (the later of
   what it comes after, and today, or the actual start) and the duration, and draws it like

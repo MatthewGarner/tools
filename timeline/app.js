@@ -11,7 +11,7 @@ import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
 import {createEditor} from './editor.js';
 import {validators, editLabel, editDates, setStatus, setLane, editNote,
-  addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter} from './edit-targets.js';
+  addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter, renameMilestone} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -188,6 +188,8 @@ let motionOverride;                         // 'none' for theme/relayout re-rend
    itemMenu idiom), keyed on the tapped row's own srcLine. */
 function milestoneMenu(m, srcLine){
   const it = m && m.items.find(i => i.srcLine === srcLine);
+  /* a milestone that could not be placed is not in the model's items: rename it, note it, or remove it */
+  if(!it) return [{label: 'Rename…', opens: 'label'}, {label: 'Add note…', opens: 'note'}, {label: 'Remove milestone', danger: true}];
   const cur = (it && it.status) || '';
   const statusRow = {label: 'Status…', submenu: ['', ...STATUSES].map(st => ({
     label: st || 'none', on: cur === st,
@@ -264,6 +266,12 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
     }
     if(kind === 'removeitem' || newValue === '✖Remove milestone'){
       if(removeItemLine(editor.getText(), lineNo)) editor.removeLine(lineNo);
+      return;
+    }
+    if(kind === 'label'){
+      /* a rename carries every [after: …] that pointed at the old name, in the same edit: one undo restores all of it */
+      const cur = editor.getText(), next = renameMilestone(cur, lineNo, oldRaw, newValue);
+      if(next !== cur) editor.setText(next);
       return;
     }
     const line = editor.getLine(lineNo);
@@ -547,13 +555,14 @@ $('inspector').addEventListener('submit',event=>{
   else if(!validators.note(values.note))error='Keep commentary on one line.';
   else if(values.status!=='fixed' && !validators.started(values.started))error='Use a full calendar date for the actual start.';
   if(error){$('inspecterror').textContent=error;$('inspecterror').hidden=false;return;}
-  let line=editor.getLine(item.srcLine);
-  line=editLabel(line,item.label,values.label);
+  const renamed=renameMilestone(editor.getText(),item.srcLine,item.label,values.label).split(/\r?\n/);   // links to the old name follow it
+  let line=renamed[item.srcLine];
   line=item.derived?editTakes(line,item.rawDates,values.dates):editDates(line,item.rawDates,values.dates);
   line=setStatus(line,values.status);
   line=editStarted(line,values.status==='fixed'?'':values.started);
   line=editNote(line,item.note || '',values.note);
-  editor.replaceLine(item.srcLine,line);
+  renamed[item.srcLine]=line;
+  editor.setText(renamed.join('\n'));
   selectedKey=parse(editor.getText()).items.find(it=>it.srcLine===item.srcLine)?.identity || null;
   inspectorEditing=false;
   pendingFocus=()=>$('inspectedit');

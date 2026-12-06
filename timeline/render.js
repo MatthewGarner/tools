@@ -226,8 +226,8 @@ export function toMarkdown(model, diff, url, today){
     lines.push('| ' + cell(it.label) + ' | ' + cell(it.lane || '—') + ' | ' + (it.started != null ? fmtDay(it.started) : it.derived && it.startP50 != null ? 'expected ' + fmtDay(it.startP50) : '—') + ' | ' + fmtItemDay(it, 'p50') + ' | ' +
       (it.single ? (it.status === 'done' ? 'done' : it.status === 'fixed' ? 'fixed' : 'no range')
         : fmtItemDay(it, 'p90')) + ' | ' +
-      (showAfter ? cell((it.after || []).map(a => a.label).join(', ') || '—') + ' | ' : '') +
-      (showTakes ? (it.derived ? takesText(it.takes) : '—') + ' | ' : '') +
+      (showAfter ? cell((it.after || []).map(a => a.label).join(', ')) + ' | ' : '') +
+      (showTakes ? (it.derived ? takesText(it.takes) : '') + ' | ' : '') +
       ((it.status || '') + (clock ? ' · decide by ' + fmtDay(clock.day) + ' (' + leadDuration(clock.leadDays) + ' lead)' : '')) + ' | ' +
       cell(it.note) + ' |');
   }

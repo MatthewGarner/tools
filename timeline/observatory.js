@@ -21,14 +21,14 @@ const font=(family,size,weight=400)=>`${weight} ${size}px "${family}"`;
 const fallback=(s,f)=>String(s).length*(Number(f.match(/([\d.]+)px/)?.[1])||16)*.55;
 export const observatoryColors=(model,ctx={})=>{const c=chapterColors(model,ctx);return {...c,err:c.status.blocked,card:c.bg};};
 const text=(x,y,value,size,fill,extra={})=>`<text${attrs({x:n(x),y:n(y),'font-size':size,fill,...extra})}>${e(value)}</text>`;
-const date=(it,end='p50')=>fmtItemDay(it,end);
-const finish=it=>it.status==='fixed'?`${date(it)} · Fixed`:it.status==='done'?`${date(it)} · Done`:it.single?`${date(it)} · Range needed`:date(it)===date(it,'p90')?`Finish ${date(it)}`:`Finish ${date(it)} – ${date(it,'p90')}`;
+const date=(it,end='p50')=>it.unplaced?(end==='p50'?'not placed':''):fmtItemDay(it,end);
+const finish=it=>it.unplaced?'not placed':it.status==='fixed'?`${date(it)} · Fixed`:it.status==='done'?`${date(it)} · Done`:it.single?`${date(it)} · Range needed`:date(it)===date(it,'p90')?`Finish ${date(it)}`:`Finish ${date(it)} – ${date(it,'p90')}`;
 const afterNames=it=>(it.after||[]).map(a=>a.label).join(', ');
 const startDay=it=>it.started!=null?it.started:it.derived&&it.startP50!=null?it.startP50:it.p50;
 const signed=days=>`${days>0?'+':'−'}${Math.abs(days)} ${Math.abs(days)===1?'day':'days'}`;   // the exact movement receipt: stays in days, never rounded
 
 // The register's two date columns; their wrapped height is part of the row.
-const p90Label=it=>it.single?it.status==='fixed'?'Fixed':it.status==='done'?'Done':'Range needed':date(it,'p90');
+const p90Label=it=>it.unplaced?'':it.single?it.status==='fixed'?'Fixed':it.status==='done'?'Done':'Range needed':date(it,'p90');
 function state(it,today){return it.status==='fixed'&&it.p50<today?'OVERDUE':it.status==='risk'?'RISK':it.ghost?'DROPPED':'';}
 function block(value,w,size,type,measure,{weight=400,family=type.body,kind='text'}={}){
   const lines=wrapText(String(value||''),font(family,size,weight),Math.max(20,w),measure);
@@ -75,6 +75,10 @@ function axisTicks(domain,width,measure,type,size){
 function entryList(model,diff,style){
   const items=model.items.map(it=>({...it}));
   if(diff?.droppedItems?.length)items.push(...diff.droppedItems.map(it=>({...it,identity:it.key,ghost:true,lane:it.lane||''})));
+  /* the Register is the artefact people read as a table: a milestone that could not be placed stays a row there, with
+     "not placed" where its dates would be, so a missing line is visible without reading the warnings */
+  if(style==='register'&&model.unplaced?.length)items.push(...model.unplaced.map(u=>({lane:u.lane,label:u.label,srcLine:u.srcLine,unplaced:true,single:false,status:null,note:null,month:{},
+    identity:'unplaced|'+u.srcLine,p50:NaN,p90:NaN})));
   const lanes=[...new Set([...model.lanes,...items.map(it=>it.lane)])];
   const ordered=lanes.flatMap(l=>items.filter(it=>it.lane===l));
   if(style!=='decisions')return ordered;
@@ -100,7 +104,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
   let dateW=register?(slide?sp(172):136):0,afterW=0,takesW=0;
   if(register){
     const f=font(type.body,noteSize),allItems=[...model.items,...(diff?.droppedItems||[])];
-    const widest=Math.max(0,...allItems.flatMap(it=>[date(it),p90Label(it)]).map(t=>measure(t,f)));
+    const widest=Math.max(0,...allItems.flatMap(it=>[date(it),p90Label(it)]).map(t=>measure(t,f)),...(model.unplaced?.length?[measure('not placed',f)]:[]));
     dateW=Math.max(dateW,Math.ceil(widest+18));
     // After and Takes columns exist only when some milestone uses them
     if(allItems.some(it=>it.after?.length))afterW=slide?sp(190):150;
@@ -184,6 +188,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     nextKey:key(model.items.filter(it=>it.status!=='done'&&it.p50>=today).sort((a,b)=>a.p50-b.p50)[0]||model.items[0]||{lane:'',label:''}),domain:domain||observatoryDomain(model,today,diff),overwraps,fits:slide?y<=bodyLimit:contentBottom<=H-M,entries:source,footerY,bodyLimit,bodyEnd:y,scale:k};
 }
 function drawMarks(it,row,L,C,diff){
+  if(it.unplaced)return '';
   const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW;
   const y=row.cy,x50=X(it.p50),x90=X(it.p90),s=[],r=L.slide?5:4.5;
   const ink=it.ghost?C.muted:it.status==='done'?C.status.done:it.status==='fixed'&&it.p50<L.today?C.err:C.accent;
@@ -264,9 +269,9 @@ function paint(model,L,ctx,diff,page){
   for(const row of L.rows){
     const it=row.it,k=key(it),selected=ctx.selectedKey===k&&!it.ghost;
     const timing=it.status==='fixed'?'fixed':it.status==='done'?'completed':'forecast';
-    s.push(`<g${attrs({'data-field-item':k,'data-field-timing':timing,'data-field-state':state(it,L.today).toLowerCase()||it.status||'forecast','data-field-p50-day':dayToISO(it.p50),'data-field-p90-day':dayToISO(it.p90),'data-field-started-day':it.started!=null?dayToISO(it.started):null,'data-field-derived':it.derived?'':null,'data-field-expected-start-day':it.derived&&it.started==null&&it.startP50!=null?dayToISO(it.startP50):null,'data-field-after':it.after?.length?it.after.map(a=>a.identity||a.label).join('|'):null,'data-source-line':it.srcLine,'data-source-index':it._src,'data-fragment':it._frag?`${it._frag.index+1}/${it._frag.total}`:null,'data-dropped':it.ghost?'':null})}>`);
+    s.push(`<g${attrs({'data-field-item':k,'data-field-timing':timing,'data-field-state':state(it,L.today).toLowerCase()||it.status||'forecast','data-field-p50-day':it.unplaced?null:dayToISO(it.p50),'data-field-p90-day':it.unplaced?null:dayToISO(it.p90),'data-field-unplaced':it.unplaced?'':null,'data-field-started-day':it.started!=null?dayToISO(it.started):null,'data-field-derived':it.derived?'':null,'data-field-expected-start-day':it.derived&&it.started==null&&it.startP50!=null?dayToISO(it.startP50):null,'data-field-after':it.after?.length?it.after.map(a=>a.identity||a.label).join('|'):null,'data-source-line':it.srcLine,'data-source-index':it._src,'data-fragment':it._frag?`${it._frag.index+1}/${it._frag.total}`:null,'data-dropped':it.ghost?'':null})}>`);
     s.push(rect(row.x,row.y,row.w,row.h,selected?C.tint:'transparent',{'data-selection':selected?'':null,stroke:selected?C.accent:'none'}));
-    if(L.edit&&!it.ghost)s.push(`<g data-inspect="${e(k)}" data-line="${it.srcLine}"${btnAttrs('Inspect milestone: '+it.label)}>${rect(row.x,row.y,row.w,row.h,'transparent',{'data-inspect-hit':''})}</g>`);
+    if(L.edit&&!it.ghost&&!it.unplaced)s.push(`<g data-inspect="${e(k)}" data-line="${it.srcLine}"${btnAttrs('Inspect milestone: '+it.label)}>${rect(row.x,row.y,row.w,row.h,'transparent',{'data-inspect-hit':''})}</g>`);
     // Visible facts belong to row inspection; editing has its own explicit menu.
     for(const b of row.blocks){
       const extra={'pointer-events':'none',...(b.kind==='note'?{'data-field-note':'','aria-label':'Note: '+it.note}:{}),...(it.ghost&&b.kind==='label'?{'text-decoration':'line-through'}:{})};
@@ -286,7 +291,7 @@ function paint(model,L,ctx,diff,page){
     if(L.edit&&!it.ghost){
       // Separate menu has a real 44px target; hidden edit anchors resolve its input routes.
       s.push(`<g data-edit="cardmenu" data-line="${it.srcLine}" data-menu=""${btnAttrs('More options: '+it.label)}>${rect(L.W-L.M-44,row.y,44,44,'transparent',{'data-hit':''})}${text(L.W-L.M-22,row.y+27,'⋯',22,C.muted,{'text-anchor':'middle','data-empty-control':''})}</g>`);
-      for(const [kind,raw,label] of [['label',it.label,'Edit label'],[it.derived?'takes':'dates',it.rawDates,it.derived?'Edit duration':'Edit dates'],['status',it.status||'','Status'],['setlane',it.lane,'Lane'],['note',it.note||'','Note'],['started',it.started!=null?dayToISO(it.started):'','Started'],['removeitem','','Remove']])s.push(editTarget(kind,it,row.x,row.y,raw,label+': '+it.label));
+      for(const [kind,raw,label] of ([['label',it.label,'Edit label'],[it.derived?'takes':'dates',it.rawDates,it.derived?'Edit duration':'Edit dates'],['status',it.status||'','Status'],['setlane',it.lane,'Lane'],['note',it.note||'','Note'],['started',it.started!=null?dayToISO(it.started):'','Started'],['removeitem','','Remove']]).filter(([kind])=>!it.unplaced||['label','note','removeitem'].includes(kind)))s.push(editTarget(kind,it,row.x,row.y,raw,label+': '+it.label));
     }
     s.push(line(row.x,row.y+row.h,row.x+row.w,row.y+row.h,C.border),'</g>');
   }

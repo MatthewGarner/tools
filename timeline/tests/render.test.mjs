@@ -401,6 +401,7 @@ test('generated data type meets live/native 11px and presentation 22px floors',(
 
 /* ---- dependencies in the outputs ---- */
 import {parse as parseDoc} from '../parse.js';
+import {removeItemLine} from '../edit-targets.js';
 import {toMarkdown as mdOf, render as renderDoc} from '../render.js';
 import {observatoryPages as pagesOf} from '../observatory.js';
 const CHAIN = 'title: Offline launch\ntoday: 2027-02-01\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nApp: Store review [after: Offline reading] [takes: 1w..3w]';
@@ -449,4 +450,35 @@ test('an actual start and an expected start differ by geometry, not colour alone
 test('a document with no links or durations renders exactly as before: no new marks', () => {
   const svg = renderDoc(parseDoc('today: 2027-02-01\nA 2027-03-01 .. 2027-04-01 [started: 2027-02-01]'), ctxOf());
   assert.doesNotMatch(svg, /expected-start|data-ms="link"|data-links|Expected start|Comes after/);
+});
+
+/* ---- a milestone that could not be placed is still a row in the Register ---- */
+const LOST = 'title: T\ntoday: 2027-02-01\nEng: Sync 2027-03-15 .. 2027-04-30\nEng: Orphan [takes: 3w]\nApp: Wait [after: Orphan] [takes: 2w]\nEng: Real [after: Sync] [takes: 2w..3w]';
+
+test('the Register lists unplaced milestones with "not placed" where the dates would be; no mark is drawn', () => {
+  const m = parseDoc(LOST + '\nstyle: register');
+  assert.deepEqual(m.unplaced.map(u => u.label), ['Orphan', 'Wait']);
+  for(const width of [1200, 390]){
+    const svg = renderDoc(m, ctxOf({width}));
+    assert.match(svg, /data-field-item="unplaced\|3"[^>]*data-field-unplaced/);
+    assert.match(svg, />not placed</);
+    assert.doesNotMatch(svg, /NaN/);
+    assert.equal((svg.match(/data-field-unplaced/g) || []).length, 2);
+    assert.equal((svg.match(/data-ms="p50"/g) || []).length, 2);     // Sync and Real only
+  }
+  const slides = pagesOf(m, ctxOf());
+  assert.equal(slides.complete, true);
+  assert.match(slides.pages.map(p => p.svg).join(''), />not placed</);
+});
+
+test('the other styles keep them off the chart, and nothing else changes', () => {
+  for(const style of ['field', 'review', 'decisions']){
+    const svg = renderDoc(parseDoc(LOST + '\nstyle: ' + style), ctxOf());
+    assert.doesNotMatch(svg, /data-field-unplaced|not placed/, style);
+  }
+  assert.equal(parseDoc('A 2027-03-01 .. 2027-04-01').unplaced, undefined);
+});
+
+test('an unplaced line can be removed from the artefact', () => {
+  assert.equal(removeItemLine(LOST, 3), true);
 });

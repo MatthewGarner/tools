@@ -16,21 +16,24 @@ export const MAX_TAKES_DAYS = 3650;
 
 /* ---------- [takes: a..b] ---------- */
 const TAKES_PART = /^(-?\d+(?:\.\d+)?)\s*(d|days?|w|weeks?)?$/;
-const unitDays = u => /^w/.test(u) ? 7 : 1;
+const unitOf = u => /^w/.test(u) ? 'w' : 'd';
+/* a..b as written: the days the arithmetic uses, plus the numbers and units as typed, so a duration prints the way it was
+   written ("1.5 weeks", never "11 days") */
 export function parseTakes(text){
   const parts = String(text).trim().toLowerCase().split(/\s*(?:\.\.|–|—)\s*/);
   if(parts.length > 2 || parts.some(p => !p)) return {ok: false, reason: 'unreadable'};
   const m = parts.map(p => p.match(TAKES_PART));
   if(m.some(x => !x)) return {ok: false, reason: 'unreadable'};
-  if(m.length === 1 && !m[0][2]) return {ok: false, reason: 'unreadable'};
-  if(m.length === 2 && !m[1][2]) return {ok: false, reason: 'unreadable'};
-  const unit = m.map((x, i) => x[2] || m[m.length - 1][2]);
-  const days = m.map((x, i) => +x[1] * unitDays(unit[i]));
+  if(!m[m.length - 1][2]) return {ok: false, reason: 'unreadable'};
+  const unit = m.map(x => unitOf(x[2] || m[m.length - 1][2])), num = m.map(x => +x[1]);
+  const days = num.map((n, i) => n * (unit[i] === 'w' ? 7 : 1));
   if(days.some(d => !(d > 0))) return {ok: false, reason: 'zero'};
   if(days.some(d => d > MAX_TAKES_DAYS)) return {ok: false, reason: 'long'};
   const swapped = days.length === 2 && days[0] > days[1];
-  const [a, b] = days.length === 1 ? [days[0], days[0]] : swapped ? [days[1], days[0]] : days;
-  return {ok: true, p50: a, p90: b, single: a === b, swapped};
+  const order = days.length === 1 ? [0, 0] : swapped ? [1, 0] : [0, 1];
+  const [a, b] = order;
+  return {ok: true, p50: days[a], p90: days[b], single: days[a] === days[b], swapped,
+    written: {n50: num[a], u50: unit[a], n90: num[b], u90: unit[b]}};
 }
 
 /* ---------- distributions on a day grid: {lo, cdf[]} — cdf[i] = P(finish <= lo + i) ---------- */
@@ -48,33 +51,81 @@ function normalDist(p50, p90){
 }
 const pmfOf = D => Float64Array.from(D.cdf, (c, i) => c - (i ? D.cdf[i - 1] : 0));
 
-/* a duration's mass per whole day, from day 0: day k holds F(k + 1/2) − F(k − 1/2) */
-function durationPmf(a, b){
-  if(b === a){ const p = new Float64Array(Math.round(a) + 1); p[Math.round(a)] = 1; return p; }
-  const sigma = Math.log(b / a) / Z_P90;
-  const F = x => x <= 0 ? 0 : normCdf(Math.log(x / a) / sigma);
-  const out = []; let prev = 0;
-  for(let k = 0; k <= 3 * MAX_TAKES_DAYS; k++){
-    const c = F(k + 0.5);
-    out.push(c - prev); prev = c;
-    if(c >= 1 - 1e-7) break;
+/* a duration's mass per whole day: day k holds F(k + 1/2) − F(k − 1/2). Only where the mass is: {off, pmf}, pmf[i] is day off + i. */
+const CACHE_MAX = 600;
+let nextId = 1, ids = new Map(), dists = new Map(), durations = new Map();
+export function clearDeriveCache(){ ids = new Map(); dists = new Map(); durations = new Map(); }
+function durationPmf(a, b, cache = true){
+  const k = a + '|' + b;
+  if(cache && durations.has(k)) return durations.get(k);
+  let out;
+  if(b === a) out = {off: Math.round(a), pmf: Float64Array.of(1)};
+  else {
+    const sigma = Math.log(b / a) / Z_P90;
+    const F = x => x <= 0 ? 0 : normCdf(Math.log(x / a) / sigma);
+    const list = []; let prev = 0, off = -1;
+    for(let d = 0; d <= 3 * MAX_TAKES_DAYS; d++){
+      const c = F(d + 0.5), m = c - prev; prev = c;
+      if(off < 0){ if(c < 1e-9) continue; off = d; }
+      list.push(m);
+      if(c >= 1 - 1e-6) break;
+    }
+    out = {off: Math.max(off, 0), pmf: Float64Array.from(list)};
   }
-  return Float64Array.from(out);
+  if(cache){ if(durations.size >= CACHE_MAX) durations.clear(); durations.set(k, out); }
+  return out;
+}
+
+/* the full convolution of two masses: directly when small, by FFT when both are long (a chain of forty is ~700 x ~200 days) */
+function fft(re, im, inverse){
+  const n = re.length;
+  for(let i = 1, j = 0; i < n; i++){
+    let bit = n >> 1;
+    for(; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if(i < j){ [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for(let len = 2; len <= n; len <<= 1){
+    const ang = 2 * Math.PI / len * (inverse ? -1 : 1), wr = Math.cos(ang), wi = Math.sin(ang);
+    for(let i = 0; i < n; i += len){
+      let cr = 1, ci = 0;
+      for(let k = 0; k < len / 2; k++){
+        const a = i + k, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+  if(inverse) for(let i = 0; i < n; i++){ re[i] /= n; im[i] /= n; }
+}
+function conv(a, b){
+  const out = new Float64Array(a.length + b.length - 1);
+  if(a.length * b.length <= 20000){
+    for(let i = 0; i < a.length; i++){
+      const s = a[i]; if(s < 1e-10) continue;
+      for(let j = 0; j < b.length; j++) out[i + j] += s * b[j];
+    }
+    return out;
+  }
+  let n = 1; while(n < out.length) n <<= 1;
+  const ar = new Float64Array(n), ai = new Float64Array(n), br = new Float64Array(n), bi = new Float64Array(n);
+  ar.set(a); br.set(b);
+  fft(ar, ai, false); fft(br, bi, false);
+  for(let i = 0; i < n; i++){ const r = ar[i] * br[i] - ai[i] * bi[i]; ai[i] = ar[i] * bi[i] + ai[i] * br[i]; ar[i] = r; }
+  fft(ar, ai, true);
+  for(let i = 0; i < out.length; i++) out[i] = Math.max(0, ar[i]);
+  return out;
 }
 
 /* the finish T = S + D as a distribution, from S's mass and a duration's */
-function convolve(sLo, sPmf, dPmf){
-  const out = new Float64Array(sPmf.length + dPmf.length - 1);
-  for(let i = 0; i < sPmf.length; i++){
-    const s = sPmf[i]; if(s < 1e-14) continue;
-    for(let j = 0; j < dPmf.length; j++) out[i + j] += s * dPmf[j];
-  }
+function convolve(sLo, sPmf, D){
+  const out = conv(sPmf, D.pmf);
   const cdf = new Float64Array(out.length); let run = 0;
   for(let i = 0; i < out.length; i++){ run += out[i]; cdf[i] = Math.min(1, run); }
   let a = 0, z = cdf.length - 1;
-  while(a < z && cdf[a] < 1e-10) a++;
-  while(z > a && cdf[z - 1] >= 1 - 1e-10) z--;
-  return {lo: sLo + a, cdf: cdf.slice(a, z + 1)};
+  while(a < z && cdf[a] < 1e-8) a++;
+  while(z > a && cdf[z - 1] >= 1 - 1e-8) z--;
+  return {lo: sLo + D.off + a, cdf: cdf.slice(a, z + 1)};
 }
 
 /* the start: the latest of several independent finishes, and not before today */
@@ -107,12 +158,13 @@ function editDistance(a, b, max){
 /* nodes: [{srcLine, lane, label, kind: 'dated' | 'derived' | 'unplaceable', item, afterRefs, takes, started}]
    Fills every placed item's `after` / `waiting` / (derived) p50 p90 single startP50 startExpected,
    and returns the nodes that were left off the chart (the caller removes them from the model). */
-export function deriveNodes(nodes, today, {warn, fmtItemDay}){
+export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   const keys = nodes.map(n => keyOf(n.label));
   const say = (i, msg) => warn(nodes[i].srcLine, msg);
 
   /* 1. resolve each [after: …]: exact label, else the one label that starts with it */
   nodes.forEach(n => { n.preds = []; n.predRefs = new Map(); });
+  let refLinks = null;
   nodes.forEach((n, i) => {
     for(const ref of n.afterRefs || []){
       const r = keyOf(ref);
@@ -120,16 +172,17 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay}){
       if(!hits.length) hits = keys.flatMap((k, j) => r && k.startsWith(r) ? [j] : []);
       const lines = list => list.map(j => nodes[j].srcLine + 1).join(', ');
       const bad = msg => say(i, msg);
-      if(hits.length > 1) bad('"' + ref + '" matches more than one milestone (lines ' + lines(hits) + ') — link ignored');
+      if(hits.length > 1) bad('"' + ref + '" matches more than one milestone (lines ' + lines(hits) + '), so the link is ignored');
       else if(hits.length === 1){
-        if(hits[0] === i) bad('"' + n.label + '" is written as coming after itself — link ignored');
+        if(hits[0] === i) bad('"' + n.label + '" is written as coming after itself, so the link is ignored');
         else {
           if(!n.preds.includes(hits[0])) n.preds.push(hits[0]);
+          (refLinks ||= []).push({srcLine: n.srcLine, ref, targetLine: nodes[hits[0]].srcLine});
           (n.predRefs.get(hits[0]) || n.predRefs.set(hits[0], []).get(hits[0])).push(ref);
         }
       } else {
         const near = nodes.find((o, j) => j !== i && editDistance(r, keys[j], 2) <= 2);
-        bad('no milestone called "' + ref + '"' + (near ? ' — did you mean "' + near.label + '"?' : '') + ' — link ignored');
+        bad('no milestone called "' + ref + '"' + (near ? ' (did you mean "' + near.label + '"?)' : '') + ', so the link is ignored');
       }
     }
   });
@@ -152,8 +205,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay}){
   nodes.forEach((_, v) => { if(index[v] < 0) visit(v); });
   for(const g of groups){
     for(const v of g) nodes[v].preds = nodes[v].preds.filter(w => !g.includes(w));
-    say(g[0], 'these milestones come after each other in a loop: ' + g.map(v => '"' + nodes[v].label + '"').join(' → ') +
-      ' → "' + nodes[g[0]].label + '" — those links are ignored');
+    say(g[0], 'these milestones come after each other in a loop: ' + g.map(v => '"' + nodes[v].label + '"').join(', ') + '. Those links are ignored');
     g.forEach(v => { nodes[v].looped = true; });
   }
 
@@ -164,42 +216,54 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay}){
   const ancestors = v => { const out = new Set(), st = [...nodes[v].preds]; while(st.length){ const u = st.pop(); if(!out.has(u)){ out.add(u); st.push(...nodes[u].preds); } } return out; };
   const placed = new Array(nodes.length).fill(false), dist = [], dropped = [];
 
+  const nodeId = [];                                      // each placed node's cache id: its own inputs plus its predecessors' ids
+  const intern = str => { let i = ids.get(str); if(i === undefined){ if(ids.size >= CACHE_MAX){ ids.clear(); dists.clear(); } i = nextId++; ids.set(str, i); } return i; };
   for(const v of order){
     const n = nodes[v];
     if(n.kind === 'unplaceable') continue;
     const item = n.item;
     if(n.kind === 'dated'){
       n.preds = n.preds.filter(w => placed[w]);          // a link to something left off cannot be drawn
-      dist[v] = item.single || item.status === 'done' || item.status === 'fixed' ? pointDist(item.p50) : normalDist(item.p50, item.p90);
+      const point = item.single || item.status === 'done' || item.status === 'fixed';
+      const id = intern('D|' + item.p50 + '|' + (point ? 'p' : item.p90));
+      nodeId[v] = id;
+      dist[v] = cache && dists.get(id) || (point ? pointDist(item.p50) : normalDist(item.p50, item.p90));
+      if(cache) dists.set(id, dist[v]);
       placed[v] = true; continue;
     }
     /* derived */
-    let S, startDay;
-    if(n.started !== null && n.started !== undefined){
-      n.preds = n.preds.filter(w => placed[w]);
-      S = {lo: n.started, pmf: Float64Array.of(1)};
-    } else {
+    let need = [];
+    if(n.started !== null && n.started !== undefined) n.preds = n.preds.filter(w => placed[w]);
+    else {
       const unplacedPred = n.preds.find(w => !placed[w]);
       if(unplacedPred !== undefined){
-        say(v, '"' + n.label + '" comes after "' + nodes[unplacedPred].label + '", which could not be placed — "' + n.label + '" is left off the chart');
+        say(v, '"' + n.label + '" comes after "' + nodes[unplacedPred].label + '", which could not be placed, so "' + n.label + '" is left off the chart');
         dropped.push(n); continue;
       }
       if(!n.preds.length){
-        say(v, '"' + n.label + '" cannot be placed: ' + (n.looped ? 'its [after:] links were ignored (a loop), so ' : 'it has ') +
-          'nothing to start from — add [after: Other milestone] or [started: YYYY-MM-DD]; it is left off the chart');
+        say(v, n.looped ? '"' + n.label + '" cannot be placed because its [after:] links were ignored (a loop). Add [started: YYYY-MM-DD] or break the loop'
+          : '"' + n.label + '" cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
         dropped.push(n); continue;
       }
-      const need = n.preds.filter(p => !n.preds.some(q => q !== p && ancestors(q).has(p)));   // an implied ancestor plays no part
-      S = startMass(need.map(w => dist[w]), today);
+      need = n.preds.filter(p => !n.preds.some(q => q !== p && ancestors(q).has(p)));   // an implied ancestor plays no part
     }
-    const dur = durationPmf(n.takes.p50, n.takes.p90);
-    const T = convolve(S.lo, S.pmf, dur);
-    dist[v] = T;
-    item.p50 = quantile(T, 0.5); item.p90 = quantile(T, 0.9);
+    const hasStart = n.started !== null && n.started !== undefined;
+    const id = intern('V|' + today + '|' + (hasStart ? n.started : '') + '|' + n.takes.p50 + '|' + n.takes.p90 + '|' + need.map(w => nodeId[w]).sort((a, b) => a - b).join(','));
+    nodeId[v] = id;
+    let hit = cache ? dists.get(id) : null;
+    if(!hit){
+      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1)} : startMass(need.map(w => dist[w]), today);
+      const T = convolve(S.lo, S.pmf, durationPmf(n.takes.p50, n.takes.p90, cache));
+      let acc = 0, startMedian = S.lo;
+      for(let i = 0; i < S.pmf.length; i++){ acc += S.pmf[i]; if(acc >= 0.5 - DAY_TOL){ startMedian = S.lo + i; break; } }
+      hit = {T, startMedian, p50: quantile(T, 0.5), p90: quantile(T, 0.9)};
+      if(cache) dists.set(id, hit);
+    }
+    dist[v] = hit.T;
+    item.p50 = hit.p50; item.p90 = hit.p90;
     item.single = item.p90 === item.p50;
-    let acc = 0, startMedian = S.lo;
-    for(let i = 0; i < S.pmf.length; i++){ acc += S.pmf[i]; if(acc >= 0.5 - DAY_TOL){ startMedian = S.lo + i; break; } }
-    item.startP50 = startMedian; item.startExpected = n.started == null;
+    item.startP50 = hit.startMedian; item.startExpected = !hasStart;
+    item.drivers = need.map(w => nodes[w].srcLine);       // the predecessors its arithmetic is actually built on
     placed[v] = true;
   }
   /* links as plain data (no object cycles): who this comes after, and who waits on it */
@@ -217,5 +281,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay}){
         say(v, '"' + n.label + '" is forecast for ' + fmtItemDay(n.item) + ', before "' + p.label + '" (' + fmtItemDay(p) + '), which it comes after');
     }
   });
-  return dropped.map(n => n.item);
+  const unplaced = [...nodes.filter(n => n.kind === 'unplaceable'), ...dropped].sort((a, b) => a.srcLine - b.srcLine)
+    .map(n => ({srcLine: n.srcLine, lane: n.lane, label: n.label}));
+  return {dropped: dropped.map(n => n.item), unplaced, refLinks};
 }

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse, parseDate, dayToISO} from '../parse.js';
 import {parseTakes} from '../derive.js';
+import {takesText} from '../duration.js';
 
 const iso = it => [dayToISO(it.p50), dayToISO(it.p90)];
 const near = (day, isoDate, tol = 1) => assert.ok(Math.abs(day - parseDate(isoDate)) <= tol, dayToISO(day) + ' vs ' + isoDate);
@@ -17,10 +18,11 @@ App: Store review [after: QA] [takes: 1w..3w] // took three weeks last time
 Publisher conference 2027-07-10 [fixed] [lead: 2w]`;
 
 test('parseTakes: units, shared unit, single value, spelled out, reversed, refusals', () => {
-  assert.deepEqual(parseTakes('6w..8w'), {ok: true, p50: 42, p90: 56, single: false, swapped: false});
-  assert.deepEqual(parseTakes('6..8w'), {ok: true, p50: 42, p90: 56, single: false, swapped: false});
-  assert.deepEqual(parseTakes('3 weeks'), {ok: true, p50: 21, p90: 21, single: true, swapped: false});
-  assert.deepEqual(parseTakes('10 days .. 3 weeks'), {ok: true, p50: 10, p90: 21, single: false, swapped: false});
+  const core = r => ({ok: r.ok, p50: r.p50, p90: r.p90, single: r.single, swapped: r.swapped});
+  assert.deepEqual(core(parseTakes('6w..8w')), {ok: true, p50: 42, p90: 56, single: false, swapped: false});
+  assert.deepEqual(core(parseTakes('6..8w')), {ok: true, p50: 42, p90: 56, single: false, swapped: false});
+  assert.deepEqual(core(parseTakes('3 weeks')), {ok: true, p50: 21, p90: 21, single: true, swapped: false});
+  assert.deepEqual(core(parseTakes('10 days .. 3 weeks')), {ok: true, p50: 10, p90: 21, single: false, swapped: false});
   assert.equal(parseTakes('8w..6w').swapped, true);
   assert.equal(parseTakes('8w..6w').p50, 42);
   assert.equal(parseTakes('0w').reason, 'zero');
@@ -28,6 +30,18 @@ test('parseTakes: units, shared unit, single value, spelled out, reversed, refus
   assert.equal(parseTakes('600w').reason, 'long');
   assert.equal(parseTakes('soon').reason, 'unreadable');
   assert.equal(parseTakes('6..8').reason, 'unreadable');
+});
+
+test('a duration prints the way it was written, decimals included', () => {
+  const t = s => takesText(parseTakes(s));
+  assert.equal(t('1.5w'), '1.5 weeks');
+  assert.equal(t('6w..8w'), '6 to 8 weeks');
+  assert.equal(t('1w..3w'), '1 to 3 weeks');
+  assert.equal(t('1 week'), '1 week');
+  assert.equal(t('10d..3w'), '10 days to 3 weeks');
+  assert.equal(t('10d'), '10 days');
+  assert.equal(t('1.5w..2.5w'), '1.5 to 2.5 weeks');
+  assert.equal(t('8w..6w'), '6 to 8 weeks');
 });
 
 test('the worked example parses clean and matches the pinned reference', () => {
@@ -197,4 +211,16 @@ test('the mechanism sentences are left out when several predecessors make them u
   const m = parse('today: 2027-01-01\nA 2027-03-01 .. 2027-05-01\nB 2027-03-01 .. 2027-05-01\nN [after: A] [after: B] [takes: 4w..9w]');
   assert.deepEqual(derivedMechanism(by(m, 'N')), []);
   assert.equal(derivedMechanism(by(parse(WORKED), 'Store review')).length, 2);
+});
+
+test('new warnings and receipts use no dashes as punctuation', () => {
+  const docs = ['Lone [takes: 3w]', 'Lone [after: Base]', 'Gone 2027-05-01 [done] [takes: 3w]', 'Both 2027-05-01 .. 2027-06-01 [takes: 3w]',
+    'X [after: Base] [takes: 0w]', 'X [after: Base] [takes: 600w]', 'X [after: Base] [takes: soon]', 'X [after: Base] [takes: 8w..6w]',
+    'X [after Base] [takes: 3w]', 'X [after: Base] [takes 3w]', 'X [after: Nowhere] [takes: 3w]', 'X [after: X] [takes: 3w]', 'X [after: ] [takes: 3w]',
+    'A [after: B] [takes: 2w]\nB [after: A] [takes: 2w]\nC [after: B] [takes: 2w]', 'Y 2027-01-01 .. 2027-01-10 [after: Base]', 'Z [after: Done1] [takes: 3w]'];
+  for(const d of docs){
+    const m = parse('today: 2027-01-01\nBase 2027-02-01 .. 2027-03-01\nDone1 2027-01-05 [done]\n' + d);
+    assert.ok(m.warnings.length > 0, d);
+    for(const w of m.warnings) assert.doesNotMatch(w.replace(/^line \d+: /, ''), /[—–]/, w);
+  }
 });

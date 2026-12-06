@@ -61,8 +61,8 @@ export function jointAt(lanes, D, today){
 const laneKey = name => String(name).toLowerCase().replace(/\s+/g, ' ').trim();
 const fitOf = it => ({p50: it.p50, p90: it.p90, sigma: (it.p90 - it.p50) / Z_P90});
 /* Dependencies break "independent lanes" in two ways, and both are read off the `[after:]`
-   links. An open milestone that another open milestone comes after (directly or through a
-   chain) is left out: the later one being done implies it. And two lanes that still count
+   links. An open milestone that a DERIVED open milestone is built on (directly or down a chain of
+   derived ones) is left out: the later one being done implies it. A dated milestone covers nothing. And two lanes that still count
    but both wait on the same open work are not independent — see `sharedWork`. */
 const isOpen = it => it.status !== 'done' && it.status !== 'fixed';
 function dependencyFacts(model){
@@ -83,10 +83,19 @@ export function laneFits(model, today = 0){
   const dep = dependencyFacts(model);
   const open = model.items.filter(isOpen);
   /* covered: an open milestone that some other open milestone comes after */
-  const through = new Map();                               // srcLine of a covered item -> the open milestones that cover it
-  if(dep) for(const later of open) for(const s of dep.upstream.get(later.srcLine)){
-    const it = dep.bySrc.get(s);
-    if(it && isOpen(it)) (through.get(s) || through.set(s, []).get(s)).push(later);
+  const through = new Map();                               // srcLine of a covered item -> the derived milestones whose finish is built on it
+  /* Only a DERIVED milestone covers anything: its distribution is built from `drivers`, its predecessors. A dated
+     milestone's finish is just what was written, so what it comes after still has to land on its own. Coverage runs
+     down a chain of derived milestones and stops at the first dated one. */
+  if(dep) for(const later of open.filter(it => it.derived)){
+    const stack = [...(later.drivers || [])], seen = new Set();
+    while(stack.length){
+      const s = stack.pop(); if(seen.has(s)) continue; seen.add(s);
+      const it = dep.bySrc.get(s);
+      if(!it || !isOpen(it)) continue;
+      (through.get(s) || through.set(s, []).get(s)).push(later);
+      if(it.derived) stack.push(...(it.drivers || []));
+    }
   }
   const byLane = new Map();
   for(const it of model.items){

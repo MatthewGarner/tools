@@ -63,7 +63,7 @@ export function parseLead(s){
   return days > MAX_LEAD_DAYS ? null : days;
 }
 
-export function parse(text, {today: clock} = {}){
+export function parse(text, {today: clock, cache = true} = {}){
   const model = {title: '', palette: 'ocean', accent: null, font: 'Chapter', style: 'field', today: null, verdict: null,
     lanes: [], items: [], warnings: []};
   const nodes = [];                                        // every milestone line that can be linked: dated, derived, or unplaceable
@@ -141,22 +141,22 @@ export function parse(text, {today: clock} = {}){
       } else if(/^after\s*:/i.test(tag)){
         const ref = t.trim().replace(/^after\s*:\s*/i, '');
         if(ref) afterRefs.push(ref);
-        else warn('[after:] names no milestone — like [after: Sync engine] — ignored');
+        else warn('[after:] names no milestone, like [after: Sync engine], so it is ignored');
       } else if(/^takes\s*:/i.test(tag)){
         const raw = t.trim().replace(/^takes\s*:\s*/i, '');
         const parsed = parseTakes(raw);
-        if(takes !== null || takesBad) warn('more than one [takes:] — using the first');
+        if(takes !== null || takesBad) warn('more than one [takes:], using the first');
         else if(!parsed.ok){
           takesBad = true;
-          warn(parsed.reason === 'zero' ? '[takes: ' + raw + '] must be longer than zero — ignored'
-            : parsed.reason === 'long' ? '[takes: ' + raw + '] is over ten years — ignored'
-            : 'takes wants a duration like [takes: 6w..8w] or [takes: 3w] (days or weeks) — ignored');
+          warn(parsed.reason === 'zero' ? '[takes: ' + raw + '] must be longer than zero, so it is ignored'
+            : parsed.reason === 'long' ? '[takes: ' + raw + '] is over ten years, so it is ignored'
+            : 'takes wants a duration like [takes: 6w..8w] or [takes: 3w] (days or weeks), so it is ignored');
         } else {
-          takes = {p50: parsed.p50, p90: parsed.p90, single: parsed.single, raw};
-          if(parsed.swapped) warn('[takes: ' + raw + '] was reversed — swapped so the shorter, P50, comes first');
+          takes = {p50: parsed.p50, p90: parsed.p90, single: parsed.single, raw, written: parsed.written};
+          if(parsed.swapped) warn('[takes: ' + raw + '] was reversed, so it is swapped to put the shorter, P50, first');
         }
-      } else if(/^after\s+\S/i.test(tag)) warn('[' + t.trim() + '] — did you mean "[after: ' + t.trim().replace(/^after\s+/i, '') + ']"? — ignored');
-      else if(/^takes\s+\S/i.test(tag)) warn('[' + t.trim() + '] — did you mean "[takes: ' + t.trim().replace(/^takes\s+/i, '') + ']"? — ignored');
+      } else if(/^after\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: did you mean "[after: ' + t.trim().replace(/^after\s+/i, '') + ']"? It is ignored');
+      else if(/^takes\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: did you mean "[takes: ' + t.trim().replace(/^takes\s+/i, '') + ']"? It is ignored');
       else warn('unknown tag [' + t.trim() + '] — use ' + STATUSES.join(' / ') + ' / lead: 6w / started: YYYY-MM-DD / after: Label / takes: 6w..8w');
       return '';
     }).trim();
@@ -174,15 +174,15 @@ export function parse(text, {today: clock} = {}){
       const name = '"' + head.slice(0, 30) + '"';
       const base = {srcLine: ln, lane, label: head, afterRefs, takes, started};
       if(takes && (status === 'done' || status === 'fixed')){
-        warn(name + ' is [' + status + '] with no date — it needs one; [takes: …] does not apply to it');
+        warn(name + ' is [' + status + '] with no date. Give it a date; [takes: …] does not apply to it');
         nodes.push({...base, kind: 'unplaceable'}); continue;
       }
       if(takes && !afterRefs.length && started === null){
-        warn(name + ' has [takes: …] but nothing to start from — add [after: Other milestone] or [started: YYYY-MM-DD]');
+        warn(name + ' cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
         nodes.push({...base, kind: 'unplaceable'}); continue;
       }
       if(!takes){
-        if(!takesBad) warn(name + ' comes after something but has no date and no [takes: …] — add [takes: 6w..8w], or give it a date');
+        if(!takesBad) warn(name + ' cannot be placed because it has no date and no duration. Add [takes: 6w..8w] or a date');
         nodes.push({...base, kind: 'unplaceable'}); continue;
       }
       const laneKey = lane.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -259,7 +259,7 @@ export function parse(text, {today: clock} = {}){
     if(!laneNames.has(laneKey)){ laneNames.set(laneKey, lane); model.lanes.push(lane); }
     lane = laneNames.get(laneKey);
     if(takes || takesBad)
-      warn('"' + head.slice(0, 30) + '" has dates, so they are used as written — [takes: …] is ignored' + (status === 'done' || status === 'fixed' ? ' (it does not apply to a [' + status + '] milestone)' : ''));
+      warn('"' + head.slice(0, 30) + '" has dates, so they are used as written and [takes: …] is ignored' + (status === 'done' || status === 'fixed' ? ' (it does not apply to a [' + status + '] milestone)' : ''));
     const item = {lane, label: head, p50, p90, month: single ? {p50: month.p50, p90: month.p50} : month, rawDates: dateText, status, note, single, leadDays, started, srcLine: ln};
     if(afterRefs.length){ item.afterRefs = afterRefs; }
     model.items.push(item);
@@ -273,15 +273,17 @@ export function parse(text, {today: clock} = {}){
   /* dependencies and durations: link what was written, work out every derived finish, and
      leave off the chart whatever cannot be placed (each is named by a warning) */
   if(nodes.some(n => n.afterRefs?.length || n.kind !== 'dated')){
-    const dropped = deriveNodes(nodes, model.today ?? clock ?? localDay(), {
-      warn: (srcLine, msg) => model.warnings.push('line ' + (srcLine + 1) + ': ' + msg), fmtItemDay});
+    const {dropped, unplaced, refLinks} = deriveNodes(nodes, model.today ?? clock ?? localDay(), {
+      warn: (srcLine, msg) => model.warnings.push('line ' + (srcLine + 1) + ': ' + msg), fmtItemDay, cache});
+    if(unplaced.length) model.unplaced = unplaced;           // named by a warning, and listed by the Register
+    if(refLinks) model.refLinks = refLinks;                  // every [after: …] that resolved: which line, as written, to which line
     if(dropped.length){
       model.items = model.items.filter(it => !dropped.includes(it));
       const kept = new Set(model.items.map(it => it.lane));
       model.lanes = model.lanes.filter(l => kept.has(l));
     }
     for(const it of model.items) if(it.derived && it.single)
-      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.label.slice(0, 30) + '" has no range — a single date and a single duration claim certainty nobody has (give the duration a range like [takes: 3w..4w], or mark it [fixed])');
+      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.label.slice(0, 30) + '" has no range: a single date and a single duration claim certainty nobody has. Give the duration a range like [takes: 3w..4w], or mark it [fixed]');
   }
   /* Snapshot comparison must not silently merge repeated labels. A lane remains
      part of the identity (a move is a portfolio change), while an ordinal makes

@@ -109,6 +109,20 @@ try{
   await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Duration…').click();
   await p.keyboard.press('ControlOrMeta+a');await p.keyboard.type('5w..9w');await p.keyboard.press('Enter');
   await p.waitForFunction(()=>localStorage.getItem('timeline-src').includes('[takes: 5w..9w]'));
+  /* a rename carries the links that pointed at the old name, and one undo restores everything */
+  const srcNow=()=>p.evaluate(()=>localStorage.getItem('timeline-src'));
+  await p.waitForTimeout(800);   // elapsed time matters here: CodeMirror's history joins edits made within its 500ms group delay into one undo step
+  const before=await srcNow();
+  await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Rename…').click();
+  await p.keyboard.press('ControlOrMeta+a');await p.keyboard.type('Quality checks');await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>localStorage.getItem('timeline-src').includes('[after: Quality checks]'));
+  const renamed=await srcNow();
+  assert.match(renamed,/App: Store review \[after: Quality checks\] \[takes: 1w\.\.3w\]/);
+  assert.equal((renamed.match(/\bQA\b/g)||[]).length,0,'no reference to the old name is left behind');
+  await ready(p,4);
+  assert.equal(await p.locator('#preview [data-ms="link"]').count(),3,'every link still resolves after the rename');
+  await p.getByRole('button',{name:'Edit source',exact:true}).click();await p.locator('.cm-content').focus();await p.keyboard.press('ControlOrMeta+z');
+  await p.waitForFunction(b=>localStorage.getItem('timeline-src')===b,before);
   await c.close();
   const n=await browser.newContext({...devices['iPhone 13'],reducedMotion:'reduce'}),q=await n.newPage();q.on('pageerror',e=>errors.push(e.message));
   await q.goto(BASE+'/timeline/#'+enc(chain),{waitUntil:'networkidle'});await ready(q,4);
