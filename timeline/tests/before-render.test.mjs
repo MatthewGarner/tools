@@ -81,11 +81,16 @@ test('a passed deadline says so on the row and in the inspector, with no chance'
   assert.match(toMarkdown(m, null, '', parseDate('2027-02-01')), /Deadline 12 Dec 2026 has passed; 30 weeks before Conf/);
 });
 test('merge risk and the next-up line ignore a start-by milestone', () => {
-  const m = parse(BOTH), t = parseDate('2027-02-01');
-  assert.ok(!laneFits(m, t).lanes.some(l => l.name === ''), 'no lane made from Press kit');
-  assert.doesNotMatch(timelineReadout(m, t), /Next up: Press kit/);
-  const without = parse(BOTH.split('\n').filter(l => !l.includes('Press kit')).join('\n'));
-  assert.deepEqual(mergeBias(m, t)?.pAll, mergeBias(without, t)?.pAll);
+  const t = parseDate('2027-02-01');
+  const m = parse('today: 2027-02-01\nEng: Build 2027-03-01 .. 2027-04-01\nOps: Rollout 2027-03-10 .. 2027-05-01\nMarketing: Press kit [takes: 2w..3w] [before: Conf]\nConf 2027-07-10 [fixed]');
+  const lf = laneFits(m, t);
+  assert.equal(lf.excludedSingle, 0, 'the start-by milestone is not a lane left out of the joint');
+  assert.deepEqual(lf.lanes.map(l => l.name).sort(), ['Eng', 'Ops']);
+  const without = parse('today: 2027-02-01\nEng: Build 2027-03-01 .. 2027-04-01\nOps: Rollout 2027-03-10 .. 2027-05-01\nConf 2027-07-10 [fixed]');
+  assert.equal(mergeBias(m, t).pAll, mergeBias(without, t).pAll);
+  const only = parse('today: 2027-02-01\nPress kit [takes: 2w..3w] [before: Conf]\nConf 2027-07-10 [fixed]');
+  assert.match(timelineReadout(only, t), /Next up: Conf — fixed 10 Jul 2027/);
+  assert.doesNotMatch(timelineReadout(only, t), /Next up: Press kit|Widest whisker/);
 });
 test('Markdown: a Deadline column, and unplaced milestones listed', () => {
   const md = toMarkdown(parse(BOTH + '\nOrphan [takes: 2w]'), null, '', parseDate('2027-02-01'));
@@ -101,7 +106,7 @@ test('inspector: the working', () => {
   assert.match(beta, /Deadline 26 Jun 2027/);
   assert.match(beta, /Formed as 2 weeks before Publisher conference \(10 Jul 2027\)/);
   assert.match(beta, /Chance of finishing by it ≈ 75%/);
-  assert.match(beta, /P50 is \d+ days (inside|past) it; P90 is \d+ days (inside|past) it\./);
+  assert.match(beta, /P50 is 25 days inside it; P90 is 23 days past it\./);
   const kit = inspectorHTML(m.items.find(i => i.label === 'Press kit'), t).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.match(kit, /Start by 12 Jun 2027/); assert.match(kit, /Even odds if started 19 Jun 2027/); assert.doesNotMatch(kit, /Starts after/);
 });
