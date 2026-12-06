@@ -73,7 +73,9 @@ function doRefresh(){
   if(!sim){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
-      ? 'Add a merchant line — like “merchant: 60..180” — to have something to compare against.'
+      ? (model.merchantLine !== null
+        ? 'The merchant line is there but cannot be read — the warning says why. It needs a range like “merchant: 60..180”.'
+        : 'Add a merchant line — like “merchant: 60..180” — to have something to compare against.')
       : 'Start typing — or load an example.') + '</p>';
     paintVerdict($('verdict'), '', '');
     paintMetrics($('metrics'), '', []);

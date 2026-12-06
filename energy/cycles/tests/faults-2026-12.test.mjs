@@ -37,7 +37,7 @@ for(const [key, line, re] of WRONG)
   test('units: "' + line + '" warns by name and is not used', () => {
     const m = parse(swap(key, line));
     assert.ok(m.warnings.some(w => re.test(w)), m.warnings.join(' | '));
-    assert.ok(m.missing.includes(key) || key === 'drift' || key === 'second', 'a required key refused this way counts as missing');
+    assert.ok(m.unreadable.includes(key) || key === 'drift' || key === 'second', 'a required key refused this way is unreadable (its line is there)');
     if(key === 'drift') assert.equal(m.drift, null);
   });
 
@@ -97,7 +97,7 @@ test('warranty: the receipt and the markdown say how the pair was read', () => {
 test('warranty: one of the pair alone warns with what is missing', () => {
   const rate = parse(withPair('cycles: 1.5/day'));
   assert.ok(rate.warnings.some(w => /^line 8: cycles: 1\.5\/day needs a term.*warranty:/.test(w)), rate.warnings.join(' | '));
-  assert.ok(rate.missing.includes('cycles'));
+  assert.ok(rate.unreadable.includes('cycles'));
   const only = parse(withPair('', 'warranty: 20 years'));
   assert.ok(only.warnings.some(w => /warranty: 20 years has no cycles line to go with it.*cycles: 1\.5\/day/.test(w)), only.warnings.join(' | '));
   assert.ok(only.missing.includes('cycles'));
@@ -180,7 +180,7 @@ test('fade given per year: the warning sends a yearly figure to calendar:', () =
     const m = parse(swap('fade', 'fade: 1.5 ' + unit));
     const w = m.warnings.find(x => /^line 6: fade: unrecognised unit/.test(x));
     assert.ok(w && /a yearly figure is calendar fade: write it on the calendar: line, for example calendar: 1.5 %\/yr/i.test(w), unit + ' -> ' + m.warnings.join(' | '));
-    assert.ok(m.missing.includes('fade'));
+    assert.ok(m.unreadable.includes('fade'));
   }
   /* a unit that is not a year gets only the per-cycle advice */
   assert.ok(!/calendar/.test(parse(swap('fade', 'fade: 1.5 %/day')).warnings.join(' | ')));

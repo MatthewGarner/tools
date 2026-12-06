@@ -2,6 +2,7 @@
    srcLines per key. Units normalised here and only here: % → fraction,
    augment £/kWh → £/MWh, spreads stay £/MWh. */
 import {PALETTE_NAMES} from '../../assets/series.js';
+import {oddNumber, notReadSaid, say} from '../number-form.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
 /* a range is lo..hi, lo-hi, lo–hi, lo—hi or lo to hi, spaced or not. A minus that STARTS a number is a sign:
@@ -34,14 +35,14 @@ export const KEYS = ['title', 'verdict', 'accent', 'palette', 'battery', 'spread
 
 /* refused: inputs the engine cannot solve (0 MWh, a horizon under 1 year ...). A refused model is
    not simulatable; app.js keeps the last good picture and shows the warning (audit CYC-4). */
-const numPct = v => String(Number((+v).toPrecision(4)));
-export const complete = m => m.missing.length === 0 && (m.refused || []).length === 0;
+const numPct = v => say(v);
+export const complete = m => m.missing.length === 0 && (m.unreadable || []).length === 0 && (m.refused || []).length === 0;
 
 export function parse(text){
   const m = {title: '', verdict: null, accent: null, palette: 'ember', battery: null, spread: null,
     charge: null, chargeForm: null, chargeDefaulted: false, second: null, drift: null, rte: null,
     fade: null, fadeForm: null, calendar: null, cycles: null, augment: null,
-    discount: {lo: 0.08, hi: 0.08}, srcLines: {}, missing: [], refused: [], warnings: []};
+    discount: {lo: 0.08, hi: 0.08}, srcLines: {}, missing: [], unreadable: [], refused: [], warnings: []};
   const lines = String(text).split(/\r?\n/);
 
   const range = (body, warn, what, re = RANGE) => {
@@ -91,6 +92,10 @@ export function parse(text){
       else warn('unknown palette "' + body + '" — options: ' + PALETTE_NAMES.join(', '));
       continue;
     }
+    /* a number written in a form this page does not read (1e3, 5,000, --5, 50%%, 5k) is never half-read:
+       the line is not used, and the warning says what was written and what form is read */
+    const odd = oddNumber(body, {allowK: true});   // a k on a figure (30k) is refused by the unit rule below, which names the units this key reads
+    if(odd){ warn(key + ': ' + notReadSaid(odd) + ', line not used'); continue; }
     if(key === 'battery'){
       const b = body.match(new RegExp('^(' + NUM + ')\\s*(MW|GW)\\s*/\\s*(' + NUM + ')\\s*(MWh|GWh)$', 'i'));
       if(!b){
@@ -146,7 +151,7 @@ export function parse(text){
     if(!r) continue;
     const PCT = ['second', 'drift', 'rte', 'fade', 'calendar', 'discount'];
     const FRACTION_OK = ['rte', 'second', 'discount'];   // plausible percents are > 1 there; fade/calendar legitimately sit below 1
-    const notUsed = what => warn(key + ': unrecognised unit "' + r.tail + '", line not used. ' + what);
+    const notUsed = what => warn(key + ': unrecognised unit "' + r.tail.split(/\s*\.\.\s*|\s+to\s+/)[0] + '", line not used. ' + what);
     let scale = 1, form = null;
     if(PCT.includes(key)){
       const f = key === 'fade' ? r.tail.match(FADE_FORM) : null;
@@ -225,15 +230,17 @@ export function parse(text){
     m.warnings.push(lineNo(warranty.ln) + 'warranty: ' + warranty.raw + ' years not used: the cycles line already gives its own term, ' + m.cycles.years + ' years');
   }
 
-  m.missing = REQUIRED.filter(k => !m[k]);
-  if(!m.missing.length){
+  /* a required key with no line is missing; one whose line is there but could not be used is unreadable (its warning says why) */
+  m.missing = REQUIRED.filter(k => !m[k] && !(k in m.srcLines));
+  m.unreadable = REQUIRED.filter(k => !m[k] && k in m.srcLines);
+  if(!m.missing.length && !m.unreadable.length){
     const p50 = Math.sqrt(m.spread.lo * m.spread.hi) || m.spread.lo;
     if(m.chargeForm) m.charge = {lo: Math.max(0, m.chargeForm.lo) / 100 * p50, hi: Math.max(0, m.chargeForm.hi) / 100 * p50};
     if(!m.charge){
       const c = 0.45 * p50;
       m.charge = {lo: c, hi: c};
       m.chargeDefaulted = true;
-      m.warnings.push('no charge: line — assuming a charge cost of 45% of the median spread (about £' + numPct(c) + '/MWh), the same every day, for the efficiency penalty');
+      m.warnings.push((m.srcLines.charge === undefined ? 'no charge: line' : 'the charge: line is not used') + ' — assuming a charge cost of 45% of the median spread (about £' + numPct(c) + '/MWh), the same every day, for the efficiency penalty');
     } else if(m.rte && (m.rte.lo + m.rte.hi) / 2 > 0){
       // charge only bites as the round-trip efficiency penalty k = (1/rte − 1)·charge
       // (~11% of charge at rte 0.9); comparing charge itself to the spread warned ~9× too eagerly.

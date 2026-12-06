@@ -283,7 +283,8 @@ function render(){
   if(!out){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (lastText.trim()
-      ? (model.refused.length ? 'Can’t simulate: ' + model.refused.join('; ') + '.' : 'Missing: ' + model.missing.join(', ') + ' — or load an example.')
+      ? (model.refused.length ? 'Can’t simulate: ' + model.refused.join('; ') + '.' : [model.missing.length ? 'Missing: ' + model.missing.join(', ') : '',
+          model.unreadable.length ? 'Written but not readable: ' + model.unreadable.join(', ') + ' (the warnings say why)' : ''].filter(Boolean).join('. ') + ' — or load an example.')
       : 'Start typing — or load an example.') + '</p>';
   } else {
     const svg = activeRender(false, true);
