@@ -1,0 +1,192 @@
+/* /risk DSL → model. No DOM. Soft line-numbered warnings, never hard errors;
+   srcLine on every node. Values are one representative year in `unit`. */
+import {PALETTE_NAMES} from '../../assets/series.js';
+
+const NUM = '-?\\d+(?:\\.\\d+)?';
+/* every key a line may start with: the config keys, then the four structure kinds (the source editor's highlighter is bound to this list by energy/tests/editor-keys.test.mjs) */
+export const KEYS = ['title', 'palette', 'accent', 'unit', 'verdict', 'merchant', 'floor', 'toll', 'insure'];
+const PARAM_KEYS = {floor: ['share', 'fee'], toll: ['fee'], insure: ['premium', 'attach', 'limit']};
+
+export function defaultLabel(kind, p){
+  if(kind === 'floor') return 'Floor ' + p.level + (p.share < 1 ? ' / ' + Math.round(p.share * 100) + '%' : '');
+  if(kind === 'toll') return 'Toll ' + p.fixed;
+  return 'Insure @' + p.attach;
+}
+
+/* the unit text with spacing and case ignored, so "£k/MW/yr" and "£K / MW / yr" are the same unit */
+const unitKey = u => String(u).replace(/\s+/g, '').toLowerCase();
+
+export function parse(text){
+  const model = {title: '', palette: 'ember', accent: null, unit: '£k/MW/yr', verdict: null,
+    merchant: null, structures: [], warnings: []};
+  const lines = String(text).split(/\r?\n/);
+  /* unit: may come after merchant:, so read it first (the last non-empty one wins, as below) */
+  for(const raw of lines){
+    const um = raw.replace(/(^|\s)\/\/.*$/, '').trim().match(/^unit\s*:\s*(.*)$/i);
+    if(um && um[1].trim()) model.unit = um[1].trim();
+  }
+
+  for(let ln = 0; ln < lines.length; ln++){
+    let line = lines[ln].trim();
+    if(!line || line.startsWith('//')) continue;
+    const warn = msg => model.warnings.push('line ' + (ln + 1) + ': ' + msg);
+    line = line.replace(/(^|\s)\/\/.*$/, '').trim();   // boundary-only: never split a URL's //
+    if(!line) continue;
+
+    const config = line.match(/^(title|palette|accent|unit|verdict)\s*:\s*(.*)$/i);
+    if(config){
+      const key = config[1].toLowerCase(), val = config[2].trim();
+      if(key === 'title') model.title = val;
+      else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(key === 'unit') model.unit = val || model.unit;   // already read above; kept so the line is still consumed
+      else if(key === 'palette'){
+        if(PALETTE_NAMES.includes(val.toLowerCase())) model.palette = val.toLowerCase();
+        else warn('unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+      } else if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
+      else warn('accent wants a 6-digit hex like #C05621');
+      continue;
+    }
+
+    const head = line.match(/^(merchant|floor|toll|insure)\s*:\s*(.*)$/i);
+    if(!head){
+      warn('don’t know what this is — lines start merchant: / floor: / toll: / insure: (or //)');
+      continue;
+    }
+    const kind = head[1].toLowerCase();
+    let body = head[2].trim(), label = null;
+    const lm = body.match(/"([^"]*)"\s*$/);
+    if(lm){ label = lm[1].trim() || null; body = body.slice(0, lm.index).trim(); }
+
+    if(kind === 'merchant'){
+      /* 40..110, £40..£110, 40 to 110, 40–110 — optionally followed by the document's unit (40..110 £k/MW/yr) */
+      let r = body.match(new RegExp('^£?\\s*(' + NUM + ')\\s*(?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*(' + NUM + ')(?:\\s+(\\S.*))?$', 'i'));
+      if(!r){
+        /* "45k..130k": a k on both ends. In a thousands unit that is just the unit written twice. */
+        const kk = body.match(new RegExp('^£?\\s*(' + NUM + ')k\\s*(?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*(' + NUM + ')k$', 'i'));
+        const thousands = /^[£$€]?k(\/|$)/i.test(model.unit);
+        if(kk && thousands){
+          warn('merchant ' + body + ' read as ' + kk[1] + '..' + kk[2] + ', because the unit is already thousands (' + model.unit + ')');
+          r = [null, kk[1], kk[2], undefined];
+        } else if(kk){
+          warn('merchant wants a 90% range like 60..180; ' + body + ' carries a k, but the unit (' + model.unit + ') is not in thousands');
+          continue;
+        } else {
+          warn('merchant wants a 90% range like 60..180' +
+            (thousands && /\dk\b/i.test(body) ? '; ' + body + ' has a k on one end only, and the unit is already thousands (' + model.unit + '), so leave it off' : ''));
+          continue;
+        }
+      }
+      if(r[3] && unitKey(r[3]) !== unitKey(model.unit)){
+        warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + ', line not used');
+        continue;
+      }
+      let lo = parseFloat(r[1]), hi = parseFloat(r[2]);
+      if(lo > hi){ warn('merchant range is inverted — swapping'); const t = lo; lo = hi; hi = t; }
+      if(lo === hi) warn('a zero-width range claims a certainty nobody has');
+      if(model.merchant){ warn('second merchant line ignored — one revenue distribution per model'); continue; }
+      if(lo <= 0) warn('merchant range reaches zero or below — a lognormal is impossible there, so a normal is used and the tail-shape check is unavailable');
+      model.merchant = {lo, hi, srcLine: ln};
+      continue;
+    }
+
+    const params = {};
+    let rest = body;   // what the parameter readers below leave unread: named afterwards, never ignored silently
+    const lead = body.match(new RegExp('^(' + NUM + ')\\s*'));
+    if(lead){
+      params[kind === 'floor' ? 'level' : 'fixed'] = parseFloat(lead[1]);
+      body = body.slice(lead[0].length);
+      if(kind === 'insure') warn('insure ignores a leading number (' + lead[1] + ') — write "premium P attach A"');
+    }
+    for(const m of body.matchAll(new RegExp('\\b(share|fee|premium|attach|limit)\\s+(' + NUM + ')\\s*(%?)', 'gi'))){
+      rest = rest.replace(m[0], ' ');
+      const k = m[1].toLowerCase();
+      if(!PARAM_KEYS[kind].includes(k)){ warn(k + ' doesn’t apply to ' + kind); continue; }
+      params[k] = parseFloat(m[2]);
+      if(m[3] && k !== 'share') warn(k + ' is in the plan’s unit, not percent — read as ' + params[k] + ', not ' + params[k] + '%');
+      else if(k === 'share' && !m[3] && params[k] > 0 && params[k] <= 1){
+        warn('share ' + m[2] + ' read as a fraction (' + Math.round(params[k] * 100) + '%) — write the percent, like "share ' + Math.round(params[k] * 100) + '%"');
+        params[k] *= 100;
+      }
+    }
+
+    /* a trailing unit matching unit: is the document's own unit and reads as nothing (as on merchant:) */
+    if(lead) rest = rest.replace(lead[0], ' ');
+    if(model.unit) rest = rest.split(model.unit).join(' ');
+    rest = rest.replace(new RegExp('\\s*' + NUM + '\\s*', 'g'), ' ').trim();
+    if(rest){
+      const tok = rest.split(/\s+/)[0];
+      const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      /* a word that follows a number and has no number after it is a unit ("80 kg"); one with a number after it is a key ("deductible 5") */
+      const unitLike = new RegExp(NUM + '\\s*' + esc).test(body) && !new RegExp(esc + '\\s+' + NUM).test(body);
+      const reads = {floor: 'A floor reads a level, "share N%" and "fee N"', toll: 'A toll reads a fixed payment and "fee N"',
+        insure: 'Cover reads "premium P", "attach A" and "limit L"'}[kind];
+      /* a wrong unit on a number keeps the line out (the magnitude may be wrong); an unknown word is named and
+         ignored while the readable parameters are still drawn, so a half-typed "floor: 70 sha" does not flicker */
+      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '", line not used. ' + reads); continue; }
+      warn(kind + ': unrecognised "' + tok + '", ignored. ' + reads);
+    }
+
+    if(kind === 'floor'){
+      if(!('level' in params)){ warn('floor wants a level, like "floor: 70"'); continue; }
+      if('share' in params){
+        if(params.share > 100){ warn('share above 100% — clamping'); params.share = 100; }
+        if(params.share < 0){ warn('negative share — clamping to 0'); params.share = 0; }
+        params.share = params.share / 100;
+      } else params.share = 1;
+      if(params.fee < 0) warn('negative fee — clamping to 0');
+      params.fee = Math.max(0, params.fee || 0);
+      if(params.share === 0)
+        warn('floor at ' + params.level + ' with a 0% share keeps none of the upside, so it pays a fixed ' +
+          Number((params.level - params.fee).toPrecision(6)) + ' (a toll), not a floor');
+      delete params.fixed;
+    } else if(kind === 'toll'){
+      if(!('fixed' in params)){ warn('toll wants a fixed payment, like "toll: 95"'); continue; }
+      if(params.fee < 0) warn('negative fee — clamping to 0');
+      params.fee = Math.max(0, params.fee || 0);
+    } else {
+      if(!('premium' in params) || !('attach' in params)){
+        warn('insure wants at least "premium P attach A"'); continue;
+      }
+      if(params.premium < 0){ warn('negative premium — clamping to 0'); params.premium = 0; }
+      if(!('limit' in params)) params.limit = Infinity;
+      else if(params.limit < 0){ warn('negative limit — clamping to 0'); params.limit = 0; }
+      if(params.limit === 0) warn('limit 0 can never pay — the cover costs its premium and returns nothing');
+      delete params.fixed;
+    }
+    model.structures.push({kind, label: label || defaultLabel(kind, params), params, srcLine: ln});
+  }
+
+  /* merchant-dependent honesty warnings */
+  if(model.merchant){
+    const {lo, hi} = model.merchant;
+    /* the median of the distribution the engine actually fits: lognormal above 0, a normal when the range reaches 0 */
+    const median = lo > 0 ? Math.sqrt(lo * hi) : (lo + hi) / 2;
+    const at = ln => 'line ' + (ln + 1) + ': ';
+    for(const s of model.structures){
+      if(s.kind === 'floor' && s.params.level >= hi)
+        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is above your P95 — it always binds; this is really a toll');
+      if(s.kind === 'floor' && s.params.level <= lo)
+        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + (s.params.level < lo
+          ? ' is below your P5, so it binds in under 5% of years (the verdict gives the figure); is that intended?'
+          : ' is at your P5, so it binds in about 5% of years'));
+      if(s.kind === 'toll'){
+        /* what beats merchant is the payment after its fee */
+        const net = s.params.fixed - s.params.fee;
+        const said = s.params.fixed + (s.params.fee ? ' (' + Number(net.toPrecision(6)) + ' after the fee)' : '');
+        if(net >= hi)
+          model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is above your P95 — it always beats merchant; is that intended?');
+        if(net <= lo)
+          model.warnings.push(at(s.srcLine) + 'toll at ' + said + (net < lo
+            ? ' is below your P5, so it beats merchant in under 5% of years (the verdict gives the figure); is that intended?'
+            : ' is at your P5, so it beats merchant in about 5% of years'));
+      }
+      if(s.kind === 'insure' && s.params.attach >= hi)
+        model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover');
+      else if(s.kind === 'insure' && s.params.attach >= median)
+        model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' insures the median year — cover usually sits in the tail');
+    }
+  } else if(model.structures.length){
+    model.warnings.push('no merchant: line — add one (like "merchant: 60..180") to have something to compare against');
+  }
+  return model;
+}
