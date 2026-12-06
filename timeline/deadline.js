@@ -22,29 +22,39 @@ const short = (day, ref) => fmtDay(day).replace(/ \d{4}$/, '') + (new Date(day *
 
 export const chanceText = it => it.deadline && it.deadline.p != null && !it.deadline.passed ? approx(pc(it.deadline.p)) : '';
 
+/* a start-by date that is already behind today (strictly: on the day itself there is still the day) */
+export const startGone = (it, today) => !!it.startBy && today != null && it.startBy.p90Day < today;
+const oddsGone = (it, today) => !it.startBy.single && it.startBy.p50Day < today;
+
 /* The lines every surface prints under a milestone: short, each one whole, so none breaks mid-phrase. Line 1 is the
-   figure; the last line may be as long as a milestone name. */
-export function dueLines(it){
+   figure; the last line may be as long as a milestone name. `today` is the page's own effective today. */
+export function dueLines(it, today){
   const d = it.deadline;
   if(!d) return [];
   if(d.passed) return ['Deadline ' + fmtDay(d.day) + ' has passed', gapPhrase(d)];
+  if(startGone(it, today)) return ['Start by ' + fmtDay(it.startBy.p90Day) + ' has passed', 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [oddsGone(it, today)
+    ? 'even odds date ' + short(it.startBy.p50Day, it.startBy.p90Day) + ' has passed too' : short(it.startBy.p50Day, it.startBy.p90Day) + ' still gives even odds'])];
   if(it.startBy) return ['Start by ' + fmtDay(it.startBy.p90Day), 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds'])];
   return [chanceText(it) + ' to finish by ' + fmtDay(d.day), gapPhrase(d)];
 }
 
-/* one sentence for the Deadlines list, worst first */
-export function deadlineSentence(it){
+/* one sentence for the Deadlines list (and the verdict), worst first */
+export function deadlineSentence(it, today){
   const d = it.deadline;
   if(d.passed) return it.label + ': deadline ' + fmtDay(d.day) + ' has passed (' + gapPhrase(d) + ').';
+  if(startGone(it, today)){
+    const odds = it.startBy.single ? '' : '; ' + (oddsGone(it, today) ? 'the even-odds date, ' + short(it.startBy.p50Day, it.startBy.p90Day) + ', has passed too' : short(it.startBy.p50Day, it.startBy.p90Day) + ' still gives even odds');
+    return it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' has passed (to ' + finishPhrase(d) + odds + ').';
+  }
   if(it.startBy) return it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' to ' + finishPhrase(d) + (it.startBy.single ? '' : ' (' + short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds)') + '.';
   return it.label + ': ' + chanceText(it) + ' to finish by ' + fmtDay(d.day) + ' (' + gapPhrase(d) + ').';
 }
 export const deadlineItems = model => model.items.filter(it => it.deadline);
-export function deadlineSentences(model){
+export function deadlineSentences(model, today){
   const list = deadlineItems(model);
   const rank = it => it.deadline.passed ? -1 : it.deadline.p;
   const forecast = list.filter(it => !it.startBy).sort((a, b) => rank(a) - rank(b) || a.srcLine - b.srcLine);
-  return [...forecast, ...list.filter(it => it.startBy)].map(deadlineSentence);
+  return [...forecast, ...list.filter(it => it.startBy)].map(it => deadlineSentence(it, today));
 }
 
 /* where the P50 and P90 sit against the deadline, in days */
@@ -63,7 +73,7 @@ export function againstDeadline(it){
 export function deadlineStanding(model, today){
   const list = deadlineItems(model);
   if(!list.length) return null;
-  const startPassed = it => !!it.startBy && it.startBy.p90Day < today;
+  const startPassed = it => startGone(it, today);
   const byLine = (a, b) => a.srcLine - b.srcLine;
   const gone = list.filter(it => it.deadline.passed || startPassed(it)).sort(byLine);
   const chance = list.filter(it => !it.startBy && !it.deadline.passed).sort((a, b) => a.deadline.p - b.deadline.p || byLine(a, b));
@@ -74,11 +84,9 @@ export function deadlineStanding(model, today){
 }
 
 /* the sentence and the one figure the verdict quotes for the worst commitment (the Deadlines list's own words) */
-export function worstDeadlineLine(st){
+export function worstDeadlineLine(st, today){
   const it = st.worst, d = it.deadline;
-  if(st.kind === 'startPassed') return {line: it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' has passed (to ' + finishPhrase(d) + ').', fig: fmtDay(it.startBy.p90Day)};
-  const line = deadlineSentence(it);
-  return {line, fig: st.kind === 'passed' ? fmtDay(d.day) : st.kind === 'chance' ? pc(d.p) : fmtDay(it.startBy.p90Day)};
+  return {line: deadlineSentence(it, today), fig: st.kind === 'passed' ? fmtDay(d.day) : st.kind === 'chance' ? pc(d.p) : fmtDay(it.startBy.p90Day)};
 }
 
 /* "3 deadlines, tightest 75%": the short form of where the commitments stand */

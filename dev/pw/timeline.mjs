@@ -179,7 +179,14 @@ try{
    assert.match(await sum.innerText(),/^Forecast analysis: 5 deadlines, tightest \d+%$/);
    const doc=()=>sum.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,height:r.height};});
    const before=await doc();assert.ok(before.height>=(phone?44:28)-1,'tap height '+before.height);
-   await sum.click();const after=await doc();assert.deepEqual([after.x,after.y,after.height],[before.x,before.y,before.height],'opening it moves nothing');
+   assert.notEqual(await sum.evaluate(e=>getComputedStyle(e).display),'flex','a flex summary loses its disclosure marker');
+   assert.equal(await sum.evaluate(e=>getComputedStyle(e).display),'list-item');
+   assert.notEqual(await sum.evaluate(e=>getComputedStyle(e,'::marker').content),'none','the marker is drawn');
+   const textX=()=>sum.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e.firstChild);return Math.round(r.getBoundingClientRect().left);});
+   const about=await p.locator('.about summary').evaluate(e=>getComputedStyle(e).display);assert.equal(about,'list-item','the other disclosure is a list-item too');
+   const tx=await textX();
+   await sum.click();const after=await doc();assert.equal(await textX(),tx,'the text does not move when it opens');
+   assert.equal(await p.locator('.forecast-analysis').evaluate(e=>e.open),true);assert.deepEqual([after.x,after.y,after.height],[before.x,before.y,before.height],'opening it moves nothing');
    await c.close();
   }
   const c=await browser.newContext({viewport:{width:1280,height:900}}),p=await c.newPage();

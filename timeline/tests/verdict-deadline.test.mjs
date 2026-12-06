@@ -43,7 +43,7 @@ test('worst deadline leads, in the Deadlines list words, with its figure found f
 });
 test('a start-by date that has already passed leads; one still ahead does not outrank a merge', () => {
   const gone = timelineVerdict(parse('today: 2027-06-20\nPress kit [takes: 2w..3w] [before: Publisher conference by 1w]\nPublisher conference 2027-07-10 [fixed]'), parseDate('2027-06-20'));
-  assert.equal(gone.line, 'Press kit: start by 12 Jun 2027 has passed (to finish 1 week before Publisher conference).');
+  assert.equal(gone.line, 'Press kit: start by 12 Jun 2027 has passed (to finish 1 week before Publisher conference; the even-odds date, 19 Jun, has passed too).');
   assert.equal(gone.fig, '12 Jun 2027');
   const ahead = timelineVerdict(parse(START_BY), T);
   assert.match(ahead.line, /^Fixed: Publisher conference|^Merge risk/);
@@ -92,4 +92,55 @@ test('the Forecast analysis summary carries the count and the tightest figure', 
   assert.equal(deadlineSummary(parse(CHAIN), T), 'Forecast analysis: 2 deadlines, tightest 87%');
   assert.equal(deadlineSummary(parse('A: a 2027-03 .. 2027-04'), T), 'Forecast analysis');
   assert.equal(deadlineSummary(parse(START_BY), T), 'Forecast analysis: 1 deadline, start by 12 Jun 2027');
+});
+
+/* ---- a start-by date that has passed is said once, in the same words, on every surface ---- */
+import {inspectorHTML} from '../inspector.js';
+import {dueLines, deadlineSentences} from '../deadline.js';
+import {timelineDeadlines} from '../render.js';
+
+const KIT = (today, extra = '') => `today: ${today}\nApp: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]\nPublisher conference 2027-07-10 [fixed]${extra}`;
+/* start by 12 Jun 2027, even odds 19 Jun 2027 */
+const EVEN_AHEAD = KIT('2027-06-15'), BOTH_GONE = KIT('2027-06-25'), AHEAD = KIT('2027-02-01');
+const day = s => parseDate(s);
+const kit = src => { const m = parse(src); return {m, it: m.items.find(i => i.label === 'Press kit'), today: m.today}; };
+const flat = svg => visible(svg).replace(/\s+\|\s+/g, ' ');   // a long line may wrap on a narrow page
+const SAID = 'Start by 12 Jun 2027 has passed';
+
+test('dueLines: a start-by already behind us says so; the even-odds date shows only if it is still ahead', () => {
+  let k = kit(EVEN_AHEAD);
+  assert.deepEqual(dueLines(k.it, k.today), [SAID, 'to finish 1 week before Publisher conference', '19 Jun still gives even odds']);
+  k = kit(BOTH_GONE);
+  assert.deepEqual(dueLines(k.it, k.today), [SAID, 'to finish 1 week before Publisher conference', 'even odds date 19 Jun has passed too']);
+  k = kit(AHEAD);
+  assert.deepEqual(dueLines(k.it, k.today), ['Start by 12 Jun 2027', 'to finish 1 week before Publisher conference', '19 Jun gives even odds']);
+});
+test('Deadlines list and verdict use the same sentence', () => {
+  const k = kit(BOTH_GONE);
+  const s = 'Press kit: start by 12 Jun 2027 has passed (to finish 1 week before Publisher conference; the even-odds date, 19 Jun, has passed too).';
+  assert.deepEqual(timelineDeadlines(k.m, k.today), [s]);
+  assert.equal(timelineVerdict(k.m, k.today).line, s);
+  assert.equal(deadlineSentences(kit(EVEN_AHEAD).m, day('2027-06-15'))[0], 'Press kit: start by 12 Jun 2027 has passed (to finish 1 week before Publisher conference; 19 Jun still gives even odds).');
+});
+test('inspector says it passed', () => {
+  const k = kit(BOTH_GONE), t = inspectorHTML(k.it, k.today).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(t, /Start by 12 Jun 2027 has passed/);
+  assert.match(t, /Even odds if started 19 Jun 2027 has passed too/);
+  assert.doesNotMatch(inspectorHTML(kit(AHEAD).it, day('2027-02-01')), /has passed/);
+});
+test('wide board, narrow relayout, Register, Copy PNG and deck say it in the same words', () => {
+  for(const src of [BOTH_GONE + '\nstyle: field', BOTH_GONE + '\nstyle: register']){
+    const m = parse(src);
+    for(const intent of ['live-wide', 'live-narrow', 'native'])
+      assert.match(flat(render(m, {...ctx, intent, today: m.today, width: intent === 'live-narrow' ? 390 : undefined}, null, {intent})), /Start by 12 Jun 2027 has passed to finish 1 week before Publisher conference even odds date 19 Jun has passed too/, intent + ' ' + src.slice(-8));
+    const pages = observatoryPages(m, {...ctx, today: m.today}).pages;
+    assert.ok(pages.length);
+    for(const p of pages) assert.match(flat(p.svg), /Start by 12 Jun 2027 has passed/, 'deck page');
+  }
+  const ahead = parse(AHEAD);
+  assert.match(flat(render(ahead, {...ctx, today: ahead.today}, null, {intent: 'live-wide'})), /Start by 12 Jun 2027 to finish/);
+});
+test('Markdown says it too', () => {
+  const k = kit(BOTH_GONE);
+  assert.match(toMarkdown(k.m, null, '', k.today), /Start by 12 Jun 2027 has passed; to finish 1 week before Publisher conference; even odds date 19 Jun has passed too/);
 });

@@ -120,7 +120,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
   }
   /* a deadline's lines need room to stay whole: widen the label column to the longest, but never past 42% of the width */
   if(!phone&&!slide&&!register&&model.items.some(it=>it.deadline)){
-    const f=font(type.body,noteSize),need=Math.max(...model.items.flatMap(it=>dueLines(it)).map(t=>measure(t,f)))+64;
+    const f=font(type.body,noteSize),need=Math.max(...model.items.flatMap(it=>dueLines(it,today)).map(t=>measure(t,f)))+64;
     rail=Math.max(rail,Math.min(need,inner*.42));
   }
   const plotX=M+rail+dateW*2+ (phone?0:28),plotW=phone?inner:W-M-plotX;
@@ -160,7 +160,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     if(it.after?.length&&(phone||(slide&&!register)))push('after '+afterNames(it),'after');
     if(register&&it.after?.length)push('After '+afterNames(it),'after');
     if(register&&it.derived)push('Takes '+takesText(it.takes),'takes');
-    for(const t of dueLines(it))push(t,'deadline');
+    for(const t of dueLines(it,today))push(t,'deadline');
     if(it.started!=null&&(slide||phone||register))push('Started '+fmtDay(it.started),'started');
     if(it.note)push(it.note,'note');
     if(state(it,today))push(state(it,today),'state');

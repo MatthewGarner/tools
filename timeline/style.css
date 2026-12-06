@@ -41,7 +41,8 @@ body{padding-top:0;font-family:'DM Sans',system-ui,sans-serif}
 .inspector-error{color:var(--err);line-height:1.4}
 .forecast-analysis{border-top:1px solid var(--border);padding:20px 28px;font-size:13px;color:var(--muted)}
 .forecast-analysis summary{cursor:pointer;color:var(--ink);width:fit-content;min-height:28px}
-@media (pointer:coarse),(max-width:520px){.forecast-analysis summary{min-height:44px;display:flex;align-items:center}}
+/* a list-item, not a flex box, so the same disclosure marker as the other details shows; padding makes the 44px */
+@media (pointer:coarse),(max-width:520px){.forecast-analysis summary{min-height:44px;box-sizing:border-box;padding-block:12px;line-height:20px}}
 .forecast-analysis p{max-width:100ch;line-height:1.65}
 .forecast-analysis h3{margin:18px 0 6px;font-size:13px;color:var(--ink)}
 .forecast-analysis ul{margin:0;padding:0;list-style:none;max-width:100ch;line-height:1.65}

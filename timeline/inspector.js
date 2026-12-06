@@ -2,7 +2,7 @@ import {fmtDay, fmtItemDay} from './parse.js';
 import {duration, takesText} from './duration.js';
 import {timingFacts} from './timing.js';
 import {decisionLead, leadDuration} from './lrm.js';
-import {gapPhrase, chanceText, againstDeadline} from './deadline.js';
+import {gapPhrase, chanceText, againstDeadline, startGone} from './deadline.js';
 import {actionIcon} from '../assets/action-icons.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = day => fmtDay(day, {month:false});
@@ -44,7 +44,10 @@ export function inspectorHTML(item, today, editing = false){
     html += group(fact('Started', date(timing.started)) + (timing.valid && Number.isInteger(timing.elapsedDays) ? fact(done ? 'Actual duration' : 'Elapsed', duration(timing.elapsedDays)) : ''));
   }
   if(item.derived) html += group(fact('Takes', takesText(item.takes)));
-  if(item.startBy) html += group(fact('Start by', date(item.startBy.p90Day)) + (item.startBy.single ? '' : fact('Even odds if started', date(item.startBy.p50Day))));
+  if(item.startBy){
+    const gone = startGone(item, today), oddsGone = !item.startBy.single && item.startBy.p50Day < today;
+    html += group(fact('Start by', date(item.startBy.p90Day) + (gone ? ' has passed' : '')) + (item.startBy.single ? '' : fact('Even odds if started', date(item.startBy.p50Day) + (gone && oddsGone ? ' has passed too' : ''))));
+  }
   else html += group(fixed ? fact('Fixed event',finishDate(item)) : done ? fact('Actual finish',finishDate(item)) : fact('P50 finish',fmtItemDay(item,'p50')) + fact(item.single ? 'Uncertainty' : 'P90 finish',item.single ? 'Not recorded' : fmtItemDay(item,'p90')));
   if(timing.valid && !done && Number.isInteger(timing.p50DurationDays)) html += group(fact('Total calendar duration',`${approximate?'Approximately ':''}${duration(timing.p50DurationDays)} at P50${item.single?'':` · ${duration(timing.p90DurationDays)} at P90`}`));
   if(!item.derived && item.after?.length) html += group(fact('Comes after', names(item.after)));

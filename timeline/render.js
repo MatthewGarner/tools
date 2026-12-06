@@ -7,7 +7,7 @@ import {resolveVerdict} from '../assets/verdict-core.js';
 import {decisionLead, leadDuration, leadReceipt, primaryDecisionLead} from './lrm.js';
 import {renderField} from './render-field.js';
 import {pc, approx, deadlineSentences, dueLines, deadlineStanding, worstDeadlineLine, deadlineCount} from './deadline.js';
-export {deadlineSentences as timelineDeadlines};
+export const timelineDeadlines = (model, today) => deadlineSentences(model, effToday(model, today));
 
 /* ONE today for every surface: the document's own `today:` when it has one, else the
    clock the caller passes. Applied at each public entry point, so no consumer can
@@ -180,7 +180,7 @@ export function timelineVerdict(model, today){
   const st = model.verdict == null ? deadlineStanding(model, today) : null;
   const ownLine = st && (st.kind === 'passed' || st.kind === 'startPassed' || (st.kind === 'chance' && st.tightestP < 0.9) || (!mb && !clock));
   if(ownLine){
-    const w = worstDeadlineLine(st), pre = w.line.slice(0, st.worst.label.length + 2);
+    const w = worstDeadlineLine(st, today), pre = w.line.slice(0, st.worst.label.length + 2);
     const tail = w.line.slice(pre.length), at = tail.indexOf(w.fig);
     const fig = uniqueFig(pre + tail.slice(0, at), w.fig, tail.slice(at + w.fig.length), w.fig);
     const more = [...(mb ? [mergeCopy(mb).brief] : []), ...parts.map(p => p.text)];
@@ -232,7 +232,7 @@ export function toMarkdown(model, diff, url, today){
         : fmtItemDay(it, 'p90')) + ' | ' +
       (showAfter ? cell((it.after || []).map(a => a.label).join(', ')) + ' | ' : '') +
       (showTakes ? (it.derived ? takesText(it.takes) : '') + ' | ' : '') +
-      (showDue ? cell(dueLines(it).join('; ')) + ' | ' : '') +
+      (showDue ? cell(dueLines(it, today).join('; ')) + ' | ' : '') +
       ((it.status || '') + (clock ? ' · decide by ' + fmtDay(clock.day) + ' (' + leadDuration(clock.leadDays) + ' lead)' : '')) + ' | ' +
       cell(it.note) + ' |');
   }

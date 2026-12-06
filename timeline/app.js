@@ -93,7 +93,7 @@ function doRefresh(){
   syncInspector();
   restorePending();
   $('readout').textContent = timelineReadout(model, effToday());
-  const due = timelineDeadlines(model);                    // its own group, one per line, worst first
+  const due = timelineDeadlines(model, effToday());                    // its own group, one per line, worst first
   $('deadlines').hidden = !due.length;
   document.querySelector('.forecast-analysis summary').textContent = deadlineSummary(model, effToday());
   $('deadlinelist').replaceChildren(...due.map(t => Object.assign(document.createElement('li'), {textContent: t})));
