@@ -185,3 +185,39 @@ test('fade given per year: the warning sends a yearly figure to calendar:', () =
   /* a unit that is not a year gets only the per-cycle advice */
   assert.ok(!/calendar/.test(parse(swap('fade', 'fade: 1.5 %/day')).warnings.join(' | ')));
 });
+
+/* ---------- polish 2026-12: a rate + warranty pair edits its total on the canvas ---------- */
+import {pairBudgetEdit} from '../edit-targets.js';
+const applyPair = (text, value) => {
+  const e = pairBudgetEdit(text, value);
+  const lines = text.split('\n');
+  lines[e.line] = e.next;
+  if(e.remove != null) lines.splice(e.remove, 1);
+  return lines.join('\n');
+};
+test('pair: the budget pill of a rate + warranty pair edits; the source states the same total, with no warning, and edits again', () => {
+  const text = withPair('cycles: 1.5/day   // datasheet', 'warranty: 20 years');
+  const m = parse(text);
+  const svg = render(m, simulate(m, N), ctx, {edit: true});
+  assert.ok(/data-field='budget'/.test(svg), 'the budget pill is an edit target');
+  const next = applyPair(text, '9000');
+  const m2 = parse(next);
+  assert.equal(m2.cycles.budget, 9000);
+  assert.equal(m2.cycles.years, 20);
+  assert.equal(m2.cycles.fromWarranty, undefined);
+  assert.deepEqual(m2.warnings, []);
+  assert.ok(/cycles: 9000 over 20yr\s+\/\/ datasheet/.test(next), next);
+  assert.ok(!/warranty/.test(next));
+  const again = next.split('\n').map(l => l.startsWith('cycles') ? editField(l, 'budget', '8000') : l).join('\n');
+  assert.equal(parse(again).cycles.budget, 8000);
+  assert.deepEqual(parse(again).warnings, []);
+  assert.equal(pairBudgetEdit(swap('cycles', 'cycles: 6000 over 15yr'), '5000'), null, 'not a pair: nothing to do');
+});
+
+test('range pills group thousands like the single-value pills, and still hand the bare number to the editor', () => {
+  const m = parse(swap('spread', 'spread: 1200..2500'));
+  const svg = render(m, simulate(m, N), ctx, {edit: true});
+  const t = svg.replace(/<[^>]+>/g, '|');
+  assert.ok(t.includes('1,200') && t.includes('2,500'), 'grouped on the canvas');
+  assert.ok(/data-raw='1200'[^>]*data-field='spreadLo'/.test(svg) && /data-raw='2500'[^>]*data-field='spreadHi'/.test(svg), 'bare in the edit target');
+});

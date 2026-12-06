@@ -14,7 +14,8 @@ const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swi
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => String(Number(Number(v).toPrecision(4)));
 /* the same grouping the receipt and the warnings use ("10,950"); display only, the edit targets keep the bare number */
-const group = v => numStr(v).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+const grp = s => String(s).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+const group = v => grp(numStr(v));
 const budgetLabel = cy => 'budget ' + group(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
 /* the charge pill prints the line as written: £/MWh numbers, or "45% of spread" */
 function chargeParts(model){
@@ -99,6 +100,7 @@ export function render(model, out, ctx, {edit = false} = {}){
 
   /* one capsule, two editable numbers: "key lo..hi" with lo/hi as separate targets */
   const rangePill = (x, y, key, loS, hiS, fieldBase, line, suffix = '') => {
+    const rawLo = loS, rawHi = hiS; loS = grp(loS); hiS = grp(hiS);   // shown grouped; the edit targets keep the bare numbers
     const mono = '600 12px -apple-system,sans-serif';
     const wKey = ctx.measure(key + ' ', mono), wLo = ctx.measure(loS, mono),
       wDots = ctx.measure('..', mono), wHi = ctx.measure(hiS + suffix, mono);
@@ -111,11 +113,11 @@ export function render(model, out, ctx, {edit = false} = {}){
     const gAttr = f => edit ? ' data-edit=\'num\' data-line=\'' + line + '\' data-raw=\'' + esc(f.raw) +
       '\' data-field=\'' + f.field + '\' style=\'cursor:text\' tabindex=\'0\' role=\'button\'' +
       ' aria-label=\'Edit ' + esc(key) + ' ' + (f.field.endsWith('Lo') ? 'low' : 'high') + ' value\'' : '';
-    parts.push('<g' + gAttr({raw: loS, field: fieldBase + 'Lo'}) + '>' +
+    parts.push('<g' + gAttr({raw: rawLo, field: fieldBase + 'Lo'}) + '>' +
       txt(x + 10 + wKey, y + 15, loS + (single ? suffix : ''), 12, C.ink, {weight: 600}) + '</g>');
     if(!single){
       parts.push(txt(x + 10 + wKey + wLo, y + 15, '..', 12, C.muted, {weight: 600}));
-      parts.push('<g' + gAttr({raw: hiS, field: fieldBase + 'Hi'}) + '>' +
+      parts.push('<g' + gAttr({raw: rawHi, field: fieldBase + 'Hi'}) + '>' +
         txt(x + 10 + wKey + wLo + wDots, y + 15, hiS + suffix, 12, C.ink, {weight: 600}) + '</g>');
     }
     return w + 8;
@@ -251,8 +253,8 @@ export function render(model, out, ctx, {edit = false} = {}){
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
     const fp = fadeParts(model);
     px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
-    /* a rate + warranty pair has no total on any line to edit: the pill is a plain readout (edit the rate or the warranty) */
-    px += pill(px, row1, budgetLabel(cy), cy.fromWarranty ? {col: C.ink} : {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
+    /* a rate + warranty pair has no total on any line: editing the pill states the total on the cycles line (edit-targets pairBudgetEdit) */
+    px += pill(px, row1, budgetLabel(cy), {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
     pill(px, row1, 'over ' + cy.years + 'yr', cy.fromWarranty
       ? {field: 'warrantyYears', raw: numStr(cy.years), line: ln('warranty')}   // the term lives on the warranty line
       : {field: 'years', raw: numStr(cy.years), line: ln('cycles')});

@@ -108,6 +108,10 @@ export const LEAVES_OUT = [
   'It’s one representative year: multi-year sequencing, debt covenants and path-dependence belong to a cashflow model, not this comparison.',
 ];
 
+/* What the merchant pills mean: lo and hi are the 5th and 95th percentiles of the one-year merchant revenue
+   the fitted distribution describes (see assets/quantile-grid.js). ONE sentence for canvas, markdown and page. */
+export const RANGE_KEY = 'P5 and P95 are the ends of your merchant range: one year in 20 comes in below P5, one in 20 above P95.';
+
 const pct = p => Math.round(p * 100) + '%';
 /* The ONE rounded figure for "how often": whole percent. The chip on the row and the verdict both read it,
    so they cannot disagree. (Years-in-10 was coarser: 4% and 14% both read "1 year in 10".) */

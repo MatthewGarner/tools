@@ -52,6 +52,23 @@ export function editField(line, field, value){
   return line.replace(new RegExp(N, 'g'), m => (++i === which) ? v : m);
 }
 
+/* A datasheet pair ("cycles: 1.5/day" + "warranty: 20 years") is read as one total, so the budget pill edits that total.
+   The one source form that states a total WITH its own term is "N over Yyr" (what a per-day line already becomes, above),
+   so the cycles line is rewritten to it and the warranty line, whose term has moved in, is removed: the parser would
+   otherwise warn that the warranty is not used. Returns null unless the text is such a pair. */
+export function pairBudgetEdit(text, value){
+  const m = parse(text);
+  if(!m.cycles || !m.cycles.fromWarranty || !/^-?\d+(\.\d+)?$/.test(String(value).trim())) return null;
+  const lines = text.split(/\r?\n/);
+  const at = k => lines.findIndex(l => new RegExp('^\\s*' + k + '\\s*:', 'i').test(l));
+  const c = at('cycles'), w = at('warranty');
+  if(c < 0 || w < 0) return null;
+  const ci = lines[c].search(/(^|\s)\/\/.*$/);
+  const cut = ci >= 0 ? lines[c].slice(0, ci).trimEnd().length : lines[c].length;
+  const next = lines[c].match(/^\s*cycles\s*:\s*/i)[0] + String(value).trim() + ' over ' + m.cycles.years + 'yr' + lines[c].slice(cut);
+  return {line: c, next, remove: w};
+}
+
 /* ---- structure edits: add / remove an optional key line (phone card menu) ----
    The text stays the model: adding an absent optional key inserts a real,
    editable line with a sensible default; removing one deletes the line and the

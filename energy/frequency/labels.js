@@ -43,7 +43,6 @@ export function placeTraceLabels(scene, frame, project, measure, size){
   right(F.nominalBand.label, F.nominalBand.frequency);
   if(F.limit) right(F.limit.label, F.limit.frequency);
   right(F.threshold.label, F.threshold.frequency);
-  if(scene.ghost){ const w = measure(scene.ghost.label); boxes.push(boxOf(sx(scene.ghost.nadir.time) - w / 2, sy(scene.ghost.nadir.frequency) - 10, w, size)); }
   const nx = sx(scene.nadir.time), ny = sy(scene.nadir.frequency);
   boxes.push({x0: nx - 4, x1: nx + 4, y0: ny - 4, y1: ny + 4});   // the nadir marker
 
@@ -60,7 +59,10 @@ export function placeTraceLabels(scene, frame, project, measure, size){
     boxes.push(boxOf(px, py, w, size));
     return {x: px, y: py};
   };
-  const out = {nadir: place(scene.nadir.label, nx - measure(scene.nadir.label) / 2, ny + size + 7)};
+  /* the ghost's own label is placed first (it names a line, so it keeps nearest to it), then the nadir and RoCoF around it */
+  const out = {};
+  if(scene.ghost) out.ghost = place(scene.ghost.label, sx(scene.ghost.nadir.time) - measure(scene.ghost.label) / 2, sy(scene.ghost.nadir.frequency) - 10);
+  out.nadir = place(scene.nadir.label, nx - measure(scene.nadir.label) / 2, ny + size + 7);
   if(scene.rocof) out.rocof = place(scene.rocof.label, sx(scene.rocof.to.time) + 8, sy(scene.rocof.to.frequency) + 4);
   byKey.set(key, out);
   return out;

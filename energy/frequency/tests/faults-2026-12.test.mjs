@@ -57,8 +57,8 @@ function recordSvg(scene){
 }
 
 function check(label, rec, scene){
-  const mine = rec.texts.filter(t => /^nadir /.test(t.s) || /^RoCoF /.test(t.s));
-  assert.equal(mine.length, scene.rocof ? 2 : 1, label + ': labels drawn');
+  const mine = rec.texts.filter(t => /^nadir /.test(t.s) || /^RoCoF /.test(t.s) || t.s === 'same grid, no battery');
+  assert.equal(mine.length, 1 + (scene.rocof ? 1 : 0) + (scene.ghost ? 1 : 0), label + ': labels drawn');
   const {x0, x1, y0, y1} = rec.frame;
   for(const t of mine){
     assert.ok(t.x0 >= x0 && t.x1 <= x1 && t.y0 >= y0 && t.y1 <= y1, label + ' "' + t.s + '" inside the plot: ' + JSON.stringify(t));
@@ -71,6 +71,6 @@ function check(label, rec, scene){
 
 for(const [name, scene] of SCENES){
   for(const [W, H] of [[1100, 380], [358, 260], [343, 260], [358, 300], [720, 320]])
-    test('frequency labels: ' + name + ' canvas ' + W + 'x' + H + ' keeps nadir and RoCoF labels clear', () => check(name + ' ' + W + 'x' + H, recordCanvas(scene, W, H), scene));
-  test('frequency labels: ' + name + ' svg export keeps nadir and RoCoF labels clear', () => check(name + ' svg', recordSvg(scene), scene));
+    test('frequency labels: ' + name + ' canvas ' + W + 'x' + H + ' keeps nadir, RoCoF and ghost labels clear', () => check(name + ' ' + W + 'x' + H, recordCanvas(scene, W, H), scene));
+  test('frequency labels: ' + name + ' svg export keeps nadir, RoCoF and ghost labels clear', () => check(name + ' svg', recordSvg(scene), scene));
 }
