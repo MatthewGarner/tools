@@ -4,7 +4,7 @@
    numbers of lines the parser made nothing of; such a page fires 'warnings-rendered' on `warns` each draw. */
 import {offer} from './recent-ui.js';
 
-export function mountAssistantItems({tool, editor, warns = document.getElementById('warns'), reset, copyOnly = false, unreadLines}){
+export function mountAssistantItems({tool, editor, warns = document.getElementById('warns'), reset, copyOnly = false, unreadLines, unreadWarnings}){
   if(copyOnly) return mountCopyOnly(tool);   // Rank: a table goes into the page's own paste box, so there is no source to paste into
   let copy, paste, unread;
   const loadCopy = () => (copy ||= import('./assistant-copy.js')), loadPaste = () => (paste ||= import('./assistant-paste.js'));
@@ -15,7 +15,7 @@ export function mountAssistantItems({tool, editor, warns = document.getElementBy
     'paste-source': () => {   // readText() is called inside the click and handed on
       const read = navigator.clipboard?.readText ? navigator.clipboard.readText() : Promise.reject();
       read.catch(() => {});
-      loadPaste().then(m => m.pasteSource({tool, editor, read, reset, unreadLines}), failed);
+      loadPaste().then(m => m.pasteSource({tool, editor, read, reset, unreadLines, unreadWarnings}), failed);
     },
   }});
   editor.view.dom.addEventListener('paste', e => {
@@ -24,8 +24,8 @@ export function mountAssistantItems({tool, editor, warns = document.getElementBy
     e.preventDefault(); e.stopPropagation();
     loadPaste().then(m => m.pasteOverAll(editor, text, reset), () => editor.setText(text));
   }, true);
-  const note = () => unread.then(m => m.syncUnreadNote({tool, warns, getText: editor.getText, unreadLines}), () => { unread = null; });
-  const wake = () => { if(unread) note(); else if(warns.children.length || unreadLines){ unread = import('./assistant-unread.js'); note(); } };
+  const note = () => unread.then(m => m.syncUnreadNote({tool, warns, getText: editor.getText, unreadLines, unreadWarnings}), () => { unread = null; });
+  const wake = () => { if(unread) note(); else if(warns.children.length || unreadLines || unreadWarnings){ unread = import('./assistant-unread.js'); note(); } };
   if(warns) new MutationObserver(wake).observe(warns, {childList: true});
   if(warns && unreadLines) warns.addEventListener('warnings-rendered', wake);
 }

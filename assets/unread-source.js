@@ -5,10 +5,9 @@
 
 /* What each tool's own warning says when it could not place a line (the text after `line N: `). A tool is absent when
    its parser reads any line as something (a ghost component, a group, an outcome, a node worth 0, a period heading, an
-   item) and so never says "not read". Tree, Wardley and Why do warn about those lines in words of their own (a node
-   worth 0, a ghost component, a top-level line taken as an outcome), so a pattern counts them. Bets, Map and Paths read
-   prose without a warning (a heading with no bets, a label with no position, a period heading with nothing under it) but
-   their `unread.js` lists those lines itself (`unreadLines`), so their pages hand mostlyUnread a function in place of a pattern. */
+   item): paths, wardley, tree and why, and Bets and Map. Their warnings, or what they parsed, also describe a legitimate
+   first draft (a list of bare component names, a list of outcomes, an outline with no values yet), so the page hands
+   mostlyUnread a function (`unreadLines`) in place of a pattern, and only the lines that are plainly prose count (`proseOnly`). */
 export const UNREAD = {
   proxy: /line ignored$/,
   roadmap: / — skipped$/,
@@ -17,10 +16,29 @@ export const UNREAD = {
   'energy/cycles': /^don’t know/,
   'energy/risk': /^don’t know/,
   case: /^not recognised\./,
+};
+
+/* The warning each prose-reading tool gives for a line it made nothing of. Used only through `warnedLines` + `proseOnly`. */
+export const PROSE_WARNING = {
   tree: /has no value — treated as 0$/,
   wardley: /has no position — ghost until/,
   why: /is top-level — treated as an outcome/,
 };
+/* the numbers of the lines whose warning matches `pattern` (a warning is `line N: ...`, or an object with a line) */
+export function warnedLines(warnings, pattern){
+  const out = [];
+  for(const w of warnings || []){ const m = SPAN.exec(textOf(w)); if(m && pattern.test(textOf(w).slice(m[0].length))) out.push(+m[1]); }
+  return out;
+}
+/* Plainly prose: a sentence (ends . ! ? or runs to nine words) or a Markdown marker (- * # 1.). A short label ("Offline store",
+   "Reader", "Bid for the contract") is what these tools hold when a first draft is a list of names, so it is never counted. */
+export const isProse = t => { t = String(t).trim(); return /^(?:[-*•#]+|\d+[.)])\s/.test(t) || /[.!?]$/.test(t) || t.split(/\s+/).length >= 9; };
+/* the measure a page hands mostlyUnread: its own list of unread lines (`unreadLines`), or the lines its parser warned about
+   (`unreadWarnings`: source to warnings, matched by PROSE_WARNING[tool]); either way only prose counts. null: no measure. */
+export const unreadMeasure = (tool, unreadLines, unreadWarnings) =>
+  unreadLines ? s => proseOnly(s, unreadLines(s))
+  : unreadWarnings && PROSE_WARNING[tool] ? s => proseOnly(s, warnedLines(unreadWarnings(s), PROSE_WARNING[tool])) : null;
+export const proseOnly = (source, numbers) => { const lines = String(source ?? '').split(/\r?\n/); return numbers.filter(n => isProse(lines[n - 1] ?? '')); };
 
 export const UNREAD_NOTE = name =>
   `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;

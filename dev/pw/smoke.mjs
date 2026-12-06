@@ -1051,12 +1051,12 @@ for(const theme of FLOW_THEMES){
     const link = '/fermi/#' + await encodeHash({f: 'a * b', v: {a: ['1', '2', 'auto'], b: ['3', '4', 'auto']}, t: '5', q: {value: 'How much?'}, u: {value: 'pounds'}});
     const run = async typed => {
       const g = await freshPage(link, theme);
-      await g.page.waitForTimeout(700);
+      await estimateSettled(g.page);
       const arrived = await g.page.locator('#tin').inputValue();
       await g.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
       if(typed) await g.page.locator('#tin').fill('6');
       await g.page.locator('#formula').fill('visitors * conversion');
-      await g.page.waitForTimeout(500);
+      await estimateSettled(g.page);
       const left = await g.page.evaluate(() => [document.querySelector('#tin').value, document.querySelector('#estimatequestion').value, document.querySelector('#estimateunit').value]);
       await g.page.close();
       return {arrived, left};
@@ -1070,7 +1070,7 @@ for(const theme of FLOW_THEMES){
     const hash = await encodeHash({a: {f: 'visits * rate / spend', v: v({spend: ['2', '5', 'auto']}), t: ''},
       b: {f: 'visits * rate / gap', v: v({gap: ['-1', '3', 'auto']}), t: ''}, on: 'A'});
     const cmp = await freshPage('/fermi/#' + hash, theme);
-    await cmp.page.waitForTimeout(900);
+    await estimateSettled(cmp.page);
     const warn = await cmp.page.locator('#warn').innerText();
     const verdict = await cmp.page.locator('#verdict').innerText();
     let copied = '';
@@ -1085,11 +1085,11 @@ for(const theme of FLOW_THEMES){
   // a malformed formula must ghost the prior result (not leave it reading as a current answer)
   check('fermi(' + theme + '): malformed formula ghosts the stale result', await (async () => {
     await page.locator('#formula').fill('a * * b');
-    await page.waitForTimeout(400);
+    await page.locator('#results.is-stale').waitFor({timeout: 5000}).catch(() => {});   // the state this check reads: the old result ghosted
     const staleShown = await page.locator('#results.is-stale').count() === 1
       && await page.locator('#err').evaluate(e => getComputedStyle(e).display !== 'none');
     await page.getByRole('button', {name: 'Weekly meeting, annual cost'}).click(); // restore
-    await page.waitForTimeout(400);
+    await estimateSettled(page);
     const cleared = await page.locator('#results.is-stale').count() === 0;
     return staleShown && cleared;
   })());
@@ -1111,14 +1111,14 @@ for(const theme of FLOW_THEMES){
   check('fermi(' + theme + '): input provenance survives hash reload and reaches the driver tree', await (async () => {
     await page.locator('#modeest').click();
     await page.getByRole('button', {name: 'Weekly meeting, annual cost'}).click();
-    await page.waitForTimeout(450);
+    await estimateSettled(page);
     const sources = page.locator('.vsource');
     await sources.nth(0).selectOption('snapshot');
     await sources.nth(1).selectOption('person');
     await page.waitForTimeout(550);
     const hash = await page.evaluate(() => location.hash);
     await page.goto(BASE + '/fermi/?smoke=provenance' + hash, {waitUntil: 'networkidle'});
-    await page.waitForTimeout(500);
+    await estimateSettled(page);
     await page.locator('#viewtree').click();
     const text = await page.locator('#driverwrap svg').textContent() || '';
     return /Data snapshot/.test(text) && /One person's estimate/.test(text);
@@ -1145,27 +1145,27 @@ for(const theme of FLOW_THEMES){
   })());
   check('fermi(' + theme + '): cashflow mode renders NPV verdict', await (async () => {
     await page.locator('#modecf').click();
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => /NPV P50/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').count() === 1
       ? await page.locator('#cfwrap svg').innerHTML() : '';
     return /NPV P50/.test(svg) && /payback/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
   check('fermi(' + theme + '): runway example flips the framing', await (async () => {
     await page.getByRole('button', {name: 'Runway'}).click();
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => /RUNWAY/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
     return /RUNWAY/.test(svg) && /month \d+/.test(svg);
   })());
   check('fermi(' + theme + '): geared example renders the financing card', await (async () => {
     await page.getByRole('button', {name: 'Geared build (levered IRR)'}).click();
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => /FINANCING VERDICT/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
     return /FINANCING VERDICT/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
   check('fermi(' + theme + '): cashflow svg decodes as an image', await svgDecodes(page, '#cfwrap svg'));
   check('fermi(' + theme + '): estimate mode restores untouched', await (async () => {
     await page.locator('#modeest').click();
-    await page.waitForTimeout(400);
+    await page.locator('#formula').waitFor({state: 'visible', timeout: 5000}).catch(() => {});
     return await page.locator('#formula').isVisible() && !(await page.locator('#cfwrap').isVisible());
   })());
   check('fermi(' + theme + '): no console errors', errors.length === 0);
@@ -1195,7 +1195,7 @@ if(scope.wants("fermi")){
 /* fermi, a divisor whose range crosses zero: the page says there is no single answer instead of "Probably around" */
 if(scope.wants("fermi")){
   const {page, errors} = await freshPage('/fermi/');
-  await page.waitForTimeout(500);
+  await estimateSettled(page);
   await page.locator('#reviewp50').click();
   await page.getByRole('button', {name: 'Edit formula & ranges'}).click();
   await page.locator('#formula').waitFor({state: 'visible'});
@@ -1206,7 +1206,7 @@ if(scope.wants("fermi")){
     const row = page.locator('.vrow', {has: page.locator('.vname', {hasText: new RegExp('^' + name + '$')})});
     await row.locator('.vlo').fill(lo); await row.locator('.vhi').fill(hi);
   }
-  await page.waitForTimeout(900);
+  await estimateSettled(page);
   const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
   check('fermi: a divisor crossing zero is called "No single answer", naming it',
     /^“No single answer: price_a − price_b is below zero in \d+% of runs and above it in \d+%/.test(verdict) && !/Probably around/.test(verdict));
@@ -2268,6 +2268,35 @@ if(scope.wants("rank")){
   check('rank drag: the recorder saw frames across the drag (' + gaps.length + ')', gaps.length >= 20);
   check('rank drag: no frame gap over 50 ms at 4x CPU throttling (best of ' + attempts.length + ': worst ' + worst.toFixed(1) + ' ms)', worst <= 50);
   check('rank drag: no console errors', errors.length === 0);
+}
+
+/* ---- every copy control says what happened, granted or refused, in a status region (role=status) and not only on its own label ----
+   Success: "... copied". Refused: "Copy blocked", naming Download where the control has one. Gauge's results controls (a live session)
+   and its join link share this wiring and are not reached here. */
+for(const tool of ['timeline', 'roadmap', 'map', 'wardley', 'gauge', 'why', 'bets', 'tree', 'paths', 'proxy']){
+  if(!scope.wants(tool)) continue;
+  for(const mode of ['granted', 'denied']){
+    const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    await ctx.addInitScript(mode => {
+      const ok = mode === 'granted', refuse = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+      Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+        write: ok ? async items => { for(const i of items) for(const t of i.types) await i.getType(t); } : refuse, writeText: ok ? async () => {} : refuse, readText: async () => ''}});
+    }, mode);
+    const page = await ctx.newPage();
+    await page.goto(BASE + '/' + tool + '/', {waitUntil: 'networkidle'});
+    await page.locator('#preview svg, svg').first().waitFor();
+    await page.waitForTimeout(600);
+    const ids = await page.evaluate(() => [...document.querySelectorAll('button[id^=copy]')].filter(b => !b.disabled && !b.closest('[hidden]') && !/2$|link$/.test(b.id)).map(b => b.id));
+    check(`${tool} (${mode}): the page has copy controls to try (${ids.join(', ')})`, ids.length >= 1);
+    for(const id of ids){
+      await page.evaluate(() => document.querySelectorAll('[role=status]').forEach(e => { if(!e.closest('.cm-editor') && e.id !== 'warns') { e.textContent = ''; if(e.classList.contains('export-status')) e.hidden = true; } }));
+      await page.evaluate(id => document.getElementById(id).click(), id);
+      const said = await page.waitForFunction(() => { for(const e of document.querySelectorAll('[role=status]')) if(!e.closest('.cm-editor') && !e.hidden && /cop|clipboard/i.test(e.textContent)) return e.textContent.trim(); return false; }, null, {timeout: 4000}).then(h => h.jsonValue()).catch(() => '');
+      check(`${tool} #${id} (${mode}): says so in a status region ("${said}")`, mode === 'granted' ? /copied/i.test(said) : /blocked|unavailable/i.test(said));
+      if(await page.evaluate(() => !!document.querySelector('dialog[open]'))) await page.keyboard.press('Escape');
+    }
+    await ctx.close();
+  }
 }
 
 console.log(results.join('\n'));

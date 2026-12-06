@@ -6,7 +6,7 @@ import {handoffHref, handoffMeta} from '../assets/handoff.js';
 import {renderForm, collectValues} from './render-form.js';
 import {renderOverlay} from './render-overlay.js';
 import {startPoll, randomHex} from './relay-client.js';
-import {wireExports} from '../assets/exports.js';
+import {wireExports, announceExport} from '../assets/exports.js';
 import {onThemeChange} from '../assets/app-common.js';
 import {paintMetrics} from '../assets/verdict.js';
 import {encodeHash} from '../assets/series.js';
@@ -150,6 +150,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
       $('joinlink').select();
     }
     $('copylink').textContent = copied ? 'Copied' : 'Select link to copy';
+    announceExport(copied ? 'Link copied — paste it to the room.' : 'Copy blocked — the link is selected; copy it by hand.', $('linkstatus'));
     setTimeout(() => { $('copylink').textContent = 'Copy'; }, 1800);
   });
 
@@ -349,6 +350,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
 
   wireExports({
     buttons: {dlsvg: $('dlsvg2'), dlpng: $('dlpng2'), copypng: $('copypng2'), copymd: $('copymd2')},
+    status: $('exportstatus2'),
     getSvg: () => responses2 ? delphiSvg(model, responses, responses2, ctx)
       : responses ? renderOverlay(model, sessionStats(model, responses), ctx()) : null,
     getMarkdown: () => responses2 ? delphiMd(model, responses, responses2)

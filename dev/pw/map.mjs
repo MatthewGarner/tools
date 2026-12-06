@@ -172,6 +172,20 @@ for(const width of [390, 360]){
     edge.svg <= edge.host + 0.5 && edge.widest <= edge.host + 0.5 && edge.widest <= edge.view);
   await narrow.close();
 }
+/* Copy PNG says what happened in a status region a screen reader hears (role=status, #exportstatus), as Bets, Tree and Paths do, and
+   not only by changing the button's own label for two seconds. Map, Why and Wardley had no such region. */
+for(const tool of ['map', 'why', 'wardley']){
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+  const p = await ctx.newPage();
+  await p.goto(BASE + '/' + tool + '/', {waitUntil: 'networkidle'});
+  await p.locator('#preview svg').first().waitFor();
+  await p.evaluate(() => { window.__png = null; Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {write: async items => { window.__png = (await items[0].getType('image/png')).size; }, writeText: async () => {}}}); });
+  await p.locator('#copypng').click();
+  const said = await p.waitForFunction(() => { const s = document.getElementById('exportstatus'); return s && !s.hidden && s.textContent.trim() ? s.textContent.trim() : false; }, null, {timeout: 8000}).then(h => h.jsonValue()).catch(() => '');
+  check(`${tool}: Copy PNG puts a PNG on the clipboard (${await p.evaluate(() => window.__png)} bytes)`, (await p.evaluate(() => window.__png)) > 1000);
+  check(`${tool}: Copy PNG says so in a status region ("${said}")`, /^PNG copied/.test(said) && await p.locator('#exportstatus').getAttribute('role') === 'status');
+  await ctx.close();
+}
 check('suite: no console errors', errors.length === 0);
 if(errors.length) results.push(...errors.slice(0, 3));
 console.log(results.join('\n'));

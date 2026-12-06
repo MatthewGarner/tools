@@ -26,7 +26,7 @@ import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {inspectorHTML} from './inspector.js';
 import {mountActionIcons} from '../assets/action-icons.js';
-import {wireExports, flashButton} from '../assets/exports.js';
+import {wireExports, flashButton, announceExport} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
@@ -354,8 +354,8 @@ $('topremortem').addEventListener('click', async () => {
 $('copymd').addEventListener('click', async () => {
   if(!model) return;
   const md = toMarkdown(model, currentDiff(), location.href, effToday());
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); announceExport('Markdown copied — paste into your doc.'); }
+  catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', md); }
 });
 /* fingers open at 100% zoom — pan so the first upcoming milestone lands ~30% in
    (TODAY stays in view when it's close), not the empty left board. Falls back to

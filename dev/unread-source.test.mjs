@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mostlyUnread, UNREAD, UNREAD_NOTE} from '../assets/unread-source.js';
+import {mostlyUnread, UNREAD, UNREAD_NOTE, PROSE_WARNING, warnedLines, proseOnly, isProse} from '../assets/unread-source.js';
 
 const any = /not read/;
 const lines = n => Array.from({length: n}, (_, i) => 'text ' + (i + 1)).join('\n');
@@ -72,10 +72,9 @@ for(const tool of Object.keys(UNREAD)){
   });
 }
 test('the tools with a pattern are named here, so a tool left out is a decision and not an accident', () =>
-  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline', 'tree', 'wardley', 'why']));
+  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/cycles', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline']));
 
-/* Tree, Wardley and Why read a line of prose as something (a node worth 0, a ghost component, an outcome) but say so in a
-   warning of their own, so a pattern names it. A meeting note about a reading app is the foreign document here. */
+/* A meeting note about a reading app: the foreign document for every tool that reads prose as something. */
 const meeting = `Reading app sync, Tuesday
 
 Attendees: Priya, Tom, Aisha
@@ -89,10 +88,27 @@ Next steps
 - Tom to fix sync
 - Revisit bookmarks in the spring
 `;
-for(const tool of ['tree', 'wardley', 'why']){
-  test(`${tool}: a meeting note reads as mostly unread`, async () => {
+/* ...and a legitimate first draft is not: each tool's own way of starting is a list of short names. */
+const drafts = {
+  wardley: 'title: Lantern platform\nReader\nLibrary\nSync\nOffline store\nPayments\nCloud hosting\n',
+  why: 'Improve 90-day retention\nGrow paid readers\nReduce support load\nShip the offline library\nFix sync\n',
+  tree: 'Bid for the contract\n  Bid\n    Win\n    Lose\n  No bid\n  Partner\n',
+  paths: 'title: Lantern plan\nLaunch prep\nBeta\nStore review\n  Fix the login bug\n  Write release notes\n  Ask for feedback\n',
+  bets: 'Growth\n  Referral flow\n  Paid acquisition\nPlatform\n  Sync rewrite\n  Search\n',
+  map: 'title: Lantern\nReader trust\nOffline mode\nSearch\nPayments\nBookmarks\n',
+};
+test('the prose test: sentences and Markdown markers count, short labels never do', () => {
+  for(const t of ['We talked about the offline library.', '- Tom to fix sync', '# Q2 build choice', '1. First', 'a b c d e f g h i']) assert.equal(isProse(t), true, t);
+  for(const t of ['Offline store', 'Reader', 'Attendees: Priya, Tom, Aisha', 'Reading app sync, Tuesday', 'Bid for the contract']) assert.equal(isProse(t), false, t);
+});
+for(const tool of ['why', 'wardley', 'tree', 'paths', 'bets', 'map']){
+  test(`${tool}: the meeting note is mostly unread; a legitimate first draft is not`, async () => {
     const {parse} = await import(ROOT + tool + '/parse.js');
-    assert.equal(mostlyUnread(meeting, parse(meeting).warnings.map(text), UNREAD[tool]), true, tool);
+    const measure = tool === 'paths' || tool === 'bets' || tool === 'map'
+      ? (await import(ROOT + tool + '/unread.js')).unreadLines : null;
+    const lines = src => proseOnly(src, measure ? measure(parse(src)) : warnedLines(parse(src).warnings, PROSE_WARNING[tool]));
+    assert.equal(mostlyUnread(meeting, [], lines), true, tool + ' meeting note');
+    assert.equal(mostlyUnread(drafts[tool], [], lines), false, tool + ' first draft: ' + JSON.stringify(lines(drafts[tool])));
   });
 }
 
@@ -110,11 +126,10 @@ Sam
 `;
 for(const tool of ['bets', 'map', 'paths']){
   test(`${tool}: a status email reads as mostly unread; the shipped examples and the starter do not`, async () => {
-    const {parse} = await import(ROOT + tool + '/parse.js'), {unreadLines} = await import(ROOT + tool + '/unread.js'), measure = src => unreadLines(parse(src));
+    const {parse} = await import(ROOT + tool + '/parse.js'), {unreadLines} = await import(ROOT + tool + '/unread.js'), measure = src => proseOnly(src, unreadLines(parse(src)));
     assert.equal(mostlyUnread(prose, [], measure), true, tool + ' prose');
     /* Paths reads "Key: value" lines as items with a lane, so a Markdown list of them is read; only prose and bare lines are not */
     if(tool !== 'paths') assert.equal(mostlyUnread(note, [], measure), true, tool + ' markdown note');
-    assert.equal(mostlyUnread(meeting, [], measure), true, tool + ' meeting note');
     const own = [example(tool)];
     own.push((await import(ROOT + tool + '/starter.js')).STARTER);
     if(tool === 'map') for(const e of (await import(ROOT + 'map/examples.js')).EXAMPLES) own.push(e.src);

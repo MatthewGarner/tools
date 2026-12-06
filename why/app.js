@@ -313,4 +313,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'why', editor});
+mountAssistantItems({tool: 'why', editor, unreadWarnings: source => parse(source).warnings});

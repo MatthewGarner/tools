@@ -775,4 +775,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'palette', 'accent', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'tree', editor});
+mountAssistantItems({tool: 'tree', editor, unreadWarnings: source => parse(source).warnings});

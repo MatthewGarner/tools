@@ -3,7 +3,7 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, snapshots, saved roadmaps, import, exports, drag, boot. */
 import {onThemeChange, renderWarningList, measure, isDark, themeColors, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
-import {wireExports, flashButton} from '../assets/exports.js';
+import {wireExports, flashButton, announceExport} from '../assets/exports.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {renderChapter, renderChapterPages} from './chapter-svg.js';
 import {chapterHero as focusHeroIndex, chapterNativeWidth, layoutChapter} from './chapter-layout.js';
@@ -1098,7 +1098,8 @@ $('copymd').addEventListener('click', async () => {
   try{
     await navigator.clipboard.writeText(markdown);
     flashButton($('copymd'), 'Copied', 1500);
-  }catch(e){ prompt('Copy this:', markdown); }
+    announceExport('Markdown copied — paste into your doc.');
+  }catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', markdown); }
 });
 
 /* ---------- snapshot wiring (shared) ---------- */

@@ -12,7 +12,7 @@ import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {applyLineOps} from '../assets/editor-common.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
-import {wireExports} from '../assets/exports.js';
+import {wireExports, announceExport} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
@@ -425,8 +425,8 @@ wireExports({
 $('copymd').addEventListener('click', async () => {
   if(!model) return;
   const md = toMarkdown(model, layoutMap(model, {measure, intent: 'native', geom: GEOM}), location.href);
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); announceExport('Markdown copied — paste into your doc.'); }
+  catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', md); }
 });
 function flash(id, msg, ms){
   const b = $(id), was = b.textContent;
@@ -455,4 +455,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'verdict']);
 
 mountModelLink({getState: () => ({t:editor.getText(),e:ws.collapsed()?0:1})});
-mountAssistantItems({tool: 'wardley', editor});
+mountAssistantItems({tool: 'wardley', editor, unreadWarnings: source => parse(source).warnings});

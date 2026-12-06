@@ -283,8 +283,16 @@ for(const [view, options, phone] of CONTEXTS){
 }
 
 /* ---- Paths, Wardley, Tree, Why (and Map again) read a line of prose as something, so a meeting note about a reading app
-   drew no "not read" line and a status that never said so. The same note, pasted at both widths, now gets both. ---- */
+   drew no "not read" line and a status that never said so. The same note, pasted at both widths, now gets both, and a
+   legitimate first draft (a list of short names, which these tools hold) gets neither. ---- */
 {
+  const drafts = {
+    paths: 'title: Lantern plan\nLaunch prep\nBeta\nStore review\n  Fix the login bug\n  Write release notes\n  Ask for feedback\n',
+    wardley: 'title: Lantern platform\nReader\nLibrary\nSync\nOffline store\nPayments\nCloud hosting\n',
+    tree: 'Bid for the contract\n  Bid\n    Win\n    Lose\n  No bid\n  Partner\n',
+    why: 'Improve 90-day retention\nGrow paid readers\nReduce support load\nShip the offline library\nFix sync\n',
+    map: 'title: Lantern\nReader trust\nOffline mode\nSearch\nPayments\nBookmarks\n',
+  };
   const meeting = `Reading app sync, Tuesday\n\nAttendees: Priya, Tom, Aisha\n\nWe talked about the offline library. Priya thinks the download queue is the main risk.\nTom will look at the sync bug before the next release.\nAisha wants to cut the bookmarks redesign for now.\n\nNext steps\n- Priya to write up the queue problem\n- Tom to fix sync\n- Revisit bookmarks in the spring\n`;
   for(const [section, path, name] of [['paths', BASE + '/paths/', 'Paths'], ['wardley', BASE + '/wardley/', 'Wardley'], ['tree', BASE + '/tree/', 'Tree'], ['why', BASE + '/why/', 'Why'], ['map', BASE + '/map/', 'Map']]){
     for(const [view, options, phone] of CONTEXTS){
@@ -300,6 +308,11 @@ for(const [view, options, phone] of CONTEXTS){
       ok(`${where}: a pasted meeting note says most of it was not read (${await status(page)})`, (await status(page)).includes(`Most of it was not read as ${name} syntax.`));
       await page.locator('[data-unread-note]').waitFor({state: 'attached'});
       ok(`${where}: and the line points at Copy syntax for an assistant`, (await page.locator('[data-unread-note]').textContent()) === line(name));
+      await installClipboard(page, {text: drafts[section]});
+      await fileMenuItem(page, 'Paste source', phone);
+      ok(`${where}: a first draft of short names takes the line away`, !!(await until(async () => (await page.locator('[data-unread-note]').count()) === 0, {timeout: 6000})));
+      await page.waitForTimeout(1200);   // KEPT SETTLE: the status waits a quiet 250ms after the list stops changing
+      ok(`${where}: and the status does not say it was not read ("${await status(page)}")`, !(await status(page)).includes('not read'));
       ok(`${where}: no console or page errors`, errors.length === 0);
       await context.close();
     }
