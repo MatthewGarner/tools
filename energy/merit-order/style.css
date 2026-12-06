@@ -83,6 +83,9 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
    radius dropped, top/bottom hairlines kept). */
 @media (max-width:640px){
   .card{margin-inline:-16px;border-inline:none;border-radius:0;padding-inline:12px}
+  /* one rhythm: the first and last line of a card sit 22px in, as the gap between cards does (the metrics' and picker's own margins made 40 and 34) */
+  .card > :first-child{margin-top:0}
+  .card > :last-child{margin-bottom:0}
 }
 
 /* The whole 44px lane is interactive; the visible track remains 4px. It is --mg-muted, not --track:
