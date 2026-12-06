@@ -165,6 +165,21 @@ await page.emulateMedia({media:'screen'});
   await rail.locator('#editsource').click();await until(async()=>(await state()).editor);
   const open=await state();
   check('Edit source opens the rail, reports expanded and shows the tab that closes it',open.editor&&open.expanded==='true'&&open.tab);
+  /* With the rail open the chevron that closes it has room beside the text it sits against (the other workspace tools leave
+     28px from its centre to the first text) and reads in the page's ink at rest, in both themes. */
+  for(const scheme of ['light','dark']){
+    await rail.emulateMedia({colorScheme:scheme});
+    await rail.mouse.move(640,4);await rail.waitForTimeout(500);   // KEPT SETTLE: the chevron's opacity eases back from hover (workspace.css .railtab transition)
+    const geo=await rail.evaluate(()=>{const tab=document.getElementById('railtab'),t=tab.getBoundingClientRect(),cx=t.left+t.width/2,cs=getComputedStyle(tab);
+      let left=Infinity;const w=document.createTreeWalker(document.querySelector('.stage'),NodeFilter.SHOW_TEXT);
+      for(let n=w.nextNode();n;n=w.nextNode()){if(!n.textContent.trim()||!n.parentElement.checkVisibility())continue;const r=document.createRange();r.selectNodeContents(n);
+        for(const q of r.getClientRects())if(q.width>0&&q.top<t.bottom&&q.bottom>t.top&&q.left>cx)left=Math.min(left,q.left);}
+      const num=c=>c.match(/[\d.]+/g).map(Number),mix=(a,b,k)=>a.slice(0,3).map((v,i)=>v*k+b[i]*(1-k)),lum=c=>{const[f]=[v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}];return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
+      const ink=num(cs.color),bg=num(getComputedStyle(document.getElementById('workspace')).backgroundColor),seen=mix(ink,bg,+cs.opacity),a=lum(seen),b=lum(bg);
+      return{gap:left-cx,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),opacity:cs.opacity};});
+    check(`case ${scheme}: the open rail's chevron has 24px or more to the text beside it (${geo.gap.toFixed(1)}px)`,geo.gap>=24);
+    check(`case ${scheme}: the chevron reads at 4.5:1 or better at rest (${geo.contrast.toFixed(2)}:1, opacity ${geo.opacity})`,geo.contrast>=4.5);
+  }
   await rail.locator('#railtab').click();await until(async()=>!(await state()).editor);await until(async()=>(await state()).focus==='editsource').catch(()=>{});
   const shut=await state();
   check('closing from the tab hides it again and returns focus to Edit source',!shut.tab&&shut.expanded==='false'&&shut.focus==='editsource');
