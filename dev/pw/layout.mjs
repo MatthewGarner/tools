@@ -582,6 +582,103 @@ scope.unscoped();
     (gaps.length ? ' — missing ' + gaps.join('; ') : ''), gaps.length === 0);
 }
 
+/* Roadmap Fit. A generated axis plus an undated column makes five or more columns the ordinary plan, and the time grid
+   used to keep its native width there (2306px for five) and pan silently under a Fit control. Fit now holds the whole
+   artefact in the pane for up to seven columns at 1280, with type no smaller than 0.7 of its designed size (the floor
+   Fit itself enforces: FIT_READABILITY_FLOOR); past that the page says the plan is too wide, never a silent pan. */
+if(scope.wants('/roadmap/')){
+  const DOC = n => 'title: Reading app roadmap\nlinks: https://tracker.example/browse/{key}\nhorizons: quarterly from Q1 2027 x' + (n - 1) + ', Later\n' +
+    'Q1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\n' +
+    'Q2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam] [needs: LAN-101]\nPlatform: Accessibility audit fixes [key: LAN-180] [fixed: 2027-06-28] -- regulator\'s deadline\n' +
+    'Later\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n';
+  for(const cols of [4, 5, 7, 8]){
+    const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + '/roadmap/#' + Buffer.from(DOC(cols), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await page.locator('#preview svg[data-chapter-layout="grid"]').waitFor();
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      let min = Infinity;
+      for(const t of svg.querySelectorAll('text, tspan')){
+        if(!t.textContent.trim()) continue;
+        const fs = parseFloat(getComputedStyle(t).fontSize) || 0;
+        if(fs) min = Math.min(min, fs * scale);
+      }
+      const note = document.querySelector('#fitnote');
+      return {pans: pv.scrollWidth - pv.clientWidth, minText: min, cols: document.querySelectorAll('#preview svg [data-cell^="0|"], #preview svg [data-cell]').length, note: !!note && !note.hidden,
+        fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
+    });
+    check('roadmap Fit at 1280: ' + cols + ' columns, Fit selected', m.fit === 'true');
+    if(cols <= 7){
+      check('roadmap Fit at 1280: ' + cols + ' columns show their whole width with no sideways scroll (overflow ' + m.pans + 'px)', m.pans <= 1);
+      check('roadmap Fit at 1280: ' + cols + ' columns keep type at 0.7 of its designed size or more (smallest ' + m.minText.toFixed(1) + 'px)', m.minText >= 10.4);
+      check('roadmap Fit at 1280: ' + cols + ' columns need no too-wide note', !m.note);
+    } else {
+      check('roadmap Fit at 1280: ' + cols + ' columns cannot fit, and the page says so instead of panning silently', m.note && m.pans > 1);
+    }
+    check('roadmap Fit at 1280: ' + cols + ' columns, no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
+/* The status note (paste confirmation, copied link) must not sit over a control the reader reaches for next. At 1280 the
+   Roadmap Register has its grouping picker straight under the header, which the note used to cover; Timeline and Bets
+   share the shell, so they are held to the same rule. */
+for(const {path, hash, tool, label} of [
+  {path: '/roadmap/', tool: 'roadmap', label: 'Roadmap Register', hash: '#' + Buffer.from('style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\n', 'utf8').toString('base64')},
+  {path: '/timeline/', tool: 'timeline', label: 'Timeline', hash: ''},
+  {path: '/bets/', tool: 'bets', label: 'Bets', hash: ''},
+]){
+  if(!scope.wants(path)) continue;
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
+  await page.waitForTimeout(600);
+  const hits = await page.evaluate(() => {
+    const status = document.querySelector('.tool-status');
+    status.textContent = 'Source replaced (12 lines). Undo brings the last one back. 2 warnings: open the source to read them.';
+    const s = status.getBoundingClientRect();
+    return [...document.querySelectorAll('main button, main a[href], main select, main input, main summary, main [role="button"]')]
+      .filter(el => el.checkVisibility?.() !== false)
+      .map(el => ({el, r: el.getBoundingClientRect()}))
+      .filter(({r}) => r.width > 0 && r.height > 0 && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top)
+      .map(({el}) => (el.id || el.textContent.trim().slice(0, 20) || el.tagName));
+  });
+  check(label + ' at 1280: the status note covers no control (' + (hits.join(', ') || 'none') + ')', hits.length === 0);
+  check(label + ' at 1280: no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* The Register's grouping (lane, outcome, status, owner) was hidden on a phone, so grouping by owner there meant editing the
+   source. It sits under the view picker now, each choice a 44px target, and the choice changes what is drawn. */
+if(scope.wants('/roadmap/')){
+  const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+  const page = await context.newPage();
+  const errors = trackErrors(page);
+  const src = 'style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\nNext\nCore: Streaks [owner: Sam]\nLater\nCore: Widget\n';
+  await page.goto(BASE + '/roadmap/#' + Buffer.from(src, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+  await page.locator('#preview svg').waitFor();
+  const owner = page.locator('#grouppicker [data-group="owner"]');
+  const shown = await owner.isVisible();
+  check('roadmap phone: the grouping picker is on screen under the Register', shown);
+  if(shown){
+    const box = await owner.boundingBox(), others = await page.locator('#grouppicker button:visible').count();
+    check('roadmap phone: each grouping choice is a 44px target (' + Math.round(box.height) + 'px high, ' + Math.round(box.width) + 'px wide)', box.height >= 44 && box.width >= 44);
+    check('roadmap phone: lane, outcome, status and owner are all offered (' + others + ')', others === 4);
+    check('roadmap phone: the picker stays inside the screen', box.x >= 0 && box.x + box.width <= 390);
+    await owner.click();
+    await page.waitForFunction(() => /No owner/.test(document.querySelector('#preview svg')?.textContent || ''));
+    const text = await page.evaluate(() => document.querySelector('#preview svg').textContent);
+    check('roadmap phone: choosing By owner groups the Register by owner and keeps it on one screen width', /Priya/.test(text) && /No owner/.test(text) &&
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    check('roadmap phone: By owner pressed', await owner.getAttribute('aria-pressed') === 'true');
+  }
+  check('roadmap phone: no console errors', errors.length === 0);
+  await context.close();
+}
+
 console.log(results.join('\n'));
 await browser.close();
 scope.report('layout', {...tally(results), min: 146});   // ~90% of 162 measured 2026-08-18 (was 189 of 211; the shared-module walk narrowed to the deep three, and the review restored the round-trip and width floor to all thirteen)

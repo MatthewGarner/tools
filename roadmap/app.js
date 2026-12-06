@@ -6,7 +6,7 @@ import {onThemeChange, renderWarningList, measure, isDark, themeColors, slugify,
 import {wireExports, flashButton} from '../assets/exports.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {renderChapter, renderChapterPages} from './chapter-svg.js';
-import {chapterHero as focusHeroIndex, chapterNativeWidth} from './chapter-layout.js';
+import {chapterHero as focusHeroIndex, chapterNativeWidth, layoutChapter} from './chapter-layout.js';
 import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import {offer as provide} from '../assets/recent-ui.js';
@@ -22,7 +22,7 @@ import {moveItem} from './edit.js';
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {autoloadExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
-import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
+import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
@@ -118,12 +118,28 @@ function makeDiff(model){
 /* ---------- refresh loop ---------- */
 let model = null, lastSvg = '', hashTimer = null, inboundHandoff = null, boardWindowStart = null, gridStack = false, boardCapacityLast = null;
 let sourceReady = false;
-let previousStageWidth = 0;
+let previousStageWidth = 0, fitReflowing = false;
 let inspectedIdentity = null, inspectOpener = null, inspectionSource = null;
 let fadeNext = false;   // set on a view switch or a what-if flip: the next render cross-fades (shared motion.js 'fade')
 let flipNext = false;   // set on a drop so the next render FLIP-glides cards (shared FLIP)
 const previewEl = $('preview');
 function renderWidth(){ return narrowWidth(previewEl); }
+/* Fit holds the artefact to its readable scale (FIT_READABILITY_FLOOR of its designed size). A reader whose pane is
+   narrower than that asks of the native width is given the time grid laid out for the pane: columns narrower, titles
+   stepping down no further than FIT_TITLE_DROP_MAX px (22px titles stay at 16px or more, which is 0.7 of their size).
+   Returns the width to lay out for, or 0 when the native width already fits. */
+const FIT_TITLE_DROP_MAX = 6;
+function fitReflows(nativeWidth, narrow){
+  if(narrow || !(ws.collapsed() || ws.reading())) return 0;
+  const pane = previewEl.clientWidth;
+  return pane >= 520 && pane < nativeWidth * FIT_READABILITY_FLOOR ? pane : 0;
+}
+/* When even the reflowed grid cannot reach that floor, say so rather than pan under a control that reads Fit. */
+function syncFitNote(m, cannotFit){
+  const note = $('fitnote');
+  note.hidden = !cannotFit;
+  if(cannotFit) note.textContent = 'This plan has ' + m.horizons.length + ' columns, too many to fit at a readable size in this width. Scroll sideways, or switch to Horizons, which pages through them.';
+}
 function shouldGridStack(m){
   if(!m || (m.style && m.style !== 'grid')) return false;
   const width = previewEl.getBoundingClientRect().width;
@@ -405,14 +421,11 @@ function syncStylePicker(m){
     narrowNote.hidden = true;
   }
 }
-/* The Register grouping control remains desktop-only to protect the narrow
-   authoring toolbar. Phone Register still honours `group: outcome`; this only
-   limits where the lens is switched, never what the selected lens renders. */
+/* The Register grouping control is offered at every width: on a phone it takes its own row under the view picker
+   (see the composition bar's CSS), because grouping by owner or status is otherwise reachable only by editing the source. */
 function syncGroupPicker(m){
   const el = $('grouppicker');
-  const w = renderWidth();                 // number only <520, else undefined
-  const narrow = !!w && w < 520;
-  const show = m.style === 'register' && !narrow;
+  const show = m.style === 'register';
   el.hidden = !show;
   if(!show) return;
   const active = m.group || 'lane';
@@ -541,10 +554,20 @@ function doRefresh(){
     const liveCtx = {colors: themeColors(), measure, diff: makeDiff(model), dark: isDark(), edit: true, today: todayISO(), textBets: model.bets, coarse: !finePointer(), boardWindow: model.style === 'board' ? boardWindowFor(model) : null};
     const nativeWidth = model.style === 'board' ? 1440 : chapterNativeWidth(model);
     // Source authoring reflows to the available stage; exports keep native width.
-    const authorWidth = !ws.collapsed() && !ws.reading() ? Math.min(nativeWidth, previewEl.clientWidth) : nativeWidth;
-    let svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
+    // So does Fit when the reader's pane is too narrow to show the native width at the readable scale: the time grid
+    // is laid out for the pane instead of being scaled below the floor (and then panned under a control that says Fit).
+    const reflowFit = fitReflows(nativeWidth, narrow);
+    const authorWidth = reflowFit || (!ws.collapsed() && !ws.reading() ? Math.min(nativeWidth, previewEl.clientWidth) : nativeWidth);
+    let svg, fitFits = true;
+    if(reflowFit){
+      const layout = layoutChapter(projected, {...liveCtx, width:authorWidth});
+      fitFits = !layout.wordsBreak && !(layout.titleDrop > FIT_TITLE_DROP_MAX);
+      svg = fitFits ? renderChapter(projected, {...liveCtx, width:authorWidth, layout}) : renderChapter(projected, {...liveCtx, width:nativeWidth});
+    } else svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
     /* a word that cannot fit the squeezed pane is never cut: keep the natural width and let the pane pan */
     if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
+    syncFitNote(model, reflowFit && !fitFits);
+    fitReflowing = !!reflowFit;
     if(svg !== lastSvg){
       // drop-reorder / date edits glide cards to their new home (shared FLIP,
       // keyed data-key=title, zoom-scale-aware). Gated to drops via flipNext.
@@ -1484,7 +1507,7 @@ new ResizeObserver(() => {
   const capacityChanged = model?.style === 'board' && boardCapacity(model) !== boardCapacityLast;
   // Inspector margins only change zoom in reading view. Replacing the SVG
   // there would detach the card that regains focus when its receipt closes.
-  if((widthChanged && !ws.collapsed() && !ws.reading()) || next !== gridStack || capacityChanged){ gridStack = next; rerender(); }
+  if((widthChanged && (!ws.collapsed() && !ws.reading() || fitReflowing)) || next !== gridStack || capacityChanged){ gridStack = next; rerender(); }
 }).observe(previewEl);
 
 /* ---------- boot: hash > localStorage > empty ---------- */

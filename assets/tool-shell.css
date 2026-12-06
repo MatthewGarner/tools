@@ -43,6 +43,9 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 .tool-examples[hidden]{display:none}
 .tool-status{position:absolute;right:0;top:calc(100% + 4px);z-index:70;box-sizing:border-box;max-width:min(320px,calc(100vw - 32px));margin:0;padding:8px 12px;border:1px solid var(--mg-line);background:var(--mg-paper);color:var(--mg-ink);font:400 13px/1.4 var(--mg-sans);pointer-events:none;box-shadow:0 10px 28px rgb(0 0 0 / .14)}
 .tool-status:empty{display:none}
+/* Where the stage has a toolbar straight under the header (wide pages) the note stands in the title row, left of File and Share,
+   so it never covers a control the reader reaches for next. Narrower pages keep it under the row, where there is room. */
+@media(min-width:900px){.tool-status{left:0;right:160px;top:0;display:flex;align-items:center;min-height:48px;max-width:none;box-shadow:none}.tool-status:empty{display:none}}
 .tool-titlerow :focus-visible,.tool-work :focus-visible{outline:2px solid var(--mg-accent);outline-offset:2px}
 .tool-menu :focus-visible{outline-offset:-2px}
 /* Your work panel: title and Close pinned, body scrolls */

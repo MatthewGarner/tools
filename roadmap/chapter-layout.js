@@ -65,6 +65,7 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
    the 12.5px facts under it, so the title stays the loudest line on a card. Words that still break are
    reported (`wordsBreak`) and the page keeps the natural width instead. Exports never take this path. */
 const TITLE_FLOOR = 14;
+const SQUEEZED_COLUMN_MIN = 170;   // a squeezed time grid gives up its side rail for lane names across the top below this column width
 export function layoutChapter(model, ctx = {}){
   const squeezed = !ctx.slide && ctx.width >= 520 && ctx.width < chapterNativeWidth(model) && !ctx.layoutProbe;
   if(!squeezed) return layoutOnce(model, ctx);
@@ -188,7 +189,8 @@ function layoutOnce(model, ctx = {}){
       const kw = kb ? Math.max(...kb.lines.map(t => measure(t, kb.font)), 0) : 0;
       let ob = item.owner ? text((kb ? '· ' : '') + item.owner, contentW, meta) : null;
       const ow = ob ? Math.max(...ob.lines.map(t => measure(t, ob.font)), 0) : 0;
-      const sg = kb ? measure('a a', kb.font) - measure('aa', kb.font) : 0;
+      /* the live key is a link and its focus ring (2px, 2px out) would touch the dot after it: leave room for it there only */
+      const sg = kb ? measure('a a', kb.font) - measure('aa', kb.font) + (ctx.edit && !ctx.slide && item.link ? 4 : 0) : 0;
       let ox = kw + sg, oy = cursor;
       if(kb && ob && kw + sg + ow > contentW){ ob = text(item.owner, contentW, meta); ox = 0; oy = cursor + kb.lines.length * kb.step; }
       if(kb) blocks.push({...kb, x:0, y:cursor, kind:'key'});
@@ -319,6 +321,11 @@ function layoutOnce(model, ctx = {}){
     const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
     const shares=hasKey&&hasOwner?[.33,.115,.11,.13,.115,.20]:hasKey?[.38,.115,.13,.115,.26]:hasOwner?[.38,.12,.13,.115,.255]:[.43,.13,.13,.31];
     const kinds=['title',...(hasKey?['key']:[]),...(hasOwner?['owner']:[]),'lane','horizon','status'];
+    /* the Horizon column is wide enough for the longest horizon name at this set's type size (the title column gives up the
+       difference), so a name like "Not planned" is never split across two lines; one longer than a sixth of the table still wraps */
+    const hCol=kinds.indexOf('horizon');
+    const hNeed=Math.max(0,...sourceModel.horizons.map(name=>measure(name,fontSpec(type.body,meta,400))))+28;
+    if(hNeed/inner>shares[hCol]){const take=Math.min(hNeed/inner,.17)-shares[hCol];shares[hCol]+=take;shares[0]-=take;}
     const widths=shares.map(f=>inner*f);
     const names=kinds.map(k=>({title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'}[k]));
     let cx=margin;
@@ -376,12 +383,15 @@ function layoutOnce(model, ctx = {}){
     const longLanes=railLanes.some(l=>text(l,182,28,{family:type.display}).lines.length>3);
     /* squeezed: the lane column is at least as wide as its longest word; if that is too much of the pane the names run across the top */
     const laneWord=ctx.titleDrop!==undefined?Math.max(0,...railLanes.flatMap(l=>String(l).split(/\s+/)).map(w=>measure(w,fontSpec(type.display,28,type.displayWeight)))) + 30:0;
-    const wideLane=ctx.titleDrop!==undefined && laneWord>inner*.3;
-    const rail=!longLanes && !wideLane && railLanes.some(Boolean)?Math.min(210,Math.max(inner*.16,laneWord)):0;
-    const gx=margin+rail, nH=model.horizons.length;
+    const nH=model.horizons.length;
     /* undated columns (after a generated axis) sit past a visible break, so they never read as the next period */
     const dCount=model.timeAxis&&Number.isInteger(model.datedCount)?Math.min(nH,model.datedCount):nH;
     const brk=dCount>0&&dCount<nH?(ctx.slide?32:40):0;
+    /* squeezed with many columns: a side rail would leave the columns too narrow for a card, so the lane names run across the top */
+    const railBeside=Math.min(210,Math.max(inner*.16,laneWord));
+    const wideLane=ctx.titleDrop!==undefined && (laneWord>inner*.3 || (railLanes.some(Boolean) && (inner-railBeside-brk)/nH<SQUEEZED_COLUMN_MIN));
+    const rail=!longLanes && !wideLane && railLanes.some(Boolean)?railBeside:0;
+    const gx=margin+rail;
     const cw=(inner-rail-brk)/nH, colX=h=>gx+h*cw+(brk&&h>=dCount?brk:0);
     let headerH=0;
     if(ctx.slide){

@@ -390,7 +390,9 @@ swimlanes, WIP limits, and a deck export.
     on or before the end of the last dated period (`"Data export" is in Later but is fixed for 30 Nov 2027`); a date
     beyond the axis says nothing about undated work. A date already past (against
     `date:` when it is readable, else today) warns; done and dropped items stay quiet.
-  - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
+  - `-- note` optional subtitle or commentary beneath the item title. Every `[tag]` is read only before the note
+    (and before `-> url`): square brackets after ` -- ` are plain words, so `-- see the [needs: design] thread` records
+    no need. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
     `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
     the title and status, as the app writes it. A trailing `xN` at the very end of the line
