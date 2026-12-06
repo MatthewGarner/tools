@@ -44,7 +44,7 @@ export function beforePanel(model, item, apply){
       pop.append(b); btns.push(b);
     };
     const field = document.createElement('input');
-    field.type = 'text'; field.value = gap; field.placeholder = 'Gap before it, like 2w (optional)';
+    field.type = 'text'; field.value = gap; field.placeholder = 'Gap, like 2w';
     field.setAttribute('aria-label', 'Gap before the fixed date, like 2w or 10d');
     field.style.cssText = 'margin:2px;padding:10px;font:inherit;font-size:16px;min-height:44px;box-sizing:border-box;border:1px solid var(--border);background:var(--card);color:var(--ink)';
     const commit = () => {
