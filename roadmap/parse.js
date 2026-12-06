@@ -2,15 +2,68 @@
 import {parseProjectionBasis} from '../assets/projection-basis.js';
 export const DEFAULT_HORIZONS = ['Now', 'Next', 'Later'];
 export const STATUS_ALIASES = {
-  'done':'done', 'shipped':'done',
-  'doing':'doing', 'in-progress':'doing', 'wip':'doing', 'started':'doing',
-  'risk':'risk', 'at-risk':'risk',
+  'done':'done', 'shipped':'done', 'complete':'done', 'completed':'done',
+  'doing':'doing', 'in-progress':'doing', 'in progress':'doing', 'wip':'doing', 'started':'doing',
+  'risk':'risk', 'at-risk':'risk', 'at risk':'risk',
   'blocked':'blocked', 'stuck':'blocked',
 };
+/* Words that mean "nothing to flag": accepted silently, written nowhere. */
+export const QUIET_STATUS = new Set(['on track', 'on-track', 'not started', 'not-started', 'todo', 'to do', 'to-do', 'planned']);
+const statusKey = tag => String(tag).trim().toLowerCase().replace(/\s+/g, ' ');
+export const isStatusWord = tag => !!STATUS_ALIASES[statusKey(tag)] || QUIET_STATUS.has(statusKey(tag));
 export const STATUS_LABEL = {done:'Done', doing:'In progress', risk:'At risk', blocked:'Blocked'};
 export const PALETTE_NAMES = ['ocean', 'slate', 'ember', 'plum'];
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* The shapes of the non-status tags, shared by the parser and the editor's highlighter so
+   what the editor calls recognised can never drift from what the parser accepts. */
+export const TAG_BET = /^bet\s*:\s*(.+)$/i;
+export const TAG_COND = /^(if|unless)\s+(.+)$/i;
+export const TAG_NEEDS = /^needs\s*:\s*(.*)$/i;
+export const TAG_FIXED = /^fixed\s*:\s*(.*)$/i;
+/* 'status' | 'bet' | 'cond' | 'needs' | 'fixed' for a bracket tag the parser takes without a warning; null otherwise */
+export function classifyTag(text){
+  const tag = String(text).trim();
+  if(isStatusWord(tag)) return 'status';
+  let m;
+  if((m = tag.match(TAG_BET))){
+    const words = m[1].trim().split(/\s+/).filter(Boolean);
+    const last = words.length >= 2 ? words[words.length - 1].toLowerCase() : null;
+    const name = last === 'won' || last === 'lost' ? words.slice(0, -1).join(' ') : words.length === 1 ? words[0] : '';
+    return /^[a-z0-9-]+$/i.test(name) && !/^(won|lost)$/i.test(name) ? 'bet' : null;
+  }
+  if((m = tag.match(TAG_COND))) return /^[a-z0-9-]+$/i.test(m[2].trim()) ? 'cond' : null;
+  if((m = tag.match(TAG_NEEDS))) return m[1].trim() ? 'needs' : null;
+  if((m = tag.match(TAG_FIXED))) return parseFixedDate(m[1]) ? 'fixed' : null;
+  return null;
+}
+
+/* A fixed date: `2027-11-30`, `2027-11`, `30 Nov 2027`, `Nov 2027` (full month names too).
+   The tool writes ISO back; a month alone means "by the end of that month". */
+const MONTH_FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const monthNo = name => {
+  const l = String(name).toLowerCase();
+  if(l === 'sept') return 9;
+  return l.length >= 3 ? MONTH_FULL.findIndex(f => f.startsWith(l)) + 1 : 0;
+};
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const two = n => String(n).padStart(2, '0');
+export function parseFixedDate(value){
+  const s = String(value ?? '').trim();
+  let m, y, mo, d = null;
+  if((m = s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/))){ y = +m[1]; mo = +m[2]; d = m[3] ? +m[3] : null; }
+  else if((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))){ d = +m[1]; mo = monthNo(m[2]); y = +m[3]; }
+  else if((m = s.match(/^([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))){ mo = monthNo(m[1]); y = +m[2]; }
+  else return null;
+  if(!(mo >= 1 && mo <= 12) || y < 1900 || y > 2200) return null;
+  if(d !== null && (d < 1 || d > daysIn(y, mo))) return null;
+  const month = MONTHS[mo - 1];
+  return {iso: y + '-' + two(mo) + (d === null ? '' : '-' + two(d)), precision: d === null ? 'month' : 'day', y, m: mo, d,
+    label: (d === null ? '' : d + ' ') + month + ' ' + y};
+}
+/* the last day a fixed date allows, as YYYY-MM-DD */
+const fixedDeadline = f => f.y + '-' + two(f.m) + '-' + two(f.d === null ? daysIn(f.y, f.m) : f.d);
 
 export function genHorizons(spec){
   const m = spec.match(/^(monthly|quarterly)\s+from\s+(.+?)\s*x\s*(\d+)$/i);
@@ -281,9 +334,79 @@ function forkTier(model){
     ' on the ' + b.display + ' bet — the plan forks there, and says so.'};
 }
 
+/* ---------- verdict: what is held up (dependencies) ----------
+   A need that is [risk] or [blocked] (so never done) and has at least one live,
+   not-done dependent. Links inside a needs cycle read unresolved and never speak;
+   an item that never runs in this world neither waits nor holds anyone up. */
+const FLAG_WORD = {risk: 'at risk', blocked: 'blocked'};
+function heldUp(model){
+  const items = model.items, byNeed = new Map();
+  items.forEach((it, i) => {
+    if(it.status === 'done' || it.worldState === 'dropped') return;
+    for(const n of it.needs || []){
+      const need = items[n.index];
+      if(n.cycle || !FLAGGED.has(need.status) || need.worldState === 'dropped') continue;
+      if(!byNeed.has(n.index)) byNeed.set(n.index, []);
+      byNeed.get(n.index).push(i);
+    }
+  });
+  return byNeed;
+}
+function dependencyTier(model){
+  const byNeed = heldUp(model);
+  if(!byNeed.size) return null;
+  const ranked = [...byNeed.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
+  const [needIdx, waiting] = ranked[0], need = model.items[needIdx];
+  const fig = plural(waiting.length, 'item');
+  const others = ranked.length - 1;
+  return {fig, line: fig + ' ' + (waiting.length === 1 ? 'waits' : 'wait') + ' on ' + need.title + ', which is ' + FLAG_WORD[need.status] +
+    (others ? ' — ' + others + ' other flagged ' + (others === 1 ? 'item also holds' : 'items also hold') + ' up work.' : '.')};
+}
+
+/* A fixed date the plan runs past: the earliest date speaks (ties by source line). */
+function missedFixedTier(model){
+  const late = model.items.filter(it => missesFixed(model, it))
+    .sort((a, b) => fixedDeadline(a.fixed).localeCompare(fixedDeadline(b.fixed)) || a.srcLine - b.srcLine);
+  if(!late.length) return null;
+  const it = late[0];
+  return {fig: it.fixed.label, line: it.title + ' is planned to finish after its fixed date, ' + it.fixed.label + '.'};
+}
+/* A fixed item that waits, directly or through a chain, on something at risk or blocked. */
+function fixedWaitTier(model){
+  const items = model.items;
+  const cand = items.map((it, i) => ({it, i})).filter(({it}) => it.fixed && it.status !== 'done' && it.worldState !== 'dropped')
+    .sort((a, b) => fixedDeadline(a.it.fixed).localeCompare(fixedDeadline(b.it.fixed)) || a.it.srcLine - b.it.srcLine);
+  for(const {it, i} of cand){
+    const seen = new Set([i]); let queue = [i];
+    while(queue.length){
+      const next = [];
+      for(const q of queue) for(const n of items[q].needs || []){
+        if(n.cycle || seen.has(n.index)) continue;
+        seen.add(n.index);
+        const need = items[n.index];
+        if(need.status === 'done' || need.worldState === 'dropped') continue;
+        if(FLAGGED.has(need.status))
+          return {fig: it.fixed.label, line: it.title + ' is fixed for ' + it.fixed.label + ' and waits on ' + need.title + ', which is ' + FLAG_WORD[need.status] + '.'};
+        next.push(n.index);
+      }
+      queue = next;
+    }
+  }
+  return null;
+}
+
 export function roadmapVerdict(model){
   if(!model || !model.items || !model.items.length) return null;
   const first = model.horizons[0];
+
+  /* a commitment date the plan misses, then one that rests on flagged work */
+  const missed = missedFixedTier(model) || fixedWaitTier(model);
+  if(missed) return missed;
+
+  /* 0 — work held up: something still to do waits on a need that is at risk or
+     blocked. It outranks the WIP limit; with no needs written it never speaks. */
+  const held = dependencyTier(model);
+  if(held) return held;
 
   /* 1 — a column over its declared wip limit: the limit is a plan the author
      already made, so breaking it outranks everything else. The worst column
@@ -346,7 +469,7 @@ export function roadmapVerdict(model){
    independently recoverable settings. Returning an error for any malformed
    clause lets parse() discard the WHOLE value instead of accidentally
    presenting a partial world as the plan's basis. */
-export function parse(text){
+export function parse(text, opts = {}){
   const model = {title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
     lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'ocean', accent:null, font:'Chapter',
     style:null, focus:undefined, timeAxis:false, bets:{}, verdict:null, group:'lane', basis:null};
@@ -433,8 +556,8 @@ export function parse(text){
          "group" collide with this key and vanish (spec's data-loss vector). */
       else if(key === 'group'){
         const g = val.toLowerCase();
-        if(g === 'lane' || g === 'outcome') model.group = g;
-        else model.warnings.push('line ' + (ln+1) + ': group: wants lane or outcome — reading lane');
+        if(g === 'lane' || g === 'outcome' || g === 'status') model.group = g;
+        else model.warnings.push('line ' + (ln+1) + ': group: wants lane, outcome or status — reading lane');
       }
       else {
         const gen = genHorizons(val);
@@ -481,15 +604,18 @@ export function parse(text){
     if(laneMatch){ lane = laneMatch[1].trim(); line = laneMatch[2].trim(); }
 
     let status = null, betTag = null, condTag = null;
+    const needRefs = [];
+    let fixedTag = null;
     line = line.replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
       const tag = tagRaw.trim();
-      const s = STATUS_ALIASES[tag.toLowerCase()];
+      const s = STATUS_ALIASES[statusKey(tag)];
       if(s){ status = s; return ''; }   // status stays LAST-wins — deliberately unlike bet/cond below
+      if(QUIET_STATUS.has(statusKey(tag))) return '';   // "on track", "todo": nothing to say, nothing written
 
       /* [bet: name] / [bet: name won|lost] — the fork itself. First bet token on
          a line wins; a second is a duplicate and warns rather than silently
          overwriting (a resolution must not be clobbered by a stray later token). */
-      const betM = tag.match(/^bet\s*:\s*(.+)$/i);
+      const betM = tag.match(TAG_BET);
       if(betM){
         const rest = betM[1].trim();
         const words = rest.split(/\s+/).filter(Boolean);
@@ -543,7 +669,7 @@ export function parse(text){
       }
 
       /* [if name] / [unless name] — at most one condition per item; first wins. */
-      const condM = tag.match(/^(if|unless)\s+(.+)$/i);
+      const condM = tag.match(TAG_COND);
       if(condM){
         const when = condM[1].toLowerCase();
         const name = condM[2].trim();
@@ -577,6 +703,35 @@ export function parse(text){
       if(condBare){
         const when = condBare[1].toLowerCase();
         model.warnings.push('line ' + (ln+1) + ': [' + when + '] needs a bet name — like [' + when + ' reminders]');
+        return '';
+      }
+
+      /* [needs: Title of another item] — repeat it for several. Resolved after every
+         line is read (a title may name an item further down). */
+      const needsM = tag.match(TAG_NEEDS) || (/^needs$/i.test(tag) ? ['', ''] : null);
+      if(needsM){
+        const ref = needsM[1].trim();
+        if(ref) needRefs.push(ref);
+        else model.warnings.push('line ' + (ln+1) + ': [needs:] names no item — like [needs: Sync engine rewrite] — ignored');
+        return '';
+      }
+      /* [fixed: 2027-11-30] — one per item; a commitment date, not a hint */
+      const fixedM = tag.match(TAG_FIXED) || (/^fixed$/i.test(tag) ? ['', ''] : null);
+      if(fixedM){
+        const when = parseFixedDate(fixedM[1]);
+        if(!when) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027 — ignored');
+        else if(fixedTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line ignored — first wins');
+        else fixedTag = when;
+        return '';
+      }
+      const fixedNear = tag.match(/^fixed\s+(\S.*)$/i);
+      if(fixedNear){
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — did you mean "[fixed: ' + fixedNear[1].trim() + ']"? — ignored');
+        return '';
+      }
+      const needsNear = tag.match(/^needs\s+(\S.*)$/i);
+      if(needsNear){
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — did you mean "[needs: ' + needsNear[1].trim() + ']"? — ignored');
         return '';
       }
 
@@ -655,6 +810,7 @@ export function parse(text){
     if(!model.lanes.includes(lane)) model.lanes.push(lane);
     model.items.push({lane, h: currentH, title: line, note, status, url,
       span, declaredSpan, spanEnd, srcLine: ln,
+      needRefs, needs: [], waiters: [], fixed: fixedTag,
       bet: betTag ? {name: betTag.name, outcome: betTag.outcome} : null,
       cond: condTag ? {name: condTag.name, when: condTag.when} : null});
   }
@@ -681,18 +837,147 @@ export function parse(text){
      re-appends warnings, so a what-if preview can never disagree with the text
      world about what's wrong with the text (see deriveWorld's comment). */
   buildBets(model);
+  resolveNeeds(model);
   const baked = deriveWorld(model, {});
   model.items = baked.items;
   model.bets = baked.bets;
   model.warnings.push(...baked.warnings);
-  /* group: outcome only means anything on the register — checked once, here,
+  checkFixed(model, opts.today || new Date().toISOString().slice(0, 10));
+  /* group: outcome and group: status only mean anything on the register — checked once, here,
      after style/horizons (which set timeAxis) are both fully resolved,
      because group: may be written before either in the config block. */
-  if(model.group === 'outcome'){
+  if(model.group === 'outcome' || model.group === 'status'){
     const eff = model.style || 'grid';
     if(eff !== 'register') model.warnings.push('group: only affects the register view');
   }
   return model;
+}
+
+/* Where a fixed date falls on a GENERATED axis, as a column index (negative before the
+   axis, past its end after it); null on a named axis, which has no calendar to compare. */
+function dateColumn(model, f){
+  if(!model.timeAxis) return null;
+  const first = String(model.horizons[0]);
+  let m;
+  if((m = first.match(/^Q([1-4])\s*(\d{4})$/i))) return (f.y * 4 + Math.floor((f.m - 1) / 3)) - (+m[2] * 4 + (+m[1] - 1));
+  if((m = first.match(/^([A-Za-z]{3,})\s+(\d{4})$/)) && monthNo(m[1])) return (f.y * 12 + f.m - 1) - (+m[2] * 12 + monthNo(m[1]) - 1);
+  return null;
+}
+/* the column an item's plan ends in, counting the part that runs off the board */
+const lastColumn = it => it.h + Math.max(1, it.declaredSpan || it.span || 1) - 1;
+/* true when the plan ends in a later column than the one holding the fixed date */
+function missesFixed(model, it){
+  if(!it.fixed || it.status === 'done' || it.worldState === 'dropped') return false;
+  const col = dateColumn(model, it.fixed);
+  return col !== null && lastColumn(it) > col;
+}
+
+/* Fixed dates against the plan: planned past the date (generated axis only), and a date
+   already past relative to `date:` (when readable) or today. Runs after the world is
+   baked, so work that never runs and finished work stay quiet. */
+function checkFixed(model, today){
+  const ref = parseFixedDate(model.dateStr);
+  const refIso = ref ? (ref.d === null ? ref.iso + '-01' : ref.iso) : today;
+  for(const it of model.items){
+    if(!it.fixed || it.status === 'done' || it.worldState === 'dropped') continue;
+    if(missesFixed(model, it)){
+      const last = lastColumn(it);
+      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" runs to ' +
+        (it.spanEnd || model.horizons[Math.min(last, model.horizons.length - 1)]) + ' but is fixed for ' + it.fixed.label);
+    }
+    if(fixedDeadline(it.fixed) < refIso)
+      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" is fixed for ' + it.fixed.label + ', which is already past (' + refIso + ')');
+  }
+}
+
+/* Levenshtein distance, stopping early once it must exceed `max`. */
+function editDistance(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length: b.length + 1}, (_, j) => j);
+  for(let i = 1; i <= a.length; i++){
+    const cur = [i];
+    for(let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/* [needs: …] references → item links. The reference is another item's TITLE,
+   case-insensitive and trimmed; with no exact match, the one item whose title
+   starts with it. Sets, per item, `needs` ([{index, title, status, cycle?}], source
+   order) and `waiters` ([{index, title}] — who waits on it). Every problem is a
+   soft, line-numbered warning and the link is simply not made. Links inside a
+   cycle are kept (the author wrote them) but flagged, and read unresolved for
+   ordering. World-dependent facts (a needed item dropped by its bet) are deriveWorld's. */
+function resolveNeeds(model){
+  const items = model.items;
+  if(!items.some(it => it.needRefs.length)) return;
+  const key = t => t.trim().toLowerCase();
+  const lower = items.map(it => key(it.title));
+  const lineList = idx => idx.map(i => items[i].srcLine + 1).join(', ');
+  items.forEach((it, from) => {
+    for(const ref of it.needRefs){
+      const r = key(ref);
+      let hits = lower.flatMap((t, i) => t === r ? [i] : []);
+      if(!hits.length) hits = lower.flatMap((t, i) => t.startsWith(r) ? [i] : []);
+      if(hits.length > 1){
+        model.warnings.push('line ' + (it.srcLine + 1) + ': "' + ref + '" matches more than one item (lines ' + lineList(hits) + ') — need ignored');
+      } else if(hits.length === 1){
+        const to = hits[0];
+        if(to === from) model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs itself — need ignored');
+        else {
+          /* `refs` keeps the words each link was written with, so an editor can tell which tags a link came from */
+          const have = it.needs.find(n => n.index === to);
+          if(have) have.refs.push(ref); else it.needs.push({index: to, title: items[to].title, status: items[to].status, refs: [ref]});
+        }
+      } else {
+        const near = items.filter((o, i) => i !== from).map(o => o.title).find(t => editDistance(r, key(t), 2) <= 2);
+        model.warnings.push('line ' + (it.srcLine + 1) + ': no item titled "' + ref + '"' +
+          (near ? ' — did you mean "' + near + '"?' : '') + ' — need ignored');
+      }
+    }
+  });
+  items.forEach((it, from) => it.needs.forEach(n => items[n.index].waiters.push({index: from, title: it.title})));
+
+  /* cycles: a link u→v is in a cycle when v reaches u again */
+  const reach = (start, goal) => {
+    const seen = new Set(), stack = [start];
+    while(stack.length){
+      const u = stack.pop();
+      for(const n of items[u].needs){
+        if(n.index === goal) return true;
+        if(!seen.has(n.index)){ seen.add(n.index); stack.push(n.index); }
+      }
+    }
+    return false;
+  };
+  const named = new Set();
+  items.forEach((it, u) => it.needs.forEach(n => {
+    if(!reach(n.index, u)) return;
+    n.cycle = true;
+    if(named.has(u)) return;
+    /* one warning per cycle, spoken from its earliest line: walk it round */
+    const members = items.map((_, i) => i).filter(i => i === u || (reach(u, i) && reach(i, u)));
+    members.forEach(i => named.add(i));
+    const first = members.reduce((a, b) => items[b].srcLine < items[a].srcLine ? b : a);
+    const path = [first];
+    for(let cur = first, guard = 0; guard < members.length; guard++){
+      const nxt = items[cur].needs.find(x => members.includes(x.index) && (x.index === first || !path.includes(x.index)));
+      if(!nxt) break;
+      path.push(nxt.index); cur = nxt.index;
+      if(cur === first) break;
+    }
+    model.warnings.push('line ' + (items[first].srcLine + 1) + ': "' + items[first].title + '" sits in a needs cycle (' +
+      path.map(i => items[i].title).join(' → ') + ') — those links read unresolved');
+  }));
+
+  items.forEach(it => it.needs.forEach(n => {
+    const need = items[n.index];
+    if(n.cycle || it.h >= need.h) return;
+    model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" is in ' + model.horizons[it.h] +
+      ' but needs "' + need.title + '", which is in ' + model.horizons[need.h]);
+  }));
 }
 
 /* Structural bet/condition bookkeeping — independent of any world (resolved,
@@ -867,6 +1152,15 @@ function deriveWorld(model, assumed){
         worldWarnings.push('line ' + (it.srcLine + 1) + ': [done] item is conditioned on bet "' +
           it.cond.name + '", ' + clause + ' — done outranks the fork, kept');
       }
+    }
+  }
+  for(const it of items){   // a needed item that never runs: the dependent keeps its tag, and the warning says so
+    if(it.worldState === 'dropped') continue;
+    for(const n of it.needs || []){
+      const need = items[n.index];
+      if(need.worldState !== 'dropped') continue;
+      worldWarnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs "' + need.title +
+        '", which never runs — it is not needed under its condition' + (need.cond ? ' ("' + need.cond.name + '")' : ''));
     }
   }
   for(const nameLc in bets) bets[nameLc].effective = effectiveOf(nameLc);

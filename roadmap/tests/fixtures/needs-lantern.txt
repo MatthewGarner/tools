@@ -1,0 +1,16 @@
+title: Lantern 2027 plan
+headline: Sync engine gates half the year, and the data export is due 30 Nov
+horizons: quarterly from Q1 2027 x4
+Q1 2027
+Core: Resume where you left off [in progress] -- top-requested fix
+Growth: Referral flow [at risk] -- waiting on app-store review
+Platform: Sync engine rewrite [at risk] x2 -- conflicts are the top support driver
+Q2 2027
+Platform: Offline downloads [needs: Sync engine rewrite]
+Growth: Publisher licensing sign-off [blocked] -- legal review outstanding
+Q3 2027
+Core: Book clubs x2
+Q4 2027
+Growth: Publisher storefront [needs: Publisher licensing sign-off]
+Platform: E-reader sync [needs: Sync engine rewrite]
+Platform: Data export for readers [fixed: 2027-11-30] [needs: Sync engine rewrite] -- regulatory deadline

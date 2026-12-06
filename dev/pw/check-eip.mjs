@@ -1070,7 +1070,7 @@ if(scope.wants("roadmap")){
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   await tapCard("Resume shield");
-  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Condition…|Move to…|Inspect item|Remove item')));
+  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Condition…|Move to…|Inspect item|Remove item')));
 
   await p.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('roadmap: menu Rename opens the title input prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === 'Resume shield')));
@@ -1705,7 +1705,7 @@ if(scope.wants("roadmap")){
   // for coarse pointers that reroute in-card field taps ----
   await tapCard('Rename target');
   check('register: the card menu offers a Lane… row', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') ===
-      'Rename…|Edit note…|Status…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
+      'Rename…|Edit note…|Status…|Needs…|Fixed date…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
   await p.locator('.eip-pop button', {hasText: 'Lane…'}).click();
   check('register: Lane… opens the lane input prefilled with the current lane', await until(async () => (await p.locator('.eip-input').inputValue() === 'Core')));
   await p.locator('.eip-input').fill('Ops');
@@ -2022,9 +2022,141 @@ if(scope.wants("roadmap")){
   const line = await p.locator('#preview svg g[data-edit="cardmenu"]')
     .filter({hasText: 'Ship it'}).first().getAttribute('data-line');
   await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
-  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Move to…|Inspect item|Remove item')));
+  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Move to…|Inspect item|Remove item')));
 
   check('roadmap: no console/page errors (chart Lane… absence)', errs.length === 0);
+  await p.close();
+}
+
+/* ---- roadmap: Needs… on the card menu is a checklist of the other items. One undoable source
+   edit writes or removes the [needs: …] tags; references that match nothing are listed with a
+   remove control; an item that would close a loop is disabled with the reason; a long list is
+   searchable; rows are 44px on a phone. ---- */
+if(scope.wants("roadmap")){
+  for(const phone of [false, true]){
+  const p = await browser.newPage({viewport: phone ? {width: 390, height: 900} : {width: 1500, height: 1000}, reducedMotion: 'reduce'});
+  const tag = phone ? ' (phone)' : '';
+  const errs = trackErrors(p);
+  await p.goto(BASE.replace('/tree/', '/roadmap/'), {waitUntil: 'networkidle'});
+  await focusRoadmapSource(p);
+  await p.keyboard.press('ControlOrMeta+a');
+  await p.keyboard.press('Delete');
+  const doc = 'NOW\nCore: Sync engine\nNEXT\nCore: Offline downloads [at risk] -- n\n';
+  await p.keyboard.insertText(doc);
+  await p.waitForTimeout(700);
+  const src = () => p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await untilValue(src, v => v && v.includes('Offline downloads'));
+  const undo = () => undoStep(p, () => focusRoadmapSource(p));
+  const setDoc = async text => { await focusRoadmapSource(p); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('Delete'); await p.keyboard.insertText(text); await p.waitForTimeout(700); return untilValue(src, v => v && v.includes(text.split('\n')[1].slice(0, 12))); };
+  const tap = async (title = 'Offline downloads') => {
+    const line = await p.locator('#preview svg g[data-edit="cardmenu"][data-item-title="' + title + '"]').first().getAttribute('data-line');
+    await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
+    await p.locator('.eip-pop button', {hasText: 'Needs…'}).click();
+    await p.locator('.eip-needs').waitFor();
+  };
+
+  // (a) tick: the other item is a row with lane and horizon beneath; ticking writes one tag and the card says what it needs
+  await tap();
+  check('roadmap: Needs… opens a checklist of the other items' + tag, await until(async () => (await p.locator('.eip-needs button.need-row').allInnerTexts()).join('|').replace(/\s+/g, ' ') === 'Sync engine Core · Now'));
+  check('roadmap: no search box on a short list' + tag, await p.locator('.eip-needs input').count() === 0);
+  if(phone) check('roadmap: checklist rows are at least 44px tall on a phone', (await p.locator('.eip-needs button.need-row').evaluateAll(els => els.map(e => e.getBoundingClientRect().height))).every(h => h >= 44));
+  await p.locator('.eip-needs button.need-row', {hasText: 'Sync engine'}).click();
+  const tWrite = await untilValue(src, v => v.includes('[needs: Sync engine]'));
+  check('roadmap: ticking writes [needs: …] after the status, before the note' + tag, tWrite.includes('Offline downloads [at risk] [needs: Sync engine] -- n'));
+  check('roadmap: the card now says what it needs, and the other says who waits' + tag, await until(async () => {
+    const t = await p.locator('#preview svg').textContent();
+    return t.includes('needs Sync engine') && t.includes('1 waits on this');
+  }));
+  await undo();
+  check('roadmap: one undo reverts the needs edit' + tag, (await src()) === baseline);
+
+  // (b) untick, and the unresolved reference listed at the top with a remove control
+  const withTwo = await setDoc(doc.replace('[at risk]', '[at risk] [needs: Sync engine] [needs: Nothing like it]'));
+  await tap();
+  check('roadmap: a reference that matches nothing is listed first, with a remove control' + tag, await until(async () => (await p.locator('.eip-needs button.need-row').first().innerText()).includes('Remove “Nothing like it”')));
+  check('roadmap: the matched item is ticked' + tag, await p.locator('.eip-needs button.need-row.on', {hasText: 'Sync engine'}).count() === 1);
+  await p.locator('.eip-needs button.need-row', {hasText: 'Remove “Nothing like it”'}).click();
+  const tRemoved = await untilValue(src, v => !v.includes('Nothing like it'));
+  check('roadmap: removing it leaves the other tag and the rest of the line' + tag, tRemoved.includes('[at risk] [needs: Sync engine] -- n'));
+  await undo();
+  check('roadmap: one undo restores the removed reference' + tag, (await src()) === withTwo);
+  await tap();
+  await p.locator('.eip-needs button.need-row.on', {hasText: 'Sync engine'}).click();
+  const tUnticked = await untilValue(src, v => !v.includes('[needs: Sync engine]'));
+  check('roadmap: unticking removes only that tag' + tag, tUnticked.includes('[at risk] [needs: Nothing like it] -- n'));
+  await undo();
+
+  // (c) a loop is disabled, with the reason
+  await setDoc('NOW\nCore: Sync engine [needs: Offline downloads]\nNEXT\nCore: Offline downloads -- n\n');
+  await tap();
+  const loopRow = p.locator('.eip-needs button.need-row', {hasText: 'Sync engine'});
+  check('roadmap: an item that would close a loop is disabled and says why' + tag, (await loopRow.getAttribute('aria-disabled')) === 'true' && (await loopRow.innerText()).includes('would make a loop'));
+
+  // (d) a long list is searchable
+  const many = ['NOW', ...Array.from({length: 9}, (_, i) => 'Lane' + (i % 3) + ': Item number ' + i), 'NEXT', 'Core: Offline downloads -- n', ''].join('\n');
+  await setDoc(many);
+  await tap();
+  check('roadmap: a list of more than eight has a search box' + tag, await p.locator('.eip-needs input[type=search]').count() === 1);
+  await p.locator('.eip-needs input').fill('number 7');
+  check('roadmap: searching narrows the rows' + tag, await until(async () => (await p.locator('.eip-needs button.need-row:visible').count()) === 1));
+  await p.keyboard.press('Escape');
+  check('roadmap: no console/page errors (Needs…)' + tag, errs.length === 0);
+  await p.close();
+  }
+}
+
+/* ---- roadmap: Fixed date… on the card menu. Typed any readable way, written back as ISO;
+   one undo reverts; empty removes; a value that is not a date is refused and writes nothing. ---- */
+if(scope.wants("roadmap")){
+  const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
+  const errs = trackErrors(p);
+  await p.goto(BASE.replace('/tree/', '/roadmap/'), {waitUntil: 'networkidle'});
+  await focusRoadmapSource(p);
+  await p.keyboard.press('ControlOrMeta+a');
+  await p.keyboard.press('Delete');
+  const doc = 'NOW\nCore: Sync engine\nNEXT\nCore: Offline downloads [at risk] -- n\n';
+  await p.keyboard.insertText(doc);
+  await p.waitForTimeout(700);
+  const src = () => p.evaluate(() => localStorage.getItem('roadmap-src'));
+  const baseline = await untilValue(src, v => v && v.includes('Offline downloads'));
+  const undo = () => undoStep(p, () => focusRoadmapSource(p));
+  const tap = async () => {
+    const line = await p.locator('#preview svg g[data-edit="cardmenu"]').filter({hasText: 'Offline downloads'}).first().getAttribute('data-line');
+    await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
+    await p.locator('.eip-pop button', {hasText: 'Fixed date…'}).click();
+  };
+
+  await tap();
+  check('roadmap: Fixed date… on an item with none opens an EMPTY input', await until(async () => (await p.locator('.eip-input').count() === 1 && await p.locator('.eip-input').inputValue() === '')));
+  await p.locator('.eip-input').fill('30 Nov 2027');
+  await p.keyboard.press('Enter');
+  const tWrite = await untilValue(src, v => v.includes('[fixed:'));
+  check('roadmap: Fixed date… writes ISO after the status, before the note', tWrite.includes('Offline downloads [at risk] [fixed: 2027-11-30] -- n'));
+  check('roadmap: the card now shows the date', await until(async () => (await p.locator('#preview svg').textContent()).includes('Fixed 30 Nov 2027')));
+  await undo();
+  check('roadmap: one undo reverts the fixed-date edit', (await src()) === baseline);
+
+  await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('Delete');
+  await p.keyboard.insertText(doc.replace('[at risk]', '[at risk] [fixed: 2027-11-30]'));
+  await p.waitForTimeout(700);
+  const withDate = await untilValue(src, v => v.includes('[fixed: 2027-11-30]'));
+  await tap();
+  check('roadmap: Fixed date… is prefilled with the written date', await until(async () => (await p.locator('.eip-input').inputValue()) === '2027-11-30'));
+  await p.locator('.eip-input').fill('not a date');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  check('roadmap: a value that is not a date writes nothing', (await src()) === withDate);
+  await p.keyboard.press('Escape');
+
+  await tap();
+  await p.locator('.eip-input').fill('');
+  await p.keyboard.press('Enter');
+  const tGone = await untilValue(src, v => !v.includes('fixed:'));
+  check('roadmap: clearing the field removes the tag and nothing else', tGone === baseline);
+  await undo();
+  check('roadmap: one undo restores the removed date', (await src()) === withDate);
+
+  check('roadmap: no console/page errors (Fixed date…)', errs.length === 0);
   await p.close();
 }
 

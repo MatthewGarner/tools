@@ -328,9 +328,11 @@ swimlanes, WIP limits, and a deck export.
   first non-empty horizon when absent, blank, or naming no real horizon.
 - `verdict:` — `off` to suppress the verdict, or your own line. Authored verdicts travel
   with the artifact and exports; automatic diagnosis appears while editing the source.
-- `group:` the register's grouping lens, `lane` (default) or `outcome`: `group: outcome`
+- `group:` the register's grouping lens, `lane` (default), `outcome` or `status`: `group: outcome`
   regroups the register into either-way / only-if-a-bet-pays-off / only-if-it-doesn't / not-needed
-  sections instead of by horizon. Affects only the `register` style — elsewhere it warns.
+  sections instead of by horizon; `group: status` into Blocked / At risk / In progress / Not started /
+  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date.
+  Affects only the `register` style — elsewhere it warns.
 - `basis:` identifies a delivery projection made from one exact Paths world. It is absent
   on an ordinary roadmap and atomic when present:
   `basis: paths "Growth decisions"; answered pricing=yes@2026-08-03; assumed groups=no@2026-08-12`.
@@ -346,12 +348,34 @@ swimlanes, WIP limits, and a deck export.
   **column**: `NOW`, `Next`, `Later`.
 - Under a column, each line is an **item**: `[Lane:] Title [status] [xN] [-- note] [-> url]`.
   - `Lane:` optional swimlane prefix (`Platform: …`).
-  - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases).
+  - `[status]` one of `[done]`, `[doing]`, `[risk]`, `[blocked]` (with a few aliases, including the
+    spaced forms people type: `[in progress]`, `[at risk]`, `[complete]`). `[on track]`, `[not started]`,
+    `[todo]`, `[to do]` and `[planned]` are read as "no status": accepted silently, written nowhere.
   - `[bet: name]` flags this item as a fork point (`name` is letters/digits/hyphens only);
     `[bet: name won]` / `[bet: name lost]` writes the resolution once reality answers — a
     written resolution always beats a bare declaration, whatever order the lines are in.
     `[if name]` / `[unless name]` make an item conditional on that bet paying off (or not);
     at most one condition per item.
+  - `[needs: Title of another item]` records a dependency; repeat it for several:
+    `Offline downloads [blocked] [needs: Sync engine rewrite] [needs: Licensing sign-off]`. The reference is
+    another item's **title**, matched case-insensitively after trimming; with no exact match, the one item whose
+    title starts with it is taken, otherwise it is unresolved (and warns). There are no ids. Every view and
+    export shows the dependent a quiet `needs Sync engine rewrite` line and the needed item `2 wait on this`;
+    when the need is `[risk]` or `[blocked]` (and not done) the line is drawn in that status's colour with its
+    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. A column of its own is not
+    required: an item may need work in the same column; needing something in a *later* column warns.
+    When something not done waits on a flagged need, the auto verdict says so
+    (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
+  - `[fixed: 2027-11-30]` is a commitment date that will not move (a contract, a launch, a regulation).
+    It reads `2027-11-30`, `2027-11`, `30 Nov 2027` or `Nov 2027` (full month names and `1st`/`2nd` work too;
+    a month alone means the end of that month) and is written back as ISO. One per item; a second is ignored.
+    Every view and export shows it as a semibold `Fixed 30 Nov 2027` line. On a generated time axis the plan is
+    checked against it: an item whose columns (with its `xN`) run past the date's period warns, and the auto
+    verdict says `Data export is planned to finish after its fixed date, 30 Nov 2027.`; a fixed item waiting on
+    something `[risk]` or `[blocked]` (directly or through a chain) reads `Data export is fixed for 30 Nov 2027
+    and waits on Sync engine rewrite, which is at risk.` Both outrank the other verdict lines; an authored
+    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. A date already past (against
+    `date:` when it is readable, else today) warns; done and dropped items stay quiet.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
     `-> url` is a link; `xN` spans N columns (time axis only) and is written straight after
@@ -381,6 +405,11 @@ conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[i
 (missing colon/space); a bet nothing conditions on; a conditioned item in the first horizon
 (a maybe in the commitment column); a conditioned item in an earlier horizon than its bet;
 `[done]` conditioned on an unresolved, lost, or never-ran bet; `[doing]` on a dropped item;
+a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
+several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
+earlier column than something it needs; a needed item that never runs in the current world; the near-miss
+`[needs Title]` (missing colon); a `[fixed: …]` that is not a date, a second one on a line, the near-miss
+`[fixed 2027-03-31]` (missing colon), an item that runs past its fixed date, and a fixed date already past;
 a cascade cycle (reads unresolved); a malformed or duplicate `basis:` datum (the whole
 projection basis is ignored).
 
@@ -396,11 +425,11 @@ focus: Later
 NOW
 Platform: Onboarding revamp [doing] -- cut signup steps
 NEXT
-Platform: Enterprise SSO
+Platform: Enterprise SSO [needs: Onboarding revamp]
 Platform: Retention engine [bet: retention]
 Platform: Proactive nudges [if retention]
 Later
-Billing: Usage-based pricing
+Billing: Usage-based pricing [fixed: 2031-03-31]
 Billing: Manual outreach fallback [unless retention]
 ```
 

@@ -80,7 +80,7 @@
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
       <div class="importbox" id="importbox">
-        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Owner, Team), a status and a period (Quarter, Sprint, Due). Replaces the editor.</p>
+        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Owner, Team), a status, a period (Quarter, Sprint, Due), what it depends on (Depends on, Blocked by) and a fixed date (Deadline, Fixed date). Replaces the editor.</p>
         <textarea id="importarea" spellcheck="false"></textarea>
         <div style="margin-top:8px"><button class="btn" id="importgo" data-capability="imports.markdown">Convert</button></div>
       </div>
@@ -112,6 +112,8 @@
           <dd>the view picker edits this same setting; it controls the interactive view and every export — <code>board</code> (Horizons) · <code>focus</code> (Spotlight) · <code>register</code> (Register) · <code>grid</code> (Time grid)</dd>
           <dt><code data-try="">group: outcome</code></dt>
           <dd>regroup the register by consequence — either way, only if a bet pays off, only if it doesn't. The By&nbsp;lane / By&nbsp;outcome control above a register writes this for you; omit the key for the usual lane order</dd>
+          <dt><code data-try="">group: status</code></dt>
+          <dd>regroup the register by what needs attention: blocked, at risk, in progress, not started, done. The <em>By&nbsp;status</em> control writes it</dd>
           <dt><code data-try="">headline: We are betting on retention</code></dt>
           <dd>the standfirst under the title — yours to write, never generated (also the field above the preview). It appears on <strong>every</strong> export</dd>
           <dt><code data-try="">story: We chose depth over breadth</code></dt>
@@ -132,11 +134,15 @@
           <dt><code data-try="">Auto-bidder v2</code></dt>
           <dd>item with no lane</dd>
           <dt><code data-try="">[done] [doing] [risk] [blocked]</code></dt>
-          <dd>status tag, anywhere in the item</dd>
+          <dd>status tag, anywhere in the item. The words people type work too: <code>[in progress]</code>, <code>[at risk]</code>, <code>[complete]</code>. <code>[on track]</code>, <code>[not started]</code> and <code>[todo]</code> mean no status</dd>
           <dt><code data-try="">Growth: Referral loop [bet: referrals]</code></dt>
           <dd>declare the item a <em>bet</em> — a fork the plan turns on. Click its capsule (or use the card menu) to preview each world; when reality answers, resolve it in the text: <code>[bet: referrals won]</code> / <code>[bet: referrals lost]</code></dd>
           <dt><code data-try="">Personalisation [if referrals]</code></dt>
           <dd>happens only if the bet pays off; <code>[unless referrals]</code> marks the fallback if it doesn't. Conditional items retain their condition while the fork is open; work no longer needed stays visible with a struck-through title when it closes. When the fork can move without losing meaning, the conditional-work summary can start an incomplete <a href="/paths/">Paths</a> decision plan for you to finish</dd>
+          <dt><code data-try="">Offline downloads [needs: Sync engine rewrite]</code></dt>
+          <dd>depends on another item, by its title (repeat the tag for several). The card says what it needs, the other card says how many wait on it, and a need that is at risk or blocked shows its status. The Needs… card menu writes it for you</dd>
+          <dt><code data-try="">Data export [fixed: 2027-11-30]</code></dt>
+          <dd>a date that will not move. Also <code>30 Nov 2027</code> or <code>Nov 2027</code>. Shown as a semibold line; the plan warns if the item's columns run past it, and the verdict says so</dd>
           <dt><code data-try="">… -- note text</code></dt>
           <dd>optional subtitle or commentary beneath the title; wraps and continues across slides when needed</dd>
           <dt><code data-try="">… -&gt; https://jira/PROJ-42</code></dt>
@@ -171,6 +177,7 @@
         <div class="stylepick segmented" id="grouppicker" role="group" aria-label="Register grouping" hidden>
           <button data-group="lane" aria-pressed="true">By lane</button>
           <button data-group="outcome" aria-pressed="false">By outcome</button>
+          <button data-group="status" aria-pressed="false">By status</button>
         </div>
       </div>
       </div>

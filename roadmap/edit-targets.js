@@ -1,5 +1,5 @@
 /* Pure line rewrites for edit-in-place on the roadmap diagram. No DOM. */
-import {parse, STATUS_ALIASES} from './parse.js';
+import {parse, STATUS_ALIASES, isStatusWord} from './parse.js';
 import {moveItem} from './edit.js';
 
 export const STATUSES = ['done', 'doing', 'risk', 'blocked'];
@@ -15,11 +15,13 @@ export const validators = {
    that must find "the status bracket" specifically instead of "the first
    bracket" — a bet/cond token sitting alongside a status must never be mistaken
    for it (edit-targets hardening, spec §4/A5). */
-function isStatusTag(tag){ return !!STATUS_ALIASES[tag.trim().toLowerCase()]; }
+const isStatusTag = isStatusWord;
+/* a quiet word ([todo], [on track]) is a status tag to replace or clear, but is not "a status": setting one over it is allowed */
+const isRealStatusTag = tag => !!STATUS_ALIASES[tag.trim().toLowerCase().replace(/\s+/g, ' ')];
 function hasStatusToken(text){
   const re = /\[([^\]]+)\]/g;
   let m;
-  while((m = re.exec(text))) if(isStatusTag(m[1])) return true;
+  while((m = re.exec(text))) if(isRealStatusTag(m[1])) return true;
   return false;
 }
 
@@ -246,12 +248,12 @@ export const CONFIG_KEYS = /^(title|date|headline|story|horizons|wip|fade|palett
 
 /* peel the head of a line — the part before ` -- note` / ` -> url` — the same cut
    setSpan uses, so an inserted token/prefix lands in the right place. */
-function headCut(line){
+export function headCut(line){
   const cut = [line.search(/\s--\s/), line.search(/\s->\s/)].filter(i => i >= 0);
   const at = cut.length ? Math.min(...cut) : line.length;
   return [line.slice(0, at), line.slice(at)];
 }
-function replaceLineAt(lines, i, v){ const out = [...lines]; out[i] = v; return out.join('\n'); }
+export function replaceLineAt(lines, i, v){ const out = [...lines]; out[i] = v; return out.join('\n'); }
 
 /* Rewrite / insert / clear the "Lane: " prefix on one line, keeping status/note/xN. */
 export function setLane(text, srcLine, lane){
@@ -324,6 +326,12 @@ export function addStatus(text, srcLine, status){
   const line = lines[srcLine];
   const [head, tail] = headCut(line);
   if(hasStatusToken(head)) return text;   // status-specific: a bet/cond bracket doesn't block this
+  let swapped = false;
+  const over = head.replace(/\[([^\]]+)\]/g, (m, tag) => {   // a quiet word ([todo]) makes way for the real status
+    if(!swapped && isStatusTag(tag)){ swapped = true; return '[' + status + ']'; }
+    return m;
+  });
+  if(swapped) return replaceLineAt(lines, srcLine, over + tail);
   const xm = head.match(/\s+x\d+\s*$/i);
   const stem = xm ? head.slice(0, xm.index) : head;
   const xtok = xm ? head.slice(xm.index) : '';
