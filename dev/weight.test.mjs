@@ -597,7 +597,8 @@ const PAGES = {
    carries the pounds-and-weeks engine (rank/units.js); at 147.0k it is inside the 165000 default, as is Gauge v3 at 138.4k
    (+21.7k, the ranking question). */
 /* 2026-12-06 tracker round: Roadmap v7 +9.5k (keys, owners, undated columns; actual over by 7703), Timeline v6 +16.5k (the derivation engine and the links it draws; actual over by 14880) */
-const ARTICLE_BUDGETS={roadmap:319500,timeline:256500,case:215000,paths:209000,bets:196000,tree:170000};
+/* 2026-12-06 polish round: Roadmap v8 +3.0k (renames in snapshot compare, tags read before the note, whole fixed dates; actual over by 1437), Timeline v7 +13.5k ([before:] deadlines, their marks and wording, links under halos; actual over by 11786) */
+const ARTICLE_BUDGETS={roadmap:322500,timeline:270000,case:215000,paths:209000,bets:196000,tree:170000};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 if(process.env.WEIGHT_DEBUG){
