@@ -511,6 +511,20 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     if(r.ok) syncRoundState(r.data);
     return r;
   });
+  /* A participant who looks away while the room reveals comes back to a page that still says "you can edit them until then".
+     When the page is brought to the front again it asks the relay once (a single status read, throttled; not a poll) and
+     says what is true. */
+  let lastLook = Date.now();
+  const lookAgain = async () => {
+    if(document.visibilityState === 'hidden' || Date.now() - lastLook < 3000) return;
+    lastLook = Date.now();
+    const wasLocked = locked, wasRound = participantRound, r = await relay.status(id);
+    if(!r.ok) return;
+    syncRoundState(r.data);
+    if(locked !== wasLocked || participantRound !== wasRound) say('');   // the old "Submitted — you can edit…" / "Not revealed yet" no longer holds
+  };
+  window.addEventListener('focus', lookAgain);
+  document.addEventListener('visibilitychange', lookAgain);
   function markErrors(errors){
     for(const qEl of $('pform').querySelectorAll('.q[data-q]')){
       const err = errors.find(e => e.q === +qEl.dataset.q);
