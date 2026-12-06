@@ -7,6 +7,7 @@
 import {txt, esc, wrapText} from '../../assets/svg.js';
 import {verdict, effectiveInertia, fmtHz} from './engine.js';
 import {buildTraceScene} from './scene.js';
+import {placeTraceLabels} from './labels.js';
 
 const FONT = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";   // Swiss Phase 4
 const r2 = n => Math.round(n * 100) / 100;
@@ -72,12 +73,14 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
 
   // nadir marker
   P.push(`<circle cx='${r2(sx(scene.nadir.time))}' cy='${r2(sy(scene.nadir.frequency))}' r='4' fill='${C.ink}'/>`);
-  P.push(txt(sx(scene.nadir.time), sy(scene.nadir.frequency) + 20, scene.nadir.label, 12, C.ink, {anchor: 'middle'}));
+  const measure = ctx.measure ? s => ctx.measure(s, '12px sans-serif') : s => s.length * 7;
+  const spot = placeTraceLabels(scene, {x0, x1, y0, y1}, {x: sx, y: sy}, measure, 12);   // clear of every line, the trace and each other
+  P.push(txt(spot.nadir.x, spot.nadir.y, scene.nadir.label, 12, C.ink));
 
   // RoCoF: the initial fall rate, as a dashed tangent peeling off the trace at t=0
   if(scene.rocof){
     P.push(`<line x1='${r2(sx(scene.rocof.from.time))}' y1='${r2(sy(scene.rocof.from.frequency))}' x2='${r2(sx(scene.rocof.to.time))}' y2='${r2(sy(scene.rocof.to.frequency))}' stroke='${C.ink}' stroke-width='1.5' stroke-dasharray='4 3'/>`);
-    P.push(txt(sx(scene.rocof.to.time) + 8, sy(scene.rocof.to.frequency) + 4, scene.rocof.label, 12, C.ink));
+    P.push(txt(spot.rocof.x, spot.rocof.y, scene.rocof.label, 12, C.ink));
   }
 
   // axes labels

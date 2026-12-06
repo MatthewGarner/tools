@@ -58,8 +58,8 @@ test('R3: toll honesty checks mirror the floor checks (above P95, at or below P5
   const eq = run('merchant: 40..110\ntoll: 110').w;
   assert.ok(eq.some(x => /above your P95/.test(x)), 'same >= threshold as the floor check');
   const lo = run('merchant: 40..110\ntoll: 30').w;
-  assert.ok(lo.some(x => /^line 2: toll at 30 is below your P5 — it never beats merchant; is that intended\?/.test(x)), lo.join('|'));
-  assert.ok(run('merchant: 40..110\ntoll: 40').w.some(x => /below your P5/.test(x)), 'same <= threshold as the floor check');
+  assert.ok(lo.some(x => /^line 2: toll at 30 is below your P5, so it beats merchant in under 5% of years/.test(x)), lo.join('|'));
+  assert.ok(run('merchant: 40..110\ntoll: 40').w.some(x => /at your P5/.test(x)), 'same <= threshold as the floor check');
   assert.deepEqual(run('merchant: 40..110\ntoll: 75').w, []);
 });
 

@@ -244,7 +244,7 @@ function focusPages(model, {horizonsPerPage, pageGeometryFits, pageGeometryHeigh
       horizonIndices:indices,horizons,focusHeroIndex:featured,continuedHorizons:continued.map(h=>model.horizons[h]),
       sourceItemIndices:items.map(i=>i.export.sourceIndex),contextSourceItemIndices:[],
       geometryComplete:!items.some(i=>i.export.geometryOverflow)&&fit(items,indices),
-      model:{...model,focus:model.horizons[featured],horizons,items}});
+      model:{...model,focus:model.horizons[featured],horizons,items,datedCount:indices.filter(i => i < datedOf(model)).length}});
   }
   return {sourceModel:model,pages:drafts.map((page,index)=>({...page,index,total:drafts.length}))};
 }
@@ -357,6 +357,8 @@ function absorbThin(drafts, model, fitsPage, heightPage){
   return list;
 }
 
+/* how many of a model's columns carry dates (the rest are undated); a page window re-counts its own */
+const datedOf = model => Number.isInteger(model.datedCount) ? model.datedCount : model.horizons.length;
 const STATUS_RANK = {blocked:0, risk:1, doing:2, '':3, done:4};
 
 export function exportPages(model, {
@@ -394,7 +396,9 @@ export function exportPages(model, {
     : windows.flatMap(window => {
       const fits = items => fitsPage(items, window.horizons);
       /* the register's status lens fills slides in attention order, so Blocked is on the first one */
-      const rank = style === 'register' && model.group === 'status' ? item => STATUS_RANK[item.status || ''] ?? 3 : () => 0;
+      const owners = [...new Set(model.items.slice().sort((a,b) => a.srcLine - b.srcLine).filter(i => i.owner).map(i => i.owner))];
+      const rank = style === 'register' && model.group === 'status' ? item => STATUS_RANK[item.status || ''] ?? 3
+        : style === 'register' && model.group === 'owner' ? item => item.owner ? owners.indexOf(item.owner) : owners.length : () => 0;
       const items = window.items.slice().sort((a,b) => rank(a) - rank(b) || a.h - b.h || a.export.sourceIndex - b.export.sourceIndex);
       // Geometry is the capacity rule when available. A pre-bucket creates
       // stranded continuations that no subsequent packing pass can recombine.
@@ -408,7 +412,7 @@ export function exportPages(model, {
     orphan:!!heightPage && drafts.length>1 && isThin(items,m=>heightPage(m,page.horizons,page.lanes)),
     sourceItemIndices:items.map(item=>item.export.sourceIndex),
     geometryComplete:!items.some(item=>item.export.geometryOverflow) && fitsPage(items,page.horizons,page.lanes),
-    model:{...model,horizons:page.horizons,items,...(page.lanes ? {lanes:page.lanes,exportLanes:page.lanes} : {})},
+    model:{...model,horizons:page.horizons,items,...(page.horizonIndices ? {datedCount:page.horizonIndices.filter(i => i < datedOf(model)).length} : {}),...(page.lanes ? {lanes:page.lanes,exportLanes:page.lanes} : {})},
   }));
   return {sourceModel:model,pages};
 }

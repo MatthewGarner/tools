@@ -2,7 +2,7 @@
    Coordinates use a 1440-unit composition; slides scale it to 1920×1080. */
 import {wrapText} from '../assets/svg.js';
 import {STATUS_LABEL, activeCount, condCount} from './parse.js';
-import {cardTag, registerOutcomeGroups, registerStatusGroups, betChain} from './cond-parts.js';
+import {cardTag, registerOutcomeGroups, registerStatusGroups, registerOwnerGroups, betChain} from './cond-parts.js';
 import {needsFacts} from './needs-parts.js';
 /* status and fixed-date facts read semibold; the rest stay regular */
 const factWeight = fact => fact.kind === 'status' || fact.kind === 'fixed' ? 600 : 400;
@@ -180,6 +180,21 @@ function layoutOnce(model, ctx = {}){
     let cursor = pad;
     const blocks = [{...title, y:cursor, kind:'title'}];
     cursor += title.lines.length * title.step;
+    /* the tracker line: key first, then owner, one quiet line under the title; a card without either is no taller.
+       Titles-only slides leave it out, as they leave out notes. */
+    if(!ctx.titlesOnly && (item.key || item.owner)){
+      cursor += sp(compactGrid ? 3 : 4);
+      const kb = item.key ? text(item.key, contentW, meta) : null;
+      const kw = kb ? Math.max(...kb.lines.map(t => measure(t, kb.font)), 0) : 0;
+      let ob = item.owner ? text((kb ? '· ' : '') + item.owner, contentW, meta) : null;
+      const ow = ob ? Math.max(...ob.lines.map(t => measure(t, ob.font)), 0) : 0;
+      const sg = kb ? measure('a a', kb.font) - measure('aa', kb.font) : 0;
+      let ox = kw + sg, oy = cursor;
+      if(kb && ob && kw + sg + ow > contentW){ ob = text(item.owner, contentW, meta); ox = 0; oy = cursor + kb.lines.length * kb.step; }
+      if(kb) blocks.push({...kb, x:0, y:cursor, kind:'key'});
+      if(ob) blocks.push({...ob, x:kb ? ox : 0, y:oy, kind:'owner'});
+      cursor = Math.max(kb ? cursor + kb.lines.length * kb.step : cursor, ob ? oy + ob.lines.length * ob.step : cursor);
+    }
     if(note){ cursor += sp(compactGrid ? 5 : 7); blocks.push({...note, y:cursor, kind:'note'}); cursor += note.lines.length * note.step; }
     if(facts.length && sideFacts){
       let fy = 0;
@@ -213,7 +228,8 @@ function layoutOnce(model, ctx = {}){
   function section(name,x,top,w,h,{rail = false, lane = '', idx = h, lens = false} = {}){
     let label = text(name,w - (phone ? 0 : 32),headingSize,{family:type.display,weight:type.displayWeight});
     if(!phone && label.lines.length>3)label=text(name,w,meta,{weight:500});
-    const hint=horizonHint(name,w);
+    const undated=phone&&style==='grid'&&sourceModel.timeAxis&&Number.isInteger(sourceModel.datedCount)&&sourceModel.horizons.indexOf(name)>=sourceModel.datedCount;
+    const hint=undated?text('No date',w,meta):horizonHint(name,w);   // the phone grid has no break to show, so the column says it
     const s = {name,x,y:top,w,h:label.lines.length * label.step + (compactSlide ? 16 : 25)+(hint?hint.lines.length*hint.step+8:0),label,hint,rail,horizon:h,lane,idx,lens}; sections.push(s);return top + s.h;
   }
   function list(items,x,top,w,options = {}){
@@ -222,15 +238,15 @@ function layoutOnce(model, ctx = {}){
     return bottom;
   }
   /* the register's regrouping lenses (outcome, status) replace the per-horizon sections with their own */
-  const sectioned = model.group==='outcome' || model.group==='status';
-  const sectionGroups = (m,rows) => m.group==='status' ? registerStatusGroups(m,rows) : registerOutcomeGroups(m,rows);
+  const sectioned = model.group==='outcome' || model.group==='status' || model.group==='owner';
+  const sectionGroups = (m,rows) => m.group==='status' ? registerStatusGroups(m,rows) : m.group==='owner' ? registerOwnerGroups(m,rows) : registerOutcomeGroups(m,rows);
   const allIndices = model.horizons.map((_,i)=>i);
   const boardIndices = style === 'board' && ctx.boardWindow?.indices ? ctx.boardWindow.indices : allIndices;
   if(phone){
     const indices = style === 'board' ? boardIndices : style === 'focus' ? [localHero,...allIndices.filter(i=>i!==localHero)] : allIndices;
     /* register by status on a phone: the sections run first, down the page, and each card names its own horizon */
-    const phoneStatus=style==='register' && model.group==='status';
-    if(phoneStatus)for(const group of registerStatusGroups(model,model.items)){
+    const phoneStatus=style==='register' && (model.group==='status' || model.group==='owner');
+    if(phoneStatus)for(const group of sectionGroups(model,model.items)){
       const label=text(group.label,inner,headingSize,{family:type.display,weight:type.displayWeight});
       sections.push({name:group.label,x:margin,y,w:inner,h:label.lines.length*label.step+16,label,small:true});y+=label.lines.length*label.step+16;
       y=list(group.items,margin,y,inner,{showHorizon:true});y+=14;
@@ -298,8 +314,13 @@ function layoutOnce(model, ctx = {}){
     if(boardIndices.length>1)panels.push({x:margin+(boardIndices.length-1)*(cw+gap)-14,y:top-10,w:cw+28,h:Math.max(160,y-top+10),role:'tint'});
   }else if(style === 'register'){
     panels.push({x:0,y:0,w:88,h:810,role:'spine'});
-    const widths=[inner*.43,inner*.13,inner*.13,inner*.31];
-    const names=['Initiative & commentary','Workstream','Horizon','Status & condition'];
+    /* Key and Owner columns exist only when some item has the field (read from the whole plan, so every slide of a set
+       agrees); under group: owner the section heading already says the owner, so that column is left out. */
+    const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
+    const shares=hasKey&&hasOwner?[.33,.115,.11,.13,.115,.20]:hasKey?[.38,.115,.13,.115,.26]:hasOwner?[.38,.12,.13,.115,.255]:[.43,.13,.13,.31];
+    const kinds=['title',...(hasKey?['key']:[]),...(hasOwner?['owner']:[]),'lane','horizon','status'];
+    const widths=shares.map(f=>inner*f);
+    const names=kinds.map(k=>({title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'}[k]));
     let cx=margin;
     headerBand={y0:y-4,y1:y+38};
     names.forEach((name,i)=>{const label=text(name,widths[i]-20,meta,{weight:600});sections.push({name,x:cx,y,w:widths[i],h:26,label,small:true});cx+=widths[i];});y+=38;
@@ -334,10 +355,11 @@ function layoutOnce(model, ctx = {}){
         let maxH=Math.max(...b.blocks.map(t=>t.y+t.lines.length*t.step),24)+(compactSlide?14:22);
         const wideFields=[];
         let x=widths[0];
-        const values=[item.lane || '—',model.horizons[item.h],chapterFacts({...model,sourceModel:ctx.sourceModel},item,{showLane:false,diff:ctx.diff})];
-        values.forEach((value,index)=>{
-          const facts=Array.isArray(value)?value:[{text:value,kind:index===0?'lane':'horizon'}];let fy=(b.blocks.find(t=>t.kind==='title')?.size||meta)-meta;   // the metadata shares the title's baseline
-          for(const fact of facts){let t=text(fact.text,widths[index+1]-24,meta,{weight:factWeight(fact)});if(index<2 && t.lines.length>5){wideFields.push({...text((index===0?'Workstream: ':'Horizon: ')+fact.text,inner,meta),kind:fact.kind});t=text('See below',widths[index+1]-24,meta);}b.blocks.push({...t,x,y:fy,kind:fact.kind,status:fact.status});fy+=t.lines.length*t.step+5;}
+        const tracked=kinds.slice(1).map(k=>k==='key'?[{text:item.key||'',kind:'key'}]:k==='owner'?[{text:item.owner||'',kind:'owner'}]:k==='lane'?[{text:item.lane || '—',kind:'lane'}]:k==='horizon'?[{text:model.horizons[item.h],kind:'horizon'}]:chapterFacts({...model,sourceModel:ctx.sourceModel},item,{showLane:false,diff:ctx.diff}));
+        tracked.forEach((facts,index)=>{
+          let fy=(b.blocks.find(t=>t.kind==='title')?.size||meta)-meta;   // the metadata shares the title's baseline
+          const kind=kinds[index+1],wide=kind==='lane'||kind==='horizon';
+          for(const fact of facts){if(!fact.text)continue;let t=text(fact.text,widths[index+1]-24,meta,{weight:factWeight(fact)});if(wide && t.lines.length>5){wideFields.push({...text((kind==='lane'?'Workstream: ':'Horizon: ')+fact.text,inner,meta),kind:fact.kind});t=text('See below',widths[index+1]-24,meta);}b.blocks.push({...t,x,y:fy,kind:fact.kind,status:fact.status});fy+=t.lines.length*t.step+5;}
           maxH=Math.max(maxH,fy+(compactSlide?14:22));x+=widths[index+1];
         });
         for(const field of wideFields){b.blocks.push({...field,x:0,y:maxH});maxH+=field.lines.length*field.step+12;}
@@ -356,14 +378,19 @@ function layoutOnce(model, ctx = {}){
     const laneWord=ctx.titleDrop!==undefined?Math.max(0,...railLanes.flatMap(l=>String(l).split(/\s+/)).map(w=>measure(w,fontSpec(type.display,28,type.displayWeight)))) + 30:0;
     const wideLane=ctx.titleDrop!==undefined && laneWord>inner*.3;
     const rail=!longLanes && !wideLane && railLanes.some(Boolean)?Math.min(210,Math.max(inner*.16,laneWord)):0;
-    const gx=margin+rail, cw=(inner-rail)/model.horizons.length;
+    const gx=margin+rail, nH=model.horizons.length;
+    /* undated columns (after a generated axis) sit past a visible break, so they never read as the next period */
+    const dCount=model.timeAxis&&Number.isInteger(model.datedCount)?Math.min(nH,model.datedCount):nH;
+    const brk=dCount>0&&dCount<nH?(ctx.slide?32:40):0;
+    const cw=(inner-rail-brk)/nH, colX=h=>gx+h*cw+(brk&&h>=dCount?brk:0);
     let headerH=0;
     if(ctx.slide){
-      const cwMin=(inner-rail)/Math.max(model.horizons.length,ctx.windowSize||0,1);
-      for(const name of sourceModel.horizons){
+      const cwMin=(inner-rail-brk)/Math.max(model.horizons.length,ctx.windowSize||0,1);
+      for(const [hi,name] of sourceModel.horizons.entries()){
         let label=text(name,cwMin-28,24,{family:type.display,weight:type.displayWeight});
         if(label.lines.length>3)label=text(name,cwMin-28,meta,{weight:500});
-        headerH=Math.max(headerH,label.lines.length*label.step+24);
+        const nd=sourceModel.timeAxis&&Number.isInteger(sourceModel.datedCount)&&hi>=sourceModel.datedCount?text('No date',cwMin-28,meta):null;   // the band is the same on every slide of a set
+        headerH=Math.max(headerH,label.lines.length*label.step+24+(nd?nd.lines.length*nd.step+8:0));
       }
       // room for a Today label at the set's scale, on every slide so the band never moves
       if(sourceModel.timeAxis && sourceModel.dateStr!=='off')headerH+=Math.max(0,meta-metaBase)+2;
@@ -371,9 +398,10 @@ function layoutOnce(model, ctx = {}){
     allIndices.forEach(h=>{
       let label=text(model.horizons[h],cw-28,24,{family:type.display,weight:type.displayWeight});
       if(label.lines.length>3)label=text(model.horizons[h],cw-28,meta,{weight:500});
-      const hint=ctx.edit?horizonHint(model.horizons[h],cw-28):null;
+      const undated=brk>0&&h>=dCount;
+      const hint=undated?text('No date',cw-28,meta):ctx.edit?horizonHint(model.horizons[h],cw-28):null;
       const height=label.lines.length*label.step+24+(hint?hint.lines.length*hint.step+8:0);
-      sections.push({name:model.horizons[h],x:gx+h*cw+12,y,w:cw-24,h:height,label,hint,horizon:h});
+      sections.push({name:model.horizons[h],x:colX(h)+12,y,w:cw-24,h:height,label,hint,horizon:h,...(undated?{role:'muted'}:{})});
       headerH=Math.max(headerH,height);
     });y+=headerH;
     const gridTop=y;
@@ -387,19 +415,20 @@ function layoutOnce(model, ctx = {}){
         const span=Math.max(1,Math.min(item.span||1,model.horizons.length-item.h));
         const row=itemRow(item,cw*span-20,{showLane:false,showRun:false});
         let track=tracks.find(t=>t.end<=item.h);if(!track){track={end:0,rows:[],height:0};tracks.push(track);}
-        track.rows.push(row);track.end=item.h+span;track.height=Math.max(track.height,row.h);row.x=gx+item.h*cw+10;
+        track.rows.push(row);track.end=item.h+span;track.height=Math.max(track.height,row.h);row.x=colX(item.h)+10;
       }
       for(const track of tracks){for(const row of track.rows){row.y=y;row.h=track.height;rows.push(row);} y+=track.height+(compactGrid?4:8);}
       y=Math.max(y,top+80);
       if(lane && !longLanes && !wideLane){const label=text(lane,rail-28,28,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y:top+12,w:rail-28,h:label.lines.length*label.step,lane,laneTop:top,label,small:true});y=Math.max(y,top+label.lines.length*label.step+28);}
-      for(const h of allIndices)dropzones.push({x:gx+h*cw,y:top,w:cw,h:y-top,horizon:h,lane});
+      for(const h of allIndices)dropzones.push({x:colX(h),y:top,w:cw,h:y-top,horizon:h,lane});
       if(lane)panels.push({x:margin-14,y:top+6,w:3,h:Math.max(44,y-top-12),role:'accent'});
       y+=addSpace;lines.push({x:margin-14,y,x2:width-rightPad,y2:y});y+=10;
     }
     if(lanes.length)y-=10; // No trailing lane gap after the final rule.
-    [...allIndices,model.horizons.length].forEach(h=>{
+    const ruleXs=[...allIndices.map(colX),colX(nH-1)+cw,...(brk?[gx+dCount*cw]:[])];
+    ruleXs.forEach(rx=>{
       let from=gridTop-headerH;
-      for(const [a,b] of [...laneLabelRows,[y,y]]){ if(a>from)lines.push({x:gx+h*cw,y:from,x2:gx+h*cw,y2:a}); from=Math.max(from,b); }
+      for(const [a,b] of [...laneLabelRows,[y,y]]){ if(a>from)lines.push({x:rx,y:from,x2:rx,y2:a}); from=Math.max(from,b); }
     });   // the last column is closed like the others
     // Today is a label with a short tick under it in the header band; nothing runs through the cards.
     const marker=model.dateStr==='off'?null:chapterDatePosition(model,ctx.today || new Date().toISOString().slice(0,10));

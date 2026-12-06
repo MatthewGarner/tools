@@ -28,10 +28,14 @@ try{
     const after=await page.evaluate(()=>({hash:location.hash,inputs:[...document.querySelectorAll('input,textarea,select:not([data-mg-theme-choice])')].map(x=>[x.id,x.value])}));
     assert.deepEqual(after,before,url+' theme preserves model and inputs');
     await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    /* what moved focus, recorded from before the click: a failure below names it instead of saying only "not the appearance button" */
+    await page.evaluate(()=>{window.__focus=[];for(const type of ['focusin','focusout'])document.addEventListener(type,e=>window.__focus.push(type+' '+(e.target.tagName||'')+'.'+(e.target.className||e.target.id||'')),true);});
     await page.locator('[data-mg-theme-reset]').click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
     assert.equal(await page.locator('[data-mg-theme-reset]').isVisible(),false,'reset disappears after restoring the system preference');
-    assert.equal(await page.getByRole('button',{name:/^Appearance:/}).evaluate(el=>el===document.activeElement),true,'focus returns to appearance after reset');
+    /* wait for the state this assertion reads, not for the theme to flip: the handler moves focus after it changes the theme */
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('mg-appearance'),null,{timeout:3000}).catch(()=>{});
+    assert.equal(await page.getByRole('button',{name:/^Appearance:/}).evaluate(el=>el===document.activeElement),true,url+' focus returns to appearance after reset; focus moved: '+JSON.stringify(await page.evaluate(()=>window.__focus)));
     await page.emulateMedia({colorScheme:'dark'});await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
     assert.deepEqual(errors,[],url);console.log('PASS identity: '+url);await context.close();
   }

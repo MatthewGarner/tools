@@ -2,7 +2,7 @@
    how likely ALL parallel lanes land by the nominal date. Pure; no DOM. The
    "five lanes each 80% ≈ 33%" insight, from the P50/P90 already parsed. */
 
-const Z_P90 = 1.2815515655446004;                              // Φ⁻¹(0.90) — NOT series.Z90 (=Φ⁻¹(0.95))
+export const Z_P90 = 1.2815515655446004;                              // Φ⁻¹(0.90) — NOT series.Z90 (=Φ⁻¹(0.95))
 
 /* The normal curve, to double precision (error below 1e-13 over the range used).
    Q(x) = P(Z > x) for x >= 0: a Taylor series for the body, the Lentz continued
@@ -60,22 +60,63 @@ export function jointAt(lanes, D, today){
    A lane is one lane however it is cased or spaced; the first spelling is shown. */
 const laneKey = name => String(name).toLowerCase().replace(/\s+/g, ' ').trim();
 const fitOf = it => ({p50: it.p50, p90: it.p90, sigma: (it.p90 - it.p50) / Z_P90});
+/* Dependencies break "independent lanes" in two ways, and both are read off the `[after:]`
+   links. An open milestone that a DERIVED open milestone is built on (directly or down a chain of
+   derived ones) is left out: the later one being done implies it. A dated milestone covers nothing. And two lanes that still count
+   but both wait on the same open work are not independent — see `sharedWork`. */
+const isOpen = it => it.status !== 'done' && it.status !== 'fixed';
+function dependencyFacts(model){
+  const bySrc = new Map(model.items.map(it => [it.srcLine, it]));
+  if(!model.items.some(it => it.after?.length)) return null;
+  const upstream = new Map();                              // srcLine -> every srcLine it comes after, however far
+  const reach = it => {
+    if(upstream.has(it.srcLine)) return upstream.get(it.srcLine);
+    const out = new Set(); upstream.set(it.srcLine, out);
+    for(const l of it.after || []){ out.add(l.srcLine); const p = bySrc.get(l.srcLine); if(p) for(const x of reach(p)) out.add(x); }
+    return out;
+  };
+  model.items.forEach(reach);
+  return {bySrc, upstream};
+}
+
 export function laneFits(model, today = 0){
+  const dep = dependencyFacts(model);
+  const open = model.items.filter(isOpen);
+  /* covered: an open milestone that some other open milestone comes after */
+  const through = new Map();                               // srcLine of a covered item -> the derived milestones whose finish is built on it
+  /* Only a DERIVED milestone covers anything: its distribution is built from `drivers`, its predecessors. A dated
+     milestone's finish is just what was written, so what it comes after still has to land on its own. Coverage runs
+     down a chain of derived milestones and stops at the first dated one. */
+  if(dep) for(const later of open.filter(it => it.derived)){
+    const stack = [...(later.drivers || [])], seen = new Set();
+    while(stack.length){
+      const s = stack.pop(); if(seen.has(s)) continue; seen.add(s);
+      const it = dep.bySrc.get(s);
+      if(!it || !isOpen(it)) continue;
+      (through.get(s) || through.set(s, []).get(s)).push(later);
+      if(it.derived) stack.push(...(it.drivers || []));
+    }
+  }
   const byLane = new Map();
   for(const it of model.items){
-    if(it.status === 'done' || it.status === 'fixed') continue;
+    if(!isOpen(it)) continue;
     const k = laneKey(it.lane);
     let g = byLane.get(k);
-    if(!g){ g = {name: it.lane, open: []}; byLane.set(k, g); }
-    g.open.push(it);
+    if(!g){ g = {name: it.lane, open: [], covered: []}; byLane.set(k, g); }
+    (through.has(it.srcLine) ? g.covered : g.open).push(it);
   }
-  const lanes = []; let excludedSingle = 0, stale = 0;
+  const lanes = [], covered = []; let excludedSingle = 0, stale = 0;
   for(const g of byLane.values()){
+    if(!g.open.length){
+      const by = [...new Set(g.covered.flatMap(it => through.get(it.srcLine)).map(l => l.lane || l.label))].filter(n => n !== (g.name || g.covered[0].label));
+      covered.push({name: g.name || g.covered[0].label, through: by});
+      continue;
+    }
     let latest = null;
     for(const it of g.open) if(!latest || it.p50 > latest.p50 || (it.p50 === latest.p50 && it.p90 > latest.p90)) latest = it;
     if(!latest.single && latest.p90 - latest.p50 > 0){
       const ranged = g.open.filter(it => !it.single && it.p90 - it.p50 > 0);
-      lanes.push({name: g.name || latest.label, ...fitOf(latest), items: ranged.map(fitOf), bareMonth: !!latest.month?.p50});
+      lanes.push({name: g.name || latest.label, ...fitOf(latest), items: ranged.map(fitOf), bareMonth: !!latest.month?.p50, open: g.open});
       // stale = a fitted lane with an open item already PAST its own P90 finish: the joint
       // treats it as ~98% safe, so the pAll it feeds is falsified-optimistic. FLAG it (a
       // prose caveat), never exclude it — dropping the riskiest lane would only RAISE pAll.
@@ -84,7 +125,18 @@ export function laneFits(model, today = 0){
     }
     else excludedSingle++;                               // single-date or same-day range: no distribution to fit
   }
-  return {lanes, excludedSingle, stale};
+  /* two counted lanes with an item each that comes after the same open work */
+  let sharedWork = false;
+  if(dep && lanes.length > 1){
+    const owner = new Map();                               // open upstream srcLine -> first counted lane that waits on it
+    lanes.forEach((l, li) => { for(const it of l.open) for(const s of dep.upstream.get(it.srcLine)){
+      const up = dep.bySrc.get(s);
+      if(!up || !isOpen(up)) continue;
+      if(owner.has(s) && owner.get(s) !== li) sharedWork = true;
+      else if(!owner.has(s)) owner.set(s, li);
+    } });
+  }
+  return {lanes: lanes.map(({open, ...l}) => l), excludedSingle, stale, covered, sharedWork};
 }
 
 /* The date the plan answers to: the LATEST fixed milestone not yet passed (today counts:
@@ -122,15 +174,15 @@ export function passedDeadline(model, today = 0){
 export function laneVsDeadline(model, today = 0){
   const deadline = fixedDeadline(model, today);
   if(!deadline) return null;
-  const {lanes, excludedSingle, stale} = laneFits(model, today);
+  const {lanes, excludedSingle, stale, covered} = laneFits(model, today);
   if(lanes.length !== 1) return null;
   const l = lanes[0];
   if(l.p50 <= today) return null;                        // stale: same honesty guard as mergeBias
-  return {name: l.name, deadline, p: lateProb(l, deadline.day, today), excludedSingle, stale};
+  return {name: l.name, deadline, p: lateProb(l, deadline.day, today), excludedSingle, stale, covered};
 }
 
 export function mergeBias(model, today = 0){
-  const {lanes, excludedSingle, stale} = laneFits(model, today);
+  const {lanes, excludedSingle, stale, covered, sharedWork} = laneFits(model, today);
   if(lanes.length < 2) return null;
 
   /* The plan's OWN nominal end. This lane sits at Φ(0)=0.5, so jointAt(nominal) ≤ 0.5
@@ -167,6 +219,6 @@ export function mergeBias(model, today = 0){
   while(jointAt(lanes, d80, today) < 0.80) d80++;
   // NB weeksLater may be NEGATIVE when a deadline exists (the plan lands inside it)
   return {rangedLanes: lanes.length, byDate, byMonth, pAll, d80, weeksLater: (d80 - byDate) / 7,
-    laneP, excludedSingle, stale, deadline,
+    laneP, excludedSingle, stale, covered, sharedWork, deadline,
     passed: passed ? {...passed, agoDays: today - passed.day} : null};
 }

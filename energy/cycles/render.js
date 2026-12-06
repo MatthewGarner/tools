@@ -13,7 +13,9 @@ import {resolveVerdict} from '../../assets/verdict-core.js';
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => String(Number(Number(v).toPrecision(4)));
-const budgetLabel = cy => 'budget ' + numStr(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
+/* the same grouping the receipt and the warnings use ("10,950"); display only, the edit targets keep the bare number */
+const group = v => numStr(v).replace(/^(-?\d+)/, d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+const budgetLabel = cy => 'budget ' + group(cy.budget) + (cy.perDay != null ? ' (' + numStr(cy.perDay) + '/day)' : '');
 /* the charge pill prints the line as written: £/MWh numbers, or "45% of spread" */
 function chargeParts(model){
   const f = model.chargeForm;
@@ -164,7 +166,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   /* narrow: pre-measure how many rows the pills wrap to, so band heights fit */
   const b = model.battery, cy = model.cycles;
   const b1w = [
-    pillW(b.mw + 'MW'), pillW(b.mwh + 'MWh'),
+    pillW(group(b.mw) + 'MW'), pillW(group(b.mwh) + 'MWh'),
     rangePW('spread', numStr(model.spread.lo), numStr(model.spread.hi)),
     rangePW('fade', fadeParts(model).lo, fadeParts(model).hi, fadeParts(model).suffix),
     pillW(budgetLabel(cy)), pillW('over ' + cy.years + 'yr'),
@@ -212,7 +214,12 @@ export function render(model, out, ctx, {edit = false} = {}){
     if(!noBar){
       parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, tauX - x0).toFixed(1) +
         '\' height=\'' + rh + '\' fill=\'' + tint(C.err) + '\'/>');
-      parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
+      /* centred in the shading when the whole word fits with room either side; when the cycle price is low the
+         shading is narrower than the word, and a centred label would be struck through by the price line,
+         so it sits just right of the line instead, above the "days a year clear" note */
+      const dcW = ctx.measure('don’t cycle', '11px ' + FONT);
+      if(tauX - x0 >= dcW + 12) parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
+      else parts.push(txt(tauX + 14, ry + 12, 'don’t cycle', 11, C.err));
     }
     /* day ribbon (net £/MWh) */
     let d = 'M' + x0 + ' ' + wy;
@@ -239,13 +246,16 @@ export function render(model, out, ctx, {edit = false} = {}){
     const row1 = y + B1H - wrapN(vT) * 22 - 66, row2 = row1 + 28;
     if(isNarrow) startFlow(y + B1H - wrapN(vT) * 22 - b1Rows * 28 - 10);
     let px = 44;
-    px += pill(px, row1, b.mw + 'MW', {field: 'mw', raw: numStr(b.mw), line: ln('battery')});
-    px += pill(px, row1, b.mwh + 'MWh', {field: 'mwh', raw: numStr(b.mwh), line: ln('battery')});
+    px += pill(px, row1, group(b.mw) + 'MW', {field: 'mw', raw: numStr(b.mw), line: ln('battery')});
+    px += pill(px, row1, group(b.mwh) + 'MWh', {field: 'mwh', raw: numStr(b.mwh), line: ln('battery')});
     px += rangePill(px, row1, 'spread', numStr(model.spread.lo), numStr(model.spread.hi), 'spread', ln('spread'));
     const fp = fadeParts(model);
     px += rangePill(px, row1, 'fade', fp.lo, fp.hi, 'fade', ln('fade'), fp.suffix);
-    px += pill(px, row1, budgetLabel(cy), {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
-    pill(px, row1, 'over ' + cy.years + 'yr', {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
+    /* a rate + warranty pair has no total on any line to edit: the pill is a plain readout (edit the rate or the warranty) */
+    px += pill(px, row1, budgetLabel(cy), cy.fromWarranty ? {col: C.ink} : {field: 'budget', raw: numStr(cy.budget), line: ln('cycles')});
+    pill(px, row1, 'over ' + cy.years + 'yr', cy.fromWarranty
+      ? {field: 'warrantyYears', raw: numStr(cy.years), line: ln('warranty')}   // the term lives on the warranty line
+      : {field: 'years', raw: numStr(cy.years), line: ln('cycles')});
     px = 44;
     if(!model.chargeDefaulted)
       px += rangePill(px, row2, 'charge', chargeParts(model).lo, chargeParts(model).hi, 'charge', ln('charge'), chargeParts(model).suffix);
@@ -372,6 +382,13 @@ export function render(model, out, ctx, {edit = false} = {}){
   return parts.join('');
 }
 
+/* the model's lines for the export receipt, plus a note when the tool read them as something other than they say */
+export function receiptLines(model, text){
+  const lines = String(text).split('\n').filter(line => line.trim());
+  if(model && model.cycles && model.cycles.readAs) lines.push('Read as: ' + model.cycles.readAs);
+  return lines;
+}
+
 export function toMarkdown(model, out){
   if(!out) return '';
   const t = out.threshold;
@@ -386,6 +403,7 @@ export function toMarkdown(model, out){
     fmtRough(out.second.dWear, '£/yr') + ' wear, ' + fmtRough(out.second.dNet, '£/yr') + ' net |');
   if(out.augment) lines.push('| Augment window | ' + (out.augment.window ? 'years ' + out.augment.window[0] + '–' + out.augment.window[1] : 'never') +
     ' (never in ' + Math.round(out.augment.pNever * 100) + '%) |');
+  if(model.cycles && model.cycles.readAs) lines.push('| Cycle budget, as read | ' + model.cycles.readAs + ' |');
   lines.push('');
   /* `verdict:` governs the threshold line here exactly as it does in the artefact
      (render's vT above) — the two exports must not disagree. */

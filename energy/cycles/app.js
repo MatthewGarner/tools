@@ -6,7 +6,7 @@ import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.
 /* State, refresh loop, edit-in-place, exports, boot. DOM lives here only. */
 import {parse} from './parse.js';
 import {simulate, verdict, thresholdFigure, simKey, fmtUnit, RUN} from './engine.js';
-import {render as renderSvg, toMarkdown} from './render.js';
+import {render as renderSvg, toMarkdown, receiptLines} from './render.js';
 import {createEditor} from './editor.js';
 import {validators, editField, addKeyLine, removeKeyLine, addedKeyTarget,
   addKeyReturnIdentity} from './edit-targets.js';
@@ -464,7 +464,7 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   if(editor.getText() !== lastText) doRefresh();
   if(previewRevision.blocked) return null;
-  return out ? withReceipt(activeRender(slide, false, true), {lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'Illustrative beliefs, not a forecast. Results depend on the supplied ranges and model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
+  return out ? withReceipt(activeRender(slide, false, true), {lines: receiptLines(model, editor.getText()), limitation: 'Illustrative beliefs, not a forecast. Results depend on the supplied ranges and model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'cycles');

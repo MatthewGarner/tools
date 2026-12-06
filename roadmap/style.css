@@ -46,6 +46,8 @@ select.ctl{font-size:12.5px;padding:6px 8px;border:1px solid var(--border);borde
 .board-step:disabled{border-color:transparent;background:transparent;opacity:.35}
 .preview [data-edit="cardmenu"] [data-empty-control]{opacity:0}
 .preview [data-edit="cardmenu"]:hover [data-empty-control],.preview [data-empty-control]:focus{opacity:.6}
+.preview svg a:hover text,.preview svg a:focus-visible text{fill:var(--accent-ink);text-decoration:underline solid;text-underline-offset:.2em}
+.preview svg a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
 .preview [data-add-control]{opacity:0}
 .preview [data-add-control]:hover,.preview [data-add-control]:focus-within{opacity:.6}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

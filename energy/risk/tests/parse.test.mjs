@@ -37,7 +37,7 @@ test('soft warnings, never hard errors', () => {
   const m = parse([
     'merchant: 180..60',            // inverted → swap + warn
     'floor: 200 share 60%',         // above P95 → always binds
-    'floor: 10',                    // below P5 → never binds
+    'floor: 10',                    // below P5 → binds in under 5% of years
     'insure: attach 65',            // missing premium → skipped + warn
     'floor: 70 premium 3',          // premium doesn't apply to floor
     'gibberish here',               // unknown line
@@ -46,7 +46,7 @@ test('soft warnings, never hard errors', () => {
   assert.deepEqual({lo: m.merchant.lo, hi: m.merchant.hi}, {lo: 60, hi: 180});
   assert.equal(m.structures.length, 3);           // two floors + the floor that ignored premium
   assert.equal(m.warnings.length, 7);
-  for(const frag of ['inverted', 'always binds', 'never binds',
+  for(const frag of ['inverted', 'always binds', 'binds in under 5% of years',
       'premium', 'apply', 'merchant: / floor: / toll: / insure:', 'one revenue'])
     assert.ok(m.warnings.some(w => w.includes(frag)), 'want a warning about: ' + frag + ' — got ' + JSON.stringify(m.warnings));
 });

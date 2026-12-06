@@ -5,10 +5,14 @@
 
 let _suppress = false;
 let _example = null;   // the auto-loaded source text while it is still unedited, else null
+let _read = null;
 /* Tools guard their writeHashState writes with this so an auto-loaded example never
    rewrites a blank URL. Writes are debounced ~400ms; a one-shot flag cleared on the
    first genuine interaction is race-free (the guarded write is skipped until then). */
-export const shouldPersist = () => !_suppress;
+export const shouldPersist = () => !_suppress && !untouched();
+let _chose = false;   // rail tab pressed: a chosen view is written
+if(typeof addEventListener === 'function') addEventListener('click', e => { if(e.target.closest?.('#railtab')) _chose = true; }, true);
+const untouched = () => { try{ return !_chose && _example !== null && _read !== null && _read() === _example; }catch(e){ return false; } };
 
 /* Guards the source save to localStorage, which is stricter than shouldPersist: an
    interaction alone (a tap, a rotation) does not make the example the reader's work.
@@ -34,6 +38,7 @@ export function autoloadExample(load, read){
   addEventListener('pointerdown', clear, {once: true, capture: true});
   addEventListener('keydown', clear, {once: true, capture: true});
   load();
+  _read = read || null;
   _example = read ? read() : null;
   return true;
 }

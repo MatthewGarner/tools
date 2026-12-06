@@ -60,7 +60,7 @@ The grammars share conventions, with tool-specific details in each section:
 | [roadmap](#roadmap) | ✓ | ✓ | ✓ | `date` `headline` `story` `horizons` `wip` `fade` `style` `font` `focus` `verdict` `group` `basis` | `HORIZON` header, then `Lane: Item [status] [bet:/if/unless] xN -- note -> url` |
 | [wardley](#wardley) | ✓ | ✓ | ✓ | `anchor` `verdict` | `Name @ stage` and `A -> B -> C` edges |
 | [bets](#bets) | ✓ | ✓\* | ✓\* | `unit` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
-| [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note` |
+| [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note`, or `Label [after: Label] [takes: 6w..8w]` |
 | [map](#map) | ✓ | ✓ | ✓ | `preset` `x` `y` `zones` `verdict` | `Label @ x,y :: field: value`, plus `zone …:` directives |
 | [tree](#tree) | ✓ | ✓ | ✓ | `currency` `verdict` | indented tree; `Label (p=…) : value` |
 | [why](#why) | ✓ | ✓ | ✓ | — | indented tree; `outcome:` / `? assumption` / `Solution [status]` |
@@ -312,7 +312,10 @@ swimlanes, WIP limits, and a deck export.
   say *why*.
 - `horizons:` either a comma list of 2–8 names (default `Now, Next, Later`), or a generator:
   `horizons: quarterly from Q3 2026 x4` or `horizons: monthly from Aug 2026 x6`. A generated
-  (time) axis is what enables `xN` spans.
+  (time) axis is what enables `xN` spans. Follow it with one or two undated columns for work that has no date:
+  `horizons: quarterly from Q1 2027 x4, Later` (also `then Later`, `+ Later`, `…, Later, Not planned`). Dates,
+  spans and the fixed-date check use only the dated columns; a span stops at the last dated one, and `xN` on
+  an item in an undated column is ignored. The Time grid draws the undated columns after a break, headed "No date".
 - `wip:` a number (default 6) or `off` — the per-column work-in-progress limit; a breach is
   an editor warning, not a slide.
 - `fade:` retained for older documents. Chapter preserves full text contrast in every horizon.
@@ -328,10 +331,14 @@ swimlanes, WIP limits, and a deck export.
   first non-empty horizon when absent, blank, or naming no real horizon.
 - `verdict:` — `off` to suppress the verdict, or your own line. Authored verdicts travel
   with the artifact and exports; automatic diagnosis appears while editing the source.
-- `group:` the register's grouping lens, `lane` (default), `outcome` or `status`: `group: outcome`
+- `links:` a base address for tracker keys: `links: https://tracker.example.com/browse/` adds the key on the end;
+  with `{key}` in it, the key goes there instead. http(s) only. An item with a key and no `-> url` of its own links to
+  the result; its own `-> url` always wins.
+- `group:` the register's grouping lens, `lane` (default), `outcome`, `status` or `owner`: `group: outcome`
   regroups the register into either-way / only-if-a-bet-pays-off / only-if-it-doesn't / not-needed
   sections instead of by horizon; `group: status` into Blocked / At risk / In progress / Not started /
-  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date.
+  Done (empty sections omitted), each row keeping its horizon, lane, note, needs and fixed date; `group: owner` into one
+  section per owner in the order they first appear, then No owner.
   Affects only the `register` style — elsewhere it warns.
 - `basis:` identifies a delivery projection made from one exact Paths world. It is absent
   on an ordinary roadmap and atomic when present:
@@ -359,13 +366,18 @@ swimlanes, WIP limits, and a deck export.
   - `[needs: Title of another item]` records a dependency; repeat it for several:
     `Offline downloads [blocked] [needs: Sync engine rewrite] [needs: Licensing sign-off]`. The reference is
     another item's **title**, matched case-insensitively after trimming; with no exact match, the one item whose
-    title starts with it is taken, otherwise it is unresolved (and warns). There are no ids. Every view and
+    title starts with it is taken, otherwise it is unresolved (and warns). Every view and
     export shows the dependent a quiet `needs Sync engine rewrite` line and the needed item `2 wait on this`;
     when the need is `[risk]` or `[blocked]` (and not done) the line is drawn in that status's colour with its
-    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. A column of its own is not
-    required: an item may need work in the same column; needing something in a *later* column warns.
+    word, `needs Sync engine rewrite (blocked)`, and a `[done]` need reads `(done)`. Needing work in the same
+    column or an earlier one is the normal case and never warns; only needing something in a *later* column warns.
     When something not done waits on a flagged need, the auto verdict says so
     (`2 items wait on Sync engine rewrite, which is blocked.`); an authored `verdict:` still wins.
+  - `[key: LAN-101]` is the item's tracker key (one word, at most 32 characters, one per item; a key on two items
+    warns). `[owner: Priya]` is free text, one per item. Both show as one quiet line under the title (`LAN-101 · Priya`),
+    the key being the link when there is one, and as Key and Owner columns in the Register. `[needs: LAN-101]`
+    may name an item by its key; a key match is tried before any title. Titles-only slides leave the line out. In the
+    live view a key link underlines on hover and keyboard focus; exports leave it plain.
   - `[fixed: 2027-11-30]` is a commitment date that will not move (a contract, a launch, a regulation).
     It reads `2027-11-30`, `2027-11`, `30 Nov 2027` or `Nov 2027` (full month names and `1st`/`2nd` work too;
     a month alone means the end of that month) and is written back as ISO. One per item; a second is ignored.
@@ -374,7 +386,9 @@ swimlanes, WIP limits, and a deck export.
     verdict says `Data export is planned to finish after its fixed date, 30 Nov 2027.`; a fixed item waiting on
     something `[risk]` or `[blocked]` (directly or through a chain) reads `Data export is fixed for 30 Nov 2027
     and waits on Sync engine rewrite, which is at risk.` Both outrank the other verdict lines; an authored
-    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. A date already past (against
+    `verdict:` still wins. Named columns (Now/Next/Later) are not compared. An item in an undated column counts the same way when its date falls
+    on or before the end of the last dated period (`"Data export" is in Later but is fixed for 30 Nov 2027`); a date
+    beyond the axis says nothing about undated work. A date already past (against
     `date:` when it is readable, else today) warns; done and dropped items stay quiet.
   - `-- note` optional subtitle or commentary beneath the item title. Empty notes take no
     space. Longer commentary wraps and continues across slides without being dropped.
@@ -408,7 +422,10 @@ conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[i
 a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
 several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
 earlier column than something it needs; a needed item that never runs in the current world; the near-miss
-`[needs Title]` (missing colon); a `[fixed: …]` that is not a date, a second one on a line, the near-miss
+`[needs Title]` (missing colon); an empty, second or near-miss (`[key LAN-101]`) `[key: …]` or `[owner: …]`, a key
+with a space or over 32 characters, an owner holding ` -- ` or ` -> `, and two items with one key; a `links:` that is
+not an http(s) address; undated columns after the generated axis beyond two, naming a period, or named twice; a span
+on an item in an undated column; an item in an undated column fixed for a date the dated columns reach; a `[fixed: …]` that is not a date, a second one on a line, the near-miss
 `[fixed 2027-03-31]` (missing colon), an item that runs past its fixed date, and a fixed date already past;
 a cascade cycle (reads unresolved); a malformed or duplicate `basis:` datum (the whole
 projection basis is ignored).
@@ -418,18 +435,20 @@ title: Team roadmap
 headline: We are betting the quarter on retention
 story: We chose depth over breadth after the pilot
 palette: ocean
-horizons: Now, Next, Later
+links: https://tracker.example.com/browse/
+horizons: quarterly from Q1 2027 x4, Later
 wip: 6
-style: focus
-focus: Later
-NOW
-Platform: Onboarding revamp [doing] -- cut signup steps
-NEXT
-Platform: Enterprise SSO [needs: Onboarding revamp]
+style: register
+group: owner
+Q1 2027
+Platform: Onboarding revamp [doing] [key: LAN-101] [owner: Priya] x2 -- cut signup steps
+Q2 2027
+Platform: Enterprise SSO [key: LAN-114] [owner: Sam] [needs: LAN-101]
 Platform: Retention engine [bet: retention]
 Platform: Proactive nudges [if retention]
+Q4 2027
+Billing: Usage-based pricing [fixed: 2027-11-30]
 Later
-Billing: Usage-based pricing [fixed: 2031-03-31]
 Billing: Manual outreach fallback [unless retention]
 ```
 
@@ -526,7 +545,8 @@ Growth bets
 - `verdict:` `off` suppresses the verdict; any other text becomes the authored verdict.
 
 **Node syntax:** each milestone is
-`[Lane:] Label DATE [.. DATE] [status] [started: YYYY-MM-DD] [lead: 6w] [// note]`.
+`[Lane:] Label DATE [.. DATE] [status] [started: YYYY-MM-DD] [lead: 6w] [after: Label] [// note]`,
+or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [takes: 6w..8w] [// note]`.
 - Finish dates are `YYYY-MM` (treated as mid-month, displayed at month precision) or
   `YYYY-MM-DD`. A range uses `..` (or an en/em-dash) between P50 and P90 finish dates.
   The interval is uncertainty about the finish, not the duration of work.
@@ -549,6 +569,23 @@ Growth bets
 - `[lead: 6w]` or `[lead: 10d]` on `[fixed]` supplies positive preparation time. Its
   decide-by date is the fixed date minus that lead. It is separate from actual start
   and from forecast duration; non-fixed leads warn and are ignored.
+- `[after: Label]` says this milestone comes after another one. The reference is the other
+  milestone's label (no lane), matched case-insensitively; with no exact match, the one
+  milestone whose label starts with it. Repeat the tag for several predecessors. It may
+  name a `[done]` or `[fixed]` milestone. A name that matches nothing, matches several,
+  names the milestone itself, or closes a loop warns and the link is ignored.
+- `[takes: 6w..8w]` is how long the work takes once it can start: a P50..P90 duration in
+  days or weeks (`d`, `w`, `days`, `weeks`; `6..8w` puts the unit on both ends; `[takes: 3w]`
+  is a single value; decimals such as `1.5w` are fine). It is an estimate of working time, not the
+  uncertainty of a date.
+- A **derived milestone** has no date, a `[takes:]`, and `[after:]` or `[started: YYYY-MM-DD]`.
+  The tool works out its P50 and P90 finish from when the work can start (the later of
+  what it comes after, and today, or the actual start) and the duration, and draws it like
+  any other range, with an expected start mark. **Write the durations as given and never add
+  dates up yourself**: the sum of two P90s is not the P90 of the sum, and the tool knows that.
+- A **dated milestone** may also carry `[after: …]` and no `[takes:]`: its dates stay as
+  written, the link is drawn, and the tool warns when its P50 falls before the P50 of
+  something it comes after.
 - A single **undone, un-fixed** finish date warns about false precision. Supply a
   P90 range or mark the point as an actual completion or fixed event.
 
@@ -560,7 +597,12 @@ no interval is split across pages, and no milestone or commentary is silently om
 
 **What it warns about:** unknown font / style / palette; bad accent / today; missing,
 unreadable, too many or reversed dates; unknown tags; invalid or repeated starts and
-leads; incompatible tags; starts after today or finish; ranges on completed/fixed
+leads; unreadable, reversed, zero, negative or over-ten-year `[takes:]`; `[after Label]` or
+`[takes 6w]` without the colon; an `[after:]` that matches nothing, several, or itself;
+loops of `[after:]` links; a derived milestone with `[takes:]` but nothing to start from, or
+with `[after:]` but no `[takes:]`, or after one that could not be placed (these are left off
+the chart and named); `[takes:]` on a line with dates or on `[done]` / `[fixed]`; a dated
+milestone forecast before what it comes after; incompatible tags; starts after today or finish; ranges on completed/fixed
 items; bare single forecast dates.
 
 ```dsl tool=timeline
@@ -574,6 +616,7 @@ today: 2026-09-05
 App: Beta cut 2026-09-18 .. 2026-10-02 [started: 2026-08-24]
 App: Store review 2026-10 .. 2026-11 [risk] // External review timing
 Marketing: Landing page 2026-09-01 [done] [started: 2026-08-20]
+Release build [after: Beta cut] [takes: 2w..4w]
 Conference 2026-12-15 [fixed] [lead: 6w]
 ```
 
@@ -740,10 +783,15 @@ parameters fed to a Monte-Carlo engine. There is no node structure — every lin
 - Ranges read `lo..hi`, `lo-hi`, `lo–hi`, `lo—hi` and `lo to hi`, spaced or not; a minus that starts a
   number is its sign (`-4-0` is -4 to 0, `-4--1` is -4 to -1). `charge: 45% of spread` is that share
   of the *median* spread (a constant £/MWh, exactly what the omitted-`charge:` default does at 45%);
-  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years, and a
-  per-day rate with no term is refused with what it would come to.
+  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years. A datasheet
+  that gives the rate and the warranty apart reads the same way: `cycles: 1.5/day` with
+  `warranty: 20 years` is 10,950 cycles over 20 years, and the export receipt says how it was read. A per-day
+  rate with no term (and no `warranty:` line) is refused with what it would come to; a `warranty:` line
+  with no cycles line is flagged, and one beside a full `cycles: N over Y` line is not used.
 - A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
-  so, and a required key refused this way counts as missing.
+  so, and a required key refused this way counts as missing. Each key reads only its own units:
+  `drift` and `calendar` are per year (`%`, `%/yr`), `fade` per cycle (`%`, `%/cycle`), `rte`,
+  `second` and `discount` a plain `%`, `battery` MW/GW with MWh/GWh, `cycles` years or `/day`.
 
 **What it warns about:** an unreadable line or unknown key; a bad `battery` / `cycles` format;
 a range that wants a number (or an inverted one, swapped); a horizon over 30 years;
@@ -787,7 +835,7 @@ optional trailing `"label"`):
 
 **What it warns about:** unknown palette / accent; an unrecognised line kind; a bad or
 inverted merchant range; a second merchant line (ignored); a parameter not applicable to its
-structure; a missing required parameter; honesty checks (a floor or a toll above P95 or at or
+structure; a unit it does not read on a number (`floor: 70 share 80 kg`: named, and the line is not used) or a word it does not read (`toll: 95 coffee 5`: named and ignored, the rest is drawn); a missing required parameter; honesty checks (a floor or a toll above P95 or at or
 below P5; an insurance attach above P95, or at the fitted median); a floor with `share 0%` (a
 fixed payment, i.e. a toll); an insurance `limit 0` (it can never pay).
 

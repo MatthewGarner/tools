@@ -168,14 +168,26 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
     pop.setAttribute('role', 'menu');
     pop.style.left = rect.left + 'px';
     pop.style.top = (rect.bottom + 4) + 'px';
+    /* a menu of tick rows is left with Done, Escape or a tap outside */
+    if(rows.some(r => r.keepOpen)) rows = [...rows, {label: 'Done', done: true}];
     for(const row of rows){
       const b = document.createElement('button');
       b.setAttribute('role', 'menuitem');
       b.textContent = row.label;
       if(row.danger) b.classList.add('danger');
       if(row.on) b.classList.add('on');
+      if(row.keepOpen){ b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(!!row.on)); }
       b.addEventListener('click', () => {
-        if(row.commit){
+        if(row.commit && row.keepOpen){
+          /* a tick row: the menu stays open, the mark flips here, and focus stays on this row.
+             The commit may repaint the trigger away; its data-* are still read from the detached node. */
+          const on = !b.classList.contains('on');
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-checked', String(on));
+          commitAndRestore(row.commit.kind, row.commit.line, row.commit.oldRaw || '', row.commit.value, activeEl);
+        } else if(row.done){
+          close();
+        } else if(row.commit){
           close();
           commitAndRestore(row.commit.kind, row.commit.line, row.commit.oldRaw || '', row.commit.value, activeEl);
         } else if(row.opens){
@@ -203,7 +215,8 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
           const r = b.getBoundingClientRect();
           close();
           Promise.resolve(row.panel()).then(build => build(r, {mount: (pop, o) => mountPopover(pop, r, activeEl, o), close,
-            commit: (kind, value) => { close(); commitAndRestore(kind, +activeEl.dataset.line, '', value, activeEl); }}));
+            commit: (kind, value) => { close(); commitAndRestore(kind, +activeEl.dataset.line, '', value, activeEl); },
+            commitKeep: (kind, value) => commitAndRestore(kind, +activeEl.dataset.line, '', value, activeEl)}));
         } else if(row.submenu){
           const r = b.getBoundingClientRect();        // capture BEFORE close() disposes the button
           close();

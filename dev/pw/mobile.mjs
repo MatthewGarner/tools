@@ -160,6 +160,15 @@ for(const [name, url] of AUTOLOAD){
   ok(await second.evaluate(() => location.hash) === '', `${name}: a second visit is still a first run (no hash)`);
   ok(await second.evaluate(() => !!document.querySelector('.stage svg, .preview svg, #chartwrap svg, #stage svg, main svg')),
     `${name}: a second visit still renders the default example`);
+  /* a tap that only re-renders (the appearance switch repaints the artefact) must not write the URL either: a reload would
+     boot from that hash and save the example as the reader's work (assets/mobile.js shouldPersist) */
+  await second.getByRole('button', {name: /^Appearance:/}).tap();
+  await second.waitForTimeout(1500);   // KEPT SETTLE: URL writes are debounced ~400ms after a render; the negative needs the debounce to have had its chance
+  ok(await second.evaluate(() => location.hash) === '', `${name}: a tap that only re-renders leaves the URL blank`);
+  await second.reload({waitUntil: 'networkidle'});
+  await second.waitForTimeout(900);
+  const afterReload = await second.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('-src') || k.startsWith('mg:work-meta:')));
+  ok(afterReload.length === 0, `${name}: and a reload after it is still a first run, not saved work${afterReload.length ? ' — ' + afterReload.join(', ') : ''}`);
   await second.close();
   if(hasEditor && POSITIVE_CONTROL.has(name)){
     await page.setViewportSize({width: 390, height: 844});

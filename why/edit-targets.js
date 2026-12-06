@@ -99,7 +99,13 @@ export const applies = {
   },
   label(line, oldRaw, newRaw){
     const span = normalisedSourceSpan(line, oldRaw);
-    if(!span) return line;
-    return line.slice(0, span.start) + newRaw.trim() + line.slice(span.end);
+    if(span) return line.slice(0, span.start) + newRaw.trim() + line.slice(span.end);
+    /* A status tag in the middle of the label ("Progress [doing] to readers"): the parser reads the label with the tag
+       taken out, so it is not in the line as one run. Rename it in the line without the tag, then put the tag back at the end. */
+    const tag = findStatusTag(line);
+    if(!tag) return line;
+    const bare = line.slice(0, tag.index) + line.slice(tag.end), bareSpan = normalisedSourceSpan(bare, oldRaw);
+    if(!bareSpan) return line;
+    return (bare.slice(0, bareSpan.start) + newRaw.trim() + bare.slice(bareSpan.end)).replace(/\s+$/, '') + ' ' + line.slice(tag.index, tag.end);
   },
 };

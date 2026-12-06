@@ -6,6 +6,7 @@ import {mountModelLink} from '../assets/model-link.js';
    (2026-07-12 — the deferred Task 5b): an editor -> board -> exports loop
    with edit-in-place + the coarse-pointer card menu. */
 import {parse} from './parse.js';
+import {unreadLines} from './unread.js';
 import {markdown} from './engine.js';
 import {renderBoard} from './render.js';
 import {renderQuadrant} from './render-quadrant.js';
@@ -230,6 +231,7 @@ function drawPicture(){
   }
   if(simError) warnings.push('the simulation could not solve these numbers (' + simError + ') — the figures are the last that worked');
   renderWarningList($('warns'), warnings.map(warningText));
+  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
   setActionsEnabled(!!lastSvg);
 }
 const refresh = rafBatched(doRefresh);
@@ -472,4 +474,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'unit']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'bets', editor});
+mountAssistantItems({tool: 'bets', editor, unreadLines: source => unreadLines(parse(source))});

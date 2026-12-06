@@ -47,7 +47,7 @@ test('group: outcome on a register doc parses cleanly, no warnings from the key 
 test('group: unknown value warns and falls back to lane', () => {
   const m = parse('style: register\ngroup: sideways\nNOW\nAlpha');
   assert.equal(m.group, 'lane');
-  assert.ok(m.warnings.some(w => w === 'line 2: group: wants lane, outcome or status — reading lane'), JSON.stringify(m.warnings));
+  assert.ok(m.warnings.some(w => w === 'line 2: group: wants lane, outcome, status or owner — reading lane'), JSON.stringify(m.warnings));
 });
 
 test('group: outcome on a non-register view warns that it only affects the register', () => {

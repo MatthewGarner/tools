@@ -1,5 +1,6 @@
 /* Canvas painter for the frequency scene. No DOM or simulation work lives
    here; a recording 2D context can exercise every drawing decision in tests. */
+import {placeTraceLabels} from './labels.js';
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 const DEFAULT_COLORS = {accent:'#C05621', err:'#b00', ink:'#111', muted:'#666'};
 
@@ -71,16 +72,20 @@ export function paintTraceScene(scene, context, width, height, cursor = Infinity
   }
   g.stroke();
 
+  /* nadir and RoCoF labels: the nearest spot clear of every line, the trace, the marker and each other (labels.js) */
+  g.font = '11px ' + FONT;
+  const measure = s => g.measureText ? g.measureText(s).width : s.length * 6.5;
+  const spot = placeTraceLabels(scene, {x0, x1, y0: canvasTraceFrame(width, height).y0, y1}, {x: sx, y: sy}, measure, 11);
   if(cursor >= scene.nadir.time){
     g.fillStyle = C.ink; g.beginPath(); g.arc(sx(scene.nadir.time), sy(scene.nadir.frequency), 4, 0, Math.PI * 2); g.fill();
-    g.textAlign = 'center'; g.fillText(scene.nadir.label, sx(scene.nadir.time), sy(scene.nadir.frequency) + 18);
+    g.textAlign = 'left'; g.fillText(scene.nadir.label, spot.nadir.x, spot.nadir.y);
   }
   if(scene.rocof){
     g.strokeStyle = C.ink; g.lineWidth = 1.5; g.setLineDash([4, 3]);
     g.beginPath(); g.moveTo(sx(scene.rocof.from.time), sy(scene.rocof.from.frequency));
     g.lineTo(sx(scene.rocof.to.time), sy(scene.rocof.to.frequency)); g.stroke();
     g.setLineDash([]); g.fillStyle = C.ink; g.textAlign = 'left';
-    g.fillText(scene.rocof.label, sx(scene.rocof.to.time) + 8, sy(scene.rocof.to.frequency) + 4);
+    g.fillText(scene.rocof.label, spot.rocof.x, spot.rocof.y);
   }
   g.fillStyle = C.muted; g.textAlign = 'left'; g.fillText(scene.axes.start.label, x0, height - 6);
   g.textAlign = 'right'; g.fillText(scene.axes.end.label, x1, height - 6);

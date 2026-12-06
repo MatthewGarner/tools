@@ -23,3 +23,5 @@ dialog{box-sizing:border-box;width:min(720px,calc(100vw - 32px));max-height:90vh
 
 /* Closed rail: no tab. The toolbar's Edit source button opens it (Timeline's pattern); a chevron here sat on the kicker. */
 .workspace.collapsed .railtab,.workspace.focus-artefact .railtab{display:none}
+/* Open rail: room and ink for the chevron on the hairline (28px to the text, as the other tools) */
+@media(min-width:761px){.workspace:not(.collapsed):not(.focus-artefact) .stage{padding-left:28px}.workspace:not(.collapsed):not(.focus-artefact) .railtab{color:var(--case-ink);opacity:.72}.workspace:not(.collapsed):not(.focus-artefact):hover .railtab,.workspace:not(.collapsed):not(.focus-artefact) .railtab:focus-visible{opacity:1}}

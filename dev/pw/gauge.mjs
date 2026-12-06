@@ -175,6 +175,16 @@ try{
       !await pageF.locator('#dlsvg2').isVisible());
   }
 
+  /* a participant who looked away while the room revealed: coming back to the page asks the relay once (not a poll), and the
+     page says what is true instead of "you can edit them until then" or "Not revealed yet". A's last word was "Not revealed yet". */
+  check('participant: before they look again, a page left open still carries its old words (the premise of the next check)',
+    /Not revealed yet/.test(await A.page.locator('#pstatus').innerText()) && /You can edit them until then/.test(await A.page.locator('#pintro').innerText()));
+  await A.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await A.page.waitForFunction(() => /locked/.test(document.getElementById('pintro').textContent));
+  check('participant: coming back after the reveal, the page says the answers are locked and the form is read-only',
+    /revealed and locked/.test(await A.page.locator('#pintro').innerText()) && await A.page.locator('#psubmit').isDisabled() &&
+    !/Not revealed yet|you can edit/i.test(await A.page.locator('#pstatus').innerText() + await A.page.locator('#pintro').innerText()));
+
   /* post-reveal edit rejected by the server */
   await B.page.locator('#psubmit').click();
   await B.page.waitForFunction(() => document.getElementById('pstatus').textContent.includes('locked'));
@@ -237,6 +247,9 @@ try{
   check('facilitator: round 2 opens and reveal re-arms',
     round2Reveal.text === 'Reveal round 2' && !round2Reveal.disabled && round2Reveal.visible);
 
+  /* A saw the reveal lock its round-1 form (above), so it learns that round 2 is open the way B does below: View results */
+  await A.page.locator('#pview').click();
+  await A.page.waitForFunction(() => !document.getElementById('psubmit').disabled);
   await A.page.locator('.q[data-q="0"] input[type=range]').evaluate(el => {
     el.value = '40';
     el.dispatchEvent(new Event('input', {bubbles: true}));

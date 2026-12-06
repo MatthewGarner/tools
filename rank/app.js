@@ -4,7 +4,7 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* Simulation + verdict copy live in ./engine.js (pure, tested); this script owns the DOM. */
 import {simulate, verdictCopy, flipAnalysis, flipCopy, orderDiff, orderDiffCopy, perRowKnife, sliderScale,
-  readWeight, readWobbleWeights, readWobbleScores, readLinkItems, parsePaste, pasteMessage, weightWobbleText, wobbleFactorText, mdCell, NSIM_TEXT} from './engine.js';
+  readWeight, readWobbleWeights, readWobbleScores, readLinkItems, parsePaste, pasteMessage, weightWobbleText, wobbleFactorText, NSIM_TEXT} from './engine.js';
 import {readHashState, writeHashState, encodeHash, fmt} from '../assets/series.js';
 import {captureFlip, applyFlip, motionStill} from '../assets/motion.js';
 import {EXAMPLES, DEFAULT_CRITERIA, DEFAULT_EFFORT} from './examples.js';

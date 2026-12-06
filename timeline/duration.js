@@ -10,3 +10,12 @@ export function duration(days){
   const w = Math.round(a / 7);
   return w + (w === 1 ? ' week' : ' weeks');
 }
+/* A written duration range in words, the way it was written: "6 to 8 weeks", "1.5 weeks", "10 days to 3 weeks". */
+export function takesText(takes){
+  const w = takes.written;
+  if(!w) return duration(takes.p50) + (takes.single ? '' : ' to ' + duration(takes.p90));
+  const word = (n, u) => (u === 'w' ? 'week' : 'day') + (n === 1 ? '' : 's');
+  const a = w.n50 + ' ' + word(w.n50, w.u50), b = w.n90 + ' ' + word(w.n90, w.u90);
+  if(takes.single) return a;
+  return (w.u50 === w.u90 ? String(w.n50) : a) + ' to ' + b;
+}

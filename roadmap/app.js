@@ -26,9 +26,11 @@ import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/worksp
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
-import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
+import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, renameKeepingNeeds, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
 import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
-import {parseFixedDate} from './parse.js';
+import {parseFixedDate, keyOk, ownerOk} from './parse.js';
+const validateKey = v => !v.trim() || keyOk(v.trim());
+const validateOwner = v => !v.trim() || (ownerOk(v.trim()) && !/[[\]]/.test(v));
 import {createPostDragClickGuard, moveCommit} from './interactions.js';
 import {previewableBet} from './cond-parts.js';
 import {roadmapConditionalityHealth} from './handoff-paths.js';
@@ -239,7 +241,8 @@ function syncConditionalityHealth(m){
   pathsStarterRevision++;
   host.hidden = health.items === 0;
   $('conditionalitymsg').textContent = health.message + (health.items && !pathsStarter
-    ? ' This needs a Paths plan, but this Roadmap cannot be converted automatically.' : '');
+    ? ' This needs a Paths plan, but this Roadmap cannot be converted automatically.' : '') +
+    (health.dropsTags ? ' Keys and owners stay in this Roadmap; the Paths copy leaves them out.' : '');
   $('pathsstarter').hidden = !pathsStarter;
 }
 function renderWarnings(m){
@@ -417,6 +420,7 @@ function syncGroupPicker(m){
     const on = b.dataset.group === active;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
+    if(b.dataset.group === 'owner') b.hidden = !on && !m.items.some(i => i.owner);   // offered once someone owns something
   }
 }
 /* The headline field mirrors the doc's `headline:` line. Not while the author is
@@ -691,8 +695,8 @@ function itemMenu(m, srcLine, whatIfMap){
      4-column board). So off-board items get no mark, and every row is a real change.
      Uses the PAINTED span for the mark, which is only ever the true end when the item
      fits the board. */
-  const untilRows = (item && m.timeAxis)
-    ? m.horizons.slice(item.h).map((hName, k) => ({
+  const untilRows = (item && m.timeAxis && item.h < m.datedCount)
+    ? m.horizons.slice(item.h, m.datedCount).map((hName, k) => ({
         label: hName,
         on: !item.spanEnd && k === Math.max(1, item.span || 1) - 1,
         commit: {kind: 'setspan', line: srcLine, oldRaw: '', value: String(k + 1)},
@@ -701,7 +705,8 @@ function itemMenu(m, srcLine, whatIfMap){
   // Every Chapter item supports the same fields. Empty fields and coarse-pointer
   // cards use data-*-raw fallbacks, so supporting items need no hidden controls.
   const rows = [{label: 'Rename…', opens: 'title'}, {label: 'Edit note…', opens: 'note'},
-    {label: 'Status…', opens: 'status'}, {label: 'Needs…', panel: () => import('./needs-menu.js').then(mod => mod.needsPanel(m, item))}, {label: 'Fixed date…', opens: 'fixed'}];
+    {label: 'Status…', opens: 'status'}, {label: 'Needs…', panel: () => import('./needs-menu.js').then(mod => mod.needsPanel(m, item))}, {label: 'Fixed date…', opens: 'fixed'},
+    {label: 'Owner…', opens: 'owner'}, {label: 'Key…', opens: 'trackerkey'}];
   if(resolveRow) rows.push(resolveRow);
   rows.push(...whatIfRows);
   if(conditionRow) rows.push(conditionRow);
@@ -721,6 +726,9 @@ const eip = attachEditInPlace($('preview'), {
     status: {options: EDIT_STATUSES},
     /* [fixed: …] — typed any readable way, written back as ISO; empty removes it */
     fixed: {validate: v => !v.trim() || !!parseFixedDate(v), hint: 'write a date like 2027-11-30, 30 Nov 2027 or Nov 2027.', placeholder: '2027-11-30'},
+    /* [owner: …] and [key: …] — an empty value removes the tag */
+    owner: {validate: v => validateOwner(v), hint: 'a name, with no brackets, " -- " or " -> ".', placeholder: 'Priya'},
+    trackerkey: {validate: v => validateKey(v), hint: 'one word of at most 32 characters, like LAN-101.', placeholder: 'LAN-101'},
     lane: {validate: (v) => { const s = v.trim(); return !CONFIG_KEYS.test(s) && !/[\n[\]]/.test(v) && !s.startsWith('//') && !v.includes(': '); }},
     additem: {validate: eipValidators.title},
     cardmenu: {menu: (el) => itemMenu(model, +el.dataset.line, whatIf)},
@@ -786,10 +794,11 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
       if(next !== cur) editor.setText(next);
       return;
     }
-    if(kind === 'fixed' || kind === 'needsset'){
+    if(kind === 'fixed' || kind === 'needsset' || kind === 'owner' || kind === 'trackerkey'){
       /* the tag writers load on first use; the edit is still one setText, so one undo step */
-      import('./edit-links.js').then(({setNeeds, setFixed}) => {
-        const cur = editor.getText(), next = kind === 'fixed' ? setFixed(cur, lineNo, newValue) : setNeeds(cur, lineNo, JSON.parse(newValue));
+      import('./edit-links.js').then(({setNeeds, setFixed, setOwner, setKey}) => {
+        const cur = editor.getText(), next = kind === 'fixed' ? setFixed(cur, lineNo, newValue) : kind === 'owner' ? setOwner(cur, lineNo, newValue)
+          : kind === 'trackerkey' ? setKey(cur, lineNo, newValue) : setNeeds(cur, lineNo, JSON.parse(newValue));
         if(next !== cur) editor.setText(next);
       });
       return;
@@ -827,6 +836,10 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
     }
     const line = editor.getLine(lineNo);
     const newLine = eipApplies[kind](line, oldRaw, newValue);
+    if(kind === 'title' && newLine !== line && model){
+      editor.setText(renameKeepingNeeds(editor.getText(), model, lineNo, newLine, newValue));   // dependents follow, one undo step
+      return;
+    }
     if(newLine !== line) editor.replaceLine(lineNo, newLine);
 }
 
@@ -841,7 +854,7 @@ attachEditInPlace($('verdict').parentElement, {
   onCommit(kind, lineNo, oldRaw, newValue){
     handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:/i,
+      configRe: /^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis|links)\s*:/i,
       getLine: () => (model ? (roadmapVerdict(model) || {}).line : '') || '',
     });
   },
@@ -1326,6 +1339,10 @@ function dragStep(){
     }
   }
 }
+/* an item dropped into an undated column loses its span there: an undated column has no length */
+function dropIntoUndated(text, line, h){
+  return model && model.timeAxis && h >= model.datedCount ? setSpan(text, line, 1) : text;
+}
 window.addEventListener('pointerup', e => {
   if(drag.pointerId !== null && e.pointerId !== drag.pointerId) return;
   if(drag.edge){
@@ -1335,8 +1352,9 @@ window.addEventListener('pointerup', e => {
     postDragClick.arm($('preview').contains(e.target));
     if(!cell || !model) return;
     const it = model.items.find(i => i.srcLine === edge.line);
-    const targetH = cell ? cell.h : null;
-    if(it && targetH !== null){
+    /* a span never enters an undated column: the end stops at the last dated one */
+    const targetH = cell ? Math.min(cell.h, model.timeAxis ? model.datedCount - 1 : cell.h) : null;
+    if(it && targetH !== null && !(model.timeAxis && it.h >= model.datedCount)){
       const next = edge.side === 'r'
         ? setSpan(editor.getText(), it.srcLine, targetH - it.h + 1)   // setSpan clamps at 1
         : setSpanStart(editor.getText(), it.srcLine, targetH, model);
@@ -1370,14 +1388,14 @@ window.addEventListener('pointerup', e => {
     const r = moveItem(t, m2, src, target);
     if(!r){ clearDropChip(); return; }
     flipNext = true;
-    editor.setText(r.text);
+    editor.setText(dropIntoUndated(r.text, r.cursorLine, target.h));
     refreshNow();
     return;
   }
   const r = moveItem(editor.getText(), model, src, target);
   if(!r){ clearDropChip(); return; }
   flipNext = true;   // the post-drop re-render captures + glides cards into place (shared FLIP)
-  editor.setText(r.text);   // one transaction → one undo step
+  editor.setText(dropIntoUndated(r.text, r.cursorLine, target.h));   // one transaction → one undo step
   refreshNow();
 });
 window.addEventListener('keydown', e => {
@@ -1506,4 +1524,4 @@ prepareTypography();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette', 'accent', 'font', 'style', 'focus', 'verdict', 'group', 'basis']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette', 'accent', 'font', 'style', 'focus', 'verdict', 'group', 'basis', 'links']);

@@ -88,6 +88,7 @@ export function parse(text){
     }
 
     const params = {};
+    let rest = body;   // what the parameter readers below leave unread: named afterwards, never ignored silently
     const lead = body.match(new RegExp('^(' + NUM + ')\\s*'));
     if(lead){
       params[kind === 'floor' ? 'level' : 'fixed'] = parseFloat(lead[1]);
@@ -95,6 +96,7 @@ export function parse(text){
       if(kind === 'insure') warn('insure ignores a leading number (' + lead[1] + ') — write "premium P attach A"');
     }
     for(const m of body.matchAll(new RegExp('\\b(share|fee|premium|attach|limit)\\s+(' + NUM + ')\\s*(%?)', 'gi'))){
+      rest = rest.replace(m[0], ' ');
       const k = m[1].toLowerCase();
       if(!PARAM_KEYS[kind].includes(k)){ warn(k + ' doesn’t apply to ' + kind); continue; }
       params[k] = parseFloat(m[2]);
@@ -103,6 +105,23 @@ export function parse(text){
         warn('share ' + m[2] + ' read as a fraction (' + Math.round(params[k] * 100) + '%) — write the percent, like "share ' + Math.round(params[k] * 100) + '%"');
         params[k] *= 100;
       }
+    }
+
+    /* a trailing unit matching unit: is the document's own unit and reads as nothing (as on merchant:) */
+    if(lead) rest = rest.replace(lead[0], ' ');
+    if(model.unit) rest = rest.split(model.unit).join(' ');
+    rest = rest.replace(new RegExp('\\s*' + NUM + '\\s*', 'g'), ' ').trim();
+    if(rest){
+      const tok = rest.split(/\s+/)[0];
+      const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      /* a word that follows a number and has no number after it is a unit ("80 kg"); one with a number after it is a key ("deductible 5") */
+      const unitLike = new RegExp(NUM + '\\s*' + esc).test(body) && !new RegExp(esc + '\\s+' + NUM).test(body);
+      const reads = {floor: 'A floor reads a level, "share N%" and "fee N"', toll: 'A toll reads a fixed payment and "fee N"',
+        insure: 'Cover reads "premium P", "attach A" and "limit L"'}[kind];
+      /* a wrong unit on a number keeps the line out (the magnitude may be wrong); an unknown word is named and
+         ignored while the readable parameters are still drawn, so a half-typed "floor: 70 sha" does not flicker */
+      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '", line not used. ' + reads); continue; }
+      warn(kind + ': unrecognised "' + tok + '", ignored. ' + reads);
     }
 
     if(kind === 'floor'){
@@ -145,7 +164,9 @@ export function parse(text){
       if(s.kind === 'floor' && s.params.level >= hi)
         model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is above your P95 — it always binds; this is really a toll');
       if(s.kind === 'floor' && s.params.level <= lo)
-        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is below your P5 — it never binds; is that intended?');
+        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + (s.params.level < lo
+          ? ' is below your P5, so it binds in under 5% of years (the verdict gives the figure); is that intended?'
+          : ' is at your P5, so it binds in about 5% of years'));
       if(s.kind === 'toll'){
         /* what beats merchant is the payment after its fee */
         const net = s.params.fixed - s.params.fee;
@@ -153,7 +174,9 @@ export function parse(text){
         if(net >= hi)
           model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is above your P95 — it always beats merchant; is that intended?');
         if(net <= lo)
-          model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is below your P5 — it never beats merchant; is that intended?');
+          model.warnings.push(at(s.srcLine) + 'toll at ' + said + (net < lo
+            ? ' is below your P5, so it beats merchant in under 5% of years (the verdict gives the figure); is that intended?'
+            : ' is at your P5, so it beats merchant in about 5% of years'));
       }
       if(s.kind === 'insure' && s.params.attach >= hi)
         model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover');

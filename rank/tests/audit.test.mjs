@@ -3,8 +3,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {simulate, verdictCopy, flipAnalysis, flipCopy, perRowKnife, orderDiff, orderDiffCopy,
-  parsePaste, readLinkItems, mdCell, weightWobbleText, wobbleFactorText, readWobbleWeights, readWobbleScores} from '../engine.js';
+  parsePaste, readLinkItems, weightWobbleText, wobbleFactorText, readWobbleWeights, readWobbleScores} from '../engine.js';
 import {rankResultRows, pctStr} from '../render.js';
+import {mdCell} from '../md.js';
 import {EXAMPLES, DEFAULT_CRITERIA, DEFAULT_EFFORT} from '../examples.js';
 
 const mk = (items, {k = 3, ww = 50, sw = 1, w = DEFAULT_CRITERIA.map(c => c.w)} = {}) => ({

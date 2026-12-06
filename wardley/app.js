@@ -207,6 +207,7 @@ function componentMenuRows(el){
     label: c.name,
     on: model.edges.some(e => e.from === fk && e.to === c.name.toLowerCase()),
     commit: {kind: 'needs', line, oldRaw: from, value: c.name},
+    keepOpen: true,   // each row toggles one edge: set several in one visit, leave with Done
   }))});
   rows.push({label: 'Inspect…', action: true}, {label: 'Remove component', action: true, danger: true});
   return rows;

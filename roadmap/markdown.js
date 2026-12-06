@@ -18,13 +18,15 @@ function horizonsLine(model){
   const horizons = Array.isArray(model.horizons) ? model.horizons : [];
   if(same(horizons, DEFAULT_HORIZONS)) return '';
   if(model.timeAxis && horizons.length >= 2){
+    const dated = Number.isInteger(model.datedCount) ? model.datedCount : horizons.length;
+    const undated = horizons.slice(dated).map(h => ', ' + h).join('');
     const first = String(horizons[0] || '');
     const monthly = /^([A-Za-z]+)\s+(\d{4})$/.test(first)
-      ? 'monthly from ' + first + ' x' + horizons.length : '';
+      ? 'monthly from ' + first + ' x' + dated : '';
     const quarterly = /^Q[1-4]\s+\d{4}$/i.test(first)
-      ? 'quarterly from ' + first + ' x' + horizons.length : '';
+      ? 'quarterly from ' + first + ' x' + dated : '';
     for(const candidate of [monthly, quarterly]){
-      if(candidate && same(genHorizons(candidate) || [], horizons)) return candidate;
+      if(candidate && same(genHorizons(candidate + undated) || [], horizons)) return candidate + undated;
     }
   }
   return horizons.join(', ');
@@ -46,6 +48,8 @@ function itemMetadata(it){
   if(it.status && STATUS_LABEL[it.status]) parts.push('_(' + STATUS_LABEL[it.status].toLowerCase() + ')_');
   if(it.bet) parts.push('[bet: ' + it.bet.name + (it.bet.outcome ? ' ' + it.bet.outcome : '') + ']');
   if(it.cond) parts.push('[' + it.cond.when + ' ' + it.cond.name + ']');
+  if(it.key) parts.push('[key: ' + it.key + ']');
+  if(it.owner) parts.push('[owner: ' + it.owner + ']');
   for(const ref of it.needRefs || []) parts.push('[needs: ' + ref + ']');
   if(it.fixed) parts.push('[fixed: ' + it.fixed.iso + ']');
   if(Number.isInteger(it.declaredSpan) && it.declaredSpan > 1) parts.push('x' + it.declaredSpan);
@@ -58,6 +62,7 @@ export function roadmapToMarkdown(model, {href = '', includeStory = false} = {})
   for(const key of ['font', 'palette', 'accent', 'style', 'focus', 'group']){
     if(model[key] && model[key] !== ({font:'Chapter',palette:'ocean',group:'lane'})[key]) lines.push('`' + key + ': ' + model[key] + '`', '');
   }
+  if(model.linksBase) lines.push('`links: ' + model.linksBase + '`', '');
   if(model.dateStr) lines.push('`date: ' + model.dateStr + '`', '');
   if(model.verdict != null && String(model.verdict).trim()) lines.push('`verdict: ' + String(model.verdict).replace(/`/g, "'") + '`', '');
   const axis = horizonsLine(model);
@@ -74,7 +79,8 @@ export function roadmapToMarkdown(model, {href = '', includeStory = false} = {})
       for(const it of inH.filter(item => item.lane === lane)){
         let line = '- ' + (lane ? '**' + lane + ':** ' : '') + encodeText(it.title) + itemMetadata(it);
         if(it.note) line += ' — ' + encodeText(it.note);
-        if(it.url && /^https?:\/\/\S+$/i.test(it.url)) line += ' -> ' + it.url;
+        const href = it.link || it.url;
+        if(href && /^https?:\/\/\S+$/i.test(href)) line += ' -> ' + href;
         lines.push(line);
       }
     }

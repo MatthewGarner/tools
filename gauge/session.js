@@ -511,6 +511,18 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     if(r.ok) syncRoundState(r.data);
     return r;
   });
+  /* back at the page after a reveal: one throttled status read (not a poll), then say what is true */
+  let lastLook = Date.now();
+  const lookAgain = async () => {
+    if(document.visibilityState === 'hidden' || Date.now() - lastLook < 3000) return;
+    lastLook = Date.now();
+    const wasLocked = locked, wasRound = participantRound, r = await relay.status(id);
+    if(!r.ok) return;
+    syncRoundState(r.data);
+    if(locked !== wasLocked || participantRound !== wasRound) say('');   // the old "Submitted — you can edit…" / "Not revealed yet" no longer holds
+  };
+  window.addEventListener('focus', lookAgain);
+  document.addEventListener('visibilitychange', lookAgain);
   function markErrors(errors){
     for(const qEl of $('pform').querySelectorAll('.q[data-q]')){
       const err = errors.find(e => e.q === +qEl.dataset.q);

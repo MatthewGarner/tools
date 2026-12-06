@@ -71,6 +71,7 @@ test('RISK-5: whole-word keys, fractions read as percent with a warning, no sile
   assert.ok(p.warnings.some(w => /fraction/.test(w) && /60%/.test(w)), 'fraction warning: ' + p.warnings);
   p = parse('merchant: 60..180\ntoll: 95 coffee 5');
   assert.equal(p.structures[0].params.fee, 0, '"coffee 5" must not be a fee');
+  assert.ok(p.warnings.some(w => /^line 2: toll: unrecognised "coffee", ignored\./.test(w)), p.warnings.join('|'));   // energy faults 2026-12
   p = parse('merchant: 60..180\nfloor: 70 fee 5%');
   assert.equal(p.structures[0].params.fee, 5);
   assert.ok(p.warnings.some(w => /fee/.test(w) && /not percent/.test(w)), 'fee % warning: ' + p.warnings);

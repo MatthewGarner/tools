@@ -3,7 +3,7 @@ import {openExamples, openFileMenu} from './_harness.mjs';
 /* Smoke checks for every tool + the landing page. The quality bar: each tool
    loads, its primary flow produces output, and the console stays clean.
    (The roadmap tool has its own deeper suite in check.mjs.) */
-import {chromium} from 'playwright';
+import {chromium, devices} from 'playwright';
 import {encodeHash} from '../../assets/series.js';
 import {readFileSync} from 'node:fs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS, BINDERS} from '../tool-dirs.mjs';
@@ -1159,6 +1159,26 @@ for(const theme of FLOW_THEMES){
   })());
   check('fermi(' + theme + '): no console errors', errors.length === 0);
   await page.close();
+}
+
+/* fermi, a caution is read next to the verdict it qualifies: the notes (a divisor that crosses zero by a few percent, the other
+   variant's caution in compare mode) sat under the histogram and the threshold row, a screen or more below the verdict. */
+if(scope.wants("fermi")){
+  const near = await encodeHash({f: 'visits * rate / gap', v: {visits: ['1000', '2000', 'auto'], rate: ['0.02', '0.05', 'auto'], gap: ['-0.2', '4', 'auto']}, t: ''});
+  const compare = await encodeHash({a: {f: 'visits * rate / spend', v: {visits: ['1000', '2000', 'auto'], rate: ['0.02', '0.05', 'auto'], spend: ['2', '5', 'auto']}, t: ''},
+    b: {f: 'visits * rate / gap', v: {visits: ['1000', '2000', 'auto'], rate: ['0.02', '0.05', 'auto'], gap: ['-1', '3', 'auto']}, t: ''}, on: 'A'});
+  for(const [view, options] of [['1280x800', {viewport: {width: 1280, height: 800}}], ['iPhone 13', {...devices['iPhone 13']}]]) for(const [which, hash] of [['a note under the verdict', near], ['the other variant\'s caution', compare]]){
+    const context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'}), page = await context.newPage();
+    await page.goto(BASE + '/fermi/#' + hash, {waitUntil: 'networkidle'});
+    await page.locator('#warn').waitFor({state: 'visible'});
+    await page.locator('#verdict').scrollIntoViewIfNeeded();
+    if(view === 'iPhone 13') await page.evaluate(() => { const v = document.getElementById('verdict'); window.scrollBy(0, v.getBoundingClientRect().top - 80); });
+    await page.waitForTimeout(200);   // KEPT SETTLE: scrollBy has no event to wait on; the geometry is read next
+    const g = await page.evaluate(() => { const v = document.getElementById('verdict').getBoundingClientRect(), w = document.getElementById('warn').getBoundingClientRect(); return {next: (prev => prev?.classList.contains('vcopy') ? prev.previousElementSibling?.id : prev?.id)(document.getElementById('warn').previousElementSibling), gap: w.top - v.bottom, wBottom: w.bottom, vh: innerHeight, vTop: v.top}; });
+    check(`fermi at ${view}, ${which}: the caution follows the verdict closely (next after #${g.next}, ${g.gap.toFixed(0)}px below it)`, g.next === 'verdict' && g.gap >= 0 && g.gap < 64);
+    check(`fermi at ${view}, ${which}: the verdict and its caution are on screen together without further scrolling (caution ends ${g.wBottom.toFixed(0)} of ${g.vh})`, g.vTop >= 0 && g.wBottom <= g.vh);
+    await context.close();
+  }
 }
 
 /* fermi, a divisor whose range crosses zero: the page says there is no single answer instead of "Probably around" */

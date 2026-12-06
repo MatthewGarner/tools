@@ -398,3 +398,87 @@ test('generated data type meets live/native 11px and presentation 22px floors',(
   assert.match(variants[0][0],/data-min-readable-scale="1"/);
   assert.match(variants[1][0],/data-min-readable-scale="1"/);
 });
+
+/* ---- dependencies in the outputs ---- */
+import {parse as parseDoc} from '../parse.js';
+import {removeItemLine} from '../edit-targets.js';
+import {toMarkdown as mdOf, render as renderDoc} from '../render.js';
+import {observatoryPages as pagesOf} from '../observatory.js';
+const CHAIN = 'title: Offline launch\ntoday: 2027-02-01\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nApp: Store review [after: Offline reading] [takes: 1w..3w]';
+const ctxOf = (extra = {}) => ({today: Date.UTC(2027, 1, 1) / 86400000, measure: (t, f) => String(t).length * 8, width: 1200, ...extra});
+
+test('markdown carries After and Takes only when a document uses them', () => {
+  const md = mdOf(parseDoc(CHAIN), null, '', Date.UTC(2027, 1, 1) / 86400000);
+  assert.match(md, /\| After \| Takes \|/);
+  assert.match(md, /Offline reading \| Engineering \| expected 15 Mar 2027 \| 27 Apr 2027 \| 14 Jun 2027 \| Sync engine \| 6 to 8 weeks \|/);
+  const plain = mdOf(parseDoc('today: 2027-02-01\nA 2027-03-01 .. 2027-04-01'), null, '', Date.UTC(2027, 1, 1) / 86400000);
+  assert.doesNotMatch(plain, /After|Takes/);
+});
+
+test('every style draws a derived milestone like a range, with an expected start and a link', () => {
+  for(const style of ['field', 'review', 'decisions', 'register']){
+    const svg = renderDoc(parseDoc(CHAIN + '\nstyle: ' + style), ctxOf());
+    assert.match(svg, /data-ms="expected-start"/, style);
+    assert.match(svg, /data-ms="p90"/, style);
+    assert.match(svg, /data-ms="link"/, style);
+    assert.match(svg, /data-field-derived/, style);
+  }
+});
+
+test('the narrow layout draws no links and prints "after X" under the label instead', () => {
+  const svg = renderDoc(parseDoc(CHAIN), ctxOf({width: 390}));
+  assert.doesNotMatch(svg, /data-ms="link"/);
+  assert.match(svg, />after Sync engine</);
+  assert.match(svg, />Takes 6 to 8 weeks</);
+});
+
+test('slides keep the links: drawn between rows on a page, named in words beside the label', () => {
+  const set = pagesOf(parseDoc(CHAIN), ctxOf());
+  assert.equal(set.complete, true);
+  const all = set.pages.map(p => p.svg).join('');
+  assert.match(all, /data-ms="link"/);
+  assert.match(all, />after Sync engine</);
+});
+
+test('an actual start and an expected start differ by geometry, not colour alone', () => {
+  const svg = renderDoc(parseDoc(CHAIN), ctxOf());
+  const actual = svg.match(/<rect[^>]*data-ms="started"[^>]*>/)[0], expected = svg.match(/<rect[^>]*data-ms="expected-start"[^>]*>/)[0];
+  assert.doesNotMatch(actual, /stroke-dasharray/);
+  assert.match(expected, /stroke-dasharray/);
+});
+
+test('a document with no links or durations renders exactly as before: no new marks', () => {
+  const svg = renderDoc(parseDoc('today: 2027-02-01\nA 2027-03-01 .. 2027-04-01 [started: 2027-02-01]'), ctxOf());
+  assert.doesNotMatch(svg, /expected-start|data-ms="link"|data-links|Expected start|Comes after/);
+});
+
+/* ---- a milestone that could not be placed is still a row in the Register ---- */
+const LOST = 'title: T\ntoday: 2027-02-01\nEng: Sync 2027-03-15 .. 2027-04-30\nEng: Orphan [takes: 3w]\nApp: Wait [after: Orphan] [takes: 2w]\nEng: Real [after: Sync] [takes: 2w..3w]';
+
+test('the Register lists unplaced milestones with "not placed" where the dates would be; no mark is drawn', () => {
+  const m = parseDoc(LOST + '\nstyle: register');
+  assert.deepEqual(m.unplaced.map(u => u.label), ['Orphan', 'Wait']);
+  for(const width of [1200, 390]){
+    const svg = renderDoc(m, ctxOf({width}));
+    assert.match(svg, /data-field-item="unplaced\|3"[^>]*data-field-unplaced/);
+    assert.match(svg, />not placed</);
+    assert.doesNotMatch(svg, /NaN/);
+    assert.equal((svg.match(/data-field-unplaced/g) || []).length, 2);
+    assert.equal((svg.match(/data-ms="p50"/g) || []).length, 2);     // Sync and Real only
+  }
+  const slides = pagesOf(m, ctxOf());
+  assert.equal(slides.complete, true);
+  assert.match(slides.pages.map(p => p.svg).join(''), />not placed</);
+});
+
+test('the other styles keep them off the chart, and nothing else changes', () => {
+  for(const style of ['field', 'review', 'decisions']){
+    const svg = renderDoc(parseDoc(LOST + '\nstyle: ' + style), ctxOf());
+    assert.doesNotMatch(svg, /data-field-unplaced|not placed/, style);
+  }
+  assert.equal(parseDoc('A 2027-03-01 .. 2027-04-01').unplaced, undefined);
+});
+
+test('an unplaced line can be removed from the artefact', () => {
+  assert.equal(removeItemLine(LOST, 3), true);
+});

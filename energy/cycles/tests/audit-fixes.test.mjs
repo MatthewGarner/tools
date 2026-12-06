@@ -123,7 +123,8 @@ test('C3: units that were already accepted still are, with no change of meaning'
   assert.deepEqual(parse(swap('spread', 'spread: 30..110 £/MWh')).spread, {lo: 30, hi: 110});
   assert.deepEqual(parse(swap('spread', 'spread: 30..110 GBP/MWh')).spread, {lo: 30, hi: 110});
   assert.deepEqual(parse(swap('spread', 'spread: 30..110 /MWh')).spread, {lo: 30, hi: 110});
-  for(const u of ['%', '%/yr', '% / year', '%/cycle'])
+  /* calendar '%/cycle' was accepted only because every percent key shared one unit list; it now warns (energy faults 2026-12) */
+  for(const u of ['%', '%/yr', '% / year'])
     assert.deepEqual(parse(swap('calendar', 'calendar: 1..1.8 ' + u)).warnings.filter(w => /unit/.test(w)), [], u);
   assert.deepEqual(parse(swap('rte', 'rte: 85..88')).rte, {lo: 0.85, hi: 0.88});
 });
@@ -445,14 +446,14 @@ test('E-R4: cycles per day over a term are read as rate x 365 x years, rounded, 
     assert.deepEqual(m.warnings.filter(w => /cycles/.test(w)), [], src);
   }
   const m = parse(swap('cycles', 'cycles: 1.5/day over 20 years'));
-  assert.ok(flat(render(m, simulate(m, N), ctx)).includes('budget 10950 (1.5/day)'));
+  assert.ok(flat(render(m, simulate(m, N), ctx)).includes('budget 10,950 (1.5/day)'));
 });
 
 test('E-R4: a bare per-day rate is refused with what is missing and what it would come to', () => {
   const m = parse(swap('cycles', 'cycles: 1.5/day'));
   assert.equal(m.cycles, null);
   assert.ok(m.missing.includes('cycles'));
-  assert.ok(m.warnings.includes('line 8: cycles: 1.5/day needs a term, for example "1.5/day over 15 years" (8,213 cycles)'), m.warnings.join('|'));
+  assert.ok(m.warnings.includes('line 8: cycles: 1.5/day needs a term, for example "1.5/day over 15 years" (8,213 cycles), or a separate line such as "warranty: 15 years"'), m.warnings.join('|'));   // extended by energy faults 2026-12
 });
 
 test('E-R4: an on-canvas edit of the budget on a per-day line rewrites it as "N over Yyr"; the term still edits in place', () => {

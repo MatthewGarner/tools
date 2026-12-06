@@ -6,7 +6,7 @@ import {parse, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES, parseFixedDate} fr
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-const CONFIG = /^`?(horizons|basis|font|palette|accent|style|focus|group|date|verdict):\s*(.*?)`?$/i;
+const CONFIG = /^`?(links|horizons|basis|font|palette|accent|style|focus|group|date|verdict):\s*(.*?)`?$/i;
 const DSL_KEY = /^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)$/i;
 const BULLET = /^(\s*)([-*+•]|\d+[.)])\s+(\S.*)$/;
 const words = list => list.split(',').map(s => s.trim());
@@ -47,6 +47,8 @@ function normPeriod(text){
   const d = DEFAULT_HORIZONS.find(h => h.toLowerCase() === s.toLowerCase());
   return d || s;
 }
+/* words a tracker uses for work with no date */
+const UNDATED_WORD = /^(later|backlog|someday|tbd|unscheduled|unplanned|not planned)$/i;
 const isQuarter = n => /^Q[1-4] \d{4}$/.test(n);
 const isMonth = n => /^[A-Z][a-z]{2} \d{4}$/.test(n) && monthIdx(n.slice(0, 3)) >= 0;
 const quarterKey = n => +n.slice(3) * 4 + +n[1];
@@ -98,7 +100,8 @@ function readDates(values){
 /* ---------- table vocabulary ---------- */
 const ROLES = {
   title: words('summary,title,item,name,task,feature,initiative,epic,deliverable,milestone,workstream,work item,issue,project,what,epic name,item name,task name,feature name,issue summary'),
-  lane: words('lane,team,squad,component,components,area,stream,workstream,pillar,theme,owner'),
+  lane: words('lane,team,squad,component,components,area,stream,workstream,pillar,theme'),
+  owner: words('owner,assignee,assigned to,dri,responsible'),
   status: words('status,state,progress,stage,status category'),
   period: words('horizon,quarter,timeframe,when,period,target,target quarter,target date,target release,release,fix version,sprint,iteration,month,due,due date,eta,date,milestone'),
   note: words('notes,note,comment,comments,commentary,update,details,detail,description'),
@@ -249,7 +252,7 @@ function pullStatus(s, status){
 }
 
 /* ---------- making text safe for the Roadmap syntax ---------- */
-const TOKEN = /^(bet:\s*[a-z0-9-]+(\s+(won|lost))?|(if|unless)\s+[a-z0-9-]+|needs:\s*[^\]]+|fixed:\s*[^\]]+)$/i;
+const TOKEN = /^(key:\s*\S{1,32}|owner:\s*[^\]]+|bet:\s*[a-z0-9-]+(\s+(won|lost))?|(if|unless)\s+[a-z0-9-]+|needs:\s*[^\]]+|fixed:\s*[^\]]+)$/i;
 /* [..] means a status or a bet; anything else in brackets would be warned about and dropped, so it becomes (..) */
 const defang = (s, keep) => s.replace(/\[([^\]]*)\]/g, (all, inner) => TOKEN.test(inner.trim()) || (keep && STATUS_ALIASES[inner.trim().toLowerCase()]) ? all : '(' + inner + ')');
 const tidy = s => s.replace(/\s+->\s+/g, ' → ').replace(/\s+--\s+/g, ' – ').replace(/\s*:+$/, '').replace(/^\/{2,}\s*/, '').trim();   // spacing inside the text is the author's; only the edges are trimmed
@@ -258,6 +261,13 @@ function takeLinks(s, it){
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (all, text, url) => { it.url = it.url || url; return text; });
   return s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
 }
+
+/* an owner cell as text the roadmap will read back whole; "Unassigned" and its kin mean nobody */
+const NOBODY = new Set(['unassigned', 'none', 'n/a', 'tbd', 'nobody', '-', '—']);
+const cleanOwner = v => {
+  const s = String(v ?? '').replace(/[[\]]/g, m => m === '[' ? '(' : ')').replace(/\s+->\s+/g, ' → ').replace(/\s+--\s+/g, ' – ').replace(/\s+/g, ' ').trim();
+  return NOBODY.has(s.toLowerCase()) ? '' : s;
+};
 
 /* ---------- the importer ---------- */
 export function importRoadmap(text){
@@ -344,7 +354,7 @@ export function importRoadmap(text){
       rows = rows.filter(r => !(r.cells && isSep(r.cells)));
       if(head) rows = rows.slice(1);
     } else if(rows[0].cells && looksLikeHeader(rows[0].cells)){ head = rows[0]; rows = rows.slice(1); }
-    const roles = head ? assignRoles(head.cells) : {roles: {title: [], lane: [], status: [], period: [], note: [], link: [], needs: [], fixed: []}, taken: new Set()};
+    const roles = head ? assignRoles(head.cells) : {roles: {title: [], lane: [], owner: [], status: [], period: [], note: [], link: [], needs: [], fixed: []}, taken: new Set()};
     const r = roles.roles, first = (head || rows[0]).ln;
     const used = new Set(roles.taken);
     if(!r.title.length){
@@ -360,7 +370,7 @@ export function importRoadmap(text){
       });
       if(col > 0){ r.status = [col]; used.add(col); }
     }
-    const keyCol = head && r.needs.length ? head.cells.findIndex((c, i) => !used.has(i) && KEY_NAMES.includes(headerKey(c))) : -1;
+    const keyCol = head ? head.cells.findIndex((c, i) => !used.has(i) && KEY_NAMES.includes(headerKey(c))) : -1;
     if(keyCol >= 0) used.add(keyCol);
     if(head){
       const unused = head.cells.filter((c, i) => c && !used.has(i));
@@ -400,6 +410,11 @@ export function importRoadmap(text){
         url: /^https?:\/\/\S+$/i.test(link) ? link : it.url, table: {hdr: periodHdr},
         keyVal: keyCol >= 0 ? (row.cells[keyCol] || '').trim() : '',
         needRaw: r.needs.length ? r.needs.map(i => row.cells[i] || '').filter(Boolean).join(';') : '', needHdr: r.needs.length ? head.cells[r.needs[0]] : ''};
+      const keyVal = f.keyVal;
+      if(keyVal && /^\S{1,32}$/.test(keyVal) && !/[\[\]]/.test(keyVal)) f.key = keyVal;
+      else if(keyVal) note(row.ln, 'key "' + keyVal + '" is not one word of at most 32 characters: imported without a key tag');
+      const own = cleanOwner(cell(row, r.owner));
+      if(own) f.owner = own;
       const at = addItem(row.ln, f);
       at.col = period ? useCol(period) : at.col;
     }
@@ -514,12 +529,15 @@ function finish(report, prevLine){
    order they appear. Returns the list and the horizons: line to write (null for the defaults). */
 function buildHorizons(names){
   if(names.every(n => DEFAULT_HORIZONS.includes(n))) return {list: DEFAULT_HORIZONS, line: null};
+  /* a run of quarters or months, plus up to two words that mean "no date": a generated axis with undated columns,
+     so a pasted export keeps the fixed-date check that only a generated axis has */
   const generated = (kind, test, key) => {
-    if(!names.every(test)) return null;
-    const sorted = [...names].sort((a, b) => key(a) - key(b));
+    const undated = names.filter(n => UNDATED_WORD.test(n)), dated = names.filter(n => !UNDATED_WORD.test(n));
+    if(!dated.length || !dated.every(test) || undated.length > 2) return null;
+    const sorted = [...dated].sort((a, b) => key(a) - key(b));
     const span = key(sorted[sorted.length - 1]) - key(sorted[0]) + 1;
     if(span > 8) return {list: sorted.slice(0, 8), line: sorted.slice(0, 8).join(', ')};
-    const line = kind + ' from ' + sorted[0] + ' x' + Math.max(span, 2);
+    const line = kind + ' from ' + sorted[0] + ' x' + Math.max(span, 2) + undated.map(n => ', ' + n).join('');
     return {list: genHorizons(line), line};
   };
   const timed = generated('quarterly', isQuarter, quarterKey) || generated('monthly', isMonth, monthKey);
@@ -554,6 +572,7 @@ function render(it, columns){
   const lane = it.lane ? cleanLane(it.lane) : '';
   if(!title) return null;
   let line = (lane ? lane + ': ' : '') + title + (it.status ? ' [' + it.status + ']' : '') +
+    (it.key ? ' [key: ' + it.key + ']' : '') + (it.owner ? ' [owner: ' + it.owner + ']' : '') +
     (it.needTitles || []).map(t => ' [needs: ' + t + ']').join('') + (it.fixedIso ? ' [fixed: ' + it.fixedIso + ']' : '') + (note ? ' -- ' + note : '') + (it.url ? ' -> ' + it.url : '');
   if(!lane){
     // with no lane, any "word: " before the first bracket would be read as one

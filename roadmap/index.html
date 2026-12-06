@@ -81,7 +81,7 @@
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
       <div class="importbox" id="importbox">
-        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Owner, Team), a status, a period (Quarter, Sprint, Due), what it depends on (Depends on, Blocked by) and a fixed date (Deadline, Fixed date). Replaces the editor.</p>
+        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Team, Component), an owner (Assignee, Owner), a tracker key (Key), a status, a period (Quarter, Sprint, Due), what it depends on (Depends on, Blocked by) and a fixed date (Deadline, Fixed date). Replaces the editor.</p>
         <textarea id="importarea" spellcheck="false"></textarea>
         <div style="margin-top:8px"><button class="btn" id="importgo" data-capability="imports.markdown">Convert</button></div>
       </div>
@@ -99,6 +99,10 @@
           <dd>rename the columns (2–8; default Now, Next, Later)</dd>
           <dt><code data-try="">horizons: quarterly from Q3 2026 x4</code></dt>
           <dd>generate quarter columns (also <code>monthly from Aug 2026 x6</code>)</dd>
+          <dt><code data-try="">horizons: quarterly from Q1 2027 x4, Later</code></dt>
+          <dd>the same, then one or two undated columns for work with no date (also <code>then Later</code>, <code>+ Later</code>). Fixed dates and spans use only the dated columns; the Time grid draws the undated ones after a break</dd>
+          <dt><code data-try="">links: https://tracker.example.com/browse/</code></dt>
+          <dd>where tracker keys lead: the key is added on the end, or put in place of <code>{key}</code>. An item's own <code>-&gt; url</code> wins</dd>
           <dt><code>wip: 8</code> / <code>wip: off</code></dt>
           <dd>overload warning threshold for each horizon (default 6)</dd>
           <dt><code data-try="">fade: off</code></dt>
@@ -115,6 +119,8 @@
           <dd>regroup the register by consequence — either way, only if a bet pays off, only if it doesn't. The By&nbsp;lane / By&nbsp;outcome control above a register writes this for you; omit the key for the usual lane order</dd>
           <dt><code data-try="">group: status</code></dt>
           <dd>regroup the register by what needs attention: blocked, at risk, in progress, not started, done. The <em>By&nbsp;status</em> control writes it</dd>
+          <dt><code data-try="">group: owner</code></dt>
+          <dd>one register section per owner, in the order they first appear, then No owner. The <em>By&nbsp;owner</em> control (shown once someone owns something) writes it</dd>
           <dt><code data-try="">headline: We are betting on retention</code></dt>
           <dd>the standfirst under the title — yours to write, never generated (also the field above the preview). It appears on <strong>every</strong> export</dd>
           <dt><code data-try="">story: We chose depth over breadth</code></dt>
@@ -142,12 +148,14 @@
           <dd>happens only if the bet pays off; <code>[unless referrals]</code> marks the fallback if it doesn't. Conditional items retain their condition while the fork is open; work no longer needed stays visible with a struck-through title when it closes. When the fork can move without losing meaning, the conditional-work summary can start an incomplete <a href="/paths/">Paths</a> decision plan for you to finish</dd>
           <dt><code data-try="">Offline downloads [needs: Sync engine rewrite]</code></dt>
           <dd>depends on another item, by its title (repeat the tag for several). The card says what it needs, the other card says how many wait on it, and a need that is at risk or blocked shows its status. The Needs… card menu writes it for you</dd>
+          <dt><code data-try="">Offline downloads [key: LAN-114] [owner: Sam]</code></dt>
+          <dd>a tracker key (one word) and an owner (free text), shown as a quiet line under the title. The key links through <code>links:</code>, and <code>[needs: LAN-114]</code> can name the item by it. The Owner… and Key… card menu rows write them</dd>
           <dt><code data-try="">Data export [fixed: 2027-11-30]</code></dt>
           <dd>a date that will not move. Also <code>30 Nov 2027</code> or <code>Nov 2027</code>. Shown as a semibold line; the plan warns if the item's columns run past it, and the verdict says so</dd>
           <dt><code data-try="">… -- note text</code></dt>
           <dd>optional subtitle or commentary beneath the title; wraps and continues across slides when needed</dd>
           <dt><code data-try="">… -&gt; https://jira/PROJ-42</code></dt>
-          <dd>makes the card title a link (marked ↗)</dd>
+          <dd>makes the card title a link. In the live view a link underlines on hover and keyboard focus; exports leave it plain</dd>
           <dt><code data-try="">// comment</code></dt>
           <dd>ignored</dd>
         </dl>
@@ -179,6 +187,7 @@
           <button data-group="lane" aria-pressed="true">By lane</button>
           <button data-group="outcome" aria-pressed="false">By outcome</button>
           <button data-group="status" aria-pressed="false">By status</button>
+          <button data-group="owner" aria-pressed="false">By owner</button>
         </div>
       </div>
       </div>
