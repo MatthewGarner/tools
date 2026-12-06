@@ -1,7 +1,7 @@
 /* /risk DSL → model. No DOM. Soft line-numbered warnings, never hard errors;
    srcLine on every node. Values are one representative year in `unit`. */
 import {PALETTE_NAMES} from '../../assets/series.js';
-import {oddNumber, notReadSaid, say} from '../number-form.js';
+import {oddNumber, notReadSaid, say} from '../../assets/energy-number-form.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
 /* every key a line may start with: the config keys, then the four structure kinds (the source editor's highlighter is bound to this list by energy/tests/editor-keys.test.mjs) */

@@ -30,7 +30,8 @@ const own = (o, k) => Object.hasOwn(o, k);
 export function decodeStateV2(obj){
   if(!obj || typeof obj !== 'object' || obj.v !== 2 || typeof obj.params !== 'object' || !obj.params || Array.isArray(obj.params)) return null;
   if(obj.w != null && !(typeof obj.w === 'string' && own(WORLDS, obj.w))) return null;
-  if(obj.c != null && !(typeof obj.c === 'string' && own(CONDITIONS, obj.c))) return null;
+  /* 'custom' is the page's own mark for a hand-edited state (app.js markCustom) */
+  if(obj.c != null && !(typeof obj.c === 'string' && (obj.c === 'custom' || own(CONDITIONS, obj.c)))) return null;
   const world = obj.w ?? 'gbToday';
   const params = {};
   for(const [k, range] of Object.entries({...RANGES, demand: [0, WORLDS[world].params.demandMax]})){

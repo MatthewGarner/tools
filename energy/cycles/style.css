@@ -33,5 +33,15 @@
   background: var(--card); border: 1px solid var(--border); border-radius:0;
   padding: 3px 11px; box-shadow: var(--shadow); pointer-events: none;
 }
+/* held: the text cannot be simulated, so the picture, metrics and verdict are the last good model's: dimmed (the way Rank dims a stale result) and said so */
+.held-note{margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:14px;line-height:1.4}
+.stage.held .preview,.stage.held .metrics,.stage.held .vwrap{opacity:.4;transition:opacity var(--dur-base) var(--ease-out)}
+@media (prefers-reduced-motion:reduce){.stage.held .preview,.stage.held .metrics,.stage.held .vwrap{transition:none}}
 /* long unbroken warning tokens (the key list in "don't know …") wrap instead of clipping at the rail edge */
 #warns li{overflow-wrap:anywhere}
+/* a long title wraps inside the row (four lines at most) instead of widening the page; a word over 40 characters is cut with an ellipsis in app.js */
+.metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4}
+/* Large text (system text size 200%): the target picker's select would otherwise take the whole row and push "Edit assumption" off the screen. At normal size it is the same row. */
+#assumptionrow .energy-target-picker{flex:1 1 100%;min-width:0;max-width:100%}
+#assumptionrow .energy-target-picker select{flex:1 1 8rem;box-sizing:border-box;max-width:100%}
+.export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

@@ -13,7 +13,7 @@ import {validators, editField, editLabel, removeParam, addLegLine, removeLegLine
 import {readHashState, writeHashState} from '../../assets/series.js';
 import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
-import {wireExports} from '../../assets/exports.js';
+import {wireExports, flashButton} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../../assets/workspace.js';
 import {mountMotion} from "../../assets/motion.js";
@@ -22,6 +22,7 @@ import {attachEditInPlace} from '../../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
 import {paintKicker, paintMetrics, paintVerdict} from '../../assets/verdict.js';
 import {STARTER} from './starter.js';
+import {pageTitle} from '../../assets/energy-title-fit.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
@@ -88,7 +89,7 @@ function doRefresh(){
     $('verdict').parentElement.dataset.raw = model.verdict == null ? '' : String(model.verdict);
     /* metrics: the routes on the board, the merchant belief they all share, and
        the grid the payoffs are read off (exact quantiles, not random draws) — all straight from model/sim. */
-    paintMetrics($('metrics'), model.title, [
+    paintMetrics($('metrics'), pageTitle(model.title), [
       `${sim.rows.length} route${sim.rows.length === 1 ? '' : 's'}`,
       `merchant ${Math.round(model.merchant.lo)}–${Math.round(model.merchant.hi)} ${model.unit}`,
       `exact, ${sim.n.toLocaleString('en-GB')}-point grid`,
@@ -304,15 +305,15 @@ $('copymd').addEventListener('click', async () => {
   doRefresh();
   if(!sim) return;
   const md = toMarkdown(model, sim) + '\n\n[Open this model](' + shareLink() + ')\n\n```\n' + editor.getText() + '\n```';
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied — paste into your doc'); sayExport('Markdown copied — paste into your doc.'); }
+  catch(e){
+    flashButton($('copymd'), 'Copy blocked');
+    sayExport('Copy blocked. The Markdown is in the box that opened: copy it from there.');
+    prompt('Copy this:', md);
+  }
 });
-function flash(id, msg, ms){
-  const b = $(id), was = b.textContent;
-  b.textContent = msg;
-  setTimeout(() => { b.textContent = was; }, ms);
-}
-
+/* the page's export status line (the one wireExports writes to), so a copy that worked or was refused says so and keeps saying so */
+function sayExport(text){ const line = $('exportstatus'); if(line){ line.textContent = text; line.hidden = !text; } }
 /* ---------- theme ---------- */
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
 onThemeChange(rerender);

@@ -27,6 +27,9 @@ test('merit-order decode: an adv row named __proto__ is dropped and the prototyp
   assert.ok(!Object.hasOwn(r.adv, '__proto__')); assert.ok(Object.hasOwn(r.adv, 'Gas CCGT'));
   assert.equal(Object.getPrototypeOf(r.adv), Object.prototype);
 });
+test('merit-order decode: the page\'s own "custom" mark (a hand-edited state) still reads', () => {
+  assert.equal(decodeStateV2({v: 2, c: 'custom', params: {gas: 120}}).condition, 'custom');
+});
 test('merit-order decode: a good link still reads', () => {
   const r = decodeStateV2({v: 2, params: {gas: 120}, w: 'ht', c: 'windy'});
   assert.equal(r.world, 'ht'); assert.equal(r.condition, 'windy'); assert.equal(r.params.gas, 120);

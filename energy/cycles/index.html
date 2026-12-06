@@ -126,6 +126,7 @@
     <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
     <section class="stage">
       <div class="metrics" id="metrics" hidden></div>
+      <p id="heldnote" class="held-note" role="status" hidden>Showing the last model that could be simulated, not your current text. Fix the text to update it; nothing here can be exported or edited until then.</p>
       <div class="preview" id="preview"><p class="placeholder">Start typing — or load an example.</p></div>
       <p id="editstatus" class="sr-only" aria-live="polite"></p>
       <div class="vwrap" data-edit="verdictedit" data-line="-1" data-raw="">
@@ -142,6 +143,7 @@
             <button class="btn" id="dlsvg">SVG</button>
           </div>
         </details>
+        <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
         <span class="method">Click any number on the diagram to edit it · ribbons are days, whiskers are your beliefs</span>
       </div>
     </section>

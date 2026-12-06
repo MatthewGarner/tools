@@ -1,4 +1,4 @@
-import {fmt} from '../assets/series.js';
+import {fmt} from './series.js';
 /* Numbers the Energy text pages (Risk, Cycles) do not read whole. One decision, applied by both
    parsers: scientific notation is NOT accepted (1e3, 9e1, 1e999), nor is a thousands comma (5,000),
    a decimal comma (1,5), a doubled sign (--5), a doubled percent (50%%), a k on a figure (5k) or a number with more than

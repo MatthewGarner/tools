@@ -2,7 +2,7 @@
    srcLines per key. Units normalised here and only here: % → fraction,
    augment £/kWh → £/MWh, spreads stay £/MWh. */
 import {PALETTE_NAMES} from '../../assets/series.js';
-import {oddNumber, notReadSaid, say} from '../number-form.js';
+import {oddNumber, notReadSaid, say} from '../../assets/energy-number-form.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
 /* a range is lo..hi, lo-hi, lo–hi, lo—hi or lo to hi, spaced or not. A minus that STARTS a number is a sign:

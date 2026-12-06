@@ -3,7 +3,7 @@
    Every number the UI quotes is defined in this file and only here.
    Spec: docs/superpowers/specs/2026-07-06-cycle-budget-design.md §2. */
 import {mulberry32, gaussian, quantile, fmt, rangeSampler} from '../../assets/series.js';
-import {fmtShown} from '../number-form.js';
+import {fmtShown} from '../../assets/energy-number-form.js';
 import {complete} from './parse.js';
 import {rangeQuantile} from '../../assets/quantile-grid.js';
 

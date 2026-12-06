@@ -4,7 +4,7 @@
    The lo..hi → sampler maths lives in assets/series.js (rangeSampler) since
    /cycles became its 4th consumer; fermi migrates when next touched. */
 import {quantile, fmt, Z90} from '../../assets/series.js';
-import {fmtShown} from '../number-form.js';
+import {fmtShown} from '../../assets/energy-number-form.js';
 import {rangeQuantile} from '../../assets/quantile-grid.js';
 export {Z90};
 

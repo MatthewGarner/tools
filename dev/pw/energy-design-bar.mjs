@@ -215,3 +215,80 @@ try{
   console.log('PASS Energy intraday and merit-order: a chosen chip under the pointer stays legible in light and dark');
  }finally{await browser7.close();}
 }
+
+/* Cycles and Risk, robustness round (2026-12): a refused model is marked as the last good one and nothing is exported from it;
+   a long title wraps inside the page and the artefact; Copy says whether it worked; the target picker holds at large text. */
+{
+ const browser8=await chromium.launch();
+ try{
+  const setSource=async(page,text)=>{
+   if(!(await page.locator('.cm-content').first().isVisible())) await page.locator('#railtab').click();
+   await page.click('.cm-content'); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.insertText(text);
+  };
+  const getSource=page=>page.evaluate(()=>[...document.querySelectorAll('.cm-content .cm-line')].map(l=>l.textContent).join('\n'));
+  /* 1. Cycles: a refused model keeps the last good picture, marked as such, with exports and edits off */
+  {
+   const context=await browser8.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+   const page=await context.newPage(); await page.goto(route('cycles')); await page.locator('#preview:not([inert]) svg').waitFor();
+   const src=await getSource(page);
+   await setSource(page,src.replace(/^battery:.*$/m,'battery: 0MW / 0MWh'));
+   await page.waitForFunction(()=>document.querySelector('.stage').classList.contains('held'));
+   const s=await page.evaluate(()=>({note:document.getElementById('heldnote').hidden?'':document.getElementById('heldnote').textContent,
+    dim:[getComputedStyle(document.getElementById('preview')).opacity,getComputedStyle(document.querySelector('.vwrap')).opacity].map(Number),
+    off:['copypng','copymd','dlpng','dlsvg'].map(id=>document.getElementById(id).disabled),
+    inert:[document.getElementById('preview').hasAttribute('inert'),document.querySelector('.vwrap').hasAttribute('inert')]}));
+   assert.match(s.note,/last model that could be simulated/,'cycles: a refused model says the picture is the last good one');
+   assert.ok(s.dim.every(o=>o<1),`cycles: the picture and verdict are dimmed (${s.dim})`);
+   assert.deepEqual(s.off,[true,true,true,true],'cycles: Copy PNG, Copy as markdown and both downloads are off while the picture is held');
+   assert.deepEqual(s.inert,[true,true],'cycles: the held picture and verdict cannot be edited');
+   await setSource(page,src);
+   await page.waitForFunction(()=>!document.querySelector('.stage').classList.contains('held')&&!document.getElementById('copypng').disabled);
+   console.log('PASS Energy cycles: a refused model is marked as the last good one, exports and edits off, and it clears when the text is fixed');
+   await context.close();
+  }
+  /* 2. a long title wraps (or is cut with an ellipsis) inside the page and the artefact, on a phone and a desktop */
+  for(const tool of ['cycles','risk']) for(const [vw,vh] of [[390,844],[1280,800]]) for(const [name,title] of [['words','Wexcombe long title '.repeat(60)],['one word','W'.repeat(300)]]){
+   const context=await browser8.newContext({viewport:{width:vw,height:vh},reducedMotion:'reduce'});
+   const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#preview:not([inert]) svg').waitFor();
+   const src=await getSource(page); await setSource(page,src.replace(/^title:.*$/m,'title: '+title));
+   await page.waitForFunction(t=>document.querySelector('.metrics .model')&&document.querySelector('.metrics .model').textContent.length>0&&document.querySelector('#preview svg text'),0);
+   await page.waitForTimeout(600);   // KEPT SETTLE: the preview repaints after the edit's 120ms debounce
+   const m=await page.evaluate(()=>{const svg=document.querySelector('#preview svg'),vb=svg.viewBox.baseVal,sr=svg.getBoundingClientRect();
+    const texts=[...svg.querySelectorAll('text')].filter(t=>/^W|Wexcombe/.test(t.textContent)), k=sr.width/vb.width;
+    return {sw:document.documentElement.scrollWidth,iw:innerWidth,lines:texts.length,right:Math.max(...texts.map(t=>(t.getBoundingClientRect().right-sr.left)/k)),W:vb.width,
+     modelRight:document.querySelector('.metrics .model').getBoundingClientRect().right}});
+   assert.ok(m.sw<=m.iw,`${tool} ${vw} (${name}): a long title widened the page to ${m.sw}px`);
+   assert.ok(m.lines>=1&&m.lines<=4,`${tool} ${vw} (${name}): the artefact title is ${m.lines} lines, expected 1 to 4`);
+   assert.ok(m.right<=m.W-20,`${tool} ${vw} (${name}): the artefact title runs to ${Math.round(m.right)} of ${m.W}`);
+   assert.ok(m.modelRight<=m.iw,`${tool} ${vw} (${name}): the metrics-row title runs past the viewport`);
+   await context.close();
+  }
+  console.log('PASS Energy cycles and risk: a long title wraps inside the page and the artefact at 390 and 1280; one long word is cut with an ellipsis');
+  /* 3. Copy PNG and Copy as markdown say whether they worked, refused or allowed */
+  for(const tool of ['cycles','risk']) for(const mode of ['denied','allowed']){
+   const context=await browser8.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce',permissions:mode==='allowed'?['clipboard-read','clipboard-write']:[]});
+   if(mode==='denied') await context.addInitScript(()=>{const no=()=>Promise.reject(new DOMException('denied','NotAllowedError'));navigator.clipboard.writeText=no;navigator.clipboard.write=no;});
+   const page=await context.newPage(); page.on('dialog',d=>d.dismiss());
+   await page.goto(route(tool)); await page.locator('#preview:not([inert]) svg').waitFor();
+   for(const id of ['copypng','copymd']){
+    if(id==='copymd') await page.getByText('Export',{exact:true}).click();
+    await page.locator('#'+id).click();
+    const want=mode==='denied'?/Copy blocked/:/copied/i;
+    await page.waitForFunction(re=>{const e=document.getElementById('exportstatus');return e&&!e.hidden&&new RegExp(re.source,re.flags).test(e.textContent)},{source:want.source,flags:want.flags});
+   }
+   await context.close();
+  }
+  console.log('PASS Energy cycles and risk: Copy PNG and Copy as markdown say so when the clipboard works and when it is refused');
+  /* 4. at 200% text the Edit assumption row stays inside the screen */
+  for(const tool of ['cycles','risk']){
+   const context=await browser8.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+   const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#preview:not([inert]) svg').waitFor();
+   await page.addStyleTag({content:'html{font-size:200% !important}'}); await page.evaluate(()=>document.documentElement.style.setProperty('-webkit-text-size-adjust','200%'));
+   await page.waitForTimeout(500);   // KEPT SETTLE: text size change reflows after one frame
+   const r=await page.evaluate(()=>{const g=document.querySelector('.energy-target-picker'),b=g.querySelector('button').getBoundingClientRect(),s=g.querySelector('select').getBoundingClientRect();return {cw:document.documentElement.clientWidth,btn:b.right,sel:s.right}});
+   assert.ok(r.btn<=r.cw&&r.sel<=r.cw,`${tool}: at 200% text the Edit assumption row runs to ${Math.round(Math.max(r.btn,r.sel))} of ${r.cw}`);
+   await context.close();
+  }
+  console.log('PASS Energy cycles and risk: at 200% text the Edit assumption row stays inside the screen');
+ }finally{await browser8.close();}
+}

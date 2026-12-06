@@ -10,7 +10,8 @@ import {niceTicks} from '../../assets/series.js';
 import {fmtUnit, fmtPrice, fmtRough, verdict, LEAVES_OUT, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {placeLabels} from './labels.js';
-import {plainNum} from '../number-form.js';
+import {plainNum} from '../../assets/energy-number-form.js';
+import {fitTitle} from '../../assets/energy-title-fit.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
@@ -54,8 +55,8 @@ export function render(model, out, ctx, {edit = false} = {}){
      verdict (reused as its hero) — the second/augment bands' own verdicts stay,
      they're distinct content the frame doesn't repeat. */
   const showTitle = !!model.title;
-  const titleLines = showTitle ? (isNarrow ? wrapText(model.title, '18px ' + FONT, W - 72, ctx.measure) : [model.title]) : [];
-  const TOP = showTitle ? (isNarrow ? 34 + titleLines.length * 24 : 92) : 56, GAP = 18;
+  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '26px ' + FONT, W - 96, ctx.measure)) : [];
+  const TOP = showTitle ? (isNarrow ? 34 + titleLines.length * 24 : 92 + (titleLines.length - 1) * 32) : 56, GAP = 18;
   const parts = [];
   const P = [];   // deferred: parts helper functions below push here then join
 
@@ -205,7 +206,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   if(showTitle){
     parts.push('<rect x=\'48\' y=\'' + (isNarrow ? 18 : 34) + '\' width=\'34\' height=\'4\' fill=\'' + accent + '\'/>');
     if(isNarrow) titleLines.forEach((l, i) => parts.push(txt(48, 42 + i * 24, l, 18, C.ink, {weight: 700})));
-    else parts.push(txt(48, 66, model.title, 26, C.ink, {weight: 700}));
+    else titleLines.forEach((l, i) => parts.push(txt(48, 66 + i * 32, l, 26, C.ink, {weight: 700})));
   }
 
   const tauX = vX(out.threshold.p50);

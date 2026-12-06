@@ -6,3 +6,9 @@
 .stage .preview{--reserve-ar: 1200 / 766}   /* load-grace: default example's viewBox — see workspace.css */
 .method{color:var(--muted);font-size:12.5px}
 @media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
+/* a long title wraps inside the row (four lines at most) instead of widening the page; a word over 40 characters is cut with an ellipsis in app.js */
+.metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4}
+/* Large text (system text size 200%): the target picker's select would otherwise take the whole row and push "Edit assumption" off the screen. At normal size it is the same row. */
+#assumptionrow .energy-target-picker{flex:1 1 100%;min-width:0;max-width:100%}
+#assumptionrow .energy-target-picker select{flex:1 1 8rem;box-sizing:border-box;max-width:100%}
+.export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}
