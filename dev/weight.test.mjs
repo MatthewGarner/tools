@@ -590,7 +590,13 @@ const PAGES = {
    Bets v3 is 16.7k over v2: render-quadrant +9.1k (fanned bubbles, chip spread, strict label placement, wrapped readings),
    labels.js +2.5k (the rule labels), face.js +1.5k (the system faces), format +1.5k, render +1.5k, parse +0.8k, layout -0.7k.
    Tree v3 is 5.3k over v2: render-density +2.5k, face.js +1.1k, layout +0.7k, format +0.7k. */
-const ARTICLE_BUDGETS={roadmap:300000,timeline:240000,case:215000,paths:205000,bets:196000,tree:167500};
+/* 2026-12-06: roadmap 300000 -> 310000, paths 205000 -> 209000, tree 167500 -> 170000, for the versions the audit pipeline
+   released. Roadmap v6 is 21.6k over v5 (needs, fixed dates, tracker status words, group by status and the verdict that reads
+   them, all in parse and the renderers the bundle already carried); Paths v5 is 10.7k over v4 (reading pasted plans and status
+   words, spaced decision names); Tree v4 is 1.7k over v3 (the no-values state). Rank v5 is 54.6k over v4 because the bundle now
+   carries the pounds-and-weeks engine (rank/units.js); at 147.0k it is inside the 165000 default, as is Gauge v3 at 138.4k
+   (+21.7k, the ranking question). */
+const ARTICLE_BUDGETS={roadmap:310000,timeline:240000,case:215000,paths:209000,bets:196000,tree:170000};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 if(process.env.WEIGHT_DEBUG){
