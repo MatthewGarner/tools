@@ -893,6 +893,64 @@ review budget: Cost estimate changes
   decision: Reopen the pilot approval before spending.
 ```
 
+## rank
+
+Rank in **Pounds and weeks** mode does not read a DSL. It reads a table: one row per initiative,
+with a value a year, the weeks it takes, and what it needs first. Ask for the table, then paste it
+into Rank's own "Paste from spreadsheet" box with the mode set to Pounds and weeks. (The Scores 1-10
+mode takes a different table, scored against criteria; this section is for Pounds and weeks only.)
+A table pasted from a spreadsheet, with tabs, works the same.
+
+**Rows and columns.** Separate columns with `|` (a Markdown table), a tab, or a comma. The separator
+row of a Markdown table is skipped. A header row is optional. With one, the column for each role is
+found by whole words in its text (case ignored), and any other column is ignored and named in the
+import message. Without one, the order is name, value, weeks, needs.
+
+- **Name:** `item`, `initiative`, `name`, `title`, `summary`, `feature`, `epic`
+- **Value:** `value`, `benefit`, `revenue`, `saving`, `savings`, `worth`, `£`, `$`, `€`
+- **Weeks:** `weeks`, `effort`, `estimate`, `size`
+- **Needs:** `needs`, `depends`, `dependency`, `dependencies`, `blocked`, `after`
+
+A column called "Value per week" only stands in for the value when no plainer column does.
+Value and weeks are required in a header; if either is missing nothing is imported.
+
+**Value** is money a year: `£150k`, `£1.2m`, `$40,000`, `0`. A `£`, `$` or `€` sign, a `k` or `m`
+suffix and a trailing "a year" or `/yr` are all optional. A range is two figures joined by `-`,
+`to` or a dash (`60-110`, `£60k to £110k`). A unit in the header sets the unit for bare figures
+in the column: under `Value (£k a year)`, a bare `150-320` means £150k-£320k. A cell with its
+own suffix is left as written. Zero is allowed, and is how an enabler that earns nothing itself
+is written.
+
+**Weeks** is a number or a range (`6-8`; `to` works too), with an optional `weeks` or `wks`.
+A header that says `days` (`Effort (days)`) converts every bare figure at 5 days a week, so
+`25-40` becomes 5-8 weeks. A header in any of `months`, `sprints`, `points` or `hours` is
+refused: the whole paste is rejected until the column is converted to weeks.
+
+**Needs** lists other rows by name, separated by commas or semicolons. A name matches a row
+exactly (case ignored), or, when nothing matches exactly, the one row it is the start of. A need
+that matches no row, matches two, or names the row itself is reported and left out; a row that
+needs something is only planned with that something. Plan capacity in weeks is set on the page
+(the Capacity control in Rank), never in the table.
+
+**Cells it cannot read** do not drop the row. The row is kept as typed, the cell is marked on the
+page, and the import message says which rows need a value or weeks. Only a line with no name, or
+(without a header) fewer than three cells, is skipped, and the message says which.
+
+Use fictional or generic initiative names unless the user supplies real ones. Give each row a
+value range and a weeks range rather than a single guess where the figure is uncertain.
+
+```table tool=rank
+| Initiative | Value (£k a year) | Effort (days) | Needs |
+| --- | --- | --- | --- |
+| Sync engine rewrite | 0 | 30-40 | |
+| Offline reading | 150-320 | 25-40 | Sync engine rewrite |
+| Resume position | 60-110 | 10-15 | |
+| Reading reminders | 40-90 | 15-20 | |
+| Club challenges | 50-160 | 30-50 | |
+| Home widget | 45-150 | 30-45 | |
+| Onboarding redesign | 30-70 | 40-60 | |
+```
+
 ---
 
 `dev/dsl-doc.test.mjs` checks that every DSL parser has a worked example and that

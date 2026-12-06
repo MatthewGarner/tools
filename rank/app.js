@@ -1,5 +1,6 @@
 import {rankResultRows, pctStr} from './render.js';
 import {offer as provide} from '../assets/recent-ui.js';
+import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* Simulation + verdict copy live in ./engine.js (pure, tested); this script owns the DOM. */
 import {simulate, verdictCopy, flipAnalysis, flipCopy, orderDiff, orderDiffCopy, perRowKnife, sliderScale,
@@ -621,6 +622,7 @@ const loadItems = (items, k) => {
 /* File > New and Examples; rank opens on a full example and the only other route to your own
    list was deleting five rows one at a time. */
 offerMode();
+mountAssistantItems({tool: 'rank', copyOnly: true});   // File > Copy syntax for an assistant, in both modes; the table goes into the page's own paste box
 
 if(await readHash()){ syncCapacity(); $('ww').value = state.ww; $('sw').value = state.sw; renderOrderDiff(); }
 else {

@@ -10,18 +10,20 @@ import {copyDialog} from './model-link.js';
 /* `tool` is the tool's section in DSL.md; its name and address come from the suite catalogue (assistant-target.js).
    /DSL.md is served, and precached for offline use, on both origins. */
 export function copyBrief(tool){
-  const {name, url} = assistantTarget(tool);
+  const {name, url, table} = assistantTarget(tool);
   const status = document.querySelector('.tool-status'), button = document.querySelector('[data-shell-file] summary');
   const title = 'Copy syntax for an assistant';
   const text = (async () => {
     const response = await fetch('/DSL.md');
     if(!response.ok) throw new Error('DSL.md ' + response.status);
-    const brief = assistantBrief(await response.text(), {tool, name, url});
+    const brief = assistantBrief(await response.text(), {tool, name, url, table});
     if(!brief) throw new Error('no section for ' + tool);
     return brief;
   })();
   text.catch(() => {});
-  const done = () => { status.textContent = 'Syntax copied. Paste it into your assistant, then your material under it. Its answer comes back with File > Paste source.'; };
+  const done = () => { status.textContent = table
+    ? `Syntax copied. Paste it into your assistant, then your material under it. Paste its table into ${name}'s Paste from spreadsheet box, in Pounds and weeks mode.`
+    : 'Syntax copied. Paste it into your assistant, then your material under it. Its answer comes back with File > Paste source.'; };
   const blocked = async () => {
     let brief;
     try{ brief = await text; }

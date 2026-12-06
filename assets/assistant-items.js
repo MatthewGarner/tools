@@ -3,7 +3,8 @@
    assistant-unread.js. `tool` is the DSL.md section; `reset` is the page's "new document" step, where it has one. */
 import {offer} from './recent-ui.js';
 
-export function mountAssistantItems({tool, editor, warns = document.getElementById('warns'), reset}){
+export function mountAssistantItems({tool, editor, warns = document.getElementById('warns'), reset, copyOnly = false}){
+  if(copyOnly) return mountCopyOnly(tool);   // Rank: a table goes into the page's own paste box, so there is no source to paste into
   let copy, paste, unread;
   const loadCopy = () => (copy ||= import('./assistant-copy.js')), loadPaste = () => (paste ||= import('./assistant-paste.js'));
   const failed = () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; };
@@ -24,4 +25,12 @@ export function mountAssistantItems({tool, editor, warns = document.getElementBy
   }, true);
   const note = () => unread.then(m => m.syncUnreadNote({tool, warns, getText: editor.getText}), () => { unread = null; });
   if(warns) new MutationObserver(() => { if(unread) note(); else if(warns.children.length){ unread = import('./assistant-unread.js'); note(); } }).observe(warns, {childList: true});
+}
+
+/* Copy syntax for an assistant and nothing else: the page has no text source (assistant-target.js TABLE_TOOLS). */
+function mountCopyOnly(tool){
+  let copy;
+  const load = () => (copy ||= import('./assistant-copy.js'));
+  document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && load().catch(() => {}));
+  offer({items: {'copy-syntax': () => load().then(m => m.copyBrief(tool), () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; })}});
 }

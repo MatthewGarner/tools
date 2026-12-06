@@ -257,6 +257,39 @@ for(const [view, options, phone] of CONTEXTS){
   await context.close();
 }
 
+/* ---- Rank: Copy syntax only, in both modes; its table goes into the page's own paste box in Pounds and weeks mode ---- */
+{
+  const table = (/```table tool=rank\s*\n([\s\S]*?)```/.exec(md) || [])[1].replace(/\n$/, '');
+  for(const [view, options, phone] of CONTEXTS){
+    const where = `rank at ${view}`, context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    const page = await context.newPage(), errors = trackErrors(page), press = target => phone ? target.tap() : target.click();
+    page.setDefaultTimeout(8000);
+    await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
+    await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+    await installClipboard(page, {text: ''});
+    for(const mode of ['scores', 'units']){
+      if(mode === 'units'){ await press(page.locator('#mode-units')); await page.locator('#upastebtn').waitFor({state: 'visible'}); }
+      await page.evaluate(() => { window.clip.written = null; });
+      await fileMenuItem(page, 'Copy syntax for an assistant', phone);
+      await page.waitForFunction(() => window.clip.written, null, {timeout: 8000});
+      const brief = await page.evaluate(() => window.clip.written);
+      ok(`${where}, ${mode} mode: Copy syntax puts the Rank brief, with its table, on the clipboard`, brief.startsWith('Write a table for the Rank tool at https://tools.matthewgarner.me/rank/, for its Pounds and weeks mode.') && brief.includes(table));
+      ok(`${where}, ${mode} mode: the brief ends by saying where the table goes`, brief.endsWith('“Paste from spreadsheet” box, in Pounds and weeks mode.'));
+      ok(`${where}, ${mode} mode: the status says where to paste the table ("${await status(page)}")`, (await status(page)).includes('Paste from spreadsheet box, in Pounds and weeks mode.'));
+      ok(`${where}, ${mode} mode: File has no Paste source`, await page.locator('[data-shell-file]').getByRole('button', {name: 'Paste source', exact: true}).count() === 0);
+    }
+    await press(page.locator('#upastebtn'));
+    await page.locator('#upastearea').fill(table);
+    await press(page.locator('#upastego'));
+    await page.locator('#uverdict').waitFor({state: 'visible'});
+    const rows = await page.locator('#urows tr').count(), verdict = (await page.locator('#uverdict').innerText()).replace(/\s+/g, ' ').trim();
+    ok(`${where}: the table imports every row (${rows}), with nothing skipped or flagged ("${await page.locator('#uperr').innerText()}")`, rows === 7 && /^7 imported\./.test(await page.locator('#uperr').innerText()) && !/Skipped|needs? a|match no/.test(await page.locator('#uperr').innerText()));
+    ok(`${where}: and Rank gives a verdict ("${verdict.slice(0, 80)}")`, verdict.length > 20);
+    ok(`${where}: no console or page errors`, errors.length === 0);
+    await context.close();
+  }
+}
+
 /* ---- offline: the reference is in the installed cache on both origins ---- */
 for(const tool of [TOOLS[0], TOOLS[3]]){
   const origin = new URL(tool.path).origin;

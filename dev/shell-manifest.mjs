@@ -56,12 +56,14 @@ export const VIEWPORTS = Object.freeze({
    has a section in DSL.md (dev/assistant-rollout.test.mjs pins both ways). The page attaches the behaviour with
    assets/assistant-items.js. */
 const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id: 'paste-source', label: 'Paste source'}];
+/* Rank has a table to paste, not source: Copy syntax only (assets/assistant-target.js TABLE_TOOLS). */
+const COPY_ONLY = [ASSISTANT[0]];
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});
 
 export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   fermi: {...page('Fermi', '#results', {new: true, examples: true, templates: true, share: true}), shell: true},
-  rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true}), shell: true},
+  rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true, items: COPY_ONLY}), shell: true},
   roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
   why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},

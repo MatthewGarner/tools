@@ -499,7 +499,7 @@ function closureHas(rows, item, target){
 /* ---------- paste: name, value, weeks[, needs] ---------- */
 /* A header cell takes a role from the whole words in it. A cell that fits two roles goes to the first not yet taken
    (name, value, weeks, needs); a derived column ("Value per week") only stands in for the value when nothing plainer does. */
-const ROLE_WORDS = {
+export const ROLE_WORDS = {
   name: ['item', 'initiative', 'name', 'title', 'summary', 'feature', 'epic'],
   v: ['value', 'benefit', 'revenue', 'saving', 'savings', 'worth', '£', '$', '€'],
   w: ['weeks', 'effort', 'estimate', 'size'],
@@ -509,7 +509,7 @@ const ROLES = ['name', 'v', 'w', 'needs'];
 const words = c => String(c).toLowerCase().match(/[£$€]|[a-z]+/g) || [];
 const rolesOf = c => { const w = words(c); return ROLES.filter(r => w.some(x => ROLE_WORDS[r].includes(x))); };
 const BARE = /^([£$€]?)\s*(\d[\d,]*(?:\.\d+)?|\.\d+)$/;
-const WEEK_UNITS_REFUSED = ['months', 'month', 'sprints', 'sprint', 'points', 'point', 'hours', 'hour'];
+export const WEEK_UNITS_REFUSED = ['months', 'month', 'sprints', 'sprint', 'points', 'point', 'hours', 'hour'];
 const num2 = n => String(Math.round(n * 100) / 100);
 /* a cell whose every figure is bare is rewritten to carry the column's unit; a cell with its own suffix is left alone */
 function rewriteBare(text, fn){

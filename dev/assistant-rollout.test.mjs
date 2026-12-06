@@ -15,16 +15,21 @@ const sections = md.split('\n').filter(l => l.startsWith('## ')).map(l => l.slic
   .filter(h => h !== 'Shared conventions' && h !== 'What each tool supports');
 const manifestKey = section => section.replace(/^energy\//, '');
 const offering = Object.entries(SHELL_MANIFEST).filter(([, e]) => e.items.some(i => i.id === 'copy-syntax')).map(([dir]) => dir).sort();
+/* Rank is the one section about a table, not source: Copy syntax only, a ```table example, a brief of its own. */
+const COPY_ONLY = ['rank'];
 const example = tool => {
-  const m = new RegExp('```dsl\\s+tool=' + tool.replace('/', '\\/') + '\\s*\\n[\\s\\S]*?```').exec(md);
+  const m = new RegExp('```' + (COPY_ONLY.includes(tool) ? 'table' : 'dsl') + '\\s+tool=' + tool.replace('/', '\\/') + '\\s*\\n[\\s\\S]*?```').exec(md);
   assert.ok(m, 'DSL.md has a worked example for ' + tool);
   return m[0];
 };
 
-test('every tool with a section in DSL.md offers Copy syntax and Paste source, and no other tool does', () => {
-  assert.equal(sections.length, 13);
+test('every tool with a section in DSL.md offers Copy syntax, and no other tool does; all but Rank also offer Paste source', () => {
+  assert.equal(sections.length, 14);
   assert.deepEqual(offering, sections.map(manifestKey).sort());
-  for(const dir of offering){
+  const pasting = Object.entries(SHELL_MANIFEST).filter(([, e]) => e.items.some(i => i.id === 'paste-source')).map(([dir]) => dir).sort();
+  assert.deepEqual(pasting, sections.filter(s => !COPY_ONLY.includes(s)).map(manifestKey).sort(), 'Paste source on every section but the copy-only ones');
+  assert.deepEqual(SHELL_MANIFEST.rank.items, [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}], 'Rank: Copy syntax and nothing else');
+  for(const dir of offering.filter(d => !COPY_ONLY.includes(d))){
     const ids = SHELL_MANIFEST[dir].items.map(i => i.id), at = ids.indexOf('copy-syntax');
     assert.equal(ids[at + 1], 'paste-source', dir + ': Paste source sits directly after Copy syntax');
     assert.equal(SHELL_MANIFEST[dir].items[at + 1].label, 'Paste source');
@@ -41,16 +46,26 @@ for(const section of sections){
     assert.equal(target.url, `https://${host}/${manifestKey(section)}/`);
     const brief = assistantBrief(md, target);
     assert.ok(brief, 'a brief');
-    assert.ok(brief.startsWith(`Write source for the ${target.name} tool at ${target.url}.\n`));
+    assert.equal(target.table, COPY_ONLY.includes(section));
     assert.ok(brief.includes(example(section)), 'its own worked example, verbatim');
-    assert.ok(brief.includes('## Shared conventions'), 'the shared conventions');
     for(const other of sections.filter(s => s !== section)) assert.ok(!brief.includes('\n## ' + other + '\n'), 'not the section for ' + other);
+    if(target.table){
+      assert.ok(brief.startsWith(`Write a table for the ${target.name} tool at ${target.url}, for its Pounds and weeks mode.\n`));
+      assert.ok(!brief.includes('## Shared conventions'), 'the shared conventions are about the DSL tools');
+      assert.ok(brief.endsWith(`I will paste your table into ${target.name}'s “Paste from spreadsheet” box, in Pounds and weeks mode.`), 'it ends by saying where the table goes');
+      assert.ok(!brief.includes('Paste source'), 'Rank has no Paste source');
+      return;
+    }
+    assert.ok(brief.startsWith(`Write source for the ${target.name} tool at ${target.url}.\n`));
+    assert.ok(brief.includes('## Shared conventions'), 'the shared conventions');
     assert.ok(brief.endsWith('My material:\n\n'));
   });
   test(`${section}: its page mounts the round trip`, () => {
     const dir = manifestKey(section), page = section.startsWith('energy/') ? `energy/${dir}/app.js` : `${dir}/app.js`;
     assert.ok(existsSync(ROOT + page), page);
     assert.match(readFileSync(ROOT + page, 'utf8'), /mountAssistantItems\(\{tool: '[^']+'/, page + ' calls mountAssistantItems');
+    if(COPY_ONLY.includes(section)) assert.match(readFileSync(ROOT + page, 'utf8'), /mountAssistantItems\(\{tool: 'rank', copyOnly: true\}\)/, page + ' mounts copy-only');
+    else assert.doesNotMatch(readFileSync(ROOT + page, 'utf8'), /copyOnly/, page + ' is not copy-only');
     assert.ok(readFileSync(ROOT + page, 'utf8').includes(`tool: '${section}'`), page + ' names its DSL.md section');
   });
 }

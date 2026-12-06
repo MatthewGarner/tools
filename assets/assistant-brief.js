@@ -24,9 +24,10 @@ function sections(md){
 }
 
 /* One string to paste into an assistant, or null when DSL.md has no shared conventions or no section for the tool. */
-export function assistantBrief(md, {tool, name, url}){
+export function assistantBrief(md, {tool, name, url, table = false}){
   const found = sections(md);
   const shared = found.get(SHARED), own = found.get(tool);
+  if(table) return own ? tableBrief(own, {name, url}) : null;
   if(!shared || !own) return null;
   return [
     `Write source for the ${name} tool at ${url}.\n` +
@@ -34,5 +35,18 @@ export function assistantBrief(md, {tool, name, url}){
     'Reply with the source only, in one code block, with no commentary inside the block. Underneath, list anything from my material that you left out or could not express in the syntax.\n' +
     'I will paste the block back into the tool with File > Paste source.',
     shared, own, 'My material:\n\n',
+  ].join('\n\n');
+}
+
+/* A tool whose section describes a table, not source (Rank). No shared conventions: they are about the DSL tools. It
+   ends by saying where the answer goes, and my material goes in under it. */
+function tableBrief(own, {name, url}){
+  return [
+    `Write a table for the ${name} tool at ${url}, for its Pounds and weeks mode.\n` +
+    'Follow the reference below exactly: the tool reads your table as written and tells the person about any cell it cannot read.\n' +
+    'My material comes after this brief.',
+    own,
+    'Reply with the table only, in one code block, with no commentary inside the block. Underneath, list anything from my material that you left out or could not express in the table.\n' +
+    `I will paste your table into ${name}'s “Paste from spreadsheet” box, in Pounds and weeks mode.`,
   ].join('\n\n');
 }
