@@ -23,4 +23,4 @@ v1.views['ranking'].defaultControls=['value', 'wobble'];
 // Version 2: exact ties share places, the set-based "settled" verdict, 16,000 runs. Version 1 stays frozen as published.
 // Version 3: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
 // Version 4: the paste parser reports clamped scores, skipped lines and the header row (rankings unchanged).
-export const definition={...v1,version:4};
+export const definition={...v1,version:5};

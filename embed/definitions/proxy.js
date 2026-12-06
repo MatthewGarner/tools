@@ -10,4 +10,4 @@ const v1=sourceDefinition({id:'proxy',title:'Proxy',description:'An editable, au
 });
 // Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
 // Version 3: the header labels clear the verdict lines beneath them.
-export const definition={...v1,version:3};
+export const definition={...v1,version:4};

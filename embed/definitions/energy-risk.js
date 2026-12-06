@@ -9,4 +9,4 @@ const v1=sourceDefinition({id:'energy-risk',title:'Risk transfer',description:'A
 });
 // Version 2 (2026-11-12 engine audit): Risk figures are exact (quantile grid, no sampling error), a toll with a fee beats merchant at T minus fee, "bad year (P10)" replaces "worst-year". Version 1 stays frozen as published.
 // Version 3: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
-export const definition={...v1,version:3};
+export const definition={...v1,version:4};
