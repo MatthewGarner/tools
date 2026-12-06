@@ -6,7 +6,7 @@ import {offer as provide} from '../assets/recent-ui.js';
    and import-from-link. The doc is the single state; every mutation autosaves. */
 import {newEntry, mergeEntries, markdown, exposure, promote, promoteOpportunity, isRisk, isOpportunity, modeOf, isScoreable,
   isCompleteRange, exampleDoc} from './register.js';
-import {makeStore, toLink, fromLink} from './store.js';
+import {makeStore, toLink, fromLink, unchangedSeed} from './store.js';
 import {PHASES, canAdvance, advance, back, castVote, phaseLabel} from './wizard.js';
 import {renderPhase} from './render-wizard.js';
 import {renderBoard} from './render-board.js';
@@ -24,7 +24,8 @@ let doc = null, undoStack = [], reached = new Set(), timer = 0, transientImport 
 let view = 'wizard', promotingId = null, promotionNote = '';   // transient UI state (not persisted)
 let pendingDeletion = null;
 const deletionTimers = new Map();   // doc id -> timer handle; one purge timer per tomb, so a second delete's arm can never cancel a first tomb's own expiry
-const saveNow = () => { if(doc && !transientImport) store.save(doc); };
+let seed = unchangedSeed(null);   // the example shown on a first open, held back from storage until it first differs
+const saveNow = () => { if(doc && !transientImport && !seed.holds(doc)) store.save(doc); };
 const save = debounced(saveNow, 300);
 
 function newDoc(mode = 'risk'){
@@ -476,7 +477,7 @@ $('boardpanel').addEventListener('click', e => {
     if(loaded){doc=loaded;reached=new Set([doc.phase||'REGISTER']);render();return;}
   }
   if(list.length || pendingDeletion){ doc = null; render(); }
-  else { doc = exampleDoc(); saveNow(); render(); }   // greet with a populated register, not a blank form
+  else { doc = exampleDoc(); seed = unchangedSeed(doc); render(); }   // greet with a populated register, not a blank form
 })();
 
 mountRecentSave({getState:()=>doc&&withoutHandoffMeta(doc),getHash:toSnapshotLink,note:'Opens as a separate register. Use Save as new there to keep editing it in Premortem.'});
