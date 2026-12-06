@@ -37,11 +37,12 @@ const TOOLS = {
       'NOW', '  Core: Shared work', '  Core: Rides it [if groups]'].join('\n'),
   },
   roadmap: {
-    keys: ['title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette', 'accent', 'style', 'focus', 'verdict', 'group', 'basis'],
+    keys: ['title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette', 'accent', 'style', 'focus', 'verdict', 'group', 'basis', 'links'],
     doc: ['title: T', 'date: off', 'headline: A claim', 'story: A change story',
       'horizons: Now, Next, Later', 'wip: 6', 'fade: off', 'palette: ocean',
       'accent: #C05621', 'style: register', 'focus: Next', 'verdict: off', 'group: outcome',
       'basis: paths "Growth decisions"; answered pricing=yes@2026-08-03',
+      'links: https://tracker.example.com/browse/',
       'NOW', 'Core: A'].join('\n'),
   },
   timeline: {

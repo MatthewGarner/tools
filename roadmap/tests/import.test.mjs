@@ -29,7 +29,7 @@ const STATUS_NOTE = `# Lantern status, December
 - [ ] Sync across devices
 - [ ] Reading streaks — in progress
 
-| Item | Owner | Status |
+| Item | Team | Status |
 |---|---|---|
 | Annotations export | Platform | In progress |
 | Family sharing | Growth | At risk |
@@ -180,7 +180,8 @@ test('a tab-separated tracker export with a header row', () => {
   ]);
   assert.deepEqual(got.skipped, []);
   assert.ok(got.notes.some(n => n.from === 6 && /Unscheduled/.test(n.text)), 'the row with no sprint says where it went');
-  assert.ok(got.notes.some(n => /Key/.test(n.text) && /Assignee/.test(n.text)), 'unused columns are named');
+  assert.deepEqual(got.m.items.map(i => [i.key, i.owner]), [['LAN-101', 'Sam'], ['LAN-102', 'Ada'], ['LAN-107', 'Sam'], ['LAN-110', 'Lee'], ['LAN-113', 'Lee']], 'Key and Assignee are the item\'s key and owner');
+  assert.ok(!got.notes.some(n => /columns not used/.test(n.text)), 'every column was used');
 });
 
 test('a comma-separated export: quoted commas and quotes, Fix Version as the period, Component/s as the lane', () => {

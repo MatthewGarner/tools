@@ -22,9 +22,16 @@ const duplicateTitles = model => {
 const needsKey = item => (item.needRefs || []).map(ref => diffItems.norm(ref)).sort().join('|');
 const fixedKey = item => item.fixed ? item.fixed.iso : '';
 /* which of the two dependency-ish fields changed, as the badge words it */
+/* Owner and key are reported only when something that was there changed (a handover, a renumbered key). An owner
+   first assigned, or a key given to or taken from an item, is bookkeeping: a plan whose items all gain keys must not
+   read as a plan where everything changed. */
+const ownerChanged = (before, item) => !!before.owner && before.owner !== (item.owner || null);
+const keyChanged = (before, item) => !!before.key && !!item.key && before.key !== item.key;
 const changedWhat = (before, item) => {
-  const n = needsKey(before) !== needsKey(item), f = fixedKey(before) !== fixedKey(item);
-  return n && f ? 'needs and fixed date changed' : n ? 'needs changed' : f ? 'fixed date changed' : '';
+  const parts = [needsKey(before) !== needsKey(item) && 'needs', fixedKey(before) !== fixedKey(item) && 'fixed date',
+    ownerChanged(before, item) && 'owner', keyChanged(before, item) && 'key'].filter(Boolean);
+  if(!parts.length) return '';
+  return (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + ' changed';
 };
 const byTitle = model => new Map(model.items.map(item => [diffItems.norm(item.title), item]));
 

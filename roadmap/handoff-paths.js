@@ -115,8 +115,8 @@ function safeStructure(model){
     if(!safeText(item.lane, {lane:true}) || !safeText(item.title)) return false;
     if(!safeNote(item.note || '') || !safeUrl(item.url)) return false;
     if(item.status != null && !STATUS.has(item.status)) return false;
-    /* the starter writes only status and condition: dependencies and fixed dates would be lost, so refuse */
-    if((item.needRefs && item.needRefs.length) || item.fixed) return false;
+    /* the starter writes only status and condition: dependencies, fixed dates, tracker keys and owners would be lost, so refuse */
+    if((item.needRefs && item.needRefs.length) || item.fixed || item.key || item.owner) return false;
     if((item.declaredSpan || item.span || 1) !== 1 || item.spanEnd != null) return false;
     if(item.cond && (!isRecord(item.cond) || !/^(if|unless)$/.test(item.cond.when) || !/^[a-z0-9-]+$/i.test(item.cond.name))) return false;
     if(item.bet && (!isRecord(item.bet) || !/^[a-z0-9-]+$/i.test(item.bet.name))) return false;

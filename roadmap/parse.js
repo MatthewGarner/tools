@@ -22,6 +22,11 @@ export const TAG_BET = /^bet\s*:\s*(.+)$/i;
 export const TAG_COND = /^(if|unless)\s+(.+)$/i;
 export const TAG_NEEDS = /^needs\s*:\s*(.*)$/i;
 export const TAG_FIXED = /^fixed\s*:\s*(.*)$/i;
+export const TAG_KEY = /^key\s*:\s*(.*)$/i;
+export const TAG_OWNER = /^owner\s*:\s*(.*)$/i;
+/* a tracker key is one run of characters, at most 32; an owner is free text that cannot hold a note or link marker */
+export const keyOk = v => /^\S{1,32}$/.test(v);
+export const ownerOk = v => !!v && !/\s(?:--|->)\s/.test(v) && !/[\r\n]/.test(v);
 /* 'status' | 'bet' | 'cond' | 'needs' | 'fixed' for a bracket tag the parser takes without a warning; null otherwise */
 export function classifyTag(text){
   const tag = String(text).trim();
@@ -36,6 +41,8 @@ export function classifyTag(text){
   if((m = tag.match(TAG_COND))) return /^[a-z0-9-]+$/i.test(m[2].trim()) ? 'cond' : null;
   if((m = tag.match(TAG_NEEDS))) return m[1].trim() ? 'needs' : null;
   if((m = tag.match(TAG_FIXED))) return parseFixedDate(m[1]) ? 'fixed' : null;
+  if((m = tag.match(TAG_KEY))) return keyOk(m[1].trim()) ? 'key' : null;
+  if((m = tag.match(TAG_OWNER))) return ownerOk(m[1].trim()) ? 'owner' : null;
   return null;
 }
 
@@ -472,7 +479,7 @@ export function roadmapVerdict(model){
 export function parse(text, opts = {}){
   const model = {title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
     lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'ocean', accent:null, font:'Chapter',
-    style:null, focus:undefined, timeAxis:false, bets:{}, verdict:null, group:'lane', basis:null};
+    style:null, focus:undefined, timeAxis:false, bets:{}, verdict:null, group:'lane', basis:null, linksBase:null};
   let currentH = -1;
   let basisSeen = false, basisInvalid = false, basisWarning = false;
   const preHeader = [];   // line numbers skipped before the first horizon header
@@ -481,7 +488,13 @@ export function parse(text, opts = {}){
     let line = lines[ln].trim();
     if(!line || line.startsWith('//')) continue;
 
-    const config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
+    /* links: is a setting only above the first header (or below it with an address as its value), so a lane
+       that happens to be called "Links" keeps working */
+    let config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
+    if(!config){
+      const lk = line.match(/^(links)\s*:\s*(.*)$/i);
+      if(lk && (currentH < 0 || /^https?:\/\//i.test(lk[2].trim()))) config = lk;
+    }
     if(config){
       const key = config[1].toLowerCase();
       const val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too (except atomic basis: below)
@@ -514,6 +527,10 @@ export function parse(text, opts = {}){
             basisWarning = true;
           } else model.basis = parsed.value;
         }
+      }
+      else if(key === 'links'){
+        if(/^https?:\/\/\S+$/i.test(val) && !/^https?:\/\/$/i.test(val)) model.linksBase = val;
+        else model.warnings.push('line ' + (ln+1) + ': links wants an http(s) address like https://tracker.example.com/browse/ (or with {key} in it) — ignored');
       }
       else if(key === 'title') model.title = val;
       else if(key === 'date') model.dateStr = val;
@@ -605,7 +622,7 @@ export function parse(text, opts = {}){
 
     let status = null, betTag = null, condTag = null;
     const needRefs = [];
-    let fixedTag = null;
+    let fixedTag = null, keyTag = null, ownerTag = null;
     line = line.replace(/\[([^\]]+)\]/g, (m, tagRaw) => {
       const tag = tagRaw.trim();
       const s = STATUS_ALIASES[statusKey(tag)];
@@ -703,6 +720,31 @@ export function parse(text, opts = {}){
       if(condBare){
         const when = condBare[1].toLowerCase();
         model.warnings.push('line ' + (ln+1) + ': [' + when + '] needs a bet name — like [' + when + ' reminders]');
+        return '';
+      }
+
+      /* [key: LAN-101] and [owner: Priya] — one each per item, first wins */
+      const keyM = tag.match(TAG_KEY) || (/^key$/i.test(tag) ? ['', ''] : null);
+      if(keyM){
+        const v = keyM[1].trim();
+        if(!v) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] names no key — like [key: LAN-101] — ignored');
+        else if(!keyOk(v)) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — a key is one word of at most 32 characters, with no spaces — ignored');
+        else if(keyTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line ignored — first wins');
+        else keyTag = v;
+        return '';
+      }
+      const ownerM = tag.match(TAG_OWNER) || (/^owner$/i.test(tag) ? ['', ''] : null);
+      if(ownerM){
+        const v = ownerM[1].trim();
+        if(!v) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] names no owner — like [owner: Priya] — ignored');
+        else if(!ownerOk(v)) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — an owner cannot hold " -- " or " -> " — ignored');
+        else if(ownerTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line ignored — first wins');
+        else ownerTag = v;
+        return '';
+      }
+      const trackerNear = tag.match(/^(key|owner)\s+(\S.*)$/i);
+      if(trackerNear){
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + '] — did you mean "[' + trackerNear[1].toLowerCase() + ': ' + trackerNear[2].trim() + ']"? — ignored');
         return '';
       }
 
@@ -810,7 +852,7 @@ export function parse(text, opts = {}){
     if(!model.lanes.includes(lane)) model.lanes.push(lane);
     model.items.push({lane, h: currentH, title: line, note, status, url,
       span, declaredSpan, spanEnd, srcLine: ln,
-      needRefs, needs: [], waiters: [], fixed: fixedTag,
+      needRefs, needs: [], waiters: [], fixed: fixedTag, key: keyTag, owner: ownerTag, link: url,
       bet: betTag ? {name: betTag.name, outcome: betTag.outcome} : null,
       cond: condTag ? {name: condTag.name, when: condTag.when} : null});
   }
@@ -836,6 +878,7 @@ export function parse(text, opts = {}){
      appended: applyWorld() (below) recomputes states for a preview but never
      re-appends warnings, so a what-if preview can never disagree with the text
      world about what's wrong with the text (see deriveWorld's comment). */
+  checkKeys(model);
   buildBets(model);
   resolveNeeds(model);
   const baked = deriveWorld(model, {});
@@ -890,6 +933,25 @@ function checkFixed(model, today){
   }
 }
 
+/* The address a tracker key opens: links: with the encoded key on the end, or in place of {key}. */
+export function keyLink(base, key){
+  if(!base || !key) return null;
+  const k = encodeURIComponent(key);
+  return base.includes('{key}') ? base.split('{key}').join(k) : base + k;
+}
+
+/* Tracker keys: the address each opens (an item's own -> url wins), and a key two items share. */
+function checkKeys(model){
+  const seen = new Map();
+  for(const it of model.items){
+    if(!it.key) continue;
+    if(!it.url) it.link = keyLink(model.linksBase, it.key);
+    const k = it.key.toLowerCase();
+    if(seen.has(k)) model.warnings.push('line ' + (it.srcLine + 1) + ': key "' + it.key + '" is already on line ' + (seen.get(k) + 1) + ' — a key names one item');
+    else seen.set(k, it.srcLine);
+  }
+}
+
 /* Levenshtein distance, stopping early once it must exceed `max`. */
 function editDistance(a, b, max){
   if(Math.abs(a.length - b.length) > max) return max + 1;
@@ -915,11 +977,13 @@ function resolveNeeds(model){
   if(!items.some(it => it.needRefs.length)) return;
   const key = t => t.trim().toLowerCase();
   const lower = items.map(it => key(it.title));
+  const keys = items.map(it => it.key ? key(it.key) : null);
   const lineList = idx => idx.map(i => items[i].srcLine + 1).join(', ');
   items.forEach((it, from) => {
     for(const ref of it.needRefs){
       const r = key(ref);
-      let hits = lower.flatMap((t, i) => t === r ? [i] : []);
+      let hits = keys.flatMap((k, i) => k === r ? [i] : []);   // a key is exact and is tried before any title
+      if(!hits.length) hits = lower.flatMap((t, i) => t === r ? [i] : []);
       if(!hits.length) hits = lower.flatMap((t, i) => t.startsWith(r) ? [i] : []);
       if(hits.length > 1){
         model.warnings.push('line ' + (it.srcLine + 1) + ': "' + ref + '" matches more than one item (lines ' + lineList(hits) + ') — need ignored');
@@ -932,7 +996,9 @@ function resolveNeeds(model){
           if(have) have.refs.push(ref); else it.needs.push({index: to, title: items[to].title, status: items[to].status, refs: [ref]});
         }
       } else {
-        const near = items.filter((o, i) => i !== from).map(o => o.title).find(t => editDistance(r, key(t), 2) <= 2);
+        const others = items.filter((o, i) => i !== from);
+        const near = others.map(o => o.title).find(t => editDistance(r, key(t), 2) <= 2) ||
+          others.filter(o => o.key).map(o => o.key).find(k => editDistance(r, key(k), 2) <= 2);
         model.warnings.push('line ' + (it.srcLine + 1) + ': no item titled "' + ref + '"' +
           (near ? ' — did you mean "' + near + '"?' : '') + ' — need ignored');
       }

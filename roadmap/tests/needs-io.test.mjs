@@ -80,9 +80,10 @@ test('import: with a key column, a cell naming an issue key resolves to that row
   assert.ok(!r.report.some(e => /columns not used/.test(e.text) && /Key|Depends/.test(e.text)), 'both columns were used');
 });
 
-test('import: a need on a table with no dependency column changes nothing about the existing reports', () => {
-  const {r} = run('Key\tSummary\tStatus\nLAN-1\tOffline reading\tDone');
-  assert.ok(r.report.some(e => /columns not used: Key/.test(e.text)));
+test('import: a table with a key column and no dependency column still writes the key', () => {
+  const {r, m} = run('Key\tSummary\tStatus\nLAN-1\tOffline reading\tDone');
+  assert.equal(m.items[0].key, 'LAN-1');
+  assert.ok(!r.report.some(e => /columns not used/.test(e.text)));
 });
 
 /* ---------- comparison, inspector, Paths ---------- */
