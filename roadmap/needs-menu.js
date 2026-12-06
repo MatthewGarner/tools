@@ -38,11 +38,15 @@ export function needsChoices(model, item){
       else if(waitsOn(items, j, me)) reason = 'would make a loop: it already waits on this item';
     }
     const dropRefs = (item.needs || []).find(n => n.index === j)?.refs || [];
-    return {index: j, label: it.title, sub, on, reason, search: key([it.title, it.lane, model.horizons[it.h]].join(' ')),
+    return {index: j, label: it.title, title: it.title, drop: dropRefs, sub, on, reason, search: key([it.title, it.lane, model.horizons[it.h]].join(' ')),
       next: on ? refs.filter(r => !dropRefs.includes(r)) : [...refs, it.title]};
   }).filter(Boolean);
   return {unresolved, rows};
 }
+
+/* The list of written titles after ticking or unticking a row, given the list as it stands now. The panel stays
+   open across ticks, so each one is worked out from what the last one wrote, never from what the menu opened with. */
+export const nextNeeds = (refs, row, on) => on ? refs.filter(r => !row.drop.includes(r) && key(r) !== key(row.title)) : [...refs, row.title];
 
 export function needsPanel(model, item){
   return (rect, api) => {
@@ -54,8 +58,10 @@ export function needsPanel(model, item){
     pop.style.left = rect.left + 'px';
     pop.style.top = (rect.bottom + 4) + 'px';
     pop.style.maxWidth = 'min(360px, calc(100vw - 16px))';
-    const choose = next => api.commit('needsset', JSON.stringify(next));
-    const row = (label, sub, {on = false, disabled = false, danger = false, next, search = ''} = {}) => {
+    /* a tick is one undoable edit and the checklist stays open, so several links are set in one visit */
+    let refs = [...(item.needRefs || [])];
+    const choose = next => { refs = next; api.commitKeep('needsset', JSON.stringify(next)); };
+    const row = (label, sub, {on = false, disabled = false, danger = false, next, search = '', pick = null} = {}) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'need-row' + (on ? ' on' : '') + (danger ? ' danger' : '');
@@ -64,10 +70,12 @@ export function needsPanel(model, item){
       b.dataset.search = search;
       b.style.cssText = 'display:block;width:100%;min-height:44px;text-align:left';
       const t = document.createElement('span'); t.textContent = (on ? '✓ ' : '') + label;
+      const paint = v => { b.classList.toggle('on', v); b.setAttribute('aria-checked', String(v)); t.textContent = (v ? '✓ ' : '') + label; };
       b.append(t);
       if(sub){ const s = document.createElement('small'); s.textContent = sub; s.style.cssText = 'display:block;font-weight:400;opacity:.7;font-size:11px'; b.append(s); }
       if(disabled){ b.setAttribute('aria-disabled', 'true'); b.style.opacity = '.55'; b.style.cursor = 'not-allowed'; }
-      else b.addEventListener('click', () => choose(next));
+      else if(pick) b.addEventListener('click', () => { const v = !b.classList.contains('on'); paint(v); choose(nextNeeds(refs, pick, !v)); });
+      else b.addEventListener('click', () => { choose(next); b.remove(); });   // removing a reference that matches nothing
       pop.append(b);
       return b;
     };
@@ -84,7 +92,7 @@ export function needsPanel(model, item){
       pop.insertBefore(input, pop.firstChild);
     }
     const buttons = rows.map(r => {
-      const b = row(r.label, r.reason ? r.sub + ' · ' + r.reason : r.sub, {on: r.on, disabled: !!r.reason, next: r.next, search: r.search});
+      const b = row(r.label, r.reason ? r.sub + ' · ' + r.reason : r.sub, {on: r.on, disabled: !!r.reason, next: r.next, search: r.search, pick: r});
       if(r.reason) b.title = r.reason;
       return b;
     });
@@ -93,7 +101,12 @@ export function needsPanel(model, item){
       const q = key(input.value);
       for(const b of buttons) b.hidden = !!q && !b.dataset.search.includes(q);
     });
-    api.mount(pop, {items: 'button.need-row'});
+    const done = document.createElement('button');
+    done.type = 'button'; done.className = 'need-done'; done.textContent = 'Done';
+    done.style.cssText = 'display:block;width:100%;min-height:44px;text-align:left;font-weight:600';
+    done.addEventListener('click', () => api.close());
+    pop.append(done);
+    api.mount(pop, {items: 'button.need-row, button.need-done'});
     if(input) input.focus();
   };
 }

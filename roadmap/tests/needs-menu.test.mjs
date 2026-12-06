@@ -49,3 +49,19 @@ test('an item that would close a loop is disabled with the reason; so is a dupli
   assert.ok(dup.every(r => /another item has this title/.test(r.reason)));
   assert.notEqual(dup[0].sub, dup[1].sub, 'lane and horizon tell them apart');
 });
+
+test('nextNeeds: ticks and unticks are worked out from the list as it stands, so a checklist can stay open', async () => {
+  const {nextNeeds} = await import('../needs-menu.js');
+  const m = parse('NOW\nSync engine\nResume position\nNEXT\nOffline reading [needs: sync]');
+  const item = m.items.find(i => i.title === 'Offline reading');
+  const {rows} = needsChoices(m, item);
+  const sync = rows.find(r => r.label === 'Sync engine'), resume = rows.find(r => r.label === 'Resume position');
+  let refs = [...item.needRefs];
+  refs = nextNeeds(refs, resume, false);
+  assert.deepEqual(refs, ['sync', 'Resume position']);
+  refs = nextNeeds(refs, sync, true);
+  assert.deepEqual(refs, ['Resume position'], 'unticking removes the words that named it, whatever else was ticked since');
+  refs = nextNeeds(refs, sync, false);
+  assert.deepEqual(refs, ['Resume position', 'Sync engine']);
+  assert.deepEqual(nextNeeds(refs, resume, true), ['Sync engine']);
+});

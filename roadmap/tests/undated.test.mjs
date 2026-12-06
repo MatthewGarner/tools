@@ -111,3 +111,17 @@ test('import: a blank period beside quarters lands in Unscheduled on the axis; m
   const plain = importRoadmap(table(['Summary', 'Fix Version'], [['A', 'Q1 2027'], ['B', 'Q2 2027']]));
   assert.match(plain.dsl, /horizons: quarterly from Q1 2027 x2\n/);
 });
+
+test('moving an item into an undated column drops its span; moving out of one is plain', async () => {
+  const {moveHorizon} = await import('../edit-targets.js');
+  const text = Q(', Later', 'Q1 2027\nCore: Rewrite x3 [key: LAN-1] -- n\nLater\nCore: Idea');
+  const moved = moveHorizon(text, 2, 'Later');
+  const m = parse(moved, TODAY);
+  assert.deepEqual(m.warnings, []);
+  const it = m.items.find(i => i.title === 'Rewrite');
+  assert.equal(it.h, 4); assert.equal(it.declaredSpan, 1); assert.equal(it.key, 'LAN-1'); assert.equal(it.note, 'n');
+  const back = moveHorizon(moved, it.srcLine, 'Q2 2027');
+  assert.equal(parse(back, TODAY).items.find(i => i.title === 'Rewrite').h, 1);
+  const plain = moveHorizon(Q(', Later', 'Q1 2027\nCore: Rewrite\nLater\nCore: Idea'), 2, 'Later');
+  assert.equal(parse(plain, TODAY).items.find(i => i.title === 'Rewrite').declaredSpan, 1);
+});

@@ -82,7 +82,7 @@ export function renderChapter(model,ctx={}){
     }
     if(layout.style!=='grid'||layout.phone)s.push(rule(row.x,row.y+row.h,row.x+row.w,row.y+row.h,row.rail?mix(C.rail,C.railInk,.28):C.border));
     s.push('</g>');
-    if(edit&&layout.style==='grid'&&!layout.phone&&model.timeAxis){
+    if(edit&&layout.style==='grid'&&!layout.phone&&model.timeAxis&&!(Number.isInteger(model.datedCount)&&item.h>=model.datedCount)){
       for(const [side,x] of [['l',row.x],['r',row.x+row.w-10]])s.push(rect(x,row.y,10,row.h,'transparent',{'data-span-edge':side,'data-line':item.srcLine}));
     }
     const bet=edit&&previewableBet(ctx.textBets||model.bets,item);

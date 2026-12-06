@@ -124,7 +124,10 @@ export function moveHorizonResult(text, srcLine, targetHorizon){
   if(hIdx < 0 || hIdx === item.h) return null;
   const withHeader = ensureHorizonHeader(text, model, hIdx);
   const r = moveItem(withHeader, model, srcLine, {h: hIdx, lane: item.lane, beforeLine: null});
-  return r ? {text: r.text, srcLine: r.cursorLine} : null;
+  if(!r) return null;
+  /* an undated column has no length: the span is dropped on the way in (it would only warn there) */
+  const toUndated = model.timeAxis && hIdx >= model.datedCount && (item.declaredSpan || 1) > 1;
+  return {text: toUndated ? setSpan(r.text, r.cursorLine, 1) : r.text, srcLine: r.cursorLine};
 }
 
 /* ---- config keys the UI can commit: style: (the picker) and headline: (the field) ---- */
