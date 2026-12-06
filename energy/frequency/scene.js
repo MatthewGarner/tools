@@ -1,7 +1,7 @@
 /* Frequency trace scene: simulation result → display semantics.
    Keeping this model separate means the live canvas and SVG export share the
    same range, annotations, and cursor rules. */
-import {F0, simulate, fmtHz, LIMIT_HZ} from './engine.js';
+import {F0, simulate, fmtHz, LIMIT_HZ, LIMIT_SOURCE_SHORT} from './engine.js';
 
 const UFLS = 48.8;
 const BAND = {low: 49.8, high: 50.2, frequency: F0, label: '50 Hz'};
@@ -26,7 +26,7 @@ export function buildTraceScene(result, params){
       ...frequency,
       gridTicks,
       nominalBand: {...BAND, visibility: 'static'},
-      limit: {frequency: LIMIT_HZ, label: `${LIMIT_HZ} Hz — limit`, visibility: 'static'},
+      limit: {frequency: LIMIT_HZ, label: `${LIMIT_HZ} Hz — ${LIMIT_SOURCE_SHORT} limit`, visibility: 'static'},
       threshold: {frequency: UFLS, label: '48.8 Hz — load shed', visibility: 'static'},
     },
     trace: {points: result.t.map((time, i) => ({time, frequency: result.f[i]})), visibility: 'progressive'},

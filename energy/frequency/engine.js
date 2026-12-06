@@ -35,6 +35,9 @@ export const UFLS_STAGES = [
 /* Ofgem, "Frequency Risk and Control Report 2025 Authority Decision" (28 May 2026): secure all BMU-only
    events "to keep resulting frequency deviations within 49.2 Hz and 50.5 Hz". */
 export const LIMIT_HZ = 49.2;
+/* the label's name for that source: the report's own abbreviation, prefixed with its publisher. The quote
+   says deviations are kept "within 49.2 Hz and 50.5 Hz"; it does not call 49.2 an operational or statutory limit. */
+export const LIMIT_SOURCE_SHORT = 'Ofgem FRCR';
 
 /* ENA Engineering Recommendation G99: loss-of-mains RoCoF protection at 1 Hz/s (0.5 s delay). Not modelled. */
 export const LOM_ROCOF = 1;

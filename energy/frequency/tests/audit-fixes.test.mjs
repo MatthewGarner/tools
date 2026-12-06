@@ -43,15 +43,15 @@ test('F1: the markdown export carries the same verdict', () => {
 test('F1: the 49.2 Hz limit is a labelled line on the scene, the canvas and the SVG, quieter than the 48.8 Hz line', () => {
   const {p, r} = run(HOLD);
   const scene = buildTraceScene(r, p);
-  assert.deepEqual(scene.frequency.limit, {frequency: 49.2, label: '49.2 Hz — limit', visibility: 'static'});
+  assert.deepEqual(scene.frequency.limit, {frequency: 49.2, label: '49.2 Hz — Ofgem FRCR limit', visibility: 'static'});
   const calls = [];
   const g = {globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
     clearRect(){}, fillRect(){}, beginPath(){}, moveTo(){}, lineTo(){}, stroke(){}, arc(){}, fill(){},
     setLineDash(d){ calls.push(['dash', d.join(',')]); }, fillText(...a){ calls.push(['text', a[0]]); }};
   paintTraceScene(scene, g, 640, 320, Infinity);
-  assert.ok(calls.some(c => c[0] === 'text' && c[1] === '49.2 Hz — limit'), 'canvas labels the limit');
+  assert.ok(calls.some(c => c[0] === 'text' && c[1] === '49.2 Hz — Ofgem FRCR limit'), 'canvas labels the limit');
   const svg = renderTraceScene(scene, {});
-  assert.ok(svg.includes('49.2 Hz — limit'), 'SVG labels the limit');
+  assert.ok(svg.includes('49.2 Hz — Ofgem FRCR limit'), 'SVG labels the limit');
   assert.ok(svg.includes("stroke-dasharray='5 4'"), 'the 48.8 Hz line keeps its dash');
   assert.ok(svg.includes("stroke-dasharray='2 4'"), 'the limit is a quieter, dotted line');
 });
@@ -129,4 +129,22 @@ test('F1/F3: a long verdict wraps inside the exported trace instead of running o
   assert.ok(height > 520 && +rows.at(-1)[1] < height, 'the canvas grows to hold the extra lines');
   const short = renderTraceScene(buildTraceScene(r, p), {measure}, {footer: 'Short.'});
   assert.match(short, / height="520"/);
+});
+
+/* energy faults 2026-12: the limit line names whose limit it is, in the words the source engine.js quotes
+   (Ofgem, Frequency Risk and Control Report 2025 Authority Decision), and the label still fits a phone */
+test('F1: the limit label names its source, and fits the plot at 375 wide', () => {
+  const {p, r} = run(HOLD);
+  const scene = buildTraceScene(r, p);
+  assert.ok(/Ofgem/.test(scene.frequency.limit.label) && /FRCR/.test(scene.frequency.limit.label), scene.frequency.limit.label);
+  const texts = [];
+  const g = {globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
+    clearRect(){}, fillRect(){}, beginPath(){}, moveTo(){}, lineTo(){}, stroke(){}, arc(){}, fill(){}, setLineDash(){},
+    fillText(...a){ texts.push({s: a[0], x: a[1], align: g.textAlign}); }};
+  const W = 375 - 32;   // the canvas inside the page's phone gutters
+  paintTraceScene(scene, g, W, 260, Infinity);
+  const lab = texts.find(t => t.s === scene.frequency.limit.label);
+  const width = lab.s.length * 6.5;   // generous 11px sans estimate
+  assert.equal(lab.align, 'right');
+  assert.ok(lab.x - width >= 48, 'label starts at ' + (lab.x - width) + ', inside the plot (x0 = 48)');
 });
