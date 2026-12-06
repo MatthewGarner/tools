@@ -145,7 +145,9 @@ export function parse(text){
       if(s.kind === 'floor' && s.params.level >= hi)
         model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is above your P95 — it always binds; this is really a toll');
       if(s.kind === 'floor' && s.params.level <= lo)
-        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is below your P5 — it never binds; is that intended?');
+        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + (s.params.level < lo
+          ? ' is below your P5, so it binds in under 5% of years (the verdict gives the figure); is that intended?'
+          : ' is at your P5, so it binds in about 5% of years'));
       if(s.kind === 'toll'){
         /* what beats merchant is the payment after its fee */
         const net = s.params.fixed - s.params.fee;
@@ -153,7 +155,9 @@ export function parse(text){
         if(net >= hi)
           model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is above your P95 — it always beats merchant; is that intended?');
         if(net <= lo)
-          model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is below your P5 — it never beats merchant; is that intended?');
+          model.warnings.push(at(s.srcLine) + 'toll at ' + said + (net < lo
+            ? ' is below your P5, so it beats merchant in under 5% of years (the verdict gives the figure); is that intended?'
+            : ' is at your P5, so it beats merchant in about 5% of years'));
       }
       if(s.kind === 'insure' && s.params.attach >= hi)
         model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover');

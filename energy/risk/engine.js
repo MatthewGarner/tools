@@ -125,11 +125,16 @@ function bindSentence(row){
   const unavailable = bind.sensitive === null ? ' (tail-shape check unavailable: the range reaches zero)' : '';
   if(bind.sensitive) return subject + ' ' + verb + (kind === 'floor' ? ' ' : ' in ') + pct(bind.lo) + '–' + pct(bind.hi) + ' of years depending on tail shape';
   const n = bindPercent(bind);
-  if(bind.p === 0) return subject + ' never ' + verb + unavailable;
-  if(n === 0) return subject + ' almost never ' + verb + unavailable;
+  /* a floor or toll that engages in under 5% of years sits below the low end of the range (its P5): the trade is
+     near-pure cost, and the sentence says why. The figure is the row's own binding share, not a second calculation. */
+  const lowEnd = (kind === 'floor' || kind === 'toll') && bind.p < 0.05 - 1e-9
+    ? '. Its ' + (kind === 'floor' ? 'level' : 'payment after fees') + ' sits below the low end of your range (the 5th percentile)' +
+      (kind === 'floor' ? ', so it is unlikely to matter' : '') : '';
+  if(bind.p === 0) return subject + ' never ' + verb + lowEnd + unavailable;
+  if(n === 0) return subject + ' almost never ' + verb + lowEnd + unavailable;
   if(bind.p === 1) return subject + ' ' + verb + ' in every year' + unavailable;
   if(n === 100) return subject + ' ' + verb + ' in almost every year' + unavailable;
-  return subject + ' ' + verb + ' in ' + n + '% of years' + unavailable;
+  return subject + ' ' + verb + ' in ' + n + '% of years' + lowEnd + unavailable;
 }
 
 /* The trade sentence's ONE key figure (Swiss 6c): the FIRST money figure it
