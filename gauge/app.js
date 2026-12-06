@@ -303,8 +303,14 @@ async function initCompose(hash){
     if(ws.collapsed()) state.e = 0;
     writeHashState(targetHashState(state, transient ? inbound.meta : null));
   }
+  /* One list, two places: #warns in the source rail, and (only where that rail is collapsed with no way to open it, the
+     phone layout, decided in gauge/style.css) a copy under the hint, filled from the same array in the same call. */
   function renderWarnings(){
-    renderWarningList($('warns'), model ? model.warnings : []);
+    const warnings = model ? model.warnings : [];
+    renderWarningList($('warns'), warnings);
+    renderWarningList($('warnsmirrorlist'), warnings);
+    $('warnsmirrorhead').textContent = warnings.length + (warnings.length === 1 ? ' line' : ' lines') + ' of the source ' + (warnings.length === 1 ? 'was' : 'were') + ' not read:';
+    $('warnsmirror').hidden = !warnings.length;
   }
   function doRefresh(){
     const text = editor.getText();

@@ -16,6 +16,9 @@ const onScreen = el => {
   const r = el.getBoundingClientRect();
   return getComputedStyle(el).visibility !== 'hidden' && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0) && r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth;
 };
+/* a page whose own list cannot be reached (Gauge on a phone: the source rail is collapsed and has no tab) may show the same
+   warnings elsewhere and mark that block data-warnings-mirror; when it is on screen the list is visible for the status */
+const listOnScreen = warns => onScreen(warns) || [...document.querySelectorAll('[data-warnings-mirror]')].some(onScreen);
 /* a control the page calls for the source ("Edit roadmap source", "Show source editor", "Edit source"), visible now; the
    chevron named "Toggle the editor panel" does not say "source", so a page with only that gets the plain wording */
 const canOpenSource = () => [...document.querySelectorAll('#railtab, #editsource')].some(b => /source/i.test((b.getAttribute('aria-label') || '') + ' ' + b.textContent) && getComputedStyle(b).visibility !== 'hidden' && b.checkVisibility?.() !== false);
@@ -37,7 +40,7 @@ function replaceAll(editor, tool, cleaned, reset){
   const finish = () => {
     clearTimeout(quiet); clearTimeout(cap); observer.disconnect();
     const texts = [...warns.children].map(li => li.textContent);
-    const message = pasteStatus({lines, warnings: texts.length, listVisible: onScreen(warns), canOpen: canOpenSource(),
+    const message = pasteStatus({lines, warnings: texts.length, listVisible: listOnScreen(warns), canOpen: canOpenSource(),
       unread: mostlyUnread(cleaned, texts, UNREAD[tool]), name: assistantTarget(tool)?.name ?? ''});
     if(status.textContent === first) status.textContent = message;
   };

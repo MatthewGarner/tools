@@ -156,8 +156,23 @@ for(const [view, options, phone] of CONTEXTS){
       ok(`${where}: the status counts the warnings, says most of it was not read, and points at the source only when the list is out of sight and a control opens it ("${said}")`, said === want);
       if(await page.locator('#railtab:visible, #editsource:visible').count() || await page.locator('.cm-content').isVisible()) await openEditor(page, phone);
       if(!(await page.locator('#warns').isVisible())){
-        /* Gauge on a phone keeps its editor collapsed and shows no control that opens it, so the list is never on screen there */
-        ok(`${where}: the page has no visible way to the source, so the list stays out of sight (reported, layout not checked)`, section === 'gauge' && phone);
+        /* Gauge on a phone keeps its editor collapsed and shows no control that opens it, so its authoring screen carries the
+           same warnings in a block of its own (data-warnings-mirror): on screen, inside the viewport, the same words and order */
+        const mirror = await page.evaluate(() => {
+          const el = document.querySelector('[data-warnings-mirror]');
+          if(!el) return null;
+          const shown = n => n.checkVisibility() && getComputedStyle(n).visibility !== 'hidden', vw = document.documentElement.clientWidth;
+          const inside = n => { const b = n.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= vw + 0.5; };
+          const items = [...el.querySelectorAll('li')];
+          return {visible: shown(el) && inside(el), head: el.querySelector('p')?.innerText, items: items.filter(shown).map(li => li.innerText), allInside: items.every(inside),
+            source: [...document.querySelectorAll('#warns li')].map(li => li.textContent)};   // the source list is hidden here: read as the reference, not as what is shown
+        });
+        ok(`${where}: the warnings are on screen in a block of their own, inside the viewport`, !!mirror && mirror.visible && mirror.allInside);
+        ok(`${where}: its heading counts them (${mirror?.head})`, !!mirror && mirror.head === `${warnings} lines of the source were not read:`);
+        ok(`${where}: each warning reads as the source list's, in its order (${mirror?.items.length} of ${warnings})`, !!mirror && warnings > 0 && mirror.items.length === warnings && mirror.items.join('|') === mirror.source.join('|'));
+        ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). Most of it was not read as Gauge syntax. Undo brings the last one back. ${warnings} warnings.`);
+        if(shots){ await page.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded(); await page.screenshot({path: `${shots}/gauge-390-warnings.png`}); }
+        ok(`${where}: no console or page errors`, errors.length === 0);
         await page.close(); continue;
       }
       const note$ = page.locator('[data-unread-note]');

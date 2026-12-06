@@ -4,6 +4,7 @@ import {chromium, devices} from 'playwright';
 import {inflateRawSync} from 'node:zlib';
 import {report, tally, openExamples, openFileMenu} from './_harness.mjs';
 import {startServer, evidenceDirectory} from './session.mjs';
+import {installClipboard, fileMenuItem, status as toolStatus} from './assistant-roundtrip-helpers.mjs';
 import {NO_STORE} from '../../api/gauge/_response.js';
 
 const OUT = evidenceDirectory('gauge');
@@ -779,6 +780,82 @@ try{
     await rf.waitForTimeout(300);
     await rf.screenshot({path: OUT + '/gauge-rank-reveal-split-iphone13.png', fullPage: true});
     await fctx.close();
+  }
+
+  /* ---- the phone cannot open the source: lines the parser drops are listed on the authoring screen itself ---- */
+  {
+    const SOURCE = ['title: Q1 planning check', 'Will offline reading ship by June? :: prob', 'How many weeks for the sync rewrite? :: quantity weeks',
+      'Which matters most? :: rank Offline reading | Home widget', 'Owner is Priya', 'Budget about 12 weeks :: money'].join('\n');
+    const HEAD = '3 lines of the source were not read:';
+    const c = await browser.newContext({...devices['iPhone 13'], serviceWorkers: 'block'});
+    const pg = await c.newPage();
+    const errs = watchErrors(pg);
+    const docText = () => pg.evaluate(() => [...document.querySelectorAll('.cm-content .cm-line')].map(l => l.textContent).join('\n'));
+    /* what a person can read now: the block, its words, its box, judged by what is on screen (never the text of a hidden node) */
+    const block = () => pg.evaluate(() => {
+      const el = document.querySelector('[data-warnings-mirror]');
+      if(!el) return {present: false, source: [...document.querySelectorAll('#warns li')].map(li => li.textContent), items: [], overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, cs: {}};
+      const r = el.getBoundingClientRect(), shown = n => n.checkVisibility() && getComputedStyle(n).visibility !== 'hidden';
+      const items = [...el.querySelectorAll('li')];
+      const box = n => { const b = n.getBoundingClientRect(); return {top: b.top + scrollY, bottom: b.bottom + scrollY, left: b.left, right: b.right}; };
+      const hint = document.getElementById('viewhint'), below = document.querySelector('.author-question') || document.getElementById('preview');
+      return {present: true, visible: shown(el) && r.width > 0 && r.height > 0, inside: r.left >= 0 && r.right <= document.documentElement.clientWidth + 0.5,
+        head: el.querySelector('p') && shown(el.querySelector('p')) ? el.querySelector('p').innerText : null,
+        items: items.filter(shown).map(li => li.innerText), allInside: items.every(li => { const b = li.getBoundingClientRect(); return b.left >= 0 && b.right <= document.documentElement.clientWidth + 0.5; }),
+        hintBottom: box(hint).bottom, top: box(el).top, bottom: box(el).bottom, belowTop: box(below).top,
+        source: [...document.querySelectorAll('#warns li')].map(li => li.textContent),   // the reference list: read from the source, not for what is shown
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        cs: {size: getComputedStyle(items[0] || el).fontSize, colour: getComputedStyle(items[0] || el).color, ws: getComputedStyle(document.querySelector('#warns li') || el).fontSize, wc: getComputedStyle(document.querySelector('#warns li') || el).color}};
+    });
+    const settled = async want => { const t0 = Date.now(); for(;;){ const b = await block(); if(want(b) || Date.now() - t0 > 3500) return b; await pg.waitForTimeout(50); } };
+    await pg.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await pg.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+    await pg.waitForSelector('#preview svg');
+    const before = await docText();
+    check('phone warnings: with nothing dropped there is no block and no gap', (await block()).present === false || !(await block()).visible);
+    check('phone warnings: the source editor is out of reach here (no visible tab)', await pg.locator('#railtab').isVisible() === false);
+    await installClipboard(pg, {text: SOURCE});
+    await fileMenuItem(pg, 'Paste source', true);
+    await pg.waitForFunction(() => /^Source replaced/.test(document.querySelector('.tool-status').textContent));
+    await settled(b => b.present && b.visible);
+    await pg.waitForTimeout(600);   // KEPT SETTLE: the status waits a quiet 250ms after the list stops changing
+    const b1 = await block();
+    check('phone warnings: after Paste source the block is on screen with its heading "' + HEAD + '"', b1.present && b1.visible && b1.head === HEAD);
+    check('phone warnings: it lists the three warnings, the same words in the same order as the source list',
+      b1.source.length === 3 && b1.items.length === 3 && b1.items.join('|') === b1.source.join('|') && /^line 3: unknown question type "quantity weeks"/.test(b1.items[0]) && /^line 5: not a question/.test(b1.items[1]) && /^line 6: unknown question type "money"/.test(b1.items[2]));
+    check('phone warnings: the block and every warning sit inside the viewport and the page does not scroll sideways', b1.inside && b1.allInside && !b1.overflow);
+    check('phone warnings: the warnings take the size and colour #warns li uses', b1.cs.size === b1.cs.ws && b1.cs.colour === b1.cs.wc);
+    check('phone warnings: the status says what happened ("' + await toolStatus(pg) + '")', await toolStatus(pg) === 'Source replaced (6 lines). Undo brings the last one back. 3 warnings.');
+    check('phone warnings: the block sits below the hint and above the content, overlapping neither',
+      b1.top >= b1.hintBottom - 0.5 && b1.bottom <= b1.belowTop + 0.5);
+    await pg.evaluate(() => scrollTo(0, 0));
+    await pg.screenshot({path: OUT + '/gauge-phone-warnings-after-paste-top.png'});
+    await pg.locator('#viewform').tap();
+    const b2 = await settled(b => b.present && b.visible && b.belowTop > b.bottom - 1);
+    check('phone warnings: in Edit questions the block is between the hint and the first question card, overlapping neither',
+      b2.visible && b2.head === HEAD && b2.top >= b2.hintBottom - 0.5 && b2.bottom <= b2.belowTop + 0.5);   // the title and counts strip sits between them, so no tighter bound
+    await pg.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded();
+    await pg.screenshot({path: OUT + '/gauge-phone-warnings-block.png'});
+    /* Undo gives the previous document back and takes the block away with the warnings */
+    await pg.locator('.touch-undo').tap();
+    await settled(b => !b.present || !b.visible);
+    const b3 = await block();
+    check('phone warnings: Undo restores the previous document and the block is gone with no gap', await docText() === before && (!b3.present || !b3.visible) && await pg.locator('#warns li').count() === 0 && !b3.overflow);
+    /* a link whose hash carries that source */
+    await pg.locator('.touch-undo').tap().catch(() => {});
+    await installClipboard(pg, {text: SOURCE});
+    await fileMenuItem(pg, 'Paste source', true);
+    await pg.waitForFunction(() => /^Source replaced/.test(document.querySelector('.tool-status').textContent));
+    await pg.waitForFunction(() => location.hash.length > 20, null, {timeout: 4000});
+    const link = pg.url();
+    const p2 = await c.newPage();
+    await p2.goto(link, {waitUntil: 'networkidle'});
+    await p2.waitForSelector('#preview svg, #preview .formpreview, #preview .placeholder');
+    await p2.waitForFunction(() => document.querySelectorAll('#warns li').length === 3);
+    const viaLink = await p2.evaluate(() => { const el = document.querySelector('[data-warnings-mirror]'); return !!el && el.checkVisibility() && el.querySelectorAll('li').length === 3 && el.querySelector('p').innerText === '3 lines of the source were not read:'; });
+    check('phone warnings: a link whose hash carries the source shows the same block', viaLink);
+    check('phone warnings: no console or page errors', errs.length === 0);
+    await c.close();
   }
 
   /* ---- Move up: fixing one place without releasing the rest ---- */

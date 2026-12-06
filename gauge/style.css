@@ -214,3 +214,11 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
   background:none;border:0;text-decoration:underline;cursor:pointer}
 .rank-copy .rc-fallback{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px 10px;font:13px/1.5 ui-monospace,Menlo,monospace;
   color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:0;resize:none}
+
+/* ---- the source's warnings where the source cannot be opened ----
+   Up to 900px the rail's own tab is gone (workspace.css), so a collapsed rail holds a list nobody can read. The same
+   warnings show under the hint instead; with the rail open (or the tab available) this block stays out of the layout. */
+.warnsmirror{display:none;margin:0 0 18px;max-width:65ch;overflow-wrap:anywhere}
+.warnsmirror p{margin:0 0 6px;font-size:12.5px;line-height:1.5;color:var(--ink)}
+.warnsmirror ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--err)}
+@media (max-width:900px){#workspace.collapsed .warnsmirror:not([hidden]){display:block}}
