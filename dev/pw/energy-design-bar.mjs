@@ -192,3 +192,26 @@ try{
   await context.close();
  }finally{await browser6.close();}
 }
+
+/* A chosen chip that the pointer is over keeps legible text: the shared .chip:hover inverts to an ink fill, and the page's
+   own .chip.on kept its accent text, which on that fill is 2.4:1 to 2.6:1. Intraday and Merit order, light and dark. */
+{
+ const browser7=await chromium.launch();
+ try{
+  const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
+  const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05)};
+  const rgb=s=>s.match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0,3).map(Number);
+  for(const [tool,chip] of [['intraday','#presets .chip'],['merit-order','#worlds .chip']]) for(const scheme of ['light','dark']){
+   const context=await browser7.newContext({viewport:{width:1280,height:800},colorScheme:scheme,reducedMotion:'reduce'});
+   const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
+   const target=page.locator(chip).nth(1); await target.click(); await target.hover();
+   await page.waitForFunction(sel=>{const e=document.querySelectorAll(sel)[1];return e.classList.contains('on')&&e.matches(':hover')},chip);
+   await page.waitForTimeout(400);   // KEPT SETTLE: the chip's colour transition is ~150ms
+   const {color,bg}=await target.evaluate(e=>({color:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor}));
+   const r=ratio(rgb(color),rgb(bg));
+   assert.ok(r>=4.5,`${tool} ${scheme}: a chosen chip under the pointer is ${color} on ${bg}, ${r.toFixed(2)}:1, needs 4.5:1`);
+   await context.close();
+  }
+  console.log('PASS Energy intraday and merit-order: a chosen chip under the pointer stays legible in light and dark');
+ }finally{await browser7.close();}
+}

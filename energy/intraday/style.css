@@ -25,6 +25,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .preset-note{margin:0;color:var(--ink);font-size:14px;line-height:1.4}
 .preset-note:not(:empty){margin:10px 0 0}
 .chips .chip.on{border-color:var(--accent);color:var(--accent-ink)}
+/* under the pointer the shared .chip:hover fills with ink: the chosen chip's text follows it (accent on ink is 2.5:1) */
+@media(hover:hover){.chips .chip.on:hover{color:var(--bg)}}
 .dayrow{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
 .dayrow #scrub{flex:1;min-width:160px;min-height:44px}
 #clock{font-variant-numeric:tabular-nums;color:var(--muted);min-width:52px}

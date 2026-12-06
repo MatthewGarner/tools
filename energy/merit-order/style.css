@@ -50,6 +50,8 @@
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .chip.on{border-color:var(--accent);color:var(--accent-ink)}
+/* under the pointer the shared .chip:hover fills with ink: the chosen chip's text follows it (accent on ink is 2.5:1) */
+@media(hover:hover){.chip.on:hover{color:var(--bg)}}
 
 .controls{display:flex;flex-direction:column;gap:18px}
 .ctl label{display:flex;justify-content:space-between;align-items:baseline;
