@@ -128,3 +128,20 @@ test('a click elsewhere is not a menu pick', async () => {
   fire('click', {target: {closest: () => null}});
   assert.equal(mod.shouldSaveSource(text), true);
 });
+
+test('a click on an Examples button that loads nothing never adopts the reader\'s own text', async () => {
+  const {mod, fire} = await load();
+  const own = 'MY OWN WORK';
+  mod.adoptExample(() => own, ['EXAMPLE']);
+  fire('click', {target: {closest: sel => sel === '[data-shell-examples-list] button' ? {} : null}});   // cancelled or failed pick: text unchanged
+  assert.equal(mod.shouldSaveSource(own), true);
+});
+
+test('a pick is adopted only when the text afterwards is one of the tool\'s examples, also on the autoload path', async () => {
+  const {mod, fire} = await load();
+  let text = 'EXAMPLE A';
+  mod.autoloadExample(() => {}, () => text, ['EXAMPLE A', 'EXAMPLE B']);
+  text = 'EXAMPLE B';
+  fire('click', {target: {closest: sel => sel === '[data-shell-examples-list] button' ? {} : null}});
+  assert.equal(mod.shouldSaveSource('EXAMPLE B'), false);
+});

@@ -1802,7 +1802,7 @@ onThemeChange(rerender);
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday()]); typed.cancel(); doRefresh(); }
-  else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText())){ typed.cancel(); doRefresh(); }
+  else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText(), [lanternToday()])){ typed.cancel(); doRefresh(); }
   else refresh();
 })();
 

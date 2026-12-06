@@ -502,7 +502,7 @@ async function initCompose(hash){
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())) refresh();
+  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 }
 
 /* ---------- mode routing ---------- */

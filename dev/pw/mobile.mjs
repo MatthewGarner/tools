@@ -218,18 +218,18 @@ for(const [name, url] of SOURCE_SAVERS){
     const c = await browser.newContext(options);
     const page = await c.newPage();
     await page.goto(url, {waitUntil: 'networkidle'});
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(700);
     const tab = page.locator('#railtab');
     if(await tab.isVisible()){
       const opened = await railOpen(page);
       await tab.click();
       await page.getByRole('button', {name: /^Appearance:/}).click();
-      await page.waitForTimeout(1500);   // KEPT SETTLE: URL writes are debounced ~400ms after a render
+      await page.waitForTimeout(1100);   // KEPT SETTLE: URL writes are debounced ~400ms after a render
       const hash = await page.evaluate(() => location.hash);
       const chosen = await railOpen(page);
       if(hash.length > 1){
         await page.reload({waitUntil: 'networkidle'});
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(900);
         const kept = await srcKeys(page);
         ok(kept.length === 0, `${name} (${seen}): an untouched example is not saved after a view change and a reload${kept.length ? ' — ' + kept.join(', ') : ''}`);
         /* a rail that opens expanded and was collapsed is written as e=0 and must come back collapsed */
@@ -237,38 +237,31 @@ for(const [name, url] of SOURCE_SAVERS){
       }
     }
     await c.close();
-    const c2 = await browser.newContext(options);
-    const edit = await c2.newPage();
-    await edit.goto(url, {waitUntil: 'networkidle'});
-    await edit.waitForTimeout(900);
-    if(await openSource(edit)){
-      await edit.keyboard.type('x');
-      await edit.waitForTimeout(1500);
-      await edit.reload({waitUntil: 'networkidle'});
-      await edit.waitForTimeout(1200);
-      ok((await srcKeys(edit)).some(k => k.endsWith('-src')), `${name} (${seen}): one character changed, then a reload, is saved as work`);
-    } else console.log(`SKIP ${name} (${seen}): no source rail at this width`);
-    await c2.close();
   }
-  const c3 = await browser.newContext(SEEN.desktop);
-  const maker = await c3.newPage();
-  await maker.goto(url, {waitUntil: 'networkidle'});
-  await maker.waitForTimeout(900);
+  /* (c) one character changed, then a reload: saved. Undoing it leaves a URL whose text is the example: that is (b)'s link. */
+  const c2 = await browser.newContext(SEEN.desktop);
+  const edit = await c2.newPage();
+  await edit.goto(url, {waitUntil: 'networkidle'});
+  await edit.waitForTimeout(700);
   let link = '';
-  if(await openSource(maker)){
-    await maker.keyboard.type('x');
-    await maker.waitForTimeout(1200);
-    await maker.keyboard.press('Backspace');
-    await maker.waitForTimeout(1500);
-    link = await maker.evaluate(() => location.hash);
-  }
-  await c3.close();
+  if(await openSource(edit)){
+    await edit.keyboard.type('x');
+    await edit.waitForTimeout(1100);
+    await edit.reload({waitUntil: 'networkidle'});
+    await edit.waitForTimeout(900);
+    ok((await srcKeys(edit)).some(k => k.endsWith('-src')), `${name}: one character changed, then a reload, is saved as work`);
+    await openSource(edit);
+    await edit.keyboard.press('Backspace');
+    await edit.waitForTimeout(1100);
+    link = await edit.evaluate(() => location.hash);
+  } else console.log(`SKIP ${name}: no source rail at this width`);
+  await c2.close();
   ok(link.length > 1, `${name}: a link whose text is the untouched example can be made`);
   if(link.length > 1){
     const c4 = await browser.newContext(SEEN.desktop);
     const shared = await c4.newPage();
     await shared.goto(url + link, {waitUntil: 'networkidle'});
-    await shared.waitForTimeout(1500);
+    await shared.waitForTimeout(1100);
     const viaLink = await srcKeys(shared);
     ok(viaLink.length === 0, `${name}: a shared link to an unedited example is not saved${viaLink.length ? ' — ' + viaLink.join(', ') : ''}`);
     await c4.close();
@@ -277,13 +270,12 @@ for(const [name, url] of SOURCE_SAVERS){
   const c5 = await browser.newContext(SEEN.desktop);
   const pick = await c5.newPage();
   await pick.goto(url, {waitUntil: 'networkidle'});
-  await pick.waitForTimeout(900);
+  await pick.waitForTimeout(700);
   await openExamples(pick);
   const choices = pick.locator('[data-shell-examples-list] button');
-  const many = await choices.count();
-  if(many > 1){
+  if(await choices.count() > 1){
     await choices.nth(1).click();
-    await pick.waitForTimeout(1500);
+    await pick.waitForTimeout(1100);
     const picked = await srcKeys(pick);
     ok(picked.length === 0, `${name}: an example picked from the menu is not saved as work${picked.length ? ' — ' + picked.join(', ') : ''}`);
   } else console.log(`SKIP ${name}: one example only`);

@@ -256,7 +256,7 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   if(hash && hash.e === 0) ws.setCollapsed(true);
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
-  else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText());
+  else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
 })();
 
 mountModelLink({getState: modelLinkState});

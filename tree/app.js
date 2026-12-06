@@ -766,7 +766,7 @@ onThemeChange(rerender);
   /* the first tree is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); first(); }
-  else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText())){ first(); }
+  else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
   else refresh();
 })();
 

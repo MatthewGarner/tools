@@ -6,6 +6,7 @@
 let _suppress = false;
 let _example = null;   // the auto-loaded source text while it is still unedited, else null
 let _read = null;
+let _examples = [];   // the examples the tool offers, so a menu pick is adopted only when one of them was loaded
 let _adopted = null;   // an example handed to the page (a link, a menu pick) and not yet changed by the reader
 /* Tools guard their writeHashState writes with this so an auto-loaded example never
    rewrites a blank URL. Writes are debounced ~400ms; a one-shot flag cleared on the
@@ -35,13 +36,14 @@ export function shouldSaveSource(text){
    source save additionally waits until the text differs from the example. `read`
    returns the current source text, read right after `load` to record the example.
    Always returns true (the caller then skips its normal empty render). */
-export function autoloadExample(load, read){
+export function autoloadExample(load, read, examples){
   _suppress = true;
   const clear = () => { _suppress = false; };
   addEventListener('pointerdown', clear, {once: true, capture: true});
   addEventListener('keydown', clear, {once: true, capture: true});
   load();
   _read = read || null;
+  _examples = examples || [];
   _example = read ? read() : null;
   return true;
 }
@@ -51,9 +53,10 @@ export function autoloadExample(load, read){
    autoloadExample it never suppresses URL writes, so view state keeps round-tripping. */
 export function adoptExample(read, examples){
   _read = _read || read;
+  _examples = examples;
   try{ const now = read(); _adopted = examples.includes(now) ? now : null; }catch(e){ _adopted = null; }
 }
 /* An example picked from File > Examples is adopted the same way (bubble phase: the menu has already loaded it). */
 if(typeof addEventListener === 'function') addEventListener('click', e => {
-  if(e.target.closest?.('[data-shell-examples-list] button') && _read) try{ _adopted = _read(); }catch(err){}
+  if(e.target.closest?.('[data-shell-examples-list] button') && _read) try{ const now = _read(); if(_examples.includes(now)) _adopted = now; }catch(err){}
 });
