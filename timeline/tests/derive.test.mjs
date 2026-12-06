@@ -180,6 +180,20 @@ test('a cycle of links is dropped, named, and an unplaceable milestone is left o
   assert.equal(by(m, 'D').p50, parseDate('2027-05-01'));
 });
 
+test('a loop is one warning: it names its members, says which cannot be placed and what to do', () => {
+  const m = parse('today: 2027-01-01\nA [after: B] [takes: 2w]\nB [after: A] [takes: 2w]\nD 2027-05-01 .. 2027-06-01 [after: E]\nE 2027-04-01 .. 2027-05-01 [after: D]');
+  assert.equal(m.warnings.length, 2, m.warnings.join('\n'));
+  assert.match(m.warnings[0], /^line 2: these milestones come after each other in a loop: "A", "B"\. Those links are ignored, so neither can be placed\. Remove one of the links to break the loop$/);
+  assert.match(m.warnings[1], /in a loop: "D", "E"\. Those links are ignored$/);          // dated ones keep their dates
+  const three = parse('today: 2027-01-01\nA [after: C] [takes: 2w]\nB [after: A] [takes: 2w]\nC [after: B] [takes: 2w]');
+  assert.equal(three.warnings.length, 1, three.warnings.join('\n'));
+  assert.match(three.warnings[0], /so none of them can be placed/);
+  const one = parse('today: 2027-01-01\nA [after: B] [takes: 2w..3w] [started: 2026-12-21]\nB [after: A] [takes: 2w..3w]');
+  assert.equal(one.warnings.length, 1, one.warnings.join('\n'));
+  assert.match(one.warnings[0], /Those links are ignored, so "B" cannot be placed\. Remove one of the links to break the loop$/);
+  assert.ok(by(one, 'A'));                                    // it has an actual start, so it needs no link
+});
+
 test('a document with no links or durations is untouched', () => {
   const m = parse('today: 2027-01-01\nA 2027-04-01 .. 2027-05-01\nB 2027-06-01 [fixed]');
   assert.equal(m.items.every(i => !i.derived && !(i.after && i.after.length)), true);

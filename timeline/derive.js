@@ -205,8 +205,12 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   nodes.forEach((_, v) => { if(index[v] < 0) visit(v); });
   for(const g of groups){
     for(const v of g) nodes[v].preds = nodes[v].preds.filter(w => !g.includes(w));
-    say(g[0], 'these milestones come after each other in a loop: ' + g.map(v => '"' + nodes[v].label + '"').join(', ') + '. Those links are ignored');
-    g.forEach(v => { nodes[v].looped = true; });
+    /* one warning for the whole loop: a member left with nothing to start from is named here, not again on its own line */
+    const stuck = g.filter(v => nodes[v].kind === 'derived' && !nodes[v].preds.length && (nodes[v].started === null || nodes[v].started === undefined));
+    const who = !stuck.length ? '' : stuck.length < g.length ? ', so ' + stuck.map(v => '"' + nodes[v].label + '"').join(', ') + ' cannot be placed'
+      : g.length === 2 ? ', so neither can be placed' : ', so none of them can be placed';
+    say(g[0], 'these milestones come after each other in a loop: ' + g.map(v => '"' + nodes[v].label + '"').join(', ') + '. Those links are ignored' + who + (stuck.length ? '. Remove one of the links to break the loop' : ''));
+    stuck.forEach(v => { nodes[v].looped = true; });
   }
 
   /* 3. in dependency order, work out each finish */
@@ -241,8 +245,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
         dropped.push(n); continue;
       }
       if(!n.preds.length){
-        say(v, n.looped ? '"' + n.label + '" cannot be placed because its [after:] links were ignored (a loop). Add [started: YYYY-MM-DD] or break the loop'
-          : '"' + n.label + '" cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
+        if(!n.looped) say(v, '"' + n.label + '" cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
         dropped.push(n); continue;
       }
       need = n.preds.filter(p => !n.preds.some(q => q !== p && ancestors(q).has(p)));   // an implied ancestor plays no part
