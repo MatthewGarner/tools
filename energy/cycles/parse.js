@@ -20,7 +20,7 @@ const PCT_UNITS = {
   fade: {re: /^%(\s*\/\s*cycle)?$/i, say: 'Fade is a rate per cycle: write it as 0.006..0.012 %/cycle (or 0.006..0.012), or as "20% over 6000 cycles" or "80% at 6000 cycles"'},
   rte: {re: /^%$/, say: 'rte is a percentage: write it as 86..90%'},
   second: {re: /^%$/, say: 'second is a percentage of the day’s best: write it as 35..60%'},
-  discount: {re: /^%$/, say: 'discount is a percentage a year: write it as 7..10%'},
+  discount: {re: /^%(\s*\/\s*(yr|year))?$/i, say: 'discount is a percentage a year: write it as 7..10% (or 7..10 %/yr)'},
 };
 /* fade as manufacturers print it: "20% over 6000 cycles" (lost per cycle = N/M) or "80% at 6000 cycles"
    (capacity RETAINED, lost = (100-N)/M) */

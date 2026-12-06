@@ -42,7 +42,7 @@ for(const [key, line, re] of WRONG)
   });
 
 test('units: second and discount refuse a rate unit too', () => {
-  for(const line of ['second: 35..60 %/cycle', 'discount: 8 %/yr'])
+  for(const line of ['second: 35..60 %/cycle', 'discount: 8 %/cycle'])
     assert.ok(parse(DOC + '\n' + line).warnings.some(w => /unrecognised unit/.test(w)), line);
 });
 
@@ -51,7 +51,7 @@ test('units: every form accepted on purpose still reads, with no warning from th
     'drift: -4..0', 'drift: -4..0 %', 'drift: -4..0 %/yr', 'drift: -4..0 % / year',
     'calendar: 1..1.8', 'calendar: 1..1.8 %', 'calendar: 1..1.8 %/yr',
     'fade: 0.006', 'fade: 0.006 %', 'fade: 0.006 %/cycle', 'fade: 20% over 6000 cycles', 'fade: 80% at 6000 cycles',
-    'rte: 85..88', 'rte: 85..88%', 'rte: 0.88',
+    'rte: 85..88', 'rte: 85..88%', 'rte: 0.88', 'discount: 8 %/yr', 'discount: 7..10%',
     'cycles: 6000 over 15 years', 'cycles: 1.5/day over 20 years', 'cycles: 1.5 per day over 20 years',
     'battery: 0.05GW / 0.1GWh',
   ];
