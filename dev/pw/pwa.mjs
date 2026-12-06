@@ -140,33 +140,6 @@ async function installAndWait(page){
   await ctx.close();
 }
 
-/* A browser may drop a cache entry the install committed. The worker then asks the network for it
-   and accepts only this release's bytes (the install's own integrity check); with no network, or
-   other bytes, the load is an error as before. The repair is never written back. */
-{
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  await installAndWait(page);
-  const drop = path => page.evaluate(async path => {
-    let n = 0;
-    for(const key of await caches.keys()) n += await (await caches.open(key)).delete(path) ? 1 : 0;
-    return n;
-  }, path);
-  const dropped = await drop('/proxy/');
-  const p2 = await ctx.newPage();
-  const online = await p2.goto(BASE + '/proxy/', {waitUntil: 'domcontentloaded'}).then(r => r?.status() ?? 0).catch(() => 0);
-  check('a dropped cache entry is repaired from the network with the release\'s own bytes',
-    dropped === 1 && online === 200 && await until(() => p2.locator('#preview svg').count()));
-  check('the repair is not written back to the release cache',
-    await page.evaluate(async () => !(await caches.match('/proxy/'))));
-  await drop('/tree/');
-  await ctx.setOffline(true);
-  const p3 = await ctx.newPage();
-  const offline = await p3.goto(BASE + '/tree/', {waitUntil: 'domcontentloaded', timeout: 8000}).then(() => 'loaded').catch(() => 'error');
-  check('a dropped cache entry with no network is an error, not a stale or partial page', offline === 'error');
-  await ctx.close();
-}
-
 /* Android spot check: install on a Pixel, then offline reload */
 {
   const ctx = await browser.newContext({...devices['Pixel 7']});

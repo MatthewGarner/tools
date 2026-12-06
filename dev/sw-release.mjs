@@ -45,17 +45,9 @@ function registerRelease(){
       return;
     }
     // Search strings and URL-state fragments do not select a different static
-    // release. Never repair a missing entry with unverified current network bytes:
-    // a browser that has dropped an entry gets the network copy only if it is
-    // byte-for-byte this release's (the same integrity check the install made),
-    // and an error otherwise. The repair is not written back; the cache stays
-    // whatever the install committed.
+    // release. Never repair a missing entry with unverified current network bytes.
     event.respondWith(caches.open(CACHE).then(cache => cache.match(path))
-      .then(response => response || fetch(new Request(path, {
-        cache: 'reload', integrity: INTEGRITY[path],
-        headers: {'x-vercel-skip-toolbar': '1'},
-      })))
-      .catch(() => Response.error()));
+      .then(response => response || Response.error()));
   });
 }
 

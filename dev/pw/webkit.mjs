@@ -19,7 +19,7 @@ const T = process.env.BASE || 'http://localhost:8087';
 const E = process.env.EBASE || 'http://localhost:8089';
 const SHOTS = process.env.SHOTS ? evidenceDirectory('webkit') : null;
 /* "Response served by service worker is an error" means the worker found no cache entry for a
-   controlled load and could not repair it with this release's bytes (dev/sw-release.mjs). It has
+   controlled load, which it answers with an error by design (dev/sw-release.mjs fails closed). It has
    only been seen under parallel load and never alone, so when it happens say what the origin held:
    a path the worker does not own is answered by the network and gives a same-origin document. */
 async function workerEvidence(ctx, base, path, error){
