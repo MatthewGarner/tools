@@ -83,6 +83,23 @@ for(const [name, src] of STATES) for(const [wn, width] of WIDTHS) for(const edit
       for(const o of inCard) if(o !== t && hit(t, o, 0)) assert.fail('"' + t.s + '" meets "' + o.s + '"');
       for(const [p, q] of lines) if(segHitsBox(p, q, t, 1)) assert.fail('"' + t.s + '" meets a line ' + JSON.stringify([p, q]) + ' box ' + JSON.stringify(t));
     }
+    /* (c) the window label sits inside or directly above the window it names, never below it */
+    const win = (svg.match(/<rect [^>]*\/>/g) || []).map(r => ({x0: +attr(r, 'x'), y0: +attr(r, 'y'), w: +attr(r, 'width'), h: +attr(r, 'height')}))
+      .find(r => r.h === 190 && r.y0 > c3.y0 && r.y0 < c3.y1);
+    const label = inCard.find(t => t.s === 'augment window');
+    if(label && win){
+      assert.ok(label.y1 <= win.y0 + win.h, 'the window label is not below its window: label bottom ' + label.y1.toFixed(1) + ' window bottom ' + (win.y0 + win.h).toFixed(1));
+      assert.ok(label.y0 >= win.y0 - 40, 'and not far above it: label top ' + label.y0.toFixed(1) + ' window top ' + win.y0.toFixed(1));
+      const cx = (label.x0 + label.x1) / 2;
+      assert.ok(cx >= win.x0 && cx <= win.x0 + win.w, 'and centred on it: label centre ' + cx.toFixed(0) + ' window ' + win.x0.toFixed(0) + '..' + (win.x0 + win.w).toFixed(0));
+      assert.ok(label.y1 <= win.y0 + 2 || label.y0 >= win.y0 && label.y1 <= win.y0 + win.h / 3, 'directly above the window or in its top third: label ' + label.y0.toFixed(1) + '..' + label.y1.toFixed(1) + ' window top ' + win.y0.toFixed(1));
+    }
+    /* (d) wide: the plot uses the card's width: no empty quarter on the left (first-year figure sits just left of the line) */
+    const fanXs = () => segs.filter(([p, q]) => p[1] > c3.y0 && p[1] === q[1] && q[0] - p[0] > 100 && p[1] < c3.y1).flat().map(pt => pt[0]);   // the baseline under the state strip starts where the plot does
+    if(W >= 900 && fanXs().length){
+      const fan = fanXs();
+      assert.ok(Math.min(...fan) - c3.x0 <= 160, 'the asset-life plot starts within 160px of the card edge: starts ' + (Math.min(...fan) - c3.x0).toFixed(0));
+    }
     for(const want of [/^SoH \d+%$/, / cycles left$/, /^augment window$/, /^revenue fan|^fan P10/, /^£[\d.]+[kM]?\/yr$/])
       if(!inCard.some(t => want.test(t.s)) && !(want.source.includes('augment') && !texts.some(t => t.s === 'augment window')))
         assert.fail('label ' + want + ' drawn in the asset-life card: ' + inCard.map(t => t.s).join(' | '));
