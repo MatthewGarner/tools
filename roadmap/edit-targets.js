@@ -258,6 +258,32 @@ export function headCut(line){
 }
 export function replaceLineAt(lines, i, v){ const out = [...lines]; out[i] = v; return out.join('\n'); }
 
+/* A rename is one edit to the item's own line AND to every [needs: …] tag elsewhere that resolved to it by title
+   (exact or prefix), so no dependent is left pointing at nothing. References by key are left alone: they survive.
+   `model` is the parse of `text` before the rename; the result is one text, so one undo step. */
+export function renameKeepingNeeds(text, model, srcLine, newLine, newTitle){
+  const lines = text.split(/\r?\n/);
+  if(srcLine < 0 || srcLine >= lines.length) return text;
+  const target = model && model.items.find(i => i.srcLine === srcLine);
+  lines[srcLine] = newLine;
+  const title = String(newTitle || '').trim();
+  if(target && title && title !== target.title){
+    const esc = r => r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for(const it of model.items){
+      if(it === target || it.srcLine === srcLine) continue;
+      const hit = it.needs.find(n => model.items[n.index] === target);
+      if(!hit) continue;
+      const refs = hit.refs.filter(r => !(target.key && r.trim().toLowerCase() === target.key.toLowerCase()));
+      if(!refs.length || it.srcLine >= lines.length) continue;
+      const [head, tail] = headCut(lines[it.srcLine]);
+      let next = head;
+      for(const r of new Set(refs.map(x => x.trim()))) next = next.replace(new RegExp('\\[\\s*needs\\s*:\\s*' + esc(r) + '\\s*\\]', 'gi'), '[needs: ' + title + ']');
+      if(next !== head) lines[it.srcLine] = next + tail;
+    }
+  }
+  return lines.join('\n');
+}
+
 /* Rewrite / insert / clear the "Lane: " prefix on one line, keeping status/note/xN. */
 export function setLane(text, srcLine, lane){
   const lines = text.split(/\r?\n/);

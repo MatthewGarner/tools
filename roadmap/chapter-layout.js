@@ -188,8 +188,9 @@ function layoutOnce(model, ctx = {}){
       const kw = kb ? Math.max(...kb.lines.map(t => measure(t, kb.font)), 0) : 0;
       let ob = item.owner ? text((kb ? '· ' : '') + item.owner, contentW, meta) : null;
       const ow = ob ? Math.max(...ob.lines.map(t => measure(t, ob.font)), 0) : 0;
-      let ox = kw + 8, oy = cursor;
-      if(kb && ob && kw + 8 + ow > contentW){ ob = text(item.owner, contentW, meta); ox = 0; oy = cursor + kb.lines.length * kb.step; }
+      const sg = kb ? measure('a a', kb.font) - measure('aa', kb.font) : 0;
+      let ox = kw + sg, oy = cursor;
+      if(kb && ob && kw + sg + ow > contentW){ ob = text(item.owner, contentW, meta); ox = 0; oy = cursor + kb.lines.length * kb.step; }
       if(kb) blocks.push({...kb, x:0, y:cursor, kind:'key'});
       if(ob) blocks.push({...ob, x:kb ? ox : 0, y:oy, kind:'owner'});
       cursor = Math.max(kb ? cursor + kb.lines.length * kb.step : cursor, ob ? oy + ob.lines.length * ob.step : cursor);
@@ -227,7 +228,8 @@ function layoutOnce(model, ctx = {}){
   function section(name,x,top,w,h,{rail = false, lane = '', idx = h, lens = false} = {}){
     let label = text(name,w - (phone ? 0 : 32),headingSize,{family:type.display,weight:type.displayWeight});
     if(!phone && label.lines.length>3)label=text(name,w,meta,{weight:500});
-    const hint=horizonHint(name,w);
+    const undated=phone&&style==='grid'&&sourceModel.timeAxis&&Number.isInteger(sourceModel.datedCount)&&sourceModel.horizons.indexOf(name)>=sourceModel.datedCount;
+    const hint=undated?text('No date',w,meta):horizonHint(name,w);   // the phone grid has no break to show, so the column says it
     const s = {name,x,y:top,w,h:label.lines.length * label.step + (compactSlide ? 16 : 25)+(hint?hint.lines.length*hint.step+8:0),label,hint,rail,horizon:h,lane,idx,lens}; sections.push(s);return top + s.h;
   }
   function list(items,x,top,w,options = {}){

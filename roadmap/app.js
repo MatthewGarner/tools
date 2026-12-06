@@ -26,7 +26,7 @@ import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/worksp
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
-import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
+import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, renameKeepingNeeds, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
 import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
 import {parseFixedDate, keyOk, ownerOk} from './parse.js';
 const validateKey = v => !v.trim() || keyOk(v.trim());
@@ -241,7 +241,8 @@ function syncConditionalityHealth(m){
   pathsStarterRevision++;
   host.hidden = health.items === 0;
   $('conditionalitymsg').textContent = health.message + (health.items && !pathsStarter
-    ? ' This needs a Paths plan, but this Roadmap cannot be converted automatically.' : '');
+    ? ' This needs a Paths plan, but this Roadmap cannot be converted automatically.' : '') +
+    (health.dropsTags ? ' Keys and owners stay in this Roadmap; the Paths copy leaves them out.' : '');
   $('pathsstarter').hidden = !pathsStarter;
 }
 function renderWarnings(m){
@@ -835,6 +836,10 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
     }
     const line = editor.getLine(lineNo);
     const newLine = eipApplies[kind](line, oldRaw, newValue);
+    if(kind === 'title' && newLine !== line && model){
+      editor.setText(renameKeepingNeeds(editor.getText(), model, lineNo, newLine, newValue));   // dependents follow, one undo step
+      return;
+    }
     if(newLine !== line) editor.replaceLine(lineNo, newLine);
 }
 

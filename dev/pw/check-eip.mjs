@@ -2172,6 +2172,34 @@ if(scope.wants("roadmap")){
   await tap();
   await p.mouse.click(5, 5);
   check('roadmap: a tap outside closes the checklist' + tag, await until(async () => (await p.locator('.eip-needs').count()) === 0));
+  // (f) an item with a tracker key is ticked in by that key (it survives a rename); one without by its title; unticking removes either
+  const keyed = 'NOW\nCore: Alpha [key: LAN-1]\nCore: Beta\nNEXT\nCore: Offline downloads -- n\n';
+  const keyedBase = await setDoc(keyed);
+  await tap();
+  await p.locator('.eip-needs button.need-row', {hasText: 'Alpha'}).click();
+  await p.locator('.eip-needs button.need-row', {hasText: 'Beta'}).click();
+  const keyedWrite = await untilValue(src, v => v.includes('[needs: Beta]'));
+  check('roadmap: Needs… writes the key for a keyed item and the title for the rest' + tag, keyedWrite.includes('Offline downloads [needs: LAN-1] [needs: Beta] -- n'));
+  await p.locator('.eip-needs button.need-row.on', {hasText: 'Alpha'}).click();
+  const keyedOff = await untilValue(src, v => !v.includes('LAN-1]  ') && !v.includes('[needs: LAN-1]'));
+  check('roadmap: unticking a keyed item removes the key form' + tag, keyedOff.includes('Offline downloads [needs: Beta] -- n'));
+  await p.keyboard.press('Escape');
+  await setDoc(keyedBase);
+
+  // (g) renaming an item rewrites the [needs: …] tags that named it by title, in the same undoable edit; a key reference stays
+  const ren = 'NOW\nCore: Alpha [key: LAN-1]\nNEXT\nCore: Offline downloads [needs: Alpha] -- n\nCore: Search [needs: LAN-1]\n';
+  const renBase = await setDoc(ren);
+  const alphaLine = await p.locator('#preview svg g[data-edit="cardmenu"][data-item-title="Alpha"]').first().getAttribute('data-line');
+  await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + alphaLine + '"] rect[data-hit]'), alphaLine);
+  await p.locator('.eip-pop button', {hasText: 'Rename…'}).click();
+  await p.locator('.eip-input').fill('Omega');
+  await p.keyboard.press('Enter');
+  const renamed = await untilValue(src, v => v.includes('Core: Omega'));
+  check('roadmap: renaming an item rewrites the needs that named it by title, and leaves a key reference alone' + tag,
+    renamed.includes('Offline downloads [needs: Omega] -- n') && renamed.includes('Search [needs: LAN-1]'));
+  check('roadmap: after the rename no dependent is left unresolved' + tag, await p.locator('#warns li').count() === 0);
+  await undo();
+  check('roadmap: one undo restores the rename and its dependents together' + tag, (await src()) === renBase);
   check('roadmap: no console/page errors (Needs…)' + tag, errs.length === 0);
   await p.close();
   }

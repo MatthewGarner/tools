@@ -123,3 +123,22 @@ test('the widest case, x8 and two undated columns, lays out in every style and a
     assert.ok(set.complete, style + ' slides are complete');
   }
 });
+
+test('the separator in the quiet line is evenly spaced: the gap before the dot is the gap after it', () => {
+  const measure = t => [...t].reduce((w, c) => w + (c === ' ' ? 3 : 7), 0);   // a space is narrower than a letter
+  for(const style of ['grid', 'board', 'focus']){
+    const lay = layoutChapter(parse(doc(style)), {...ctx, measure});
+    const row = lay.rows.find(r => r.item.key === 'LAN-101');
+    const key = row.blocks.find(b => b.kind === 'key'), owner = row.blocks.find(b => b.kind === 'owner');
+    assert.equal(owner.lines[0], '· Priya');
+    assert.equal(owner.x - Math.max(...key.lines.map(t => measure(t))), 3, style + ': the gap before the dot is one space wide, as the gap after it is');
+  }
+});
+
+test('the phone grid says "No date" under an undated column heading, and dated ones stay as they were', () => {
+  const m = parse(doc('grid'));
+  const lay = layoutChapter(m, {...ctx, phone: true, width: 390});
+  const hints = lay.sections.filter(s => s.hint).map(s => [s.name, s.hint.text]);
+  assert.deepEqual(hints, [['Later', 'No date']]);
+  assert.match(visible(renderChapter(m, {...ctx, phone: true, width: 390})), /Later No date/);
+});

@@ -103,3 +103,13 @@ test('the inspector names key, owner and link', () => {
   assert.deepEqual(f.find(r => r[0] === 'Link'), ['Link', 'https://tracker.example.com/browse/LAN-101']);
   assert.ok(!inspectionFacts(parse('NOW\nA'), {srcLine: 1}).facts.some(r => ['Key', 'Owner', 'Link'].includes(r[0])));
 });
+
+test('the snapshot comparison reads what a need resolves to: title to key is no change, a new target is', async () => {
+  const {roadmapDiff} = await import('../diff.js');
+  const base = 'NOW\nSync [key: LAN-1]\nOther\nNEXT\nA [needs: Sync]';
+  const asKey = 'NOW\nSync [key: LAN-1]\nOther\nNEXT\nA [needs: LAN-1]';
+  const moved = 'NOW\nSync [key: LAN-1]\nOther\nNEXT\nA [needs: Other]';
+  const label = (a, b) => { const m = parse(b), d = roadmapDiff(parse(a), m, 'then'); return m.items.map(it => d.badge(it)?.label || null); };
+  assert.deepEqual(label(base, asKey), [null, null, null]);
+  assert.deepEqual(label(base, moved), [null, null, 'Needs changed']);
+});

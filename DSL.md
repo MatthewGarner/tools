@@ -376,7 +376,8 @@ swimlanes, WIP limits, and a deck export.
   - `[key: LAN-101]` is the item's tracker key (one word, at most 32 characters, one per item; a key on two items
     warns). `[owner: Priya]` is free text, one per item. Both show as one quiet line under the title (`LAN-101 · Priya`),
     the key being the link when there is one, and as Key and Owner columns in the Register. `[needs: LAN-101]`
-    may name an item by its key; a key match is tried before any title. Titles-only slides leave the line out.
+    may name an item by its key; a key match is tried before any title. Titles-only slides leave the line out. In the
+    live view a key link underlines on hover and keyboard focus; exports leave it plain.
   - `[fixed: 2027-11-30]` is a commitment date that will not move (a contract, a launch, a regulation).
     It reads `2027-11-30`, `2027-11`, `30 Nov 2027` or `Nov 2027` (full month names and `1st`/`2nd` work too;
     a month alone means the end of that month) and is written back as ISO. One per item; a second is ignored.

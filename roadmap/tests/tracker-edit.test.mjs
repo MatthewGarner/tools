@@ -5,7 +5,7 @@ import {parse} from '../parse.js';
 import {setOwner, setKey, setNeeds, setFixed} from '../edit-links.js';
 import {applies, addStatus, clearStatus, moveHorizon, setSpan, setSpanStart, setLane, setNote, addNote, setCondition, clearCondition, resolveBet} from '../edit-targets.js';
 import {moveItem} from '../edit.js';
-import {roadmapToPathsStarter} from '../handoff-paths.js';
+import {roadmapToPathsStarter, roadmapConditionalityHealth} from '../handoff-paths.js';
 
 const TAGS = '[key: LAN-101] [owner: Priya Shah]';
 const doc = line => 'horizons: quarterly from Q1 2027 x4\nQ1 2027\nPlatform: Sync ' + line + '\nQ2 2027\nOther';
@@ -110,8 +110,14 @@ test('setOwner and setKey refuse what would break the line', () => {
   assert.equal(setOwner(t, 99, 'Sam'), t);
 });
 
-test('the Paths starter refuses an item whose key or owner it would drop', () => {
+test('the Paths starter hands a keyed or owned roadmap off as before, leaving the tags out and saying so', () => {
   const ok = 'NOW\nA [bet: x]\nNEXT\nB [if x]';
-  assert.ok(roadmapToPathsStarter(parse(ok)));
-  for(const tag of ['[key: LAN-1]', '[owner: Sam]']) assert.equal(roadmapToPathsStarter(parse('NOW\nA [bet: x]\nNEXT\nB [if x] ' + tag)), null, tag);
+  const plain = roadmapToPathsStarter(parse(ok));
+  assert.ok(plain);
+  assert.equal(roadmapConditionalityHealth(parse(ok)).dropsTags, undefined);
+  const tagged = parse('NOW\nA [bet: x] [key: LAN-1] [owner: Sam]\nNEXT\nB [if x] [owner: Ana]');
+  const text = roadmapToPathsStarter(tagged);
+  assert.equal(text, plain);
+  assert.doesNotMatch(text, /LAN-1|Sam|Ana/);
+  assert.equal(roadmapConditionalityHealth(tagged).dropsTags, true);
 });

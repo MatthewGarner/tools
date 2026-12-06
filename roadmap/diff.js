@@ -19,7 +19,14 @@ const duplicateTitles = model => {
 };
 
 /* What an item depends on, as written: a changed need is worth reporting even when the item did not move. */
-const needsKey = item => (item.needRefs || []).map(ref => diffItems.norm(ref)).sort().join('|');
+/* Compared by what each reference resolves to (the needed item's title), so writing the same link as a key instead of a
+   title is no change; a reference that resolves to nothing is compared as written. */
+const needsKey = item => {
+  const resolved = new Set((item.needs || []).flatMap(n => (n.refs || []).map(r => diffItems.norm(r))));
+  const to = (item.needs || []).map(n => 'to:' + diffItems.norm(n.title));
+  const loose = (item.needRefs || []).map(ref => diffItems.norm(ref)).filter(r => !resolved.has(r));
+  return [...new Set([...to, ...loose])].sort().join('|');
+};
 const fixedKey = item => item.fixed ? item.fixed.iso : '';
 /* which of the two dependency-ish fields changed, as the badge words it */
 /* Owner and key are reported only when something that was there changed (a handover, a renumbered key). An owner

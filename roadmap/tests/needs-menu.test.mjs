@@ -65,3 +65,25 @@ test('nextNeeds: ticks and unticks are worked out from the list as it stands, so
   assert.deepEqual(refs, ['Resume position', 'Sync engine']);
   assert.deepEqual(nextNeeds(refs, resume, true), ['Sync engine']);
 });
+
+test('an item with a key of its own is written into [needs:] by that key; one without, by its title; unticking removes either', async () => {
+  const {nextNeeds} = await import('../needs-menu.js');
+  const m = parse('NOW\nSync engine rewrite [key: LAN-101]\nNEXT\nOffline\nSearch\nSync engine rewrite 2 [key: LAN-101]');
+  const by = t => m.items.find(i => i.title === t);
+  const row = (me, t) => needsChoices(m, by(me)).rows.find(r => r.label === t);
+  /* a key held by two items names neither, so those fall back to the title (and the duplicate-title rule) */
+  assert.equal(row('Offline', 'Sync engine rewrite').write, 'Sync engine rewrite');
+  const k = parse('NOW\nSync engine rewrite [key: LAN-101]\nNEXT\nOffline\nSearch');
+  const kr = needsChoices(k, k.items[1]).rows.find(r => r.label === 'Sync engine rewrite');
+  assert.equal(kr.write, 'LAN-101');
+  assert.deepEqual(nextNeeds([], kr, false), ['LAN-101']);
+  assert.deepEqual(nextNeeds(['LAN-101', 'Search'], kr, true), ['Search'], 'unticking removes the key form');
+  assert.deepEqual(nextNeeds(['Sync engine rewrite', 'Search'], kr, true), ['Search'], 'and the title form');
+  const plain = needsChoices(k, k.items[1]).rows.find(r => r.label === 'Search');
+  assert.equal(plain.write, 'Search');
+  assert.deepEqual(nextNeeds([], plain, false), ['Search']);
+  /* a keyed item whose title is duplicated is still tickable, by its key */
+  const d = parse('NOW\nA [key: X-1]\nA [key: X-2]\nNEXT\nB');
+  const dr = needsChoices(d, d.items[2]).rows;
+  assert.deepEqual(dr.map(r => [r.write, r.reason]), [['X-1', ''], ['X-2', '']]);
+});

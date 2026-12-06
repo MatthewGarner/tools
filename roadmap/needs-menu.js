@@ -2,6 +2,7 @@
    what this item needs. Loaded only when the row is opened. Pure data in (the model and the
    item), DOM out, one commit: the whole list of titles as JSON ("needsset"). */
 import {needTitleOk} from './edit-links.js';
+import {keyOk} from './parse.js';
 
 const SEARCH_ABOVE = 8;
 const key = t => t.trim().toLowerCase();
@@ -26,27 +27,35 @@ export function needsChoices(model, item){
   const written = new Set((item.needs || []).flatMap(n => n.refs || []));
   const titles = new Map();
   for(const it of items) titles.set(key(it.title), (titles.get(key(it.title)) || 0) + 1);
+  const keys = new Map();
+  for(const it of items) if(it.key) keys.set(key(it.key), (keys.get(key(it.key)) || 0) + 1);
   const unresolved = refs.filter(r => !written.has(r)).map(ref => ({ref, label: ref, sub: 'matches no item', next: refs.filter(r => r !== ref)}));
   const rows = items.map((it, j) => {
     if(j === me) return null;
     const on = (item.needs || []).some(n => n.index === j);
     const sub = [it.lane, model.horizons[it.h]].filter(Boolean).join(' · ');
+    /* a tracker key survives a rename, so it is what gets written when the item has one that names it alone */
+    const byKey = !!it.key && keyOk(it.key) && keys.get(key(it.key)) === 1 && needTitleOk(it.key);
+    const write = byKey ? it.key : it.title;
     let reason = '';
     if(!on){
-      if(titles.get(key(it.title)) > 1) reason = 'another item has this title: rename one first';
+      if(byKey) reason = waitsOn(items, j, me) ? 'would make a loop: it already waits on this item' : '';
+      else if(titles.get(key(it.title)) > 1) reason = 'another item has this title: rename one first';
       else if(!needTitleOk(it.title)) reason = 'this title cannot be written inside a tag';
       else if(waitsOn(items, j, me)) reason = 'would make a loop: it already waits on this item';
     }
     const dropRefs = (item.needs || []).find(n => n.index === j)?.refs || [];
-    return {index: j, label: it.title, title: it.title, drop: dropRefs, sub, on, reason, search: key([it.title, it.lane, model.horizons[it.h]].join(' ')),
-      next: on ? refs.filter(r => !dropRefs.includes(r)) : [...refs, it.title]};
+    return {index: j, label: it.title, title: it.title, key: it.key || null, write, drop: dropRefs, sub, on, reason, search: key([it.title, it.lane, model.horizons[it.h]].join(' ')),
+      next: on ? refs.filter(r => !dropRefs.includes(r)) : [...refs, write]};
   }).filter(Boolean);
   return {unresolved, rows};
 }
 
 /* The list of written titles after ticking or unticking a row, given the list as it stands now. The panel stays
    open across ticks, so each one is worked out from what the last one wrote, never from what the menu opened with. */
-export const nextNeeds = (refs, row, on) => on ? refs.filter(r => !row.drop.includes(r) && key(r) !== key(row.title)) : [...refs, row.title];
+export const nextNeeds = (refs, row, on) => on
+  ? refs.filter(r => !row.drop.includes(r) && key(r) !== key(row.title) && !(row.key && key(r) === key(row.key)))
+  : [...refs, row.write || row.title];
 
 export function needsPanel(model, item){
   return (rect, api) => {
