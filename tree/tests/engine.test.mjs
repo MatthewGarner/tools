@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {evaluate, evalDet} from '../engine.js';
+import {evaluate, evalDet, HEAD_TO_HEAD_ALL} from '../engine.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' got ' + a + ' want ~' + b);
 
@@ -129,4 +129,34 @@ test('evalDet (extracted pure export): max-midpoint root option + per-option val
   near(r.values[1], 0, 1, 'no-bid det value');
   const win = m.root.children[0].children[0].children[0];   // Root>Bid>Outcome>Win
   assert.equal(evalDet(m, new Map([[win, 0]])).rec, m.root.children[1], 'Win p→0 makes Bid EV −150k → No bid wins');
+});
+
+/* a tree with a great many options: head-to-head is every pair for a handful, and only the recommended option's pairs past
+   HEAD_TO_HEAD_ALL, the only pairs any surface reads (a 3,000-line document made 55,000 pairs and blocked the page for seconds) */
+test('head-to-head: every pair for a few options, only the recommended option\'s pairs past HEAD_TO_HEAD_ALL', () => {
+  const few = parse(['Root', ...Array.from({length: 5}, (_, i) => '  O' + i + ': ' + i * 10)].join('\n'));
+  assert.equal(evaluate(few, {sims: 200}).headToHead.length, 10);
+  const many = parse(['Root', ...Array.from({length: HEAD_TO_HEAD_ALL + 10}, (_, i) => '  O' + i + ': ' + i * 10)].join('\n'));
+  const r = evaluate(many, {sims: 200}), rec = r.policy.get(many.root);
+  assert.equal(rec.label, 'O' + (HEAD_TO_HEAD_ALL + 9));
+  assert.equal(r.headToHead.length, HEAD_TO_HEAD_ALL + 9);
+  for(const h of r.headToHead) assert.ok(h.aNode === rec || h.bNode === rec);
+  for(const h of r.headToHead) assert.equal(h.aNode === rec ? h.aShare : 1 - h.aShare, 1);
+});
+
+/* the flip search re-walks only the root options that hold an overridden node; the numbers must not change */
+test('evalDet with known base values returns exactly what a full walk returns', () => {
+  const m = parse(['Root',
+    '  A: -100', '    Outcome', '      Win (p=0.4-0.6): 400', '      Lose (p=rest): 0',
+    '  B: -50', '    Outcome', '      Win (p=0.3-0.5): 200 to 300', '      Lose (p=rest): -10',
+    '  C: 20'].join('\n'));
+  const baseRun = evalDet(m), owner = new Map();
+  m.root.children.forEach((option, i) => (function mark(node){ owner.set(node, i); node.children.forEach(mark); })(option));
+  const known = {values: baseRun.values, owner};
+  const nodes = [];
+  (function all(n){ nodes.push(n); n.children.forEach(all); })(m.root);
+  for(const n of nodes) for(const v of [0, 0.25, 0.5, 0.9, 1, 150, 600]){
+    const probe = n.p && n.p !== 'rest' ? [new Map([[n, Math.min(1, v)]]), new Map()] : [new Map(), new Map([[n, v]])];
+    assert.deepEqual(evalDet(m, ...probe, known), evalDet(m, ...probe), n.label + ' at ' + v);
+  }
 });

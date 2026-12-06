@@ -142,6 +142,18 @@ test('intraday: full runDay (raw + iterative back-off, ≤ pairs+2 clearings of 
   await timed(150, () => runDay({...DAY_DEFAULTS, fleetGW: 6}));
 });
 
+test('tree: a 3,000-line document with 333 options, 10k-sim rollback + flip search + head-to-head, under 12s', async () => {
+  const {parse} = await import('../tree/parse.js');
+  const {evaluate} = await import('../tree/engine.js');
+  const lines = [];
+  for(let i = 0; lines.length < 3000; i++) lines.push('Option ' + i + ': -' + (50 + i % 40) + 'k', '  Reception ' + i, '    Strong uptake ' + i + ' (p=0.3-0.5): ' + (200 + i % 90) + 'k to ' + (400 + i % 90) + 'k',
+    '    Modest uptake ' + i + ' (p=0.3-0.4): 50k to ' + (100 + i % 30) + 'k', '    Flop ' + i + ' (p=rest): -20k to 0', '  Fallback ' + i + ': ' + (i % 25) + 'k',
+    '  Review ' + i + ': 1k to 2k', '  Notes ' + i + ': 0', '  Wait ' + i + ': 0');
+  const m = parse(lines.join('\n'));
+  assert.ok(m.root.children.length > 300, m.root.children.length + ' options');
+  await timed(12000, () => evaluate(m));
+}, {timeout: 120000});
+
 test('tree: 10k-sim rollback + flip search on a 5-option nested tree under 100ms', async () => {
   const {parse} = await import('../tree/parse.js');
   const {evaluate} = await import('../tree/engine.js');

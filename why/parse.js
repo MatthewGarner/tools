@@ -49,6 +49,7 @@ export function parse(text){
   const model = {title: '', palette: 'ocean', accent: null, outcomes: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}
+  const seen = new Map();   // parent node (null for outcomes) -> folded label -> first line
 
   for(let ln = 0; ln < lines.length; ln++){
     const raw = lines[ln].replace(/\t/g, '  ');
@@ -136,6 +137,15 @@ export function parse(text){
       parent.children.push(node);
     }
     stack.push({node, level});
+
+    /* the same line twice under one parent is counted twice, and its path cannot tell the two apart */
+    const siblings = seen.get(parent) || seen.set(parent, new Map()).get(parent), folded = node.label.replace(/\s+/g, ' ').toLowerCase();
+    if(label !== '(unnamed)'){
+      if(siblings.has(folded)) warn('duplicate ' + (parent ? '"' : node.kind + ' "') + node.label.replace(/\s+/g, ' ') + '"' +
+        (parent ? ' under "' + parent.label.replace(/\s+/g, ' ') + '"' : '') + ' — already on line ' + (siblings.get(folded) + 1) +
+        '; both are counted. Rename one if they are different things.');
+      else siblings.set(folded, ln);
+    }
   }
   return model;
 }

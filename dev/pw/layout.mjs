@@ -816,6 +816,37 @@ if(scope.wants('/roadmap/')){
   await context.close();
 }
 
+/* A long title wraps inside the page and in the artefact; one unbroken run is cut with an ellipsis. It never widens the
+   page: a 20,000-character title once made Tree, Map and Gauge 170,843px wide. The page itself is measured, at phone
+   and desktop width, for every tool that reads a title: line (the audit's sloppy-input pass, 2026-12-06). */
+for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '/timeline/', '/why/', '/case/', '/paths/', '/proxy/'].includes(t.path))){
+  if(!scope.wants(path)) continue;
+  for(const [width, height] of [[390, 844], [1280, 900]]) for(const [kind, title, line] of [['a 20,000-character title', 'T'.repeat(20000)], ['one 300-character word', 'W'.repeat(300)], ['a 20,000-character source line', '', 'W'.repeat(20000)]]){
+    const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    await page.locator('.cm-content').first().waitFor({state: 'attached'});
+    await page.evaluate(async ({title, line}) => {
+      const cm = await import('/assets/vendor/codemirror.js');
+      const view = cm.EditorView.findFromDOM(document.querySelector('.cm-editor'));
+      const lines = view.state.doc.toString().split('\n');
+      if(line){   // the long run goes on a content line (not blank, a comment or a setting) near the middle of the document
+        let at = Math.floor(lines.length / 2);
+        while(at < lines.length - 1 && (!lines[at].trim() || /^\s*\/\//.test(lines[at]) || /^[a-z][a-z-]*\s*:/i.test(lines[at]) && !/^\s/.test(lines[at]))) at++;
+        lines[at] += ' ' + line;
+        return view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: lines.join('\n')}, userEvent: 'input.paste'});
+      }
+      const rest = lines.filter(row => !/^title:/.test(row)).join('\n');
+      view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: 'title: ' + title + '\n' + rest}, userEvent: 'input.paste'});
+    }, {title, line});
+    await page.waitForTimeout(1200);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(path + ' ' + width + 'px: ' + kind + ' does not widen the page (' + wide + 'px over)', wide <= 1);
+    check(path + ' ' + width + 'px: ' + kind + ' raises no console error', errors.length === 0);
+    await page.close();
+  }
+}
+
 console.log(results.join('\n'));
 await browser.close();
 scope.report('layout', {...tally(results), min: 146});   // ~90% of 162 measured 2026-08-18 (was 189 of 211; the shared-module walk narrowed to the deep three, and the review restored the round-trip and width floor to all thirteen)

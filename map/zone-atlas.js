@@ -3,6 +3,7 @@
    status palette, owners, deadlines, or an operational workflow. */
 import {PALETTES, scheme} from '../assets/series.js';
 import {esc, editTarget, btnAttrs} from '../assets/svg.js';
+import {clipLines} from '../assets/clip-lines.js';
 import {effectiveBoundaries, labelAnchors} from './zones.js';
 import {svgMetrics, svgVerdict} from '../assets/verdict-svg.js';
 import {layoutPlaced, measuredLines, sourceItems} from './layout.js';
@@ -12,6 +13,8 @@ const DISPLAY = 'Helvetica, Arial, sans-serif';
 const n = value => (Math.round(value * 100) / 100).toString();
 const upper = value => String(value || '').toUpperCase();
 const lines = (value, font, width, measure) => measuredLines(value || '', font, width, measure);
+/* a long title wraps inside the plate; past four lines it is cut at a word and ends in an ellipsis */
+const titleLines = (value, font, width, measure) => clipLines(lines(value, font, width, measure), 4, font, width, measure).lines;
 
 function palette(model, ctx){
   const hex = model.accent || (PALETTES[model.palette] ? PALETTES[model.palette][ctx.dark ? 'dark' : 'light'] : null);
@@ -169,7 +172,7 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
 }
 
 function narrow(model,resolved,ro,ctx,C,diff){
-  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=lines(model.title||model.preset||'Map','700 22px '+DISPLAY,W-p*2,measure);
+  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=titleLines(model.title||model.preset||'Map','700 22px '+DISPLAY,W-p*2,measure);
   let y=32;
   out.push('<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="1" viewBox="0 0 '+W+' 1" font-family="'+FONT+'">','<rect width="'+W+'" height="1" fill="'+C.bg+'"/>');
   title.forEach((line,index)=>out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y+index*25)+'" font-family="'+DISPLAY+'" font-size="22" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
@@ -202,7 +205,7 @@ function narrow(model,resolved,ro,ctx,C,diff){
 export function renderZoneAtlas(model,resolved,ro,ctx,diff=null){
   const C=palette(model,ctx); if(ctx.width&&ctx.width<520)return narrow(model,resolved,ro,ctx,C,diff);
   const out=[],measure=ctx.measure,edit=!!ctx.edit,p=30,planeX=72,planeY=model.title?78:28,planeW=820,planeH=540,marginX=920,marginW=284,W=1234;
-  const title=model.title?lines(model.title,'700 24px '+DISPLAY,1174,measure):[];
+  const title=model.title?titleLines(model.title,'700 24px '+DISPLAY,1174,measure):[];
   const y=title.length?78+Math.max(0,title.length-1)*27:28;
   const geom=drawPlane(out,model,resolved,C,planeX,y,planeW,planeH,edit),flags=flagSet(ro),records=sourceItems(model,ro);
   if(diff)for(const ghost of diff.ghosts){const gx=geom.px(ghost.from[0]),gy=geom.py(ghost.from[1]),tx=geom.px(ghost.to[0]),ty=geom.py(ghost.to[1]);out.push('<line x1="'+n(gx)+'" y1="'+n(gy)+'" x2="'+n(tx)+'" y2="'+n(ty)+'" stroke="'+C.muted+'" stroke-width="1" stroke-dasharray="3 4"/><circle cx="'+n(gx)+'" cy="'+n(gy)+'" r="4" fill="none" stroke="'+C.muted+'" stroke-dasharray="2 2"/>');}

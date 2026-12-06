@@ -1,5 +1,5 @@
 /* Decision-tree DSL → model. No DOM. Spec: docs/superpowers/specs/2026-07-04-decision-tree-design.md §1 */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {PALETTE_NAMES, fmt} from '../assets/series.js';
 
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
 
@@ -136,7 +136,15 @@ export function parse(text){
     : {label: 'Decision', kind: 'leaf', value: null, p: null, children: tops, srcLine: tops[0].srcLine, implicit: true};
 
   /* post-pass: kinds, probability integrity, warnings */
+  /* a figure past the largest unit this tool names (999T) is drawn in powers of ten; say so on its line, once */
+  const HUGE = 1e15;
+  const warnHuge = node => {
+    const big = [node.value?.lo, node.value?.hi].filter(Number.isFinite).sort((x, y) => Math.abs(y) - Math.abs(x))[0];
+    if(Math.abs(big) >= HUGE) model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" is ' + (big < 0 ? '−' : '') + model.currency +
+      fmt(Math.abs(big)) + ', past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
+  };
   (function finalise(node){
+    warnHuge(node);
     if(node.children.length === 0){
       node.kind = 'leaf';
       if(!node.value){

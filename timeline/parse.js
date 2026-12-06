@@ -47,6 +47,7 @@ export const fmtItemDay = (it, end = 'p50') => fmtDay(it[end], {month: writtenAs
 export const fmtQuoted = (day, bareMonth) => bareMonth ? 'mid-' + fmtDay(day, {month: true}) : fmtDay(day);
 
 export const MAX_LEAD_DAYS = 3650;                       // ten years
+export const FAR_YEARS = 50;                             // a date further than this from today is warned about
 
 const DATE_RE = /\d{4}-\d{2}(?:-\d{2})?/;
 /* a fragment that LOOKS like a date but is not one we read (2026-9-5, 2026-10-5): say so
@@ -275,6 +276,24 @@ export function parse(text, {today: clock, cache = true} = {}){
     model.items.push(item);
     nodes.push({srcLine: ln, lane, label: head, kind: 'dated', item, afterRefs, before});
   }
+  /* A date more than FAR_YEARS from today is far likelier a mistyped year than a plan. The axis can still label it (it thins
+     to a step of decades, centuries or more), so the date is drawn, and named here. Fifty years: the axis shows a label per
+     decade on the page up to that span, and no delivery plan in this tool looks further. */
+  {
+    const todayDay = model.today ?? clock ?? localDay(), limit = FAR_YEARS * 365.25;
+    const farthest = it => [it.p50, it.p90].reduce((far, d) => Math.abs(d - todayDay) > Math.abs(far - todayDay) ? d : far);
+    const far = model.items.filter(it => !it.derived && Number.isFinite(it.p50) && Math.abs(farthest(it) - todayDay) > limit);
+    const todayIso = dayToISO(todayDay), years = day => Math.round(Math.abs(day - todayDay) / 365.25);
+    if(far.length > 2){
+      model.warnings.push('line ' + (far[0].srcLine + 1) + ': ' + far.length + ' lines (lines ' + (far[0].srcLine + 1) + ' to ' + (far.at(-1).srcLine + 1) +
+        ') have a date more than ' + FAR_YEARS + ' years from today (' + todayIso + '), such as ' + dayToISO(farthest(far.at(-1))) +
+        ' — check the year. They are still drawn, on an axis thinned to fit.');
+    } else for(const it of far){
+      const day = farthest(it);
+      model.warnings.push('line ' + (it.srcLine + 1) + ': ' + dayToISO(day) + ' is ' + years(day) + ' years ' + (day < todayDay ? 'before' : 'after') + ' today (' + todayIso +
+        ') — check the year. It is still drawn, on an axis thinned to fit (dates more than ' + FAR_YEARS + ' years from today are flagged).');
+    }
+  }
   // today: is order-free. Validate actual facts after the final config wins.
   if(model.today !== null) for(const item of model.items){
     if(item.started !== null && item.started > model.today)
@@ -310,6 +329,15 @@ export function parse(text, {today: clock, cache = true} = {}){
     it.identity = totals.get(key) > 1 ? key + '#' + n : key;
   }
   /* links carry the identity of the milestone they point at */
+  /* the repeats are named, so a milestone written twice is not counted twice in silence */
+  const firstAt = new Map();
+  for(const it of model.items){
+    const first = firstAt.get(stem(it));
+    if(first === undefined){ firstAt.set(stem(it), it); continue; }
+    model.warnings.push('line ' + (it.srcLine + 1) + ': duplicate milestone "' + it.label.replace(/\s+/g, ' ') + '"' +
+      (it.lane ? ' in lane "' + first.lane + '"' : '') + ' — already on line ' + (first.srcLine + 1) +
+      '; both are drawn and counted. Rename one, so a [after:] can name it.');
+  }
   const idOf = new Map(model.items.map(it => [it.srcLine, it.identity]));
   for(const it of model.items) for(const l of [...(it.after || []), ...(it.waiting || [])]) l.identity = idOf.get(l.srcLine);
   /* warnings read in line order, whichever phase found them (stable within a line) */

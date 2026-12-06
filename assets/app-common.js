@@ -45,11 +45,10 @@ export function themeColors(){
     brand: g('--brand'), brandText: g('--brand-text')};
 }
 
-/* Filename-safe slug: lowercase, non-alnum runs collapsed to '-', trimmed.
-   Falls back to `fallback` if the input is empty or slugifies to nothing. */
-export function slugify(s, fallback){
-  return (s || fallback).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback;
-}
+import {clipQuoted} from './quote-clip.js';
+
+/* Filename-safe slug (capped in bytes): assets/slug.js, which a Node test can import. */
+export {slugify} from './slug.js';
 
 export function download(name, blob){
   const a = document.createElement('a');
@@ -143,7 +142,7 @@ export function renderWarningList(el, warnings){
   el.textContent = '';
   for(const w of warnings){
     const li = document.createElement('li');
-    li.textContent = w;
+    li.textContent = clipQuoted(w);   // a quoted source line is shown at about 60 characters
     el.appendChild(li);
   }
 }

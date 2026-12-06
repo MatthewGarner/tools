@@ -129,3 +129,14 @@ test('Zone Atlas treats named-zone labels as placement obstacles', () => {
   assert.ok(Math.abs(+zone[1] - +signal[1]) >= 15,
     'the item label must not print on the named-zone baseline');
 });
+
+test('a very long title is cut at four lines with an ellipsis, on the plane and on the phone', () => {
+  const long = parse('preset: assumptions\ntitle: ' + 'Long title words '.repeat(400) + '\nA claim @ 30,90');
+  const word = parse('preset: assumptions\ntitle: ' + 'W'.repeat(20000) + '\nA claim @ 30,90');
+  for(const m of [long, word]) for(const c of [ctx, {...ctx, width: 390}]){
+    const svg = render(m, resolve(m), readout(m, resolve(m)), c);
+    const lines = [...svg.matchAll(/<text data-title-line="(\d+)"[^>]*>([^<]*)</g)];
+    assert.equal(lines.length, 4, 'four title lines, not ' + lines.length);
+    assert.match(lines[3][2], /…$/);
+  }
+});

@@ -53,7 +53,7 @@ export function observatoryDomain(model,today,diff){
    dropped one at a time. The year sits on its own line under the first tick and under each January (A2),
    so no month label has to carry it. */
 const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const AXIS_STEPS=[1,2,3,6,12,24,60,120];
+const AXIS_STEPS=[1,2,3,6,12,24,60,120,240,600,1200,2400,6000,12000,24000,60000,120000];   // months; past a decade, 20 years, 50, a century... so a span of any length thins to labels that clear each other
 function axisTicks(domain,width,measure,type,size){
   const f=font(type.body,size),span=domain.hi-domain.lo;
   let result=null;
@@ -304,7 +304,8 @@ function paint(model,L,ctx,diff,page){
   for(const t of axis.ticks){const x=X(t.day);s.push(text(x,L.rulerY,t.label,L.meta,C.muted,{'data-axis':'tick'}));if(t.yearLabel)s.push(text(x,L.yearY,t.yearLabel,L.meta,C.muted,{'data-axis':'year'}));if(!L.phone)s.push(line(x,L.top,x,L.bodyBottom,C.border,{'stroke-dasharray':'2 4'}));}
   if(L.register){s.push(text(L.M,L.rulerY,'Milestone',L.meta,C.muted),text(L.M+L.rail,L.rulerY,'P50',L.meta,C.muted),text(L.M+L.rail+L.dateW,L.rulerY,'P90',L.meta,C.muted));}
   const todayX=X(L.today);s.push(line(todayX,L.todayY+6,todayX,L.phone?L.top-2:L.bodyBottom,C.accent,{'data-today':''}));
-  const todayLabel='Today · '+fmtDay(L.today).replace(/ \d{4}$/,'');
+  /* the axis names the year under its months; once it counts in whole years there is no such line, so Today says its own */
+  const todayLabel='Today · '+(axis.step>=12?fmtDay(L.today):fmtDay(L.today).replace(/ \d{4}$/,''));
   s.push(text(Math.max(L.plotX,Math.min(L.W-L.M-L.measure(todayLabel,font(L.type.body,L.meta)),todayX+6)),L.todayY,todayLabel,L.meta,C.accent,{'data-axis':'today'}));
   for(const g of L.sections){s.push(`<g data-lane-heading="${e(g.lane)}">`,rect(L.M,g.y,L.inner,g.h,C.band,{'data-lane':g.lane}),line(L.M,g.y,L.W-L.M,g.y,C.border),line(L.M,g.y+g.h,L.W-L.M,g.y+g.h,C.border),paintBlock(g.b,L.M+12,g.y+10,C.muted),'</g>');if(L.edit&&!g.notPlaced)s.push(addRoute(g.lane,L,C,g.y));}
   // Draw order: lane bands, the selected row's tint, then the links, then each row's text, halos and marks.

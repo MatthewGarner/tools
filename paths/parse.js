@@ -7,6 +7,7 @@ import {
 } from './learning-closeout.js';
 
 import {nameMap} from './names.js';
+import {clipQuoted} from '../assets/quote-clip.js';
 
 export const CONFIG_KEYS = ['title', 'date', 'today', 'style', 'verdict', 'palette', 'accent'];
 export const DECISION_FIELDS = [
@@ -104,7 +105,7 @@ function warningSink(model){
     const key = `${code}\0${line ?? ''}\0${subject ?? ''}`;
     if(seen.has(key)) return;
     seen.add(key);
-    model.warnings.push(makeWarning(phase, code, line, subject, message));
+    model.warnings.push(makeWarning(phase, code, line, subject, clipQuoted(message)));   // a quoted source line is shown at about 60 characters
   };
 }
 
@@ -482,6 +483,7 @@ export function parse(text){
   SPACED_NAMES.set(model, spacedNames(lines));
   let block = null;
   const periods = new Map();
+  const tabLines = [];
   let firstContent = 0;
 
   for(let index = 0; index < lines.length; index++){
@@ -491,8 +493,10 @@ export function parse(text){
     if(block?.type === 'ignored-decision' && /^[ \t]/.test(physical)) continue;
     const tabIndent = /^(?: *\t)+/.test(physical) || /^\t/.test(physical);
     if(tabIndent){
-      add('parse', 'tab-indent', lineNo, 'indent',
+      /* one warning for the document, on the first such line; the closing pass says how many */
+      if(!tabLines.length) add('parse', 'tab-indent', lineNo, 'indent',
         `line ${lineNo}: tab used for indentation — read as 2 spaces; replace it with 2 spaces`);
+      tabLines.push(lineNo);
       physical = physical.replace(/^[ \t]+/, prefix => prefix.replace(/\t/g, '  '));
     }
     let indent = /^ */.exec(physical)[0].length;
@@ -798,6 +802,10 @@ export function parse(text){
     parseItem(content, lineNo, period, model, add);
   }
 
+  if(tabLines.length > 1){
+    const warning = model.warnings.find(w => w.code === 'tab-indent');
+    warning.message = `line ${tabLines[0]}: tab used for indentation on ${tabLines.length} lines (lines ${tabLines[0]} to ${tabLines.at(-1)}) — read as 2 spaces; replace each with 2 spaces`;
+  }
   build(model, add);
   return model;
 }

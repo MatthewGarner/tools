@@ -193,3 +193,16 @@ test('multiple outcomes; config keys; comments', () => {
   assert.equal(m.palette, 'plum');
   assert.equal(m.accent, '#123ABC');
 });
+
+test('a line written twice under one parent warns on the second line, and both are kept', () => {
+  const m = parse('outcome: O\n  Need\n    Sol [candidate]\n    sol [candidate]\n  Other\n    Sol [candidate]');
+  assert.equal(m.outcomes[0].children[0].children.length, 2);
+  assert.deepEqual(m.warnings, ['line 4: duplicate "sol" under "Need" — already on line 3; both are counted. Rename one if they are different things.']);
+});
+
+test('a repeated outcome label warns too', () => {
+  const m = parse('outcome: Grow\noutcome: grow');
+  assert.equal(m.outcomes.length, 2);
+  assert.equal(m.warnings.length, 1);
+  assert.match(m.warnings[0], /^line 2: duplicate outcome "grow" — already on line 1/);
+});

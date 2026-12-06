@@ -29,6 +29,7 @@ export function parse(text){
     axes: {x: null, y: null}, grid: null, cellNames: [], ruleZones: [],
     items: [], warnings: []};
   const lines = text.split(/\r?\n/);
+  const firstOf = new Map();   // folded label -> the line it was first written on
 
   for(let ln = 0; ln < lines.length; ln++){
     const line = lines[ln].trim();
@@ -111,6 +112,12 @@ export function parse(text){
       }
     }
     if(!head){ warn('missing label'); head = '(unnamed)'; }
+    const folded = head.replace(/\s+/g, ' ').toLowerCase();
+    if(head !== '(unnamed)'){
+      if(firstOf.has(folded)) warn('duplicate label "' + head.replace(/\s+/g, ' ') + '" — already on line ' + (firstOf.get(folded) + 1) +
+        '; both are drawn and counted. Rename one if they are different things.');
+      else firstOf.set(folded, ln);
+    }
     model.items.push({label: head, x, y, fields, srcLine: ln});
   }
 

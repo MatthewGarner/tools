@@ -148,3 +148,17 @@ test('every project warning has its owning phase, exact source line and dedupe k
   assert.deepEqual(url, {phase:'project', code:'oversized-url-state', line:null, subject:'url-state',
     message:'This plan is too large to store in the URL — shorten notes or remove unused items before sharing it.'});
 });
+
+test('a tab-indented paste is one warning for the document, naming how many lines and where', () => {
+  const model = parse('NOW\n\tCore: A\n\tCore: B\n\tCore: C\n\tCore: D');
+  const tabs = model.warnings.filter(w => w.code === 'tab-indent');
+  assert.equal(tabs.length, 1);
+  assert.equal(tabs[0].line, 2);
+  assert.equal(tabs[0].message, 'line 2: tab used for indentation on 4 lines (lines 2 to 5) — read as 2 spaces; replace each with 2 spaces');
+});
+
+test('a 20,000-character line is quoted at about 60 characters in every Paths warning and health entry', () => {
+  const model = parse('NOW\n  Core: A\ndecision ' + 'W'.repeat(20000) + ':\n  question: q?');
+  assert.ok(model.warnings.length > 0);
+  for(const w of model.warnings) assert.ok(w.message.length < 300, w.code + ' is ' + w.message.length + ' characters');
+});
