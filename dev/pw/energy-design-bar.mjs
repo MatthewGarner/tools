@@ -152,3 +152,35 @@ try{
   console.log('PASS Energy intraday: its three cards sit the family gap apart on desktop and phone');
  }finally{await browser5.close();}
 }
+
+/* Merit order on a phone: the rotated fuel labels under the x axis never overlap each other or the axis captions
+   ("0 GW", "N GW offered"), in the default world and in every world and condition chip. The page's rule is to drop a label
+   whose run is under 22px wide; this holds the result, whatever the rule. Boxes are the rotated label rectangles (SAT). */
+{
+ const browser6=await chromium.launch();
+ try{
+  const context=await browser6.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const page=await context.newPage(); await page.goto(route('merit-order')); await page.locator('#verdict:not([hidden])').waitFor();
+  const labelsOverlap=()=>page.evaluate(()=>{
+   const svg=document.querySelector('#chartwrap svg'); if(!svg) return {bad:['no chart'],n:0};
+   const H=svg.viewBox.baseVal.height, texts=[...svg.querySelectorAll('text')].filter(t=>{const b=t.getBBox(),m=t.getScreenCTM(),s=svg.getScreenCTM();return b.y>H*0.78});
+   const quad=t=>{const b=t.getBBox(),m=t.getScreenCTM();return [[b.x,b.y],[b.x+b.width,b.y],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]].map(([x,y])=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f])};
+   const axes=q=>[[q[1][0]-q[0][0],q[1][1]-q[0][1]],[q[3][0]-q[0][0],q[3][1]-q[0][1]]];
+   const sep=(p,q)=>{for(const [ax,ay] of [...axes(p),...axes(q)]){const pr=Q=>Q.map(([x,y])=>x*ax+y*ay),a=pr(p),b=pr(q);if(Math.max(...a)<=Math.min(...b)+0.5||Math.max(...b)<=Math.min(...a)+0.5) return true}return false};
+   const items=texts.map(t=>({s:t.textContent,q:quad(t)})), bad=[];
+   for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++) if(!sep(items[i].q,items[j].q)) bad.push(items[i].s+' / '+items[j].s);
+   return {bad,n:items.length};
+  });
+  const states=[['default',null]];
+  for(const w of ['gbToday','ht','ee','he']) states.push(['world '+w,`#worlds [data-world="${w}"]`]);
+  for(const c of ['windy','coldPeak','gasSpike','negative']) states.push(['condition '+c,`#presets [data-preset="${c}"]`]);
+  for(const [name,sel] of states){
+   if(sel){ await page.locator(sel).click(); await page.waitForTimeout(500); }
+   const {bad,n}=await labelsOverlap();
+   assert.ok(n>=3,`merit-order (phone, ${name}): the check saw ${n} axis labels, expected at least 3`);
+   assert.deepEqual(bad,[],`merit-order (phone, ${name}): axis labels overlap: ${bad.join('; ')}`);
+  }
+  console.log('PASS Energy merit-order (phone): no two axis labels overlap in any world or condition');
+  await context.close();
+ }finally{await browser6.close();}
+}
