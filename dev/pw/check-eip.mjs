@@ -2297,7 +2297,7 @@ if(scope.wants("roadmap")){
   await p.keyboard.press('Enter');
   const k = await untilValue(src, v => v.includes('[key: LAN-114]'));
   check('roadmap: Key… writes the tag beside the owner', k.includes('[owner: Priya] [key: LAN-114] -- n'));
-  check('roadmap: the card shows the quiet line, and the key links through links:', await until(async () => (await p.locator('#preview svg').textContent()).includes('LAN-114 · Priya') &&
+  check('roadmap: the card shows the quiet line, and the key links through links:', await until(async () => /LAN-114\s*· Priya/.test(await p.locator('#preview svg').textContent()) &&
     (await p.locator('#preview svg a[href="https://tracker.example.com/browse/LAN-114"]').count()) === 1));
   await tap('Owner…');
   check('roadmap: Owner… is prefilled with the written owner', await until(async () => (await p.locator('.eip-input').inputValue()) === 'Priya'));

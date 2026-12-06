@@ -317,7 +317,7 @@ function layoutOnce(model, ctx = {}){
     /* Key and Owner columns exist only when some item has the field (read from the whole plan, so every slide of a set
        agrees); under group: owner the section heading already says the owner, so that column is left out. */
     const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
-    const shares=hasKey&&hasOwner?[.34,.09,.11,.11,.10,.25]:hasKey?[.38,.09,.12,.11,.30]:hasOwner?[.38,.11,.12,.11,.28]:[.43,.13,.13,.31];
+    const shares=hasKey&&hasOwner?[.33,.115,.11,.13,.115,.20]:hasKey?[.38,.115,.13,.115,.26]:hasOwner?[.38,.12,.13,.115,.255]:[.43,.13,.13,.31];
     const kinds=['title',...(hasKey?['key']:[]),...(hasOwner?['owner']:[]),'lane','horizon','status'];
     const widths=shares.map(f=>inner*f);
     const names=kinds.map(k=>({title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'}[k]));
