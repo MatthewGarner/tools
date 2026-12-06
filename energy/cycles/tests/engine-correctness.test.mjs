@@ -99,14 +99,14 @@ test('CYC-5: unit words are read; fractions read as percent with a warning; ever
 test('CYC-6: when nothing binds (price £0) the verdict says so', () => {
   const m = M('battery: 100MW / 200MWh\nrte: 90\ncalendar: 0\nspread: 35..85\ncharge: 15..45\nfade: 0\ncycles: 6000 over 15yr');
   const line = verdict('threshold', simulate(m, {seed: 1, n: 50}));
-  assert.match(line, /nothing binds/);
+  assert.match(line, /Nothing binds/);
   assert.doesNotMatch(line, /wear cost setting the bar/);
 });
 
 test('CYC-Q1: the year-1 figures say "in year 1"', () => {
   const m = M(HEAD + 'spread: 35..85\ncharge: 15..45\nsecond: 35..60\nfade: 0.01\ncycles: 3000 over 15yr');
   const o = simulate(m, {seed: 1, n: 100});
-  assert.match(verdict('threshold', o), /each in year 1 \(P10/);
+  assert.match(verdict('threshold', o), /after efficiency losses \(P10/);
   assert.match(verdict('second', o), /of wear in year 1/);
 });
 

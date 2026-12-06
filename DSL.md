@@ -732,10 +732,25 @@ parameters fed to a Monte-Carlo engine. There is no node structure — every lin
 - Optional: `second:` second-cycle capture %, `augment:` augmentation cost (£/kWh),
   `discount:` discount rate % (default 8), plus `title:`, `palette:`, `accent:`.
 - Values are a number or a `lo..hi` range; `%` fields are read as percentages.
+- Accepted spellings: `battery: 0.05GW / 0.1GWh` (GW and GWh are converted); `spread: £30..£110`
+  (a `£` on the numbers; spread cannot be below 0); `cycles: 6000 over 15 years` (`yr`, `yrs`,
+  `year` and `years` all work); `fade: 20% over 6000 cycles` (per-cycle fade 20/6000 percent) and
+  `fade: 80% at 6000 cycles` (capacity *retained*, so per-cycle fade (100−80)/6000 percent), also
+  as ranges on the percent (`78..82% at 6000 cycles`). The line prints back as written.
+- Ranges read `lo..hi`, `lo-hi`, `lo–hi`, `lo—hi` and `lo to hi`, spaced or not; a minus that starts a
+  number is its sign (`-4-0` is -4 to 0, `-4--1` is -4 to -1). `charge: 45% of spread` is that share
+  of the *median* spread (a constant £/MWh, exactly what the omitted-`charge:` default does at 45%);
+  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years, and a
+  per-day rate with no term is refused with what it would come to.
+- A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
+  so, and a required key refused this way counts as missing.
 
 **What it warns about:** an unreadable line or unknown key; a bad `battery` / `cycles` format;
 a range that wants a number (or an inverted one, swapped); a horizon over 30 years;
-`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line.
+`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line; a spread below 0; an
+unusual duration (MWh ÷ MW above 8 hours or below 0.5 hours: power does not change the result);
+fade × the cycle budget above 100% of capacity; drift that compounds the spread past 10× or
+below a tenth over the horizon.
 
 ```dsl tool=energy/cycles
 title: Wexcombe cycle budget
@@ -761,15 +776,20 @@ floor / toll / insurance structures, each scored as a payoff transform.
 
 **Node syntax** — a required merchant range, then any of three structures (each takes an
 optional trailing `"label"`):
-- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required).
+- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required). Also read:
+  `£40..£110`, `40 to 110`, `40–110`, and a trailing unit that matches `unit:`
+  (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
+  `45k..130k` is read as `45..130` with one warning when `unit:` is already thousands (the default
+  `£k/MW/yr`), and refused when it is not.
 - `floor: LEVEL [share N%] [fee N]` — a revenue floor.
 - `toll: FIXED [fee N]` — a fixed tolling payment.
 - `insure: premium P attach A [limit L]` — an insurance structure.
 
 **What it warns about:** unknown palette / accent; an unrecognised line kind; a bad or
 inverted merchant range; a second merchant line (ignored); a parameter not applicable to its
-structure; a missing required parameter; honesty checks (a floor above P95 or below P5, an
-insurance attach at the median).
+structure; a missing required parameter; honesty checks (a floor or a toll above P95 or at or
+below P5; an insurance attach above P95, or at the fitted median); a floor with `share 0%` (a
+fixed payment, i.e. a toll); an insurance `limit 0` (it can never pay).
 
 ```dsl tool=energy/risk
 title: Route to market

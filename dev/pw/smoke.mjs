@@ -288,10 +288,73 @@ for(const theme of FLOW_THEMES){
   await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
   await page.waitForTimeout(1000);
   check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
-  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('Cycles are worth'));
+  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('A cycle is worth'));
   check('cycles(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
+  /* 2026-12 energy audit C10: with a model the assumption select is shown */
+  check('cycles(' + theme + '): the assumption select is visible once there are targets', await page.locator('.energy-target-picker select').isVisible());
   check('cycles(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('cycles(' + theme + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* cycles: 2026-12 energy audit C10 — with no model the empty assumption select is hidden, and a long
+   unbroken warning wraps inside the editor column instead of clipping at its edge. */
+if(scope.wants("cycles")){
+  const {page, errors} = await freshPage('/energy/cycles/', 'light');
+  await showSourceIfReading(page);
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('merchant: 60..180');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('toll: 95');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('floor: 70');
+  await page.waitForTimeout(1200);
+  check('cycles: no model, the empty assumption select is hidden', !(await page.locator('.energy-target-picker select').isVisible()));
+  check('cycles: no model, the Edit assumption button stays (disabled)', await page.locator('.energy-target-picker .btn').isDisabled());
+  const fits = await page.evaluate(() => [...document.querySelectorAll('#warns li')].map(li => li.scrollWidth <= li.clientWidth + 1));
+  check('cycles: ' + fits.length + ' long warnings wrap inside their column', fits.length >= 2 && fits.every(Boolean));
+  check('cycles: no console errors for the empty-model check', errors.length === 0);
+  await page.close();
+}
+
+/* cycles: E-R1 (round 2) — the fade pill in the datasheet forms is measured with its suffix: no two text runs in a
+   pill row overlap, and each ends inside its own pill, at 1280 and at 375. */
+if(scope.wants("cycles")){
+  const SHEET = fade => 'title: Harrow Fields 2-hour battery\nbattery: 50 MW / 100 MWh\nspread: £30..£110 /MWh\ncharge: £20..£50/MWh\nrte: 85..88%\nfade: ' + fade +
+    '\ncalendar: 1..1.5 %/yr\ncycles: 7300 over 20 years\ndrift: -3..1 %/yr\nsecond: 35..55%';
+  const {page, errors} = await freshPage('/energy/cycles/', 'light');
+  await showSourceIfReading(page);
+  for(const fade of ['80% at 7300 cycles', '20% over 6000 cycles', '78..82% at 6000 cycles']){
+    for(const width of [1280, 375]){
+      await page.setViewportSize({width, height: 900});
+      await page.locator('.cm-content').click();
+      await page.keyboard.press('Meta+a');
+      await page.keyboard.insertText(SHEET(fade));
+      await page.waitForTimeout(1800);
+      const bad = await page.evaluate(() => {
+        const svg = document.querySelector('#preview svg'); if(!svg) return ['no svg'];
+        const rects = [...svg.querySelectorAll('rect[height="22"]')];
+        const out = [];
+        const rows = new Map();
+        for(const r of rects){ const y = r.getAttribute('y'); (rows.get(y) || rows.set(y, []).get(y)).push(r); }
+        for(const [y, rs] of rows){
+          const texts = [...svg.querySelectorAll('text')].filter(t => Math.abs(+t.getAttribute('y') - (+y + 15)) < 0.6)
+            .map(t => ({t: t.textContent, b: t.getBoundingClientRect()})).sort((a, b) => a.b.left - b.b.left);
+          const boxes = rs.map(r => r.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+          texts.forEach((x, i) => {
+            if(i + 1 < texts.length && x.b.right > texts[i + 1].b.left + 1.5) out.push('"' + x.t + '" runs into "' + texts[i + 1].t + '"');
+            const box = boxes.find(b => x.b.left >= b.left - 1 && x.b.left < b.right);
+            if(box && x.b.right > box.right + 1.5) out.push('"' + x.t + '" ends outside its pill');
+          });
+          for(let i = 0; i + 1 < boxes.length; i++) if(boxes[i].right > boxes[i + 1].left + 1) out.push('pill rectangles overlap');
+        }
+        return out;
+      });
+      check('cycles: no pill overlaps another with fade: ' + fade + ' at ' + width + 'px' + (bad.length ? ' (' + bad.slice(0, 3).join('; ') + ')' : ''), bad.length === 0);
+    }
+  }
+  check('cycles: no console errors for the pill-overlap check', errors.length === 0);
   await page.close();
 }
 

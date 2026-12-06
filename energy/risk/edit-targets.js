@@ -13,8 +13,8 @@ const FIELD_RE = {
   premium:    new RegExp('(premium\\s+)(' + N + ')', 'i'),
   attach:     new RegExp('(attach\\s+)(' + N + ')', 'i'),
   limit:      new RegExp('(limit\\s+)(' + N + ')', 'i'),
-  merchantLo: new RegExp('(^\\s*merchant\\s*:\\s*)(' + N + ')', 'i'),
-  merchantHi: new RegExp('(\\.\\.\\s*)(' + N + ')'),
+  merchantLo: new RegExp('(^\\s*merchant\\s*:\\s*£?\\s*)(' + N + ')', 'i'),
+  merchantHi: new RegExp('((?:\\.\\.|–|—|\\s+to\\s+)\\s*£?\\s*)(' + N + ')'),
 };
 /* fields that may be APPENDED to a structure that omitted them (the silent-no-op
    fix + the insure "＋ Add limit" row); each maps to how it's written back and to

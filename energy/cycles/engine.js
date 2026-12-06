@@ -196,7 +196,7 @@ function augStats(bestYear, forgone){
    it) so any field added to the sim is keyed by default. null ⇒ not simulatable. */
 export function simKey(model){
   if(!model || !complete(model)) return null;
-  const {title, accent, palette, verdict, warnings, srcLines, missing, refused, battery, ...sim} = model;
+  const {title, accent, palette, verdict, warnings, srcLines, missing, refused, battery, fadeForm, chargeForm, ...sim} = model;
   return JSON.stringify({...sim, mwh: battery && battery.mwh});
 }
 
@@ -207,7 +207,7 @@ export function simulate(model, {seed = 1, n = 10000} = {}){
   const rand = mulberry32(seed), gauss = gaussian(rand);
   const useSecond = !!model.second;
 
-  const tau1 = [], bind1 = [], clear1 = [], dRev = [], dWear = [], dNet = [], dNpv = [], capped = [];
+  const tau1 = [], need1 = [], bind1 = [], clear1 = [], dRev = [], dWear = [], dNet = [], dNpv = [], capped = [];
   const bestYear = [], forgone = [];
   const revM = Array.from({length: H}, () => new Float64Array(n));
   const sohM = Array.from({length: H}, () => new Float64Array(n));
@@ -221,6 +221,8 @@ export function simulate(model, {seed = 1, n = 10000} = {}){
        τ the verdict quotes (the joint policy's) — never a different policy's */
     const kR = (1 / b.rte - 1) * b.charge;
     clear1.push(DAYS * above(base.S1, on.taus[0] + kR).count / N_BASE);
+    /* the GROSS spread a day must exceed to clear: the cycle value plus the efficiency cost k (the headline τ alone is not it) */
+    need1.push(on.taus[0] + kR);
     for(let y = 0; y < H; y++){ revM[y][r] = on.revs[y]; sohM[y][r] = on.sohs[y]; budM[y][r] = on.buds[y]; }
 
     if(useSecond){
@@ -254,11 +256,13 @@ export function simulate(model, {seed = 1, n = 10000} = {}){
     }
   }
 
-  tau1.sort((a, b2) => a - b2); clear1.sort((a, b2) => a - b2);
+  tau1.sort((a, b2) => a - b2); clear1.sort((a, b2) => a - b2); need1.sort((a, b2) => a - b2);
   return {
     H,
-    threshold: {...q3(tau1), bindingShare: bind1.reduce((a, x) => a + x, 0) / n,
-      clearingDays: quantile(clear1, .5)},
+    threshold: {...q3(tau1), need: q3(need1), bindingShare: bind1.reduce((a, x) => a + x, 0) / n,
+      clearingDays: quantile(clear1, .5),
+      /* inputs the sentences must be able to name without the model */
+      budget: model.cycles.budget, noBudget: !(model.cycles.budget > 0), noSpread: !(model.spread.hi > 0)},
     second: useSecond ? {
       dRev: mean(dRev), dWear: mean(dWear), dNet: mean(dNet),
       lifetimeNpvDelta: mean(dNpv), capped: capped.reduce((a, x) => a + x, 0) / n} : null,
@@ -273,8 +277,11 @@ export function simulate(model, {seed = 1, n = 10000} = {}){
 
 export function fmtUnit(v, unit){
   const m = String(unit).match(/^([£$€])(.*)$/);
-  const s = fmt(Math.abs(v) < 1e-9 ? 0 : v);
-  return m ? m[1] + s + m[2] : s + ' ' + unit;
+  const z = Math.abs(v) < 1e-9;
+  const s = fmt(z ? 0 : Math.abs(v));
+  /* a negative amount is −£30, never £−30 */
+  const sign = !z && v < 0 ? '−' : '';
+  return m ? sign + m[1] + s + m[2] : sign + s + ' ' + unit;
 }
 /* A cycle price is printed to the nearest £0.1/MWh at most: its seed-to-seed error (belief draws, n=5000)
    is 0.01-0.03, so a finer digit was noise (audit CYC-7). */
@@ -282,7 +289,7 @@ export const fmtPrice = v => fmtUnit(Math.round(v * 10) / 10, '£/MWh');
 /* The second-cycle £ figures and the forgone value carry a seed-to-seed error of 0.1-0.5% (up to ~2% of
    the NPV): two significant figures is what they support. */
 export const fmtRough = (v, unit) => fmtUnit(Number(Number(v).toPrecision(2)), unit);
-const tenRuns = t => t + ' run' + (t === 1 ? '' : 's') + ' in 10';
+const tenRuns = t => t >= 10 ? 'every run' : t <= 0 ? 'no run' : t + ' run' + (t === 1 ? '' : 's') + ' in 10';
 const inTen = p => tenRuns(Math.round(p * 10));
 /* "warranty a/10 · wear b/10": the second figure is 10 minus the first, so the pair always sums to 10
    (two independent roundings gave 5 + 6 at a share of 0.45 — audit CYC-2). */
@@ -294,22 +301,41 @@ export function bindPercents(share){ const a = Math.round(share * 100); return [
    first-occurrence split can only land on it. Lives here, beside the sentence,
    so figure and line cannot drift; cycles-verdict.test.mjs pins both. */
 export function thresholdFigure(out){
-  return out && out.threshold ? fmtPrice(out.threshold.p50) : '';
+  const t = out && out.threshold;
+  return t && !t.noBudget && !t.noSpread ? fmtPrice(t.p50) : '';
 }
+
+/* The page's named simplifications: ONE source for the About paragraph (index.html, bound by a test)
+   and the markdown export's "What this leaves out". */
+export const LEAVES_OUT = [
+  'Spread is the achieved spread — market depth and dispatch quality are your problem, not the model’s.',
+  'Power (MW) is shown but does not change the result, so the spread you enter must be the spread a battery of this duration captures.',
+  'Degradation is linear in cycles and time on the ranges you state — a belief container, not electrochemistry; bring your OEM’s curve as a range, not a point.',
+  'The charge-price leg is a level, not a shape.',
+  'Augmentation restores nameplate and inherits the remaining warranty budget.',
+  'Spreads stay flat over the life unless you say otherwise with drift: — omitting it flatters augmentation, and the tool warns you so.',
+];
 
 export function verdict(band, out){
   if(band === 'threshold'){
     const t = out.threshold;
+    if(t.noBudget)
+      return 'No cycles are allowed: the warranty budget is ' + fmt(t.budget) + ' over ' + out.H + ' year' + (out.H === 1 ? '' : 's') + '.';
+    if(t.noSpread) return 'There is no spread to earn, so a cycle has no value.';
     const days = Math.round(t.clearingDays) + ' days a year';
-    if(t.p50 === 0)
-      return 'Cycles are worth ' + fmtPrice(0) + ' each in year 1 — nothing binds: the warranty has room and wear costs nothing, ' +
-        'so dispatch whenever a cycle earns anything; ' + days + ' do.';
+    const bar = fmtPrice(t.need.p50);
+    if(t.p50 === 0){
+      if(t.clearingDays < 0.5)
+        return 'No day’s spread clears the efficiency loss of about ' + bar + ', so a cycle has no value.';
+      return 'A cycle is worth ' + fmtPrice(0) + ' after efficiency losses. Nothing binds: the warranty has room and wear costs nothing, ' +
+        'so dispatch whenever the day’s spread clears about ' + bar + '; ' + days + ' do.';
+    }
     const [w, e] = bindTenths(t.bindingShare);
     const binder = t.bindingShare >= 0.5
       ? 'In year 1 it’s the warranty doing the rationing, not the wear, in ' + tenRuns(w) + '.'
       : 'In year 1 it’s the wear cost setting the bar, not the warranty, in ' + tenRuns(e) + '.';
-    return 'Cycles are worth ' + fmtPrice(t.p50) + ' each in year 1 (P10 ' + fmtPrice(t.p10) +
-      ' – P90 ' + fmtPrice(t.p90) + ') — only dispatch above that; ' + days + ' clear it. ' + binder;
+    return 'A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) +
+      ' – P90 ' + fmtPrice(t.p90) + '), so only dispatch when the day’s spread clears about ' + bar + '; ' + days + ' do. ' + binder;
   }
   if(band === 'second'){
     if(!out.second) return null;

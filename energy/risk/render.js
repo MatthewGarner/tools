@@ -3,11 +3,13 @@
    (numbers and escaped strings only inside them). */
 import {esc, txt, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.js';
 import {niceTicks} from '../../assets/series.js';
-import {fmtUnit, verdict, tradeFigure} from './engine.js';
+import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const num = v => v === Infinity ? '∞' : (Math.round(v * 100) / 100).toString();
+/* axis labels: a true minus sign (num() also feeds the editable raw values, which must stay parseable) */
+const axisNum = v => v < 0 ? '−' + num(-v) : num(v);
 
 /* nice axis ticks: ≤6 steps of 1/2/5×10^k */
 
@@ -75,7 +77,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
     if(r.kind === 'floor'){ list.push(['floor ' + num(P.level), {field: 'level', raw: num(P.level)}]); list.push(['share ' + Math.round(P.share * 100) + '%', {field: 'share', raw: String(Math.round(P.share * 100))}]); list.push(['fee ' + num(P.fee), {field: 'fee', raw: num(P.fee)}]); }
     if(r.kind === 'toll') list.push(['fixed ' + num(P.fixed), {field: 'fixed', raw: num(P.fixed)}]);
     if(r.kind === 'insure'){ list.push(['premium ' + num(P.premium), {field: 'premium', raw: num(P.premium)}]); list.push(['attach ' + num(P.attach), {field: 'attach', raw: num(P.attach)}]); if(P.limit !== Infinity) list.push(['limit ' + num(P.limit), {field: 'limit', raw: num(P.limit)}]); }
-    if(r.trade){ list.push(['upside sold ' + fmtUnit(r.trade.upsideSold, model.unit), {col: C.muted}]); list.push(['protection ' + fmtUnit(r.trade.downsideBought, model.unit), {col: C.muted}]); if(r.bind) list.push([(r.kind === 'toll' ? 'beats merchant ' : 'binds ') + (r.bind.sensitive ? Math.round(r.bind.lo * 100) + '–' + Math.round(r.bind.hi * 100) + '%' : Math.round(r.bind.p * 100) + '%'), {col: C.muted}]); }
+    if(r.trade){ list.push(['upside sold ' + fmtUnit(r.trade.upsideSold, model.unit), {col: C.muted}]); list.push(['protection ' + fmtUnit(r.trade.downsideBought, model.unit), {col: C.muted}]); if(r.bind) list.push([bindChip(r), {col: C.muted}]); }
     return list;
   };
   /* per-row heights + cumulative tops */
@@ -140,7 +142,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
     const wy = ry + rh;
 
     /* bind threshold: shaded binding region + dashed line (under the ribbon) */
-    const bindAt = r.kind === 'floor' ? r.params.level : r.kind === 'insure' ? r.params.attach : null;
+    const bindAt = r.kind === 'floor' && r.params.share > 0 ? r.params.level : r.kind === 'insure' && r.params.limit > 0 ? r.params.attach : null;
     if(bindAt !== null && bindAt > sim.min){
       parts.push('<rect x=\'' + x0 + '\' y=\'' + ry + '\' width=\'' + Math.max(0, vX(Math.min(bindAt, sim.max)) - x0).toFixed(1) +
         '\' height=\'' + rh + '\' fill=\'' + tint(C.err) + '\'/>');
@@ -206,9 +208,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
     if(r.trade){
       pill('upside sold ' + fmtUnit(r.trade.upsideSold, model.unit), {col: C.muted});
       pill('protection ' + fmtUnit(r.trade.downsideBought, model.unit), {col: C.muted});
-      if(r.bind) pill((r.kind === 'toll' ? 'beats merchant ' : 'binds ') +
-        (r.bind.sensitive ? Math.round(r.bind.lo * 100) + '–' + Math.round(r.bind.hi * 100) + '%'
-                          : Math.round(r.bind.p * 100) + '%'), {col: C.muted});
+      if(r.bind) pill(bindChip(r), {col: C.muted});
     }
   });
 
@@ -230,8 +230,12 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   parts.push('<line x1=\'' + x0 + '\' y1=\'' + ay + '\' x2=\'' + x1 + '\' y2=\'' + ay +
     '\' stroke=\'' + C.border + '\' stroke-width=\'1.5\'/>');
   for(const t of niceTicks(sim.min, sim.max))
-    parts.push(txt(vX(t), ay + 20, num(t), 12, C.muted, {anchor: 'middle'}));
-  if(!isNarrow) parts.push(txt(x1, ay + 40, model.unit, 12, C.muted, {anchor: 'end', weight: 600}));
+    parts.push(txt(vX(t), ay + 20, axisNum(t), 12, C.muted, {anchor: 'middle'}));
+  if(!isNarrow){
+    parts.push(txt(x1, ay + 40, model.unit, 12, C.muted, {anchor: 'end', weight: 600}));
+    /* the key lives on the canvas so a deck screenshot does not depend on the page's own hint */
+    parts.push(txt(x0, ay + 40, 'diamond = median (P50) · bar = P10–P90', 12, C.muted));
+  }
 
   /* verdict band */
   if(vLines.length){
@@ -266,5 +270,6 @@ export function toMarkdown(model, sim){
   } else {
     for(const r of sim.rows){ const v = riskVerdictLine(r, model); if(v) lines.push('- **' + r.label + ':** ' + v); }
   }
+  lines.push('', '### What this leaves out', '', ...LEAVES_OUT.map(x => '- ' + x));
   return (model.title ? '## ' + model.title + '\n\n' : '') + lines.join('\n');
 }
