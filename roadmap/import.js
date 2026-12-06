@@ -47,6 +47,8 @@ function normPeriod(text){
   const d = DEFAULT_HORIZONS.find(h => h.toLowerCase() === s.toLowerCase());
   return d || s;
 }
+/* words a tracker uses for work with no date */
+const UNDATED_WORD = /^(later|backlog|someday|tbd|unscheduled|unplanned|not planned)$/i;
 const isQuarter = n => /^Q[1-4] \d{4}$/.test(n);
 const isMonth = n => /^[A-Z][a-z]{2} \d{4}$/.test(n) && monthIdx(n.slice(0, 3)) >= 0;
 const quarterKey = n => +n.slice(3) * 4 + +n[1];
@@ -527,12 +529,15 @@ function finish(report, prevLine){
    order they appear. Returns the list and the horizons: line to write (null for the defaults). */
 function buildHorizons(names){
   if(names.every(n => DEFAULT_HORIZONS.includes(n))) return {list: DEFAULT_HORIZONS, line: null};
+  /* a run of quarters or months, plus up to two words that mean "no date": a generated axis with undated columns,
+     so a pasted export keeps the fixed-date check that only a generated axis has */
   const generated = (kind, test, key) => {
-    if(!names.every(test)) return null;
-    const sorted = [...names].sort((a, b) => key(a) - key(b));
+    const undated = names.filter(n => UNDATED_WORD.test(n)), dated = names.filter(n => !UNDATED_WORD.test(n));
+    if(!dated.length || !dated.every(test) || undated.length > 2) return null;
+    const sorted = [...dated].sort((a, b) => key(a) - key(b));
     const span = key(sorted[sorted.length - 1]) - key(sorted[0]) + 1;
     if(span > 8) return {list: sorted.slice(0, 8), line: sorted.slice(0, 8).join(', ')};
-    const line = kind + ' from ' + sorted[0] + ' x' + Math.max(span, 2);
+    const line = kind + ' from ' + sorted[0] + ' x' + Math.max(span, 2) + undated.map(n => ', ' + n).join('');
     return {list: genHorizons(line), line};
   };
   const timed = generated('quarterly', isQuarter, quarterKey) || generated('monthly', isMonth, monthKey);

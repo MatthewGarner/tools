@@ -18,13 +18,15 @@ function horizonsLine(model){
   const horizons = Array.isArray(model.horizons) ? model.horizons : [];
   if(same(horizons, DEFAULT_HORIZONS)) return '';
   if(model.timeAxis && horizons.length >= 2){
+    const dated = Number.isInteger(model.datedCount) ? model.datedCount : horizons.length;
+    const undated = horizons.slice(dated).map(h => ', ' + h).join('');
     const first = String(horizons[0] || '');
     const monthly = /^([A-Za-z]+)\s+(\d{4})$/.test(first)
-      ? 'monthly from ' + first + ' x' + horizons.length : '';
+      ? 'monthly from ' + first + ' x' + dated : '';
     const quarterly = /^Q[1-4]\s+\d{4}$/i.test(first)
-      ? 'quarterly from ' + first + ' x' + horizons.length : '';
+      ? 'quarterly from ' + first + ' x' + dated : '';
     for(const candidate of [monthly, quarterly]){
-      if(candidate && same(genHorizons(candidate) || [], horizons)) return candidate;
+      if(candidate && same(genHorizons(candidate + undated) || [], horizons)) return candidate + undated;
     }
   }
   return horizons.join(', ');

@@ -72,33 +72,51 @@ export function parseFixedDate(value){
 /* the last day a fixed date allows, as YYYY-MM-DD */
 const fixedDeadline = f => f.y + '-' + two(f.m) + '-' + two(f.d === null ? daysIn(f.y, f.m) : f.d);
 
-export function genHorizons(spec){
-  const m = spec.match(/^(monthly|quarterly)\s+from\s+(.+?)\s*x\s*(\d+)$/i);
+/* A generated axis, optionally followed by undated columns: `quarterly from Q1 2027 x4, Later`
+   (also `then Later`, `+ Later`; one or two names). `dated` are the calendar columns; `undated` follow them and
+   hold work with no date. `notes` are what was dropped and why, for the caller to warn about. */
+export const MAX_UNDATED = 2;
+export function parseHorizonSpec(spec){
+  const m = String(spec).match(/^(monthly|quarterly)\s+from\s+(.+?)\s*x\s*(\d+)(?:\s*(?:,|\+|\bthen\b)\s*(.*))?$/i);
   if(!m) return null;
   const n = Math.min(8, Math.max(2, parseInt(m[3], 10)));
-  if(m[1].toLowerCase() === 'quarterly'){
+  const quarterly = m[1].toLowerCase() === 'quarterly';
+  let dated = null;
+  if(quarterly){
     const q = m[2].match(/^Q([1-4])\s*(\d{4})$/i);
     if(!q) return null;
     let qi = parseInt(q[1], 10) - 1, yr = parseInt(q[2], 10);
-    const out = [];
+    dated = [];
     for(let i = 0; i < n; i++){
-      out.push('Q' + (qi + 1) + ' ' + yr);
+      dated.push('Q' + (qi + 1) + ' ' + yr);
       qi++; if(qi === 4){ qi = 0; yr++; }
     }
-    return out;
+  } else {
+    const mm = m[2].match(/^([A-Za-z]+)\s+(\d{4})$/);
+    if(!mm) return null;
+    let mi = MONTHS.findIndex(x => mm[1].toLowerCase().startsWith(x.toLowerCase()));
+    if(mi < 0) mi = MONTHS.findIndex(x => x.toLowerCase().startsWith(mm[1].toLowerCase().slice(0, 3)));
+    if(mi < 0) return null;
+    let yr = parseInt(mm[2], 10);
+    dated = [];
+    for(let i = 0; i < n; i++){
+      dated.push(MONTHS[mi] + ' ' + yr);
+      mi++; if(mi === 12){ mi = 0; yr++; }
+    }
   }
-  const mm = m[2].match(/^([A-Za-z]+)\s+(\d{4})$/);
-  if(!mm) return null;
-  let mi = MONTHS.findIndex(x => mm[1].toLowerCase().startsWith(x.toLowerCase()));
-  if(mi < 0) mi = MONTHS.findIndex(x => x.toLowerCase().startsWith(mm[1].toLowerCase().slice(0, 3)));
-  if(mi < 0) return null;
-  let yr = parseInt(mm[2], 10);
-  const out = [];
-  for(let i = 0; i < n; i++){
-    out.push(MONTHS[mi] + ' ' + yr);
-    mi++; if(mi === 12){ mi = 0; yr++; }
+  const undated = [], notes = [];
+  const isPeriod = name => quarterly ? /^Q[1-4]\s*\d{4}$/i.test(name) : (() => { const x = name.match(/^([A-Za-z]{3,9})\.?\s+\d{4}$/); return !!x && monthNo(x[1]) > 0; })();
+  for(const name of (m[4] || '').split(',').map(t => t.trim()).filter(Boolean)){
+    if(isPeriod(name)) notes.push('"' + name + '" is a period of the generated axis, not an undated column — dropped');
+    else if([...dated, ...undated].some(h => h.toLowerCase() === name.toLowerCase())) notes.push('"' + name + '" is named twice — dropped');
+    else if(undated.length >= MAX_UNDATED) notes.push('at most ' + MAX_UNDATED + ' undated columns can follow a generated axis — "' + name + '" dropped');
+    else undated.push(name);
   }
-  return out;
+  return {dated, undated, notes};
+}
+export function genHorizons(spec){
+  const r = parseHorizonSpec(spec);
+  return r ? [...r.dated, ...r.undated] : null;
 }
 
 /* Continue the board's cadence past its last column, so an item that runs off the
@@ -479,7 +497,7 @@ export function roadmapVerdict(model){
 export function parse(text, opts = {}){
   const model = {title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
     lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'ocean', accent:null, font:'Chapter',
-    style:null, focus:undefined, timeAxis:false, bets:{}, verdict:null, group:'lane', basis:null, linksBase:null};
+    style:null, focus:undefined, timeAxis:false, datedCount:DEFAULT_HORIZONS.length, bets:{}, verdict:null, group:'lane', basis:null, linksBase:null};
   let currentH = -1;
   let basisSeen = false, basisInvalid = false, basisWarning = false;
   const preHeader = [];   // line numbers skipped before the first horizon header
@@ -577,10 +595,12 @@ export function parse(text, opts = {}){
         else model.warnings.push('line ' + (ln+1) + ': group: wants lane, outcome or status — reading lane');
       }
       else {
-        const gen = genHorizons(val);
-        const hs = gen || val.split(',').map(s => s.trim()).filter(Boolean);
-        if(hs.length >= 2 && hs.length <= 8){
+        const gen = parseHorizonSpec(val);
+        const hs = gen ? [...gen.dated, ...gen.undated] : val.split(',').map(s => s.trim()).filter(Boolean);
+        if(hs.length >= 2 && hs.length <= (gen ? 8 + MAX_UNDATED : 8)){
           model.horizons = hs;
+          model.datedCount = gen ? gen.dated.length : hs.length;
+          if(gen) for(const note of gen.notes) model.warnings.push('line ' + (ln+1) + ': horizons: ' + note);
           /* recomputed per horizons line, never sticky: a later manual list must clear
              it, or the flag would claim a time axis the doc no longer uses (last wins) */
           model.timeAxis = !!gen;
@@ -835,11 +855,17 @@ export function parse(text, opts = {}){
       }
     }
     if(tailSpan !== null) span = declaredSpan = tailSpan;
+    /* an undated column has no length: a span there is ignored, and says so */
+    if(model.timeAxis && currentH >= model.datedCount && (xM || tailSpan !== null)){
+      model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + ' is in ' + model.horizons[currentH] +
+        ', which has no dates — its span x' + declaredSpan + ' is ignored');
+      span = declaredSpan = 1;
+    }
     if(span > 1){
-      const nHz = model.horizons.length;
+      const nHz = model.datedCount;
       const declaredEnd = currentH + span - 1;
       if(declaredEnd > nHz - 1){
-        const cont = horizonContinuation(model.horizons);
+        const cont = horizonContinuation(model.horizons.slice(0, model.datedCount));
         const k = declaredEnd - nHz;
         /* the continuation walks 24 steps; past that there is simply no label —
            null, never undefined (the spanEnd contract is string | null) */
@@ -912,8 +938,13 @@ const lastColumn = it => it.h + Math.max(1, it.declaredSpan || it.span || 1) - 1
 function missesFixed(model, it){
   if(!it.fixed || it.status === 'done' || it.worldState === 'dropped') return false;
   const col = dateColumn(model, it.fixed);
-  return col !== null && lastColumn(it) > col;
+  if(col === null) return false;
+  /* undated work has no end, so a date the dated columns reach is a date the plan cannot be said to keep;
+     a date beyond the axis says nothing about work with no date */
+  if(undatedItem(model, it)) return col <= model.datedCount - 1;
+  return lastColumn(it) > col;
 }
+const undatedItem = (model, it) => model.timeAxis && it.h >= model.datedCount;
 
 /* Fixed dates against the plan: planned past the date (generated axis only), and a date
    already past relative to `date:` (when readable) or today. Runs after the world is
@@ -923,10 +954,12 @@ function checkFixed(model, today){
   const refIso = ref ? (ref.d === null ? ref.iso + '-01' : ref.iso) : today;
   for(const it of model.items){
     if(!it.fixed || it.status === 'done' || it.worldState === 'dropped') continue;
-    if(missesFixed(model, it)){
+    if(missesFixed(model, it) && undatedItem(model, it)){
+      model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" is in ' + model.horizons[it.h] + ' but is fixed for ' + it.fixed.label);
+    } else if(missesFixed(model, it)){
       const last = lastColumn(it);
       model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" runs to ' +
-        (it.spanEnd || model.horizons[Math.min(last, model.horizons.length - 1)]) + ' but is fixed for ' + it.fixed.label);
+        (it.spanEnd || model.horizons[Math.min(last, model.datedCount - 1)]) + ' but is fixed for ' + it.fixed.label);
     }
     if(fixedDeadline(it.fixed) < refIso)
       model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" is fixed for ' + it.fixed.label + ', which is already past (' + refIso + ')');
