@@ -54,7 +54,7 @@ test('collapse is the verdict artefact: verdict line, the real-signal name, the 
   const svg = renderCollapse(s, C, calls);
   assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'));
   assert.match(svg, /real decline/i);                 // the signal walks out of the band
-  assert.match(svg, /spike, or shift/i);              // the oracle caption (essay's transferable question)
+  assert.match(svg, /spike or a shift/i);              // the oracle caption (essay's transferable question)
   assert.match(svg, /funnel/i);                       // the Deming footnote
   assert.doesNotMatch(svg, /xMR|control chart|UCL/i);
   assert.doesNotMatch(svg, /NaN|undefined/);
@@ -63,7 +63,7 @@ test('collapse is the verdict artefact: verdict line, the real-signal name, the 
   const narrow = renderCollapse(s, C, calls, {width: 356});
   assert.match(narrow, /width="356"/, 'narrow collapse relayouts to a phone width');
   assert.match(narrow, /real decline/i);
-  assert.match(narrow, /spike, or shift/i);
+  assert.match(narrow, /spike or/i);
   assert.doesNotMatch(narrow, /NaN|undefined/);
 });
 

@@ -48,7 +48,7 @@ const product = [
   ['gauge', 'Gauge', 'Collect independent estimates, compare ranges and run another round.', 'workshop', 'delphi estimation calibration group'],
   ['alarm', 'Alarm', 'Explore how base rates change the meaning of a supposedly accurate alarm.', 'model', 'probability false positives monitoring bayes'],
   ['flow', 'Flow', 'Explore the relationship between work in progress, throughput and waiting time.', 'model', 'queues capacity little law'],
-  ['signal-vs-noise', 'Signal vs noise', 'Respond to noisy results and see how interventions can amplify the variation.', 'model', 'deming tampering regression mean'],
+  ['signal-vs-noise', 'Signal vs noise', 'Respond to results that change at random and see how your actions add variation.', 'model', 'deming tampering regression mean'],
   ['paths', 'Paths', 'Map the questions inside a plan, what their answers buy and what happens either way.', 'artefact', 'decision learning uncertainty options'],
   ['proxy', 'Proxy Hunt', 'Stress-test whether pressure on a metric can harm the outcomes it is meant to serve.', 'artefact', 'measurement incentives goodhart'],
   ['case', 'Case file', 'Bring tool links, a decision question and a verdict together in one case.', 'binder', 'evidence decision exhibits'],

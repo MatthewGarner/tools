@@ -9,7 +9,7 @@ import {themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {debounced} from '../assets/schedule.js';
-import {paintMetrics, wireCopyTap} from '../assets/verdict.js';
+import {wireCopyTap} from '../assets/verdict.js';
 import {transitionCue} from './interaction.js';
 
 const $ = id => document.getElementById(id);
@@ -127,35 +127,35 @@ function buildReveal(s, q){
       '<p>' + r.illusion + '</p></div>';
   }).join('');
   const led = lessons.length
-    ? '<div class="rvl-ledger"><span class="rvl-led-h">What you’re learning about your team:</span> ' +
+    ? '<div class="rvl-ledger"><span class="rvl-led-h">Lessons so far:</span> ' +
       lessons.map(l => '<span class="chip">' + l + '</span>').join(' ') + '</div>'
     : '';
   reveal.innerHTML = acted.length
-    ? '<h3>Quarter ' + (q + 2) + ' — how your conversations landed</h3>' +
+    ? '<h3>Quarter ' + (q + 2) + ' results</h3>' +
       '<div class="rvl-cards">' + cards + '</div>' + led
-    : '<h3>Quarter ' + (q + 2) + '</h3><p class="rvl-none">You left everyone alone — no conversations to follow up.</p>' + led;
+    : '<h3>Quarter ' + (q + 2) + '</h3><p class="rvl-none">You left everyone alone. There are no investigations to review.</p>' + led;
 }
 
 /* ---------- collapse copy ---------- */
 function lessonsLine(){
   if(!calls.length)
-    return 'You left every swing alone — no tampering, no false lessons. That is the discipline the band is trying to teach.';
+    return 'You left every swing alone. You did not tamper, and you learned no false lesson. This is the discipline the band shows.';
   if(!lessons.length)
-    return 'No tidy “lesson” stuck this run — but that’s the luck of the draw, not skill. React to enough noise and the false lessons arrive.';
+    return 'You learned no false lesson in this run. This is luck, not skill. If you react to enough random variation, false lessons appear.';
   const strike = lessons.map(l => '<s>' + l + '</s>').join(', ');
-  return 'The lessons this game was teaching you — ' + strike +
-    ' — were regression to the mean, not cause and effect. Only one thing on this team truly changed, and no conversation caused it.';
+  return 'The lessons you learned in this run: ' + strike +
+    '. These were regression to the mean, not cause and effect. Only one thing on this team changed, and no investigation caused it.';
 }
 
 function markdown(){
   const s = scenario(), v = verdict(s, calls), f = funnelRatio(s);
-  return ['**Signal vs noise — ' + s.people + ' people, ' + s.quarters + ' quarters**', '',
+  return ['**Signal vs noise: ' + s.people + ' people, ' + s.quarters + ' quarters**', '',
     v.line, '',
-    '- ' + v.falseAlarms + ' of your ' + calls.length + ' conversations chased noise the process would have produced anyway.',
-    '- ' + v.correctHolds + ' noise readings correctly left alone.',
-    '- Re-aiming targets to each quarter’s number opens a gap with ' + (f.ratio ? '~' + (Math.round(f.ratio * 10) / 10) + '×' : 'about 2×') + ' the variance (Deming’s funnel).',
+    '- ' + v.falseAlarms + ' of your ' + calls.length + ' investigations were random variation that the process produces anyway.',
+    '- ' + v.correctHolds + ' readings of random variation were correctly left alone.',
+    '- If you move the target to each quarter’s number, the gap has ' + (f.ratio ? '~' + (Math.round(f.ratio * 10) / 10) + '×' : 'about 2×') + ' the variance (Deming’s funnel).',
     '',
-    'The band is an oracle you only get in a simulation. What transfers is the question every swing deserves: spike, or shift?'
+    'You can see the band only in a simulation. A real team has no band. Ask about each swing: is it a spike or a shift?'
   ].join('\n');
 }
 
@@ -181,13 +181,6 @@ function render({focusAction = null} = {}){
     quarter: activeAction.dataset.quarter,
     act: activeAction.dataset.act,
   } : null);
-  /* Swiss 6b: the VERDICT is drawn inside the collapse artefact (one per page),
-     so the page carries the kicker + this metrics row. Every count is the run's
-     own — the scenario's shape and the calls you have actually made. */
-  paintMetrics($('metrics'), 'Signal vs noise', [
-    s.quarters + ' quarters', s.people + ' people',
-    calls.length + (calls.length === 1 ? ' call made' : ' calls made'),
-  ]);
   paintLearningTrace();
   if(phase === 'done'){
     stage.innerHTML = renderCollapse(s, C, calls, {width: stage.clientWidth || 760});   // narrow/wide derived from width

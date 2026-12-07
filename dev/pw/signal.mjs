@@ -62,7 +62,7 @@ try{
     for(let i = 0; i < 14; i++) await page.locator('#next').click();
     check('Signal joins the personal receipt to its collapse artefact and leaves utilities quiet',
       await page.locator('#receipt').evaluate(el => !el.hidden && el.previousElementSibling?.id === 'stage' &&
-        el.closest('.card') !== null && /What this run taught you/i.test(el.textContent)) &&
+        el.closest('.card') !== null && /Lessons/.test(el.textContent)) &&
       await page.locator('#endcard').evaluate(el => !el.hidden && el.classList.contains('utility-band') &&
         !el.classList.contains('card')));
     await context.close();
