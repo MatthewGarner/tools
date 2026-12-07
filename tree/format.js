@@ -75,21 +75,22 @@ export function pricedCopy({winnerLabel, kind, label, currency = '£', x, bounda
     if(hingesBeyond !== null && hingesBeyond !== undefined){
       const bound = hingesBeyond > x ? trackHi : trackLo;
       const boundStr = isProb ? pct(bound) : priceMoney(bound, currency);
-      return `The value of ${label}'s ${noun} must go past ${boundStr} to change the call. That is outside the range explored.`;
+      return `The ${noun} of ${label} must go past ${boundStr} to change the call. That is outside the range explored.`;
     }
     return `With these numbers, the call does not depend on ${label}'s ${noun}.`;
   }
   // "its" when the winner is exploring its OWN field (avoids "Submit bid holds until Submit bid's…")
-  const poss = winnerLabel === label ? 'its' : label + "'s";
+  const subject = winnerLabel === label ? 'its ' + noun : 'the ' + noun + ' of ' + label;
+  const plural = isProb ? '' : 's';
   const gap = Math.abs(boundary - x);
   const eps = isProb ? 5e-4 : Math.max(Math.abs((trackHi ?? 0) - (trackLo ?? 0)) * 1e-3, 1);
   if(gap <= eps){   // the current value sits ON the flip — no honest distance to quote
-    return `${winnerLabel}: the value of ${poss} ${noun} is at the flip point. A small change in either direction changes the call.`;
+    return `${winnerLabel}: ${subject} ${isProb ? 'are' : 'is'} at the flip point. A small change in either direction changes the call.`;
   }
-  const cross = boundary > x ? 'rises above' : 'falls below';
+  const cross = boundary > x ? 'rise' + plural + ' above' : 'fall' + plural + ' below';
   const xStr = isProb ? pct(boundary) : priceMoney(boundary, currency);
   const dist = isProb ? points(boundary, x) : priceMoney(gap, currency);
-  return `${winnerLabel} stays the best option until the value of ${poss} ${noun} ${cross} ${xStr}. That is ${dist} from the current value.`;
+  return `${winnerLabel} stays the best option until ${subject} ${cross} ${xStr}. That is ${dist} from the current value.`;
 }
 
 /* The at-rest honesty seam (I-6): whenever the midpoint story's recommendation differs from the
