@@ -59,11 +59,11 @@ const product = [
 });
 
 const energy = [
-  ['cycles', 'Cycle budget', 'Explore a battery’s warranty budget and the value of cycles across three horizons.', 'calculator', 'battery bess degradation storage warranty'],
-  ['risk', 'Risk transfer', 'Compare merchant, floor, toll and insured payoffs across the same uncertain year.', 'model', 'battery bess revenue contract route market'],
-  ['frequency', 'Frequency & inertia', 'Trip a generator and explore inertia, rate of change of frequency and battery response.', 'model', 'battery bess grid rocof response'],
-  ['merit-order', 'Merit order', 'Stack generators by cost, move demand and see which plant sets the clearing price.', 'model', 'electricity market dispatch supply'],
-  ['intraday', 'A day through the stack', 'Play a day through the merit order and see how storage changes its price shape.', 'model', 'battery bess electricity market storage dispatch'],
+  ['cycles', 'Cycle budget', 'Price a battery cycle against its warranty budget at three horizons.', 'calculator', 'battery bess degradation storage warranty'],
+  ['risk', 'Risk transfer', 'Compare merchant, floor, toll and insure as payoffs on the same uncertain year.', 'model', 'battery bess revenue contract route market'],
+  ['frequency', 'Frequency & inertia', 'Trip a generator. See the effect of inertia, RoCoF and battery response.', 'model', 'battery bess grid rocof response'],
+  ['merit-order', 'Merit order', 'Stack generators by cost. Move demand to see which plant sets the clearing price.', 'model', 'electricity market dispatch supply'],
+  ['intraday', 'A day through the stack', 'Play 24 hours through the merit order. See how storage changes the price shape.', 'model', 'battery bess electricity market storage dispatch'],
 ].map(([route, title, description, type, keywords]) => ({ id: `energy:${route}`, route, title, description, type, keywords, domains: ['energy'], maturity: 'established', status: 'active', source: 'energy', room: 'model' }));
 
 // lab-catalogue:start

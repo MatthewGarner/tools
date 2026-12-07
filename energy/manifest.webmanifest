@@ -1,7 +1,7 @@
 {
-  "name": "energy.matthewgarner.me — energy tools under uncertainty",
+  "name": "Energy tools",
   "short_name": "Energy tools",
-  "description": "Single-job utilities for energy commercial work under uncertainty — revenue risk, route-to-market, and the conversations around them.",
+  "description": "Five tools for battery storage and the GB power market: cycle value, risk transfer, frequency response, merit order and intraday price.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
