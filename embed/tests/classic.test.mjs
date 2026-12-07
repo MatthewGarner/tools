@@ -41,7 +41,7 @@ test('rank: a scores link renders the score view, a pounds-and-weeks link render
  assert.match(scores.html,/class="rrow/);assert.doesNotMatch(scores.html,/class="urow/);
  assert.match(plan.html,/class="urow/);assert.doesNotMatch(plan.html,/class="rrow/);
  assert.match(plan.summary,/^4 of 7 are settled for 28 weeks\./);
- assert.match(plan.html,/enabler for Offline reading · in /);
+ assert.match(plan.html,/needed by Offline reading · in /);
  const wide=applyControl(d,s,'capacity',40);assert.equal(wide.u.c,40);assert.equal(s.u.c,28);
  assert.notEqual(d.views.plan.render(wide,context()).summary,plan.summary);
  assert.ok(d.views.plan.controls.includes('capacity'));assert.ok(!d.views.ranking.controls.includes('capacity'));
