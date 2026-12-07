@@ -35,13 +35,8 @@ function enumerableDecisions(model, today, current){
   return {decisions:enumerable, refusedCount:null};
 }
 
-function countWord(n){
-  const words = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
-  return words[n] || String(n);
-}
-
 export function refusalReason(count){
-  return `${countWord(count)} open questions would make ${2 ** count} combinations of answers. Answer one, or use the Tree view.`;
+  return `${count} open questions make ${2 ** count} combinations of answers. Answer one question, or use the Tree view.`;
 }
 
 export function equivalenceSignature(items){

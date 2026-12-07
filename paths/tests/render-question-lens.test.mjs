@@ -97,8 +97,8 @@ test('a selected conditional question that is not open shows its complete prereq
     assert.match(svg, /data-kind="question-prerequisite-barrier" data-availability="dormant"/);
     assert.match(svg, /NOT OPEN YET/);
     assert.match(svg, /OPENS ONLY IF Pricing = YES AND Groups = YES/);
-    assert.match(svg, /This question cannot be answered yet\. Answer/);
-    assert.match(svg, /condition is satisfied\./);
+    assert.match(svg, /This question cannot be answered yet\./);
+    assert.match(svg, /met\./);
     assert.doesNotMatch(svg, /data-kind="question-outcome"/);
     assert.doesNotMatch(svg, /data-kind="question-work-card"/);
     assert.doesNotMatch(svg, />IF YES<\/text>|>IF NO<\/text>/);
@@ -151,6 +151,6 @@ test('narrow lens stacks full-width outcomes and remains accessible and XML-safe
 test('empty question lens gives direction instead of an empty receipt', () => {
   const overview = overviewProjection(project(parse('NOW\n  Core: Shared route'), '2026-08-11'));
   const svg = renderQuestionLens(overview, {colors, measure, width:1160});
-  assert.match(svg, /No questions authored yet/);
+  assert.match(svg, /No questions yet/);
   assert.doesNotMatch(svg, /data-kind="question-receipt"/);
 });

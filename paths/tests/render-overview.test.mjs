@@ -104,13 +104,13 @@ test('export receipt distinguishes direct, AND, OR, conditional, history and rep
   const svg = renderOverview(overview, {colors, measure, width:1160, selectedKey:'pricing', impact});
 
   for(const copy of ['CONTINUES WHILE UNRESOLVED', 'CHANGES DIRECTLY WITH THIS ANSWER',
-    'ALSO NEEDS', 'EITHER CAN UNLOCK', 'MAY OPEN / MAKES IRRELEVANT',
+    'ALSO NEEDS', 'EITHER CAN UNLOCK', 'CAN OPEN / BECOMES IRRELEVANT',
     'COMPLETED HISTORY', 'REPAIR EVIDENCE']) assert.match(svg, new RegExp(copy));
-  assert.match(svg, /Joint — Pricing = yes is necessary, not/);
-  assert.match(svg, /sufficient; also needs Gate = yes/);
+  assert.match(svg, /Joint — Pricing = yes is necessary but/);
+  assert.match(svg, /It also needs Gate = yes/);
   assert.match(svg, /Either — either Pricing = yes or Gate = yes can/);
   assert.match(svg, /unlock this work/);
-  assert.match(svg, /If answered yes, may open Does follow-up hold\?/);
+  assert.match(svg, /If answered yes, Does follow-up hold\? can open/);
   assert.match(svg, /Historical — completed history/);
   assert.match(svg, /Broken — Logic needs repair/);
 });

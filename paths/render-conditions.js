@@ -38,7 +38,7 @@ function conditionCopy(item, modelHealth = []){
   }
   const formula = termsSentence(item.condition.terms, item.condition.operator);
   if((item.condition.terms || []).length === 1)
-    return {kind:'direct', formula:`If ${formula}`, explanation:'This outcome directly controls the work'};
+    return {kind:'direct', formula:`If ${formula}`, explanation:'This outcome controls the work'};
   if(item.condition.operator === 'or')
     return {kind:'any', formula:`If either ${formula}`, explanation:'Any named outcome can unlock the work'};
   return {kind:'all', formula:`Only if ${formula}`, explanation:'All named outcomes are required'};
@@ -125,10 +125,6 @@ function artifactHeader(overview, width, C, measure, narrow = false){
     }
     y += 4;
   }
-  const thesis = 'Every item once. Read across to see exactly what must be true.';
-  for(const value of wrapped(thesis, width - pad * 2, measure, '600 11px ' + SANS)){
-    svg += txt(pad, y, value, 11, C.ink, {weight:600}); y += 15;
-  }
   y += 8;
   svg += line(pad, y, width - pad, y, C.border, 1) + '</g>';
   return {svg, height:y + 18};
@@ -149,8 +145,7 @@ function decisionHeaders(overview, x, y, workWidth, decisionWidth, C, measure, s
   let svg = '<g data-kind="conditions-decision-headers">' +
     rect(x, y, workWidth, height, wash(C.accent, '08'), {stroke:C.border, sw:1}) +
     txt(x + 14, y + 23, 'PARALLEL QUESTIONS', 9, C.muted, {weight:700, tracking:0.9}) +
-    txt(x + 14, y + 43, 'Columns do not imply sequence', 11, C.ink, {weight:700}) +
-    txt(x + 14, y + 62, 'YES / NO appears only where an outcome matters.', 9, C.muted, {weight:600});
+    txt(x + 14, y + 43, 'Not a sequence', 11, C.ink, {weight:700});
   for(const [index, layout] of layouts.entries()){
     const hx = x + workWidth + index * decisionWidth;
     const selected = layout.decision.key === selectedKey;
@@ -174,7 +169,7 @@ function decisionHeaders(overview, x, y, workWidth, decisionWidth, C, measure, s
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>';
   }
-  if(!layouts.length) svg += txt(x + 14, y + 85, 'No decisions authored yet — all work currently moves regardless',
+  if(!layouts.length) svg += txt(x + 14, y + 85, 'No decisions yet. All work moves regardless.',
     10, C.muted, {weight:600});
   return {svg:svg + '</g>', height};
 }
@@ -270,7 +265,7 @@ function modelHealthBlock(warnings, x, y, width, C, measure){
   if(!warnings?.length) return {svg:'', height:0};
   let svg = '<g data-kind="conditions-model-health">' +
     rect(x, y, width, 30, wash(C.urgent, '0A')) +
-    txt(x + 12, y + 20, 'MODEL HEALTH', 9, C.urgent, {weight:700, tracking:0.8});
+    txt(x + 12, y + 20, 'WARNINGS', 9, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 46;
   for(const warning of warnings){
     const lines = wrapped(warning.message || String(warning), width - 24, measure, '600 9px ' + SANS);
@@ -321,7 +316,7 @@ export function renderConditions(overview, ctx = {}){
   }
   if(!rowIndex){
     body += rect(atlasX, y, atlasWidth, 64, C.surface, {stroke:C.border, sw:1}) +
-      txt(atlasX + 14, y + 37, 'No roadmap work authored yet', 11, C.muted, {weight:600});
+      txt(atlasX + 14, y + 37, 'No roadmap work yet', 11, C.muted, {weight:600});
     y += 64;
   }
   body += line(atlasX + atlasWidth, headers.height + head.height + 14, atlasX + atlasWidth, y, C.border, 1) + '</g>';
@@ -362,7 +357,7 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>'; y += height + 7;
   }
-  if(!(overview.decisions || []).length){ svg += txt(x, y + 18, 'No decisions authored yet', 11, C.muted); y += 42; }
+  if(!(overview.decisions || []).length){ svg += txt(x, y + 18, 'No decisions yet', 11, C.muted); y += 42; }
   return {svg:svg + '</g>', height:y - start + 20};
 }
 
@@ -443,7 +438,7 @@ export function renderConditionsNarrow(overview, ctx = {}){
       y += 7;
     }
   }
-  if(!count){ body += txt(NARROW_PAD, y + 20, 'No roadmap work authored yet', 11, C.muted); y += 48; }
+  if(!count){ body += txt(NARROW_PAD, y + 20, 'No roadmap work yet', 11, C.muted); y += 48; }
   const health = modelHealthBlock(overview.modelHealth, NARROW_PAD, y + 4, inner, C, measure);
   body += health.svg; y += 4 + health.height;
   const height = Math.ceil(y + NARROW_PAD);

@@ -49,7 +49,7 @@ const product = [
   ['alarm', 'Alarm', 'See how the base rate changes the share of alarms that are false.', 'model', 'probability false positives monitoring bayes'],
   ['flow', 'Flow', 'See how work in progress, throughput and demand change waiting time.', 'model', 'queues capacity little law'],
   ['signal-vs-noise', 'Signal vs noise', 'Respond to results that change at random and see how your actions add variation.', 'model', 'deming tampering regression mean'],
-  ['paths', 'Paths', 'Map the questions inside a plan, what their answers buy and what happens either way.', 'artefact', 'decision learning uncertainty options'],
+  ['paths', 'Paths', 'Show the open questions in a plan, and the work that each answer adds or removes.', 'artefact', 'decision learning uncertainty options'],
   ['proxy', 'Proxy Hunt', 'Stress-test whether pressure on a metric can harm the outcomes it is meant to serve.', 'artefact', 'measurement incentives goodhart'],
   ['case', 'Case file', 'Bring tool links, a decision question and a verdict together in one case.', 'binder', 'evidence decision exhibits'],
 ].map(([route, title, description, type, keywords]) => {

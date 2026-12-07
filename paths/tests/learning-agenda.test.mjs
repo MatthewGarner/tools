@@ -92,7 +92,7 @@ test('Learning moves use only the authored evidence contract and never infer an 
   assert.equal(overdue.evidenceStandard, 'Yes above the overdue threshold; no below it');
   const lonely = agenda.active.find(entry => entry.key === 'lonely');
   assert.equal(lonely.impact.summary,
-    'No authored work or downstream decisions depend on this yet.');
+    'No work or later decisions depend on this yet.');
 });
 
 test('old documents stay compatible but active questions never receive an inferred learning contract', () => {
@@ -156,10 +156,10 @@ test('Learning Agenda spells out direct, negated, AND, OR and downstream conditi
   assert.equal(high.reach, 4, 'completed conditional history is excluded from yes / no reach');
   assert.ok(high.impact.direct.some(value => /High yes.*High reach = yes/.test(value)));
   assert.ok(high.impact.direct.some(value => /High no.*High reach = no/.test(value)));
-  assert.ok(high.impact.shared.some(value => /High joint.*necessary, not sufficient.*Gate = yes/.test(value)));
+  assert.ok(high.impact.shared.some(value => /High joint.*necessary but not enough.*Gate = yes/.test(value)));
   assert.ok(high.impact.shared.some(value => /High either.*either High reach = yes or Low reach = yes/.test(value)));
   const gate = agenda.active.find(entry => entry.key === 'gate');
-  assert.ok(gate.impact.downstream.some(value => /may open Should blocked proceed\?/i.test(value)));
+  assert.ok(gate.impact.downstream.some(value => /Should blocked proceed\? can open/i.test(value)));
 });
 
 test('each dossier entry preserves compact evaluator-backed yes and no plan effects', () => {
@@ -167,8 +167,8 @@ test('each dossier entry preserves compact evaluator-backed yes and no plan effe
   const high = agenda.active.find(entry => entry.key === 'high-reach');
   const yesWork = Object.fromEntries(high.outcomes.yes.work.map(entry => [entry.title, entry]));
   const noWork = Object.fromEntries(high.outcomes.no.work.map(entry => [entry.title, entry]));
-  assert.equal(yesWork['High yes'].effect, 'Would be in the plan');
-  assert.equal(noWork['High yes'].effect, 'Would not be pursued');
+  assert.equal(yesWork['High yes'].effect, 'In the plan');
+  assert.equal(noWork['High yes'].effect, 'Not pursued');
   assert.equal(yesWork['High joint'].relation, 'AND');
   assert.match(yesWork['High joint'].requirement, /High reach = yes and Gate = yes/);
   assert.equal(yesWork['High either'].relation, 'OR');
@@ -176,15 +176,15 @@ test('each dossier entry preserves compact evaluator-backed yes and no plan effe
 
   const gate = agenda.active.find(entry => entry.key === 'gate');
   assert.ok(gate.outcomes.yes.decisions.some(entry => entry.key === 'blocked' &&
-    /Would be open/.test(entry.effect)));
+    /^Open/.test(entry.effect)));
   assert.ok(gate.outcomes.no.decisions.some(entry => entry.key === 'blocked' &&
-    /Would (?:not be open yet|no longer apply)/.test(entry.effect)));
+    /^(?:Not open yet|No longer applies)/.test(entry.effect)));
 
   const lonely = agenda.active.find(entry => entry.key === 'lonely');
   assert.deepEqual(lonely.outcomes.yes.work, []);
   assert.deepEqual(lonely.outcomes.no.decisions, []);
   assert.equal(lonely.outcomes.yes.empty, true);
-  assert.match(lonely.outcomes.yes.summary, /No modeled plan or downstream changes/);
+  assert.match(lonely.outcomes.yes.summary, /No plan or later changes/);
 });
 
 test('next action follows opening repair, lifecycle, generic repair, then learning-contract precedence', () => {
@@ -219,13 +219,13 @@ decision opening-broken:
   const byKey = Object.fromEntries(agenda.entries.map(entry => [entry.key, entry]));
   assert.equal(byKey['dormant-broken'].nextAction, 'Wait until this question opens.');
   assert.equal(byKey['moot-broken'].nextAction,
-    'No learning move is due while this question no longer applies.');
+    'No learning move is due. This question no longer applies.');
   assert.equal(byKey['answered-broken'].nextAction,
-    'No learning move is due while this answer remains current.');
+    'No learning move is due. This answer is current.');
   assert.equal(byKey['active-broken'].nextAction,
-    'Complete the missing or invalid decision fields before planning the evidence move.');
+    'Complete the missing or invalid decision fields before you plan the evidence move.');
   assert.equal(byKey['opening-broken'].nextAction,
-    'Repair the opening condition before planning any learning move.');
+    'Repair the opening condition before you plan a learning move.');
 });
 
 test('cyclic and unknown opening conditions are repair-first, never blocked waiting work', () => {
@@ -244,5 +244,5 @@ test('cyclic and unknown opening conditions are repair-first, never blocked wait
   assert.equal(unknown.notReady[0].openingCondition, 'Opening condition needs repair.');
   assert.ok(unknown.notReady[0].openingRepair.length);
   assert.equal(learningAgendaNextAction(unknown.notReady[0]),
-    'Repair the opening condition before planning any learning move.');
+    'Repair the opening condition before you plan a learning move.');
 });

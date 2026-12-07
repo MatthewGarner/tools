@@ -119,7 +119,7 @@ test('enumeration refusal replaces matrix and figure with the actual guidance wi
   const doc = 'style: plans\ntitle: Too many paths\n' + decisions +
     'NOW\n  Core: Conditional [if q0]';
   for(const svg of [render(doc), render(doc, true)]){
-    assert.match(svg, /Seven open questions would make 128 combinations of answers\. Answer one, or use the Tree view\./);
+    assert.match(svg, /7 open questions make 128 combinations of answers\. Answer one question, or use the Tree view\./);
     assert.match(svg, /Use style: tree/);
     assert.doesNotMatch(svg, /data-kind="plans-matrix"/);
     assert.doesNotMatch(svg, /data-kind="share-figure"/);

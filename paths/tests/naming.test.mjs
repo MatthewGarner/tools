@@ -92,8 +92,8 @@ test('P9: the reach verdict says it counts the open items, which exclude done on
   assert.equal(projection.items.length, 4);
   const overdueFree = project(parse(docNamed.replace('2026-12-15', '2027-01-15')), '2026-12-20');
   assert.deepEqual(verdict(overdueFree), {
-    line:'Two of the three open items depend on the bm registration answer, due 15 January.',
-    fig:'Two of the three',
+    line:'2 of the 3 open items depend on the bm registration answer, due 15 January.',
+    fig:'2 of the 3',
   });
 });
 

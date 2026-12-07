@@ -98,7 +98,7 @@ test('held and moot authored answers explain why they are not active and disable
   const heldProjection = project(parse(heldDoc), '2026-08-20');
   const held = decisionInspectorData(treeProjection(heldProjection).questions.find(q => q.key === 'child'));
   assert.equal(held.availability.kind, 'dormant');
-  assert.equal(held.answerNotice, 'Answer kept, but not used until this question opens.');
+  assert.equal(held.answerNotice, 'The answer is kept but not used. It is used when this question opens.');
   assert.equal(held.answerActionsEnabled, false);
 
   const mootProjection = project(parse(heldDoc.replace('  answer-by: 2026-09-01\n',
@@ -106,7 +106,7 @@ test('held and moot authored answers explain why they are not active and disable
   const moot = decisionInspectorData(treeProjection(mootProjection).questions.find(q => q.key === 'child'));
   assert.equal(moot.availability.kind, 'moot');
   assert.equal(moot.answerNotice,
-    'Answer kept, but not used because host was no; this question did not apply.');
+    'The answer is kept but not used. This question did not apply because host was no.');
   assert.equal(moot.answerActionsEnabled, false);
 });
 

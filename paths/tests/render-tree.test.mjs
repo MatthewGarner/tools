@@ -239,7 +239,7 @@ test('the wide Tree ends with the remaining plan count and its non-enumeration b
     decisionBlock('pricing'), '2026-12-01');
   assert.match(svg, /data-kind="tree-terminal" data-state="count"/);
   assert.match(svg, /1 possible plan remains/, 'two open questions, no work between them: four combinations of answers, one distinct plan');
-  assert.match(svg, /Tree does not enumerate/);
+  assert.match(svg, /Tree does not list/);
   assert.match(svg, /every combined plan/);
 });
 
@@ -263,9 +263,9 @@ test('the wide Tree explicitly renders the enumeration-refused limit from a real
   const decisions = Array.from({length:7}, (_, index) => decisionBlock(`q${index}`));
   const svg = renderDoc('today: 2026-12-01\n' + decisions.join(''), '2026-12-01');
   assert.match(svg, /data-kind="tree-terminal" data-state="limit"/);
-  assert.match(svg, /Enumeration limit reached/);
+  assert.match(svg, /Plan count limit reached/);
   assert.match(svg, /128 combinations of answers/);
-  assert.match(svg, /Tree does not enumerate/);
+  assert.match(svg, /Tree does not list/);
   assert.match(svg, /every combined plan/);
 });
 
@@ -442,7 +442,7 @@ test('a real wide export is a complete named artefact with frame, regions, and g
   assert.match(svg, /Tree boundary: 2 possible plans remain/);
   for(const text of ['Lantern paths', '2026-12-02',
     'SHARED WORK · IN EVERY PLAN', 'QUESTION PATHS · CHANGES WITH ANSWERS',
-    'One of the two open items depends on the groups answer']) assert.match(svg, new RegExp(text));
+    '1 of the 2 open items depends on the groups answer']) assert.match(svg, new RegExp(text));
   assert.match(svg, /data-kind="artifact-verdict"/);
 });
 
@@ -493,8 +493,8 @@ test('the narrow outline keeps the complete context as a genuine relayout', () =
 test('the narrow outline carries dependency text and the possible-plan limit boundary', () => {
   const decisions = Array.from({length:7}, (_, index) => decisionBlock(`q${index}`));
   const limit = outlineDoc('today: 2026-12-01\n' + decisions.join(''), '2026-12-01', 320);
-  for(const text of ['TREE BOUNDARY', 'Enumeration limit reached', '128 combinations of answers',
-    'Tree does not enumerate', 'every combined plan']) assert.match(limit, new RegExp(text));
+  for(const text of ['TREE BOUNDARY', 'Plan count limit reached', '128 combinations of answers',
+    'Tree does not list', 'every combined plan']) assert.match(limit, new RegExp(text));
 
   const compound = outlineDoc('today: 2026-12-01\n' + decisionBlock('groups') +
     decisionBlock('pricing') + 'LATER\n  Core: Joint [if groups and pricing] -- dependency note',

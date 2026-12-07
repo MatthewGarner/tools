@@ -74,11 +74,11 @@ function reviewProjection(source, review, decision, evaluationDate, warnings){
   let effect = 'incomplete';
   if(missing.length){
     warnings.push(warning('incomplete-close-out-review', decision,
-      `A review for ${JSON.stringify(decision.name)} is incomplete — prior claim, prior scope, new observation, relation and reviewed-on date are required; review kept without changing currency.`, review));
+      `A review for ${JSON.stringify(decision.name)} is incomplete. It needs a prior claim, prior scope, new observation, relation and reviewed-on date. The review is kept. Currency does not change.`, review));
   } else if(!targetsPrior){
     effect = 'does-not-target-prior';
     warnings.push(warning('close-out-review-target-mismatch', decision,
-      `A review for ${JSON.stringify(decision.name)} does not exactly name this receipt's prior claim and scope — review kept without changing currency.`, review));
+      `A review for ${JSON.stringify(decision.name)} does not name the prior claim and scope of this receipt word for word. The review is kept. Currency does not change.`, review));
   } else if(evaluationDate && review.reviewedOn > evaluationDate){
     effect = 'pending';
   } else if(review.relation === 'inside-scope') effect = 'challenges-prior';
@@ -86,7 +86,7 @@ function reviewProjection(source, review, decision, evaluationDate, warnings){
   else if(review.relation === 'outside-scope'){
     effect = 'outside-scope-unscoped';
     warnings.push(warning('outside-scope-review-missing-new-scope', decision,
-      `An outside-scope review for ${JSON.stringify(decision.name)} needs "new-scope:" before it can become a scoped finding; it does not challenge the prior receipt.`, review));
+      `An outside-scope review for ${JSON.stringify(decision.name)} needs "new-scope:" to become a scoped finding. It does not challenge the prior receipt.`, review));
   }
   return {...review, missing, targetsPrior, effect};
 }
@@ -95,7 +95,7 @@ function retirementProjection(retirement, decision, evaluationDate, warnings){
   const missing = RETIREMENT_REQUIRED.filter(property => !hasText(retirement[property]));
   if(missing.length){
     warnings.push(warning('incomplete-close-out-retirement', decision,
-      `A retirement for ${JSON.stringify(decision.name)} is incomplete — reason and retired-on date are required; event kept without changing currency.`, retirement));
+      `A retirement for ${JSON.stringify(decision.name)} is incomplete. It needs a reason and a retired-on date. The event is kept. Currency does not change.`, retirement));
   }
   const effective = !missing.length && (!evaluationDate || retirement.retiredOn <= evaluationDate);
   return {...retirement, missing, effective,
@@ -119,15 +119,15 @@ export function projectLearningCloseOut(decision, injectedToday = null){
 
   if(!ready){
     warnings.push(warning('close-out-before-current-truth', decision,
-      `Decision ${JSON.stringify(decision.name)} has a close-out but no answer or reading — receipt kept as incomplete; add current truth before citing it.`));
+      `Decision ${JSON.stringify(decision.name)} has a close-out but no answer or reading. The receipt is incomplete. Add the current truth before you cite it.`));
   }
   if(missing.length){
     warnings.push(warning('incomplete-close-out', decision,
-      `Decision ${JSON.stringify(decision.name)} has an incomplete close-out — complete the authored receipt before citing it.`));
+      `Decision ${JSON.stringify(decision.name)} has an incomplete close-out. Complete the receipt before you cite it.`));
   }
   if(blockedOperatingClaim){
     warnings.push(warning('operating-claim-basis-not-supported', decision,
-      `Decision ${JSON.stringify(decision.name)} declares an operating claim from ${source.basisKind} — judgement and calculation may be recorded but cannot render as an operating claim; choose a scoped finding or change the stated basis.`));
+      `Decision ${JSON.stringify(decision.name)} declares an operating claim from ${source.basisKind}. A judgement or calculation can be recorded but cannot show as an operating claim. Choose a scoped finding or change the basis.`));
   }
 
   const reviews = source.reviews.map(review =>
@@ -171,7 +171,7 @@ export function projectLearningCloseOut(decision, injectedToday = null){
     retirements,
     events,
     evaluationDate,
-    qualifier:'Author-stated contents; not evidence, causal, or research-quality certification.',
+    qualifier:'The author states these contents. They do not certify the evidence, the cause or the research quality.',
     warnings,
   };
 }

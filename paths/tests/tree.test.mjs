@@ -148,7 +148,7 @@ test('the terminal exposes the enumeration limit without dropping Tree questions
     kind:'limit',
     openQuestionCount:7,
     possibleCount:128,
-    reason:'Seven open questions would make 128 combinations of answers. Answer one, or use the Tree view.',
+    reason:'7 open questions make 128 combinations of answers. Answer one question, or use the Tree view.',
   });
   assert.equal(tree.questions.length, 7);
 });

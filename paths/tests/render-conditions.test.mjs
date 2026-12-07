@@ -81,7 +81,7 @@ test('shared work is explicit and unused matrix cells do not invent a dependency
 
 test('the atlas uses the full desktop plane with no decisions and expands for many parallel decisions', () => {
   const noDecisions = wide('NOW\n  Core: Shared');
-  assert.match(noDecisions, /No decisions authored yet — all work currently moves regardless/);
+  assert.match(noDecisions, /No decisions yet\. All work moves regardless\./);
   assert.match(noDecisions, /<rect x="36" y="[\d.]+" width="1088"/);
 
   const many = Array.from({length:8}, (_, index) => decision('choice' + index)).join('') +
