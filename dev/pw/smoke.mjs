@@ -1084,8 +1084,8 @@ for(const theme of FLOW_THEMES){
     await until(async () => await cmp.page.evaluate(() => !!window.__copied));
     copied = await cmp.page.evaluate(() => window.__copied);
     await cmp.page.close();
-    return /Variant B: No single answer: gap is below zero/.test(warn) && !/Variant A/.test(warn) && !verdict.includes('No single answer') &&
-      /Variant B: No single answer: gap is below zero/.test(copied);
+    return /Variant B: There is no single answer\. gap is below zero/.test(warn) && !/Variant A/.test(warn) && !verdict.includes('no single answer') &&
+      /Variant B: There is no single answer\. gap is below zero/.test(copied);
   })());
   // a malformed formula must ghost the prior result (not leave it reading as a current answer)
   check('fermi(' + theme + '): malformed formula ghosts the stale result', await (async () => {
@@ -1163,9 +1163,9 @@ for(const theme of FLOW_THEMES){
   })());
   check('fermi(' + theme + '): geared example renders the financing card', await (async () => {
     await page.getByRole('button', {name: 'Geared build (levered IRR)'}).click();
-    await page.waitForFunction(() => /FINANCING VERDICT/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => /FINANCING/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
-    return /FINANCING VERDICT/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
+    return /FINANCING/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
   check('fermi(' + theme + '): cashflow svg decodes as an image', await svgDecodes(page, '#cfwrap svg'));
   check('fermi(' + theme + '): estimate mode restores untouched', await (async () => {
@@ -1214,8 +1214,8 @@ if(scope.wants("fermi")){
   await estimateSettled(page);
   const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
   check('fermi: a divisor crossing zero is called "No single answer", naming it',
-    /^“No single answer: price_a − price_b is below zero in \d+% of runs and above it in \d+%/.test(verdict) && !/Probably around/.test(verdict));
-  check('fermi: the page shows no confident verdict anywhere for it', !/Probably around/.test(await page.locator('#results').innerText()));
+    /^“There is no single answer\. price_a − price_b is below zero in \d+% of runs and above zero in \d+%/.test(verdict) && !/About \d/.test(verdict));
+  check('fermi: the page shows no confident verdict anywhere for it', !/About \d/.test(await page.locator('#results').innerText()));
   check('fermi: no console errors with a crossing divisor', errors.length === 0);
   await page.close();
 }
