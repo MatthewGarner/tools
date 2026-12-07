@@ -28,7 +28,7 @@ for(const [tok] of Object.entries(TOKENS)) for(const tpl of ['merchant: {T}..200
     const m = risk(tpl.replace('{T}', tok) + '\nfloor: 90');
     assert.equal(m.merchant, null);
     assert.ok(m.warnings.some(w => w.includes(tok + ' is not read')), m.warnings.join(' | '));
-    assert.ok(!m.warnings.some(w => /no merchant: line/.test(w)), 'a merchant line is there: ' + m.warnings.join(' | '));
+    assert.ok(!m.warnings.some(w => /no merchant: line/i.test(w)), 'a merchant line is there: ' + m.warnings.join(' | '));
   });
 }
 test('risk: floor: 70 share 50%% names the doubled percent, not a stray "%"', () => {
@@ -37,7 +37,7 @@ test('risk: floor: 70 share 50%% names the doubled percent, not a stray "%"', ()
   assert.equal(risk(R0 + 'floor: 70 share 50%').structures[0].params.share, 0.5, 'the single percent reads');
 });
 test('risk: the no-merchant warning still appears when there really is no merchant line', () => {
-  assert.ok(risk('floor: 90').warnings.some(w => /no merchant: line/.test(w)));
+  assert.ok(risk('floor: 90').warnings.some(w => /no merchant: line/i.test(w)));
 });
 
 const CBASE = {battery: 'battery: 100MW / 200MWh', spread: 'spread: 30..80', charge: 'charge: 15..40', drift: 'drift: -4..0', rte: 'rte: 85..90',

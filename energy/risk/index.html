@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Risk transfer — route-to-market as distributions</title>
-<meta name="description" content="Merchant vs floor+share vs toll vs insure, compared as payoff distributions on one revenue range — what upside you sold, what protection you bought, how often the floor binds.">
+<title>Risk transfer</title>
+<meta name="description" content="Compare merchant, floor with share, toll and insure as payoff distributions on one revenue range. The result shows the upside you sold, the protection you bought and how often the floor binds.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚖️</text></svg>">
 <link rel="stylesheet" href="../../assets/tokens.css">
 <link rel="stylesheet" href="../../assets/page.css">
@@ -93,29 +93,29 @@
         <h4>Config</h4>
         <dl>
           <dt><code>title:</code> <code>unit:</code> <code>palette:</code> <code>accent:</code></dt>
-          <dd>config — unit is a display label (default £k/MW/yr); palette names a series, accent a hex</dd>
+          <dd>Shared settings. <code>unit</code> is a display label (default £k/MW/yr). <code>palette</code> names a series. <code>accent</code> is a hex colour.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>carry no verdict at all. Any other text becomes <em>your</em> line in its place — omit the key and the tool writes one</dd>
+          <dd>Removes the verdict. Any other text replaces the verdict with <em>your</em> line. If you omit the key, the tool writes the line.</dd>
         </dl>
         <h4>Structures</h4>
         <dl>
           <dt><code data-try="">merchant: 60..180</code></dt>
-          <dd>your 90% range for the merchant year (required, one per model). <code>£40..£110</code>, <code>40 to 110</code> and <code>40–110</code> work too; a unit after it must match <code>unit:</code>; <code>45k..130k</code> is read as 45..130 when the unit is already thousands</dd>
+          <dd>Your 90% range for the merchant year (required, one for each model). <code>£40..£110</code>, <code>40 to 110</code> and <code>40–110</code> also work. A unit after the range must match <code>unit:</code>. <code>45k..130k</code> is read as 45..130 when the unit is already thousands.</dd>
           <dt><code data-try="">floor: 70 share 60% fee 5</code></dt>
-          <dd>topped up to 70; you keep 60% of revenue above it; fee 5</dd>
+          <dd>Revenue is topped up to 70. You keep 60% of the revenue above 70. The fee is 5.</dd>
           <dt><code data-try="">toll: 95</code></dt>
-          <dd>fixed payment — all merchant risk transferred</dd>
+          <dd>A fixed payment. The toll transfers all merchant risk.</dd>
           <dt><code data-try="">insure: premium 6 attach 65 limit 30</code></dt>
-          <dd>stay merchant; cover pays the shortfall below 65, capped at 30</dd>
+          <dd>You stay merchant. The cover pays the shortfall below 65, up to a limit of 30.</dd>
           <dt><code data-try="">"a label"</code></dt>
-          <dd>names a structure line (compare two floors side by side)</dd>
+          <dd>Names a structure line. Use it to compare two floors side by side.</dd>
         </dl>
       </details>
     </aside>
     <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
     <section class="stage">
       <div class="metrics" id="metrics" hidden></div>
-      <div class="preview" id="preview"><p class="placeholder">Start typing — or load an example.</p></div>
+      <div class="preview" id="preview"><p class="placeholder">The tool calculates the result.</p></div>
       <p id="editstatus" class="sr-only" aria-live="polite"></p>
       <div class="vwrap" data-edit="verdictedit" data-line="-1" data-raw="">
       <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Verdict — edit, copy, or switch it off"></div>
@@ -132,33 +132,40 @@
           </div>
         </details>
         <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
-        <span class="method">Click a row to focus its verdict · click any number on the diagram to edit it · the diamond is the median (P50), the bar P10–P90</span>
+        <span class="method">Click a row to show its verdict. Click a number to edit it. The diamond is the median (P50). The bar is P10–P90.</span>
       </div>
     </section>
 </div>
 
 <div class="wrap">
   <section class="about">
-    <h2>Why distributions, not offers?</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Merchant, floor+share, toll or insure — the route-to-market argument, with every structure drawn as what it is: a payoff transform on the same uncertain year. What upside you sold, what protection you bought, what the fees really were.</p>
-    <p>Route-to-market gets argued with adjectives — "safe", "leaves money on the table", "market risk" — when every structure on the table is just a payoff transform on the same uncertain year. Draw them on one axis and the argument changes: the floor is a put you paid for in upside share, the toll is certainty priced at the whole distribution. The quotable numbers fall out — what upside you sold on average, what protection you bought, what the fees were once separated from the risk terms. Binding probabilities get an honesty check: two numbers don't pin down a left tail, so when the lognormal and normal fits disagree materially, the verdict says "12–22% depending on tail shape" instead of pretending.</p>
-    <p>Named simplifications, so the tool can't oversell itself. The toll is modelled as a fully fixed payment — availability incentives and performance obligations are out of scope. Insure is a clean indemnity with an attachment point and a limit — no deductibles, no basis risk. Every structure is evaluated on the same merchant year, so counterparty credit risk — a floor is only as good as whoever wrote it — is explicitly not priced. It’s one representative year: multi-year sequencing, debt covenants and path-dependence belong to a cashflow model, not this comparison.</p>
-    <p>The tool prices the trade; it never says "choose the toll" — that depends on a risk appetite no simulation should claim to know. Sources: the real-options framing of revenue floors as puts; Douglas Hubbard on calibrated 90% intervals (<em>How to Measure Anything</em>).</p>
+    <p>The tool compares merchant, floor with share, toll and insure on one axis. Each structure is a payoff transform of the same uncertain year. The tool shows the upside you sold, the protection you bought and the fees.</p>
+    <p>The floor is a put that you pay for with a share of the upside. The toll is a certain payment that replaces the whole distribution. Fees are separate from the risk terms. The tool calculates the payoffs on an exact grid of 10,000 quantiles of your merchant range, not on random draws.</p>
+    <p>Two numbers do not fix the left tail. When the lognormal and the normal fit disagree materially, the verdict gives a range, for example "12–22% depending on tail shape".</p>
+    <h3>Limits</h3>
+    <p>The toll is a fully fixed payment. Availability incentives and performance obligations are not in the model. Insure is a clean indemnity with an attachment point and a limit. It has no deductibles and no basis risk.</p>
+    <p>Every structure uses the same merchant year. The model does not price counterparty credit risk: a floor is only as good as the party that wrote it. The model covers one representative year. Multi-year sequencing, debt covenants and path-dependence need a cashflow model.</p>
+    <p>The tool prices the trade. It does not say which structure to choose, because that depends on a risk appetite that a simulation cannot know.</p>
+    <h3>References</h3>
+    <ul>
+      <li>The real-options view of a revenue floor as a put</li>
+      <li>Douglas Hubbard, <em>How to Measure Anything</em>: calibrated 90% intervals</li>
+    </ul>
     </div>
   </section>
 </div>
 </main>
 
 <div class="wrap">
-  <section class="family" aria-label="The ember series">
-    <p class="micro fam-kick">The ember series</p>
+  <section class="family" aria-label="Energy tools">
     <div class="famgrid">
-      <a class="famcell" href="../cycles/"><span class="famname">Cycles</span><span class="famrole">A battery’s life budget</span></a>
-      <a class="famcell" href="../risk/" aria-current="page"><span class="famname">Risk</span><span class="famrole">Merchant vs floor vs toll</span></a>
-      <a class="famcell" href="../frequency/"><span class="famname">Frequency</span><span class="famrole">The grid’s heartbeat</span></a>
-      <a class="famcell" href="../merit-order/"><span class="famname">Merit order</span><span class="famrole">Who sets the price</span></a>
-      <a class="famcell" href="../intraday/"><span class="famname">Intraday</span><span class="famrole">One trading day</span></a>
+      <a class="famcell" href="../cycles/"><span class="famname">Cycles</span></a>
+      <a class="famcell" href="../risk/" aria-current="page"><span class="famname">Risk</span></a>
+      <a class="famcell" href="../frequency/"><span class="famname">Frequency</span></a>
+      <a class="famcell" href="../merit-order/"><span class="famname">Merit order</span></a>
+      <a class="famcell" href="../intraday/"><span class="famname">Intraday</span></a>
     </div>
   </section>
 

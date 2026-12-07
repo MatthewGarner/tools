@@ -101,17 +101,17 @@ export function fmtUnit(v, unit){
 }
 
 /* The page's named simplifications: ONE source for the About paragraph (index.html, bound by a test)
-   and the markdown export's "What this leaves out". */
+   and the markdown export's "Limits". */
 export const LEAVES_OUT = [
-  'The toll is modelled as a fully fixed payment — availability incentives and performance obligations are out of scope.',
-  'Insure is a clean indemnity with an attachment point and a limit — no deductibles, no basis risk.',
-  'Every structure is evaluated on the same merchant year, so counterparty credit risk — a floor is only as good as whoever wrote it — is explicitly not priced.',
-  'It’s one representative year: multi-year sequencing, debt covenants and path-dependence belong to a cashflow model, not this comparison.',
+  'The toll is a fully fixed payment. Availability incentives and performance obligations are not in the model.',
+  'Insure is a clean indemnity with an attachment point and a limit. It has no deductibles and no basis risk.',
+  'Every structure uses the same merchant year. The model does not price counterparty credit risk: a floor is only as good as the party that wrote it.',
+  'The model covers one representative year. Multi-year sequencing, debt covenants and path-dependence need a cashflow model.',
 ];
 
 /* What the merchant pills mean: lo and hi are the 5th and 95th percentiles of the one-year merchant revenue
    the fitted distribution describes (see assets/quantile-grid.js). ONE sentence for canvas, markdown and page. */
-export const RANGE_KEY = 'P5 and P95 are the ends of your merchant range: one year in 20 comes in below P5, one in 20 above P95.';
+export const RANGE_KEY = 'P5 and P95 are the ends of your merchant range: one year in 20 is below P5, and one year in 20 is above P95.';
 
 const pct = p => Math.round(p * 100) + '%';
 /* The ONE rounded figure for "how often": whole percent. The chip on the row and the verdict both read it,
@@ -127,13 +127,13 @@ function bindSentence(row){
   const {kind, bind} = row;
   const subject = kind === 'floor' ? 'The floor' : kind === 'toll' ? 'The toll' : 'Cover';
   const verb = kind === 'floor' ? 'binds' : kind === 'toll' ? 'beats merchant' : 'pays';
-  const unavailable = bind.sensitive === null ? ' (tail-shape check unavailable: the range reaches zero)' : '';
+  const unavailable = bind.sensitive === null ? ' (the tail-shape check is not available: the range reaches zero)' : '';
   if(bind.sensitive) return subject + ' ' + verb + (kind === 'floor' ? ' ' : ' in ') + pct(bind.lo) + '–' + pct(bind.hi) + ' of years depending on tail shape';
   const n = bindPercent(bind);
   /* a floor or toll that engages in under 5% of years sits below the low end of the range (its P5): the trade is
      near-pure cost, and the sentence says why. The figure is the row's own binding share, not a second calculation. */
   const lowEnd = (kind === 'floor' || kind === 'toll') && bind.p < 0.05 - 1e-9
-    ? '. Its ' + (kind === 'floor' ? 'level' : 'payment after fees') + ' sits below the low end of your range (the 5th percentile)' +
+    ? '. Its ' + (kind === 'floor' ? 'level' : 'payment after fees') + ' is below the low end of your range (the 5th percentile)' +
       (kind === 'floor' ? ', so it is unlikely to matter' : '') : '';
   if(bind.p === 0) return subject + ' never ' + verb + lowEnd + unavailable;
   if(n === 0) return subject + ' almost never ' + verb + lowEnd + unavailable;
@@ -157,8 +157,8 @@ export function verdict(row, unit){
   const u = v => fmtUnit(v, unit);
   const {upsideSold, downsideBought, fees, typicalDelta, worstDelta} = row.trade;
   const feeBit = fees > 0 ? ' and paid ' + u(fees) + ' in fees' : '';
-  const tail = ' — bad year (P10) ' + (worstDelta >= 0 ? 'improves ' : 'worsens ') + u(Math.abs(worstDelta)) +
-    ', typical year ' + (typicalDelta >= 0 ? 'gains ' : 'costs ') + u(Math.abs(typicalDelta)) + '.';
+  const tail = '. In a bad year (P10) the result ' + (worstDelta >= 0 ? 'improves by ' : 'worsens by ') + u(Math.abs(worstDelta)) +
+    '. In a typical year it ' + (typicalDelta >= 0 ? 'gains ' : 'costs ') + u(Math.abs(typicalDelta)) + '.';
   if(row.kind === 'floor' && row.params.share === 0)
     return 'This floor keeps none of the upside, so it is a fixed ' + u(row.params.level - row.params.fee) + ' (a toll). You sold ' + u(upsideSold) +
       ' of average upside' + feeBit + ' for ' + u(downsideBought) + ' of downside protection' + tail;
