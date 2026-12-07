@@ -923,7 +923,7 @@ for(const theme of FLOW_THEMES){
     /in \d+ alarms|No alarms|Every alarm/.test(before));
   check('alarm(' + theme + '): labels model expectation separately from the seeded observation',
     /Model expectation/i.test(await page.locator('#verdictFine').innerText()) &&
-    /This seeded 1,000-case draw/i.test(await page.locator('#boxwrap').innerText()));
+    /1,000 cases, fixed seed/i.test(await page.locator('#boxwrap').innerText()));
   await page.locator('#threshold').evaluate(e => { e.value = '0.2'; e.dispatchEvent(new Event('input', {bubbles: true})); });
   await page.waitForTimeout(300);
   const after = (await page.locator('#verdictAlarm').innerText()).trim();

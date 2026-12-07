@@ -112,11 +112,11 @@ export function verdicts(counts, params){
   const alarms = tp + fp, reals = tp + fn;
   let alarm, alarmFig;
   if(alarms === 0){
-    alarm = 'No alarms at this threshold — and ' + reals +
-      (reals === 1 ? ' real issue sails' : ' real issues sail') + ' through.';
+    alarm = 'No alarms at this threshold. ' + reals +
+      (reals === 1 ? ' real issue is' : ' real issues are') + ' missed.';
     alarmFig = String(reals);
   } else if(fp === 0){
-    alarm = 'Every alarm here is real — no false positives at this threshold.';
+    alarm = 'Every alarm at this threshold is real. There are no false alarms.';
     alarmFig = 'Every alarm';              // no number to quote: the claim itself is the figure
   } else {
     alarmFig = inN(fp / alarms).text;
@@ -124,9 +124,9 @@ export function verdicts(counts, params){
   }
 
   let miss;
-  if(reals === 0) miss = 'No real issues in the room at this base rate.';
-  else if(fn === 0) miss = '…and every real issue trips an alarm.';
-  else miss = '…and ' + inN(fn / reals).text + ' real issues sails through.';
+  if(reals === 0) miss = 'There are no real issues at this base rate.';
+  else if(fn === 0) miss = 'Every real issue sets off an alarm.';
+  else miss = inN(fn / reals).text + ' real issues are missed.';
 
   const pct = x => Math.round(x * 100);
   // the "Expected:" line is ANALYTIC: sensitivity/specificity are detector
@@ -146,15 +146,15 @@ export function verdicts(counts, params){
 export function markdown(params, d, counts, v, href){
   const pct = x => Math.round(x * 100);
   const lines = [
-    '**Base-rate check** — base rate ' + pct(params.baseRate) + '%, d′ ' + params.dprime.toFixed(2) +
+    '**Alarm:** base rate ' + pct(params.baseRate) + '%, d′ ' + params.dprime.toFixed(2) +
       ', threshold ' + params.t.toFixed(2) + '.',
     '',
     '- ' + v.alarm,
     '- ' + v.miss.replace(/^…/, '') ,
-    '- Of 1,000: ' + counts.tp + ' true alarms, ' + counts.fp + ' false alarms, ' +
+    '- In 1,000 cases: ' + counts.tp + ' true alarms, ' + counts.fp + ' false alarms, ' +
       counts.fn + ' missed, ' + counts.tn + ' correctly quiet.',
     '- ' + v.fine,
   ];
-  if(href) lines.push('', '[Open in the base-rate playground](' + href + ')');
+  if(href) lines.push('', '[Open this model](' + href + ')');
   return lines.join('\n') + '\n';
 }

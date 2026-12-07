@@ -46,7 +46,7 @@ const product = [
   ['premortem', 'Premortem', 'Write the failure story, estimate its risks and decide which ones need action.', 'workshop', 'risk expected value register'],
   ['fermi', 'Fermi', 'Build a driver-tree estimate with ranges and see which assumptions matter.', 'calculator', 'estimation uncertainty sensitivity'],
   ['gauge', 'Gauge', 'Collect independent estimates, compare ranges and run another round.', 'workshop', 'delphi estimation calibration group'],
-  ['alarm', 'Alarm', 'Explore how base rates change the meaning of a supposedly accurate alarm.', 'model', 'probability false positives monitoring bayes'],
+  ['alarm', 'Alarm', 'See how the base rate changes the share of alarms that are false.', 'model', 'probability false positives monitoring bayes'],
   ['flow', 'Flow', 'Explore the relationship between work in progress, throughput and waiting time.', 'model', 'queues capacity little law'],
   ['signal-vs-noise', 'Signal vs noise', 'Respond to results that change at random and see how your actions add variation.', 'model', 'deming tampering regression mean'],
   ['paths', 'Paths', 'Map the questions inside a plan, what their answers buy and what happens either way.', 'artefact', 'decision learning uncertainty options'],
