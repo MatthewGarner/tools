@@ -159,15 +159,20 @@ async function copyPngRefuses(page){
    One name, so restoring both themes is a one-word edit rather than 22. */
 const FLOW_THEMES = ['light'];
 
-/* ---- landing: the front door at / (dev/pw/front-door.mjs holds its budgets); /product/ redirects into it ---- */
+/* ---- landing: the front door at / (dev/pw/front-door.mjs holds its budgets); /product/ redirects to it; /models/ holds the models ---- */
 if(!scope.focused){
   scope.unscoped();
   const {page, errors} = await freshPage('/product/');
-  check('landing: /product/ lands on the front door\'s Instruments', new URL(page.url()).pathname === '/' && new URL(page.url()).hash === '#instruments' && await page.getByRole('tab', {name: /Instruments/}).getAttribute('aria-selected') === 'true');
+  check('landing: /product/ lands on the front door', new URL(page.url()).pathname === '/' && await page.getByRole('heading', {level: 1, name: 'Tools'}).count() === 1);
   const instruments = TOOL_DIRS.filter(d => !BINDERS.includes(d));
-  await page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
-  check('landing: every staged tool is a card with its sketch and an Open link (46)', await page.locator('.door-card').count() === 46 && await page.locator('.door-card svg.sketch').count() === 46 && await page.locator('.door-card a.door-open').count() === 46);
-  check('landing: the instruments the page names are all Product tools', (await page.locator('[data-class="instruments"] a.door-open').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
+  check('landing: seven pictured tools in three jobs, eight more in a list, one row of links', await page.locator('.tools-group').count() === 3 && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-card svg.sketch').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && await page.locator('.tools-links a').count() === 4);
+  check('landing: the tools the page names are all Product tools', (await page.locator('.tools-card, .tools-more-list a').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
+  const models = await freshPage('/models/');
+  await models.page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
+  check('landing: every model is a card with its sketch and an Open link (24)', await models.page.locator('.door-card').count() === 24 && await models.page.locator('.door-card svg.sketch').count() === 24 && await models.page.locator('.door-card a.door-open').count() === 24);
+  check('landing: /models/ has two classes, Models (19) and Energy (5)', JSON.stringify(await models.page.locator('[role=tab] .door-tab-name').allTextContents()) === JSON.stringify(['Models', 'Energy']) && await models.page.locator('[data-class="models"] .door-card').count() === 19 && await models.page.locator('[data-class="energy"] .door-card').count() === 5);
+  check('landing: /models/ logged no console errors', models.errors.length === 0);
+  await models.page.close();
   const hrefs = await page.locator('main a[href^="/"]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')))]);
   for(const href of hrefs){
     const resp = await page.request.get(BASE + href);

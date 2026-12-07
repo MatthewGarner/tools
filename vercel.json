@@ -570,6 +570,11 @@
       "permanent": false
     },
     {
+      "source": "/models",
+      "destination": "/models/",
+      "permanent": false
+    },
+    {
       "source": "/lab",
       "destination": "/lab/",
       "permanent": false
@@ -736,12 +741,12 @@
     },
     {
       "source": "/product",
-      "destination": "/#instruments",
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/product/",
-      "destination": "/#instruments",
+      "destination": "/",
       "permanent": false
     }
   ]

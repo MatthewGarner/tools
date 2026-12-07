@@ -5,6 +5,7 @@ export const SUITE_PAGES = [
   {page:'404.html',section:'explore',catalogue:true,file:true},
   {page:'explore',section:'explore',catalogue:true},
   {page:'home',section:'tools',catalogue:true},
+  {page:'models',section:'tools',catalogue:true},
   ...TOOL_DIRS.map(page=>({page,section:'tools'})),
   {page:'energy',section:'energy',catalogue:true},
   ...ENERGY_TOOL_DIRS.map(page=>({page:'energy/'+page,section:'energy'})),

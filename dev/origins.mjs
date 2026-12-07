@@ -109,12 +109,12 @@ export function energyRedirectSources(){
    URLs then resolve at the site root. Canonicalise every bare tool URL before
    that filesystem handling happens; this applies to previews too. */
 export function toolRedirectSources(){
-  return [...TOOL_DIRS.map(name => '/' + name),'/explore','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES];
+  return [...TOOL_DIRS.map(name => '/' + name),'/explore','/models','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES];
 }
 
-/* The old Product index is now a room of the front door. Both spellings redirect, because
+/* The old Product index is gone: its tools are on the front door. Both spellings redirect, because
    Vercel matches `/product` and `/product/` as different sources. */
-export const PRODUCT_REDIRECT_TARGET = '/#instruments';
+export const PRODUCT_REDIRECT_TARGET = '/';
 export function legacyRedirects(){
   return ['/product', '/product/'].map(source => ({source, destination: PRODUCT_REDIRECT_TARGET, permanent: false}));
 }

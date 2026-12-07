@@ -66,7 +66,7 @@ test('energy tool paths redirect bare → trailing-slash (no-slash asset-404 bug
 });
 
 test('every tools-origin page redirects bare → trailing-slash before relative assets load', () => {
-  assert.deepEqual(toolRedirectSources(), [...TOOL_DIRS.map(name => '/' + name),'/explore','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES]);
+  assert.deepEqual(toolRedirectSources(), [...TOOL_DIRS.map(name => '/' + name),'/explore','/models','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES]);
   const inVercel = (vercel.redirects || []).filter(r => toolRedirectSources().includes(r.source));
   const expected = toolRedirectSources().map(source => ({
     source, destination: source + '/', permanent: false,
@@ -76,8 +76,8 @@ test('every tools-origin page redirects bare → trailing-slash before relative 
 
 test('the old Product index redirects to the front door in both spellings, and is the last redirect rows', () => {
   assert.deepEqual(legacyRedirects(), [
-    {source: '/product', destination: '/#instruments', permanent: false},
-    {source: '/product/', destination: '/#instruments', permanent: false}]);
+    {source: '/product', destination: '/', permanent: false},
+    {source: '/product/', destination: '/', permanent: false}]);
   assert.deepEqual(vercel.redirects.slice(-2), legacyRedirects());
   assert.deepEqual(vercelRedirects().slice(-2), legacyRedirects());
 });
