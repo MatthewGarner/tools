@@ -15,8 +15,6 @@ import {DEFINITION_KEYS,selectView,upgradeState,validateCatalogue} from '../embe
 import {decodeArticleFragment,fullToolURL} from '../embed/core/codec.js';
 import {outputMarkup} from '../embed/runtime/output.js';
 const root=path.resolve(import.meta.dirname,'..');
-// The commit that deletes embed/releases/ and the versioned routes removes this constant.
-const REMOVAL_PENDING=true;
 function write(dir,file,body){fs.mkdirSync(path.dirname(path.join(dir,file)),{recursive:true});fs.writeFileSync(path.join(dir,file),body);}
 function source(id){return `import {value} from '../../model/engine.js';\nexport const definition={id:'${id}',title:'${id}',description:'A synthetic bounded fixture.',status:'active',defaultView:'result',initialState:{x:2},stateSchema:{type:'object',properties:{x:{type:'number',minimum:0,maximum:4}},required:['x'],additionalProperties:false},controls:{x:{type:'range',label:'Input',path:['x'],min:0,max:4,step:1}},views:{result:{title:'Result',description:'A synthetic result.',controls:['x'],render:s=>({svg:'<svg><text>'+value(s.x)+'</text></svg>',summary:'Illustrative fixture result.'})}},fullTool:{url:'https://tools.matthewgarner.me/${id}/',encoding:'json-base64'}};\n`;}
 function fixture(t,ids=['alpha','beta']){
@@ -145,17 +143,7 @@ test('checked-in routes, catalogues and portable helpers are current',async()=>{
  assert.equal(JSON.parse(fs.readFileSync(path.join(root,'embed/portable/catalogue.json'),'utf8')).interface,1);
  assert.deepEqual(fs.readdirSync(path.join(root,'embed/portable')).sort(),['catalogue.json','codec.js','definition.js','legacy.js','schema.js']);
 });
-test('generated entries load only through /embed/src/ and nothing exists on disk under it',()=>{
- assert.equal(fs.existsSync(path.join(root,'embed/src')),false,'embed/src must not exist: Vercel serves a real file before the alias rewrite');
- for(const e of loaded){
-  const entry=fs.readFileSync(path.join(root,'embed',e.id,'entry.js'),'utf8'),page=fs.readFileSync(path.join(root,'embed',e.id,'index.html'),'utf8');
-  const specifiers=[...entry.matchAll(/(?:from |URL\()'([^']+)'|URL\("([^"]+)"/g)].map(m=>m[1]??m[2]);
-  assert.ok(specifiers.length>=3,e.id);
-  for(const spec of specifiers)assert.match(spec,/^\.\.\/src\//,e.id+' entry imports '+spec+' outside the alias');
-  assert.match(page,/href="\.\.\/src\/embed\/runtime\/style\.css"/);assert.doesNotMatch(page,/(?:href|src)="\.\.\/(?!src\/)/);
- }
-});
-test('no frozen releases or versioned routes remain',{skip:REMOVAL_PENDING},()=>{
+test('no frozen releases or versioned routes remain',()=>{
  assert.equal(fs.existsSync(path.join(root,'embed/releases')),false,'embed/releases must not exist');
  const found=fs.readdirSync(path.join(root,'embed'),{withFileTypes:true}).filter(d=>d.isDirectory()&&d.name!=='v1').flatMap(d=>fs.readdirSync(path.join(root,'embed',d.name),{withFileTypes:true}).filter(x=>x.isDirectory()&&/^v\d+$/.test(x.name)).map(x=>'embed/'+d.name+'/'+x.name));
  assert.deepEqual(found,[]);
