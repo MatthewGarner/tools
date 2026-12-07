@@ -198,7 +198,7 @@ export function parse(text){
         id = suggestId(id, kind);
         warn(ln, kind + ' id "' + start.rawId + '" is not a valid id: use one word of letters, digits, - or _. Read as "' + id + '"; write "' + kind + ' ' + id + ': …" to remove this warning.');
       }
-      if(collection.some(node => node.id === id)){ warn(ln, 'duplicate ' + kind + ' id "' + id + '" — use a unique id. This ' + kind + ' and its fields were ignored.'); blockIgnored = true; continue; }
+      if(collection.some(node => node.id === id)){ warn(ln, 'duplicate ' + kind + ' id "' + id + '". Use a unique id. This ' + kind + ' and its fields were ignored.'); blockIgnored = true; continue; }
       block = {kind, id, label, srcLine: ln, fields: {}, ...Object.fromEntries(BLOCK_FIELDS[kind].map(key => [key, '']))};
       if(kind !== 'option') block.reference = classifyReference('');
       if(kind === 'review') block.previousReference = classifyReference('');
@@ -217,10 +217,10 @@ export function parse(text){
       if(ENUMS[key]){
         const option = val.toLowerCase().replace(/[\s_]+/g, '-');
         if(ENUMS[key].includes(option)) model[property] = option;
-        else warn(ln, 'unknown ' + key + ' "' + val + '" — options: ' + ENUMS[key].join(', '));
+        else warn(ln, 'unknown ' + key + ' "' + val + '". Options: ' + ENUMS[key].join(', '));
       }else if(key === 'palette'){
         if(PALETTE_NAMES.includes(val.toLowerCase())) model.palette = val.toLowerCase();
-        else warn(ln, 'unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+        else warn(ln, 'unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }else if(key === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
         else warn(ln, 'accent "' + val + '" is not a colour. Use a 6-digit hex like #C05621.');
@@ -256,7 +256,7 @@ export function parse(text){
     if(laneM){ lane = laneM[1].trim(); head = laneM[2].trim(); }
     if(!head){ warn(ln, 'an exhibit needs a label before its ->'); continue; }
     const {tool, live} = classifyUrl(url);
-    if(!live) warn(ln, 'not a suite tool URL — kept as a dead exhibit (link one of the tools, e.g. /fermi/#…)');
+    if(!live) warn(ln, 'not a suite tool URL. Kept as a dead exhibit (link one of the tools, e.g. /fermi/#…)');
     model.exhibits.push({lane, label: head, url, note, tool, live, srcLine: ln});
     if(lane && !model.lanes.includes(lane)) model.lanes.push(lane);
   }
@@ -277,7 +277,7 @@ export function parse(text){
 
   const vRaw = model.verdict == null ? '' : String(model.verdict).trim();
   if(model.status === 'decided' && (vRaw === '' || vRaw.toLowerCase() === 'off'))
-    model.warnings.push('a decided case states its verdict — add a verdict: line (or set status: open)');
+    model.warnings.push('a decided case states its verdict. Add a verdict: line (or set status: open)');
   if(model.status === 'decided' && (model.options.length || model.claims.length || model.reviews.length) && !model.decision)
     model.warnings.push('state the authorised scope in decision:; decided does not mean every open question is resolved');
   return model;

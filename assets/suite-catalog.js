@@ -51,7 +51,7 @@ const product = [
   ['signal-vs-noise', 'Signal vs noise', 'Respond to noisy results and see how interventions can amplify the variation.', 'model', 'deming tampering regression mean'],
   ['paths', 'Paths', 'Map the questions inside a plan, what their answers buy and what happens either way.', 'artefact', 'decision learning uncertainty options'],
   ['proxy', 'Proxy Hunt', 'Stress-test whether pressure on a metric can harm the outcomes it is meant to serve.', 'artefact', 'measurement incentives goodhart'],
-  ['case', 'Case file', 'Bring tool links, a decision question and a verdict together in one case.', 'binder', 'evidence decision exhibits'],
+  ['case', 'Case file', 'Collect tool links, a decision question and a verdict in one case.', 'binder', 'evidence decision exhibits'],
 ].map(([route, title, description, type, keywords]) => {
   const id = `product:${route}`;
   return { id, route, title, description, type, keywords, domains: ['alarm','flow','signal-vs-noise','why','wardley'].includes(route)?['product','systems']:['product'], maturity: 'established', status: 'active', source: 'product',

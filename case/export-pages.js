@@ -168,9 +168,9 @@ export function exportCasePages(model,ctx={}) {
     }
   }
   if(columns.length&&columns.every(bs=>bs.every(b=>b.y+b.lines.length*b.step<=bottom))){
-    const page=makePage('Alternatives');
+    const page=makePage('Options');
     for(const [i,bs] of columns.entries()){for(const b of bs)put(page,b);if(i)page.rules.push({x:bs[0].x-16,y:top,x2:bs[0].x-16,y2:bottom,role:'border'});}
-  }else addRecords('Alternatives',options);
+  }else addRecords('Options',options);
   addRecords('Decision history',records.reviews);
   addRecords('Supporting exhibits',records.exhibits);
   for(const page of pages){
