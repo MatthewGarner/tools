@@ -39,7 +39,7 @@ try{
   await page.getByRole('button',{name:/^Appearance:/}).click();await page.locator('html[data-theme="light"]').waitFor();
   await page.locator('[data-mg-theme-reset]').click();await page.reload();
   assert.equal(await page.evaluate(()=>localStorage.getItem('mg:appearance')),null,'system reset does not resurrect the old preference');
-  await page.getByRole('link',{name:'Backup & restore'}).click();
+  await page.getByRole('link',{name:'Backup and restore'}).click();
   assert.equal(new URL(page.url()).origin,old,'backup stays with the old origin storage');
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download saved work',exact:true}).click();
   const file=await (await download).path();const archive=JSON.parse(readFileSync(file,'utf8'));

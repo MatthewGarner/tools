@@ -39,7 +39,7 @@ export function mountWorkLibrary(shelf,scope,onFilter,headingText='Your work'){
     more.hidden=visible.length<=3;more.textContent=expanded?'Show less work':`Show all work (${visible.length})`;more.setAttribute('aria-expanded',String(expanded));
   }
   function refresh(){
-    try{const result=readNativeWork(localStorage,{scope,pathname:location.pathname}), organised=decorateWork(localStorage,result.records);records=organised.records;issue=result.unreadable.length||organised.unreadable.length?'Some saved work or its organisation could not be listed. Open its tool or use Backup & restore to recover it.':'';}
+    try{const result=readNativeWork(localStorage,{scope,pathname:location.pathname}), organised=decorateWork(localStorage,result.records);records=organised.records;issue=result.unreadable.length||organised.unreadable.length?'The tool cannot list some saved work or its organisation. Open its tool or use Backup and restore to recover it.':'';}
     catch{records=[];issue='Browser storage is unavailable. Allow site storage to find your work.';}
     render();
   }

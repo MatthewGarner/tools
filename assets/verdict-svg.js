@@ -110,7 +110,7 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
       out.push('<rect' + box + ' data-edit="verdictedit" data-line="-1" data-raw="' +
         esc(edit.raw || '') + '"/>');
       out.push('<rect' + box + ' style="cursor:pointer" data-edit="verdict" data-line="-1" data-raw=""' +
-        btnAttrs('Verdict — edit, copy, or switch it off') + '/>');
+        btnAttrs('Edit, copy or turn off the verdict') + '/>');
     } else {
       out.push('<rect' + box + ' style="cursor:pointer" data-copy="verdict"' +
         btnAttrs('Copy the verdict') + '/>');

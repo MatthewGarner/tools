@@ -8,7 +8,7 @@ export function mountAssistantItems({tool, editor, warns = document.getElementBy
   if(copyOnly) return mountCopyOnly(tool);   // Rank: a table goes into the page's own paste box, so there is no source to paste into
   let copy, paste, unread;
   const loadCopy = () => (copy ||= import('./assistant-copy.js')), loadPaste = () => (paste ||= import('./assistant-paste.js'));
-  const failed = () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; };
+  const failed = () => { document.querySelector('.tool-status').textContent = 'The tool cannot load that. Reload and try again.'; };
   document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && (loadCopy().catch(() => {}), loadPaste().catch(() => {})));
   offer({items: {
     'copy-syntax': () => loadCopy().then(m => m.copyBrief(tool), failed),
@@ -35,5 +35,5 @@ function mountCopyOnly(tool){
   let copy;
   const load = () => (copy ||= import('./assistant-copy.js'));
   document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && load().catch(() => {}));
-  offer({items: {'copy-syntax': () => load().then(m => m.copyBrief(tool), () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; })}});
+  offer({items: {'copy-syntax': () => load().then(m => m.copyBrief(tool), () => { document.querySelector('.tool-status').textContent = 'The tool cannot load that. Reload and try again.'; })}});
 }

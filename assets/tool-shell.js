@@ -124,10 +124,10 @@ function init(row){
   const lazy = async fn => {
     let loaded;
     try{ loaded = await import('./tool-work.js'); }
-    catch{ status.textContent = 'Could not load that. Reload and try again.'; return; }
+    catch{ status.textContent = 'The tool cannot load that. Reload and try again.'; return; }
     /* a bug inside the panel is not a load failure: say so, and keep the error visible in the console */
     try{ await fn(loaded); }
-    catch(error){ status.textContent = 'Something went wrong opening that.'; console.error(error); }
+    catch(error){ status.textContent = 'The tool cannot open that. Details are in the browser console.'; console.error(error); }
   };
   const work = section => lazy(m => m.openWork({name, caps, opener: summary, status, section, workspaces: row.dataset.workspaces}));
   const run = {

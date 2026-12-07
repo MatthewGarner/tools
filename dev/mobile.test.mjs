@@ -183,7 +183,7 @@ test('rememberSource saves a changed document and says once, through the status 
   mod.rememberSource('x-src', 'C', store);
   mod.rememberSource('x-src', 'D', store);
   assert.equal(notes.length, 1);                          // said once, not on every keystroke
-  assert.match(notes[0].note, /could not keep/i);
+  assert.match(notes[0].note, /cannot keep the draft/i);
   full = false;
   mod.rememberSource('x-src', 'E', store);
   full = true;

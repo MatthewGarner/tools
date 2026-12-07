@@ -69,7 +69,7 @@ export function rememberSource(key, text, storage){
     _failed = false;
     return true;
   }catch(e){
-    if(!_failed){ _failed = true; note('Could not keep this draft in this browser. Export the source to keep a copy.'); }
+    if(!_failed){ _failed = true; note('This browser cannot keep the draft. Export the source to keep a copy.'); }
     return false;
   }
 }

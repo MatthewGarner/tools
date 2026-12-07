@@ -156,7 +156,7 @@ try{
  for(const dark of [false,true]){
   const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},reducedMotion:'reduce',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.goto(BASE+'/timeline/#'+enc(source),{waitUntil:'networkidle'});await ready(p,6);
-  await p.evaluate(()=>{document.querySelector('.tool-status').textContent='Source replaced (8 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 7 warnings: open the source to read them.';});
+  await p.evaluate(()=>{document.querySelector('.tool-status').textContent='Source replaced (8 lines). The tool did not read most of it as Timeline syntax. Undo restores the earlier source. 7 warnings: open the source to read them.';});
   await p.getByRole('button',{name:'Inspect milestone: Privacy audit',exact:true}).click();await p.locator('#inspector').waitFor({state:'visible'});
   await p.locator('#inspector').evaluate(el=>{el.scrollTop=el.scrollHeight;});
   await p.waitForTimeout(150);

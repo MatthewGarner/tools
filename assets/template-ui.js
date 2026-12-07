@@ -1,7 +1,7 @@
 import {templateStore} from './template-store.js';
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const button=(text,action)=>{const el=node('button',text);el.type='button';el.addEventListener('click',action);return el;};
-const failure=error=>error?.name==='QuotaExceededError'?'Browser storage is full. Nothing was saved. Export work or free some space.':error?.name==='SecurityError'?'Browser storage is unavailable. Export work to keep it.':error.message||'Could not use templates.';
+const failure=error=>error?.name==='QuotaExceededError'?'Browser storage is full. Nothing was saved. Export work or free some space.':error?.name==='SecurityError'?'Browser storage is unavailable. Export work to keep it.':error.message||'The tool cannot use templates.';
 
 export function createTemplates({scope,tool,format,capture,restore,blank:initialBlank,examples,name=()=>'',notice=()=>{},beforeStart,description='',place='Templates',manager}) {
   const store=()=>templateStore(localStorage,scope,tool,place);
@@ -33,7 +33,7 @@ export function createTemplates({scope,tool,format,capture,restore,blank:initial
       if(blank)actions.append(button('Start blank',async()=>{try{if(await blank()!==false)close();}catch(error){fail(error);}}));
       if(examples)actions.append(button('Browse examples',()=>{close();examples();}));
       actions.append(button(blank?'Use blank as default':'Clear default',()=>{try{collection.clearDefault();draw();}catch(error){fail(error);}}));body.append(actions);
-      if(issues.length)body.append(node('p',`${issues.length} unreadable template${issues.length===1?'':'s'} kept for recovery. Export a browser backup before replacing any data.`));
+      if(issues.length)body.append(node('p',`${issues.length} unreadable template${issues.length===1?'':'s'} kept for recovery. Export a browser backup before you replace any data.`));
       if(!items.length)body.append(node('p','Save your own headings, criteria or settings as a reusable starting point.'));
       const list=node('ul',null,'mg-template-list');
       for(const item of items){const row=node('li'),heading=node('strong',item.name),meta=node('span',selected?.id===item.id?'Default starting point':'Saved starting point','mg-template-note'),controls=node('div',null,'mg-template-actions');
@@ -44,7 +44,7 @@ export function createTemplates({scope,tool,format,capture,restore,blank:initial
   }
   function open(){
     if(manager)return manager();
-    opener=document.activeElement;dialog=node('dialog',null,'mg-template-dialog');const heading=node('h2','Your templates'),intro=node('p','Saved in this browser. Each start makes a separate copy; later edits leave the template unchanged.'+(description?' '+description:''),'mg-template-note'),error=node('p'),body=node('div',null,'mg-template-body');
+    opener=document.activeElement;dialog=node('dialog',null,'mg-template-dialog');const heading=node('h2','Your templates'),intro=node('p','Saved in this browser. Each start makes a separate copy. Later edits do not change the template.'+(description?' '+description:''),'mg-template-note'),error=node('p'),body=node('div',null,'mg-template-body');
     heading.id=`${tool}-templates-title`;dialog.setAttribute('aria-labelledby',heading.id);error.setAttribute('role','alert');dialog.append(heading,intro,error,body,button('Close',close));
     dialog.addEventListener('close',()=>{dialog.remove();dialog=null;if(opener?.isConnected)opener.focus();});document.body.append(dialog);draw();dialog.showModal();
   }

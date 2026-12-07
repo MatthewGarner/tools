@@ -5,7 +5,7 @@
 export function pasteStatus({lines, warnings = 0, listVisible = true, canOpen = false, unread = false, name = ''}){
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
   return `Source replaced (${plural(lines, 'line')}).` +
-    (unread ? ` Most of it was not read as ${name} syntax.` : '') +
-    ' Undo brings the last one back.' +
+    (unread ? ` The tool did not read most of it as ${name} syntax.` : '') +
+    ' Undo restores the earlier source.' +
     (warnings ? ` ${plural(warnings, 'warning')}${listVisible || !canOpen ? '.' : ': open the source to read them.'}` : '');
 }

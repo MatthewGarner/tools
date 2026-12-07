@@ -1,4 +1,4 @@
-/* "Most of this was not read": a document pasted into a tool that is not its syntax. Each parser lists what it
+/* "The tool did not read most of this": a document pasted into a tool that is not its syntax. Each parser lists what it
    could not place as `line N: …` (or `lines N-M: …`); when those warnings cover more than half of the lines that
    carry content, the page points at File > Copy syntax for an assistant. Pure; the page lists the warnings as text,
    so the text is what is read. */
@@ -41,7 +41,7 @@ export const unreadMeasure = (tool, unreadLines, unreadWarnings) =>
 export const proseOnly = (source, numbers) => { const lines = String(source ?? '').split(/\r?\n/); return numbers.filter(n => isProse(lines[n - 1] ?? '')); };
 
 export const UNREAD_NOTE = name =>
-  `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;
+  `The tool did not read most of this as ${name} syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.`;
 
 const SPAN = /^lines?\s+(\d+)(?:\s*[-–—]\s*(\d+))?\s*:\s*/i;
 const textOf = w => typeof w === 'string' ? w : w?.message ?? (w?.line ? `line ${w.line}: ${w.msg}` : w?.msg ?? '');

@@ -730,7 +730,7 @@ for(const {path, hash, label} of [
   const errors = trackErrors(page);
   await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
   await page.waitForTimeout(600);
-  const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+  const LONG = 'Source replaced (500 lines). The tool did not read most of it as Timeline syntax. Undo restores the earlier source. 12 warnings: open the source to read them.';
   const r = await page.evaluate(LONG => {
     const status = document.querySelector('.tool-status');
     status.textContent = LONG;
@@ -764,7 +764,7 @@ for(const {path, label} of [
   const page = await ctx.newPage();
   await page.goto(BASE + path, {waitUntil: 'networkidle'});
   await page.waitForTimeout(700);
-  const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 12 warnings: open the source to read them.';
+  const LONG = 'Source replaced (500 lines). The tool did not read most of it as Timeline syntax. Undo restores the earlier source. 12 warnings: open the source to read them.';
   const r = await page.evaluate(LONG => {
     const status = document.querySelector('.tool-status');
     status.textContent = LONG;
