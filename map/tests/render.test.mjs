@@ -277,10 +277,9 @@ test('crowded stack keeps direct claims while reserving distinct 44px menu plane
 
 /* ---------- Swiss 6b: metrics row + verdict block ---------- */
 
-test('metrics row: model title then readout.js counts, uppercase and letterspaced', () => {
+test('no counts row: the page shows none, so the export draws none', () => {
   const svg = run('preset: assumptions\ntitle: Lantern bets\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
-  assert.match(svg, /font-weight="500" letter-spacing="1\.8" fill="#667">3 OF 4 PLACED · 2 ZONES OCCUPIED · 2 FLAGGED</);
-  assert.match(svg, /letter-spacing="1\.8"/);
+  assert.doesNotMatch(svg, /\d OF \d PLACED|ZONES OCCUPIED/);
 });
 
 test('metrics row is gone without a title (the minimal header keeps its own shape)', () => {

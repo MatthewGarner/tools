@@ -5,7 +5,7 @@ import {PALETTES, scheme} from '../assets/series.js';
 import {esc, editTarget, btnAttrs} from '../assets/svg.js';
 import {clipLines} from '../assets/clip-lines.js';
 import {effectiveBoundaries, labelAnchors} from './zones.js';
-import {svgMetrics, svgVerdict} from '../assets/verdict-svg.js';
+import {svgVerdict} from '../assets/verdict-svg.js';
 import {layoutPlaced, measuredLines, sourceItems} from './layout.js';
 
 const FONT = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif';
@@ -204,9 +204,9 @@ function narrow(model,resolved,ro,ctx,C,diff){
 
 export function renderZoneAtlas(model,resolved,ro,ctx,diff=null){
   const C=palette(model,ctx); if(ctx.width&&ctx.width<520)return narrow(model,resolved,ro,ctx,C,diff);
-  const out=[],measure=ctx.measure,edit=!!ctx.edit,p=30,planeX=72,planeY=model.title?78:28,planeW=820,planeH=540,marginX=920,marginW=284,W=1234;
+  const out=[],measure=ctx.measure,edit=!!ctx.edit,p=30,planeX=72,planeY=model.title?60:28,planeW=820,planeH=540,marginX=920,marginW=284,W=1234;
   const title=model.title?titleLines(model.title,'700 24px '+DISPLAY,1174,measure):[];
-  const y=title.length?78+Math.max(0,title.length-1)*27:28;
+  const y=title.length?60+Math.max(0,title.length-1)*27:28;
   const geom=drawPlane(out,model,resolved,C,planeX,y,planeW,planeH,edit),flags=flagSet(ro),records=sourceItems(model,ro);
   if(diff)for(const ghost of diff.ghosts){const gx=geom.px(ghost.from[0]),gy=geom.py(ghost.from[1]),tx=geom.px(ghost.to[0]),ty=geom.py(ghost.to[1]);out.push('<line x1="'+n(gx)+'" y1="'+n(gy)+'" x2="'+n(tx)+'" y2="'+n(ty)+'" stroke="'+C.muted+'" stroke-width="1" stroke-dasharray="3 4"/><circle cx="'+n(gx)+'" cy="'+n(gy)+'" r="4" fill="none" stroke="'+C.muted+'" stroke-dasharray="2 2"/>');}
   const planArgs={planeX,planeY:y,planeW,planeH,measure,font:'650 12px '+FONT,maxLabelW:184,zoneObstacles:geom.obstacles,interactionHeight:44};
@@ -219,6 +219,5 @@ export function renderZoneAtlas(model,resolved,ro,ctx,diff=null){
   if(ro.verdict){const block=svgVerdict({x:p,y:verdictY,width:W-p*2,line:ro.verdict,fig:ro.verdictFig,ink:C.ink,muted:C.muted,brandText:C.brandText||C.ink,font:DISPLAY,measure,size:24,scale:1,edit:edit?{raw:model.verdict??''}:undefined});out.push(block.svg);end=verdictY+block.height+24;}
   const H=Math.ceil(end),slideScale=ctx.slide?1.35:1,physicalW=Math.round(W*slideScale),physicalH=Math.round(H*slideScale),start=['<svg data-map-layout="zone-atlas" xmlns="http://www.w3.org/2000/svg" width="'+physicalW+'" height="'+physicalH+'" viewBox="0 0 '+W+' '+H+'" font-family="'+FONT+'">','<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>'];
   title.forEach((line,index)=>start.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+(36+index*27)+'" font-family="'+DISPLAY+'" font-size="24" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
-  if(title.length&&model.items.length)start.push(svgMetrics({x:p,y:55+Math.max(0,title.length-1)*27,model:'',counts:ro.counts||[],ink:C.ink,muted:C.muted,font:FONT,scale:1}));
   return start.concat(out,['</svg>']).join('');
 }

@@ -3,7 +3,7 @@
 import {PALETTES, scheme} from '../assets/series.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 import {esc, btnAttrs, wrapText} from '../assets/svg.js';
-import {svgVerdict, svgMetrics} from '../assets/verdict-svg.js';
+import {svgVerdict} from '../assets/verdict-svg.js';
 import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
@@ -38,12 +38,6 @@ function values(model){
     range: v => !v ? '' : v.lo === v.hi ? money(v.lo) : money(v.lo) + ' … ' + money(v.hi),
     prob: p => p == null ? '' : p === 'rest' ? 'rest' : p.lo === p.hi ? 'p=' + Number(p.lo.toPrecision(3)) : 'p=' + Number(p.lo.toPrecision(3)) + '–' + Number(p.hi.toPrecision(3)),
   };
-}
-function counts(root){
-  let nodes = 0, leaves = 0;
-  (function walk(x){ nodes++; if(!x.children.length) leaves++; else x.children.forEach(walk); })(root);
-  const opts = root.kind === 'decision' ? root.children.length : 0;
-  return [opts ? opts + (opts === 1 ? ' option' : ' options') : '', leaves + (leaves === 1 ? ' outcome' : ' outcomes'), nodes + ' nodes'].filter(Boolean);
 }
 function topLines(root){
   const out = new Map();
@@ -92,9 +86,7 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
   lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family=\'' + SERIF + '\' font-size="' + titleSize + '" font-weight="700" fill="' + C.ink + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
   if(!lines.length) y = presentation ? 54 : 20;
   out.push('<text x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + (presentation ? 18 : 11) + '" fill="' + C.muted + '">' + (ctx.today || new Date().toISOString().slice(0, 10)) + '</text>');
-  const metricsY = y + (presentation ? 12 : 1);
-  out.push(svgMetrics({x:pad, y:metricsY, model:'', counts:counts(model.root), ink:C.ink, muted:C.muted, font:String(SANS), scale:presentation ? 1.7 : 1}));
-  const vy = metricsY + (presentation ? 54 : 18), vp = verdictParts(model, results);
+  const vy = y + (presentation ? 6 : 4), vp = verdictParts(model, results);
   if(!vp.line) return {svg:out.join(''), h:vy + 10};
   const block = svgVerdict({x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,
     brandText:C.brandText || C.ink, font:String(SANS), measure:ctx.measure, size:presentation ? 28 : 24,
