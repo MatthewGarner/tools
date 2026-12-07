@@ -12,14 +12,14 @@ const metaKey = record => WORK_META_PREFIX + workFamily(record.key) + ':' + work
 export function readWorkMeta(storage, record) {
   const raw = storage.getItem(metaKey(record));
   if (raw === null) return {};
-  let value; try { value = JSON.parse(raw); } catch { throw Error('Work organisation needs recovery. Use Backup & restore before replacing it.'); }
+  let value; try { value = JSON.parse(raw); } catch { throw Error('Work organisation needs recovery. Use Backup and restore before you replace it.'); }
   if (!object(value) || value.v !== 1 || value.ref !== record.id ||
       (value.name !== undefined && (typeof value.name !== 'string' || !value.name.trim() || value.name.length > 160)) ||
       (value.pinned !== undefined && typeof value.pinned !== 'boolean') ||
       (value.archived !== undefined && typeof value.archived !== 'boolean') ||
       (value.updatedAt !== undefined && (!Number.isSafeInteger(value.updatedAt) || value.updatedAt <= 0)) ||
       (value.fingerprint !== undefined && typeof value.fingerprint !== 'string'))
-    throw Error('Work organisation needs recovery. Use Backup & restore before replacing it.');
+    throw Error('Work organisation needs recovery. Use Backup and restore before you replace it.');
   return value;
 }
 export function organiseWork(storage, record, change) {

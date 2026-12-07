@@ -67,15 +67,15 @@ test('svgMetrics scales its type and tracking together', () => {
   assert.match(s, /letter-spacing="3.6"/);
 });
 
-test('svgVerdict emits the kicker, the display line and exactly one brand tspan', () => {
+test('svgVerdict emits the display line and exactly one brand tspan, with no label above it', () => {
   const {svg, height} = svgVerdict({x: 36, y: 92, width: 480,
     line: 'All 4 lanes by 15 Nov ≈ 33% — promise 4 Jan 2027.', fig: '≈ 33%',
     ...C, font: FONT, measure});
-  assert.match(svg, /letter-spacing="1.8" fill="#6B6B68">VERDICT<\/text>/);
+  assert.ok(!svg.includes('VERDICT'), 'the page shows no label, so the export draws none');
   assert.match(svg, /font-size="24" font-weight="700" letter-spacing="-0.36"/);
   assert.equal((svg.match(/<tspan class="vfig" fill="#D62015">/g) || []).length, 1);
   assert.match(svg, /<tspan class="vfig" fill="#D62015">≈ 33%<\/tspan>/);
-  assert.ok(height > 30, 'block advances past the kicker');
+  assert.equal(height % 32, 10, 'the first baseline is 10px below y, then one 32px advance a line');
 });
 
 test('svgVerdict marks the figure once even when the text repeats it', () => {
@@ -89,10 +89,9 @@ test('svgVerdict wraps at min(width, 820) and advances 32px a line at 24px', () 
   const {svg, height} = svgVerdict({x: 0, y: 0, width: 300, line: long, fig: '', ...C,
     font: FONT, measure});
   const ys = [...svg.matchAll(/<text xml:space="preserve" x="0" y="(-?[\d.]+)"/g)].map(m => +m[1]);
-  assert.ok(ys.length >= 4, 'wraps into several lines');
-  assert.equal(ys[0], 0, 'kicker sits on the given baseline');
-  assert.equal(ys[1], 30, 'first verdict line is 30px below the kicker');
-  assert.equal(ys[2] - ys[1], 32, 'line advance is 32px at 24px type');
+  assert.ok(ys.length >= 3, 'wraps into several lines');
+  assert.equal(ys[0], 10, 'the first line puts its capitals where a label above it would start');
+  assert.equal(ys[1] - ys[0], 32, 'line advance is 32px at 24px type');
   assert.equal(height, ys[ys.length - 1] + 32);
 });
 

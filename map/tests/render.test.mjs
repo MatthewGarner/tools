@@ -287,9 +287,9 @@ test('metrics row is gone without a title (the minimal header keeps its own shap
   assert.doesNotMatch(run('preset: assumptions\nA @ 20,80'), /PLACED/);
 });
 
-test('verdict block: VERDICT kicker and one restrained shared key figure', () => {
+test('verdict block: no label above it and one restrained shared key figure', () => {
   const svg = run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
-  assert.match(svg, />VERDICT</);
+  assert.doesNotMatch(svg, />VERDICT</);
   assert.match(svg, /font-size="24" font-weight="700"/);
   assert.match(svg, /<tspan class="vfig" fill="#D62015">2 of 3<\/tspan>/,
     'the verdict may carry exactly one shared key figure, never decorative field chrome');
@@ -367,13 +367,14 @@ test('small maps across core presets retain direct labels', () => {
 
 /* ---------- `verdict:` on the artefact (2026-07-31) ---------- */
 test('verdict: off drops the band from the readout', () => {
-  const svg = run('verdict: off\npreset: assumptions\ntitle: T\nA @ 20,80\nB @ 70,60');
-  assert.ok(!svg.includes('VERDICT'));
+  const svg = run('verdict: off\npreset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
+  assert.ok(run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD').includes('class="vfig"'), 'the same map with no verdict key draws the verdict line');
+  assert.ok(!svg.includes('class="vfig"'));
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
 });
 
 test('verdict: <text> replaces the tool line, keeping the anatomy', () => {
   const svg = run('verdict: We test A before anything else\npreset: assumptions\ntitle: T\nA @ 20,80\nB @ 70,60');
-  assert.ok(svg.includes('VERDICT'));
+  assert.ok(!svg.includes('VERDICT'));
   assert.ok(svg.includes('We test A before anything else'));
 });

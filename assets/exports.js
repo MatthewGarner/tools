@@ -17,8 +17,8 @@ export function flashButton(btn, msg, ms = 2000){
   }
   const rest = restingLabels.get(btn);
   clearTimeout(flashTimers.get(btn));
-  /* a success shows the short word; the guidance after the dash is for screen readers (and the page's status line) */
-  btn.textContent = /^(Copied|Saved)\b/.test(msg) ? msg.split(' — ')[0] : msg;
+  /* a success shows the short word; the guidance after the first sentence is for screen readers (and the page's status line) */
+  btn.textContent = /^(Copied|Saved)\b/.test(msg) ? msg.split('. ')[0].replace(/\.$/, '') : msg;
   if(btn.setAttribute) btn.setAttribute('aria-label', msg);
   flashTimers.set(btn, setTimeout(() => {
     flashTimers.delete(btn);
@@ -29,10 +29,10 @@ export function flashButton(btn, msg, ms = 2000){
 }
 
 const rasterMessage = error => {
-  if(error?.code === 'side' || error?.code === 'area') return 'PNG too large even at 1x — download SVG';
-  if(error?.code === 'dimensions' || error?.code === 'root') return 'PNG has no valid size — download SVG';
-  if(error?.code === 'decode' || error?.code === 'encode') return 'SVG could not be rasterised — download SVG';
-  return 'PNG could not be created — download SVG';
+  if(error?.code === 'side' || error?.code === 'area') return 'PNG too large, even at 1x. Download the SVG.';
+  if(error?.code === 'dimensions' || error?.code === 'root') return 'The PNG has no valid size. Download the SVG.';
+  if(error?.code === 'decode' || error?.code === 'encode') return 'The browser cannot make a PNG from this SVG. Download the SVG.';
+  return 'The PNG cannot be made. Download the SVG.';
 };
 
 const describe = (btn, description) => {
@@ -56,17 +56,17 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
   // label alone reverts after two seconds. Pages without one keep the label.
   const line = status || (typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null);
   const say = text => { if(line){ line.textContent = text || ''; line.hidden = !text; } };
-  const scaleNote = (plan, what) => plan.reduced ? `${what} at ${plan.scale}x, not 2x: the picture is too large for 2x in this browser.` : '';
+  const scaleNote = (plan, what) => plan.reduced ? `${what} at ${plan.scale}x, not 2x. The picture is too large for 2x in this browser.` : '';
   const flash = (btn, msg) => flashButton(btn, msg);
   const copyLabel = labels.copypng || 'Copy PNG';
   if(buttons.copypng && labels.copypng) buttons.copypng.textContent = copyLabel;
   describe(buttons.copypng, descriptions.copypng || (getCopy
-    ? 'Copy PNG — presentation summary'
-    : 'Copy PNG — full-detail artefact'));
-  describe(buttons.copyslide, descriptions.copyslide || 'Copy slide — a 16:9 presentation summary as a PNG');
-  describe(buttons.copymd, descriptions.copymd || 'Copy full-detail artefact as markdown');
-  describe(buttons.dlpng, descriptions.dlpng || 'Download full-detail PNG — available within the raster limit');
-  describe(buttons.dlsvg, descriptions.dlsvg || 'Download full-detail SVG — exhaustive at any supported size');
+    ? 'Copy a PNG of the presentation summary.'
+    : 'Copy a PNG with full detail.'));
+  describe(buttons.copyslide, descriptions.copyslide || 'Copy a 16:9 slide as a PNG.');
+  describe(buttons.copymd, descriptions.copymd || 'Copy the full detail as Markdown.');
+  describe(buttons.dlpng, descriptions.dlpng || 'Download a PNG with full detail. The PNG is available only inside the raster limit.');
+  describe(buttons.dlsvg, descriptions.dlsvg || 'Download an SVG with full detail. It works at any supported size.');
   if(buttons.dlsvg) buttons.dlsvg.addEventListener('click', () => {
     const svg = getSvg();
     if(svg) download(slug() + '.svg', new Blob([svg], {type: 'image/svg+xml'}));
@@ -77,13 +77,13 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
     const revert = buttonText(buttons.dlpng, 'PNG');
     say('');
     const plan = pngRasterPlan(svg);
-    const fail = msg => { flash(buttons.dlpng, msg, revert); say(msg + '.'); };
+    const fail = msg => { flash(buttons.dlpng, msg, revert); say(msg); };
     if(!plan.ok) return fail(rasterMessage(plan));
     svgToCanvas(svg, c => {
       try {
-        c.toBlob(b => { if(b){ download(slug() + '.png', b); say(scaleNote(plan, 'PNG saved')); } else fail('PNG could not be encoded — download SVG'); }, 'image/png');
+        c.toBlob(b => { if(b){ download(slug() + '.png', b); say(scaleNote(plan, 'PNG saved')); } else fail('The PNG cannot be made. Download the SVG.'); }, 'image/png');
       }catch(_){
-        fail('PNG could not be encoded — download SVG');
+        fail('The PNG cannot be made. Download the SVG.');
       }
     }, error => fail(rasterMessage(error)));
   });
@@ -91,10 +91,10 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
     const svg = source();
     const revert = buttonText(btn, label);
     say('');
-    const fail = msg => { flash(btn, msg, revert); say(msg + '.'); };
-    if(!svg) return fail(what + ' unavailable — download SVG');
+    const fail = msg => { flash(btn, msg, revert); say(msg); };
+    if(!svg) return fail(what + ' is unavailable. Download the SVG.');
     if(!navigator.clipboard || !window.ClipboardItem)
-      return fail('Clipboard unavailable — use Download');
+      return fail('The clipboard is unavailable. Use Download.');
     const plan = pngRasterPlan(svg);
     if(!plan.ok) return fail(rasterMessage(plan));
 
@@ -118,10 +118,10 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
       }, error => { rasterError = error; reject(error); }));
     try {
       navigator.clipboard.write([new ClipboardItem({'image/png': blobPromise})])
-        .then(() => { flash(btn, 'Copied — paste into your deck', revert); say(scaleNote(plan, 'PNG copied') || 'PNG copied — paste into your deck.'); })
-        .catch(() => fail(rasterError ? rasterMessage(rasterError) : 'Copy blocked — use Download'));
+        .then(() => { flash(btn, 'Copied. Paste it into your deck.', revert); say(scaleNote(plan, 'PNG copied') || 'PNG copied. Paste it into your deck.'); })
+        .catch(() => fail(rasterError ? rasterMessage(rasterError) : 'Copy blocked. Use Download.'));
     }catch(_){
-      fail('Copy blocked — use Download');
+      fail('Copy blocked. Use Download.');
     }
   });
   if(buttons.copypng) wireCopy(buttons.copypng, getCopy || getSvg, 'Copy PNG', copyLabel);
@@ -131,7 +131,7 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
     say('');
     if(!md || !navigator.clipboard){ flash(buttons.copymd, 'Clipboard unavailable'); return say('Clipboard unavailable.'); }
     navigator.clipboard.writeText(md)
-      .then(() => { flash(buttons.copymd, 'Copied — paste into your doc'); say('Markdown copied — paste into your doc.'); })
+      .then(() => { flash(buttons.copymd, 'Copied. Paste it into your document.'); say('Markdown copied. Paste it into your document.'); })
       .catch(() => { flash(buttons.copymd, 'Copy blocked'); say('Copy blocked.'); });
   });
 }

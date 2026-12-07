@@ -497,7 +497,7 @@ $('copymd').addEventListener('click', async () => {
   if(previewRevision.blocked || held) return;
   if(!out) return;
   const md = toMarkdown(model, out) + '\n\n[Open this model](' + shareLink() + ')\n\n```\n' + editor.getText() + '\n```';
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied — paste into your doc'); sayExport('Markdown copied. Paste it into your document.'); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied. Paste it into your document.'); sayExport('Markdown copied. Paste it into your document.'); }
   catch(e){
     flashButton($('copymd'), 'Copy blocked');
     sayExport('Copy blocked. The Markdown is in the box that opened. Copy it from there.');

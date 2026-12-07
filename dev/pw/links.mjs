@@ -115,7 +115,7 @@ for(const [name, url] of SOURCE_SAVERS){
     const none = await cn.newPage();
     await none.goto(url + hash, {waitUntil: 'networkidle'});
     await none.waitForTimeout(700);
-    ok(/could not be read, so an example is shown/.test(await noteOf(none)), `${name}: a ${kind} link says so, and that an example is shown (${JSON.stringify(await noteOf(none))})`);
+    ok(/cannot read this link, so it shows an example/.test(await noteOf(none)), `${name}: a ${kind} link says so, and that an example is shown (${JSON.stringify(await noteOf(none))})`);
     ok((await srcKeys(none)).length === 0, `${name}: and saves nothing`);
     await cn.close();
   }
@@ -125,7 +125,7 @@ for(const [name, url] of SOURCE_SAVERS){
   await withDraft.evaluate(([key, value]) => localStorage.setItem(key, value), [name + '-src', draft]);
   await withDraft.goto(url + '#z:AAAA!!', {waitUntil: 'networkidle'});
   await withDraft.waitForTimeout(700);
-  ok(/could not be read, so your saved draft is shown/.test(await noteOf(withDraft)) && await docOf(withDraft) === draft, `${name}: an unreadable link shows the reader's saved draft and says so`);
+  ok(/cannot read this link, so it shows your saved draft/.test(await noteOf(withDraft)) && await docOf(withDraft) === draft, `${name}: an unreadable link shows the reader's saved draft and says so`);
   await cd.close();
   /* (6) storage that will not take a write */
   const cq = await browser.newContext(SEEN.desktop);
@@ -144,7 +144,7 @@ for(const [name, url] of SOURCE_SAVERS){
   await openSource(full);
   await full.evaluate(() => { window.__full = true; });
   for(const ch of ['a', 'b', 'c']){ await full.keyboard.type(ch); await full.waitForTimeout(350); }
-  const said = () => full.evaluate(() => window.__said.filter(t => /Could not keep this draft/.test(t)).length);
+  const said = () => full.evaluate(() => window.__said.filter(t => /This browser cannot keep the draft/.test(t)).length);
   ok(await said() === 1, `${name}: a draft the browser will not keep is said so, once, however often it fails (said ${await said()})`);
   await full.evaluate(() => { window.__full = false; });
   await full.keyboard.type('d'); await full.waitForTimeout(350);
@@ -175,7 +175,7 @@ if(scope.wants('duel')){
     await page.waitForTimeout(500);
     ok(errors.length === 0, `duel: a link with ${what} throws nothing${errors.length ? ' — ' + errors[0] : ''}`);
     ok(await page.locator('#setupcard').isVisible() && /^Alpha|Resume position/.test(await page.locator('#items').inputValue()), `duel: and shows the setup form with the example, not a broken duel`);
-    ok(/could not be read, so an example is shown/.test(await noteOf(page)), `duel: and says so (${JSON.stringify(await noteOf(page))})`);
+    ok(/cannot read this link, so it shows an example/.test(await noteOf(page)), `duel: and says so (${JSON.stringify(await noteOf(page))})`);
     await c.close();
   }
   const c = await browser.newContext(SEEN.desktop);
@@ -194,7 +194,7 @@ if(scope.wants('rank')){
     const page = await c.newPage();
     await page.goto(base + zlink(state), {waitUntil: 'networkidle'});
     await page.waitForTimeout(500);
-    ok(/could not be read, so an example is shown/.test(await noteOf(page)) && !/undefined/.test(await page.locator('#snote').innerText()), `rank: a link with ${what} says so and shows the example (${JSON.stringify(await noteOf(page))})`);
+    ok(/cannot read this link, so it shows an example/.test(await noteOf(page)) && !/undefined/.test(await page.locator('#snote').innerText()), `rank: a link with ${what} says so and shows the example (${JSON.stringify(await noteOf(page))})`);
     await page.close();
   }
   /* a link may carry 100 rows; the rest are named as left out. The time is a freeze guard (the page took minutes at 3,000 rows),

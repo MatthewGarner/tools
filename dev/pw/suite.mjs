@@ -124,7 +124,7 @@ try {
   assert.ok(await rp.locator('[data-catalog-id="lab:knowledge"]').isVisible());
   assert.equal(await rp.locator('[data-catalog-id="lab:flexibility"]').isVisible(),false);
   const missing=await rp.goto(base+'/a-tool-that-does-not-exist/');
-  assert.equal(missing.status(),404);await rp.getByRole('heading',{name:'This page isn’t here'}).waitFor();
+  assert.equal(missing.status(),404);await rp.getByRole('heading',{name:'Page not found'}).waitFor();
   await rp.locator('.mg-nav').getByRole('link',{name:'Tools Lab',exact:true}).click();
   assert.equal(new URL(rp.url()).pathname,'/');
   await routes.close();

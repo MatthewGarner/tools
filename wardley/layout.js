@@ -118,7 +118,7 @@ export function layoutMap(model, options = {}){
      real occupied height determine where the next begins. */
   const rowGroups=new Map();
   for(const node of nodes.values()){const list=rowGroups.get(node.row)||[];list.push(node);rowGroups.set(node.row,list);}
-  let base=34;
+  let base=12;
   for(const row of [...rowGroups.keys()].sort((a,b)=>a-b)){
     const list=rowGroups.get(row).sort((a,b)=>a.px-b.px||sourceCmp(a,b)),levels=[];
     for(const node of list){

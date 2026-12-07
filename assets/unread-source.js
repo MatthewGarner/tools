@@ -1,4 +1,4 @@
-/* "Most of this was not read": a document pasted into a tool that is not its syntax. Each parser lists what it
+/* "The tool did not read most of this": a document pasted into a tool that is not its syntax. Each parser lists what it
    could not place as `line N: …` (or `lines N-M: …`); when those warnings cover more than half of the lines that
    carry content, the page points at File > Copy syntax for an assistant. Pure; the page lists the warnings as text,
    so the text is what is read. */
@@ -10,19 +10,19 @@
    mostlyUnread a function (`unreadLines`) in place of a pattern, and only the lines that are plainly prose count (`proseOnly`). */
 export const UNREAD = {
   proxy: /(?:The line is|They are|Those lines are) ignored\.$/,
-  roadmap: / — skipped$/,
+  roadmap: /The tool skips (?:it|them)\.$/,
   timeline: /^(?:no date on this line|unknown config|couldn’t read the date)/,
   gauge: /^not a question/,
-  'energy/cycles': /^don’t know/,
-  'energy/risk': /^don’t know/,
+  'energy/cycles': /^The tool does not read (?:this line|the key)/,
+  'energy/risk': /^The tool does not read this line/,
   case: /^not recognised\./,
 };
 
 /* The warning each prose-reading tool gives for a line it made nothing of. Used only through `warnedLines` + `proseOnly`. */
 export const PROSE_WARNING = {
-  tree: /has no value — treated as 0$/,
-  wardley: /has no position — ghost until/,
-  why: /is top-level — treated as an outcome/,
+  tree: /has no value\. The tool uses 0\.$/,
+  wardley: /has no position\. The map shows it as a ghost/,
+  why: /is top-level\. The tool reads it as an outcome\./,
 };
 /* the numbers of the lines whose warning matches `pattern` (a warning is `line N: ...`, or an object with a line) */
 export function warnedLines(warnings, pattern){
@@ -41,7 +41,7 @@ export const unreadMeasure = (tool, unreadLines, unreadWarnings) =>
 export const proseOnly = (source, numbers) => { const lines = String(source ?? '').split(/\r?\n/); return numbers.filter(n => isProse(lines[n - 1] ?? '')); };
 
 export const UNREAD_NOTE = name =>
-  `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;
+  `The tool did not read most of this as ${name} syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.`;
 
 const SPAN = /^lines?\s+(\d+)(?:\s*[-–—]\s*(\d+))?\s*:\s*/i;
 const textOf = w => typeof w === 'string' ? w : w?.message ?? (w?.line ? `line ${w.line}: ${w.msg}` : w?.msg ?? '');

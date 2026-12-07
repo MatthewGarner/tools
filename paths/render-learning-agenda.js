@@ -369,7 +369,7 @@ function dossierHeader(agenda, x, y, width, C, measure, narrow){
   if(evaluated || (agenda.today && !agenda.date)) svg += txt(x + width, y + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 8, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
   if(verdictLines){
-    svg += txt(x, ty + 8, 'VERDICT', 8, C.muted, {weight:800, tracking:0.8}); ty += 27;
+    ty += 11;
     for(const value of verdictLines.lines){ svg += txt(x, ty, value, 12, C.ink, {weight:600}); ty += 15; }
   }
   ty += 12;

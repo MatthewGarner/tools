@@ -12,7 +12,7 @@ const BASE = process.env.BASE || 'http://localhost:8087';
 const EBASE = process.env.EBASE || process.env.ENERGY_BASE || 'http://localhost:' + (process.env.EPORT || 8089);
 const md = readFileSync(new URL('../../DSL.md', import.meta.url), 'utf8');
 const results = [];
-const line = name => `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.`;
+const line = name => `The tool did not read most of this as ${name} syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.`;
 const ok = (name, pass) => { results.push((pass ? 'PASS ' : 'FAIL ') + name); if(!pass) console.log('FAIL ' + name); };
 
 const TOOLS = [
@@ -68,7 +68,7 @@ for(const [view, options, phone] of CONTEXTS){
     const lines = example.split('\n').length;
     await until(async () => (await status(page)).startsWith('Source replaced'), {timeout: 6000});
     await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms and the status waits a quiet 250ms for the warnings list
-    ok(`${where}: the status says what happened, with no warnings (${await status(page)})`, await status(page) === `Source replaced (${lines} lines). Undo brings the last one back.`);
+    ok(`${where}: the status says what happened, with no warnings (${await status(page)})`, await status(page) === `Source replaced (${lines} lines). Undo restores the earlier source.`);
     await openEditor(page, phone);
     ok(`${where}: the document is the fenced example, fence and lead-in gone`, await editorText(page) === example);
     ok(`${where}: it draws the artefact with no warnings`, await page.locator('#preview svg').count() >= 1 && await page.locator('#warns li').count() === 0 && await page.locator('[data-unread-note]').count() === 0);
@@ -152,7 +152,7 @@ for(const [view, options, phone] of CONTEXTS){
       const hasSourceControl = await page.locator('#railtab:visible, #editsource:visible').filter({hasText: /source/i}).count() + await page.locator('#railtab:visible[aria-label*="source" i], #editsource:visible[aria-label*="source" i]').count() > 0;
       process.stdout.write(`  ${where}: list on screen ${listShown}, control named for the source ${hasSourceControl}\n`);
       const count = `${warnings} warning${warnings === 1 ? '' : 's'}`;
-      const want = `Source replaced (11 lines). Most of it was not read as ${name} syntax. Undo brings the last one back. ${count}${!listShown && hasSourceControl ? ': open the source to read them.' : '.'}`;
+      const want = `Source replaced (11 lines). The tool did not read most of it as ${name} syntax. Undo restores the earlier source. ${count}${!listShown && hasSourceControl ? ': open the source to read them.' : '.'}`;
       ok(`${where}: the status counts the warnings, says most of it was not read, and points at the source only when the list is out of sight and a control opens it ("${said}")`, said === want);
       if(await page.locator('#railtab:visible, #editsource:visible').count() || await page.locator('.cm-content').isVisible()) await openEditor(page, phone);
       if(!(await page.locator('#warns').isVisible())){
@@ -173,7 +173,7 @@ for(const [view, options, phone] of CONTEXTS){
           const b = p.getBoundingClientRect(), vw = document.documentElement.clientWidth; return {text: p.innerText, shown: p.checkVisibility() && b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= vw + 0.5}; });
         ok(`${where}: the block carries the pointer at File > Copy syntax for an assistant, on screen (${pointer?.text})`, !!pointer && pointer.shown && pointer.text === line(name));
         ok(`${where}: each warning reads as the source list's, in its order (${mirror?.items.length} of ${warnings})`, !!mirror && warnings > 0 && mirror.items.length === warnings && mirror.items.join('|') === mirror.source.join('|'));
-        ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). Most of it was not read as Gauge syntax. Undo brings the last one back. ${warnings} warnings.`);
+        ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). The tool did not read most of it as Gauge syntax. Undo restores the earlier source. ${warnings} warnings.`);
         if(shots){ await page.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded(); await page.screenshot({path: `${shots}/gauge-390-warnings.png`}); }
         ok(`${where}: no console or page errors`, errors.length === 0);
         await page.close(); continue;
@@ -221,11 +221,11 @@ for(const [view, options, phone] of CONTEXTS){
     await fileMenuItem(page, 'Paste source', false);
     await page.waitForTimeout(1500);   // KEPT SETTLE: as above
     const warnings = await page.locator('#warns li').count();
-    ok(`timeline with the source open: "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. ${warnings} warning${warnings === 1 ? '' : 's'}.`);
+    ok(`timeline with the source open: "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). The tool did not read most of it as Timeline syntax. Undo restores the earlier source. ${warnings} warning${warnings === 1 ? '' : 's'}.`);
     await installClipboard(page, {text: '```dsl\n' + exampleOf(md, 'timeline') + '\n```'});
     await fileMenuItem(page, 'Paste source', false);
     await until(async () => (await page.locator('[data-unread-note]').count()) === 0);
-    ok('timeline: its own example takes the line away again and the status has no warnings', await page.locator('#warns li').count() === 0 && /^Source replaced \(\d+ lines\)\. Undo brings the last one back\.$/.test(await status(page)));
+    ok('timeline: its own example takes the line away again and the status has no warnings', await page.locator('#warns li').count() === 0 && /^Source replaced \(\d+ lines\)\. Undo restores the earlier source\.$/.test(await status(page)));
     ok('timeline: no console or page errors', errors.length === 0);
     await context.close();
   }
@@ -241,7 +241,7 @@ for(const [view, options, phone] of CONTEXTS){
     await fileMenuItem(page, 'Paste source', false);
     await page.waitForTimeout(1500);   // KEPT SETTLE: as above
     const warnings = await page.locator('#warns li').count();
-    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Most of it was not read as Why syntax. Undo brings the last one back. ${warnings} warnings: open the source to read them.`);
+    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). The tool did not read most of it as Why syntax. Undo restores the earlier source. ${warnings} warnings: open the source to read them.`);
     await context.close();
   }
 }
@@ -263,7 +263,7 @@ for(const [view, options, phone] of CONTEXTS){
       await fileMenuItem(page, 'Paste source', phone);
       await until(async () => (await status(page)).startsWith('Source replaced'), {timeout: 6000});
       await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms and the status waits a quiet 250ms
-      ok(`${where}: a pasted status email says most of it was not read (${await status(page)})`, (await status(page)).includes(`Most of it was not read as ${name} syntax.`));
+      ok(`${where}: a pasted status email says most of it was not read (${await status(page)})`, (await status(page)).includes(`The tool did not read most of it as ${name} syntax.`));
       await page.locator('[data-unread-note]').waitFor({state: 'attached'});
       ok(`${where}: and the line points at Copy syntax for an assistant`, (await page.locator('[data-unread-note]').textContent()) === line(name));
       await installClipboard(page, {text: '```dsl\n' + exampleOf(md, section) + '\n```'});
@@ -303,9 +303,9 @@ for(const [view, options, phone] of CONTEXTS){
       await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
       await installClipboard(page, {text: meeting});
       await fileMenuItem(page, 'Paste source', phone);
-      await until(async () => (await status(page)).includes('Most of it was not read'), {timeout: 6000});
+      await until(async () => (await status(page)).includes('The tool did not read most of it'), {timeout: 6000});
       await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms and the status waits a quiet 250ms
-      ok(`${where}: a pasted meeting note says most of it was not read (${await status(page)})`, (await status(page)).includes(`Most of it was not read as ${name} syntax.`));
+      ok(`${where}: a pasted meeting note says most of it was not read (${await status(page)})`, (await status(page)).includes(`The tool did not read most of it as ${name} syntax.`));
       await page.locator('[data-unread-note]').waitFor({state: 'attached'});
       ok(`${where}: and the line points at Copy syntax for an assistant`, (await page.locator('[data-unread-note]').textContent()) === line(name));
       await installClipboard(page, {text: drafts[section]});
@@ -342,7 +342,7 @@ for(const [view, options, phone] of CONTEXTS){
     const shown = await page.locator('[data-unread-note]').count();
     ok(`${section}: the "not read" line is ${flagged ? 'shown' : 'not shown (its parser reads every line as something, so its warnings cannot say "not read")'}`, flagged ? shown === 1 : shown === 0);
     if(shown){ const said = (await page.locator('[data-unread-note]').textContent()), head = (await page.locator('[data-shell-row] h1').textContent()).trim();
-      ok(`${section}: the line names the tool as its header does ("${head}": "${said.slice(0, 60)}")`, said.startsWith('Most of this was not read as ' + head + ' syntax.')); }
+      ok(`${section}: the line names the tool as its header does ("${head}": "${said.slice(0, 60)}")`, said.startsWith('The tool did not read most of this as ' + head + ' syntax.')); }
     ok(`${section}: no console or page errors on a foreign document (${errors.join('; ')})`, errors.length === 0);
     await page.close();
   }

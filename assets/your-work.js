@@ -36,7 +36,7 @@ if(shelf){
     records=records.map(r=>{const key=`mg:recent:v1:${scope}:${r.id}`;return {...r,key,copyId:r.id,id:workId(key),kind:'copy',toolName:RECENT_TOOLS[scope][r.tool]};});
     let organised={records:[],unreadable:[]};
     try{organised=decorateWork(localStorage,records);}catch(error){copyReadFailed=true;status.textContent=failure(error);}
-    if(organised.unreadable.length)status.textContent='Some work organisation needs recovery. Use Backup & restore.';
+    if(organised.unreadable.length)status.textContent='Some work organisation needs recovery. Use Backup and restore.';
     const total=library.count()+records.length;
     if(count)count.textContent=library.hasIssue()||copyReadFailed?'Needs attention':`${total} saved`;
     library.setCompact(!library.hasWork()&&records.length<=3);
@@ -50,7 +50,7 @@ if(shelf){
     if(wasHidden&&disclosure)disclosure.open=false;
     records=filterWork(organised.records,query,kind).filter(r=>view==='archived'?r.archived:!r.archived&&(view!=='pinned'||r.pinned));
     heading.hidden=!records.length;list.hidden=!records.length;
-    if(!copyReadFailed&&!records.length&&!library.hasMatches())status.textContent=query||kind||view!=='active'?'No saved work matches these filters.':'No saved work yet. Workspaces and drafts appear here as you use your tools; Save a copy keeps a separate version.';
+    if(!copyReadFailed&&!records.length&&!library.hasMatches())status.textContent=query||kind||view!=='active'?'No saved work matches these filters.':'No saved work yet. Workspaces and drafts appear here as you use your tools. Save a copy keeps a separate version.';
     else if(status.textContent.startsWith('No saved work'))status.textContent='';
     list.replaceChildren();
     for(const record of expanded?records:records.slice(0,3)){

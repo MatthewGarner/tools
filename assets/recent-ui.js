@@ -8,7 +8,7 @@ const store = () => recentStore(localStorage,scope,document.querySelector('[data
 const failure = error => error?.name === 'QuotaExceededError'
   ? 'Device storage is full. Nothing was saved. Remove an older copy or free some browser storage.'
   : error?.name === 'SecurityError' ? 'Browser storage is unavailable. Allow site storage to use Your work.'
-  : error.message || 'Could not access Your work. Try again.';
+  : error.message || 'The tool cannot access Your work. Try again.';
 
 function modal(title, opener){
   const dialog=el('dialog',null,'recent-dialog'), heading=el('h2',title);

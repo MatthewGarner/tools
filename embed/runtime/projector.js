@@ -5,7 +5,7 @@ export function createProjector(moduleURL){
   const cache=new Map();
   function cancel(){
     worker?.terminate();worker=undefined;
-    pending?.reject(new Error('The calculation was superseded.'));pending=undefined;
+    pending?.reject(new Error('A newer calculation replaced this one.'));pending=undefined;
   }
   function start(){
     if(typeof Worker!=='function')throw Error('This browser cannot run the interactive example.');
@@ -20,7 +20,7 @@ export function createProjector(moduleURL){
     });
     worker.addEventListener('error',()=>{
       const current=pending;pending=undefined;worker.terminate();worker=undefined;
-      current?.reject(new Error('The example calculation could not finish.'));
+      current?.reject(new Error('The example calculation did not finish.'));
     });
   }
   return {

@@ -96,7 +96,7 @@ export function parse(text){
 
     declare(line, null, null, true, ln, warn);
     model.warnings.push('line ' + (ln + 1) + ': "' + line +
-      '" has no position — ghost until you add "@ custom" or drag it');
+      '" has no position. The map shows it as a ghost until you add "@ custom" or drag it.');
   }
 
   if(!model.anchors.length){

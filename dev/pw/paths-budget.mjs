@@ -142,7 +142,7 @@ async function exerciseBudgetCase(testCase){
   });
   checkBudget(`${prefix} PNG action → download or explicit raster limit`, pngExport, {median:1600, p95:3000});
   check(`${prefix} PNG action either downloads or reports its raster limit`, exportOutcomes.every(outcome =>
-    outcome?.kind === 'download' || (outcome?.kind === 'status' && /^PNG (exceeds|could not)/.test(outcome.text))));
+    outcome?.kind === 'download' || (outcome?.kind === 'status' && /^(The )?PNG (exceeds|could not|too large|cannot|has no)/.test(outcome.text))));
 
   await load(testCase.text);
   const urlWrite = await sampleInteraction(SAMPLES, async index => {

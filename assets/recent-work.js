@@ -14,7 +14,7 @@ export function mountRecentSave({getState,getHash,note='',maxLength=HASH_LIMIT})
   const status=row.querySelector('[role=status]');
   async function capture(){
     const state=getState ? structuredClone(getState()) : null;
-    if(getState && !state)throw new Error('Open a model before saving a copy.');
+    if(getState && !state)throw new Error('Open a model before you save a copy.');
     const hash=getHash ? (await getHash(state)).replace(/^.*#/,'') : await encodeHash(state);
     if(!hash || hash.length > Math.min(maxLength,HASH_LIMIT)) throw new Error('This model is too large for a saved copy. Export it from the tool instead.');
     return {hash,value:state || await decodeHash(hash)};
@@ -25,7 +25,7 @@ export function mountRecentSave({getState,getHash,note='',maxLength=HASH_LIMIT})
   if(!['alarm','flow','signal-vs-noise','case','paths','frequency'].includes(tool)){
     templates=createTemplates({scope,tool,format:'model-link',capture:async()=>(await capture()).hash,
       name:()=>snapshotName(getState?.(),RECENT_TOOLS[scope][tool]),notice:message=>status.textContent=message,
-      description:'Starting from a template first keeps your current model as a saved copy in Your work.',place:'Your work',
+      description:'If you start from a template, the tool first keeps your current model as a saved copy in Your work.',place:'Your work',
       beforeStart:async()=>{const {hash,value}=await capture(),shelf=store();if(!shelf.list().some(copy=>copy.tool===tool&&copy.hash===hash))shelf.add({id:crypto.randomUUID(),tool,name:snapshotName(value,RECENT_TOOLS[scope][tool]),hash,savedAt:Date.now()});},
       restore:hash=>{if(!/^(?:z:)?[A-Za-z0-9_+/=-]+$/.test(hash)||hash.length>HASH_LIMIT)throw Error('This template does not contain a valid model link.');location.hash=hash;location.reload();},
     });

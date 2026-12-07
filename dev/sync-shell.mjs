@@ -29,7 +29,7 @@ export function shellRegion(dir, entry){
     button('save', 'Save a copy…'),
     ...(entry.templates ? [button('template', 'Save as template…')] : []),
     ...entry.items.map(item => button('item', esc(item.label), ` data-item="${item.id}"`)),
-    '<a href="/backup/" data-act="backup">Backup &amp; restore</a>',
+    '<a href="/backup/" data-act="backup">Backup and restore</a>',
   ];
   return `<!-- shell:start -->
     <div class="tool-titlerow" data-shell-row${entry.workspaces ? ` data-workspaces="${esc(entry.workspaces)}"` : ''}${entry.longName ? ' data-long-name' : ''}>

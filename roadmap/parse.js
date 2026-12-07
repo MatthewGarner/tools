@@ -901,10 +901,10 @@ export function parse(text, opts = {}){
   if(preHeader.length === 1){
     const n = preHeader[0];
     model.warnings.push('line ' + n + ': ' + snippet(lines[n - 1].trim()) +
-      ' appears before any horizon header (' + model.horizons.join(' / ') + ') — skipped');
+      ' appears before any horizon header (' + model.horizons.join(' / ') + '). The tool skips it.');
   } else if(preHeader.length > 1){
     model.warnings.push('lines ' + preHeader[0] + '–' + preHeader[preHeader.length - 1] + ': ' +
-      preHeader.length + ' lines appear before any horizon header (' + model.horizons.join(' / ') + ') — skipped');
+      preHeader.length + ' lines appear before any horizon header (' + model.horizons.join(' / ') + '). The tool skips them.');
   }
   /* unnamed lane renders last */
   if(model.lanes.includes('') && model.lanes.length > 1){

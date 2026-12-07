@@ -124,10 +124,9 @@ test('narrow: the verdict wraps to multiple lines instead of truncating', () => 
   assert.equal(countVerdictLines(narrowSvg(), 24), 0, 'narrow drops to the 17px size');
 });
 
-test('the in-SVG verdict is the Swiss 6b block: micro kicker, ink line, ONE brand figure', () => {
+test('the in-SVG verdict is the Swiss 6b block: ink line with no label above it, ONE brand figure', () => {
   const s = svg();
-  ook(s.includes('>VERDICT</text>'), 'literal uppercase micro kicker (no CSS transform in an export)');
-  ook(s.includes("letter-spacing=\"1.8\""), 'absolute 1.8px tracking on the 10px micro');
+  ook(!s.includes('VERDICT'), 'no label above the verdict');
   ook(s.includes("letter-spacing=\"-0.36\""), 'absolute -0.36px tracking on the 24px line');
   // exactly one run in brandText, and it is the key figure — never the whole line
   const figs = s.match(/<tspan class="vfig" fill=\"#D62015\">([^<]*)<\/tspan>/g) || [];
@@ -204,13 +203,16 @@ test('narrow: deterministic', () => {
    all of them are pinned here. */
 test('verdict: off drops the band from the exported overlay', () => {
   const off = parse('verdict: off\n' + 'title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
-  assert.ok(!renderOverlay(off, sessionStats(off, RESP), ctx).includes('VERDICT'));
+  const band = 'letter-spacing="-0.36"';
+  assert.ok(!renderOverlay(off, sessionStats(off, RESP), ctx).includes(band));
+  const on = parse('title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
+  assert.ok(renderOverlay(on, sessionStats(on, RESP), ctx).includes(band), 'the same document with no verdict key draws the band');
 });
 
 test('verdict: <text> replaces the band line, keeping the anatomy', () => {
   const auth = parse('verdict: The room is split on shipping\n' + 'title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
   const svg = renderOverlay(auth, sessionStats(auth, RESP), ctx);
-  assert.ok(svg.includes('VERDICT'));
+  assert.ok(!svg.includes('VERDICT'));
   assert.ok(svg.includes('The room is split on shipping'));
 });
 

@@ -841,7 +841,7 @@ try{
       b1.source.length === 3 && b1.items.length === 3 && b1.items.join('|') === b1.source.join('|') && /^line 3: unknown question type "quantity weeks"/.test(b1.items[0]) && /^line 5: not a question/.test(b1.items[1]) && /^line 6: unknown question type "money"/.test(b1.items[2]));
     check('phone warnings: the block and every warning sit inside the viewport and the page does not scroll sideways', b1.inside && b1.allInside && !b1.overflow);
     check('phone warnings: the warnings take the size and colour #warns li uses', b1.cs.size === b1.cs.ws && b1.cs.colour === b1.cs.wc);
-    check('phone warnings: the status says what happened ("' + await toolStatus(pg) + '")', await toolStatus(pg) === 'Source replaced (6 lines). Undo brings the last one back. 3 warnings.');
+    check('phone warnings: the status says what happened ("' + await toolStatus(pg) + '")', await toolStatus(pg) === 'Source replaced (6 lines). Undo restores the earlier source. 3 warnings.');
     check('phone warnings: the block sits below the hint and above the content, overlapping neither',
       b1.top >= b1.hintBottom - 0.5 && b1.bottom <= b1.belowTop + 0.5);
     await pg.evaluate(() => scrollTo(0, 0));

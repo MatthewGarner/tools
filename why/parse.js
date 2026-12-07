@@ -118,7 +118,7 @@ export function parse(text){
 
     if(!parent){
       if(kind !== 'outcome'){
-        warn('"' + label.slice(0, 30) + '" is top-level — treated as an outcome (prefix with outcome: to silence this)');
+        warn('"' + label.slice(0, 30) + '" is top-level. The tool reads it as an outcome. Prefix it with "outcome:" to remove this warning.');
         node.kind = 'outcome';
         node.status = null;
       }

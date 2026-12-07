@@ -22,7 +22,7 @@ export function copyDialog({title, label, text, button}){
   d.addEventListener('close', () => { d.remove(); button.focus(); });
   d.showModal(); t.focus(); t.select();
 }
-export async function shareModel({getState, getHash, maxLength = 6000, status, button, done = 'Model link copied — opens a separate copy.', title = 'Copy model link'}){
+export async function shareModel({getState, getHash, maxLength = 6000, status, button, done = 'Model link copied. It opens as a separate copy.', title = 'Copy model link'}){
   /* never disable the button while it works: a disabled button drops keyboard focus to the page. Ignore a re-press instead. */
   if(sharing.has(button)) return;
   sharing.add(button);
@@ -33,7 +33,7 @@ export async function shareModel({getState, getHash, maxLength = 6000, status, b
     try{ hash = getHash ? await getHash(state) : await encodeHash(state); }
     catch(error){
       /* the page's own link builder refused: its message is the reason (an Error from a page that has none gets the generic line) */
-      status.textContent = error instanceof Error && error.message ? error.message : 'Could not create the link. Try again or export the source.';
+      status.textContent = error instanceof Error && error.message ? error.message : 'The tool cannot create the link. Try again or export the source.';
       return;
     }
     hash = typeof hash === 'string' ? hash.replace(/^.*#/, '') : '';
@@ -49,7 +49,7 @@ export async function shareModel({getState, getHash, maxLength = 6000, status, b
     }catch{
       copyDialog({title, label: 'Select and copy this link', text: url.href, button});
     }
-  }catch{ status.textContent = 'Could not create the link. Try again or export the source.'; }
+  }catch{ status.textContent = 'The tool cannot create the link. Try again or export the source.'; }
   finally{ sharing.delete(button); }
 }
 

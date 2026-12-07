@@ -18,7 +18,7 @@
   function build() {
     var data = {}, cur = null, idx = 0, lockUntil = 0, drawTimer = 0, first = true;
     var device = el('div', 'door-device');
-    var tabs = el('div', 'door-classes'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Choose a class');
+    var tabs = el('div', 'door-classes'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Tool groups');
     var stage = el('div', 'door-stage');
     var prev = el('button', 'door-arrow door-prev', '‹'), next = el('button', 'door-arrow door-next', '›');
     prev.type = next.type = 'button'; prev.setAttribute('aria-label', 'Previous tool'); next.setAttribute('aria-label', 'Next tool');

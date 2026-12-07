@@ -40,7 +40,7 @@ test('Copy PNG makes an unavailable presentation handoff explicit and leaves SVG
   try {
     wireExports({buttons: {copypng: btn}, getCopy: () => null, getSvg: () => '<svg width="960" height="540"/>', slug: () => 'x'});
     handlers.click();
-    assert.equal(btn.textContent, 'Copy PNG unavailable — download SVG');
+    assert.equal(btn.textContent, 'Copy PNG is unavailable. Download the SVG.');
   }finally {
     globalThis.setTimeout = previousTimeout;
   }
@@ -65,9 +65,9 @@ test('export buttons expose native versus presentation semantics accessibly', as
   };
   wireExports({buttons, getSvg: () => null, getCopy: () => null,
     getMarkdown: () => null, slug: () => 'x'});
-  assert.equal(buttons.copypng['aria-label'], 'Copy PNG — presentation summary');
-  assert.match(buttons.dlpng['aria-label'], /full-detail PNG.*raster limit/);
-  assert.match(buttons.dlsvg['aria-label'], /full-detail SVG.*exhaustive/);
+  assert.equal(buttons.copypng['aria-label'], 'Copy a PNG of the presentation summary.');
+  assert.match(buttons.dlpng['aria-label'], /PNG with full detail.*raster limit/);
+  assert.match(buttons.dlsvg['aria-label'], /SVG with full detail.*any supported size/);
   assert.equal(buttons.dlpng['aria-live'], 'polite');
 });
 
@@ -97,9 +97,9 @@ test('Download PNG refuses only a picture that cannot be made at 1x, and says so
     wireExports({buttons: {dlpng: btn}, getSvg: () => '<svg width="5000" height="5000"/>',
       slug: () => 'large', status});
     handlers.click();
-    assert.equal(btn.textContent, 'PNG too large even at 1x — download SVG');
-    assert.equal(btn['aria-label'], 'PNG too large even at 1x — download SVG');
-    assert.equal(status.textContent, 'PNG too large even at 1x — download SVG.', 'the status line keeps the failure after the label reverts');
+    assert.equal(btn.textContent, 'PNG too large, even at 1x. Download the SVG.');
+    assert.equal(btn['aria-label'], 'PNG too large, even at 1x. Download the SVG.');
+    assert.equal(status.textContent, 'PNG too large, even at 1x. Download the SVG.', 'the status line keeps the failure after the label reverts');
     assert.equal(status.hidden, false);
   }finally {
     globalThis.setTimeout = previousTimeout;
@@ -128,7 +128,7 @@ test('Copy PNG rejects an oversized render before ClipboardItem or clipboard.wri
     wireExports({buttons: {copypng: btn}, getSvg: () => '<svg width="16385" height="1"/>',
       slug: () => 'wide'});
     handlers.click();
-    assert.equal(btn.textContent, 'PNG too large even at 1x — download SVG');
+    assert.equal(btn.textContent, 'PNG too large, even at 1x. Download the SVG.');
     assert.equal(items, 0);
     assert.equal(writes, 0);
   }finally {
@@ -176,7 +176,7 @@ test('valid Copy PNG calls clipboard.write in the originating click turn', async
   }
 });
 
-/* A confirmation pressed again must still end on the label the button rests on (the harness found "Copied — paste into
+/* A confirmation pressed again must still end on the label the button rests on (the harness found "Copied. Paste it into
    your deck" left on screen for good, and a literal lower-case "markdown" replacing the page's own capitalisation). */
 test('flashButton restarts its timer on a second press and returns to the original label', async () => {
   const {flashButton} = await import('../exports.js');

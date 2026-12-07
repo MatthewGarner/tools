@@ -29,7 +29,7 @@ function download(archive, prefix) {
 }
 addEventListener('pagehide', () => { for(const url of downloads) URL.revokeObjectURL(url); downloads.clear(); });
 $('download').addEventListener('click', () => {
-  try { download(exportArchive(store(), metadata()), 'saved-work'); status('Download requested. Check that the file was saved.'); }
+  try { download(exportArchive(store(), metadata()), 'saved-work'); status('Download started. Check that the browser saved the file.'); }
   catch(error) { status(error.message, true); }
 });
 const replacing = () => document.querySelector('input[name="conflicts"]:checked').value === 'replace';
@@ -98,12 +98,12 @@ $('download-recovery').addEventListener('click', () => {
     assertUnchanged(store(), plan);
     download(recovery, 'before-import');
     downloadRequested = true; $('recovery-confirmed').disabled = false;
-    status('Download requested. Confirm that you saved the pre-import file before replacing work.');
+    status('Download started. Confirm that you saved the pre-import file before you replace work.');
     updateChoices(); $('recovery-confirmed').focus();
   } catch(error) { stale = true; updateChoices(); status(error.message, true, true); }
 });
 $('download-failed-recovery').addEventListener('click', () => {
-  try { download(recovery, 'before-import'); status('Recovery download requested. Keep this file and the original import file.'); }
+  try { download(recovery, 'before-import'); status('Recovery download started. Keep this file and the original import file.'); }
   catch(error) { status(error.message, true, true); }
 });
 $('refresh-preview').addEventListener('click', () => { try { buildPreview(); } catch(error) { stale = true; updateChoices(); status(error.message, true, true); } });
@@ -128,6 +128,6 @@ $('apply').addEventListener('click', () => {
 addEventListener('storage', event => {
   if(event.key !== null && !isOwnedKey(event.key)) return;
   refreshLocal();
-  if(plan) { stale = true; updateChoices(); status('Saved work changed in another tab. Preview the file again before importing.', true); }
+  if(plan) { stale = true; updateChoices(); status('Saved work changed in another tab. Preview the file again before you import it.', true); }
 });
 refreshLocal();

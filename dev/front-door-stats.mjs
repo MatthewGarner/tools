@@ -47,9 +47,9 @@ export const STATS = {
   'lab:interventions': { leaveWith: 'A causal bet to test', time: 2, players: 2 },
   'lab:objections': { leaveWith: 'Alternatives that survive objections', time: 2, players: 2 },
   'lab:scenes': { leaveWith: 'A scene worth designing for', time: 2, players: 1 },
-  'energy:cycles': { leaveWith: 'What a cycle is worth', time: 2, players: 1 },
-  'energy:risk': { leaveWith: 'How contracts reshape one year', time: 2, players: 2 },
-  'energy:frequency': { leaveWith: 'How inertia limits a trip', time: 1, players: 1 },
+  'energy:cycles': { leaveWith: 'The value of a cycle', time: 2, players: 1 },
+  'energy:risk': { leaveWith: 'Contract payoffs for one year', time: 2, players: 2 },
+  'energy:frequency': { leaveWith: 'Inertia and a generator trip', time: 1, players: 1 },
   'energy:merit-order': { leaveWith: 'Which plant sets the price', time: 1, players: 1 },
-  'energy:intraday': { leaveWith: 'How storage reshapes a day', time: 1, players: 1 },
+  'energy:intraday': { leaveWith: 'The price shape with storage', time: 1, players: 1 },
 };

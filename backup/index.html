@@ -28,8 +28,8 @@
 <!-- identity:header:end -->
 <main id="main" class="backup-main" tabindex="-1">
   <header data-tool-header>
-    <h1>Keep your work</h1>
-    <p class="tagline">Save a recovery copy, or bring your work to another browser.</p>
+    <h1>Backup and restore</h1>
+    <p class="tagline">Save a recovery copy. Bring your work to another browser.</p>
   </header>
   <p class="backup-origin">This browser · <strong id="origin"></strong></p>
   <p id="status" class="backup-status" role="status" tabindex="-1"></p>
@@ -37,41 +37,41 @@
   <section class="backup-section" aria-labelledby="export-heading">
     <h2 id="export-heading">Download a copy</h2>
     <div>
-      <p id="local-summary">Reading saved work…</p>
-      <p>Includes saved drafts, versions, snapshots and Lab workspaces on this address, including earlier experiments and recovery data.</p>
+      <p id="local-summary">The tool reads your saved work.</p>
+      <p>The copy includes saved drafts, versions, snapshots and Lab workspaces on this address. It also includes earlier experiments and recovery data.</p>
       <button id="download" type="button">Download saved work</button>
       <details>
-        <summary>What travels with a backup?</summary>
-        <p>Each address keeps separate browser storage. Download on the old address first, then import on the address where you use the tool. Product and Lab work can move to Tools Lab; Energy work stays on the Energy address. A mixed file can be used at both destinations.</p>
-        <p>Unsaved edits and models held only in a page URL need their own share link or tool export. Appearance settings, Gauge participant identity and live-session drafts are excluded. Nothing is sent to a server.</p>
-        <p>Backup files contain your work as readable text. Keep them somewhere appropriate for their contents. A recovery copy preserves damaged saved data without attempting to repair it.</p>
+        <summary>Contents of a backup</summary>
+        <p>Each address keeps separate browser storage. Download on the old address first. Then import on the address where you use the tool. Product and Lab work can move to Tools Lab. Energy work stays on the Energy address. You can use a mixed file at both destinations.</p>
+        <p>Unsaved edits and models that exist only in a page URL need their own share link or tool export. The backup excludes appearance settings, Gauge participant identity and live-session drafts. The tool sends nothing to a server.</p>
+        <p>A backup file holds your work as readable text. Keep it in a safe place. A recovery copy keeps damaged saved data as it is. The tool does not repair it.</p>
       </details>
     </div>
   </section>
   <section class="backup-section" aria-labelledby="import-heading">
-    <h2 id="import-heading">Bring work here</h2>
+    <h2 id="import-heading">Import a backup</h2>
     <div>
-      <p>Choose a saved-work backup to preview its contents. Existing work is kept by default.</p>
+      <p>Choose a saved-work backup to preview it. The tool keeps existing work by default.</p>
       <label class="backup-file-label" for="backup-file">Backup file</label>
       <input id="backup-file" type="file" accept=".json,application/json">
-      <p class="backup-note">Close other tool tabs before importing, then reopen them afterwards so they load the imported version.</p>
+      <p class="backup-note">Close other tool tabs before you import. Reopen them afterwards to load the imported version.</p>
     </div>
   </section>
   <section id="other-addresses" class="backup-note" hidden aria-label="Work for another address"></section>
   <section id="preview" class="backup-preview" hidden aria-labelledby="preview-heading">
     <header>
-      <h2 id="preview-heading" tabindex="-1">Review the import</h2>
+      <h2 id="preview-heading" tabindex="-1">Import preview</h2>
       <p id="file-summary"></p>
     </header>
     <ul id="import-list" class="backup-list"></ul>
-    <p id="register-note" hidden>Premortem’s list and registers form one library. Keeping existing work skips the incoming library; replacing imports its list and may hide registers absent from that list. The pre-import backup retains your current library.</p>
+    <p id="register-note" hidden>The Premortem list and its registers form one library. If you keep existing work, the import skips the incoming library. If you replace it, the import adds the incoming list. Registers that the incoming list does not name can be hidden. The pre-import backup keeps your current library.</p>
     <fieldset id="conflict-choice" hidden>
       <legend>When work already exists here</legend>
       <label><input type="radio" name="conflicts" value="preserve" checked> Keep this browser’s version</label>
       <label><input type="radio" name="conflicts" value="replace"> Replace with the file’s version</label>
     </fieldset>
     <div id="recovery-step" class="backup-recovery" hidden>
-      <p>Keep a copy of this browser’s work before replacing it.</p>
+      <p>Keep a copy of this browser’s work before you replace it.</p>
       <button id="download-recovery" type="button">Download pre-import backup</button>
       <label><input id="recovery-confirmed" type="checkbox" disabled> I have saved the pre-import backup</label>
     </div>
@@ -85,12 +85,12 @@
   <section id="recovery-problem" class="backup-recovery" hidden aria-labelledby="recovery-heading">
     <h2 id="recovery-heading">Some items need review</h2>
     <ul id="recovery-list"></ul>
-    <p>The original and pre-import files are your recovery copies. Another tab’s edit has been left in place where it could be detected.</p>
+    <p>The original and pre-import files are your recovery copies. The tool left another tab’s edit in place where it found one.</p>
     <button id="download-failed-recovery" type="button">Download pre-import backup</button>
   </section>
 </main>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

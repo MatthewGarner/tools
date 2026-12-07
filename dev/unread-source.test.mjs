@@ -1,4 +1,4 @@
-/* "Most of this was not read": the pure test behind the line that points a foreign document at File > Copy syntax
+/* "The tool did not read most of this": the pure test behind the line that points a foreign document at File > Copy syntax
    for an assistant. The warnings are the parsers' own, in the text the page lists them. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,7 +43,7 @@ test('warnings without a line number are never counted; objects and singular "li
 });
 test('a tool with no pattern is never told it is unread', () => assert.equal(mostlyUnread(lines(9), [1, 2, 3, 4, 5, 6].map(one), null), false));
 test('the note says what to do, in the words the owner gave', () =>
-  assert.equal(UNREAD_NOTE('Case file'), 'Most of this was not read as Case file syntax. File > Copy syntax for an assistant gives you a brief that turns notes like these into it.'));
+  assert.equal(UNREAD_NOTE('Case file'), 'The tool did not read most of this as Case file syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.'));
 
 /* The real parsers. A Markdown status note is the foreign document; each tool's own DSL.md example is the control. */
 const md = readFileSync(new URL('../DSL.md', import.meta.url), 'utf8');

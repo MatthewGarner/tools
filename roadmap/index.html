@@ -65,7 +65,7 @@
           <button type="button" data-act="item" data-item="import-markdown" disabled>Import markdown</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -202,7 +202,7 @@
       <p id="fontstatus" role="status" hidden><span id="fontmessage">Loading roadmap typography…</span> <button class="btn" id="retryfonts" type="button">Retry fonts</button></p>
       <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
       <div class="vwrap" data-edit="verdictedit" data-line="-1" data-raw="">
-      <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Verdict — edit, copy, or switch it off"></div>
+      <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Edit, copy or turn off the verdict"></div>
       </div>
       <div class="whatif-chip" id="whatifchip" role="status" hidden></div>
       <aside class="conditionality-health" id="conditionality" aria-labelledby="conditionalitylabel" hidden>
@@ -252,13 +252,13 @@
     <h2>Method</h2>
     <div class="prose">
     <p>Write the roadmap as plain text on the left. The tool draws a now/next/later chart on the right. When you change the text, the chart changes.</p>
-    <p><strong>Delivery roadmap · committed work.</strong> Use Roadmap for work you are prepared to carry. If an open question can stop, pivot or expand investment, design the decision plan in <a href="/paths/">Paths</a> first.</p>
+    <p>Roadmap is for committed work. Use it for work you are prepared to carry. The first horizon is the commitment. Items in later horizons are shaped: the plan describes them, but does not commit to them. If an open question can stop, pivot or expand investment, design the decision plan in <a href="/paths/">Paths</a> first.</p>
     <p>A roadmap goes out of date when changes are hard to make. With plain text, a change is one line and the tool does the layout. Text also compares well. Paste two versions into git or a document to see what moved between planning cycles.</p>
     <p>The default form is now/next/later, not a date-based Gantt chart. People read dates on a roadmap as commitments, and they negotiate them. Horizons show sequence and intent, and they show the uncertainty. If your organisation plans in calendar time, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
     <p>A snapshot saves the roadmap before a planning cycle. A comparison shows new, moved and dropped items, and exports as a slide. The most useful record is what changed since the last cycle.</p>
     <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
     <p>The four layouts share typography and colour settings. Horizons arranges work by sequence. Spotlight shows one horizon large. Register is a review table. Time grid shows occupancy and overlap. You can edit each view in place. On a phone, Time grid stacks the time, Horizons shows one horizon at a time, Spotlight is a vertical view and Register is a review log.</p>
-    <p>A span (<code>x3</code>) means an item runs for that many columns without a break. It is full occupancy, not an estimate of a landing date. <a href="/timeline/">Timeline</a> shows when work lands, as P50 and P90 ranges. A span says the work is committed for its whole length. Drag an edge to change the length. Drag the middle to move the item without a change in length. A span can keep an item active in a column that the item is not written under. The WIP warning counts every item that is active in a column, not only the items that start there. A crunch two quarters ahead now causes a warning.</p>
+    <p>A span (<code>x3</code>) means an item runs for that many columns without a break. It is full occupancy, not an estimate of a landing date. <a href="/timeline/">Timeline</a> shows when work lands, as P50 and P90 ranges. A span says the work is committed for its whole length. Drag an edge to change the length. Drag the middle to move the item without a change in length. A span can keep an item active in a column that the item is not written under. The WIP warning counts every item that is active in a column, not only the items that start there. A column that is over its WIP limit two quarters ahead now causes a warning.</p>
     <h3>References</h3>
     <ul>
       <li>Janna Bastow, <a href="https://www.prodpad.com/blog/invented-now-next-later-roadmap/" target="_blank" rel="noopener">Inventing now/next/later</a></li>
@@ -295,7 +295,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

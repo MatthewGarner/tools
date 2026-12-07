@@ -69,13 +69,13 @@ test('shiftRange (prob) PRESERVES the midpoint against a bound — never un-flip
 test('pricedCopy: feasible case, probability — prices the nearest boundary in points', () => {
   const line = pricedCopy({winnerLabel: 'Submit bid', kind: 'prob', label: 'Win',
     x: 0.375, boundary: 0.08, trackLo: 0, trackHi: 1});
-  assert.match(line, /^Submit bid stays the best option until the value of Win's odds falls below 8%\. That is 29\.5 points from the current value\.$/);
+  assert.match(line, /^Submit bid stays the best option until the odds of Win fall below 8%\. That is 29\.5 points from the current value\.$/);
 });
 
 test('pricedCopy: feasible case, value — prices the nearest boundary in money, direction-aware', () => {
   const above = pricedCopy({winnerLabel: 'No bid', kind: 'value', label: 'Win', currency: '£',
     x: 2000000, boundary: 2500000, trackLo: 0, trackHi: 5000000});
-  assert.equal(above, "No bid stays the best option until the value of Win's payoff rises above £2.5M. That is £500k from the current value.");
+  assert.equal(above, "No bid stays the best option until the payoff of Win rises above £2.5M. That is £500k from the current value.");
   const below = pricedCopy({winnerLabel: 'Submit bid', kind: 'value', label: 'Win', currency: '£',
     x: 2000000, boundary: 250000, trackLo: 0, trackHi: 5000000});
   assert.match(below, /falls below £250k/);
@@ -89,10 +89,10 @@ test('pricedCopy: no flip in the track at all (I4 case 1) — "does not depend"'
 test('pricedCopy: a flip exists only beyond the clamped track (I4 case 2) — cites the track edge, never claims no-hinge', () => {
   const above = pricedCopy({winnerLabel: 'Bid', kind: 'value', label: 'Slack', currency: '£',
     x: 100, boundary: null, hingesBeyond: 9000000, trackLo: -200, trackHi: 400});
-  assert.equal(above, "The value of Slack's payoff must go past £400 to change the call. That is outside the range explored.");
+  assert.equal(above, "The payoff of Slack must go past £400 to change the call. That is outside the range explored.");
   const below = pricedCopy({winnerLabel: 'Bid', kind: 'value', label: 'Slack', currency: '£',
     x: 100, boundary: null, hingesBeyond: -9000000, trackLo: -200, trackHi: 400});
-  assert.equal(below, "The value of Slack's payoff must go past −£200 to change the call. That is outside the range explored.");
+  assert.equal(below, "The payoff of Slack must go past −£200 to change the call. That is outside the range explored.");
   assert.ok(!/does not depend/.test(above), 'never claims a hinging input doesn\'t hinge');
 });
 

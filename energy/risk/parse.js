@@ -50,7 +50,7 @@ export function parse(text){
 
     const head = line.match(/^(merchant|floor|toll|insure)\s*:\s*(.*)$/i);
     if(!head){
-      warn('don’t know what this is. A line must start with merchant: / floor: / toll: / insure: (or //)');
+      warn('The tool does not read this line. A line must start with merchant: / floor: / toll: / insure: (or //)');
       continue;
     }
     const kind = head[1].toLowerCase();
