@@ -97,13 +97,13 @@ try{
   const receipt=await p.locator('#inspector').innerText();
   assert.match(receipt,/Starts after\s+Sync engine/);assert.match(receipt,/Takes\s+6 to 8 weeks/);assert.match(receipt,/27 Apr 2027/);assert.match(receipt,/the 90% date is 14 Jun 2027/);
   await p.getByRole('button',{name:'Close milestone details'}).click();
-  const qa=()=>p.evaluate(()=>localStorage.getItem('timeline-src').split('\n').find(l=>l.startsWith('Engineering: QA')));
+  const qa=()=>p.evaluate(()=>(localStorage.getItem('timeline-src')||'').split('\n').find(l=>l.startsWith('Engineering: QA')));
   await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Comes after…').click();
   await p.locator('.eip-needs .need-row',{hasText:'Sync engine'}).click();
-  await p.waitForFunction(()=>localStorage.getItem('timeline-src').includes('[after: Offline reading] [after: Sync engine]'));
+  await p.waitForFunction(()=>(localStorage.getItem('timeline-src')||'').includes('[after: Offline reading] [after: Sync engine]'));
   assert.equal(await p.locator('.eip-needs').count(),1,'the checklist stays open across a tick');
   await p.locator('.eip-needs .need-row',{hasText:'Offline reading'}).click();
-  await p.waitForFunction(()=>!localStorage.getItem('timeline-src').includes('[after: Offline reading]'));
+  await p.waitForFunction(()=>!(localStorage.getItem('timeline-src')||'').includes('[after: Offline reading]'));
   assert.match(await qa(),/\[after: Sync engine\] \[takes: 3w\]/);
   await p.keyboard.press('Escape');
   await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Duration…').click();

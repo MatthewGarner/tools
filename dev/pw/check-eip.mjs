@@ -844,7 +844,7 @@ if(scope.wants("why")){
   const hrefAfterAddUndo = await p.evaluate(() => location.href);
   const hashPage = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   await hashPage.goto(hrefAfterAddUndo);
-  const hashDoc = await untilValue(() => hashPage.evaluate(() => localStorage.getItem('why-src')),
+  const hashDoc = await untilValue(() => sourceBaseline(hashPage, 'why-src'),   // the link's document is shown, not saved, until it changes
     hashDoc => (hashDoc === afterAddUndo && afterAddUndo !== baseline));
   check('why: location.hash after add→rename→undo decodes a model that round-trips the source',
     hashDoc === afterAddUndo && afterAddUndo !== baseline);
@@ -888,7 +888,7 @@ if(scope.wants("why")){
   const secondBox = await secondLine.boundingBox();
   await p.mouse.click(secondBox.x + secondBox.width / 2, secondBox.y + secondBox.height / 2);
   check('why: visible second Field label line opens its row menu without a source write', await until(async () =>
-    (await p.locator('.eip-pop').count() === 1 && (await p.evaluate(() => localStorage.getItem('why-src'))) === baseline)));
+    (await p.locator('.eip-pop').count() === 1 && (await sourceBaseline(p, 'why-src')) === baseline)));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(150);
   const state = p.locator('#preview svg [data-causal-state="testing"]');
@@ -896,7 +896,7 @@ if(scope.wants("why")){
   await p.mouse.click(stateBox.x + stateBox.width / 2, stateBox.y + stateBox.height / 2);
   check('why: visible Field state word opens its marked status picker without a source write', await until(async () =>
     (await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'candidate|testing|delivering|shipped|parked' &&
-    (await p.evaluate(() => localStorage.getItem('why-src'))) === baseline));
+    (await sourceBaseline(p, 'why-src')) === baseline));
   await p.close();
 }
 
@@ -3092,7 +3092,7 @@ if(scope.wants("wardley", "timeline", "bets")){
       await mpage.mouse.click(b.x + 24, b.y + b.height / 2);   // left of the diamonds — the title/sub band
       await mpage.waitForTimeout(300);
     };
-    const tlSrc = () => mpage.evaluate(() => localStorage.getItem('timeline-src'));
+    const tlSrc = () => sourceBaseline(mpage, 'timeline-src');   // saved, else the document shown: a document opened from a link is not saved until it changes
     const tlBase = await tlSrc();
   
     // Feature freeze (App, srcLine 1): the full menu, no silent commit
@@ -3404,7 +3404,7 @@ merchant: 60..180
 floor: 70 share 60% fee 5
 toll: 95
 insure: premium 6 attach 65 limit 30`;
-  const rkSrc = () => mpage.evaluate(() => localStorage.getItem('risk-src'));
+  const rkSrc = () => sourceBaseline(mpage, 'risk-src');   // as tlSrc: the document came from a link
   const rkTap = async sel => {
     const pt = await mpage.evaluate(s => { const g = document.querySelector(s); if(!g) return null;
       g.scrollIntoView({block: 'center'}); const r = g.getBoundingClientRect();

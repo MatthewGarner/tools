@@ -2208,8 +2208,8 @@ if(scope.wants("rank")){
   const hash = await page.evaluate(async () => (await import('/assets/series.js')).encodeHash({
     c: [['Value', 3], ['Time criticality', 2], ['Risk reduction', 1]], e: ['Effort', 1],
     i: [['Damaged', 5, 5, 5], ['North', 9, 9, 9, 2], ['South', 3, 3, 3, 8], ['West', 6, 2, 6, 3]], k: 2, w: 50, s: 1}));
+  await page.goto('about:blank');   // the link opens in a fresh tab: on the open page it reloads itself, and a second reload here would abort it
   await page.goto(BASE + '/rank/#' + hash, {waitUntil: 'networkidle'});
-  await page.reload({waitUntil: 'networkidle'});
   await page.waitForFunction(() => document.querySelectorAll('#rrows .rrow').length >= 3);
   const resultName = idx => page.locator('#rrows .rrow[data-item-idx="' + idx + '"] .nmtext').innerText();
   check('rank link: every table row keeps its place (Damaged, North, South, West)',
