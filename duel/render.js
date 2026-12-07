@@ -4,7 +4,6 @@ import {esc} from '../assets/svg.js';
 import {active, impliedOrder, settledness, loops, loopCycle, budget, minDuels, verdictParts} from './engine.js';
 
 const loserOf = x => x.w === x.a ? x.b : x.a;
-const NUM = {2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight'};
 
 /* The running state's anatomy (Swiss 6c, Claude Design file 33): each card is a
    CONTENDER kicker over the name over a PICK affordance; the progress line is an
@@ -26,7 +25,7 @@ export function renderDuel(state, pair){
     '<div class="duelcards">' + card(pair[0]) + '<span class="vs">vs</span>' + card(pair[1]) + '</div>' +
     '<div class="progress"><span class="pnote">Duel ' + (activeCount + 1) + ' of ' +
       (exact ? '' : '~') + total + ' · ' +
-      (exact ? 'every pair meets once' : 'the most informative pairs first') + '</span>' +
+      (exact ? 'each pair meets once' : 'the pairs with most information come first') + '</span>' +
       '<span class="ppct">' + pct + '% complete</span></div>' +
     '<div class="ptrack"><div class="pfill" style="width:' + pct + '%"></div></div>';
 }
@@ -40,7 +39,7 @@ export function renderOrder(state){
   const rows = order.map((o, pos) => {
     const tie = rankN[o.rank] > 1;
     const cls = ['orow', settled[pos], tie ? 'tie' : ''].filter(Boolean).join(' ');
-    const stateLabel = settled[pos] === 'settled' ? 'Neighbours compared' : 'Needs direct comparison';
+    const stateLabel = settled[pos] === 'settled' ? 'Compared' : 'Not compared';
     return '<li class="' + cls + '"><span class="rank">' + o.rank + '</span>' +
       '<span class="olabel">' + esc(state.items[o.idx]) + '</span>' +
       '<span class="statepill ' + settled[pos] + '">' + stateLabel + '</span>' +
@@ -58,18 +57,19 @@ export function renderLoops(state){
   return ls.map((loop, li) => {
     const cycleMembers = loop.triangles[0] || loopCycle(loop.members, state.duels);
     const knot = loop.members.length > 3
-      ? '<p class="knot">a knot of ' + loop.members.length + ' items</p>' : '';
+      ? '<p class="knot">A group of ' + loop.members.length + ' items</p>' : '';
     const cycle = cycleMembers.map(x => esc(state.items[x])).join(' → ') + ' → ' + esc(state.items[cycleMembers[0]]);
     const edges = cycleMembers.map((winner, index) => [winner, cycleMembers[(index + 1) % cycleMembers.length]]);
     const tags = edges.map(([w, l]) => tagOf(w, l));
     const chips = edges.map(([w, l], ei) => tags[ei]
       ? '<span class="tagchip">' + esc(state.items[w]) + ' over ' + esc(state.items[l]) + ' on ' + esc(tags[ei]) + '</span>'
-      : '<button class="tagbtn" data-w="' + w + '" data-l="' + l + '">Why ' + esc(state.items[w]) + ' over ' + esc(state.items[l]) + '?</button>').join('');
+      : '<button class="tagbtn" data-w="' + w + '" data-l="' + l + '">Criterion for ' + esc(state.items[w]) + ' over ' + esc(state.items[l]) + '</button>').join('');
+    const distinct = new Set(tags.filter(Boolean).map(t => t.toLowerCase())).size;
     const synth = tags.every(Boolean)
-      ? '<p class="synth">' + (NUM[edges.length] || edges.length) + ' criteria pretending to be one.</p>' : '';
+      ? '<p class="synth">' + (distinct === edges.length ? 'Each of the ' + edges.length + ' duels used a different criterion.' : 'The ' + edges.length + ' duels used ' + distinct + (distinct === 1 ? ' criterion.' : ' criteria.')) + '</p>' : '';
     return '<div class="loop">' + knot + '<p class="cycle">' + cycle + '</p>' +
       '<div class="edges">' + chips + '</div>' + synth +
-      '<button class="reduel" data-loop="' + li + '">re-duel this loop</button></div>';
+      '<button class="reduel" data-loop="' + li + '">Repeat these duels</button></div>';
   }).join('');
 }
 
@@ -81,19 +81,19 @@ export function markdown(state, href){
   const remaining = Math.max(0, minDuels(n) - active(state.duels).length);
   const verdict = verdictParts(order, settled, ls, remaining);
   const text = value => String(value || '').replace(/([\\`*_[\]<>])/g, '\\$1');
-  const out = ['# ' + text(state.q || 'Pairwise showdown'), '',
-    '## Confidence in this current order', '', verdict.line, '',
-    '## Current implied order', ''];
+  const out = ['# ' + text(state.q || 'Duel'), '',
+    '## Result', '', verdict.line, '',
+    '## Order', ''];
   order.forEach((o, pos) => out.push(o.rank + '. ' + text(state.items[o.idx]) + ' — ' +
-    (settled[pos] === 'settled' ? 'neighbours compared' : 'needs a direct comparison') +
+    (settled[pos] === 'settled' ? 'neighbours compared' : 'neighbours not compared') +
     ' (' + (o.score > 0 ? '+' : '') + o.score + ')'));
   if(ls.length){
-    out.push('', '## Loops (no clean order)', '');
+    out.push('', '## Loops', '');
     ls.forEach(loop => {
       const cycleMembers = loop.triangles[0] || loopCycle(loop.members, state.duels);
       out.push('- ' + cycleMembers.map(x => text(state.items[x])).join(' → ') + ' → ' + text(state.items[cycleMembers[0]]));
     });
   }
-  if(href) out.push('', '[Open in the pairwise showdown](' + href + ')');
+  if(href) out.push('', '[Open in Duel](' + href + ')');
   return out.join('\n') + '\n';
 }
