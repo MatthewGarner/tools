@@ -57,6 +57,6 @@ export function conditionNote(worldKey, conditionKey){
   if(Math.abs(a.clearingPrice - b.clearingPrice) > 1e-9 || a.marginalName !== b.marginalName || !b.marginalName) return '';
   const label = CONDITIONS[conditionKey].label, price = b.clearingPrice;
   return conditionKey === 'gasSpike'
-    ? `${label} changes nothing in this world: gas is not setting the price — ${b.marginalName} is (${fmtMoney(price)}/MWh).`
+    ? `${label} changes nothing in this world. Gas does not set the price: ${b.marginalName} does (${fmtMoney(price)}/MWh).`
     : `${label} leaves the price at ${fmtMoney(price)}/MWh in this world: ${b.marginalName} still sets it.`;
 }
