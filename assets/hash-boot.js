@@ -15,7 +15,7 @@ export function stateChangedFromBoot(){
 
 /* A link that carries a hash but decodes to nothing (damaged, cut short, or naming something the
    page does not have) opens the default state; say so once in the page's status line. */
-export const UNREADABLE_LINK = 'That link could not be read, so this shows the default.';
+export const UNREADABLE_LINK = 'This link could not be read, so the default is shown.';
 export function noteUnreadableLink(decoded){
   if(decoded !== null || typeof location === 'undefined' || location.hash.length <= 1) return;
   const status = document.querySelector('.tool-status');
