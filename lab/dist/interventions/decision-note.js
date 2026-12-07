@@ -4,7 +4,7 @@ import {note,noteField,optionalNoteField} from '../shared/decision-note.js?v=0.2
 function hypothesis(source) {
   const f=Object.fromEntries(source.fields.map(f=>[f.label,f.text]));
   const parts=[noteField('Intervention',source.title,'Untitled intervention.'),
-    noteField('Change',f.change),noteField('Why it might work',f.why,'Unknown — no rationale recorded.')];
+    noteField('Change',f.change),noteField('Why it can work',f.why,'Unknown — no rationale recorded.')];
   if(f['Relationship · mechanism']!==undefined){
     parts.push(noteField('Relationship',`${f['Relationship · Cause']||'Unnamed cause'} → ${f['Relationship · Effect']||'Unnamed effect'}`),
       noteField('Causal hypothesis',f['Relationship · mechanism'],'Unknown — relationship not written.'),
@@ -17,7 +17,7 @@ function hypothesis(source) {
     noteField('How to distinguish explanations',f.observe,'Not planned.'),
     noteField('Smallest useful test',f.test,'Not planned.'),
     noteField('Cost or permission',f.tradeoff,'Unknown — not recorded.'),
-    ...optionalNoteField('What would change my mind',f.evidence));
+    ...optionalNoteField('What changes my mind',f.evidence));
   return parts;
 }
 
