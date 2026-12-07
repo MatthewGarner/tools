@@ -1264,8 +1264,8 @@ if(scope.wants("rank")){
   await page.locator('#pastego').click();
   const report = (await page.locator('#perr').innerText()).trim();
   check('rank paste: the message says what was clamped, from what, and which line was skipped',
-    report.startsWith('3 imported.') && report.includes('Wind ramp nowcast (Effort 13 → 10)') &&
-    report.includes('Legacy migration (Value 40 → 10)') && /Skipped: line 5 “TBD/.test(report));
+    report.startsWith('3 rows imported.') && report.includes('Wind ramp nowcast (Effort 13 → 10)') &&
+    report.includes('Legacy migration (Value 40 → 10)') && /Skipped lines: line 5 “TBD/.test(report));
   check('rank paste: the pasted header row is not counted as a skipped line', !/line 1 /.test(report));
   const box = await page.evaluate(() => {
     const r = document.getElementById('perr').getBoundingClientRect();
@@ -1304,7 +1304,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
   check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '4 of 7 are settled for 28 weeks.');
-  check(tag + 'the capacity field, header and rows (no repeated capacity strip)', await page.locator('#ucap').inputValue() === '28' && await page.locator('#umetrics').count() === 0 && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
+  check(tag + 'the capacity field, header and rows (no repeated capacity strip)', await page.locator('#ucap').inputValue() === '28' && await page.locator('#umetrics').count() === 0 && /^Result$/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
   check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
   check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
   check(tag + 'the pill, the needs line and a strip on the shared axis', await page.locator('#urrows .urow.knife').count() === 2 && /needs Sync engine rewrite/.test(await page.locator('#urrows .uneeds').first().innerText()) && await page.locator('#urrows .ustrip .ucap').count() === 7);
@@ -1334,7 +1334,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   // problems
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');
   await until(async () => await page.locator('#urows tr').nth(2).locator('.ucw input').getAttribute('aria-invalid') === 'true' && /weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
-  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: the weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: Rank cannot read the weeks/.test(await page.locator('#uproblems').innerText()));
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('2-3');
   // paste four rows with a header
   await page.locator('#upastebtn').click();
@@ -1346,7 +1346,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#ucopydoc').click();
   await until(async () => (await page.locator('#ucopydoc').innerText()) === 'Copied');
   const md = await page.evaluate(() => navigator.clipboard.readText());
-  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 simulations/.test(md) && /\[live table\]/.test(md));
+  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 runs/.test(md) && /\[live table\]/.test(md));
   // reload keeps the state
   const sig = (await page.locator('#uverdict .vline').innerText()).trim();
   await page.waitForTimeout(900);
@@ -1378,7 +1378,7 @@ if(scope.wants("rank")){
   const tag = 'rank units round 2: ';
   await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
   const hint = (await page.locator('#phint').innerText()), snote = await page.locator('#snote').innerText();
-  check(tag + 'scores hints name the page\'s own criteria count', /4 numbers \(Value, Time criticality, Risk reduction, Effort\)/.test(hint) && /Weighted Value, Time criticality and Risk reduction ÷ Effort/.test(snote));
+  check(tag + 'scores hints name the page\'s own criteria count', /4 numbers \(Value, Time criticality, Risk reduction, Effort\)/.test(hint) && /Scores are 1–10\. Score = weighted benefits ÷ effort/.test(snote));
   check(tag + 'the units about text is not shown in scores mode', await page.locator('#about-units').count() === 0 || !await page.locator('#about-units').isVisible());
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
@@ -1391,7 +1391,7 @@ if(scope.wants("rank")){
   await until(async () => /20 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   const vline = (await page.locator('#uverdict .vline').innerText()).trim();
   check(tag + 'the table imports by header words and leads with what is settled (' + vline + ')', /^2 of 6 are settled for 20 weeks\./.test(vline) && await page.locator('#urows tr').nth(0).locator('input').first().inputValue() === 'Forecast retrain');
-  check(tag + 'a zero-value prerequisite prints as an enabler', /enabler for (Forecast retrain|Forecast retrain and Settlement reconciliation)/.test(await page.locator('#urrows').innerText()));
+  check(tag + 'a zero-value prerequisite prints as needed by its dependants', /needed by (Forecast retrain|Forecast retrain and Settlement reconciliation)/.test(await page.locator('#urrows').innerText()));
   await page.locator('#urows tr').nth(1).locator('input').first().fill('Data pipeline v2');
   const allNeeds = await page.locator('#urows .ucn input').evaluateAll(els => els.map(e => e.value));
   check(tag + 'renaming an initiative rewrites the needs that named it', allNeeds.filter(v => v === 'Data pipeline v2').length === 2 && !allNeeds.some(v => /hardening/.test(v)));
@@ -1422,14 +1422,14 @@ if(scope.wants("rank")) for(const scheme of ['light', 'dark']){
   });
   check(tag + 'what was imported is ordinary text, not the error colour, and the row to fix is in the warning colour (' + JSON.stringify(colours) + ')', colours.info && colours.att && colours.info !== colours.att && colours.infoRatio >= 4.5 && colours.attRatio >= 4.5);
   await until(async () => /Gift subscriptions/.test(await page.locator('#uproblems').innerText()));
-  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: the value cannot be read \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: Rank cannot read the value \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
   await page.locator('#ucap').fill('26');
   await until(async () => /26 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   const plannedNames = await page.locator('#urrows .urow:not(.out) .nmtext').allInnerTexts();
   check(tag + 'the plan is the best set (' + plannedNames.join(', ') + '), and the bad row is not in the table of results', ['Reading reminders', 'Sync engine rewrite', 'Offline reading', 'Publisher data export'].every(n => plannedNames.includes(n)) && plannedNames.length === 4 && !(await page.locator('#urrows').innerText()).includes('Gift subscriptions'));
   const sub = await page.locator('#usubverdict').innerText();
-  check(tag + 'the sub-verdict says why not the obvious order', /Taking items strictly by value per week would leave out Offline reading and Publisher data export, with 10\.\d weeks unused; this plan is worth about £\d+k a year more\./.test(sub));
-  check(tag + 'the rule line and the footnote say what the plan is', /The plan is the set of items worth the most a year that fits in the weeks/.test(await page.locator('#urule').innerText()) && !/cut short/.test(await page.locator('#ufootnote').innerText()));
+  check(tag + 'the sub-verdict says why not the obvious order', /Choosing items by value per week alone leaves out Offline reading and Publisher data export and leaves 10\.\d weeks unused\. This plan is worth about £\d+k a year more\./.test(sub));
+  check(tag + 'the rule line and the footnote say what the plan is', /Rows are in order of value a year per week of effort/.test(await page.locator('#urule').innerText()) && !/stopped early/.test(await page.locator('#ufootnote').innerText()));
   await page.locator('#ucap').fill('28');
   await until(async () => /28 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   check(tag + 'leftover weeks name the next item and what it needs', /weeks? (is|are) left over; the next item, [^,]+, needs/.test(await page.locator('#usubverdict').innerText()) || !/left over/.test(await page.locator('#usubverdict').innerText()));
@@ -1498,7 +1498,7 @@ if(scope.wants("rank")){
 }
 if(scope.wants("rank")){
   const {page, errors} = await freshPage('/rank/#' + LEGACY_RANK_HASH);
-  check('rank units: a link made before the mode existed opens as scores, as it always did', await page.locator('#rows tr').count() === 3 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && await page.locator('#resultcard').isVisible() && /top 2/i.test(await page.locator('#metrics').innerText()));
+  check('rank units: a link made before the mode existed opens as scores, as it always did', await page.locator('#rows tr').count() === 3 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && await page.locator('#resultcard').isVisible() && await page.locator('#kin').inputValue() === '2');
   check('rank units: and does not load the units module', !(await page.evaluate(() => performance.getEntriesByType('resource').some(r => /units/.test(r.name)))));
   check('rank units: no console errors on the old link', errors.length === 0);
   await page.close();
