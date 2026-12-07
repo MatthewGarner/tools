@@ -74,7 +74,7 @@ function renderTransport() {
   $('#current-week').textContent = session.week;
   $('#run-label').textContent = running ? 'Pause' : 'Run';
   $('#run-icon').textContent = running ? 'Ⅱ' : '▶';
-  $('#run').setAttribute('aria-label', running ? 'Pause simulation' : 'Run simulation');
+  $('#run').setAttribute('aria-label', running ? 'Pause' : 'Run');
   $('#live-dot').classList.toggle('running', running);
   $('#run-state').textContent = session.week === HORIZON ? 'Complete' : running ? 'Running' : 'Paused';
   $('#run').disabled = session.week >= HORIZON;
@@ -249,7 +249,7 @@ function applyPolicy(policy, week) {
   if (!Number.isInteger(week) || week <= session.week || week > HORIZON) throw new Error('Choose a whole week after the current week and no later than week 36.');
   session.events = schedulePolicy(session.events, week, policy);
   compute(); render(); save();
-  message(`Policy scheduled for week ${week}. ${running ? 'The simulation is running.' : 'Run to see the result.'}`);
+  message(`Policy scheduled for week ${week}. ${running ? 'The model is running.' : 'Run to see the result.'}`);
   announce(`Policy scheduled in week ${week}.`);
 }
 function fork() {
@@ -378,7 +378,7 @@ if (modelContext && typeof modelContext.registerTool === 'function') {
   register({ name: 'commitment_control', description: 'Step one week, run, pause, fork a baseline, return to the fork, or reset this experiment.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['step', 'run', 'pause', 'fork', 'return_to_fork', 'reset'] } }, required: ['action'], additionalProperties: false }, execute: async args => {
     requireObject(args);
     const { action } = args;
-    if (Object.keys(args).some(key => key !== 'action') || !['step', 'run', 'pause', 'fork', 'return_to_fork', 'reset'].includes(action)) throw new Error('Choose a documented simulation action.');
+    if (Object.keys(args).some(key => key !== 'action') || !['step', 'run', 'pause', 'fork', 'return_to_fork', 'reset'].includes(action)) throw new Error('Choose a documented action.');
     if (action === 'return_to_fork' && !session.baseline) throw new Error('Fork a baseline before returning to it.');
     if (['step', 'run', 'fork'].includes(action) && session.week >= HORIZON) throw new Error('This run has finished. Reset or return to the fork first.');
     if (action === 'step') { pause(); advance(); } else if (action === 'run') { pause(); run(); } else if (action === 'pause') pause(); else if (action === 'fork') fork(); else if (action === 'return_to_fork') returnToFork(); else if (action === 'reset') reset();
