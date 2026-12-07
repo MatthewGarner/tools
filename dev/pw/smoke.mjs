@@ -781,9 +781,9 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(400);
   await page.click('[data-view="board"]'); await page.waitForTimeout(150);
   check('premortem board(' + theme + '): three FAB columns', await page.locator('.bcol').count() === 3);
-  check('premortem board(' + theme + '): its views explain workshop, working board, and kept register',
-    /run workshop/i.test(await page.locator('#viewtoggle [data-view="wizard"]').innerText()) &&
-    /working board/i.test(await page.locator('#viewtoggle [data-view="board"]').innerText()) &&
+  check('premortem board(' + theme + '): its views are workshop, board, and risk register',
+    /workshop/i.test(await page.locator('#viewtoggle [data-view="wizard"]').innerText()) &&
+    /board/i.test(await page.locator('#viewtoggle [data-view="board"]').innerText()) &&
     /risk register/i.test(await page.locator('#viewtoggle [data-view="register"]').innerText()));
   await page.fill('[data-add-kind="assumption"]', 'Onboarding completes on 3G');
   await page.press('[data-add-kind="assumption"]', 'Enter'); await page.waitForTimeout(150);
@@ -833,7 +833,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#duelwrap [data-pick]').count() === 2 &&
     await page.locator('#duelwrap [data-pick]').first().evaluate(el => document.activeElement === el));
   check('duel(' + theme + '): the recorded choice is announced without adding an activity feed',
-    /chosen over .*Next comparison ready/.test(await page.locator('#duelstatus').innerText()));
+    / over .*The next duel is ready/.test(await page.locator('#duelstatus').innerText()));
   check('duel(' + theme + '): unlooped order occupies the complete review sheet',
     await page.locator('.readcols').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length === 1));
   for(let i = 0; i < 4; i++){
@@ -863,12 +863,12 @@ if(scope.wants("duel")){
     window.__copied = null;
     navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); };
   });
-  // the duel count lives in #metrics .counts ("N duels · ...") — .progress
-  // only exists once EVERY pair has been duelled, which isn't true yet here
+  // the duel count is the progress note "Duel N of M": N is the duels made plus one,
+  // while pairs remain to be duelled (true here)
   const readDuelCount = async pg => {
-    const text = await pg.locator('#metrics .counts').innerText();
-    const m = /(\d+)\s+duels?\b/i.exec(text);   // .innerText() reflects the CSS text-transform: uppercase
-    return m ? parseInt(m[1], 10) : NaN;
+    const text = await pg.locator('#duelwrap .pnote').innerText();
+    const m = /duel\s+(\d+)\s+of\b/i.exec(text);   // .innerText() reflects the CSS text-transform: uppercase
+    return m ? parseInt(m[1], 10) - 1 : NaN;
   };
   const beforeN = await readDuelCount(page);
   await page.locator('#duelwrap [data-pick]').first().click();   // the just-made pick

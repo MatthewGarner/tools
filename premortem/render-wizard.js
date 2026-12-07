@@ -25,24 +25,24 @@ export function renderPhase(doc, now = new Date()){
 }
 
 function frame(doc){
-  if(success(doc)) return '<div class="phase" data-phase="FRAME"><h2>Frame the success</h2>' +
-    '<p class="phint">Imagine the future success is already real. Name the effort and ask what you deliberately did to make it happen.</p>' +
-    '<label class="fl">The effort<input type="text" data-field="title" value="' + esc(doc.title || '') + '" placeholder="Lantern 2.0 launch"></label>' +
-    '<label class="fl">The pre-parade question<input type="text" data-field="question" value="' + esc(doc.question || '') + '" placeholder="It\'s launch + 90 days and this was a runaway success. What did we do?"></label></div>';
-  return '<div class="phase" data-phase="FRAME"><h2>Frame the failure</h2>' +
-    '<p class="phint">It\'s a few months from now and this shipped badly. Name it, and the question you\'ll put to the room.</p>' +
-    '<label class="fl">The effort<input type="text" data-field="title" value="' + esc(doc.title || '') + '" placeholder="Lantern 2.0 launch"></label>' +
-    '<label class="fl">The premortem question<input type="text" data-field="question" value="' + esc(doc.question || '') + '" placeholder="It\'s launch + 90 days and we failed. Why?"></label></div>';
+  if(success(doc)) return '<div class="phase" data-phase="FRAME"><h2>Success question</h2>' +
+    '<p class="phint">Assume the effort has succeeded. Name the effort. Ask what the team deliberately did to make it succeed.</p>' +
+    '<label class="fl">Effort<input type="text" data-field="title" value="' + esc(doc.title || '') + '" placeholder="Lantern 2.0 launch"></label>' +
+    '<label class="fl">Pre-parade question<input type="text" data-field="question" value="' + esc(doc.question || '') + '" placeholder="Launch plus 90 days: the launch succeeded. What did we do?"></label></div>';
+  return '<div class="phase" data-phase="FRAME"><h2>Failure question</h2>' +
+    '<p class="phint">Assume the project has failed. Name the effort and write the question for the group.</p>' +
+    '<label class="fl">Effort<input type="text" data-field="title" value="' + esc(doc.title || '') + '" placeholder="Lantern 2.0 launch"></label>' +
+    '<label class="fl">Premortem question<input type="text" data-field="question" value="' + esc(doc.question || '') + '" placeholder="Launch plus 90 days: the launch failed. Why?"></label></div>';
 }
 function write(doc){
-  if(success(doc)) return '<div class="phase" data-phase="WRITE"><h2>Silent writing</h2>' +
+  if(success(doc)) return '<div class="phase" data-phase="WRITE"><h2>Writing time</h2>' +
     '<p class="countdown" data-ends="' + (doc.endsAt || 0) + '">—</p>' +
-    '<p class="phint">Everyone writes their own success conditions, silently, before discussion. Name what we did—not why we feel confident. Add them on the next step, one per line.</p>' +
-    '<button class="btn" data-act="skiptimer">Skip the timer</button></div>';
-  return '<div class="phase" data-phase="WRITE"><h2>Silent writing</h2>' +
+    '<p class="phint">Each person writes their own success conditions in silence, before any discussion. Write what the team did, not why you feel confident. Enter them in the next step, one on each line.</p>' +
+    '<button class="btn" data-act="skiptimer">Skip timer</button></div>';
+  return '<div class="phase" data-phase="WRITE"><h2>Writing time</h2>' +
     '<p class="countdown" data-ends="' + (doc.endsAt || 0) + '">—</p>' +
-    '<p class="phint">Everyone writes their own failure modes, silently, no discussion — that\'s how you dodge the first-speaker anchor. Add them on the next step, one per line.</p>' +
-    '<button class="btn" data-act="skiptimer">Skip the timer</button></div>';
+    '<p class="phint">Each person writes their own failure modes in silence, before any discussion. This stops the first speaker from anchoring the group. Enter them in the next step, one on each line.</p>' +
+    '<button class="btn" data-act="skiptimer">Skip timer</button></div>';
 }
 function collect(doc){
   const opportunity = success(doc);
@@ -50,29 +50,29 @@ function collect(doc){
     '<li class="centry" data-id="' + e.id + '"><span class="ctext">' + esc(e.text) + '</span>' +
     (opportunity ? '' : '<span class="lexicon">' + TAGS.map(t => '<button class="lexbtn' + (e.tag === t ? ' on' : '') +
       '" data-tag="' + t + '" data-id="' + e.id + '">' + t.replace('-', ' ') + '</button>').join('') + '</span>') +
-    '<button class="cdel" data-del="' + e.id + '" aria-label="Delete this ' + (opportunity ? 'opportunity' : 'risk') + '">×</button></li>').join('');
-  if(opportunity) return '<div class="phase" data-phase="COLLECT"><h2>Collect the success conditions</h2>' +
-    '<input type="text" data-add="entry" placeholder="Something we deliberately made true — press Enter" aria-label="Add an opportunity">' +
+    '<button class="cdel" data-del="' + e.id + '" aria-label="Delete this ' + (opportunity ? 'condition' : 'risk') + '">×</button></li>').join('');
+  if(opportunity) return '<div class="phase" data-phase="COLLECT"><h2>Success conditions</h2>' +
+    '<input type="text" data-add="entry" placeholder="A condition we made true. Press Enter." aria-label="Add a success condition">' +
     '<ul class="clist">' + list + '</ul>' +
-    '<p class="phint">Keep it concrete: a condition we can choose, build, test, or sustain—not a prediction that success will arrive.</p></div>';
-  return '<div class="phase" data-phase="COLLECT"><h2>Collect the failure modes</h2>' +
-    '<input type="text" data-add="entry" placeholder="A way it could fail — press Enter" aria-label="Add a risk">' +
+    '<p class="phint">Write a concrete condition that the team can choose, build, test or keep. Do not write a prediction.</p></div>';
+  return '<div class="phase" data-phase="COLLECT"><h2>Failure modes</h2>' +
+    '<input type="text" data-add="entry" placeholder="A way it could fail. Press Enter." aria-label="Add a risk">' +
     '<ul class="clist">' + list + '</ul>' +
-    '<p class="phint">Tag the big ones: <b>tiger</b> (real and urgent), <b>paper tiger</b> (loud but toothless), <b>elephant</b> (everyone sees it, nobody says it).</p></div>';
+    '<p class="phint">Tag the large risks: <b>tiger</b> (real and urgent), <b>paper tiger</b> (loud but harmless), <b>elephant</b> (everyone sees it and nobody mentions it).</p></div>';
 }
 function cluster(doc){
   const es = entriesOf(doc);
   const clusters = [...new Set(es.map(e => e.cluster).filter(Boolean))];
   const rows = es.map(e =>
     '<li class="clrow" data-id="' + e.id + '"><span class="ctext">' + esc(e.text) + '</span>' +
-    '<select data-cluster="' + e.id + '" aria-label="Cluster for: ' + esc(e.text) + '"><option value="">— cluster —</option>' +
+    '<select data-cluster="' + e.id + '" aria-label="Cluster for: ' + esc(e.text) + '"><option value="">Cluster</option>' +
     clusters.map(c => '<option' + (e.cluster === c ? ' selected=""' : '') + '>' + esc(c) + '</option>').join('') +
-    '<option value="__new">new…</option></select>' +
-    '<select data-merge="' + e.id + '" aria-label="Merge into"><option value="">merge into…</option>' +
+    '<option value="__new">New cluster</option></select>' +
+    '<select data-merge="' + e.id + '" aria-label="Merge into"><option value="">Merge into</option>' +
     es.filter(o => o.id !== e.id).map(o => '<option value="' + o.id + '">' + esc(o.text.slice(0, 32)) + '</option>').join('') +
     '</select></li>').join('');
-  return '<div class="phase" data-phase="CLUSTER"><h2>Cluster the duplicates</h2><ul class="cllist">' + rows + '</ul>' +
-    '<p class="phint">' + (success(doc) ? 'Group the same condition said different ways; merge exact duplicates so effort does not scatter.' : 'Group the same fear said different ways; merge exact duplicates so you don\'t double-count.') + '</p></div>';
+  return '<div class="phase" data-phase="CLUSTER"><h2>Clusters</h2><ul class="cllist">' + rows + '</ul>' +
+    '<p class="phint">' + (success(doc) ? 'Put conditions that say the same thing in one cluster. Merge exact duplicates.' : 'Put risks that say the same thing in one cluster. Merge exact duplicates so no risk counts twice.') + '</p></div>';
 }
 /* a range is "touched but incomplete" (reversed or half-filled) when it's a
    real array (the user has entered something) that still fails the complete-
@@ -82,8 +82,8 @@ function score(doc){
   if(success(doc)){
     const rows = entriesOf(doc).map(e => '<div class="scrow" data-id="' + e.id + '"><span class="ctext">' + esc(e.text) + '</span>' +
       '<label class="essential"><input type="checkbox" data-essential="' + e.id + '"' + (e.essential ? ' checked=""' : '') + '> Must make true</label></div>').join('');
-    return '<div class="phase" data-phase="SCORE"><h2>Choose what we must make true</h2>' +
-      '<p class="phint">Mark the conditions that need deliberate follow-through. This is a commitment, not a probability or an upside score.</p>' + rows + '</div>';
+    return '<div class="phase" data-phase="SCORE"><h2>Commitments</h2>' +
+      '<p class="phint">Mark each condition that needs deliberate follow-through. A mark is a commitment. It is not a probability or a score.</p>' + rows + '</div>';
   }
   const val = (range, i) => range?.[i] ?? '';
   const rows = risksOf(doc).map(e => {
@@ -96,12 +96,12 @@ function score(doc){
     '<input type="number" min="0" data-impact="lo" data-id="' + e.id + '" value="' + val(e.impact, 0) + '" aria-label="Impact low for ' + esc(e.text) + '">–' +
     '<input type="number" min="0" data-impact="hi" data-id="' + e.id + '" value="' + val(e.impact, 1) + '" aria-label="Impact high for ' + esc(e.text) + '"></span>' +
     // same wording/idiom as the board's promote-form pfhint (render-board.js)
-    (bad ? '<p class="pfhint" aria-live="polite">Give complete low–high ranges: likelihood from 0–100%, impact at least 0, with low no higher than high.</p>' : '') +
+    (bad ? '<p class="pfhint" aria-live="polite">Enter a low and a high value. Likelihood is 0 to 100%. Impact is at least 0. Low must not be above high.</p>' : '') +
     '</div>';
   }).join('');
-  return '<div class="phase" data-phase="SCORE"><h2>Score the ranges</h2>' +
+  return '<div class="phase" data-phase="SCORE"><h2>Ranges</h2>' +
     '<label class="fl inlinelabel">Impact unit <input type="text" data-field="unit" value="' + esc(doc.unit || '£k') + '"></label>' +
-    '<p class="phint">Give a 90% range, not a point — agree the range, then argue the actions. Likelihood and impact both as low–high.</p>' +
+    '<p class="phint">Enter a 90% range, not a single value, for likelihood and for impact. Agree the ranges first. Discuss actions after.</p>' +
     rows + '</div>';
 }
 function actions(doc){
@@ -113,9 +113,9 @@ function actions(doc){
       '<input type="text" data-action="owner" data-id="' + e.id + '" data-ai="' + ai + '" value="' + esc(a.owner || '') + '" placeholder="owner" aria-label="Owner">' +
       '<button class="acdel" data-actdel="' + e.id + '" data-ai="' + ai + '" aria-label="Remove action">×</button></div>').join('') +
     '<button class="btn acadd" data-actadd="' + e.id + '">＋ Add action</button></div>').join('');
-  return '<div class="phase" data-phase="ACTIONS"><h2>' + (opportunity ? 'What will we deliberately do?' : 'What will we do about it?') + '</h2>' + (rows ||
-    '<p class="phint">' + (opportunity ? 'No must-make-true conditions yet — go back and mark at least one.' : 'No scored risks yet — go back and score at least one.') + '</p>') +
-    (rows ? '<p class="phint">One owner per action, or it belongs to no one.</p>' : '') + '</div>';
+  return '<div class="phase" data-phase="ACTIONS"><h2>' + 'Actions' + '</h2>' + (rows ||
+    '<p class="phint">' + (opportunity ? 'No condition is marked "Must make true". Go back and mark at least one.' : 'No risk has a score. Go back and score at least one.') + '</p>') +
+    (rows ? '<p class="phint">Give each action one owner.</p>' : '') + '</div>';
 }
 function vote(doc){
   const pool = votePool(doc), people = doc.people || 5;
@@ -124,12 +124,12 @@ function vote(doc){
   const acts = rs.flatMap(e => e.actions.map((a, ai) => ({...a, eid: e.id, ai})))
     .sort((x, y) => (y.votes || 0) - (x.votes || 0));
   const rows = acts.map((a, rank) =>
-    '<div class="vrow' + (rank < 5 && a.votes ? ' topvote' : '') + '"><span class="vtext">' + esc(a.text || '(unnamed action)') + '</span>' +
+    '<div class="vrow' + (rank < 5 && a.votes ? ' topvote' : '') + '"><span class="vtext">' + esc(a.text || '(no name)') + '</span>' +
     '<button class="vstep" data-vote="-1" data-id="' + a.eid + '" data-ai="' + a.ai + '" aria-label="Fewer dots">−</button>' +
     '<span class="vcount">' + (a.votes || 0) + '</span>' +
     '<button class="vstep" data-vote="1" data-id="' + a.eid + '" data-ai="' + a.ai + '" aria-label="More dots">+</button></div>').join('');
-  return '<div class="phase" data-phase="VOTE"><h2>Dot-vote the actions</h2>' +
-    '<label class="fl inlinelabel">People in the room <input type="number" min="1" max="30" data-field="people" value="' + people + '"></label>' +
-    '<p class="phint">Pool: <b>' + pool + '</b> dots (' + people + ' × 3) · <b>' + (pool - used) + '</b> left. Spend them on the actions worth doing first.</p>' +
-    (rows || '<p class="phint">No actions to vote on — add some on the previous step.</p>') + '</div>';
+  return '<div class="phase" data-phase="VOTE"><h2>Votes</h2>' +
+    '<label class="fl inlinelabel">People in the group <input type="number" min="1" max="30" data-field="people" value="' + people + '"></label>' +
+    '<p class="phint">Pool: <b>' + pool + '</b> dots (' + people + ' × 3) · <b>' + (pool - used) + '</b> left. Spend the dots on the actions to do first.</p>' +
+    (rows || '<p class="phint">No actions to vote on. Add actions in the previous step.</p>') + '</div>';
 }

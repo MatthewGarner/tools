@@ -107,16 +107,16 @@ test('boardVerdict names one figure, verbatim in the line, on every branch', () 
   ];
   assert.equal(cases[0].fig, '', 'no number on the empty board — a phrase never takes the red');
   assert.equal(cases[1].fig, '2');
-  assert.match(cases[1].line, /^2 facts and nothing taken on faith/);
+  assert.match(cases[1].line, /^2 facts\. No assumptions or beliefs/);
   assert.equal(cases[2].fig, '2');
-  assert.match(cases[2].line, /^2 assumptions & beliefs on the board/);
+  assert.match(cases[2].line, /^2 assumptions and beliefs\./);
   for(const v of cases) assert.ok(v.line.includes(v.fig), 'figure verbatim in: ' + v.line);
 });
 test('board renders the verdict as the 6b block with exactly one .fig', () => {
   const h = renderBoard({entries: [kinded('a', 'assumption'), kinded('b', 'belief')]}, new Date());
   assert.match(h, /<div class="verdict-block" role="group" aria-label="Verdict"><p class="vline">/);
   assert.equal((h.match(/class="fig"/g) || []).length, 1);
-  assert.match(h, /<span class="fig">2<\/span> assumptions &amp; beliefs/);
+  assert.match(h, /<span class="fig">2<\/span> assumptions and beliefs/);
   assert.ok(!h.includes('boardverdict'), 'the old paragraph is gone');
 });
 test('promote turns an assumption into a scored risk', () => {
