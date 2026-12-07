@@ -80,7 +80,7 @@
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
       <div class="importbox" id="importbox">
-        <p class="hint">Paste a status note, a tracker export or spreadsheet rows. Headings become columns. Bullets, task lists and table rows become cards. A table can have columns for the item, lane (Team, Component), owner (Assignee, Owner), tracker key (Key), status, period (Quarter, Sprint, Due), dependency (Depends on, Blocked by) and fixed date (Deadline, Fixed date). The import replaces the editor.</p>
+        <p class="hint">Paste a status note, a tracker export or spreadsheet rows. Headings become columns. Bullets, task lists and table rows become cards. A table can have columns for the item, lane (Team, Component), owner (Assignee, Owner) and tracker key (Key). It can also have columns for status, period (Quarter, Sprint, Due), dependency (Depends on, Blocked by) and fixed date (Deadline, Fixed date). The import replaces the editor.</p>
         <textarea id="importarea" spellcheck="false"></textarea>
         <div style="margin-top:8px"><button class="btn" id="importgo" data-capability="imports.markdown">Convert</button></div>
       </div>
@@ -258,7 +258,7 @@
     <p>A snapshot saves the roadmap before a planning cycle. A comparison shows new, moved and dropped items, and exports as a slide. The most useful record is what changed since the last cycle.</p>
     <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
     <p>The four layouts share typography and colour settings. Horizons arranges work by sequence. Spotlight shows one horizon large. Register is a review table. Time grid shows occupancy and overlap.</p>
-    <p>You can edit each view in place. On a phone, Time grid stacks the time, Horizons shows one horizon at a time, Spotlight is a vertical view and Register is a review log.</p>
+    <p>You can edit each view in place. On a phone, Time grid stacks the time and Horizons shows one horizon at a time. Spotlight is a vertical view. Register is a review log.</p>
     <p>A span (<code>x3</code>) means an item runs for that many columns without a break. It is full occupancy, not an estimate of a landing date. <a href="/timeline/">Timeline</a> shows when work lands, as P50 and P90 ranges. A span says the work is committed for its whole length.</p>
     <p>Drag an edge to change the length. Drag the middle to move the item without a change in length. A span can keep an item active in a column that the item is not written under. The WIP warning counts every item that is active in a column, not only the items that start there. A column that is over its WIP limit two quarters ahead now causes a warning.</p>
     <h3>References</h3>
