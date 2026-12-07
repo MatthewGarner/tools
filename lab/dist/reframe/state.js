@@ -74,7 +74,7 @@ export function transition(state, action, now = new Date().toISOString()) {
       break;
     }
     case 'frame-from-question': {
-      if(session.frames.length>=MAX_FRAMES)throw Error('Five frames are already in play. Connect the question to an existing frame or remove one first.');
+      if(session.frames.length>=MAX_FRAMES)throw Error('The problem has five frames. Connect the question to an existing frame, or remove one frame first.');
       const q=session.inquiry.items.find(q=>q.id===action.questionId);if(!q)throw Error('Choose a question.');
       if(typeof action.id!=='string'||!action.id||session.frames.some(f=>f.id===action.id))throw Error('Choose a new frame identifier.');
       const lens={fact:'information',cause:'constraints',value:'value',design:'decision'}[q.type];
@@ -95,7 +95,7 @@ export function transition(state, action, now = new Date().toISOString()) {
       if (!Object.hasOwn(LENSES, action.lens) || typeof action.id !== 'string' || !action.id || session.frames.some(item => item.id === action.id)) throw new Error('Choose a valid, new frame.');
       session.frames.push(blankFrame(action.lens, action.id)); break;
     case 'remove-frame':
-      if (session.frames.length <= MIN_FRAMES) throw new Error('Keep at least three frames in play.');
+      if (session.frames.length <= MIN_FRAMES) throw new Error('Keep at least three frames.');
       if (!session.frames.some(item => item.id === action.id)) throw new Error('Frame not found.');
       session.frames = session.frames.filter(item => item.id !== action.id);
       session.selected = session.selected.filter(id => id !== action.id);
@@ -203,12 +203,12 @@ export function markdown(session) {
   const lines = ['# Reframing workbench', '', field('Starting problem', session.problem)];
   if (session.context.trim()) lines.push(field('Context', session.context));
   if(session.sources?.length)lines.push('Imported from: '+session.sources.map(s=>`${s.kind} / ${s.title}`).join('; '),'');
-  if(session.inquiry?.items.length){lines.push('## Questions and connections','');for(const q of session.inquiry.items){lines.push(`### ${q.question||'Unwritten question'}`,`${q.type} · ${q.status}${session.inquiry.selected.includes(q.id)?' · selected':''}`,q.parent?`Branched from: ${session.inquiry.items.find(p=>p.id===q.parent)?.question||q.parent} (${q.relation})`:'Original question',field('Decision this could change',q.unlocks),field('Provisional answer',q.answer),field('Evidence',q.evidence),field('Possible approaches',q.ideas));for(const link of session.inquiry.links.filter(l=>l.questionId===q.id)){const f=session.frames.find(f=>f.id===link.frameId);lines.push(`${link.relation}: ${f?.statement||LENSES[f?.lens]?.name||link.frameId}`,'');}}}
+  if(session.inquiry?.items.length){lines.push('## Questions and connections','');for(const q of session.inquiry.items){lines.push(`### ${q.question||'Unwritten question'}`,`${q.type} · ${q.status}${session.inquiry.selected.includes(q.id)?' · selected':''}`,q.parent?`Branched from: ${session.inquiry.items.find(p=>p.id===q.parent)?.question||q.parent} (${q.relation})`:'Original question',field('Decision the answer can change',q.unlocks),field('Provisional answer',q.answer),field('Evidence',q.evidence),field('Approaches',q.ideas));for(const link of session.inquiry.links.filter(l=>l.questionId===q.id)){const f=session.frames.find(f=>f.id===link.frameId);lines.push(`${link.relation}: ${f?.statement||LENSES[f?.lens]?.name||link.frameId}`,'');}}}
   lines.push('## Alternative frames\n');
   for (const [index, item] of session.frames.entries()) {
-    if(item.origin)lines.push(`Source ${item.origin.kind}: ${item.origin.snapshot.question||item.origin.snapshot.statement||item.origin.sourceId}`,field('Why branch this interpretation',item.branchReason||''),ancestryMarkdown(ancestryOfFrame(item)),'');
+    if(item.origin)lines.push(`Source ${item.origin.kind}: ${item.origin.snapshot.question||item.origin.snapshot.statement||item.origin.sourceId}`,field('Reason for the branch',item.branchReason||''),ancestryMarkdown(ancestryOfFrame(item)),'');
     lines.push(`### ${index + 1}. ${LENSES[item.lens].name}${session.selected.includes(item.id) ? ' · chosen' : ''}\n`, field('Problem statement', item.statement), field('Who and when', item.whoWhen), field('Assumption', item.assumption), field('Reveals', item.reveals), field('Hides', item.hides), field('Different next move', item.intervention), field('Smallest test', item.test));
   }
-  lines.push('## Working frame & test\n', field('Working frame', session.plan.statement), field('Next move', session.plan.nextMove), field('Assumption to test', session.plan.assumption), field('Smallest test', session.plan.test), field('What would change my mind', session.plan.learn), '---\nWritten using Thinking Lab. Frames are hypotheses, not findings.');
+  lines.push('## Working frame and test\n', field('Working frame', session.plan.statement), field('Next move', session.plan.nextMove), field('Assumption to test', session.plan.assumption), field('Smallest test', session.plan.test), field('What changes my mind', session.plan.learn), '---\nWritten using Thinking Lab. Each frame is a hypothesis. It is not a finding.');
   return lines.join('\n');
 }
