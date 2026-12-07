@@ -68,7 +68,12 @@ async function undoStep(pg, focus){
    author, rather than force a click on an intentionally hidden editor. */
 async function focusRoadmapSource(pg){
   await openRoadmapSource(pg);
-  await pg.locator('.cm-content').click({force:true});
+  /* a forced click skips the wait for a settled layout, so one made while the rail is still opening can find the editor
+     outside the viewport (seen under a loaded gate, 2026-12-07): try again once the layout has had time to settle */
+  for(let i = 0; ; i++){
+    try{ await pg.locator('.cm-content').click({force:true}); break; }
+    catch(e){ if(i >= 3 || !/outside of the viewport/.test(String(e))) throw e; await pg.waitForTimeout(300); }
+  }
   return true;
 }
 
