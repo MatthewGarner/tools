@@ -3,16 +3,16 @@ import {assertPortable} from '../shared/ancestry.js?v=0.21.0';
 export const KEY = 'thinking-lab:constraints:v1';
 export const TYPES = {physical: 'Physical', contract: 'Contract', organisation: 'Organisation', habit: 'Habit'};
 export const LANES = {
-  remove: {name: 'Remove', symbol: '−', prompt: 'Suppose this limit did not apply. What could you do?', short: 'Imagine it disappears'},
-  reverse: {name: 'Reverse', symbol: '↔', prompt: 'Suppose the opposite were required. What changes?', short: 'Make the opposite true'},
-  exaggerate: {name: 'Exaggerate', symbol: '×10', prompt: 'Make this limit ten times tighter. What would you invent?', short: 'Turn the limit up'}
+  remove: {name: 'Remove', symbol: '−', prompt: 'Suppose that this limit does not apply. Write what you can do.', short: 'Imagine it disappears'},
+  reverse: {name: 'Reverse', symbol: '↔', prompt: 'Suppose that the opposite is required. Write what changes.', short: 'Make the opposite true'},
+  exaggerate: {name: 'Exaggerate', symbol: '×10', prompt: 'Make this limit ten times tighter. Write what you can invent.', short: 'Turn the limit up'}
 };
 export const NOTE_FIELDS = ['whatIf', 'possible', 'adaptation', 'test', 'evidence'];
 export const TYPE_PROMPTS = {
-  physical: 'The physical limit still holds. What smaller, feasible adaptation survives it?',
-  contract: 'The agreement still applies. What could you test within it, or with explicit permission?',
-  organisation: 'The current policy still applies. What could an owner authorise as a bounded trial?',
-  habit: 'A habit may be changeable. What evidence would show that changing it is useful and safe?'
+  physical: 'The physical limit still applies. Write a smaller, feasible adaptation that the limit allows.',
+  contract: 'The agreement still applies. Write what you can test within it, or with explicit permission.',
+  organisation: 'The current policy still applies. Write a bounded trial that an owner can authorise.',
+  habit: 'A habit can change. Write what evidence shows that a change is useful and safe.'
 };
 const clone = value => structuredClone(value);
 export const blankNotes = () => ({...Object.fromEntries(NOTE_FIELDS.map(key => [key, ''])), restored: false});
@@ -116,13 +116,13 @@ export const serialize = workspace => JSON.stringify({kind: 'thinking-lab-constr
 export function parse(raw) { let value; if (typeof raw !== 'string' || raw.length > 16000000) throw new Error('Choose an exported JSON file under 16 MB.'); try {value = JSON.parse(raw);} catch {throw new Error('This is not valid JSON.');} if (!object(value) || value.kind !== 'thinking-lab-constraints' || value.version !== 1) throw new Error('Choose a Constraint Playground export.'); return validateWorkspace(value.workspace); }
 export function markdown(workspace) {
   const content = value => value.trim() || '_Not written._';
-  const parts = ['# Constraint playground', '', content(workspace.problem), '', 'Counterfactuals are thought experiments, not permission to ignore a real constraint.', ''];
+  const parts = ['# Constraint playground', '', content(workspace.problem), '', 'Counterfactuals are thought experiments. They do not give permission to ignore a real constraint.', ''];
   for (const card of workspace.cards) {
     parts.push(`## ${content(card.text)}`, '', `Type: ${TYPES[card.type]}`, '', `Basis: ${content(card.basis)}`, '');
     for (const [lane, notes] of Object.entries(card.notes)) {
       if (!NOTE_FIELDS.some(key => notes[key].trim()) && lane !== card.lane) continue;
       parts.push(`### ${LANES[lane].name}${notes.restored ? ' · actual constraint restored' : ' · counterfactual'}`, '');
-      for (const [key, label] of [['whatIf', 'What if'], ['possible', 'What becomes possible'], ['adaptation', 'Real-world adaptation'], ['test', 'Smallest test'], ['evidence', 'What would change my mind']]) parts.push(`**${label}**`, '', content(notes[key]), '');
+      for (const [key, label] of [['whatIf', 'What if'], ['possible', 'What becomes possible'], ['adaptation', 'Real-world adaptation'], ['test', 'Smallest test'], ['evidence', 'What changes my mind']]) parts.push(`**${label}**`, '', content(notes[key]), '');
     }
   }
   if (workspace.adaptations?.length) parts.push(adaptationsMarkdown(workspace));

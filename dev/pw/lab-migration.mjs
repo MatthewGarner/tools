@@ -54,7 +54,7 @@ try{
   await page.goto(base+'/lab/reframe/');await page.locator('#workbench').waitFor();
   const imported=await page.evaluate(()=>JSON.parse(localStorage.getItem('thinking-lab:reframe:v1')));
   assert.deepEqual(imported,work,'full workspace survives the origin change');
-  assert.equal(await page.getByRole('textbox',{name:'The problem, in your words',exact:true}).inputValue(),activeSession(work).problem,'actual tool opens imported workspace');
+  assert.equal(await page.getByRole('textbox',{name:'Problem',exact:true}).inputValue(),activeSession(work).problem,'actual tool opens imported workspace');
   const oldPage=await context.newPage();await oldPage.goto(old+'/reframe/');
   assert.deepEqual(await oldPage.evaluate(()=>JSON.parse(localStorage.getItem('thinking-lab:reframe:v1'))),work,'original work remains in place');
   assert.deepEqual(errors,[]);await context.close();
