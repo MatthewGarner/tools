@@ -105,7 +105,7 @@ export function parse(input){
   const text = String(input ?? '');
   if(text.length > MAX_SOURCE_CHARS){
     model.rejected = true;
-    model.warnings.push(`source exceeds ${MAX_SOURCE_CHARS.toLocaleString('en')} characters — hunt rejected; split the review rather than truncating claims`);
+    model.warnings.push(`source exceeds ${MAX_SOURCE_CHARS.toLocaleString('en')} characters. The hunt is rejected. Split the review into smaller parts.`);
     return model;
   }
 
@@ -129,7 +129,7 @@ export function parse(input){
   const readValue = (rawValue, key, ln) => {
     const value = stripComment(rawValue);
     if(value.length > MAX_FIELD_CHARS){
-      warn(ln, `${key} exceeds ${MAX_FIELD_CHARS} characters — value ignored rather than truncated`);
+      warn(ln, `${key} exceeds ${MAX_FIELD_CHARS} characters. The value is ignored.`);
       return null;
     }
     return value;
@@ -140,10 +140,10 @@ export function parse(input){
        wins, so the menu-first editor can safely rewrite its effective line.
        Other top-level fields deliberately remain first-wins. */
     if(seenTop.has(targetKey) && targetKey !== 'verdict'){
-      warn(ln, `${sourceKey} is already declared — second value ignored`);
+      warn(ln, `${sourceKey} is already declared. The second value is ignored.`);
       return;
     }
-    if(seenTop.has(targetKey)) warn(ln, `${sourceKey} is already declared — later value used`);
+    if(seenTop.has(targetKey)) warn(ln, `${sourceKey} is already declared. The later value is used.`);
     seenTop.add(targetKey);
     const value = readValue(rawValue, sourceKey, ln);
     model.srcLines[targetKey] = ln;
@@ -152,29 +152,29 @@ export function parse(input){
       const mode = normKey(value).replace(/^optimi[sz]e$/, 'optimise');
       if(!MODES.includes(mode)){
         model.mode = null;
-        warn(ln, `unknown mode "${value}" — use ${MODES.join(' or ')}`);
+        warn(ln, `unknown mode "${value}". Use ${MODES.join(' or ')}.`);
       } else model.mode = mode;
       return;
     }
     if(targetKey === 'palette'){
       const palette = value.toLowerCase();
       if(PALETTE_NAMES.includes(palette)) model.palette = palette;
-      else warn(ln, `unknown palette "${value}" — options: ${PALETTE_NAMES.join(', ')}`);
+      else warn(ln, `unknown palette "${value}". Options: ${PALETTE_NAMES.join(', ')}.`);
       return;
     }
     if(targetKey === 'accent'){
       if(/^#[0-9a-f]{6}$/i.test(value)) model.accent = value;
-      else warn(ln, 'accent wants a 6-digit hex like #C05621');
+      else warn(ln, 'accent needs a 6-digit hex colour, such as #C05621');
       return;
     }
     if(targetKey === 'date' && value && !isIsoDate(value))
-      warn(ln, `date "${value}" is not valid — use YYYY-MM-DD`);
+      warn(ln, `date "${value}" is not valid. Use YYYY-MM-DD.`);
     model[targetKey] = value;
   };
 
   const setChild = (node, targetKey, sourceKey, rawValue, ln, kind) => {
     if(Object.hasOwn(node.srcLines, targetKey)){
-      warn(ln, `${sourceKey} is already declared in this ${kind} — second value ignored`);
+      warn(ln, `${sourceKey} is already declared in this ${kind}. The second value is ignored.`);
       return;
     }
     node.srcLines[targetKey] = ln;
@@ -184,7 +184,7 @@ export function parse(input){
       const basis = BASIS_WORDS[normKey(value)] || normKey(value);
       if(!BASES.includes(basis)){
         node.basis = null;
-        warn(ln, `unknown basis "${value}" — use ${BASES.join(' or ')}`);
+        warn(ln, `unknown basis "${value}". Use ${BASES.join(' or ')}.`);
       } else node.basis = basis;
       return;
     }
@@ -204,7 +204,7 @@ export function parse(input){
 
       if(/^intended[\s_-]*theory\s*:\s*$/i.test(line)){
         if(model.intendedTheory){
-          warn(ln, 'second intended-theory block ignored — keep one intended mechanism');
+          warn(ln, 'second intended-theory block ignored. Keep one intended mechanism.');
           current = {kind: 'intended', ignored: true};
         } else {
           model.intendedTheory = blankIntended(ln);
@@ -222,16 +222,16 @@ export function parse(input){
       if(failure){
         const id = (failure[1] || '').trim();
         if(!id){
-          warn(ln, 'failure-theory needs an id, e.g. "failure-theory low-intent:" — block ignored');
+          warn(ln, 'failure-theory needs an id, such as "failure-theory low-intent:". The block is ignored.');
           current = {kind: 'failure', ignored: true};
         } else if(id.length > 120){
-          warn(ln, 'failure-theory id exceeds 120 characters — block ignored');
+          warn(ln, 'failure-theory id exceeds 120 characters. The block is ignored.');
           current = {kind: 'failure', ignored: true};
         } else if(theoryIds.has(canonical(id))){
-          warn(ln, `failure theory "${id}" is already declared — duplicate block ignored`);
+          warn(ln, `failure theory "${id}" is already declared. The duplicate block is ignored.`);
           current = {kind: 'failure', ignored: true};
         } else if(model.failureTheories.length >= MAX_FAILURE_THEORIES){
-          warn(ln, `a hunt keeps at most ${MAX_FAILURE_THEORIES} failure theories — "${id}" ignored`);
+          warn(ln, `a hunt keeps at most ${MAX_FAILURE_THEORIES} failure theories. "${id}" is ignored.`);
           current = {kind: 'failure', ignored: true};
         } else {
           const theory = blankTheory(id, ln);
@@ -244,7 +244,7 @@ export function parse(input){
 
       if(/^reported[\s_-]*pattern\s*:\s*$/i.test(line)){
         if(model.reportedPattern){
-          warn(ln, 'second reported-pattern block ignored — keep one reported reading context');
+          warn(ln, 'second reported-pattern block ignored. Keep one reported reading context.');
           current = {kind: 'pattern', ignored: true};
         } else {
           model.reportedPattern = blankPattern(ln);
@@ -259,21 +259,21 @@ export function parse(input){
         const targetKey = TOP_FIELDS.get(sourceKey);
         const accepted = `${[...TOP_FIELDS.keys()].filter(key => key !== 'optimization-pressure').join(', ')}, plus the blocks intended-theory, protects, failure-theory and reported-pattern`;
         if(!targetKey) repeat('unknown-key', ln,
-          n => `line ${n + 1}: unknown top-level key "${top[1].trim()}" \u2014 line ignored. Keys: ${accepted}.`,
-          (first, last, count, names) => `lines ${first + 1}-${last + 1}: ${count} lines start with keys this tool does not read (${names.slice(0, 6).join(', ')}${names.length > 6 ? ', \u2026' : ''}) \u2014 those lines were ignored. Keys: ${accepted}.`,
+          n => `line ${n + 1}: unknown top-level key "${top[1].trim()}". The line is ignored. Keys: ${accepted}.`,
+          (first, last, count, names) => `lines ${first + 1}-${last + 1}: ${count} lines start with keys this tool does not read (${names.slice(0, 6).join(', ')}${names.length > 6 ? ', \u2026' : ''}). Those lines are ignored. Keys: ${accepted}.`,
           top[1].trim());
         else setTop(sourceKey, targetKey, top[2], ln);
-      } else warn(ln, `cannot read top-level line "${line.slice(0, 60)}" — line ignored`);
+      } else warn(ln, `cannot read top-level line "${line.slice(0, 60)}". The line is ignored.`);
       continue;
     }
 
     if(indent < 2){
-      warn(ln, 'indent lines inside a block by 2 or more spaces (or a tab) — line ignored');
+      warn(ln, 'indent lines inside a block by 2 or more spaces (or a tab). The line is ignored.');
       continue;
     }
     if(!current){
-      repeat('no-block', ln, n => `line ${n + 1}: indented field has no block above it — line ignored`,
-        (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} indented lines have no block above them and were ignored`);
+      repeat('no-block', ln, n => `line ${n + 1}: indented field has no block above it. The line is ignored.`,
+        (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} indented lines have no block above them. They are ignored.`);
       continue;
     }
     if(current.ignored) continue;
@@ -281,19 +281,19 @@ export function parse(input){
     if(current.kind === 'protects'){
       const item = /^[-*\u2022]\s*(.+)$/.exec(line);
       if(!item){
-        repeat('protects-shape', ln, n => `line ${n + 1}: protected outcome wants "- Outcome name" (a - or * bullet) — line ignored`,
-          (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} lines under protects: are not "- Outcome name" bullets (- or *) — those lines were ignored`);
+        repeat('protects-shape', ln, n => `line ${n + 1}: a protected outcome needs the form "- Outcome name" (a - or * bullet). The line is ignored.`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} lines under protects: are not "- Outcome name" bullets (- or *). Those lines are ignored.`);
         continue;
       }
       const name = readValue(item[1], 'protected outcome', ln);
-      if(name == null || !name){ warn(ln, 'protected outcome is empty — line ignored'); continue; }
+      if(name == null || !name){ warn(ln, 'protected outcome is empty. The line is ignored.'); continue; }
       const key = loose(name);
       if(protectedNames.has(key)){
-        repeat('protects-duplicate', ln, n => `line ${n + 1}: protected outcome is already declared — duplicate ignored`,
-          (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} protected outcomes repeat one already declared — duplicates ignored`);
+        repeat('protects-duplicate', ln, n => `line ${n + 1}: protected outcome is already declared. The duplicate is ignored.`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} protected outcomes repeat one already declared. The duplicates are ignored.`);
       } else if(model.protectedOutcomes.length >= MAX_PROTECTED_OUTCOMES){
-        repeat('protects-limit', ln, n => `line ${n + 1}: at most ${MAX_PROTECTED_OUTCOMES} protected outcomes are retained — extra item ignored`,
-          (first, last, count) => `lines ${first + 1}-${last + 1}: at most ${MAX_PROTECTED_OUTCOMES} protected outcomes are retained — the extra ${count} items were ignored`);
+        repeat('protects-limit', ln, n => `line ${n + 1}: a hunt keeps at most ${MAX_PROTECTED_OUTCOMES} protected outcomes. The extra item is ignored.`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: a hunt keeps at most ${MAX_PROTECTED_OUTCOMES} protected outcomes. The extra ${count} items are ignored.`);
       } else {
         protectedNames.add(key);
         model.protectedOutcomes.push({name, srcLine: ln});
@@ -302,21 +302,21 @@ export function parse(input){
     }
 
     const child = /^([a-z][\w -]*?)\s*:\s*(.*)$/i.exec(line);
-    if(!child){ warn(ln, `cannot read ${current.kind} field "${line.slice(0, 60)}" — line ignored`); continue; }
+    if(!child){ warn(ln, `cannot read ${current.kind} field "${line.slice(0, 60)}". The line is ignored.`); continue; }
     const sourceKey = normKey(child[1]);
     if(current.kind === 'intended'){
-      if(sourceKey !== 'mechanism') warn(ln, `unknown intended-theory field "${child[1].trim()}" — line ignored. The only field is mechanism.`);
+      if(sourceKey !== 'mechanism') warn(ln, `unknown intended-theory field "${child[1].trim()}". The line is ignored. The only field is mechanism.`);
       else setChild(current.node, 'mechanism', sourceKey, child[2], ln, 'intended-theory');
     } else if(current.kind === 'failure'){
       const targetKey = THEORY_FIELDS.get(sourceKey);
-      if(!targetKey) warn(ln, `unknown failure-theory field "${child[1].trim()}" — line ignored. Fields: ${[...THEORY_FIELDS.keys()].join(', ')}.`);
+      if(!targetKey) warn(ln, `unknown failure-theory field "${child[1].trim()}". The line is ignored. Fields: ${[...THEORY_FIELDS.keys()].join(', ')}.`);
       else setChild(current.node, targetKey, sourceKey, child[2], ln, 'failure-theory');
     } else if(current.kind === 'pattern'){
       const targetKey = PATTERN_FIELDS.get(sourceKey);
-      if(!targetKey) warn(ln, `unknown reported-pattern field "${child[1].trim()}" — line ignored. Fields: ${[...PATTERN_FIELDS.keys()].filter(key => !key.startsWith('protected-')).join(', ')}.`);
+      if(!targetKey) warn(ln, `unknown reported-pattern field "${child[1].trim()}". The line is ignored. Fields: ${[...PATTERN_FIELDS.keys()].filter(key => !key.startsWith('protected-')).join(', ')}.`);
       else {
         if(sourceKey === 'protected-outcome-reading')
-          warn(ln, 'protected-outcome-reading is legacy syntax — use outcome-reading');
+          warn(ln, 'protected-outcome-reading is old syntax. Use outcome-reading.');
         setChild(current.node, targetKey, sourceKey, child[2], ln, 'reported-pattern');
       }
     }
@@ -368,10 +368,10 @@ export function parse(input){
       model.reportedPattern.outcomeRef = only;
     } else if((model.outcome ? 1 : 0) + model.protectedOutcomes.length > 1){
       warn(model.reportedPattern.srcLine,
-        'reported-pattern must name outcome when more than one desired/protected outcome is declared');
+        'reported-pattern must name its outcome when the hunt declares more than one desired or protected outcome');
     } else {
       warn(model.reportedPattern.srcLine,
-        'reported-pattern has an outcome-reading but no desired or protected outcome is declared');
+        'reported-pattern has an outcome-reading but the hunt declares no desired or protected outcome');
     }
   }
   for(const {lines: all, marks, names, single, many} of repeated.values()){
@@ -390,9 +390,9 @@ export function parse(input){
     }
   }
   if(model.mode === 'monitor' && !model.optimisationPressure)
-    model.warnings.push('monitor mode needs optimisation-pressure — name the target pressure this guardrail constrains');
+    model.warnings.push('monitor mode needs optimisation-pressure. Name the pressure that this guardrail constrains.');
   if(model.tradeOff && !model.decisionRule)
-    model.warnings.push('trade-off is declared without a decision-rule — trade-off not yet decided');
+    model.warnings.push('trade-off has no decision-rule. The trade-off is not decided.');
 
   return model;
 }

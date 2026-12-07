@@ -5,7 +5,7 @@ import {firstFigure} from '../assets/verdict-core.js';
 
 const PATTERN_FIELDS = ['proxyReading', 'outcomeReading', 'population',
   'horizon', 'comparator', 'source'];
-const CAUSAL_LIMIT = 'The mechanism is an authored hypothesis, not proof of causal effect.';
+const CAUSAL_LIMIT = 'The mechanism is a hypothesis. It does not prove a causal effect.';
 
 const nonAuthoritative = (line, limit = CAUSAL_LIMIT) => ({authoritative: false, line, limit});
 
@@ -31,7 +31,7 @@ function patternProjection(pattern){
     comparator: pattern.comparator,
     source: pattern.source,
     complete: PATTERN_FIELDS.every(field => Boolean(pattern[field])) && Boolean(pattern.outcomeRef),
-    caveat: 'Reported pattern does not establish causality.',
+    caveat: 'A reported pattern does not establish causality.',
   };
 }
 
@@ -89,22 +89,22 @@ function huntVerdict(model, failureTheories){
   if(!model?.mode) missingCore.push('mode (optimise or monitor)');
   if(!model?.intendedTheory?.mechanism) missingCore.push('intended-theory mechanism');
   if(model?.rejected)
-    return nonAuthoritative('This source was too long to read, so nothing was reviewed. Split the hunt rather than truncating it.');
+    return nonAuthoritative('This source was too long to read, so nothing was reviewed. Split the hunt into smaller parts.');
   if(missingCore.length)
     return nonAuthoritative(`Add the missing ${missingCore.length === 1 ? 'field' : 'fields'} before reviewing the proxy: ${listOf(missingCore)}.`);
   if(!failureTheories.length)
-    return nonAuthoritative('Incomplete review, not endorsement: no failure theory is stated yet.');
+    return nonAuthoritative('The review is incomplete. No failure theory is stated yet.');
   if(model.mode === 'monitor' && !model.optimisationPressure)
     return nonAuthoritative('Name the optimisation pressure this guardrail constrains.');
   if(model.tradeOff && !model.decisionRule)
-    return nonAuthoritative('Trade-off not yet decided \u2014 author a decision-rule before treating either protected outcome as the guardrail.');
+    return nonAuthoritative('The trade-off is not decided. Add a decision-rule before you treat either protected outcome as the guardrail.');
   const incomplete = failureTheories.filter(theory => theory.status !== 'ready');
   if(incomplete.length)
-    return nonAuthoritative('Complete the failure theories before treating the review as a guardrail: ' +
+    return nonAuthoritative('Complete the failure theories before you treat the review as a guardrail: ' +
       incomplete.map(theory => `${quote(theory.id)} is missing ${listOf(theory.missing.map(word => SYNTAX_WORDS[word] || word))}`).join('; ') + '.');
   const speculative = failureTheories.filter(theory => theory.basis === 'speculative-concern');
   if(speculative.length)
-    return nonAuthoritative(`Stress-test ${listOf(speculative.map(theory => quote(theory.id)))} before making ${quote(model.proxy)} a target: ` +
+    return nonAuthoritative(`Stress-test ${listOf(speculative.map(theory => quote(theory.id)))} before you make ${quote(model.proxy)} a target: ` +
       `${speculative.length === 1 ? 'it is a speculative concern' : 'they are speculative concerns'}.`);
   const guardrails = [...new Set(failureTheories.map(theory => theory.guardrail))].map(quote);
   const carry = `Carry ${listOf(guardrails)} as the paired ${guardrails.length === 1 ? 'measure' : 'measures'}.`;
@@ -136,9 +136,9 @@ export function project(model, selectedTheoryId = null){
 
   let status;
   if(!coreComplete || model?.rejected) status = 'needs completion';
-  else if(!failureTheories.length) status = 'challenge not yet articulated';
+  else if(!failureTheories.length) status = 'no failure theory yet';
   else if(model.mode === 'monitor' && !model.optimisationPressure) status = 'needs completion';
-  else if(model.tradeOff && !model.decisionRule) status = 'trade-off not yet decided';
+  else if(model.tradeOff && !model.decisionRule) status = 'trade-off not decided';
   else if(failureTheories.every(theory => theory.status === 'ready')) status = 'ready';
   else status = 'needs completion';
 

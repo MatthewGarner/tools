@@ -17,7 +17,7 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
@@ -28,11 +28,9 @@ wireCopyVerdict($('verdict'));
 
 let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null;
 const preview = $('preview');
-const CAUSAL_LIMIT = 'The mechanism is an authored hypothesis, not proof of causal effect.';
+const CAUSAL_LIMIT = 'The mechanism is a hypothesis. It does not prove a causal effect.';
 const CONFIG_RE = /^(title|date|outcome|proxy|action|mode|optimisation-pressure|trade-off|decision-rule|verdict|palette|accent)\s*:/i;
 
-function theoryCount(){ return hunt?.failureTheories?.length || 0; }
-function readyCount(){ return (hunt?.failureTheories || []).filter(theory => theory.status === 'ready').length; }
 function liveSvg(){
   if(!hunt) return '';
   const ctx = {colors:themeColors(), dark:isDark(), measure, interactive:true};
@@ -72,29 +70,19 @@ function scheduleHash(delay = 400){ clearTimeout(hashTimer); hashTimer = setTime
 
 function renderChrome(){
   if(!hunt){
-    paintMetrics($('metrics'), '', []);
     paintVerdict($('verdict'), '', '');
     paintAuthorVerdict();
     $('causalnote').textContent = '';
     $('viewreceipt').disabled = true;
     return;
   }
-  const pattern = hunt.reportedPattern
-    ? (hunt.reportedPattern.complete ? 'author-reported pattern' : 'reported pattern incomplete')
-    : 'no reported pattern';
-  paintMetrics($('metrics'), '', [
-    `${theoryCount()} of 3 failure theories`,
-    `${readyCount()} fully stated`,
-    hunt.target.mode || 'mode missing',
-    pattern,
-  ]);
   paintVerdict($('verdict'), hunt.verdict?.line || '', '');
   labelVerdict($('verdict'), 'Review state · tool-derived');
   paintAuthorVerdict();
-  $('causalnote').textContent = `Causal limit — ${hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || CAUSAL_LIMIT}`;
+  $('causalnote').textContent = `Causal limit: ${hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || CAUSAL_LIMIT}`;
   $('selectionnote').textContent = hunt.selectedReceipt
     ? `Selected theory: ${hunt.selectedReceipt.id}`
-    : 'Select a failure theory to inspect its scoped receipt.';
+    : 'Select a failure theory to see its receipt.';
   $('viewreceipt').disabled = !hunt.selectedReceipt;
 }
 
@@ -122,7 +110,7 @@ function paintAuthorVerdict(){
   }
   if(authored){
     paintVerdict(statement, authored.line, authored.fig);
-    labelVerdict(statement, 'Author-stated verdict · hunt-level');
+    labelVerdict(statement, 'Author-stated verdict · whole hunt');
     statement.hidden = false;
     add.hidden = true;
     boundary.hidden = false;
@@ -145,8 +133,8 @@ function doRefresh(){
   if(!renderable){
     hunt = null; selectedTheoryId = null; lastSvg = '';
     preview.innerHTML = `<p class="placeholder">${text.trim()
-      ? 'No hunt yet — name an outcome, proxy and action.'
-      : 'Start typing — or load an example.'}</p>`;
+      ? 'No hunt yet. Name an outcome, a proxy and an action.'
+      : 'Type a hunt or load an example.'}</p>`;
   } else {
     hunt = projected;
     selectedTheoryId = projected.selectedTheoryId;
@@ -245,11 +233,11 @@ $('receiptsvg').addEventListener('click', () => {
 $('receiptpng').addEventListener('click', () => {
   const svg = receiptSvg(); if(!svg) return;
   const button = $('receiptpng'), original = 'Receipt PNG', plan = pngRasterPlan(svg);
-  if(!plan.ok){ flash(button, 'Receipt too large — use SVG', original); return; }
+  if(!plan.ok){ flash(button, 'Receipt too large. Use SVG.', original); return; }
   svgToCanvas(svg, canvas => canvas.toBlob(blob => {
-    if(!blob){ flash(button, 'PNG unavailable — use SVG', original); return; }
+    if(!blob){ flash(button, 'PNG not available. Use SVG.', original); return; }
     download(`${slugify(hunt.title || 'proxy-hunt', 'proxy-hunt')}-${slugify(selectedTheoryId, 'theory')}-receipt.png`, blob);
-  }, 'image/png'), () => flash(button, 'PNG unavailable — use SVG', original));
+  }, 'image/png'), () => flash(button, 'PNG not available. Use SVG.', original));
 });
 
 wireSyntaxTry(document.querySelector('details.syntax'), editor,

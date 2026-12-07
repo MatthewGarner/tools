@@ -9,7 +9,7 @@
    first draft (a list of bare component names, a list of outcomes, an outline with no values yet), so the page hands
    mostlyUnread a function (`unreadLines`) in place of a pattern, and only the lines that are plainly prose count (`proseOnly`). */
 export const UNREAD = {
-  proxy: /line ignored$/,
+  proxy: /(?:The line is|They are|Those lines are) ignored\.$/,
   roadmap: / — skipped$/,
   timeline: /^(?:no date on this line|unknown config|couldn’t read the date)/,
   gauge: /^not a question/,

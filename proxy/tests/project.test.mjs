@@ -80,12 +80,12 @@ test('a complete reported pattern stays in an evidence strip with both causal li
     comparator: 'Previous 14 days',
     source: 'Author-entered product reading',
     complete: true,
-    caveat: 'Reported pattern does not establish causality.',
+    caveat: 'A reported pattern does not establish causality.',
   });
   assert.equal(p.failureTheories[0].registerLabel, 'reported pattern');
   assert.ok(!('reportedPattern' in p.failureTheories[0].route));
   assert.equal(p.verdict.authoritative, true);
-  assert.match(p.verdict.limit, /authored hypothesis, not proof of causal effect/i);
+  assert.match(p.verdict.limit, /hypothesis. It does not prove a causal effect/i);
   assert.doesNotMatch(p.verdict.limit, /Mechanism remains a hypothesis/i, 'the causal limit is said once');
 });
 
@@ -93,7 +93,7 @@ test('a partial reported pattern is labelled incomplete and does not upgrade a t
   const p = project(parse(source({reported: 'reported-pattern:\n  proxy-reading: +18%'})));
   assert.equal(p.reportedPattern.complete, false);
   assert.equal(p.failureTheories[0].registerLabel, 'reasoned');
-  assert.match(p.verdict.limit, /authored hypothesis, not proof of causal effect/i);
+  assert.match(p.verdict.limit, /hypothesis. It does not prove a causal effect/i);
 });
 
 test('a reported pattern applies only to theories that harm its referenced protected outcome', () => {
@@ -147,13 +147,13 @@ test('a desired-outcome reading applies to a theory that harms the desired outco
   assert.equal(p.failureTheories[1].reportedPatternApplies, true);
   assert.equal(p.failureTheories[1].registerLabel, 'reported pattern');
   assert.equal(p.selectedReceipt.reportedPattern.outcome, 'Groups retain after the first week');
-  assert.match(p.selectedReceipt.causalLimitation, /authored hypothesis, not proof of causal effect/i);
+  assert.match(p.selectedReceipt.causalLimitation, /hypothesis. It does not prove a causal effect/i);
 });
 
 test('reasoned selected receipts and verdicts retain a causal limitation without a valid reported pattern', () => {
   const p = project(parse(source({reported: ''})));
-  assert.match(p.selectedReceipt.causalLimitation, /authored hypothesis, not proof of causal effect/i);
-  assert.match(p.verdict.limit, /authored hypothesis, not proof of causal effect/i);
+  assert.match(p.selectedReceipt.causalLimitation, /hypothesis. It does not prove a causal effect/i);
+  assert.match(p.verdict.limit, /hypothesis. It does not prove a causal effect/i);
 });
 
 test('speculative concerns are complete but never authoritative', () => {
@@ -163,8 +163,8 @@ test('speculative concerns are complete but never authoritative', () => {
   assert.equal(p.failureTheories[0].registerLabel, 'speculative');
   assert.deepEqual(p.verdict, {
     authoritative: false,
-    line: 'Stress-test \u201clow-intent\u201d before making \u201cInvitation rate\u201d a target: it is a speculative concern.',
-    limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
+    line: 'Stress-test \u201clow-intent\u201d before you make \u201cInvitation rate\u201d a target: it is a speculative concern.',
+    limit: 'The mechanism is a hypothesis. It does not prove a causal effect.',
   });
 });
 
@@ -173,11 +173,11 @@ test('no failure theory is an incomplete challenge, never endorsement', () => {
     'outcome: Retention', 'proxy: Invites', 'action: Prompt people',
     'intended-theory:', '  mechanism: Friends join',
   ].join('\n')));
-  assert.equal(p.status, 'challenge not yet articulated');
+  assert.equal(p.status, 'no failure theory yet');
   assert.deepEqual(p.verdict, {
     authoritative: false,
-    line: 'Incomplete review, not endorsement: no failure theory is stated yet.',
-    limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
+    line: 'The review is incomplete. No failure theory is stated yet.',
+    limit: 'The mechanism is a hypothesis. It does not prove a causal effect.',
   });
 });
 
@@ -213,7 +213,7 @@ test('an inspectable ready receipt cannot make a hunt authoritative while a sibl
   assert.equal(first.selectedReceipt.id, 'low-intent');
   assert.equal(first.failureTheories[0].status, 'ready');
   assert.equal(first.verdict.authoritative, false);
-  assert.equal(first.verdict.line, 'Complete the failure theories before treating the review as a guardrail: \u201cspam\u201d is missing guardrail.');
+  assert.equal(first.verdict.line, 'Complete the failure theories before you treat the review as a guardrail: \u201cspam\u201d is missing guardrail.');
   assert.deepEqual(incomplete.verdict, first.verdict, 'the verdict does not depend on the selected theory');
   assert.equal(incomplete.status, 'needs completion');
   assert.equal(incomplete.selectedTheoryId, 'spam');
@@ -229,7 +229,7 @@ test('monitor mode is incomplete without its authored optimisation pressure', ()
   assert.deepEqual(missing.verdict, {
     authoritative: false,
     line: 'Name the optimisation pressure this guardrail constrains.',
-    limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
+    limit: 'The mechanism is a hypothesis. It does not prove a causal effect.',
   });
 
   const complete = project(parse(source({extra:
@@ -243,11 +243,11 @@ test('monitor mode is incomplete without its authored optimisation pressure', ()
 test('an authored guardrail trade-off blocks a ready verdict until a decision rule exists', () => {
   const pending = project(parse(source({extra:
     'trade-off: Group creation versus qualified retention'})));
-  assert.equal(pending.status, 'trade-off not yet decided');
+  assert.equal(pending.status, 'trade-off not decided');
   assert.deepEqual(pending.verdict, {
     authoritative: false,
-    line: 'Trade-off not yet decided — author a decision-rule before treating either protected outcome as the guardrail.',
-    limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
+    line: 'The trade-off is not decided. Add a decision-rule before you treat either protected outcome as the guardrail.',
+    limit: 'The mechanism is a hypothesis. It does not prove a causal effect.',
   });
 
   const decided = project(parse(source({extra: [
@@ -266,7 +266,7 @@ test('missing core fields take precedence over theory rhetoric', () => {
   assert.deepEqual(p.verdict, {
     authoritative: false,
     line: 'Add the missing field before reviewing the proxy: proxy.',
-    limit: 'The mechanism is an authored hypothesis, not proof of causal effect.',
+    limit: 'The mechanism is a hypothesis. It does not prove a causal effect.',
   });
 });
 
@@ -283,7 +283,7 @@ test('an author-stated verdict remains separate from computed safety gates', () 
     assert.deepEqual(p.authoredVerdict, {line: claimed, fig: '2'});
     assert.equal(p.verdict.authoritative, false);
     assert.notEqual(p.verdict.line, claimed);
-    assert.match(p.verdict.limit, /authored hypothesis, not proof of causal effect/i);
+    assert.match(p.verdict.limit, /hypothesis. It does not prove a causal effect/i);
   }
 });
 

@@ -76,16 +76,16 @@ test('X2: harmed-outcome matches ignoring case, punctuation and spacing; a miss 
 test('X2: the same fault on many lines is one warning with the line range', () => {
   const many = parse(['outcome: o', 'protects:', ...Array.from({length: 200}, (_, i) => `  - Outcome ${i}`)].join('\n'));
   assert.equal(many.protectedOutcomes.length, 20);
-  assert.deepEqual(many.warnings, ['lines 23-202: at most 20 protected outcomes are retained \u2014 the extra 180 items were ignored']);
+  assert.deepEqual(many.warnings, ['lines 23-202: a hunt keeps at most 20 protected outcomes. The extra 180 items are ignored.']);
   const prose = parse(['protects:', '  one', '  two', '  three', '  four'].join('\n'));
-  assert.deepEqual(prose.warnings, ['lines 2-5: 4 lines under protects: are not "- Outcome name" bullets (- or *) \u2014 those lines were ignored']);
+  assert.deepEqual(prose.warnings, ['lines 2-5: 4 lines under protects: are not "- Outcome name" bullets (- or *). Those lines are ignored.']);
   assert.equal(parse('protects:\n  one\n  two').warnings.length, 2, 'one or two stay separate');
 });
 
 test('X2: unknown keys and fields list what is accepted', () => {
   const m = parse('colour: red\nfailure-theory a:\n  cost: 5');
-  assert.ok(m.warnings.some(w => /^line 1: unknown top-level key "colour" \u2014 line ignored\. Keys: title, date, outcome, proxy, action, mode, optimisation-pressure/.test(w)));
-  assert.ok(m.warnings.some(w => /^line 3: unknown failure-theory field "cost" \u2014 line ignored\. Fields: mechanism, harmed-outcome, guardrail, basis, support, weaken-with\.$/.test(w)));
+  assert.ok(m.warnings.some(w => /^line 1: unknown top-level key "colour"\. The line is ignored\. Keys: title, date, outcome, proxy, action, mode, optimisation-pressure/.test(w)));
+  assert.ok(m.warnings.some(w => /^line 3: unknown failure-theory field "cost"\. The line is ignored\. Fields: mechanism, harmed-outcome, guardrail, basis, support, weaken-with\.$/.test(w)));
 });
 
 test('X2: a whole document written for another tool is one summary, not a warning per line', () => {
@@ -111,7 +111,7 @@ test('X3: the review state names the missing field in the syntax\'s own words', 
 
 test('C-R2: consecutive indented lines with no block above them are one warning', () => {
   const m = parse('title: T\nquestion: Q?\n  one\n  two\n  three\n  four\nowner: O');
-  assert.ok(m.warnings.includes('lines 3-6: 4 indented lines have no block above them and were ignored'), m.warnings.join('\n'));
+  assert.ok(m.warnings.includes('lines 3-6: 4 indented lines have no block above them. They are ignored.'), m.warnings.join('\n'));
   assert.equal(parse('title: T\n  one\n  two').warnings.filter(w => /no block above/.test(w)).length, 2, 'one or two stay separate');
   const split = parse('a: 1\n  x\n  y\n  z\nb: 2\n  x\n  y\n  z').warnings.filter(w => /no block above/.test(w));
   assert.equal(split.length, 2);
@@ -176,7 +176,7 @@ test('C-R3: basis takes natural words, in any case, with hyphens or spaces, with
   for(const word of ['reasoned', 'reasoning', 'mechanism', 'Reasoned argument', 'reasoned-argument'])
     assert.equal(basisOf(word).failureTheories[0].basis, 'reasoned-mechanism', word);
   assert.deepEqual(basisOf('gut feel').warnings.filter(w => /basis/.test(w)), []);
-  assert.match(basisOf('proven').warnings.join('\n'), /unknown basis "proven" \u2014 use reasoned-mechanism or speculative-concern/);
+  assert.match(basisOf('proven').warnings.join('\n'), /unknown basis "proven"\. Use reasoned-mechanism or speculative-concern\./);
 });
 
 test('C-R3: the audit\'s messy document reads its first theory as a speculative concern missing only weaken-with', () => {

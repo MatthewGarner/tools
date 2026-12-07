@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proxy Hunt — test the measure, not the story</title>
-<meta name="description" content="Stress-test whether optimising an operating metric could harm the outcome you want or one you need to protect — without turning co-movement into a causal claim.">
+<title>Proxy Hunt</title>
+<meta name="description" content="Test whether pressure on a metric can harm the outcome you want or an outcome you must protect. A pattern that moves with the metric is not proof of cause.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔎</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -81,55 +81,54 @@
       <h4>Hunt</h4>
       <dl>
         <dt><code data-try="">title: Lantern invite pressure</code> and <code data-try="">date: 2026-08-13</code></dt>
-        <dd>the authored context and date for this hunt</dd>
+        <dd>The name and date of this hunt.</dd>
         <dt><code data-try="">outcome: Groups retain after week one</code></dt>
-        <dd>the desired outcome — it is not interchangeable with the proxy</dd>
+        <dd>The outcome you want. It is not the proxy.</dd>
         <dt><code data-try="">proxy: Invitation rate</code></dt>
-        <dd>the operating measure under pressure, or monitored as a guardrail</dd>
+        <dd>The measure under pressure, or the measure you monitor as a guardrail.</dd>
         <dt><code data-try="">action: Prompt every active member</code></dt>
-        <dd>the action whose consequences you are testing</dd>
+        <dd>The action that you test.</dd>
         <dt><code data-try="">mode: optimise</code> or <code>monitor</code></dt>
-        <dd><code>monitor</code> also needs <code>optimisation-pressure:</code></dd>
+        <dd><code>monitor</code> also needs <code>optimisation-pressure:</code>.</dd>
         <dt><code data-try="">verdict: Keep the measure paired with the guardrail</code></dt>
-        <dd>an author-stated hunt-level note for a shared artefact; it never replaces the tool-derived review state or causal limit. Use <code>verdict: off</code> to suppress only this note.</dd>
+        <dd>A note by the author for the whole hunt. It never replaces the review state or the causal limit from the tool. Use <code>verdict: off</code> to hide only this note.</dd>
         <dt><code data-try="">palette: ocean</code></dt>
-        <dd>use <code>ocean</code>, <code>slate</code>, <code>ember</code> or <code>plum</code></dd>
+        <dd>Use <code>ocean</code>, <code>slate</code>, <code>ember</code> or <code>plum</code>.</dd>
         <dt><code data-try="">accent: #C05621</code></dt>
-        <dd>override the named palette with a 6-digit hex accent</dd>
+        <dd>Use a 6-digit hex colour in place of the named palette.</dd>
       </dl>
       <h4>Theories</h4>
       <dl>
         <dt><code data-try="">intended-theory:</code></dt>
-        <dd>one authored <code>mechanism:</code>; the route is action → mechanism → desired outcome</dd>
+        <dd>One <code>mechanism:</code> line. The route is action → mechanism → desired outcome.</dd>
         <dt><code data-try="">protects:</code></dt>
-        <dd>one or more indented <code>- Protected outcome</code> lines</dd>
+        <dd>One or more indented <code>- Protected outcome</code> lines.</dd>
         <dt><code data-try="">failure-theory fatigue:</code></dt>
-        <dd>up to three named challenges, each with <code>mechanism:</code>, <code>harmed-outcome:</code>, <code>guardrail:</code>, <code>basis:</code> and <code>weaken-with:</code></dd>
+        <dd>Up to three named failure theories. Each has <code>mechanism:</code>, <code>harmed-outcome:</code>, <code>guardrail:</code>, <code>basis:</code> and <code>weaken-with:</code>.</dd>
         <dt><code>basis: reasoned-mechanism</code></dt>
-        <dd>or <code>speculative-concern</code>; neither is evidence certification</dd>
+        <dd>Or <code>speculative-concern</code>. Neither value certifies evidence.</dd>
       </dl>
       <h4>Reported pattern</h4>
       <dl>
         <dt><code data-try="">reported-pattern:</code></dt>
-        <dd>author-entered <code>proxy-reading:</code> and <code>outcome-reading:</code>, plus the named outcome, population, horizon, comparator and source. A pattern never proves the mechanism.</dd>
+        <dd>The <code>proxy-reading:</code> and <code>outcome-reading:</code> that you enter, with the outcome, population, horizon, comparator and source. A pattern does not prove the mechanism.</dd>
         <dt><code>trade-off:</code> and <code>decision-rule:</code></dt>
-        <dd>name an explicit conflict; an empty rule leaves the hunt unresolved</dd>
+        <dd>Name a conflict between outcomes. A hunt with no rule stays unresolved.</dd>
       </dl>
     </details>
   </aside>
-  <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
+  <button class="railtab" id="railtab" aria-label="Show or hide the editor panel">‹</button>
   <section class="stage">
     <div class="selection-tools">
-      <p class="selection-note" id="selectionnote">Select a failure theory to inspect its scoped receipt.</p>
+      <p class="selection-note" id="selectionnote">Select a failure theory to see its receipt.</p>
       <button class="btn" id="viewreceipt" data-capability="views.review-receipt" disabled>View selected receipt</button>
     </div>
-    <div class="metrics" id="metrics" hidden></div>
-    <div class="preview" id="preview" data-capability="views.causal-hunt"><p class="placeholder">Start typing — or load an example.</p></div>
+    <div class="preview" id="preview" data-capability="views.causal-hunt"><p class="placeholder">Type a hunt or load an example.</p></div>
     <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
     <div class="author-verdict-wrap">
-      <div class="verdict-block author-verdict" id="authorverdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" data-verdictedit-raw="" tabindex="0" role="button" aria-label="Author-stated verdict — edit, copy, or switch it off"></div>
+      <div class="verdict-block author-verdict" id="authorverdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" data-verdictedit-raw="" tabindex="0" role="button" aria-label="Author-stated verdict. Edit it, copy it or switch it off."></div>
       <button class="btn author-verdict-add" id="authorverdictadd" type="button" data-edit="verdict" data-line="-1" data-raw="" data-verdictedit-raw="">Add author-stated verdict</button>
-      <details class="author-verdict-boundary" id="authorverdictboundary" hidden><summary>About this statement</summary><p>This author-stated judgement applies to the whole hunt. It does not change the tool-derived review state or establish causality.</p></details>
+      <details class="author-verdict-boundary" id="authorverdictboundary" hidden><summary>About this statement</summary><p>This judgement by the author covers the whole hunt. It does not change the review state from the tool. It does not establish a cause.</p></details>
     </div>
     <p class="causal-note" id="causalnote" aria-live="polite"></p>
     <div class="actions">
@@ -138,15 +137,15 @@
       <details class="action-disclosure">
         <summary class="btn">Export</summary>
         <div class="action-menu">
-          <span class="export-label">Full hunt · all theories</span>
+          <span class="export-label">Full hunt</span>
           <button class="btn" id="dlpng" data-capability="presentationExports.full-png">Full hunt PNG</button>
           <button class="btn" id="dlsvg" data-capability="presentationExports.full-svg">Full hunt SVG</button>
-          <span class="export-label">Selected theory · scoped receipt</span>
+          <span class="export-label">Selected theory</span>
           <button class="btn" id="receiptpng" data-capability="presentationExports.receipt-png">Receipt PNG</button>
           <button class="btn" id="receiptsvg" data-capability="presentationExports.receipt-svg">Receipt SVG</button>
         </div>
       </details>
-      <span class="method">Authored theories and reported patterns remain separate · full exports omit the live selection</span>
+      <span class="method">Theories and reported patterns stay separate. A full export does not show the selection.</span>
     </div>
     <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
   </section>
@@ -154,12 +153,12 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>Why hunt the proxy?</h2>
+    <h2>Purpose</h2>
     <div class="prose">
-    <p>Before a metric becomes a target, ask how pushing it could damage the outcome you actually want. Keep the intended story, failure theories, reported readings and causal limits visibly separate.</p>
-      <p>Operating measures are useful because they move sooner than the outcomes we care about. That same convenience makes them dangerous targets: a team can improve the number by changing behaviour in ways that do not improve the goal — or that quietly damage an outcome the product needs to protect.</p>
-      <p>Proxy Hunt makes the challenge inspectable. The intended route and each failure route contain actions, mechanisms and outcomes only. The proxy and any reported readings sit outside those routes, so a visual connection cannot smuggle in a causal claim. A co-moving pattern can justify investigation; it cannot establish why the outcomes moved.</p>
-      <p>The result is a guardrail decision, not an approval stamp. An unfinished hunt stays visibly unfinished. A speculative concern stays speculative. A reasoned mechanism still says what evidence would weaken it. Use <a href="/gauge/">Gauge</a> to elicit a room’s judgement, <a href="/fermi/">Fermi</a> to test a conditional calculation, and <a href="/paths/">Paths</a> when new knowledge changes what work should happen.</p>
+    <p>Before a metric becomes a target, find how pressure on it can damage the outcome you want. Keep the intended theory, the failure theories, the reported readings and the causal limits separate.</p>
+    <p>An operating measure moves sooner than the outcome. This makes it a risky target. A team can improve the number with behaviour that does not improve the goal. The behaviour can also damage an outcome that the product must protect.</p>
+    <p>Proxy Hunt makes the challenge visible. The intended route and each failure route contain only actions, mechanisms and outcomes. The proxy and the reported readings sit outside those routes, so a line in the chart does not claim a cause. A pattern that moves together can justify an investigation. It cannot show why the outcomes moved.</p>
+    <p>The result is a guardrail decision. An unfinished hunt stays unfinished. A speculative concern stays speculative. A reasoned mechanism names the evidence that weakens it. Use <a href="/gauge/">Gauge</a> to collect the judgement of a group. Use <a href="/fermi/">Fermi</a> to test a calculation. Use <a href="/paths/">Paths</a> when new knowledge changes the work.</p>
     </div>
   </section>
 </div>
