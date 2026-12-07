@@ -12,5 +12,4 @@ const v1=base('premortem','Premortem','Explore a risk register with uncertain li
  s=>{if(new Set(s.entries.map(e=>e.id)).size!==s.entries.length)throw new Error('Risk identifiers must be distinct.');for(const e of s.entries){if(!/^[a-zA-Z0-9-]+$/.test(e.id))throw new Error('Risk identifiers must contain only letters, digits and hyphens.');if(e.p[0]>e.p[1]||e.impact[0]>e.impact[1])throw new Error('Risk ranges must be ordered.');if(!Number.isFinite(Date.parse(e.created))||!Number.isFinite(Date.parse(e.lastReviewed)))throw new Error('Risk review dates must be valid dates.');}});
 
 v1.views['register'].defaultControls=['likelihood-high'];
-// Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-export const definition={...v1,version:2};
+export const definition=v1;

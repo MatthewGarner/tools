@@ -11,5 +11,4 @@ const v1=base('alarm','Alarm','See how base rates change the meaning of an alarm
  }}});
 
 v1.views['alarms'].defaultControls=['base', 'threshold'];
-// Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-export const definition={...v1,version:2};
+export const definition=v1;

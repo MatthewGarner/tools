@@ -23,7 +23,7 @@ test('coaching time changes the actual queue trajectory',()=>{
  const d=definitions.find(d=>d.id==='lab-knowledge'),view=d.views[d.defaultView];
  const next=applyControl(d,d.initialState,'start',15);assert.notEqual(view.render(next,{}).svg,view.render(d.initialState,{}).svg);
 });
-function environment(definition){const values=new Map(),calls=[];return{localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>{values.set(k,v);calls.push(k)},removeItem:k=>values.delete(k)},location:{hash:'#'+encodeArticleFragment({tool:definition.id,version:1,state:definition.initialState}),pathname:'/lab/'+definition.id.slice(4)+'/',search:''},history:{state:null,replaceState(_state,_title,url){this.url=url;}},crypto:{randomUUID:()=> 'new-work'},values,calls};}
+function environment(definition){const values=new Map(),calls=[];return{localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>{values.set(k,v);calls.push(k)},removeItem:k=>values.delete(k)},location:{hash:'#'+encodeArticleFragment({tool:definition.id,state:definition.initialState}),pathname:'/lab/'+definition.id.slice(4)+'/',search:''},history:{state:null,replaceState(_state,_title,url){this.url=url;}},crypto:{randomUUID:()=> 'new-work'},values,calls};}
 test('a model handoff never writes its current slot or intercepts a different key',async()=>{
  const d=definitions.find(d=>d.id==='lab-knowledge'),env=environment(d),key='thinking-lab:knowledge:v1';env.values.set(key,'existing personal work');
  assert.equal(await prepareArticleModel('knowledge',key,env),true);assert.deepEqual(readArticleStore(key).value,d.initialState);
@@ -31,14 +31,14 @@ test('a model handoff never writes its current slot or intercepts a different ke
  assert.deepEqual(decodeArticleFragment(env.history.url.slice(env.history.url.indexOf('#')),{tool:d.id}),changed);
  assert.equal(env.values.get(key),'existing personal work');assert.deepEqual(env.calls,[]);assert.deepEqual(writeArticleStore('another-key',{}),{handled:false});
 });
-test('published Teams v1 handoffs migrate additively while unknown versions preserve personal work',async()=>{
+test('older Teams handoffs upgrade additively by shape while an unknown shape preserves personal work',async()=>{
  const d=definitions.find(d=>d.id==='lab-teams'),legacy=structuredClone(d.initialState);delete legacy.relationships;delete legacy.baseline.relationships;legacy.layout.software='a';
- const env=environment(d),key='teams-migration-test';env.location.hash='#'+encodeArticleFragment({tool:d.id,version:1,state:legacy});env.values.set(key,'personal');
+ const env=environment(d),key='teams-migration-test';env.location.hash='#'+encodeArticleFragment({tool:d.id,state:legacy});env.values.set(key,'personal');
  assert.equal(await prepareArticleModel('teams',key,env),true);
  const current=readArticleStore(key).value;assert.equal(current.layout.software,'a');assert.deepEqual(current.relationships,d.initialState.relationships);
- assert.deepEqual(writeArticleStore(key,current),{handled:true,saved:true});assert.deepEqual(decodeArticleFragment(env.history.url.slice(env.history.url.indexOf('#')),{tool:d.id,version:2}),current);
+ assert.deepEqual(writeArticleStore(key,current),{handled:true,saved:true});assert.deepEqual(decodeArticleFragment(env.history.url.slice(env.history.url.indexOf('#')),{tool:d.id}),current);
  assert.equal(env.values.get(key),'personal');assert.deepEqual(env.calls,[]);
- env.location.hash='#'+encodeArticleFragment({tool:d.id,version:3,state:current});assert.equal(await prepareArticleModel('teams',key,env),false);assert.deepEqual(writeArticleStore(key,current),{handled:true,saved:false});assert.equal(env.values.get(key),'personal');
+ assert.deepEqual(d.upgrade(current),current);assert.deepEqual(d.upgrade(d.upgrade(legacy)),d.upgrade(legacy));env.location.hash='#'+encodeArticleFragment({tool:d.id,state:{...legacy,layout:{}}});assert.equal(await prepareArticleModel('teams',key,env),false);assert.deepEqual(writeArticleStore(key,current),{handled:true,saved:false});assert.equal(env.values.get(key),'personal');
 });
 test('scaffold handoff preserves previous sessions and consumes only a successful import',async()=>{
  const d=definitions.find(d=>d.id==='lab-reframe'),env=environment(d),prior=initialState(),key='thinking-lab:reframe:v1';

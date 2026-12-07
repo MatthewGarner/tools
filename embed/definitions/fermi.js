@@ -16,8 +16,4 @@ const v1=base('fermi','Fermi','Explore the assumptions that drive a rough estima
  {drivers:{title:'Drivers of uncertainty',description:'Native estimate driver tree and value of information.',controls:['people-low','people-high','cost-high'],render(s,ctx){const m=model(s),r=summariseEstimate(m,{seed:0x5EED,n:20000});if(r.sorted.length<10000)throw new Error('More than half the simulated runs produced invalid arithmetic.');const {p10,p50,p90}=r,sens=computeSensitivity(m,{seed:0x5EED,p10,p90,exact:r.exact});return {svg:renderDriverTree({...m,...sens,p10,p50,p90},context(ctx)),summary:(s.q||'Fermi estimate')+' Median '+p50.toPrecision(3)+' '+s.u+'; '+(r.exact?'':'simulated ')+'10th–90th range '+p10.toPrecision(3)+'–'+p90.toPrecision(3)+'. Illustrative input uncertainty under the authored formula, not empirical confidence.'};}}},s=>model(s));
 
 v1.views['drivers'].defaultControls=['people-low', 'people-high'];
-// Version 2: one number reader, ties marked together in the driver tree, spread and shares printed to what they can bear.
-// Version 3: exact percentiles where the formula is a product of log-normal ranges, and driver shares as shares of variance. Earlier versions stay frozen as published.
-// Version 4: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
-// Version 5: range boxes read a currency sign and a trailing percent; a divisor that crosses zero replaces the verdict with a caution.
-export const definition={...v1,version:6};
+export const definition=v1;

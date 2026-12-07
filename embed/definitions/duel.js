@@ -11,5 +11,4 @@ const v1=base('duel','Duel','Make pairwise priorities and inspect the resulting 
 v1.actions={first:s=>pick(s,0),second:s=>pick(s,1),undo:s=>({...structuredClone(s),duels:s.duels.slice(0,-1).map(d=>({...d})),finished:false})};
 
 v1.views['order'].defaultControls=['first', 'second', 'undo'];
-// Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-export const definition={...v1,version:3};
+export const definition=v1;

@@ -29,14 +29,16 @@ try{
  // Full-tool article links open a new document. A same-page hash-only navigation
  // does not rerun a module entry point, so leave the model before opening it.
  await page.goto('about:blank');
- await page.goto(origin+'/knowledge/#'+encodeArticleFragment({tool:knowledge.id,version:1,state:article}));await page.locator('[data-article-example]').waitFor();assert.equal(await page.locator('#start').inputValue(),'10');assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:knowledge:v1')),original);
+ await page.goto(origin+'/knowledge/#'+encodeArticleFragment({tool:knowledge.id,state:article}));await page.locator('[data-article-example]').waitFor();assert.equal(await page.locator('#start').inputValue(),'10');assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:knowledge:v1')),original);
  await page.locator('#period-first').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#start').inputValue(),'11');assert.equal(decodeArticleFragment(new URL(page.url()).hash,{tool:knowledge.id}).sessions[0].start,11);assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:knowledge:v1')),original);
  const example=structuredClone(reframe.initialState);example.problem='An article workspace at the original origin';
- await page.goto(origin+'/reframe/#'+encodeArticleFragment({tool:reframe.id,version:1,state:example}));await page.locator('#workbench').waitFor();assert.equal(await page.getByRole('textbox',{name:'The problem, in your words',exact:true}).inputValue(),example.problem);assert.equal(new URL(page.url()).hash,'');
+ await page.goto(origin+'/reframe/#'+encodeArticleFragment({tool:reframe.id,state:example}));await page.locator('#workbench').waitFor();assert.equal(await page.getByRole('textbox',{name:'The problem, in your words',exact:true}).inputValue(),example.problem);assert.equal(new URL(page.url()).hash,'');
  const imported=await page.evaluate(()=>JSON.parse(localStorage.getItem('thinking-lab:reframe:v1')));assert.equal(imported.sessions.length,oldWork.sessions.length+1);assert.deepEqual(imported.sessions[0],oldWork.sessions[0]);await page.reload();await page.locator('#workbench').waitFor();assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('thinking-lab:reframe:v1')))).sessions.length,imported.sessions.length,'consumed fragment cannot duplicate the example');
- await page.goto(origin+'/knowledge/#'+encodeArticleFragment({tool:knowledge.id,version:2,state:article}));await page.locator('[data-article-example][role=alert]').waitFor();assert.match(await page.locator('[data-article-example]').innerText(),/unsupported version/);assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:knowledge:v1')),original);assert.ok(new URL(page.url()).hash.startsWith('#article:'));
- // Unsupported scaffold versions must likewise retain the native collection.
- const saved=await page.evaluate(()=>localStorage.getItem('thinking-lab:reframe:v1'));await page.goto(origin+'/reframe/#'+encodeArticleFragment({tool:reframe.id,version:2,state:example}));await page.locator('#workbench').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:reframe:v1')),saved);assert.ok(new URL(page.url()).hash.startsWith('#article:'));
+ // An older link's version number is accepted and ignored; a link for a different tool is rejected.
+ await page.goto('about:blank');await page.goto(origin+'/knowledge/#article:'+Buffer.from(JSON.stringify({tool:knowledge.id,version:7,state:article})).toString('base64url'));await page.locator('[data-article-example]').waitFor();assert.equal(await page.locator('#start').inputValue(),'10');assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:knowledge:v1')),original);
+ await page.goto('about:blank');await page.goto(origin+'/knowledge/#'+encodeArticleFragment({tool:reframe.id,state:article}));await page.locator('[data-article-example][role=alert]').waitFor();assert.match(await page.locator('[data-article-example]').innerText(),/different tool/);assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:knowledge:v1')),original);assert.ok(new URL(page.url()).hash.startsWith('#article:'));
+ // A scaffold link for a different tool must likewise retain the native collection.
+ const saved=await page.evaluate(()=>localStorage.getItem('thinking-lab:reframe:v1'));await page.goto(origin+'/reframe/#'+encodeArticleFragment({tool:knowledge.id,state:example}));await page.locator('#workbench').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('thinking-lab:reframe:v1')),saved);assert.ok(new URL(page.url()).hash.startsWith('#article:'));
  // New native views also import the shared article drawing helpers. These
  // requests must stay inside the flattened package, just like the receiver.
  for(const route of ['authority','context','consistency','alignment','possibilities','clocks']){
@@ -44,5 +46,5 @@ try{
   await page.locator('#experiment-pin').click();assert.equal(await page.locator('#experiment-clear').isVisible(),true);
  }
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await context.close();
- console.log('PASS original-origin native read, transient article editing, additive workspace/reload, unsupported-version preservation and complete packaged module requests');
+ console.log('PASS original-origin native read, transient article editing, additive workspace/reload, legacy-version acceptance, wrong-tool preservation and complete packaged module requests');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));rmSync(temporary,{recursive:true,force:true});}
