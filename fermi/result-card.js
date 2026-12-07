@@ -40,7 +40,7 @@ export function renderResultCard(m, ctx){
   if(m.compare) block('Variant ' + m.compare.active + ' is filled' + (m.compare.other ? ', ' + m.compare.other + ' is outlined' : '') + '.', 12.5, 400, c.muted, {gap: 4});
   y += 10;
   /* the three figures */
-  const cols = [['P10 · low', m.p10Text, PAD], ['P50 · ' + (m.split ? 'middle run' : 'best guess'), m.p50Text, PAD + CW / 2], ['P90 · high', m.p90Text, PAD + CW]];
+  const cols = [['P10 · low', m.p10Text, PAD], ['P50 · ' + (m.split ? 'middle run' : 'median'), m.p50Text, PAD + CW / 2], ['P90 · high', m.p90Text, PAD + CW]];
   const anchors = ['start', 'middle', 'end'];
   cols.forEach(([label, value, x], i) => {
     out.push(txt(x, y + 11, label.toUpperCase(), 10.5, c.muted, {weight: 600, tracking: '0.08em', anchor: anchors[i]}));

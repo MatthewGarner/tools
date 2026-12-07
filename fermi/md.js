@@ -21,9 +21,9 @@ export function estimateMarkdown(d){
   if(d.pour){ lines.push('', mdEscape(d.pour)); }
   if(d.confession){ lines.push('', mdEscape(d.confession)); }
   if(d.compare){
-    lines.push('', 'Model variant A P50 ' + d.compare.a + ' vs model variant B P50 ' + d.compare.b +
-      ' — independently sampled B outputs exceed A in ' + d.compare.pct + '. This is sensitivity analysis, not a chance state.');
+    lines.push('', 'Model variant A P50 ' + d.compare.a + ' and model variant B P50 ' + d.compare.b +
+      '. B exceeds A in ' + d.compare.pct + ' of independently sampled runs. This is sensitivity analysis. It is not a chance state.');
   }
-  lines.push('', '_' + mdEscape(d.method) + ' · [live model](' + d.link + ')_');
+  lines.push('', '_' + mdEscape(d.method) + ' [Open this model](' + d.link + ')_');
   return lines.join('\n');
 }

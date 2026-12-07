@@ -44,7 +44,7 @@ const product = [
   ['why', 'Why', 'Connect outcomes, assumptions and solutions to expose the argument behind a plan.', 'artefact', 'strategy evidence outcomes'],
   ['wardley', 'Wardley', 'Map a value chain and its evolution to explore what to build, buy or commoditise.', 'artefact', 'strategy dependency mapping'],
   ['premortem', 'Premortem', 'Write the failure story, estimate its risks and decide which ones need action.', 'workshop', 'risk expected value register'],
-  ['fermi', 'Fermi', 'Build a driver-tree estimate with ranges and see which assumptions matter.', 'calculator', 'estimation uncertainty sensitivity'],
+  ['fermi', 'Fermi', 'Estimate a quantity from ranges and see which inputs matter most.', 'calculator', 'estimation uncertainty sensitivity'],
   ['gauge', 'Gauge', 'Collect independent estimates, compare ranges and run another round.', 'workshop', 'delphi estimation calibration group'],
   ['alarm', 'Alarm', 'See how the base rate changes the share of alarms that are false.', 'model', 'probability false positives monitoring bayes'],
   ['flow', 'Flow', 'See how work in progress, throughput and demand change waiting time.', 'model', 'queues capacity little law'],

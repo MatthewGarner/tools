@@ -145,11 +145,11 @@ test('compare: P(B > A) is closed form when both variants are exact, counted oth
 test('the method line says exact or good to two figures', () => {
   const v = ['a', 'b'], r = {a: [10, 40], b: [10, 40]}, d = {a: 'auto', b: 'auto'};
   assert.equal(estimateMethod(v, r, d, 20000, true),
-    'Log-normal fit to each 90% range · exact percentiles · histogram of 20,000 samples');
+    'Log-normal fit to each 90% range. Exact percentiles. Histogram of 20,000 samples.');
   assert.equal(estimateMethod(v, r, d, 20000, false),
-    'Log-normal fit to each 90% range · 20,000 samples, good to two figures');
+    'Log-normal fit to each 90% range. 20,000 samples, good to 2 figures.');
   assert.equal(estimateMethod(['a', 'b'], {a: [1, 2], b: [-1, 1]}, {a: 'auto', b: 'auto'}, 20000, false),
-    'Fit to each range: 1 log-normal, 1 normal · 20,000 samples, good to two figures');
+    'Fit to each range: 1 log-normal, 1 normal. 20,000 samples, good to 2 figures.');
 });
 test('the solver lands P50 on target using the exact median (valid = 1)', () => {
   const m = model('a*b', {a: [10, 40], b: [10, 40]});
