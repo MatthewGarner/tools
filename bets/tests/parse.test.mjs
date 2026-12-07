@@ -194,7 +194,7 @@ test('a bet written twice in one group warns on the second line and both are kep
   const m = parse('Growth\n  Referral: stake 80, odds 40-60%, payoff 300-500\n  referral: stake 80, odds 40-60%, payoff 300-500');
   assert.equal(m.groups[0].bets.length, 2);
   assert.deepEqual(m.warnings.map(w => w.line), [3]);
-  assert.match(m.warnings[0].msg, /duplicate bet "referral" — already on line 2; both are counted/i);
+  assert.match(m.warnings[0].msg, /duplicate bet "referral"\. already on line 2; both are counted/i);
 });
 
 test('the same bet name in two different groups is not a duplicate', () => {
@@ -207,7 +207,7 @@ test('a group heading written twice in a row is one group, with a warning', () =
   assert.equal(m.groups.length, 1);
   assert.equal(m.groups[0].bets.length, 2);
   assert.deepEqual(m.warnings.map(w => w.line), [2]);
-  assert.match(m.warnings[0].msg, /duplicate group "Growth" — already on line 1/i);
+  assert.match(m.warnings[0].msg, /duplicate group "Growth"\. already on line 1/i);
 });
 
 test('a group repeated later in the document still warns, and stays a separate group', () => {

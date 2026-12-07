@@ -209,8 +209,8 @@ function drawPicture(){
   if(!hasBets(model)){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (lastText.trim()
-      ? 'No bets yet — add one under a group heading, e.g. “Search revamp: stake 120, odds 30-50%, payoff 400-900”.'
-      : 'Start typing — or load an example.') + '</p>';
+      ? 'No bets yet. Add one under a group heading, e.g. “Search revamp: stake 120, odds 30-50%, payoff 400-900”.'
+      : 'Start typing, or load an example.') + '</p>';
     paintVerdict($('verdict'), '', '');
     paintMetrics($('metrics'), '', []);
   } else {
@@ -229,7 +229,7 @@ function drawPicture(){
     const safety = comparisonSafety(selectedSnapshot.model, model);
     if(!safety.safe) warnings.push({line: safety.line, msg: safety.warning});
   }
-  if(simError) warnings.push('the simulation could not solve these numbers (' + simError + ') — the figures are the last that worked');
+  if(simError) warnings.push('The simulation could not solve these numbers (' + simError + '). The figures show the last solution that worked');
   renderWarningList($('warns'), warnings.map(warningText));
   $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
   setActionsEnabled(!!lastSvg);
@@ -444,7 +444,7 @@ wireExports({
 wirePrintArtefact({getSvg: () => lightTheme(printSvgString), fitOne: () => view === 'quadrant'});
 loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
   const line = $('exportstatus');
-  if(line){ line.textContent = 'The typeface could not load, so exports are unavailable. Reload the page to try again.'; line.hidden = false; }
+  if(line){ line.textContent = 'The typeface did not load, so exports are unavailable. Reload the page to try again.'; line.hidden = false; }
 });
 
 /* ---------- theme ---------- */

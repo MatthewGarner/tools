@@ -295,9 +295,9 @@ export function verdictParts(portfolio, counts){
   const fig = pct + '%';
   const nk = counts.kill || 0;
   const lead = portfolio.p50 >= 0
-    ? 'The portfolio nets a positive P50, but loses money ' + fig + ' of the time'
-    : 'The portfolio loses money at P50 — and ' + fig + ' of the time overall';
-  const tail = nk ? '; ' + nk + ' bet' + (nk === 1 ? '' : 's') + ' can\'t say when to fold.' : '.';
+    ? 'The portfolio has a positive P50 but loses money ' + fig + ' of the time'
+    : 'The portfolio loses money at P50. It loses money ' + fig + ' of the time overall';
+  const tail = nk ? '. ' + nk + ' bet' + (nk === 1 ? ' has' : 's have') + ' no kill criterion.' : '.';
   return {line: lead + tail, fig};
 }
 
@@ -316,21 +316,21 @@ export function markdown(model, sim, href, {comparison = null, sourceLabel = ''}
       const kill = b.kill ? b.kill.text + (b.kill.by ? ' by ' + b.kill.by : '') : '—';
       out.push('| ' + [g.name, b.name, stakeOf(b), oddsOf(b), payoffOf(b),
         r.scoreable ? evv(r.ev, r.ev.p10) + ' to ' + evv(r.ev, r.ev.p90) + ' (' + evv(r.ev, r.ev.p50) + ')' : 'NOT SCORED', kill,
-        r.scoreable ? (r.audits.join('; ') || '—') : 'NOT SCORED — correct invalid or missing terms']
+        r.scoreable ? (r.audits.join('; ') || '—') : 'NOT SCORED. Correct invalid or missing terms']
         .map(mdCell).join(' | ') + ' |');
     }
   }
   const baseline = scenarioReading(sim, 'independent');
   const shared = scenarioReading(sim, 'shared');
   const line = reading => {
-    if(!reading.available) return reading.label + ': **Not available — no scoreable bets.**';
+    if(!reading.available) return reading.label + ': **Not available. No scoreable bets.**';
     const pf = reading.portfolio, range = ' [' + pv(pf, pf.p10) + ' to ' + pv(pf, pf.p90) + ']';
     return reading.label + ': ' + (pf.split
       ? 'Median outcome split: about even odds of **' + pv(pf, pf.split.lo) + ' or ' + pv(pf, pf.split.hi) + u + '**'
       : 'Median outcome **' + pv(pf, pf.p50) + u + '**') + range + ' · P(loses money) **' + lossText(pf) + '**.';
   };
   out.push('', line(baseline), '', line(shared) +
-    ' Only realised win/loss outcomes share one common draw; stake, odds and payoff ranges remain independently sampled. This is a stress, not a forecast.');
+    ' Only realised win and loss outcomes share one common draw. Stake, odds and payoff ranges are sampled independently. This is a stress test. It is not a forecast.');
   const together = togetherNote(baseline.portfolio, shared.portfolio);
   if(together) out.push('', together);
   if(sim.concentration){
