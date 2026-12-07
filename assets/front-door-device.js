@@ -5,7 +5,8 @@
 (function () {
   var rooms = document.querySelector('[data-door-rooms]');
   if (!rooms) return;
-  var KEY = 'tools:door:v1', ORDER = ['instruments', 'models', 'workbenches', 'energy'], FIRST = {c: 'instruments', t: 'product:fermi'};
+  var KEY = 'tools:door:v2', ORDER = Array.prototype.map.call(rooms.querySelectorAll('[data-class]'), function (s) { return s.dataset.class; });
+  var FIRST = {c: ORDER[0], t: (rooms.querySelector('[data-class="' + ORDER[0] + '"] .door-card') || {dataset: {}}).dataset.id};
   var compactQuery = matchMedia('(max-width:719.98px), (max-height:500px) and (max-width:1000px) and (pointer:coarse)');
   var reduced = matchMedia('(prefers-reduced-motion:reduce)');
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
@@ -34,7 +35,8 @@
       var c = data[id] = {id: id, sec: sec, list: sec.querySelector('.door-list'), cards: cards, label: sec.dataset.label, line: sec.dataset.line};
       var tab = el('button', 'door-tab'); tab.type = 'button'; tab.id = 'door-tab-' + id; tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', 'door-panel-' + id); tab.setAttribute('aria-selected', 'false'); tab.tabIndex = -1;
-      tab.append(el('b', 'door-tab-name', sec.dataset.label), el('b', 'door-tab-short', sec.dataset.short), el('span', 'door-tab-line', sec.dataset.line));
+      tab.append(el('b', 'door-tab-name', sec.dataset.label), el('b', 'door-tab-short', sec.dataset.short));
+      if (sec.dataset.line) tab.append(el('span', 'door-tab-line', sec.dataset.line));
       tab.addEventListener('click', function () { choose(id, 0, {}); });
       tabs.append(tab); c.tab = tab;
       sec.id = 'door-panel-' + id; sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', tab.id); sec.hidden = true;

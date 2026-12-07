@@ -14,6 +14,22 @@ export const JOBS = {
   test: { title: 'Test the argument', order: ['product:premortem', 'product:why', 'product:proxy', 'product:wardley'] },
   case: { title: 'Make the case', order: ['product:case'] },
 };
+/* The front door at `/` (home/index.html): seven pictured tools in three jobs, eight plain-text tools and a row of links.
+   Ids are catalogue ids; the line under each is written for the door, the catalogue's own `description` is left alone. */
+export const TOOLS_DOOR = {
+  groups: [
+    { title: 'Decide what to build', tools: [['product:rank', 'Find the work that fits your capacity.'], ['product:fermi', 'Calculate an estimate from its parts.']] },
+    { title: 'Explain the plan', tools: [['product:roadmap', 'Write a roadmap and export the slides.'], ['product:timeline', 'Show each milestone as a date range.'], ['product:case', 'Record a decision and the reasons for it.']] },
+    { title: 'Agree as a group', tools: [['product:gauge', 'Get estimates from a group before the discussion.'], ['product:premortem', 'List the risks before the work starts.']] },
+  ],
+  more: [
+    ['product:bets', 'Compare the stake, odds and payoff of each bet.'], ['product:tree', 'Compare options in a decision tree.'],
+    ['product:duel', 'Rank a long list in pairs.'], ['product:why', 'Show the argument behind a plan.'],
+    ['product:map', 'Put items on two axes.'], ['product:wardley', 'Map a value chain to decide what to build or buy.'],
+    ['product:paths', 'Show the open questions in a plan.'], ['product:proxy', 'Test if a metric can harm its goal.'],
+  ],
+  links: [['Models', '/models/'], ['Energy', '/models/#energy'], ['Workbenches', '/explore/?type=scaffold'], ['Search', '/explore/']],
+};
 const jobOf = Object.fromEntries(Object.entries(JOBS).flatMap(([job, { order }]) => order.map(id => [id, job])));
 const FEATURED = { 'product:fermi': 1, 'product:rank': 2, 'product:roadmap': 3, 'product:premortem': 4, 'product:case': 5, 'product:flow': 1, 'product:alarm': 2 };
 
