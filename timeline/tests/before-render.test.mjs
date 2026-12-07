@@ -89,7 +89,7 @@ test('merge risk and the next-up line ignore a start-by milestone', () => {
   const without = parse('today: 2027-02-01\nEng: Build 2027-03-01 .. 2027-04-01\nOps: Rollout 2027-03-10 .. 2027-05-01\nConf 2027-07-10 [fixed]');
   assert.equal(mergeBias(m, t).pAll, mergeBias(without, t).pAll);
   const only = parse('today: 2027-02-01\nPress kit [takes: 2w..3w] [before: Conf]\nConf 2027-07-10 [fixed]');
-  assert.match(timelineReadout(only, t), /Next up: Conf — fixed 10 Jul 2027/);
+  assert.match(timelineReadout(only, t), /Next up: Conf, fixed 10 Jul 2027/);
   assert.doesNotMatch(timelineReadout(only, t), /Next up: Press kit|Widest whisker/);
 });
 test('Markdown: a Deadline column, and unplaced milestones listed', () => {

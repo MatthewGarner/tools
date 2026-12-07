@@ -35,7 +35,7 @@ const FEATURED = { 'product:fermi': 1, 'product:rank': 2, 'product:roadmap': 3, 
 
 const product = [
   ['roadmap', 'Roadmap', 'Arrange work across now, next and later, set WIP limits and export the plan.', 'artefact', 'planning priorities portfolio'],
-  ['timeline', 'Timeline', 'Map milestones, uncertainty ranges and dependencies; compare how the plan has moved.', 'artefact', 'planning dates p50 p90 risk'],
+  ['timeline', 'Timeline', 'Map milestones, uncertainty ranges and dependencies. Compare how the plan has moved.', 'artefact', 'planning dates p50 p90 risk'],
   ['bets', 'Bets', 'Compare stakes, odds and payoffs across a portfolio of bets.', 'artefact', 'probability expected value concentration'],
   ['rank', 'Rank', 'Rank options against weighted criteria and see whether the order survives uncertainty.', 'calculator', 'prioritisation priorities decision sensitivity'],
   ['duel', 'Duel', 'Compare options in pairs when a list is too long to rank in one pass.', 'workshop', 'prioritisation priorities pairwise'],

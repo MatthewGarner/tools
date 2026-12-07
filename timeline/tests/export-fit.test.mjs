@@ -178,11 +178,11 @@ for(const [from, to] of [['1426-06-01', '2826-01-01'], ['1000-01-01', '9999-12-3
 test('a date more than fifty years from today is named on its line, and past two lines in one warning', () => {
   const two = parse('today: 2026-09-05\nA 1426-06-01 .. 2026-10-01\nB 2026-10-02 .. 2826-01-01');
   assert.deepEqual(two.warnings.filter(w => /years/.test(w)), [
-    'line 2: 1426-06-01 is 600 years before today (2026-09-05) — check the year. It is still drawn, on an axis thinned to fit (dates more than 50 years from today are flagged).',
-    'line 3: 2826-01-01 is 799 years after today (2026-09-05) — check the year. It is still drawn, on an axis thinned to fit (dates more than 50 years from today are flagged).']);
+    'line 2: 1426-06-01 is 600 years before today (2026-09-05). Check the year. The tool still draws it, with fewer labels on the axis. Dates more than 50 years from today have this warning.',
+    'line 3: 2826-01-01 is 799 years after today (2026-09-05). Check the year. The tool still draws it, with fewer labels on the axis. Dates more than 50 years from today have this warning.']);
   const many = parse('today: 2026-09-05\n' + Array.from({length: 5}, (_, i) => `M${i} 2826-0${i + 1}-01 .. 2826-0${i + 1}-20`).join('\n'));
   assert.deepEqual(many.warnings.filter(w => /years/.test(w)), [
-    'line 2: 5 lines (lines 2 to 6) have a date more than 50 years from today (2026-09-05), such as 2826-05-20 — check the year. They are still drawn, on an axis thinned to fit.']);
+    'line 2: 5 lines (lines 2 to 6) have a date more than 50 years from today (2026-09-05), such as 2826-05-20. Check the year. The tool still draws them, with fewer labels on the axis.']);
 });
 
 test('dates within fifty years of today do not warn', () => {

@@ -53,8 +53,8 @@ test('TL-15: a decision clock exists only while its event is today or ahead', ()
 });
 test('TL-21: a plan wholly past its P50s leads with that, names how many are past P90, and asks for new dates', () => {
   const v = timelineVerdict(parse('A: a 2026-01 .. 2026-02\nB: b 2026-03 .. 2026-08\nC: c 2026-08-20 .. 2026-10'), T).line;
-  assert.match(v, /^All 3 ranged lanes have reached their P50 finish and are still open \(2 past their P90\) — they need new dates\.$/);
-  assert.match(timelineVerdict(parse('A: a 2026-01 .. 2026-02'), T).line, /^The ranged lane has reached its P50 finish and is still open \(past its P90\) — it needs new dates\.$/);
+  assert.match(v, /^All 3 ranged lanes have reached their P50 finish and are still open \(2 past their P90\)\. They need new dates\.$/);
+  assert.match(timelineVerdict(parse('A: a 2026-01 .. 2026-02'), T).line, /^The ranged lane has reached its P50 finish and is still open \(past its P90\)\. It needs new dates\.$/);
   assert.match(timelineVerdict(parse('A: a 2026-08-01 .. 2026-10\nB: b 2026-08-20 .. 2026-10'), T).line, /\(not yet past their P90\)/);
   // not when any lane is still ahead of its P50
   assert.doesNotMatch(timelineVerdict(parse('A: a 2026-01 .. 2026-02\nB: b 2026-11 .. 2026-12'), T).line, /need new dates/);
@@ -90,7 +90,7 @@ test('TL-Q4: a date that was a bare month is "mid-Oct 2026" in a sentence; compu
   assert.match(v, /80% needs \d+ \w+ 2026/);
   assert.match(premortemHandoff(m, T).question, /^It’s mid-Oct 2026 and /);
   const g = parse('A: a 2026-10 .. 2026-11\nB: b 2026-10 .. 2026-11\nGate 2027-02 [fixed]');
-  assert.match(timelineVerdict(g, T).line, /Fixed: Gate mid-Feb 2027 /);
+  assert.match(timelineVerdict(g, T).line, /Fixed: Gate mid-Feb 2027\. /);
   assert.match(timelineVerdict(parse('A: a 2026-10-15 .. 2026-11-15\nB: b 2026-10-15 .. 2026-11-15'), T).line, /by 15 Oct 2026 /);
 });
 
@@ -118,9 +118,9 @@ test('TL-7, TL-8: Compare counts status changes and tells narrowed and completed
 });
 test('TL-18: the one-lane sentence carries the not-counted and stale tails', () => {
   const ro = timelineReadout(parse('A: a 2026-10-01 .. 2026-12-01\nS: single 2026-12-10\nGate 2026-12-15 [fixed]'), T);
-  assert.match(ro, /one lane, a planning estimate\. · 1 single-date lane not counted/);
+  assert.match(ro, /This is one lane and a planning estimate\. · 1 single-date lane not counted/);
   const st = timelineReadout(parse('A: a 2026-08-20 .. 2026-09-01\nA: z 2026-09-10 .. 2026-12-01\nGate 2026-12-15 [fixed]'), T);
-  assert.match(st, /1 lane past its P90 — re-estimate it/);
+  assert.match(st, /1 lane past its P90: re-estimate it/);
 });
 test('TL-13: Markdown cells escape pipes and newlines', () => {
   const md = toMarkdown(parse('A: x | y 2026-10 .. 2026-12 // note | here'), null, '', T).split('\n').find(l => l.startsWith('| x'));
@@ -155,9 +155,9 @@ test('TL-20: lane identity folds in parse, so the model, chart, add menu, Compar
 });
 test('"Next up" uses the month form where it already prints months, and mid- only where it would print a day', () => {
   const v = timelineVerdict(parse('A: a 2026-11 .. 2027-01'), T).line;
-  assert.match(v, /P50 Nov 2026, could slip to Jan 2027\./);
-  assert.match(timelineVerdict(parse('A: a 2026-11 .. 2026-11-28'), T).line, /P50 mid-Nov 2026, could slip to 28 Nov 2026\.|P50 15 Nov 2026/);
-  assert.match(timelineVerdict(parse('A: a 2026-09-18 .. 2026-10-02'), T).line, /P50 Sep 2026, could slip to Oct 2026/);
+  assert.match(v, /P50 Nov 2026, can slip to Jan 2027\./);
+  assert.match(timelineVerdict(parse('A: a 2026-11 .. 2026-11-28'), T).line, /P50 mid-Nov 2026, can slip to 28 Nov 2026\.|P50 15 Nov 2026/);
+  assert.match(timelineVerdict(parse('A: a 2026-09-18 .. 2026-10-02'), T).line, /P50 Sep 2026, can slip to Oct 2026/);
 });
 test('Starter: built from the day it is made, never stale, warning-free, with a merge verdict', () => {
   assert.equal(STARTER, starterFor(D('2026-08-15')));
@@ -182,7 +182,7 @@ test('a same-day range gets its own warning, with the rest of the single-date tr
   const m = parse('A: a 2026-10-05 .. 2026-10-05');
   assert.equal(m.items[0].single, true);
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /has the same day at both ends — a single date claims certainty nobody has/);
+  assert.match(m.warnings[0], /has the same day at both ends\. A single date shows no uncertainty/);
   assert.doesNotMatch(m.warnings[0], /has no range/);
   assert.match(parse('A: a 2026-10-05').warnings[0], /has no range/);
   assert.equal(parse('A: a 2026-10-05 .. 2026-10-05 [fixed]').warnings.length, 0);

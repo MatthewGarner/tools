@@ -58,7 +58,7 @@ test('a deadline already passed ranks worst of all', () => {
 test('every deadline at 90% or above with a merge: merge leads, support says how many and the tightest', () => {
   const m = parse(HEALTHY), v = timelineVerdict(m, T);
   assert.ok(m.items.find(i => i.label === 'Polish').deadline.p >= 0.9);
-  assert.match(v.line, /^(Merge risk: all|Fixed: Launch .* — 2 ranged lanes)/);
+  assert.match(v.line, /^(Merge risk: all|Fixed: Launch .*\. 2 ranged lanes)/);
   assert.match(v.rest, /^1 deadline, tightest (≈ |>)\d+%/);
 });
 test('no deadlines: the verdict is exactly what it was', () => {

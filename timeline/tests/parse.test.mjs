@@ -106,7 +106,7 @@ test('[fixed] with a range warns and collapses to the earlier date', () => {
   assert.equal(m.items[0].p90, m.items[0].p50);
   assert.equal(m.items[0].single, true);
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /fixed date has no spread; using the earlier/);
+  assert.match(m.warnings[0], /fixed date has no range, so the tool uses the earlier date/);
 });
 
 test('[fixed] with a REVERSED range keeps the earlier date (swap runs first)', () => {
@@ -118,7 +118,7 @@ test('[fixed] with a REVERSED range keeps the earlier date (swap runs first)', (
 test('a bare single date still warns, and names [fixed] as the escape hatch', () => {
   const m = parse('Vendor selection 2026-11');
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /claims certainty nobody has/);
+  assert.match(m.warnings[0], /A single date shows no uncertainty/);
   assert.match(m.warnings[0], /\[fixed\]/);
 });
 
@@ -176,5 +176,5 @@ test('verdict: the exemption costs a lane named "Verdict" — the same trade tod
 test('a milestone written twice in one lane warns on the second line, and both are kept', () => {
   const m = parse('Build: Beta 2026-05-01 .. 2026-06-01\nbuild:  beta 2026-05-01 .. 2026-06-01\nLaunch: Beta 2026-05-01 .. 2026-06-01', {today: parseDate('2026-01-01')});
   assert.equal(m.items.length, 3);
-  assert.deepEqual(m.warnings, ['line 2: duplicate milestone "beta" in lane "Build" — already on line 1; both are drawn and counted. Rename one, so a [after:] can name it.']);
+  assert.deepEqual(m.warnings, ['line 2: duplicate milestone "beta" in lane "Build". Already on line 1; both are drawn and counted. Rename one, so a [after:] can name it.']);
 });
