@@ -5,7 +5,7 @@ export const DEFAULT_ASSUMPTIONS = Object.freeze({ repairCost: REPAIR_COST, fati
 export const DEFAULT_POLICY = Object.freeze({ commitment: 95, quality: 25, recovery: 4 });
 export const SCENARIOS = Object.freeze({
   rush: { name: 'The launch rush', description: 'A demand surge arrives in weeks 9–16. Today’s promises carry into tomorrow’s workload.', seed: 47, demand: 10.6, surge: 5.8, policy: DEFAULT_POLICY },
-  squeeze: { name: 'The steady squeeze', description: 'Demand stays a little above comfortable capacity. Small gaps have time to compound.', seed: 19, demand: 13.4, surge: 0, policy: { commitment: 95, quality: 20, recovery: 3 } },
+  squeeze: { name: 'The steady squeeze', description: 'Demand stays a little above comfortable capacity. Small gaps grow over time.', seed: 19, demand: 13.4, surge: 0, policy: { commitment: 95, quality: 20, recovery: 3 } },
   runway: { name: 'Room to breathe', description: 'Lower demand and protected recovery leave some room to try a more ambitious policy.', seed: 83, demand: 10.3, surge: 0, policy: { commitment: 85, quality: 75, recovery: 12 } },
 });
 
