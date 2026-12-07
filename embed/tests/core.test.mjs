@@ -2,9 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {assertJSON,validateState,applyControl,validateSchema} from '../core/schema.js';
 import {encodeArticleFragment,decodeArticleFragment,fullToolURL} from '../core/codec.js';
-import {definitionMetadata,readExampleState,embedFragment,selectView,validateCatalogue} from '../core/definition.js';
+import {definitionMetadata,readExampleState,embedFragment,selectView,validateCatalogue,upgradeState} from '../core/definition.js';
+const ARTICLE='article:';
 const definition = {
-  id:'example',version:1,title:'Example',description:'A bounded example.',status:'active',defaultView:'result',
+  id:'example',title:'Example',description:'A bounded example.',status:'active',defaultView:'result',
   initialState:{demand:8,title:'Café → choice',weights:[1,2]},
   stateSchema:{type:'object',properties:{demand:{type:'number',minimum:.5,maximum:10,multipleOf:.5},title:{type:'string',maxLength:100},weights:{type:'array',prefixItems:[{type:'number',minimum:0},{type:'number',minimum:0}],items:false,minItems:2,maxItems:2}},required:['demand','title','weights'],additionalProperties:false},
   controls:{demand:{label:'Demand',type:'range',path:['demand'],min:.5,max:10,step:.5},weight:{label:'First weight',type:'range',path:['weights',0],min:0,max:10,step:1},reset:{label:'Clear weight',type:'action',action:'clear'}},
@@ -41,12 +42,16 @@ test('metadata and article settings enforce available views and controls',()=>{
   assert.throws(()=>selectView(definition,'toString',[]));
 });
 test('portable article links preserve Unicode and reject wrong receivers and versions',()=>{
-  const fragment=encodeArticleFragment({tool:'example',version:1,state:definition.initialState});
+  const fragment=encodeArticleFragment({tool:'example',state:definition.initialState});
   assert.deepEqual(decodeArticleFragment('#'+fragment,{tool:'example'}),definition.initialState);
   assert.throws(()=>decodeArticleFragment(fragment,{tool:'other'}),/different tool/);
-  assert.throws(()=>decodeArticleFragment(fragment,{tool:'example',version:2}),/unsupported version/);
+  // Earlier links carry an integer version; it is accepted and ignored. Any other extra key still fails.
+  const legacy='#'+ARTICLE+Buffer.from(JSON.stringify({tool:'example',version:7,state:definition.initialState})).toString('base64url');
+  assert.deepEqual(decodeArticleFragment(legacy,{tool:'example'}),definition.initialState);
+  for(const extra of [{version:'1'},{version:0},{version:1.5},{other:1}])assert.throws(()=>decodeArticleFragment('#'+ARTICLE+Buffer.from(JSON.stringify({tool:'example',state:{},...extra})).toString('base64url'),{tool:'example'}),/envelope/);
+  assert.throws(()=>encodeArticleFragment({tool:'example',version:1,state:{}}),/envelope/);
   assert.throws(()=>decodeArticleFragment(fragment,{tool:'example',maxBytes:8}),/large/);
-  assert.throws(()=>encodeArticleFragment({tool:['example'],version:1,state:{}}),/envelope/);
+  assert.throws(()=>encodeArticleFragment({tool:['example'],state:{}}),/envelope/);
   assert.throws(()=>decodeArticleFragment('#article:_w',{tool:'example'}),/could not be read/);
 });
 test('native links round-trip through the real Tools decoder; target origins are restricted',async()=>{
@@ -68,13 +73,26 @@ test('authored controls must exist and represent the current state without silen
   assert.deepEqual(readExampleState(defaults,'').controls,['demand']);
 });
 
+test('definitions have no version and no unknown keys; upgrade runs before validation',()=>{
+  assert.throws(()=>definitionMetadata({...definition,version:1}),/no version/);
+  assert.throws(()=>definitionMetadata({...definition,release:true}),/Unknown tool definition property/);
+  assert.equal(definitionMetadata(definition).version,undefined);
+  const upgraded={...definition,upgrade:state=>Object.hasOwn(state,'title')?state:{...state,title:'Added'}};
+  const old={demand:8,weights:[1,2]};
+  assert.throws(()=>readExampleState(definition,embedFragment({state:old,view:'result',controls:[]})));
+  assert.equal(readExampleState(upgraded,embedFragment({state:old,view:'result',controls:[]})).state.title,'Added');
+  assert.deepEqual(readExampleState(upgraded,embedFragment({state:definition.initialState,view:'result',controls:[]})).state,definition.initialState);
+  assert.deepEqual(upgradeState(upgraded,upgradeState(upgraded,old)),upgradeState(upgraded,old));
+  assert.throws(()=>definitionMetadata({...definition,upgrade:'later'}),/upgrade/);
+});
 test('portable catalogue validates metadata without importing model functions',()=>{
-  const modelDigest='a'.repeat(64);
-  const entry={...definitionMetadata(definition),route:'/embed/example/v1/',modelDigest,definition:`embed/releases/${modelDigest}/embed/definitions/example.js`};
-  const catalogue={schemaVersion:1,tools:[entry]};
+  const entry={...definitionMetadata(definition),route:'/embed/example/'};
+  const catalogue={interface:1,tools:[entry]};
   assert.equal(validateCatalogue(catalogue),catalogue);
   assert.throws(()=>validateCatalogue({...catalogue,tools:[entry,entry]}),/Duplicate/);
-  for(const change of [{route:'/flow/'},{modelDigest:'../escape'},{definition:'embed/definitions/example.js'},{version:0}])assert.throws(()=>validateCatalogue({schemaVersion:1,tools:[{...entry,...change}]}));
+  for(const change of [{route:'/flow/'},{route:'/embed/example/v1/'},{version:1},{modelDigest:'a'.repeat(64)},{definition:'embed/definitions/example.js'},{fonts:[]}])assert.throws(()=>validateCatalogue({interface:1,tools:[{...entry,...change}]}));
+  assert.throws(()=>validateCatalogue({schemaVersion:1,tools:[{...entry,version:1,route:'/embed/example/v1/',modelDigest:'a'.repeat(64),definition:'embed/releases/'+'a'.repeat(64)+'/embed/definitions/example.js'}]}),/Invalid tool catalogue/);
+  assert.throws(()=>validateCatalogue({interface:2,tools:[entry]}));
 });
 test('published Flow v1 contract keeps its exact route, snapshot codec and controls',async()=>{
   const {validateLegacyExample,legacyExampleURLs}=await import('../core/legacy.js');

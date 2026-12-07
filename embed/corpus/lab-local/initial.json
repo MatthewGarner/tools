@@ -1,0 +1,1 @@
+{"view":"incentives","state":{"s":{"actions":{"sales":0,"delivery":0,"platform":0,"support":0},"pressure":1,"reward":0,"weights":{"sales":1,"delivery":1,"platform":1,"support":1}},"baseline":null},"controls":["reward","pressure"],"published":false}

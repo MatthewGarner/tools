@@ -7,16 +7,10 @@ const isArticle=hash=>String(hash).startsWith('#article:');
 async function example(route,hash){
  if(!/^[a-z][a-z-]*$/.test(route))throw Error('Unknown article tool.');
  const module=await import(`../../../embed/definitions/lab-${route}.js`);
- let decoded,matched=false,decodeError;
- // A released older example may have an explicit native migration. Never
- // accept unknown versions just because their state resembles the new shape.
- for(const version of [module.definition.version,...Object.keys(module.articleMigrations||{}).map(Number)]){
-  try{decoded=decodeArticleFragment(hash,{tool:'lab-'+route,version});}catch(error){decodeError??=error;continue;}
-  if(version!==module.definition.version)decoded=module.articleMigrations[version](decoded);
-  matched=true;break;
- }
- if(!matched)throw decodeError;
- const state=validateState(module.definition,decoded);
+ // Older links carry a version number that is ignored; a definition's own upgrade
+ // recognises an older state by its shape. Validation still rejects anything else.
+ const decoded=decodeArticleFragment(hash,{tool:'lab-'+route});
+ const state=validateState(module.definition,module.definition.upgrade?module.definition.upgrade(decoded):decoded);
  return{module,state};
 }
 function notice(message,error=false){const el=document.createElement('aside');el.className='lab-archive-notice';el.dataset.articleExample='';el.textContent=message;if(error)el.setAttribute('role','alert');const header=document.querySelector('.mg-masthead');if(header)header.after(el);else document.body.prepend(el);}
@@ -52,7 +46,7 @@ export function readArticleRaw(key){const entry=readArticleStore(key);return ent
 export function writeArticleStore(key,value){
  const entry=sessions.get(key);if(!entry)return{handled:false};if(entry.rejected)return{handled:true,saved:false};
  try{const state=validateState(entry.module.definition,entry.module.fromToolState(copy(value)));
-  const fragment=encodeArticleFragment({tool:entry.module.definition.id,version:entry.module.definition.version,state});
+  const fragment=encodeArticleFragment({tool:entry.module.definition.id,state});
   entry.env.history.replaceState(entry.env.history.state,'',entry.env.location.pathname+entry.env.location.search+'#'+fragment);
   entry.state=state;entry.native=copy(value);return{handled:true,saved:true};
  }catch{return{handled:true,saved:false};}

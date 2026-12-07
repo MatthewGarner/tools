@@ -1,0 +1,1 @@
+{"view":"stack","state":{"v":2,"w":"gbToday","c":null,"params":{"demand":40,"gas":100,"carbon":50,"wind":0.28,"solar":0.2,"imports":3,"storageAvail":0.5,"chargePrice":40,"mustRunOn":false,"mustRunDepth":30}},"controls":["demand","wind","gas"],"published":false}

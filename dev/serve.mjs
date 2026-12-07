@@ -8,7 +8,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {toRepoPath, toToolsPath, energyRedirectSources, toolRedirectSources, legacyRedirects} from './origins.mjs';
+import {toRepoPath, toToolsPath, embedSrcPath, energyRedirectSources, toolRedirectSources, legacyRedirects} from './origins.mjs';
 import {responseHeaders} from './response-headers.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -49,7 +49,7 @@ const server = createServer(async (req, res) => {
     return;
   }
   if(p.startsWith('/lab/dist/')){res.writeHead(308,{Location:p.replace('/lab/dist/','/lab/')+requestURL.search,...HEADERS});res.end();return;}
-  p = ORIGIN_ENERGY ? toRepoPath(p) : toToolsPath(p);   /* previews = tools shape */
+  p = embedSrcPath(p) ?? (ORIGIN_ENERGY ? toRepoPath(p) : toToolsPath(p));   /* previews = tools shape; /embed/src/ is the live-file alias */
   if(p.endsWith('/')) p += 'index.html';
   try{
     const data = await readFile(join(ROOT, p));

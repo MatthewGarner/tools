@@ -12,8 +12,11 @@ export function moduleReferences(file, source){
     refs.add(match[1]);
   return [...refs].filter(ref => ref.startsWith('.') || ref.startsWith('/'))
     .map(ref => ref.split(/[?#]/)[0])
-    .map(ref => ref.startsWith('/') ? ref.slice(1) : posix.normalize(posix.join(posix.dirname(file), ref)));
+    .map(ref => ref.startsWith('/') ? ref.slice(1) : posix.normalize(posix.join(posix.dirname(file), ref)))
+    .map(unalias);
 }
+/* /embed/src/<repo path> is an alias for the repo file: budgets and the orphan check see the real graph. */
+export const unalias = repo => repo.startsWith('embed/src/') ? repo.slice('embed/src/'.length) : repo;
 
 /* `skip` lists lazily loaded modules (a dynamic import on first use): not walked, so a caller can
    measure what a page loads before anything is asked of it. */

@@ -13,7 +13,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ENERGY_HOST, toRepoPath, toToolsPath, toOriginUrl, vercelRewrites,
-  vercelRedirects, legacyRedirects, energyRedirectSources, toolRedirectSources, EMBED_ROUTES} from './origins.mjs';
+  vercelRedirects, legacyRedirects, energyRedirectSources, toolRedirectSources, EMBED_ROUTES, embedSrcPath, EMBED_SRC_REWRITE} from './origins.mjs';
+import {matchingHeaderRows} from './response-headers.mjs';
 import {TOOL_DIRS} from './tool-dirs.mjs';
 import {LAB_ROUTES} from './suite-pages.mjs';
 
@@ -119,4 +120,16 @@ test('toOriginUrl inverts toRepoPath for exposed files', () => {
                   '/icons/icon-192.png', '/assets/tokens.css'])
     assert.equal(toOriginUrl(toRepoPath(p)), p);
   assert.equal(toOriginUrl('/energy/unrouted-dir/x.js'), null);
+});
+
+test('/embed/src/ aliases live static module files only, after the energy rows, and stays inside the embed CSP row', () => {
+  assert.equal(embedSrcPath('/embed/src/rank/engine.js'), '/rank/engine.js');
+  assert.equal(embedSrcPath('/embed/src/assets/fonts/dm-sans-latin.woff2'), '/assets/fonts/dm-sans-latin.woff2');
+  for(const p of ['/embed/src/rank/index.html', '/embed/src/rank/', '/embed/src/', '/embed/src/../vercel.json', '/embed/src/x.js/..', '/embed/rank/engine.js', '/embed/src/sw.js.map'])
+    assert.equal(embedSrcPath(p), null, p);
+  const rows = vercelRewrites(), at = rows.findIndex(r => r.source === EMBED_SRC_REWRITE.source);
+  assert.ok(at > rows.map(r => !!r.has).lastIndexOf(true) && !rows[at].has);
+  assert.equal(rows.filter(r => r.source.startsWith('/embed/')).length, 1, 'no other rewrite touches /embed/');
+  assert.ok(matchingHeaderRows('/embed/src/rank/engine.js').some(r => r.source === '/embed/(.*)'));
+  assert.ok(!matchingHeaderRows('/embed/src/rank/engine.js').some(r => r.source === '/((?!embed/).*)'));
 });

@@ -15,7 +15,7 @@ test('the original Lab package contains a closed current receiver graph without 
  assert.deepEqual(readdirSync(join(site,'embed')).sort(),['core','definitions']);
  assert.deepEqual(readdirSync(join(site,'embed/definitions')).sort(),['_lab.js',...experiments.map(x=>'lab-'+x.route+'.js')].sort());
  assert.ok(!existsSync(join(site,'lab')),'flattened native models are reused, not duplicated');
- for(const directory of ['energy','flow','tree','dev','embed/runtime','embed/releases'])assert.ok(!existsSync(join(site,directory)),directory+' must not ship');
+ for(const directory of ['energy','flow','tree','dev','embed/runtime','embed/corpus'])assert.ok(!existsSync(join(site,directory)),directory+' must not ship');
  const receiver=readFileSync(join(site,'shared/article-import.js'),'utf8');assert.match(receiver,/from '\.\.\/embed\/core\/codec\.js'/);assert.match(receiver,/import\(`\.\.\/embed\/definitions\/lab-\$\{route\}\.js`\)/);
  assert.ok([...graph.keys()].some(file=>file==='knowledge/engine.js'),'definitions still reuse the native Lab engine');
  assert.ok(![...graph.keys()].some(file=>file.endsWith('/app.js')),'the article model graph excludes app entry points');

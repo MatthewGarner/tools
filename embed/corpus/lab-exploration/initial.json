@@ -1,0 +1,1 @@
+{"view":"allocation","state":{"scenario":"product","plan":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"baseline":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"assumptions":{"usefulness":0.85,"delay":2},"week":6},"controls":["week0","week1"],"published":false}

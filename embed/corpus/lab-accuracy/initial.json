@@ -1,0 +1,1 @@
+{"view":"decisions","state":{"s":{"context":"opportunity","actual":[40,65,48,90,55,72,30,85],"order":[0,1,2,3,4,5,6,7],"threshold":60,"miss":8,"falseAlarm":3},"baseline":{"context":"opportunity","actual":[40,65,48,90,55,72,30,85],"order":[0,1,2,3,4,5,6,7],"threshold":60,"miss":8,"falseAlarm":3}},"controls":["swap","threshold"],"published":false}

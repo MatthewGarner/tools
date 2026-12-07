@@ -10,7 +10,6 @@ export const definition = base('flow','Flow','Explore demand, capacity and waiti
     return {svg:renderReadout(r,sweep,knee,p,context(ctx)),summary:(r.stable?readoutVerdict(r):'No stable waiting time: demand is at or above capacity. The displayed sample describes a growing queue.')+' Fixed-seed illustrative simulation.'};
   }}});
 
-// The native queue view has a different state contract from frozen waiting-time v1.
-definition.version=3;   // 3: the 2026-11-14 feel and export round (shared code)
 
+// The native queue view has a different state contract from frozen waiting-time v1.
 definition.views['queue'].defaultControls=['demand'];

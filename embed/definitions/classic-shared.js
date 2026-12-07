@@ -11,7 +11,7 @@ export const range = (label, path, min, max, step = 1) => ({type:'range', label,
 export const select = (label, path, values) => ({type:'select', label, path, options:values.map(value => ({value,label:String(value)}))});
 export const fullTool = (id, extra = {}) => ({url:id.startsWith('energy-') ? 'https://energy.matthewgarner.me/' + id.slice(7) + '/' : 'https://tools.matthewgarner.me/' + id + '/', encoding:'json-base64', ...extra});
 export function base(id, title, description, initialState, stateSchema, controls, views, validate){
-  return {id,version:1,title,description,status:'active',defaultView:Object.keys(views)[0],initialState,stateSchema,controls,views,fullTool:fullTool(id),...(validate ? {validate} : {})};
+  return {id,title,description,status:'active',defaultView:Object.keys(views)[0],initialState,stateSchema,controls,views,fullTool:fullTool(id),...(validate ? {validate} : {})};
 }
 export function sourceCheck(state){
   if(typeof state.t !== 'string' || state.t.length > 8000 || state.t.split('\n').length > 100 || state.t.split('\n').some(line => /^ {18}/.test(line)))

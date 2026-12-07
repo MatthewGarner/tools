@@ -20,6 +20,20 @@ export const ENERGY_HOST = 'energy.matthewgarner.me';
 export const TOOLS_HOST = 'tools.matthewgarner.me';
 export const EMBED_ROUTES = ['/embed/v1/flow'];
 
+/* Embed pages load their whole module graph through /embed/src/<repo path>, a rewrite to the live file. The
+   installed offline cache holds the app's own paths (/rank/engine.js) and never answers from the network, so a
+   graph that mixed those with /embed/ files could pair new embed code with old cached modules. No cache entry
+   exists under /embed/src/. Static module assets only: never HTML, never a directory. */
+export const EMBED_SRC_PREFIX = '/embed/src/';
+export const EMBED_SRC_EXTENSIONS = ['js', 'mjs', 'json', 'css', 'svg', 'png', 'webp', 'jpg', 'jpeg', 'woff2'];
+export const EMBED_SRC_REWRITE = {source: EMBED_SRC_PREFIX + ':path(.+\\.(?:' + EMBED_SRC_EXTENSIONS.join('|') + '))', destination: '/:path'};
+const EMBED_SRC_PATTERN = new RegExp('^' + EMBED_SRC_PREFIX + '(.+\\.(?:' + EMBED_SRC_EXTENSIONS.join('|') + '))$');
+/* request path → repo path for the alias, or null when the path is not an alias request */
+export function embedSrcPath(p){
+  const match = EMBED_SRC_PATTERN.exec(p);
+  return match && !match[1].split('/').includes('..') ? '/' + match[1] : null;
+}
+
 export const ENERGY_ROUTES = [
   {from: '/risk/', to: '/energy/risk/'},
   {from: '/cycles/', to: '/energy/cycles/'},
@@ -87,7 +101,7 @@ export function vercelRewrites(){
     ];
   });
   const fallback = FALLBACK_ROUTES.flatMap(r => r.exact ? [{source:r.from,destination:r.to}] : [{source:r.from,destination:r.to},{source:r.from+':path*',destination:r.to+':path*'}]);
-  return [...energy, ...fallback];
+  return [...energy, EMBED_SRC_REWRITE, ...fallback];
 }
 
 /* Energy tool paths (/risk, /cycles, /frequency) are REWRITES, not real

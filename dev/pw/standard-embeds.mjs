@@ -1,4 +1,4 @@
-/* Test actual released hosts, not just metadata rows. No app storage/network code belongs here. */
+/* Test the actual live hosts, not just metadata rows. No app storage/network code belongs here. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import {validateCatalogue,embedFragment} from '../../embed/core/definition.js';
 import {evidenceDirectory} from './session.mjs';
 const base=process.env.BASE||'http://localhost:8089';
 const catalogue=validateCatalogue(JSON.parse(fs.readFileSync(new URL('../../embed/catalogue.json',import.meta.url),'utf8')));
-const latest=[...new Map(catalogue.tools.slice().sort((a,b)=>a.version-b.version).map(entry=>[entry.id,entry])).values()];
+const latest=catalogue.tools;
 const evidence=evidenceDirectory('standard-embeds'),browser=await chromium.launch();
 const timings=[];
 try{
@@ -68,7 +68,7 @@ try{
   // The browser security boundary rejects executable output even if a future adapter regresses.
   for(const markup of ['<img src="x" onerror="alert(1)">','<script>alert(1)</script>','<style>@import "https://example.com/x";</style><p>Bad</p>','<svg><image href="https://example.com/x"/></svg>']){
     await page.goto('about:blank');await page.goto(base+flow.route);await page.locator('#embed[data-embed-state=ready]').waitFor();
-    await page.evaluate(async({route,markup})=>{const {mount}=await import('/embed/runtime/mount.js');const {definition}=await import(route);const copy={...definition,views:{...definition.views,[definition.defaultView]:{...definition.views[definition.defaultView],render:()=>({html:markup,summary:'Unsafe output'})}}};await mount(copy);},{route:'/'+flow.definition,markup});
+    await page.evaluate(async({route,markup})=>{const {mount}=await import('/embed/runtime/mount.js');const {definition}=await import(route);const copy={...definition,views:{...definition.views,[definition.defaultView]:{...definition.views[definition.defaultView],render:()=>({html:markup,summary:'Unsafe output'})}}};await mount(copy);},{route:'/embed/definitions/flow.js',markup});
     await page.locator('[role="alert"]:visible').waitFor();assert.equal(await page.locator('#embed').getAttribute('data-embed-state'),'error');
   }
   // Returning to cached state must cancel obsolete work, not merely hide its result.
@@ -87,9 +87,19 @@ try{
   assert.equal(await workerPage.evaluate(()=>window.workersStopped),1,'cached reset cancels the obsolete calculation');
   await workerPage.reload();await workerPage.locator('#embed[data-embed-state=ready]').waitFor();
   await workerContext.close();
+  // An installed offline cache answers app paths (/rank/engine.js) from old bytes, so an embed may request nothing outside /embed/.
+  for(const id of ['rank','lab-knowledge','energy-risk','energy-cycles','roadmap']){
+    const entry=latest.find(item=>item.id===id),seen=[],requestContext=await browser.newContext({serviceWorkers:'block'});
+    requestContext.on('request',request=>{const url=new URL(request.url());if(url.origin===new URL(base).origin)seen.push(url.pathname);});
+    const requestPage=await requestContext.newPage();await requestPage.goto(base+entry.route);await requestPage.locator('#embed[data-embed-state=ready]').waitFor();
+    const outside=seen.filter(pathname=>!pathname.startsWith('/embed/'));
+    assert.deepEqual(outside,[],id+' requested paths outside /embed/: '+outside.join(', '));
+    assert.ok(seen.some(pathname=>pathname.startsWith('/embed/src/')),id+' loads through the alias');
+    await requestContext.close();
+  }
   const blockedContext=await browser.newContext();await blockedContext.route('**/project-worker.js',route=>route.abort());
   const blockedPage=await blockedContext.newPage();await blockedPage.goto(base+cycles.route);await blockedPage.locator('[role="alert"]:visible').waitFor();assert.equal(await blockedPage.locator('#embed').getAttribute('data-embed-state'),'error');await blockedContext.close();
   fs.writeFileSync(path.join(evidence,'timings.json'),JSON.stringify(timings,null,2));
-  console.log('PASS '+latest.length+' released tools: desktop/light, phone/dark, isolated memory-only state, reader controls, reset, current-state links, malformed states, invalid edits and unsafe output. Evidence '+evidence);
+  console.log('PASS '+latest.length+' live tools: desktop/light, phone/dark, isolated memory-only state, reader controls, reset, current-state links, malformed states, invalid edits and unsafe output. Evidence '+evidence);
   await context.close();
 }finally{await browser.close();}

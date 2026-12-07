@@ -66,16 +66,16 @@ export async function verifyWorkplaceModels(browser,base,out){
  await page.reload();await page.locator('#relationship-view').waitFor();assert.equal(await page.locator('#relationship-view').inputValue(),'funding');assert.equal(await page.locator('#relationship-test').inputValue(),'c');
  const save=JSON.parse(await page.evaluate(()=>localStorage.getItem('thinking-lab:teams:v1')));assert.equal(save.baseline.relationships.maps.funding.test,'b');assert.equal(save.relationships.maps.funding.test,'c');
  const original=await page.evaluate(()=>localStorage.getItem('thinking-lab:teams:v1')),article=await context.newPage();
- await article.goto(base+'/embed/lab-teams/v2/'+embedFragment({state:teamsDefinition.initialState,view:'maps',controls:['map','owner-customer','ari']}));await article.locator('#embed[data-embed-state=ready]').waitFor();
+ await article.goto(base+'/embed/lab-teams/'+embedFragment({state:teamsDefinition.initialState,view:'maps',controls:['map','owner-customer','ari']}));await article.locator('#embed[data-embed-state=ready]').waitFor();
  const beforeLink=await article.locator('.embed-footer a').getAttribute('href');await article.locator('#control-owner-customer').selectOption('0');
  // Rendering temporarily removes the handoff; wait for the new usable URL.
  await article.waitForFunction(before=>{const href=document.querySelector('.embed-footer a')?.getAttribute('href');return href&&href!==before;},beforeLink);
  await article.goto(await article.locator('.embed-footer a').getAttribute('href'));await article.locator('#owner-customer').waitFor();assert.equal(await article.locator('#owner-customer').inputValue(),'none');
- await article.locator('#owner-funding').selectOption('none');assert.equal(decodeArticleFragment(new URL(article.url()).hash,{tool:'lab-teams',version:2}).relationships.owners.funding,'none');
+ await article.locator('#owner-funding').selectOption('none');assert.equal(decodeArticleFragment(new URL(article.url()).hash,{tool:'lab-teams'}).relationships.owners.funding,'none');
  assert.equal(await article.evaluate(()=>localStorage.getItem('thinking-lab:teams:v1')),original);
  const legacy=structuredClone(teamsDefinition.initialState);delete legacy.relationships;delete legacy.baseline.relationships;
- await article.goto('about:blank');await article.goto(base+'/lab/teams/#'+encodeArticleFragment({tool:'lab-teams',version:1,state:legacy}));await article.locator('#relationship-view').waitFor();
- await article.locator('#owner-customer').selectOption('none');assert.equal(decodeArticleFragment(new URL(article.url()).hash,{tool:'lab-teams',version:2}).relationships.owners.customer,'none');
+ await article.goto('about:blank');await article.goto(base+'/lab/teams/#'+encodeArticleFragment({tool:'lab-teams',state:legacy}));await article.locator('#relationship-view').waitFor();
+ await article.locator('#owner-customer').selectOption('none');assert.equal(decodeArticleFragment(new URL(article.url()).hash,{tool:'lab-teams'}).relationships.owners.customer,'none');
  assert.equal(await article.evaluate(()=>localStorage.getItem('thinking-lab:teams:v1')),original);
  await context.close();console.log('PASS six workplace models: native changes, independent comparisons, Undo/Redo, reload, actual JSON/SVG/PNG exports, rejected imports, private/shared isolation and concurrent edit protection; Teams maps and coordination.');
 }

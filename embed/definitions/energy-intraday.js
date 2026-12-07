@@ -10,7 +10,4 @@ const v1=base('energy-intraday','Intraday storage','Explore how storage changes 
  s=>{if(s.p.peak<s.p.trough)throw new Error('Peak demand must not be below trough demand.');if(s.p.sunrise>=s.p.sunset)throw new Error('Sunset must follow sunrise.');});
 
 v1.views['day'].defaultControls=['fleet', 'duration'];
-// Version 2 (2026-11-13 engine audit): the storage book is re-checked after the back-off, so a fleet is no longer stripped to an empty book when part of it would pay (default day at 8 and 12 GW changes); an empty book after a non-empty plan no longer says the spread is "thinner than the round-trip loss"; the trough cannot exceed the peak. Version 1 stays frozen as published.
-// Version 3: the default day is a summer weekday, the one-cycle rule is stated, and links carry a version so earlier ones keep their day.
-// Version 4: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
-export const definition={...v1,version:7};
+export const definition=v1;
