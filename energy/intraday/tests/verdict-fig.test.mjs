@@ -22,7 +22,7 @@ test('no fleet: the figure is the day’s spread, and it is the line’s first �
 test('empty book: the figure is the spread that was too thin to trade', () => {
   const p = {...DAY_DEFAULTS, fleetGW: 0.5, fleetH: 1, trough: 34, peak: 35, solarPeak: 0};
   const {line, fig} = parts(p);
-  if(/finds nothing worth trading/.test(line)){
+  if(/has no trade that pays/.test(line)){
     assert.ok(line.includes('(' + fig + ')'), 'the figure is the bracketed spread');
   }
 });

@@ -74,7 +74,7 @@ export function renderDayStackExport(snapshot){
   parts.push(`<svg x="${L.price.x}" y="${L.price.y}" width="${L.price.width}" height="${L.price.height}" viewBox="0 0 ${price.width} ${price.height}" preserveAspectRatio="xMinYMin meet">${childBody(priceSvg)}</svg>`);
   parts.push(`<svg x="${L.stack.x}" y="${L.stack.y}" width="${L.stack.width}" height="${L.stack.height}" viewBox="0 0 ${stack.width} ${stack.height}" preserveAspectRatio="xMinYMin meet">${childBody(stackSvg)}</svg>`);
   const footerY = L.stack.y + L.stack.height + 21;
-  parts.push(txt(40, footerY, 'THE TAKEAWAY', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
+  parts.push(txt(40, footerY, 'RESULT', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
   verdictLines.forEach((line, i) => parts.push(txt(160, footerY + i * 18, line, 12, C.ink)));
   parts.push('</svg>');
   return parts.join('');

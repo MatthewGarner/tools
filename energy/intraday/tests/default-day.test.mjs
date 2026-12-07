@@ -45,7 +45,7 @@ test('the old defaults still compute the old day (the engine did not move)', () 
 
 test('the page says a bigger fleet CAN earn less, and the 4 h case on the default day shows it', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /a bigger fleet can earn less in total than a smaller one/);
+  assert.match(html, /A bigger fleet can earn less in total than a smaller one/);
   assert.match(html, /summer weekday/i);
   assert.match(html, /levels off/);
   const at = (g, h) => runDay({...DAY_DEFAULTS, fleetGW: g, fleetH: h}).achievedMargin;
