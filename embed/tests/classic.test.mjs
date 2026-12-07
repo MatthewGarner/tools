@@ -67,9 +67,9 @@ test('Premortem output has no dead app controls and imports without changing ass
  for(let i=0;i<s.entries.length;i++)for(const key of ['text','p','impact','status','actions'])assert.deepEqual(imported.entries[i][key],s.entries[i][key]);
  assert.equal(imported.unit,s.unit);assert.equal(imported.phase,'REGISTER');
 });
-test('Gauge discloses synthetic data and question-only handoff',async()=>{
+test('Gauge discloses sample data and question-only handoff',async()=>{
  const d=definitions.gauge,r=await d.views.sample.render(d.initialState,context());
- assert.match(r.svg,/SYNTHETIC SAMPLE/);assert.match(d.fullTool.description,/questions.*Synthetic sample responses/s);
+ assert.match(r.svg,/SAMPLE DATA/);assert.match(d.fullTool.description,/questions.*sample responses/s);
 });
 test('Cycles projection supports an off-thread structured-clone boundary',()=>{
  const d=definitions['energy-cycles'];assert.equal(d.worker,true);const state=structuredClone(d.initialState),p=d.project(state);

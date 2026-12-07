@@ -156,5 +156,5 @@ test('unknown-type warning lists rank', () => {
 test('a question written twice warns on the second line, and both are kept', () => {
   const m = parse('Will it ship? :: prob\nwill  it ship? :: prob\nHow long? :: range weeks');
   assert.equal(m.questions.length, 3);
-  assert.deepEqual(m.warnings, ['line 2: duplicate question "will it ship?" — already on line 1; the room is asked both. Delete one, or reword it if it asks something different.']);
+  assert.deepEqual(m.warnings, ['line 2: duplicate question "will it ship?" is already on line 1. The group answers both. Delete one, or reword it if it asks something different.']);
 });

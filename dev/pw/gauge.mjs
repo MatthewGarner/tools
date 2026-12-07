@@ -134,7 +134,7 @@ try{
   await pageF.locator('#creveal').click();
   await pageF.waitForSelector('#coverlay svg', {timeout: 10000});
   const overlay = await pageF.locator('#coverlay svg').innerHTML();
-  check('facilitator: overlay has a headline', /median|Split room|agreement|wider than/i.test(overlay));
+  check('facilitator: overlay has a headline', /median|group splits|agree|wider than/i.test(overlay));
   check('facilitator: reveal carries a static textual receipt for every question',
     await pageF.locator('#coverlay [data-result-receipt]').count() === 1 &&
     await pageF.locator('#coverlay [data-result-receipt] li').count() === 3);
@@ -178,7 +178,7 @@ try{
   /* a participant who looked away while the room revealed: coming back to the page asks the relay once (not a poll), and the
      page says what is true instead of "you can edit them until then" or "Not revealed yet". A's last word was "Not revealed yet". */
   check('participant: before they look again, a page left open still carries its old words (the premise of the next check)',
-    /Not revealed yet/.test(await A.page.locator('#pstatus').innerText()) && /You can edit them until then/.test(await A.page.locator('#pintro').innerText()));
+    /Not revealed yet/.test(await A.page.locator('#pstatus').innerText()) && /You can edit your answers until then/.test(await A.page.locator('#pintro').innerText()));
   /* The page ignores a look within 3 s of its last one, and its clock starts when it loads. A fast machine reaches this
      line sooner than that after A's reload, and the single focus below was then dropped for good (CI, 2026-12-06). */
   await A.page.waitForFunction(() => performance.now() > 3500);
@@ -211,7 +211,7 @@ try{
   check('facilitator: Draft Fermi inputs appears after reveal with an explicit review-needed warning',
     await pageF.locator('#tofermi').isVisible() &&
     await pageF.locator('#fermiDraftNote').isVisible() &&
-    /not automatically a calibrated 90% belief/.test(await pageF.locator('#fermiDraftNote').innerText()));
+    /It is not a calibrated 90% belief/.test(await pageF.locator('#fermiDraftNote').innerText()));
   {
     await Promise.all([
       pageF.waitForNavigation({timeout: 8000}),
@@ -308,10 +308,10 @@ try{
   await pageF.waitForFunction(() => document.getElementById('cend').textContent === 'Session ended');
   check('facilitator: end session deletes relay entry',
     (await pageF.locator('#cend').textContent()).trim() === 'Session ended' &&
-    /Responses deleted/.test(await pageF.locator('#csessionstatus').innerText()));
+    /The server has deleted the responses/.test(await pageF.locator('#csessionstatus').innerText()));
   check('facilitator: end confirmation remains visible after the reveal action is removed',
     await pageF.locator('#csessionstatus').isVisible() &&
-    /Responses deleted/.test(await pageF.locator('#csessionstatus').innerText()));
+    /The server has deleted the responses/.test(await pageF.locator('#csessionstatus').innerText()));
   await A.page.locator('#pview').click();
   await A.page.waitForFunction(() => document.getElementById('pstatus').textContent.includes('ended'));
   check('participant: view after end says session ended',
@@ -380,9 +380,9 @@ try{
     await cf.locator('#creveal').click();
     await cf.waitForSelector('#coverlay svg', {timeout: 10000});
     const cOverlay = await cf.locator('#coverlay svg').innerHTML();
-    check('chips: reveal headline says-but-bets', /says/i.test(cOverlay) && /bets on/i.test(cOverlay));
+    check('chips: reveal headline says-but-bets', /has most first choices/.test(cOverlay) && /has most chips/.test(cOverlay));
     check('chips: SHOW OF HANDS + first-choice on the overlay',
-      /SHOW OF HANDS/.test(cOverlay) && /first choice/.test(cOverlay));
+      /FIRST CHOICES/.test(cOverlay) && /first choice/.test(cOverlay));
     check('chips: no NaN in overlay', !/NaN|undefined/.test(cOverlay));
     await cf.screenshot({path: OUT + '/gauge-chips-reveal.png', fullPage: true});
     check('chips: no console errors',
@@ -763,7 +763,7 @@ try{
     const receipt = await rf.locator('#coverlay .result-receipt').evaluate(e => e.textContent);
     const svg = await rf.locator('#coverlay svg').innerHTML();
     check('split room: the headline says the room splits 4 to 3 and who wants what',
-      receipt.includes('The room splits 4 to 3. Four put Sync engine rewrite and Offline reading first; three put Book clubs and Reading goals first.'));
+      receipt.includes('The group splits 4 to 3. Four put Sync engine rewrite and Offline reading first. Three put Book clubs and Reading goals first.'));
     const campLines = await rf.locator('#coverlay svg text[fill]').evaluateAll(ts => ts.map(t => t.textContent));
     const joined = campLines.join(' ');
     check('split room: both camp lines are drawn',
@@ -776,23 +776,23 @@ try{
     check('split room: every line of text stays inside the picture at 390', inside);
     check('split room: no neighbour split is printed', !/split \d/.test(svg) && !/split \d/.test(receipt));
     check('split room: three copy rows (pooled, then each camp)',
-      (await rf.locator('.rc-btn').allInnerTexts()).join('|') === 'Copy pooled order|Copy the 4\'s order|Copy the 3\'s order');
-    await rf.locator('.rc-btn', {hasText: 'Copy the 3\'s order'}).click();
+      (await rf.locator('.rc-btn').allInnerTexts()).join('|') === 'Copy pooled order|Copy the order of the 4|Copy the order of the 3');
+    await rf.locator('.rc-btn', {hasText: 'Copy the order of the 3'}).click();
     await rf.waitForFunction(() => /did not agree/.test(document.querySelector('.rc-note').textContent));
     check('split room: copying says the room did not agree, and the clipboard is names only',
-      (await rf.locator('.rc-note').innerText()) === 'Copied. The room did not agree on this order.' &&
+      (await rf.locator('.rc-note').innerText()) === 'Copied. The group did not agree on this order.' &&
       (await rf.evaluate(() => navigator.clipboard.readText())) === ['Book clubs', 'Reading goals', 'Home screen widget', 'Offline reading', 'Sync engine rewrite', 'Publisher data export'].join('\n'));
-    await rf.locator('.rc-btn', {hasText: 'Copy the 4\'s order'}).click();
+    await rf.locator('.rc-btn', {hasText: 'Copy the order of the 4'}).click();
     await rf.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('Sync engine rewrite\n'));
     await rf.locator('#cexports').getByText('Export', {exact: true}).click();
     await rf.locator('#copymd2').click();
     await rf.waitForTimeout(300);
     const md = await rf.evaluate(() => navigator.clipboard.readText());
     check('split room: Markdown has the headline and both camps as bullets',
-      md.includes('The room splits 4 to 3.') && /^- 4 people: Sync engine rewrite, Offline reading/m.test(md) && /^- 3 people: Book clubs, Reading goals/m.test(md));
+      md.includes('The group splits 4 to 3.') && /^- 4 people: Sync engine rewrite, Offline reading/m.test(md) && /^- 3 people: Book clubs, Reading goals/m.test(md));
     check('split room: the receipt line is singular and the queue reads "1 question needs discussion"',
       /1 question needs discussion/.test(await rf.locator('.discussion-queue').innerText()) &&
-      /Reading receipt · 1 question$/.test(await rf.locator('.receipt-disclosure summary').innerText()));
+      /Text summary · 1 question$/.test(await rf.locator('.receipt-disclosure summary').innerText()));
     await rf.waitForTimeout(300);
     await rf.screenshot({path: OUT + '/gauge-rank-reveal-split-iphone13.png', fullPage: true});
     await fctx.close();

@@ -14,29 +14,29 @@ export function parse(text){
 
     const config = line.match(/^(title|names|palette|accent|verdict)\s*:\s*(.*)$/i);
     if(config){
-      if(model.questions.length){ warn('config keys go before the first question — ignored'); continue; }
+      if(model.questions.length){ warn('config keys go before the first question. This key is ignored'); continue; }
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
       else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
       else if(key === 'names'){
         const v = val.toLowerCase();
         if(v === 'on' || v === 'off') model.names = v === 'on';
-        else warn('names wants on or off');
+        else warn('names must be on or off');
       }
       else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
-        else warn('unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+        else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
       else if(key === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent wants a 6-digit hex like #C05621');
+        else warn('accent must be a 6-digit hex value, for example #C05621');
       }
       continue;
     }
 
     const m = line.match(/^(.*?)\s*::\s*(.+)$/);
-    if(!m){ warn('not a question — write "<text> :: prob" or "<text> :: range <unit>"'); continue; }
+    if(!m){ warn('not a question. Write "<text> :: prob" or "<text> :: range <unit>"'); continue; }
     const qtext = m[1].trim(), kind = m[2].trim();
     if(!qtext){ warn('missing question text before "::"'); continue; }
 
@@ -47,7 +47,7 @@ export function parse(text){
     if(/^prob$/i.test(kind)) q = {text: qtext, type: 'prob', unit: null, srcLine: ln};
     else if(rangeM){
       const unit = (rangeM[1] || '').trim() || null;
-      if(!unit) warn('range without a unit — add one like "range weeks"');
+      if(!unit) warn('range has no unit. Add one, for example "range weeks"');
       q = {text: qtext, type: 'range', unit, srcLine: ln};
     } else if(chipsM || rankM){
       const type = chipsM ? 'chips' : 'rank';
@@ -59,18 +59,18 @@ export function parse(text){
         if(seen.has(k)) warn('duplicate option "' + o + '"');
         seen.add(k);
       }
-      if(options.length < 2){ warn(type + ' needs at least 2 options — "' + type + ' A | B"'); continue; }
-      if(options.length > 8){ warn(type + ' takes at most 8 options — extras ignored'); options = options.slice(0, 8); }
+      if(options.length < 2){ warn(type + ' needs at least 2 options, for example "' + type + ' A | B"'); continue; }
+      if(options.length > 8){ warn(type + ' takes at most 8 options. The extra options are ignored'); options = options.slice(0, 8); }
       q = {text: qtext, type, options, unit: null, srcLine: ln};
-    } else { warn('unknown question type "' + kind + '" — use prob, "range <unit>", "chips A | B" or "rank A | B"'); continue; }
+    } else { warn('unknown question type "' + kind + '". Use prob, "range <unit>", "chips A | B" or "rank A | B"'); continue; }
 
     if(model.questions.length >= MAX_QUESTIONS){
-      warn('question limit is ' + MAX_QUESTIONS + ' — "' + qtext.slice(0, 30) + '" ignored');
+      warn('question limit is ' + MAX_QUESTIONS + '. "' + qtext.slice(0, 30) + '" is ignored');
       continue;
     }
     const folded = qtext.replace(/\s+/g, ' ').toLowerCase();
-    if(firstOf.has(folded)) warn('duplicate question "' + qtext.replace(/\s+/g, ' ') + '" — already on line ' + (firstOf.get(folded) + 1) +
-      '; the room is asked both. Delete one, or reword it if it asks something different.');
+    if(firstOf.has(folded)) warn('duplicate question "' + qtext.replace(/\s+/g, ' ') + '" is already on line ' + (firstOf.get(folded) + 1) +
+      '. The group answers both. Delete one, or reword it if it asks something different.');
     else firstOf.set(folded, ln);
     model.questions.push(q);
   }
@@ -81,7 +81,7 @@ export function parse(text){
    word boundary. Everything that shows a title (header, participant view, exports, the
    share text) goes through here so none of them ever says "Untitled". */
 export const TITLE_MAX = 60;
-export function displayTitle(model, fallback = 'Gauge session'){
+export function displayTitle(model, fallback = 'Gauge'){
   if(model.title) return model.title;
   const q = model.questions[0];
   if(!q) return fallback;

@@ -20,7 +20,7 @@ test('the blank start is one question, anonymous, no title line, no warnings', (
 test('without a title, the first question names the session; a title still wins', () => {
   assert.equal(displayTitle(parse('Will Lantern ship in March? :: prob')), 'Will Lantern ship in March?');
   assert.equal(displayTitle(parse('title: Q3 review\nA :: prob')), 'Q3 review');
-  assert.equal(displayTitle(parse('')), 'Gauge session');
+  assert.equal(displayTitle(parse('')), 'Gauge');
   assert.equal(displayTitle(parse(''), 'gauge'), 'gauge');
 });
 

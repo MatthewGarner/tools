@@ -13,7 +13,7 @@ test('range agreement: overlap zone found, kind agreement', () => {
   assert.deepEqual(s.overlap, {lo: 5, hi: 7});
   assert.deepEqual(s.pooled, {lo: 3, hi: 9});
   assert.equal(s.discuss, false);
-  assert.ok(s.headline.toLowerCase().includes('agreement'));
+  assert.ok(s.headline.toLowerCase().includes('agrees'));
 });
 
 test('range rows sorted by midpoint', () => {
@@ -27,7 +27,7 @@ test('range one-outlier: divergent, ratio over threshold', () => {
   assert.equal(s.overlap, null);
   assert.ok(s.ratio >= RATIO_DIVERGENT);
   assert.equal(s.discuss, true);
-  assert.ok(s.headline.includes('wider than any individual'));
+  assert.ok(s.headline.includes('differ by more than'));
 });
 
 test('range near-miss: moderate, still discuss', () => {
@@ -73,7 +73,7 @@ test('prob two camps: gap over SPLIT_GAP and half the spread', () => {
   assert.equal(s.camps.hi.n, 2);
   assert.equal(Math.round(s.camps.lo.center), 28);
   assert.equal(Math.round(s.camps.hi.center), 84);
-  assert.match(s.headline, /^Split room: half near 28%, half near 84%\.$/);
+  assert.match(s.headline, /^The group splits: half near 28%, half near 84%\.$/);
 });
 
 test('prob uneven camps word the shares', () => {
@@ -131,17 +131,17 @@ test('verdict counts and names the discuss items', () => {
   const split = [{value: 10}, {value: 15}, {value: 85}, {value: 90}];
   const st = sessionStats(model, [0, 1, 2, 3].map(i =>
     ({values: [agree[i].value, split[i].value, agree[i].value]})));
-  assert.equal(verdict(st), 'Broad agreement on 2 of 3 items; discuss #2.');
+  assert.equal(verdict(st), 'Broad agreement on 2 of 3 questions. Discuss #2.');
 });
 
 test('verdict edge wordings', () => {
   const model = parse('A :: prob\nB :: prob');
   const agree = i => [50, 52, 55, 51][i];
   const stAll = sessionStats(model, [0, 1, 2, 3].map(i => ({values: [agree(i), agree(i)]})));
-  assert.equal(verdict(stAll), 'Broad agreement across all 2 items.');
+  assert.equal(verdict(stAll), 'Broad agreement on all 2 questions.');
   const split = i => [10, 12, 88, 90][i];
   const stNone = sessionStats(model, [0, 1, 2, 3].map(i => ({values: [split(i), split(i)]})));
-  assert.equal(verdict(stNone), 'No consensus anywhere — every item is worth discussion.');
+  assert.equal(verdict(stNone), 'No consensus on any question. Discuss every question.');
   assert.equal(verdict(sessionStats(parse('A :: prob'), [{values: [50]}])), '');
 });
 
@@ -153,7 +153,7 @@ test('verdictOf names one figure, verbatim in the line, on every branch', () => 
   const all = sessionStats(two, [0, 1, 2, 3].map(i => ({values: [agree(i), agree(i)]})));
   const none = sessionStats(two, [0, 1, 2, 3].map(i => ({values: [split(i), split(i)]})));
   assert.deepEqual(verdictOf(mixed), {line: verdict(mixed), fig: '2 of 3'});
-  assert.deepEqual(verdictOf(all), {line: verdict(all), fig: 'all 2 items'});
+  assert.deepEqual(verdictOf(all), {line: verdict(all), fig: 'all 2 questions'});
   assert.deepEqual(verdictOf(none), {line: verdict(none), fig: 'No consensus'});
   assert.deepEqual(verdictOf(sessionStats(parse('A :: prob'), [{values: [50]}])), {line: '', fig: ''});
   for(const st of [mixed, all, none])
@@ -190,25 +190,25 @@ const {equal: ceq, ok: cok} = assert;
 const OPTS = ['A', 'B', 'C'];
 const a = alloc => ({alloc});
 
-test('chips: winners differ → "says A but bets on B"', () => {
+test('chips: winners differ → A has most first choices, B has most chips', () => {
   const s = chipsStats([a([40, 30, 30]), a([40, 35, 25]), a([40, 30, 30]), a([0, 100, 0])], OPTS);
   ceq(s.stated, 0);                        // A: 3 first-choice votes
   ceq(s.conviction, 1);                    // B: 195 chips vs A 120
   cok(s.discuss);
-  cok(s.headline.includes('says A') && s.headline.includes('bets on B'));
+  cok(s.headline.includes('A has most first choices') && s.headline.includes('B has most chips'));
 });
 
-test('chips: same winner, weak share → conviction is spread', () => {
+test('chips: same winner, weak share → the share is low', () => {
   const s = chipsStats([a([40, 30, 30]), a([35, 35, 30]), a([38, 32, 30])], OPTS);
   ceq(s.stated, 0); ceq(s.conviction, 0);
   cok(s.perOption[0].share < 40 && s.discuss);
-  cok(s.headline.includes('conviction is spread'));
+  cok(s.headline.includes('leads on first choices and on chips, but has only'));
 });
 
-test('chips: same winner, strong share → wins both ways, no discuss', () => {
+test('chips: same winner, strong share → leads on both, no discuss', () => {
   const s = chipsStats([a([70, 20, 10]), a([60, 20, 20]), a([80, 10, 10])], OPTS);
   cok(!s.discuss);
-  cok(s.headline.includes('wins both ways'));
+  cok(s.headline.includes('leads on both'));
 });
 
 test('chips: exact top-pile tie is an abstention, reported', () => {
@@ -219,7 +219,7 @@ test('chips: exact top-pile tie is an abstention, reported', () => {
 
 test('chips: hedging note when median top pile < 50', () => {
   const s = chipsStats([a([40, 30, 30]), a([35, 35, 30]), a([40, 40, 20])], OPTS);
-  cok(s.hedging && s.headline.includes('hedg'));
+  cok(s.hedging && s.headline.includes('fewer than 50 chips'));
 });
 
 test('chips: bad sums normalised defensively', () => {
@@ -242,5 +242,5 @@ test('delphiStats excludes chips from convergence', () => {
   const model = parse('Pick :: chips A | B');
   const d = delphiStats(model, [{who: 'x', values: [[60, 40]]}], [{who: 'x', values: [[40, 60]]}]);
   cok(d[0].excluded);
-  cok(d[0].headline.includes("don't pool"));
+  cok(d[0].headline.includes('cannot be pooled'));
 });

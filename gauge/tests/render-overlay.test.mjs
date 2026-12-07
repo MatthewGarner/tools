@@ -29,13 +29,13 @@ test('valid SVG with integer dimensions', () => {
 test('header carries title, verdict, response count', () => {
   const s = svg();
   assert.ok(s.includes('Q3 review'));
-  assert.ok(s.includes('discuss'));            // verdict names discussion items
+  assert.ok(/discuss/i.test(s));            // verdict names discussion items
   assert.ok(s.includes('4 responses'));
 });
 
 test('headlines and pills present per question', () => {
   const s = svg();
-  assert.ok(s.includes('Split room:'));
+  assert.ok(s.includes('The group splits:'));
   assert.ok(s.includes('DISCUSS'));
   assert.ok(s.includes('median'));
 });
@@ -51,7 +51,7 @@ test('overlap band labelled when a common zone exists', () => {
   const m = parse('Weeks :: range weeks');
   const agree = [{values: [[4, 8]]}, {values: [[5, 9]]}, {values: [[3, 7]]}];
   const s = renderOverlay(m, sessionStats(m, agree), ctx);
-  assert.ok(s.includes('common ground'));
+  assert.ok(s.includes('overlap'));
   assert.ok(s.includes('ALIGNED'));
 });
 
@@ -60,7 +60,7 @@ test('empty and single-response panels degrade to a message', () => {
   const s0 = renderOverlay(m, sessionStats(m, []), ctx);
   assert.ok(s0.includes('No responses yet.'));
   const s1 = renderOverlay(m, sessionStats(m, [{values: [50]}]), ctx);
-  assert.ok(s1.includes('Only one response'));
+  assert.ok(s1.includes('One response'));
 });
 
 test('question text and names are escaped', () => {
@@ -94,7 +94,7 @@ test('chips panel: bar + share per option, both winner pills, XML-decodable', ()
   const stats = sessionStats(model, [{values: [[60, 40]]}, {values: [[55, 45]]}, {values: [[0, 100]]}]);
   const svg = renderOverlay(model, stats, ctx);
   ook(svg.includes('Acme') && svg.includes('BuildCo'));
-  ook(/SHOW OF HANDS/.test(svg));                    // stated pill
+  ook(/FIRST CHOICES/.test(svg));                    // stated pill
   ook((svg.match(/first choice/g) || []).length >= 1);
   ook(!svg.includes('NaN'));
   wellFormed(svg);
@@ -170,11 +170,11 @@ test('narrow: no anchor x beyond the narrow width, none negative', () => {
   wellFormed(s);
 });
 
-test('narrow chips: label line carries share + first choices; SHOW OF HANDS on its own row', () => {
+test('narrow chips: label line carries share + first choices; FIRST CHOICES on its own row', () => {
   const model = parse('Pick :: chips Acme | BuildCo');
   const stats = sessionStats(model, [{values: [[60, 40]]}, {values: [[55, 45]]}, {values: [[0, 100]]}]);
   const s = renderOverlay(model, stats, ctx, {width: 360});
-  ook(/SHOW OF HANDS/.test(s));
+  ook(/FIRST CHOICES/.test(s));
   ook(s.includes('% · '), 'share and votes merged into the label line');
   ook(s.includes('first choice'));
   wellFormed(s);

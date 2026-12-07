@@ -44,7 +44,7 @@ test('rank: first place agreed, rest contested (W under the line, firstShare ≥
   const s = rankStats([a([1, 2, 3, 4]), a([1, 4, 2, 3]), a([1, 3, 4, 2])], OPTS);
   assert.ok(s.W < RANK_ALIGNED_W);
   assert.equal(s.kind, 'firstonly');
-  assert.equal(s.headline, 'The room agrees on A first; the order after that is contested.');
+  assert.equal(s.headline, 'The group agrees on A first. The order after that is not agreed.');
   assert.equal(s.discuss, true);
 });
 
@@ -76,14 +76,14 @@ test('rank: fewer than three people — no agreement claim, the orders are state
   assert.equal(rankStats([], OPTS).kind, 'empty');
   const one = rankStats([P1], OPTS);
   assert.equal(one.kind, 'single');
-  assert.equal(one.headline, 'One order given: A, then B, then C, then D.');
+  assert.equal(one.headline, 'One response. The order is A, then B, then C, then D.');
   assert.equal(one.discuss, false);
   const same = rankStats([P1, P1], OPTS);
   assert.equal(same.kind, 'few');
-  assert.equal(same.headline, 'Both gave the same order: A, then B, then C, then D.');
+  assert.equal(same.headline, 'Both responses give the same order: A, then B, then C, then D.');
   assert.equal(same.discuss, false);
   const diff = rankStats([P1, P3], OPTS);
-  assert.equal(diff.headline, 'The two orders differ: A, B, C, D and B, A, C, D.');
+  assert.equal(diff.headline, 'The two orders differ. Response 1: A, B, C, D. Response 2: B, A, C, D.');
   assert.equal(diff.discuss, true);
   assert.ok(!/agree/i.test(diff.headline));
 });
@@ -106,9 +106,9 @@ test('rank: sessionStats routes only valid permutations of the right length', ()
 test('rank: verdict counts a rank question like the others', () => {
   const model = parse('One :: rank A | B | C\nTwo :: prob');
   const R = [[1, 2, 3], [1, 2, 3], [1, 2, 3]].map(r => ({values: [r, 50]}));
-  assert.equal(verdictOf(sessionStats(model, R)).line, 'Broad agreement across all 2 items.');
+  assert.equal(verdictOf(sessionStats(model, R)).line, 'Broad agreement on all 2 questions.');
   const S = [[1, 2, 3], [2, 3, 1], [3, 1, 2]].map(r => ({values: [r, 50]}));
-  assert.equal(verdictOf(sessionStats(model, S)).line, 'Broad agreement on 1 of 2 items; discuss #1.');
+  assert.equal(verdictOf(sessionStats(model, S)).line, 'Broad agreement on 1 of 2 questions. Discuss #1.');
 });
 
 test('rank: markdown carries headline, W and a table', () => {
@@ -128,7 +128,7 @@ test('rank: Delphi reports the change in W between rounds', () => {
   assert.equal(d.excluded, undefined);
   assert.equal(d.W1, 0);
   assert.ok(d.W2 > 0.7);
-  assert.match(d.headline, /^Second round narrowed the disagreement 78% — agreement W 0\.00 to 0\.\d\d; pooled order A, B, C\.$/);
+  assert.match(d.headline, /^Round 2 narrowed the disagreement by 78%\. Agreement W 0\.00 to 0\.\d\d\. Pooled order A, B, C\.$/);
   assert.ok(d.convergencePct >= 25);
   assert.match(delphiVerdictOf([d]).line, /converged/);
 });
@@ -160,7 +160,7 @@ test('camps: seven orders split four to three, with hand-computed W and pooled o
   assert.ok(Math.abs(s.W - 1410 / 10290) < 1e-12);
   assert.equal(s.kind, 'camps');
   assert.equal(s.discuss, true);
-  assert.equal(s.headline, 'The room splits 4 to 3. Four put Sync engine rewrite and Offline reading first; three put Book clubs and Reading goals first.');
+  assert.equal(s.headline, 'The group splits 4 to 3. Four put Sync engine rewrite and Offline reading first. Three put Book clubs and Reading goals first.');
   assert.deepEqual(s.camps.map(c => c.members), [[0, 1, 2, 3], [4, 5, 6]]);
   assert.deepEqual(s.camps.map(c => c.size), [4, 3]);
   assert.deepEqual(s.camps[0].order, [0, 2, 4, 1, 3, 5]);
@@ -216,5 +216,5 @@ test('camps: a Delphi round 2 that closes the split reads as a narrowing, not as
   const r1 = SEVEN.map((p, i) => ({who: 'w' + i, values: [p.ranks]}));
   const r2 = SEVEN.map((p, i) => ({who: 'w' + i, values: [i < 4 ? p.ranks : [1, 4, 2, 5, 3, 6]]}));
   const d = delphiStats(m, r1, r2)[0];
-  assert.equal(d.headline, 'Second round narrowed the disagreement 91% — agreement W 0.14 to 0.92; pooled order Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget.');
+  assert.equal(d.headline, 'Round 2 narrowed the disagreement by 91%. Agreement W 0.14 to 0.92. Pooled order Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget.');
 });

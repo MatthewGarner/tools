@@ -45,7 +45,7 @@ test('delphiStats: pooled maths and convergence per question', () => {
 test('delphiStats: an unmoved room says so honestly', () => {
   const same = delphiStats(model, r1, []);             // nobody resubmitted
   assert.ok(Math.abs(same[0].convergencePct) < 1e-9);
-  assert.match(same[0].headline, /barely moved|didn.t move|unchanged/i);
+  assert.match(same[0].headline, /changed little/i);
 });
 
 test('delphiStats: widening is reported, not hidden', () => {

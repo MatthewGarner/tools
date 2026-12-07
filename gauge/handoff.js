@@ -52,7 +52,7 @@ function rangeReceipts(model){
 
 function receiptIssue(model){
   const invalid = rangeReceipts(model).find(entry => entry.issue);
-  return invalid ? `Fermi draft unavailable: one range ${invalid.issue}, so its receipt cannot transfer safely.` : '';
+  return invalid ? `Fermi draft unavailable: one range ${invalid.issue}, so the range cannot transfer safely.` : '';
 }
 
 function handoffIssue(model, stats, delphi){
@@ -70,19 +70,19 @@ function handoffIssue(model, stats, delphi){
        count is not an unanswered question). A draft transfers every range or
        none, so any branch here refuses the whole transfer. */
     if(!aggregate)
-      return 'Fermi review unavailable: a range question is unanswered, and a Fermi draft transfers every range or none.';
+      return 'Fermi review unavailable: a range question has no answers. A Fermi draft transfers every range or none.';
     const count = aggregate.n;
     if(!Number.isSafeInteger(count) || count < 0)
       return 'Fermi review unavailable: a range question has an unreadable response count.';
     if(count === 0)
-      return 'Fermi review unavailable: a range question is unanswered, and a Fermi draft transfers every range or none.';
+      return 'Fermi review unavailable: a range question has no answers. A Fermi draft transfers every range or none.';
     if(count < 2)
-      return 'Fermi review unavailable: every transferred range needs at least 2 responses for aggregate privacy.';
+      return 'Fermi review unavailable: each range needs at least 2 responses to protect privacy.';
     const pair = dstat ? dstat.pooledRange : stat?.pooled ? [stat.pooled.lo, stat.pooled.hi] : null;
     if(!Array.isArray(pair) || pair.length !== 2 || pair[0] > pair[1])
-      return 'Fermi review unavailable: a disclosed range has no valid aggregate bounds.';
+      return 'Fermi review unavailable: a revealed range has no valid bounds.';
     if(portableFermiNumber(pair[0]) === null || portableFermiNumber(pair[1]) === null)
-      return 'Fermi review unavailable: a disclosed range uses a magnitude or precision Fermi cannot preserve exactly.';
+      return 'Fermi review unavailable: Fermi cannot keep the size or precision of a revealed range exactly.';
   }
   return '';
 }

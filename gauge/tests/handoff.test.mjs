@@ -80,7 +80,7 @@ Active teams at end of quarter :: range teams`);
     {values: [20, [30, 50], null]},
   ]);
   const issue = fermiHandoffIssue(model, stats);
-  assert.match(issue, /unanswered/, 'an unanswered range must say so');
+  assert.match(issue, /has no answers/, 'an unanswered range must say so');
   assert.doesNotMatch(issue, /privacy/, 'nothing was disclosed, so privacy cannot be the reason');
   assert.doesNotMatch(issue, /no aggregate/, 'the answered range DOES have an aggregate; all-or-nothing is what blocks it');
   assert.equal(fermiHandoff(model, stats), null, 'D1: the refusal itself stays all-or-nothing');

@@ -78,7 +78,7 @@ test('rank overlay: option labels are escaped', () => {
 
 test('rank: one answer shows the order as the headline and a message panel', () => {
   const svg = renderOverlay(M, sessionStats(M, [R[0]]), ctx);
-  assert.match(svg, /One order given: Offline reading, then Book clubs/);
+  assert.match(svg, /One response\. The order is Offline reading, then Book clubs/);
 });
 
 test('Copy order text is the pooled order, one option per line', () => {
