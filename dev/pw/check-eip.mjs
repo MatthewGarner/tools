@@ -148,7 +148,7 @@ const after = await untilValue(() => page.evaluate(() => localStorage.getItem('t
 check('editor text updated', after.includes('(p=0.5)') && !after.includes('(p=rest)'));
 const svg = await page.locator('#preview svg').innerHTML();
 check('recommendation recomputes (Submit bid still leads on these numbers)',
-  svg.includes('VERDICT') && /VERDICT[\s\S]{0,400}Choose Submit bid/.test(svg));
+  /Choose Submit bid/.test(svg) && !svg.includes('VERDICT'));
 check('one undo reverts the edit', await (async () => {
   await undoStep(page);
   return (await page.evaluate(() => localStorage.getItem('tree-src'))) === before;

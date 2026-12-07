@@ -484,8 +484,9 @@ test('the narrow outline keeps the complete context as a genuine relayout', () =
   const svg = outlineDoc('title: Lantern mobile\ndate: 2026-12-04\n' + decisionBlock('groups') +
     'NOW\n  Core: Shared repair\nLATER\n  Growth: Club challenges [if groups]', '2026-12-01', 320);
   for(const text of ['Lantern mobile', '2026-12-04',
-    'SHARED WORK · IN EVERY PLAN', 'QUESTION PATHS · CHANGES WITH ANSWERS', 'VERDICT'])
+    'SHARED WORK · IN EVERY PLAN', 'QUESTION PATHS · CHANGES WITH ANSWERS'])
     assert.match(svg, new RegExp(text));
+  assert.doesNotMatch(svg, />VERDICT</);
   assert.match(svg, /<title id="paths-tree-name">Lantern mobile — outline<\/title>/);
   assert.equal(Number(/width="([\d.]+)"/.exec(svg)[1]), 320);
 });

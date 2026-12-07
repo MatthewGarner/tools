@@ -106,11 +106,11 @@ test('verdict(): the key figure is the conversations you opened, and it OPENS th
   assert.equal(verdict(s, []).fig, '0');
 });
 
-test('6b: the collapse draws a VERDICT kicker and exactly one brand-coloured figure', () => {
+test('6b: the collapse draws no VERDICT label and exactly one brand-coloured figure', () => {
   const calls = [{person: 3, quarter: 3}, {person: 5, quarter: 4}, {person: s.signalPerson, quarter: 7}];
   for(const width of [356, 760, 1088]){
     const svg = renderCollapse(s, C, calls, {width});
-    assert.ok(svg.includes('VERDICT'), 'literal uppercase kicker at width ' + width);
+    assert.ok(!svg.includes('VERDICT'), 'no label above the verdict at width ' + width);
     assert.equal((svg.match(/fill="#D62015"/g) || []).length, 1, 'one brand run at width ' + width);
     assert.ok(svg.includes(">3</tspan>"), 'the brand run IS the figure at width ' + width);
   }

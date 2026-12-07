@@ -118,8 +118,7 @@ function artifactHeader(overview, width, C, measure, narrow = false){
   const verdict = String(typeof overview?.verdict === 'string'
     ? overview.verdict : overview?.verdict?.line || '');
   if(verdict){
-    svg += txt(pad, y, 'VERDICT', 8, C.muted, {weight:700, tracking:0.8});
-    y += 14;
+    y += 3;
     for(const value of wrapped(verdict, width - pad * 2, measure, `700 ${narrow ? 12 : 13}px ${SANS}`)){
       svg += txt(pad, y, value, narrow ? 12 : 13, C.ink, {weight:700}); y += narrow ? 16 : 17;
     }

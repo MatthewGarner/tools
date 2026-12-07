@@ -55,9 +55,8 @@ export function svgMetrics({x, y, model, counts, ink, muted, font, scale = 1}){
   return s + '</text>';
 }
 
-/* VERDICT kicker + wrapped display line with ONE brand tspan.
-   Returns {svg, height} — height is the block's full advance from `y` (the
-   kicker baseline) so callers can lay out beneath it. */
+/* Wrapped display line with ONE brand tspan.
+   Returns {svg, height}: height is the block's full advance from `y` so callers can lay out beneath it. */
 export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
                             measure, size = 24, scale = 1, edit, copyTap}){
   const s = String(line ?? '').trim();
@@ -66,7 +65,6 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
   const vSize = size * scale;
   const advance = Math.round(vSize * 4 / 3);          // 32px at 24px, 23px at 17px
   const maxW = Math.min(width, 820 * scale);
-  const kick = textOpen(x, y, font, kickSize, 500, 0.18 * kickSize, muted) + 'VERDICT</text>';
 
   const lines = wrapText(s, '700 ' + vSize + 'px ' + font, maxW, measure);
   /* Colour by character range, not per-line search: a multi-word fig that
@@ -79,8 +77,10 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
   const figText = markFigure(sN, fig).find(r => r.fig)?.t ?? '';
   const fs = figText ? sN.indexOf(figText) : -1;       // mark the FIRST occurrence only
   const fe = fs + figText.length;
-  const out = [kick];
-  let by = y + 30 * scale;
+  const out = [];
+  /* the page shows no label above the verdict, so the export draws none: the first line's capitals start where the
+     label's capitals used to (0.7 of the label size above `y`, the label's baseline) */
+  let by = y + Math.round(0.72 * vSize - 0.7 * kickSize);
   let cursor = 0;
   for(const ln of lines){
     const a = Math.max(fs, cursor), b = Math.min(fe, cursor + ln.length);

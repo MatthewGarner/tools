@@ -17,7 +17,7 @@ test('well-formed svg, no NaN, verdict present', () => {
   const svg = render(m, evaluate(m), ctx());
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
   assert.ok(!svg.includes('NaN'));
-  assert.ok(svg.includes('VERDICT'));                 // 6b kicker, literal uppercase
+  assert.ok(!svg.includes('VERDICT'));                // the page shows no label above the verdict, so neither does the export
   assert.ok(svg.includes('Choose Bid'));              // the recommended option leads the display line
   assert.ok(svg.includes('% of runs'));
 });
@@ -97,7 +97,7 @@ test('slide mode scales wider; chance-only tree has no verdict', () => {
   assert.ok(wOf(render(m, r, ctx({slide: true}))) > wOf(render(m, r, ctx())));
   const chanceOnly = parse('Weather\n  Sunny (p=0.7): 10\n  Rain (p=rest): -5');
   const svg2 = render(chanceOnly, evaluate(chanceOnly), ctx());
-  assert.ok(!svg2.includes('VERDICT'));
+  assert.ok(!svg2.includes('class="vfig"'), 'a tree with only a chance root has no verdict band');
 });
 
 test('edit-in-place targets: tspans carry kind, line and raw source', () => {
@@ -189,10 +189,10 @@ test('B2: golden-safety — none of the edit-only marks appear when edit is fals
 });
 
 /* ---------- `verdict:` on the artefact (2026-07-31) ---------- */
-test('verdict: off drops the whole band — kicker, line and the tool\'s evidence sentence', () => {
+test('verdict: off drops the whole band — line and the tool\'s evidence sentence', () => {
   const m = parse('verdict: off\n' + BID);
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(!svg.includes('VERDICT'));
+  assert.ok(!svg.includes('class="vfig"'));
   assert.ok(!svg.includes('Choose Bid'));
   assert.ok(!svg.includes('% of runs'));       // the muted evidence goes with its line
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
@@ -202,7 +202,7 @@ test('verdict: off drops the whole band — kicker, line and the tool\'s evidenc
 test('verdict: <text> replaces the line AND the tool\'s evidence — a claim of yours is not propped up by a sentence of ours', () => {
   const m = parse('verdict: We bid, and we bid high\n' + BID);
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(svg.includes('VERDICT'));                 // the anatomy stays
+  assert.ok(!svg.includes('VERDICT'));
   assert.ok(svg.includes('We bid, and we bid high'));
   assert.ok(!svg.includes('Choose Bid'));
   assert.ok(!svg.includes('% of runs'));

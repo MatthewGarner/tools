@@ -166,10 +166,9 @@ App B @ product
 Need -> App A -> Core engine
 Need -> App B -> Core engine`;
 
-test('readout band: VERDICT kicker + a factual display line, key figure in field ink', () => {
+test('readout band: a factual display line with no label above it, key figure in field ink', () => {
   const s = draw(BET_SRC, {}, brandCtx);
-  assert.ok(s.includes('>VERDICT<'), 'literal uppercase micro label (no CSS transform in an export)');
-  assert.ok(s.includes("letter-spacing=\"1.8\""), 'absolute tracking on the 10px micro');
+  assert.ok(!s.includes('>VERDICT<'), 'the page shows no label above the verdict, so neither does the export');
   assert.ok(s.includes("font-size=\"20\" font-weight=\"700\" letter-spacing=\"-0.3\""), '20px field display line');
   const tspans = s.match(/<tspan class="vfig" fill="#222">/g) || [];
   assert.equal(tspans.length, 1, 'exactly ONE factual figure');
@@ -179,7 +178,7 @@ test('readout band: VERDICT kicker + a factual display line, key figure in field
 test('readout band: brandText is optional — a ctx without it falls back to ink', () => {
   const s = draw();                       // the shared ctx carries no brandText
   assert.ok(!s.includes('undefined'), 'no undefined colour leaks into the export');
-  assert.ok(s.includes('>VERDICT<'));
+  assert.ok(!s.includes('>VERDICT<'));
 });
 
 test('readout band: a wrapped verdict grows the artefact instead of colliding', () => {
@@ -294,10 +293,10 @@ test('add-zones sit as one row below the lowest pill in a crowded column', () =>
 /* ---------- `verdict:` on the artefact (2026-07-31) ---------- */
 test('verdict: off drops the band; authored text replaces it', () => {
   const off = renderMap(parse('verdict: off\n' + SRC), mapLayout(parse('verdict: off\n' + SRC)), ctx);
-  assert.ok(!off.includes('VERDICT'));
+  assert.ok(!off.includes('font-weight="700" letter-spacing="-0.3"'));
   const src2 = 'verdict: Buy the gateway, build the engine\n' + SRC;
   const authored = renderMap(parse(src2), mapLayout(parse(src2)), ctx);
-  assert.ok(authored.includes('VERDICT'));
+  assert.ok(!authored.includes('VERDICT'));
   assert.ok(authored.includes('Buy the gateway, build the engine'));
 });
 

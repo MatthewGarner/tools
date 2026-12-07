@@ -1512,8 +1512,8 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(600);
   check('tree(' + theme + '): example renders SVG', await page.locator('#preview svg').count() === 1);
   const svg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
-  check('tree(' + theme + '): verdict present (6b anatomy: kicker + one brand key figure)',
-    svg.includes('VERDICT') && /Choose /.test(svg) && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
+  check('tree(' + theme + '): verdict present (6b anatomy: one brand key figure, no label)',
+    !svg.includes('VERDICT') && /Choose /.test(svg) && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
   check('tree(' + theme + '): flip analysis present', svg.includes('FLIP POINTS') || svg.includes('flips if'));
   check('tree(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('tree(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
@@ -1586,8 +1586,8 @@ for(const theme of FLOW_THEMES){
   check('map(' + theme + '): renders SVG', await page.locator('#preview svg').count() === 1);
   const svg = await page.locator('#preview svg').innerHTML();
   check('map(' + theme + '): zones labelled', svg.includes('TEST FIRST'));
-  check('map(' + theme + '): verdict present (6b anatomy: kicker + one brand key figure)',
-    svg.includes('VERDICT') && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
+  check('map(' + theme + '): verdict present (6b anatomy: one brand key figure, no label)',
+    !svg.includes('VERDICT') && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
   check('map(' + theme + '): unplaced tray', svg.includes('UNPLACED') && svg.includes('Legal sign-off'));
   check('map(' + theme + '): no-test flag', svg.includes('no test designed'));
   await openExamples(page); await page.getByRole('button', {name: 'Risk grid'}).click();

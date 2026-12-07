@@ -46,7 +46,7 @@ test('atlas keeps the authored verdict in-plane, including the narrow review sur
     'NOW\n  Core: Pilot [if pricing]';
   for(const svg of [wide(doc), renderConditionsNarrow(view(doc), {colors, measure, width:390})]){
     assert.match(svg, /CONDITIONS ATLAS/);
-    assert.match(svg, /VERDICT/);
+    assert.doesNotMatch(svg, /VERDICT/, 'the atlas draws the verdict with no label above it');
     assert.match(svg, /Next action: run the pilot before expanding\./);
   }
 });

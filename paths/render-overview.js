@@ -113,12 +113,12 @@ function verdictBlock(overview, x, y, width, C, measure, narrow = false){
   if(!value) return {svg:'', height:0};
   const size = narrow ? 15 : 18;
   const lines = wrapped(value, width, measure, `700 ${size}px ${SANS}`);
-  let svg = '<g data-kind="overview-verdict">' +
-    txt(x, y + 10, 'VERDICT', 9, C.muted, {weight:700, tracking:0.9});
+  const top = Math.round(0.72 * size);
+  let svg = '<g data-kind="overview-verdict">';
   lines.forEach((text, index) => {
-    svg += txt(x, y + 34 + index * (size + 5), text, size, C.ink, {weight:700});
+    svg += txt(x, y + top + index * (size + 5), text, size, C.ink, {weight:700});
   });
-  return {svg:svg + '</g>', height:42 + lines.length * (size + 5)};
+  return {svg:svg + '</g>', height:top + 8 + lines.length * (size + 5)};
 }
 
 function decisionAttrs(decision, selected, ctx){
