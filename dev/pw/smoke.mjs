@@ -128,7 +128,7 @@ async function copyPngRefuses(page){
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.locator('#copypng').click();
     await page.waitForFunction(
-      () => (document.getElementById('copypng').textContent || '').startsWith('Copy PNG unavailable'),
+      () => (document.getElementById('copypng').textContent || '').startsWith('Copy PNG is unavailable'),
       null, {timeout: 3000});
     return true;
   }catch(e){ return false; }
