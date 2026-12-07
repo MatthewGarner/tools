@@ -51,7 +51,7 @@ export const experiments=[
     "move": "Accept an early offer. Watch the options it removes.",
     "art": "map",
     "caption": "Power · energy · promises",
-    "limits": "A fictional battery day connects state of charge, power limits and commitments. Offers arrive progressively, and comparisons share the same scenario and available information. It is an optionality experiment, not trading or asset valuation.",
+    "limits": "A fictional battery day links state of charge, power limits and commitments. Offers arrive during the day. Each comparison uses the same scenario and information. It is an optionality experiment. It is not trading or asset valuation.",
     "kind": "model",
     "new": false
   },
@@ -63,7 +63,7 @@ export const experiments=[
     "move": "Move the inflow lever. Wait for the reading to catch up.",
     "art": "loop",
     "caption": "Move now → see later",
-    "limits": "A reservoir separates action, physical response and delayed observation. Compare feedback rules on the same withdrawals. Replaying a fixed pattern is informed practice, not a blind skill test.",
+    "limits": "A reservoir separates action, physical response and delayed observation. Compare feedback rules on the same withdrawals. Running a fixed pattern again is informed practice. It is not a blind skill test.",
     "kind": "model",
     "new": false
   },
@@ -75,7 +75,7 @@ export const experiments=[
     "move": "Keep one request tailored, then play through six quarters.",
     "art": "ladder",
     "caption": "TAILORED → STANDARD → RETIRED",
-    "limits": "Six quarters reveal requests progressively. Setup, ageing upkeep, shared-surface friction, reuse and retirement create consequences. Fictional costs are exposed; a useful exception can remain a good bargain.",
+    "limits": "Six quarters reveal requests one by one. Setup, ageing upkeep, shared-surface friction, reuse and retirement create consequences. The costs are fictional and visible. A useful exception can stay a good bargain.",
     "kind": "model",
     "new": true
   },
@@ -87,7 +87,7 @@ export const experiments=[
     "move": "Pin the plan, then slide coaching along the timeline.",
     "art": "effort",
     "caption": "Coach now / capacity later",
-    "limits": "Coaching takes time from mentor and learner; skill improvements arrive at week end. Work consumes a fixed weekly capacity and learns slowly through doing. Divisible work, fixed demand and skill scores omit certification and staffing realities.",
+    "limits": "Coaching takes time from mentor and learner. Skill improvements arrive at the end of the week. Work uses a fixed weekly capacity, and people learn slowly by doing it. The model assumes divisible work, fixed demand and skill scores. It leaves out certification and staffing realities.",
     "kind": "model",
     "new": true
   },
@@ -110,10 +110,10 @@ export const experiments=[
     "route": "predictions",
     "title": "When predictions change behaviour",
     "question": "Participants act on a shared forecast. Their actions change the price it predicts.",
-    "move": "Remove noise, compare sharing, then add noise back.",
+    "move": "Remove random variation, compare sharing, then add it back.",
     "art": "wave",
     "caption": "FORECAST → RESPONSE → PRICE",
-    "limits": "Price-taking responses collectively change the realised price, which updates the next forecast. Common and private signals use matched update speeds, noise amplitudes and starting estimates. Repeated fictional clearing rounds omit inventory, state of charge, bids and market calibration.",
+    "limits": "Price-taking responses together change the realised price. That price updates the next forecast. Shared and separate signals use the same update speed, random variation and starting estimates. The fictional clearing rounds leave out inventory, state of charge, bids and market calibration.",
     "kind": "model",
     "new": true
   },
@@ -125,7 +125,7 @@ export const experiments=[
     "move": "Swap two error tiles across the decision threshold.",
     "art": "errors",
     "caption": "SAME ERRORS / DIFFERENT LOSS",
-    "limits": "Swap a fixed error budget between eight threshold decisions. MAE and RMSE stay fixed while asymmetric losses can change. Reallocating known errors is a hindsight experiment, not a trainable forecasting method or valuation.",
+    "limits": "Swap a fixed error budget between eight threshold decisions. MAE and RMSE stay fixed. The asymmetric losses can change. Reallocating known errors is a hindsight experiment. It is not a trainable forecasting method or a valuation.",
     "kind": "model",
     "new": true
   },
@@ -137,7 +137,7 @@ export const experiments=[
     "move": "Add a backup, then give both routes a shared dependency.",
     "art": "map",
     "caption": "Primary + backup → service",
-    "limits": "All-required and either-sufficient gates combine independent component states exactly. Reusing a node expresses a shared dependency. Hidden correlation, recovery time, load and repair are outside the model.",
+    "limits": "All-required and either-sufficient gates combine independent component states exactly. Reusing a node expresses a shared dependency. The model leaves out hidden correlation, recovery time, load and repair.",
     "kind": "model",
     "new": false
   },
@@ -149,7 +149,7 @@ export const experiments=[
     "move": "Add one person to the pilot. Step through the next choices.",
     "art": "network",
     "caption": "WHO SWITCHES FIRST?",
-    "limits": "Twelve people compare old and new utility using their partners’ current choices and switching friction. Pilot commitment, bridges and compatibility are explicit. Fixed preferences and simultaneous decisions omit persuasion, uncertainty and learning.",
+    "limits": "Twelve people compare old and new utility. They use their partners’ current choices and switching friction. Pilot commitment, bridges and compatibility are explicit. Fixed preferences and simultaneous decisions leave out persuasion, uncertainty and learning.",
     "kind": "model",
     "new": true
   },
