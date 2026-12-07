@@ -17,21 +17,21 @@ const FAST = {inertia: 40, trip: 1.8, dr: 0, dm: 0, dc: 0, gfm: 0};      // 1.13
 test('F1: a nadir at or above 49.2 Hz is inside the limit the GB system is secured to', () => {
   const {p, r} = run(SECURED);
   assert.ok(r.nadir.f >= 49.2 && !r.shedOccurred);
-  assert.match(verdict(r, p), /The nadir holds at 49\.65 Hz, inside the 49\.2 Hz limit the GB system is secured to\./);
+  assert.match(verdict(r, p), /to a nadir of 49\.65 Hz\. The nadir is inside the 49\.2 Hz limit that the GB system is secured to\./);
   assert.doesNotMatch(verdict(r, p), /clear of the 48\.8/);
 });
 
 test('F1: a nadir between 48.8 and 49.2 Hz is above the shedding line but below the limit', () => {
   const {p, r} = run(HOLD);
   assert.ok(r.nadir.f > 48.8 && r.nadir.f < 49.2 && !r.shedOccurred);
-  assert.match(verdict(r, p), /The nadir holds at 48\.88 Hz, above the 48\.8 Hz shedding line but below the 49\.2 Hz limit\./);
+  assert.match(verdict(r, p), /to a nadir of 48\.88 Hz\. The nadir is above the 48\.8 Hz shedding line and below the 49\.2 Hz limit\./);
   assert.doesNotMatch(verdict(r, p), /clear of/);
 });
 
 test('F1: a shedding run keeps its sentence and does not mention the 49.2 Hz limit', () => {
   const {p, r} = run(SHED);
   assert.ok(r.shedOccurred);
-  assert.match(verdict(r, p), /Load shedding catches it/);
+  assert.match(verdict(r, p), /Load shedding stops the fall/);
   assert.doesNotMatch(verdict(r, p), /49\.2/);
 });
 
@@ -58,7 +58,7 @@ test('F1: the 49.2 Hz limit is a labelled line on the scene, the canvas and the 
 
 test('F2: the page names the inertia floor as 120 GVA·s with Ofgem approving 102', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /120 GVA·s, and in May 2026 Ofgem approved reducing it to 102/);
+  assert.match(html, /minimum inertia requirement is 120 GVA·s\. In May 2026 Ofgem approved a reduction to 102 GVA·s/);
   assert.match(html, /Ofgem/);
   assert.doesNotMatch(html, /fell to 120 GVA·s in 2024/);
 });
@@ -66,7 +66,7 @@ test('F2: the page names the inertia floor as 120 GVA·s with Ofgem approving 10
 test('F3: a RoCoF above 1 Hz/s is flagged in the verdict, with the trips not modelled', () => {
   const {p, r} = run(FAST);
   assert.ok(r.rocof > 1);
-  assert.match(verdict(r, p), /The RoCoF is above the 1 Hz\/s loss-of-mains setting, and any trips it causes are not modelled\./);
+  assert.match(verdict(r, p), /The RoCoF is above the 1 Hz\/s loss-of-mains setting\. The model does not include the trips that this causes\./);
 });
 
 test('F3: no flag at or below 1 Hz/s', () => {
@@ -81,11 +81,11 @@ test('F4: lever lifts are labelled as measured one at a time and overlapping', (
   assert.equal(typeof engine.deltaText, 'function', 'deltaText is exported from the engine');
   const {p} = run(SECURED);
   const text = engine.deltaText(p, leverDeltas(p));
-  assert.match(text, /^Each measured alone: Dynamic Containment lifts the nadir \d\.\d\d Hz · Dynamic Moderation \d\.\d\d Hz · Dynamic Regulation \d\.\d\d Hz \(slow — mostly after the nadir\)\./);
+  assert.match(text, /^Each service on its own: Dynamic Containment raises the nadir by \d\.\d\d Hz · Dynamic Moderation \d\.\d\d Hz · Dynamic Regulation \d\.\d\d Hz \(slow: most of its effect comes after the nadir\)\./);
   assert.match(text, /They overlap, so they do not add up\./);
-  assert.match(text, /Grid-forming eases the slope \d\.\d\d Hz\/s\./);
+  assert.match(text, /Grid-forming reduces the RoCoF by \d\.\d\d Hz\/s\./);
   const one = engine.deltaText(...(() => { const q = paramsFromControls({...HOLD, dc: 1.5}); return [q, leverDeltas(q)]; })());
-  assert.match(one, /^Measured alone: Dynamic Containment lifts the nadir/);
+  assert.match(one, /^On its own: Dynamic Containment raises the nadir by/);
   assert.doesNotMatch(one, /overlap/);
   assert.equal(engine.deltaText(...(() => { const q = paramsFromControls(HOLD); return [q, leverDeltas(q)]; })()), '');
 });
