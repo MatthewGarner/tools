@@ -37,7 +37,7 @@ test('changed criteria preserve earlier judgments and reasons but explicitly req
   assert.match(output,/Fits a two-minute rehearsal:\*\* Meets · Reassessment needed/);
   assert.match(output,/Previously reviewed criterion:\*\* Fits a five-minute rehearsal · Hard constraint/);
   assert.match(output,/The rehearsed task took four minutes/);
-  assert.match(output,/Context or connections changed; review needed/);
+  assert.match(output,/Context or connections changed. Review needed/);
   assert.match(output,/selected alternative is parked/);
   assert.deepEqual(w,before);
 });

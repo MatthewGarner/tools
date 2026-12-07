@@ -12,7 +12,7 @@ export function decisionNote(value) {
     noteField('Reason for the next move',w.decision,'Unresolved — no decision rationale recorded.')
   ];
   if(d){
-    if(d.stale||d.ancestry.parked)parts.push(`**Selection status:** ${[d.stale?'Context or connections changed; review needed.':'',d.ancestry.parked?'This selected alternative is parked.':''].filter(Boolean).join(' ')}`);
+    if(d.stale||d.ancestry.parked)parts.push(`**Selection status:** ${[d.stale?'Context or connections changed. Review needed.':'',d.ancestry.parked?'This selected alternative is parked.':''].filter(Boolean).join(' ')}`);
     parts.push(noteField('How it works',d.mechanism,'Unknown — mechanism not written.'),
       noteField('Expected benefit',d.benefit,'Not recorded.'),
       noteField('Cost or trade-off',d.cost,'Unknown — no cost recorded.'),
@@ -31,7 +31,7 @@ export function decisionNote(value) {
     if(a)parts.push(noteField('Reason',a.reason,'Unknown — no reason recorded.'));
     if(a?.reviewed&&needsReassessment(row,a))parts.push(noteField('Previously reviewed criterion',`${a.reviewed.label} · ${CRITERION_KINDS[a.reviewed.kind]}`));
   }
-  parts.push('## Next step',noteField('Smallest useful test in the working plan',w.test,'Not planned.'),noteField('What would change my mind',w.learn,'Not recorded.'));
+  parts.push('## Next step',noteField('Smallest useful test in the working plan',w.test,'Not planned.'),noteField('What changes my mind',w.learn,'Not recorded.'));
   if(d?.test.trim()&&d.test!==w.test)parts.push(noteField('Selected alternative’s separate test draft',d.test));
   return note('Alternatives decision note',parts);
 }
