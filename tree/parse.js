@@ -149,7 +149,7 @@ export function parse(text){
     if(node.children.length === 0){
       node.kind = 'leaf';
       if(!node.value){
-        model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" has no value — treated as 0');
+        model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" has no value. The tool uses 0.');
         node.value = {lo: 0, hi: 0};
         node.noValue = true;
       }

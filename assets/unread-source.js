@@ -10,19 +10,19 @@
    mostlyUnread a function (`unreadLines`) in place of a pattern, and only the lines that are plainly prose count (`proseOnly`). */
 export const UNREAD = {
   proxy: /(?:The line is|They are|Those lines are) ignored\.$/,
-  roadmap: / — skipped$/,
+  roadmap: /The tool skips (?:it|them)\.$/,
   timeline: /^(?:no date on this line|unknown config|couldn’t read the date)/,
   gauge: /^not a question/,
-  'energy/cycles': /^don’t know/,
-  'energy/risk': /^don’t know/,
+  'energy/cycles': /^The tool does not read (?:this line|the key)/,
+  'energy/risk': /^The tool does not read this line/,
   case: /^not recognised\./,
 };
 
 /* The warning each prose-reading tool gives for a line it made nothing of. Used only through `warnedLines` + `proseOnly`. */
 export const PROSE_WARNING = {
-  tree: /has no value — treated as 0$/,
-  wardley: /has no position — ghost until/,
-  why: /is top-level — treated as an outcome/,
+  tree: /has no value\. The tool uses 0\.$/,
+  wardley: /has no position\. The map shows it as a ghost/,
+  why: /is top-level\. The tool reads it as an outcome\./,
 };
 /* the numbers of the lines whose warning matches `pattern` (a warning is `line N: ...`, or an object with a line) */
 export function warnedLines(warnings, pattern){

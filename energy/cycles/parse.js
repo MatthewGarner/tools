@@ -74,9 +74,9 @@ export function parse(text){
     const refuse = msg => { warn(msg + '. The tool cannot calculate until you fix this. The picture stays as it was'); m.refused.push(msg); };
 
     const head = line.match(/^([a-z]+)\s*:\s*(.*)$/i);
-    if(!head){ warn('don’t know what this is. A line must be key: value (' + KEYS.slice(4).join('/') + ')'); continue; }
+    if(!head){ warn('The tool does not read this line. A line must be key: value (' + KEYS.slice(4).join('/') + ')'); continue; }
     const key = head[1].toLowerCase(), body = head[2].trim();
-    if(!KEYS.includes(key)){ warn('don’t know "' + key + '". The keys are ' + KEYS.slice(4).join('/')); continue; }
+    if(!KEYS.includes(key)){ warn('The tool does not read the key "' + key + '". The keys are ' + KEYS.slice(4).join('/')); continue; }
     m.srcLines[key] = ln;
 
     if(key === 'title'){ m.title = body; continue; }

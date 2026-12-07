@@ -62,7 +62,7 @@ test('soft warnings: inverted range, fade 0, efficiency penalty > spread, unknow
     'rte: 88%', 'fade: 0 %/cycle', 'calendar: 1.5 %/yr', 'cycles: 6000 over 40yr',
     'nonsense: 12'].join('\n'));
   assert.deepEqual(m.spread, {lo: 8, hi: 12});
-  for(const frag of ['wrong order', 'no wear cost', 'efficiency penalty', 'don’t know', '30'])
+  for(const frag of ['wrong order', 'no wear cost', 'efficiency penalty', 'does not read', '30'])
     assert.ok(m.warnings.some(w => w.includes(frag)), 'want: ' + frag + ' got ' + JSON.stringify(m.warnings));
 });
 
