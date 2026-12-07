@@ -2,7 +2,7 @@ import {mountRecentSave} from '../assets/recent-work.js';
 /* DOM shell: sliders + threshold drag → classify the 1,000-dot population → the
    distribution SVG, the gate canvas, the natural-frequency verdict. Engine, layout
    and renderers are pure; this file owns the DOM, pointer drag, presets, hash. */
-import {population, classify, derived, verdicts, fromClaim, markdown, N} from './engine.js';
+import {population, classify, derived, verdicts, fromClaim, markdown} from './engine.js';
 import {renderDistributions, renderBox, renderArtefact, tFromSvgX} from './render.js';
 import {layoutFlow, makeDriver} from './gate-canvas.js';
 import {readHashState, writeHashState} from '../assets/series.js';
@@ -11,7 +11,7 @@ import {wireExports} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
-import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {trapPopoverFocus} from '../assets/popover-focus.js';
 import {adjustThreshold, dragEndsForPointer} from './interaction.js';
 
@@ -71,9 +71,8 @@ function doRefresh(){
   const v = verdicts(counts, p);
   paintVerdict($('verdictAlarm'), v.alarm, v.alarmFig);
   $('verdictMiss').textContent = v.miss;
-  $('verdictFine').textContent = 'Model expectation — ' + v.fine.replace(/^Expected:\s*/i, '') +
-    '. The seeded draw below can differ slightly.';
-  paintMetrics($('metrics'), settingLabel(), metricCounts(p));
+  $('verdictFine').textContent = 'Model expectation: ' + v.fine.replace(/^Expected:\s*/i, '') +
+    ' The counts below come from 1,000 cases and can differ slightly.';
 
   // build layout + draw the settled frame immediately (numbers never wait on animation)
   const g = $('gate'), dpr = devicePixelRatio || 1, w = g.clientWidth || 640, h = 360;
@@ -95,21 +94,6 @@ function refreshThenAnimate(){ animateAfterRefresh = true; refresh(); }
 
 function dotColors(C){ return {real: C.accent, benign: C.muted, binLabel: C.muted}; }
 
-/* The metrics row above the distribution: what's being detected, and the three
-   numbers the picture is built from. Every value is read back off the live
-   settings — the preset chip that's lit (sliders clear it), the base rate the
-   1,000 dots were classified at, and the detector's analytic sensitivity. */
-function settingLabel(){
-  const on = $('presets').querySelector('.chip[data-preset].on');
-  if(on) return on.textContent;
-  return claimed ? 'Pinned vendor claim' : 'Custom settings';
-}
-function metricCounts(p){
-  return ['1 in ' + Math.round(1 / p.baseRate).toLocaleString('en-GB') + ' real',
-    'Sensitivity ' + Math.round(derived(p).sensitivity * 100) + '%',
-    N.toLocaleString('en-GB') + ' cases'];
-}
-
 /* the flight: dots animate start → bins once, then settle. Reduced motion = the
    settled frame only. Debounced off slider input so a drag doesn't re-fly each tick. */
 let animRaf = 0;
@@ -118,7 +102,7 @@ function animateGate(){
   if(!lastLayout) return;
   const C = dotColors(themeColors());
   const note = $('animnote');
-  if(reducedMotion.matches){ note.textContent = 'motion off — final layout shown'; driver.draw(lastLayout, C, 1); return; }
+  if(reducedMotion.matches){ note.textContent = 'Motion is off. The final layout is shown.'; driver.draw(lastLayout, C, 1); return; }
   note.textContent = '';
   const t0 = performance.now(), dur = 850;
   const loop = now => {
@@ -170,7 +154,7 @@ function setClaim(sens, spec){
   claimed = {sens, spec};
   const chip = $('claimChip');
   chip.hidden = false;
-  chip.textContent = 'claimed ' + Math.round(sens * 100) + '% / ' + Math.round(spec * 100) + '%';
+  chip.textContent = 'Claim ' + Math.round(sens * 100) + '% / ' + Math.round(spec * 100) + '%';
 }
 function clearClaim(){ claimed = null; $('claimChip').hidden = true; }
 
@@ -260,7 +244,7 @@ $('copydoc').addEventListener('click', async () => {
   if(!lastCounts) return;
   const md = markdown(lastParams, derived(lastParams), lastCounts, verdicts(lastCounts, lastParams), modelHref());
   try{ await navigator.clipboard.writeText(md); flash('copydoc', 'Copied'); }
-  catch(e){ prompt('Copy this:', md); }
+  catch(e){ prompt('Copy this text:', md); }
 });
 $('replay').addEventListener('click', animateGate);
 function flash(id, msg){ const b = $(id), was = b.textContent; b.textContent = msg; setTimeout(() => { b.textContent = was; }, 1500); }

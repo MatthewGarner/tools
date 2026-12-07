@@ -42,7 +42,7 @@ test('FM-3 / Q6: a quoted quantile that falls among never-runs is "not within th
     period: {kind: 'cashout', p10: 20, p50: 30, p90: null, neverShare: 0.28}};
   const v = verdictLines(runway);
   assert.match(v.head, /Cash lasts until year 30 \(P50\)/);
-  assert.match(v.head, /10% chance of cash-out before year 20/);
+  assert.match(v.head, /10% chance that cash runs out before year 20/);
   assert.match(v.sub, /P90 not within the horizon/);
   const mostly = verdictLines({...runway, period: {kind: 'cashout', p10: 30, p50: null, p90: null, neverShare: 0.6}});
   assert.match(mostly.head, /Cash probably lasts the horizon/);
@@ -55,7 +55,7 @@ test('FM-3: with no never-runs the quantiles are the plain ones (Runway sentence
   const r = simulateCashflow(runway, {seed: 0xCA5F, n: 10000});
   assert.equal(r.period.neverShare, 0);
   const v = verdictLines(r);
-  assert.match(v.head, /^Cash lasts until month \d+(\.\d+)? \(P50\) — 10% chance of cash-out before month \d+/);
+  assert.match(v.head, /^Cash lasts until month \d+(\.\d+)? \(P50\)\. There is a 10% chance that cash runs out before month \d+/);
 });
 
 test('FM-21: shares that are neither 0 nor 1 never print 0% or 100%', () => {
@@ -87,7 +87,7 @@ test('FM-25 / Q3: the page states the timing convention, the shapes used and ind
   assert.match(m, /t0 is not discounted/);
   assert.match(m, /normal: t0, t1/);
   assert.match(m, /log-normal: t2, t3/);
-  assert.match(m, /drawn independently/);
+  assert.match(m, /samples the periods independently/);
   assert.doesNotMatch(m, /Log-normal fit per period range/);
   const fixed = cashflowMethod({periods: [R(400e3, 400e3), R(-45e3, -25e3)]}, 24, 10000);
   assert.match(fixed, /fixed: t0/);

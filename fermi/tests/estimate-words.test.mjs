@@ -30,12 +30,12 @@ test('FM-6: shares within 2 points of the top are a tie, named together', () => 
   assert.match(tied, /^No single input dominates/);
   assert.doesNotMatch(tied, /Pin /);
   const single = leverHint(sens(['households', .6], ['x', .1]), '×4');
-  assert.match(single, /Pin households and the spread drops from ×4 to ×1\.5 — research it first\./);
+  assert.match(single, /Pin households and the spread falls from ×4 to ×1\.5\. Research it first\./);
   assert.match(leverHint(sens(['a', .2], ['b', .19]), '×4'), /^No single input dominates/);
   assert.match(treeHeadline(sens(['a', .45], ['b', .44]), '×4'), /^No single input dominates/);
-  assert.match(treeHeadline(sens(['a', .55], ['b', .1]), '×4'), /Research a first — pinning it cuts the spread from ×4 to ×1\.5\./);
-  assert.match(leverLine(sens(['a', .45], ['b', .44]), '×4'), /^No single input dominates — a and b are level at the top/);
-  assert.match(leverLine(sens(['a', .45], ['b', .1]), '×4'), /^Biggest lever: a — knowing it exactly shrinks the spread from ×4 to ×1\.5\./);
+  assert.match(treeHeadline(sens(['a', .55], ['b', .1]), '×4'), /Research a first\. Pinning it cuts the spread from ×4 to ×1\.5\./);
+  assert.match(leverLine(sens(['a', .45], ['b', .44]), '×4'), /^No single input dominates\. a and b are level at the top/);
+  assert.match(leverLine(sens(['a', .45], ['b', .1]), '×4'), /^Biggest lever: a\. Knowing it exactly shrinks the spread from ×4 to ×1\.5\./);
 });
 
 test('FM-6: the tree marks every tied input and names them together', () => {
@@ -62,9 +62,9 @@ test('FM-9: a variable used twice shows its share once in the tree', () => {
 
 test('FM-2: the headline claims four runs in five, not nine in ten', () => {
   const t = verdictSentence('3.1', '25', '80', 'tuners');
-  assert.equal(t, '“Probably around 25 tuners — four runs in five land between 3.1 and 80.”');
+  assert.equal(t, '“About 25 tuners. 4 runs in 5 give a value between 3.1 and 80.”');
   assert.doesNotMatch(t, /surprised|90%/);
-  assert.equal(verdictSentence('3.1', '25', '80', ''), '“Probably around 25 — four runs in five land between 3.1 and 80.”');
+  assert.equal(verdictSentence('3.1', '25', '80', ''), '“About 25. 4 runs in 5 give a value between 3.1 and 80.”');
 });
 
 test('FM-7: even odds is about P(>T), never the distance from P50', () => {
@@ -87,23 +87,23 @@ test('FM-12: a sensitivity row that could not be measured is named', () => {
   const r = computeSensitivity(m, {seed: 0x5EED, p10: quantile(run, .1), p90: quantile(run, .9)});
   assert.deepEqual(r.unmeasured, ['b']);
   assert.deepEqual(r.sens.map(s => s.name), ['a']);
-  assert.equal(unmeasuredNote(['b']), 'No bar for b — pinning it leaves too few valid runs to measure.');
-  assert.equal(unmeasuredNote(['b', 'c_d']), 'No bar for b, c d — pinning either leaves too few valid runs to measure.');
+  assert.equal(unmeasuredNote(['b']), 'No bar for b. Pinning it leaves too few valid runs to measure.');
+  assert.equal(unmeasuredNote(['b', 'c_d']), 'No bar for b, c d. Pinning either one leaves too few valid runs to measure.');
   const ok = build('a * b', {a: [10, 40], b: [2, 8]});
   assert.deepEqual(computeSensitivity(ok, {seed: 1, p10: 1, p90: 2}).unmeasured, []);
 });
 
 test('FM-13: any run left out for invalid maths is counted, whatever the share', () => {
   assert.equal(invalidNote(0, 20000), '');
-  assert.match(invalidNote(152, 20000), /^152 of 20,000 runs \(0\.76%\) hit invalid maths and were left out\.$/);
-  assert.match(invalidNote(3, 20000), /^3 of 20,000 runs \(<0\.1%\) hit invalid maths and were left out\.$/);
-  assert.match(invalidNote(400, 20000), /\(2%\) hit invalid maths and were left out — a range probably crosses zero\.$/);
+  assert.match(invalidNote(152, 20000), /^152 of 20,000 runs \(0\.76%\) gave invalid results and are not counted\.$/);
+  assert.match(invalidNote(3, 20000), /^3 of 20,000 runs \(<0\.1%\) gave invalid results and are not counted\.$/);
+  assert.match(invalidNote(400, 20000), /\(2%\) gave invalid results and are not counted\. A range probably crosses zero\.$/);
 });
 
 test('FM-18: a non-finite sum, a __proto__ name, a huge range and an underflow each behave', () => {
-  assert.match(arithmeticSentence(Infinity), /doesn’t come to a number/);
+  assert.match(arithmeticSentence(Infinity), /does not give a number/);
   assert.doesNotMatch(arithmeticSentence(Infinity), /—\.|it comes to —/);
-  assert.match(arithmeticSentence(42), /it comes to 42\./);
+  assert.match(arithmeticSentence(42), /It gives 42\./);
   const m = build('__proto__ * 2', Object.fromEntries([['__proto__', [10, 20]]]));
   assert.deepEqual(m.varNames, ['__proto__']);
   const run = simulateModel(m, {seed: 1, n: 200});
@@ -139,7 +139,7 @@ test('FM-15: the waiting message names the box it could not read', () => {
     {name: 'households', lo: '', hi: '4M'},
     {name: 'share_with_piano', lo: '2 pct', hi: '8'},
     {name: 'a', lo: 'x', hi: ''}]);
-  assert.equal(msg, 'Waiting on ranges for: households (low box empty); share_with_piano (low box “2 pct” can’t be read); a (low box “x” can’t be read, high box empty).');
+  assert.equal(msg, 'Waiting for ranges: households (low box empty); share_with_piano (low box “2 pct” cannot be read); a (low box “x” cannot be read, high box empty).');
 });
 
 test('FM-Q5: a one-letter suffix that is also an input warns', () => {
@@ -147,7 +147,7 @@ test('FM-Q5: a one-letter suffix that is also an input warns', () => {
   const w = suffixWarnings({toks, ranges: [{name: 'x', lo: '3m', hi: '4M'}, {name: 'm', lo: '1', hi: '2'}], varNames: ['m', 'x']});
   assert.equal(w.length, 3);
   assert.match(w[0], /“3m” in the formula reads as 3 million, and m is also an input/);
-  assert.ok(w.some(t => /in x’s range/.test(t) && /“3m”/.test(t)));
+  assert.ok(w.some(t => /in the range of x/.test(t) && /“3m”/.test(t)));
   assert.ok(w.some(t => /“4M”/.test(t)));
   assert.deepEqual(suffixWarnings({toks: tokenize('3m * x'), ranges: [{name: 'x', lo: '3m', hi: '4m'}], varNames: ['x']}), []);
 });
@@ -158,13 +158,13 @@ test('FM-17: a uniform input is labelled a full range; a log-normal on zero says
   const notes = distOverrideNotes(['a', 'b', 'c'], {a: [0, 10], b: [1, 10], c: [-5, 5]}, {a: 'logn', b: 'logn', c: 'auto'});
   assert.deepEqual(notes, ['a is set to log-normal but its range reaches zero, so it runs as normal.']);
   assert.match(estimateMethod(['a', 'b', 'c'], {a: [1, 2], b: [1, 2], c: [-1, 1]}, {a: 'auto', b: 'uni', c: 'auto'}, 20000),
-    /^Fit to each range: 1 log-normal, 1 normal, 1 uniform \(full range\) · 20,000 samples, good to two figures$/);
+    /^Fit to each range: 1 log-normal, 1 normal, 1 uniform \(full range\)\. 20,000 samples, good to 2 figures\.$/);
   // every range log-normal: the plain sentence is true as it stands
   assert.equal(estimateMethod(['a', 'b'], {a: [1, 2], b: [3, 9]}, {a: 'auto', b: 'logn'}, 20000),
-    'Log-normal fit to each 90% range · 20,000 samples, good to two figures');
+    'Log-normal fit to each 90% range. 20,000 samples, good to 2 figures.');
 });
 
 test('FM-Q9: "nothing plausible" says how far it looked', () => {
-  assert.equal(nothingPlausible(1, '500', 3), 'Nothing plausible gets you to 500 — I looked as far as 3 half-widths of stretch, on one input or two together.');
-  assert.match(nothingPlausible(-1, '500', 3), /^Nothing plausible keeps you under 500 — /);
+  assert.equal(nothingPlausible(1, '500', 3), 'No plausible change gets the answer to 500. The search went as far as 3 half-widths of stretch, on one input or two together.');
+  assert.match(nothingPlausible(-1, '500', 3), /^No plausible change keeps the answer under 500\. /);
 });

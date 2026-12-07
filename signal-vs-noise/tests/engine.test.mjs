@@ -125,7 +125,7 @@ test('I6 detectability-aware: undetectable seed + no calls says nobody could kno
 
 test('I5 verdict leads with ACTS, never the 48-cell denominator', () => {
   const v = verdict(makeScenario(42), [{person: 3, quarter: 3}, {person: 5, quarter: 4}]);
-  assert.match(v.line, /conversation/i);
+  assert.match(v.line, /investigation/i);
   assert.doesNotMatch(v.line, /correct|of 48|%/);
 });
 
@@ -213,9 +213,9 @@ test('catch tags render distinct verdict lines: lucky / clean / late (I4)', () =
   assert.equal(scoreCalls(s, [{person: sp, quarter: 7}]).caught.tag, 'late');
   assert.match(verdict(s, [{person: sp, quarter: 7}]).line, /late/i);
   assert.equal(scoreCalls(s, [{person: sp, quarter: s.firstCatchable}]).caught.tag, 'clean');
-  assert.match(verdict(s, [{person: sp, quarter: s.firstCatchable}]).line, /caught the one real decline/i);
+  assert.match(verdict(s, [{person: sp, quarter: s.firstCatchable}]).line, /found the one real decline/i);
   assert.equal(scoreCalls(s, [{person: sp, quarter: 4}]).caught.tag, 'lucky');
-  assert.match(verdict(s, [{person: sp, quarter: 4}]).line, /coin flip/i);
+  assert.match(verdict(s, [{person: sp, quarter: 4}]).line, /guess/i);
 });
 
 test('revealFor is truth-blind: identical output under mutated truth fields (M4)', () => {

@@ -54,7 +54,7 @@ test('markdown carries the verdict, assumptions, and seeded-runs note', () => {
   const md = cashflowMarkdown(r, investSpec, 'https://example.test/fermi/#x');
   assert.match(md, /NPV P50/);
   assert.match(md, /t0: −?-?250k.*180k|t0/);
-  assert.match(md, /seeded runs|Monte Carlo/i);
+  assert.match(md, /runs with a fixed seed|Monte Carlo/i);
   assert.match(md, /example\.test/);
 });
 
@@ -65,7 +65,7 @@ const gearedSpec = {periods: [R(-7e6, -7e6), ...Array(8).fill(R(1.0e6, 1.4e6))],
 test('financing card renders the verdict + both IRR rows when debt sizing on', () => {
   const r = simulateCashflow(gearedSpec, {seed: 2, n: 4000});
   const svg = renderCashflow(r, gearedSpec, ctx);
-  assert.match(svg, /FINANCING VERDICT/);
+  assert.match(svg, /FINANCING/);
   assert.match(svg, /equity IRR/i);
   assert.match(svg, />LEVERED</);
   assert.match(svg, />UNLEVERED</);

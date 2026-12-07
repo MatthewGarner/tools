@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signal vs noise</title>
-<meta name="description" content="Manage a team through 8 quarters of noisy results — and get personally trained to chase noise a stable process was always going to produce. Deming's tampering and regression to the mean, made felt.">
+<meta name="description" content="A game about variation. Manage a team through 8 quarters of results that change at random. At the end, the tool shows which changes were real.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📉</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -66,8 +66,7 @@
   <main id="main" tabindex="-1">
 
   <section class="card">
-    <div class="metrics" id="metrics"></div>
-    <ol class="learning-trace" id="learningTrace" aria-label="Learning loop">
+    <ol class="learning-trace" id="learningTrace" aria-label="Steps in each quarter">
       <li data-step="observe">Observe</li>
       <li data-step="choose">Choose</li>
       <li data-step="reveal">Reveal</li>
@@ -75,22 +74,21 @@
     </ol>
     <div id="stage" tabindex="-1"></div>
     <section class="receipt" id="receipt" hidden aria-labelledby="receipt-title">
-      <p class="receipt-kicker">Your learning receipt</p>
-      <h2 id="receipt-title">What this run taught you</h2>
+      <h2 id="receipt-title">Lessons</h2>
       <p class="lessons" id="lessons"></p>
     </section>
     <div id="reveal" hidden></div>
     <p id="phaseStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="toolbar" id="controls">
-      <button class="btn primary" id="next">See the results →</button>
-      <span class="note" id="hint">Open a conversation with anyone whose number you think reflects something real — or leave the rest alone.</span>
+      <button class="btn primary" id="next">Next quarter →</button>
+      <span class="note" id="hint">Choose Investigate for a number you think is a real change. Leave the other numbers as they are.</span>
     </div>
   </section>
 
   <section class="utility-band" id="endcard" hidden aria-label="Replay and export">
     <div class="toolbar">
-      <button class="btn" id="again">Play again — new team</button>
-      <label class="rangelab">Noise <input type="range" id="noise" min="2" max="6" step="1" value="3" aria-label="Noise level"></label>
+      <button class="btn" id="again">Play again with a new team</button>
+      <label class="rangelab">Random variation <input type="range" id="noise" min="2" max="6" step="1" value="3" aria-label="Random variation level"></label>
     </div>
     <div class="actions">
       <button class="btn" id="copypng">Copy PNG</button>
@@ -106,12 +104,18 @@
   </section>
 
   <section class="about">
-    <h2>Why this fools you</h2>
+    <h2>Method</h2>
     <div class="prose">
-      <p>Manage a team through eight quarters of noisy results. You'll be quietly trained to chase noise — then shown, at the end, how little of it was ever yours to manage.</p>
-      <p>A quarter of anyone's output is one noisy sample from a person-in-system process whose baseline the <em>system</em> sets — scope, dependencies, luck, drag. Deming's claim was that the system dwarfs the individual as a source of variance. React to each swing as a <em>special cause</em> — a real, assignable signal — when it's just this month's draw, and you're <em>tampering</em>: adding variance, not removing it.</p>
-      <p>And regression to the mean makes the tampering feel vindicated. Praise your best quarter and it falls back — "praise breeds complacency". Warn your worst and it bounces — "tough love works". Both are pure regression; you learn to manage exactly wrong. This is the flight-instructor illusion, and here it happens to <em>you</em>.</p>
-      <p>The routine-variation band is an oracle — you only get it in a simulation; your real team doesn't come with one. What transfers isn't the band, it's the question every swing deserves: <strong>spike, or shift?</strong> A single point outside the band can be luck; only a sustained walk out of it is a signal worth a conversation.</p>
+      <p>Each quarter, each person produces one number. The number is one random sample from a process. The system sets the baseline of that process: scope, dependencies, luck and drag. Deming said the system causes more of the variation than the individual does.</p>
+      <p>A swing in one number is usually the random variation of the process. If you treat it as a special cause, you add variation. Deming called this tampering.</p>
+      <p>Regression to the mean makes tampering look right. A person with a high number often has a lower number next quarter. A person with a low number often has a higher number next quarter. You can read this as "praise made them complacent" or "tough love worked". Both readings are wrong. This is the flight-instructor illusion.</p>
+      <p>The band shows the routine variation of the process. The game knows the band because it is a simulation. A real team has no band. Ask this question about each swing: is it a spike or a shift? One point outside the band can be luck. A sustained run outside the band is a signal.</p>
+      <p>The game also shows the funnel result. If you move the target to each quarter's number, the gap has about twice the variance.</p>
+      <h3>References</h3>
+      <ul>
+        <li>W. Edwards Deming, tampering and the funnel experiment</li>
+        <li>The flight-instructor example of regression to the mean</li>
+      </ul>
     </div>
   </section>
 

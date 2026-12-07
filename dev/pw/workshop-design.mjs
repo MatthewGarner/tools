@@ -18,7 +18,7 @@ try{
     await p.locator('[data-preset="overloaded"]').click();
     await p.locator('#demand').focus(); await p.keyboard.press('ArrowLeft');
     await p.waitForFunction(()=>document.querySelector('#demandout').textContent==='5.5/week');
-    assert.match((await p.locator('#verdictwrap').innerText()).replace(/\s+/g,' '),/demand exceeds capacity/);
+    assert.match((await p.locator('#verdictwrap').innerText()).replace(/\s+/g,' '),/Demand exceeds capacity/);
     assert.match(await p.locator('#core-transfer').innerText(),/lower intake/);
     if(width===390) assert.ok(await p.locator('#verdictwrap').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await shot('flow');

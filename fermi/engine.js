@@ -77,7 +77,7 @@ export function tokenize(src){
       let j = i;
       while(j < src.length && /[0-9._,]/.test(src[j])) j++;
       const mantissa = readMantissa(src.slice(i, j));
-      if(!isFinite(mantissa)) throw {pos: i, msg: 'that number didn’t parse'};
+      if(!isFinite(mantissa)) throw {pos: i, msg: 'the number cannot be read'};
       let suf = '';
       if(j < src.length && /[kKmMbBtT]/.test(src[j]) && !/[A-Za-z0-9_]/.test(src[j+1] || '')){ suf = src[j]; j++; }
       toks.push({t: 'num', v: mantissa * (SUFFIX[suf.toLowerCase()] || 1), pos: i, suf, text: src.slice(i, j)});

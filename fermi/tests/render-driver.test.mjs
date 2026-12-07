@@ -89,7 +89,7 @@ test('driver tree: every input carries a readable provenance receipt', () => {
   assert.match(svg, /One person&#39;s estimate · Operations lead/);
   assert.match(svg, /Stated here/); // weeks_per_year has no receipt
   assert.match(svg, /Gauge → review needed · Gauge room envelope · people · 7 responses · round 1 · room envelope/);
-  assert.match(svg, /Assumption sources/);
+  assert.match(svg, /Input sources/);
 });
 
 test('driver tree: hostile and long provenance labels stay escaped and within their card', () => {

@@ -87,9 +87,9 @@ test('the words follow the one rule, and never claim a lever when nothing domina
   const four = sens(['a', .25], ['b', .25], ['c', .25], ['d', .25]);
   assert.match(leverLine(four, '×4'), /a, b, c and d are level/);
   const dom = sens(['a', .6], ['b', .3]);
-  assert.match(leverHint(dom, '×4'), /Pin a and the spread drops from ×4 to ×1\.5 — research it first\./);
-  assert.match(treeHeadline(dom, '×4'), /^Research a first — pinning it cuts the spread from ×4 to ×1\.5\./);
-  assert.match(leverLine(dom, '×4'), /^Biggest lever: a — knowing it exactly shrinks/);
+  assert.match(leverHint(dom, '×4'), /Pin a and the spread falls from ×4 to ×1\.5\. Research it first\./);
+  assert.match(treeHeadline(dom, '×4'), /^Research a first\. Pinning it cuts the spread from ×4 to ×1\.5\./);
+  assert.match(leverLine(dom, '×4'), /^Biggest lever: a\. Knowing it exactly shrinks/);
   assert.match(leverLine(sens(['a', .4], ['b', .2]), '×4'), /^Biggest lever: a/);   // clear leader, not dominant: still the biggest
   assert.doesNotMatch(leverHint(four, '×4') + treeHeadline(four, '×4'), /adds? to 100|sum to 100/);
 });
@@ -109,7 +109,7 @@ test('the hint and the pour verdict agree on every example, and on a dominated m
     const v = pourVerdict(trace, layout, {names: {}, sens: sn});
     const hint = leverHint(sn, '×' + ratioStr(fullRatio));
     const hintDom = !/^No single input dominates/.test(hint);
-    const pourDom = /^Most of the spread is born at/.test(v.text) || /^All of the spread/.test(v.text);
+    const pourDom = /^Most of the spread comes from/.test(v.text) || /^All of the spread/.test(v.text);
     assert.equal(hintDom, pourDom, name + ': ' + hint + ' | ' + v.text);
     assert.equal(v.topName !== null, pourDom);
     said[name] = hintDom;
@@ -123,6 +123,6 @@ test('pour verdict: one driver owns all of it; an empty trace says nothing', () 
   const one = {order: ['a'], draws: Array.from({length: 50}, (_, i) => ({y: i, steps: [i]}))};
   const v = pourVerdict(one, null, {names: {a: 'alpha'}, sens: sens(['a', 1])});
   assert.equal(v.topName, 'a');
-  assert.match(v.text, /^All of the spread is born at alpha\.$/);
+  assert.match(v.text, /^All of the spread comes from alpha\.$/);
   assert.equal(pourVerdict({order: ['a'], draws: []}, null, {names: {}, sens: sens(['a', 1])}).text, '');
 });

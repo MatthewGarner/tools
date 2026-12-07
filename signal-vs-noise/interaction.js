@@ -4,16 +4,16 @@
 export function transitionCue(phase, turn, quarters, callCount){
   if(phase === 'play') return {
     target: 'stage',
-    announcement: 'Quarter ' + Math.min(turn + 1, quarters) + ' ready. Choose who needs a conversation.',
+    announcement: 'Quarter ' + Math.min(turn + 1, quarters) + ' ready. Choose who needs an investigation.',
   };
   if(phase === 'reveal') return {
     target: 'reveal',
-    announcement: 'Quarter ' + Math.min(turn + 2, quarters) + ' results are ready. Review how your conversations landed.',
+    announcement: 'Quarter ' + Math.min(turn + 2, quarters) + ' results are ready. Read how your investigations went.',
   };
   if(phase === 'done') return {
     target: 'again',
-    announcement: 'Run complete. ' + callCount + ' conversation' + (callCount === 1 ? '' : 's') +
-      ' opened. Your verdict is ready.',
+    announcement: 'Run complete. ' + callCount + ' investigation' + (callCount === 1 ? '' : 's') +
+      ' opened. The verdict is ready.',
   };
   return null;
 }

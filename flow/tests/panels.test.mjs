@@ -26,7 +26,7 @@ test('batch: at the optimum there is no penalty sentence', () => {
   const opt = batchEconomics(econBase).optimum;
   const svg = renderBatch(batchEconomics({...econBase, currentBatch: opt}), {...econBase, currentBatch: opt}, ctx);
   assert.doesNotMatch(svg, /more per item/);
-  assert.match(svg, /economic batch already/i);
+  assert.match(svg, /is the economic batch/i);
 });
 
 test('batch: three curves, direct labels, no NaN in geometry', () => {
@@ -101,7 +101,7 @@ test('expedite card names the service-class trade and does not promise free capa
 test('dependent dice card states local/system distinction and keeps every step visible', () => {
   const game = diceGame({stations: 5, days: 30, seed: 4});
   const svg = renderDice(game, ctx);
-  assert.match(svg, /LOCAL CAPACITY IS NOT FLOW/);
+  assert.match(svg, /DEPENDENT DICE/);
   assert.equal((svg.match(/STEP /g) || []).length, 5);
   assert.match(svg, /dependencies turn variation into waiting/i);
   assert.doesNotMatch(svg, /NaN|Infinity|undefined/);

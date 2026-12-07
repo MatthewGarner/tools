@@ -69,9 +69,9 @@ export function cashflowMethod(spec, horizon, n, bandN = n){
     groups[lo === hi ? 'fixed' : effDist('auto', lo) === 'logn' ? 'log-normal' : 'normal'].push('t' + t);
   });
   const shapes = Object.entries(groups).filter(([, ts]) => ts.length).map(([k, ts]) => k + ': ' + ts.join(', '));
-  return 'Flows arrive at the end of each period, so t0 is not discounted · shapes (log-normal above zero, normal otherwise): ' +
-    shapes.join('; ') + ' · periods drawn independently · ' + n.toLocaleString('en-GB') + ' seeded runs' +
-    (bandN < n ? ', chart from the first ' + bandN.toLocaleString('en-GB') : '') + ' · deterministic';
+  return 'Flows arrive at the end of each period, so t0 is not discounted. Shapes (log-normal above zero, normal otherwise): ' +
+    shapes.join('; ') + '. The tool samples the periods independently. ' + n.toLocaleString('en-GB') + ' runs with a fixed seed' +
+    (bandN < n ? '. The chart uses the first ' + bandN.toLocaleString('en-GB') + ' runs' : '') + '.';
 }
 
 /* ---------- the sensitivity bars: who is the top driver ---------- */
@@ -93,33 +93,33 @@ export function dominantDriver(sens){
   if(!sens.length) return null;
   return sens[0].share > DOMINANT && topDrivers(sens).length === 1 ? sens[0].name : null;
 }
-const NO_ONE = 'No single input dominates — the spread comes from several at once. Tighten the top two together.';
+const NO_ONE = 'No single input dominates. The spread comes from several inputs. Tighten the top two together.';
 export function leverHint(sens, fullLabel){
   const dom = dominantDriver(sens);
   if(dom === null) return NO_ONE;
-  const lead = 'Each bar: that input’s share of the spread; the figure after the arrow is what is left if you learn it exactly. ';
-  return lead + 'Pin ' + nm(dom) + ' and the spread drops from ' + fullLabel + ' to ' + sens[0].label + ' — research it first.';
+  const lead = 'Each bar shows the share of the spread from that input. The figure after the arrow is the spread if you know that input exactly. ';
+  return lead + 'Pin ' + nm(dom) + ' and the spread falls from ' + fullLabel + ' to ' + sens[0].label + '. Research it first.';
 }
 export function treeHeadline(sens, fullLabel){
   if(!sens.length) return 'Give the inputs ranges to see what drives the spread.';
   const dom = dominantDriver(sens);
-  if(dom === null) return 'No single input dominates — the spread is shared across the drivers.';
-  return 'Research ' + nm(dom) + ' first — pinning it cuts the spread from ' + fullLabel + ' to ' + sens[0].label + '.';
+  if(dom === null) return 'No single input dominates. The inputs share the spread.';
+  return 'Research ' + nm(dom) + ' first. Pinning it cuts the spread from ' + fullLabel + ' to ' + sens[0].label + '.';
 }
 export function leverLine(sens, fullLabel){
   const top = sens[0], names = topDrivers(sens);
   if(dominantDriver(sens) === null && names.length > 1)
-    return 'No single input dominates — ' + joinNames(names) + ' are level at the top; knowing any one of them exactly shrinks the spread the most.';
-  return 'Biggest lever: ' + nm(top.name) + ' — knowing it exactly shrinks the spread from ' + fullLabel + ' to ' + top.label + '.';
+    return 'No single input dominates. ' + joinNames(names) + ' are level at the top. Knowing any one of them exactly shrinks the spread the most.';
+  return 'Biggest lever: ' + nm(top.name) + '. Knowing it exactly shrinks the spread from ' + fullLabel + ' to ' + top.label + '.';
 }
 
 /* ---------- statements about the answer ---------- */
 /* P10 to P90 holds four runs in five; the sentence says so and claims no more */
 export function verdictSentence(p10, p50, p90, unit){
-  return '“Probably around ' + p50 + (unit ? ' ' + unit : '') + ' — four runs in five land between ' + p10 + ' and ' + p90 + '.”';
+  return '“About ' + p50 + (unit ? ' ' + unit : '') + '. 4 runs in 5 give a value between ' + p10 + ' and ' + p90 + '.”';
 }
 /* the middle figure is a best guess only while there is one answer to guess at */
-export const p50Name = split => split ? 'middle run' : 'best guess';
+export const p50Name = split => split ? 'middle run' : 'median';
 /* A divisor that takes both signs (engine.divisorCrossings): the quotient flips sign and has no limit at zero. A smaller
    side of 10% or more replaces the verdict (sentence); 0.5% to 10% adds a note under the results. Several: the sentence
    names the worst, the rest become notes. */
@@ -127,13 +127,13 @@ const crossPct = share => share >= 0.1 ? Math.round(share * 100) + '%' : sig(sha
 export function divisorCaution(crossings){
   const small = c => Math.min(c.negative, c.positive);
   const ranked = (crossings || []).filter(c => small(c) >= 0.005).sort((a, b) => small(b) - small(a));
-  const noteFor = c => c.text + ' is a divisor that crosses zero: below it in ' + crossPct(c.negative) + ' of runs, above it in ' +
-    crossPct(c.positive) + ' — the quotient has no limit near zero, so the tails are less certain than they look.';
+  const noteFor = c => c.text + ' is a divisor that crosses zero. It is below zero in ' + crossPct(c.negative) + ' of runs and above zero in ' +
+    crossPct(c.positive) + '. The quotient has no limit near zero, so the tails are less certain than they look.';
   if(!ranked.length || small(ranked[0]) < 0.1) return {sentence: null, notes: ranked.map(noteFor)};
   const [worst, ...others] = ranked, below = Math.round(worst.negative * 100);
   return {
-    sentence: '“No single answer: ' + worst.text + ' is below zero in ' + below + '% of runs and above it in ' + (100 - below) +
-      '%, so the result flips sign and has no limit where the divisor passes through zero.”',
+    sentence: '“There is no single answer. ' + worst.text + ' is below zero in ' + below + '% of runs and above zero in ' + (100 - below) +
+      '%. The result changes sign and has no limit where the divisor is zero.”',
     notes: others.map(noteFor)};
 }
 /* a caution as plain sentences; with a variant name (compare mode), each line says whose it is */
@@ -151,10 +151,10 @@ export function invalidNote(invalid, N){
   const share = invalid / N * 100;
   const pct = share < 0.1 ? '<0.1%' : sig(share, 2) + '%';
   return invalid.toLocaleString('en-GB') + ' of ' + N.toLocaleString('en-GB') + ' runs (' + pct +
-    ') hit invalid maths and were left out' + (invalid > N * 0.01 ? ' — a range probably crosses zero.' : '.');
+    ') gave invalid results and are not counted' + (invalid > N * 0.01 ? '. A range probably crosses zero.' : '.');
 }
 export function unmeasuredNote(names){
-  return 'No bar for ' + names.map(nm).join(', ') + ' — pinning ' + (names.length > 1 ? 'either' : 'it') +
+  return 'No bar for ' + names.map(nm).join(', ') + '. Pinning ' + (names.length > 1 ? 'either one' : 'it') +
     ' leaves too few valid runs to measure.';
 }
 const additive = n => n.t === 'neg' || (n.t === 'bin' && (n.op === '+' || n.op === '-' || additive(n.l) || additive(n.r)));
@@ -162,16 +162,16 @@ const additive = n => n.t === 'neg' || (n.t === 'bin' && (n.op === '+' || n.op =
 export function underflowNote(sorted, ranges, ast){
   if(!sorted.length || sorted[0] !== 0 || additive(ast)) return '';
   for(const k of Object.keys(ranges)){ const [a, b] = ranges[k]; if(Math.min(a, b) <= 0 && Math.max(a, b) >= 0) return ''; }
-  return 'Part of the answer is too small for the computer to hold and shows as 0 — rescale the inputs (millions rather than units).';
+  return 'Part of the answer is too small for the computer to store, so it shows as 0. Rescale the inputs (for example, use millions instead of units).';
 }
 export function arithmeticSentence(v){
   return isFinite(v)
-    ? 'That’s just arithmetic — it comes to ' + fmt(v) + '. Name a quantity (e.g. attendees) to make it an estimate.'
-    : 'That’s just arithmetic, and it doesn’t come to a number (a divide by zero, or too big). Check the formula.';
+    ? 'This formula is only arithmetic. It gives ' + fmt(v) + '. Use a name (for example attendees) to make it an estimate.'
+    : 'This formula is only arithmetic, and it does not give a number (division by zero, or a result that is too large). Check the formula.';
 }
 const describe = (side, text) => {
   const t = text.trim();
-  return t ? side + ' box “' + (t.length > 24 ? t.slice(0, 23) + '…' : t) + '” can’t be read' : side + ' box empty';
+  return t ? side + ' box “' + (t.length > 24 ? t.slice(0, 23) + '…' : t) + '” cannot be read' : side + ' box empty';
 };
 export function waitingMessage(entries){
   const items = [];
@@ -181,7 +181,7 @@ export function waitingMessage(entries){
     if(!isFinite(parseNum(e.hi))) bad.push(describe('high', e.hi));
     if(bad.length) items.push(e.name + ' (' + bad.join(', ') + ')');
   }
-  return 'Waiting on ranges for: ' + items.join('; ') + '.';
+  return 'Waiting for ranges: ' + items.join('; ') + '.';
 }
 /* “3m” is three million; if m is also an input, that may not be what was meant */
 export function suffixWarnings({toks, ranges, varNames}){
@@ -190,11 +190,11 @@ export function suffixWarnings({toks, ranges, varNames}){
   const add = t => { if(!out.includes(t)) out.push(t); };
   for(const tk of toks) if(tk.t === 'num' && tk.suf && clash(tk.suf))
     add('“' + tk.text + '” in the formula reads as ' + magnitude(tk.text) + ', and ' + tk.suf.toLowerCase() +
-      ' is also an input here — write ' + tk.text.slice(0, -1) + ' * ' + tk.suf.toLowerCase() + ' if you meant a product.');
+      ' is also an input here. Write ' + tk.text.slice(0, -1) + ' * ' + tk.suf.toLowerCase() + ' for a product.');
   for(const r of ranges) for(const text of [r.lo, r.hi]){
     const n = readNumber(text);
     if(n && n.suffix && clash(n.suffix))
-      add('“' + text.trim() + '” in ' + r.name + '’s range reads as ' + magnitude(text.trim()) + ', and ' +
+      add('“' + text.trim() + '” in the range of ' + r.name + ' reads as ' + magnitude(text.trim()) + ', and ' +
         n.suffix.toLowerCase() + ' is also an input here.');
   }
   return out;
@@ -217,14 +217,14 @@ export function estimateMethod(varNames, ranges, dists, n, exact = false){
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   const order = ['log-normal', 'normal', 'uniform (full range)', 'fixed'];
-  const runs = exact ? ' · exact percentiles · histogram of ' + n.toLocaleString('en-GB') + ' samples'
-    : ' · ' + n.toLocaleString('en-GB') + ' samples, good to two figures';
+  const runs = exact ? '. Exact percentiles. Histogram of ' + n.toLocaleString('en-GB') + ' samples.'
+    : '. ' + n.toLocaleString('en-GB') + ' samples, good to 2 figures.';
   // every range log-normal is the usual case, and the plain sentence is then true as it stands
   if(counts.size === 1 && counts.has('log-normal')) return 'Log-normal fit to each 90% range' + runs;
   return 'Fit to each range: ' + order.filter(k => counts.has(k)).map(k => counts.get(k) + ' ' + k).join(', ') + runs;
 }
 /* "nothing plausible" says how far the solver looked */
 export function nothingPlausible(dir, t, cap){
-  return 'Nothing plausible ' + (dir < 0 ? 'keeps you under ' : 'gets you to ') + t +
-    ' — I looked as far as ' + cap + ' half-widths of stretch, on one input or two together.';
+  return 'No plausible change ' + (dir < 0 ? 'keeps the answer under ' : 'gets the answer to ') + t +
+    '. The search went as far as ' + cap + ' half-widths of stretch, on one input or two together.';
 }

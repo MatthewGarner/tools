@@ -228,7 +228,7 @@ try{
       const placeholder = await pageF.locator('#ph').innerText().catch(() => '');
       return formula === '' && reviews.length === 2 &&
         reviews.every(review => /Gauge → review needed/.test(review)) &&
-        /not automatically your 90% belief/.test(placeholder);
+        /It is not your own 90% range/.test(placeholder);
     })());
     await pageF.goBack();
     await pageF.waitForTimeout(800);

@@ -42,7 +42,7 @@ test('verdict copy: normal and zero-alarm branches', () => {
   const params = {baseRate: 0.1, dprime: 2, t: 1};
   const v = verdicts({tp: 10, fp: 90, tn: 880, fn: 20}, params);
   assert.match(v.alarm, /9 in 10 alarms/);
-  assert.match(v.miss, /in .* sails through|of .* real issues/);
+  assert.match(v.miss, /real issues are missed/);
   const z = verdicts({tp: 0, fp: 0, tn: 950, fn: 50}, params);
   assert.match(z.alarm, /No alarms/);
 });
