@@ -21,7 +21,7 @@ test('classifyTag agrees with the parser: a tag is recognised exactly when the p
   for(const t of forms){
     const needsBet = /^(if|unless)\b/i.test(t);
     const m = parse('NOW\n' + (needsBet ? 'Other [bet: retention]\n' : 'Other\n') + 'NEXT\nA [' + t + ']');
-    const warned = m.warnings.some(w => /^line 4:/.test(w) && !/nothing conditions on/.test(w));
+    const warned = m.warnings.some(w => /^line 4:/.test(w) && !/has no items that depend on it/.test(w));
     assert.equal(!!classifyTag(t), !warned, '[' + t + '] recognised=' + !!classifyTag(t) + ' warned=' + warned + ' ' + JSON.stringify(m.warnings));
   }
 });

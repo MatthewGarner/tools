@@ -39,7 +39,7 @@ test('review deck retains authored decisions, qualifications, alternatives and o
   }
   const svg=plan.pages.map(p=>p.svg).join('');
   for(const url of [base.claims[0].url,base.reviews[0].url,base.exhibits[0].url])assert.ok(svg.includes(`href="${url}"`),url);
-  assert.equal(plan.pages.filter(p=>p.section==='Alternatives').length,1,'normal comparison remains a single slide');
+  assert.equal(plan.pages.filter(p=>p.section==='Options').length,1,'normal comparison remains a single slide');
   assert.ok(!svg.includes('captured state'),'links are not labelled as verified captures');
 });
 test('long fields continue at fixed type size without losing source identity or text',()=>{

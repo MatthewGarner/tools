@@ -65,7 +65,7 @@ test('on a NON-time axis the token is not eaten — it stays in the title, and w
   const m = parse('NOW\nCore: Sync engine rewrite x3');
   assert.equal(m.items[0].title, 'Sync engine rewrite x3', 'kept verbatim');
   assert.equal(m.items[0].span, 1);
-  assert.match(m.warnings.join(' '), /spans need a time axis/);
+  assert.match(m.warnings.join(' '), /Spans need a time axis/);
 });
 
 test('a title genuinely ending in a number is untouched', () => {
@@ -118,7 +118,7 @@ test('a span in both places: the title-adjacent one wins and a soft warning says
   assert.equal(it.span, 2);
   assert.equal(it.note, 'some note');
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /^line 3: .*ignored x3/);
+  assert.match(m.warnings[0], /^line 3: .*ignores x3/);
 });
 
 test('without a time axis a trailing x2 after a note stays note text', () => {

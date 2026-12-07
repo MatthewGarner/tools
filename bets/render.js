@@ -364,7 +364,7 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
   if(!pf){
     body.push(txt(x0, y + 10, 'SIMULATED OUTCOMES · NOT AVAILABLE', 9, c.err,
       {weight: 700, tracking: '0.06em'}));
-    body.push(txt(x0, y + 28, 'No scoreable bets — correct invalid or missing stake, odds and payoff terms.',
+    body.push(txt(x0, y + 28, 'No scoreable bets. Correct invalid or missing stake, odds and payoff terms.',
       narrow ? 9 : 10, c.muted));
     return y + 38;
   }
@@ -562,7 +562,7 @@ function renderNarrow(model, sim, ctx){
       y += 16;
       }
       if(b.kill){
-        const killLines = measuredLines('fold if ' + b.kill.text + (b.kill.by ? ' — by ' + b.kill.by : ''), '10.5px ' + SANS, inner - 24, measure);
+        const killLines = measuredLines('fold if ' + b.kill.text + (b.kill.by ? ', by ' + b.kill.by : ''), '10.5px ' + SANS, inner - 24, measure);
         const kinner = killLines.map((line, i) => txt(pad + 12, y + 8 + i * 14, line, 10.5, c.muted)).join('');
         if(edit && !coarse) card.push(editTarget(kinner, {x: pad + 12, y: r2(y - 4), w: r2(inner - 24), h: killLines.length * 14 + 8, bg: c.bg},
           {kind: 'kill', line: b.kill.srcLine, raw: b.kill.text + (b.kill.by ? ' by ' + b.kill.by : '')}));

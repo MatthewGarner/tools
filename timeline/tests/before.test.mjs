@@ -42,7 +42,7 @@ test('warnings: a target that is not fixed names the way out', () => {
 });
 test('warnings: unknown, near-miss, several, itself, second, done, bad gap', () => {
   const base = 'today: 2027-02-01\nConference 2027-07-10 [fixed]\nConference two 2027-08-10 [fixed]\n';
-  assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Confrence]')[0], /no milestone called "Confrence" \(did you mean "Conference"\?\), so the deadline is ignored/);
+  assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Confrence]')[0], /no milestone called "Confrence"\. Write "Conference" instead\. The tool ignores the deadline/);
   assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conf]')[0], /"Conf" matches more than one milestone \(lines 2, 3\)/);
   assert.match(warnsOf(base + 'A 2027-05-01 .. 2027-06-01 [before: Conference] [before: Conference two]')[0], /more than one \[before:\]/);
   assert.match(warnsOf(base + 'A 2027-05-01 [done] [before: Conference]')[0], /does not apply to a \[done\]/);

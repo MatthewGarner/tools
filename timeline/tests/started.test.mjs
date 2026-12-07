@@ -32,7 +32,7 @@ test('contradictory start facts warn without rewriting forecasts, regardless of 
   const fixed = parse('Conference 2026-12-15 [fixed] [lead: 6w] [started: 2026-08-24]');
   assert.equal(fixed.items[0].started, null);
   assert.equal(fixed.items[0].leadDays, 42);
-  assert.match(fixed.warnings.join(' '), /external event — ignored/);
+  assert.match(fixed.warnings.join(' '), /external event\. The tool ignores it/);
 });
 
 test('calendar durations use actual start and the effective clock, never an inferred start or progress', () => {

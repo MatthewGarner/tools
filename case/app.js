@@ -68,7 +68,7 @@ function paint(){
   // Printing shows the current view, always on the light theme, at a fixed measure; the live preview stays untouched.
   $('printview').innerHTML=renderReview(model,{dark:false,measure,width:960},{});
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===model.view)));
-  $('addentry').textContent=model.view==='compare'?'Add alternative':model.view==='review'?'Record review':'Add reason';
+  $('addentry').textContent=model.view==='compare'?'Add option':model.view==='review'?'Record review':'Add reason';
   paintInspector();warnings();
   if(focusKey)[...$('preview').querySelectorAll('[data-kind]')].find(el=>el.dataset.kind+':'+el.dataset.id===focusKey)?.focus({preventScroll:true});
 }
@@ -86,7 +86,7 @@ function paintInspector(){
   if(model.verdict&&model.verdict!=='off'&&model.headline&&!$('focusdialog').open)html+=`<p class="fact-label">Authored verdict</p><p>${e(model.verdict)}</p>`;
   if(model.reconsider&&!$('focusdialog').open)html+=`<p class="fact-label">What changes the choice</p><p class="reconsider">${e(model.reconsider)}</p>`;
   if(item){
-    html+=`<div${model.reconsider?' class="rule"':''}><p class="fact-label">${kind==='option'?'Alternative':kind==='review'?'Dated review':'Selected reason'}</p><h2>${e(item.label)}</h2>`;
+    html+=`<div${model.reconsider?' class="rule"':''}><p class="fact-label">${kind==='option'?'Option':kind==='review'?'Dated review':'Selected reason'}</p><h2>${e(item.label)}</h2>`;
     if(kind==='claim'){
       html+=`<dl>${fact('Basis stated by the author',item.basis||'Not stated')}${fact('Qualification',item.qualification)}${fact('Still assumed',item.assumptions)}</dl>`;
       const ref=item.reference||{},p=item.planningContext||ref.planningContext;
@@ -101,7 +101,7 @@ function paintInspector(){
     html+='</div>';
   }
   if(model.owner||model.reviewBy)html+=`<dl class="rule">${fact('Decision owner',model.owner)}${fact('Review by',model.reviewBy)}</dl>`;
-  if(!html)html='<p class="fact-label">A decision worth keeping</p><h2>Make the basis visible.</h2><p>Add the choice, why you prefer it and what would make you reconsider.</p><button id="setupdecision">Edit decision</button>';
+  if(!html)html='<p class="fact-label">Decision</p><h2>No decision yet.</h2><p>Add the choice, the reason for it and what would change it.</p><button id="setupdecision">Edit decision</button>';
   $('inspector').innerHTML=html;
   $('editselected')?.addEventListener('click',()=>openEdit(kind,item));
   $('replaceselected')?.addEventListener('click',openReplacement);
@@ -124,7 +124,7 @@ $('resetaccent').addEventListener('click',()=>editor.setText(setConfig(editor.ge
 const fieldNames={config:['title','headline','verdict','question','status','decision','unresolved','owner','date','review-by','reconsider','constraints'],claim:['label','basis','detail','qualification','assumptions','url'],option:['label','value','requires','downside','reconsider'],review:['label','date','change','implication','decision','previous','url']};
 const labels={'review-by':'Review by',decision:'Authorisation / decision scope',unresolved:'Still unresolved',url:'Reference URL',previous:'Previous captured reference URL',requires:'What must be true',reconsider:'What changes the choice',basis:'Basis stated by the author',value:'Expected value / outcome'};
 function openEdit(kind,item){
-  editing={kind,item,source:editor.getText()};$('editheading').textContent=kind==='config'?'The decision':(item?'Edit ':'Add ')+(kind==='claim'?'reason':kind==='option'?'alternative':'review');
+  editing={kind,item,source:editor.getText()};$('editheading').textContent=kind==='config'?'The decision':(item?'Edit ':'Add ')+(kind==='claim'?'reason':kind==='option'?'option':'review');
   $('editfields').innerHTML=fieldNames[kind].map(key=>{
     const value=item?.[key==='review-by'?'reviewBy':key]||(key==='date'&&kind==='review'?new Date().toISOString().slice(0,10):'');
     const options=key==='basis'?['','judgement','assumption','observation','model']:key==='status'?['open','decided','parked']:null;
@@ -149,7 +149,7 @@ $('editform').addEventListener('submit',event=>{
   editor.setText(source);$('editdialog').close();status('Changes saved in source.');
 });
 function openReplacement(){$('replacementchange').value='';$('replacementimplication').value='';const {item}=current();replacement={item,source:editor.getText(),url:null};$('replacementurl').value='';$('referencecomparison').hidden=true;$('replaceerror').textContent='';$('replacedialog').showModal();}
-async function readableState(url){const ref=await inspectReference(url);if(!ref.safe)throw new Error('Use a safe suite URL or external HTTP(S) reference.');if(ref.kind==='external')return 'External reference — content is not captured.\n'+url;if(ref.capture!=='captured')throw new Error('The reference does not carry a readable model. Copy the full URL from the tool.');const state=await decodeHash(url.slice(url.indexOf('#')+1));return typeof state.t==='string'?state.t:JSON.stringify(state,null,2);}
+async function readableState(url){const ref=await inspectReference(url);if(!ref.safe)throw new Error('Use a safe suite URL or external HTTP(S) reference.');if(ref.kind==='external')return 'External reference. Content is not captured.\n'+url;if(ref.capture!=='captured')throw new Error('The reference does not carry a readable model. Copy the full URL from the tool.');const state=await decodeHash(url.slice(url.indexOf('#')+1));return typeof state.t==='string'?state.t:JSON.stringify(state,null,2);}
 $('comparereference').addEventListener('click',async()=>{try{const proposed=$('replacementurl').value.trim();replacement.url=null;const next=await readableState(proposed);let prior;try{prior=await readableState(replacement.item.url);}catch{prior='Previous reference has no readable captured state.\n'+replacement.item.url;}$('previousstate').value=prior;$('nextstate').value=next;replacement.url=proposed;$('referencecomparison').hidden=false;$('replaceerror').textContent='';}catch(error){$('replaceerror').textContent=error.message;$('referencecomparison').hidden=true;}});
 $('replacementurl').addEventListener('input',()=>{replacement.url=null;$('referencecomparison').hidden=true;});
 $('adoptreference').addEventListener('click',()=>{

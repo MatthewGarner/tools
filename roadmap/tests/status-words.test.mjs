@@ -36,7 +36,7 @@ test('every existing alias still reads, and an unknown word still warns as befor
   for(const [tag, status] of [['done','done'],['shipped','done'],['doing','doing'],['in-progress','doing'],['wip','doing'],['started','doing'],['risk','risk'],['at-risk','risk'],['blocked','blocked'],['stuck','blocked']])
     assert.equal(one(tag).items[0].status, status, tag);
   assert.deepEqual(one('maybe').warnings,
-    ['line 2: unknown status [maybe] — ignored (use done / doing / risk / blocked)']);
+    ['line 2: unknown status [maybe]. The tool ignores it. Use done, doing, risk or blocked.']);
 });
 
 test('isStatusWord covers real and quiet words, nothing else', () => {

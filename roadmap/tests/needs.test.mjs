@@ -41,33 +41,33 @@ test('an exact title wins over a longer title that merely starts with it', () =>
 test('a reference that matches nothing warns, with a did-you-mean within edit distance 2', () => {
   const m = parse('NOW\nSync engine rewrite\nNEXT\nOffline [needs: Sync engin rewrit]');
   assert.deepEqual(m.items[1].needs, []);
-  assert.deepEqual(m.warnings, ['line 4: no item titled "Sync engin rewrit" — did you mean "Sync engine rewrite"? — need ignored']);
+  assert.deepEqual(m.warnings, ['line 4: no item titled "Sync engin rewrit". Write "Sync engine rewrite" instead. The tool ignores the need']);
   assert.deepEqual(m.items[1].needRefs, ['Sync engin rewrit'], 'the written reference stays, so an edit can show it');
 });
 
 test('a reference too far from every title warns without a suggestion', () => {
   const m = parse('NOW\nSync engine rewrite\nNEXT\nOffline [needs: Licensing]');
-  assert.deepEqual(m.warnings, ['line 4: no item titled "Licensing" — need ignored']);
+  assert.deepEqual(m.warnings, ['line 4: no item titled "Licensing". The tool ignores the need']);
 });
 
 test('a reference matching several items is ambiguous and links to none', () => {
   const dup = parse('NOW\nSync\nSync\nNEXT\nOffline [needs: Sync]');
   assert.deepEqual(dup.items[2].needs, []);
-  assert.deepEqual(dup.warnings, ['line 5: "Sync" matches more than one item (lines 2, 3) — need ignored']);
+  assert.deepEqual(dup.warnings, ['line 5: "Sync" matches more than one item (lines 2, 3). The tool ignores the need']);
   const pre = parse('NOW\nSync engine\nSync client\nNEXT\nOffline [needs: Sync]');
   assert.deepEqual(pre.items[2].needs, []);
-  assert.deepEqual(pre.warnings, ['line 5: "Sync" matches more than one item (lines 2, 3) — need ignored']);
+  assert.deepEqual(pre.warnings, ['line 5: "Sync" matches more than one item (lines 2, 3). The tool ignores the need']);
 });
 
 test('an item that needs itself warns and links to nothing', () => {
   const m = parse('NOW\nSync engine rewrite [needs: Sync engine rewrite]');
   assert.deepEqual(m.items[0].needs, []);
-  assert.deepEqual(m.warnings, ['line 2: "Sync engine rewrite" needs itself — need ignored']);
+  assert.deepEqual(m.warnings, ['line 2: "Sync engine rewrite" needs itself. The tool ignores the need']);
 });
 
 test('a cycle is named once; its links still show but read unresolved for ordering', () => {
   const m = parse('NOW\nA [needs: B]\nNEXT\nB [needs: A]');
-  assert.deepEqual(m.warnings, ['line 2: "A" sits in a needs cycle (A → B → A) — those links read unresolved']);
+  assert.deepEqual(m.warnings, ['line 2: "A" sits in a needs cycle (A → B → A). The tool treats those links as unresolved']);
   assert.ok(m.items[0].needs[0].cycle && m.items[1].needs[0].cycle);
 });
 
@@ -88,12 +88,12 @@ test('an item in an earlier column than what it needs warns; the same column is 
 test('the near-miss [needs Title] (missing colon) warns like [bet x] does', () => {
   const m = parse('NOW\nSync\nNEXT\nOffline [needs Sync]');
   assert.deepEqual(m.items[1].needs, []);
-  assert.deepEqual(m.warnings, ['line 4: [needs Sync] — did you mean "[needs: Sync]"? — ignored']);
+  assert.deepEqual(m.warnings, ['line 4: [needs Sync]. Write "[needs: Sync]" instead. The tool ignores it']);
 });
 
 test('an empty [needs:] names nothing and says so', () => {
   const m = parse('NOW\nOffline [needs:]');
-  assert.deepEqual(m.warnings, ['line 2: [needs:] names no item — like [needs: Sync engine rewrite] — ignored']);
+  assert.deepEqual(m.warnings, ['line 2: [needs:] names no item. Example: [needs: Sync engine rewrite]. The tool ignores it']);
 });
 
 test('a status word is never mistaken for a needs tag, nor a needs title for a status', () => {
@@ -114,7 +114,7 @@ test('worlds: a needed item dropped by its bet keeps the tag, and the warning sa
   const m = parse('NOW\nCore: Base [bet: base lost]\nNEXT\nCore: Extra [if base]\nCore: Thing [needs: Extra]');
   assert.equal(m.items[1].worldState, 'dropped');
   assert.deepEqual(titles(m.items[2].needs), ['Extra']);
-  assert.deepEqual(m.warnings, ['line 5: "Thing" needs "Extra", which never runs — it is not needed under its condition ("base")']);
+  assert.deepEqual(m.warnings, ['line 5: "Thing" needs "Extra", which never runs. It is not needed under its condition ("base")']);
   const item = m.items[2];
   assert.equal(item.worldState, null, 'the dependent is not dropped by this');
 });

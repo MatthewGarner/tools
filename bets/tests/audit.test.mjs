@@ -115,12 +115,12 @@ test('BT-7 inputs print as written and the edit field is prefilled with the auth
 test('BT-8 concentration: none for one bet, every bet over the line named, "one bet" only for exactly one', () => {
   const one = simulate(parse(STARTER));
   assert.equal(one.concentration, null);
-  assert.doesNotMatch(board(STARTER), /carries the book/);
+  assert.doesNotMatch(board(STARTER), / is \d+% of total stake/);
   const two = board('G\n  A: stake 50, odds 50%, payoff 120\n  B: stake 50, odds 50%, payoff 120');
   assert.match(two, /A \(50%\) and B \(50%\) each carry 40% or more of total stake/);
-  assert.doesNotMatch(two, /one bet carries the book/);
+  assert.doesNotMatch(two, / is \d+% of total stake/);
   const lone = board('G\n  A: stake 80, odds 50%, payoff 120\n  B: stake 10, odds 50%, payoff 120\n  C: stake 10, odds 50%, payoff 120');
-  assert.match(lone, /A is 80% of total stake — one bet carries the book/);
+  assert.match(lone, /A is 80% of total stake\./);
   const md = markdown(parse('G\n  A: stake 50, odds 50%, payoff 120\n  B: stake 50, odds 50%, payoff 120'),
     simulate(parse('G\n  A: stake 50, odds 50%, payoff 120\n  B: stake 50, odds 50%, payoff 120')), '');
   assert.match(md, /A \(50%\), B \(50%\) each carry 40% or more/);

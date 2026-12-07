@@ -44,10 +44,10 @@ test('today line present and labelled; lanes render as bands', () => {
    with the remaining operational bits as the muted supporting line. */
 test('verdict: next milestone up leads, widest whisker supports, P50 date is the figure', () => {
   const v = timelineVerdict(parse(DOC), ctx.today);
-  assert.equal(v.line, 'Next up: Connection offer — P50 Aug 2026, could slip to Oct 2026.');
+  assert.equal(v.line, 'Next up: Connection offer, P50 Aug 2026, can slip to Oct 2026.');
   assert.equal(v.fig, 'Aug 2026');
   assert.ok(v.line.includes(v.fig), 'the figure must appear verbatim in the line');
-  assert.match(v.rest, /^Widest whisker: Energisation — 15 weeks between P50 and P90\.$/);
+  assert.match(v.rest, /^Widest whisker: Energisation, 15 weeks between P50 and P90\.$/);
 });
 
 test('authored conclusions remain visible while automatic analysis stays separate', () => {
@@ -56,7 +56,7 @@ test('authored conclusions remain visible while automatic analysis stays separat
 
 test('readout: a same-month range switches to day grain instead of repeating the month', () => {
   const v = timelineVerdict(parse('X 2026-08-14 .. 2026-08-28'), ctx.today);
-  assert.equal(v.line, 'Next up: X — P50 14 Aug 2026, could slip to 28 Aug 2026.');
+  assert.equal(v.line, 'Next up: X, P50 14 Aug 2026, can slip to 28 Aug 2026.');
   assert.equal(v.fig, '14 Aug 2026');
 });
 
@@ -156,7 +156,7 @@ test('aggregate analysis counts ranged lanes rather than every lane', () => {
 test('stale-lane flag: a fitted lane past its P90 is named in the prose form only (a)', () => {
   // today 2026-07-06: A finished 2026-01..2026-03 (P90 past) and is still open; B is ahead
   const doc = 'title: Stale\nA: Finish 2026-01 .. 2026-03\nB: Launch 2026-11 .. 2027-02';
-  assert.match(timelineReadout(parse(doc), ctx.today), /1 lane past its P90 — re-estimate it/);
+  assert.match(timelineReadout(parse(doc), ctx.today), /1 lane past its P90: re-estimate it/);
   assert.doesNotMatch(render(parse(doc), ctx), /past its P90/);   // short stays terse (the whisker shows it)
 });
 
@@ -240,7 +240,7 @@ test('a long fixed label survives whole — the 6b verdict wraps, so nothing is 
 test('the non-deadline merge sentence is untouched', () => {
   const t = rd(MERGE);
   assert.match(t, /^Merge risk: 3 ranged lanes must all land by /);
-  assert.match(t, /even the last is a coin flip/);
+  assert.match(t, /The last lane has a 50% chance/);
 });
 
 test('a blown deadline is named, not silently dropped', () => {
@@ -259,12 +259,12 @@ test('one ranged lane + a deadline gets a sentence, not silence', () => {
   const t = rd('today: 2026-07-06\nGrid: Energisation 2027-02 .. 2027-06\n' +
     'Ofgem decision 2027-04-01 [fixed]');
   assert.match(t, /Grid clears the fixed Ofgem decision \(1 Apr 2027\)/);
-  assert.match(t, /one lane, a planning estimate\./);
+  assert.match(t, /This is one lane and a planning estimate\./);
 });
 
 test('"Next up" on a fixed item says fixed, not P50', () => {
   const t = rd('today: 2026-07-06\nOfgem decision 2026-09-01 [fixed]');
-  assert.match(t, /Next up: Ofgem decision — fixed 1 Sep 2026\./);
+  assert.match(t, /Next up: Ofgem decision, fixed 1 Sep 2026\./);
   assert.doesNotMatch(t, /P50/);
 });
 

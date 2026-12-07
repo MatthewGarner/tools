@@ -132,7 +132,7 @@ test('Spotlight retains the full root-first dependency chain for conditional wor
   const m=parse('style: focus\nNOW\nRoot [bet: root won]\nGate [bet: gate] [if root]\nRider [if gate]');
   assert.equal(betChain(m,m.items[2]).length,2);
   const text=visible(renderChapter(m,ctx));
-  assert.match(text,/Hinges on/i);assert.match(text,/root.*paid off/i);assert.match(text,/gate.*open/i);
+  assert.match(text,/Depends on/i);assert.match(text,/root.*paid off/i);assert.match(text,/gate.*open/i);
 });
 
 test('linked and ghost items preserve safe links without inventing ghost edit targets',()=>{

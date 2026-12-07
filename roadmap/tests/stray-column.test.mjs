@@ -43,5 +43,5 @@ test('silent for a title that merely starts with a period word, and for a lane-p
 test('does not double up with the near-miss column warning', () => {
   const m = parse('Now\nNext\nSearch\nNex:\nLater');
   assert.equal(stray(m).length, 0);
-  assert.equal(m.warnings.filter(w => w.includes('did you mean "Next"')).length, 1);
+  assert.equal(m.warnings.filter(w => w.includes('Write "Next"')).length, 1);
 });

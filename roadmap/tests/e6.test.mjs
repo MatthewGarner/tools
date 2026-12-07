@@ -50,14 +50,14 @@ test('betChain: resolved states — paid off / didn\'t pay off / never ran', () 
   const lost = parse('title: T\nNOW\nCore: Root [bet: reminders lost]\nNEXT\nCore: Rider [unless reminders]');
   // unless-of-lost is LIVE (worldState null), but betChain reads the bet's OWN
   // effective regardless of the caller's when — still exercises the state map.
-  assert.equal(betChain(lost, lost.items.find(i => i.title === 'Rider'))[0].state, "didn't pay off");
+  assert.equal(betChain(lost, lost.items.find(i => i.title === 'Rider'))[0].state, 'did not pay off');
   // moot: root lost drops Gate ([if root]); Gate's own bet "gate" never gets
   // a chance to run — Rider's chain names it "never ran", and continues past
   // it to root's own "didn't pay off".
   const moot = parse('title: T\nNOW\nCore: Root [bet: root lost]\nCore: Gate [bet: gate] [if root]\nCore: Rider [if gate]');
   const chain = betChain(moot, moot.items.find(i => i.title === 'Rider'));
   assert.deepEqual(chain, [
-    {name: 'root', display: 'root', when: 'if', state: "didn't pay off"},
+    {name: 'root', display: 'root', when: 'if', state: 'did not pay off'},
     {name: 'gate', display: 'gate', when: 'if', state: 'never ran'},
   ]);
 });

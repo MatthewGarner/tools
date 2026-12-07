@@ -28,9 +28,9 @@ function uniqueFig(pre, shown, post, fig){
 const notCountedTail = n => n ? ' \u00b7 ' + n + ' single-date lane' + (n > 1 ? 's' : '') + ' not counted' : '';
 /* a lane whose open work all has other work coming after it: counted through that work */
 const coveredTail = list => (list || []).map(c => ' \u00b7 ' + c.name + ' counted through ' + (c.through.join(' and ') || 'later work')).join('');
-const sharedTail = shared => shared ? ' \u00b7 two lanes wait on the same open work, so they are not independent and this figure is a floor' : '';
+const sharedTail = shared => shared ? ' \u00b7 two lanes wait on the same open work, so they are not independent. This figure is a lower bound' : '';
 const staleTailOf = n => n ? ' \u00b7 ' + n + (n > 1
-  ? ' lanes past their P90 — re-estimate them' : ' lane past its P90 — re-estimate it') : '';
+  ? ' lanes past their P90: re-estimate them' : ' lane past its P90: re-estimate it') : '';
 
 /* plain-text mirror of the SVG's "one quotable line" readout — the HTML text
    app.js shows next to the diagram. Pure; same inputs render() itself uses. */
@@ -54,7 +54,7 @@ function restParts(model, today){
   if(fits.lanes.length && fits.lanes.every(l => l.p50 <= today)){
     const n = fits.lanes.length, past = fits.stale;
     parts.push({text: (n === 1 ? 'The ranged lane has reached its P50 finish and is still open' : 'All ' + n + ' ranged lanes have reached their P50 finish and are still open') +
-      ' (' + (past ? (n === 1 ? 'past its P90' : past + ' past their P90') : 'not yet past ' + (n === 1 ? 'its' : 'their') + ' P90') + ') — ' + (n === 1 ? 'it needs' : 'they need') + ' new dates.',
+      ' (' + (past ? (n === 1 ? 'past its P90' : past + ' past their P90') : 'not yet past ' + (n === 1 ? 'its' : 'their') + ' P90') + '). ' + (n === 1 ? 'It needs' : 'They need') + ' new dates.',
       fig: 'still open'});
   }
   /* one ranged lane + a deadline: mergeBias stays silent (there is no MERGE), but
@@ -62,7 +62,7 @@ function restParts(model, today){
   const lvd = laneVsDeadline(model, today);
   if(lvd){
     const pre = lvd.name + ' clears the fixed ' + lvd.deadline.label + ' (' + fmtQuoted(lvd.deadline.day, lvd.deadline.bareMonth) + ') ';
-    const shown = approx(pc(lvd.p)), post = ' — one lane, a planning estimate.' + notCountedTail(lvd.excludedSingle) + coveredTail(lvd.covered) + staleTailOf(lvd.stale);
+    const shown = approx(pc(lvd.p)), post = '. This is one lane and a planning estimate.' + notCountedTail(lvd.excludedSingle) + coveredTail(lvd.covered) + staleTailOf(lvd.stale);
     parts.push({text: pre + shown + post, fig: uniqueFig(pre, shown, post, pc(lvd.p))});
   }
   if(upcoming){
@@ -70,14 +70,14 @@ function restParts(model, today){
     const g = {month: !sameMonth};
     // where the sentence already prints the month form a bare month is just that month; "mid-" only stands in for a day
     const q = end => upcoming.month?.[end] && !g.month ? fmtQuoted(upcoming[end], true) : fmtDay(upcoming[end], g);
-    parts.push({text: 'Next up: ' + upcoming.label + ' — ' + (upcoming.status === 'fixed'
+    parts.push({text: 'Next up: ' + upcoming.label + ', ' + (upcoming.status === 'fixed'
       ? 'fixed ' + q('p50')                             // no distribution: "P50" would be a lie
       : 'P50 ' + q('p50') +
-        (upcoming.single ? '' : ', could slip to ' + q('p90'))) + '.',
+        (upcoming.single ? '' : ', can slip to ' + q('p90'))) + '.',
       fig: q('p50')});
   }
   if(widest && (widest.p90 - widest.p50) >= 7)
-    parts.push({text: 'Widest whisker: ' + widest.label + ' — ' + duration(widest.p90 - widest.p50) +
+    parts.push({text: 'Widest whisker: ' + widest.label + ', ' + duration(widest.p90 - widest.p50) +
       ' between P50 and P90.', fig: duration(widest.p90 - widest.p50)});
   return parts;
 }
@@ -109,8 +109,8 @@ function mergeCopy(mb){
     // disclose the editorial choice: [fixed] certifies the DATE, not that it binds
     const multi = d.count > 1 ? ' \u00b7 measured against the latest of ' + d.count + ' fixed dates' : '';
     const full = 'Fixed date: ' + d.label + ', ' + fmtQuoted(d.day, d.bareMonth) + '. All ' + mb.rangedLanes +
-      ' ranged lanes clear it together ' + pStr + ' — ' + conf +
-      '. A planning estimate: correlated lanes beat it, fat late tails undercut it.' +
+      ' ranged lanes clear it together ' + pStr + '. ' + conf +
+      '. This is a planning estimate. Correlated lanes make the true chance higher. Long late tails make it lower.' +
       tail + staleTail + multi;
     /* short is the in-chart form. It used to clip the label at 30 chars because the
        row was ONE non-wrapping <text>; the Swiss 6b verdict block wraps, so the whole
@@ -118,7 +118,7 @@ function mergeCopy(mb){
     const shortConf = gap > 0 ? '80% needs ' + fmtDay(mb.d80) + ' (' + duration(gap) + ' past it)'
       : gap < 0 ? '80% lands ' + fmtDay(mb.d80) + ' (' + duration(gap) + ' inside it)'
       : '80% lands on the deadline day';
-    const pre = 'Fixed: ' + d.label + ' ' + fmtQuoted(d.day, d.bareMonth) + ' — ' + mb.rangedLanes + ' ranged lanes clear it ';
+    const pre = 'Fixed: ' + d.label + ' ' + fmtQuoted(d.day, d.bareMonth) + '. ' + mb.rangedLanes + ' ranged lanes clear it ';
     const post = '; ' + shortConf + '.';
     return {full, short: pre + pStr + post, fig: uniqueFig(pre, pStr, post, pAll), brief: pre + pStr + '.'};
   }
@@ -129,12 +129,12 @@ function mergeCopy(mb){
     ? ' \u00b7 fixed ' + mb.passed.label + ' passed ' + duration(mb.passed.agoDays) + ' ago' : '';
   const laterStr = duration(mb.d80 - mb.byDate);
   const full = 'Merge risk: ' + mb.rangedLanes + ' ranged lanes must all land by ' + fmtQuoted(mb.byDate, mb.byMonth) +
-    ' — even the last is a coin flip, so together ' + pAll + '. For 80% joint confidence, promise ' +
-    fmtDay(mb.d80) + ' (+' + laterStr + '). A planning estimate: correlated lanes beat it, fat late tails undercut it.' + tail + staleTail + passedTail;
+    '. The last lane has a 50% chance, so together ' + pAll + '. For 80% joint confidence, promise ' +
+    fmtDay(mb.d80) + ' (+' + laterStr + '). This is a planning estimate. Correlated lanes make the true chance higher. Long late tails make it lower.' + tail + staleTail + passedTail;
   // short is the in-chart form: "all N ranged lanes" (the chart may show more, single-date
   // ones aren't in the joint); drop the ≈ when the value is already an inequality.
   const pre = 'Merge risk: all ' + mb.rangedLanes + ' ranged lanes by ' + fmtQuoted(mb.byDate, mb.byMonth) + ' ';
-  const shown = approx(pAll), post = ' — 80% needs ' + fmtDay(mb.d80) + ' (+' + laterStr + ').';
+  const shown = approx(pAll), post = '. 80% needs ' + fmtDay(mb.d80) + ' (+' + laterStr + ').';
   return {full, short: pre + shown + post, fig: uniqueFig(pre, shown, post, pAll), brief: pre + shown + '.'};
 }
 

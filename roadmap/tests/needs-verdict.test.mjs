@@ -19,9 +19,9 @@ test('at risk reads "at risk"; one waiter is singular', () => {
 
 test('with several flagged needs, the one with most dependents speaks and the others are counted', () => {
   const r = v('NOW\nSync [risk]\nLicence [blocked]\nStore [blocked]\nNEXT\nA [needs: Licence]\nB [needs: Sync]\nC [needs: Sync]\nD [needs: Store]');
-  assert.equal(r.line, '2 items wait on Sync, which is at risk — 2 other flagged items also hold up work.');
+  assert.equal(r.line, '2 items wait on Sync, which is at risk. 2 other flagged items also hold up work.');
   const one = v('NOW\nSync [risk]\nLicence [blocked]\nNEXT\nA [needs: Licence]\nB [needs: Sync]\nC [needs: Sync]');
-  assert.equal(one.line, '2 items wait on Sync, which is at risk — 1 other flagged item also holds up work.');
+  assert.equal(one.line, '2 items wait on Sync, which is at risk. 1 other flagged item also holds up work.');
 });
 
 test('a tie on dependents goes to the earlier line', () => {
@@ -61,7 +61,7 @@ test('an authored verdict: still wins, exactly as before', () => {
 });
 
 test('a document with no needs gets exactly the verdict it got before', () => {
-  assert.equal(v('NOW\nA [blocked]\nB\nNEXT\nC').line, '1 of 2 items in Now is flagged — the risk sits inside what you\'ve already committed.');
-  assert.equal(v('NOW\nA\nB\nNEXT\nC').line, '2 of 3 items sit in Now — the rest is shaped, not committed.');
+  assert.equal(v('NOW\nA [blocked]\nB\nNEXT\nC').line, '1 of 2 items in Now is flagged. The risk is in committed work.');
+  assert.equal(v('NOW\nA\nB\nNEXT\nC').line, '2 of 3 items sit in Now. The other items are shaped, not committed.');
   assert.equal(v('NOW\nA [doing] [needs: A]').line.includes('wait'), false, 'a self-need is ignored');
 });

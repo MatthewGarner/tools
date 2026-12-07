@@ -33,7 +33,7 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
   if(m.question) out.push('**Question:** ' + text(m.question), '');
   if(m.decision) out.push('## Decision and its scope', '', text(m.decision), '');
   if(m.options.length){
-    out.push('## Alternatives', '');
+    out.push('## Options', '');
     for(const o of m.options){
       out.push('### ' + text(o.label), '');
       for(const [label, key] of [['Expected value or outcome', 'value'], ['What it requires', 'requires'], ['Main downside', 'downside'], ['What would change the choice', 'reconsider']])

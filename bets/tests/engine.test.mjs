@@ -123,7 +123,7 @@ test('all-invalid portfolio makes both outcome scenarios explicitly unavailable'
   assert.equal(s.scenarios.shared, null);
   assert.equal(s.concentration, null);
   assert.equal(scenarioReading(s, 'shared').available, false);
-  assert.match(markdown(m, s), /Not available — no scoreable bets/);
+  assert.match(markdown(m, s), /Not available\. No scoreable bets/);
   assert.doesNotMatch(markdown(m, s), /P\(loses money\).*0%/);
 });
 
@@ -192,8 +192,8 @@ test('markdown carries the honest table, paired assumptions and Median outcome t
   assert.match(md, /EV P10–P90 \(P50\)/);
   assert.match(md, /flips stop landing/);
   assert.match(md, /Concentration:/);
-  assert.match(md, /Only realised win\/loss outcomes share one common draw/);
-  assert.match(md, /ranges remain independently sampled/);
+  assert.match(md, /Only realised win and loss outcomes share one common draw/);
+  assert.match(md, /ranges are sampled independently/);
   assert.match(md, /Median outcome/);
   assert.match(md, /\[Open in bets\]\(https:\/\/x\/bets\/#abc\)/);
   assert.doesNotMatch(md, /net EV/i);

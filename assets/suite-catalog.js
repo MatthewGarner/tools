@@ -34,8 +34,8 @@ const jobOf = Object.fromEntries(Object.entries(JOBS).flatMap(([job, { order }])
 const FEATURED = { 'product:fermi': 1, 'product:rank': 2, 'product:roadmap': 3, 'product:premortem': 4, 'product:case': 5, 'product:flow': 1, 'product:alarm': 2 };
 
 const product = [
-  ['roadmap', 'Roadmap', 'Arrange work across now, next and later, set WIP limits, and export the plan.', 'artefact', 'planning priorities portfolio'],
-  ['timeline', 'Timeline', 'Map milestones, uncertainty ranges and dependencies; compare how the plan has moved.', 'artefact', 'planning dates p50 p90 risk'],
+  ['roadmap', 'Roadmap', 'Arrange work across now, next and later, set WIP limits and export the plan.', 'artefact', 'planning priorities portfolio'],
+  ['timeline', 'Timeline', 'Map milestones, uncertainty ranges and dependencies. Compare how the plan has moved.', 'artefact', 'planning dates p50 p90 risk'],
   ['bets', 'Bets', 'Compare stakes, odds and payoffs across a portfolio of bets.', 'artefact', 'probability expected value concentration'],
   ['rank', 'Rank', 'Rank options against weighted criteria and see whether the order survives uncertainty.', 'calculator', 'prioritisation priorities decision sensitivity'],
   ['duel', 'Duel', 'Compare options in pairs when the list is too long to rank at once.', 'workshop', 'prioritisation priorities pairwise'],
@@ -51,7 +51,7 @@ const product = [
   ['signal-vs-noise', 'Signal vs noise', 'Respond to results that change at random and see how your actions add variation.', 'model', 'deming tampering regression mean'],
   ['paths', 'Paths', 'Map the questions inside a plan, what their answers buy and what happens either way.', 'artefact', 'decision learning uncertainty options'],
   ['proxy', 'Proxy Hunt', 'Stress-test whether pressure on a metric can harm the outcomes it is meant to serve.', 'artefact', 'measurement incentives goodhart'],
-  ['case', 'Case file', 'Bring tool links, a decision question and a verdict together in one case.', 'binder', 'evidence decision exhibits'],
+  ['case', 'Case file', 'Collect tool links, a decision question and a verdict in one case.', 'binder', 'evidence decision exhibits'],
 ].map(([route, title, description, type, keywords]) => {
   const id = `product:${route}`;
   return { id, route, title, description, type, keywords, domains: ['alarm','flow','signal-vs-noise','why','wardley'].includes(route)?['product','systems']:['product'], maturity: 'established', status: 'active', source: 'product',
