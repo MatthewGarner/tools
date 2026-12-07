@@ -1,7 +1,7 @@
 {
   "name": "Matthew Garner \u2014 tools to think with",
   "short_name": "Tools Lab",
-  "description": "Interactive tools for product work, energy and thinking through uncertain situations.",
+  "description": "Interactive tools for product work, energy and decisions under uncertainty.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
