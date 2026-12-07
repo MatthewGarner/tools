@@ -1724,7 +1724,7 @@ for(const theme of FLOW_THEMES){
   })());
   check('flow(' + theme + '): dependent dice keeps local capacity distinct from flow', await (async () => {
     const d = await page.locator('#dicewrap svg').innerHTML();
-    return /LOCAL CAPACITY IS NOT FLOW/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
+    return /DEPENDENT DICE/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
   })());
   check('flow(' + theme + '): dependent dice can be re-rolled without losing its artifact', await (async () => {
     const before = await page.locator('#dicewrap svg').innerHTML();

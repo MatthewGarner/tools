@@ -11,7 +11,7 @@ import {wireExports} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../assets/schedule.js';
-import {paintMetrics, wireCopyTap} from '../assets/verdict.js';
+import {wireCopyTap} from '../assets/verdict.js';
 import {queueMotionAllowed, queueTime, flowHashState} from './motion-runtime.js';
 
 const $ = id => document.getElementById(id);
@@ -81,11 +81,11 @@ function econParams(){
 function coreTransfer(result, p, knee){
   if(!result.stable)
     return 'Next experiment: lower intake below about ' + result.throughputPerWeek.toFixed(1) +
-      ' items/week before adjusting WIP; this queue is growing faster than it can finish.';
+      ' items/week. Do this before you change the WIP limit. The queue grows faster than the team finishes items.';
   if(p.wipLimit === knee)
-    return 'Next experiment: hold WIP at ' + knee + ' and make one item smaller; compare waiting time before adding people.';
-  return 'Next experiment: hold demand steady and move WIP toward ' + knee +
-    '; compare waiting time with this run before changing team size.';
+    return 'Next experiment: hold WIP at ' + knee + ' and make one item smaller. Compare the waiting time before you add people.';
+  return 'Next experiment: keep demand steady and move WIP toward ' + knee +
+    '. Compare the waiting time with this run before you change the team size.';
 }
 
 function syncOutputs(){
@@ -122,15 +122,6 @@ function doRefresh(){
   readoutPaint(renderReadout(result, lastSweep, lastKnee, p, {...ctx, copyTap: true, width: Math.min(860, $('verdictwrap').clientWidth || 860)}), REVEAL);
   lastSvg = svg;
   $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
-  /* Swiss 6b: the VERDICT lives inside the readout SVG (one per page); the page
-     carries the kicker + this metrics row, painted from the same params/result
-     the artefact renders from, on the existing debounced/rAF refresh. */
-  paintMetrics($('metrics'), 'Flow check', [
-    'Demand ' + p.demandPerWeek + '/week',
-    p.wipLimit >= NO_LIMIT ? 'No WIP limit' : 'WIP limit ' + p.wipLimit,
-    'Team busy ' + Math.round(result.utilisation * 100) + '%',
-  ]);
-
   lastEcon = batchEconomics(econParams());
   const batchSvg = renderBatch(lastEcon, econParams(), ctx);
   if(batchSvg !== lastBatchSvg){ $('batchwrap').innerHTML = batchSvg; lastBatchSvg = batchSvg; }
@@ -241,7 +232,7 @@ function restartAnim(result){
   const note = $('animnote');
   if(reducedMotion.matches || !result.events){
     animState = null;
-    note.textContent = 'motion off — steady-state averages shown';
+    note.textContent = 'Motion is off. Steady-state averages are shown.';
     $('cbacklog').textContent = !result.stable
       ? '+' + result.backlogSlopePerWeek.toFixed(1) + '/wk'
       : (result.utilisation > 0.95 ? '↑' : '~0');
@@ -253,7 +244,7 @@ function restartAnim(result){
   const tEnd = result.events.length ? result.events[result.events.length - 1].t : 0;
   const windowDays = 18 * WEEK;
   animState = {items: buildTimeline(result.events), t0: Math.max(0, tEnd - windowDays), t1: tEnd};
-  note.textContent = 'the last ' + Math.round(windowDays / WEEK) + ' simulated weeks · replay pauses off screen';
+  note.textContent = 'Last ' + Math.round(windowDays / WEEK) + ' simulated weeks. The replay pauses when off screen.';
   startAnim();
 }
 
@@ -372,7 +363,7 @@ $('copydoc').addEventListener('click', async () => {
     {econ: lastEcon, triage: lastTriage, initialBacklog: +$('backlog').value,
       expedite: lastExpedite, dice: lastDice});
   try{ await navigator.clipboard.writeText(md); flash('copydoc', 'Copied'); }
-  catch(e){ prompt('Copy this:', md); }
+  catch(e){ prompt('Copy this text:', md); }
 });
 function flash(id, msg){
   const b = $(id), was = b.textContent;

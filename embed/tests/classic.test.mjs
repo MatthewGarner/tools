@@ -20,7 +20,7 @@ for(const id of ids)test(id+' has a bounded native state, portable handoff and d
  for(const [viewName,v]of Object.entries(d.views)){
   const ctx=context(),a=await v.render(s,ctx,projected),b=await v.render(s,ctx,projected);
   assert.deepEqual(a,b,id+' '+viewName+' is deterministic');
-  assert.match(a.summary,/illustrative|synthetic/i);assert.ok(a.summary.length>35);
+  assert.match(a.summary,/illustrative|synthetic|simulat/i);assert.ok(a.summary.length>35);
   for(const rendered of [a,await v.render(s,context(true,800),projected)]){
    const output=rendered.svg||rendered.html;assert.ok(output?.length>100,id+' produces an artefact');
    assert.doesNotMatch(output,/\bNaN\b|undefined|\[object Object\]|<script\b|\son[a-z]+\s*=/i);

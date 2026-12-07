@@ -87,7 +87,7 @@ test('readoutVerdictParts: the figure is the average calendar time, and it opens
   const {result} = rig(healthy);
   const {line, fig} = readoutVerdictParts(result);
   assert.match(fig, /^[\d.]+ days?$/, 'figure is the lead-time mean, got ' + fig);
-  assert.ok(line.startsWith('The average item takes ' + fig + ' —'));
+  assert.ok(line.startsWith('The average item takes ' + fig + ':'));
   assert.equal(line.indexOf(fig), line.lastIndexOf(fig), 'the figure appears exactly once in the line');
   assert.ok(readoutVerdict(result).startsWith(line), 'the plain mirror opens with the same sentence');
 });
