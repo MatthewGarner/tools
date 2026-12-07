@@ -15,11 +15,11 @@ export function registerFlexibilityTools(api,{documentRef=globalThis.document,na
   if(typeof context?.registerTool!=='function')return ()=>{};
   const lifecycle=new AbortController();
   const definitions=[{
-    name:'flexibility_read_state',title:'Read the visible battery day',description:'Read the same revealed prices, current offers, firm promises and feasible dispatch range shown in the operating-day experiment. Only the declared information condition is included: current prices alone, or the explicitly announced next-hour price. Later prices and offers are excluded.',
+    name:'flexibility_read_state',title:'Read the visible battery day',description:'Read the revealed prices, current offers, firm promises and feasible output range shown on the page. The result holds only the selected information: the current price, or the current price and the announced next-hour price. Later prices and offers are not included.',
     inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:false},
     execute(input){keys(input,[]);return api.getState();}
   },{
-    name:'flexibility_stage_or_commit_hour',title:'Stage decisions or commit this hour',description:'Stage replaces current tentative offer selections and/or battery dispatch, without advancing time. Commit makes the staged promises firm, settles this hour and reveals the next price. Read state first; only current visible offers and feasible dispatch are accepted. Cannot stage changes during a fixed-policy replay.',
+    name:'flexibility_stage_or_commit_hour',title:'Stage decisions or commit this hour',description:'Stage replaces the selected offers or the battery output, or both. It does not advance time. Commit makes the staged promises firm, settles this hour and reveals the next price. Read the state first. The tool accepts only visible offers and a feasible output. Staging is not possible during a policy replay.',
     inputSchema:{type:'object',properties:{action:{type:'string',enum:['stage','commit']},acceptedOfferIds:{type:'array',items:{type:'string',minLength:1},uniqueItems:true},dispatchMW:{type:'number',minimum:-4,maximum:4}},required:['action'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},
     execute(input){const action=validateAction(input);if(action.action==='commit')api.advance();else api.configure(action);return api.getState();}
   }];
