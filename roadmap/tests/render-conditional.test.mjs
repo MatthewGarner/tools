@@ -41,13 +41,13 @@ test('cardTag: bet-open / cond / dropped / moot wording', () => {
 
   const won = parse(RESOLVED_WON);
   assert.deepEqual(cardTag(won, won.items[0]), {kind: 'bet-won', label: 'reminders · paid off'});
-  assert.deepEqual(cardTag(won, won.items[2]), {kind: 'dropped', label: 'not needed — reminders paid off'});
+  assert.deepEqual(cardTag(won, won.items[2]), {kind: 'dropped', label: 'not needed: reminders paid off'});
 
   const moot = parse(MOOT_DOC);
   const gate = moot.items[1], rider = moot.items[2];
   assert.equal(gate.worldState, 'dropped');
-  assert.deepEqual(cardTag(moot, gate), {kind: 'dropped', label: "not needed — root didn't"});
-  assert.deepEqual(cardTag(moot, rider), {kind: 'dropped', label: 'not needed — gate never ran'},
+  assert.deepEqual(cardTag(moot, gate), {kind: 'dropped', label: "not needed: root did not pay off"});
+  assert.deepEqual(cardTag(moot, rider), {kind: 'dropped', label: 'not needed: gate never ran'},
     'a moot bet\'s own [if] dependent reads "never ran", never "didn\'t"');
 });
 

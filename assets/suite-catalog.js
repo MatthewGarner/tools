@@ -34,7 +34,7 @@ const jobOf = Object.fromEntries(Object.entries(JOBS).flatMap(([job, { order }])
 const FEATURED = { 'product:fermi': 1, 'product:rank': 2, 'product:roadmap': 3, 'product:premortem': 4, 'product:case': 5, 'product:flow': 1, 'product:alarm': 2 };
 
 const product = [
-  ['roadmap', 'Roadmap', 'Arrange work across now, next and later, set WIP limits, and export the plan.', 'artefact', 'planning priorities portfolio'],
+  ['roadmap', 'Roadmap', 'Arrange work across now, next and later, set WIP limits and export the plan.', 'artefact', 'planning priorities portfolio'],
   ['timeline', 'Timeline', 'Map milestones, uncertainty ranges and dependencies; compare how the plan has moved.', 'artefact', 'planning dates p50 p90 risk'],
   ['bets', 'Bets', 'Compare stakes, odds and payoffs across a portfolio of bets.', 'artefact', 'probability expected value concentration'],
   ['rank', 'Rank', 'Rank options against weighted criteria and see whether the order survives uncertainty.', 'calculator', 'prioritisation priorities decision sensitivity'],

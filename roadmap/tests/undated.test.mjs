@@ -28,7 +28,7 @@ test('trailing names after a generated axis are undated columns; the axis stays 
 test('a third name, a period of the same cadence and a duplicate each warn and are dropped', () => {
   const three = parse(Q(', Later, Someday, Never'), TODAY);
   assert.deepEqual(three.horizons.slice(4), ['Later', 'Someday']);
-  assert.match(three.warnings[0], /^line 1: horizons: at most 2 undated columns.*"Never" dropped/);
+  assert.match(three.warnings[0], /^line 1: horizons: at most 2 undated columns.*The tool drops "Never"/);
   const period = parse(Q(', Q2 2028'), TODAY);
   assert.equal(period.horizons.length, 4);
   assert.match(period.warnings[0], /"Q2 2028" is a period of the generated axis/);

@@ -974,7 +974,7 @@ if(scope.wants("roadmap")){
     els => els.map(el => el.textContent.trim()));
   ok(rowTexts.some(t => t.startsWith('Resolve')), `roadmap: bet item card menu carries a Resolve… row (${JSON.stringify(rowTexts)})`);
   ok(rowTexts.some(t => t.startsWith('What if: it pays off')), 'roadmap: bet item card menu carries a "What if: it pays off" row');
-  ok(rowTexts.some(t => t.startsWith("What if: it doesn't")), 'roadmap: bet item card menu carries a "What if: it doesn\'t" row');
+  ok(rowTexts.some(t => t.startsWith('What if: it does not pay off')), 'roadmap: bet item card menu carries a "What if: it does not pay off" row');
 
   const rowHeights = await page.locator('.eip-pop > button, .eip-pop > [role="menuitem"]')
     .evaluateAll(els => els.map(el => el.getBoundingClientRect().height));

@@ -86,13 +86,13 @@ test('duplicate bare declarations: first wins, warns', () => {
 
 test('condition on an undeclared bet warns, with a near-match suggestion', () => {
   const m = parse('NOW\nCore: A [bet: reminders]\nNEXT\nCore: B [if reminder]');
-  assert.ok(m.warnings.some(w => w.includes('no bet named "reminder"') && w.includes('did you mean "reminders"')));
+  assert.ok(m.warnings.some(w => w.includes('no bet named "reminder"') && w.includes('Write "reminders"')));
   assert.equal(m.items[1].cond, null, 'dangling condition dropped');
 });
 
 test('condition on a totally unrelated name warns without a false suggestion', () => {
   const m = parse('NOW\nCore: A [if zzz]');
-  assert.ok(m.warnings.some(w => w.includes('no bet named "zzz"') && !w.includes('did you mean')));
+  assert.ok(m.warnings.some(w => w.includes('no bet named "zzz"') && !w.includes('instead')));
 });
 
 /* review fix 7 (2026-08-09): a 2-word bet token whose trailing word isn't
@@ -114,11 +114,11 @@ test('self-condition (an item conditions on its own bet) is dropped and warned',
 
 test('near-miss forms get a bet/condition-specific hint, never the generic status one', () => {
   const bet = parse('NOW\nCore: A [bet x]');
-  assert.ok(bet.warnings.some(w => w.includes('did you mean "[bet: x]"')));
+  assert.ok(bet.warnings.some(w => w.includes('Write "[bet: x]"')));
   assert.ok(!bet.warnings.some(w => w.includes('use done / doing / risk / blocked')));
 
   const cond = parse('NOW\nCore: A [bet: x]\nNEXT\nCore: B [if: x]');
-  assert.ok(cond.warnings.some(w => w.includes('did you mean "[if x]"')));
+  assert.ok(cond.warnings.some(w => w.includes('Write "[if x]"')));
   assert.ok(!cond.warnings.some(w => w.includes('use done / doing / risk / blocked')));
 });
 
@@ -134,10 +134,10 @@ test('a non-word-ish bet or condition name warns and is dropped', () => {
 
 test('a bet nothing conditions on warns', () => {
   const m = parse('NOW\nCore: A [bet: x]');
-  assert.ok(m.warnings.some(w => w.includes('nothing conditions on it')));
+  assert.ok(m.warnings.some(w => w.includes('has no items that depend on it')));
 });
 
-test('a conditioned item in the first horizon warns — a maybe in the commitment column', () => {
+test('a conditioned item in the first horizon warns . A conditional item sits in the commitment column', () => {
   const m = parse('NOW\nCore: A [bet: x]\nCore: B [if x]');
   assert.ok(m.warnings.some(w => w.includes('commitment column')));
 });
@@ -154,7 +154,7 @@ test('[done] on an item conditioned on an unresolved or lost bet warns; done out
 
   const lost = parse('NOW\nCore: A [bet: x lost]\nNEXT\nCore: B [if x] [done]');
   assert.equal(lost.items[1].worldState, null, 'done never drops either');
-  assert.ok(lost.warnings.some(w => w.includes('[done] item is conditioned') && w.includes("didn't pay off")));
+  assert.ok(lost.warnings.some(w => w.includes('[done] item is conditioned') && w.includes('did not pay off')));
 });
 
 test('[done] under a WON bet does not warn', () => {
@@ -276,62 +276,62 @@ test('roadmapMetrics appends "N bets" only when bets are declared', () => {
 test('aftermath (tier 2): a LOST bet with dropped riders — plural wording, house nOfT fig', () => {
   const m = parse('wip: off\nNOW\nCore: A [bet: reminders lost]\nNEXT\nCore: B [if reminders]\nCore: C [if reminders]\nCore: D [if reminders]');
   const v = roadmapVerdict(m);
-  assert.equal(v.line, "The reminders bet didn't pay off — 3 of 4 items fall away.");
+  assert.equal(v.line, "The reminders bet did not pay off. 3 of 4 items fall away.");
   assert.equal(v.fig, '3 of 4');
 });
 
 test('aftermath (tier 2): a WON bet drops its own fallbacks — "fallback items", not bare "items"', () => {
   const m = parse('wip: off\nNOW\nCore: A [bet: x won]\nNEXT\nCore: B [unless x]\nCore: C [unless x]');
   const v = roadmapVerdict(m);
-  assert.equal(v.line, 'The x bet paid off — 2 of 3 fallback items fall away.');
+  assert.equal(v.line, 'The x bet paid off. 2 of 3 fallback items fall away.');
   assert.equal(v.fig, '2 of 3');
 });
 
 test('aftermath singular: "1 item falls away" / "1 fallback item falls away"', () => {
   const lost = roadmapVerdict(parse('wip: off\nNOW\nCore: A [bet: x lost]\nNEXT\nCore: B [if x]'));
-  assert.equal(lost.line, "The x bet didn't pay off — 1 of 2 items falls away.");
+  assert.equal(lost.line, "The x bet did not pay off. 1 of 2 items falls away.");
 
   const won = roadmapVerdict(parse('wip: off\nNOW\nCore: A [bet: x won]\nNEXT\nCore: B [unless x]'));
-  assert.equal(won.line, 'The x bet paid off — 1 of 2 fallback items falls away.');
+  assert.equal(won.line, 'The x bet paid off. 1 of 2 fallback items falls away.');
 });
 
 test('aftermath: moot bets never speak for themselves — their drops attribute to the resolved root', () => {
   const m = parse('wip: off\nNOW\nCore: A [bet: a lost]\nNEXT\nCore: A2 [if a] [bet: b]\nLater\nCore: C [if b]\nCore: D [unless b]');
   const v = roadmapVerdict(m);
   // A2 (dropped by a-lost) and C (dropped by moot b, chained to root a) both attribute to "a"
-  assert.equal(v.line, "The a bet didn't pay off — 2 of 4 items fall away.");
+  assert.equal(v.line, "The a bet did not pay off. 2 of 4 items fall away.");
   assert.ok(!v.line.includes('The b bet'), 'the moot bet never gets its own aftermath line');
 });
 
 test('aftermath: multiple resolved bets with drops — most dropped speaks, ties by earliest declaration line', () => {
   const mostDropped = parse('wip: off\nNOW\nCore: A [bet: x lost]\nCore: E [bet: y lost]\nNEXT\nCore: B [if x]\nCore: F [if y]\nCore: G [if y]');
   const v1 = roadmapVerdict(mostDropped);
-  assert.equal(v1.line, "The y bet didn't pay off — 2 of 5 items fall away.", 'y dropped 2, x dropped 1 — y speaks');
+  assert.equal(v1.line, "The y bet did not pay off. 2 of 5 items fall away.", 'y dropped 2, x dropped 1 — y speaks');
 
   // tie (1 drop each): x is declared earlier in the text than y
   const tie = parse('wip: off\nNOW\nCore: A [bet: x lost]\nCore: E [bet: y lost]\nNEXT\nCore: B [if x]\nCore: F [if y]');
   const v2 = roadmapVerdict(tie);
-  assert.equal(v2.line, "The x bet didn't pay off — 1 of 4 items falls away.", 'tied counts — earliest declaration (x) speaks');
+  assert.equal(v2.line, "The x bet did not pay off. 1 of 4 items falls away.", 'tied counts — earliest declaration (x) speaks');
 });
 
 test('fork (tier 3): an unresolved bet with conditioned items — house nOfT + "turn(s) on"', () => {
   const m = parse('wip: off\nNOW\nCore: A [bet: x]\nNEXT\nCore: B [if x]\nLater\nCore: C [unless x]');
   const v = roadmapVerdict(m);
-  assert.equal(v.line, '2 of 3 items turn on the x bet — the plan forks there, and says so.');
+  assert.equal(v.line, '2 of 3 items depend on the x bet. The plan forks there.');
   assert.equal(v.fig, '2 of 3');
 });
 
 test('fork: singular reach uses "turns"', () => {
   const m = parse('wip: off\nNOW\nCore: A [bet: x]\nNEXT\nCore: B [if x]');
   const v = roadmapVerdict(m);
-  assert.equal(v.line, '1 of 2 items turns on the x bet — the plan forks there, and says so.');
+  assert.equal(v.line, '1 of 2 items depends on the x bet. The plan forks there.');
 });
 
 test('fork: transitive reach counts a moot-cascade dependent, and the wider-reaching bet speaks', () => {
   const m = parse('NOW\nCore: A [bet: a]\nNEXT\nCore: A2 [if a] [bet: b]\nLater\nCore: C [if b]\nCore: D [unless b]');
   const v = roadmapVerdict(m);
   // a's resolution ripples through A2, C and D (b's fate is downstream of a); b alone only reaches C/D
-  assert.equal(v.line, '3 of 4 items turn on the a bet — the plan forks there, and says so.');
+  assert.equal(v.line, '3 of 4 items depend on the a bet. The plan forks there.');
 });
 
 test('fork never fires for a moot or resolved bet — only truly unresolved ones', () => {
@@ -377,7 +377,7 @@ test('verdict: config key parses, comment-stripped, raw (assets/verdict.js resol
 
 test('verdict: missing-colon near-miss gets the same hint as other config keys', () => {
   const m = parse('verdict off');
-  assert.ok(m.warnings.some(w => w.includes('did you mean "verdict:"')));
+  assert.ok(m.warnings.some(w => w.includes('Write "verdict:"')));
 });
 
 /* ---------- review fixes (2026-08-09) ---------- */
@@ -389,13 +389,13 @@ test('[bet: x] [bet: x won] on one line — the resolution wins, not first-token
   const m = parse('NOW\nCore: A [bet: x] [bet: x won]');
   assert.deepEqual(m.items[0].bet, {name: 'x', outcome: 'won'});
   assert.equal(m.bets.x.outcome, 'won');
-  assert.ok(m.warnings.some(w => w.includes('[bet: x] and [bet: x won] on one line — the resolution wins')));
+  assert.ok(m.warnings.some(w => w.includes('[bet: x] and [bet: x won] on one line. The tool uses the resolution')));
 });
 
 test('[bet: x lost] [bet: x] on one line — the resolution still wins in reverse order', () => {
   const m = parse('NOW\nCore: A [bet: x lost] [bet: x]');
   assert.deepEqual(m.items[0].bet, {name: 'x', outcome: 'lost'});
-  assert.ok(m.warnings.some(w => w.includes('the resolution wins')));
+  assert.ok(m.warnings.some(w => w.includes('The tool uses the resolution')));
 });
 
 test('[bet: x] [bet: y] on one line (different names) keeps first-wins, existing warning', () => {
@@ -407,7 +407,7 @@ test('[bet: x] [bet: y] on one line (different names) keeps first-wins, existing
 test('[bet: x] [bet: x] on one line (bare duplicate, same name) keeps first-wins, existing warning', () => {
   const m = parse('NOW\nCore: A [bet: x] [bet: x]');
   assert.equal(m.items[0].bet.outcome, null);
-  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x] on one line — first wins')));
+  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x] on one line. The tool uses the first one')));
 });
 
 /* Fix 2: duplicate-declaration warnings must fire for every bare/resolved mix
@@ -416,14 +416,14 @@ test('[bet: x] [bet: x] on one line (bare duplicate, same name) keeps first-wins
 test('a bare declaration followed by a later resolution still warns duplicate, citing the first line', () => {
   const m = parse('NOW\nCore: A [bet: x]\nNEXT\nCore: B [bet: x won]\nCore: C [bet: x]');
   assert.equal(m.bets.x.outcome, 'won');
-  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x won] — already declared at line 2')));
-  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x] — already declared at line 2')));
+  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x won]. Already declared at line 2')));
+  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x]. Already declared at line 2')));
 });
 
 test('a resolution declared first, then a bare duplicate, still warns duplicate', () => {
   const m = parse('NOW\nCore: A [bet: x won]\nNEXT\nCore: B [bet: x]');
   assert.equal(m.bets.x.outcome, 'won');
-  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x] — already declared at line 2')));
+  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x]. Already declared at line 2')));
 });
 
 test('a won+lost conflict does not also stack a duplicate-declaration warning', () => {
@@ -438,7 +438,7 @@ test('a won+lost conflict does not also stack a duplicate-declaration warning', 
 test('aftermath: a transitive [if]-rider through a moot chain reads plain "item", not "fallback item"', () => {
   const m = parse('wip: off\nNOW\nCore: Root [bet: a won]\nNEXT\nCore: Fallback [unless a] [bet: b]\nCore: Rider [if b]');
   const v = roadmapVerdict(m);
-  assert.equal(v.line, 'The a bet paid off — 2 of 3 items fall away.');
+  assert.equal(v.line, 'The a bet paid off. 2 of 3 items fall away.');
 });
 
 /* Fix 4: cycle-tangled bets never speak for the fork tier. */
@@ -477,24 +477,24 @@ test('[done] under a bet that turned out moot warns "which never ran"', () => {
 
 test('[if : x] (space before colon) gets the did-you-mean hint, not the charset warning', () => {
   const m = parse('NOW\nCore: A [bet: x]\nNEXT\nCore: B [if : x]');
-  assert.ok(m.warnings.some(w => w.includes('did you mean "[if x]"')));
+  assert.ok(m.warnings.some(w => w.includes('Write "[if x]"')));
   assert.ok(!m.warnings.some(w => w.includes('letters, numbers, hyphens')));
 });
 
 test('[unless : x] (space before colon) gets the did-you-mean hint too', () => {
   const m = parse('NOW\nCore: A [bet: x]\nNEXT\nCore: B [unless : x]');
-  assert.ok(m.warnings.some(w => w.includes('did you mean "[unless x]"')));
+  assert.ok(m.warnings.some(w => w.includes('Write "[unless x]"')));
 });
 
 /* Fix 7b: bare [if] / [unless] get a name-shaped hint. */
 
 test('bare [if] / [unless] warn "needs a bet name", not the generic status hint', () => {
   const ifM = parse('NOW\nCore: A [if]');
-  assert.ok(ifM.warnings.some(w => w.includes('[if] needs a bet name — like [if reminders]')));
+  assert.ok(ifM.warnings.some(w => w.includes('[if] needs a bet name. Example: [if reminders]')));
   assert.ok(!ifM.warnings.some(w => w.includes('use done / doing / risk / blocked')));
 
   const unlessM = parse('NOW\nCore: A [unless]');
-  assert.ok(unlessM.warnings.some(w => w.includes('[unless] needs a bet name — like [unless reminders]')));
+  assert.ok(unlessM.warnings.some(w => w.includes('[unless] needs a bet name. Example: [unless reminders]')));
 });
 
 /* Fix 7c: multi-word bet tokens never register a phantom bet. */

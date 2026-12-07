@@ -418,12 +418,12 @@ header (skipped); an unknown `[status]`; a span used without a time axis; a bet 
 isn't letters/digits/hyphens; a reserved bet name (`won`/`lost`); a duplicate `[bet: x]`
 declaration; conflicting `won` + `lost` resolutions (reads unresolved); a second condition on
 one item; an unknown outcome word; a condition naming a bet that doesn't exist (with a
-"did you mean" suggestion when a declared bet's name is within edit distance 1); an item
+suggested name when a declared bet's name is within edit distance 1); an item
 conditioning on its own bet (condition dropped); near-miss forms `[bet x]` / `[if: x]`
-(missing colon/space); a bet nothing conditions on; a conditioned item in the first horizon
-(a maybe in the commitment column); a conditioned item in an earlier horizon than its bet;
+(missing colon/space); a bet with no items that depend on it; a conditioned item in the first horizon
+(a conditional item in the commitment column); a conditioned item in an earlier horizon than its bet;
 `[done]` conditioned on an unresolved, lost, or never-ran bet; `[doing]` on a dropped item;
-a `[needs: …]` reference that matches no item (with a "did you mean" within edit distance 2), matches
+a `[needs: …]` reference that matches no item (with a suggested title within edit distance 2), matches
 several items, or names the item itself; a needs cycle (those links read unresolved); an item placed in an
 earlier column than something it needs; a needed item that never runs in the current world; the near-miss
 `[needs Title]` (missing colon); an empty, second or near-miss (`[key LAN-101]`) `[key: …]` or `[owner: …]`, a key
@@ -532,7 +532,7 @@ Growth bets
 
 ## timeline
 
-**`/timeline`** — a milestone timeline with honest P50–P90 date ranges, swimlanes and a
+**`/timeline`** — a milestone timeline with P50–P90 date ranges, swimlanes and a
 "today" line.
 
 **Config keys** (order-free):

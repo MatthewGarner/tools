@@ -179,7 +179,7 @@ function layoutOnce(model, ctx = {}){
     const facts = chapterFacts({...model,sourceModel:ctx.sourceModel}, item, {showLane, showRun, showHorizon,diff:ctx.diff});
     if(style === 'focus' && !rail && item.cond && item.status !== 'done'){
       const chain = betChain(sourceModel,item);
-      if(chain.length > 1) facts.push({text:'Hinges on ' + chain.map(b=>b.display + ' ('+ b.state +')').join(' → '),kind:'condition'});
+      if(chain.length > 1) facts.push({text:'Depends on ' + chain.map(b=>b.display + ' ('+ b.state +')').join(' → '),kind:'condition'});
     }
     let cursor = pad;
     const blocks = [{...title, y:cursor, kind:'title'}];

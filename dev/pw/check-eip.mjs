@@ -1374,7 +1374,7 @@ if(scope.wants("roadmap")){
   await tapCard('Ship reminders');
   check('roadmap: a bet item’s menu offers Resolve… but no "unresolve" while unresolved', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'Resolve…'}).count()) === 1)));
   await p.locator('.eip-pop button', {hasText: 'Resolve…'}).click();
-  check('roadmap: Resolve… submenu lists paid off/didn\'t pay off, no reopen row yet', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|didn't pay off")));
+  check('roadmap: Resolve… submenu lists paid off/did not pay off, no reopen row yet', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|did not pay off")));
   await p.locator('.eip-pop button', {hasText: /^paid off$/}).click();
   const tWon = await untilValue(() => p.evaluate(() => localStorage.getItem('roadmap-src')),
     tWon => (tWon.includes('[bet: reminders won]')));
@@ -1383,7 +1383,7 @@ if(scope.wants("roadmap")){
   const svgWon = await p.locator('#preview svg').innerHTML();
   const plainWon = svgWon.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('roadmap: resolving paid off drops the [unless] fallback and the board says so',
-    /not needed\s*—\s*reminders paid off/.test(plainWon) && plainWon.includes('Fallback plan'));
+    /not needed:\s*reminders paid off/.test(plainWon) && plainWon.includes('Fallback plan'));
   /* the "paid off" edit above and "reopen" below are TWO edits with no undo between
      them, and the check just below expects TWO SEPARATE undos to unwind them — so
      they must land in two distinct CodeMirror undo groups, not merge into one (see
@@ -1392,7 +1392,7 @@ if(scope.wants("roadmap")){
 
   await tapCard('Ship reminders');
   await p.locator('.eip-pop button', {hasText: 'Resolve…'}).click();
-  check('roadmap: Resolve… on a resolved bet offers paid off (marked on)/didn\'t pay off/reopen', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|didn't pay off|reopen" &&
+  check('roadmap: Resolve… on a resolved bet offers paid off (marked on)/didn\'t pay off/reopen', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|did not pay off|reopen" &&
     (await p.locator('.eip-pop button.on').innerText()) === 'paid off')));
   await p.locator('.eip-pop button', {hasText: 'reopen'}).click();
   const tUnresolved = await untilValue(() => p.evaluate(() => localStorage.getItem('roadmap-src')),
@@ -1405,7 +1405,7 @@ if(scope.wants("roadmap")){
   // ---- What-if… (view-state only — the text must never change) ----
   await tapCard('Ship reminders');
   check('roadmap: an unresolved bet item’s menu offers the two What if… rows plus clear preview', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'What if:'}).allInnerTexts()).join('|') ===
-    "What if: it pays off|What if: it doesn't" &&
+    "What if: it pays off|What if: it does not pay off" &&
     (await p.locator('.eip-pop button', {hasText: 'clear preview'}).count()) === 1)));
   await p.locator('.eip-pop button', {hasText: 'What if: it pays off'}).click();
   await p.waitForTimeout(400);
@@ -1417,7 +1417,7 @@ if(scope.wants("roadmap")){
   const svgPreview = await p.locator('#preview svg').innerHTML();
   const plainPreview = svgPreview.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('roadmap: the previewed world drops the fallback in the LIVE board too',
-    /not needed\s*—\s*reminders paid off/.test(plainPreview) && plainPreview.includes('Fallback plan'));
+    /not needed:\s*reminders paid off/.test(plainPreview) && plainPreview.includes('Fallback plan'));
 
   await tapCard('Ship reminders');
   check('roadmap: the "pays off" row now reads on', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'What if: it pays off'}).getAttribute('class') || '').includes('on'))));
@@ -1509,19 +1509,19 @@ if(scope.wants("roadmap")){
   check('exports-ignore-preview: the downloaded SVG carries BOTH branch tags (the true open fork)',
     exportedSvg.includes('if reminders') && exportedSvg.includes('unless reminders'));
   check('exports-ignore-preview: the downloaded SVG carries no preview-only dropped state',
-    !exportedSvg.includes('not needed —'));
+    !exportedSvg.includes('not needed:'));
   await p.locator('details:has(summary:text("Export"))').first().locator('summary').click();   // close it — it sits over the canvas at this viewport
   check('chip: role="status" so a world flip is announced to assistive tech', await until(async () => ((await p.locator('#whatifchip').getAttribute('role')) === 'status')));
   check('chip: carries the fixed "exports show all paths" reassurance',
-    (await p.locator('#whatifchip').innerText()).includes('exports show all paths'));
+    (await p.locator('#whatifchip').innerText()).includes('Exports show all paths'));
   await tapCard('Second bet');
-  await p.locator('.eip-pop button', {hasText: "What if: it doesn't"}).click();
+  await p.locator('.eip-pop button', {hasText: 'What if: it does not pay off'}).click();
   const chipText = await untilValue(() => p.locator('#whatifchip').innerText(),
     chipText => (chipText.includes('reminders') && chipText.includes('pays off') &&
-    chipText.includes('launch') && chipText.includes("doesn't pay off")));
+    chipText.includes('launch') && chipText.includes('does not pay off')));
   check('chip: lists every armed preview, not just the most recent',
     chipText.includes('reminders') && chipText.includes('pays off') &&
-    chipText.includes('launch') && chipText.includes("doesn't pay off"));
+    chipText.includes('launch') && chipText.includes('does not pay off'));
   await p.locator('#whatifchip button', {hasText: 'reset'}).click();
   await p.waitForTimeout(400);
   check('chip: reset hides the chip', await p.locator('#whatifchip').isHidden());
@@ -1534,7 +1534,7 @@ if(scope.wants("roadmap")){
   await tapCard('Second bet');
   await p.waitForTimeout(200);
   check('chip: reset cleared the SECOND bet\'s preview too — "it doesn\'t" no longer marked on',
-    !((await p.locator('.eip-pop button', {hasText: "What if: it doesn't"}).getAttribute('class') || '').includes('on')));
+    !((await p.locator('.eip-pop button', {hasText: 'What if: it does not pay off'}).getAttribute('class') || '').includes('on')));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(150);
 
@@ -1550,7 +1550,7 @@ if(scope.wants("roadmap")){
   check('keyboard Enter #1: focus survived the repaint, still on the SAME rect (no re-tab)',
     await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-whatif')) === 'reminders');
   await p.keyboard.press('Enter');
-  check('keyboard Enter #2: cycles to "doesn\'t pay off"', await until(async () => ((await p.locator('#whatifchip').innerText()).includes("doesn't pay off"))));
+  check('keyboard Enter #2: cycles to "does not pay off"', await until(async () => ((await p.locator('#whatifchip').innerText()).includes('does not pay off'))));
   check('keyboard Enter #2: focus still on the same rect',
     await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-whatif')) === 'reminders');
   await p.keyboard.press('Enter');
