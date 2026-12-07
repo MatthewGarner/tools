@@ -1,7 +1,7 @@
 import {ancestry, derivedFrom, sourceSnapshot, validateGraph, hasDescendants, ancestryMarkdown} from '../shared/ancestry.js?v=0.21.0';
 export const FIT = {unresolved:'Unresolved', fits:'Works within the limit', change:'Needs a change or permission'};
 export const ADAPT_FIELDS = ['title','mechanism','kept','leftBehind','changed','reason','permission','test','evidence'];
-export const LABELS = {title:'Name', mechanism:'How it would work', kept:'Useful principle kept', leftBehind:'Imaginary condition left behind', changed:'What changes in this branch', reason:'Why try this variation', permission:'Who needs to agree, and to what?', test:'Smallest useful test', evidence:'Observation that would change your mind'};
+export const LABELS = {title:'Name', mechanism:'How it would work', kept:'Useful principle kept', leftBehind:'Imaginary condition left behind', changed:'What changes in this branch', reason:'Why try this variation', permission:'Who must agree, and to what', test:'Smallest useful test', evidence:'Observation that changes your mind'};
 const clone = x => structuredClone(x);
 const text = x => {if(typeof x !== 'string' || x.length > 20000) throw Error('Adaptation text must be at most 20,000 characters.');return x;};
 const id = x => {text(x);if(!x.trim())throw Error('Missing adaptation identifier.');return x;};
@@ -89,7 +89,7 @@ export function adaptationsMarkdown(work){
  const lines=['## Practical adaptations','',work.decision?`Decision: ${work.decision}`:'Decision not recorded.',''];
  for(const a of work.adaptations){lines.push(`### ${a.title||'Untitled adaptation'}${a.id===work.chosenId?' · chosen test':''}`,a.ancestry.parked?'Parked':'Active','');
   for(const k of ADAPT_FIELDS.filter(k=>k!=='title'))lines.push(`**${LABELS[k]}**`,a[k]||'_Not written._','');
-  const f=fitSummary(work,a);lines.push(`Fit review: ${f.unresolved} unresolved; ${f.needsChange} need change/permission; ${f.unexplained} without reasoning; ${f.changed.length} changed constraints; ${f.missing.length} new constraints unchecked. These are recorded judgements, not verified feasibility.`,'');
+  const f=fitSummary(work,a);lines.push(`Fit review: ${f.unresolved} unresolved; ${f.needsChange} need change/permission; ${f.unexplained} without reasoning; ${f.changed.length} changed constraints; ${f.missing.length} new constraints unchecked. These are recorded judgements. They do not verify feasibility.`,'');
   for(const c of a.checks){const current=work.cards.find(x=>x.id===c.cardId);lines.push(`**Constraint: ${c.original.text||'Unnamed'}**`,`Original: ${c.original.type} · ${c.original.basis}`,`Reviewed against: ${c.reviewed.text} · ${c.reviewed.type} · ${c.reviewed.basis}`,`Current: ${current?current.text+' · '+current.type+' · '+current.basis:'Removed from board; source retained.'}`,`Judgement: ${FIT[c.status]}`,c.explanation||'_Reasoning not written._','');}
   lines.push(ancestryMarkdown(a.ancestry),'');
  }
