@@ -16,7 +16,7 @@ export function renderArticle(state,ctx={}){
     const yy=y-16+slot*35;body+=`<path d="M${x} ${yy+26} H${x+plot}" stroke="${e(c.line)}"/>`;
     for(const entry of entries.filter(s=>s.slot===slot)){
      const xx=x+entry.start*scale,bw=(entry.end-entry.start)*scale;
-     body+=`<rect x="${xx}" y="${yy}" width="${Math.max(1,bw-2)}" height="25" fill="${e(c.accent)}" opacity="${entry.kind==='approve'?'.35':'.85'}"><title>${e(`${entry.id} ${entry.kind} ${entry.start}–${entry.end}; ${methods[entry.method]}; waited ${entry.wait}`)}</title></rect>`;
+     body+=`<rect x="${xx}" y="${yy}" width="${Math.max(1,bw-2)}" height="25" fill="${e(c.accent)}" opacity="${entry.kind==='approve'?'.35':'.85'}"><title>${e(`${entry.id} ${entry.kind} ${entry.start}–${entry.end}. ${methods[entry.method]}. Waited ${entry.wait}.`)}</title></rect>`;
      if(bw>27)body+=text(xx+3,yy+17,entry.id,{size:12,color:c.paper,width:20});
     }
    }

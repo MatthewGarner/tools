@@ -171,7 +171,7 @@ function renderAllocation() {
   $('#allocation-bar').innerHTML = segments.filter(s => s.value > 0.001).map(s => `<div class="allocation-segment" style="width:${s.value / total * 100}%;background:${s.color}" title="${s.label}: ${number(s.value)} effort points"></div>`).join('');
   $('#allocation-bar').setAttribute('aria-label', segments.map(s => `${s.label}: ${number(s.value)} effort points`).join('. '));
   $('#allocation-legend').innerHTML = segments.map(s => `<span class="legend-item"><i style="--legend-color:${s.color}"></i>${s.label} <b>${number(s.value)}</b></span>`).join('');
-  $('#week-insight').innerHTML = `<strong>${number(row.accepted)} points promised</strong> from ${number(row.demand)} of demand. ${number(row.shipped)} reported delivered; <strong>${number(row.hidden)} points of hidden defects</strong> will return over the next two weeks. Fatigue is ${pct(row.fatigue)}.`;
+  $('#week-insight').innerHTML = `<strong>${number(row.accepted)} points promised</strong> from ${number(row.demand)} of demand. ${number(row.shipped)} reported delivered. <strong>${number(row.hidden)} points of hidden defects</strong> will return over the next two weeks. Fatigue is ${pct(row.fatigue)}.`;
 }
 function renderEvents() {
   const upcoming = session.events.filter(event => event.week > session.week);

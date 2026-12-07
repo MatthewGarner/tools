@@ -27,7 +27,7 @@ export function simulate(s){
       reviews.push({day,status,decision:decision?{...decision}:null});
     }
     if(lane.id==='funding'){if(decision){funded={...decision,funded:day};detail=`Authorised ${funded.need}, chosen on day ${funded.reviewed} from day ${funded.observed} evidence.`;}else{status='waiting';detail='No reviewed choice available to authorise.';}}
-    if(lane.id==='delivery'){if(funded){const actual=needAt(s,day),delivery={...funded,day,actual,matches:funded.need===actual,age:day-funded.observed,reviewWait:funded.reviewed-funded.observed,fundingWait:funded.funded-funded.reviewed,deliveryWait:day-funded.funded};deliveries.push(delivery);status=delivery.matches?'matched':'outdated';detail=`Acted on ${funded.need}; actual need ${actual}. Evidence ${delivery.age} days old (observed ${funded.observed}, reviewed ${funded.reviewed}, funded ${funded.funded}).`;}else{status='waiting';detail='No funded choice available. Delivery slot passes unused.';}}
+    if(lane.id==='delivery'){if(funded){const actual=needAt(s,day),delivery={...funded,day,actual,matches:funded.need===actual,age:day-funded.observed,reviewWait:funded.reviewed-funded.observed,fundingWait:funded.funded-funded.reviewed,deliveryWait:day-funded.funded};deliveries.push(delivery);status=delivery.matches?'matched':'outdated';detail=`Acted on ${funded.need}. Actual need ${actual}. Evidence ${delivery.age} days old (observed ${funded.observed}, reviewed ${funded.reviewed}, funded ${funded.funded}).`;}else{status='waiting';detail='No funded choice available. Delivery slot passes unused.';}}
     trace.push({day,lane:lane.id,name:lane.name,status,detail});
   }
   const average=(field)=>deliveries.length?deliveries.reduce((n,d)=>n+d[field],0)/deliveries.length:0;
