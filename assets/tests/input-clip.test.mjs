@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {clipQuoted, QUOTE_MAX} from '../quote-clip.js';
+import {clipQuoted, QUOTE_MAX} from '../input-clip.js';
 
 test('a short quotation is left alone, whatever quotes it', () => {
   for(const text of ['line 3: "Core: Resume" is not a field', 'line 3: “Core: Resume” is not a field', 'line 3: `kill: x by 2026-09-01` is odd'])

@@ -55,7 +55,6 @@ export function fmt(v){
   if(v < 0) return '−' + fmt(-v);
   if(v === 0) return '0';
   const sig = (x, n) => Number(x.toPrecision(n)).toString();
-  if(v >= 1e15) return Number(v.toPrecision(3)).toExponential().replace('e+', 'e');   // past 999T
   const units = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
   for(const [m, s] of units) if(v >= m) return sig(v/m, 3) + s;
   if(v >= 1) return sig(v, 3);

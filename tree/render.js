@@ -1,6 +1,6 @@
 /* Public Tree render API. The verdict stays here because the editor, exports
    and renderer all need the identical authored/derived decision sentence. */
-import {fmt} from '../assets/series.js';
+import {fmtBig as fmt} from '../assets/big-number.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {renderDensity} from './render-density.js';
 import {closeCall, unvalued} from './comparison.js';

@@ -704,7 +704,7 @@ probabilities, run through a 10,000-sample EV / distribution.
 **What it warns about:** bad currency / palette / accent; an unreadable probability or one
 outside 0–1; an indent that isn't a multiple of 2; a leaf with no value; a p-less child among
 probabilistic siblings; a positive range wider than 1,000× (its average is driven by rare
-extremes and may print above its own top); a payoff past 999T (drawn in powers of ten).
+extremes and may print above its own top); a payoff past 999T (drawn in powers of ten); more than 20 options at the root (head-to-head shares are then worked out against the recommended option only, and the artefact says so).
 
 ```dsl tool=tree
 title: Bid or no bid

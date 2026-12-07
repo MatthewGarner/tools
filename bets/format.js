@@ -2,7 +2,7 @@
    alt text). Pure: no DOM, no imports. A figure, a loss chance or a split
    median reads the same wherever it appears. */
 
-import {fmt} from '../assets/series.js';
+import {fmtBig as fmt} from '../assets/big-number.js';
 
 export const MINUS = '−';
 /* simulated runs behind every sampled figure; every surface that names the count reads this */

@@ -6,7 +6,7 @@
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {clipQuoted} from '../assets/quote-clip.js';
+import {clipQuoted} from '../assets/input-clip.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 

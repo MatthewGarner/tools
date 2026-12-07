@@ -1,12 +1,13 @@
 /* Density-aware Tree renderer. Geometry comes entirely from layoutTree(); edit
    affordances are overlays and therefore cannot change live/native bounds. */
-import {PALETTES, scheme, fmt} from '../assets/series.js';
+import {PALETTES, scheme} from '../assets/series.js';
+import {fmtBig as fmt} from '../assets/big-number.js';
 import {esc, btnAttrs, wrapText} from '../assets/svg.js';
 import {svgVerdict, svgMetrics} from '../assets/verdict-svg.js';
 import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
-import {evalDet} from './engine.js';
+import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
 import {flipCopy, seamCopy, sharePct, sharedStep} from './format.js';
 
 export const NARROW = 520;
@@ -118,6 +119,7 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
       const share = recIsA ? h.aShare : 1-h.aShare;
       msg += ' · higher expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of simulations';
     }
+    if(model.root.children.length > HEAD_TO_HEAD_ALL) msg += ' · Head-to-head is shown against the recommended option only.';
     const size=presentation ? 18 : 11.5, lineHeight=presentation ? 24 : 16;
     const lines=wrapText(msg+' · This compares model assumptions, not the probability of a successful outcome.',size+'px '+SANS,W-pad*2,ctx.measure || ((text)=>text.length*size*.55));
     ev=lines.map((line,i)=>'<text x="'+pad+'" y="'+(vy+block.height+3+i*lineHeight)+'" font-size="'+size+'" fill="'+C.muted+'">'+e(line)+'</text>').join('');

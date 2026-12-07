@@ -10,7 +10,8 @@ import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
   addComponent, addedComponentTarget, removeComponent, addEdge, removeEdge} from './edit-targets.js';
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {applyLineOps} from '../assets/editor-common.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports, announceExport} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';

@@ -32,14 +32,6 @@ test('fmt', () => {
   assert.equal(fmt(0.042), '0.042');
 });
 
-test('fmt: past the largest unit it names (999T) a figure is written in powers of ten, never a run of digits', () => {
-  assert.equal(fmt(999e12), '999T');
-  assert.equal(fmt(1e15), '1e15');
-  assert.equal(fmt(1.234e17), '1.23e17');
-  assert.equal(fmt(-1e32), '−1e32');
-  assert.ok(fmt(99999999999999999999999e9).length <= 7, fmt(99999999999999999999999e9));
-});
-
 test('rangeSampler: lognormal 90% fit, deterministic, degenerate constant', async () => {
   const {mulberry32, gaussian, rangeSampler, quantile, Z90} = await import('../assets/series.js');
   const draw = (lo, hi, dist, seed, n = 20000) => {

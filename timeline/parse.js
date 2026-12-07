@@ -276,9 +276,7 @@ export function parse(text, {today: clock, cache = true} = {}){
     model.items.push(item);
     nodes.push({srcLine: ln, lane, label: head, kind: 'dated', item, afterRefs, before});
   }
-  /* A date more than FAR_YEARS from today is far likelier a mistyped year than a plan. The axis can still label it (it thins
-     to a step of decades, centuries or more), so the date is drawn, and named here. Fifty years: the axis shows a label per
-     decade on the page up to that span, and no delivery plan in this tool looks further. */
+  /* a date more than FAR_YEARS from today is likelier a mistyped year than a plan: still drawn (the axis thins to fit), and named */
   {
     const todayDay = model.today ?? clock ?? localDay(), limit = FAR_YEARS * 365.25;
     const farthest = it => [it.p50, it.p90].reduce((far, d) => Math.abs(d - todayDay) > Math.abs(far - todayDay) ? d : far);
@@ -329,7 +327,6 @@ export function parse(text, {today: clock, cache = true} = {}){
     it.identity = totals.get(key) > 1 ? key + '#' + n : key;
   }
   /* links carry the identity of the milestone they point at */
-  /* the repeats are named, so a milestone written twice is not counted twice in silence */
   const firstAt = new Map();
   for(const it of model.items){
     const first = firstAt.get(stem(it));

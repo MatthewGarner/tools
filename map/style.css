@@ -43,3 +43,4 @@
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   transform:rotate(1.5deg) scale(1.03);
 }
+.workspace .metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}

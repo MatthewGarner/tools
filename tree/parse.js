@@ -1,5 +1,6 @@
 /* Decision-tree DSL → model. No DOM. Spec: docs/superpowers/specs/2026-07-04-decision-tree-design.md §1 */
-import {PALETTE_NAMES, fmt} from '../assets/series.js';
+import {PALETTE_NAMES} from '../assets/series.js';
+import {fmtBig as fmt} from '../assets/big-number.js';
 
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
 

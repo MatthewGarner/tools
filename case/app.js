@@ -13,7 +13,8 @@ import {setConfig, setBlockField, appendBlock, editLabel, editNote} from './edit
 import {EXAMPLES, DEFAULT_TEXT} from './examples.js';
 import {STARTER} from './starter.js';
 import {readHashState, writeHashState, decodeHash} from '../assets/series.js';
-import {measure, renderWarningList, download, svgToCanvas, pngRasterPlan, slugify} from '../assets/app-common.js';
+import {measure, download, svgToCanvas, pngRasterPlan, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {debounced} from '../assets/schedule.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';

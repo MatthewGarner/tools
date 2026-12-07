@@ -5,7 +5,7 @@
    live wide for inspection/editing, a source-order phone ledger, and a
    complete-or-refused presentation plate. */
 import {esc, wrapText} from '../assets/svg.js';
-import {clipQuoted} from '../assets/quote-clip.js';
+import {clipQuoted} from '../assets/input-clip.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {diffItems} from '../assets/diff-items.js';

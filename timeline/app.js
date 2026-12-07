@@ -17,7 +17,8 @@ import {validators, editLabel, editDates, setStatus, setLane, editNote,
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {observatoryPages, observatoryColors} from './observatory.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';

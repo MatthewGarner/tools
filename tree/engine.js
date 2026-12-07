@@ -270,9 +270,9 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
   const headToHead = [];
   if(model.root.kind === 'decision'){
     const kids = model.root.children;
-    /* every pair while there are a handful of options; past HEAD_TO_HEAD_ALL only the pairs with the recommended option, which
-       is the only pair any surface reads. A 3,000-line tree with 333 options was 55,000 pairs of 10,000 worlds (22 s). */
+    /* past HEAD_TO_HEAD_ALL options, only the pairs with the recommended option (the only pair any surface reads) */
     const focus = kids.length > HEAD_TO_HEAD_ALL ? policy.get(model.root) : null;
+    if(focus) warnings.push('Head-to-head is shown against the recommended option only: this tree has ' + kids.length + ' options, and more than ' + HEAD_TO_HEAD_ALL + ' are not compared in pairs.');
     for(let i = 0; i < kids.length; i++){
       for(let j = i + 1; j < kids.length; j++){
         if(focus && kids[i] !== focus && kids[j] !== focus) continue;
@@ -373,9 +373,7 @@ export function evalDet(model, pOver = new Map(), vOver = new Map(), known = nul
   }
   if(model.root.kind !== 'decision') return {rec: null, values: []};
   const base = model.root.value ? mid(model.root.value) : 0;
-  /* `known` = {values, owner}: the values of a run with no override, and which root option each node sits under. An
-     override only changes the options that contain an overridden node, so only those are walked again; the rest keep
-     their known value. Same numbers, but a flip search over N inputs no longer walks all N nodes once per probe. */
+  /* `known` = {values, owner}: an override changes only the options that contain an overridden node, so only those are walked again */
   const touched = known && new Set([...pOver.keys(), ...vOver.keys()].map(node => known.owner.get(node)));
   const values = model.root.children.map((c, i) => touched && !touched.has(i) ? known.values[i] : base + walk(c));
   let best = null, bestV = -Infinity;

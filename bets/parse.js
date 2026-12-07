@@ -10,7 +10,7 @@
    visible duplicate names remain distinct without pretending the DSL has a
    durable authored id. */
 
-import {fmt} from '../assets/series.js';
+import {fmtBig as fmt} from '../assets/big-number.js';
 
 const CONFIG = new Set(['title', 'unit', 'palette', 'accent']);
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented

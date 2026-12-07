@@ -7,7 +7,7 @@ import {
 } from './learning-closeout.js';
 
 import {nameMap} from './names.js';
-import {clipQuoted} from '../assets/quote-clip.js';
+import {clipQuoted} from '../assets/input-clip.js';
 
 export const CONFIG_KEYS = ['title', 'date', 'today', 'style', 'verdict', 'palette', 'accent'];
 export const DECISION_FIELDS = [

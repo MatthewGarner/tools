@@ -10,7 +10,8 @@ import {createEditor} from './editor.js';
 import {EXAMPLES} from './example.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {download, isDark, measure, pngRasterPlan, slugify, svgToCanvas, themeColors,
-  onThemeChange, renderWarningList} from '../assets/app-common.js';
+  onThemeChange} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
