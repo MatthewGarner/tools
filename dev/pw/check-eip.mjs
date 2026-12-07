@@ -3980,7 +3980,7 @@ if(scope.wants("timeline")){
   const errs = trackErrors(p);
   const seed=Buffer.from(JSON.stringify({t:'title: Tablet editing\nApp: Beta 2026-10 .. 2026-11\nApp: Launch 2026-12 .. 2027-01',e:0})).toString('base64');
   await p.goto(BASE.replace('/tree/', '/timeline/#')+seed, {waitUntil: 'networkidle'});
-  await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('Tablet editing'));
+  await until(async () => (await sourceBaseline(p, 'timeline-src'))?.includes('Tablet editing'));   // the link's document is shown, not saved, until it changes
   const baseline = await sourceBaseline(p, 'timeline-src');
   const menu = p.locator('[data-edit="cardmenu"]').first();
   const box = await untilValue(() => menu.boundingBox(), b => b && b.width >= 44 && b.height >= 44);
@@ -3988,7 +3988,7 @@ if(scope.wants("timeline")){
   await settledTap(p, menu);
   await p.locator('.eip-pop button', {hasText: 'Status…'}).click();
   check('tablet timeline: opening status picker preserves source',
-    (await p.evaluate(() => localStorage.getItem('timeline-src'))) === baseline);
+    (await sourceBaseline(p, 'timeline-src')) === baseline);
   await p.locator('.eip-pop button', {hasText: 'risk'}).click();
   check('tablet timeline: status selection commits', await until(async () => {
     const text = await p.evaluate(() => localStorage.getItem('timeline-src'));
@@ -4041,6 +4041,9 @@ Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish`;
   const gUndo = async () => { await gTap('.stage .actions .touch-undo'); await mpage.waitForTimeout(400); };
   const inCm = () => mpage.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.cm-editor'));
 
+  /* The document arrives by link, which saves nothing until it changes; every check below compares saved text, so the reader here
+     already holds the same document as their own draft (a link of one's own saved work changes nothing). */
+  await mctx.addInitScript(doc => { if(!localStorage.getItem('gauge-src')) localStorage.setItem('gauge-src', doc); }, GDOC);
   await mpage.goto(BASEU + '/gauge/#' + gEnc(GDOC), {waitUntil: 'networkidle'});
   await mpage.waitForTimeout(500);
   // Narrow mode stacks the visible question source below the artefact; the
