@@ -153,11 +153,13 @@
     <h2>Method</h2>
     <div class="prose">
     <p>A battery warranty limits the number of cycles. Each cycle uses part of that budget. The tool prices three decisions from one set of ranges for spread, fade and calendar ageing. The decisions are: what a cycle is worth today, whether the second cycle pays this year, and which years are best for augmentation.</p>
-    <p>A cycle removes a small amount of capacity for ever. That loss has a value. A cycle also uses one unit of the finite warranty budget. That unit has a shadow price when the budget limits the days that are worth cycling. The dispatch threshold is the higher of the two. The tool says which one sets it, for example: "A cycle is worth £41. In year 1 the warranty limits the cycles, not the wear."</p>
+    <p>A cycle removes a small amount of capacity for ever. That loss has a value. A cycle also uses one unit of the finite warranty budget. That unit has a shadow price when the budget limits the days that are worth cycling.</p>
+    <p>The dispatch threshold is the higher of the two. The tool says which one sets it, for example: "A cycle is worth £41. In year 1 the warranty limits the cycles, not the wear."</p>
     <p>The second-cycle result and the augmentation window use the same ranges at the horizon of one year and of the asset life. Each is the difference between two policies. The tool calculates the remainder of the life again for each policy. It does not use a partial formula.</p>
     <h3>Limits</h3>
     <p>Spread is the achieved spread. Market depth and dispatch quality are not in the model. Power (MW) is shown but does not change the result. The spread you enter must be the spread that a battery of this duration captures.</p>
-    <p>Degradation is linear in cycles and time, on the ranges you state. It is not an electrochemical model. Enter the OEM degradation curve as a range, not a point. The charge price is a level, not a shape. Augmentation restores nameplate capacity and keeps the remaining warranty budget. Spreads stay flat over the life unless you set the drift: line. Without it, augmentation looks better than it is, and the tool warns you.</p>
+    <p>Degradation is linear in cycles and time, on the ranges you state. It is not an electrochemical model. Enter the OEM degradation curve as a range, not a point.</p>
+    <p>The charge price is a level, not a shape. Augmentation restores nameplate capacity and keeps the remaining warranty budget. Spreads stay flat over the life unless you set the drift: line. Without it, augmentation looks better than it is, and the tool warns you.</p>
     <p>The tool prices the ranges you enter. It does not claim that the market will match them. It is not a dispatch optimiser.</p>
     <h3>References</h3>
     <ul>
