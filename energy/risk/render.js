@@ -57,7 +57,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   const W = ctx.width ?? (ctx.slide ? 1280 : 1200);
   const LBL = 250, x0 = isNarrow ? 48 : LBL + 20, x1 = W - 48;
   const showTitle = !!model.title;
-  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '26px ' + FONT, W - 96, ctx.measure)) : [];
+  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + FONT, W - 96, ctx.measure)) : [];
   const TOP = showTitle ? (isNarrow ? 30 + titleLines.length * 24 : 92 + (titleLines.length - 1) * 32) : 56;
   const rows = sim.rows;
   const fi = focusedIndex(rows, focus);

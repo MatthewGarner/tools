@@ -55,7 +55,7 @@ export function render(model, out, ctx, {edit = false} = {}){
      verdict (reused as its hero) — the second/augment bands' own verdicts stay,
      they're distinct content the frame doesn't repeat. */
   const showTitle = !!model.title;
-  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '26px ' + FONT, W - 96, ctx.measure)) : [];
+  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + FONT, W - 96, ctx.measure)) : [];
   const TOP = showTitle ? (isNarrow ? 34 + titleLines.length * 24 : 92 + (titleLines.length - 1) * 32) : 56, GAP = 18;
   const parts = [];
   const P = [];   // deferred: parts helper functions below push here then join
