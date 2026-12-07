@@ -35,7 +35,7 @@ const lab = experiments.map(experiment => ({
 const moduleFile = path.join(root, 'assets/suite-catalog.js');
 const original = fs.readFileSync(moduleFile, 'utf8');
 const moduleSource = original.replace(/\/\/ lab-catalogue:start[\s\S]*?\/\/ lab-catalogue:end/, `// lab-catalogue:start\nconst lab = [\n${lab.map(entry => '  ' + JSON.stringify(entry)).join(',\n')},\n];\n// lab-catalogue:end`);
-const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, JOBS, toolHref, filtersToSearch, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
+const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, JOBS, TOOLS_DOOR, toolHref, filtersToSearch, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
 
 function row(tool) {
   const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], MATURITIES[tool.maturity]].join(' · ');
@@ -53,63 +53,79 @@ ${SUITE_CATALOG.filter(t => t.maturity === 'archived').map(row).join('\n')}
   </details>
 <!-- suite-catalog:end -->`;
 
-// The front door (home/index.html, served at `/`): four classes in the character-select device, all from the catalogue.
-// Every tool is written as a full card (art, kicker, name, description, stats, Open link), grouped by class, so the page
-// reads as four plain lists without JavaScript; assets/front-door-device.js turns the lists into the device.
+// The front door (home/index.html, served at `/`) is "Tools": seven pictured tools in three jobs, a plain list and a row of links
+// (TOOLS_DOOR in assets/suite-catalog.js). The character-select device now lives on /models/ (models/index.html) with two classes.
 const current = SUITE_CATALOG.filter(t => t.maturity !== 'archived');
 const byId = new Map(SUITE_CATALOG.map(t => [t.id, t]));
 const inRoom = room => current.filter(t => t.room === room);
 const featuredFirst = tools => [...tools.filter(t => t.featured !== undefined).sort((a, b) => a.featured - b.featured), ...tools.filter(t => t.featured === undefined)];
-const instrumentJob = tool => JOBS[tool.job].title;
-const instrumentCards = Object.values(JOBS).flatMap(({ order }) => featuredFirst(order.map(id => byId.get(id))));
-const TIME = ['', '10 minutes', 'Half an hour', 'An hour or more'], PLAYERS = ['', 'Solo', 'Solo or pair', 'Best with a group'];
-// id, label, short label (phone control), line, the tools in order, the kicker for one of them, and the label of the first stat.
-const CLASSES = [
-  { id: 'instruments', label: ROOMS.instrument, short: 'Instruments', line: 'Bring a decision', tools: instrumentCards, kicker: t => `${ROOMS.instrument} · ${instrumentJob(t)}`, leave: 'You leave with' },
-  { id: 'models', label: ROOMS.model, short: 'Models', line: 'Play a mechanism', tools: featuredFirst(inRoom('model').filter(t => t.source !== 'energy')), kicker: () => ROOMS.model, leave: 'You find out' },
-  { id: 'workbenches', label: ROOMS.workbench, short: 'Benches', line: 'Another way in', tools: inRoom('workbench'), kicker: () => ROOMS.workbench, leave: 'You leave with' },
-  { id: 'energy', label: 'Energy', short: 'Energy', line: 'Batteries and power markets', tools: current.filter(t => t.source === 'energy'), kicker: () => 'Energy', leave: 'You find out' },
-];
-const bars = n => `<span class="door-bar" style="--n:${n}" aria-hidden="true"></span>`;
-const stat = (label, value, n) => `<div><dt>${label}</dt><dd>${n ? bars(n) : ''}<span>${escape(value)}</span></dd></div>`;
-const doorCard = (cls, tool) => {
-  const stats = STATS[tool.id], href = escape(toolHref(tool));
-  return `    <li class="door-card" data-id="${escape(tool.id)}"${tool.job ? ` data-job="${escape(instrumentJob(tool))}"` : ''}>
-      <a class="door-art" href="${href}" tabindex="-1" aria-hidden="true">${sketch(tool.route)}</a>
-      <div class="door-body">
-        <p class="door-kicker">${escape(cls.kicker(tool))}</p>
-        <h3 class="door-name">${escape(tool.title)}</h3>
-        <p class="door-line">${escape(tool.description)}</p>
-        <dl class="door-stats">${stat(cls.leave, stats.leaveWith)}${stat('Time', TIME[stats.time], stats.time)}${stat('Players', PLAYERS[stats.players], stats.players)}</dl>
-        <a class="door-open" href="${href}">Open ${escape(tool.title)}</a>
-      </div>
-    </li>`;
+const toolCard = (id, line) => {
+  const tool = byId.get(id);
+  return `      <li><a class="tools-card" href="${escape(toolHref(tool))}"><span class="tools-art" aria-hidden="true">${sketch(tool.route)}</span><span class="tools-text"><span class="tools-name">${escape(tool.title)}</span><span class="tools-line">${escape(line)}</span></span></a></li>`;
 };
-const doorClass = cls => `<section class="door-class" id="${cls.id}" data-class="${cls.id}" data-label="${escape(cls.label)}" data-short="${escape(cls.short)}" data-line="${escape(cls.line)}" aria-labelledby="${cls.id}-h">
-  <header class="door-head"><h2 id="${cls.id}-h">${escape(cls.label)}</h2><p>${escape(cls.line)}</p></header>
-  <ul class="door-list">
-${cls.tools.map(t => doorCard(cls, t)).join('\n')}
+const moreItem = ([id, line]) => { const tool = byId.get(id); return `    <li><a href="${escape(toolHref(tool))}">${escape(tool.title)}</a><span>${escape(line)}</span></li>`; };
+const toolsMarkup = `<!-- front-door:start -->
+<div class="tools-body">
+${TOOLS_DOOR.groups.map((g, n) => `<section class="tools-group" aria-labelledby="tools-g${n}">
+  <h2 id="tools-g${n}">${escape(g.title)}</h2>
+  <ul class="tools-cards">
+${g.tools.map(([id, line]) => toolCard(id, line)).join('\n')}
   </ul>
-</section>`;
-const lite = Object.fromEntries(current.map(t => [t.id, [t.title, toolHref(t)]]));
-const doorMarkup = `<!-- front-door:start -->
-<div class="door-rooms" data-door-rooms>
-${CLASSES.map(doorClass).join('\n')}
+</section>`).join('\n')}
+<section class="tools-more" aria-labelledby="tools-more-h">
+  <h2 id="tools-more-h">More tools</h2>
+  <ul class="tools-more-list">
+${TOOLS_DOOR.more.map(moreItem).join('\n')}
+  </ul>
+</section>
+<nav class="tools-links" aria-label="More ways in">${TOOLS_DOOR.links.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</nav>
 </div>
-<p class="door-foot"><a href="/explore/">Search all ${current.length} tools</a></p>
-<script type="application/json" id="door-catalog">${JSON.stringify(lite).replace(/</g, '\\u003c')}</script>
-<script src="/assets/front-door-device.js"></script>
+<script type="application/json" id="door-catalog">${JSON.stringify(Object.fromEntries(current.map(t => [t.id, [t.title, toolHref(t)]]))).replace(/</g, '\\u003c')}</script>
 <!-- front-door:end -->`;
 const doorFile = path.join(root, 'home/index.html');
 const doorOriginal = fs.readFileSync(doorFile, 'utf8');
-const door = doorOriginal.replace(/<!-- front-door:start -->[\s\S]*?<!-- front-door:end -->/, () => doorMarkup);
+const door = doorOriginal.replace(/<!-- front-door:start -->[\s\S]*?<!-- front-door:end -->/, () => toolsMarkup);
+
+// /models/: the character-select device over two classes. Each tool is a full card (art, name, line, Open) written as a plain list;
+// assets/front-door-device.js turns the lists into the device.
+const CLASSES = [
+  { id: 'models', label: ROOMS.model, short: 'Models', tools: featuredFirst(inRoom('model').filter(t => t.source !== 'energy')) },
+  { id: 'energy', label: 'Energy', short: 'Energy', tools: current.filter(t => t.source === 'energy') },
+];
+const doorCard = tool => {
+  const href = escape(toolHref(tool));
+  return `    <li class="door-card" data-id="${escape(tool.id)}">
+      <a class="door-art" href="${href}" tabindex="-1" aria-hidden="true">${sketch(tool.route)}</a>
+      <div class="door-body">
+        <h3 class="door-name">${escape(tool.title)}</h3>
+        <p class="door-line">${escape(tool.description)}</p>
+        <a class="door-open" href="${href}" aria-label="Open ${escape(tool.title)}">Open</a>
+      </div>
+    </li>`;
+};
+const doorClass = cls => `<section class="door-class" id="${cls.id}" data-class="${cls.id}" data-label="${escape(cls.label)}" data-short="${escape(cls.short)}" aria-labelledby="${cls.id}-h">
+  <header class="door-head"><h2 id="${cls.id}-h">${escape(cls.label)}</h2></header>
+  <ul class="door-list">
+${cls.tools.map(doorCard).join('\n')}
+  </ul>
+</section>`;
+const modelsMarkup = `<!-- front-door:start -->
+<div class="door-rooms" data-door-rooms>
+${CLASSES.map(doorClass).join('\n')}
+</div>
+<p class="door-foot"><a href="/">Tools</a></p>
+<script src="/assets/front-door-device.js"></script>
+<!-- front-door:end -->`;
+const modelsFile = path.join(root, 'models/index.html');
+const modelsOriginal = fs.existsSync(modelsFile) ? fs.readFileSync(modelsFile, 'utf8') : '';
+const models = modelsOriginal.replace(/<!-- front-door:start -->[\s\S]*?<!-- front-door:end -->/, () => modelsMarkup);
 const pageFile = path.join(root, 'explore/index.html');
 const pageOriginal = fs.readFileSync(pageFile, 'utf8');
 const activeCount = SUITE_CATALOG.filter(t => t.maturity !== 'archived').length;
 const page = pageOriginal.replace(/<!-- suite-catalog:start -->[\s\S]*?<!-- suite-catalog:end -->/, markup)
   .replace(/(data-result-count>)[^<]*/, `$1${activeCount} tools`);
 let stale = false;
-for (const [file, previous, next] of [[moduleFile, original, moduleSource], [pageFile, pageOriginal, page], [doorFile, doorOriginal, door]]) {
+for (const [file, previous, next] of [[moduleFile, original, moduleSource], [pageFile, pageOriginal, page], [doorFile, doorOriginal, door], [modelsFile, modelsOriginal, models]]) {
   if (previous === next) continue;
   if (check) { console.error(`Catalogue is stale: ${path.relative(root, file)}`); stale = true; }
   else fs.writeFileSync(file, next);

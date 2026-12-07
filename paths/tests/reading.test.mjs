@@ -36,8 +36,8 @@ test('P1: Markdown bullets and numbering are stripped; a # heading is the title 
     [['Now', 'Forecasting', 'retrain model'], ['Now', 'Trading', 'auto-bids'], ['Now', 'Platform', 'SCADA v2'], ['Next', 'Core', 'later thing']]);
   const notes = find(model, 'markdown-heading');
   assert.equal(notes.length, 3);
-  assert.equal(notes[0].message, 'line 1: "# Q1 roadmap" read as the title — write "title: Q1 roadmap" to say so directly');
-  assert.equal(notes[1].message, 'line 3: "## Now" read as the period "Now" — write the period name on its own line, without "#"');
+  assert.equal(notes[0].message, 'line 1: "# Q1 roadmap" read as the title. Write "title: Q1 roadmap" to say so directly.');
+  assert.equal(notes[1].message, 'line 3: "## Now" read as the period "Now". Write the period name on its own line, without "#".');
 });
 
 test('P1: a # heading does not overwrite an existing title', () => {
@@ -50,7 +50,7 @@ test('P1: a long or sentence-like column-0 line read as a period is warned', () 
   let model = parse('Battery optimiser roadmap - Q1 (draft, Matt)\n  Core: A');
   let [w] = find(model, 'long-period-heading');
   assert.equal(w.line, 1);
-  assert.equal(w.message, 'line 1: "Battery optimiser roadmap - Q1 (draft, Matt)" was read as a period heading — if it is the plan\'s title, write "title: Battery optimiser roadmap - Q1 (draft, Matt)"; otherwise shorten it');
+  assert.equal(w.message, 'line 1: "Battery optimiser roadmap - Q1 (draft, Matt)" was read as a period heading. If it is the title of the plan, write "title: Battery optimiser roadmap - Q1 (draft, Matt)". If not, shorten it.');
   model = parse('Ship it now.\n  Core: A');
   assert.equal(find(model, 'long-period-heading').length, 1);
   model = parse('NOW\n  Core: A\nQ1 2027\n  Core: B\nLater:\n  Core: C');
@@ -67,7 +67,7 @@ test('P2: a malformed line inside a decision block does not end the block', () =
   assert.deepEqual(model.items.map(i => i.lane), ['Core']);
   const [w] = find(model, 'malformed-decision-field');
   assert.equal(w.line, 3);
-  assert.equal(w.message, 'line 3: "who knows" is not a decision field — line skipped; use "field: value", such as "owner: Priya"');
+  assert.equal(w.message, 'line 3: "who knows" is not a decision field. The line is skipped. Use "field: value", such as "owner: Priya".');
 });
 
 test('P2: unknown keys in a block are warned and skipped, and the block goes on', () => {
@@ -84,7 +84,7 @@ test('P2: an invalid decision heading is warned once, with a suggested name, and
   assert.equal(model.decisions.length, 0);
   const found = find(model, 'invalid-decision-heading');
   assert.equal(found.length, 1);
-  assert.equal(found[0].message, 'line 3: "decision Trader Trial Pilot Plan:" is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision trader-trial-pilot-plan:"; its indented lines are ignored');
+  assert.equal(found[0].message, 'line 3: "decision Trader Trial Pilot Plan:" is not a valid decision heading. Use one word with letters, numbers or hyphens, such as "decision trader-trial-pilot-plan:". Its indented lines are ignored.');
   assert.equal(codes(model).filter(c => c === 'unknown-decision-field').length, 0);
 });
 
@@ -157,7 +157,7 @@ test('P-R1: the first line, with no item under it, is the title', () => {
   assert.deepEqual(model.periods.map(p => p.name), ['NOW']);
   const [w] = find(model, 'first-line-title');
   assert.equal(w.line, 1);
-  assert.equal(w.message, 'line 1: "Battery optimiser roadmap - Q1 (draft, Matt)" read as the title — write "title: Battery optimiser roadmap - Q1 (draft, Matt)" to say so directly');
+  assert.equal(w.message, 'line 1: "Battery optimiser roadmap - Q1 (draft, Matt)" read as the title. Write "title: Battery optimiser roadmap - Q1 (draft, Matt)" to say so directly.');
 });
 
 test('P-R1: a first period with items, a title line, a later empty period and a key line are untouched', () => {
@@ -190,10 +190,10 @@ test('P-R2: natural status words are read as the status they mean, without a war
 
 test('P-R2: an unknown tag keeps its warning, and a natural word still counts as a status for duplicates', () => {
   let model = parse('NOW\n  Core: A [planned]');
-  assert.equal(find(model, 'unknown-item-tag')[0].message, 'line 2: unknown tag "[planned]" — tag ignored; use done / doing / risk / blocked');
+  assert.equal(find(model, 'unknown-item-tag')[0].message, 'line 2: unknown tag "[planned]". The tag is ignored. Use done / doing / risk / blocked.');
   model = parse('NOW\n  Core: A [in progress] [risk]');
   assert.equal(model.items[0].status, 'risk');
-  assert.equal(find(model, 'duplicate-status')[0].message, 'line 2: both "[in progress]" and "[risk]" are present — "[risk]" is used because it appears last; keep one status');
+  assert.equal(find(model, 'duplicate-status')[0].message, 'line 2: both "[in progress]" and "[risk]" are present. "[risk]" is used because it appears last. Keep one status.');
 });
 
 test('P-R3: a decision named with up to three spaced words is read under its one-word id, with one warning', () => {
@@ -202,7 +202,7 @@ test('P-R3: a decision named with up to three spaced words is read under its one
   assert.equal(model.decisions[1].owner, 'Tom');
   const [w] = find(model, 'spaced-decision-name');
   assert.equal(w.line, 7);
-  assert.equal(w.message, 'line 7: decision name "Trader Trial" is not one word — read as "trader-trial"; write "decision trader-trial:" to remove this warning');
+  assert.equal(w.message, 'line 7: decision name "Trader Trial" is not one word. It is read as "trader-trial". Write "decision trader-trial:" to remove this warning.');
   assert.deepEqual(model.items.map(i => i.condition.valid), [true, true, true]);
   assert.deepEqual(model.items[0].condition.terms.map(t => t.key), ['trader-trial']);
   assert.deepEqual(model.items[2].condition.terms.map(t => t.key), ['forecast', 'trader-trial']);
@@ -224,7 +224,7 @@ test('P-R4: a known field name followed by " - " or " = " is that field, with no
   assert.equal(d.owner, 'Priya (DS)');
   assert.equal(d.answerBy, '2027-01-31');
   assert.deepEqual(find(model, 'malformed-decision-field').map(w => w.line), [6, 7]);
-  assert.equal(find(model, 'malformed-decision-field')[0].message, 'line 6: "what - ever" is not a decision field — line skipped; use "field: value", such as "owner: Priya"');
+  assert.equal(find(model, 'malformed-decision-field')[0].message, 'line 6: "what - ever" is not a decision field. The line is skipped. Use "field: value", such as "owner: Priya".');
 });
 
 test('P-R1..R4: the audit\'s messy document reads as meant', () => {

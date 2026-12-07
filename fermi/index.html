@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fermi estimator</title>
-<meta name="description" content="Back-of-the-envelope arithmetic that's honest about what you don't know. Every input is a range; the answer is a distribution.">
+<meta name="description" content="Estimate a quantity from ranges. Each input is a 90% range and the answer is a distribution.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -293,7 +293,6 @@
 
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"><span class="num"><span class="kw">Instrument </span>11</span> — A number built from its parts</p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Fermi</h1>
@@ -307,7 +306,7 @@
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -322,14 +321,14 @@
     <div class="handoff-actions"><a class="btn" id="returnsource" href="/gauge/">Return to Gauge</a></div>
   </div>
   <section class="model-trace" aria-label="Current model">
-    <div class="trace-copy"><span class="trace-label" id="modelkind">Estimate</span><code id="modeltrace">households * share_with_piano * tunings_per_year / (tunings_per_day * working_days)</code><p id="modelmeta">5 ranged inputs · Stated here (5)</p></div>
+    <div class="trace-copy"><code id="modeltrace">households * share_with_piano * tunings_per_year / (tunings_per_day * working_days)</code><p id="modelmeta">5 ranged inputs · Stated here (5)</p></div>
     <div class="trace-actions"><div class="scentabs" id="scentabs" data-capability="history.scenario-compare"></div><div class="pagemode segmented" role="tablist" aria-label="Tool mode">
       <button id="modeest" class="on" role="tab" data-capability="views.estimate" aria-selected="true">Estimate</button>
       <button id="modecf" role="tab" data-capability="views.cashflow" aria-selected="false">Cashflow</button>
     </div><button class="btn" id="editmodel">Edit formula &amp; ranges</button></div>
   </section>
-  <section class="model-source" id="modelsource" hidden aria-label="Model authoring">
-    <div class="source-head"><p class="source-kicker">Author</p><button id="returntoreview" class="text-action">Back to estimate</button></div>
+  <section class="model-source" id="modelsource" hidden aria-label="Model inputs">
+    <div class="source-head"><button id="returntoreview" class="text-action">Back to estimate</button></div>
     <p class="hint">Numbers accept k / M / B / T suffixes, a leading £ $ € and a trailing %.</p>
     <div class="fieldrow">
       <label class="field" for="formula" id="cardlabel">Formula</label>
@@ -360,16 +359,16 @@
         <button class="btn" id="cfadd">＋ Add period</button>
         <span class="note" id="cftailnote"></span>
       </div>
-      <p class="cftail">Each range is a 90% interval for that period's net cashflow. t0 is the investment (negative) or starting cash (positive); periods beyond the last row repeat its range, resampled each run. Flows arrive at the end of each period, so t0 is not discounted and t1 is discounted one period. Periods are drawn independently of each other.</p>
+      <p class="cftail">Each range is a 90% interval for the net cashflow of that period. t0 is the investment (negative) or the starting cash (positive). Periods after the last row repeat its range, sampled again in each run. Flows arrive at the end of each period, so t0 is not discounted and t1 is discounted by one period. The tool samples the periods independently.</p>
       <div id="cfdebtbox" hidden>
-        <label class="cfdebttoggle"><input type="checkbox" id="cfdebton"> Size debt against this cashflow<span class="note"> — levered vs unlevered IRR</span></label>
+        <label class="cfdebttoggle"><input type="checkbox" id="cfdebton"> Size debt against this cashflow<span class="note">: levered and unlevered IRR</span></label>
         <div class="cfmeta" id="cfdebtfields" hidden>
           <label>Target DSCR <input id="cfdscr" inputmode="decimal" aria-label="Target DSCR"></label>
           <label>Cost of debt %/yr <input id="cfrd" inputmode="decimal" aria-label="Cost of debt percent per year"></label>
           <label>Tenor <input id="cften" type="number" min="1" max="60" placeholder="auto" aria-label="Debt tenor in periods"></label>
-          <label>Size off <select id="cfcase" aria-label="Sizing case"><option value="central">Central (P50)</option><option value="downside">Downside (P90 exceedance)</option></select></label>
+          <label>Sizing case <select id="cfcase" aria-label="Sizing case"><option value="central">Central (P50)</option><option value="downside">Downside (P90 exceedance)</option></select></label>
         </div>
-        <p class="cftail">Senior debt sculpted to a target DSCR, fixed at close, then revenue varies against it. Only shows for an investment (money out then in).</p>
+        <p class="cftail">Senior debt is sculpted to a target DSCR and fixed at financial close. Then revenue varies against it. This option appears only for an investment (money out, then money in).</p>
       </div>
     </div>
   </section>
@@ -388,19 +387,18 @@
         <details class="action-disclosure"><summary class="btn">Export</summary><div class="action-menu">
           <button id="cfcopydoc" class="btn" data-capability="presentationExports.cashflow-markdown">Copy as markdown</button><button id="cfpng" class="btn" data-capability="presentationExports.cashflow-png">PNG</button><button id="cfsvg" class="btn" data-capability="presentationExports.cashflow-svg">SVG</button>
         </div></details>
-        <details class="method"><summary>Method</summary><p id="cfmethod">Flows arrive at the end of each period, so t0 is not discounted · periods drawn independently · 40,000 seeded runs, chart from the first 10,000 · deterministic</p></details>
+        <details class="method"><summary>Method</summary><p id="cfmethod">Flows arrive at the end of each period, so t0 is not discounted. The tool samples the periods independently. 40,000 runs with a fixed seed. The chart uses the first 10,000 runs.</p></details>
       </div>
     </div>
-    <p class="placeholder" id="ph">Type a formula — each name in it becomes a variable you give a range to. Ranges are 90% intervals: you'd be surprised, but not shocked, to see a value outside them.</p>
+    <p class="placeholder" id="ph">Type a formula. Each name in the formula is a variable. Give each variable a range. A range is a 90% interval: you think there is a 90% chance that the true value is inside it.</p>
     <p id="estimate-status" class="hint" role="status" hidden></p>
     <div id="results">
       <div class="analysis-main">
       <div id="cmp" class="cmp" style="display:none"></div>
-      <div class="metrics" id="metrics" hidden></div>
       <div class="result-context" id="resultcontext" hidden><h2 id="resultquestion"></h2><p id="resultunit"></p></div>
       <div class="tiles" aria-label="Estimate range">
         <button class="tile" id="reviewp10" data-result="p10" aria-pressed="false"><span class="tl">P10 · low</span><span class="tv" id="p10"></span></button>
-        <button class="tile mid" id="reviewp50" data-result="p50" aria-pressed="false"><span class="tl">P50 · best guess</span><span class="tv"><span class="smear" id="p50"></span></span></button>
+        <button class="tile mid" id="reviewp50" data-result="p50" aria-pressed="false"><span class="tl">P50 · median</span><span class="tv"><span class="smear" id="p50"></span></span></button>
         <button class="tile" id="reviewp90" data-result="p90" aria-pressed="false"><span class="tl">P90 · high</span><span class="tv" id="p90"></span></button>
       </div>
       <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
@@ -411,7 +409,7 @@
         <button id="viewdist" class="on" role="tab" data-capability="views.distribution" aria-selected="true">Distribution</button>
         <button id="viewtree" role="tab" data-capability="views.driver-tree" aria-selected="false">Driver tree</button>
       </div>
-      <button id="replay" class="btn primary replaybtn" title="Watch the answer's uncertainty being built — pour the draws through the drivers">↻ Replay the maths</button>
+      <button id="replay" class="btn primary replaybtn" title="Show how the input ranges build the answer range">↻ Replay the calculation</button>
       <div id="driverwrap" hidden></div>
       <div class="histwrap">
         <canvas id="hist" aria-label="Histogram of 20,000 simulated outcomes"></canvas>
@@ -422,12 +420,12 @@
         <span>Chance the answer exceeds</span>
         <input id="tin" placeholder="e.g. 100k" aria-label="Threshold value" spellcheck="false" autocomplete="off">
         <span>=</span><b id="tout">—</b>
-        <span class="hint">(or drag the goal line — the inputs confess)</span>
+        <span class="hint">(or drag the goal line)</span>
       </div>
       <p class="confessverdict" id="confessverdict" aria-live="polite" hidden></p>
       <div id="confesscards"></div>
       <div id="sens">
-        <h2>What's worth researching</h2>
+        <h2>Inputs to research</h2>
         <p class="senshint" id="senshint"></p>
         <div id="srows"></div>
       </div>
@@ -443,9 +441,8 @@
       </div>
       </div>
       <aside class="result-review" id="resultreview" aria-live="polite" aria-atomic="true">
-        <p class="inspector-kicker">Model basis</p>
-        <h2 id="resultreviewtitle">Read the estimate</h2>
-        <p id="resultreviewbody">Choose P10, P50 or P90 to inspect that result. The estimate remains a distribution, not a single promise.</p>
+        <h2 id="resultreviewtitle">Model basis</h2>
+        <p id="resultreviewbody">Choose P10, P50 or P90 to see one point of the distribution. The answer is a distribution, not one value.</p>
         <dl id="resultreviewfacts"></dl>
       </aside>
     </div>
@@ -453,13 +450,20 @@
   </section>
 
   <section class="about">
-    <h2>How the maths works</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Back-of-the-envelope arithmetic that's honest about what you don't know. Every input is a range; the answer is a distribution, not a number.</p>
-    <p>This is Fermi estimation — named for Enrico Fermi's habit of decomposing impossible questions into factors you can bound — with the uncertainty kept honest instead of rounded away. Each range you give is read as a 90% confidence interval: you'd be surprised, but not shocked, to see the truth outside it. The tool fits a log-normal distribution to each range (real-world quantities are usually products of other quantities, and multiplying uncertain factors produces the skewed, long-tailed log-normal — a normal fit is used when a range touches zero or goes negative), then simulates the whole formula 20,000 times for the histogram. When the formula is only products, quotients and powers of such ranges, the answer is itself log-normal and its percentiles are worked out exactly; otherwise the percentiles of the runs are the answer.</p>
-    <p>"What's worth researching" is the value-of-information idea from Douglas Hubbard: measure how much of the spread each input is responsible for (its share of the variance, read from the maths for products and quotients, or found by pinning it at its median and re-running the simulation). The input whose ignorance costs you the most spread is the one worth researching — it's usually not the one people argue about. The driver-tree view draws the same formula as a tree — your ranged inputs as leaves, that value-of-information share on every edge.</p>
-    <p>Cashflow mode runs the same samplers over per-period ranges, 40,000 times (the chart draws on the first 10,000): NPV and IRR are discounted at your (also ranged) rate, while payback and the cumulative band stay undiscounted so they read in plain cash terms.</p>
-    <p>Good sources: Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a> — calibrated 90% intervals and the value of information; Sanjoy Mahajan, <a href="https://mitpress.mit.edu/9780262526548/the-art-of-insight-in-science-and-engineering/" target="_blank" rel="noopener">The Art of Insight</a> (open access, MIT Press) — the craft of street-fighting estimation; and <a href="https://www.getguesstimate.com/" target="_blank" rel="noopener">Guesstimate</a>, the spreadsheet-shaped pioneer of Monte Carlo estimation for everyone.</p>
+    <p>Fermi estimation splits a hard question into factors that you can bound. The method is named after Enrico Fermi. Each input is a range. The answer is a distribution, not one number. Each range is a 90% interval: you think there is a 90% chance that the true value is inside it.</p>
+    <p>The tool fits a log-normal distribution to each range. Many quantities are products of other quantities, and a product of uncertain factors is skewed with a long tail. The tool uses a normal fit when a range touches zero or goes below zero.</p>
+    <p>The tool runs the formula 20,000 times and draws the histogram. When the formula has only products, quotients and powers of the ranges, the answer is log-normal and its percentiles are exact. Otherwise the percentiles of the runs are the answer. The tool samples the inputs independently.</p>
+    <p>Inputs to research uses the value-of-information idea from Douglas Hubbard. Each input has a share of the variance of the answer. For products and quotients, the tool calculates the share. For other formulas, the tool pins the input at its median and runs the formula again.</p>
+    <p>The input with the largest share is the best one to research. It is often not the input that people argue about. The driver tree shows the same shares: the inputs are leaves and each edge shows the share.</p>
+    <p>Cashflow mode uses the same samplers on a range for each period. It runs 40,000 times, and the chart uses the first 10,000 runs. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band are not discounted, so they show plain cash. The tool samples the periods independently.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a>: calibrated 90% intervals and the value of information</li>
+      <li>Sanjoy Mahajan, <a href="https://mitpress.mit.edu/9780262526548/the-art-of-insight-in-science-and-engineering/" target="_blank" rel="noopener">The Art of Insight</a> (open access, MIT Press): estimation by simple methods</li>
+      <li><a href="https://www.getguesstimate.com/" target="_blank" rel="noopener">Guesstimate</a>: a spreadsheet tool for Monte Carlo estimation</li>
+    </ul>
     </div>
   </section>
   </main>
@@ -469,7 +473,7 @@
 <div id="liveread" role="status" aria-live="polite"><button type="button" title="Show the full result"></button></div>
 <script type="module" src="./app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

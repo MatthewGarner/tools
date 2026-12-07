@@ -80,7 +80,7 @@ Active teams at end of quarter :: range teams`);
     {values: [20, [30, 50], null]},
   ]);
   const issue = fermiHandoffIssue(model, stats);
-  assert.match(issue, /unanswered/, 'an unanswered range must say so');
+  assert.match(issue, /has no answers/, 'an unanswered range must say so');
   assert.doesNotMatch(issue, /privacy/, 'nothing was disclosed, so privacy cannot be the reason');
   assert.doesNotMatch(issue, /no aggregate/, 'the answered range DOES have an aggregate; all-or-nothing is what blocks it');
   assert.equal(fermiHandoff(model, stats), null, 'D1: the refusal itself stays all-or-nothing');
@@ -117,7 +117,7 @@ test('gaugeHandoff: flagged items become prob questions that gauge itself parses
   const r = resolve(m);
   const doc = gaugeHandoff(m, readout(m, r));
   assert.ok(doc.includes('title: Lantern — launch assumptions — room prior'));
-  assert.ok(doc.includes('does not replace a test'));
+  assert.ok(doc.includes('They do not replace a test'));
   const back = gparse(doc);
   assert.equal(back.questions.length, 2);              // the two test-first flags
   assert.ok(back.questions.every(q => q.type === 'prob'));
@@ -150,7 +150,7 @@ test('gaugeHandoff: refusal reasons are explicit and oversized drafts never trun
   const overflow = mparse('preset: assumptions\n' +
     Array.from({length:21}, (_, index) => `Flag ${index + 1} @ 20,80`).join('\n'));
   const report = readout(overflow, resolve(overflow));
-  assert.match(gaugeHandoffIssue(overflow, report), /at most 20 questions/);
+  assert.match(gaugeHandoffIssue(overflow, report), /20 questions at most/);
   assert.equal(gaugeHandoff(overflow, report), null);
 });
 
@@ -170,7 +170,7 @@ test('gaugeHandoff: C0, C1, and Unicode format controls are stripped under bound
 test('gaugeHandoff: a control-only flagged label is refused instead of opening an invalid draft', () => {
   const model = {preset:'assumptions', title:'Controls'};
   const report = {flagged:[{item:{label:'\u0000\u0085\u202e'}}]};
-  assert.match(gaugeHandoffIssue(model, report), /no portable question text/);
+  assert.match(gaugeHandoffIssue(model, report), /has no text after the tool removes control characters/);
   assert.equal(gaugeHandoff(model, report), null);
 });
 
@@ -221,7 +221,7 @@ test('Map labels leading with every Gauge config key remain readable probability
   });
   const parsed = gparse(doc);
   assert.deepEqual(parsed.questions.map(question => question.text),
-    labels.map(label => 'Assumption — ' + label));
+    labels.map(label => 'Assumption: ' + label));
   assert.equal(parsed.questions.length, labels.length);
   assert.ok(parsed.questions.every(question => question.type === 'prob'));
   assert.deepEqual(parsed.warnings, []);
@@ -235,8 +235,8 @@ test('Map comment-looking labels and title text survive the Gauge round trip', (
   const parsed = gparse(doc);
   assert.equal(parsed.title, 'Launch ∕∕ dissent ∕∕ room — room prior');
   assert.deepEqual(parsed.questions.map(question => [question.text, question.type]), [
-    ['Assumption — // verify retention', 'prob'],
-    ['Assumption — // challenge pricing', 'prob'],
+    ['Assumption: // verify retention', 'prob'],
+    ['Assumption: // challenge pricing', 'prob'],
   ]);
   assert.equal(parsed.questions.length, labels.length);
   assert.deepEqual(parsed.warnings, []);

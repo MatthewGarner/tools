@@ -91,7 +91,7 @@ export function itemDisplayState(item, projected){
 
   const requirement = joinTerms(condition.terms, condition.operator);
   if(item.status === 'done') return {kind:'completed',
-    sentence:`Completed — conditional on ${requirement}`};
+    sentence:`Completed: conditional on ${requirement}`};
   if(item.itemState === 'limbo'){
     const assumptions = assumptionTerms(item, decisionByName);
     return {kind:'assumption', sentence:`Working to the assumption ${joinTerms(assumptions, 'and')}`};
@@ -109,14 +109,14 @@ export function itemDisplayState(item, projected){
     const evidence = evidenceTerms(item, decisionByName);
     const exclusion = evidence.find(term => term.reason);
     if(exclusion?.reason){
-      return {kind:'not-pursuing', sentence:`Not pursuing — ${displayName(exclusion)} no longer applies after ${hostName(exclusion.reason, decisionByName)} = ${exclusion.reason.direction}`};
+      return {kind:'not-pursuing', sentence:`Not pursuing: ${displayName(exclusion)} no longer applies after ${hostName(exclusion.reason, decisionByName)} = ${exclusion.reason.direction}`};
     }
     return {kind:'not-pursuing', sentence:`Not pursuing after ${joinTerms(evidence.length ? evidence : condition.terms,
       condition.operator)}`};
   }
   if(condition.operator === 'or') return {kind:'waiting',
     sentence:`Can proceed after either ${joinTerms(condition.terms, 'or')}`};
-  return {kind:'waiting', sentence:`Waiting — ${joinTerms(condition.terms, condition.operator)}`};
+  return {kind:'waiting', sentence:`Waiting: ${joinTerms(condition.terms, condition.operator)}`};
 }
 
 function itemView(item, projected){
@@ -165,19 +165,19 @@ export function decisionCurrentState(projected, decision, repairs = decisionRepa
   if(repairs.length) return {kind:'repair', sentence:'Logic needs repair'};
   const held = !!(decision.answer || decision.assumption);
   if(decision.availability === 'moot') return {kind:'moot',
-    sentence:`${held ? 'Stored, not active — ' : ''}No longer applies after ${mootReason(decision, projectedDecisionMap(projected))}`};
+    sentence:`${held ? 'Stored, not active: ' : ''}No longer applies after ${mootReason(decision, projectedDecisionMap(projected))}`};
   if(decision.availability === 'dormant') return {kind:'dormant',
-    sentence:`${held ? 'Stored, not active — ' : ''}Not open yet${decision.when?.source ? ` — opens when ${decision.when.source}` : ''}`};
+    sentence:`${held ? 'Stored, not active: ' : ''}Not open yet${decision.when?.source ? `: opens when ${decision.when.source}` : ''}`};
   if(decision.effectiveAnswer) return {kind:'answered',
-    sentence:`Answered ${decision.effectiveAnswer}${decision.late ? ' — recorded late' : ''}`};
+    sentence:`Answered ${decision.effectiveAnswer}${decision.late ? '. Recorded late' : ''}`};
   if(decision.assumption?.inForce) return {kind:'assumption',
     sentence:`Working to the assumption ${displayName(decision)} = ${decision.assumption.direction}`};
   /* an assumption that has not started yet is not in force: say when it will */
   if(decision.overdue) return {kind:'overdue',
-    sentence:`Unanswered — overdue since ${decision.answerBy}${decision.assumption?.date
-      ? `; assumed ${decision.assumption.direction} from ${dueLabel(decision.assumption.date)}` : ''}`};
+    sentence:`Unanswered: overdue since ${decision.answerBy}${decision.assumption?.date
+      ? `. Assumed ${decision.assumption.direction} from ${dueLabel(decision.assumption.date)}` : ''}`};
   return {kind:'open', sentence:decision.answerBy
-    ? `Unanswered — due ${decision.answerBy}` : 'Unanswered'};
+    ? `Unanswered: due ${decision.answerBy}` : 'Unanswered'};
 }
 
 function dependentItems(projected, key){
@@ -209,7 +209,7 @@ function impactCounts(projected, decision){
 
 function impactSummary(counts){
   if(!counts.directItems && !counts.sharedConditionItems)
-    return 'No authored work depends on this yet';
+    return 'No work depends on this yet';
   const parts = [];
   if(counts.directItems) parts.push(`${counts.directItems} direct ${counts.directItems === 1 ? 'item' : 'items'}`);
   if(counts.sharedConditionItems) parts.push(`${counts.sharedConditionItems} shared-condition ${counts.sharedConditionItems === 1 ? 'item' : 'items'}`);
@@ -359,19 +359,19 @@ function termSentence(term){
 }
 
 function branchWorkSentence(outcome){
-  if(outcome.itemState === 'in-plan') return 'Would be in the plan';
-  if(outcome.itemState === 'not-needed') return 'Would not be pursued';
-  if(outcome.itemState === 'limbo') return 'Would be working to an assumption';
-  if(outcome.itemState === 'set-aside') return 'Would be set aside by an assumption';
-  if(outcome.itemState === 'waiting') return 'Would still be waiting';
-  return 'Logic would still need repair';
+  if(outcome.itemState === 'in-plan') return 'In the plan';
+  if(outcome.itemState === 'not-needed') return 'Not pursued';
+  if(outcome.itemState === 'limbo') return 'Working to an assumption';
+  if(outcome.itemState === 'set-aside') return 'Set aside by an assumption';
+  if(outcome.itemState === 'waiting') return 'Still waiting';
+  return 'Logic still needs repair';
 }
 
 function branchDecisionSentence(state){
   if(state.availability === 'active') return state.effectiveAnswer
-    ? `Would be open with a recorded ${state.effectiveAnswer} answer` : 'Would be open';
-  if(state.availability === 'moot') return 'Would no longer apply';
-  return 'Would not be open yet';
+    ? `Open, with a recorded ${state.effectiveAnswer} answer` : 'Open';
+  if(state.availability === 'moot') return 'No longer applies';
+  return 'Not open yet';
 }
 
 function impactNarrativeProjection(impact){
@@ -379,28 +379,28 @@ function impactNarrativeProjection(impact){
   const selectedName = displayName(selected);
   const direct = ['yes', 'no'].flatMap(direction => impact.direct[direction].map(entry => ({
     identity:entry.item.identity, title:entry.item.title, direction,
-    sentence:`${entry.item.title} — changes directly when ${selectedName} = ${direction}`,
+    sentence:`${entry.item.title}: changes directly when ${selectedName} = ${direction}`,
   })));
   const alsoNeeds = impact.compound.and.map(entry => {
     const others = joinTerms(entry.otherTerms, 'and');
     return {identity:entry.item.identity, title:entry.item.title, direction:entry.selectedDirection,
-      sentence:`${entry.item.title} — ${selectedName} = ${entry.selectedDirection} is necessary, not sufficient; also needs ${others}`};
+      sentence:`${entry.item.title}: ${selectedName} = ${entry.selectedDirection} is necessary but not enough. It also needs ${others}`};
   });
   const eitherCanUnlock = impact.compound.or.map(entry => ({
     identity:entry.item.identity, title:entry.item.title, direction:entry.selectedDirection,
-    sentence:`${entry.item.title} — either ${joinTerms(entry.condition.terms, 'or')} can unlock this work`,
+    sentence:`${entry.item.title}: either ${joinTerms(entry.condition.terms, 'or')} can unlock this work`,
   }));
   const mayOpen = impact.whenEffects.mayOpen.map(entry => ({key:entry.key, direction:entry.direction,
-    sentence:`If answered ${entry.direction}, may open ${entry.question || displayName(entry)}`}));
+    sentence:`If answered ${entry.direction}, ${entry.question || displayName(entry)} can open`}));
   const makesIrrelevant = impact.whenEffects.makesIrrelevant.map(entry => ({key:entry.key,
     direction:entry.direction,
-    sentence:`If answered ${entry.direction}, makes ${entry.question || displayName(entry)} irrelevant`}));
+    sentence:`If answered ${entry.direction}, ${entry.question || displayName(entry)} becomes irrelevant`}));
   const completedHistory = impact.completedHistory.map(entry => ({identity:entry.item.identity,
     title:entry.item.title,
-    sentence:`${entry.item.title} — completed history; ${lowerFirst(entry.item.displayState.sentence)}`}));
+    sentence:`${entry.item.title}: completed history. ${entry.item.displayState.sentence}`}));
   const repairEvidence = impact.repairEvidence.map(entry => ({scope:entry.scope,
     title:entry.item?.title || null, sentence:entry.item
-      ? `${entry.item.title} — ${entry.evidence.sentence}` : entry.evidence.sentence}));
+      ? `${entry.item.title}: ${entry.evidence.sentence}` : entry.evidence.sentence}));
   const entries = [...impact.direct.yes, ...impact.direct.no,
     ...impact.compound.and, ...impact.compound.or];
   const uniqueEntries = [...new Map(entries.map(entry => [entry.item.identity, entry])).values()];
@@ -415,7 +415,7 @@ function impactNarrativeProjection(impact){
   }]));
   return {
     continues:impact.continues.map(entry => ({identity:entry.item.identity, title:entry.item.title,
-      sentence:`${entry.item.title} — ${entry.item.displayState.sentence}`})),
+      sentence:`${entry.item.title}: ${entry.item.displayState.sentence}`})),
     direct, alsoNeeds, eitherCanUnlock, mayOpen, makesIrrelevant,
     completedHistory, repairEvidence, branches,
   };

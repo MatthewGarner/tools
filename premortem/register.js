@@ -121,12 +121,12 @@ export function markdown(doc, exp, now = new Date()){
       (e.impact ? e.impact[0] + '–' + e.impact[1] : '—') + ' | ' +
       (x ? fmt(x.p50) + ' [' + fmt(x.p10) + '–' + fmt(x.p90) + ']' : 'Unscored') + ' | ' + e.status + ' | ' + staleness(e, now) + ' |');
   });
-  if(unscored) out.push('', unscored + ' unscored risk' + (unscored === 1 ? '' : 's') + ' retained above; excluded from the portfolio exposure until scored.');
+  if(unscored) out.push('', (unscored === 1 ? '1 unscored risk is in the table. The portfolio exposure excludes it until it has a score.' : unscored + ' unscored risks are in the table. The portfolio exposure excludes them until they have a score.'));
   const acts = risks.flatMap(e => e.actions.map(a => ({...a, risk: e.text})))
     .sort((a, b) => (b.votes || 0) - (a.votes || 0));
   if(acts.length){
     out.push('', '## Actions', '');
-    for(const a of acts) out.push('- ' + a.text + (a.owner ? ' — ' + a.owner : '') + ' _(' + a.risk + ')_');
+    for(const a of acts) out.push('- ' + a.text + (a.owner ? '. Owner: ' + a.owner : '') + ' _(' + a.risk + ')_');
   }
   return out.join('\n') + '\n';
 }
@@ -137,7 +137,7 @@ function successMarkdown(doc, now){
     b.actions.reduce((s, x) => s + (x.votes || 0), 0) - a.actions.reduce((s, x) => s + (x.votes || 0), 0));
   const out = ['# ' + (doc.title || 'Success register'),
     doc.question ? '\n_' + doc.question + '_' : '',
-    '', '## Success register', '', 'This is a pre-parade: conditions deliberately made true, not a forecast of success.',
+    '', '## Success register', '', 'This is a pre-parade. The conditions are commitments. They are not a forecast of success.',
     '', '| # | Opportunity | Commitment | Actions | Status | Review |',
     '|---|-------------|------------|---------|--------|--------|'];
   opportunities.forEach((e, i) => {
@@ -149,7 +149,7 @@ function successMarkdown(doc, now){
     .sort((a, b) => (b.votes || 0) - (a.votes || 0));
   if(acts.length){
     out.push('', '## Deliberate actions', '');
-    for(const a of acts) out.push('- ' + a.text + (a.owner ? ' — ' + a.owner : '') + ' _(' + a.opportunity + ')_');
+    for(const a of acts) out.push('- ' + a.text + (a.owner ? '. Owner: ' + a.owner : '') + ' _(' + a.opportunity + ')_');
   }
   return out.join('\n') + '\n';
 }

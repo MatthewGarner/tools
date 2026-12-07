@@ -41,7 +41,7 @@ test('last headline: wins (the whole-document last-wins rule every config key fo
 test('a colon-less "headline Foo" is caught as the near-miss it is, not filed as an item', () => {
   const m = parse('headline Retention first\nNOW\nCore: A');
   assert.equal(m.items.length, 1, 'the item line is the only item');
-  assert.match(m.warnings.join(' '), /did you mean "headline:"/);
+  assert.match(m.warnings.join(' '), /Write "headline:"/);
 });
 
 test('a lane called "Headline" is eaten as config — and SAYS SO', () => {

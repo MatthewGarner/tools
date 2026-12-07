@@ -54,7 +54,7 @@ test('collapse is the verdict artefact: verdict line, the real-signal name, the 
   const svg = renderCollapse(s, C, calls);
   assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'));
   assert.match(svg, /real decline/i);                 // the signal walks out of the band
-  assert.match(svg, /spike, or shift/i);              // the oracle caption (essay's transferable question)
+  assert.match(svg, /spike or a shift/i);              // the oracle caption (essay's transferable question)
   assert.match(svg, /funnel/i);                       // the Deming footnote
   assert.doesNotMatch(svg, /xMR|control chart|UCL/i);
   assert.doesNotMatch(svg, /NaN|undefined/);
@@ -63,7 +63,7 @@ test('collapse is the verdict artefact: verdict line, the real-signal name, the 
   const narrow = renderCollapse(s, C, calls, {width: 356});
   assert.match(narrow, /width="356"/, 'narrow collapse relayouts to a phone width');
   assert.match(narrow, /real decline/i);
-  assert.match(narrow, /spike, or shift/i);
+  assert.match(narrow, /spike or/i);
   assert.doesNotMatch(narrow, /NaN|undefined/);
 });
 
@@ -106,11 +106,11 @@ test('verdict(): the key figure is the conversations you opened, and it OPENS th
   assert.equal(verdict(s, []).fig, '0');
 });
 
-test('6b: the collapse draws a VERDICT kicker and exactly one brand-coloured figure', () => {
+test('6b: the collapse draws no VERDICT label and exactly one brand-coloured figure', () => {
   const calls = [{person: 3, quarter: 3}, {person: 5, quarter: 4}, {person: s.signalPerson, quarter: 7}];
   for(const width of [356, 760, 1088]){
     const svg = renderCollapse(s, C, calls, {width});
-    assert.ok(svg.includes('VERDICT'), 'literal uppercase kicker at width ' + width);
+    assert.ok(!svg.includes('VERDICT'), 'no label above the verdict at width ' + width);
     assert.equal((svg.match(/fill="#D62015"/g) || []).length, 1, 'one brand run at width ' + width);
     assert.ok(svg.includes(">3</tspan>"), 'the brand run IS the figure at width ' + width);
   }

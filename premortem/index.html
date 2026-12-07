@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Premortem</title>
-<meta name="description" content="Run a premortem or pre-parade: turn failure modes into an honest risk register, or success conditions into deliberate commitments.">
+<meta name="description" content="Run a premortem or a pre-parade. A premortem turns failure modes into a risk register. A pre-parade turns success conditions into commitments.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔮</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -44,7 +44,6 @@
 
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row data-workspaces="Registers">
       <h1>Premortem</h1>
@@ -56,7 +55,7 @@
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -85,14 +84,13 @@
       <button class="btn" id="homebtn" type="button">← Registers</button>
     </div>
     <div class="importstrip" id="importstrip" role="status" aria-live="polite" hidden>
-      <p><strong id="importsource">From a shared link</strong> · This is a separate draft. Saving or editing it does not update the source.</p>
+      <p><strong id="importsource">From a shared link</strong> · This is a separate draft. Changes to it do not update the source.</p>
       <div class="importactions">
         <button class="btn primary" id="saveimport" type="button">Save as new register</button>
         <a class="btn" id="returntosource" href="/timeline/" hidden>Return to Timeline</a>
         <button class="btn" id="returnfromimport" type="button">Return to registers</button>
       </div>
     </div>
-    <div class="metrics" id="metrics" hidden></div>
     <div id="wizardview">
       <ol class="phaserail" id="phaserail" aria-label="Workshop steps"></ol>
       <div class="card">
@@ -114,13 +112,19 @@
   <div class="sr-status" id="announcer" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <div class="about">
-    <h2>Why rehearse both sides deliberately</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Use a premortem to name failure before it is costly, or a pre-parade to name the conditions you will deliberately make true. The workshop is the front door; the kept register makes the uncertainty honest.</p>
-    <p>A premortem — Gary Klein's move, sharpened by Kahneman — flips the risk conversation. Instead of asking "what could go wrong?" (which invites polite, hedged answers), it asserts the project has already failed, months from now, and asks the room to explain why. Prospective hindsight loosens tongues: naming a concrete failure that <em>has happened</em> is socially far cheaper than raising a doubt about a plan everyone's committed to, and it surfaces the risks the optimism of a kickoff buries. Silent writing before any discussion keeps the first confident voice from anchoring everyone else — the wisdom of the room only shows up when its guesses start independent.</p>
-    <p>A pre-parade uses the same independence in the opposite direction: assume the effort became a runaway success, then name the conditions the team deliberately made true. Those conditions are commitments, not a probability-weighted upside forecast. Keeping them separate from the risk register is the point: optimism becomes concrete work rather than a green version of certainty.</p>
-    <p>The output is where most premortems fail: a flip-chart photo nobody looks at again. This one lands each risk in a register with two honest ranges — how likely, and how much it costs — sampled as 90% intervals, not a false 3×3 red/amber/green. Exposure is likelihood × impact run as a Monte Carlo, so the ranking reflects genuine uncertainty and a portfolio line shows the sum (with the honest caveat that correlated risks stack higher than independent ones). Every risk carries owned actions, dot-voted so the room's attention goes to the mitigations worth doing first.</p>
-    <p>And a register only earns its keep if it stays alive. Each entry ages — fresh, then ageing, then stale past 90 days — with a visible fade and a nag, because an unreviewed register quietly lies: it reads as "we're on top of this" when really nobody has looked. Review it or close it. Sources: Klein, "Performing a Project Premortem"; Kahneman, <em>Thinking, Fast and Slow</em>.</p>
+    <p>A premortem names failure before failure is costly. A pre-parade names the success conditions that the team will deliberately make true. The workshop steps produce a register that the team keeps.</p>
+    <p>A premortem assumes that the project has already failed, some months from now. The group explains why. A concrete failure that has happened is easier to name than a doubt about a plan that everyone supports. Each person writes in silence before any discussion. This stops the first confident speaker from anchoring the group.</p>
+    <p>A pre-parade assumes that the effort became a great success. The group names the conditions that the team deliberately made true. These conditions are commitments. They are not a forecast of upside, and they are kept apart from the risk register.</p>
+    <p>The register gives each risk two ranges: likelihood and impact. Each range is a 90% range. The tool samples the ranges with a Monte Carlo run.</p>
+    <p>Exposure is likelihood times impact, and the portfolio line is the sum of the exposures. The sum assumes independent risks. Correlated risks add up to more. Each risk has owned actions, and the group votes on the actions with dots.</p>
+    <p>An entry ages: fresh, then ageing, then stale after 90 days. A stale register can mislead, because it looks reviewed when nobody has looked at it. Review each entry or close it.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Gary Klein, “Performing a Project Premortem”</li>
+      <li>Daniel Kahneman, <em>Thinking, Fast and Slow</em></li>
+    </ul>
     </div>
   </div>
   </main>
@@ -129,7 +133,7 @@
 
 <script type="module" src="./app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

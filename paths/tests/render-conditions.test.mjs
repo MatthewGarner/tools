@@ -36,7 +36,7 @@ test('atlas keeps work once in canonical period and lane groups against parallel
   assert.match(svg, /data-kind="conditions-period"><title>NOW/);
   assert.match(svg, /data-kind="conditions-lane"><title>Growth/);
   for(const title of ['Shared', 'Price route', 'Joint route', 'Alternative'])
-    assert.equal((svg.match(new RegExp(`<title>${title} —`, 'g')) || []).length, 1);
+    assert.equal((svg.match(new RegExp(`<title>${title}:`, 'g')) || []).length, 1);
   assert.match(svg, /data-min-readable-scale="0\.88"/);
   assert.doesNotMatch(svg, /<path\b/);
 });
@@ -46,7 +46,7 @@ test('atlas keeps the authored verdict in-plane, including the narrow review sur
     'NOW\n  Core: Pilot [if pricing]';
   for(const svg of [wide(doc), renderConditionsNarrow(view(doc), {colors, measure, width:390})]){
     assert.match(svg, /CONDITIONS ATLAS/);
-    assert.match(svg, /VERDICT/);
+    assert.doesNotMatch(svg, /VERDICT/, 'the atlas draws the verdict with no label above it');
     assert.match(svg, /Next action: run the pilot before expanding\./);
   }
 });
@@ -81,7 +81,7 @@ test('shared work is explicit and unused matrix cells do not invent a dependency
 
 test('the atlas uses the full desktop plane with no decisions and expands for many parallel decisions', () => {
   const noDecisions = wide('NOW\n  Core: Shared');
-  assert.match(noDecisions, /No decisions authored yet — all work currently moves regardless/);
+  assert.match(noDecisions, /No decisions yet\. All work moves regardless\./);
   assert.match(noDecisions, /<rect x="36" y="[\d.]+" width="1088"/);
 
   const many = Array.from({length:8}, (_, index) => decision('choice' + index)).join('') +
@@ -115,7 +115,7 @@ test('evaluator state, completed history and exact repair evidence survive into 
   for(const svg of [renderConditions(overview, {colors, measure, width:1160}),
     renderConditionsNarrow(overview, {colors, measure, width:390})]){
     assert.match(svg, /COMPLETED HISTORY/);
-    assert.match(svg, /Completed — conditional on/);
+    assert.match(svg, /Completed: conditional on/);
     assert.match(svg, /NOT PURSUING/);
     assert.match(svg, /Not pursuing after Answered = no/);
     assert.match(svg, /WORKING TO ASSUMPTION/);

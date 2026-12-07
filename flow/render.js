@@ -24,8 +24,8 @@ const f1 = n => (Math.round(n * 10) / 10).toString();
    the SVG's aria-label) and the drawn block can never drift. */
 export function readoutVerdictParts(result){
   const fig = day(result.lead.mean);
-  return {fig, line: 'The average item takes ' + fig + ' — ' + day(result.workDays) +
-    ' working, ' + day(result.waitDays) + ' waiting.'};
+  return {fig, line: 'The average item takes ' + fig + ': ' + day(result.workDays) +
+    ' working and ' + day(result.waitDays) + ' waiting.'};
 }
 
 export function readoutVerdict(result){
@@ -33,8 +33,8 @@ export function readoutVerdict(result){
   // (median of a sum ≠ sum of medians), so lead.p50 here contradicted the parts.
   const bits = [readoutVerdictParts(result).line];
   if(!result.stable){
-    bits.push('Backlog growing ~' + f1(result.backlogSlopePerWeek) +
-      '/week — demand exceeds capacity; reduce intake or add capacity.');
+    bits.push('The backlog grows by about ' + f1(result.backlogSlopePerWeek) +
+      '/week. Demand exceeds capacity. Reduce intake or add capacity.');
   }
   return bits.join('  ');
 }
@@ -70,15 +70,15 @@ export function renderReadout(result, sweep, knee, params, ctx){
     ' · throughput ' + f1(result.throughputPerWeek) + '/week vs demand ' + f1(params.demandPerWeek) + '/week' +
     ' · team busy ' + Math.round(result.utilisation * 100) + '%');
   if(overloaded){
-    prose('⚠ Backlog growing ~' + f1(result.backlogSlopePerWeek) +
-      '/week — demand exceeds capacity; reduce intake or add capacity.', C.err, 600);
+    prose('⚠ The backlog grows by about ' + f1(result.backlogSlopePerWeek) +
+      '/week. Demand exceeds capacity. Reduce intake or add capacity.', C.err, 600);
   }
-  prose('WIP ' + knee + ' keeps ≥95% of max throughput — beyond it you buy cycle time, not delivery.');
+  prose('WIP ' + knee + ' keeps at least 95% of maximum throughput. A higher WIP limit adds cycle time, not throughput.');
   y += 10;
 
   /* ---- cycle-time histogram ---- */
   const histH = 120, histW = W - PAD * 2;
-  s.push(txt(PAD, y + 4, 'LEAD TIME, REQUEST → DONE (SIMULATED ITEMS)', 10, C.muted, {weight: 600, tracking: 1}));
+  s.push(txt(PAD, y + 4, 'LEAD TIME, REQUEST TO DONE', 10, C.muted, {weight: 600, tracking: 1}));
   y += 14;
   const samples = result.leadSamples || [];
   const maxDay = Math.max(1, Math.ceil(lead.p95 * 1.3));
@@ -158,10 +158,10 @@ export function renderExpedite(reading, ctx){
     'Expedited work averages <tspan font-weight="700">' + esc(dayRate(exp)) + '</tspan>; standard work averages <tspan font-weight="700">' + esc(dayRate(standard)) + '</tspan>.';
   const plain = off ? 'No priority lane: standard work is the one queue.' :
     'Expedited work averages ' + dayRate(exp) + '; standard work averages ' + dayRate(standard) + '.';
-  s.push(txt(PAD, y, 'EXPEDITE LANE — THE COST OF "JUST THIS ONCE"', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
+  s.push(txt(PAD, y, 'EXPEDITE LANE', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
   s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>'); y += 24;
-  const sub = off ? 'Turn on a small priority arrival rate to make the service-class trade visible.' :
-    'The lane uses the same people and WIP. The ' + (tax > 0 ? day(tax) + ' gap is waiting shifted onto standard work.' : 'difference is sampled queue variation, not extra capacity.');
+  const sub = off ? 'Set a priority arrival rate to see the trade.' :
+    'The lane uses the same people and WIP. The ' + (tax > 0 ? day(tax) + ' gap is waiting shifted onto standard work.' : 'difference is random variation in the runs, not extra capacity.');
   s.push(txt(PAD, y, sub, 12.5, tax > 0 ? C.err : C.muted, tax > 0 ? {weight: 600} : {})); y += 30;
   const rows = [
     ['EXPEDITED', exp, C.accent],
@@ -187,11 +187,11 @@ export function renderDice(game, ctx){
   const C = ctx.colors, s = [], n = game.stations;
   let y = PAD + 20;
   const average = game.delivered / game.days;
-  const head = 'Every station averages about <tspan font-weight="700">' + game.averageRoll + '</tspan> units/day; the system delivered <tspan font-weight="700">' + f1(average) + '</tspan>.';
-  const plain = 'Every station averages about ' + game.averageRoll + ' units/day; the system delivered ' + f1(average) + '.';
-  s.push(txt(PAD, y, 'DEPENDENT DICE — LOCAL CAPACITY IS NOT FLOW', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
+  const head = 'Every station averages about <tspan font-weight="700">' + game.averageRoll + '</tspan> units/day. The system delivered <tspan font-weight="700">' + f1(average) + '</tspan>.';
+  const plain = 'Every station averages about ' + game.averageRoll + ' units/day. The system delivered ' + f1(average) + '.';
+  s.push(txt(PAD, y, 'DEPENDENT DICE', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
   s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>'); y += 24;
-  const sub = game.finalWip ? game.finalWip + ' items are stranded between dependent steps after ' + game.days + ' days.' : 'The short run happened to clear every buffer; run another game to see the variation.';
+  const sub = game.finalWip ? game.finalWip + ' items wait between steps after ' + game.days + ' days.' : 'In this short run, every buffer cleared. Roll again to see the variation.';
   s.push(txt(PAD, y, sub, 12.5, game.finalWip ? C.err : C.muted, game.finalWip ? {weight: 600} : {})); y += 34;
   const gap = 16, cardW = (W - PAD * 2 - gap * (n - 1)) / n;
   for(let i = 0; i < n; i++){
@@ -208,7 +208,7 @@ export function renderDice(game, ctx){
   const bw = (W - PAD * 2) / game.daily.length;
   game.daily.forEach((d, i) => { const h = d.wip / maxWip * chH; if(h) s.push('<rect x="' + f1(PAD + i * bw + 1) + '" y="' + f1(y + chH - h) + '" width="' + f1(Math.max(1, bw - 2)) + '" height="' + f1(h) + '" fill="' + C.err + '"/>'); });
   y += chH + 18;
-  s.push(txt(PAD, y, 'One sampled run · same local distribution at each step · dependencies turn variation into waiting.', 11.5, C.muted));
+  s.push(txt(PAD, y, 'One simulated run. Each step has the same distribution. Dependencies turn variation into waiting.', 11.5, C.muted));
   const H = y + 26;
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + FONT + '" role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
@@ -218,20 +218,20 @@ export function renderBatch(econ, params, ctx){
   const C = ctx.colors;
   const s = [];
   let y = PAD + 6;
-  s.push(txt(PAD, y + 14, 'THE ECONOMICS OF YOUR BATCH', 10, C.muted, {weight: 600, tracking: 1}));
+  s.push(txt(PAD, y + 14, 'BATCH ECONOMICS', 10, C.muted, {weight: 600, tracking: 1}));
   y += 38;
   const batchHead = 'Economic batch ≈ ' + econ.optimum + (econ.optimum === 1 ? ' item' : ' items') +
-    ' — about ' + wk(econ.optimumWeeks * 5) + ' of demand per release.';
+    ', or ' + wk(econ.optimumWeeks * 5) + ' of demand per release.';
   s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' +
     'Economic batch ≈ <tspan font-weight="700">' + econ.optimum +
-    (econ.optimum === 1 ? ' item' : ' items') + '</tspan> — about ' +
+    (econ.optimum === 1 ? ' item' : ' items') + '</tspan>, or ' +
     esc(wk(econ.optimumWeeks * 5)) + ' of demand per release.' + '</text>');
   y += 24;
   const meaningfulPenalty = econ.penaltyPerItem >= 0.5;
   const batchSub = meaningfulPenalty
     ? 'Your batch of ' + econ.currentBatch + ' costs ' + gbp(econ.penaltyPerItem) +
-      ' more per item — ≈ ' + gbp(econ.penaltyPerWeek) + '/week left on the table.'
-    : 'Your batch of ' + econ.currentBatch + ' is at the economic batch already — nothing left on the table.';
+      ' more per item, or about ' + gbp(econ.penaltyPerWeek) + '/week more.'
+    : 'Your batch of ' + econ.currentBatch + ' is the economic batch. It has no extra cost.';
   s.push(txt(PAD, y, batchSub, 12.5, meaningfulPenalty ? C.err : C.muted, meaningfulPenalty ? {weight: 600} : {}));
   y += 26;
 
@@ -281,36 +281,36 @@ export function renderTriage(triage, params, initialBacklog, ctx){
   let y = PAD + 6;
   const drainMode = triage.mode === 'drain';
   const top0 = triage.levers[0];
-  s.push(txt(PAD, y + 14, 'QUEUE TRIAGE — WHICH LEVER FIRST', 10, C.muted, {weight: 600, tracking: 1}));
+  s.push(txt(PAD, y + 14, 'QUEUE TRIAGE', 10, C.muted, {weight: 600, tracking: 1}));
   y += 38;
   let head, headPlain;
   if(drainMode){
     if(top0.drainDays == null){
-      head = 'No single lever clears this pile — cut intake <tspan font-weight="700">and</tspan> add capacity.';
-      headPlain = 'No single lever clears this pile — cut intake and add capacity.';
+      head = 'No single lever clears this backlog. Cut intake <tspan font-weight="700">and</tspan> add capacity.';
+      headPlain = 'No single lever clears this backlog. Cut intake and add capacity.';
     } else if(triage.base.drainDays == null){
-      head = 'Today the pile <tspan font-weight="700">never clears</tspan>. ' +
+      head = 'Today the backlog <tspan font-weight="700">never clears</tspan>. ' +
         esc(top0.label) + ' clears it in <tspan font-weight="700">' + esc(wk(top0.drainDays)) + '</tspan>.';
-      headPlain = 'Today the pile never clears. ' + top0.label + ' clears it in ' + wk(top0.drainDays) + '.';
+      headPlain = 'Today the backlog never clears. ' + top0.label + ' clears it in ' + wk(top0.drainDays) + '.';
     } else {
-      head = 'Fastest way out: <tspan font-weight="700">' + esc(top0.label) + '</tspan> — the pile clears in ' +
+      head = 'Fastest lever: <tspan font-weight="700">' + esc(top0.label) + '</tspan>. The backlog clears in ' +
         '<tspan font-weight="700">' + esc(wk(top0.drainDays)) + '</tspan> instead of ' +
         esc(wk(triage.base.drainDays)) + '.';
-      headPlain = 'Fastest way out: ' + top0.label + ' — the pile clears in ' + wk(top0.drainDays) +
+      headPlain = 'Fastest lever: ' + top0.label + '. The backlog clears in ' + wk(top0.drainDays) +
         ' instead of ' + wk(triage.base.drainDays) + '.';
     }
   } else {
     head = 'Best lever for lead time: <tspan font-weight="700">' + esc(top0.label) + '</tspan>' +
-      ' — P85 goes from ' + esc(day(triage.base.leadP85)) + ' to <tspan font-weight="700">' +
+      '. P85 goes from ' + esc(day(triage.base.leadP85)) + ' to <tspan font-weight="700">' +
       esc(day(top0.leadP85)) + '</tspan>.';
-    headPlain = 'Best lever for lead time: ' + top0.label + ' — P85 goes from ' + day(triage.base.leadP85) +
+    headPlain = 'Best lever for lead time: ' + top0.label + '. P85 goes from ' + day(triage.base.leadP85) +
       ' to ' + day(top0.leadP85) + '.';
   }
   s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>');
   y += 22;
   const sub = drainMode
-    ? 'Ranked by time to clear the backlog of ' + initialBacklog + ' — steady-state P85 lead breaks ties.'
-    : 'Queue is healthy — ranked by steady-state P85 lead time.';
+    ? 'Ranked by time to clear the backlog of ' + initialBacklog + ' items. Steady-state P85 lead time breaks ties.'
+    : 'The queue is healthy. Ranked by steady-state P85 lead time.';
   s.push(txt(PAD, y, sub, 12.5, C.muted));
   y += 22;
 
@@ -357,40 +357,40 @@ export function renderTriage(triage, params, initialBacklog, ctx){
 
 export function markdownSummary(result, sweep, knee, params, extras){
   const lines = [];
-  lines.push('**Flow check** — demand ' + params.demandPerWeek + '/week · item ~' + params.itemDays +
+  lines.push('**Flow:** demand ' + params.demandPerWeek + '/week · item ~' + params.itemDays +
     ' days · team ' + params.team + ' · WIP limit ' + params.wipLimit);
   lines.push('');
-  lines.push('The average item takes **' + day(result.lead.mean) + '** — ' + day(result.workDays) +
-    ' working, ' + day(result.waitDays) + ' waiting. P85 ' +
+  lines.push('The average item takes **' + day(result.lead.mean) + '**: ' + day(result.workDays) +
+    ' working and ' + day(result.waitDays) + ' waiting. P85 ' +
     day(result.lead.p85) + ', P95 ' + day(result.lead.p95) + '.');
   lines.push('Throughput ' + f1(result.throughputPerWeek) + '/week · team busy ' +
     Math.round(result.utilisation * 100) + '%.');
   if(!result.stable){
-    lines.push('**Backlog growing ~' + f1(result.backlogSlopePerWeek) +
-      '/week — demand exceeds capacity; reduce intake or add capacity.**');
+    lines.push('**The backlog grows by about ' + f1(result.backlogSlopePerWeek) +
+      '/week. Demand exceeds capacity. Reduce intake or add capacity.**');
   }
-  lines.push('WIP ' + knee + ' keeps ≥95% of max throughput; beyond it you buy cycle time, not delivery.');
+  lines.push('WIP ' + knee + ' keeps at least 95% of maximum throughput. A higher WIP limit adds cycle time, not throughput.');
   if(extras && extras.econ){
     const e = extras.econ;
     lines.push('');
     lines.push('**Economic batch ≈ ' + e.optimum + (e.optimum === 1 ? ' item' : ' items') + '**' +
       (e.penaltyPerItem >= 0.5
-        ? ' — the current batch of ' + e.currentBatch + ' costs ~' + gbp(e.penaltyPerItem) +
-          ' more per item (≈ ' + gbp(e.penaltyPerWeek) + '/week).'
-        : ' — the current batch of ' + e.currentBatch + ' is already there.'));
+        ? '. The current batch of ' + e.currentBatch + ' costs about ' + gbp(e.penaltyPerItem) +
+          ' more per item (about ' + gbp(e.penaltyPerWeek) + '/week).'
+        : '. The current batch of ' + e.currentBatch + ' is the economic batch.'));
   }
   if(extras && extras.triage){
     const t = extras.triage, top = t.levers[0];
     lines.push('');
     if(t.mode === 'drain'){
-      lines.push('**Queue triage** (backlog of ' + (extras.initialBacklog ?? 0) + '): fastest lever is ' +
-        top.label.toLowerCase() + ' — ' + (top.drainDays == null
-          ? 'even that never clears the pile; combine levers.'
-          : 'the pile clears in ' + wk(top.drainDays) +
-            (t.base.drainDays == null ? ' (today it never clears).' : ' vs ' + wk(t.base.drainDays) + ' today.')));
+      lines.push('**Queue triage** (backlog of ' + (extras.initialBacklog ?? 0) + '): the fastest lever is ' +
+        top.label.toLowerCase() + '. ' + (top.drainDays == null
+          ? 'Even this lever never clears the backlog. Combine levers.'
+          : 'The backlog clears in ' + wk(top.drainDays) +
+            (t.base.drainDays == null ? ' (today it never clears).' : ' instead of ' + wk(t.base.drainDays) + ' today.')));
     } else {
-      lines.push('**Queue triage:** best lever is ' + top.label.toLowerCase() + ' — P85 lead ' +
-        day(t.base.leadP85) + ' → ' + day(top.leadP85) + '.');
+      lines.push('**Queue triage:** the best lever is ' + top.label.toLowerCase() + '. P85 lead time goes from ' +
+        day(t.base.leadP85) + ' to ' + day(top.leadP85) + '.');
     }
   }
   if(extras && extras.expedite){
@@ -398,19 +398,19 @@ export function markdownSummary(result, sweep, knee, params, extras){
     lines.push('');
     if(e.expedite && e.standard){
       lines.push('**Expedite lane:** expedited work averages ' + day(e.expedite.mean) +
-        '; standard work averages ' + day(e.standard.mean) + '. This is a priority trade within the same people and WIP, not extra capacity.');
+        '; standard work averages ' + day(e.standard.mean) + '. This is a priority trade with the same people and WIP. It is not extra capacity.');
     } else {
-      lines.push('**Expedite lane:** no priority arrival is being modelled; standard work is the one queue.');
+      lines.push('**Expedite lane:** the model has no priority arrivals. Standard work is the one queue.');
     }
   }
   if(extras && extras.dice){
     const d = extras.dice;
     lines.push('');
-    lines.push('**Dependent dice:** local steps averaged about ' + d.averageRoll + ' units/day; this sampled run delivered ' +
-      f1(d.delivered / d.days) + '/day and left ' + d.finalWip + ' items waiting between steps. It demonstrates dependency, not a team forecast.');
+    lines.push('**Dependent dice:** local steps averaged about ' + d.averageRoll + ' units/day. This simulated run delivered ' +
+      f1(d.delivered / d.days) + '/day and left ' + d.finalWip + ' items waiting between steps. It shows dependency. It is not a forecast for a team.');
   }
   lines.push('');
-  lines.push('_Seeded queue simulation · [live playground](' +
+  lines.push('_Fixed-seed queue model. [Open the live model](' +
     (typeof location !== 'undefined' ? location.href : 'https://tools.matthewgarner.me/flow/') + ')_');
   return lines.join('\n');
 }

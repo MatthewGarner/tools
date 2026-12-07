@@ -95,19 +95,19 @@ export function verdict(s, calls){
   const detectable = s.firstCatchable !== null;
   const name = s.names[s.signalPerson];
   const nAct = calls.length;
-  const conv = nAct + (nAct === 1 ? ' special-cause conversation' : ' special-cause conversations');
-  const noise = sc.falseAlarms + ' chased noise';
+  const conv = nAct + (nAct === 1 ? ' investigation' : ' investigations');
+  const noise = sc.falseAlarms + (sc.falseAlarms === 1 ? ' was' : ' were') + ' random variation';
   let line;
   if(sc.caught){
-    const tail = {lucky: 'you flagged the real decline (' + name + ') — but on a single point, that call was a coin flip',
-      clean: 'and you caught the one real decline (' + name + ')',
-      late: 'and you caught ' + name + '’s real decline, late'}[sc.caught.tag];
-    line = conv + '. ' + noise + ' — ' + tail + '.';
+    const tail = {lucky: 'You found the one real decline (' + name + '), but you acted on a single point. That call was a guess',
+      clean: 'You found the one real decline (' + name + ')',
+      late: 'You found ' + name + '’s real decline, late'}[sc.caught.tag];
+    line = conv + '. ' + noise + '. ' + tail + '.';
   } else if(!detectable){
-    line = conv + '. ' + noise + '. ' + name + '’s decline was unspottable in ' + s.quarters +
-      ' quarters — nobody could know.';
+    line = conv + '. ' + noise + '. ' + name + '’s decline was not visible in ' + s.quarters +
+      ' quarters. Nobody knew.';
   } else {
-    line = conv + '. ' + noise + '. The one real decline — ' + name + '’s — you missed.';
+    line = conv + '. ' + noise + '. You missed the one real decline (' + name + ').';
   }
   return {line, fig: String(nAct), detectable, firstCatchable: s.firstCatchable, ...sc};
 }
@@ -128,12 +128,12 @@ export function revealFor(s, p, actedQuarter){
   // QUOTED lines are the player's tempting inference; UNQUOTED (tool-voice) lines
   // stay instance-neutral / conditional — revealFor is truth-blind, so it must
   // never assert THIS swing was noise (it might be the real signal). (Fable C1)
-  if(inBand) illusion = name + ' sat well inside the normal range — there was nothing unusual to react to.';
-  else if(regressed === 'held') illusion = name + ' held flat — one quarter proves nothing either way.';
-  else if(regressed) illusion = kind === 'praise' ? '“Looks like praise made ' + name + ' complacent.”'
-                                                  : '“Looks like the tough conversation with ' + name + ' worked.”';
-  else illusion = kind === 'praise' ? name + ' is up again — regression pulls outliers back on average, not every time.'
-                                    : name + ' is down again — if that was a bad draw, no conversation would have cured it.';
+  if(inBand) illusion = name + ' was inside the normal range. There was nothing unusual to react to.';
+  else if(regressed === 'held') illusion = name + ' did not change. One quarter proves nothing.';
+  else if(regressed) illusion = kind === 'praise' ? '“Praise made ' + name + ' complacent.”'
+                                                  : '“The tough conversation with ' + name + ' worked.”';
+  else illusion = kind === 'praise' ? name + ' is up again. Regression pulls extreme numbers back on average, not every time.'
+                                    : name + ' is down again. If the low number was a random draw, no conversation can change it.';
   return {next, regressed, kind, illusion};
 }
 

@@ -13,11 +13,11 @@ export function pourVerdict(trace, layout, {names, sens}){
   if(!trace.draws.length || !order.length) return {text: '', topName: null};
   const nm = n => (names[n] || n).replace(/_/g, ' ');
   if(order.length === 1)
-    return {text: 'All of the spread is born at ' + nm(order[0]) + '.', topName: order[0]};
+    return {text: 'All of the spread comes from ' + nm(order[0]) + '.', topName: order[0]};
   const dom = dominantDriver(sens);
   if(dom === null)
-    return {text: 'No single input dominates — the spread is shared across the drivers.', topName: null};
-  return {text: 'Most of the spread is born at ' + nm(dom) + ' — the pile widens most as it crosses that row.', topName: dom};
+    return {text: 'No single input dominates. The inputs share the spread.', topName: null};
+  return {text: 'Most of the spread comes from ' + nm(dom) + '. The pile widens most at that row.', topName: dom};
 }
 
 /* Per-row incremental kick, read off the grains the pour actually draws (xs = [spout, afterRow0,
@@ -113,7 +113,7 @@ export function mountPour(histCanvas, wrapEl, {onState} = {}){
       octx.strokeStyle = C.line; octx.lineWidth = 1; octx.strokeRect(0.5, 0.5, cw - 1, H - 1);
       // spout
       octx.fillStyle = C.faint; octx.font = '11px ui-monospace,monospace'; octx.textAlign = 'center';
-      octx.fillText('one number — the point estimate', spoutX, spoutY - 8);
+      octx.fillText('One number: the point estimate', spoutX, spoutY - 8);
       octx.fillStyle = C.ink; octx.globalAlpha = 0.5; octx.fillRect(spoutX - 14, spoutY - 3, 28, 3); octx.globalAlpha = 1;
       // row labels + faint bands
       trace.order.forEach((n, i) => { const isD = n === dom, y = rowY(i);

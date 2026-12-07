@@ -16,7 +16,8 @@ import {tryClipboardWrite, requestLock} from './safety.js';
 import {esc} from '../assets/svg.js';
 import {displayTitle} from './parse.js';
 
-const ENDED = 'This session has ended — sessions live 24 hours.';
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const ENDED = 'This session has ended. A session lasts 24 hours.';
 
 /* headEl carries the quotable headline as real HTML text, mirrored from the
    same string the SVG draws — a screen reader gets it via aria-live, sighted
@@ -25,7 +26,7 @@ const ENDED = 'This session has ended — sessions live 24 hours.';
    (render-overlay's svgVerdict block), and the contract is ONE display verdict
    per page — an HTML .verdict-block here would be the same finding twice. */
 const setHead = el => { if(el) el.textContent = ''; };
-const resultReceipt = (stats, delphi = null) => '<section class="result-receipt" data-result-receipt aria-label="Text result summary"><ol>' +
+const resultReceipt = (stats, delphi = null) => '<section class="result-receipt" data-result-receipt aria-label="Text summary of results"><ol>' +
   stats.map((s, i) => {
     const d = delphi?.[i];
     const state = d ? d.headline : s.headline;
@@ -37,10 +38,10 @@ const discussionQueue = (stats, delphi = null) => {
   const insufficient = stats.filter(s => s.n < 2).length;
   const lead = discuss[0];
   const copy = insufficient
-    ? insufficient + ' question' + (insufficient === 1 ? ' has' : 's have') + ' fewer than two responses — there is not enough evidence to assess room alignment.'
-    : lead ? 'Choose the discussion order before opening round 2.'
-    : 'No discussion flags among the responses received. Check who is missing and the assumptions before committing.';
-  return '<p class="discussion-queue"><span>Discussion queue</span> ' + discussionLine(discuss.length) + ' · ' + esc(copy) + '</p>';
+    ? insufficient + ' question' + (insufficient === 1 ? ' has' : 's have') + ' fewer than 2 responses. This is not enough to assess agreement.'
+    : lead ? 'Choose the order of discussion before you open round 2.'
+    : 'No question needs discussion. Check who has not responded and check the assumptions before you commit.';
+  return '<p class="discussion-queue">' + discussionLine(discuss.length) + ' · ' + esc(copy) + '</p>';
 };
 /* Copy order: one row per revealed ranking with at least two answers (one answer is
    not a pooled order). The text is the pooled order, one option per line. */
@@ -54,7 +55,7 @@ const rankCopy = stats => {
     /* a split room offers the pooled order and each camp's own — and says which is which */
     const buttons = s.camps.length
       ? btn(i, null, 'Copy pooled order', 'Copy pooled order for question ' + (i + 1)) +
-        s.camps.map((c, k) => btn(i, k, 'Copy the ' + c.size + "'s order", 'Copy the order of the ' + c.size + ' in the ' + (k ? 'second' : 'first') + ' camp for question ' + (i + 1))).join('')
+        s.camps.map((c, k) => btn(i, k, 'Copy the order of the ' + c.size, 'Copy the order of the ' + c.size + ' people in the ' + (k ? 'second' : 'first') + ' cluster for question ' + (i + 1))).join('')
       : btn(i, null, 'Copy order', 'Copy order for question ' + (i + 1));
     return '<div class="rc-row"><span class="rc-q">' + (i + 1) + '. ' + q + '</span><span class="rc-btns">' + buttons +
       '</span><span class="rc-note" role="status"></span></div>';
@@ -88,7 +89,7 @@ const wireCopyOrder = (el, getStats) => {
     }
     btn.textContent = copied ? 'Copied' : 'Select order to copy';
     /* a copied order that the room did not agree on must not travel as a decision */
-    note.textContent = copied ? (s.discuss ? 'Copied. The room did not agree on this order.' : 'Copied.') : '';
+    note.textContent = copied ? (s.discuss ? 'Copied. The group did not agree on this order.' : 'Copied.') : '';
     clearTimeout(btn.__t);
     btn.__t = setTimeout(() => { btn.textContent = label; note.textContent = ''; }, copied && s.discuss ? 5000 : 1800);
   });
@@ -138,7 +139,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     $('joinlink').value = joinUrl;
     $('copylink').disabled = false;
   }).catch(() => {
-    $('joinlink').value = 'Couldn’t prepare the join link. Refresh and try again.';
+    $('joinlink').value = 'The join link is not ready. Reload the page and try again.';
   });
   $('copylink').addEventListener('click', async () => {
     if(!joinUrl) return;
@@ -150,13 +151,13 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
       $('joinlink').select();
     }
     $('copylink').textContent = copied ? 'Copied' : 'Select link to copy';
-    announceExport(copied ? 'Link copied — paste it to the room.' : 'Copy blocked — the link is selected; copy it by hand.', $('linkstatus'));
+    announceExport(copied ? 'Link copied. Paste it to the group.' : 'Copy blocked. The link is selected. Copy it by hand.', $('linkstatus'));
     setTimeout(() => { $('copylink').textContent = 'Copy'; }, 1800);
   });
 
   const counters = model.questions.map((q, i) => {
     const li = document.createElement('li');
-    li.textContent = (i + 1) + '. ' + q.text + ' — ';
+    li.textContent = (i + 1) + '. ' + q.text + ': ';
     const b = document.createElement('b');
     b.textContent = '0';
     li.appendChild(b);
@@ -171,7 +172,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     $('ccount').textContent = countLabel(round, data);
     if(!(responses2 || (round === 1 && responses)))
       $('crole').textContent = 'Facilitator · gathering' + (round === 2 ? ' · round 2' : '') +
-        ' · ' + (round === 2 ? (data.count2 || 0) : (data.count || 0)) + ' responses';
+        ' · ' + plural(round === 2 ? (data.count2 || 0) : (data.count || 0), 'response');
     const answered = round === 2 ? data.answered2 : data.answered;
     (answered || []).forEach((n, i) => { if(counters[i]) counters[i].textContent = String(n); });
   }
@@ -179,7 +180,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     responses = resp;
     poll.stop();
     $('creveal').disabled = true;
-    $('creveal').textContent = 'Revealed — responses locked';
+    $('creveal').textContent = 'Revealed and locked';
     $('crevealactions').hidden = true;
     sessionStatus($, '');
     $('cquestions').hidden = true;
@@ -188,7 +189,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     $('cexports').hidden = false;
     $('cround2wrap').hidden = false;
     $('cendarea').hidden = false;
-    $('crole').textContent = 'Facilitator · round 1 · ' + Math.max(0, ...sessionStats(model, responses).map(s => s.n)) + ' responses · revealed and locked';
+    $('crole').textContent = 'Facilitator · round 1 · ' + plural(Math.max(0, ...sessionStats(model, responses).map(s => s.n)), 'response') + ' · revealed and locked';
     refreshHandoff();
     requestAnimationFrame(() => { $('coverlay').tabIndex = -1; $('coverlay').focus(); });
   }
@@ -197,7 +198,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     responses2 = r2resp;
     if(poll2) poll2.stop();
     $('creveal').disabled = true;
-    $('creveal').textContent = 'Round 2 revealed — locked';
+    $('creveal').textContent = 'Round 2 revealed and locked';
     $('crevealactions').hidden = true;
     sessionStatus($, '');
     $('cquestions').hidden = true;
@@ -208,7 +209,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     setDelphiHead($('chead'), model, responses, responses2, $('cmetrics'));
     refreshHandoff();
     $('cendarea').hidden = false;
-    $('crole').textContent = 'Facilitator · round 2 · ' + Math.max(0, ...sessionStats(model, mergeFinal(responses, responses2)).map(s => s.n)) + ' responses · revealed and locked';
+    $('crole').textContent = 'Facilitator · round 2 · ' + plural(Math.max(0, ...sessionStats(model, mergeFinal(responses, responses2)).map(s => s.n)), 'response') + ' · revealed and locked';
     requestAnimationFrame(() => { $('coverlay').tabIndex = -1; $('coverlay').focus(); });
   }
 
@@ -258,10 +259,10 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
   let armed = false, armTimer = null;
   $('creveal').addEventListener('click', async () => {
     if(round === 2 ? responses2 : responses) return;
-    const label = round === 2 ? 'Reveal round 2' : 'Reveal to the room';
+    const label = round === 2 ? 'Reveal round 2' : 'Reveal to the group';
     if(!armed){
       armed = true;
-      $('creveal').textContent = 'Click again to reveal & lock';
+      $('creveal').textContent = 'Click again to reveal and lock';
       armTimer = setTimeout(() => {
         armed = false;
         $('creveal').textContent = label;
@@ -275,7 +276,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     const r = attempt.value;
     if(!r.ok){
       $('creveal').textContent = label;
-      sessionStatus($, r.status === 404 ? ENDED : "Couldn't reveal — try again.");
+      sessionStatus($, r.status === 404 ? ENDED : 'Reveal failed. Try again.');
       return;
     }
     renderCounts(r.data);
@@ -292,7 +293,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
       $('cround2').textContent = 'Click again to open round 2';
       r2Timer = setTimeout(() => {
         r2Armed = false;
-        $('cround2').textContent = 'Open a second round (Delphi)';
+        $('cround2').textContent = 'Open round 2 (Delphi)';
       }, 4000);
       return;
     }
@@ -302,8 +303,8 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     const r = attempt.value;
     if(!r.ok){
       r2Armed = false;
-      $('cround2').textContent = 'Open a second round (Delphi)';
-      sessionStatus($, r.status === 404 ? ENDED : "Couldn't open round 2 — try again.");
+      $('cround2').textContent = 'Open round 2 (Delphi)';
+      sessionStatus($, r.status === 404 ? ENDED : 'Round 2 did not open. Try again.');
       return;
     }
     round = 2;
@@ -312,7 +313,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     $('cquestions').hidden = false;
     $('ccount').hidden = false;
     counters.forEach(b => { b.textContent = '0'; });
-    $('ccount').textContent = 'Round 2 open — tell the room to revise and resubmit.';
+    $('ccount').textContent = 'Round 2 is open. Tell the group to revise and submit again.';
     $('creveal').disabled = false;
     $('creveal').textContent = 'Reveal round 2';
     $('crevealactions').hidden = false;
@@ -334,7 +335,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     const note = h ? '' : currentHandoff(true);
     $('fermiDraftNote').hidden = !(h || note);
     $('fermiDraftNote').textContent = note ||
-      'A room range is an elicited assumption, not automatically a calibrated 90% belief. Fermi will ask you to restate or adopt every range before simulating.';
+      'A group range is an elicited assumption. It is not a calibrated 90% belief. Fermi asks you to restate or adopt every range before it runs.';
   }
   $('tofermi').addEventListener('click', async () => {
     const h = currentHandoff();
@@ -345,7 +346,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
          access to the source session. */
       handoffMeta('gauge', 'range-estimate', displayTitle(model, 'Gauge ranges'), '/gauge/'));
     if(href) location.href = href;
-    else sessionStatus($, 'This result is too large to open in Fermi. Export it instead.');
+    else sessionStatus($, 'This result is too large to open in Fermi. Export it.');
   });
 
   wireExports({
@@ -363,7 +364,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
   $('cend').addEventListener('click', async () => {
     if(!endArmed){
       endArmed = true;
-      $('cend').textContent = 'Click again to delete responses';
+      $('cend').textContent = 'Click again to delete the responses';
       endTimer = setTimeout(() => {
         endArmed = false;
         $('cend').textContent = 'End session now';
@@ -377,12 +378,12 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     if(!r.ok && r.status !== 404){
       endArmed = false;
       $('cend').textContent = 'End session now';
-      sessionStatus($, "Couldn't end the session — try again.");
+      sessionStatus($, 'The session did not end. Try again.');
       return;
     }
     $('cend').disabled = true;
     $('cend').textContent = 'Session ended';
-    sessionStatus($, 'Responses deleted from the relay — exports still work from this tab.');
+    sessionStatus($, 'The server has deleted the responses. Exports still work in this tab.');
   });
 
   const repaint = () => {
@@ -419,9 +420,9 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     $('psubmit').disabled = locked;
     $('psubmit').textContent = locked ? 'Responses locked' : data.round === 2 ? 'Submit round 2' : 'Submit';
     $('pintro').textContent = locked
-      ? 'Round ' + participantRound + ' is revealed and locked. Answers are read-only in this round. Use View results to check for a new round.'
-      : data.round === 2 ? 'Round 2 is open. Revise your answers, or keep them: they carry forward.'
-      : 'Answer privately — nobody sees your answers until the facilitator reveals everyone’s at once. You can edit them until then.';
+      ? 'Round ' + participantRound + ' is revealed and locked. You cannot change answers in this round. Select View results to check for a new round.'
+      : data.round === 2 ? 'Round 2 is open. Revise your answers or keep them. Kept answers carry forward.'
+      : 'Answer privately. Nobody sees your answers until the facilitator reveals all answers together. You can edit your answers until then.';
   };
 
   const readFields = () => [...$('pform').querySelectorAll('input[data-part]')].map(el => ({
@@ -551,7 +552,7 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     $('perr').hidden = true;
     if(errors.length){ btn.disabled = false; return; }
     if(!answered){
-      $('perr').textContent = 'Answer at least one question before submitting.';
+      $('perr').textContent = 'Answer at least one question before you submit.';
       $('perr').hidden = false;
       btn.disabled = false;
       return;
@@ -570,26 +571,26 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     const r = await relay.submit(id, payload);
     btn.disabled = false;
     if(r.ok){
-      say('✓ Submitted — you can edit your answers until the facilitator reveals.', 'ok');
+      say('✓ Submitted. You can edit your answers until the facilitator reveals them.', 'ok');
       btn.textContent = '✓ Submitted';
       setTimeout(() => { if(!locked) btn.textContent = 'Update answers'; }, 1600);
     }
     else if(r.status === 409){
       syncRoundState({round: participantRound, revealed: true, revealed2: participantRound === 2});
-      say('Responses are locked for this round. Use View results to check for a new round.', 'err');
+      say('Responses are locked for this round. Select View results to check for a new round.', 'err');
     }
     else if(r.status === 404) say(ENDED, 'err');
-    else say("Couldn't submit — nothing was lost. Check your connection and press Submit again.", 'err');
+    else say('Submit failed. No answer was lost. Check your connection and select Submit again.', 'err');
   });
 
   /* single on-demand GET — participants never poll */
   $('pview').addEventListener('click', async () => {
     const r = await relay.status(id);
     if(r.status === 404) return say(ENDED);
-    if(!r.ok) return say("Couldn't reach the relay — try again.");
+    if(!r.ok) return say('The server did not respond. Try again.');
     syncRoundState(r.data);
     if(!r.data.revealed)
-      return say('Not revealed yet — ' + r.data.count + ' response' + (r.data.count === 1 ? '' : 's') + ' so far.');
+      return say('Not revealed yet. ' + r.data.count + ' response' + (r.data.count === 1 ? '' : 's') + ' so far.');
     if(r.data.round === 2 && r.data.revealed2){
       lastDelphi = {r1: r.data.responses, r2: r.data.responses2};
       lastResponses = null;
@@ -603,7 +604,7 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     lastResponses = r.data.responses;
     lastDelphi = null;
     say(r.data.round === 2
-      ? 'Round 2 is open — the round-1 spread is below. Revise your answers above and press Submit again (or keep them: they carry forward).'
+      ? 'Round 2 is open. The round 1 spread is below. Revise your answers above and select Submit again, or keep them. Kept answers carry forward.'
       : '');
     showOverlay($('presult'), $('phead'), model, lastResponses, ctx);
   });

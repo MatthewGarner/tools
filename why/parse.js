@@ -64,17 +64,17 @@ export function parse(text){
       else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
-        else warn('unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+        else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
       else if(key === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent wants a 6-digit hex like #C05621');
+        else warn('accent needs a 6-digit hex value, for example #C05621');
       }
       continue;
     }
 
     const spaces = raw.match(/^ */)[0].length;
-    if(spaces % 2 !== 0) warn('odd indent (' + spaces + ' spaces) — expected multiples of 2');
+    if(spaces % 2 !== 0) warn('indent of ' + spaces + ' spaces. Use multiples of 2.');
     const level = Math.round(spaces / 2);
 
     /* status tag anywhere in the line */
@@ -90,7 +90,7 @@ export function parse(text){
     if(isAssumption){
       kind = 'assumption';
       status = tag && ASSUMPTION_STATUSES.includes(tag) ? tag : 'untested';
-      if(tag && !ASSUMPTION_STATUSES.includes(tag)) warn('unknown assumption status [' + tag + '] — using untested');
+      if(tag && !ASSUMPTION_STATUSES.includes(tag)) warn('unknown assumption status [' + tag + ']. The tool uses untested.');
     } else if(outcomeM){
       kind = 'outcome';
       label = outcomeM[1].trim();
@@ -101,16 +101,16 @@ export function parse(text){
       /* the bracket shows what the author meant: keep it a solution, read as a candidate */
       kind = 'solution';
       status = 'candidate';
-      warn('unknown status [' + rawTag + '], read as candidate (use ' + SOLUTION_STATUSES.slice(0, -1).join(', ') + ' or ' + SOLUTION_STATUSES.at(-1) + ')');
+      warn('unknown status [' + rawTag + ']. The tool reads it as candidate. Use ' + SOLUTION_STATUSES.slice(0, -1).join(', ') + ' or ' + SOLUTION_STATUSES.at(-1) + '.');
     } else {
-      if(tag) warn('unknown status [' + tag + '] — line treated as an opportunity (use ' + SOLUTION_STATUSES.join('/') + ')');
+      if(tag) warn('unknown status [' + tag + ']. The tool reads the line as an opportunity. Use ' + SOLUTION_STATUSES.join(', ') + '.');
       kind = 'opportunity';
     }
     if(KIND_LABEL[kind]){
       const bare = label.replace(KIND_LABEL[kind], '');
       if(bare && bare !== label) label = bare;
     }
-    if(!label){ warn('missing label'); label = '(unnamed)'; }
+    if(!label){ warn('no label'); label = '(unnamed)'; }
 
     const node = {label, kind, status, children: [], srcLine: ln};
     while(stack.length && stack[stack.length - 1].level >= level) stack.pop();
@@ -118,7 +118,7 @@ export function parse(text){
 
     if(!parent){
       if(kind !== 'outcome'){
-        warn('"' + label.slice(0, 30) + '" is top-level — treated as an outcome (prefix with outcome: to silence this)');
+        warn('"' + label.slice(0, 30) + '" is top-level. The tool reads it as an outcome. Prefix it with "outcome:" to remove this warning.');
         node.kind = 'outcome';
         node.status = null;
       }
@@ -128,10 +128,10 @@ export function parse(text){
         warn('assumption "' + label.slice(0, 30) + '" is not under a solution');
       }
       if(kind === 'solution' && parent.kind === 'solution'){
-        warn('solution "' + label.slice(0, 30) + '" is nested under another solution');
+        warn('solution "' + label.slice(0, 30) + '" is under another solution');
       }
       if(kind === 'outcome'){
-        warn('outcome "' + label.slice(0, 30) + '" is nested — treated as an opportunity');
+        warn('outcome "' + label.slice(0, 30) + '" is nested. The tool reads it as an opportunity.');
         node.kind = 'opportunity';
       }
       parent.children.push(node);
@@ -142,8 +142,8 @@ export function parse(text){
     const siblings = seen.get(parent) || seen.set(parent, new Map()).get(parent), folded = node.label.replace(/\s+/g, ' ').toLowerCase();
     if(label !== '(unnamed)'){
       if(siblings.has(folded)) warn('duplicate ' + (parent ? '"' : node.kind + ' "') + node.label.replace(/\s+/g, ' ') + '"' +
-        (parent ? ' under "' + parent.label.replace(/\s+/g, ' ') + '"' : '') + ' — already on line ' + (siblings.get(folded) + 1) +
-        '; both are counted. Rename one if they are different things.');
+        (parent ? ' under "' + parent.label.replace(/\s+/g, ' ') + '"' : '') + '. It is already on line ' + (siblings.get(folded) + 1) +
+        '. The tool counts both. Rename one if they are different items.');
       else siblings.set(folded, ln);
     }
   }

@@ -215,7 +215,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   /* ================= band 1: dispatch threshold ================= */
   let y = TOP;
   card(y, B1H);
-  caption(y + 26, isNarrow ? 'THE CYCLE PRICE' : 'THE CYCLE PRICE — DISPATCH THRESHOLD');
+  caption(y + 26, isNarrow ? 'CYCLE PRICE' : 'CYCLE PRICE: DISPATCH THRESHOLD');
   {
     const ry = y + 40, rh = 34, wy = ry + rh;
     /* don't-cycle shading left of τ */
@@ -245,7 +245,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     for(const p of [out.threshold.p10, out.threshold.p90])
       parts.push('<line x1=\'' + vX(p).toFixed(1) + '\' y1=\'' + (wy + 5) + '\' x2=\'' + vX(p).toFixed(1) +
         '\' y2=\'' + (wy + 15) + '\' stroke=\'' + accent + '\' stroke-width=\'2.5\'/>');
-    parts.push(txt(isNarrow ? 48 : tauX, wy + 28, fmtPrice(out.threshold.p50) + (isNarrow ? ' · whisker = beliefs' : ' — whisker = your beliefs (P10–P90)'),
+    parts.push(txt(isNarrow ? 48 : tauX, wy + 28, fmtPrice(out.threshold.p50) + (isNarrow ? ' · whisker = P10–P90' : ': whisker = P10–P90'),
       11.5, C.muted, {anchor: isNarrow ? 'start' : 'middle'}));
     parts.push(txt(Math.min(x1 - 4, tauX + 14), ry + 26,
       '~' + Math.round(out.threshold.clearingDays) + ' days a year clear', 11.5, C.ink));
@@ -282,7 +282,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   y += B1H + GAP;
   if(model.second && out.second){
     card(y, B2H);
-    caption(y + 26, 'THE SECOND CYCLE');
+    caption(y + 26, 'SECOND CYCLE');
     const ry = y + 40, rh = 30, wy = ry + rh;
     let d = 'M' + x0 + ' ' + wy;
     bins({v: base.S2.v.map(v => Math.max(axMin, v - kMid)), n: base.S2.n}, axMin, axMax)
@@ -293,7 +293,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     parts.push('<path d=\'' + d + '\' fill=\'' + tint(C.ink) + '\' stroke=\'none\'/>');
     if(!noBar) parts.push('<line x1=\'' + tauX.toFixed(1) + '\' y1=\'' + (ry - 6) + '\' x2=\'' + tauX.toFixed(1) +
       '\' y2=\'' + (wy + 6) + '\' stroke=\'' + accent + '\' stroke-width=\'2.5\'/>');
-    parts.push(txt(x1 - 4, ry + 12, isNarrow ? '2nd-cycle days' : 'second-cycle days (same bar)', 11, C.muted, {anchor: 'end'}));
+    parts.push(txt(x1 - 4, ry + 12, isNarrow ? '2nd-cycle days' : 'second-cycle days (same threshold)', 11, C.muted, {anchor: 'end'}));
     if(isNarrow) startFlow(y + B2H - wrapN(vS) * 22 - b2Rows * 28 - 10);
     let px = 44;
     px += pill(px, y + B2H - wrapN(vS) * 22 - 36, 'second ' + Math.round(model.second.lo * 100) + '..' + Math.round(model.second.hi * 100) + '%',
@@ -306,9 +306,9 @@ export function render(model, out, ctx, {edit = false} = {}){
     cornerMenu(y, 'second', ln('second'), 'the second cycle');
   } else {
     card(y, B2H, true);
-    caption(y + 26, 'THE SECOND CYCLE');
+    caption(y + 26, 'SECOND CYCLE');
     if(edit && isNarrow) addCapsule(y, 'second', 'second cycle');
-    else parts.push(txt(44, y + 56, 'add second: 40..60% to price the second cycle', 13.5, C.muted));
+    else parts.push(txt(44, y + 56, 'Add second: 40..60% to price the second cycle.', 13.5, C.muted));
   }
 
   /* ================= shared axis for bands 1–2 (inside band 2's card) ================= */
@@ -323,7 +323,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   y += B2H + GAP;
   if(model.augment && out.augment){
     card(y, b3h);
-    caption(y + 26, 'THE ASSET LIFE');
+    caption(y + 26, 'ASSET LIFE');
     const fy = y + (isNarrow ? 78 : 58), fh = 190;   // headroom above the plot: the window label sits directly above its window
     /* the two end-of-line labels get their own gutter right of the plot, so each sits beside the line it names */
     const MS = t => ctx.measure(t, '10.5px ' + FONT);
@@ -347,7 +347,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     let yStep = out.H > 10 ? 2 : 1; while(yStep < out.H && (xe - xa) / out.H * yStep < yw) yStep++;
     const years = []; for(let i = 0; i < out.H; i += yStep) years.push(i);
     const yearBoxes = years.map(i => { const t = 'y' + (i + 1), w = ctx.measure(t, '10.5px ' + FONT); return {x0: yrX(i) - w / 2, x1: yrX(i) + w / 2, y0: fy + fh + 16 - 8.4, y1: fy + fh + 16 + 2.1}; });
-    const capW = ctx.measure('THE ASSET LIFE', '11.5px ' + FONT) * 1.25;
+    const capW = ctx.measure('ASSET LIFE', '11.5px ' + FONT) * 1.25;
     const capBox = {x0: 44, x1: 44 + capW, y0: y + 26 - 9.2, y1: y + 26 + 2.3};
     const fanT = isNarrow ? 'fan P10–P90' : 'revenue fan P10–P90';
     const wMid = out.augment.window ? (yrX(out.augment.window[0] - 1) + yrX(out.augment.window[1] - 1)) / 2 : 0;
@@ -414,9 +414,9 @@ export function render(model, out, ctx, {edit = false} = {}){
     cornerMenu(y, 'life', ln('augment'), 'the asset life');
   } else {
     card(y, b3h, true);
-    caption(y + 26, 'THE ASSET LIFE');
+    caption(y + 26, 'ASSET LIFE');
     if(edit && isNarrow) addCapsule(y, 'augment', 'augmentation');
-    else parts.push(txt(44, y + 56, 'add augment: 120..180 £/kWh to price the augmentation window', 13.5, C.muted));
+    else parts.push(txt(44, y + 56, 'Add augment: 120..180 £/kWh to price the augmentation window.', 13.5, C.muted));
   }
 
   parts.push('</svg>');
@@ -454,6 +454,6 @@ export function toMarkdown(model, out){
       : verdict(b, out);
     if(v) lines.push('- ' + v);
   }
-  lines.push('', '### What this leaves out', '', ...LEAVES_OUT.map(x => '- ' + x));
+  lines.push('', '### Limits', '', ...LEAVES_OUT.map(x => '- ' + x));
   return (model.title ? '## ' + model.title + '\n\n' : '') + lines.join('\n');
 }

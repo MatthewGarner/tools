@@ -3,7 +3,7 @@ export const JUDGEMENTS = {unchecked:'Not checked',fits:'Holds',partial:'Partly 
 export const REVIEW_TEXT = ['note','targetRelation','condition','failure'];
 export const TREATMENTS = {undecided:'Still deciding',keep:'Keep the relationship',redesign:'Redesign it',omit:'Leave it out'};
 export const OPTION_FIELDS = ['title','mechanism','adaptation','boundary','test','learn','changed','reason'];
-export const OPTION_LABELS = {title:'Name this adaptation',mechanism:'Working principle to keep',adaptation:'What changes in this situation',boundary:'Limits and remaining mismatches',test:'Smallest useful test',learn:'Observation that would change your mind',changed:'What changes in this branch',reason:'Why try this variation'};
+export const OPTION_LABELS = {title:'Name this adaptation',mechanism:'Working principle to keep',adaptation:'What changes in this situation',boundary:'Limits and remaining mismatches',test:'Smallest useful test',learn:'Observation that changes your mind',changed:'What changes in this branch',reason:'Why try this variation'};
 const clone=x=>structuredClone(x), fits=['unchecked','fits','partial','breaks'];
 const text=x=>{if(typeof x!=='string'||x.length>20000)throw Error('Text must be at most 20,000 characters.');return x;};
 const id=x=>{text(x);if(!x.trim())throw Error('Missing adaptation identifier.');return x;};
@@ -68,7 +68,7 @@ export function remapTransfers(w,prefix){
 export function transfersMarkdown(w){
  const p=['## Alternative adaptations',w.decision?`Decision: ${w.decision}`:'Decision not recorded.'];
  for(const a of w.options){p.push(`### ${a.title||'Untitled adaptation'}${w.chosenOptionId===a.id?' · chosen test':''}`,a.ancestry.parked?'Parked':'Active');for(const k of OPTION_FIELDS.filter(k=>k!=='title'))p.push(`**${OPTION_LABELS[k]}**`,a[k]||'_Not written._');
-  p.push(`Borrowed from: ${a.basis.title}`,analysisChanged(w,a)?'Uses a different or earlier analysis; original source retained.':'Uses the current analysis.',responseSummary(a));
+  p.push(`Borrowed from: ${a.basis.title}`,analysisChanged(w,a)?'Uses a different or earlier analysis. The original source is kept.':'Uses the current analysis.',responseSummary(a));
   for(const r of a.relationships)p.push(`#### ${r.sourceFrom} → ${r.sourceTo}`,`Source interaction: ${r.sourceRelation}`,`Target roles: ${r.targetFrom} → ${r.targetTo}`,`Target interaction: ${r.targetRelation}`,`Judgement: ${JUDGEMENTS[r.fit]}${r.stale?' · needs review':''}`,`Earlier reasoning: ${r.note}`,`Required condition: ${r.condition}`,`Failure point: ${r.failure}`,`Treatment: ${TREATMENTS[r.treatment]}`,`Adapted interaction: ${r.rewrite}`,`Why: ${r.reason}`);
   p.push(ancestryMarkdown(derivedFrom([a.basis])),ancestryMarkdown(a.ancestry));
  }return p.join('\n\n');

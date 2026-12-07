@@ -38,9 +38,9 @@ test('wide overview renders the canonical period by lane grid and each item exac
   assert.match(svg, /data-kind="roadmap-cell" data-period="LATER" data-lane="Growth"/);
   assert.equal((svg.match(/data-kind="roadmap-item"/g) || []).length, 4);
   for(const title of ['Shared', 'Price route', 'Joint route', 'Alternative'])
-    assert.equal((svg.match(new RegExp(`<title>${title} —`, 'g')) || []).length, 1, `${title} rendered once`);
-  for(const copy of ['Moves regardless', 'Waiting — Pricing = yes',
-    'Waiting — Pricing = yes and Groups = yes', 'Waiting — Pricing = no'])
+    assert.equal((svg.match(new RegExp(`<title>${title}:`, 'g')) || []).length, 1, `${title} rendered once`);
+  for(const copy of ['Moves regardless', 'Waiting: Pricing = yes',
+    'Waiting: Pricing = yes and Groups = yes', 'Waiting: Pricing = no'])
     assert.match(svg, new RegExp(copy));
   assert.doesNotMatch(svg, /Lane × period|Work stays in its authored place/);
   assert.ok(Number(/width="(\d+)"/.exec(svg)[1]) >= 36 * 2 + 150 + 2 * 260,
@@ -87,7 +87,7 @@ test('interactive state disclosures are 44px targets and static exports enumerat
 
   const exported = renderOverview(overview, {colors, measure, width:1160});
   for(const key of ['assumed', 'answered', 'dormant', 'moot', 'repair'])
-    assert.match(exported, new RegExp(`data-kind="state-decision"[^>]*><title>${key} —`, 'i'));
+    assert.match(exported, new RegExp(`data-kind="state-decision"[^>]*><title>${key}:`, 'i'));
   assert.doesNotMatch(exported, /aria-expanded=/);
 });
 
@@ -104,15 +104,15 @@ test('export receipt distinguishes direct, AND, OR, conditional, history and rep
   const svg = renderOverview(overview, {colors, measure, width:1160, selectedKey:'pricing', impact});
 
   for(const copy of ['CONTINUES WHILE UNRESOLVED', 'CHANGES DIRECTLY WITH THIS ANSWER',
-    'ALSO NEEDS', 'EITHER CAN UNLOCK', 'MAY OPEN / MAKES IRRELEVANT',
+    'ALSO NEEDS', 'EITHER CAN UNLOCK', 'CAN OPEN / BECOMES IRRELEVANT',
     'COMPLETED HISTORY', 'REPAIR EVIDENCE']) assert.match(svg, new RegExp(copy));
-  assert.match(svg, /Joint — Pricing = yes is necessary, not/);
-  assert.match(svg, /sufficient; also needs Gate = yes/);
-  assert.match(svg, /Either — either Pricing = yes or Gate = yes can/);
+  assert.match(svg, /Joint: Pricing = yes is necessary but/);
+  assert.match(svg, /It also needs Gate = yes/);
+  assert.match(svg, /Either: either Pricing = yes or Gate = yes can/);
   assert.match(svg, /unlock this work/);
-  assert.match(svg, /If answered yes, may open Does follow-up hold\?/);
-  assert.match(svg, /Historical — completed history/);
-  assert.match(svg, /Broken — Logic needs repair/);
+  assert.match(svg, /If answered yes, Does follow-up hold\? can open/);
+  assert.match(svg, /Historical: completed history/);
+  assert.match(svg, /Broken: Logic needs repair/);
 });
 
 test('resolved exclusion is dashed with its reason while other item states are not dashed', () => {
@@ -137,8 +137,8 @@ test('narrow overview becomes a period agenda with lane groups and preserves eve
   assert.equal((svg.match(/data-kind="agenda-period"/g) || []).length, 2);
   assert.equal((svg.match(/data-kind="roadmap-item"/g) || []).length, 3);
   assert.doesNotMatch(svg, /data-kind="roadmap-grid"/);
-  assert.match(svg, /Waiting — Pricing = yes/);
-  assert.match(svg, /Waiting — Pricing = no/);
+  assert.match(svg, /Waiting: Pricing = yes/);
+  assert.match(svg, /Waiting: Pricing = no/);
 });
 
 test('no active decision omits the receipt instead of rendering an empty shell', () => {

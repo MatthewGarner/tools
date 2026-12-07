@@ -1,17 +1,18 @@
-/* Shared tool header: kicker 20px, title row 48px, 16px above and 12px below,
-   so the header is 96px at any width and never moves when fonts or scripts arrive. */
+/* Shared tool header: title row 48px, 16px above and 12px below, so the header is 76px at any
+   width and never moves when fonts or scripts arrive. The Case file binder keeps a 20px kicker above
+   the row (96px); the Energy pages add the 44px strip (120px). */
 body.mg-site .wrap:has(> [data-tool-header][data-shell]){margin-top:0;gap:0}
 body.mg-site .wrap > [data-tool-header][data-shell] + * ~ *{margin-top:20px}
 /* main starts at the header's bottom edge, whether it sits in the header's .wrap or follows it:
    a margin on its first child (the workspace's 28px) would collapse through main and push it down */
 .wrap:has(> [data-tool-header][data-shell]) + main > :first-child,[data-tool-header][data-shell] + main > :first-child{margin-top:0}
-body.mg-site [data-tool-header][data-shell]{display:block;box-sizing:border-box;height:96px;max-width:none;margin:0;padding:16px 0 12px}
+body.mg-site [data-tool-header][data-shell]{display:block;box-sizing:border-box;height:76px;max-width:none;margin:0;padding:16px 0 12px}
+body.mg-site [data-tool-header][data-shell]:has(> .kicker){height:96px}
 body.mg-site [data-tool-header][data-shell] .kicker{box-sizing:border-box;height:20px;margin:0;font-size:12px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tool-titlerow{position:relative;display:flex;align-items:center;gap:8px;height:48px}
 body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:0;font-family:var(--mg-display);font-size:28px;line-height:48px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:1024px){body.mg-site [data-tool-header][data-shell] h1{font-size:32px}}
-/* phones: "07 — Choices priced…" so the whole epithet fits (Rank's, the longest, with ~27px to spare at 375;
-   11px is the floor); the word stays for screen readers. At 320 the ellipsis is the fallback. */
+/* phones: the binder kicker steps down to 11px and drops its word for the eye; the word stays for screen readers. */
 @media(max-width:519px){body.mg-site [data-tool-header][data-shell] .kicker{font-size:11px;letter-spacing:.02em}
   body.mg-site [data-tool-header][data-shell] .kicker .kw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .tool-file summary,.tool-share{box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--mg-line);border-radius:0;background:transparent;color:var(--mg-ink);font:500 15px/1 var(--mg-sans);letter-spacing:0;text-transform:none;cursor:pointer;list-style:none}
@@ -72,7 +73,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 /* a page's action row at the top of main sits in a .wrap, the same wrapper as the header, so its box has the
    header's left and right edges at every width (the gutter and max-width come from the one .wrap rule) */
 .wrap:has(> .tool-stage-row) + .workspace{margin-top:0}
-/* Energy pages: the E1-E5 strip is the first row of the header (the kicker stays hidden there, so no empty line).
+/* Energy pages: the E1-E5 strip is the first row of the header.
    16px above + 44px strip + 48px title row + 12px below = 120px. One row that never wraps; it scrolls sideways
    when it does not fit, with an edge fade as the cue (tool-shell.js sets data-fade and centres the current item). */
 :root[data-mg-section='energy'] body.mg-site [data-tool-header][data-shell]{height:120px}

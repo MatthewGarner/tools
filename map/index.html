@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Map — plane + zones with method presets</title>
-<meta name="description" content="Assumption maps, stakeholder grids, futures matrices, and risk grids are one physical act: items on two axes, meaning read off named zones. Write the list, drag to place, get the method's verdict.">
+<title>Map</title>
+<meta name="description" content="Place items on two axes. Each zone gives advice for the next step. Methods: assumptions, stakeholders, futures and risk.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -47,7 +47,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Map</h1>
@@ -64,7 +63,7 @@
           <button type="button" data-act="template" disabled>Save as template…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -84,33 +83,32 @@
         <h4>Config</h4>
         <dl>
           <dt><code>title:</code> <code>palette:</code> <code>accent:</code> <code>//</code></dt>
-          <dd>as in the other tools</dd>
+          <dd>Same keys as in the other tools.</dd>
           <dt><code data-try="">preset: assumptions</code></dt>
-          <dd>a method's whole opinion: axes, zones, advice — <code>assumptions</code> <code>stakeholders</code> <code>futures</code> <code>risk</code></dd>
+          <dd>Sets the axes, zones and advice of one method: <code>assumptions</code> <code>stakeholders</code> <code>futures</code> <code>risk</code></dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>carry no verdict at all. Any other text becomes <em>your</em> line in its place — omit the key and the tool writes one</dd>
+          <dd>Shows no verdict. Any other text replaces the verdict with your line. If you omit the key, the tool writes the verdict.</dd>
         </dl>
         <h4>Items & zones</h4>
         <dl>
           <dt><code data-try="">Churn is price-driven @ 40,90</code></dt>
-          <dd>an item at x,y (0–100 per axis); no <code>@</code> → the unplaced tray</dd>
+          <dd>An item at x,y. Each axis runs from 0 to 100. An item with no <code>@</code> goes to the unplaced list.</dd>
           <dt><code data-try="">:: test: interview 5 users</code></dt>
-          <dd>a field — vocabulary per preset (<code>test:</code>, <code>attitude:</code>…); <code>note:</code> always works</dd>
+          <dd>A field. Each preset has its own field names, for example <code>test:</code> and <code>attitude:</code>. The field <code>note:</code> works in every preset.</dd>
           <dt><code data-try="">x: Effort (low → high)</code></dt>
-          <dd>custom axis label with optional end labels; same for <code>y:</code></dd>
+          <dd>An axis label with optional end labels. <code>y:</code> works in the same way.</dd>
           <dt><code data-try="">zones: grid 3x3</code></dt>
-          <dd>an N×M grid; name cells with <code>zone 1,3: Quick wins</code> (col,row — 1,1 bottom-left)</dd>
+          <dd>An N×M grid. Name a cell with <code>zone 1,3: Quick wins</code>. The numbers are column, row. 1,1 is the bottom-left cell.</dd>
           <dt><code data-try="">zone hot: x &lt; 35 &amp; y &gt; 65</code></dt>
-          <dd>a rule zone — <code>x</code>/<code>y</code>/<code>x+y</code>/<code>x-y</code> with <code>&lt;</code>/<code>&gt;</code>; first match wins, rules beat grid cells</dd>
+          <dd>A rule zone. Use <code>x</code>, <code>y</code>, <code>x+y</code> or <code>x-y</code> with <code>&lt;</code> or <code>&gt;</code>. The first matching rule wins. Rules take priority over grid cells.</dd>
           <dt>overrides</dt>
-          <dd>any config key set alongside a preset overrides that part of it (e.g. <code>zones: grid 5x5</code> on <code>risk</code>)</dd>
+          <dd>A config key next to a preset replaces that part of the preset. Example: <code>zones: grid 5x5</code> with <code>risk</code>.</dd>
         </dl>
       </details>
     </aside>
     <button class="railtab" id="railtab" aria-label="Edit map source">Edit map source</button>
     <section class="stage">
-      <div class="metrics" id="metrics" hidden></div>
-      <div class="review-region"><div class="preview" id="preview" data-capabilities="views.strategic-field editing.direct-placement"><p class="placeholder">Start typing — or load an example.</p></div><section class="decision-margin" id="margin" aria-live="polite" hidden></section></div>
+      <div class="review-region"><div class="preview" id="preview" data-capabilities="views.strategic-field editing.direct-placement"><p class="placeholder">Enter text or load an example.</p></div><section class="decision-margin" id="margin" aria-live="polite" hidden></section></div>
       <div class="verdict-block review-verdict" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
       <div class="actions">
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
@@ -123,7 +121,7 @@
             <button class="btn" id="dlsvg" data-capability="presentationExports.svg">SVG</button>
           </div>
         </details>
-        <button class="btn" id="togauge" data-handoff-contract="map-to-gauge-priors" hidden title="Collect independent room priors for untested assumptions — this does not replace a test">→ Ask the room for priors</button>
+        <button class="btn" id="togauge" data-handoff-contract="map-to-gauge-priors" hidden title="Collect independent room priors for untested assumptions. A prior is not a test.">→ Ask the room for priors</button>
         <span class="method" id="handoffstatus" role="status" aria-live="polite"></span>
         <details class="action-disclosure history">
           <summary class="btn">History</summary>
@@ -133,7 +131,7 @@
             <button class="btn" id="snapdel" style="display:none">Delete snapshot</button>
           </div>
         </details>
-        <span class="method">Drag a claim to place it — on touch, Move… in its menu — the text updates · snapshot, then compare to see the drift</span>
+        <span class="method">Drag an item to place it. On touch, use Move… in the item menu. The text updates.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </section>
@@ -141,14 +139,22 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>One tool, four methods</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Assumption mapping, stakeholder grids, futures matrices, and risk registers are the same physical act: put items on two axes and read meaning off where they land. Write the list as text, drag to place, and the zones tell you what to do next.</p>
-    <p>These methods share a mechanism: position on two axes, meaning from the zone you land in. The zone — not the quadrant — is the unit that matters, so this tool speaks zones: presets, N×M grids, and inequality rules for corners and diagonal bands. Positions are honest ("roughly here"), the readout is opinionated.</p>
-    <p><strong>Assumption mapping</strong> (importance × evidence) ranks what to test next: high-importance, low-evidence assumptions go to <em>test first</em>, and the tool nags until each has a designed test. <span id="test-methods">Cheap test methods: <em>interview</em> five people who felt the problem this week; <em>prototype</em> a fake door or concierge version; <em>data pull</em> — find behaviour you already log.</span> “Ask the room for priors” collects independent judgement before that work; it is not a test or new evidence. Sources: Teresa Torres, <a href="https://www.producttalk.org/" target="_blank" rel="noopener"><em>Continuous Discovery Habits</em></a>; David J. Bland, <em>Testing Business Ideas</em>.</p>
-    <p><strong>Stakeholder grids</strong> (power × interest) date to Mendelow (1991): manage closely, keep satisfied, keep informed, monitor. The tool flags high-power stakeholders you haven't read an attitude on — those are the ones who surprise you.</p>
-    <p><strong>Futures matrices</strong> cross your two most critical uncertainties and name the four worlds (Schwartz, <em>The Art of the Long View</em>; the GBN two-axes method). Rename the scenarios right on the map; drag signals into worlds as they arrive.</p>
-    <p><strong>Risk grids</strong> (probability × impact) get diagonal severity bands rather than a rigid matrix — and a health warning: risk matrices compress ruthlessly (Cox 2008), so treat the register as an agenda, not an answer.</p>
+    <p>This tool places items on two axes. The zone where an item lands gives its meaning. A zone is a preset zone, a cell in an N×M grid, or a rule on x and y. Positions are approximate. Write the list as text, then drag items to place them.</p>
+    <p><strong>Assumption mapping</strong> (importance and evidence) shows what to test next. An assumption with high importance and weak evidence goes in <em>test first</em>. The tool flags each of these items that has no test field.</p>
+    <p><span id="test-methods">Test methods: <em>interview</em> five people who felt the problem this week. <em>Prototype</em> a fake door or a concierge version. <em>Data pull</em>: find behaviour that you already log.</span> “Ask the room for priors” collects independent judgement. It is not a test and it is not new evidence.</p>
+    <p><strong>Stakeholder grids</strong> (power and interest) use four zones: manage closely, keep satisfied, keep informed, monitor. The tool flags each high-power stakeholder that has no attitude field.</p>
+    <p><strong>Futures matrices</strong> cross the two most critical uncertainties and name four worlds. Rename the worlds on the map. Drag signals into the worlds as they arrive.</p>
+    <p><strong>Risk grids</strong> (probability and impact) use diagonal severity bands. A risk matrix puts different risks in the same cell (Cox 2008). Use the register as a list of risks to discuss. It is not a ranking.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Teresa Torres, <a href="https://www.producttalk.org/" target="_blank" rel="noopener"><em>Continuous Discovery Habits</em></a></li>
+      <li>David J. Bland, <em>Testing Business Ideas</em></li>
+      <li>Mendelow (1991), the power and interest grid</li>
+      <li>Peter Schwartz, <em>The Art of the Long View</em>, and the GBN two-axes method</li>
+      <li>Cox (2008), risk matrices</li>
+    </ul>
     </div>
   </section>
 </div>
@@ -158,7 +164,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

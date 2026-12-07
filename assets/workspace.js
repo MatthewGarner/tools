@@ -139,7 +139,7 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     const copy=document.createElement('span');
     copy.textContent=initialReading === 'when-guarded'
       ? 'This artefact is wider than the authoring view.'
-      : 'Fit would make this artefact hard to read. Finish the source edit to give the artefact room.';
+      : 'Fit makes this artefact hard to read. Finish the source edit to give the artefact room.';
     const action=document.createElement('button');
     action.type='button';
     action.textContent='Open reading view';
@@ -233,8 +233,8 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     zoomHost.appendChild(b);
     return b;
   };
-  mk('Fit', 'fit', 'Scale to the pane width');
-  mk('100%', 1, 'Natural size');
+  mk('Fit', 'fit', 'Fit to the pane width');
+  mk('100%', 1, 'Show at full size');
   mk('−', 'minus', 'Zoom out');
   mk('+', 'plus', 'Zoom in');
   /* fingers: Fit shrinks a board-width diagram below legibility — start at

@@ -18,7 +18,7 @@ import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../../assets/wor
 import {mountMotion} from "../../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../../assets/edit-in-place.js';
-import {paintKicker, paintMetrics, paintVerdict, resolveVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, resolveVerdict} from '../../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
 import {createPreviewRevisionGuard} from './interaction-state.js';
 import {STARTER} from './starter.js';
@@ -183,7 +183,7 @@ function modelError(message, revision){
   const failed = model;
   if(goodModel){ model = goodModel; held = true; } else { out = null; lastKey = null; }
   render();
-  renderWarningList($('warns'), [...(failed ? failed.warnings : []), 'the simulation could not solve these numbers (' + message + ') — the picture is the last one that worked']);
+  renderWarningList($('warns'), [...(failed ? failed.warnings : []), 'The tool could not solve these numbers (' + message + '). The picture is the last one that worked.']);
 }
 
 function markWorkerDead(){
@@ -263,16 +263,11 @@ verdictEip = attachEditInPlace($('verdict').parentElement, {
   },
 });
 
-/* Metrics: the battery, the warranty budget and the spread belief — every one a
-   number the model states, re-read on each refresh so the row moves with the text. */
+/* Metrics row: the model title only. The numbers sit in the chart pills. */
 function renderMetrics(){
   const m = model;
   if(!m || !out){ paintMetrics($('metrics'), '', []); return; }
-  paintMetrics($('metrics'), pageTitle(m.title), [
-    m.battery ? `${m.battery.mw} MW / ${m.battery.mwh} MWh` : '',
-    m.cycles ? `${m.cycles.budget} cycles over ${m.cycles.years} yr` : '',
-    m.spread ? `spread £${Math.round(m.spread.lo)}–£${Math.round(m.spread.hi)}/MWh` : '',
-  ]);
+  paintMetrics($('metrics'), pageTitle(m.title), []);
 }
 /* Draws from current `model`/`out` — never re-parses or re-simulates. Called
    both after a real refresh and after a memoised (sim-skipped) one, so
@@ -286,9 +281,9 @@ function render(){
   if(!out){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (lastText.trim()
-      ? (model.refused.length ? 'Can’t simulate: ' + model.refused.join('; ') + '.' : [model.missing.length ? 'Missing: ' + model.missing.join(', ') : '',
-          model.unreadable.length ? 'Written but not readable: ' + model.unreadable.join(', ') + ' (the warnings say why)' : ''].filter(Boolean).join('. ') + ' — or load an example.')
-      : 'Start typing — or load an example.') + '</p>';
+      ? (model.refused.length ? 'The tool cannot calculate: ' + model.refused.join('; ') + '.' : [model.missing.length ? 'Missing: ' + model.missing.join(', ') : '',
+          model.unreadable.length ? 'The tool cannot read: ' + model.unreadable.join(', ') + '. The warnings give the reason.' : ''].filter(Boolean).join('. ') + '. Load an example to start.')
+      : 'Type in the editor or load an example.') + '</p>';
   } else {
     const svg = activeRender(false, true);
     paint(svg, REVEAL); lastSvg = svg;
@@ -393,7 +388,7 @@ previewEip = attachEditInPlace($('preview'), {
       // a second add activation while the first's popover hasn't resolved yet
       // would silently close that first input (attachEditInPlace allows only
       // one open target) and orphan its pendingKeyAdd tracking — no-op instead.
-      if(pendingKeyAdd){ $('editstatus').textContent = 'Still adding the last assumption — finish or cancel it first.'; return; }
+      if(pendingKeyAdd){ $('editstatus').textContent = 'The last assumption is not finished. Finish or cancel it first.'; return; }
       const key = (el && el.dataset && el.dataset.key) || value;   // capsule carries data-key; menu row passes key as value
       const r = addKeyLine(editor.getText(), key);
       if(!r) return;
@@ -427,12 +422,12 @@ previewEip = attachEditInPlace($('preview'), {
           const removed = editor.getText() === addedText;
           if(removed) editor.undo();
           pendingKeyAdd = null;
-          $('editstatus').textContent = removed ? 'Assumption creation cancelled.' : 'Assumption kept — document changed.';
+          $('editstatus').textContent = removed ? 'Assumption cancelled.' : 'Assumption kept. The document changed.';
           focusFreshAdd();
         },
         onMiss(){
           pendingKeyAdd = null;
-          $('editstatus').textContent = 'Assumption added. Its in-place editor could not be opened.';
+          $('editstatus').textContent = 'Assumption added. The editor could not open.';
           focusFreshAdd();
         },
         timeout: 6500,
@@ -483,7 +478,7 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   if(editor.getText() !== lastText) doRefresh();
   if(previewRevision.blocked) return null;
-  return out && !held ? withReceipt(activeRender(slide, false, true), {lines: receiptLines(model, editor.getText()), limitation: 'Illustrative beliefs, not a forecast. Results depend on the supplied ranges and model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
+  return out && !held ? withReceipt(activeRender(slide, false, true), {lines: receiptLines(model, editor.getText()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'cycles');
@@ -502,10 +497,10 @@ $('copymd').addEventListener('click', async () => {
   if(previewRevision.blocked || held) return;
   if(!out) return;
   const md = toMarkdown(model, out) + '\n\n[Open this model](' + shareLink() + ')\n\n```\n' + editor.getText() + '\n```';
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied — paste into your doc'); sayExport('Markdown copied — paste into your doc.'); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied. Paste it into your document.'); sayExport('Markdown copied. Paste it into your document.'); }
   catch(e){
     flashButton($('copymd'), 'Copy blocked');
-    sayExport('Copy blocked. The Markdown is in the box that opened: copy it from there.');
+    sayExport('Copy blocked. The Markdown is in the box that opened. Copy it from there.');
     prompt('Copy this:', md);
   }
 });
@@ -518,12 +513,10 @@ onThemeChange(rerender);
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(stageEl, rerender);
 
-/* ---------- masthead + kicker: painted once ---------- */
+/* ---------- masthead: painted once ---------- */
 (function(){
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E1', 'What each cycle is really worth');
-  $('kicker').append(' · Ember series');
 })();
 
 /* ---------- boot ---------- */

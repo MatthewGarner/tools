@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paths</title>
-<meta name="description" content="Plan work whose shape depends on questions that are not answered yet.">
+<meta name="description" content="Plan work that depends on questions you have not answered yet.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛤️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -47,7 +47,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Paths</h1>
@@ -63,7 +62,7 @@
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -83,81 +82,81 @@
       <h4>Config</h4>
       <dl>
         <dt><code data-try="">title: Lantern</code></dt>
-        <dd>name the plan</dd>
+        <dd>Name the plan.</dd>
         <dt><code data-try="">date: 2026-08-10</code></dt>
-        <dd>date the artefact; use <code>date: off</code> to hide it</dd>
+        <dd>Set the plan date. Use <code>date: off</code> to hide it.</dd>
         <dt><code data-try="">today: 2026-08-10</code></dt>
-        <dd>set the evaluation date instead of using the local date</dd>
+        <dd>Set the date for the evaluation. The default is the local date.</dd>
         <dt><code data-try="">style: brief</code> · <code data-try="">style: question</code> · <code data-try="">style: conditions</code> · <code data-try="">style: agenda</code></dt>
-        <dd>show the presentation brief (the default), one decision's outcome lens, the full decision-to-work logic, or the evidence work queue; <code>overview</code> and <code>dependencies</code> remain supported aliases</dd>
+        <dd>Choose the view: the brief (default), the outcome of one decision, the full decision-to-work logic, or the evidence work queue. <code>overview</code> and <code>dependencies</code> are older names. They still work.</dd>
         <dt><code data-try="">verdict: off</code></dt>
-        <dd>hide the verdict; any other text replaces the generated line</dd>
+        <dd>Hide the verdict. Other text replaces the generated line.</dd>
         <dt><code data-try="">palette: ocean</code></dt>
-        <dd>choose <code>ocean</code>, <code>slate</code>, <code>ember</code> or <code>plum</code></dd>
+        <dd>Choose <code>ocean</code>, <code>slate</code>, <code>ember</code> or <code>plum</code>.</dd>
         <dt><code data-try="">accent: #C05621</code></dt>
-        <dd>use a custom hex accent instead of the named palette</dd>
+        <dd>Use a hex colour in place of the named palette.</dd>
       </dl>
       <h4>Decisions</h4>
       <dl>
         <dt><code data-try="">decision groups:</code></dt>
-        <dd>start a decision block; names use letters, numbers and hyphens</dd>
+        <dd>Start a decision block. A name has letters, numbers and hyphens.</dd>
         <dt><code data-try="">  question: Will people invite three friends?</code></dt>
-        <dd>state the question to be answered</dd>
+        <dd>Write the question to answer.</dd>
         <dt><code data-try="">  signal: invites per active user</code></dt>
-        <dd>name the evidence that will answer it</dd>
+        <dd>Name the evidence that answers it.</dd>
         <dt><code data-try="">  reading: 2.4 invites per user</code></dt>
-        <dd>record the latest reading</dd>
+        <dd>Record the latest reading.</dd>
         <dt><code data-try="">  learn: Run an unprompted invitation pilot with 100 people</code></dt>
-        <dd>author the next deliberate move that will reduce this uncertainty</dd>
+        <dd>Write the next move that reduces the uncertainty.</dd>
         <dt><code data-try="">  enough: Yes at 3 invites each; no below 1; otherwise keep it open</code></dt>
-        <dd>state in advance what evidence is sufficient to answer</dd>
+        <dd>Write in advance what evidence is enough to answer.</dd>
         <dt><code data-try="">  owner: Growth</code></dt>
-        <dd>name who owns the answer</dd>
+        <dd>Name who owns the answer.</dd>
         <dt><code data-try="">  answer-by: 2026-09-15</code></dt>
-        <dd>set the answer deadline</dd>
+        <dd>Set the deadline for the answer.</dd>
         <dt><code data-try="">  when: groups</code></dt>
-        <dd>open this question only when another answer makes it relevant</dd>
+        <dd>Open this question only when another answer makes it relevant.</dd>
         <dt><code data-try="">  assume: yes 2026-09-16</code></dt>
-        <dd>state the direction to follow after the deadline while the answer stays open</dd>
+        <dd>Set the direction to follow after the deadline while the answer is open.</dd>
         <dt><code data-try="">  answer: yes 2026-09-12 -- experiment 42</code></dt>
-        <dd>close the question with an optional dated receipt</dd>
+        <dd>Close the question. A dated receipt is optional.</dd>
       </dl>
       <h4>Learning close-out</h4>
-      <p>Add this nested receipt to a decision with an answer or reading. It records what the author says may travel; it does not certify evidence or causality.</p>
+      <p>Add this nested receipt to a decision that has an answer or reading. It records what the author says can carry forward. It does not certify evidence or cause.</p>
       <dl>
         <dt><code>  close-out:</code></dt>
-        <dd>start a selected-decision learning receipt; this does not create another whole-plan view</dd>
+        <dd>Start the learning receipt for one decision. It does not add a view of the whole plan.</dd>
         <dt><code>    basis-kind: observation</code></dt>
-        <dd>choose <code>observation</code>, <code>experiment</code>, <code>judgement</code>, <code>calculation</code> or <code>synthesis</code></dd>
+        <dd>Choose <code>observation</code>, <code>experiment</code>, <code>judgement</code>, <code>calculation</code> or <code>synthesis</code>.</dd>
         <dt><code>    carry-forward: scoped-finding</code></dt>
-        <dd>choose <code>operating-claim</code>, <code>scoped-finding</code> or <code>no-carry-forward</code></dd>
+        <dd>Choose <code>operating-claim</code>, <code>scoped-finding</code> or <code>no-carry-forward</code>.</dd>
         <dt><code>    decision-use: keep the pilot narrow</code></dt>
-        <dd>state how this may inform a later decision</dd>
+        <dd>Write how this informs a later decision.</dd>
         <dt><code>    claim: Setup completers returned more often</code></dt>
-        <dd>state the bounded, author-owned finding</dd>
+        <dd>Write the finding. State its limits.</dd>
         <dt><code>    scope: New solo users in the pilot</code></dt>
-        <dd>name the population, context and time boundary</dd>
+        <dd>Name the population, the context and the time limit.</dd>
         <dt><code>    review-by: 2026-10-31</code></dt>
-        <dd>set when the statement becomes review due</dd>
+        <dd>Set the date when the statement is due for review.</dd>
         <dt><code>    reconsider-if: The matched pattern reverses</code></dt>
-        <dd>state what would weaken the carry-forward statement</dd>
+        <dd>Write what weakens the carry-forward statement.</dd>
         <dt><code>    next-check: Run an assigned variant</code></dt>
-        <dd>name the next check before wider use</dd>
+        <dd>Name the next check before wider use.</dd>
         <dt><code>    review:</code> / <code>    retirement:</code></dt>
-        <dd>append dated challenge or retirement facts without overwriting the prior receipt</dd>
+        <dd>Add dated challenge or retirement facts. The earlier receipt stays.</dd>
       </dl>
       <h4>Work</h4>
       <dl>
         <dt><code data-try="">  Growth: Group challenges [risk] -- needs moderation</code></dt>
-        <dd>an item line: lane, title, optional state, note and <code>-&gt;</code> link</dd>
+        <dd>An item line: lane, title, optional state, note and <code>-&gt;</code> link.</dd>
         <dt><code data-try="">[if groups]</code> · <code>[unless groups]</code> · <code>[if groups and pricing]</code> · <code>[if not groups]</code></dt>
-        <dd>include work only on the named answer path; compound conditions use one operator</dd>
+        <dd>Include the work only on the named answer path. A condition with more than one term uses one operator.</dd>
         <dt><code data-try="">NOW</code> / <code>NEXT</code> / <code>LATER</code></dt>
-        <dd>start a period; period names are free text</dd>
+        <dd>Start a period. A period name is free text.</dd>
       </dl>
     </details>
   </aside>
-  <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
+  <button class="railtab" id="railtab" aria-label="Show or hide the editor panel">‹</button>
   <section class="stage">
     <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
       <p class="handoff-copy"><strong id="handofftitle">Decision-plan starter from Roadmap</strong><small>This is a separate Paths plan. Edits here do not update Roadmap.</small></p>
@@ -186,7 +185,7 @@
       aria-controls="roadmap-projection" hidden>Choose exact outcome</button>
     <div class="overview-live" id="overview-live">
       <div class="overview-main">
-        <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing — or load an example.</p></div>
+        <div class="preview" id="preview"><p class="placeholder" data-boot>Type a plan or load an example.</p></div>
       </div>
       <aside class="overview-receipt" id="overview-receipt" aria-labelledby="overview-receipt-title" hidden></aside>
       <section class="focus-lens" id="focus-lens" aria-labelledby="focus-lens-title" hidden></section>
@@ -217,7 +216,7 @@
           </button>
         </div>
       </details>
-      <span class="method" id="view-method">The phone view groups work by period; every export remains the full plan artefact.</span>
+      <span class="method" id="view-method">The phone view groups work by period. Each export is the full plan.</span>
     </div>
     <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
   </section>
@@ -226,16 +225,15 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>When to use Paths</h2>
+    <h2>Purpose</h2>
     <div class="prose">
-    <p>Plan the work that depends on answers you do not have yet.</p>
-    <p><strong>Decision plan · all outcomes.</strong> Use Paths when a question can stop, pivot or expand investment. It keeps the possible plans visible until evidence resolves them.</p>
+    <p>A decision plan covers all outcomes. Use Paths when the work depends on answers you do not have yet. A question can stop work, change its direction or add to it. Paths shows each possible plan until evidence answers the question.</p>
     </div>
   </section>
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

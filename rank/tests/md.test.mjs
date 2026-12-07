@@ -24,18 +24,18 @@ const base = {
 };
 test('the heading states the capacity, the criteria carry their weights, every initiative its scores and effort', () => {
   const md = rankMarkdown(base);
-  assert.match(md.split('\n')[0], /^\*\*Prioritisation — top 2 of 3 initiatives/);
+  assert.match(md.split('\n')[0], /^\*\*Rank: the top 2 of 3 initiatives/);
   assert.match(md, /Value 3 · Time \\<crit\\> 2 · ÷ Effort 1/);
   assert.match(md, /\| Initiative \| Value \| Time \\<crit\\> \| Effort \|/);
   assert.match(md, /\| Alpha \\\*one\\\* \| 8 \| 7 \| 4 \|/);
   assert.match(md, /\| Gamma \| 2 \| 3 \| 6 \|/);
 });
-test('the knife-edge flag the page shows reaches the table', () => {
+test('the sensitive flag the page shows reaches the table', () => {
   const md = rankMarkdown(base);
   const row = md.split('\n').find(l => /^\| 2 \|/.test(l));
-  assert.match(row, /knife-edge/);
-  assert.doesNotMatch(md.split('\n').find(l => /^\| 1 \|/.test(l)), /knife-edge/);
-  assert.match(md, /\| # \| Initiative \| Median rank \| 90% rank range \| P\(top-2\) \| Flag \|/);
+  assert.match(row, /sensitive/);
+  assert.doesNotMatch(md.split('\n').find(l => /^\| 1 \|/.test(l)), /sensitive/);
+  assert.match(md, /\| # \| Initiative \| Median rank \| 90% rank range \| Runs in top 2 \| Status \|/);
 });
 test('names are escaped everywhere, including inside the verdict sentence; nothing is raw HTML', () => {
   const md = rankMarkdown({...base, items: base.items.map((i, n) => n ? i : {...i, name: '<b>x</b> & <script>'}), rows: base.rows.map((r, n) => n ? r : {...r, name: '<b>x</b> & <script>'}), verdict: 'Settled around <b>x</b>.'});

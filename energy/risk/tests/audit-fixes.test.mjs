@@ -31,7 +31,7 @@ test('R1: insure with limit 0 warns, and the verdict says the cover never pays a
 test('R1: a negative limit is clamped to 0 with a warning', () => {
   const {m, w} = run('merchant: 40..110\ninsure: premium 4 attach 50 limit -5');
   assert.equal(m.structures[0].params.limit, 0);
-  assert.ok(w.some(x => /negative limit/.test(x)));
+  assert.ok(w.some(x => /limit is negative/.test(x)));
 });
 
 /* ---------- R2 ---------- */
@@ -54,7 +54,7 @@ test('R2: with a fee the fixed payment is net of it', () => {
 /* ---------- R3 ---------- */
 test('R3: toll honesty checks mirror the floor checks (above P95, at or below P5)', () => {
   const hi = run('merchant: 40..110\ntoll: 130').w;
-  assert.ok(hi.some(x => /^line 2: toll at 130 is above your P95 — it always beats merchant/.test(x)), hi.join('|'));
+  assert.ok(hi.some(x => /^line 2: toll at 130 is above your P95\. It always beats merchant/.test(x)), hi.join('|'));
   const eq = run('merchant: 40..110\ntoll: 110').w;
   assert.ok(eq.some(x => /above your P95/.test(x)), 'same >= threshold as the floor check');
   const lo = run('merchant: 40..110\ntoll: 30').w;
@@ -71,7 +71,7 @@ test('R3: the toll check uses the payment after its fee, because that is what be
 /* ---------- R4 ---------- */
 test('R4: attach above P95 says it pays in almost every year (a fixed transfer, not cover)', () => {
   const w = run('merchant: 40..110\ninsure: premium 4 attach 120 limit 20').w;
-  assert.ok(w.some(x => /attach at 120 is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover/.test(x)), w.join('|'));
+  assert.ok(w.some(x => /attach at 120 is above your P95\. It pays in almost every year, so it is a fixed transfer, not cover/.test(x)), w.join('|'));
   assert.ok(!w.some(x => /median/.test(x)));
 });
 
@@ -148,7 +148,7 @@ test('R6: natural spellings of the merchant range are read', () => {
 test('R6: a unit that differs from unit: is a warning and the line is not used', () => {
   const m = parse('unit: £/kW/yr\nmerchant: 40..110 £k/MW/yr');
   assert.equal(m.merchant, null);
-  assert.ok(m.warnings.some(w => /^line 2: merchant is in £k\/MW\/yr but unit: says £\/kW\/yr, line not used/.test(w)), m.warnings.join('|'));
+  assert.ok(m.warnings.some(w => /^line 2: merchant is in £k\/MW\/yr but unit: says £\/kW\/yr. The tool does not use this line/.test(w)), m.warnings.join('|'));
   const order = parse('merchant: 40..110 £k/MW/yr\nunit: £/kW/yr');
   assert.equal(order.merchant, null, 'unit: may come after the merchant line');
   assert.ok(parse('unit: £/kW/yr\nmerchant: 40..110 £/kW/yr').merchant);
@@ -167,7 +167,7 @@ test('E-R5: when the unit is not thousands the refusal stays, in the author’s 
   const other = parse('unit: £/kW/yr\nmerchant: 45k..130k');
   assert.equal(other.merchant, null);
   assert.equal(other.warnings.length, 1, other.warnings.join('|'));
-  assert.match(other.warnings[0], /^line 2: merchant wants a 90% range like 60\.\.180; 45k\.\.130k carries a k, but the unit \(£\/kW\/yr\) is not in thousands/);
+  assert.match(other.warnings[0], /^line 2: merchant must be a 90% range, for example 60\.\.180\. 45k\.\.130k has a k, but the unit \(£\/kW\/yr\) is not in thousands/);
   const one = parse('merchant: 45..130k');
   assert.equal(one.merchant, null);
   assert.equal(one.warnings.length, 1, one.warnings.join('|'));
@@ -193,10 +193,10 @@ test('money: negative amounts print −£30, never £-30; axis minus is a true m
 });
 
 /* ---------- C11 ---------- */
-test('C11: markdown has "What this leaves out" from the page’s own strings; the page carries them', () => {
+test('C11: markdown has "Limits" from the page’s own strings; the page carries them', () => {
   const {m, s} = run('merchant: 40..110\ntoll: 75');
   const md = toMarkdown(m, s);
-  const at = md.indexOf('### What this leaves out');
+  const at = md.indexOf('### Limits');
   assert.ok(at > 0, md);
   assert.ok(LEAVES_OUT.length >= 4);
   for(const x of LEAVES_OUT) assert.ok(md.slice(at).includes('- ' + x), x);

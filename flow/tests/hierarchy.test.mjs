@@ -8,7 +8,7 @@ const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 test('Flow keeps one open queue diagnosis before a single active optional lens', () => {
   assert.match(page, /<section class="core-lesson"[^>]*data-flow-lesson="core"/);
   assert.doesNotMatch(page, /<details[^>]*class="core-lesson"/);
-  assert.match(page, /id="core-lesson-heading">Read the queue first</);
+  assert.match(page, /id="core-lesson-heading">Queue conditions</);
   assert.match(page, /<section class="supporting-lessons"/);
   assert.equal((page.match(/data-flow-lesson="optional"/g) || []).length, 4);
   assert.match(page, /id="lens-chooser" role="tablist"/);

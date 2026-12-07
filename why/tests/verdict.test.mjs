@@ -26,7 +26,7 @@ test('tier 1 — a broken assumption under a committed solution', () => {
     Resume where you left off [delivering]
       ? abandoned books drive churn [broken]`);
   assert.equal(r.fig, '1 of 1');
-  assert.equal(r.line, '1 of 1 committed solution rests on a broken assumption — the tree already says this will not work.');
+  assert.equal(r.line, '1 of 1 committed solution rests on a broken assumption. The tree says it will not work.');
   figIsInLine(r);
 });
 
@@ -42,7 +42,7 @@ test('tier 1 — outranks every other flag, and counts across the tree', () => {
   assert.equal(r.fig, '1 of 3');
   /* the verb agrees with the NUMERATOR ("one of three … rests"), the noun with
      the denominator ("of three solutionS") — the grammar of every tier here */
-  assert.equal(r.line, '1 of 3 committed solutions rests on a broken assumption — the tree already says this will not work.');
+  assert.equal(r.line, '1 of 3 committed solutions rests on a broken assumption. The tree says it will not work.');
 });
 
 test('tier 2 — committed work with no opportunity above it', () => {
@@ -50,7 +50,7 @@ test('tier 2 — committed work with no opportunity above it', () => {
   Auto-bidder v2 [delivering]
     ? traders will trust it [holds]`);
   assert.equal(r.fig, '1 of 1');
-  assert.equal(r.line, '1 of 1 committed solution sits under no opportunity — that work answers a need nobody wrote down.');
+  assert.equal(r.line, '1 of 1 committed solution is under no opportunity. No written need explains this work.');
   figIsInLine(r);
 });
 
@@ -61,7 +61,7 @@ test('tier 3 — untested bets', () => {
     Resume where you left off [delivering]
       ? abandoned books drive churn [holds]`);
   assert.equal(r.fig, '1 of 2');
-  assert.equal(r.line, '1 of 2 committed solutions is an untested bet — the commitment ran ahead of the discovery.');
+  assert.equal(r.line, '1 of 2 committed solutions is an untested bet. The commitment is ahead of the discovery.');
   figIsInLine(r);
 });
 
@@ -83,7 +83,7 @@ test('tier 4 — opportunities carrying no solution', () => {
   Need B
   Need C`);
   assert.equal(r.fig, '2 of 3');
-  assert.equal(r.line, '2 of 3 opportunities carry no solution — the tree is wider than the plan.');
+  assert.equal(r.line, '2 of 3 opportunities have no solution. The tree is wider than the plan.');
   figIsInLine(r);
 });
 
@@ -93,7 +93,7 @@ test('tier 4 — one bare opportunity reads singular', () => {
     Sol A [delivering]
       ? a [holds]
   Need B`);
-  assert.equal(r.line, '1 of 2 opportunities carries no solution — the tree is wider than the plan.');
+  assert.equal(r.line, '1 of 2 opportunities has no solution. The tree is wider than the plan.');
 });
 
 test('tier 5 — full coverage, nothing flagged', () => {
@@ -102,7 +102,7 @@ test('tier 5 — full coverage, nothing flagged', () => {
     Sol A [delivering]
       ? a [holds]`);
   assert.equal(r.fig, '1 of 1');
-  assert.equal(r.line, '1 of 1 opportunity carries a solution and nothing is flagged — discovery has covered the plan.');
+  assert.equal(r.line, '1 of 1 opportunity has a solution and nothing is flagged. Discovery covers the plan.');
   figIsInLine(r);
 });
 
@@ -114,7 +114,7 @@ test('tier 5 — plural, and a shipped solution still counts as cover', () => {
     Sol B [delivering]
       ? b [holds]`);
   assert.equal(r.fig, '2 of 2');
-  assert.ok(r.line.startsWith('2 of 2 opportunities carry a solution and nothing is flagged'), r.line);
+  assert.ok(r.line.startsWith('2 of 2 opportunities have a solution and nothing is flagged'), r.line);
 });
 
 test('tier 6 — solutions hanging straight off an outcome, with no need named', () => {
@@ -122,22 +122,22 @@ test('tier 6 — solutions hanging straight off an outcome, with no need named',
   Curated shelves [candidate]
   Publisher storefront [parked]`);
   assert.equal(r.fig, '2 solutions');
-  assert.equal(r.line, "2 solutions hang straight off an outcome — the tree records what you'll build, never why.");
+  assert.equal(r.line, "2 solutions are directly under an outcome. The tree records what you will build and gives no reason.");
   figIsInLine(r);
 });
 
 test('tier 6 — the singular reading', () => {
   const r = v(`outcome: O
   Curated shelves [candidate]`);
-  assert.equal(r.line, "1 solution hangs straight off an outcome — the tree records what you'll build, never why.");
+  assert.equal(r.line, "1 solution is directly under an outcome. The tree records what you will build and gives no reason.");
 });
 
 test('tier 7 — a bare outcome', () => {
   const one = v('outcome: Improve retention');
   assert.equal(one.fig, '1 outcome');
-  assert.equal(one.line, '1 outcome with nothing beneath it — the tree names an ambition and no needs.');
+  assert.equal(one.line, '1 outcome with nothing beneath it. The tree names a goal and no needs.');
   const two = v('outcome: A\noutcome: B');
-  assert.equal(two.line, '2 outcomes with nothing beneath them — the tree names an ambition and no needs.');
+  assert.equal(two.line, '2 outcomes with nothing beneath them. The tree names a goal and no needs.');
 });
 
 test('every tier puts its figure in its line', () => {
@@ -190,5 +190,5 @@ test('aliased statuses and the repro document: the verdict reads the solutions t
   Opportunity: Starting the next book takes too long
     Recommend a next book on the last page [shipped]`);
   assert.equal(r.fig, '1 of 1');
-  assert.equal(r.line, '1 of 1 committed solution is an untested bet — the commitment ran ahead of the discovery.');
+  assert.equal(r.line, '1 of 1 committed solution is an untested bet. The commitment is ahead of the discovery.');
 });

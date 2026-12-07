@@ -101,7 +101,7 @@ test('several pre-header lines collapse into one warning', () => {
   const pre = m.warnings.filter(w => w.includes('before any horizon header'));
   assert.equal(pre.length, 1);
   assert.ok(pre[0].includes('lines 1–3'));
-  assert.ok(pre[0].includes('skipped'));
+  assert.ok(pre[0].includes('The tool skips them.'));
 });
 
 test('a single pre-header line keeps the per-line message without a fake ellipsis', () => {
@@ -114,18 +114,18 @@ test('a single pre-header line keeps the per-line message without a fake ellipsi
 
 test('config key missing its colon gets a did-you-mean', () => {
   const m = parse('title Lantern\nNOW\nItem');
-  assert.ok(m.warnings.some(w => w.includes('did you mean "title:"')));
+  assert.ok(m.warnings.some(w => w.includes('Write "title:"')));
   assert.ok(!m.warnings.some(w => w.includes('before any horizon header')));
 });
 
 test('near-miss horizon header gets a did-you-mean', () => {
   const m = parse('NOWW\nItem under it');
-  assert.ok(m.warnings.some(w => w.includes('did you mean "Now"')));
+  assert.ok(m.warnings.some(w => w.includes('Write "Now"')));
 });
 
 test('colon-suffixed near-miss header mid-document gets a did-you-mean', () => {
   const m = parse('NOW\nItem one\nNEXTT:\nItem two');
-  assert.ok(m.warnings.some(w => w.includes('did you mean "Next"')));
+  assert.ok(m.warnings.some(w => w.includes('Write "Next"')));
   assert.ok(!m.items.some(i => i.title.includes('NEXTT')));
 });
 

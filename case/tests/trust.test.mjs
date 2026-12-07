@@ -126,7 +126,7 @@ test('the audit documents read as written', () => {
 test('C6: Markdown is a write-up for a reader outside the site', () => {
   const md = caseMarkdown(parse(['title: Paid tier', 'status: decided', 'question: Launch or learn?', 'verdict: Learn first.', 'decision: Approve the pilot', 'unresolved: Launch stays open', 'review-by: end of March', 'owner: Pat',
     'option pilot: Pilot', '  value: 16k', 'claim m: Margin', '  basis: model', '  detail: Includes cost.', '  url: /paths/#abc', 'claim e: External', '  basis: judgement', '  url: https://example.org/x'].join('\n')), {href: 'https://tools.matthewgarner.me/case/#z'});
-  for(const want of ['# Paid tier', '**Status:** Decided', '**Verdict:** Learn first.', '**Question:** Launch or learn?', '## Decision and its scope', '## Alternatives', '**Basis, as the author classifies it:** model output', '## Still unresolved', '**Review by:** end of March', '(https://tools.matthewgarner.me/paths/#abc)', '(https://example.org/x)'])
+  for(const want of ['# Paid tier', '**Status:** Decided', '**Verdict:** Learn first.', '**Question:** Launch or learn?', '## Decision and its scope', '## Options', '**Basis, as the author classifies it:** model output', '## Still unresolved', '**Review by:** end of March', '(https://tools.matthewgarner.me/paths/#abc)', '(https://example.org/x)'])
     assert.ok(md.includes(want), want + '\n' + md);
   for(const never of ['reviewBy', 'basis: model', '(/paths/'])
     assert.ok(!md.includes(never), never);

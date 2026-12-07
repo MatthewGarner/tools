@@ -115,12 +115,12 @@ test('BT-7 inputs print as written and the edit field is prefilled with the auth
 test('BT-8 concentration: none for one bet, every bet over the line named, "one bet" only for exactly one', () => {
   const one = simulate(parse(STARTER));
   assert.equal(one.concentration, null);
-  assert.doesNotMatch(board(STARTER), /carries the book/);
+  assert.doesNotMatch(board(STARTER), / is \d+% of total stake/);
   const two = board('G\n  A: stake 50, odds 50%, payoff 120\n  B: stake 50, odds 50%, payoff 120');
   assert.match(two, /A \(50%\) and B \(50%\) each carry 40% or more of total stake/);
-  assert.doesNotMatch(two, /one bet carries the book/);
+  assert.doesNotMatch(two, / is \d+% of total stake/);
   const lone = board('G\n  A: stake 80, odds 50%, payoff 120\n  B: stake 10, odds 50%, payoff 120\n  C: stake 10, odds 50%, payoff 120');
-  assert.match(lone, /A is 80% of total stake — one bet carries the book/);
+  assert.match(lone, /A is 80% of total stake\./);
   const md = markdown(parse('G\n  A: stake 50, odds 50%, payoff 120\n  B: stake 50, odds 50%, payoff 120'),
     simulate(parse('G\n  A: stake 50, odds 50%, payoff 120\n  B: stake 50, odds 50%, payoff 120')), '');
   assert.match(md, /A \(50%\), B \(50%\) each carry 40% or more/);
@@ -128,12 +128,12 @@ test('BT-8 concentration: none for one bet, every bet over the line named, "one 
 
 /* ---------- BT-9, BT-10, BT-11, BT-14, BT-15 ---------- */
 test('BT-9 the wide receipt keeps the whole shared-scenario condition', () => {
-  assert.match(board(LANTERN), /If realised wins and losses move together; parameter ranges(?: \|)? stay independent/);
+  assert.match(board(LANTERN), /If realised wins and losses move together, parameter ranges(?: \|)? stay independent/);
 });
 test('BT-10 the narrow quadrant describes the scenario the way the board does', () => {
   const m = parse(LANTERN), t = text(renderQuadrant(m, simulate(m), {...CTX, width: 400}));
   assert.doesNotMatch(t, /Whole portfolio moves together/);
-  assert.match(t, /If realised wins and losses move(?: \|)? together; parameter ranges(?: \|)? stay independent/);
+  assert.match(t, /If realised wins and losses move(?: \|)? together, parameter ranges(?: \|)? stay independent/);
 });
 test('BT-11 no bare "ALL FIGURES" without a unit, on board and quadrant', () => {
   const src = 'title: T\nG\n  A: stake 10, odds 50%, payoff 30\n    kill: k', m = parse(src), s = simulate(m);
@@ -195,7 +195,7 @@ const bet = s => parse('G\n  A: ' + s).groups[0].bets[0];
 test('BT-16 odds written as a fraction warn that they were read as percent', () => {
   const w = warns('stake 10, odds 0.3-0.5, payoff 30');
   assert.equal(w.length, 1);
-  assert.match(w[0], /read as 0\.3%–0\.5%; write 30-50% for 30 to 50 percent/);
+  assert.match(w[0], /read as 0\.3%–0\.5%\. Write 30-50% for 30 to 50 percent/);
   assert.deepEqual(bet('stake 10, odds 0.3-0.5, payoff 30').odds, [0.3, 0.5], 'warn, do not reinterpret');
   assert.equal(warns('stake 10, odds 0.3-0.5%, payoff 30').length, 0, 'a % sign is deliberate');
   assert.equal(warns('stake 10, odds 30-50, payoff 30').length, 0);

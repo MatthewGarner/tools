@@ -202,7 +202,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
         }
       } else {
         const near = nodes.find((o, j) => j !== i && editDistance(r, keys[j], 2) <= 2);
-        bad('no milestone called "' + ref + '"' + (near ? ' (did you mean "' + near.label + '"?)' : '') + ', so the link is ignored');
+        bad('no milestone called "' + ref + '"' + (near ? '. Write "' + near.label + '" instead' : '') + '. The tool ignores the link');
       }
     }
   });
@@ -223,7 +223,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
       else target = hits[0];
     } else {
       const near = nodes.find((o, j) => j !== i && editDistance(r, keys[j], 2) <= 2);
-      say(i, 'no milestone called "' + n.before.ref + '"' + (near ? ' (did you mean "' + near.label + '"?)' : '') + ', so the deadline is ignored');
+      say(i, 'no milestone called "' + n.before.ref + '"' + (near ? '. Write "' + near.label + '" instead' : '') + '. The tool ignores the deadline');
     }
     n.beforeTarget = target;
     if(target != null) (beforeLinks ||= []).push({srcLine: n.srcLine, ref: n.before.ref, targetLine: nodes[target].srcLine});

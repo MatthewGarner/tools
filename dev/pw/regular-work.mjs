@@ -100,14 +100,14 @@ export async function verifyRegularWork(browser,base,out){
   await page.locator('[data-action=assess-criterion]').first().click();
   await page.getByLabel('Your judgement',{exact:true}).selectOption('meets');await page.getByLabel('Reason, evidence or what is still unknown',{exact:true}).fill('One rehearsal took four minutes.');
   await page.getByRole('button',{name:'Record assessment',exact:true}).click();
-  await page.locator('[data-action=edit-criterion]').first().click();await page.getByLabel('What must an option satisfy?',{exact:true}).fill('Fits a three-minute rehearsal');await page.getByRole('button',{name:'Done',exact:true}).click();
+  await page.locator('[data-action=edit-criterion]').first().click();await page.getByLabel('Condition that an option must satisfy',{exact:true}).fill('Fits a three-minute rehearsal');await page.getByRole('button',{name:'Done',exact:true}).click();
   // Closing a native dialog dispatches the repaint asynchronously.
   await page.locator('.criterion-cell').first().getByText('Reassessment needed',{exact:true}).waitFor();
   assert.match(await page.locator('.criterion-cell').first().textContent(),/four minutes/);
   await page.getByRole('button',{name:/Undo/}).click();assert.match(await page.locator('.criterion-table').textContent(),/five-minute/);
   await page.goto(base+'/lab/interventions/');await page.locator('[data-act=choose]').click();await page.getByRole('button',{name:'Start chosen test',exact:true}).click();await page.getByRole('button',{name:'Start test',exact:true}).click();
-  await page.getByRole('button',{name:'Review result',exact:true}).click();await page.getByLabel('What did you actually observe?',{exact:true}).fill('Four requests arrived with a concrete question.');
-  await page.getByLabel('Decision',{exact:true}).selectOption('revise');await page.getByLabel('Why this decision?',{exact:true}).fill('Repeat with a quieter intake period.');await page.getByLabel('Next check',{exact:true}).fill('Check the next weekly intake.');await page.getByRole('button',{name:'Record review',exact:true}).click();
+  await page.getByRole('button',{name:'Review result',exact:true}).click();await page.getByLabel('Observations',{exact:true}).fill('Four requests arrived with a concrete question.');
+  await page.getByLabel('Decision',{exact:true}).selectOption('revise');await page.getByLabel('Reason for the decision',{exact:true}).fill('Repeat with a quieter intake period.');await page.getByLabel('Next check',{exact:true}).fill('Check the next weekly intake.');await page.getByRole('button',{name:'Record review',exact:true}).click();
   assert.match(await page.locator('.test-attempt').textContent(),/Four requests/);
   await page.locator('#option-expected').fill('A changed expectation after the test.');
   assert.match(await page.locator('[data-attempt-source]').textContent(),/changed/i);

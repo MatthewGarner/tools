@@ -88,7 +88,7 @@ export function renderChapter(model,ctx={}){
     const bet=edit&&previewableBet(ctx.textBets||model.bets,item);
     if(bet){
       const label=row.blocks.find(b=>b.kind==='condition');
-      if(label)s.push(rect(row.x+row.pad+(label.x||0),row.y+label.y,Math.max(0,row.w-row.pad*2-(label.x||0)),label.lines.length*label.step,'transparent',{'data-whatif':bet,...(!ctx.coarse?{role:'button',tabindex:0,'aria-label':`what-if: ${bet} pays off / doesn't — cycles`}:{})}));
+      if(label)s.push(rect(row.x+row.pad+(label.x||0),row.y+label.y,Math.max(0,row.w-row.pad*2-(label.x||0)),label.lines.length*label.step,'transparent',{'data-whatif':bet,...(!ctx.coarse?{role:'button',tabindex:0,'aria-label':`what-if: ${bet} pays off or does not pay off. Click to switch.`}:{})}));
     }
   }
   if(ctx.edit){

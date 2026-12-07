@@ -45,11 +45,11 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
   const hi = Math.max(s.band.hi, ...visible) + 2;
   const acted = new Set(calls.map(x => x.person + ':' + x.quarter));
   const parts = [];
-  parts.push(txt(PAD, 30, 'SIGNAL vs NOISE', 15, c.ink, {weight: 700, tracking: 0.5}));
-  const sub = cols === 1 ? 'Q' + (turn + 1) + '/' + s.quarters + ' · JUDGE EACH NUMBER'
-    : 'QUARTER ' + (turn + 1) + ' OF ' + s.quarters + ' · FEATURES SHIPPED · JUDGE EACH NEW NUMBER';
+  if(cols > 1) parts.push(txt(PAD, 30, 'SIGNAL vs NOISE', 15, c.ink, {weight: 700, tracking: 0.5}));
+  const sub = cols === 1 ? 'Q' + (turn + 1) + '/' + s.quarters
+    : 'QUARTER ' + (turn + 1) + ' OF ' + s.quarters + ' · FEATURES SHIPPED';
   parts.push(txt(PAD, 50, sub, 10, c.muted, {weight: 600, tracking: 0.8}));
-  parts.push(txt(W - PAD, 30, 'YOUR CALLS: ' + calls.length, 10, c.muted, {weight: 600, tracking: 0.8, anchor: 'end'}));
+  parts.push(txt(W - PAD, 30, 'INVESTIGATIONS: ' + calls.length, 10, c.muted, {weight: 600, tracking: 0.8, anchor: 'end'}));
 
   for(let p = 0; p < s.people; p++){
     const col = p % cols, row = Math.floor(p / cols);
@@ -82,7 +82,7 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
     parts.push(btn(cx + 11 + bw + 6, bt, bw, btnH, 'leave', p, turn, false, c, !on));
     parts.push('</g>');
   }
-  return interactiveSvg(W, HT, c, parts.join(''), 'Signal vs noise — quarter ' + (turn + 1));
+  return interactiveSvg(W, HT, c, parts.join(''), 'Signal vs noise: quarter ' + (turn + 1));
 }
 
 function btn(x, y, w, h, act, person, quarter, on, c, checked = on){
@@ -136,7 +136,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
     measure: t => t.length, size: vFont});
   parts.push(V.svg);
   y += V.height + 4;
-  for(const line of wrap('Every call you made, on one shared band. Rings = you opened a conversation. Only the sustained walk out of the band was real.',
+  for(const line of wrap('Each ring marks one of your investigations.',
     descWrap)){ parts.push(txt(PAD, y, line, descFont, c.muted)); y += 17; }
   y += 6;
 
@@ -145,7 +145,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
   const lo = Math.max(0, Math.min(s.band.lo, ...s.shown.flat()) - 2);
   const hi = Math.max(s.band.hi, ...s.shown.flat()) + 2;
   parts.push(bandRect(chL, chW, chTop, chH, c, lo, hi, s.band));
-  parts.push(txt(chL + chW - 4, yMap(s.band.hi, chTop, chH, lo, hi) - 3, 'routine-variation band', narrow ? 10 : 9, c.muted, {anchor: 'end'}));
+  parts.push(txt(chL + chW - 4, yMap(s.band.hi, chTop, chH, lo, hi) - 3, 'routine variation band', narrow ? 10 : 9, c.muted, {anchor: 'end'}));
   const xq = q => chL + q / (s.quarters - 1) * chW;
   const acted = new Set(calls.map(x => x.person + ':' + x.quarter));
   for(let p = 0; p < s.people; p++){
@@ -164,15 +164,15 @@ export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
   }
   if(s.signalPerson != null)
     parts.push(txt(f1(chL + chW), f1(yMap(s.shown[s.signalPerson][s.quarters - 1], chTop, chH, lo, hi) + 15),
-      s.names[s.signalPerson] + ' — the one real decline', 10, c.err, {weight: 700, anchor: 'end'}));
+      s.names[s.signalPerson] + ': the decline is a signal', 10, c.err, {weight: 700, anchor: 'end'}));
   y = chTop + chH + 26;
 
-  for(const line of wrap(v.coinFlip + ' of your calls were single-point coin flips · ' + v.correctHolds +
-    ' noise readings left alone · re-aiming the target to each quarter’s number would open a gap with about twice the variance (Deming’s funnel).', statWrap)){
+  for(const line of wrap(v.coinFlip + ' investigations used a single point. ' + v.correctHolds +
+    ' readings of random variation were left alone. If you move the target to each quarter’s number, the gap has about twice the variance (Deming’s funnel).', statWrap)){
     parts.push(txt(PAD, y, line, statFont, c.muted)); y += 16;
   }
   y += 6;
-  for(const line of wrap('You only get this band in a simulation — your real team doesn’t come with one. What transfers isn’t the band, it’s the question: spike, or shift?', closeWrap)){
+  for(const line of wrap('You can see this band only in a model. A real team has no band. Ask about each swing: is it a spike or a shift?', closeWrap)){
     parts.push(txt(PAD, y, line, closeFont, c.ink, {weight: 600})); y += 17;
   }
   return svg(W, y + PAD - 6, c, parts.join(''), esc(v.line));

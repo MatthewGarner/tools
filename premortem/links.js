@@ -85,7 +85,7 @@ function keepsAuthoredValues(before, after){
 export async function toShareLink(doc){
   const hash=await toLink(doc);
   if(!hash) throw new Error('This register is too large for a link. Copy it as Markdown instead.');
-  if(!keepsAuthoredValues(doc,await fromLink(hash))) throw new Error('This register has text a link would cut short. Copy it as Markdown instead.');
+  if(!keepsAuthoredValues(doc,await fromLink(hash))) throw new Error('This register has text that a link cuts short. Copy it as Markdown instead.');
   return hash;
 }
 export async function toSnapshotLink(doc){

@@ -17,9 +17,9 @@ test('authored text is escaped, and a variable is named as the page shows it (un
   const md = estimateMarkdown(data);
   assert.match(md, /R&D \\<alpha\\> share\?/);
   assert.match(md, /Results in units \\\*per\\\* year/);
-  assert.match(md, /^- share\\_with\\_piano: 0\.02 – 0\.08 — Stated here$/m);
+  assert.match(md, /^- share\\_with\\_piano: 0\.02 – 0\.08. Stated here$/m);
   assert.doesNotMatch(md, /share with piano/);
-  assert.match(md, /\*\*Estimate — `share_with_piano \* tunings`\*\*/);
+  assert.match(md, /\*\*Estimate: `share_with_piano \* tunings`\*\*/);
 });
 test('the figures read as the page shows them', () => {
   const md = estimateMarkdown(data);

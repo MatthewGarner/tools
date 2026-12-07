@@ -1,7 +1,6 @@
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
-import {paintKicker} from '../assets/verdict.js';
 /* State, refresh loop, snapshot slip-compare, edit-in-place, exports, boot. */
 import {parse, STATUSES} from './parse.js';
 import {EXAMPLES} from './examples.js';
@@ -312,10 +311,10 @@ $('slidecopyimage').addEventListener('click',()=>{
   if(!svg)return;
   if(!navigator.clipboard||!window.ClipboardItem){button.textContent='Use Download on this browser';slideStatus('This browser cannot copy images. Use Download.');return;}
   try{navigator.clipboard.write([new ClipboardItem({'image/png':pngFromSvg(svg)})])
-    .then(()=>{button.textContent='Copied — paste into your deck';})
-    .catch(()=>{button.textContent='Copy blocked — use Download';slideStatus('The browser blocked copying this slide. Use Download.');})
+    .then(()=>{button.textContent='Copied. Paste into your deck.';})
+    .catch(()=>{button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');})
     .finally(()=>setTimeout(()=>{button.textContent='Copy slide PNG';},1800));
-  }catch(_){button.textContent='Copy blocked — use Download';slideStatus('The browser blocked copying this slide. Use Download.');}
+  }catch(_){button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');}
 });
 $('slidedownload').addEventListener('click',async()=>{
   const set=deckSet();if(!set)return;
@@ -331,7 +330,7 @@ $('slidedownload').addEventListener('click',async()=>{
     if(files.length===1)download(files[0].name,new Blob([files[0].bytes],{type:'image/png'}));
     else download(`${slug()}-slides.zip`,createSlideZip(files));
     button.textContent='Downloaded';
-  }catch(error){button.textContent='Could not prepare slides — use SVG';slideStatus('Could not prepare the slides: '+(error?.message||'the browser could not make the PNG')+' Nothing was downloaded; use Download SVG on the page instead.');}
+  }catch(error){button.textContent='Could not prepare slides. Use SVG.';slideStatus('Could not prepare the slides: '+(error?.message||'the browser could not make the PNG')+' Nothing was downloaded. Use Download SVG on the page instead.');}
   finally{setTimeout(()=>{button.textContent=label;button.disabled=false;},1800);}
 });
 /* copymd keeps its inline handler: on clipboard failure it falls back to a
@@ -354,8 +353,8 @@ $('topremortem').addEventListener('click', async () => {
 $('copymd').addEventListener('click', async () => {
   if(!model) return;
   const md = toMarkdown(model, currentDiff(), location.href, effToday());
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); announceExport('Markdown copied — paste into your doc.'); }
-  catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); announceExport('Markdown copied. Paste it into your document.'); }
+  catch(e){ announceExport('Copy blocked. Copy it from the box.'); prompt('Copy this:', md); }
 });
 /* fingers open at 100% zoom — pan so the first upcoming milestone lands ~30% in
    (TODAY stays in view when it's close), not the empty left board. Falls back to
@@ -396,7 +395,6 @@ new ResizeObserver(()=>{
 }).observe($('preview'));
 
 /* ---------- boot ---------- */
-paintKicker($('kicker'), '02', 'Ranges, not promises');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
@@ -455,7 +453,7 @@ async function prepareTypography(){
   /* a normal load never shows a loading note: only a slow one does */
   const slow=setTimeout(()=>{$('fontstatus').hidden=false;},800);
   try{await loadChapterFonts();clearTimeout(slow);$('fontstatus').hidden=true;refresh();return true;}
-  catch(error){clearTimeout(slow);$('fontstatus').hidden=false;$('fontmessage').textContent='Typography could not load. Retry to render and export with the correct fonts.';setActionsEnabled(false);$('exportdeck').disabled=true;return false;}
+  catch(error){clearTimeout(slow);$('fontstatus').hidden=false;$('fontmessage').textContent='The fonts did not load. Retry to draw and export the timeline with the correct typeface.';setActionsEnabled(false);$('exportdeck').disabled=true;return false;}
 }
 $('retryfonts').addEventListener('click',prepareTypography);
 $('reviewsnap').addEventListener('click',()=>$('snap').click());

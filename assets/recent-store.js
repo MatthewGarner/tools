@@ -45,7 +45,7 @@ export function recentStore(storage, scope, where = 'from the catalogue'){
   const write = r => {if(!validRecord(r,scope))throw new Error('This copy cannot be saved.');storage.setItem(key(r.id),JSON.stringify(r));return r;};
   return {list,
     add({id,tool,name,hash,savedAt}){
-      if(list().length >= RECENT_LIMIT) throw new Error('Your work holds 20 saved copies. Remove one ' + where + ' before saving another.');
+      if(list().length >= RECENT_LIMIT) throw new Error('Your work holds 20 saved copies. Remove one ' + where + ' before you save another.');
       if(storage.getItem(key(id)) !== null) throw new Error('This copy already exists. Try again.');
       return write({v:1,scope,id,tool,name:name.trim(),hash,savedAt});
     },

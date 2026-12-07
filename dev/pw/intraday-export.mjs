@@ -56,10 +56,10 @@ for(const theme of ['light', 'dark']){
     await page.locator('#scrub').dispatchEvent('input');
     await page.waitForFunction(() => document.querySelector("[data-cursor='18']"));
 
-    check(`intraday export(${theme}): Copy PNG names the day + stack handoff`,
-      await page.locator('#copypng').textContent() === 'Copy PNG — day + stack summary');
+    check(`intraday export(${theme}): Copy PNG names the day and stack handoff`,
+      await page.locator('#copypng').textContent() === 'Copy PNG of the day and stack');
     check(`intraday export(${theme}): Copy PNG explains the composite`,
-      await page.locator('#copypng').getAttribute('aria-label') === 'Copy PNG — day + stack summary');
+      await page.locator('#copypng').getAttribute('aria-label') === 'Copy PNG of the day and stack');
 
     const svgDownload = await downloadBytes(page, '#dlsvg');
     const svg = svgDownload.bytes.toString('utf8');
@@ -68,7 +68,7 @@ for(const theme of ['light', 'dark']){
     const cursor = svg.match(/data-cursor='(\d+)'/);
     check(`intraday export(${theme}): SVG download has the composite filename`, svgDownload.name === 'intraday-day-stack.svg');
     check(`intraday export(${theme}): SVG carries the full day, selected stack and verdict`,
-      !!root && svg.includes('INTRADAY PRICE') && svg.includes('MERIT ORDER') && svg.includes('THE TAKEAWAY'));
+      !!root && svg.includes('INTRADAY PRICE') && svg.includes('MERIT ORDER') && svg.includes('RESULT'));
     check(`intraday export(${theme}): SVG snapshot does not mix the selected hour`,
       !!header && !!cursor && Number(header[1]) === Number(cursor[1]));
 
@@ -159,7 +159,7 @@ for(const theme of ['light', 'dark']){
     await page.waitForFunction(() => /Copied/.test(document.getElementById('copydoc').textContent), null, {timeout: 6000});
     const md = await page.evaluate(() => navigator.clipboard.readText());
     check('intraday markdown: Copy as markdown puts the day on the clipboard (verdict, 24-hour table, fleet total, link)',
-      md.startsWith('**Intraday** — ') && (md.match(/^\| \d\d:00 \|/gm) || []).length === 24 && /discharges [\d.]+ GWh/.test(md) && /\[Open this model\]\(https:\/\/energy\.matthewgarner\.me\/intraday\/#/.test(md));
+      md.startsWith('**Intraday**: ') && (md.match(/^\| \d\d:00 \|/gm) || []).length === 24 && /discharges [\d.]+ GWh/.test(md) && /\[Open this model\]\(https:\/\/energy\.matthewgarner\.me\/intraday\/#/.test(md));
     const svg = (await downloadBytes(page, '#dlsvg')).bytes.toString('utf8');
     check('intraday export: the date is labelled as the export date and the day is named, not dated',
       /Exported \d+ \w{3} \d{4}/.test(svg) && !/Illustrative day · \d/.test(svg) && />Summer weekday · /.test(svg));

@@ -6,7 +6,7 @@ import {renderDuel, renderOrder, renderLoops, markdown} from './render.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {unreadableLink} from '../assets/link-note.js';
 import {debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 
 const $ = id => document.getElementById(id);
 const EXAMPLE = {q: 'Which should we build first?',
@@ -23,16 +23,16 @@ function render(){
   $('setupcard').hidden = started;
   $('duelcard').hidden = !started;
   $('readoutcard').hidden = !started;
-  if(!started){ curPair = null; paintVerdict($('verdict'), '', ''); paintMetrics($('metrics'), '', []); return; }
+  if(!started){ curPair = null; paintVerdict($('verdict'), '', ''); return; }
 
   curPair = state.finished ? null : nextPair(n(), state.duels);
   if(curPair){
     $('duelwrap').innerHTML = renderDuel(state, curPair);
   } else {
     $('duelwrap').innerHTML = '<p class="framing">' + (loops(n(), state.duels).length
-      ? 'Round ended — resolve the loop before using an order.'
-      : 'Round ended — review the implied order and its criteria.') + '</p>' +
-      '<p class="progress">' + active(state.duels).length + ' duels recorded.</p>';
+      ? 'No more duels. Resolve the loops before you use the order.'
+      : 'No more duels. Check the order.') + '</p>' +
+      '<p class="progress">' + active(state.duels).length + ' duels done.</p>';
   }
   // finish/keep visibility
   const canFinish = !state.finished && active(state.duels).length >= minDuels(n());
@@ -47,12 +47,6 @@ function render(){
   const remaining = Math.max(0, minDuels(n()) - active(state.duels).length);
   const v = verdictParts(order, settled, ls, remaining);
   paintVerdict($('verdict'), v.line, v.fig);
-  const done = active(state.duels).length;
-  paintMetrics($('metrics'), state.q, [
-    n() + ' contenders',
-    done + (done === 1 ? ' duel' : ' duels'),
-    remaining ? remaining + ' still owed' : 'nothing owed',
-  ]);
   $('orderwrap').innerHTML = renderOrder(state);
   $('loopcol').hidden = ls.length === 0;
   $('orderwrap').closest('.readcols').classList.toggle('solo', ls.length === 0);
@@ -75,9 +69,9 @@ function parseItems(text){
 $('start').addEventListener('click', () => {
   const items = parseItems($('items').value);
   const warn = $('setupwarn');
-  if(items.length < 3){ warn.textContent = 'Add at least 3 contenders (one per line).'; warn.hidden = false; return; }
+  if(items.length < 3){ warn.textContent = 'Enter at least 3 contenders, one on each line.'; warn.hidden = false; return; }
   let capped = items;
-  if(items.length > 20){ warn.textContent = 'Keeping the first 20 — more than that is a lot of duels.'; warn.hidden = false; capped = items.slice(0, 20); }
+  if(items.length > 20){ warn.textContent = 'The limit is 20 contenders. The tool uses the first 20.'; warn.hidden = false; capped = items.slice(0, 20); }
   else warn.hidden = true;
   state = {q: $('question').value.trim(), items: capped, duels: [], finished: false};
   render();
@@ -118,7 +112,7 @@ document.addEventListener('keydown', e => {
 });
 function pick(w, position = null){
   const loser = curPair[0] === w ? curPair[1] : curPair[0];
-  const receipt = state.items[w] + ' chosen over ' + state.items[loser] + '. Next comparison ready.';
+  const receipt = state.items[w] + ' over ' + state.items[loser] + '. The next duel is ready.';
   state.duels.push({a: curPair[0], b: curPair[1], w});
   state.finished = false;
   render();
@@ -141,7 +135,7 @@ function openTagEdit(btn){
   const w = +btn.dataset.w, l = +btn.dataset.l;
   const wrap = document.createElement('span');
   wrap.className = 'tagedit';
-  wrap.innerHTML = '<input type="text" maxlength="24" placeholder="the criterion — cost? speed?" aria-label="Name the criterion">';
+  wrap.innerHTML = '<input type="text" maxlength="24" placeholder="Criterion" aria-label="Criterion">';
   btn.replaceWith(wrap);
   const input = wrap.querySelector('input');
   input.focus();
@@ -184,7 +178,7 @@ $('copydoc').addEventListener('click', async () => {
   await writeHashState(state);           // exports must never race the debounced persistence path
   const md = markdown(state, location.href);
   try{ await navigator.clipboard.writeText(md); flash('copydoc', 'Copied'); }
-  catch(e){ prompt('Copy this:', md); }
+  catch(e){ prompt('Copy this text:', md); }
 });
 function flash(id, msg){ const b = $(id), was = b.textContent; b.textContent = msg; setTimeout(() => { b.textContent = was; }, 1500); }
 
@@ -196,7 +190,6 @@ ex.addEventListener('click', () => { $('question').value = EXAMPLE.q; $('items')
 $('examples').appendChild(ex);
 
 /* ---------- boot ---------- */
-paintKicker($('kicker'), '05', 'Order without scores');
 wireCopyVerdict($('verdict'));
 (async function boot(){
   const h = await readHashState();

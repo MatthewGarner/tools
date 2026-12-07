@@ -92,7 +92,7 @@ test('C3: an unrecognised unit means the line is not used, the warning says so a
   assert.ok(!complete(m));
   const w = m.warnings.find(x => /spread: unrecognised unit/.test(x));
   assert.ok(w, m.warnings.join('|'));
-  assert.match(w, /line not used/);
+  assert.match(w, /The tool does not use this line/);
   assert.match(w, /£\/MWh/);
   assert.match(w, /£\/kWh/);
 });
@@ -103,7 +103,7 @@ test('C3: every numeric key refuses an unknown unit; optional keys fall back to 
   for(const [key, line] of Object.entries(bad)){
     const m = parse(swap(key, line));
     assert.ok(has(m, new RegExp(key + ': unrecognised unit')), key + ' warned: ' + m.warnings.join('|'));
-    assert.ok(has(m, /line not used/), key + ' says the line is not used');
+    assert.ok(has(m, /The tool does not use this line/), key + ' says the line is not used');
     if(key === 'charge') assert.ok(m.chargeDefaulted, 'charge falls back to its 45% default');
     else if(key === 'drift') assert.equal(m.drift, null);
     else assert.ok(m.unreadable.includes(key), key + ' is on a line that cannot be used: unreadable, not missing');
@@ -142,7 +142,7 @@ test('C4: £ on the numbers, years spelled out, GW and GWh', () => {
   assert.deepEqual(g.warnings, []);
   assert.deepEqual(parse(swap('battery', 'battery: 0.05 GW / 100 MWh')).battery, {mw: 50, mwh: 100});
   assert.equal(parse(swap('battery', 'battery: 1.5/day')).battery, null);
-  assert.ok(has(parse(swap('cycles', 'cycles: 1.5 sometimes')), /cycles wants "6000 over 15yr"/), 'a line that is not a warranty still gets the old message');
+  assert.ok(has(parse(swap('cycles', 'cycles: 1.5 sometimes')), /cycles must be like "6000 over 15yr"/), 'a line that is not a warranty still gets the old message');
 });
 
 test('C4: an on-canvas edit of a GW line converts the typed MW back to the unit written', () => {
@@ -166,7 +166,7 @@ test('C5: a spread below 0 is refused with a warning that says why; no efficienc
 test('C6: spread 0..0 says there is no spread to earn, and makes no claim about wear', () => {
   const m = parse(swap('spread', 'spread: 0..0'));
   const line = verdict('threshold', simulate(m, N));
-  assert.equal(line, 'There is no spread to earn, so a cycle has no value.');
+  assert.equal(line, 'There is no spread to earn. A cycle has no value.');
   assert.ok(!/wear/.test(line));
   assert.equal(thresholdFigure(simulate(m, N)), '');
 });
@@ -174,7 +174,7 @@ test('C6: spread 0..0 says there is no spread to earn, and makes no claim about 
 test('C6: when no day clears the efficiency loss the verdict says that instead of "wear costs nothing"', () => {
   const m = parse(swap('spread', 'spread: 3..5'));
   const line = verdict('threshold', simulate(m, N));
-  assert.match(line, /^No day’s spread clears the efficiency loss of about £[\d.]+\/MWh, so a cycle has no value\.$/);
+  assert.match(line, /^No day’s spread clears the efficiency loss of about £[\d.]+\/MWh\. A cycle has no value\.$/);
 });
 
 /* ---------- C7 ---------- */
@@ -215,8 +215,8 @@ test('C8: the threshold verdict names the cycle value AND the spread a day must 
   const t = out.threshold;
   assert.ok(t.need.p50 > t.p50 + 5, 'the spread needed is the cycle value plus the efficiency cost');
   const line = verdict('threshold', out);
-  assert.ok(line.startsWith('A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) + ' – P90 ' + fmtPrice(t.p90) + '), so only dispatch when the day’s spread clears about ' + fmtPrice(t.need.p50) + '; '), line);
-  assert.match(line, /; \d+ days a year do\. /);
+  assert.ok(line.startsWith('A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) + ' to P90 ' + fmtPrice(t.p90) + '). Dispatch only when the day’s spread clears about ' + fmtPrice(t.need.p50) + '. '), line);
+  assert.match(line, /\. \d+ days a year clear this\. /);
   assert.ok(!/only dispatch above that/.test(line));
   assert.equal(thresholdFigure(out), fmtPrice(t.p50));
   assert.equal(line.indexOf(thresholdFigure(out)), line.indexOf('£'), 'the key figure is still the first £');
@@ -231,7 +231,7 @@ test('C8: days clearing is the number of days whose spread exceeds the NEED, not
 test('C8: the nothing-binds verdict names the efficiency loss as the bar', () => {
   const m = parse('battery: 100MW / 200MWh\nrte: 90\ncalendar: 0\nspread: 35..85\ncharge: 15..45\nfade: 0\ncycles: 6000 over 15yr');
   const line = verdict('threshold', simulate(m, N));
-  assert.match(line, /^A cycle is worth £0\/MWh after efficiency losses\. Nothing binds: the warranty has room and wear costs nothing, so dispatch whenever the day’s spread clears about £[\d.]+\/MWh; \d+ days a year do\.$/);
+  assert.match(line, /^A cycle is worth £0\/MWh after efficiency losses\. Nothing binds: the warranty has room and wear costs nothing\. Dispatch whenever the day’s spread clears about £[\d.]+\/MWh\. \d+ days a year clear this\.$/);
 });
 
 test('C8: markdown says the same, and carries the spread needed as a fact', () => {
@@ -290,10 +290,10 @@ test('C10: the page source hides the empty assumption select and wraps long warn
 });
 
 /* ---------- C11 ---------- */
-test('C11: markdown has a "What this leaves out" section from the page’s own strings', () => {
+test('C11: markdown has a "Limits" section from the page’s own strings', () => {
   const m = parse(DOC), out = simulate(m, N);
   const md = toMarkdown(m, out);
-  const at = md.indexOf('### What this leaves out');
+  const at = md.indexOf('### Limits');
   assert.ok(at > 0, md);
   for(const s of LEAVES_OUT) assert.ok(md.slice(at).includes('- ' + s), s);
 });

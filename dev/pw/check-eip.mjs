@@ -148,7 +148,7 @@ const after = await untilValue(() => page.evaluate(() => localStorage.getItem('t
 check('editor text updated', after.includes('(p=0.5)') && !after.includes('(p=rest)'));
 const svg = await page.locator('#preview svg').innerHTML();
 check('recommendation recomputes (Submit bid still leads on these numbers)',
-  svg.includes('VERDICT') && /VERDICT[\s\S]{0,400}Choose Submit bid/.test(svg));
+  /Choose Submit bid/.test(svg) && !svg.includes('VERDICT'));
 check('one undo reverts the edit', await (async () => {
   await undoStep(page);
   return (await page.evaluate(() => localStorage.getItem('tree-src'))) === before;
@@ -479,7 +479,7 @@ if(scope.wants('tree')){
       return rows.includes('Explore odds…') && !rows.some(r => /success odds/.test(r));
     }));
     await page.locator('.eip-pop button', {hasText: 'Explore odds…'}).click();
-    check('tree: the slider on a losing outcome reads "Reject — odds"', await until(async () => (await page.locator('#exploreLabel').innerText()) === 'Reject — odds'));
+    check('tree: the slider on a losing outcome reads "Reject: odds"', await until(async () => (await page.locator('#exploreLabel').innerText()) === 'Reject: odds'));
     check('tree: the slider\'s accessible name says odds, never success odds',
       await page.locator('#exploreRange').getAttribute('aria-label') === 'Reject odds');
 
@@ -508,15 +508,15 @@ if(scope.wants('tree')){
      does the exported picture, whose flip list is labelled as the midpoint call */
   {
     const {page, errs} = await open('title: Seam check\nR\n  Bold: 10k to 1M\n  Safe: 450k');
-    const seam = 'On midpoints, Bold edges ahead; across your full ranges, Safe still wins.';
+    const seam = 'With midpoint values, Bold is ahead. Across the full ranges, Safe is ahead.';
     check('tree: the page shows the seam line', (await page.locator('#seam').innerText()).trim() === seam);
     await openExportMenu(page);
     const download = page.waitForEvent('download');
     await page.locator('#dlsvg').click();
     const file = await download;
     const svg = readFileSync(await file.path(), 'utf8');
-    check('tree: the exported SVG carries the seam line', svg.includes('On midpoints, Bold edges ahead'));
-    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('WHAT WOULD FLIP THE MIDPOINT CALL'));
+    check('tree: the exported SVG carries the seam line', svg.includes('With midpoint values, Bold is ahead'));
+    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('MIDPOINT FLIP POINTS'));
     check('tree: seam checks leave no console/page errors', errs.length === 0);
     await page.close();
   }
@@ -537,7 +537,7 @@ if(scope.wants('tree')){
       const text = await shown();
       check('tree unvalued (' + label + '): nothing names a choice or states an expected value: ' + (text.match(BANNED) || ['clean'])[0], !BANNED.test(text));
       check('tree unvalued (' + label + '): each of the three outcomes shows "no value"', (text.match(/no value/g) || []).length === 3);
-      check('tree unvalued (' + label + '): the header strip carries no EV', !/\bEV\b/.test(await page.locator('#metrics').innerText()));
+      check('tree unvalued (' + label + '): the picture carries no EV figure', !/\bEV\b/.test(await page.locator('#preview').innerText()));
       await editRow(page);
       const src = await untilValue(() => page.evaluate(() => localStorage.getItem('tree-src')), t => t.includes('Build in house: 40k'));
       check('tree unvalued (' + label + '): typing 40k writes "Build in house: 40k" into the source', /\n  Build in house: 40k\n/.test(src));
@@ -965,7 +965,7 @@ if(scope.wants("why")){
   const note = p.locator('#preview svg rect[data-warn-source="2"]');
   await note.waitFor();
   check('why: the note carries the full warning sentence as its tooltip and accessible name',
-    (await note.locator('title').textContent()).includes('unknown status [mystery-status], read as candidate') &&
+    (await note.locator('title').textContent()).includes('unknown status [mystery-status]. The tool reads it as candidate') &&
     (await note.getAttribute('aria-label')).includes('unknown status [mystery-status]'));
   check('why: the source editor starts collapsed', await p.locator('#workspace.collapsed').count() === 1);
   await note.click();
@@ -1374,7 +1374,7 @@ if(scope.wants("roadmap")){
   await tapCard('Ship reminders');
   check('roadmap: a bet item’s menu offers Resolve… but no "unresolve" while unresolved', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'Resolve…'}).count()) === 1)));
   await p.locator('.eip-pop button', {hasText: 'Resolve…'}).click();
-  check('roadmap: Resolve… submenu lists paid off/didn\'t pay off, no reopen row yet', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|didn't pay off")));
+  check('roadmap: Resolve… submenu lists paid off/did not pay off, no reopen row yet', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|did not pay off")));
   await p.locator('.eip-pop button', {hasText: /^paid off$/}).click();
   const tWon = await untilValue(() => p.evaluate(() => localStorage.getItem('roadmap-src')),
     tWon => (tWon.includes('[bet: reminders won]')));
@@ -1383,7 +1383,7 @@ if(scope.wants("roadmap")){
   const svgWon = await p.locator('#preview svg').innerHTML();
   const plainWon = svgWon.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('roadmap: resolving paid off drops the [unless] fallback and the board says so',
-    /not needed\s*—\s*reminders paid off/.test(plainWon) && plainWon.includes('Fallback plan'));
+    /not needed:\s*reminders paid off/.test(plainWon) && plainWon.includes('Fallback plan'));
   /* the "paid off" edit above and "reopen" below are TWO edits with no undo between
      them, and the check just below expects TWO SEPARATE undos to unwind them — so
      they must land in two distinct CodeMirror undo groups, not merge into one (see
@@ -1392,7 +1392,7 @@ if(scope.wants("roadmap")){
 
   await tapCard('Ship reminders');
   await p.locator('.eip-pop button', {hasText: 'Resolve…'}).click();
-  check('roadmap: Resolve… on a resolved bet offers paid off (marked on)/didn\'t pay off/reopen', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|didn't pay off|reopen" &&
+  check('roadmap: Resolve… on a resolved bet offers paid off (marked on)/didn\'t pay off/reopen', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === "paid off|did not pay off|reopen" &&
     (await p.locator('.eip-pop button.on').innerText()) === 'paid off')));
   await p.locator('.eip-pop button', {hasText: 'reopen'}).click();
   const tUnresolved = await untilValue(() => p.evaluate(() => localStorage.getItem('roadmap-src')),
@@ -1405,7 +1405,7 @@ if(scope.wants("roadmap")){
   // ---- What-if… (view-state only — the text must never change) ----
   await tapCard('Ship reminders');
   check('roadmap: an unresolved bet item’s menu offers the two What if… rows plus clear preview', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'What if:'}).allInnerTexts()).join('|') ===
-    "What if: it pays off|What if: it doesn't" &&
+    "What if: it pays off|What if: it does not pay off" &&
     (await p.locator('.eip-pop button', {hasText: 'clear preview'}).count()) === 1)));
   await p.locator('.eip-pop button', {hasText: 'What if: it pays off'}).click();
   await p.waitForTimeout(400);
@@ -1417,7 +1417,7 @@ if(scope.wants("roadmap")){
   const svgPreview = await p.locator('#preview svg').innerHTML();
   const plainPreview = svgPreview.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('roadmap: the previewed world drops the fallback in the LIVE board too',
-    /not needed\s*—\s*reminders paid off/.test(plainPreview) && plainPreview.includes('Fallback plan'));
+    /not needed:\s*reminders paid off/.test(plainPreview) && plainPreview.includes('Fallback plan'));
 
   await tapCard('Ship reminders');
   check('roadmap: the "pays off" row now reads on', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'What if: it pays off'}).getAttribute('class') || '').includes('on'))));
@@ -1509,19 +1509,19 @@ if(scope.wants("roadmap")){
   check('exports-ignore-preview: the downloaded SVG carries BOTH branch tags (the true open fork)',
     exportedSvg.includes('if reminders') && exportedSvg.includes('unless reminders'));
   check('exports-ignore-preview: the downloaded SVG carries no preview-only dropped state',
-    !exportedSvg.includes('not needed —'));
+    !exportedSvg.includes('not needed:'));
   await p.locator('details:has(summary:text("Export"))').first().locator('summary').click();   // close it — it sits over the canvas at this viewport
   check('chip: role="status" so a world flip is announced to assistive tech', await until(async () => ((await p.locator('#whatifchip').getAttribute('role')) === 'status')));
   check('chip: carries the fixed "exports show all paths" reassurance',
-    (await p.locator('#whatifchip').innerText()).includes('exports show all paths'));
+    (await p.locator('#whatifchip').innerText()).includes('Exports show all paths'));
   await tapCard('Second bet');
-  await p.locator('.eip-pop button', {hasText: "What if: it doesn't"}).click();
+  await p.locator('.eip-pop button', {hasText: 'What if: it does not pay off'}).click();
   const chipText = await untilValue(() => p.locator('#whatifchip').innerText(),
     chipText => (chipText.includes('reminders') && chipText.includes('pays off') &&
-    chipText.includes('launch') && chipText.includes("doesn't pay off")));
+    chipText.includes('launch') && chipText.includes('does not pay off')));
   check('chip: lists every armed preview, not just the most recent',
     chipText.includes('reminders') && chipText.includes('pays off') &&
-    chipText.includes('launch') && chipText.includes("doesn't pay off"));
+    chipText.includes('launch') && chipText.includes('does not pay off'));
   await p.locator('#whatifchip button', {hasText: 'reset'}).click();
   await p.waitForTimeout(400);
   check('chip: reset hides the chip', await p.locator('#whatifchip').isHidden());
@@ -1534,7 +1534,7 @@ if(scope.wants("roadmap")){
   await tapCard('Second bet');
   await p.waitForTimeout(200);
   check('chip: reset cleared the SECOND bet\'s preview too — "it doesn\'t" no longer marked on',
-    !((await p.locator('.eip-pop button', {hasText: "What if: it doesn't"}).getAttribute('class') || '').includes('on')));
+    !((await p.locator('.eip-pop button', {hasText: 'What if: it does not pay off'}).getAttribute('class') || '').includes('on')));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(150);
 
@@ -1550,7 +1550,7 @@ if(scope.wants("roadmap")){
   check('keyboard Enter #1: focus survived the repaint, still on the SAME rect (no re-tab)',
     await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-whatif')) === 'reminders');
   await p.keyboard.press('Enter');
-  check('keyboard Enter #2: cycles to "doesn\'t pay off"', await until(async () => ((await p.locator('#whatifchip').innerText()).includes("doesn't pay off"))));
+  check('keyboard Enter #2: cycles to "does not pay off"', await until(async () => ((await p.locator('#whatifchip').innerText()).includes('does not pay off'))));
   check('keyboard Enter #2: focus still on the same rect',
     await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-whatif')) === 'reminders');
   await p.keyboard.press('Enter');
@@ -2139,7 +2139,7 @@ if(scope.wants("roadmap")){
   await setDoc('NOW\nCore: Sync engine [needs: Offline downloads]\nNEXT\nCore: Offline downloads -- n\n');
   await tap();
   const loopRow = p.locator('.eip-needs button.need-row', {hasText: 'Sync engine'});
-  check('roadmap: an item that would close a loop is disabled and says why' + tag, (await loopRow.getAttribute('aria-disabled')) === 'true' && (await loopRow.innerText()).includes('would make a loop'));
+  check('roadmap: an item that would close a loop is disabled and says why' + tag, (await loopRow.getAttribute('aria-disabled')) === 'true' && (await loopRow.innerText()).includes('makes a loop'));
 
   // (d) a long list is searchable
   const many = ['NOW', ...Array.from({length: 9}, (_, i) => 'Lane' + (i % 3) + ': Item number ' + i), 'NEXT', 'Core: Offline downloads -- n', ''].join('\n');
@@ -4207,7 +4207,7 @@ if(scope.wants("paths")){
     await p.evaluate(() => document.activeElement?.id) === 'overview-receipt-title' &&
     await p.locator('#decision-inspector').isHidden())));
   check('paths: decision selection announces the selected question and current state',
-    /Selected question: Will people invite three friends without prompting\?. Unanswered — due/.test(
+    /Selected question: Will people invite three friends without prompting\?. Unanswered: due/.test(
       await p.locator('#summary').innerText()));
 
   await p.locator('#overview-receipt [data-open-closeout]').click();
@@ -4237,9 +4237,9 @@ if(scope.wants("paths")){
     /If answered yes/.test(await p.locator('#focus-lens').innerText()) &&
     /If answered no/.test(await p.locator('#focus-lens').innerText()) &&
     /AND · requires Groups = yes and Pricing = no/.test(await p.locator('#focus-lens').innerText()) &&
-    /Counterfactual — not today’s plan/.test(await p.locator('#focus-lens').innerText()));
+    /This is not today’s plan/.test(await p.locator('#focus-lens').innerText()));
   check('paths: Focus states honest export semantics',
-    /local counterfactual lens; exports remain the selected full plan artefact/i.test(
+    /Focus compares the plan under each answer\. Each export is the full plan/i.test(
       await p.locator('#view-method').innerText()));
   await openExportMenu(p);
   const focusDownload = p.waitForEvent('download');
@@ -4371,7 +4371,7 @@ if(scope.wants("paths")){
   await p.locator('#overview-receipt [data-open-closeout]').click();
   check('paths: Close-out stays inside the selected receipt and not a fifth whole-plan view', await until(async () => (await p.locator('#overview-live').getAttribute('data-mode') === 'closeout' &&
     /Learning close-out/i.test(await p.locator('#overview-receipt').innerText()) &&
-    /Author-stated contents/i.test(await p.locator('#overview-receipt').innerText()) &&
+    /The author states these contents/i.test(await p.locator('#overview-receipt').innerText()) &&
     await p.locator('[data-paths-view="closeout"]').count() === 0)));
   await p.keyboard.press('Escape');
   check('paths: Close-out returns to its originating four-view receipt', await until(async () => (await p.locator('#overview-live').getAttribute('data-mode') !== 'closeout' &&

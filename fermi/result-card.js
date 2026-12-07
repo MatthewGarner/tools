@@ -40,7 +40,7 @@ export function renderResultCard(m, ctx){
   if(m.compare) block('Variant ' + m.compare.active + ' is filled' + (m.compare.other ? ', ' + m.compare.other + ' is outlined' : '') + '.', 12.5, 400, c.muted, {gap: 4});
   y += 10;
   /* the three figures */
-  const cols = [['P10 · low', m.p10Text, PAD], ['P50 · ' + (m.split ? 'middle run' : 'best guess'), m.p50Text, PAD + CW / 2], ['P90 · high', m.p90Text, PAD + CW]];
+  const cols = [['P10 · low', m.p10Text, PAD], ['P50 · ' + (m.split ? 'middle run' : 'median'), m.p50Text, PAD + CW / 2], ['P90 · high', m.p90Text, PAD + CW]];
   const anchors = ['start', 'middle', 'end'];
   cols.forEach(([label, value, x], i) => {
     out.push(txt(x, y + 11, label.toUpperCase(), 10.5, c.muted, {weight: 600, tracking: '0.08em', anchor: anchors[i]}));
@@ -87,13 +87,13 @@ export function renderResultCard(m, ctx){
     out.push('<line x1="' + PAD + '" y1="' + f2(base + .5) + '" x2="' + (PAD + CW) + '" y2="' + f2(base + .5) + '" stroke="' + c.border + '"/>');
     out.push('<line x1="' + f2(x) + '" y1="' + f2(top + 6) + '" x2="' + f2(x) + '" y2="' + f2(base) + '" stroke="' + c.ink + '" stroke-width="2"/>');
     out.push('<circle cx="' + f2(x) + '" cy="' + f2(top + 6) + '" r="5" fill="' + m.fill + '"/>');
-    out.push(txt(x, base + 16, m.p50Text + ' — one value, no spread', 12, c.muted, {anchor: 'middle'}));
+    out.push(txt(x, base + 16, m.p50Text + ': one value, no spread', 12, c.muted, {anchor: 'middle'}));
   }
   y = top + CHART_H + 12;
   if(m.spread) block(m.spread, 13, 400, c.muted, {gap: 6});
   if(m.threshText) block(m.threshText, 13, 400, c.ink, {gap: 6});
   /* the variants, both described */
-  if(m.variants) for(const v of m.variants) block('Variant ' + v.name + ': ' + v.formula + ' — P10 ' + v.p10 + ' · P50 ' + v.p50 + ' · P90 ' + v.p90, 12.5, 400, c.ink, {gap: 4});
+  if(m.variants) for(const v of m.variants) block('Variant ' + v.name + ': ' + v.formula + ' (P10 ' + v.p10 + ' · P50 ' + v.p50 + ' · P90 ' + v.p90 + ')', 12.5, 400, c.ink, {gap: 4});
   if(m.cautions) for(const line of m.cautions) block(line, 12.5, 400, c.ink, {gap: 4});
   if(m.compareText) block(m.compareText, 12.5, 400, c.muted, {gap: 6});
   if(m.question) block('Formula: ' + m.formula, 12.5, 400, c.muted, {gap: 6});

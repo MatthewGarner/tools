@@ -62,8 +62,6 @@ input[type=range]:focus-visible{outline:2px solid var(--mg-accent,var(--accent))
 .tiles b{display:block;margin:5px 0 0;color:var(--mg-ink,var(--ink));font-size:24px;
   font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .hero-card .verdict-block{margin:24px 0 12px}
-.hero-card .verdict-block .vkick{font-family:var(--mg-display,"Oswald Variable",sans-serif);font-size:24px;
-  font-weight:600;letter-spacing:0;text-transform:none;color:var(--mg-ink,var(--ink));margin-bottom:10px}
 .hero-card .verdict-block .vline{font-family:var(--mg-serif,"Newsreader Variable",Georgia,serif);
   font-size:25px;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--mg-ink,var(--ink))}
 .hero-card .verdict-block .fig{color:var(--mg-accent,var(--brand-text))}

@@ -79,7 +79,7 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
     missStatus.textContent = '';
     requestAnimationFrame(() => { missStatus.textContent = msg; });
   }
-  function announceMiss(){ announce('The new item could not be opened here. Focus returned to the original control.'); }
+  function announceMiss(){ announce('The tool cannot open the new item here. Focus stays on the original control.'); }
 
   /* A commit repaints the artefact and the repaint drops focus. Hand it back by identity: the same item (data-key, else
      source line); after a removal the next item, else the previous, else the add control. Never from a reader who moved on. */
@@ -423,7 +423,8 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
         void input.offsetWidth;          // restart the shake
         input.classList.add('invalid');
         input.setAttribute('aria-invalid', 'true');
-        errEl.textContent = 'That value isn’t valid for ' + kind + ' — ' + (spec.hint || 'try again.');
+        const hint = spec.hint || 'try again.';
+        errEl.textContent = 'That value is not valid for ' + kind + '. ' + hint.charAt(0).toUpperCase() + hint.slice(1);
         const ir = input.getBoundingClientRect();
         errEl.style.left = Math.max(8, Math.min(ir.left, innerWidth - errEl.offsetWidth - 8)) + 'px';
         errEl.style.top = (ir.bottom + 4) + 'px';

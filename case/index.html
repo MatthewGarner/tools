@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Case — the decision and its basis</title>
-<meta name="description" content="Bind the models, decision plans, delivery projections, forecasts and risks behind one decision — without pretending they make the same claim.">
+<title>Case file</title>
+<meta name="description" content="Collect the models, decision plans, delivery projections, forecasts and risks behind one decision. Each keeps its own claim.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗂️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -46,7 +46,7 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"><span class="num">Binder</span> — The decision and what it rests on</p>
+    <p class="kicker" id="kicker"><span class="num">Binder</span>: Decision and basis</p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Case file</h1>
@@ -62,7 +62,7 @@
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -83,7 +83,7 @@
 <div class="workspace" id="workspace">
   <aside class="rail"><div id="cmhost" aria-label="Case file source editor"></div>
     <div class="source-actions"><button id="savesource">Save source</button><label class="file-button">Open source<input type="file" id="opensource" accept=".txt,.case,.md,text/plain"></label></div>
-    <details class="syntax"><summary>Syntax reference</summary><p>Tap a specimen to insert it into source.</p><p><code data-try="">title: Your decision</code> · <code data-try="">view: brief</code> · <code data-try="">font: chapter</code> · <code data-try="">theme: system</code></p><p><code>question:</code> the choice · <code>status:</code> open / decided / parked · <code>verdict:</code> your judgement · <code>palette:</code> ocean / slate / ember / plum · <code>accent:</code> a hex colour.</p><p><code>owner:</code> accountable person · <code>date:</code> decision date · <code>review-by:</code> next review · <code>constraints:</code> non-negotiables.</p><p><code>headline:</code> recommendation · <code>decision:</code> what is authorised · <code>unresolved:</code> what remains open.</p><p><code>claim id: Title</code> with indented <code>basis:</code>, <code>detail:</code>, <code>qualification:</code>, <code>assumptions:</code>, <code>url:</code>.</p><p><code>option id: Title</code> with <code>value:</code>, <code>requires:</code>, <code>downside:</code>, <code>reconsider:</code>.</p><p><code>review id: Title</code> with <code>date:</code>, <code>change:</code>, <code>implication:</code>, <code>decision:</code>, <code>previous:</code>, <code>url:</code>.</p><p>Existing <code>Label -&gt; URL // note</code> exhibits still work.</p><a href="https://github.com/MatthewGarner/tools/blob/main/DSL.md#case" target="_blank" rel="noopener">Full DSL spec</a></details>
+    <details class="syntax"><summary>Syntax reference</summary><p>Tap an example to insert it into the source.</p><p><code data-try="">title: Your decision</code> · <code data-try="">view: brief</code> · <code data-try="">font: chapter</code> · <code data-try="">theme: system</code></p><p><code>question:</code> the choice · <code>status:</code> open / decided / parked · <code>verdict:</code> your judgement · <code>palette:</code> ocean / slate / ember / plum · <code>accent:</code> a hex colour.</p><p><code>owner:</code> accountable person · <code>date:</code> decision date · <code>review-by:</code> next review · <code>constraints:</code> non-negotiables.</p><p><code>headline:</code> recommendation · <code>decision:</code> what is authorised · <code>unresolved:</code> what remains open.</p><p><code>claim id: Title</code> with indented <code>basis:</code>, <code>detail:</code>, <code>qualification:</code>, <code>assumptions:</code>, <code>url:</code>.</p><p><code>option id: Title</code> with <code>value:</code>, <code>requires:</code>, <code>downside:</code>, <code>reconsider:</code>.</p><p><code>review id: Title</code> with <code>date:</code>, <code>change:</code>, <code>implication:</code>, <code>decision:</code>, <code>previous:</code>, <code>url:</code>.</p><p>Existing <code>Label -&gt; URL // note</code> exhibits still work.</p><a href="https://github.com/MatthewGarner/tools/blob/main/DSL.md#case" target="_blank" rel="noopener">Full DSL spec</a></details>
   </aside>
   <button class="railtab" id="railtab" aria-label="Show source editor">Source</button>
   <section class="stage">
@@ -95,9 +95,9 @@
 </div>
 <div class="wrap">
   <section class="about">
-    <h2>What a case file is</h2>
+    <h2>About case files</h2>
     <div class="prose">
-    <p>Bring tool links, a decision question and a verdict together in one case.</p>
+    <p>A case file holds the tool links, the decision question and the verdict for one decision. Each linked model keeps its own claim. The case does not infer one result from them.</p>
     </div>
   </section>
 </div>
@@ -110,6 +110,6 @@
 <div id="printpages" aria-hidden="true"></div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body></html>

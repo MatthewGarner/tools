@@ -23,7 +23,7 @@ export function whyComparisonSafety(previous, model){
   const previousLine = duplicateSiblingLine(previous);
   return currentLine != null || previousLine != null ? {
     safe:false,
-    warning:'Snapshot comparison paused: duplicate sibling claims have ambiguous structural identity. Rename or move duplicates in the current document or selected baseline before comparing.',
+    warning:'Snapshot comparison is paused. Two sibling items have the same name. Rename or move one in the current document or in the baseline before you compare.',
     line:currentLine,
   } : {safe:true, warning:'', line:null};
 }
@@ -75,7 +75,7 @@ export function whyNarrative(d, since){
   const broken = moves.filter(m => m.item.kind === 'assumption' && m.to === 'broken').length;
   if(broken) bits.push(plural(broken, 'assumption') + ' broken');
   const otherA = moves.filter(m => m.item.kind === 'assumption' && m.to !== 'broken').length;
-  if(otherA) bits.push(plural(otherA, 'assumption') + ' re-statused');
+  if(otherA) bits.push(plural(otherA, 'assumption') + ' with a new status');
   if(d.dropped.length) bits.push(plural(d.dropped.length, 'branch') + ' dropped');
   return 'Since ' + since + ': ' + bits.join(' · ') + '.';
 }

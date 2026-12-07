@@ -27,8 +27,8 @@ export function renderReview(input,ctx={},opts={}){
     parts.push(`<g role="button" tabindex="0" data-kind="${e(kind)}" data-id="${e(id)}" aria-label="Inspect ${e(label)}" aria-pressed="${opts.selected===kind+':'+id}"><rect x="${P}" y="${y}" width="${I}" height="${Math.max(44,h)}" fill="transparent" class="case-hit"/></g>`);
   };
   let y=24;
-  y=micro((m.title||'Case')+' / '+({brief:'DECISION REVIEW',compare:'ALTERNATIVES',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
-  const headline=m.view==='compare'?(m.question||'Weigh the alternatives'):m.view==='review'?'How the decision changed':m.headline||m.title||'Make the decision clear.';
+  y=micro((m.title||'Case')+' / '+({brief:'DECISION REVIEW',compare:'OPTIONS',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
+  const headline=m.view==='compare'?(m.question||'Compare the options'):m.view==='review'?'How the decision changed':m.headline||m.title||'Decision';
   y=block(headline,P,y,I,phone?40:W<800?48:64,{display:true})+22;
   if(m.question&&m.view!=='compare'&&m.question!==headline)y=block(m.question,P,y,I,17,{color:c.muted})+24;
   if(!m.headline&&m.verdict&&m.verdict!=='off')y=block(m.verdict,P,y,I,20)+24;
@@ -42,7 +42,7 @@ export function renderReview(input,ctx={},opts={}){
     y+=16;parts.splice(insert,0,`<rect x="${P}" y="${start}" width="${I}" height="${y-start}" fill="${c.band}"/>`);y+=30;
   }
   if(m.view==='compare'){
-    if(!m.options.length)y=block('Add the alternatives you are considering. Describe the trade-offs in your own terms.',P,y,I,18,{color:c.muted})+24;
+    if(!m.options.length)y=block('Add the options that you are considering. Describe the trade-offs in your own words.',P,y,I,18,{color:c.muted})+24;
     else if(phone){
       for(const o of m.options){const start=y;line(y);y=block(o.label,P,y+18,I,30,{display:true})+12;
         for(const [label,key] of [['Expected value / outcome','value'],['What must be true','requires'],['Main downside','downside'],['What changes the choice','reconsider']])if(o[key]){y=micro(label.toUpperCase(),P,y)+6;y=block(o[key],P,y,I,16)+18;}
@@ -92,8 +92,8 @@ export function renderReview(input,ctx={},opts={}){
       y+=17;if(selected)parts.splice(insert,0,`<rect x="${P}" y="${start}" width="${I}" height="${y-start}" fill="${c.tint}"/>`);
       hit('claim',claim.id,claim.label,start,y-start);line(y);
     }
-    if(!m.claims.length)y=block('Start with a reason, an assumption, or a captured tool model. Keep the choice and its basis together.',P,y,I,18,{color:c.muted})+24;
-    if(m.options.length){y+=28;y=micro('ALTERNATIVES',P,y)+15;
+    if(!m.claims.length)y=block('Start with a reason, an assumption or a captured tool model. Keep the choice and its basis together.',P,y,I,18,{color:c.muted})+24;
+    if(m.options.length){y+=28;y=micro('OPTIONS',P,y)+15;
       const cols=phone?1:Math.min(m.options.length,3),cw=I/cols;
       for(let offset=0;offset<m.options.length;offset+=cols){let bottom=y;
         m.options.slice(offset,offset+cols).forEach((o,i)=>{const x=P+i*cw;let yy=block(o.label,x,y,cw-20,17);yy=block(o.value,x,yy+7,cw-20,16,{color:c.accent,weight:500});bottom=Math.max(bottom,yy);

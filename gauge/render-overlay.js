@@ -71,11 +71,11 @@ function rangePanel(q, s, cw, c, dl, narrow, measure){
     parts.push('<rect x="' + X(s.overlap.lo) + '" y="' + rowsTop + '" width="' +
       Math.max(2, X(s.overlap.hi) - X(s.overlap.lo)) + '" height="' + (axisY - rowsTop) +
       '" fill="' + tint(c.status.done) + '"/>');
-    const gLabel = 'common ground ' + fmt(s.overlap.lo) + '–' + fmt(s.overlap.hi) + (q.unit ? ' ' + q.unit : '');
+    const gLabel = 'overlap ' + fmt(s.overlap.lo) + '–' + fmt(s.overlap.hi) + (q.unit ? ' ' + q.unit : '');
     const gx = narrow ? clampX(X((s.overlap.lo + s.overlap.hi) / 2),
       measure(gLabel, '600 11px ' + SANS) / 2, cw) : X((s.overlap.lo + s.overlap.hi) / 2);
     parts.push('<text x="' + gx + '" y="' + (rowsTop - 6) +
-      '" text-anchor="middle" font-size="11" font-weight="600" fill="' + c.status.done + '">common ground ' +
+      '" text-anchor="middle" font-size="11" font-weight="600" fill="' + c.status.done + '">overlap ' +
       fmt(s.overlap.lo) + '–' + fmt(s.overlap.hi) + (q.unit ? ' ' + esc(q.unit) : '') + '</text>');
   }
   s.rows.forEach((r, i) => {
@@ -202,10 +202,10 @@ function chipsPanel(q, s, cw, c, measure, narrow){
       });
       yy = dy + (showNames ? 16 : 8);
       if(isStated){
-        const sohW = measure('SHOW OF HANDS', '600 10px ' + SANS) + 16;
+        const sohW = measure('FIRST CHOICES', '600 10px ' + SANS) + 16;
         parts.push('<rect x="0" y="' + yy + '" width="' + sohW.toFixed(1) + '" height="18" rx="0" fill="none" stroke="' + c.ink + '"/>' +
           '<text x="' + (sohW / 2).toFixed(1) + '" y="' + (yy + 12.5) + '" text-anchor="middle" font-size="10"' +
-          ' font-weight="600" letter-spacing=".06em" fill="' + c.ink + '">SHOW OF HANDS</text>');
+          ' font-weight="600" letter-spacing=".06em" fill="' + c.ink + '">FIRST CHOICES</text>');
         yy += 24;
       }
       yy += 8;
@@ -213,7 +213,7 @@ function chipsPanel(q, s, cw, c, measure, narrow){
     let h = Math.max(26, yy - 6);
     if(s.abstentions){
       parts.push('<text x="0" y="' + (h + 4) + '" font-size="11" fill="' + c.muted + '">' +
-        s.abstentions + ' split their top pile evenly</text>');
+        s.abstentions + ' gave equal chips to their top options</text>');
       h += 18;
     }
     return {h, body: parts.join('')};
@@ -237,10 +237,10 @@ function chipsPanel(q, s, cw, c, measure, narrow){
     const votesLabel = o.votes + ' first choice' + (o.votes === 1 ? '' : 's');
     parts.push('<text x="' + cw + '" y="' + (barY + 11) + '" text-anchor="end" font-size="11" fill="' + (isConv ? c.accent : c.muted) + '">' + votesLabel + '</text>');
     if(isStated){
-      const vw = measure(votesLabel, '11px ' + SANS), sohW = measure('SHOW OF HANDS', '600 10px ' + SANS) + 16;
+      const vw = measure(votesLabel, '11px ' + SANS), sohW = measure('FIRST CHOICES', '600 10px ' + SANS) + 16;
       const xR = cw - vw - 12;
       parts.push('<rect x="' + (xR - sohW).toFixed(1) + '" y="' + (barY - 2) + '" width="' + sohW.toFixed(1) + '" height="18" rx="0" fill="none" stroke="' + c.ink + '"/>' +
-        '<text x="' + (xR - sohW / 2).toFixed(1) + '" y="' + (barY + 10.5) + '" text-anchor="middle" font-size="10" font-weight="600" letter-spacing=".06em" fill="' + c.ink + '">SHOW OF HANDS</text>');
+        '<text x="' + (xR - sohW / 2).toFixed(1) + '" y="' + (barY + 10.5) + '" text-anchor="middle" font-size="10" font-weight="600" letter-spacing=".06em" fill="' + c.ink + '">FIRST CHOICES</text>');
     }
     const dy = barY + barH + 11;
     o.allocs.forEach((v, k) => {
@@ -253,7 +253,7 @@ function chipsPanel(q, s, cw, c, measure, narrow){
   let h = yy + 2;
   if(s.abstentions){
     parts.push('<text x="0" y="' + (h + 4) + '" font-size="11" fill="' + c.muted + '">' +
-      s.abstentions + ' split their top pile evenly</text>');
+      s.abstentions + ' gave equal chips to their top options</text>');
     h += 18;
   }
   return {h, body: parts.join('')};
@@ -370,10 +370,10 @@ export function renderOverlay(model, stats, ctx, opts = {}){
   const head = [];
   let y = PAD + 24;
   if(delphi && narrow){    // no room beside the title — the pill gets its own row
-    head.push(pill(W - PAD, PAD - 4, 'delphi round 2', c.accent, measure));
+    head.push(pill(W - PAD, PAD - 4, 'Delphi round 2', c.accent, measure));
     y += 24;
   }
-  const title = displayTitle(model, 'Gauge the room');
+  const title = displayTitle(model, 'Gauge');
   /* a long title wraps inside the panel; past four lines it is cut at a word and ends in an ellipsis */
   const titleW = panelW - (delphi && !narrow ? 180 : 0), titleFont = '700 22px ' + SERIF;
   const titleLines = clipLines(wrapText(title, titleFont, titleW, measure), 4, titleFont, titleW, measure).lines;
@@ -382,12 +382,12 @@ export function renderOverlay(model, stats, ctx, opts = {}){
     head.push('<text x="' + PAD + '" y="' + y + '" font-family="' + SERIF +
       '" font-size="22" font-weight="700" fill="' + c.ink + '">' + esc(t) + '</text>');
   });
-  if(delphi && !narrow) head.push(pill(W - PAD, PAD + 6, 'delphi round 2', c.accent, measure));
+  if(delphi && !narrow) head.push(pill(W - PAD, PAD + 6, 'Delphi round 2', c.accent, measure));
   y += 24;
   if(sample){
     // The disclosure must remain readable on phones and in the exported artefact.
-    const disclosure = narrow ? ['SYNTHETIC SAMPLE', 'NOT PARTICIPANT DATA'] :
-      ['SYNTHETIC SAMPLE · SCHEMA INSPECTION · NOT PARTICIPANT DATA'];
+    const disclosure = narrow ? ['SAMPLE DATA', 'NOT PARTICIPANT DATA'] :
+      ['SAMPLE DATA · NOT PARTICIPANT DATA'];
     for(const line of disclosure){
       head.push('<text x="' + PAD + '" y="' + y + '" font-size="10" font-weight="700" letter-spacing="1" fill="' +
         c.accent + '">' + line + '</text>');
@@ -410,9 +410,9 @@ export function renderOverlay(model, stats, ctx, opts = {}){
     head.push(block.svg);
     y += block.height + 4;   // height already clears the last baseline by one advance
   }
-  const countText = count + (sample ? ' synthetic' : '') + ' response' + (count === 1 ? '' : 's') + ' · ' + stats.length + ' question' + (stats.length === 1 ? '' : 's') +
+  const countText = count + (sample ? ' sample' : '') + ' response' + (count === 1 ? '' : 's') + ' · ' + stats.length + ' question' + (stats.length === 1 ? '' : 's') +
     (sample ? ' · not live' : '') +
-    (delphi ? ' · final answers (round 2, round 1 carried forward)' : '');
+    (delphi ? ' · final answers (round 2, with round 1 answers where not revised)' : '');
   const countLines = narrow ? wrapText(countText, '12px ' + SANS, panelW, measure) : [countText];
   countLines.forEach((t, i) => {
     if(i) y += 16;
@@ -469,8 +469,8 @@ export function renderOverlay(model, stats, ctx, opts = {}){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants); the same headline is
      also mirrored as HTML next to this overlay (session.js/app.js) */
-  const svgLabel = (sample ? 'Synthetic sample, not participant data — ' : '') +
-    displayTitle(model, 'Gauge the room') + (vv.line ? ' — ' + vv.line : '');
+  const svgLabel = (sample ? 'Sample data, not participant data. ' : '') +
+    displayTitle(model, 'Gauge') + (vv.line ? ': ' + vv.line : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
     '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '" role="img" aria-label="' +
     esc(svgLabel) + '">' +

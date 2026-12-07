@@ -66,15 +66,15 @@ export function cardTag(model, it){
   if(!it) return null;
   if(it.worldState === 'dropped' && it.dropReason){
     const word = it.dropReason.effective === 'won' ? 'paid off'
-      : it.dropReason.effective === 'lost' ? "didn't" : 'never ran';
-    return {kind: 'dropped', label: 'not needed — ' + it.dropReason.display + ' ' + word};
+      : it.dropReason.effective === 'lost' ? 'did not pay off' : 'never ran';
+    return {kind: 'dropped', label: 'not needed: ' + it.dropReason.display + ' ' + word};
   }
   if(it.bet){
     const nameLc = it.bet.name.toLowerCase();
     const b = model && model.bets ? model.bets[nameLc] : null;
     const eff = b ? b.effective : 'unresolved';
     if(eff === 'won') return {kind: 'bet-won', label: it.bet.name + ' · paid off'};
-    if(eff === 'lost') return {kind: 'bet-lost', label: it.bet.name + " · didn't"};
+    if(eff === 'lost') return {kind: 'bet-lost', label: it.bet.name + ' · did not pay off'};
     if(eff === 'moot') return {kind: 'bet-moot', label: it.bet.name + ' · never ran'};
     return {kind: 'bet-open', label: 'bet: ' + it.bet.name};
   }
@@ -189,7 +189,7 @@ export function registerOutcomeGroups(model, rows){
     const ifItems = rows.filter(it => mine(it) && it.cond.when === 'if');
     const unlessItems = rows.filter(it => mine(it) && it.cond.when === 'unless');
     if(ifItems.length) groups.push({kind: 'pays', label: 'Only if ' + bet.display + ' pays off', items: ifItems});
-    if(unlessItems.length) groups.push({kind: 'not-pays', label: "Only if it doesn't", items: unlessItems});
+    if(unlessItems.length) groups.push({kind: 'not-pays', label: 'Only if it does not pay off', items: unlessItems});
   }
   const cycleItems = rows.filter(it => isCond(it) && cycleNames.has(it.cond.name.toLowerCase()));
   if(cycleItems.length) groups.push({kind: 'cycle', label: 'In a condition cycle', items: cycleItems});
@@ -266,7 +266,7 @@ export function betChain(model, it){
     if(!b) break;   // dangling condition — parse.js would already have nulled it
     const state = b.cycle ? 'in a cycle'
       : b.effective === 'won' ? 'paid off'
-      : b.effective === 'lost' ? "didn't pay off"
+      : b.effective === 'lost' ? 'did not pay off'
       : b.effective === 'moot' ? 'never ran'
       : 'open';
     chain.unshift({name: b.name, display: b.display, when: cond.when, state});
@@ -305,7 +305,7 @@ export function whatifHitRect(nameLc, display, x, y, w, h, coarse){
      NO cond capsule, and a hero's own what-if aria-label sitting right next
      to it would otherwise false-positive that check. */
   const a11y = coarse ? '' : " tabindex='0' role='button' aria-label='" +
-    esc('what-if: ' + display + " pays off / doesn't — cycles") + "'";
+    esc('what-if: ' + display + ' pays off or does not pay off. Click to switch.') + "'";
   return "<rect data-whatif='" + esc(nameLc) + "'" + a11y +
     " x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' fill='transparent'/>";
 }

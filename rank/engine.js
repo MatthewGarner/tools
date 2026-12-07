@@ -27,8 +27,8 @@ export const readWeight = value => Number.isFinite(+value) && value !== null && 
 /* The weight wobble is multiplicative: a 90% interval from 1/f to f times the stated
    weight, where f = 1 + wobble/100. "±50%" would suggest -50%/+50%; it is ÷1.5 to ×1.5. */
 const fmtX = f => (Math.round(f * 100) / 100) + '×';
-export const wobbleFactorText = ww => ww > 0 ? 'up to ' + fmtX(1 + ww / 100) + ' larger or smaller' : 'no wobble';
-export const weightWobbleText = ww => ww > 0 ? 'weights ' + wobbleFactorText(ww) : 'no weight wobble';
+export const wobbleFactorText = ww => ww > 0 ? 'up to ' + fmtX(1 + ww / 100) + ' larger or smaller' : 'no variation';
+export const weightWobbleText = ww => ww > 0 ? 'weights ' + wobbleFactorText(ww) : 'weights fixed';
 
 /* paste import: "name, then one number per criterion and the effort" rows (comma, tab or | separated). Pure.
    `columns` are the page's own names, criteria first and effort last, so the row shape follows the table.
@@ -79,7 +79,7 @@ export function parsePaste(text, columns = PASTE_COLUMNS){
       if(cells.length < nc + 1) { skip(at, line, need); continue; }
       const lead = cells.slice(0, cells.length - nc);
       if(lead.length > 1 && (sep !== 'comma' || lead.slice(1).some(c => c === '' || isNum(c)))){
-        skip(at, line, 'has ' + cells.length + ' cells, but a row is a name and ' + countWord(nc) + ' numbers'); continue;
+        skip(at, line, 'has ' + cells.length + ' cells. A row needs a name and ' + countWord(nc) + ' numbers'); continue;
       }
       name = lead.join(', ');
       vals = cells.slice(-nc);
@@ -103,17 +103,17 @@ export function pasteMessage({items, bad, changed, ignored = [], missing = [], c
   const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
   const parts = [];
   if(missing.length) parts.push('The header has no ' + listNames(missing) + ' column' + (missing.length === 1 ? '' : 's') +
-    '. It needs ' + listNames(columns) + ', or paste the rows without a header.');
-  else if(!items.length) parts.push('No rows parsed — expected: name, then ' + columns.length + ' numbers per line.');
-  else if(changed.length || bad.length || ignored.length) parts.push(items.length + ' imported.');
+    '. Add all columns to the header or remove the header.');
+  else if(!items.length) parts.push('No rows found. Each line needs a name and ' + columns.length + ' numbers.');
+  else if(changed.length || bad.length || ignored.length) parts.push(items.length + ' rows imported.');
   if(ignored.length) parts.push('Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.');
   if(changed.length){
     const shown = changed.slice(0, limit).map(c => c.name + ' (' + c.column + ' ' + c.typed + ' → ' + c.stored + ')');
-    parts.push('Changed to fit the 1–10 scale: ' + shown.join('; ') + more(changed.length) + '.');
+    parts.push('Scores changed to fit 1–10: ' + shown.join('; ') + more(changed.length) + '.');
   }
   if(bad.length){
     const shown = bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')');
-    parts.push('Skipped: ' + shown.join('; ') + more(bad.length) + '.');
+    parts.push('Skipped lines: ' + shown.join('; ') + more(bad.length) + '.');
   }
   return parts.join(' ');
 }
@@ -260,39 +260,38 @@ export function verdictCopy(stats, k, info = {}){
   let headline, body, fig;
   if(n > 0 && k >= n){
     fig = '';
-    headline = 'There is no cut to contest.';
-    body = ' Every initiative fits within the capacity of ' + k + ', so nothing is left out. The rank bars below still show how firm each order is.';
+    headline = 'No initiative is left out.';
+    body = ' The capacity is ' + k + ' and every initiative fits. The rank bars show how firm each rank is.';
   } else if(secure.length > k || (secure.length === k && info.setShare !== undefined && pctShown(info.setShare) < 85)){
     const compete = secure.length + contested.length;
     fig = String(compete);
-    headline = 'The cut for the top ' + k + ' is contested: ' + plural(compete, 'initiative competes', 'initiatives compete') + ' for ' + plural(k, 'place', 'places') + '.';
+    headline = 'The top ' + k + ' is not settled: ' + plural(compete, 'initiative competes', 'initiatives compete') + ' for ' + plural(k, 'place', 'places') + '.';
     body = secure.length > k
-      ? ' More than ' + k + ' initiatives each make the cut in at least 85% of simulations, but they cannot all fit — which ones fill the places changes with the weights. Decide the cut on strategy or sequencing.'
-      : ' Each of the ' + k + ' makes the cut in at least 85% of simulations on its own, but no single group of ' + k + ' shows up in 85% of them. Decide the cut on strategy or sequencing.';
+      ? ' More than ' + k + ' initiatives each make the cut in at least 85% of runs. They cannot all fit, and the weights change which ones fill the places. Decide the cut on strategy or sequencing.'
+      : ' Each of the ' + k + ' makes the cut in at least 85% of runs alone. No single group of ' + k + ' appears in 85% of runs. Decide the cut on strategy or sequencing.';
   } else if(secure.length >= k){
     fig = String(k);
     headline = 'The top ' + k + ' is settled.';
-    body = ' Every initiative that makes the cut does so in at least 85% of simulations, and the same group of ' + k + ' wins in at least 85% of them — reasonable people with different weights get the same answer. Stop tuning the spreadsheet; use the stable order alongside strategy and delivery judgement.';
+    body = ' Every initiative in the cut makes it in at least 85% of runs. The same group of ' + k + ' wins in at least 85% of runs. Different weights give the same answer.';
   } else if(secure.length > 0){
     fig = String(secure.length);
     headline = secure.length + ' of the top ' + k + (secure.length === 1 ? ' is' : ' are') + ' settled.';
     const sure = secure.filter(s => s.ptop > 0.995), firm = secure.filter(s => !(s.ptop > 0.995));
     const parts = [];
-    if(sure.length) parts.push(joinNames(sure.map(s => s.name)) + (sure.length === 1 ? ' makes' : ' make') + ' the cut under any reasonable weights.');
-    for(const s of firm) parts.push(s.name + ' makes the cut in ' + pctStr(s.ptop) + ' of reasonable weightings.');
+    if(sure.length) parts.push(joinNames(sure.map(s => s.name)) + (sure.length === 1 ? ' makes' : ' make') + ' the cut in more than 99% of runs.');
+    for(const s of firm) parts.push(s.name + ' makes the cut in ' + pctStr(s.ptop) + ' of runs.');
     const left = k - secure.length;
-    body = ' ' + parts.join(' ') + ' The remaining ' + (left === 1 ? 'place is' : left + ' places are') +
+    body = ' ' + parts.join(' ') + ' ' + (left === 1 ? '1 place is' : left + ' places are') + ' not settled. ' +
       (contested.length >= 2
-        ? ' a genuine tie between ' + joinNames(contested.map(s => s.name)) +
-          ' — the framework can’t decide it, so decide it on strategy or sequencing.'
+        ? joinNames(contested.map(s => s.name)) + ' compete for ' + (left === 1 ? 'it' : 'them') + '. The weights cannot decide ' + (left === 1 ? 'it' : 'them') + '. Decide on strategy or sequencing.'
         : contested.length === 1
-          ? ' not settled: ' + contested[0].name + ' is the closest contender, but it misses the cut too often to call — decide it on strategy or sequencing.'
-          : ' up for grabs across the rest of the field — no single challenger stands out, so decide on strategy or sequencing.');
+          ? contested[0].name + ' is the closest contender, but it misses the cut too often. Decide on strategy or sequencing.'
+          : 'No single challenger stands out. Decide on strategy or sequencing.');
   } else {
     fig = '';                        // nothing survived: the line turns on no count
     headline = 'Nothing is settled.';
     body = ' No initiative makes the top ' + k +
-      ' in more than 85% of simulations — this ranking is mostly noise. Either the options are genuinely close (pick by strategy) or the scores need real evidence behind them.';
+      ' in more than 85% of runs. The ranks are mostly random. Either the options are close or the scores need evidence. Decide on strategy.';
   }
   return {headline, body, contested, fig};
 }
@@ -370,16 +369,16 @@ const fmtW = w => fmt(w);   // compact (3 sig figs, k/M/B/T) — a raw 14-digit 
 export function flipCopy(flip, ww){
   if(!flip || !flip.easiest){
     return {tone: 'immovable',
-      text: 'No single weight change flips first place — under this scheme the leader is structural.'};
+      text: 'No change to a single weight flips first place.'};
   }
   const e = flip.easiest;
   if(Math.abs(e.pct) < 1e-9){
     return {tone: 'fragile',
-      text: 'First place is already tied: ' + e.rivalName + ' scores the same as ' + flip.top.name + ' under the current weights.'};
+      text: 'First place is tied: ' + e.rivalName + ' scores the same as ' + flip.top.name + ' with the current weights.'};
   }
   const dir = e.delta > 0 ? 'raise' : 'cut';
   const pctAbs = Math.round(Math.abs(e.pct));
-  const move = dir + ' ' + e.criterion + '’s weight ' + Math.abs(e.pct).toFixed(0) + '% (' +
+  const move = dir + ' ' + e.criterion + '’s weight by ' + Math.abs(e.pct).toFixed(0) + '% (' +
     fmtW(e.newWeight - e.delta) + ' → ' + fmtW(e.newWeight) + ')';
   /* the wobble is multiplicative (÷f to ×f), so the move is compared on that scale: a 40%
      cut is ×0.6, beyond ÷1.5 */
@@ -387,13 +386,13 @@ export function flipCopy(flip, ww){
   const wobble = weightWobbleText(ww);
   if(size <= factor + 1e-9){
     return {tone: 'fragile',
-      text: 'Fragile first place: ' + move + ' and ' + e.rivalName + ' overtakes ' + flip.top.name +
-        '. That’s inside the wobble you already call reasonable (' + wobble + ').'};
+      text: 'First place is fragile. If you ' + move + ', ' + e.rivalName + ' overtakes ' + flip.top.name +
+        '. This change is inside the weight variation (' + wobble + ').'};
   }
   const how = pctAbs >= 999 ? 'far' : fmtX(size) === fmtX(factor) ? 'just' : 'well';
   return {tone: 'robust',
-    text: 'First place holds: the cheapest single reweighting that dethrones ' + flip.top.name +
-      ' is ' + move + ' — ' + how + ' beyond the wobble (' + wobble + ').'};
+    text: 'First place holds. The smallest single change that replaces ' + flip.top.name +
+      ' is to ' + move + '. This change is ' + how + ' beyond the weight variation (' + wobble + ').'};
 }
 
 /* Per-row fragility probe (the knife-edge pill): does a ±nudge of ANY single criterion weight
@@ -468,17 +467,18 @@ export function orderDiff(listA, listB){
 
 export function orderDiffCopy(d){
   if(d.common.length < 2)
-    return 'The two lists share fewer than two items — nothing to compare yet.';
+    return 'The two lists share fewer than 2 items. There is nothing to compare.';
   const agree = d.agreementPct === null ? null : d.agreementPct >= 100 && d.tau < 1 ? '>99' : d.agreementPct <= 0 && d.tau > -1 ? '<1' : d.agreementPct;
-  const head = 'The two orders agree on ' + agree + '% of pairwise comparisons (Kendall τ ' +
+  const head = 'The two orders agree on ' + agree + '% of pairs (Kendall τ ' +
     (Math.round(d.tau * 100) / 100) + ').';
-  if(!d.movers.length) return head + ' Same order, shared items considered.';
+  if(!d.movers.length) return head + ' The shared items are in the same order.';
   const top = d.movers.slice(0, 3)
     .map(m => m.title + ' (#' + m.a + ' → #' + m.b + ')').join(', ');
   const extras = [];
-  if(d.onlyA.length) extras.push(d.onlyA.length + ' only in A');
-  if(d.onlyB.length) extras.push(d.onlyB.length + ' only in B');
-  return head + ' The disagreement is mostly ' + top +
-    (d.movers.length > 3 ? ' — plus ' + (d.movers.length - 3) + ' smaller moves' : '') + '.' +
-    (extras.length ? ' (' + extras.join(', ') + '.)' : '');
+  const items = n => n + (n === 1 ? ' item appears' : ' items appear');
+  if(d.onlyA.length) extras.push(items(d.onlyA.length) + ' only in A.');
+  if(d.onlyB.length) extras.push(items(d.onlyB.length) + ' only in B.');
+  return head + ' The largest moves are ' + top + '.' +
+    (d.movers.length > 3 ? ' There are ' + (d.movers.length - 3) + ' smaller moves.' : '') +
+    (extras.length ? ' ' + extras.join(' ') : '');
 }

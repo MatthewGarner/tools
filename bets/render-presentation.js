@@ -101,7 +101,7 @@ function densityRefusal(title, c){
 function rowPlan(record, C, measure){
   const b = record.b;
   const names = measuredLines(b.name, '600 17px ' + SANS, C.nameEnd - C.name, measure);
-  const killText = b.kill && ('fold if ' + b.kill.text + (b.kill.by ? ' — by ' + b.kill.by : ''));
+  const killText = b.kill && ('fold if ' + b.kill.text + (b.kill.by ? ', by ' + b.kill.by : ''));
   const kills = killText ? measuredLines(killText, '10px ' + SANS, C.nameEnd - C.name, measure) : [];
   /* the audit note lives in the column between the range bar and the right edge: it wraps there and ends at the edge */
   const audits = (record.rec.audits.length ? record.rec.audits : ['—']).flatMap(a => measuredLines(a, '700 9.5px ' + SANS, C.right - C.audit0, measure));
@@ -343,10 +343,10 @@ export function renderBetsPresentation(model, sim, ctx = {}){
 
   if(partial) parts.push(txt(96, 1040, 'ALLOCATION FIELD · FULL DETAIL: DOWNLOAD SVG', 11, c.muted,
     {weight: 700, tracking: '0.1em'}));
-  parts.push(txt(1824, 1040, 'P10–P90 RANGES · ' + NSIM_TEXT + ' SIMULATIONS', 11, c.muted,
+  parts.push(txt(1824, 1040, 'P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 11, c.muted,
     {anchor: 'end', tracking: '0.06em'}));
   const baseline = reading(conditions.baseline.result), stress = reading(conditions.stress.result);
-  const svgTitle = esc(authoredTitle + ' — allocation field');
+  const svgTitle = esc(authoredTitle + ': allocation field');
   const desc = esc(conditions.baseline.label + ': ' + baseline.loss + ', ' + baseline.median + '. ' +
     conditions.stress.label + ': ' + stress.loss + ', ' + stress.median + '. ' +
     (exceptions.length ? exceptions.length + ' material exceptions are outside the presentation selection.' : 'No material exceptions are omitted.'));

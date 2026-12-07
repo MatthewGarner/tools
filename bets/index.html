@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bet portfolio — the anti-initiative-list slide</title>
-<meta name="description" content="Write a portfolio as explicit bets — stake, odds, payoff, kill criterion — and get a deck-ready board: a seeded Monte Carlo P(loses money), per-bet EV bands, and audits for missing kill criteria and odds that imply certainty.">
+<title>Bets</title>
+<meta name="description" content="Write a portfolio as bets with a stake, odds, payoff and kill criterion. The tool shows a board with the chance of losing money, an expected value band for each bet, and audits for missing kill criteria.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎲</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -47,7 +47,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Bets</h1>
@@ -64,7 +63,7 @@
           <button type="button" data-act="template" disabled>Save as template…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -84,20 +83,20 @@
         <h4>Config</h4>
         <dl>
           <dt><code>palette:</code> / <code>accent:</code></dt>
-          <dd>reserved config, accepted but not yet used — the board colour is fixed to the site accent</dd>
+          <dd>Reserved config keys. The tool accepts them but does not use them yet. The board colour is the site accent.</dd>
           <dt><code data-try="">title: Q3 portfolio</code></dt>
-          <dd>title (optional)</dd>
+          <dd>The title. It is optional.</dd>
           <dt><code data-try="">unit: £k</code></dt>
-          <dd>the money unit shown on every figure</dd>
+          <dd>The money unit shown on every figure.</dd>
         </dl>
         <h4>Bets</h4>
         <dl>
           <dt><code data-try="">Growth bets</code></dt>
-          <dd>a group heading (board lane), indent 0</dd>
+          <dd>A group heading (board lane). Indent 0.</dd>
           <dt><code data-try="">Search revamp: stake 120, odds 30-50%, payoff 400-900</code></dt>
-          <dd>a bet, indent 2 — stake/payoff are point or range, odds a % range (<code>-</code> or <code>–</code>)</dd>
+          <dd>A bet. Indent 2. Stake and payoff are a point or a range. Odds are a percentage range (<code>-</code> or <code>–</code>).</dd>
           <dt><code data-try="">kill: CTR flat after 2 sprints by 2026-09-01</code></dt>
-          <dd>the fold criterion, indent 4 — free text, optional <code>by YYYY-MM-DD</code></dd>
+          <dd>The fold criterion. Indent 4. It is free text. An optional <code>by YYYY-MM-DD</code> gives a date.</dd>
           <dt><code data-try="">// comment</code></dt>
           <dd>ignored</dd>
         </dl>
@@ -110,7 +109,7 @@
         <button class="vtseg" data-view="quadrant" data-capability="views.plane" aria-pressed="false">Quadrant</button>
       </div>
       <div class="metrics" id="metrics" hidden></div>
-      <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing — or load an example.</p></div>
+      <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
       <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
       <div class="actions">
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
@@ -132,7 +131,7 @@
             <button class="btn" id="snapdel" style="display:none">Delete snapshot</button>
           </div>
         </details>
-        <details class="method"><summary>Method</summary><p><span data-runs>40,000</span> paired seeded simulations. Independent baseline and shared-outcome stress; only realised outcomes are coupled. Parameter ranges remain independently sampled.</p></details>
+        <details class="method"><summary>Method</summary><p>The tool makes <span data-runs>40,000</span> paired runs with a fixed seed. The independent baseline resolves each bet separately. The shared-outcome stress links only the realised outcomes. The tool samples parameter ranges independently.</p></details>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </section>
@@ -140,11 +139,13 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>Why state it as bets?</h2>
+    <h2>About bets</h2>
     <div class="prose">
-    <p>Make each initiative an explicit bet: stake, odds, payoff and when to stop.</p>
-    <p>An initiative list is a place where claims go to hide. Every line reads as equally certain, nothing on it has a price for being wrong, and nothing on it is ever allowed to die — so the portfolio just grows until a re-org clears it. Restating each line as a bet forces the sentence a roadmap slide never makes you say out loud: "we're staking X at these odds for this payoff, and we fold when Y." A line that can't complete that sentence is the one worth questioning.</p>
-    <p>Every stake, odds and payoff is a 90% range (payoff is gross: what comes back on a win, before the stake is taken off), run through <span data-runs>40,000</span> paired seeded simulations. The per-bet band asks <em>is this bet sound?</em> The two portfolio readings then expose a dependence assumption most plans bury: the <strong>independent baseline</strong> resolves every bet separately; the <strong>shared-outcome stress</strong> couples only realised wins and losses while stake, odds and payoff ranges remain independently sampled. It is a stress, not a forecast or a fake correlation estimate. The audits surface what slides usually hide: <strong>NO KILL CRITERION</strong>, <strong>ODDS IMPLY CERTAINTY</strong>, and <strong>LOSES AT P50</strong>.</p>
+    <p>Write each initiative as a bet with a stake, odds, a payoff and a kill criterion.</p>
+    <p>An initiative list hides claims. Every line looks equally certain. No line has a price for being wrong. No line ever ends, so the portfolio grows until a re-organisation clears it. A bet states the claim in one sentence: the stake, the odds, the payoff and the point to stop. A line that cannot complete this sentence needs a question.</p>
+    <p>Each stake, odds and payoff is a 90% range (payoff is gross: what comes back on a win, before the stake is taken off). The tool makes <span data-runs>40,000</span> paired runs with a fixed seed. The band for each bet shows whether the bet is sound.</p>
+    <p>The two portfolio readings show a dependence assumption that most plans hide. The <strong>independent baseline</strong> resolves every bet separately. The <strong>shared-outcome stress</strong> links only the realised wins and losses. Stake, odds and payoff ranges stay independent. It is a stress test. It is not a forecast and it is not an estimate of correlation.</p>
+    <p>The audits show what slides hide: <strong>NO KILL CRITERION</strong>, <strong>ODDS IMPLY CERTAINTY</strong> and <strong>LOSES AT P50</strong>.</p>
     </div>
   </section>
 </div>
@@ -154,7 +155,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

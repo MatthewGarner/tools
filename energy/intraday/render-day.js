@@ -90,18 +90,18 @@ export function buildDayVerdictParts(result, p){
     const floor = `the £${Math.round(prices[troughHour])} floor ${extremeAt(prices, troughHour)}`;
     return {fig: `£${Math.round(raw.spread)}`,
       line: `The day's spread is £${Math.round(raw.spread)}` +
-        (top === bottom ? `. ${top} sets both ends of the day: ${peak} and ${floor}.` : `: ${top} sets ${peak}, ${bottom} ${floor}.`)};
+        (top === bottom ? `. ${top} sets both ends of the day: ${peak} and ${floor}.` : `. ${top} sets ${peak}. ${bottom} sets ${floor}.`)};
   }
   // empty book: a fleet that finds nothing worth trading (spread too thin to
   // cover the round-trip loss) — distinct from a fleet that trades and flattens
   if(dischargedGWh <= 0.05 && droppedGWh > 0.05){
     // the plan traded on the raw day and none of it survives: the fleet's own price move is what closes the spread
     return {fig: `£${Math.round(raw.spread)}`,
-      line: `${r1(p.fleetGW)} GW of storage plans trades on the day's £${Math.round(raw.spread)} spread, but its own trading closes the spread: no trade still pays once the fleet has moved the price.`};
+      line: `${r1(p.fleetGW)} GW of storage plans to trade on the day's £${Math.round(raw.spread)} spread, but its own trading closes the spread. No trade still pays after the fleet has moved the price.`};
   }
   if(dischargedGWh <= 0.05){
     return {fig: `£${Math.round(raw.spread)}`,
-      line: `${r1(p.fleetGW)} GW of storage finds nothing worth trading: the day's spread (£${Math.round(raw.spread)}) is thinner than the round-trip loss.`};
+      line: `${r1(p.fleetGW)} GW of storage has no trade that pays. The day's spread (£${Math.round(raw.spread)}) is thinner than the round-trip loss.`};
   }
   const perMW = Math.round(achievedMargin / p.fleetGW);
   const perMWPlanned = Math.round(plannedMargin / p.fleetGW);
@@ -117,9 +117,9 @@ export function buildDayVerdictParts(result, p){
   const tradedMove = flat.hours.some((x, h) => (sched.charge[h] > 0.01 || sched.discharge[h] > 0.01) &&
     Math.abs(flat.prices[h] - raw.prices[h]) >= 0.5);
   const verb = (Xr - Yr >= 1)
-    ? `flattens the day's spread £${Xr} → £${Yr}`
+    ? `flattens the day's spread from £${Xr} to £${Yr}`
     : `leaves the day's spread at £${Xr}` +
-      (extremesStay && tradedMove ? ' (the highest and lowest hourly prices do not move; the hours it trades do)' : '');
+      (extremesStay && tradedMove ? ' (the highest and lowest hourly prices stay, and the hours that it trades move)' : '');
   /* Tank, not dropped-GWh: a bare "6.9 GWh" has no denominator; "43% of the tank"
      carries its own scale and is the number the SoC lane draws. From PEAK SoC/cap —
      the lane's own number — so line and ribbon can never disagree. "The day it MADE"
@@ -129,18 +129,18 @@ export function buildDayVerdictParts(result, p){
   const cap = p.fleetGW * p.fleetH;
   const pct = cap > 0 ? Math.round(100 * Math.max(...sched.soc) / cap) : 0;
   const tank = (droppedGWh > 0.05 && pct <= 95)
-    ? ` — the day it made only paid for ${pct}% of the tank`
+    ? ` The prices that the fleet makes pay for only ${pct}% of its energy capacity.`
     : '';
   /* "Even with perfect foresight" amplifies rather than hedges — it knows the whole
      day and STILL keeps £3 of £117 — and stamps the scope on a line built to travel:
      the kept figure is a ceiling (no degradation, no forecast error) and exports
      quote it without the about copy attached. */
   return {fig: `£${perMW} of the £${perMWPlanned}`,
-    line: `${r1(p.fleetGW)} GW × ${r1(p.fleetH)} h of storage ${verb}. Even with perfect foresight and one cycle a day it keeps £${perMW} of the £${perMWPlanned} per MW per day it planned on the raw shape${tank}.`};
+    line: `${r1(p.fleetGW)} GW × ${r1(p.fleetH)} h of storage ${verb}. Even with perfect foresight and one cycle a day it keeps £${perMW} of the £${perMWPlanned} per MW per day that it planned on the raw shape.${tank}`};
 }
 
 /* The export's limitation line: the scope of the "perfect foresight" the verdict quotes. */
-export const DAY_LIMITATION = 'Illustrative fixed day shape and GB fleet; perfect foresight and one cycle a day, no network constraints. The export date is not the date of the day shown.';
+export const DAY_LIMITATION = 'The day shape and the GB fleet are illustrative and fixed. The fleet has perfect foresight and one cycle a day. The model has no network constraints. The export date is not the date of the day shown.';
 
 /* The plain line — every existing consumer (the export SVG, the markdown, the
    aria-label) wants only this. */
@@ -223,7 +223,7 @@ export function renderDay(result, p, ctx, opts = {}){
   }
 
   // house anatomy: in-plane letterspaced title (both screen + export)
-  parts.push(txt(M.l, 20, isNarrow ? 'INTRADAY PRICE — £/MWh' : 'INTRADAY PRICE — £/MWh across 24 h',
+  parts.push(txt(M.l, 20, isNarrow ? 'INTRADAY PRICE: £/MWh' : 'INTRADAY PRICE: £/MWh across 24 h',
     11.5, colors.muted, {weight: 700, tracking: '.08em'}));
   if(opts.forExport){
     if(typeof ctx.today === 'string')
@@ -345,7 +345,7 @@ export function renderDay(result, p, ctx, opts = {}){
         parts.push(`<rect data-charge='' x='${r1(x(h) - barW / 2)}' y='${r1(mid)}' width='${r1(barW)}' height='${r1(keptChgH)}' fill='${storageHue}' opacity='0.45'/>`);
     }
     parts.push(txt(M.l, stripY + stripH + 11,
-      isNarrow ? 'dashed = abandoned' : 'discharge ↑ / charge ↓ · dashed = planned then abandoned',
+      isNarrow ? 'dashed = dropped' : 'discharge ↑ / charge ↓ · dashed = planned, then dropped',
       10, colors.muted));
 
     /* ---- state of charge: the tank, on its own scale ----
@@ -378,10 +378,10 @@ export function renderDay(result, p, ctx, opts = {}){
       parts.push(`<circle cx='${r1(x(Math.min(peakH, 23)))}' cy='${r1(yS(peak))}' r='2.5' fill='${storageHue}'/>`);
       if(!isNarrow)
         parts.push(txt(M.l + plotW, bY - 5,
-          `peak ${r1(peak)} of ${r1(cap)} GWh — ${pct}% of the tank`, 10, colors.muted, {anchor: 'end'}));
+          `peak ${r1(peak)} of ${r1(cap)} GWh (${pct}% of capacity)`, 10, colors.muted, {anchor: 'end'}));
       parts.push(txt(M.l, bY + bH + 14,
-        isNarrow ? `state of charge — peak ${pct}% of the tank`
-                 : 'state of charge — fills in the cheap hours, holds, empties into the peak',
+        isNarrow ? `state of charge: peak ${pct}% of capacity`
+                 : 'state of charge',
         10, colors.muted));
     }
   }

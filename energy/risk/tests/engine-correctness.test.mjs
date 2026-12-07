@@ -77,10 +77,10 @@ test('RISK-5: whole-word keys, fractions read as percent with a warning, no sile
   assert.ok(p.warnings.some(w => /fee/.test(w) && /not percent/.test(w)), 'fee % warning: ' + p.warnings);
   p = parse('merchant: 60..180\ntoll: 95 fee -5');
   assert.equal(p.structures[0].params.fee, 0);
-  assert.ok(p.warnings.some(w => /negative fee/.test(w)), 'negative fee warning');
+  assert.ok(p.warnings.some(w => /fee is negative/.test(w)), 'negative fee warning');
   p = parse('merchant: 60..180\ninsure: premium -6 attach 65');
   assert.equal(p.structures[0].params.premium, 0);
-  assert.ok(p.warnings.some(w => /negative premium/.test(w)), 'negative premium warning');
+  assert.ok(p.warnings.some(w => /premium is negative/.test(w)), 'negative premium warning');
   p = parse('merchant: 60..180\ninsure: 5 premium 6 attach 65');
   assert.ok(p.warnings.some(w => /leading number/.test(w)), 'dropped leading number warning');
   p = parse('merchant: 60..180\nfloor: 70 share 60%');
@@ -93,7 +93,7 @@ test('RISK-6: a merchant range reaching zero warns and reports the tail check as
   assert.ok(m.warnings.some(w => /lognormal/.test(w) && /zero/.test(w)), 'warning: ' + m.warnings);
   const r = simulate(m).rows[1];
   assert.equal(r.bind.sensitive, null, 'not "not sensitive"');
-  assert.match(verdict(r, '£k'), /tail-shape check unavailable/);
+  assert.match(verdict(r, '£k'), /tail-shape check is not available/);
   const ok = simulate(parse('merchant: 20..400\nfloor: 60')).rows[1];
   assert.equal(typeof ok.bind.sensitive, 'boolean');
 });

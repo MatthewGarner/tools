@@ -113,12 +113,12 @@ function verdictBlock(overview, x, y, width, C, measure, narrow = false){
   if(!value) return {svg:'', height:0};
   const size = narrow ? 15 : 18;
   const lines = wrapped(value, width, measure, `700 ${size}px ${SANS}`);
-  let svg = '<g data-kind="overview-verdict">' +
-    txt(x, y + 10, 'VERDICT', 9, C.muted, {weight:700, tracking:0.9});
+  const top = Math.round(0.72 * size);
+  let svg = '<g data-kind="overview-verdict">';
   lines.forEach((text, index) => {
-    svg += txt(x, y + 34 + index * (size + 5), text, size, C.ink, {weight:700});
+    svg += txt(x, y + top + index * (size + 5), text, size, C.ink, {weight:700});
   });
-  return {svg:svg + '</g>', height:42 + lines.length * (size + 5)};
+  return {svg:svg + '</g>', height:top + 8 + lines.length * (size + 5)};
 }
 
 function decisionAttrs(decision, selected, ctx){
@@ -133,12 +133,12 @@ function attentionRow(decision, x, y, width, C, measure, selected, ctx, kind = '
   const owner = decision.owner ? `Owner: ${decision.owner}` : 'Owner needs repair';
   const state = decision.currentState?.sentence || 'Unanswered';
   const meta = wrapped(`${owner} · ${state}`, width - 28, measure, '600 9px ' + SANS);
-  const impact = wrapped(decision.impactSummary || 'No authored work depends on this yet', width - 28,
+  const impact = wrapped(decision.impactSummary || 'No work depends on this yet', width - 28,
     measure, '600 9px ' + SANS);
   const height = Math.max(72, 26 + question.length * 15 + meta.length * 13 + impact.length * 13);
   const stroke = selected ? C.accent : decision.currentState?.kind === 'overdue' ? C.urgent : C.border;
   let svg = '<g data-kind="' + kind + '" data-state="' + esc(decision.currentState?.kind || 'open') + '"' +
-    decisionAttrs(decision, selected, ctx) + '><title>' + esc(`${decisionName(decision)} — ${state}`) + '</title>' +
+    decisionAttrs(decision, selected, ctx) + '><title>' + esc(`${decisionName(decision)}: ${state}`) + '</title>' +
     rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface, {stroke, sw:selected ? 2 : 1}) +
     rect(x, y, 4, height, stroke);
   let ty = y + 18;
@@ -211,15 +211,15 @@ function receipt(decision, impact, x, y, width, C, measure){
   const narrative = impact?.narrative;
   const sections = narrative ? [
     ...receiptSection('CONTINUES WHILE UNRESOLVED', narrative.continues,
-      'No continuing authored work is unchanged by this answer'),
+      'No work continues unchanged under this answer'),
     ...receiptSection('CHANGES DIRECTLY WITH THIS ANSWER', narrative.direct,
-      'No simple-condition work changes directly'),
+      'No work changes directly'),
     ...receiptSection('ALSO NEEDS', narrative.alsoNeeds),
     ...receiptSection('EITHER CAN UNLOCK', narrative.eitherCanUnlock),
-    ...receiptSection('MAY OPEN / MAKES IRRELEVANT', [...narrative.mayOpen, ...narrative.makesIrrelevant]),
+    ...receiptSection('CAN OPEN / BECOMES IRRELEVANT', [...narrative.mayOpen, ...narrative.makesIrrelevant]),
     ...receiptSection('COMPLETED HISTORY', narrative.completedHistory),
     ...receiptSection('REPAIR EVIDENCE', narrative.repairEvidence),
-  ] : [{label:'IMPACT', values:[decision.impactSummary || 'No authored work depends on this yet']}];
+  ] : [{label:'IMPACT', values:[decision.impactSummary || 'No work depends on this yet']}];
   const rows = [...facts, ...sections].map(row => ({label:row.label,
     lines:row.values.flatMap(value => wrapped(value, width - 28, measure, '600 10px ' + SANS))}));
   const height = 46 + names.length * 17 + rows.reduce((sum, row) =>
@@ -278,7 +278,7 @@ function itemCard(item, x, y, width, C, measure, selectedKey){
   const stroke = related ? C.accent : C.border;
   let svg = '<g data-kind="roadmap-item" data-identity="' + item.identity + '" data-state="' +
     esc(item.displayState?.kind || 'repair') + '" data-related="' + related + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${item.displayState?.sentence || 'Logic needs repair'}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${item.displayState?.sentence || 'Logic needs repair'}`) + '</title>' +
     rect(x, y, width, height, C.surface, {stroke, sw:related ? 2 : 1, dash:notPursuing ? '4 3' : null});
   let ty = y + 18;
   if(status){ svg += txt(x + 12, ty, status, 8, C.muted, {weight:700}); ty += 14; }
@@ -300,7 +300,7 @@ function roadmapGrid(overview, x, y, C, measure, selectedKey, available = 0, geo
   const width = LANE_W + periods.length * PW;
   if(!periods.length || !lanes.length){
     return {svg:'<g data-kind="roadmap-grid-empty">' +
-      txt(x, y + 22, 'No roadmap work authored yet', 12, C.muted, {weight:600}) + '</g>', width, height:54};
+      txt(x, y + 22, 'No roadmap work yet', 12, C.muted, {weight:600}) + '</g>', width, height:54};
   }
   const cells = cellMap(overview);
   const periodLabels = periods.map(period => wrapped(period.name, PW - 24, measure, '700 11px ' + SANS));
@@ -363,7 +363,7 @@ function modelHealth(overview, x, y, width, C, measure){
   const warnings = overview.modelHealth || [];
   if(!warnings.length) return {svg:'', height:0};
   let svg = '<g data-kind="overview-model-health">' +
-    txt(x, y + 10, 'MODEL HEALTH · ' + warnings.length, 9, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'WARNINGS · ' + warnings.length, 9, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 31;
   for(const warning of warnings){
     const lines = wrapped(warning.message || String(warning), width, measure, '600 10px ' + SANS);
@@ -447,7 +447,7 @@ function narrowAgenda(overview, x, y, width, C, measure, selectedKey){
     y += 12;
   }
   if(!(overview.periods || []).length){
-    svg += txt(x, y + 20, 'No roadmap work authored yet', 11, C.muted, {weight:600}); y += 48;
+    svg += txt(x, y + 20, 'No roadmap work yet', 11, C.muted, {weight:600}); y += 48;
   }
   return {svg:svg + '</g>', height:y - start};
 }

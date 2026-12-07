@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A day through the stack</title>
-<meta name="description" content="Watch 24 hours of demand sweep the GB merit order and the intraday price shape draw itself — then add a storage fleet and watch each extra gigawatt keep less of the spread it feeds on.">
+<meta name="description" content="Move 24 hours of demand through the GB merit order and see the intraday price shape. Add a storage fleet to see how it flattens the shape and keeps less of the spread.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌗</text></svg>">
 <link rel="stylesheet" href="../../assets/tokens.css">
 <link rel="stylesheet" href="../../assets/page.css">
@@ -54,7 +54,6 @@
       <a href="../merit-order/"><span class="enum">E4</span>Merit order</a>
       <a href="../intraday/" aria-current="page"><span class="enum">E5</span>Intraday</a>
     </nav>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row data-long-name>
       <h1>A day through the stack</h1>
@@ -66,7 +65,7 @@
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -123,31 +122,34 @@
   </div>
 
   <section class="about">
-    <h2>Why the price moves all day</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>One stack, twenty-four demands. Play the day and the intraday price shape draws itself off the merit order — then add a storage fleet and watch each extra gigawatt keep less of the spread it feeds on.</p>
-    <p>The intraday price shape isn't data — it's the <a href="../merit-order/">merit order</a> read out by the day. Demand sweeps from the overnight trough to the evening peak, solar swells and dies, and each hour lands on a different rung of the same staircase: the price is flat where the stack is flat and spiky where it's steep. Which plant sits on the margin changes through the day, and the verdict names the plants that set the day's highest and lowest prices. Where gas is on the margin the staircase matters, because each step up in demand lands on a dearer, less efficient unit; a strong solar bell can pull the middle of the day down to cheaper rungs.</p>
-    <p>The storage fleet plans like a trader with perfect foresight of the raw shape: greedy pair-matching of the cheapest charging hours against the dearest discharge hours, within its power and duration limits. But its own dispatch feeds back — charging lifts the trough, discharging shaves the peak — so the shape it actually earns on is flatter than the one it planned on. That gap is drawn (ghost shape behind, flattened shape in front) and quoted: storage flattens the very shape it feeds on, and its margin per MW falls as the fleet grows. Every trade has to pay on its own at the prices the whole fleet makes, and nobody holds back to protect the others — so a bigger fleet can earn less in total than a smaller one. On the opening day with a 2 h fleet the total only levels off past about 5 GW; set the duration to 4 h and a 4 GW fleet earns less in total than a 2 GW one.</p>
-    <p>One representative day — a generic summer weekday when the page opens (overnight trough 21 GW, evening peak 32 GW, sun from 05:00 to 21:00), not a real date — cleared pay-as-clear hour by hour, inheriting the merit-order toy's named simplifications (flat bids, no unit commitment, no network). The fleet has perfect foresight of its own day and is held to one cycle a day (total discharge no more than its power times its hours) — real fleets forecast, and miss, and can cycle more than once; the gap between greedy and truly optimal dispatch is small at toy scale and belongs to a sibling toy. The solar bell is a shape, not weather. No live data, ever.</p>
+    <p>The tool clears 24 hourly demands against one merit order. Press Play to draw the intraday price shape. Then add a storage fleet. Each extra gigawatt keeps less of the spread that it trades.</p>
+    <p>The intraday price shape is not data. It is the <a href="../merit-order/">merit order</a> read out hour by hour. Demand moves from the overnight trough to the evening peak. Solar rises and falls. Each hour lands on a different step of the same staircase.</p>
+    <p>The price is flat where the stack is flat and steep where the stack is steep. The plant on the margin changes through the day, and the verdict names the plants that set the day's highest and lowest prices. Where gas is on the margin, each step up in demand lands on a dearer, less efficient unit. A strong solar bell can pull the middle of the day down to cheaper steps.</p>
+    <p>The storage fleet plans like a trader with perfect foresight of the raw shape. It matches the cheapest charging hours with the dearest discharge hours, one pair at a time, within its power and duration limits. Its own dispatch changes the prices: charging lifts the trough and discharging shaves the peak. The shape that the fleet earns on is flatter than the shape that it planned on. The page draws this gap (the planned shape behind, the flattened shape in front) and quotes it. Storage flattens the shape that it trades on, and its margin per MW falls as the fleet grows.</p>
+    <p>Every trade must pay on its own at the prices that the whole fleet makes. No fleet member holds back to protect the others. A bigger fleet can earn less in total than a smaller one. On the opening day with a 2 h fleet, the total only levels off past about 5 GW. With a duration of 4 h, a 4 GW fleet earns less in total than a 2 GW one.</p>
+    <h3>Limits</h3>
+    <p>The tool clears one representative day. When the page opens, it is a generic summer weekday: overnight trough 21 GW, evening peak 32 GW, sun from 05:00 to 21:00. It is not a real date. The tool clears each hour pay-as-clear and has the simplifications of the <a href="../merit-order/">Merit order</a> tool: flat bids, no unit commitment and no network constraints.</p>
+    <p>The fleet has perfect foresight of its own day. It has one cycle a day: its total discharge is at most its power times its hours. Real fleets forecast, make errors and can cycle more than once. The gap between greedy and optimal dispatch is small at this scale, and the model does not show it. The solar bell is a shape, not weather. The tool uses no live data.</p>
     </div>
   </section>
   </main>
 
-  <section class="family" aria-label="The ember series">
-    <p class="micro fam-kick">The ember series</p>
+  <section class="family" aria-label="Energy tools">
     <div class="famgrid">
-      <a class="famcell" href="../cycles/"><span class="famname">Cycles</span><span class="famrole">A battery’s life budget</span></a>
-      <a class="famcell" href="../risk/"><span class="famname">Risk</span><span class="famrole">Merchant vs floor vs toll</span></a>
-      <a class="famcell" href="../frequency/"><span class="famname">Frequency</span><span class="famrole">The grid’s heartbeat</span></a>
-      <a class="famcell" href="../merit-order/"><span class="famname">Merit order</span><span class="famrole">Who sets the price</span></a>
-      <a class="famcell" href="../intraday/" aria-current="page"><span class="famname">Intraday</span><span class="famrole">One trading day</span></a>
+      <a class="famcell" href="../cycles/"><span class="famname">Cycles</span></a>
+      <a class="famcell" href="../risk/"><span class="famname">Risk</span></a>
+      <a class="famcell" href="../frequency/"><span class="famname">Frequency</span></a>
+      <a class="famcell" href="../merit-order/"><span class="famname">Merit order</span></a>
+      <a class="famcell" href="../intraday/" aria-current="page"><span class="famname">Intraday</span></a>
     </div>
   </section>
 
 </div>
 <script type="module" src="./app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="../#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="../#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

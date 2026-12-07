@@ -24,7 +24,6 @@ import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
 import {gaugeImport} from './import-state.js';
@@ -85,22 +84,11 @@ export function wireFormEvents(root){
   });
 }
 
-/* Compose-stage metrics, read straight off the parsed model so they move with the
-   editor: how many questions, of which kinds, and whether answers carry names. */
-const TYPE_WORD = {prob: 'probability', range: 'quantity', chips: 'confidence auction', rank: 'ranking'};
-const sampleReceipt = stats => '<details class="receipt-disclosure"><summary>Reading receipt · ' +
-  stats.length + ' questions</summary><section class="result-receipt" data-result-receipt aria-label="Sample reading receipt"><ol>' +
+const sampleReceipt = stats => '<details class="receipt-disclosure"><summary>Text summary · ' +
+  stats.length + ' questions</summary><section class="result-receipt" data-result-receipt aria-label="Sample text summary"><ol>' +
   stats.map(s => '<li><strong>' + esc(s.question.text) + '</strong><span>' + s.n + ' response' +
     (s.n === 1 ? '' : 's') + ' · ' + esc(s.headline) + '</span></li>').join('') +
   '</ol></section></details>';
-function composeCounts(model){
-  const qs = model.questions, by = new Map();
-  for(const q of qs) by.set(q.type, (by.get(q.type) || 0) + 1);
-  return [qs.length + ' question' + (qs.length === 1 ? '' : 's'),
-    [...by].map(([t, n]) => n + ' ' + (TYPE_WORD[t] || t)).join(' · '),
-    model.names ? 'Named answers' : 'Anonymous'];
-}
-
 async function initCompose(hash){
   const inbound = gaugeImport(hash);
   let transient = !!inbound, activeSaved = null;
@@ -233,7 +221,7 @@ async function initCompose(hash){
         // a second add activation while the first's popover hasn't resolved yet
         // would silently close that first input (attachEditInPlace allows only
         // one open target) and orphan its pendingQuestionAdd tracking — no-op instead.
-        if(pendingQuestionAdd){ announceEdit('Still adding the last question — finish or cancel it first.'); return; }
+        if(pendingQuestionAdd){ announceEdit('A question is still open. Finish or cancel it first.'); return; }
         const add = addQuestionLine(editor.getText(), value);
         if(!add) return;
         const freshLine = add.afterLine + 1;
@@ -251,10 +239,10 @@ async function initCompose(hash){
             const removed = editor.getText() === addedText;
             if(removed) editor.undo();
             pendingQuestionAdd = null;
-            announceEdit(removed ? 'Question creation cancelled.' : 'Question kept — document changed.');
+            announceEdit(removed ? 'Question creation cancelled.' : 'Question kept. The document changed.');
             setTimeout(focusFreshAdd, 140);
           },
-          onMiss(){ pendingQuestionAdd = null; announceEdit('Question added. Its in-place editor could not be opened.'); focusFreshAdd(); },
+          onMiss(){ pendingQuestionAdd = null; announceEdit('Question added. The editor for it did not open.'); focusFreshAdd(); },
           timeout: 1200,
         });
         return;
@@ -319,8 +307,8 @@ async function initCompose(hash){
     let out;
     if(!model.questions.length){
       out = '<p class="placeholder">' + (text.trim()
-        ? 'No questions yet — write one like “Weeks to migrate billing :: range weeks”.'
-        : 'Start typing — or load an example.') + '</p>';
+        ? 'No questions yet. Write one, for example “Weeks to migrate billing :: range weeks”.'
+        : 'Type a question or load an example.') + '</p>';
     } else if(view === 'form' || view === 'participant'){
       out = '<div class="formpreview">' + renderForm(model, {editable: view === 'form'}) + '</div>';
     } else {
@@ -330,8 +318,6 @@ async function initCompose(hash){
     }
     paint(out, REVEAL); lastOut = out;
     $('revealhead').textContent = '';
-    paintMetrics($('metrics'), model.questions.length ? displayTitle(model) : '',
-      model.questions.length ? composeCounts(model) : []);
     renderWarnings();
     $('startbtn').disabled = !model.questions.length;
     if(!transient && shouldPersist()){
@@ -340,7 +326,7 @@ async function initCompose(hash){
         const list = loadSaved('gauge-saved');
         if(list[activeSaved]){
           list[activeSaved].src = text;
-          $('saveerror').textContent = storeSaved('gauge-saved', list) ? '' : 'Could not update this saved question set.';
+          $('saveerror').textContent = storeSaved('gauge-saved', list) ? '' : 'The saved question set did not update.';
         }
       }
     }
@@ -355,9 +341,9 @@ async function initCompose(hash){
     for(const el of document.querySelectorAll('#zoomctl, #copypng, .stage .action-disclosure, .stage .actions .method')) el.hidden = v !== 'reveal';
     $('viewparticipant').classList.toggle('on', v === 'participant');
     $('viewparticipant').setAttribute('aria-pressed', String(v === 'participant'));
-    $('viewhint').textContent = v === 'form' ? 'Select a question to edit its text. Use the type and unit controls to shape the answer.' :
-      v === 'participant' ? 'Try the participant form. These practice answers are not saved or sent to a session.' :
-      'Synthetic sample responses show how the reveal works.';
+    $('viewhint').textContent = v === 'form' ? 'Select a question to edit its text. Use the type and unit controls to change the answer.' :
+      v === 'participant' ? 'This is the participant form. Practice answers are not saved or sent.' :
+      'Sample responses show how the results look.';
     $('viewform').classList.toggle('on', v === 'form');
     $('viewreveal').classList.toggle('on', v === 'reveal');
     $('viewform').setAttribute('aria-pressed', String(v === 'form'));
@@ -400,7 +386,7 @@ async function initCompose(hash){
       onDelete: (m, i) => {
         if(!confirm('Delete saved question set “' + m.name + '”? This cannot be undone.')) return;
         const list = loadSaved('gauge-saved'); list.splice(i, 1);
-        if(!storeSaved('gauge-saved', list)){ $('saveerror').textContent = 'Could not delete this saved question set.'; return; }
+        if(!storeSaved('gauge-saved', list)){ $('saveerror').textContent = 'The saved question set was not deleted.'; return; }
         const next = savedSelectionAfterDelete(activeSaved, i);
         if(next.restoreCurrent){
           let current = ''; try{ current = localStorage.getItem('gauge-src') || ''; }catch(e){}
@@ -413,7 +399,7 @@ async function initCompose(hash){
       const text = editor.getText(); if(!parse(text).questions.length) return;
       const list = loadSaved('gauge-saved');
       list.push({name: displayTitle(parse(text), 'Question set ' + (list.length + 1)).slice(0, 28), src: text});
-      if(!storeSaved('gauge-saved', list)){ $('saveerror').textContent = 'Could not save this question set.'; return; }
+      if(!storeSaved('gauge-saved', list)){ $('saveerror').textContent = 'The question set was not saved.'; return; }
       activeSaved = list.length - 1; $('saveerror').textContent = ''; renderSaved();
       },
     });
@@ -424,7 +410,7 @@ async function initCompose(hash){
     const text = editor.getText(), list = loadSaved('gauge-saved');
     const name = displayTitle(parse(text), 'Imported question set').slice(0, 28);
     if(!storeSaved('gauge-saved', [...list, {name, src: text}])){
-      $('saveerror').textContent = 'Could not save this draft in this browser.'; return;
+      $('saveerror').textContent = 'This browser did not save the draft.'; return;
     }
     activeSaved = list.length;
     $('saveerror').textContent = '';
@@ -454,15 +440,15 @@ async function initCompose(hash){
     if(!model || !model.questions.length) return;
     const btn = $('startbtn');
     btn.disabled = true;
-    btn.textContent = 'Starting…';
+    btn.textContent = 'Starting';
     const id = randomHex(16), key = randomHex(16);
     const r = await relay.create(id, await sha256hex(key), model.names);
     if(!r.ok){
       btn.disabled = false;
       btn.textContent = 'Start session';
       $('starterr').textContent = (r.status === 429
-        ? 'The relay is rate-limiting session creation — wait a minute and try again.'
-        : "Couldn't reach the relay — no session was created. Solo preview still works; check your connection and try again.");
+        ? 'Too many sessions started. Wait 1 minute and try again.'
+        : 'The server did not respond. No session was created. The preview still works. Check your connection and try again.');
       $('starterr').hidden = false;
       return;
     }
@@ -487,7 +473,7 @@ async function initCompose(hash){
     }
     $('handoffstrip').hidden = false;
   }
-  mountRecentSave({getState:()=>({t:editor.getText(),e:ws.collapsed()?0:1}),note:'Questions only. Live rooms and responses aren’t saved.'});
+  mountRecentSave({getState:()=>({t:editor.getText(),e:ws.collapsed()?0:1}),note:'Questions only. The tool does not save live sessions or responses.'});
   if(hash) ws.restoreRail(hash.e);
   const workURL=new URL(location.href),workId=workURL.searchParams.get('work');
   if(workId){
@@ -495,7 +481,7 @@ async function initCompose(hash){
     if(!hash){
       const list=loadSaved('gauge-saved'),index=list.findIndex(item=>workToken(item)===workId);
       if(index>=0){activeSaved=index;text=list[index].src;renderSaved();}
-      else $('saveerror').textContent='That saved question set is no longer available here.';
+      else $('saveerror').textContent='This saved question set no longer exists.';
     }
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
@@ -506,7 +492,6 @@ async function initCompose(hash){
 
 /* ---------- mode routing ---------- */
 (async function boot(){
-  paintKicker($('kicker'), '12', "The room's honest odds");
   const hash = await readHashState();
   const mode = hash && hash.id ? (hash.key ? 'console' : 'participant') : 'compose';
   document.body.dataset.mode = mode;

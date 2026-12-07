@@ -29,7 +29,7 @@ import {wireExports} from '../../assets/exports.js';
 import {debounced} from '../../assets/schedule.js';
 import {trapPopoverFocus} from '../../assets/popover-focus.js';
 import {mountMotion} from '../../assets/motion.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {REVEAL} from './motion-spec.js';
 import {calloutOwnsFocus, findPlantTarget, calloutPosition} from './interaction.js';
 
@@ -124,13 +124,8 @@ async function boot(){
         if(!activeCallout && document.activeElement === document.body) fresh.focus();
       }, 0);
     }
-    /* metrics: the day's shape in three honest counts — the hours the engine
-       runs, the fleet the sliders describe, and the raw spread it trades. */
-    paintMetrics($('metrics'), preset ? PRESETS[preset].label : dayLabel(p), [
-      '24 hours',
-      p.fleetGW > 0 ? `${fmtGW(p.fleetGW)} GW × ${fmtGW(p.fleetH)} h fleet` : 'no storage fleet',
-      `raw spread £${Math.round(result.raw.spread)}`,
-    ]);
+    /* metrics row: the day label only. The sliders and the verdict already show the fleet and the spread. */
+    paintMetrics($('metrics'), preset ? PRESETS[preset].label : dayLabel(p), []);
     const v = buildDayVerdictParts(result, p);
     paintVerdict($('verdict'), v.line, v.fig);
     syncWarns();
@@ -161,7 +156,7 @@ async function boot(){
     warns.textContent = '';
     if(p.trough > p.peak){
       const li = document.createElement('li');
-      li.textContent = 'trough exceeds peak — day inverted';
+      li.textContent = 'The trough is above the peak. The day is inverted.';
       warns.appendChild(li);
     }
   }
@@ -212,7 +207,7 @@ async function boot(){
     /* Read-only callout: focus the named container for AT, but leave Tab free
        to continue through the page because this is not a modal dialog. */
     pop.setAttribute('role', 'group');
-    pop.setAttribute('aria-label', title.textContent + ' — ' + math.textContent);
+    pop.setAttribute('aria-label', title.textContent + ': ' + math.textContent);
     document.body.appendChild(pop);
     const pos = calloutPosition(rect, pop.getBoundingClientRect(), {width: innerWidth, height: innerHeight});
     pop.style.left = pos.x + 'px';
@@ -317,11 +312,11 @@ async function boot(){
     getSvg: getCompositeExport,
     getCopy: getCompositeExport,
     slug: () => 'intraday-day-stack',
-    labels: {copypng: 'Copy PNG — day + stack summary'},
+    labels: {copypng: 'Copy PNG of the day and stack'},
     descriptions: {
-      copypng: 'Copy PNG — day + stack summary',
-      dlpng: 'Download day + stack PNG — available within the raster limit',
-      dlsvg: 'Download day + stack SVG — exhaustive at any supported size',
+      copypng: 'Copy PNG of the day and stack',
+      dlpng: 'Download PNG of the day and stack. It is available within the raster limit.',
+      dlsvg: 'Download SVG of the day and stack. It has full detail at any supported size.',
     },
     getMarkdown: () => toMarkdown(result, p, shareLink(), presetNoteNow()),
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
@@ -339,12 +334,10 @@ async function boot(){
   }, 100);
   new ResizeObserver(onResize).observe(priceEl);
 
-  /* masthead + kicker: static page furniture, painted once (Swiss 6c). */
+  /* masthead: static page furniture, painted once (Swiss 6c). */
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E5', 'A battery’s trading day');
 wireCopyVerdict($('verdict'));
-  $('kicker').append(' · Ember series');
 
   refresh();
 }

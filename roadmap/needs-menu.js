@@ -39,10 +39,10 @@ export function needsChoices(model, item){
     const write = byKey ? it.key : it.title;
     let reason = '';
     if(!on){
-      if(byKey) reason = waitsOn(items, j, me) ? 'would make a loop: it already waits on this item' : '';
+      if(byKey) reason = waitsOn(items, j, me) ? 'makes a loop: it already waits on this item' : '';
       else if(titles.get(key(it.title)) > 1) reason = 'another item has this title: rename one first';
       else if(!needTitleOk(it.title)) reason = 'this title cannot be written inside a tag';
-      else if(waitsOn(items, j, me)) reason = 'would make a loop: it already waits on this item';
+      else if(waitsOn(items, j, me)) reason = 'makes a loop: it already waits on this item';
     }
     const dropRefs = (item.needs || []).find(n => n.index === j)?.refs || [];
     return {index: j, label: it.title, title: it.title, key: it.key || null, write, drop: dropRefs, sub, on, reason, search: key([it.title, it.lane, model.horizons[it.h]].join(' ')),

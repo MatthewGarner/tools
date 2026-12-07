@@ -19,7 +19,7 @@ test('M1: when BESS is marginal the verdict says its offer is the model\'s charg
     const {state: s, result} = state(world, null);
     assert.equal(result.marginalName, 'BESS');
     const v = R.buildVerdict(result, s);
-    assert.match(v, /clears at £47\/MWh — BESS is the marginal plant and sets the price\./);
+    assert.match(v, /clears at £47\/MWh\. BESS is the marginal plant and sets the price\./);
     assert.match(v, /Its offer is this model's assumed £40 charging cost ÷ 85% round-trip efficiency\./);
   }
 });

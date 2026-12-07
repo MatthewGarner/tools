@@ -29,7 +29,7 @@ test('assumptions map renders zones, cards, axes, verdict', () => {
   assert.ok(!/>Evidence</.test(svg), 'no sentence-case axis label left in the plane');
   assert.ok(svg.includes('data-raw="Evidence"'), 'the rewrite still carries the author’s own casing');
   assert.ok(svg.includes('data-edit="label"'));
-  assert.ok(svg.includes('sit in test first'));
+  assert.ok(svg.includes('is in test first'));
   assert.ok(!svg.includes('NaN'));
 });
 
@@ -277,23 +277,22 @@ test('crowded stack keeps direct claims while reserving distinct 44px menu plane
 
 /* ---------- Swiss 6b: metrics row + verdict block ---------- */
 
-test('metrics row: model title then readout.js counts, uppercase and letterspaced', () => {
+test('no counts row: the page shows none, so the export draws none', () => {
   const svg = run('preset: assumptions\ntitle: Lantern bets\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
-  assert.match(svg, /font-weight="500" letter-spacing="1\.8" fill="#667">3 OF 4 PLACED · 2 ZONES OCCUPIED · 2 FLAGGED</);
-  assert.match(svg, /letter-spacing="1\.8"/);
+  assert.doesNotMatch(svg, /\d OF \d PLACED|ZONES OCCUPIED/);
 });
 
 test('metrics row is gone without a title (the minimal header keeps its own shape)', () => {
   assert.doesNotMatch(run('preset: assumptions\nA @ 20,80'), /PLACED/);
 });
 
-test('verdict block: VERDICT kicker and one restrained shared key figure', () => {
+test('verdict block: no label above it and one restrained shared key figure', () => {
   const svg = run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
-  assert.match(svg, />VERDICT</);
+  assert.doesNotMatch(svg, />VERDICT</);
   assert.match(svg, /font-size="24" font-weight="700"/);
   assert.match(svg, /<tspan class="vfig" fill="#D62015">2 of 3<\/tspan>/,
     'the verdict may carry exactly one shared key figure, never decorative field chrome');
-  assert.match(svg, /assumptions sit in test first/);
+  assert.match(svg, /assumptions are in test first/);
 });
 
 test('the verdict flows below the field — a long verdict never overlaps its decision margin', () => {
@@ -338,7 +337,7 @@ test('narrow dense map becomes a source-order placement ledger', () => {
   const plane = svg.match(/data-plane="1"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)" height="([\d.]+)"/);
   assert.equal(+plane[2], 354);
   assert.match(svg, /data-map-layout="zone-atlas-phone"[^>]*data-narrow=""/);
-  assert.match(svg, /SOURCE ORDER · PLACEMENT AUDIT/);
+  assert.match(svg, /SOURCE ORDER · POSITIONS/);
 });
 
 test('the phone ledger is drawn at the width it has, so nothing is cut off at the right on a 360 or a 362 wide container', () => {
@@ -367,13 +366,14 @@ test('small maps across core presets retain direct labels', () => {
 
 /* ---------- `verdict:` on the artefact (2026-07-31) ---------- */
 test('verdict: off drops the band from the readout', () => {
-  const svg = run('verdict: off\npreset: assumptions\ntitle: T\nA @ 20,80\nB @ 70,60');
-  assert.ok(!svg.includes('VERDICT'));
+  const svg = run('verdict: off\npreset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
+  assert.ok(run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD').includes('class="vfig"'), 'the same map with no verdict key draws the verdict line');
+  assert.ok(!svg.includes('class="vfig"'));
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
 });
 
 test('verdict: <text> replaces the tool line, keeping the anatomy', () => {
   const svg = run('verdict: We test A before anything else\npreset: assumptions\ntitle: T\nA @ 20,80\nB @ 70,60');
-  assert.ok(svg.includes('VERDICT'));
+  assert.ok(!svg.includes('VERDICT'));
   assert.ok(svg.includes('We test A before anything else'));
 });

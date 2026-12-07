@@ -58,7 +58,7 @@ test('the verdicts print every NPV figure to the trio step', () => {
   const step = moneyStep([r.npv.p10, r.npv.p50, r.npv.p90]);
   const [a, b, c] = moneyTrio([r.npv.p10, r.npv.p50, r.npv.p90]);
   const v = verdictLines(r);
-  assert.equal(v.head, 'NPV P50 ' + b + ' — 80% range ' + a + ' to ' + c + '.');
+  assert.equal(v.head, 'NPV P50 ' + b + '. 80% range ' + a + ' to ' + c + '.');
   assert.ok(step >= 1000);
   const md = cashflowMarkdown(r, invest, 'URL');
   assert.ok(md.includes(v.head));
@@ -73,8 +73,8 @@ test('equity NPV P50 prints to the step of its own trio', () => {
 
 test('the method line says the run count and where the chart comes from', () => {
   const m = cashflowMethod(invest, 5, 40000, 10000);
-  assert.match(m, /40,000 seeded runs, chart from the first 10,000 · deterministic$/);
-  assert.doesNotMatch(cashflowMethod(invest, 5, 10000, 10000), /chart from/);
+  assert.match(m, /40,000 runs with a fixed seed\. The chart uses the first 10,000 runs\.$/);
+  assert.doesNotMatch(cashflowMethod(invest, 5, 10000, 10000), /The chart uses/);
 });
 
 /* ---------- the IRR root-finder ---------- */

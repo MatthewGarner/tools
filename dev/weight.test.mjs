@@ -108,15 +108,13 @@ const PAGES = {
      rather than nineteen times (the Swiss 6b precedent). --- */
   'explore/index.html': 90_000,
   'backup/index.html': 75_000,
-  /* home 42k -> 115k (2026-11-13, character-select front door): the page now carries all 46 tools as full cards
-     (art, kicker, name, description, three stats, Open link) so it reads as four plain lists without JS. Measured
-     +72.9k over the old 251.1k load: 35 more sketches 24.4k of the 70.8k markup (index 21.2k -> 70.8k), front-door.css
-     8.6k -> 18.1k, and the new front-door-device.js 13.7k. Trimmed first: the stat bars are CSS masks off a --n
-     variable (not three <i> each, -2.4k), roster thumbnails are cloned by the script rather than written (no markup). */
-  /* home 115k -> 145k (2026-11-14, critters): the 46 drawings are filled 160x100 characters instead of thin-line
-     120x44 diagrams: home/index.html 70.8k -> 101.1k (+30.3k, 10.4k -> 15.7k gzipped); the page load was 324.0k and is
-     now 354.5k against the 326k limit. Hoisting repeated stroke attributes into CSS would save about 4k; not done. */
-  'home/index.html': 145_000,
+  /* home 145k -> 55k and models 88k (2026-12-07, the front door split in two): `/` is seven pictured cards, a plain list and
+     a row of links, with no device script (actual 263.1k with the shared 211k of identity, recent-work and discovery code
+     the catalogue pages load; was 145k of its own when the one page carried all 46 tools). `/models/` takes the 24 model
+     cards, the device script and front-door.css (actual 265.3k; no recent-work code, so only the identity 180k is added).
+     Both are set to the actual plus about 3k so the tripwire trips. */
+  'home/index.html': 55_000,
+  'models/index.html': 88_000,
   /* fermi 120k -> 132k (2026-07-15, debt sizing / levered returns): debt.js
      (sculpt + co-fund + leverTrials), engine.js probit/distQuantile/irrOf, the
      financing card in render-cashflow.js, and the debt inputs in app.js. Eager

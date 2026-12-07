@@ -1,7 +1,7 @@
 // A fictional operating day. All grid flows are MW for a one-hour slot.
 // Stored energy is MWh. Policies only receive the declared public information.
 export const MODEL = Object.freeze({powerMW:4, capacityMWh:8, initialMWh:4, chargeEfficiency:.9, dischargeEfficiency:.9, slotHours:1, slots:6, startHour:12, wearPerMWh:2, terminalPerStoredMWh:45});
-export const POLICIES = Object.freeze({firm:{name:'Take firm revenue', description:'Accept every feasible offer. Charge at £45/MWh or below; export at £85/MWh or above; otherwise hold.'}, open:{name:'Wait for spot', description:'Decline every offer. Use exactly the same charge / export price rules.'}});
+export const POLICIES = Object.freeze({firm:{name:'Take firm revenue', description:'Accept every feasible offer. Charge at £45/MWh or below; export at £85/MWh or above; otherwise hold.'}, open:{name:'Wait for spot', description:'Decline every offer. Use the same charge and export price rules.'}});
 const EPS=1e-7;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function hour(slot){return `${MODEL.startHour+slot}:00`;}

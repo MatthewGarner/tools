@@ -9,9 +9,9 @@ import {markFigure} from '../assets/verdict-core.js';
 import {isCompleteRange, modeOf} from './register.js';
 
 const COLS = [
-  ['fact', 'Facts', 'What we actually know — verified, not hoped'],
-  ['assumption', 'Assumptions', 'Taken as true to move — but unverified'],
-  ['belief', 'Beliefs', 'What we think will happen — our hypotheses'],
+  ['fact', 'Facts', 'Known and verified'],
+  ['assumption', 'Assumptions', 'Accepted as true. Not verified.'],
+  ['belief', 'Beliefs', 'Expected outcomes. Not verified.'],
 ];
 const article = w => /^[aeiou]/i.test(w) ? 'an' : 'a';
 
@@ -26,7 +26,7 @@ export function renderBoard(doc, now = new Date(), promotingId = null){
       '<p class="bcolhint">' + hint + '</p>' +
       '<div class="bcards">' + cards + '</div>' +
       '<input class="badd" type="text" data-add-kind="' + kind + '" ' +
-        'placeholder="Add ' + article(kind) + ' ' + kind + ' — press Enter" aria-label="Add ' + article(kind) + ' ' + kind + '">' +
+        'placeholder="Add ' + article(kind) + ' ' + kind + '. Press Enter." aria-label="Add ' + article(kind) + ' ' + kind + '">' +
       '</section>';
   }).join('');
   const bv = boardVerdict(entries, modeOf(doc));
@@ -44,7 +44,7 @@ function verdictBlock({line, fig}){
   if(!line) return '';
   const runs = markFigure(line, fig).map(r =>
     r.fig ? '<span class="fig">' + esc(r.t) + '</span>' : esc(r.t)).join('');
-  return '<div class="verdict-block"><div class="vkick">Verdict</div>' +
+  return '<div class="verdict-block" role="group" aria-label="Verdict">' +
     '<p class="vline">' + runs + '</p></div>';
 }
 
@@ -58,7 +58,7 @@ function card(e, kind, promoting, success){
     return '<div class="bcard fact" data-id="' + e.id + '">' + head + '</div>';
   if(promoting){
     if(success) return '<div class="bcard promoting" data-id="' + e.id + '">' + head +
-      '<div class="promoteform"><p class="pfhint">What condition will we deliberately make true because this matters?</p>' +
+      '<div class="promoteform"><p class="pfhint">Which condition will the team deliberately make true?</p>' +
       '<div class="pfbtns"><button class="btn primary" data-promoteok="' + e.id + '">Add to success register</button><button class="btn" data-promotecancel="' + e.id + '">Cancel</button></div></div></div>';
     // p flips meaning: likelihood it BREAKS. Pre-fill from the inverse of the
     // confidence-it-holds range when it is complete and valid. Legacy partial
@@ -66,14 +66,14 @@ function card(e, kind, promoting, success){
     const pf = completeConf ? [100 - conf[1], 100 - conf[0]].sort((a, b) => a - b) : [null, null];
     return '<div class="bcard promoting" data-id="' + e.id + '">' + head +
       '<div class="promoteform">' +
-      '<p class="pfhint" aria-live="polite">If this is wrong: how likely, and what does it cost?</p>' +
+      '<p class="pfhint" aria-live="polite">Enter the likelihood that this is wrong and the cost if it is wrong.</p>' +
       '<span class="scin"><label>likelihood wrong</label>' +
       '<input type="number" min="0" max="100" data-promotep="lo" data-id="' + e.id + '" value="' + (pf[0] ?? '') + '" aria-label="Likelihood wrong low for ' + esc(e.text) + '">–' +
       '<input type="number" min="0" max="100" data-promotep="hi" data-id="' + e.id + '" value="' + (pf[1] ?? '') + '" aria-label="Likelihood wrong high for ' + esc(e.text) + '">%</span>' +
       '<span class="scin"><label>impact</label>' +
       '<input type="number" min="0" data-promoteimpact="lo" data-id="' + e.id + '" value="" aria-label="Impact low for ' + esc(e.text) + '">–' +
       '<input type="number" min="0" data-promoteimpact="hi" data-id="' + e.id + '" value="" aria-label="Impact high for ' + esc(e.text) + '"></span>' +
-      '<div class="pfbtns"><button class="btn primary" data-promoteok="' + e.id + '">Add to register</button>' +
+      '<div class="pfbtns"><button class="btn primary" data-promoteok="' + e.id + '">Add to risk register</button>' +
       '<button class="btn" data-promotecancel="' + e.id + '">Cancel</button></div>' +
       '</div></div>';
   }
@@ -81,7 +81,7 @@ function card(e, kind, promoting, success){
     '<span class="bconf"><label>confidence it holds</label>' +
     '<input type="number" min="0" max="100" data-conf="lo" data-id="' + e.id + '" value="' + (conf?.[0] ?? '') + '" aria-label="Confidence low for ' + esc(e.text) + '">–' +
     '<input type="number" min="0" max="100" data-conf="hi" data-id="' + e.id + '" value="' + (conf?.[1] ?? '') + '" aria-label="Confidence high for ' + esc(e.text) + '">%</span>' +
-    '<button class="btn bcpromote" data-promote="' + e.id + '">' + (success ? 'Add to success register →' : 'Promote to risk →') + '</button>' +
+    '<button class="btn bcpromote" data-promote="' + e.id + '">' + (success ? 'Add to success register →' : 'Add to risk register →') + '</button>' +
     '</div>';
 }
 
@@ -93,14 +93,14 @@ export function boardVerdict(entries, mode = 'risk'){
   const shaky = list.filter(e => e.kind === 'assumption' || e.kind === 'belief').length;
   const facts = list.filter(e => e.kind === 'fact').length;
   if(!shaky && !facts) return {
-    line: 'Empty board. Capture what you know, what you\'re assuming, and what you merely believe — then ' + (success ? 'add the conditions worth deliberately making true.' : 'promote the shaky ones that would hurt if wrong.'),
+    line: 'Empty board. Add what you know, what you assume and what you believe. Then ' + (success ? 'add the conditions to make true to the success register.' : 'add the ones that hurt if wrong to the risk register.'),
     fig: ''};   // no number, no red — a phrase is never the brand figure
   if(!shaky) return {
     line: facts + ' fact' + (facts === 1 ? '' : 's') +
-      ' and nothing taken on faith — either this plan is unusually certain, or the assumptions are still hiding.',
+      '. No assumptions or beliefs. Either the plan is certain, or the assumptions are not yet listed.',
     fig: String(facts)};
   return {
-    line: shaky + ' assumption' + (shaky === 1 ? '' : 's') + ' & belief' + (shaky === 1 ? '' : 's') +
-      ' on the board — ' + (success ? 'the ones worth deliberately making true belong in the success register. Add them.' : 'the ones that would hurt if wrong belong in the register. Promote them.'),
+    line: shaky + ' assumption' + (shaky === 1 ? '' : 's') + ' and belief' + (shaky === 1 ? '' : 's') +
+      '. ' + (success ? 'Add the ones to make true to the success register.' : 'Add the ones that hurt if wrong to the risk register.'),
     fig: String(shaky)};
 }

@@ -16,7 +16,7 @@ test('duel view: two cards, escaped labels, progress', () => {
 test('progress meter: exact denominator + honest note at n ≤ 7, estimate above it', () => {
   // 3 items ⇒ full round robin, budget 3. Nothing fought yet ⇒ 0%.
   const start = renderDuel({q: 'Q', items: ['A', 'B', 'C'], duels: []}, [0, 1]);
-  assert.match(start, /Duel 1 of 3 · every pair meets once/);
+  assert.match(start, /Duel 1 of 3 · each pair meets once/);
   assert.match(start, /0% complete/);
   assert.match(start, /class="pfill" style="width:0%"/);
   // two fought of three ⇒ 67%
@@ -26,8 +26,8 @@ test('progress meter: exact denominator + honest note at n ≤ 7, estimate above
   assert.match(mid, /width:67%/);
   // 10 items ⇒ budget is an estimate (~25), and the note must not claim a round robin
   const big = renderDuel({q: 'Q', items: Array.from({length: 10}, (_, i) => 'I' + i), duels: []}, [0, 1]);
-  assert.match(big, /Duel 1 of ~25 · the most informative pairs first/);
-  assert.ok(!big.includes('every pair meets once'));
+  assert.match(big, /Duel 1 of ~25 · the pairs with most information come first/);
+  assert.ok(!big.includes('each pair meets once'));
 });
 
 test('progress percentage never leaves 0–100 when the budget is overrun', () => {
@@ -41,15 +41,15 @@ test('progress percentage never leaves 0–100 when the budget is overrun', () =
 test('order list ranks with tie classes', () => {
   const h = renderOrder(st);                       // perfect loop → all score 0, all tied
   assert.equal((h.match(/class="[^"]*tie/g) || []).length, 3);
-  assert.match(h, /Neighbours compared/);
+  assert.match(h, /Compared/);
 });
 
 test('order list marks direct-neighbour evidence in words, not a legend', () => {
   const h = renderOrder({q: 'Q', items: ['A', 'B', 'C'], duels: [
     {a: 0, b: 1, w: 0}, {a: 1, b: 2, w: 1}, {a: 0, b: 2, w: 0},
   ]});
-  assert.equal((h.match(/Neighbours compared/g) || []).length, 3);
-  assert.ok(!h.includes('Needs direct comparison'));
+  assert.equal((h.match(/Compared/g) || []).length, 3);
+  assert.ok(!h.includes('Not compared'));
 });
 
 test('loop report: cycle text, tag buttons, synthesis after tagging', () => {
@@ -57,7 +57,9 @@ test('loop report: cycle text, tag buttons, synthesis after tagging', () => {
   assert.match(h1, /Alpha → Beta → Gamma → Alpha/);
   assert.equal((h1.match(/tagbtn/g) || []).length, 3);
   const tagged = {...st, duels: st.duels.map(x => ({...x, tag: 'cost'}))};
-  assert.match(renderLoops(tagged), /criteria pretending to be one/);
+  assert.match(renderLoops(tagged), /The 3 duels used 1 criterion\./);
+  const varied = {...st, duels: st.duels.map((x, i) => ({...x, tag: 'c' + i}))};
+  assert.match(renderLoops(varied), /Each of the 3 duels used a different criterion\./);
   assert.match(renderLoops(tagged), /on cost/);
 });
 
@@ -78,14 +80,14 @@ test('markdown carries order, loops and the live link', () => {
   const md = markdown(st, 'https://example.com/#x');
   assert.match(md, /Alpha/);
   assert.match(md, /loop/i);
-  assert.match(md, /No clean order/);
+  assert.match(md, /Loops/);
   assert.match(md, /neighbours compared/);
   assert.match(md, /example\.com/);
 });
 
 test('markdown calls a partial order provisional instead of exporting it as a settled list', () => {
   const md = markdown({q: 'What first?', items: ['A', 'B', 'C'], duels: [{a: 0, b: 1, w: 0}]});
-  assert.match(md, /The order is still provisional/);
-  assert.match(md, /## Current implied order/);
-  assert.match(md, /needs a direct comparison/);
+  assert.match(md, /The order is provisional/);
+  assert.match(md, /## Order/);
+  assert.match(md, /neighbours not compared/);
 });

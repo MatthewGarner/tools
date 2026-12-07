@@ -10,7 +10,7 @@ const draws = [{y: 1, steps: [1, 2]}];
 test('pourVerdict names the dominant input, over half the spread and not tied', () => {
   const v = pourVerdict({order: ['a', 'b'], draws}, null, {names: {a: 'alpha', b: 'beta'}, sens: sens(['b', .7], ['a', .3])});
   assert.equal(v.topName, 'b');
-  assert.match(v.text, /^Most of the spread is born at beta/);
+  assert.match(v.text, /^Most of the spread comes from beta/);
 });
 
 test('pourVerdict says no single input dominates when none is over half, or the top is tied', () => {

@@ -37,15 +37,15 @@ function hasOpeningRepair(decision){
 
 export function learningAgendaNextAction(decision){
   if(hasOpeningRepair(decision))
-    return 'Repair the opening condition before planning any learning move.';
-  if(decision.availability === 'moot') return 'No learning move is due while this question no longer applies.';
+    return 'Repair the opening condition before you plan a learning move.';
+  if(decision.availability === 'moot') return 'No learning move is due. This question no longer applies.';
   if(decision.availability === 'dormant') return 'Wait until this question opens.';
-  if(decision.effectiveAnswer) return 'No learning move is due while this answer remains current.';
+  if(decision.effectiveAnswer) return 'No learning move is due. This answer is current.';
   if(decision.repairEvidence?.length)
-    return 'Complete the missing or invalid decision fields before planning the evidence move.';
+    return 'Complete the missing or invalid decision fields before you plan the evidence move.';
   const contract = decision.learningContract || learningContract(decision);
   if(!contract.complete)
-    return `Author the learning contract: ${missingContractCopy(contract.missing)}.`;
+    return `Complete the learning contract: ${missingContractCopy(contract.missing)}.`;
   return contract.learn;
 }
 
@@ -65,7 +65,7 @@ function impactCopy(impact){
   ]);
   const empty = !direct.length && !shared.length && !downstream.length;
   return {direct, shared, downstream, empty,
-    summary:empty ? 'No authored work or downstream decisions depend on this yet.'
+    summary:empty ? 'No work or later decisions depend on this yet.'
       : [direct.length ? `${direct.length} direct` : '', shared.length ? `${shared.length} shared-condition` : '',
         downstream.length ? `${downstream.length} downstream` : ''].filter(Boolean).join(' · ')};
 }
@@ -82,7 +82,7 @@ function outcomeCopy(impact){
       decisions.length ? `${decisions.length} downstream ${decisions.length === 1 ? 'effect' : 'effects'}` : '']
       .filter(Boolean);
     return {work, decisions, empty, summary:empty
-      ? 'No modeled plan or downstream changes for this outcome.' : counts.join(' · ')};
+      ? 'No plan or later changes for this outcome.' : counts.join(' · ')};
   };
   return {yes:arm('yes'), no:arm('no')};
 }
@@ -102,18 +102,18 @@ function openingRepairEvidence(decision){
 
 function agendaState(projected, decision, contract){
   if(openingRepairEvidence(decision).length) return {kind:'not-ready',
-    sentence:'Opening condition needs repair — this question cannot be scheduled yet'};
+    sentence:'Opening condition needs repair. The question cannot open yet.'};
   const lifecycle = decisionCurrentState(projected, decision, []);
   if(decision.availability === 'moot' || decision.availability === 'dormant') return lifecycle;
   if(decision.effectiveAnswer) return lifecycle;
   if(decision.repairEvidence.length) return {kind:'not-ready',
-    sentence:'Unanswered — not ready; complete the evidence contract'};
+    sentence:'Unanswered. Not ready: complete the evidence contract.'};
   if(contract.required && !contract.complete){
     const prefix = decision.assumption?.inForce ? 'Still unanswered' : 'Unanswered';
-    return {kind:'not-ready', sentence:`${prefix} — learning contract not ready; ${missingContractCopy(contract.missing)}`};
+    return {kind:'not-ready', sentence:`${prefix}. Learning contract not ready: ${missingContractCopy(contract.missing)}.`};
   }
   if(decision.assumption?.inForce) return {kind:'assumption',
-    sentence:`Still unanswered — ${lifecycle.sentence.toLowerCase()}`};
+    sentence:`Still unanswered. ${lifecycle.sentence}`};
   return lifecycle;
 }
 
@@ -128,7 +128,7 @@ function agendaEntry(model, projected, decision){
   return {...decision, currentState, reach,
     reachSentence:reach
       ? `${reach} current work ${reach === 1 ? 'item changes' : 'items change'} between yes and no.`
-      : 'No current authored work changes between yes and no. This does not mean the question is unimportant.',
+      : 'No current work changes between yes and no.',
     learningContract:contract,
     learningMove:decision.learn || null,
     evidenceStandard:decision.enough || null,

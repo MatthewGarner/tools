@@ -52,7 +52,7 @@ test('unvalued: a leaf with no value says so in muted text and stays an edit tar
   assert.equal(next, '  Build in house: 40k');
   const m2 = parse(BARE.replace('  Build in house', next)), r2 = evaluate(m2);
   assert.equal(unvalued(m2), false);
-  assert.match(treeVerdictParts(m2, r2).line, /^Choose Build in house — expected value £40k/);
+  assert.match(treeVerdictParts(m2, r2).line, /^Choose Build in house: expected value £40k/);
 });
 
 test('unvalued: some leaves unvalued shows "no value" instead of £0 and recommends as before', () => {

@@ -20,7 +20,6 @@ import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/
 import './face-house.js';
 import {rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
@@ -78,7 +77,7 @@ Approach
 let model = null, results = null, lastSvg = '', hashTimer = null;
 function renderWarnings(error = ''){
   renderWarningList($('warns'), [...(model ? model.warnings : []), ...(results ? results.warnings : []),
-    ...(error ? ['the evaluation could not solve this tree (' + error + ') — the figures are the last that worked'] : [])]);
+    ...(error ? ['The tool could not evaluate this tree (' + error + '). The figures are from the last evaluation that worked.'] : [])]);
 }
 /* ---------- the evaluation, off the main thread (tree/sim-worker.js) ----------
    An edit paints at once from what is already known (the tree as edited, and the last evaluation carried onto the nodes that were
@@ -162,9 +161,8 @@ function drawPicture(){
   if(!model.root){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (lastText.trim()
-      ? 'No tree yet — add an indented option or two.'
-      : 'Start typing — or load an example.') + '</p>';
-    paintMetrics($('metrics'), '', []);
+      ? 'No tree yet. Add one or two indented options.'
+      : 'Enter text or load an example.') + '</p>';
     dismissFocus();
   } else {
     rebindFocus();   // I-5: re-resolve/dismiss the focused ref before ctx.hot is built (I-8 needs it fresh)
@@ -175,7 +173,6 @@ function drawPicture(){
       intent: width ? 'live-narrow' : 'live-wide', width,
       coarse: matchMedia('(pointer: coarse)').matches});
     keepFocus(pv, () => paint(svg, fromResult ? {} : REVEAL, {onSwap: reapplyActiveMark})); lastSvg = svg;
-    paintMetrics($('metrics'), model.title || 'Untitled tree', metricCounts());
     if(focus) resyncFocusUI();   // repaint the slider's own extent/value + clear any mid-drag classes
   }
   updateSeam();
@@ -337,7 +334,7 @@ function paintSlider(ext, value){
   exploreRange.step = isProb ? 0.001 : Math.max((ext.hi - ext.lo) / 500, 0.01);
   exploreRange.value = value;
   const noun = isProb ? 'odds' : 'payoff';
-  exploreLabel.textContent = focus.label + ' — ' + noun;
+  exploreLabel.textContent = focus.label + ': ' + noun;
   exploreRange.setAttribute('aria-label', focus.label + ' ' + noun);
   exploreRange.setAttribute('aria-valuetext', formatValueText(focus.kind, value));
   drawBand(ext);
@@ -703,7 +700,6 @@ provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({na
 /* The VERDICT lives INSIDE the artefact (tree/render.js draws it), so the page
    carries only the kicker and the metrics row — one verdict per page. Counts
    come from the parsed model + the same MC results the tree renders from. */
-paintKicker($('kicker'), '07', 'Choices priced before you make them');
 function countLeaves(node){
   return node.children.length === 0 ? 1 : node.children.reduce((a, c) => a + countLeaves(c), 0);
 }
@@ -749,7 +745,7 @@ wireExports({
 wirePrintArtefact({getSvg: () => lightTheme(printSvgString), fitOne: true});
 loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
   const line = $('exportstatus');
-  if(line){ line.textContent = 'The typeface could not load, so exports are unavailable. Reload the page to try again.'; line.hidden = false; }
+  if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
 
 /* ---------- theme change ---------- */

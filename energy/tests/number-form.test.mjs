@@ -19,7 +19,7 @@ for(const [tok, write] of Object.entries(TOKENS)) for(const [name, tpl] of RISK)
   test(`risk ${name} ${tok}: line not used, warning says what to write`, () => {
     const m = risk(R0 + tpl.replace('{T}', tok));
     assert.equal(m.structures.length, 0, 'the line must not be half-read: ' + JSON.stringify(m.structures[0]?.params));
-    assert.ok(m.warnings.some(w => w.startsWith('line 2:') && w.includes(tok + ' is not read; write ' + write.split(' ')[0])), m.warnings.join(' | '));
+    assert.ok(m.warnings.some(w => w.startsWith('line 2:') && w.includes(tok + ' is not a number that the tool reads. Write ' + write.split(' ')[0])), m.warnings.join(' | '));
   });
 }
 for(const [tok] of Object.entries(TOKENS)) for(const tpl of ['merchant: {T}..200', 'merchant: 10..{T}']){
@@ -27,17 +27,17 @@ for(const [tok] of Object.entries(TOKENS)) for(const tpl of ['merchant: {T}..200
   test(`risk ${tpl} ${tok}: the merchant line is not used and is not called missing`, () => {
     const m = risk(tpl.replace('{T}', tok) + '\nfloor: 90');
     assert.equal(m.merchant, null);
-    assert.ok(m.warnings.some(w => w.includes(tok + ' is not read')), m.warnings.join(' | '));
-    assert.ok(!m.warnings.some(w => /no merchant: line/.test(w)), 'a merchant line is there: ' + m.warnings.join(' | '));
+    assert.ok(m.warnings.some(w => w.includes(tok + ' is not a number that the tool reads')), m.warnings.join(' | '));
+    assert.ok(!m.warnings.some(w => /no merchant: line/i.test(w)), 'a merchant line is there: ' + m.warnings.join(' | '));
   });
 }
 test('risk: floor: 70 share 50%% names the doubled percent, not a stray "%"', () => {
   const m = risk(R0 + 'floor: 70 share 50%%');
-  assert.deepEqual(m.warnings.filter(w => /line 2/.test(w)).map(w => w.replace(/ — .*$/, '')), ['line 2: floor: 50%% is not read; write 50%, line not used']);
+  assert.deepEqual(m.warnings.filter(w => /line 2/.test(w)).map(w => w.replace(/ — .*$/, '')), ['line 2: floor: 50%% is not a number that the tool reads. Write 50%. The tool does not use this line']);
   assert.equal(risk(R0 + 'floor: 70 share 50%').structures[0].params.share, 0.5, 'the single percent reads');
 });
 test('risk: the no-merchant warning still appears when there really is no merchant line', () => {
-  assert.ok(risk('floor: 90').warnings.some(w => /no merchant: line/.test(w)));
+  assert.ok(risk('floor: 90').warnings.some(w => /no merchant: line/i.test(w)));
 });
 
 const CBASE = {battery: 'battery: 100MW / 200MWh', spread: 'spread: 30..80', charge: 'charge: 15..40', drift: 'drift: -4..0', rte: 'rte: 85..90',
@@ -60,7 +60,7 @@ for(const [tok, write] of Object.entries(TOKENS)) for(const [name, key, tpl] of 
     else if(field !== 'discount') assert.equal(m[field], null);
     else assert.deepEqual(m.discount, {lo: 0.08, hi: 0.08});
     if(tok === '5k') assert.ok(m.warnings.some(w => /unrecognised unit "k"|wants/.test(w)), 'k on a figure is refused by the unit rule: ' + m.warnings.join(' | '));
-    else assert.ok(m.warnings.some(w => w.includes(tok + ' is not read; write ' + write.split(' ')[0])), m.warnings.join(' | '));
+    else assert.ok(m.warnings.some(w => w.includes(tok + ' is not a number that the tool reads. Write ' + write.split(' ')[0])), m.warnings.join(' | '));
     assert.ok(!m.missing.includes(key), key + ' is on a line; it is unreadable, not missing');
     if(['battery', 'spread', 'rte', 'fade', 'calendar', 'cycles'].includes(key)) assert.ok(m.unreadable.includes(key), 'unreadable lists ' + key);
   });

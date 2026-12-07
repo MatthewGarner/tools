@@ -15,13 +15,14 @@ const keywordsOf = file => {
 
 test('cycles: the editor highlights exactly the keys the parser accepts', () => {
   assert.deepEqual(keywordsOf('../cycles/editor.js'), [...CYCLES_KEYS].sort());
-  for(const k of CYCLES_KEYS) assert.ok(!parseCycles(k + ': 1').warnings.some(w => /don.t know/.test(w)), k + ' is a key the parser knows');
+  for(const k of CYCLES_KEYS) assert.ok(!parseCycles(k + ': 1').warnings.some(w => /does not read/.test(w)), k + ' is a key the parser knows');
+  assert.ok(parseCycles('colour: 1').warnings.some(w => /does not read/.test(w)), 'a known-positive: an unknown key does warn');
 });
 
 test('risk: the editor highlights exactly the keys the parser accepts', () => {
   assert.deepEqual(keywordsOf('../risk/editor.js'), [...RISK_KEYS].sort());
-  for(const k of RISK_KEYS) assert.ok(!parseRisk(k + ': 1').warnings.some(w => /don.t know what this is/.test(w)), k + ' is a key the parser knows');
-  assert.ok(parseRisk('colour: 1').warnings.some(w => /don.t know what this is/.test(w)));
+  for(const k of RISK_KEYS) assert.ok(!parseRisk(k + ': 1').warnings.some(w => /does not read this line/.test(w)), k + ' is a key the parser knows');
+  assert.ok(parseRisk('colour: 1').warnings.some(w => /does not read this line/.test(w)));
 });
 
 /* The unit words a Cycles line may carry. Each line must be one the parser accepts as written (no unit warning), and every
@@ -57,7 +58,7 @@ test('cycles: every unit word the parser reads is coloured by the editor', () =>
   for(const [line, words] of UNIT_LINES){
     const key = line.split(':')[0];
     const doc = base.filter(l => !l.startsWith(key + ':')).concat(line, key === 'warranty' ? 'cycles: 1.5/day' : []).filter((l, i, a) => !(key === 'warranty' && l === 'cycles: 6000 over 15yr' && a.includes('cycles: 1.5/day'))).join('\n');
-    assert.ok(!parseCycles(doc).warnings.some(w => /unrecognised unit|wants/.test(w)), line + ' is read as written: ' + parseCycles(doc).warnings.join(' | '));
+    assert.ok(!parseCycles(doc).warnings.some(w => /unrecognised unit|must be like/.test(w)), line + ' is read as written: ' + parseCycles(doc).warnings.join(' | '));
     for(const w of words) assert.ok(atomMatcher.test(w), '"' + w + '" in "' + line + '" is coloured');
   }
   assert.ok(!atomMatcher.test('banana'));

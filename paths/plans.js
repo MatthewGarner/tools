@@ -35,13 +35,8 @@ function enumerableDecisions(model, today, current){
   return {decisions:enumerable, refusedCount:null};
 }
 
-function countWord(n){
-  const words = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
-  return words[n] || String(n);
-}
-
 export function refusalReason(count){
-  return `${countWord(count)} open questions would make ${2 ** count} combinations of answers. Answer one, or use the Tree view.`;
+  return `${count} open questions make ${2 ** count} combinations of answers. Answer one question, or use the Tree view.`;
 }
 
 export function equivalenceSignature(items){
@@ -78,8 +73,8 @@ function labelsFor(decisions, projected, current){
   return decisions.map(decision => {
     const state = projected.decisionByName[decision.key];
     return state.availability === 'active' && state.effectiveAnswer
-      ? `${displayName(decision)} — ${answerLabel(state, current, decision.key)}`
-      : `${displayName(decision)} — Not open yet`;
+      ? `${displayName(decision)}: ${answerLabel(state, current, decision.key)}`
+      : `${displayName(decision)}: Not open yet`;
   });
 }
 
@@ -90,9 +85,9 @@ function labelsFor(decisions, projected, current){
 export function contextualLabelsFor(decisions, projected, current){
   return decisions.map(decision => {
     const state = projected.decisionByName[decision.key];
-    if(state?.availability !== 'active') return `${displayName(decision)} — Not open yet`;
-    if(state.effectiveAnswer) return `${displayName(decision)} — ${answerLabel(state, current, decision.key)}`;
-    return `${displayName(decision)} — Not open yet`;
+    if(state?.availability !== 'active') return `${displayName(decision)}: Not open yet`;
+    if(state.effectiveAnswer) return `${displayName(decision)}: ${answerLabel(state, current, decision.key)}`;
+    return `${displayName(decision)}: Not open yet`;
   });
 }
 

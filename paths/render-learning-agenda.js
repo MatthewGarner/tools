@@ -8,7 +8,7 @@ import {SANS, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const MIN_READABLE_SCALE = 0.9;
-const RESULT_BASIS = 'Result changes are computed from current Paths conditions at the evaluated date; not a delivery commitment.';
+const RESULT_BASIS = 'The changes follow from the current conditions on the evaluation date. They are not a delivery commitment.';
 
 const nameOf = decision => displayName(decision);
 
@@ -39,17 +39,17 @@ function rootRole(ctx){
 
 function dossierHead(agenda, selected){
   const verdict = verdictOf(agenda);
-  const counts = `${agenda.assumptions.length} working on an assumption, ${agenda.active.length} to do next, ` +
+  const counts = `${agenda.assumptions.length} working to an assumption, ${agenda.active.length} to do next, ` +
     `${agenda.blocked.length} blocked, ${agenda.notReady.length} not ready, ` +
-    `${agenda.settled.length} settled or no longer applicable`;
+    `${agenda.settled.length} settled or not applicable`;
   const stopless = value => String(value || '').replace(/[.!?]+$/, '');
   const selection = !selected ? '' : ` Selected decision ${nameOf(selected)}. ` +
     `Current state: ${selected.currentState?.sentence || 'State unavailable'}. ` +
-    `Learning move: ${stopless(selected.learningMove || 'not authored')}. ` +
-    `Evidence sufficient when: ${stopless(selected.evidenceStandard || 'not authored')}. ` +
-    `If yes: ${stopless(selected.outcomes?.yes?.summary || 'No modeled plan or downstream changes for this outcome')}. ` +
-    `If no: ${stopless(selected.outcomes?.no?.summary || 'No modeled plan or downstream changes for this outcome')}.`;
-  return `<title id="paths-agenda-name">${esc(`${agenda.title || UNTITLED} — Learning agenda`)}</title>` +
+    `Learning move: ${stopless(selected.learningMove || 'not written')}. ` +
+    `Enough to decide: ${stopless(selected.evidenceStandard || 'not written')}. ` +
+    `If yes: ${stopless(selected.outcomes?.yes?.summary || 'No plan or later changes for this outcome')}. ` +
+    `If no: ${stopless(selected.outcomes?.no?.summary || 'No plan or later changes for this outcome')}.`;
+  return `<title id="paths-agenda-name">${esc(`${agenda.title || UNTITLED}: Learning agenda`)}</title>` +
     `<desc id="paths-agenda-description">${esc(`${verdict ? `Verdict: ${verdict.replace(/[.!?]+$/, '')}. ` : ''}${counts}. ${RESULT_BASIS}${selection}`)}</desc>`;
 }
 
@@ -63,10 +63,10 @@ function dossierGroup(entry){
 }
 
 function dossierGroupLabel(group, entry){
-  if(group === 'assumption') return 'WORKING ON AN ASSUMPTION';
+  if(group === 'assumption') return 'WORKING TO AN ASSUMPTION';
   if(group === 'blocked') return 'BLOCKED LEARNING';
   if(group === 'not-ready') return 'NOT READY';
-  if(group === 'settled') return 'SETTLED / NO LONGER APPLICABLE';
+  if(group === 'settled') return 'SETTLED / NO LONGER APPLIES';
   return entry.overdue ? 'OVERDUE' : 'DO NEXT';
 }
 
@@ -96,7 +96,7 @@ function dossierField(label, value, width, measure, narrow, {strong = false, ton
 
 function missingContract(entry, field){
   if(!(entry.learningContract?.missing || []).includes(field)) return null;
-  return `Not authored — add "${field}:" to make this learning contract ready.`;
+  return `Not written. Add "${field}:" to complete the learning contract.`;
 }
 
 function dossierCurrent(entry, width, measure, narrow){
@@ -106,19 +106,19 @@ function dossierCurrent(entry, width, measure, narrow){
   if(entry.nextAction && (!entry.learningMove || dossierGroup(entry) === 'blocked' || dossierGroup(entry) === 'settled'))
     out.push(dossierField('NEXT ACTION', entry.nextAction, width, measure, narrow,
       {strong:entry.currentState?.kind === 'not-ready', tone:entry.currentState?.kind === 'not-ready' ? 'repair' : 'normal'}));
-  for(const reason of entry.hygiene || []) out.push(dossierField('MODEL HYGIENE', reason.sentence, width,
+  for(const reason of entry.hygiene || []) out.push(dossierField('MODEL CHECK', reason.sentence, width,
     measure, narrow, {tone:'repair'}));
   return out;
 }
 
 function dossierContract(entry, width, measure, narrow){
-  const move = entry.learningMove || missingContract(entry, 'learn') || 'Not authored — no move is currently required.';
+  const move = entry.learningMove || missingContract(entry, 'learn') || 'No move is required now.';
   const enough = entry.evidenceStandard || missingContract(entry, 'enough') ||
-    'Not authored — no evidence threshold is currently required.';
+    'No evidence threshold is required now.';
   return [
     dossierField('LEARNING MOVE', move, width, measure, narrow,
       {strong:true, tone:entry.learningMove ? 'accent' : entry.learningContract?.required ? 'repair' : 'normal'}),
-    dossierField('ENOUGH EVIDENCE', enough, width, measure, narrow,
+    dossierField('ENOUGH TO DECIDE', enough, width, measure, narrow,
       {strong:true, tone:entry.evidenceStandard ? 'accent' : entry.learningContract?.required ? 'repair' : 'normal'}),
     dossierField('OWNER · ANSWER BY', `${entry.owner || 'Needs repair'} · ${entry.answerBy || 'Needs repair'}`,
       width, measure, narrow),
@@ -137,8 +137,8 @@ function dossierOutcomes(entry, direction, width, measure, narrow){
   }
   for(const decision of arm.decisions || []) rows.push(dossierField(`DOWNSTREAM · ${decision.question}`,
     decision.effect, width, measure, narrow));
-  if(!rows.length) rows.push(dossierField('NO MODELED EFFECT',
-    'No modeled plan or downstream changes for this outcome.', width, measure, narrow));
+  if(!rows.length) rows.push(dossierField('NO EFFECT IN THE MODEL',
+    'No plan or later changes for this outcome.', width, measure, narrow));
   return rows;
 }
 
@@ -278,7 +278,7 @@ function registerCell(label, value, width, measure, narrow, strong = false){
 function registerNextAction(entry){
   const primary = entry.nextAction || entry.learningMove || '—';
   const authored = entry.learningMove && entry.learningMove !== primary
-    ? ` Authored learning move: ${entry.learningMove}` : '';
+    ? ` Learning move: ${entry.learningMove}` : '';
   const repair = (entry.hygiene || []).map(reason => reason.sentence).filter(Boolean).join(' ');
   return `${primary}${authored}${repair ? ` ${repair}` : ''}`;
 }
@@ -290,7 +290,7 @@ function registerLayout(entry, width, measure, narrow){
       registerCell('DECISION', questionFragment(entry), inner, measure, true, true),
       registerCell('CURRENT STATE', entry.currentState?.sentence || 'State unavailable', inner, measure, true),
       registerCell('NEXT ACTION', registerNextAction(entry), inner, measure, true),
-      registerCell('ENOUGH EVIDENCE', entry.evidenceStandard || 'Not authored', inner, measure, true),
+      registerCell('ENOUGH TO DECIDE', entry.evidenceStandard || 'Not written', inner, measure, true),
     ];
     return {inset, fields, height:inset + fields.reduce((sum, field) => sum + field.height + 8, 0)};
   }
@@ -300,7 +300,7 @@ function registerLayout(entry, width, measure, narrow){
     registerCell('DECISION', questionFragment(entry), widths[0], measure, false, true),
     registerCell('CURRENT STATE', entry.currentState?.sentence || 'State unavailable', widths[1], measure, false),
     registerCell('NEXT ACTION', registerNextAction(entry), widths[2], measure, false),
-    registerCell('ENOUGH EVIDENCE', entry.evidenceStandard || 'Not authored', widths[3], measure, false),
+    registerCell('ENOUGH TO DECIDE', entry.evidenceStandard || 'Not written', widths[3], measure, false),
   ];
   return {inset, gap, widths, fields, height:Math.max(64, inset * 2 + Math.max(...fields.map(field => field.height)))};
 }
@@ -310,7 +310,7 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
   let svg = `<g data-kind="agenda-entry" data-detail="compact-register" data-group="${group}" ` +
     `data-decision-key="${esc(entry.key)}" data-current-state="${esc(entry.currentState?.kind || 'unknown')}" ` +
     `data-selected="${selected}"${interactive ? dossierAttrs(entry, selected) : ''}>` +
-    `<title>${esc(`${entry.question || nameOf(entry)} — ${entry.currentState?.sentence || 'State unavailable'}`)}</title>` +
+    `<title>${esc(`${entry.question || nameOf(entry)}${/[?.!]$/.test(entry.question || '') ? ' ' : ': '}${entry.currentState?.sentence || 'State unavailable'}`)}</title>` +
     rect(x, y, width, L.height, C.surface, {stroke:C.border, sw:1});
   if(narrow){
     let cursor = y + L.inset;
@@ -369,11 +369,11 @@ function dossierHeader(agenda, x, y, width, C, measure, narrow){
   if(evaluated || (agenda.today && !agenda.date)) svg += txt(x + width, y + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 8, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
   if(verdictLines){
-    svg += txt(x, ty + 8, 'VERDICT', 8, C.muted, {weight:800, tracking:0.8}); ty += 27;
+    ty += 11;
     for(const value of verdictLines.lines){ svg += txt(x, ty, value, 12, C.ink, {weight:600}); ty += 15; }
   }
   ty += 12;
-  svg += txt(x, ty, 'Moves run in parallel; attention is triage, not a sequence.', 10, C.muted, {weight:600}); ty += 17;
+  svg += txt(x, ty, 'Moves run in parallel. They are not a sequence.', 10, C.muted, {weight:600}); ty += 17;
   const basisLines = wrapped(RESULT_BASIS, width, measure, `600 9px ${SANS}`);
   for(const value of basisLines){ svg += txt(x, ty, value, 9, C.muted, {weight:600}); ty += 13; }
   svg += line(x, ty, x + width, ty, C.border, 1) + '</g>';
@@ -390,11 +390,11 @@ function renderDossierAgenda(agenda, ctx, narrow){
   const roster = parallelRoster(agenda, pad, 0, contentWidth, C, measure, narrow, selectedKey, !!ctx?.interactive);
   const focusHeight = selected && !narrow ? dossierFocus(selected, pad, 0, contentWidth, C, measure, false).height : 0;
   const sections = [
-    {group:'assumption', label:'Working on an assumption', note:'Still unanswered; test the temporary direction before it hardens.', entries:agenda.assumptions || []},
-    {group:'active', label:'Do next', note:'Open learning contracts. They can progress in parallel.', entries:agenda.active || []},
-    {group:'blocked', label:'Blocked learning', note:'These questions are not open until their written conditions hold.', entries:agenda.blocked || []},
-    {group:'not-ready', label:'Not ready', note:'Author the exact missing parts before treating these as learning moves.', entries:agenda.notReady || []},
-    {group:'settled', label:'Settled / no longer applicable', note:'Answered or moot decisions retained as decision history.', entries:agenda.settled || []},
+    {group:'assumption', label:'Working to an assumption', note:'Still unanswered. Test the assumed direction.', entries:agenda.assumptions || []},
+    {group:'active', label:'Do next', note:'Open learning contracts. Work on them in parallel.', entries:agenda.active || []},
+    {group:'blocked', label:'Blocked learning', note:'These questions do not open until their conditions are met.', entries:agenda.blocked || []},
+    {group:'not-ready', label:'Not ready', note:'Add the missing parts before you treat these as learning moves.', entries:agenda.notReady || []},
+    {group:'settled', label:'Settled / no longer applies', note:'Answered decisions and decisions that no longer apply. They stay as history.', entries:agenda.settled || []},
   ];
   const sectionHeights = sections.map(section => {
     const entries = section.entries.filter(entry => entry.key !== selectedKey || narrow && !selectedInRoster);
@@ -446,22 +446,22 @@ export function renderLearningAgendaReceipt(agenda, ctx = {}){
   const width = Math.max(620, Number(ctx?.width) || 760), pad = 32, inner = width - pad * 2;
   const headingLines = wrapped(agenda.title || UNTITLED, inner - 150, measure, `700 22px ${SANS}`);
   const heading = {lines:headingLines.length ? headingLines : [UNTITLED], lineHeight:28, height:Math.max(1, headingLines.length) * 28};
-  const introLines = wrapped('Scoped receipt for one selected decision. The full Learning Agenda remains the complete artefact.',
+  const introLines = wrapped('Receipt for one decision. The full learning agenda has all decisions.',
     inner, measure, `600 10px ${SANS}`);
   const basisLines = wrapped(RESULT_BASIS, inner, measure, `600 9px ${SANS}`);
   const headerHeight = 34 + heading.height + 12 + introLines.length * 14 + 8 + basisLines.length * 13 + 18;
   const body = dossierBody(entry, pad, pad + headerHeight, inner, C, measure, false, true);
   const total = pad + headerHeight + body.height + pad - 36;   // the dossier's own trailing inset is not ink
   const title = `${entry.question || nameOf(entry)} — selected decision receipt`;
-  const description = `Scoped selected-decision receipt. Current state: ${entry.currentState?.sentence || 'State unavailable'}. ` +
-    `Learning move: ${entry.learningMove || 'not authored'}. Evidence sufficient when: ${entry.evidenceStandard || 'not authored'}. ${RESULT_BASIS}`;
+  const description = `Receipt for one decision. Current state: ${entry.currentState?.sentence || 'State unavailable'}. ` +
+    `Learning move: ${entry.learningMove || 'not written'}. Enough to decide: ${entry.evidenceStandard || 'not written'}. ${RESULT_BASIS}`;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${total}" viewBox="0 0 ${width} ${total}" ` +
     `font-family="${SANS}" role="img" aria-labelledby="paths-agenda-receipt-name paths-agenda-receipt-description" ` +
     `data-kind="learning-agenda-receipt" data-scope="selected-decision">` +
     `<title id="paths-agenda-receipt-name">${esc(title)}</title>` +
     `<desc id="paths-agenda-receipt-description">${esc(description)}</desc>` + rect(0, 0, width, total, C.bg);
   let y = pad;
-  svg += txt(pad, y + 9, 'DECISION RECEIPT · SCOPED TO ONE DECISION', 9, C.accentInk, {weight:800, tracking:1.1}); y += 34;
+  svg += txt(pad, y + 9, 'DECISION RECEIPT · ONE DECISION', 9, C.accentInk, {weight:800, tracking:1.1}); y += 34;
   if(agenda.today) svg += txt(width - pad, pad + 9, `EVALUATED ${agenda.today}`, 8, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
   for(const value of heading.lines){ svg += txt(pad, y, value, 22, C.ink, {weight:700}); y += heading.lineHeight; }

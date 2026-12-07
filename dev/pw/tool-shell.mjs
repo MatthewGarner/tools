@@ -40,7 +40,7 @@ const menuNames = e => [
   'Your work…', 'Save a copy…',
   ...(e.templates ? ['Save as template…'] : []),
   ...e.items.map(item => item.label),
-  'Backup & restore',
+  'Backup and restore',
 ];
 
 /* Per page: make the model distinctly "one" or "two", and read which it is. */
@@ -345,7 +345,7 @@ for(const dir of SHELLS){
       await sp.waitForTimeout(250);
       const geo = await sp.evaluate(() => { const m = document.querySelector('[data-shell-file] .tool-menu').getBoundingClientRect(); return {bottom: Math.round(m.bottom), top: Math.round(m.top)}; });
       ok(geo.bottom <= 568, `${dir}: at 320x568 the open File menu with Examples expanded ends inside the viewport (bottom ${geo.bottom}px)`);
-      const last = sp.locator('[data-shell-file] .tool-menu').getByRole('link', {name: 'Backup & restore'});
+      const last = sp.locator('[data-shell-file] .tool-menu').getByRole('link', {name: 'Backup and restore'});
       await last.scrollIntoViewIfNeeded();
       const reach = await sp.evaluate(() => { const m = document.querySelector('[data-shell-file] .tool-menu').getBoundingClientRect(), l = document.querySelector('[data-shell-file] [data-act=backup]').getBoundingClientRect(); return l.bottom <= m.bottom + 1 && l.top >= m.top - 1 && l.bottom <= innerHeight; });
       ok(reach, `${dir}: the last File item can be scrolled into view inside the menu at 320x568`);
@@ -578,14 +578,14 @@ for(const dir of SHELLS){
     const where = `${dir} @${vp}`;
     const anatomy = await page.evaluate(() => {
       const header = document.querySelector('[data-tool-header]'), r = el => el.getBoundingClientRect();
-      const kicker = header.querySelector('.kicker'), h1 = header.querySelector('h1'), row = header.querySelector('.tool-titlerow');
-      return {header: r(header).height, kicker: r(kicker).height, row: r(row).height, h1: getComputedStyle(h1).fontSize, h1Text: h1.textContent,
-        kickerText: kicker.textContent.trim(), crumb: !!header.querySelector('.crumb'), tagline: !!header.querySelector('.tagline')};
+      const h1 = header.querySelector('h1'), row = header.querySelector('.tool-titlerow');
+      return {header: r(header).height, kickers: header.querySelectorAll('.kicker').length, row: r(row).height, h1: getComputedStyle(h1).fontSize, h1Text: h1.textContent,
+        crumb: !!header.querySelector('.crumb'), tagline: !!header.querySelector('.tagline')};
     });
-    ok(anatomy.header === 96 && anatomy.row === 48 && anatomy.kicker === 20, `${where}: header 96px = kicker 20 + title row 48 + 16 above + 12 below (got ${anatomy.header}/${anatomy.kicker}/${anatomy.row})`);
+    ok(anatomy.header === 76 && anatomy.row === 48, `${where}: header 76px = title row 48 + 16 above + 12 below (got ${anatomy.header}/${anatomy.row})`);
     ok(anatomy.h1 === (vp === 'phone' ? '28px' : '32px'), `${where}: h1 is ${vp === 'phone' ? 28 : 32}px (got ${anatomy.h1})`);
     ok(anatomy.h1Text === entry.name, `${where}: h1 reads the manifest name ${JSON.stringify(entry.name)} (got ${JSON.stringify(anatomy.h1Text)})`);
-    ok(anatomy.kickerText.length > 0 && !anatomy.crumb && !anatomy.tagline, `${where}: header holds the kicker and title row only (kicker ${JSON.stringify(anatomy.kickerText.slice(0, 24))}…)`);
+    ok(anatomy.kickers === 0 && !anatomy.crumb && !anatomy.tagline, `${where}: header holds the title row only, with no kicker line (${anatomy.kickers} kickers)`);
     const summary = page.locator('[data-shell-file] summary'), share = page.locator('[data-act=share]');
     const sBox = await summary.boundingBox(), shBox = await share.boundingBox();
     ok(sBox.height >= 44 && shBox.height >= 44, `${where}: File and Share are at least 44px tall (${Math.round(sBox.height)}/${Math.round(shBox.height)})`);
@@ -612,9 +612,9 @@ for(const dir of SHELLS){
     await page.keyboard.press('Escape');
     ok(!(await menu.isVisible()) && await summary.evaluate(el => document.activeElement === el), `${where}: Escape closes File and returns focus to its summary`);
 
-    /* an outside tap closes it: the kicker is above the menu and does nothing */
+    /* an outside tap closes it: the title is left of the menu and does nothing */
     await tap(summary); await menu.waitFor({state: 'visible'});
-    const k = await box(page, '[data-tool-header] .kicker');
+    const k = await box(page, '[data-tool-header] h1');
     if(vp === 'phone') await page.touchscreen.tap(k.x + 20, k.y + k.height / 2); else await page.mouse.click(k.x + 20, k.y + k.height / 2);
     ok(!(await menu.isVisible()), `${where}: tapping outside closes File`);
     const closed = await geometry(page);
@@ -650,7 +650,7 @@ for(const dir of SHELLS){
     const second = await page.evaluate(() => document.activeElement.textContent.trim());
     ok(first === names[0] && second === names[1], `${dir}: Enter opens File on its first item and ArrowDown moves to the next (${first} -> ${second}, want ${names[0]} -> ${names[1]})`);
     await page.keyboard.press('End');
-    ok(await page.evaluate(() => document.activeElement.textContent.trim() === 'Backup & restore' && document.activeElement.tagName === 'A'), `${dir}: End lands on Backup & restore`);
+    ok(await page.evaluate(() => document.activeElement.textContent.trim() === 'Backup and restore' && document.activeElement.tagName === 'A'), `${dir}: End lands on Backup and restore`);
     const at = () => page.evaluate(() => document.activeElement.textContent.trim());
     await page.keyboard.press('ArrowDown');
     const wrapped = await at();
@@ -658,7 +658,7 @@ for(const dir of SHELLS){
     const back = await at();
     await page.keyboard.press('Home');
     const home = await at();
-    ok(wrapped === names[0] && back === 'Backup & restore' && home === names[0], `${dir}: ArrowDown wraps to ${names[0]}, ArrowUp reaches Backup & restore, Home returns to ${names[0]} (got ${wrapped} / ${back} / ${home})`);
+    ok(wrapped === names[0] && back === 'Backup and restore' && home === names[0], `${dir}: ArrowDown wraps to ${names[0]}, ArrowUp reaches Backup and restore, Home returns to ${names[0]} (got ${wrapped} / ${back} / ${home})`);
     await page.keyboard.press('End');
     /* Tab is not a trap: it walks on to the link, then out to Share, closing the menu */
     for(let i = 0; i < 4 && await menu.isVisible(); i++) await page.keyboard.press('Tab');
@@ -941,7 +941,7 @@ for(const dir of SHELLS){
     const d = page.getByRole('dialog', {name: 'Your work in ' + entry.name}); await d.waitFor();
     const text = await d.textContent(), clear = entry.new ? 'Use blank as default' : 'Clear default';
     ok(text.includes('The default template is unavailable. Choose another default in Your work, or start blank.') && !text.includes('in Templates'), `${dir}: a default that points at a missing template says so, in Your work's words`);
-    ok(text.includes('1 unreadable template kept for recovery. Export a browser backup before replacing any data.'), `${dir}: Your work reports unreadable templates`);
+    ok(text.includes('1 unreadable template kept for recovery. Export a browser backup before you replace any data.'), `${dir}: Your work reports unreadable templates`);
     await d.getByRole('button', {name: clear, exact: true}).click();
     ok(await until(() => page.evaluate(({dir}) => localStorage.getItem('mg:template-default:v1:tools:' + dir) === null, {dir})) && !(await d.textContent()).includes('unavailable'), `${dir}: ${clear} clears a default that points nowhere, with no templates listed`);
     await context.close();
@@ -973,7 +973,7 @@ for(const dir of SHELLS){
     await fileItem(page, 'Save a copy…');
     const dlg = page.locator('.recent-dialog'); await dlg.waitFor();
     await dlg.getByRole('button', {name: 'Save copy', exact: true}).click();
-    ok((await dlg.getByRole('alert').textContent()).includes('Remove one in Your work before saving another.'), `${dir}: the 20-copy limit tells you to remove one in Your work`);
+    ok((await dlg.getByRole('alert').textContent()).includes('Remove one in Your work before you save another.'), `${dir}: the 20-copy limit tells you to remove one in Your work`);
     await context.close();
   }
 
@@ -1002,7 +1002,7 @@ for(const dir of SHELLS){
       const first = await page.evaluate(() => document.activeElement.textContent.trim());
       await page.keyboard.press('ArrowDown');
       const next = await page.evaluate(() => document.activeElement.textContent.trim());
-      ok(first === 'Your work…' && next === 'Backup & restore', `${dir} (${label}): arrow keys skip disabled items (${first} -> ${next})`);
+      ok(first === 'Your work…' && next === 'Backup and restore', `${dir} (${label}): arrow keys skip disabled items (${first} -> ${next})`);
     }
     await context.close();
   }
@@ -1162,7 +1162,7 @@ if(!scope.focused && MODE === 'core'){
   const fixture = script => `<!doctype html><html lang="en" data-mg-section="tools"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/assets/identity/theme-init.js"></script><link rel="stylesheet" href="/assets/identity/identity.css"><link rel="stylesheet" href="/assets/identity-tools.css">
 <link rel="stylesheet" href="/assets/tool-shell.css"><script type="module" src="/assets/tool-shell.js"></script></head>
-<body class="mg-site"><div class="wrap"><header data-tool-header data-shell><p class="kicker">Fixture</p>${shellRegion('why', entry)}</header>
+<body class="mg-site"><div class="wrap"><header data-tool-header data-shell>${shellRegion('why', entry)}</header>
 <main id="main"><p id="log"></p>
 <script type="module">
 import {offer as provide} from '/assets/recent-ui.js';
@@ -1214,8 +1214,8 @@ window.supply = () => provide({items: {'fixture-item': () => log('item')}});`).r
   }
   /* the Your work panel is lazy: failing to load it and the panel itself throwing are different messages */
   for(const [label, mode, want] of [
-    ['the module cannot be fetched', 'abort', 'Could not load that. Reload and try again.'],
-    ['the panel throws while opening', 'throw', 'Something went wrong opening that.'],
+    ['the module cannot be fetched', 'abort', 'The tool cannot load that. Reload and try again.'],
+    ['the panel throws while opening', 'throw', 'The tool cannot open that. Details are in the browser console.'],
   ]){
     try{
       const html = fixture(`provide({blank: () => log('start'), save: () => {}}); mountModelLink({getState: () => ({t: 'x'})});`);
@@ -1251,12 +1251,12 @@ window.supply = () => provide({items: {'fixture-item': () => log('item')}});`).r
   }
   {
   try{
-    /* Energy hides its kicker on purpose (the E-series strip stands in); the shell must not un-hide it */
+    /* Energy has no kicker line: the E-series strip is the first row, then the title row, 120px in all */
     const context = await browser.newContext(laptopOpts), page = await context.newPage();
     await page.goto(E + '/frequency/', {waitUntil: 'networkidle'});
-    const kicker = await page.evaluate(() => ({display: getComputedStyle(document.querySelector('[data-tool-header] > .kicker')).display, shell: document.querySelector('[data-tool-header]').hasAttribute('data-shell'),
+    const kicker = await page.evaluate(() => ({count: document.querySelectorAll('[data-tool-header] .kicker').length, height: document.querySelector('[data-tool-header]').getBoundingClientRect().height, shell: document.querySelector('[data-tool-header]').hasAttribute('data-shell'),
       css: [...document.styleSheets].some(sheet => (sheet.href || '').endsWith('/assets/tool-shell.css'))}));
-    ok(kicker.shell && kicker.css && kicker.display === 'none', `energy origin: a stamped header keeps the kicker hidden (display ${kicker.display}, shell css loaded ${kicker.css})`);
+    ok(kicker.shell && kicker.css && kicker.count === 0 && kicker.height === 120, `energy origin: a stamped header has no kicker and is 120px (kickers ${kicker.count}, height ${kicker.height}, shell css loaded ${kicker.css})`);
     await context.close();
     }catch(error){ ok(false, `hand-off fixture: stopped — ${String(error).split('\n')[0]}`); await closeLeftovers(); }
   }

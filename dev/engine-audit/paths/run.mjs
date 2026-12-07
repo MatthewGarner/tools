@@ -341,7 +341,7 @@ console.log('== Paths engine audit ==  today pinned to ' + TODAY + ' unless stat
   const fb = ao.items.find(i => i.title === 'Free fallback');
   console.log('   info: assume pricing = yes; "Free fallback [unless pricing]" state ' + ap.items[1].itemState + ', sentence "' + fb.displayState.sentence + '"; verdict "' + av + '"');
   check('W7 under "assume: yes", an item the assumption excludes ([unless pricing]) is set aside, not reported as following the assumption, and the verdict and share figure count it apart', ap.items[1].itemState === 'set-aside' && ap.items[0].itemState === 'limbo'
-    && fb.displayState.sentence === 'Set aside on the assumption Pricing = yes' && av === 'The pricing answer is 73 days overdue; 1 item is following an assumed yes; 1 is set aside by it.' && ap.shares.assumed === 1 && ap.shares.setAside === 1,
+    && fb.displayState.sentence === 'Set aside on the assumption Pricing = yes' && av === 'The pricing answer is 73 days overdue. 1 item is following an assumed yes. 1 is set aside by that assumption.' && ap.shares.assumed === 1 && ap.shares.setAside === 1,
     '"' + fb.displayState.sentence + '"; verdict "' + av + '"; shares ' + JSON.stringify([ap.shares.shared, ap.shares.assumed, ap.shares.setAside, ap.shares.dependent]));
 
   // reach counts in the verdict denominator

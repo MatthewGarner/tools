@@ -23,8 +23,8 @@ export function treeVerdictParts(model, results){
   /* a head-to-head share of 45–55% between the top two is a coin toss: say so, naming both. The
      recommendation, the policy and every figure are unchanged (TR-7). */
   const tie = closeCall(model, results);
-  const line = tie ? rec.label + ' and ' + tie.rival.label + ' are too close to call — expected value ' + fig
-    : 'Choose ' + rec.label + ' — expected value ' + fig;
+  const line = tie ? rec.label + ' and ' + tie.rival.label + ' are too close to call: expected value ' + fig
+    : 'Choose ' + rec.label + ': expected value ' + fig;
   return resolveVerdict(model.verdict, {line, fig});
 }
 

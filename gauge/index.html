@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gauge — gauge the room before the discussion anchors it</title>
-<meta name="description" content="Write estimation questions, share a link, everyone answers privately, then reveal the spread at once. Divergence made visible before anchoring sets in.">
+<title>Gauge</title>
+<meta name="description" content="Ask a group estimate questions. Each person answers privately. Reveal all answers together to compare the spread.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌡️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -47,7 +47,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row data-workspaces="Question sets">
       <h1>Gauge</h1>
@@ -64,7 +63,7 @@
           <button type="button" data-act="template" disabled>Save as template…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <p class="tool-status" role="status"></p>
@@ -86,47 +85,46 @@
         <h4>Config</h4>
         <dl>
           <dt><code>title:</code> <code>names: on|off</code></dt>
-          <dd>session title; whether answers carry display names (default off — anonymous sessions never collect names)</dd>
+          <dd>The session title. <code>names: on</code> collects a display name with each answer. The default is off, and an off session never collects names.</dd>
           <dt><code>palette:</code> <code>accent:</code> <code>//</code></dt>
-          <dd>as in the other tools</dd>
+          <dd>The same as in the other tools.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>carry no verdict at all. Any other text becomes <em>your</em> line in its place — omit the key and the tool writes one</dd>
+          <dd>No verdict line. Any other text replaces the verdict line. Without this key, the tool writes the line.</dd>
         </dl>
         <h4>Questions</h4>
         <dl>
           <dt><code data-try="">We ship by Q3 :: prob</code></dt>
-          <dd>a probability question — answered 0–100%</dd>
+          <dd>A probability question. The answer is 0 to 100%.</dd>
           <dt><code data-try="">Weeks to migrate :: range weeks</code></dt>
-          <dd>a quantity question — answered as a 90% range, in the unit you name</dd>
+          <dd>A quantity question. The answer is a 90% range in the unit you name.</dd>
           <dt><code data-try="">Pick the bet :: chips A | B | C</code></dt>
-          <dd>a confidence auction — each person splits 100 chips across the options</dd>
+          <dd>A chips question. Each person splits 100 chips across the options.</dd>
           <dt><code data-try="">What first? :: rank A | B | C</code></dt>
-          <dd>an order — each person taps the options in order, most important first (2–8 options)</dd>
+          <dd>A ranking question. Each person taps the options in order, most important first. Use 2 to 8 options.</dd>
         </dl>
       </details>
     </aside>
-    <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
+    <button class="railtab" id="railtab" aria-label="Show or hide the editor">‹</button>
     <section class="stage">
       <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
-        <p class="handoff-copy"><strong id="handofftitle">Draft from Map</strong><small>This is a separate Gauge draft. Saving or editing it does not update Map.</small></p>
+        <p class="handoff-copy"><strong id="handofftitle">Draft from Map</strong><small>This is a separate Gauge draft. Changes to it do not update Map.</small></p>
         <div class="handoff-actions"><button class="btn" id="saveimport">Save as new</button><a class="btn" id="returnsource" href="/map/" hidden>Return to Map</a><button class="btn" id="returncurrent">Return to current Gauge</button></div>
       </div>
-      <div class="workshop-state" aria-label="Facilitator · authoring questions">Facilitator · authoring questions</div>
+      <div class="workshop-state" aria-label="Facilitator · setup">Facilitator · setup</div>
       <div class="compose-toolbar">
-      <div class="viewtoggle segmented" role="group" aria-label="Composer view">
+      <div class="viewtoggle segmented" role="group" aria-label="View">
         <button id="viewform" data-capability="views.question-set" aria-pressed="false">Edit questions</button>
-        <button id="viewparticipant" aria-pressed="false">Preview participant view</button>
-        <button id="viewreveal" class="on" data-capability="views.sample-reveal" aria-pressed="true">Sample reveal</button>
+        <button id="viewparticipant" aria-pressed="false">Participant preview</button>
+        <button id="viewreveal" class="on" data-capability="views.sample-reveal" aria-pressed="true">Sample results</button>
       </div>
       <div class="start-actions">
-        <button class="btn" id="askbtn">Ask your own</button>
+        <button class="btn" id="askbtn">New question set</button>
         <button class="btn primary" id="startbtn" disabled>Start session</button>
       </div>
       </div>
-      <p class="viewhint" id="viewhint">Synthetic sample responses show how the reveal works.</p>
+      <p class="viewhint" id="viewhint">Sample responses show how the results look.</p>
       <div class="warnsmirror" id="warnsmirror" data-warnings-mirror hidden><p id="warnsmirrorhead"></p><ul id="warnsmirrorlist"></ul></div>
-      <div class="metrics" id="metrics" hidden></div>
-      <div class="preview" id="preview"><p class="placeholder">Start typing — or load an example.</p></div>
+      <div class="preview" id="preview"><p class="placeholder">Type a question or load an example.</p></div>
       <p id="editstatus" class="sr-only" aria-live="polite"></p>
       <p class="headline" id="revealhead" aria-live="polite" aria-atomic="true"></p>
       <div class="actions">
@@ -140,7 +138,7 @@
             <button class="btn" id="dlsvg" data-capability="presentationExports.sample-svg">SVG</button>
           </div>
         </details>
-        <span class="method">Sample reveal uses seeded fake responses</span>
+        <span class="method">The sample responses use a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
       <p class="errline" id="starterr" hidden></p>
@@ -151,7 +149,7 @@
 <div id="participant" class="wrap narrow" data-capability="editing.network-participants" hidden>
   <h2 class="stitle" id="ptitle"></h2>
   <p class="workshop-state">Participant · private response</p>
-  <p class="pintro" id="pintro">Answer privately — nobody sees your answers until the facilitator reveals everyone's at once. You can edit them until then.</p>
+  <p class="pintro" id="pintro">Answer privately. Nobody sees your answers until the facilitator reveals all answers together. You can edit your answers until then.</p>
   <div id="pform"></div>
   <p class="errline" id="perr" hidden></p>
   <div class="actions">
@@ -168,26 +166,26 @@
   <p class="workshop-state" id="crole">Facilitator · gathering</p>
   <p class="statusline" id="csessionstatus" role="status" aria-live="polite"></p>
   <div class="card sharebox">
-    <p class="sharelabel">Join link — drop it in the meeting chat</p>
+    <p class="sharelabel">Join link. Send it to the group.</p>
     <div class="linkrow">
       <input id="joinlink" readonly aria-label="Join link">
       <button class="btn" id="copylink" disabled>Copy</button>
     </div>
     <p class="export-status" id="linkstatus" role="status" aria-live="polite" hidden></p>
-    <p class="hint">This tab is the facilitator console — its URL is your facilitator link (bookmark-safe; sessions live 24 hours).</p>
+    <p class="hint">This tab is the facilitator console. Its address is your facilitator link. Bookmark it. A session lasts 24 hours.</p>
   </div>
-  <p class="statusline" id="ccount" aria-live="polite">Waiting for responses…</p>
+  <p class="statusline" id="ccount" aria-live="polite">No responses yet.</p>
   <ul class="qcounts" id="cquestions"></ul>
   <div class="actions" id="crevealactions">
-    <button class="btn primary" id="creveal">Reveal to the room</button>
+    <button class="btn primary" id="creveal">Reveal to the group</button>
     <span class="method" id="cstate"></span>
   </div>
   <p class="headline" id="chead" aria-live="polite" aria-atomic="true"></p>
   <div class="metrics" id="cmetrics" hidden></div>
   <div id="coverlay"></div>
   <div class="actions" id="cround2wrap" hidden>
-    <button class="btn primary" id="cround2">Open a second round (Delphi)</button>
-    <span class="method">Discuss what the spread shows, then everyone re-estimates seeing it. Round-1 answers stay on record; anyone who doesn't resubmit carries theirs forward. The output: a pooled estimate + how much the room converged.</span>
+    <button class="btn primary" id="cround2">Open round 2 (Delphi)</button>
+    <span class="method">Discuss what the spread shows. Then each person revises their answers. Round 1 answers stay on record. A person who does not revise keeps their round 1 answers. The result is a pooled estimate and the amount of convergence.</span>
   </div>
   <div class="actions" id="cexports" hidden>
     <button class="btn" id="copypng2" data-capability="presentationExports.results-png">Copy PNG</button>
@@ -199,24 +197,31 @@
         <button class="btn" id="dlsvg2" data-capability="presentationExports.results-svg">SVG</button>
       </div>
     </details>
-    <button class="btn" id="tofermi" data-handoff-contract="gauge-to-fermi-review-needed" hidden title="Open the room's ranges as a review-needed Fermi draft">Draft Fermi inputs</button>
-    <span class="method" id="fermiDraftNote" hidden>A room range is an elicited assumption, not automatically a calibrated 90% belief. Fermi will ask you to restate or adopt every range before simulating.</span>
+    <button class="btn" id="tofermi" data-handoff-contract="gauge-to-fermi-review-needed" hidden title="Open the group's ranges as a Fermi draft for review">Draft Fermi inputs</button>
+    <span class="method" id="fermiDraftNote" hidden>A group range is an elicited assumption. It is not a calibrated 90% belief. Fermi asks you to restate or adopt every range before it runs.</span>
   </div>
   <p class="export-status" id="exportstatus2" role="status" aria-live="polite" hidden></p>
   <div class="session-end" id="cendarea" hidden>
     <button class="btn danger" id="cend">End session now</button>
-    <span class="method">Ending deletes all responses from the relay immediately — exports keep working</span>
+    <span class="method">Ending a session deletes all responses from the server at once. Exports still work.</span>
   </div>
 </div>
 
 <div class="wrap">
   <section class="about">
-    <h2>Why estimate privately first?</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Once the pitch is on screen, every spoken estimate is anchored and dissent is a social act. Write the questions, share a link, everyone answers privately — probabilities and 90% ranges — then reveal the whole room's spread at once.</p>
-    <p>Group estimates go wrong in a well-documented way: the first number spoken anchors every number after it (Tversky &amp; Kahneman, <em>Judgment under Uncertainty</em>, 1974), and disagreeing with the room is socially expensive. The crowd is only wise when its guesses are independent (Surowiecki, <em>The Wisdom of Crowds</em>) — which is why structured methods like Delphi collect estimates before discussion. Gauge runs that loop live: silent submissions, one simultaneous reveal, the spread itself as the artefact. When the room splits, a Delphi second round: discuss what the spread shows, silently re-estimate, and see how far the room converged. If everyone's intervals overlap, commit and move on; if the room splits into camps, that's the discussion — found <em>before</em> anyone anchored it.</p>
-    <p>Probability questions are answered on a 0–100% slider with verbal anchors; quantity questions as a 90% interval, so people can be honest about uncertainty instead of faking a point estimate. The reveal shows every interval, the zone everyone believes (or its absence), medians, and camps — with one quotable headline per question. A pooled room range is an elicited judgement, not automatically a calibrated forecast or evidence: Fermi can receive it only as a review-needed input to restate or adopt.</p>
-    <p><strong>Privacy:</strong> your questions never leave the link — the server sees only numbers, for 24 hours. The session definition travels in the URL fragment; the relay stores anonymous numbers (plus display names only if you switch <code>names: on</code>) and deletes everything 24 hours after the session's last activity — or immediately, when the facilitator ends the session after the reveal.</p>
+    <p>Group estimates go wrong in a known way. The first number spoken anchors every later number. Disagreeing with the group has a social cost. A crowd gives a good estimate only when its members judge independently. The Delphi method collects estimates before discussion for this reason.</p>
+    <p>Gauge follows the same steps. The facilitator writes the questions and shares a link. Each person answers privately. The facilitator reveals all answers together, and the spread is the result.</p>
+    <p>If the group splits, the facilitator can open round 2. The group discusses the spread, each person revises, and the tool shows how far the group converged. If all ranges overlap, commit to the overlap. If the group splits into clusters, discuss the split.</p>
+    <p>A probability question uses a slider from 0 to 100% with labels at 5%, 50% and 95%. A quantity question uses a 90% range. The reveal shows every range, the overlap of all ranges (if any), the medians and the clusters. Each question has one headline.</p>
+    <p>A pooled group range is an elicited judgement. It is not a calibrated forecast or evidence. Fermi can receive it only as an input for review: you restate or adopt it.</p>
+    <p><strong>Privacy:</strong> your questions never leave the link. The server sees only numbers, for 24 hours. The session definition is in the address fragment. The server stores anonymous numbers, and display names only if you set <code>names: on</code>. It deletes everything 24 hours after the last activity in the session. It deletes everything at once if the facilitator ends the session after the reveal.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Amos Tversky and Daniel Kahneman, <em>Judgment under Uncertainty</em>, 1974</li>
+      <li>James Surowiecki, <em>The Wisdom of Crowds</em></li>
+    </ul>
     </div>
   </section>
 </div>
@@ -226,7 +231,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

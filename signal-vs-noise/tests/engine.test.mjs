@@ -116,16 +116,16 @@ test('C-C symmetry: equal evidence → equal quality, opposite outcome by truth'
   assert.equal(sigCall.outcome, 'caught');
 });
 
-test('I6 detectability-aware: undetectable seed + no calls says nobody could know; detectable + no calls says missed', () => {
+test('I6 detectability-aware: undetectable seed + no calls says nobody knew; detectable + no calls says missed', () => {
   const hard = makeScenario(11);                             // firstCatchable === null
   assert.equal(hard.firstCatchable, null);
-  assert.match(verdict(hard, []).line, /nobody could know|unspottable|couldn.t/i);
+  assert.match(verdict(hard, []).line, /nobody knew|unspottable|couldn.t/i);
   assert.match(verdict(makeScenario(42), []).line, /missed/i);
 });
 
 test('I5 verdict leads with ACTS, never the 48-cell denominator', () => {
   const v = verdict(makeScenario(42), [{person: 3, quarter: 3}, {person: 5, quarter: 4}]);
-  assert.match(v.line, /conversation/i);
+  assert.match(v.line, /investigation/i);
   assert.doesNotMatch(v.line, /correct|of 48|%/);
 });
 
@@ -196,7 +196,7 @@ test('edges: all-acts, and scoring on an undetectable scenario', () => {
   assert.ok(sc.falseAlarms > 30 && sc.caught, 'all-acts flags every noise cell + the signal');
   const hard = makeScenario(11);
   assert.equal(scoreCalls(hard, []).caught, null);
-  assert.match(verdict(hard, []).line, /nobody could know/i);
+  assert.match(verdict(hard, []).line, /nobody knew/i);
 });
 
 /* ---------- Task 4b: Fable engine-checkpoint gaps (I3/I4/M4) ---------- */
@@ -213,9 +213,9 @@ test('catch tags render distinct verdict lines: lucky / clean / late (I4)', () =
   assert.equal(scoreCalls(s, [{person: sp, quarter: 7}]).caught.tag, 'late');
   assert.match(verdict(s, [{person: sp, quarter: 7}]).line, /late/i);
   assert.equal(scoreCalls(s, [{person: sp, quarter: s.firstCatchable}]).caught.tag, 'clean');
-  assert.match(verdict(s, [{person: sp, quarter: s.firstCatchable}]).line, /caught the one real decline/i);
+  assert.match(verdict(s, [{person: sp, quarter: s.firstCatchable}]).line, /found the one real decline/i);
   assert.equal(scoreCalls(s, [{person: sp, quarter: 4}]).caught.tag, 'lucky');
-  assert.match(verdict(s, [{person: sp, quarter: 4}]).line, /coin flip/i);
+  assert.match(verdict(s, [{person: sp, quarter: 4}]).line, /guess/i);
 });
 
 test('revealFor is truth-blind: identical output under mutated truth fields (M4)', () => {

@@ -95,7 +95,7 @@ test('flipCopy: fragile inside the wobble, robust outside, immovable when none',
   const none = flipCopy(flipAnalysis({...rig,
     criteria: [{name: 'Value', w: 2}],
     items: [{name: 'A', s: [8], e: 2}, {name: 'B', s: [3], e: 1}]}), 50);
-  assert.match(none.text, /No single weight/i);
+  assert.match(none.text, /No change to a single weight/i);
   assert.equal(none.tone, 'immovable');
 });
 

@@ -63,14 +63,14 @@ export function openWork({name, caps, opener, status, section: wanted, workspace
     let records = [], draft = false;
     try{
       const native = readNativeWork(localStorage, {scope, pathname: location.pathname});
-      if(native.unreadable.length) problems.add('Some saved work could not be listed. Use Backup & restore to recover it.');
+      if(native.unreadable.length) problems.add('The tool cannot list some saved work. Use Backup and restore to recover it.');
       draft = native.records.some(r => r.tool === tool && r.kind === 'draft');
       const recent = store().list().filter(r => r.tool === tool).map(r => {
         const k = `mg:recent:v1:${scope}:${r.id}`;
         return {...r, key: k, copyId: r.id, id: workId(k), kind: 'copy', toolName: RECENT_TOOLS[scope][tool]};
       });
       const organised = decorateWork(localStorage, [...native.records.filter(r => r.tool === tool && ['copy', 'baseline', 'workspace'].includes(r.kind)), ...recent]);
-      if(organised.unreadable.length) problems.add('Some work organisation needs recovery. Use Backup & restore.');
+      if(organised.unreadable.length) problems.add('Some work organisation needs recovery. Use Backup and restore.');
       records = organised.records;
     }catch(error){ problems.add(failure(error)); }
 
@@ -133,7 +133,7 @@ export function openWork({name, caps, opener, status, section: wanted, workspace
     const act = fn => () => { try{ fn(); refresh(); }catch(error){ alert.textContent = failure(error); } };
     const nodes = [];
     if(broken) nodes.push(el('p', broken, 'recent-note'));
-    if(issues.length) nodes.push(el('p', `${issues.length} unreadable template${issues.length === 1 ? '' : 's'} kept for recovery. Export a browser backup before replacing any data.`, 'recent-note'));
+    if(issues.length) nodes.push(el('p', `${issues.length} unreadable template${issues.length === 1 ? '' : 's'} kept for recovery. Export a browser backup before you replace any data.`, 'recent-note'));
     if(!items.length && !broken) nodes.push(el('p', 'No templates yet. Choose Save as template… in the File menu to keep this model as one.', 'recent-note'));
     if(current || broken){
       const clear = button(caps.blank ? 'Use blank as default' : 'Clear default');

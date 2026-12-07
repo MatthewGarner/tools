@@ -21,14 +21,14 @@ export function rangeStats(answers){
   const ovLo = Math.max(...lows), ovHi = Math.min(...highs);
   const overlap = ovLo <= ovHi ? {lo: ovLo, hi: ovHi} : null;
   if(n === 1) return {kind: 'single', n, rows, pooled, overlap,
-    headline: 'Only one response — nothing to compare yet.', discuss: false};
+    headline: 'One response. Nothing to compare yet.', discuss: false};
   const widths = rows.map(r => r.high - r.low).sort((a, b) => a - b);
   const medianWidth = quantile(widths, 0.5);
   const ratio = medianWidth > 0 ? (pooled.hi - pooled.lo) / medianWidth : Infinity;
   let kind, headline;
-  if(overlap){ kind = 'agreement'; headline = "Everyone's intervals overlap — genuine agreement."; }
-  else if(ratio >= RATIO_DIVERGENT){ kind = 'divergent'; headline = "The room's disagreement is wider than any individual's uncertainty."; }
-  else { kind = 'moderate'; headline = 'Close but not aligned — the intervals miss each other at the edges.'; }
+  if(overlap){ kind = 'agreement'; headline = 'All ranges overlap. The group agrees.'; }
+  else if(ratio >= RATIO_DIVERGENT){ kind = 'divergent'; headline = 'The ranges differ by more than the width of a typical range.'; }
+  else { kind = 'moderate'; headline = 'The ranges are close but do not all overlap.'; }
   return {kind, n, rows, pooled, overlap, medianWidth, ratio, headline, discuss: kind !== 'agreement'};
 }
 
@@ -39,7 +39,7 @@ export function probStats(answers){
   const values = rows.map(r => r.value);
   const median = quantile(values, 0.5);
   if(n === 1) return {kind: 'single', n, rows, median,
-    headline: 'Only one response — nothing to compare yet.', discuss: false};
+    headline: 'One response. Nothing to compare yet.', discuss: false};
   const spread = values[n - 1] - values[0];
   let gap = 0, gapAt = 0;
   for(let i = 1; i < n; i++){
@@ -52,14 +52,14 @@ export function probStats(answers){
     camps = {lo: {n: lo.length, center: mean(lo)}, hi: {n: hi.length, center: mean(hi)}};
     const share = lo.length === hi.length ? ['half', 'half']
       : lo.length > hi.length ? ['most', 'a few'] : ['a few', 'most'];
-    headline = 'Split room: ' + share[0] + ' near ' + pct(camps.lo.center) +
+    headline = 'The group splits: ' + share[0] + ' near ' + pct(camps.lo.center) +
       ', ' + share[1] + ' near ' + pct(camps.hi.center) + '.';
   } else if(spread <= AGREE_SPREAD){
     kind = 'agreement';
-    headline = 'The room agrees — everyone within ' + pct(spread) + ' of each other, median ' + pct(median) + '.';
+    headline = 'The group agrees. All responses are within ' + pct(spread) + ' of each other. Median ' + pct(median) + '.';
   } else {
     kind = 'spread';
-    headline = 'Estimates run from ' + pct(values[0]) + ' to ' + pct(values[n - 1]) + ' — median ' + pct(median) + '.';
+    headline = 'Responses run from ' + pct(values[0]) + ' to ' + pct(values[n - 1]) + '. Median ' + pct(median) + '.';
   }
   return {kind, n, rows, median, spread, gap, camps, headline, discuss: kind !== 'agreement'};
 }
@@ -89,7 +89,7 @@ export function chipsStats(answers, options){
   const grand = perOption.reduce((s, o) => s + o.total, 0) || 1;
   perOption.forEach(o => { o.share = o.total / grand * 100; });
   if(n === 1) return {kind: 'single', n, rows, perOption, abstentions,
-    headline: 'Only one response — nothing to compare yet.', discuss: false};
+    headline: 'One response. Nothing to compare yet.', discuss: false};
   const stated = idxMax(perOption.map(o => o.votes));
   const conviction = idxMax(perOption.map(o => o.total));
   const tops = rows.map(r => Math.max(...r.alloc)).sort((x, y) => x - y);
@@ -100,17 +100,17 @@ export function chipsStats(answers, options){
      (votes, share, per-person dots), so repeating them here just overflows. */
   if(stated !== conviction){
     kind = 'divergent';
-    headline = 'The room says ' + options[stated] + ' but bets on ' + options[conviction] + '.';
+    headline = options[stated] + ' has most first choices. ' + options[conviction] + ' has most chips.';
   } else if(perOption[conviction].share < 40){
     kind = 'weak';
-    headline = options[conviction] + ' wins both readings, but only ' +
-      pct(perOption[conviction].share) + ' of the chips — conviction is spread.';
+    headline = options[conviction] + ' leads on first choices and on chips, but has only ' +
+      pct(perOption[conviction].share) + ' of the chips.';
   } else {
     kind = 'settled';
-    headline = options[conviction] + ' wins both ways — ' + perOption[stated].votes + ' of ' + n +
+    headline = options[conviction] + ' leads on both: ' + perOption[stated].votes + ' of ' + n +
       ' first choices and ' + pct(perOption[conviction].share) + ' of the chips.';
   }
-  if(hedging) headline += ' The room is hedging — nobody bet big.';
+  if(hedging) headline += ' The median person put fewer than 50 chips on their top option.';
   return {kind, n, rows, perOption, stated, conviction, abstentions, hedging,
     headline, discuss: kind !== 'settled'};
 }
@@ -262,12 +262,12 @@ export function rankStats(answers, options){
   const base = {n, rows, perOption, order, W: null, firstShare: null, contested: [], brackets: [], camps: [], levelTop: [order[0]], levelBottom: [order[k - 1]]};
   const orderText = r => names(r.map((_, i) => r.indexOf(i + 1))).join(', ');   // option labels by place
   if(n === 1) return {...base, kind: 'single', discuss: false,
-    headline: 'One order given: ' + names(order).join(', then ') + '.'};
+    headline: 'One response. The order is ' + names(order).join(', then ') + '.'};
   if(n === 2){
     const same = rankings[0].every((v, j) => v === rankings[1][j]);
     return {...base, kind: 'few', discuss: !same,
-      headline: same ? 'Both gave the same order: ' + names(order).join(', then ') + '.'
-        : 'The two orders differ: ' + orderText(rankings[0]) + ' and ' + orderText(rankings[1]) + '.'};
+      headline: same ? 'Both responses give the same order: ' + names(order).join(', then ') + '.'
+        : 'The two orders differ. Response 1: ' + orderText(rankings[0]) + '. Response 2: ' + orderText(rankings[1]) + '.'};
   }
   const W = kendallW(rankings, k);
   const head = order[0];
@@ -303,14 +303,14 @@ export function rankStats(answers, options){
       return k < 2 ? options[c.order[0]] : options[c.order[0]] + ' and ' + options[c.order[1]];
     };
     const [a, b] = camps;
-    headline = 'The room splits ' + a.size + ' to ' + b.size + '. ' + capital(sizeWord(a.size)) + ' put ' + top(a) +
-      ' first; ' + sizeWord(b.size) + ' put ' + top(b) + ' first.';
+    headline = 'The group splits ' + a.size + ' to ' + b.size + '. ' + capital(sizeWord(a.size)) + ' put ' + top(a) +
+      ' first. ' + capital(sizeWord(b.size)) + ' put ' + top(b) + ' first.';
   } else if(W >= RANK_ALIGNED_W){
     kind = 'aligned';
     headline = 'Strong agreement on the order: ' + tag(levelTop) + ' first, ' + tag(levelBottom) + ' last.';
   } else if(firstShare >= RANK_FIRST_SHARE && levelTop.length === 1){
     kind = 'firstonly';
-    headline = 'The room agrees on ' + options[head] + ' first; the order after that is contested.';
+    headline = 'The group agrees on ' + options[head] + ' first. The order after that is not agreed.';
   } else {
     kind = 'open';
     headline = levelTop.length > 1
@@ -348,14 +348,14 @@ export function verdictOf(stats){
   const scored = stats.map((s, i) => ({s, i})).filter(x => x.s.kind !== 'empty' && x.s.kind !== 'single');
   if(scored.length < 2) return {line: '', fig: ''};
   const discuss = scored.filter(x => x.s.discuss);
-  if(!discuss.length) return {line: 'Broad agreement across all ' + scored.length + ' items.',
-    fig: 'all ' + scored.length + ' items'};
+  if(!discuss.length) return {line: 'Broad agreement on all ' + scored.length + ' questions.',
+    fig: 'all ' + scored.length + ' questions'};
   if(discuss.length === scored.length) return {
-    line: 'No consensus anywhere — every item is worth discussion.', fig: 'No consensus'};
+    line: 'No consensus on any question. Discuss every question.', fig: 'No consensus'};
   const refs = discuss.map(x => '#' + (x.i + 1));
   const list = refs.length === 1 ? refs[0] : refs.slice(0, -1).join(', ') + ' and ' + refs[refs.length - 1];
   const fig = (scored.length - discuss.length) + ' of ' + scored.length;
-  return {line: 'Broad agreement on ' + fig + ' items; discuss ' + list + '.', fig};
+  return {line: 'Broad agreement on ' + fig + ' questions. Discuss ' + list + '.', fig};
 }
 export function verdict(stats){ return verdictOf(stats).line; }
 
@@ -364,7 +364,7 @@ export function verdict(stats){ return verdictOf(stats).line; }
    "estimates". */
 export const countNoun = (model, n) => (model.questions.some(q => q.type === 'prob' || q.type === 'range') ? 'estimate' : 'response') + (n === 1 ? '' : 's');
 export const discussionLine = n => n + ' question' + (n === 1 ? ' needs' : 's need') + ' discussion';
-export const receiptTitle = n => 'Reading receipt · ' + n + ' question' + (n === 1 ? '' : 's');
+export const receiptTitle = n => 'Text summary · ' + n + ' question' + (n === 1 ? '' : 's');
 
 /* Facilitator response-counter copy. Pure so it can be unit-tested; the console
    just prints the string. In round 2 the denominator is the whole final room
@@ -373,15 +373,15 @@ export const receiptTitle = n => 'Reading receipt · ' + n + ' question' + (n ==
 export function countLabel(round, data){
   if(round === 2){
     const revised = data.count2 || 0;
-    if(revised === 0) return 'Round 2 open — waiting for revised estimates…';
+    if(revised === 0) return 'Round 2 is open. No revised responses yet.';
     const total = data.finalCount != null ? data.finalCount : Math.max(data.count || 0, revised);
     const carried = Math.max(0, total - revised);
-    const head = revised + ' of ' + total + ' revised so far';
-    return carried === 0 ? head + ' — everyone has revised'
-      : head + ' — the other ' + carried + (carried === 1 ? ' carries' : ' carry') + ' round 1 forward';
+    const head = revised + ' of ' + total + ' revised.';
+    return carried === 0 ? head + ' Everyone has revised.'
+      : head + ' The other ' + carried + (carried === 1 ? ' keeps' : ' keep') + ' the round 1 response.';
   }
   const n = data.count || 0;
-  if(n === 0) return 'Waiting for responses…';
+  if(n === 0) return 'No responses yet.';
   return n + (n === 1 ? ' person has' : ' people have') + ' responded';
 }
 
@@ -416,26 +416,26 @@ function rankDelphi(q, i, a1, af, n2){
   const r1 = valid(a1), rf = valid(af), n = rf.length;
   const out = {question: q, n, n2, spread1: 0, spread2: 0, convergencePct: 0, W1: null, W2: null};
   if(n === 0) return {...out, headline: 'No responses in either round.'};
-  if(n === 1) return {...out, headline: 'Only one response — nothing to compare.'};
+  if(n === 1) return {...out, headline: 'One response. Nothing to compare.'};
   const stat = rankStats(rf.map(ranks => ({ranks})), q.options);
-  const pooledText = 'pooled order ' + stat.order.map(j => q.options[j]).join(', ');
+  const pooledText = 'Pooled order ' + stat.order.map(j => q.options[j]).join(', ');
   if(n < 3 || r1.length < 3){
     const W2 = n >= 3 ? stat.W : null;
     return {...out, W2, pooledText, headline: n < 3
-      ? 'Fewer than three responses — ' + pooledText + '; agreement is not measured.'
-      : 'Round 1 had fewer than three responses, so the rounds cannot be compared — ' + pooledText +
-        ', agreement W ' + W2.toFixed(2) + '.'};
+      ? 'Fewer than 3 responses. ' + pooledText + '. Agreement is not measured.'
+      : 'Round 1 had fewer than 3 responses, so the rounds cannot be compared. ' + pooledText +
+        '. Agreement W ' + W2.toFixed(2) + '.'};
   }
   const W1 = kendallW(r1, q.options.length), W2 = stat.W;
   const spread1 = 1 - W1, spread2 = 1 - W2;
   const convergencePct = spread1 > 1e-9 ? (1 - spread2 / spread1) * 100 : 0;
-  const w = 'agreement W ' + W1.toFixed(2) + ' to ' + W2.toFixed(2);
+  const w = 'Agreement W ' + W1.toFixed(2) + ' to ' + W2.toFixed(2);
   let headline;
-  if(spread1 <= 1e-9 && spread2 > 1e-9) headline = 'Agreement fell after discussion — W 1.00 to ' + W2.toFixed(2) + '; ' + pooledText + '.';
-  else if(spread1 <= 1e-9) headline = 'The room agreed on the order in round 1 and held — ' + pooledText + '.';
-  else if(convergencePct >= NARROWED) headline = 'Second round narrowed the disagreement ' + Math.round(convergencePct) + '% — ' + w + '; ' + pooledText + '.';
-  else if(convergencePct <= WIDENED) headline = 'Agreement fell after discussion — ' + w.replace('agreement ', '') + '; ' + pooledText + '.';
-  else headline = 'The second round barely moved — genuine disagreement. ' + w[0].toUpperCase() + w.slice(1) + '; ' + pooledText + '.';
+  if(spread1 <= 1e-9 && spread2 > 1e-9) headline = 'Agreement fell after discussion. W 1.00 to ' + W2.toFixed(2) + '. ' + pooledText + '.';
+  else if(spread1 <= 1e-9) headline = 'The group agreed on the order in round 1 and still agrees. ' + pooledText + '.';
+  else if(convergencePct >= NARROWED) headline = 'Round 2 narrowed the disagreement by ' + Math.round(convergencePct) + '%. ' + w + '. ' + pooledText + '.';
+  else if(convergencePct <= WIDENED) headline = 'Agreement fell after discussion. ' + w.replace('Agreement ', '') + '. ' + pooledText + '.';
+  else headline = 'Round 2 changed little. The group still disagrees. ' + w + '. ' + pooledText + '.';
   return {...out, spread1, spread2, convergencePct, W1, W2, pooledText, headline};
 }
 
@@ -444,7 +444,7 @@ export function delphiStats(model, r1, r2){
   return model.questions.map((q, i) => {
     const pick = entries => entries.map(e => e.values[i]).filter(v => v != null);
     if(q.type === 'chips') return {question: q, n: pick(fin).length, n2: pick(r2).length,
-      excluded: true, convergencePct: 0, headline: "Chips don't pool — compare the two reveals."};
+      excluded: true, convergencePct: 0, headline: 'Chips cannot be pooled. Compare the two reveals.'};
     if(q.type === 'rank') return rankDelphi(q, i, pick(r1), pick(fin), pick(r2).length);
     const a1 = pick(r1), af = pick(fin);
     const n = af.length;
@@ -467,22 +467,21 @@ export function delphiStats(model, r1, r2){
     const convergencePct = spread1 > 0 ? (1 - spread2 / spread1) * 100 : 0;
     const u = q.unit ? ' ' + q.unit : '';
     const pooledText = q.type === 'prob'
-      ? (pooled === null ? '' : 'pooled median ' + Math.round(pooled) + '%')
-      : (pooledRange === null ? '' : 'pooled range ' + fmtN(pooledRange[0]) + '–' + fmtN(pooledRange[1]) + u);
+      ? (pooled === null ? '' : 'Pooled median ' + Math.round(pooled) + '%')
+      : (pooledRange === null ? '' : 'Pooled range ' + fmtN(pooledRange[0]) + '–' + fmtN(pooledRange[1]) + u);
     let headline;
     if(n === 0) headline = 'No responses in either round.';
-    else if(n === 1) headline = 'Only one response — nothing to compare.';
+    else if(n === 1) headline = 'One response. Nothing to compare.';
     else if(spread1 === 0 && spread2 > 0)
-      headline = 'The spread widened after discussion — ' + pooledText + ', but new doubt surfaced.';
+      headline = 'The spread widened after discussion.' + (pooledText ? ' ' + pooledText + '.' : '');
     else if(spread1 === 0)
-      headline = 'The room agreed in round 1 and held — ' + pooledText + '.';
+      headline = 'The group agreed in round 1 and still agrees.' + (pooledText ? ' ' + pooledText + '.' : '');
     else if(convergencePct >= NARROWED)
-      headline = 'Second round narrowed the spread ' + Math.round(convergencePct) + '% — ' + pooledText + '.';
+      headline = 'Round 2 narrowed the spread by ' + Math.round(convergencePct) + '%.' + (pooledText ? ' ' + pooledText + '.' : '');
     else if(convergencePct <= WIDENED)
-      headline = 'The spread widened after discussion — ' + pooledText + ', but new doubt surfaced.';
+      headline = 'The spread widened after discussion.' + (pooledText ? ' ' + pooledText + '.' : '');
     else
-      headline = 'The second round barely moved — genuine disagreement. ' +
-        (pooledText ? pooledText[0].toUpperCase() + pooledText.slice(1) + '.' : '');
+      headline = 'Round 2 changed little. The group still disagrees.' + (pooledText ? ' ' + pooledText + '.' : '');
     return {question: q, n, n2: pick(r2).length, spread1, spread2, convergencePct,
       pooled, pooledRange, pooledMid, pooledText, headline};
   });
@@ -496,12 +495,12 @@ export function delphiVerdictOf(dstats){
   const meanConv = active.reduce((a, d) => a + d.convergencePct, 0) / active.length;
   if(meanConv >= NARROWED){
     const fig = Math.round(meanConv) + '%';
-    return {line: 'Round 2 converged — spreads narrowed ' + fig + ' on average.', fig};
+    return {line: 'Round 2 converged. The spreads narrowed by ' + fig + ' on average.', fig};
   }
   if(meanConv <= WIDENED) return {
-    line: 'Round 2 widened the spreads — the discussion surfaced real doubt.', fig: 'widened'};
-  return {line: 'Round 2 barely moved the room — the remaining disagreement is genuine.',
-    fig: 'barely moved'};
+    line: 'Round 2 widened the spreads.', fig: 'widened'};
+  return {line: 'Round 2 changed little. The disagreement remains.',
+    fig: 'changed little'};
 }
 export function delphiVerdict(dstats){ return delphiVerdictOf(dstats).line; }
 
@@ -519,7 +518,7 @@ export function markdownSummary(model, stats, delphi){
     if(q.type === 'prob'){
       out.push('- ' + s.n + ' responses · median ' + pct(s.median) +
         ' · spread ' + pct(s.rows[0].value) + '–' + pct(s.rows[s.n - 1].value));
-      if(s.camps) out.push('- camps: ' + s.camps.lo.n + ' near ' + pct(s.camps.lo.center) +
+      if(s.camps) out.push('- clusters: ' + s.camps.lo.n + ' near ' + pct(s.camps.lo.center) +
         ', ' + s.camps.hi.n + ' near ' + pct(s.camps.hi.center));
     } else if(q.type === 'rank'){
       out.push('- ' + s.n + ' responses' + (s.W == null ? '' : ' · agreement W ' + s.W.toFixed(2) + ' (0 = none, 1 = identical orders)'), '');
@@ -539,13 +538,13 @@ export function markdownSummary(model, stats, delphi){
       for(const o of s.perOption)
         out.push('- ' + mdLiteral(o.option) + ': ' + Math.round(o.share) + '% of chips · ' +
           o.votes + ' first choice' + (o.votes === 1 ? '' : 's'));
-      if(s.abstentions) out.push('- ' + s.abstentions + ' split their top pile evenly');
+      if(s.abstentions) out.push('- ' + s.abstentions + ' gave equal chips to their top options');
     } else {
       const u = q.unit ? ' ' + mdLiteral(q.unit) : '';
       out.push('- ' + s.n + ' responses · pooled ' + s.pooled.lo + '–' + s.pooled.hi + u +
-        ' · median interval width ' + s.medianWidth + u);
-      out.push(s.overlap ? '- common ground: ' + s.overlap.lo + '–' + s.overlap.hi + u
-        : '- no value everyone believes');
+        ' · median range width ' + s.medianWidth + u);
+      out.push(s.overlap ? '- overlap of all ranges: ' + s.overlap.lo + '–' + s.overlap.hi + u
+        : '- no value is inside every range');
     }
     out.push('');
   });
@@ -558,7 +557,7 @@ export function markdownSummary(model, stats, delphi){
     const dv = model.verdict == null ? delphiVerdict(delphi) : '';
     if(dv) out.push('**' + dv + '**', '');
     delphi.forEach((d, i) => {
-      out.push('- **' + (i + 1) + '. ' + mdLiteral(d.question.text) + '** — ' + mdLiteral(d.headline) +
+      out.push('- **' + (i + 1) + '. ' + mdLiteral(d.question.text) + '**: ' + mdLiteral(d.headline) +
         (d.n2 < d.n ? ' (' + (d.n - d.n2) + ' of ' + d.n + ' carried forward from round 1)' : ''));
     });
     out.push('');
@@ -568,6 +567,6 @@ export function markdownSummary(model, stats, delphi){
 
 export function sampleMarkdownSummary(model, stats){
   const lines = markdownSummary(model, stats).trimEnd().split('\n');
-  lines.splice(1, 0, '', '_Synthetic sample for question-schema inspection · 8 deterministic example respondents · not participant data._');
+  lines.splice(1, 0, '', '_Sample data: 8 example respondents with a fixed seed. Not participant data._');
   return lines.join('\n') + '\n';
 }

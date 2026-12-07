@@ -554,7 +554,7 @@ function renderWide(model, sim, ctx){
 
   const panelBot = bottomY + 14;
   parts.push(...body);
-  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' SIMULATIONS', 9, c.muted, {tracking: '0.04em'}));
+  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 9, c.muted, {tracking: '0.04em'}));
   if(model.unit) parts.push(txt(right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 9, c.muted, {anchor: 'end', tracking: '0.05em'}));
 
   const H = panelBot + 40;
@@ -563,7 +563,7 @@ function renderWide(model, sim, ctx){
     model.title || 'Bets quadrant',
     'Risk-return view. ' + P.conditions.baseline.label + ': ' + (P.pf ? lossAlt(P.pf) : 'not available') + '. ' +
       P.conditions.stress.label + ': ' + (stress ? lossAlt(stress) : 'not available') +
-      '. The horizontal axis is odds of success; the vertical axis is per-bet P50 expected value. Probability threshold labels mark odds ranges at or below 10%, or at or above 90%.');
+      '. The horizontal axis is odds of success. The vertical axis is P50 expected value for each bet. Threshold labels mark odds ranges at or below 10%, or at or above 90%.');
 }
 
 /* ---------------- NARROW: square-ish plot fit to the width ---------------- */

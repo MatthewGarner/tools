@@ -85,7 +85,7 @@ function artifactData(tree, ctx){
     ['not needed', projectedItems.filter(item => item.itemState === 'not-needed').length],
   ].filter(([, count]) => count).map(([label, count]) => count + ' ' + label).join(', ');
   const terminal = tree.terminal ? tree.terminal.kind === 'limit'
-    ? 'Tree boundary: enumeration limit reached; ' + combinationsLabel(tree.terminal)
+    ? 'Tree boundary: plan count limit reached; ' + combinationsLabel(tree.terminal)
     : 'Tree boundary: ' + planCountLabel(tree.terminal) + ' remain' : '';
   return {model, title:String(model.title || UNTITLED), date, counts,
     decisionSummary, workSummary:states, terminal, readout:readout || {line:'', fig:''}};
@@ -95,7 +95,7 @@ function accessibleText(data){
   const segments = [data.date ? 'Dated ' + data.date : '', data.counts.join(', '),
     data.decisionSummary ? 'Questions: ' + data.decisionSummary : '',
     data.workSummary ? 'Work: ' + data.workSummary : '', data.terminal,
-    data.terminal ? 'Tree does not enumerate every combined plan' : '',
+    data.terminal ? 'Tree does not list every combined plan' : '',
     data.readout.line ? 'Verdict: ' + data.readout.line : ''].filter(Boolean)
     .map(segment => segment.replace(/\.+$/, ''));
   return segments.join('. ') + '.';
@@ -245,7 +245,7 @@ function decisionTargetAttrs(decision, state, ctx){
   return ' data-select-decision="" data-decision-key="' + esc(decision.key) +
     '" data-line="' + decision.srcLine + '" data-selected="' + selected +
     '" aria-expanded="' + selected + '" aria-controls="decision-inspector"' +
-    btnAttrs('Inspect question ' + decisionName(decision) + ' — ' + state);
+    btnAttrs('Inspect question ' + decisionName(decision) + ': ' + state);
 }
 
 function decisionMap(projection){
@@ -455,7 +455,7 @@ function renderTerminal(box, C){
   const source = box.source || {};
   const count = Number(source.planCount ?? source.possibleCount);
   const countLabel = source.kind === 'limit' ? combinationsLabel(source) : planCountLabel(source);
-  const headline = source.kind === 'limit' ? 'Enumeration limit reached'
+  const headline = source.kind === 'limit' ? 'Plan count limit reached'
     : countLabel + (count === 1 ? ' remains' : ' remain');
   const detail = source.kind === 'limit' ? countLabel : 'After the open decisions';
   return '<g data-kind="tree-terminal" data-state="' + (source.kind === 'limit' ? 'limit' : 'count') + '">' +
@@ -465,7 +465,7 @@ function renderTerminal(box, C){
     txt(box.x + 14, box.y + 17, 'TREE BOUNDARY', 8, C.muted, {weight:700, tracking:1}) +
     txt(box.x + 14, box.y + 36, headline, 12, C.ink, {weight:700}) +
     txt(box.x + 14, box.y + 51, detail, 9, C.muted, {weight:600}) +
-    txt(box.x + 14, box.y + 67, 'Tree does not enumerate', 9, C.muted) +
+    txt(box.x + 14, box.y + 67, 'Tree does not list', 9, C.muted) +
     txt(box.x + 14, box.y + 80, 'every combined plan', 9, C.muted) +
     '</g>';
 }
@@ -709,9 +709,9 @@ export function renderOutline(projection, ctx){
   if(projection.terminal){
     const plans = projection.terminal.kind === 'limit' ? combinationsLabel(projection.terminal)
       : planCountLabel(projection.terminal);
-    const text = projection.terminal.kind === 'limit' ? 'Enumeration limit reached' : plans + ' remain';
+    const text = projection.terminal.kind === 'limit' ? 'Plan count limit reached' : plans + ' remain';
     const note = projection.terminal.kind === 'limit' ? plans : 'After the open decisions';
-    push('terminal', text, note, 0, ['Tree does not enumerate every combined plan']);
+    push('terminal', text, note, 0, ['Tree does not list every combined plan']);
   }
 
   const titleLines = wrapped(data.title, W - PAD * 2, 4, measure, '700 22px ' + SERIF);
@@ -773,7 +773,7 @@ export function renderOutline(projection, ctx){
         txt(PAD + 10, y + 15, 'TREE BOUNDARY', 8, C.muted, {weight:700, tracking:0.8}) +
         txt(PAD + 10, y + 30, clipped(row.text, W - PAD * 2 - 20, measure, TITLE_FONT), 11, C.ink, {weight:700}) +
         txt(PAD + 10, y + 42, clipped(row.note, W - PAD * 2 - 20, measure), 9, C.muted, {weight:600}) +
-        txt(PAD + 10, y + 53, 'Tree does not enumerate', 8, C.muted) +
+        txt(PAD + 10, y + 53, 'Tree does not list', 8, C.muted) +
         txt(PAD + 10, y + 64, 'every combined plan', 8, C.muted);
       y += rowHeight(row);
       continue;

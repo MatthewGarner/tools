@@ -28,7 +28,7 @@ D
 NEXT
 E`);
   assert.equal(r.fig, '4 of 3');
-  assert.equal(r.line, 'Now is running 4 of 3 — the WIP limit is the first thing this plan breaks.');
+  assert.equal(r.line, 'Now is over its WIP limit: 4 of 3.');
   figIsInLine(r);
 });
 
@@ -44,7 +44,7 @@ E
 F
 G`);
   assert.equal(r.fig, '4 of 2');
-  assert.ok(r.line.startsWith('Next is running 4 of 2'), r.line);
+  assert.ok(r.line.startsWith('Next is over its WIP limit: 4 of 2'), r.line);
 });
 
 test('tier 1 — spans count as in flight (activeCount, not items written here)', () => {
@@ -55,7 +55,7 @@ A x3
 Q4 2026
 B`);
   assert.equal(r.fig, '2 of 1');
-  assert.ok(r.line.startsWith('Q4 2026 is running 2 of 1'), r.line);
+  assert.ok(r.line.startsWith('Q4 2026 is over its WIP limit: 2 of 1'), r.line);
 });
 
 test('tier 1 — wip: off silences the tier entirely', () => {
@@ -82,7 +82,7 @@ D
 NEXT
 E`);
   assert.equal(r.fig, '2 of 4');
-  assert.equal(r.line, "2 of 4 items in Now are flagged — the risk sits inside what you've already committed.");
+  assert.equal(r.line, "2 of 4 items in Now are flagged. The risk is in committed work.");
   figIsInLine(r);
 });
 
@@ -91,7 +91,7 @@ test('tier 2 — one flag in the committed column reads singular', () => {
 NOW
 A [blocked]
 B`);
-  assert.equal(r.line, "1 of 2 items in Now is flagged — the risk sits inside what you've already committed.");
+  assert.equal(r.line, "1 of 2 items in Now is flagged. The risk is in committed work.");
 });
 
 test('tier 2 — [doing] and [done] are not flags', () => {
@@ -111,7 +111,7 @@ NEXT
 C [risk]
 D [blocked]`);
   assert.equal(r.fig, '2 of 4');
-  assert.equal(r.line, '2 of 4 items are flagged, none in Now — the trouble sits beyond the commitment.');
+  assert.equal(r.line, '2 of 4 items are flagged. None is in Now, so the risk is outside committed work.');
   figIsInLine(r);
 });
 
@@ -121,7 +121,7 @@ NOW
 A
 LATER
 B [risk]`);
-  assert.equal(r.line, '1 of 2 items is flagged, none in Now — the trouble sits beyond the commitment.');
+  assert.equal(r.line, '1 of 2 items is flagged. None is in Now, so the risk is outside committed work.');
 });
 
 test('tier 3 — the shape of the commitment', () => {
@@ -136,7 +136,7 @@ LATER
 E
 F`);
   assert.equal(r.fig, '3 of 6');
-  assert.equal(r.line, '3 of 6 items sit in Now — the rest is shaped, not committed.');
+  assert.equal(r.line, '3 of 6 items sit in Now. The other items are shaped, not committed.');
   figIsInLine(r);
 });
 
@@ -146,7 +146,7 @@ NOW
 A
 B`);
   assert.equal(r.fig, '2 of 2');
-  assert.equal(r.line, '2 of 2 items sit in Now — everything is committed and nothing is shaped.');
+  assert.equal(r.line, '2 of 2 items sit in Now. All items are committed.');
 });
 
 test('tier 3 — nothing committed', () => {
@@ -156,18 +156,18 @@ A
 B
 C`);
   assert.equal(r.fig, '0 of 3');
-  assert.equal(r.line, '0 of 3 items sit in Now — the whole plan is shaped, none of it committed.');
+  assert.equal(r.line, '0 of 3 items sit in Now. No item is committed. All items are shaped.');
 });
 
 test('tier 3 — a one-item roadmap stays grammatical', () => {
   const one = v(`wip: off
 NOW
 A`);
-  assert.equal(one.line, '1 of 1 item sits in Now — everything is committed and nothing is shaped.');
+  assert.equal(one.line, '1 of 1 item sits in Now. All items are committed.');
   const late = v(`wip: off
 LATER
 A`);
-  assert.equal(late.line, '0 of 1 item sits in Now — the whole plan is shaped, none of it committed.');
+  assert.equal(late.line, '0 of 1 item sits in Now. No item is committed. All items are shaped.');
 });
 
 test('tier 3 — renamed horizons are named honestly', () => {
@@ -177,7 +177,7 @@ Q3 2026
 A
 Q4 2026
 B`);
-  assert.equal(r.line, '1 of 2 items sits in Q3 2026 — the rest is shaped, not committed.');
+  assert.equal(r.line, '1 of 2 items sits in Q3 2026. The other items are shaped, not committed.');
 });
 
 /* /roadmap deliberately has no dates — a verdict that invented one would be the

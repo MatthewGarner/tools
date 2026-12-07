@@ -59,10 +59,6 @@ function header(overview, width, C, measure, narrow = false){
   if(overview.date && narrow){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
   svg += txt(pad, y + 4, 'DEPENDENCIES', 9, C.accentInk, {weight:700, tracking:0.9});
   y += 22;
-  const purpose = 'What must be true for each piece of work to matter.';
-  for(const text of wrapped(purpose, width - pad * 2, measure, '600 11px ' + SANS)){
-    svg += txt(pad, y, text, 11, C.ink, {weight:600}); y += 15;
-  }
   y += 8;
   svg += line(pad, y, width - pad, y, C.border, 1) + '</g>';
   return {svg, height:y + 18};
@@ -122,8 +118,8 @@ function renderSpine(layouts, x, y, width, C, measure, selectedKey, ctx){
     txt(x, y - 15, 'PARALLEL DECISIONS', 9, C.muted, {weight:700, tracking:0.9}) +
     (focused ? txt(x, y - 3, 'FOCUSED: ' + nameOf(focused), 8, C.accentInk,
       {weight:700, tracking:0.5}) : '') +
-    txt(x + width, y - 15, 'Each answer can affect several places', 9, C.muted, {weight:600, anchor:'end'});
-  if(!layouts.length) svg += txt(x, y + 20, 'No decisions authored yet', 11, C.muted, {weight:600});
+    '';
+  if(!layouts.length) svg += txt(x, y + 20, 'No decisions yet', 11, C.muted, {weight:600});
   for(const layout of layouts){
     const {decision} = layout;
     const selected = decision.key === selectedKey;
@@ -137,7 +133,7 @@ function renderSpine(layouts, x, y, width, C, measure, selectedKey, ctx){
     svg += '<g data-kind="decision-node" data-decision-key="' + esc(decision.key) +
       '" data-emphasis="' + (selected ? 'selected' : affected ? 'affected' : dimmed ? 'unrelated' : 'normal') + '" opacity="' +
       (dimmed ? '0.35' : '1') + '"' + decisionAttrs(decision, selected, ctx) + '><title>' +
-      esc(`${nameOf(decision)} — ${decision.currentState?.sentence || state}`) + '</title>' +
+      esc(`${nameOf(decision)}: ${decision.currentState?.sentence || state}`) + '</title>' +
       rect(layout.x, layout.y, layout.width, layout.height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke, sw:selected ? 2 : 1}) + rect(layout.x, layout.y, 4, layout.height, stroke);
     titleLines.forEach((value, index) => {
@@ -183,15 +179,15 @@ function conditionCopy(item, modelHealth = []){
   const terms = condition.terms || [];
   const phrase = terms.map(term => `${nameOf(term)} = ${String(term.direction || (term.negated ? 'no' : 'yes')).toUpperCase()}`);
   const historic = item.displayState?.kind === 'completed'
-    ? 'Historical condition — already completed'
-    : item.displayState?.kind === 'not-pursuing' ? 'This outcome is no longer being pursued'
-    : item.displayState?.kind === 'set-aside' ? 'This outcome is set aside while an assumption holds' : null;
+    ? 'Historical condition. The work is complete.'
+    : item.displayState?.kind === 'not-pursuing' ? 'This outcome is not pursued'
+    : item.displayState?.kind === 'set-aside' ? 'This outcome is set aside while the assumption holds' : null;
   if(terms.length === 1) return {kind:'simple', label:`IF ${phrase[0]}`,
     expression:historic || 'This outcome unlocks the work'};
   if(condition.operator === 'or') return {kind:'or', label:`IF EITHER ${phrase.join(' OR ')}`,
     expression:historic || 'Either can unlock'};
   return {kind:'and', label:`ONLY IF ${phrase.join(' AND ')}`,
-    expression:historic || 'All are necessary; none is sufficient alone'};
+    expression:historic || 'All are necessary. None is enough alone.'};
 }
 
 function cardMeasure(item, width, measure, narrow = false, modelHealth = []){
@@ -224,7 +220,7 @@ function renderCard(item, x, y, width, C, measure, selectedKey, narrow = false, 
   const dash = item.displayState?.kind === 'not-pursuing' || item.displayState?.kind === 'set-aside' ? '4 3' : null;
   let svg = '<g data-kind="dependency-item" data-identity="' + item.identity + '" data-condition="' +
     layout.condition.kind + '" data-emphasis="' + relation + '" opacity="' + opacity + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${layout.condition.label}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${layout.condition.label}`) + '</title>' +
     rect(x, y, width, layout.height, C.surface, {stroke, sw:relation === 'selected' ? 2 : 1, dash});
   let ty = y + 16;
   for(const value of layout.conditionLines){
@@ -277,7 +273,7 @@ function gridLayout(overview, x, y, measure){
 function gridBase(layout, C){
   const {x, y, width, height, headerHeight, periods, periodLabels, rows} = layout;
   if(!periods.length || !rows.length) return '<g data-kind="dependency-grid-empty">' +
-    txt(x, y + 22, 'No roadmap work authored yet', 12, C.muted, {weight:600}) + '</g>';
+    txt(x, y + 22, 'No roadmap work yet', 12, C.muted, {weight:600}) + '</g>';
   let svg = '<g data-kind="dependency-grid-base">' + rect(x, y, width, height, C.bg, {stroke:C.border, sw:1}) +
     rect(x, y, LANE_W, headerHeight, wash(C.accent, '08')) +
     txt(x + 12, y + 21, 'ROADMAP', 9, C.muted, {weight:700, tracking:0.9}) +
@@ -401,7 +397,7 @@ function decisionRouteLayer(spine, C, selectedKey, impact){
         (relation === 'downstream' ? ' stroke-dasharray="4 3"' : '') + '><title>' +
         esc(relation === 'downstream'
           ? `${nameOf(sourceTerm)} ${direction.toUpperCase()} carries the selected effect downstream to ${entry.name}`
-          : `${nameOf(sourceTerm)} ${direction.toUpperCase()} may open ${entry.name}`) + '</title></path>' +
+          : `${nameOf(sourceTerm)} ${direction.toUpperCase()} can open ${entry.name}`) + '</title></path>' +
         txt((sx + tx) / 2, bend - 4, label, 7, C.accentInk,
           {weight:700, tracking:0.45, anchor:'middle', halo:C.bg});
     }
@@ -413,7 +409,7 @@ function decisionRouteLayer(spine, C, selectedKey, impact){
 function modelHealthBlock(warnings, x, y, width, C, measure){
   if(!warnings?.length) return {svg:'', height:0};
   let svg = '<g data-kind="dependency-model-health">' +
-    txt(x, y + 10, 'MODEL HEALTH', 9, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'WARNINGS', 9, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 29;
   for(const warning of warnings){
     const lines = wrapped(warning.message || String(warning), width - 24, measure, '600 9px ' + SANS);
@@ -491,7 +487,7 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
     svg += '<g data-kind="narrow-decision-node" data-decision-key="' + esc(decision.key) +
       '" data-emphasis="' + (selected ? 'selected' : affected ? 'affected' : selectedKey ? 'unrelated' : 'normal') + '" opacity="' +
       (selectedKey && !selected && !affected ? '.4' : '1') + '"' + decisionAttrs(decision, selected, ctx) + '><title>' +
-      esc(`${nameOf(decision)} — ${decision.currentState?.sentence || decisionStateLabel(decision)}`) + '</title>' +
+      esc(`${nameOf(decision)}: ${decision.currentState?.sentence || decisionStateLabel(decision)}`) + '</title>' +
       rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1});
     nameLines.forEach((value, index) => { svg += txt(x + 12, y + 20 + index * 14, value, 11, C.ink, {weight:700}); });
@@ -504,7 +500,7 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>'; y += height + 7;
   }
-  if(!(overview.decisions || []).length){ svg += txt(x, y + 18, 'No decisions authored yet', 11, C.muted); y += 42; }
+  if(!(overview.decisions || []).length){ svg += txt(x, y + 18, 'No decisions yet', 11, C.muted); y += 42; }
   return {svg:svg + '</g>', height:y - start + 24};
 }
 
@@ -540,7 +536,7 @@ export function renderDependenciesNarrow(overview, ctx = {}){
     }
     y += 10;
   }
-  if(!(overview.items || []).length){ body += txt(NARROW_PAD, y + 20, 'No roadmap work authored yet', 11, C.muted); y += 48; }
+  if(!(overview.items || []).length){ body += txt(NARROW_PAD, y + 20, 'No roadmap work yet', 11, C.muted); y += 48; }
   const health = modelHealthBlock(overview.modelHealth, NARROW_PAD, y, inner, C, measure);
   body += health.svg; y += health.height;
   const height = Math.ceil(y + NARROW_PAD);

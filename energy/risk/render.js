@@ -40,7 +40,7 @@ export function riskVerdictParts(sim, model, focus = null){
   const fi = focusedIndex(rows, focus);
   const v = verdict(rows[fi], model.unit);
   if(!v) return auth(none);
-  return auth({line: 'The trade — ' + rows[fi].label + ': ' + v, fig: tradeFigure(rows[fi], model.unit)});
+  return auth({line: rows[fi].label + ': ' + v, fig: tradeFigure(rows[fi], model.unit)});
 }
 
 /* the plain line — the markdown export wants only this */
@@ -247,7 +247,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
     const vy = ay + AXIS + 8;
     parts.push('<rect x=\'48\' y=\'' + (vy + 12) + '\' width=\'4\' height=\'' + (vLines.length * 24 + 8) +
       '\' fill=\'' + accent + '\'/>');
-    parts.push(txt(66, vy + 4, vAuthored ? 'THE TRADE' : 'THE TRADE — ' + rows[fi].label.toUpperCase(),
+    parts.push(txt(66, vy + 4, vAuthored ? 'TRADE' : 'TRADE: ' + rows[fi].label.toUpperCase(),
       11.5, C.muted, {weight: 700, tracking: '.08em'}));
     vLines.forEach((l, k) => parts.push(txt(66, vy + 32 + k * 24, l, 16, C.ink)));
   }
@@ -276,6 +276,6 @@ export function toMarkdown(model, sim){
     for(const r of sim.rows){ const v = riskVerdictLine(r, model); if(v) lines.push('- **' + r.label + ':** ' + v); }
   }
   lines.push('', RANGE_KEY);
-  lines.push('', '### What this leaves out', '', ...LEAVES_OUT.map(x => '- ' + x));
+  lines.push('', '### Limits', '', ...LEAVES_OUT.map(x => '- ' + x));
   return (model.title ? '## ' + model.title + '\n\n' : '') + lines.join('\n');
 }

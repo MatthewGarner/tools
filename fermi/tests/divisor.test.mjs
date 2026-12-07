@@ -68,12 +68,12 @@ const C = (neg, pos, text = 'price_a − price_b') => ({text, negative: neg, pos
 
 test('wording: a crossing of 10% or more replaces the verdict with a caution that names the divisor and both shares', () => {
   const r = words.divisorCaution([C(0.62, 0.38)]);
-  assert.equal(r.sentence, '“No single answer: price_a − price_b is below zero in 62% of runs and above it in 38%, so the result flips sign and has no limit where the divisor passes through zero.”');
+  assert.equal(r.sentence, '“There is no single answer. price_a − price_b is below zero in 62% of runs and above zero in 38%. The result changes sign and has no limit where the divisor is zero.”');
   assert.deepEqual(r.notes, []);
 });
 
 test('wording: the smaller side decides, whichever way round the signs fall', () => {
-  assert.match(words.divisorCaution([C(0.15, 0.85)]).sentence, /below zero in 15% of runs and above it in 85%/);
+  assert.match(words.divisorCaution([C(0.15, 0.85)]).sentence, /below zero in 15% of runs and above zero in 85%/);
 });
 
 test('wording: between 0.5% and 10% the verdict stays and a note names the divisor and the share', () => {
@@ -118,7 +118,7 @@ test('each variant\'s caution is named, A first; a clean variant adds nothing', 
   const ca = words.divisorCaution(engine.divisorCrossings(a, {seed: SEEDS.A}));
   const lines = words.cautionLines(cb, 'B');
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^Variant B: No single answer: gap is below zero in 21% of runs and above it in 79%/);
+  assert.match(lines[0], /^Variant B: There is no single answer\. gap is below zero in 21% of runs and above zero in 79%/);
   assert.ok(!/[“”]/.test(lines[0]));
   assert.deepEqual(words.cautionLines(ca, 'A'), []);
   assert.deepEqual(words.cautionLines(null, 'A'), []);

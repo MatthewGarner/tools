@@ -68,9 +68,9 @@ test('an overdue question with an assumption not yet in force is plainly overdue
   const p = proj(A('2026-12-22', '2026-10-01'));
   const o = overviewProjection(p);
   assert.equal(o.decisions[0].currentState.kind, 'overdue');
-  assert.equal(o.decisions[0].currentState.sentence, 'Unanswered — overdue since 2026-10-01; assumed yes from 22 December');
+  assert.equal(o.decisions[0].currentState.sentence, 'Unanswered: overdue since 2026-10-01. Assumed yes from 22 December');
   assert.equal(o.items[0].displayState.kind, 'waiting');
-  assert.equal(verdict(p).line, 'The a answer is 43 days overdue; assumed yes from 22 December.');
+  assert.equal(verdict(p).line, 'The a answer is 43 days overdue. The tool assumes yes from 22 December.');
   assert.equal(p.shares.assumed, 0);
   assert.equal(o.groups.workingToAssumption.length, 0);
   assert.equal(learningAgendaProjection(parse(A('2026-12-22', '2026-10-01')), p).assumptions.length, 0);
@@ -80,12 +80,12 @@ test('the warning says what is true and which change would put the assumption to
   const warn = (src, today = TODAY) => proj(src, today).warnings.find(w => /^assumption-(before-due|not-started)$/.test(w.code));
   const waitingOnDue = warn(A('2026-11-01', '2026-12-01'));
   assert.equal(waitingOnDue.code, 'assumption-before-due');
-  assert.equal(waitingOnDue.message, 'line 6: the assumption for "a" is not in force yet — it takes effect after the answer is due (1 December); to use it now, move "answer-by:" to a date before today');
+  assert.equal(waitingOnDue.message, 'line 6: the assumption for "a" is not in force yet. It takes effect after the answer is due (1 December). To use it now, move "answer-by:" to a date before today.');
   const both = warn(A('2026-12-31', '2026-12-01'));
-  assert.equal(both.message, 'line 6: the assumption for "a" is not in force yet — it takes effect after the answer is due (1 December) and on its own date (31 December); to use it now, move "answer-by:" to a date before today and set the assumption date to today or earlier');
+  assert.equal(both.message, 'line 6: the assumption for "a" is not in force yet. It takes effect after the answer is due (1 December) and on its own date (31 December). To use it now, move "answer-by:" to a date before today and set the assumption date to today or earlier.');
   const notStarted = warn(A('2026-12-31', '2026-10-01'));
   assert.equal(notStarted.code, 'assumption-not-started');
-  assert.equal(notStarted.message, 'line 6: the assumption for "a" is not in force yet — it takes effect on its own date (31 December); to use it now, set the assumption date to today or earlier');
+  assert.equal(notStarted.message, 'line 6: the assumption for "a" is not in force yet. It takes effect on its own date (31 December). To use it now, set the assumption date to today or earlier.');
   // following the advice clears the warning
   assert.equal(warn(A('2026-11-13', '2026-10-01')), undefined);
   assert.equal(warn(A('2026-11-01', '2026-11-12')), undefined);
@@ -134,14 +134,14 @@ test('every surface names the state: tree, outline, inspector, Plans cells wide 
 
 test('the verdict counts the two kinds apart and keeps its present form when only one kind exists', () => {
   const line = src => verdict(proj(src)).line;
-  assert.equal(line(doc('yes', ITEMS)), 'The pricing answer is 43 days overdue; 1 item is following an assumed yes; 1 is set aside by it.');
-  assert.equal(line(doc('no', ITEMS)), 'The pricing answer is 43 days overdue; 1 item is following an assumed no; 1 is set aside by it.');
-  assert.equal(line(doc('yes', '  A: One [if pricing]\n  B: Two [if pricing]')), 'The pricing answer is 43 days overdue; 2 items are following an assumed yes.');
-  assert.equal(line(doc('yes', '  A: One [if pricing]')), 'The pricing answer is 43 days overdue; 1 item is following an assumed yes.');
-  assert.equal(line(doc('yes', '  A: One [unless pricing]\n  B: Two [unless pricing]')), 'The pricing answer is 43 days overdue; 2 items are set aside by an assumed yes.');
-  assert.equal(line(doc('no', '  A: One [if pricing]')), 'The pricing answer is 43 days overdue; 1 item is set aside by an assumed no.');
-  assert.equal(line(doc('yes', '  A: One [if pricing]\n  B: Two [unless pricing]\n  C: Three [unless pricing]')), 'The pricing answer is 43 days overdue; 1 item is following an assumed yes; 2 are set aside by it.');
-  assert.equal(line(doc('yes', '  A: One [if pricing]\n  B: Two [if pricing]\n  C: Three [unless pricing]')), 'The pricing answer is 43 days overdue; 2 items are following an assumed yes; 1 is set aside by it.');
+  assert.equal(line(doc('yes', ITEMS)), 'The pricing answer is 43 days overdue. 1 item is following an assumed yes. 1 is set aside by that assumption.');
+  assert.equal(line(doc('no', ITEMS)), 'The pricing answer is 43 days overdue. 1 item is following an assumed no. 1 is set aside by that assumption.');
+  assert.equal(line(doc('yes', '  A: One [if pricing]\n  B: Two [if pricing]')), 'The pricing answer is 43 days overdue. 2 items are following an assumed yes.');
+  assert.equal(line(doc('yes', '  A: One [if pricing]')), 'The pricing answer is 43 days overdue. 1 item is following an assumed yes.');
+  assert.equal(line(doc('yes', '  A: One [unless pricing]\n  B: Two [unless pricing]')), 'The pricing answer is 43 days overdue. 2 items are set aside by an assumed yes.');
+  assert.equal(line(doc('no', '  A: One [if pricing]')), 'The pricing answer is 43 days overdue. 1 item is set aside by an assumed no.');
+  assert.equal(line(doc('yes', '  A: One [if pricing]\n  B: Two [unless pricing]\n  C: Three [unless pricing]')), 'The pricing answer is 43 days overdue. 1 item is following an assumed yes. 2 are set aside by that assumption.');
+  assert.equal(line(doc('yes', '  A: One [if pricing]\n  B: Two [if pricing]\n  C: Three [unless pricing]')), 'The pricing answer is 43 days overdue. 2 items are following an assumed yes. 1 is set aside by that assumption.');
 });
 
 test('a set-aside item is not counted as following, and every share part adds up to the denominator', () => {
@@ -187,15 +187,15 @@ test('with two assumptions in force the sentence names only the ones that settle
 test('a done item is history: neither following nor set aside', () => {
   const p = proj(doc('no', '  A: Shipped [if pricing] [done]\n  B: Other [if pricing]'));
   assert.deepEqual(p.items.map(i => i.itemState), ['in-plan', 'set-aside']);
-  assert.equal(verdict(p).line, 'The pricing answer is 43 days overdue; 1 item is set aside by an assumed no.');
+  assert.equal(verdict(p).line, 'The pricing answer is 43 days overdue. 1 item is set aside by an assumed no.');
 });
 
 test('the impact narrative and Question lens say "set aside" for a branch an assumption rules out', () => {
   const src = D('a', '  assume: no 2026-11-01\n', '2026-10-01') + D('b') + 'NOW\n  X: x [if a and b]';
   const m = parse(src), p = project(m, TODAY);
   const impact = decisionImpactProjection(m, p, 'b');
-  assert.equal(impact.narrative.branches.yes.work[0].sentence, 'Would be set aside by an assumption');
-  assert.equal(impact.narrative.branches.no.work[0].sentence, 'Would not be pursued');
+  assert.equal(impact.narrative.branches.yes.work[0].sentence, 'Set aside by an assumption');
+  assert.equal(impact.narrative.branches.no.work[0].sentence, 'Not pursued');
   const ov = overviewProjection(p);
   assert.equal(ov.items[0].displayState.sentence, 'Set aside on the assumption A = no');
 });
@@ -204,7 +204,7 @@ test('a question whose assumption has not started is not listed as working on on
   const withContract = (assumeDate) => D('a', `  learn: ask ten people\n  enough: eight say yes\n  assume: yes ${assumeDate}\n`) + 'NOW\n  X: x [if a]';
   const m = parse(withContract('2026-12-22')), p = project(m, TODAY), ag = learningAgendaProjection(m, p);
   assert.equal(ag.assumptions.length, 0);
-  assert.equal(ag.entries[0].currentState.sentence, 'Unanswered — overdue since 2026-10-01; assumed yes from 22 December');
+  assert.equal(ag.entries[0].currentState.sentence, 'Unanswered: overdue since 2026-10-01. Assumed yes from 22 December');
   assert.equal(learningAgendaProjection(parse(withContract('2026-11-01')), proj(withContract('2026-11-01'))).assumptions.length, 1);
 });
 

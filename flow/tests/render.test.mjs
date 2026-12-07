@@ -87,15 +87,15 @@ test('readoutVerdictParts: the figure is the average calendar time, and it opens
   const {result} = rig(healthy);
   const {line, fig} = readoutVerdictParts(result);
   assert.match(fig, /^[\d.]+ days?$/, 'figure is the lead-time mean, got ' + fig);
-  assert.ok(line.startsWith('The average item takes ' + fig + ' —'));
+  assert.ok(line.startsWith('The average item takes ' + fig + ':'));
   assert.equal(line.indexOf(fig), line.lastIndexOf(fig), 'the figure appears exactly once in the line');
   assert.ok(readoutVerdict(result).startsWith(line), 'the plain mirror opens with the same sentence');
 });
 
-test('6b: the readout draws a VERDICT kicker and exactly one brand-coloured run', () => {
+test('6b: the readout draws no VERDICT label and exactly one brand-coloured run', () => {
   const {result, sweep, knee} = rig(healthy);
   const svg = renderReadout(result, sweep, knee, healthy, ctx);
-  assert.ok(svg.includes('VERDICT'), 'literal uppercase kicker (no CSS transform in an export)');
+  assert.ok(!svg.includes('VERDICT'), 'no label above the verdict');
   assert.equal((svg.match(/fill="#D62015"/g) || []).length, 1);
   assert.ok(svg.includes('>' + readoutVerdictParts(result).fig + '</tspan>'), 'the brand run IS the figure');
 });

@@ -18,7 +18,7 @@ export function mountWorkActions(row,record,{refresh,announce,rename,remove}={})
       try{if(rename)rename(input.value);else organiseWork(localStorage,record,{name:input.value});ui.dialog.close();refresh();announce('Work renamed.');}catch(error){ui.error.textContent=failure(error);}});
     ui.dialog.showModal();input.focus();input.select();
   });
-  add(record.archived?'Restore':'Archive',()=>update({archived:!record.archived},record.archived?'Work restored.':'Work archived. Find it in Archived work; its contents remain in the tool.'));
+  add(record.archived?'Restore':'Archive',()=>update({archived:!record.archived},record.archived?'Work restored.':'Work archived. Find it in Archived work. Its contents stay in the tool.'));
   if(remove)add('Remove',()=>{
     manage.open=false;const ui=modal('Remove copy?',summary);ui.info.textContent='Remove “'+record.name+'” from Your work?';
     const confirm=button('Remove copy');confirm.type='submit';ui.actions.append(confirm);

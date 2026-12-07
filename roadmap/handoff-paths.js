@@ -17,10 +17,10 @@ const STATUS = new Set(['done', 'doing', 'risk', 'blocked']);
    warning means the parser ignored, repaired or reinterpreted source text, so
    a model-only handoff could silently omit something and must refuse. */
 const SAFE_SOURCE_WARNING = [
-  /a maybe in the commitment column$/,
-  /the condition sits in an earlier horizon than its bet$/,
-  /\[done\] item is conditioned on bet .* — done outranks the fork, kept$/,
-  /spans need a time axis .* kept as part of the title$/,
+  /A conditional item sits in the commitment column$/,
+  /The condition sits in an earlier horizon than its bet$/,
+  /\[done\] item is conditioned on bet .*\. Done has priority over the fork\. The tool keeps the item$/,
+  /Spans need a time axis .* stays in the title$/,
   /^group: only affects the register view$/,
 ];
 

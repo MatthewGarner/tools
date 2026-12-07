@@ -1,9 +1,9 @@
-import {MODEL,createRun,publicView,preview,feasibleRange,requiredEnergy,commitments,storedAfter,advance,policyDecision,result,hour} from './engine.js?v=0.21.0';
+import {MODEL,createRun,publicView,preview,feasibleRange,requiredEnergy,commitments,storedAfter,advance,policyDecision,result,hour} from './engine.js?v=0.27.0';
 
 const EPS=1e-7;
 const number=n=>Number(n.toFixed(2));
 export const informationName=notice=>notice?'Next price known':'Current price only';
-export const preparationRule='With one-hour notice, both policies charge as much as feasible when the next price is at least £85/MWh and its round-trip spread covers conversion losses and both throughput costs. Otherwise they use the same current-price thresholds. This short-sighted rule is not an optimiser.';
+export const preparationRule='With one-hour notice, both policies charge as much as possible when two conditions hold. The next price is at least £85/MWh. Its round-trip spread covers conversion losses and both throughput costs. Otherwise the policies use the same current-price thresholds. This short-term rule is not an optimiser.';
 export function promiseLabel(view,c){
   const accepted=view.history.find(h=>h.acceptedIds.includes(c.id));
   return `${c.kind==='delivery'?'Delivery':'Reserve'} ${number(c.mw)} MW at ${hour(c.slot)} · ${accepted?`accepted ${hour(accepted.slot)}`:'selected now'}`;
@@ -17,15 +17,15 @@ function reasons(view,contracts,probe,range){
   if(out.length)return out;
   const floor=requiredEnergy(contracts)[view.slot];
   if(!Number.isFinite(floor))out.push('The remaining promises require more stored energy than the battery can hold, even with future charging.');
-  else if(view.energyMWh+EPS<floor)out.push(`These promises need at least ${number(floor)} MWh now. Only ${number(view.energyMWh)} MWh remains; the intervening charging hours cannot make up the gap.`);
+  else if(view.energyMWh+EPS<floor)out.push(`These promises need at least ${number(floor)} MWh now. The battery holds ${number(view.energyMWh)} MWh. Charging in the hours before cannot close the gap.`);
   if(probe.kind==='dispatch'){
     const d=probe.dispatchMW,E=storedAfter(view.energyMWh,d);
     if(Math.abs(d)>MODEL.powerMW+EPS)out.push('This output exceeds the battery’s 4 MW power limit.');
-    if(E<-EPS)out.push(`This export needs ${number(d/MODEL.dischargeEfficiency)} MWh from storage; only ${number(view.energyMWh)} MWh remains.`);
-    if(E>MODEL.capacityMWh+EPS)out.push(`This charge would leave ${number(E)} MWh, above the 8 MWh storage limit.`);
+    if(E<-EPS)out.push(`This export needs ${number(d/MODEL.dischargeEfficiency)} MWh from storage; the battery holds ${number(view.energyMWh)} MWh.`);
+    if(E>MODEL.capacityMWh+EPS)out.push(`This charge would store ${number(E)} MWh, above the 8 MWh limit.`);
     if(range.deliveryMW&&d<range.deliveryMW-EPS)out.push(`The delivery due now forces at least ${number(range.deliveryMW)} MW of export; charging cannot happen in the same hour.`);
     if(range.reserveMW&&Math.abs(d)>MODEL.powerMW-range.reserveMW+EPS)out.push(`Reserve due now holds ${number(range.reserveMW)} MW, leaving at most ${number(MODEL.powerMW-range.reserveMW)} MW for import or export.`);
-    if(E+EPS<range.minEnd&&E>=-EPS&&Number.isFinite(range.minEnd))out.push(`This action leaves ${number(E)} MWh. At least ${number(range.minEnd)} MWh must remain for reserve now or future promises, allowing for all remaining charging opportunities.`);
+    if(E+EPS<range.minEnd&&E>=-EPS&&Number.isFinite(range.minEnd))out.push(`This action leaves ${number(E)} MWh. At least ${number(range.minEnd)} MWh must remain for reserve or future promises, after all later charging.`);
   }
   return out;
 }

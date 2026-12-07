@@ -14,7 +14,7 @@ test('every shell example parses into a renderable hunt', () => {
     assert.ok(hunt.target.action, example.name);
     assert.ok(hunt.intendedRoute.mechanism, example.name);
     assert.ok(hunt.failureTheories.length, example.name);
-    assert.match(hunt.verdict.limit, /authored hypothesis, not proof/i);
+    assert.match(hunt.verdict.limit, /hypothesis. It does not prove a causal effect/i);
   }
 });
 
@@ -32,6 +32,6 @@ test('monitor and pending trade-off examples exercise non-approval gates', () =>
   assert.equal(monitor.target.mode, 'monitor');
   assert.equal(monitor.verdict.authoritative, true);
   const pending = project(parse(TRADE_OFF_HUNT));
-  assert.equal(pending.status, 'trade-off not yet decided');
+  assert.equal(pending.status, 'trade-off not decided');
   assert.equal(pending.verdict.authoritative, false);
 });

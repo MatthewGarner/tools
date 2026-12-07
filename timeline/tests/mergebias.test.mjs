@@ -214,7 +214,7 @@ test('two counted lanes waiting on the same open work are not independent: the f
   const doc = 'today: 2027-01-01\nPlat: Core 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review [after: Core] [takes: 3w..5w]';
   const m = parseTl(doc);
   assert.equal(mbOf(m, TODAY).sharedWork, true);
-  assert.match(timelineReadout(m, TODAY), /wait on the same open work.*floor/);
+  assert.match(timelineReadout(m, TODAY), /wait on the same open work.*lower bound/);
   const alone = parseTl('today: 2027-01-01\nPlat: Core 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review 2027-04-01 .. 2027-06-01');
   assert.equal(mbOf(alone, TODAY).sharedWork, false);
   assert.doesNotMatch(timelineReadout(alone, TODAY), /floor/);

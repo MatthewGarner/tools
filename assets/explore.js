@@ -40,8 +40,8 @@ function refreshFavourites() {
 
 function showFavouriteStatus(message = '') {
   favouriteStatus.textContent = temporaryChanges.size
-    ? 'Favourite changes could not be saved. They apply only in this tab.'
-    : readFailed ? 'Saved favourites could not be read. They may be unavailable in this tab.'
+    ? 'The tool cannot save favourite changes. They apply only in this tab.'
+    : readFailed ? 'The tool cannot read saved favourites. They are not available in this tab.'
     : message;
 }
 

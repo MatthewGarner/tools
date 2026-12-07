@@ -122,7 +122,7 @@ test('the added leg parses cleanly as a new structure', () => {
   const m = parse(lines.join('\n'));
   assert.equal(m.structures.length, 4);
   assert.equal(m.structures[3].kind, 'insure');
-  assert.ok(!m.warnings.some(w => /don’t know/.test(w)));
+  assert.ok(!m.warnings.some(w => /does not read/.test(w)));
 });
 
 test('a fresh structure exposes its exact label target', () => {

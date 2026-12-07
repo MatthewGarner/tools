@@ -21,7 +21,7 @@ import {estimateMarkdown} from './md.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {autoloadExample, shouldPersist} from '../assets/mobile.js';
 import {rafBatched, debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {effectiveHorizon, cashflowHashState, cashflowTailNote, parseCashflowInputs, periodsFromLink} from './interactions.js';
 import {packScen as packEstimateScenario, unpackScen as unpackEstimateScenario,
   normalizeReceipt, receiptLabel, formulaReplaced} from './state.js';
@@ -69,14 +69,13 @@ let reviewSelection = null;
 function updateModelTrace(){
   const estimate = pageMode === 'est';
   const formula = ($('formula').value || '').trim();
-  $('modelkind').textContent = estimate ? 'Estimate' : 'Cashflow';
   $('modeltrace').textContent = estimate
     ? (formula || 'Formula not yet set')
     : 'Discounted cashflow over ' + cf.horizon + ' ' + (cf.grain === 'year' ? 'years' : 'months');
   $('modelmeta').textContent = estimate
     ? (last ? last.varNames.length + ' ranged input' + (last.varNames.length === 1 ? '' : 's') +
-        ' · ' + compactReceiptSummary(last.varNames) : 'Ranges are 90% intervals, not point promises.')
-    : 'Each period is a 90% net-cashflow range.';
+        ' · ' + compactReceiptSummary(last.varNames) : 'Each range is a 90% interval.')
+    : 'Each period has a 90% range for its net cashflow.';
   $('editmodel').textContent = estimate ? 'Edit formula & ranges' : 'Edit cashflows & assumptions';
   $('returntoreview').textContent = estimate ? 'Back to estimate' : 'Back to cashflow';
 }
@@ -105,26 +104,26 @@ function reviewDetail(){
   }
   facts.replaceChildren();
   if(!last){
-    title.textContent = 'Read the estimate';
-    body.textContent = 'Choose P10, P50 or P90 to inspect that result. The estimate remains a distribution, not a single promise.';
+    title.textContent = 'Model basis';
+    body.textContent = 'Choose P10, P50 or P90 to see one point of the distribution. The answer is a distribution, not one value.';
     return;
   }
   const selected = reviewSelection;
   const values = {p10:last.p10, p50:last.p50, p90:last.p90};
-  const names = {p10:'P10 — low case', p50:'P50 — ' + p50Name(!!last.caution.sentence), p90:'P90 — high case'};
+  const names = {p10:'P10: low case', p50:'P50: ' + p50Name(!!last.caution.sentence), p90:'P90: high case'};
   const explanations = {
-    p10:'Nine of ten simulated outcomes sit above this point.',
-    p50:'Half of simulated outcomes sit above and half below this point.',
-    p90:'Nine of ten simulated outcomes sit below this point.',
+    p10:'9 in 10 runs give a value above this point.',
+    p50:'Half of the runs give a value above this point and half give a value below it.',
+    p90:'9 in 10 runs give a value below this point.',
   };
   title.textContent = selected ? names[selected] : 'Model basis';
   body.textContent = selected ? explanations[selected] :
-    'Choose P10, P50 or P90 to read one point in the distribution. None is a promise.';
+    'Choose P10, P50 or P90 to see one point of the distribution. The answer is a distribution, not one value.';
   const resultUnit = $('estimateunit').value.trim();
   const rows = selected ? [['Selected result', fmt(values[selected]) + (resultUnit ? ' ' + resultUnit : '')], ['Formula', formulaLabel()],
     ['Interval', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Input receipts', receiptSummary(last.varNames)]] :
     [['Formula', formulaLabel()], ['Input ranges', last.varNames.length + ' ranged input' + (last.varNames.length === 1 ? '' : 's')],
-      ['Input receipts', receiptSummary(last.varNames)], ['Simulation', N.toLocaleString('en-GB') + ' seeded runs']];
+      ['Input receipts', receiptSummary(last.varNames)], ['Runs', N.toLocaleString('en-GB') + ' runs, fixed seed']];
   for(const [label, value] of rows){
     const row = document.createElement('div'), term = document.createElement('dt'), description = document.createElement('dd');
     term.textContent = label; description.textContent = value; row.append(term, description); facts.appendChild(row);
@@ -216,7 +215,7 @@ function renderTabs(focusKey){
       b.setAttribute('aria-label', 'Edit model variant ' + s);
       b.setAttribute('aria-pressed', String(s === active));
     }
-    mk('tab', '× stop comparing', 'stop', disableCompare);
+    mk('tab', 'Stop comparing', 'stop', disableCompare);
   }
   /* a rebuilt tab is a new element: the control just used gets focus back (or its successor when it went away) */
   if(focusKey) holder.querySelector('[data-key="' + focusKey + '"]')?.focus({preventScroll: true});
@@ -300,8 +299,8 @@ function renderCompare(){
   el.appendChild(pb);
   const note = document.createElement('span');
   note.className = 'note';
-  note.textContent = 'Model-variant sensitivity: independently sampled inputs; chart ' + active +
-    ' filled, ' + (active === 'A' ? 'B' : 'A') + ' outlined.';
+  note.textContent = 'The variants use independent samples. Chart ' + active +
+    ' is filled and chart ' + (active === 'A' ? 'B' : 'A') + ' is outlined.';
   el.appendChild(note);
 }
 function threshValue(){
@@ -520,7 +519,7 @@ let timer = null;
 function schedule(ms){
   syncExampleButtons(estimateExampleButtons);
   clearTimeout(timer);
-  setEstimateStatus('Updating estimate — previous results are not current.');
+  setEstimateStatus('Updating estimate. The results on the page are out of date.');
   clearReviewSelection();
   timer = setTimeout(() => { timer = null; lint(); }, ms);
 }
@@ -550,7 +549,7 @@ function showError(msg){
   $('err').textContent = msg;
   $('err').style.display = 'block';
   // keep the last result on screen but ghost it — the error is the only current truth
-  setEstimateStatus(msg + ' Edit formula & ranges to correct the model.');
+  setEstimateStatus(msg + ' Edit the formula and ranges to correct the model.');
   reviewDetail();
   updateModelTrace();
 }
@@ -569,8 +568,8 @@ function lint(){
     const incoming = pendingGaugeNames();
     renderVarRows(incoming);
     showPlaceholder(incoming.length
-      ? 'Incoming room inputs need review. A room range is a source, not automatically your 90% belief. Restate or adopt every range, then author the formula you want to estimate.'
-      : 'Type a formula — each name in it becomes a variable you give a range to. Ranges are 90% intervals: you’d be surprised, but not shocked, to see a value outside them.');
+      ? 'The room inputs need review. A room range is a source. It is not your own 90% range. Restate or adopt every range. Then write the formula to estimate.'
+      : 'Type a formula. Each name in the formula is a variable. Give each variable a range. A range is a 90% interval: you think there is a 90% chance that the true value is inside it.');
     return;
   }
   let ast, toks;
@@ -578,7 +577,7 @@ function lint(){
     toks = tokenize(src);
     ast = parse(toks);
   }catch(e){
-    showError('Can’t read the formula: ' + (e.msg || 'syntax error') + '.');
+    showError('The formula cannot be read: ' + (e.msg || 'syntax error') + '.');
     return;
   }
   const varNames = collectVars(ast, []);
@@ -599,8 +598,8 @@ function lint(){
   }
   const pending = pendingGaugeNames(varNames);
   if(pending.length){
-    showPlaceholder('Review needed before simulating: ' + pending.join(', ') +
-      '. A room range is a source, not automatically your 90% belief. Use it as your 90% range or restate it by editing the bounds.');
+    showPlaceholder('Review needed before the runs: ' + pending.join(', ') +
+      '. A room range is a source. It is not your own 90% range. Use it as your 90% range or change the bounds.');
     writeHashSafe();
     return;
   }
@@ -623,7 +622,7 @@ function lint(){
   const main = summariseEstimate({ast, varNames, ranges, dists}, {seed: SEEDS[active], n: N});
   const sorted = main.sorted;
   if(sorted.length < N * 0.5){
-    showPlaceholder('More than half the simulated runs produced invalid maths (divide by zero, 0^negative…). Check ranges that cross zero.');
+    showPlaceholder('More than half of the runs gave invalid results (division by zero, or 0 to a negative power). Check the ranges that cross zero.');
     return;
   }
   const {p10, p50, p90, exact} = main;
@@ -644,7 +643,7 @@ function lint(){
   const meds = Object.create(null); for(const n of varNames){ const [lo, hi] = ranges[n]; meds[n] = lo === hi ? lo : distMedian(lo, hi, dists[n]); }
   const baseFinite = isFinite(evalNode(ast, meds));
   $('replay').disabled = !sens.length || !baseFinite;
-  $('replay').title = (sens.length && !baseFinite) ? 'This model has no finite point estimate to pour from.' : '';
+  $('replay').title = (sens.length && !baseFinite) ? 'This model has no finite point estimate to start from.' : '';
   lastBy[active] = main;
   if(compareOn){
     const other = active === 'A' ? 'B' : 'A';
@@ -710,14 +709,13 @@ function renderResults(){
   const p10Text = fmt(r.p10), p50Text = fmt(r.p50), p90Text = fmt(r.p90);
   /* outside the resultsSig gate: the formula label can change without moving a
      percentile (a rename, a whitespace edit), and the row must not go stale */
-  paintMetrics($('metrics'), '', []);
   updateModelTrace();
   reviewDetail();
   const otherLetter = active === 'A' ? 'B' : 'A', named = compareOn ? 'Variant ' + active + ': ' : '';
   const sayText = r.caution.sentence ? named + r.caution.sentence : verdictSentence(p10Text, p50Text, p90Text, unit);
   const ratio = (r.p10 > 0) ? r.p90 / r.p10 : NaN;
   const spreadText = isFinite(ratio)
-    ? 'Spread: ×' + ratioStr(ratio) + ' (P90 / P10)' + (ratio > 10 ? ' — an order-of-magnitude answer, and that’s fine.' : '')
+    ? 'Spread: ×' + ratioStr(ratio) + ' (P90 / P10)' + (ratio > 10 ? ', so the answer is an order-of-magnitude estimate.' : '')
     : 'Spread: ' + fmt(r.p90 - r.p10) + ' (P90 − P10)';
   const notes = [];
   if(r.invalid > 0) notes.push(invalidNote(r.invalid, N));
@@ -729,7 +727,7 @@ function renderResults(){
   notes.push(...r.extraNotes);
   const inverted = r.varNames.filter(n => r.ranges[n][0] > r.ranges[n][1]);
   if(inverted.length){
-    notes.push('Entered high-to-low: ' + inverted.map(n => n.replace(/_/g, ' ')).join(', ') + ' — read as a range either way.');
+    notes.push('Low and high are reversed for ' + inverted.map(n => n.replace(/_/g, ' ')).join(', ') + '. The range is read in either order.');
   }
   const warnText = notes.join(' ');
   shown = {verdict: sayText, spread: spreadText, method: estimateMethod(r.varNames, r.ranges, r.dists, N, !!r.exact)};
@@ -761,7 +759,7 @@ function renderResults(){
   paintVerdict($('verdict'), sayText, r.caution.sentence ? '' : p50Text);
   $('reviewp50').querySelector('.tl').textContent = 'P50 · ' + p50Name(!!r.caution.sentence);
   $('provenance').textContent = 'Input receipts: ' + receiptSummary(r.varNames) +
-    '. They describe how each range entered this model, not how certain it is.';
+    '. A receipt shows how a range entered the model. It does not show how certain the range is.';
   $('spread').textContent = spreadText;
   $('estmethod').textContent = estimateMethod(r.varNames, r.ranges, r.dists, N, !!r.exact);
   const w = $('warn');
@@ -906,7 +904,7 @@ function warmFonts(){
 }
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(warmFonts, {timeout: 4000});
 for(const ev of ['pointerenter', 'touchstart', 'focusin']) document.querySelector('#results .actions').addEventListener(ev, warmFonts, {once: true, passive: true});
-const fontsReadyFor = fn => () => { if(!chapterFontsReady()){ warmFonts(); exportLine.textContent = 'Fonts for exports are still loading: try again in a moment.'; exportLine.hidden = false; return null; } exportLine.hidden = true; return fn(); };
+const fontsReadyFor = fn => () => { if(!chapterFontsReady()){ warmFonts(); exportLine.textContent = 'Fonts for exports are loading. Try again in a moment.'; exportLine.hidden = false; return null; } exportLine.hidden = true; return fn(); };
 const lightly = fn => {   // a print sheet is light whatever the page is
   const root = document.documentElement, was = root.dataset.theme;
   root.dataset.theme = 'light';
@@ -1231,15 +1229,15 @@ function paintConfession(){
   document.querySelectorAll('.cghost').forEach(el => el.remove());
   if(!lastConfess) return;
   const {c, T} = lastConfess, v = $('confessverdict'); v.hidden = false; v.className = 'confessverdict';
-  if(c === 'even'){ v.textContent = 'You’re already at even odds for ' + fmt(T) + '.'; return; }
+  if(c === 'even'){ v.textContent = 'The chance of exceeding ' + fmt(T) + ' is already close to 50%.'; return; }
   if(c.best){
     renderGhost(c.best, true);
     for(const alt of c.alternates.slice(0, 3)) renderGhost(alt, false, false);
-    const lead = c.dir < 0 ? 'To keep this under ' + fmt(T) + ', you’d have to believe '
-                           : 'For even odds at ' + fmt(T) + ', believe ';
+    const lead = c.dir < 0 ? 'To keep this under ' + fmt(T) + ', you must believe '
+                           : 'For a 50% chance at ' + fmt(T) + ', you must believe ';
     const tail = c.alternates.length
-      ? ' — the cheapest single change. Or ' + c.alternates.slice(0, 2).map(a => nmOf(a.varName) + ' ' + stretchLabel(a)).join(', ') + '.'
-      : ' — the cheapest single change.';
+      ? '. This is the cheapest single change. Other options: ' + c.alternates.slice(0, 2).map(a => nmOf(a.varName) + ' ' + stretchLabel(a)).join(', ') + '.'
+      : '. This is the cheapest single change.';
     v.textContent = '';
     v.append(document.createTextNode(lead));
     const b = document.createElement('b');
@@ -1248,7 +1246,7 @@ function paintConfession(){
     v.append(b, document.createTextNode(' (' + stretchLabel(c.best) + ')' + tail));
   } else if(c.pair && c.pair.feasible){
     renderGhost(c.pair.a, false); renderGhost(c.pair.b, false);
-    const goal = (c.dir < 0 ? 'keeps you under ' : 'gets you to ') + fmt(T);
+    const goal = (c.dir < 0 ? 'keeps the answer under ' : 'gets the answer to ') + fmt(T);
     v.textContent = 'No single assumption ' + goal + '. The cheapest pair, moved together: '
       + nmOf(c.pair.a.varName) + ' ' + stretchLabel(c.pair.a) + ' and ' + nmOf(c.pair.b.varName) + ' ' + stretchLabel(c.pair.b) + '.';
   } else {
@@ -1273,7 +1271,7 @@ function adoptConfession(r){
   const v = $('confessverdict'); v.hidden = false; v.className = 'confessverdict';
   // keep the price visible: an adopted >1× wish still names how far it stretched what you believed
   const tag = r.normCost > 1 ? ' (a ' + stretchLabel(r) + ' of what you believed)' : '';
-  v.textContent = 'Adopted — ' + nmOf(r.varName) + ' is now ' + fmt(r.range[0]) + '–' + fmt(r.range[1]) + tag + '. ';
+  v.textContent = 'Adopted: ' + nmOf(r.varName) + ' is now ' + fmt(r.range[0]) + '–' + fmt(r.range[1]) + tag + '. ';
   const undo = document.createElement('button'); undo.className = 'adopt'; undo.type = 'button'; undo.textContent = 'Undo';
   undo.addEventListener('click', () => keepScroll(() => {
     varState.clear(); for(const [k, s] of snap) varState.set(k, s);
@@ -1336,15 +1334,15 @@ $('copy').addEventListener('click', async () => {
   ensureFreshEstimate();
   if(!last) return;
   await flushEstimateHash();
-  const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + ' — ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + ' — ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
+  const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + '. ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + '. ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
     (last.p10 > 0 ? ' (spread ×' + ratioStr(last.p90 / last.p10) + ')' : '') +
-    ' — ' + $('formula').value + ' — Input receipts: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => ' — ' + t).join('') + ' — ' + location.href;
+    '. ' + $('formula').value + '. Input receipts: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => '. ' + t).join('') + '. ' + location.href;
   try{
     await navigator.clipboard.writeText(txt);
     $('copy').textContent = 'Copied';
     setTimeout(() => { $('copy').textContent = 'Copy summary'; }, 1500);
   }catch(e){
-    prompt('Copy this:', txt);
+    prompt('Copy this text:', txt);
   }
 });
 $('copydoc').addEventListener('click', async () => {
@@ -1364,10 +1362,10 @@ $('copydoc').addEventListener('click', async () => {
     method: estimateMethod(last.varNames, last.ranges, last.dists, N, !!last.exact), link: location.href});
   try{
     await navigator.clipboard.writeText(txt);
-    flashButton($('copydoc'), 'Copied — paste into your doc');
+    flashButton($('copydoc'), 'Copied');
   }catch(e){
-    exportLine.textContent = 'Copy blocked by this browser. The Markdown is in the prompt that opened: copy it from there.'; exportLine.hidden = false;
-    prompt('Copy this:', txt);
+    exportLine.textContent = 'This browser blocked the copy. The Markdown is in the prompt. Copy it from the prompt.'; exportLine.hidden = false;
+    prompt('Copy this text:', txt);
   }
 });
 
@@ -1604,8 +1602,8 @@ function cfPaint(){
   const parsed = cfParse();
   const spec = parsed.spec;
   if(!spec){
-    const detail = parsed.baseErrors.join(' ') || 'Every period needs two numbers (k / M suffixes fine), and the discount rate two percentages.';
-    $('cfwrap').innerHTML = '<p class="placeholder">Waiting on ranges — ' + detail + '</p>';
+    const detail = parsed.baseErrors.join(' ') || 'Every period needs two numbers (k and M suffixes are allowed). The discount rate needs two percentages.';
+    $('cfwrap').innerHTML = '<p class="placeholder">Waiting for ranges: ' + detail + '</p>';
     cfResult = null; cfSig = ''; cfSvg = '';
     $('cftout').textContent = '—';
     $('cfwarn').textContent = '';
@@ -1624,7 +1622,7 @@ function cfPaint(){
   $('cfmethod').textContent = cashflowMethod(cfSpec, cfResult.horizon, CF_N, cfResult.bandN);
   const svg = renderCashflow(cfResult, cfSpec, {colors: themeColors()});
   if(svg !== cfSvg){ $('cfwrap').innerHTML = svg; cfSvg = svg; }
-  $('cfwarn').textContent = parsed.debtErrors.length ? 'Debt sizing paused — ' + parsed.debtErrors.join(' ') : '';
+  $('cfwarn').textContent = parsed.debtErrors.length ? 'Debt sizing is paused: ' + parsed.debtErrors.join(' ') : '';
   // debt sizing only makes sense for an investment (money out then in)
   $('cfdebtbox').hidden = cfResult.framing !== 'invest';
   $('cfdebtfields').hidden = !cf.debtOn;
@@ -1682,7 +1680,7 @@ $('cfcopydoc').addEventListener('click', async () => {
     await navigator.clipboard.writeText(md);
     $('cfcopydoc').textContent = 'Copied';
     setTimeout(() => { $('cfcopydoc').textContent = 'Copy as markdown'; }, 1500);
-  }catch(e){ prompt('Copy this:', md); }
+  }catch(e){ prompt('Copy this text:', md); }
 });
 
 function cfWriteHash(){
@@ -1710,7 +1708,6 @@ if(boot && boot.m === 'cf'){
   setMode('cf');
 }
 
-paintKicker($('kicker'), '11', 'A number built from its parts');
 provide({blank: startBlank, examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => loadExample(ex)}))});
 wireCopyVerdict($('verdict'), {canCopy: () => !!last && !$('results').classList.contains('is-stale')});
 

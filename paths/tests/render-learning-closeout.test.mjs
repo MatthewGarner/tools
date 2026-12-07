@@ -50,6 +50,6 @@ test('an eligible decision without authored close-out exports no record, no carr
   assert.match(svg, />Not stated</);
   assert.match(svg, />Not applicable</);
   assert.doesNotMatch(svg, />Current</);
-  assert.match(svg, /Not authored/);
-  assert.match(svg, /not evidence, causal, or research-quality certification/);
+  assert.match(svg, /Not written/);
+  assert.match(svg, /do not certify the evidence, the cause or the research quality/);
 });

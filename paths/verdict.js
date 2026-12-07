@@ -2,13 +2,6 @@
 
 import {displayName} from './names.js';
 
-const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
-
-function proseNumber(value, capital = false){
-  const word = NUMBER_WORDS[value] || String(value);
-  return capital ? word[0].toUpperCase() + word.slice(1) : word;
-}
-
 function civilDay(date){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return null;
   let [year, month, day] = date.split('-').map(Number);
@@ -104,14 +97,14 @@ export function verdict(projection){
     const following = direction ? items.filter(item => followsAssumption(item, overdue)).length : 0;
     const setAside = direction ? items.filter(item => setAsideByAssumption(item, overdue)).length : 0;
     const plural = (n, one, many) => n === 1 ? one : many;
-    let clause = '';
-    if(following && setAside) clause = `; ${following} ${plural(following, 'item is', 'items are')} following an assumed ${direction}; ` +
-      `${setAside} ${plural(setAside, 'is', 'are')} set aside by it`;
-    else if(following) clause = `; ${following} ${plural(following, 'item is', 'items are')} following an assumed ${direction}`;
-    else if(setAside) clause = `; ${setAside} ${plural(setAside, 'item is', 'items are')} set aside by an assumed ${direction}`;
-    else if(overdue.assumption && !overdue.assumption.inForce && overdue.assumption.date)
-      clause = `; assumed ${overdue.assumption.direction} from ${dueLabel(overdue.assumption.date)}`;
-    return {line:`The ${decisionName(overdue)} answer is ${fig}${clause}.`, fig};
+    const clauses = [];
+    if(following) clauses.push(`${following} ${plural(following, 'item is', 'items are')} following an assumed ${direction}.`);
+    if(following && setAside) clauses.push(`${setAside} ${plural(setAside, 'is', 'are')} set aside by that assumption.`);
+    else if(setAside) clauses.push(`${setAside} ${plural(setAside, 'item is', 'items are')} set aside by an assumed ${direction}.`);
+    if(!following && !setAside && overdue.assumption && !overdue.assumption.inForce && overdue.assumption.date)
+      clauses.push(`The tool assumes ${overdue.assumption.direction} from ${dueLabel(overdue.assumption.date)}.`);
+    const clause = clauses.length ? ' ' + clauses.join(' ') : '';
+    return {line:`The ${decisionName(overdue)} answer is ${fig}.${clause}`, fig};
   }
 
   /* only a question that is still open and active can be "unanswerable as written": an answered
@@ -121,8 +114,8 @@ export function verdict(projection){
   if(untestable.length){
     const fig = `${untestable.length} ${untestable.length === 1 ? 'question' : 'questions'}`;
     const has = untestable.length === 1 ? 'has' : 'have';
-    const verb = untestable.length === 1 ? 'it cannot' : 'they cannot';
-    return {line:`${fig} ${has} no signal or owner — ${verb} be answered as written.`, fig};
+    const pronoun = untestable.length === 1 ? 'It' : 'They';
+    return {line:`${fig} ${has} no signal or owner. ${pronoun} cannot be answered as written.`, fig};
   }
 
   /* Only an OPEN question still decides anything: an answered one's reach is
@@ -135,8 +128,8 @@ export function verdict(projection){
     const decision = ranked[0];
     /* the denominator counts the open items (done ones are history), so say so */
     const open = projection.reachDenominator;
-    const fig = open === 1 ? 'The one open item'
-      : `${proseNumber(decision.reach, true)} of the ${proseNumber(open)}`;
+    const fig = open === 1 ? 'The only open item'
+      : `${decision.reach} of the ${open}`;
     /* the noun agrees with the denominator, the verb with the count (house nOfT) */
     const verb = open === 1 || decision.reach === 1 ? 'depends' : 'depend';
     const due = dueLabel(decision.answerBy);
@@ -146,7 +139,7 @@ export function verdict(projection){
 
   if(!decisions.length){
     const fig = 'No questions yet';
-    return {line:`${fig} — this is a plan, not a fork.`, fig};
+    return {line:`${fig}. The plan has no decision points.`, fig};
   }
 
   /* "Every item is included" only when that is true (PA-5): otherwise count the items that are in
@@ -156,13 +149,13 @@ export function verdict(projection){
   const unsettled = items.length - included - notNeeded;
   if(!notNeeded && !unsettled){
     const fig = 'Every item';
-    return {line:`${fig} is included in every remaining plan.`, fig};
+    return {line:`${fig} is in every remaining plan.`, fig};
   }
-  const fig = `${proseNumber(included, true)} of ${proseNumber(items.length)}`;
-  const parts = [`${fig} items ${included === 1 ? 'is' : 'are'} included in every plan`];
-  if(notNeeded) parts.push(`${proseNumber(notNeeded)} ${notNeeded === 1 ? 'is' : 'are'} not needed`);
-  if(unsettled) parts.push(`${proseNumber(unsettled)} ${unsettled === 1 ? 'is' : 'are'} not settled yet`);
-  return {line: parts.join('; ') + '.', fig};
+  const fig = `${included} of ${items.length}`;
+  const parts = [`${fig} items ${included === 1 ? 'is' : 'are'} in every plan`];
+  if(notNeeded) parts.push(`${notNeeded} ${notNeeded === 1 ? 'is' : 'are'} not needed`);
+  if(unsettled) parts.push(`${unsettled} ${unsettled === 1 ? 'is' : 'are'} not settled yet`);
+  return {line: parts.join('. ') + '.', fig};
 }
 
 export default verdict;

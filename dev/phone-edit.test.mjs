@@ -247,7 +247,7 @@ for(const [tool, floor] of Object.entries(FLOORS)){
     const kinds = editKinds(svg);
     if(floor.field){
       assert.match(svg, /data-map-layout="zone-atlas-phone"/);
-      assert.match(svg, /SOURCE ORDER · PLACEMENT AUDIT/);
+      assert.match(svg, /SOURCE ORDER · POSITIONS/);
       assert.match(svg, /data-position-hit/);
       assert.match(svg, /data-field-raw="watch 5 onboarding sessions"[^>]*data-key="test"/);
       assert.doesNotMatch(svg, /data-map-field="coordinates"/,

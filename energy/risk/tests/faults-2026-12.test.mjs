@@ -13,12 +13,12 @@ test('floor below the 5th percentile: the verdict names it, with the tool’s ow
   const {s, v} = go('merchant: 60..180\nfloor: 45 share 80% fee 1');
   const pct = bindPercent(s.rows[1].bind);
   assert.equal(pct, 1);
-  assert.match(v, /^The floor binds in 1% of years\. Its level sits below the low end of your range \(the 5th percentile\), so it is unlikely to matter\. You sold /);
+  assert.match(v, /^The floor binds in 1% of years\. Its level is below the low end of your range \(the 5th percentile\), so it is unlikely to matter\. You sold /);
 });
 
 test('a floor so low it never binds says never, with the same reason', () => {
   const {v} = go('merchant: 60..180\nfloor: 20');
-  assert.match(v, /^The floor never binds\. Its level sits below the low end of your range \(the 5th percentile\)/);
+  assert.match(v, /^The floor never binds\. Its level is below the low end of your range \(the 5th percentile\)/);
 });
 
 test('a floor that binds in 5% of years or more reads as an ordinary trade', () => {
@@ -27,7 +27,7 @@ test('a floor that binds in 5% of years or more reads as an ordinary trade', () 
 });
 
 test('toll after fees below the 5th percentile is said the same way; cover in the tail is not flagged', () => {
-  assert.match(go('merchant: 60..180\ntoll: 50').v, /^The toll beats merchant in 1% of years\. Its payment after fees sits below the low end of your range \(the 5th percentile\)/);
+  assert.match(go('merchant: 60..180\ntoll: 50').v, /^The toll beats merchant in 1% of years\. Its payment after fees is below the low end of your range \(the 5th percentile\)/);
   assert.ok(!/5th percentile/.test(go('merchant: 60..180\ninsure: premium 2 attach 50 limit 20').v), 'cover is meant to sit in the tail');
 });
 
@@ -47,10 +47,10 @@ test('the parse warning no longer claims "never" when the figure is a few percen
 /* ---------- parameters a structure line does not read are named, and the line is not used ---------- */
 /* a wrong UNIT on a number keeps the line out (the magnitude may be wrong); an unknown WORD is ignored and named, and the rest is drawn */
 const UNIT = [
-  ['floor: 70 share 80 kg', /^line 2: floor: unrecognised unit "kg", line not used\. A floor reads a level, "share N%" and "fee N"/],
-  ['floor: 70 share 60 percent', /^line 2: floor: unrecognised unit "percent", line not used\./],
-  ['toll: 95 fee 5 gbp', /^line 2: toll: unrecognised unit "gbp", line not used\. A toll reads a fixed payment and "fee N"/],
-  ['insure: premium 6 attach 65 limit 30 pounds', /^line 2: insure: unrecognised unit "pounds", line not used\. Cover reads "premium P", "attach A" and "limit L"/],
+  ['floor: 70 share 80 kg', /^line 2: floor: unrecognised unit "kg". The tool does not use this line\. A floor reads a level, "share N%" and "fee N"/],
+  ['floor: 70 share 60 percent', /^line 2: floor: unrecognised unit "percent". The tool does not use this line\./],
+  ['toll: 95 fee 5 gbp', /^line 2: toll: unrecognised unit "gbp". The tool does not use this line\. A toll reads a fixed payment and "fee N"/],
+  ['insure: premium 6 attach 65 limit 30 pounds', /^line 2: insure: unrecognised unit "pounds". The tool does not use this line\. Cover reads "premium P", "attach A" and "limit L"/],
 ];
 for(const [line, re] of UNIT)
   test('unread unit: "' + line + '" is named and the line is not used', () => {

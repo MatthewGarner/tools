@@ -128,7 +128,7 @@ async function copyPngRefuses(page){
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.locator('#copypng').click();
     await page.waitForFunction(
-      () => (document.getElementById('copypng').textContent || '').startsWith('Copy PNG unavailable'),
+      () => (document.getElementById('copypng').textContent || '').startsWith('Copy PNG is unavailable'),
       null, {timeout: 3000});
     return true;
   }catch(e){ return false; }
@@ -159,15 +159,20 @@ async function copyPngRefuses(page){
    One name, so restoring both themes is a one-word edit rather than 22. */
 const FLOW_THEMES = ['light'];
 
-/* ---- landing: the front door at / (dev/pw/front-door.mjs holds its budgets); /product/ redirects into it ---- */
+/* ---- landing: the front door at / (dev/pw/front-door.mjs holds its budgets); /product/ redirects to it; /models/ holds the models ---- */
 if(!scope.focused){
   scope.unscoped();
   const {page, errors} = await freshPage('/product/');
-  check('landing: /product/ lands on the front door\'s Instruments', new URL(page.url()).pathname === '/' && new URL(page.url()).hash === '#instruments' && await page.getByRole('tab', {name: /Instruments/}).getAttribute('aria-selected') === 'true');
+  check('landing: /product/ lands on the front door', new URL(page.url()).pathname === '/' && await page.getByRole('heading', {level: 1, name: 'Tools'}).count() === 1);
   const instruments = TOOL_DIRS.filter(d => !BINDERS.includes(d));
-  await page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
-  check('landing: every staged tool is a card with its sketch and an Open link (46)', await page.locator('.door-card').count() === 46 && await page.locator('.door-card svg.sketch').count() === 46 && await page.locator('.door-card a.door-open').count() === 46);
-  check('landing: the instruments the page names are all Product tools', (await page.locator('[data-class="instruments"] a.door-open').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
+  check('landing: seven pictured tools in three jobs, eight more in a list, one row of links', await page.locator('.tools-group').count() === 3 && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-card svg.sketch').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && await page.locator('.tools-links a').count() === 4);
+  check('landing: the tools the page names are all Product tools', (await page.locator('.tools-card, .tools-more-list a').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
+  const models = await freshPage('/models/');
+  await models.page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
+  check('landing: every model is a card with its sketch and an Open link (24)', await models.page.locator('.door-card').count() === 24 && await models.page.locator('.door-card svg.sketch').count() === 24 && await models.page.locator('.door-card a.door-open').count() === 24);
+  check('landing: /models/ has two classes, Models (19) and Energy (5)', JSON.stringify(await models.page.locator('[role=tab] .door-tab-name').allTextContents()) === JSON.stringify(['Models', 'Energy']) && await models.page.locator('[data-class="models"] .door-card').count() === 19 && await models.page.locator('[data-class="energy"] .door-card').count() === 5);
+  check('landing: /models/ logged no console errors', models.errors.length === 0);
+  await models.page.close();
   const hrefs = await page.locator('main a[href^="/"]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')))]);
   for(const href of hrefs){
     const resp = await page.request.get(BASE + href);
@@ -194,7 +199,7 @@ for(const theme of FLOW_THEMES){
   await openExamples(page); await page.getByRole('button', {name: 'Route to market'}).click();
   await page.waitForTimeout(600);
   check('risk(' + theme + '): diagram renders', await page.locator('#preview svg').count() === 1);
-  check('risk(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('THE TRADE'));
+  check('risk(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('TRADE'));
   check('risk(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
   check('risk(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('risk(' + theme + '): the strip marks this page and lists All energy tools and the five instruments',
@@ -287,7 +292,7 @@ for(const theme of FLOW_THEMES){
   await showSourceIfReading(page);
   await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
   await page.waitForTimeout(1000);
-  check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
+  check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('ASSET LIFE'));
   check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('A cycle is worth'));
   check('cycles(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
   /* 2026-12 energy audit C10: with a model the assumption select is shown */
@@ -518,7 +523,7 @@ if(scope.wants("cycles")){
   await openExamples(page); await page.getByRole('button', {name: 'Tight warranty'}).click();    // dispatch K1 → 10ms timer wins the race → sync fallback
   await page.waitForTimeout(900);
 
-  check('cycles timeout: fallback rendered a diagram', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
+  check('cycles timeout: fallback rendered a diagram', (await page.locator('#preview svg').innerHTML()).includes('ASSET LIFE'));
   check('cycles timeout: fallback verdict present', (await page.locator('#verdict').innerText()).trim().length > 20);
   check('cycles timeout: actions enabled after the fallback commit', await page.locator('#dlsvg').isEnabled());
   /* +2: the worker dispatch counts one real simulate (the abandoned off-thread
@@ -618,8 +623,8 @@ for(const theme of FLOW_THEMES){
   // the substring match tolerates it without anchoring the end of the string.
   /* On the summer-weekday default the wide £20 and £80 plateaus survive the fleet, so the verdict reads
   // "leaves the day's spread at £60"; a day that does flatten reads "flattens … £a → £b". Either quotes the spread. */
-  check('intraday(' + theme + '): fleet verdict quotes the spread (flattened or left)', /(flattens the day's spread £\d+ → £\d+|leaves the day's spread at £\d+)/.test(v6));
-  check('intraday(' + theme + '): verdict names the cannibalised tank', /% of the tank/.test(v6));
+  check('intraday(' + theme + '): fleet verdict quotes the spread (flattened or left)', /(flattens the day's spread from £\d+ to £\d+|leaves the day's spread at £\d+)/.test(v6));
+  check('intraday(' + theme + '): verdict names the cannibalised energy capacity', /pay for only \d+% of its energy capacity/.test(v6));
   check('intraday(' + theme + '): ghost raw shape appears', await page.locator('[data-raw-shape]').count() === 1);
   await page.locator('#scrub').fill('3');
   await page.locator('#scrub').dispatchEvent('input');
@@ -776,9 +781,9 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(400);
   await page.click('[data-view="board"]'); await page.waitForTimeout(150);
   check('premortem board(' + theme + '): three FAB columns', await page.locator('.bcol').count() === 3);
-  check('premortem board(' + theme + '): its views explain workshop, working board, and kept register',
-    /run workshop/i.test(await page.locator('#viewtoggle [data-view="wizard"]').innerText()) &&
-    /working board/i.test(await page.locator('#viewtoggle [data-view="board"]').innerText()) &&
+  check('premortem board(' + theme + '): its views are workshop, board, and risk register',
+    /workshop/i.test(await page.locator('#viewtoggle [data-view="wizard"]').innerText()) &&
+    /board/i.test(await page.locator('#viewtoggle [data-view="board"]').innerText()) &&
     /risk register/i.test(await page.locator('#viewtoggle [data-view="register"]').innerText()));
   await page.fill('[data-add-kind="assumption"]', 'Onboarding completes on 3G');
   await page.press('[data-add-kind="assumption"]', 'Enter'); await page.waitForTimeout(150);
@@ -828,7 +833,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#duelwrap [data-pick]').count() === 2 &&
     await page.locator('#duelwrap [data-pick]').first().evaluate(el => document.activeElement === el));
   check('duel(' + theme + '): the recorded choice is announced without adding an activity feed',
-    /chosen over .*Next comparison ready/.test(await page.locator('#duelstatus').innerText()));
+    / over .*The next duel is ready/.test(await page.locator('#duelstatus').innerText()));
   check('duel(' + theme + '): unlooped order occupies the complete review sheet',
     await page.locator('.readcols').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length === 1));
   for(let i = 0; i < 4; i++){
@@ -858,12 +863,12 @@ if(scope.wants("duel")){
     window.__copied = null;
     navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); };
   });
-  // the duel count lives in #metrics .counts ("N duels · ...") — .progress
-  // only exists once EVERY pair has been duelled, which isn't true yet here
+  // the duel count is the progress note "Duel N of M": N is the duels made plus one,
+  // while pairs remain to be duelled (true here)
   const readDuelCount = async pg => {
-    const text = await pg.locator('#metrics .counts').innerText();
-    const m = /(\d+)\s+duels?\b/i.exec(text);   // .innerText() reflects the CSS text-transform: uppercase
-    return m ? parseInt(m[1], 10) : NaN;
+    const text = await pg.locator('#duelwrap .pnote').innerText();
+    const m = /duel\s+(\d+)\s+of\b/i.exec(text);   // .innerText() reflects the CSS text-transform: uppercase
+    return m ? parseInt(m[1], 10) - 1 : NaN;
   };
   const beforeN = await readDuelCount(page);
   await page.locator('#duelwrap [data-pick]').first().click();   // the just-made pick
@@ -918,7 +923,7 @@ for(const theme of FLOW_THEMES){
     /in \d+ alarms|No alarms|Every alarm/.test(before));
   check('alarm(' + theme + '): labels model expectation separately from the seeded observation',
     /Model expectation/i.test(await page.locator('#verdictFine').innerText()) &&
-    /This seeded 1,000-case draw/i.test(await page.locator('#boxwrap').innerText()));
+    /1,000 cases, fixed seed/i.test(await page.locator('#boxwrap').innerText()));
   await page.locator('#threshold').evaluate(e => { e.value = '0.2'; e.dispatchEvent(new Event('input', {bubbles: true})); });
   await page.waitForTimeout(300);
   const after = (await page.locator('#verdictAlarm').innerText()).trim();
@@ -1079,8 +1084,8 @@ for(const theme of FLOW_THEMES){
     await until(async () => await cmp.page.evaluate(() => !!window.__copied));
     copied = await cmp.page.evaluate(() => window.__copied);
     await cmp.page.close();
-    return /Variant B: No single answer: gap is below zero/.test(warn) && !/Variant A/.test(warn) && !verdict.includes('No single answer') &&
-      /Variant B: No single answer: gap is below zero/.test(copied);
+    return /Variant B: There is no single answer\. gap is below zero/.test(warn) && !/Variant A/.test(warn) && !verdict.includes('no single answer') &&
+      /Variant B: There is no single answer\. gap is below zero/.test(copied);
   })());
   // a malformed formula must ghost the prior result (not leave it reading as a current answer)
   check('fermi(' + theme + '): malformed formula ghosts the stale result', await (async () => {
@@ -1158,9 +1163,9 @@ for(const theme of FLOW_THEMES){
   })());
   check('fermi(' + theme + '): geared example renders the financing card', await (async () => {
     await page.getByRole('button', {name: 'Geared build (levered IRR)'}).click();
-    await page.waitForFunction(() => /FINANCING VERDICT/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => /FINANCING/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
-    return /FINANCING VERDICT/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
+    return /FINANCING/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
   check('fermi(' + theme + '): cashflow svg decodes as an image', await svgDecodes(page, '#cfwrap svg'));
   check('fermi(' + theme + '): estimate mode restores untouched', await (async () => {
@@ -1209,8 +1214,8 @@ if(scope.wants("fermi")){
   await estimateSettled(page);
   const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
   check('fermi: a divisor crossing zero is called "No single answer", naming it',
-    /^“No single answer: price_a − price_b is below zero in \d+% of runs and above it in \d+%/.test(verdict) && !/Probably around/.test(verdict));
-  check('fermi: the page shows no confident verdict anywhere for it', !/Probably around/.test(await page.locator('#results').innerText()));
+    /^“There is no single answer\. price_a − price_b is below zero in \d+% of runs and above zero in \d+%/.test(verdict) && !/About \d/.test(verdict));
+  check('fermi: the page shows no confident verdict anywhere for it', !/About \d/.test(await page.locator('#results').innerText()));
   check('fermi: no console errors with a crossing divisor', errors.length === 0);
   await page.close();
 }
@@ -1259,8 +1264,8 @@ if(scope.wants("rank")){
   await page.locator('#pastego').click();
   const report = (await page.locator('#perr').innerText()).trim();
   check('rank paste: the message says what was clamped, from what, and which line was skipped',
-    report.startsWith('3 imported.') && report.includes('Wind ramp nowcast (Effort 13 → 10)') &&
-    report.includes('Legacy migration (Value 40 → 10)') && /Skipped: line 5 “TBD/.test(report));
+    report.startsWith('3 rows imported.') && report.includes('Wind ramp nowcast (Effort 13 → 10)') &&
+    report.includes('Legacy migration (Value 40 → 10)') && /Skipped lines: line 5 “TBD/.test(report));
   check('rank paste: the pasted header row is not counted as a skipped line', !/line 1 /.test(report));
   const box = await page.evaluate(() => {
     const r = document.getElementById('perr').getBoundingClientRect();
@@ -1299,7 +1304,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
   check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '4 of 7 are settled for 28 weeks.');
-  check(tag + 'the capacity kicker, header and rows', /28 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()) && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
+  check(tag + 'the capacity field, header and rows (no repeated capacity strip)', await page.locator('#ucap').inputValue() === '28' && await page.locator('#umetrics').count() === 0 && /^Result$/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
   check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
   check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
   check(tag + 'the pill, the needs line and a strip on the shared axis', await page.locator('#urrows .urow.knife').count() === 2 && /needs Sync engine rewrite/.test(await page.locator('#urrows .uneeds').first().innerText()) && await page.locator('#urrows .ustrip .ucap').count() === 7);
@@ -1324,12 +1329,12 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   // capacity
   await page.locator('#ucap').fill('10');
   await until(async () => /10 weeks/.test(await page.locator('#uverdict .vline').innerText()));
-  check(tag + 'changing capacity re-plans', /settled for 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && /10 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()));
+  check(tag + 'changing capacity re-plans', /settled for 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && await page.locator('#ucap').inputValue() === '10');
   await page.locator('#ucap').fill('28');
   // problems
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');
   await until(async () => await page.locator('#urows tr').nth(2).locator('.ucw input').getAttribute('aria-invalid') === 'true' && /weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
-  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: the weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: Rank cannot read the weeks/.test(await page.locator('#uproblems').innerText()));
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('2-3');
   // paste four rows with a header
   await page.locator('#upastebtn').click();
@@ -1341,7 +1346,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#ucopydoc').click();
   await until(async () => (await page.locator('#ucopydoc').innerText()) === 'Copied');
   const md = await page.evaluate(() => navigator.clipboard.readText());
-  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 simulations/.test(md) && /\[live table\]/.test(md));
+  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 runs/.test(md) && /\[live table\]/.test(md));
   // reload keeps the state
   const sig = (await page.locator('#uverdict .vline').innerText()).trim();
   await page.waitForTimeout(900);
@@ -1373,7 +1378,7 @@ if(scope.wants("rank")){
   const tag = 'rank units round 2: ';
   await page.goto(BASE + '/rank/', {waitUntil: 'networkidle'});
   const hint = (await page.locator('#phint').innerText()), snote = await page.locator('#snote').innerText();
-  check(tag + 'scores hints name the page\'s own criteria count', /4 numbers \(Value, Time criticality, Risk reduction, Effort\)/.test(hint) && /Weighted Value, Time criticality and Risk reduction ÷ Effort/.test(snote));
+  check(tag + 'scores hints name the page\'s own criteria count', /4 numbers \(Value, Time criticality, Risk reduction, Effort\)/.test(hint) && /Scores are 1–10\. Score = weighted benefits ÷ effort/.test(snote));
   check(tag + 'the units about text is not shown in scores mode', await page.locator('#about-units').count() === 0 || !await page.locator('#about-units').isVisible());
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
@@ -1386,7 +1391,7 @@ if(scope.wants("rank")){
   await until(async () => /20 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   const vline = (await page.locator('#uverdict .vline').innerText()).trim();
   check(tag + 'the table imports by header words and leads with what is settled (' + vline + ')', /^2 of 6 are settled for 20 weeks\./.test(vline) && await page.locator('#urows tr').nth(0).locator('input').first().inputValue() === 'Forecast retrain');
-  check(tag + 'a zero-value prerequisite prints as an enabler', /enabler for (Forecast retrain|Forecast retrain and Settlement reconciliation)/.test(await page.locator('#urrows').innerText()));
+  check(tag + 'a zero-value prerequisite prints as needed by its dependants', /needed by (Forecast retrain|Forecast retrain and Settlement reconciliation)/.test(await page.locator('#urrows').innerText()));
   await page.locator('#urows tr').nth(1).locator('input').first().fill('Data pipeline v2');
   const allNeeds = await page.locator('#urows .ucn input').evaluateAll(els => els.map(e => e.value));
   check(tag + 'renaming an initiative rewrites the needs that named it', allNeeds.filter(v => v === 'Data pipeline v2').length === 2 && !allNeeds.some(v => /hardening/.test(v)));
@@ -1417,14 +1422,14 @@ if(scope.wants("rank")) for(const scheme of ['light', 'dark']){
   });
   check(tag + 'what was imported is ordinary text, not the error colour, and the row to fix is in the warning colour (' + JSON.stringify(colours) + ')', colours.info && colours.att && colours.info !== colours.att && colours.infoRatio >= 4.5 && colours.attRatio >= 4.5);
   await until(async () => /Gift subscriptions/.test(await page.locator('#uproblems').innerText()));
-  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: the value cannot be read \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: Rank cannot read the value \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
   await page.locator('#ucap').fill('26');
   await until(async () => /26 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   const plannedNames = await page.locator('#urrows .urow:not(.out) .nmtext').allInnerTexts();
   check(tag + 'the plan is the best set (' + plannedNames.join(', ') + '), and the bad row is not in the table of results', ['Reading reminders', 'Sync engine rewrite', 'Offline reading', 'Publisher data export'].every(n => plannedNames.includes(n)) && plannedNames.length === 4 && !(await page.locator('#urrows').innerText()).includes('Gift subscriptions'));
   const sub = await page.locator('#usubverdict').innerText();
-  check(tag + 'the sub-verdict says why not the obvious order', /Taking items strictly by value per week would leave out Offline reading and Publisher data export, with 10\.\d weeks unused; this plan is worth about £\d+k a year more\./.test(sub));
-  check(tag + 'the rule line and the footnote say what the plan is', /The plan is the set of items worth the most a year that fits in the weeks/.test(await page.locator('#urule').innerText()) && !/cut short/.test(await page.locator('#ufootnote').innerText()));
+  check(tag + 'the sub-verdict says why not the obvious order', /Choosing items by value per week alone leaves out Offline reading and Publisher data export and leaves 10\.\d weeks unused\. This plan is worth about £\d+k a year more\./.test(sub));
+  check(tag + 'the rule line and the footnote say what the plan is', /Rows are in order of value a year per week of effort/.test(await page.locator('#urule').innerText()) && !/stopped early/.test(await page.locator('#ufootnote').innerText()));
   await page.locator('#ucap').fill('28');
   await until(async () => /28 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   check(tag + 'leftover weeks name the next item and what it needs', /weeks? (is|are) left over; the next item, [^,]+, needs/.test(await page.locator('#usubverdict').innerText()) || !/left over/.test(await page.locator('#usubverdict').innerText()));
@@ -1493,7 +1498,7 @@ if(scope.wants("rank")){
 }
 if(scope.wants("rank")){
   const {page, errors} = await freshPage('/rank/#' + LEGACY_RANK_HASH);
-  check('rank units: a link made before the mode existed opens as scores, as it always did', await page.locator('#rows tr').count() === 3 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && await page.locator('#resultcard').isVisible() && /top 2/i.test(await page.locator('#metrics').innerText()));
+  check('rank units: a link made before the mode existed opens as scores, as it always did', await page.locator('#rows tr').count() === 3 && (await page.locator('#rows .iname').first().inputValue()) === 'Alpha' && await page.locator('#mode-scores').getAttribute('aria-pressed') === 'true' && await page.locator('#resultcard').isVisible() && await page.locator('#kin').inputValue() === '2');
   check('rank units: and does not load the units module', !(await page.evaluate(() => performance.getEntriesByType('resource').some(r => /units/.test(r.name)))));
   check('rank units: no console errors on the old link', errors.length === 0);
   await page.close();
@@ -1507,9 +1512,9 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(600);
   check('tree(' + theme + '): example renders SVG', await page.locator('#preview svg').count() === 1);
   const svg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
-  check('tree(' + theme + '): verdict present (6b anatomy: kicker + one brand key figure)',
-    svg.includes('VERDICT') && /Choose /.test(svg) && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
-  check('tree(' + theme + '): flip analysis present', svg.includes('WHAT WOULD FLIP THIS') || svg.includes('flips if'));
+  check('tree(' + theme + '): verdict present (6b anatomy: one brand key figure, no label)',
+    !svg.includes('VERDICT') && /Choose /.test(svg) && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
+  check('tree(' + theme + '): flip analysis present', svg.includes('FLIP POINTS') || svg.includes('flips if'));
   check('tree(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('tree(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('tree(' + theme + '): Tab indents, Shift-Tab restores', await (async () => {
@@ -1538,7 +1543,7 @@ for(const theme of FLOW_THEMES){
   const field = await page.locator('#preview svg').innerHTML();
   check('why(' + theme + '): Causal Tree retains the rooted source topology and explicit assumption claims',
     ['outcome', 'opportunity', 'solution', 'assumption'].every(stage => field.includes('data-causal-stage="' + stage + '"')) &&
-    field.includes('data-causal-assumption-band') && field.includes('ASSUMPTION CLAIMS'));
+    field.includes('data-causal-assumption-band') && field.includes('ASSUMPTIONS'));
   await page.locator('#viewmap').click();
   await page.waitForTimeout(500);
   /* The Lens identity is a root-SVG contract; innerHTML cannot observe root
@@ -1547,7 +1552,7 @@ for(const theme of FLOW_THEMES){
   check('why(' + theme + '): Delivery Lens derives factual readiness without claiming an operating roadmap',
     lens.includes('data-readiness-ledger="why"') && lens.includes('DELIVERING') && lens.includes('TESTING') && lens.includes('UNADDRESSED') &&
     !/\bNOW\b|\bNEXT\b|\bLATER\b/.test(lens) && lens.includes('Resume where you left off') &&
-    (await page.locator('#viewnote').textContent()).includes('not delivery capacity or a decision plan'));
+    (await page.locator('#viewnote').textContent()).includes('does not show delivery capacity or a plan'));
   check('why(' + theme + '): Delivery Lens preserves the causal path for unaddressed discovery',
     lens.includes('Improve 90-day retention → Progress feels invisible'));
   check('why(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
@@ -1581,8 +1586,8 @@ for(const theme of FLOW_THEMES){
   check('map(' + theme + '): renders SVG', await page.locator('#preview svg').count() === 1);
   const svg = await page.locator('#preview svg').innerHTML();
   check('map(' + theme + '): zones labelled', svg.includes('TEST FIRST'));
-  check('map(' + theme + '): verdict present (6b anatomy: kicker + one brand key figure)',
-    svg.includes('VERDICT') && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
+  check('map(' + theme + '): verdict present (6b anatomy: one brand key figure, no label)',
+    !svg.includes('VERDICT') && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
   check('map(' + theme + '): unplaced tray', svg.includes('UNPLACED') && svg.includes('Legal sign-off'));
   check('map(' + theme + '): no-test flag', svg.includes('no test designed'));
   await openExamples(page); await page.getByRole('button', {name: 'Risk grid'}).click();
@@ -1719,7 +1724,7 @@ for(const theme of FLOW_THEMES){
   })());
   check('flow(' + theme + '): dependent dice keeps local capacity distinct from flow', await (async () => {
     const d = await page.locator('#dicewrap svg').innerHTML();
-    return /LOCAL CAPACITY IS NOT FLOW/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
+    return /DEPENDENT DICE/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
   })());
   check('flow(' + theme + '): dependent dice can be re-rolled without losing its artifact', await (async () => {
     const before = await page.locator('#dicewrap svg').innerHTML();

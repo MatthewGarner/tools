@@ -36,7 +36,7 @@
      strip        Energy only: the E1-E5 strip is the header's first row, 44px, one
                   line, five 44px links, one aria-current naming this page and on
                   screen at 375 and 320, no page overflow or scroll, an edge fade when
-                  it scrolls, visible keyboard focus, and the kicker stays hidden
+                  it scrolls, visible keyboard focus, and no kicker line
    The last eight apply only to entries with shell:true; the synthetic fixtures at
    the end of this file prove each of them can fail. */
 import {chromium} from 'playwright';
@@ -81,8 +81,7 @@ function installProbe(){
     const main = document.querySelector('main');   // a page without <main> has no main top and fails its budget
     const target = anchor ? document.querySelector(anchor) : null;
     const box = target ? target.getBoundingClientRect() : null;
-    /* Header controls are buttons, summaries and inputs; navigation links (the
-       kicker, Energy's E1-E5 strip) are not. Those visible at rest are what the
+    /* Header controls are buttons, summaries and inputs; navigation links (Energy's E1-E5 strip) are not. Those visible at rest are what the
        gate counts; every one must sit inside the stamped region. */
     const kids = header ? [...header.childNodes] : [];
     const at = text => kids.findIndex(n => n.nodeType === 8 && n.data.trim() === text);
@@ -291,8 +290,10 @@ for(const [dir] of PAGES){
       ok(!stamped.length, `${where}: stamped controls${stamped.length ? ' — ' + stamped.join('; ') : ''}`);
       const stray = m.strayActions - (entry.ownLink ? m.ownLinks : 0);
       ok(stray === 0, `${where}: one verb each — ${stray ? stray + ' stray model-link, recent-save, #copylink or "Save on this device" control(s) on the page' : 'no stray share or save controls outside File and Share'}`);
-      if(vp === 'phone') ok(m.kickerOver <= 0, `${where}: the whole kicker fits on one line${m.kickerOver > 0 ? ' — ' + m.kickerOver + 'px wider than its box (' + m.kickerText + ')' : ''}`);
-      if(vp === 'phone') ok((BINDER_DIRS.includes(dir) ? /^Binder — \S/ : isEnergy(dir) ? /^Instrument E\d — \S/ : /^Instrument \d\d — \S/).test(m.kickerText ?? ''), `${where}: the kicker still reads "${BINDER_DIRS.includes(dir) ? 'Binder' : isEnergy(dir) ? 'Instrument EN' : 'Instrument NN'} — …" to assistive tech (${JSON.stringify((m.kickerText ?? '').slice(0, 28))})`);
+      if(BINDER_DIRS.includes(dir)){
+        if(vp === 'phone') ok(m.kickerOver <= 0, `${where}: the whole kicker fits on one line${m.kickerOver > 0 ? ' — ' + m.kickerOver + 'px wider than its box (' + m.kickerText + ')' : ''}`);
+        if(vp === 'phone') ok(/^Binder: \S/.test(m.kickerText ?? ''), `${where}: the binder kicker still reads "Binder: …" to assistive tech (${JSON.stringify((m.kickerText ?? '').slice(0, 28))})`);
+      } else ok(m.kickerText === null, `${where}: the header has no kicker line above the title${m.kickerText === null ? '' : ' (found ' + JSON.stringify(m.kickerText.slice(0, 28)) + ')'}`);
       if(vp === 'phone') ok(m.h1Over <= 0, `${where}: the h1 is not cut off${m.h1Over > 0 ? ' — ' + m.h1Over + 'px wider than its box' : ''}`);
       const title = titleProblems(entry, m);
       ok(!title.length, `${where}: title${title.length ? ' — ' + title.join('; ') : ' — h1 is ' + JSON.stringify(entry.name)}`);

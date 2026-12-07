@@ -353,8 +353,8 @@ It runs over two lines.
   const shown = formatImportReport(got.r);
   assert.equal(shown.summary, 'Imported 2 items into 2 columns. 4 lines not imported.');
   assert.equal(shown.lines.length, 3);
-  assert.match(shown.lines[0], /^line 2: not imported — /);
-  assert.match(shown.lines[2], /^lines 7–8: not imported — /);
+  assert.match(shown.lines[0], /^line 2: not imported: /);
+  assert.match(shown.lines[2], /^lines 7–8: not imported: /);
 
   const nine = run(Array.from({length: 9}, (_, i) => `## Stage ${i + 1}\n- Card ${i + 1}`).join('\n'));
   clean(nine, 8);

@@ -12,7 +12,7 @@ import {readHashState, writeHashState} from '../../assets/series.js';
 import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {traceMotionMode} from './interaction.js';
 
 if (typeof document !== 'undefined') boot();
@@ -68,17 +68,10 @@ async function boot(){
     $('t-settle').textContent = fmtHz(result.settle) + ' Hz';
     $('t-shed').textContent = result.shedOccurred ? Math.round(result.shedTotal * 100) + '%' : 'none';
     const verdictCopy = verdict(result, p);
-    outcome.textContent = `Nadir ${fmtHz(result.nadir.f)} Hz · ${result.shedOccurred ? 'load shedding' : 'no load shedding'} · slope ${fmtHz(result.rocof)} Hz/s`;
+    outcome.textContent = `Nadir ${fmtHz(result.nadir.f)} Hz · ${result.shedOccurred ? 'load shedding' : 'no load shedding'} · RoCoF ${fmtHz(result.rocof)} Hz/s`;
     paintVerdict($('verdict'), verdictCopy, verdictFigure(result));
-    /* metrics: the three numbers that decide the fall — what was lost, what
-       inertia is left to resist it, and how much fast response is contracted.
-       Counts only (no model title): the grid here is the sliders, not a document. */
-    const gfmCapM = GFM_GVAS_PER_GW * Math.max(1, v.dr + v.dm + v.dc);
-    paintMetrics($('metrics'), '', [
-      `${v.trip.toFixed(1)} GW trip`,
-      `${v.inertia + Math.min(v.gfm, gfmCapM)} GVA·s effective inertia`,
-      `${(v.dr + v.dm + v.dc).toFixed(1)} GW dynamic response`,
-    ]);
+    /* no metrics strip: the sliders and their readouts already show the trip, the inertia and the response */
+    paintMetrics($('metrics'), '', []);
     const hasBattery = p.drMw > 0 || p.dmMw > 0 || p.dcMw > 0 || p.eGfm > 0;
     $('deltas').textContent = hasBattery ? deltaText(p, leverDeltas(p)) : '';
     lastSvg = renderTraceScene(lastScene, {colors: themeColors(), measure}, {ariaLabel: verdictCopy, footer: verdictCopy});
@@ -152,7 +145,7 @@ async function boot(){
   for(const c of presetChips) c.setAttribute('aria-pressed', String(c.classList.contains('on')));
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
-    getSvg: () => { ensureFresh(); return withReceipt(lastSvg, {lines: assumptionLines(lastParams), limitation: 'Illustrative single-area response; no network constraints or forecasting.', link: shareLink(), colors: themeColors(), measure}); },
+    getSvg: () => { ensureFresh(); return withReceipt(lastSvg, {lines: assumptionLines(lastParams), limitation: 'The response is illustrative and has one area. The model has no network constraints and makes no forecast.', link: shareLink(), colors: themeColors(), measure}); },
     getMarkdown: () => { ensureFresh(); return toMarkdown(lastResult, lastParams, shareLink()); },
     slug: () => 'frequency-inertia',
   });
@@ -185,12 +178,10 @@ async function boot(){
     $('dr').value = s.dr; $('dm').value = s.dm;
     $('dc').value = s.dc; $('gfm').value = s.g;
   }
-  /* masthead + kicker: static page furniture, painted once (Swiss 6c) */
+  /* masthead: static page furniture, painted once (Swiss 6c) */
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E3', 'The grid catching itself');
 wireCopyVerdict($('verdict'));
-  $('kicker').append(' · Ember series');
 
   refresh();
 }

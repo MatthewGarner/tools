@@ -53,8 +53,8 @@ export function renderForm(model, opts = {}){
         '<input type="range" min="0" max="100" step="1" value="50" data-part="prob" data-touched="0"' +
         ' aria-label="Probability for: ' + esc(q.text) + '">' +
         '<output class="probout">—</output></div>' +
-        '<div class="anchors" aria-hidden="true"><span>5% — very unlikely</span>' +
-        '<span>50% — toss-up</span><span>95% — very likely</span></div></div>';
+        '<div class="anchors" aria-hidden="true"><span>5%: very unlikely</span>' +
+        '<span>50%: equal chance</span><span>95%: very likely</span></div></div>';
     }
     if(q.type === 'chips'){
       const rowsH = q.options.map((opt, j) => {
@@ -67,7 +67,7 @@ export function renderForm(model, opts = {}){
           '</div>';
       }).join('');
       return '<div class="q" data-q="' + i + '" data-type="chips">' + head + rowsH +
-        '<p class="hint">Split 100 chips by conviction — <output class="chipsleft">100</output> left.</p>' +
+        '<p class="hint">Split 100 chips across the options. <output class="chipsleft">100</output> left.</p>' +
         '<p class="qerr" role="alert" hidden></p></div>';
     }
     if(q.type === 'rank'){
@@ -96,7 +96,7 @@ export function renderForm(model, opts = {}){
       '<span class="to">to</span>' +
       '<input type="number" inputmode="decimal" data-part="high" aria-label="High end for: ' + esc(q.text) + '">' +
       unit + '</div>' +
-      '<p class="hint">Your 90% range — you’d be surprised if the truth fell outside it.</p>' +
+      '<p class="hint">Your 90% range. You are 90% sure the true value is between the two numbers.</p>' +
       '<p class="qerr" role="alert" hidden></p></div>';
   });
   const name = !editable && model.names
@@ -130,7 +130,7 @@ export function collectValues(model, fields){
       const alloc = raw.map(s => Math.min(100, Math.max(0, Math.round(+s || 0))));
       const sum = alloc.reduce((s, v) => s + v, 0);
       if(sum === 100) values[i] = alloc;
-      else errors.push({q: i, msg: 'allocate exactly 100 chips (' + sum + ' allocated)'});
+      else errors.push({q: i, msg: 'allocate 100 chips (' + sum + ' allocated)'});
       return;
     }
     if(q.type === 'rank'){
@@ -144,7 +144,7 @@ export function collectValues(model, fields){
       const left = ranks.filter(r => !r).length;
       if(left){ errors.push({q: i, msg: 'put every option in order (' + left + ' left)'}); return; }
       if(new Set(ranks).size !== k || ranks.some(r => !Number.isInteger(r) || r < 1 || r > k)){
-        errors.push({q: i, msg: 'put every option in order — start again'}); return;
+        errors.push({q: i, msg: 'put every option in order. Select Start again'}); return;
       }
       values[i] = ranks;
       return;
@@ -152,7 +152,7 @@ export function collectValues(model, fields){
     const lo = find(i, 'low'), hi = find(i, 'high');
     const loS = lo ? lo.value.trim() : '', hiS = hi ? hi.value.trim() : '';
     if(!loS && !hiS) return;
-    if(!loS || !hiS){ errors.push({q: i, msg: 'fill both ends of the range (or neither)'}); return; }
+    if(!loS || !hiS){ errors.push({q: i, msg: 'fill both ends of the range, or neither end'}); return; }
     const loV = +loS, hiV = +hiS;
     if(!isFinite(loV) || !isFinite(hiV)){ errors.push({q: i, msg: 'numbers only'}); return; }
     if(loV > hiV){ errors.push({q: i, msg: 'the low end is above the high end'}); return; }

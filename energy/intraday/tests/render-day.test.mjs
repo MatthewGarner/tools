@@ -47,7 +47,7 @@ test('buildDayVerdict: names the price-setting fuel at peak and trough (changeov
   const p = {...DAY_DEFAULTS, fleetGW: 0};
   const v = buildDayVerdict(runDay(p), p);
   assert.match(v, /Gas sets the £\d+ peak/, 'gas (the CCGT bands) named as the peak price-setter');
-  assert.match(v, /Waste\/CHP the £\d+ floor/, 'the overnight-trough setter is named too');
+  assert.match(v, /Waste\/CHP sets the £\d+ floor/, 'the overnight-trough setter is named too');
   assert.match(v, /from \d\d:00/, 'plateau timing retained');
   assert.doesNotMatch(v, /CCGT \d\d%/, 'gas bands collapse to "gas" in the readout, not "CCGT 54%"');
 });
@@ -60,10 +60,10 @@ test('buildDayVerdict: quotes the spread, and the flattening when a fleet works'
   const p6 = {...DAY_DEFAULTS, fleetGW: 6};
   const r6 = runDay(p6);
   const v6 = buildDayVerdict(r6, p6);
-  assert.match(v6, /£\d+ → £\d+/, 'raw → flattened spread');
+  assert.match(v6, /from £\d+ to £\d+/, 'raw to flattened spread');
   assert.match(v6, /per MW/, 'the fleet’s own margin is quoted');
   assert.ok(r6.droppedGWh > 0, 'fixture: 6 GW drops trades at GB defaults');
-  assert.match(v6, /only paid for \d+% of the tank/, 'the cannibalised tank is quoted');
+  assert.match(v6, /pay for only \d+% of its energy capacity/, 'the energy capacity the fleet’s prices pay for is quoted');
   assert.match(v6, /perfect foresight/, 'the kept figure is scoped as a ceiling, not an estimate');
 });
 
@@ -75,7 +75,7 @@ test('verdict: the tank % is the SoC lane\'s own number (they can never disagree
   const p = {...DAY_DEFAULTS, fleetGW: 6};
   const r = runDay(p);
   const pct = Math.round(100 * Math.max(...r.sched.soc) / (p.fleetGW * p.fleetH));
-  assert.match(buildDayVerdict(r, p), new RegExp('only paid for ' + pct + '% of the tank'),
+  assert.match(buildDayVerdict(r, p), new RegExp('pay for only ' + pct + '% of its energy capacity'),
     'verdict must compute from peak SoC / capacity, exactly as the lane caption does');
 });
 
@@ -84,7 +84,7 @@ test('verdict: no tank clause when the fleet fills its tank (no false 100% achie
   const r = runDay(p);
   assert.ok(r.droppedGWh <= 0.05, 'fixture premise: a 1 GW fleet keeps its whole plan');
   const v = buildDayVerdict(r, p);
-  assert.ok(!/of the tank/.test(v), 'a fleet that used all its tank has no tank lesson to teach');
+  assert.ok(!/of its energy capacity/.test(v), 'a fleet that used all its tank has no tank lesson to teach');
   assert.match(v, /per MW/, 'the price-cannibalisation lesson still lands on the £ figures alone');
 });
 
@@ -359,18 +359,18 @@ test('renderDay: narrow mode thins the hour axis and shortens the strip caption'
   const svg = renderDay(runDay(p), p, ctxAt(360));
   assert.match(svg, />12:00</);
   assert.doesNotMatch(svg, />06:00</, 'narrow keeps only every-12h hour labels');
-  assert.match(svg, />dashed = abandoned</);
-  assert.doesNotMatch(svg, /planned then abandoned/, 'narrow drops the long caption');
+  assert.match(svg, />dashed = dropped</);
+  assert.doesNotMatch(svg, /planned, then dropped/, 'narrow drops the long caption');
   const wide = renderDay(runDay(p), p, ctxAt(900));
   assert.match(wide, />06:00</);
-  assert.match(wide, /planned then abandoned/);
+  assert.match(wide, /planned, then dropped/);
 });
 
 /* ---- design pass (review3): house anatomy, taught surface, marginal-hue line ---- */
 
 test('renderDay: the in-plane letterspaced title rides on screen too (B1)', () => {
   const svg = renderDay(runDay(DAY_DEFAULTS), DAY_DEFAULTS, ctx);
-  assert.match(svg, /letter-spacing="\.08em"[^>]*>INTRADAY PRICE — £\/MWh across 24 h<\/text>/);
+  assert.match(svg, /letter-spacing="\.08em"[^>]*>INTRADAY PRICE: £\/MWh across 24 h<\/text>/);
 });
 
 test('renderDay: forExport adds the page bg + chart card, a date (only with ctx.today) and a metrics line (B1)', () => {
@@ -448,9 +448,9 @@ test('buildDayVerdict: empty book — a fleet that finds nothing worth trading (
   const r = runDay(p);
   assert.ok(r.dischargedGWh <= 0.05, 'fixture: the 4 GW fleet trades nothing (spread thinner than the round-trip loss)');
   const v = buildDayVerdict(r, p);
-  assert.match(v, /finds nothing worth trading/);
+  assert.match(v, /has no trade that pays/);
   assert.match(v, /thinner than the round-trip loss/);
-  assert.match(v, new RegExp(`the day's spread \\(£${Math.round(r.raw.spread)}\\)`));
+  assert.match(v, new RegExp(`The day's spread \\(£${Math.round(r.raw.spread)}\\)`));
   assert.doesNotMatch(v, /flattens|leaves/);
 });
 
@@ -461,7 +461,7 @@ test('buildDayVerdict: verb honesty — a fleet that trades without moving the s
   assert.equal(Math.round(r.raw.spread), Math.round(r.flat.spread), 'fixture: it does not move the headline spread');
   const v = buildDayVerdict(r, p);
   assert.match(v, new RegExp(`leaves the day's spread at £${Math.round(r.raw.spread)}`));
-  assert.doesNotMatch(v, /→/, 'no false "flattens X → Y" when the spread is unchanged');
+  assert.doesNotMatch(v, /from £\d+ to £\d+/, 'no false "flattens from X to Y" when the spread is unchanged');
   assert.doesNotMatch(v, /flattens/);
 });
 
@@ -469,7 +469,7 @@ test('buildDayVerdict: a real flattening still reads "flattens X → Y" (smoke r
   const p = {...DAY_DEFAULTS, fleetGW: 6};
   const r = runDay(p);
   assert.ok(Math.round(r.raw.spread) - Math.round(r.flat.spread) >= 1, 'fixture: 6 GW materially flattens the spread');
-  assert.match(buildDayVerdict(r, p), /flattens the day's spread £\d+ → £\d+/);
+  assert.match(buildDayVerdict(r, p), /flattens the day's spread from £\d+ to £\d+/);
 });
 
 test('buildDayVerdict: the fleet margin is quoted "per MW per day" (S3)', () => {
@@ -489,7 +489,7 @@ test('buildDayVerdict: a single-hour extreme still reads "at hh:00" (non-plateau
     hours: [{marginal: 'Wind'}, {marginal: 'Biomass'}, {marginal: 'CCGT 60%'}, {marginal: 'Biomass'}, {marginal: 'Wind'}]}};
   const v = buildDayVerdict(spike, {fleetGW: 0});
   assert.match(v, /Gas sets the £60 peak at 02:00/);
-  assert.match(v, /Wind the £10 floor at 00:00/);
+  assert.match(v, /Wind sets the £10 floor at 00:00/);
 });
 
 /* ---- state-of-charge lane ----
@@ -509,7 +509,7 @@ test('soc lane: drawn when a fleet trades, with the tank-usage fact on it', () =
   const peak = Math.max(...r.sched.soc);
   assert.ok(peak < cap, 'fixture premise: this day does NOT fill the tank');
   assert.match(svg, new RegExp('of ' + cap + ' GWh'), 'names the capacity, not just the peak');
-  assert.match(svg, new RegExp(Math.round(peak / cap * 100) + '% of the tank'));
+  assert.match(svg, new RegExp(Math.round(peak / cap * 100) + '% of capacity'));
 });
 
 test('soc lane: scaled to CAPACITY, not to the day\'s peak (never flatters the asset)', () => {
@@ -527,7 +527,7 @@ test('soc lane: scaled to CAPACITY, not to the day\'s peak (never flatters the a
   assert.ok(laneH > 0, 'the ribbon has vertical extent');
   const impliedLane = laneH / frac;                        // full-lane height implied by the drawn peak
   assert.ok(impliedLane > laneH * 1.5,
-    'peak reaches only ' + Math.round(frac * 100) + '% of the tank, so it must NOT touch the top of the lane');
+    'peak reaches only ' + Math.round(frac * 100) + '% of capacity, so it must NOT touch the top of the lane');
 });
 
 test('soc lane: absent when no fleet trades (canvas does not reserve an empty lane)', () => {

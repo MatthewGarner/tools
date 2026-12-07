@@ -142,7 +142,7 @@ async function exerciseBudgetCase(testCase){
   });
   checkBudget(`${prefix} PNG action → download or explicit raster limit`, pngExport, {median:1600, p95:3000});
   check(`${prefix} PNG action either downloads or reports its raster limit`, exportOutcomes.every(outcome =>
-    outcome?.kind === 'download' || (outcome?.kind === 'status' && /^PNG (exceeds|could not)/.test(outcome.text))));
+    outcome?.kind === 'download' || (outcome?.kind === 'status' && /^(The )?PNG (exceeds|could not|too large|cannot|has no)/.test(outcome.text))));
 
   await load(testCase.text);
   const urlWrite = await sampleInteraction(SAMPLES, async index => {
@@ -267,7 +267,7 @@ async function runLegibilityCase(name, contextOptions, screenshotPath){
         const onScreen = rect => !!rect && rect.top < innerHeight && rect.bottom > 0;
         return {learningMove:text.includes('Put both pricing offers to 20 publishers'),
           evaluation:text.includes(`EVALUATED ${expectedToday}`) &&
-            /computed from current Paths conditions at the evaluated date; not a delivery commitment/.test(text),
+            /follow from the current conditions on the evaluation date\. They are not a delivery commitment/.test(text),
           readableState:/unanswered/i.test(selected?.textContent || '') &&
             /unanswered/i.test(detail?.textContent || ''),
           stateSurfaceOnScreen:onScreen(detail?.getBoundingClientRect()) || onScreen(selected?.getBoundingClientRect())};

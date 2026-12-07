@@ -42,11 +42,11 @@ test('PA-6: the Tree view counts distinct plans, the Plans view says combination
 test('PA-7: the refusal says how many combinations of answers there would be', () => {
   const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(n => D(n)).join('') + 'NOW\n  X: x [if a]\n  Y: y [if b or c or d or e or f or g]';
   const p = proj(seven);
-  assert.equal(p.worlds.reason, 'Seven open questions would make 128 combinations of answers. Answer one, or use the Tree view.');
+  assert.equal(p.worlds.reason, '7 open questions make 128 combinations of answers. Answer one question, or use the Tree view.');
   const tp = treeProjection(p);
   const tree = texts(renderTree(tp, treeLayout(tp, {width: 1160, measure}), {colors, measure, dark: false, today: TODAY, projection: p}));
   assert.match(tree, /128 combinations of answers/);
-  assert.ok(!/possible plans/.test(tree.replace(/possible plans? remain/g, '')) || /Enumeration limit reached/.test(tree));
+  assert.ok(!/possible plans/.test(tree.replace(/possible plans? remain/g, '')) || /Plan count limit reached/.test(tree));
 });
 
 /* ---------- PA-9: the advice names a change that clears the warning ---------- */

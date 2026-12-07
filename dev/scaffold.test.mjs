@@ -9,7 +9,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {TOOL_DIRS, ENERGY_TOOL_DIRS, BINDERS, INSTRUMENTS, ENERGY_INSTRUMENTS} from './tool-dirs.mjs';
+import {TOOL_DIRS, ENERGY_TOOL_DIRS, BINDERS, ENERGY_INSTRUMENTS} from './tool-dirs.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = p => readFileSync(join(ROOT, p), 'utf8');
@@ -34,42 +34,23 @@ test('every energy-origin page carries the PWA head block', () => {
     assertScaffold(read('energy/' + dir + '/index.html'), 'energy/' + dir, '../manifest.webmanifest');
 });
 
-/* Swiss 6b anatomy. The kicker/metrics/verdict treatment is the phase's whole
-   point, and "every tool got it" is exactly the kind of claim that decays into
-   prose — so it is a gate. The numbering assertion is the sharp one: two tools
-   silently sharing an instrument number is invisible on any single page. */
-test('every tools-origin page carries the 6b kicker slot and its canonical number', () => {
-  const numbered = TOOL_DIRS.filter(d => !BINDERS.includes(d));
-  assert.deepEqual(Object.keys(INSTRUMENTS).sort(), numbered.sort(),
-    'INSTRUMENTS must name every tools-origin tool except the binders');
-  assert.equal(new Set(Object.values(INSTRUMENTS)).size, numbered.length,
-    'instrument numbers must be collision-free');
-  /* binders carry their own kicker, never an instrument number */
-  for(const dir of BINDERS){
-    if(dir==='case'){assert.match(read(dir+'/index.html'),/data-visual-family="chapter-review"/);assert.match(read(dir+'/render.js'),/m\.decision\|\|m\.unresolved/);continue;}
-    assert.match(read(dir + '/index.html'), /<p class="kicker" id="kicker"><\/p>/,
-      dir + ': missing the .kicker slot above its h1');
-    assert.match(read(dir + '/app.js'), /CASE FILE — /,
-      dir + ': a binder kicker must read CASE FILE — {status}');
-    assert.ok(!/paintKicker\(/.test(read(dir + '/app.js')),
-      dir + ': a binder must not paint an instrument number');
-  }
-  for(const dir of numbered){
+/* Header anatomy (2026-12-07): no tool page carries a kicker line above its title, and none
+   calls paintKicker. The one exception is the Case file binder, which keeps its kicker. */
+const KICKER_SLOT = /<p class="kicker"/;
+test('no tools-origin page has a kicker slot or a paintKicker call, except the Case file binder', () => {
+  for(const dir of TOOL_DIRS){
     const html = read(dir + '/index.html');
     if(dir==='timeline')assert.match(html, /data-visual-family="observatory"/);
-    /* The slot is empty and painted by app.js, or it carries that same text in the static HTML (so it is there in the first
-       paint); the numeral in the HTML must be the canonical one, since app.js repaints over it. */
-    const slot = /<p class="kicker" id="kicker">(<span class="num"><span class="kw">Instrument <\/span>(\d\d)<\/span> — ([^<]+))?<\/p>/.exec(html);
-    assert.ok(slot, dir + ': missing the .kicker slot above its h1');
-    if(slot[2]) assert.equal(slot[2], INSTRUMENTS[dir], dir + ': the static kicker numeral must be the canonical instrument number');
-    const js = read(dir + '/app.js');
-    if(slot[3]) assert.ok(js.includes("'" + slot[3] + "'"), dir + ': the static kicker words must be the ones app.js paints');
-    const call = new RegExp("paintKicker\\(\\$?\\(?['\"]?kicker['\"]?\\)?,\\s*'(\\d\\d)'");
-    const m = call.exec(js);
-    assert.ok(m, dir + ': app.js never calls paintKicker with a two-digit number');
-    assert.equal(m[1], INSTRUMENTS[dir],
-      dir + ': paints instrument ' + m[1] + ', canonically ' + INSTRUMENTS[dir]);
+    if(BINDERS.includes(dir)){
+      assert.match(html, /<p class="kicker" id="kicker"><span class="num">Binder<\/span>: /, dir + ': the binder keeps its kicker');
+      assert.match(read(dir+'/index.html'),/data-visual-family="chapter-review"/);
+      assert.match(read(dir+'/render.js'),/m\.decision\|\|m\.unresolved/);
+      continue;
+    }
+    assert.doesNotMatch(html, KICKER_SLOT, dir + ': a tool page has no kicker slot above its h1');
+    assert.doesNotMatch(read(dir + '/app.js'), /paintKicker|\$\('kicker'\)/, dir + ': app.js must not paint a kicker');
   }
+  assert.doesNotMatch(read('assets/verdict.js'), /paintKicker|vkick/, 'the shared painter no longer has a kicker or a Verdict eyebrow');
 });
 
 test('every tools-origin page carries exactly one primary button', () => {
@@ -124,20 +105,17 @@ test('every energy page has shared navigation; instruments retain their ordered 
   }
 });
 
-test('every energy tool page carries the 6c kicker, metrics row and one verdict', () => {
+test('every energy tool page carries the metrics row and one verdict, and no kicker', () => {
   for(const dir of ENERGY_TOOL_DIRS){
     const html = energyPage(dir), who = 'energy/' + dir;
-    assert.match(html, /<p class="kicker" id="kicker"><\/p>/, who + ': missing the .kicker slot above its h1');
+    assert.doesNotMatch(html, KICKER_SLOT, who + ': an Energy page has no kicker slot');
     assert.match(html, /<div class="metrics" id="metrics"/, who + ': missing the metrics row');
     assert.match(html, /<div class="verdict-block" id="verdict"/, who + ': missing the verdict block');
     assert.equal((html.match(/class="verdict-block"/g) || []).length, 1, who + ': more than one verdict block');
     assert.match(html, /<section class="family"/, who + ': missing the ember-series family strip');
     // The shared identity owns the footer; its contract lives in identity.test.mjs.
     const js = read('energy/' + dir + '/app.js');
-    const m = /paintKicker\(\$?\(?['"]?kicker['"]?\)?,\s*'(E\d+)'/.exec(js);
-    assert.ok(m, who + ": app.js never calls paintKicker with an E-number");
-    assert.equal(m[1], ENERGY_INSTRUMENTS[dir],
-      who + ': paints instrument ' + m[1] + ', canonically ' + ENERGY_INSTRUMENTS[dir]);
+    assert.doesNotMatch(js, /paintKicker|\$\('kicker'\)/, who + ': app.js must not paint a kicker');
   }
 });
 

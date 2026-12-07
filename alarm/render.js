@@ -79,7 +79,7 @@ export function renderDistributions({baseRate, dprime, t}, c, {w, h}){
   parts.push('</g>');
 
   // caption
-  parts.push(txt(ml, h - 4, 'curves at equal height — the dots below carry the base rate', 9, c.muted));
+  parts.push(txt(ml, h - 4, 'Curves have equal height. The dots below show the base rate.', 9, c.muted));
 
   parts.push('</svg>');
   return parts.join('');
@@ -93,7 +93,7 @@ export function renderBox(counts, c){
     '<div class="fq-cell fq-' + kind + '"><b>' + n + '</b><span>' + esc(label) + '</span></div>';
   const chip = (label, val) => '<span class="cap"><i>' + esc(label) + '</i> ' + val + '</span>';
   return '<div class="fqbox">' +
-    '<p class="fq-label">This seeded 1,000-case draw</p>' +
+    '<p class="fq-label">1,000 cases, fixed seed</p>' +
     '<div class="fq-grid" role="table" aria-label="Outcomes per 1,000">' +
       cell(tp, 'true alarms', 'tp') + cell(fn, 'missed', 'fn') +
       cell(fp, 'false alarms', 'fp') + cell(tn, 'correctly quiet', 'tn') +
@@ -115,7 +115,7 @@ export function renderArtefact(params, counts, reading, rates, c, href = ''){
     const chunks = String(text).match(new RegExp('.{1,' + max + '}(?:\\s|$)|.{1,' + max + '}', 'g')) || [];
     for(const chunk of chunks){ s.push(txt(P, y, chunk.trim(), size, color, {weight})); y += size * 1.45; }
   };
-  line('ALARM · THE BASE RATE HAS ITS SAY', 11, c.muted, 700);
+  line('ALARM · BASE RATE', 11, c.muted, 700);
   y += 12; line(reading.alarm, 26, c.ink, 600);
   line(reading.miss, 14); y += 8;
   line('Base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '% · detector d′ ' + r1(params.dprime) + ' · threshold ' + r1(params.t), 14, c.muted);
@@ -123,9 +123,9 @@ export function renderArtefact(params, counts, reading, rates, c, href = ''){
   y += 18;
   const plot = renderDistributions(params, c, {w: W - P * 2, h: 220})
     .replace('class="dists"', 'x="' + P + '" y="' + y + '"')
-    .replace('curves at equal height — the dots below carry the base rate', 'curves at equal height — the population below carries the base rate');
+    .replace('The dots below show the base rate.', 'The population below shows the base rate.');
   s.push(plot); y += 246;
-  line('THIS SEEDED 1,000-CASE DRAW', 11, c.muted, 700); y += 8;
+  line('1,000 CASES, FIXED SEED', 11, c.muted, 700); y += 8;
   const cells = [['tp', 'true alarms'], ['fp', 'false alarms'], ['fn', 'missed real cases'], ['tn', 'correctly quiet']];
   cells.forEach(([key, label], i) => {
     const x = P + i * 212;
@@ -135,8 +135,8 @@ export function renderArtefact(params, counts, reading, rates, c, href = ''){
     for(let j = 0; j < counts[key]; j++) s.push('<circle cx="' + (x + (j % columns) * 8 + 3) + '" cy="' + (y + 68 + Math.floor(j / columns) * 7) + '" r="2" fill="' + (key === 'tp' || key === 'fn' ? c.accent : c.muted) + '"/>');
   });
   y += 90 + Math.ceil(Math.max(...Object.values(counts)) / 20) * 7;
-  line('Illustrative seeded simulation: observed counts can differ from the model expectation.', 12, c.muted);
-  line('Assumes normally distributed scores with equal spread. Detector quality and threshold trade misses against false alarms.', 12, c.muted);
+  line('This run uses a fixed seed. Observed counts can differ from the model expectation.', 12, c.muted);
+  line('The model assumes normal scores with equal spread. The threshold sets the balance between misses and false alarms.', 12, c.muted);
   if(href){ y += 8; line('Open this model: ' + href, 9, c.muted); }
   const H = Math.ceil(y + 24);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="system-ui,-apple-system,sans-serif" role="img" aria-label="' + esc(reading.alarm) + '"><rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';

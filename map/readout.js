@@ -54,14 +54,14 @@ export function readout(model, resolved){
 }
 
 function genericVerdict(st){
-  if(!st.placed) return {line: 'Nothing placed yet — drag items onto the map.', fig: ''};
+  if(!st.placed) return {line: 'No items are placed. Drag items onto the map.', fig: ''};
   let top = null, n = 0;
   for(const [name, items] of st.byZone)
     if(name !== 'unzoned' && items.length > n){ top = name; n = items.length; }
-  if(!top) return {line: st.placed + ' item' + (st.placed === 1 ? '' : 's') + ' mapped — no named zones yet.',
+  if(!top) return {line: st.placed + ' item' + (st.placed === 1 ? '' : 's') + ' on the map. No zones have names.',
     fig: String(st.placed)};
   const fig = n + ' of ' + st.placed;
-  return {line: fig + ' item' + (st.placed === 1 ? '' : 's') + ' sit in ' + top + '.', fig};
+  return {line: fig + ' item' + (st.placed === 1 ? '' : 's') + (n === 1 ? ' is in ' : ' are in ') + top + '.', fig};
 }
 
 function portableLiteral(value){
@@ -118,13 +118,13 @@ export function toMarkdown(ro, model, {comparison = null} = {}){
     '**Y axis:** ' + inlineLiteral(y.label || 'Y') + ' (' + axisEnd(y.low) + ' → ' + axisEnd(y.high) + ')',
     '**Verdict:** ' + inlineLiteral(verdict),
     '',
-    '### Claims',
+    '### Items',
     '',
   ];
-  if(!model.items.length) out.push('_No claims authored._');
+  if(!model.items.length) out.push('_No items._');
   for(const item of model.items){
     const state = position(item);
-    out.push('- **' + listLiteral(item.label) + '** — ' + state);
+    out.push('- **' + listLiteral(item.label) + '**: ' + state);
     out.push('  - Zone: ' + (item.x == null ? 'unplaced' : listLiteral(zonesByLine.get(item.srcLine) || 'unzoned')));
     if(item.fields.length){
       for(const field of item.fields)

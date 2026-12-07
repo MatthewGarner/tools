@@ -116,11 +116,11 @@ test('after resolution: case, unique prefix, did-you-mean, several, itself', () 
   const m = parse('today: 2027-01-01\nEng: Sync engine 2027-03-01 .. 2027-04-01\nOther: Sync engine v2 2027-03-01 .. 2027-04-01\nQA [after: sync ENGINE] [takes: 2w]\nWait [after: Syn] [takes: 2w]\nTypo [after: Sync engne] [takes: 2w]\nFar [after: Sink egine] [takes: 2w]\nNowhere [after: Quux] [takes: 2w]\nLoop [after: Loop] [takes: 2w]');
   assert.equal(by(m, 'QA').after[0].label, 'Sync engine');
   assert.ok(m.warnings.some(w => /line 5/.test(w) && /more than one/.test(w) && /Syn/.test(w)), m.warnings.join('\n'));
-  assert.ok(m.warnings.some(w => /line 6/.test(w) && /did you mean "Sync engine"/.test(w)), m.warnings.join('\n'));
-  assert.ok(m.warnings.some(w => /line 7/.test(w) && /Sink egine/.test(w) && !/did you mean/.test(w)));   // too far to guess
+  assert.ok(m.warnings.some(w => /line 6/.test(w) && /Write "Sync engine" instead/.test(w)), m.warnings.join('\n'));
+  assert.ok(m.warnings.some(w => /line 7/.test(w) && /Sink egine/.test(w) && !/instead/.test(w)));   // too far to guess
   const u = parse('today: 2027-01-01\nSync engine 2027-03-01 .. 2027-04-01\nQA [after: Sync] [takes: 2w]');   // a unique prefix
   assert.equal(u.items[1].after[0].label, 'Sync engine');
-  assert.ok(m.warnings.some(w => /line 8/.test(w) && /Quux/.test(w) && !/did you mean/.test(w)));
+  assert.ok(m.warnings.some(w => /line 8/.test(w) && /Quux/.test(w) && !/instead/.test(w)));
   assert.ok(m.warnings.some(w => /line 9/.test(w) && /itself/.test(w)));
 });
 
@@ -156,9 +156,9 @@ test('combinations each give one clear line-numbered warning', () => {
   assert.equal(w('X [after: Base] [takes: 0w]').length, 1);
   assert.equal(w('X [after: Base] [takes: 600w]').length, 1);
   assert.match(w('X [after: Base] [takes: 600w]')[0], /ten years/);
-  assert.match(w('X [after: Base] [takes: 8w..6w]')[0], /swapped/);
-  assert.match(w('X [after Base] [takes: 3w]')[0], /did you mean "\[after: Base\]"/);
-  assert.match(w('X [after: Base] [takes 3w]')[0], /did you mean "\[takes: 3w\]"/);
+  assert.match(w('X [after: Base] [takes: 8w..6w]')[0], /swaps it/);
+  assert.match(w('X [after Base] [takes: 3w]')[0], /write "\[after: Base\]" instead/);
+  assert.match(w('X [after: Base] [takes 3w]')[0], /write "\[takes: 3w\]" instead/);
   assert.equal(w('X [after: Base] [takes: 3w] [takes: 4w]').length, 1);
 });
 

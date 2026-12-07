@@ -42,9 +42,9 @@ LATER
   assert.equal(Object.hasOwn(byTitle.Joint, 'parentDecision'), false);
   assert.equal(Object.hasOwn(byTitle.Joint, 'displayEvidence'), false);
   assert.equal(byTitle.Shared.displayState.sentence, 'Moves regardless');
-  assert.equal(byTitle['Pricing yes'].displayState.sentence, 'Waiting — Pricing = yes');
-  assert.equal(byTitle['Pricing no'].displayState.sentence, 'Waiting — Pricing = no');
-  assert.equal(byTitle.Joint.displayState.sentence, 'Waiting — Pricing = yes and Groups = yes');
+  assert.equal(byTitle['Pricing yes'].displayState.sentence, 'Waiting: Pricing = yes');
+  assert.equal(byTitle['Pricing no'].displayState.sentence, 'Waiting: Pricing = no');
+  assert.equal(byTitle.Joint.displayState.sentence, 'Waiting: Pricing = yes and Groups = yes');
   assert.equal(byTitle.Either.displayState.sentence,
     'Can proceed after either Pricing = yes or Groups = yes');
 });
@@ -64,11 +64,11 @@ NOW
   assert.equal(byTitle.Continued.sentence, 'Proceeding after Groups = yes');
   assert.equal(byTitle.Rejected.sentence, 'Not pursuing after Groups = yes');
   assert.equal(byTitle.Historical.kind, 'completed');
-  assert.equal(byTitle.Historical.sentence, 'Completed — conditional on Groups = no');
+  assert.equal(byTitle.Historical.sentence, 'Completed: conditional on Groups = no');
   assert.doesNotMatch(byTitle.Historical.sentence, /before|after/);
   assert.deepEqual(overview.groups.workingToAssumption.map(entry => entry.key), ['pricing']);
   assert.deepEqual(overview.groups.answered.map(entry => entry.key), ['groups']);
-  assert.equal(overview.groups.answered[0].currentState.sentence, 'Answered yes — recorded late');
+  assert.equal(overview.groups.answered[0].currentState.sentence, 'Answered yes. Recorded late');
   assert.deepEqual(overview.attention.map(entry => entry.key), []);
 });
 
@@ -106,9 +106,9 @@ NOW
   const overview = overviewProjection(project(parse(source), '2026-08-11'));
 
   assert.match(overview.groups.dormant.find(entry => entry.key === 'held').currentState.sentence,
-    /^Stored, not active — Not open yet/);
+    /^Stored, not active: Not open yet/);
   assert.match(overview.groups.moot.find(entry => entry.key === 'moot-child').currentState.sentence,
-    /^Stored, not active — No longer applies/);
+    /^Stored, not active: No longer applies/);
   assert.deepEqual(new Set(overview.groups.repair.map(entry => entry.key)),
     new Set(['conflict', 'cycle-a', 'cycle-b', 'incomplete']));
   assert.ok(overview.modelHealth.some(warning => warning.code === 'mixed-condition'));
@@ -150,16 +150,16 @@ NOW
   assert.deepEqual(impact.narrative.direct.map(entry => [entry.title, entry.direction]),
     [['Direct yes', 'yes'], ['Direct no', 'no']]);
   assert.match(impact.narrative.alsoNeeds.find(entry => entry.title === 'Joint yes').sentence,
-    /A = yes is necessary, not sufficient; also needs Gate = yes/);
+    /A = yes is necessary but not enough. It also needs Gate = yes/);
   assert.match(impact.narrative.eitherCanUnlock[0].sentence,
     /either A = yes or Gate = yes can unlock this work/);
   assert.match(impact.narrative.completedHistory[0].sentence,
-    /Historical — completed history; completed — conditional on A = no/);
+    /Historical: completed history. Completed: conditional on A = no/);
   assert.deepEqual(impact.narrative.repairEvidence.map(entry => entry.title).filter(Boolean), ['Broken']);
   const yesWorld = Object.fromEntries(impact.narrative.branches.yes.work.map(entry => [entry.title, entry]));
   const noWorld = Object.fromEntries(impact.narrative.branches.no.work.map(entry => [entry.title, entry]));
-  assert.equal(yesWorld['Direct yes'].sentence, 'Would be in the plan');
-  assert.equal(noWorld['Direct yes'].sentence, 'Would not be pursued');
+  assert.equal(yesWorld['Direct yes'].sentence, 'In the plan');
+  assert.equal(noWorld['Direct yes'].sentence, 'Not pursued');
   assert.equal(yesWorld['Joint yes'].relation, 'AND');
   assert.equal(yesWorld.Either.relation, 'OR');
 });
@@ -215,13 +215,13 @@ NOW
   assert.deepEqual(impact.whenEffects.alsoNeeds.map(entry => entry.key), ['compound']);
   assert.deepEqual(impact.whenEffects.eitherCanUnlock.map(entry => entry.key), ['alternative']);
   assert.ok(impact.narrative.mayOpen.some(entry => entry.key === 'grandchild' &&
-    entry.sentence === 'If answered yes, may open grandchild?'));
+    entry.sentence === 'If answered yes, grandchild? can open'));
   assert.ok(impact.narrative.makesIrrelevant.some(entry => entry.key === 'inverse' &&
-    entry.sentence === 'If answered yes, makes inverse? irrelevant'));
+    entry.sentence === 'If answered yes, inverse? becomes irrelevant'));
   const yesDecision = impact.narrative.branches.yes.decisions.find(entry => entry.key === 'child');
   const noDecision = impact.narrative.branches.no.decisions.find(entry => entry.key === 'child');
-  assert.equal(yesDecision.sentence, 'Would be open with a recorded yes answer');
-  assert.equal(noDecision.sentence, 'Would no longer apply');
+  assert.equal(yesDecision.sentence, 'Open, with a recorded yes answer');
+  assert.equal(noDecision.sentence, 'No longer applies');
   assert.match(overview.decisions.find(entry => entry.key === 'a').impactSummary,
     /5 conditional decisions/);
   assert.doesNotMatch(overview.decisions.find(entry => entry.key === 'a').impactSummary, /may open/);
@@ -257,7 +257,7 @@ test('empty overview is total and an unused decision explains its zero impact', 
 
   const model = parse(decision('unused'));
   const overview = overviewProjection(project(model, '2026-08-01'));
-  assert.equal(overview.decisions[0].impactSummary, 'No authored work depends on this yet');
+  assert.equal(overview.decisions[0].impactSummary, 'No work depends on this yet');
   assert.equal(decisionImpactProjection(model, project(model, '2026-08-01'), 'missing'), null);
 
   const unassigned = overviewProjection(project(parse('NOW\n  Work without a lane'), '2026-08-01'));
@@ -269,7 +269,7 @@ ${decision('conditional', '\n  when: host-only')}`);
   const whenOverview = overviewProjection(project(whenOnly, '2026-08-01'));
   const host = whenOverview.decisions.find(entry => entry.key === 'host-only');
   assert.equal(host.impact.conditionalDecisions, 1);
-  assert.equal(host.impactSummary, 'No authored work depends on this yet');
+  assert.equal(host.impactSummary, 'No work depends on this yet');
 });
 
 test('invalid answer and assumption dates put their decisions in repair with actionable evidence', () => {

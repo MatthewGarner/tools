@@ -50,7 +50,6 @@ main{display:flex;flex-direction:column;gap:20px}
 /* Collapse receipt: the personal correction belongs directly beneath the
    artefact that proves it, rather than in a competing conclusion card. */
 .receipt{border-top:1px solid var(--border);margin-top:18px;padding-top:14px;max-width:70ch}
-.receipt-kicker{margin:0 0 4px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .receipt h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.2;margin:0 0 8px}
 .lessons{font-size:14px;line-height:1.55;color:var(--ink);margin:0;max-width:70ch}
 .lessons s{color:var(--muted);text-decoration-color:var(--err)}

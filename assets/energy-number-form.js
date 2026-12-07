@@ -32,7 +32,7 @@ export function oddNumber(text, {allowK = false} = {}){
   return null;
 }
 /* the warning's tail: what was written, what is read */
-export const notReadSaid = odd => odd.token + ' is not read; write ' + odd.say;
+export const notReadSaid = odd => odd.token + ' is not a number that the tool reads. Write ' + odd.say;
 
 /* A number as a warning or label prints it: never Infinity, NaN or an exponent. Ordinary figures keep
    four significant digits; the very large and the very small are said in words. */

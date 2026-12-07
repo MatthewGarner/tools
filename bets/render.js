@@ -334,7 +334,7 @@ function renderWide(model, sim, ctx){
   y = outcomeRail(body, conditions, C.left, C.right, y, c, false, compare, sameUnit(compare, model), measure);
   const panelBot = y + 8;
   parts.push(...body);
-  parts.push(txt(C.left, panelBot + 22, 'P10–P90 RANGES · ' + NSIM_TEXT + ' SIMULATIONS', 9, c.muted, {tracking: '0.04em'}));
+  parts.push(txt(C.left, panelBot + 22, 'P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 9, c.muted, {tracking: '0.04em'}));
   if(model.unit) parts.push(txt(C.right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 9, c.muted, {anchor: 'end', tracking: '0.05em'}));
 
   const H = panelBot + 40;
@@ -364,7 +364,7 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
   if(!pf){
     body.push(txt(x0, y + 10, 'SIMULATED OUTCOMES · NOT AVAILABLE', 9, c.err,
       {weight: 700, tracking: '0.06em'}));
-    body.push(txt(x0, y + 28, 'No scoreable bets — correct invalid or missing stake, odds and payoff terms.',
+    body.push(txt(x0, y + 28, 'No scoreable bets. Correct invalid or missing stake, odds and payoff terms.',
       narrow ? 9 : 10, c.muted));
     return y + 38;
   }
@@ -382,7 +382,7 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
     prevBins ? prevBins[prevBins.length - 1][1] : -Infinity);
   const rx = v => x0 + (v - hlo) / (hhi - hlo || 1) * (x1 - x0);
   if(narrow){                                              // stack — the two captions collide on a phone
-    body.push(txt(x0, y + 6, 'INDEPENDENT OUTCOMES — ' + NSIM_TEXT + ' RUNS', 9, c.muted, {weight: 700, tracking: '0.06em'}));
+    body.push(txt(x0, y + 6, 'INDEPENDENT OUTCOMES: ' + NSIM_TEXT + ' RUNS', 9, c.muted, {weight: 700, tracking: '0.06em'}));
     body.push(mc(txt(x0, y + 20, pl + ' BELOW ZERO · MEDIAN ' + p50Text(pf), 9.5,
       lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, tracking: '0.04em'})));
     y += 18;
@@ -562,7 +562,7 @@ function renderNarrow(model, sim, ctx){
       y += 16;
       }
       if(b.kill){
-        const killLines = measuredLines('fold if ' + b.kill.text + (b.kill.by ? ' — by ' + b.kill.by : ''), '10.5px ' + SANS, inner - 24, measure);
+        const killLines = measuredLines('fold if ' + b.kill.text + (b.kill.by ? ', by ' + b.kill.by : ''), '10.5px ' + SANS, inner - 24, measure);
         const kinner = killLines.map((line, i) => txt(pad + 12, y + 8 + i * 14, line, 10.5, c.muted)).join('');
         if(edit && !coarse) card.push(editTarget(kinner, {x: pad + 12, y: r2(y - 4), w: r2(inner - 24), h: killLines.length * 14 + 8, bg: c.bg},
           {kind: 'kill', line: b.kill.srcLine, raw: b.kill.text + (b.kill.by ? ' by ' + b.kill.by : '')}));

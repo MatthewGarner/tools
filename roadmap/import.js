@@ -277,7 +277,7 @@ export function importRoadmap(text){
   lines.forEach((l, i) => { prevLine[i + 1] = last; if(l.trim()) last = i + 1; });
   const blocks = tokenise(lines);
   const report = [];
-  const skip = (ln, why) => report.push({kind: 'skipped', from: ln, to: ln, text: 'not imported — ' + why, lines: 1});
+  const skip = (ln, why) => report.push({kind: 'skipped', from: ln, to: ln, text: 'not imported: ' + why, lines: 1});
   const note = (ln, msg) => report.push({kind: 'note', from: ln, to: ln, text: msg});
 
   /* the first heading is the title when everything after it nests deeper; otherwise headings are columns */
@@ -491,7 +491,7 @@ export function importRoadmap(text){
   for(const it of placed){
     const col = find(it.col);
     if(!col){
-      skip(it.ln, ownHorizons ? '"' + it.col + '" is not in the horizons: line' : '"' + it.col + '" would be a ninth column; a roadmap holds eight');
+      skip(it.ln, ownHorizons ? '"' + it.col + '" is not in the horizons: line' : '"' + it.col + '" is a ninth column. A roadmap has eight columns');
       continue;
     }
     const line = render(it, lowerHz);

@@ -30,7 +30,7 @@ export function afterChoices(model, item){
     if(!link){
       if(names.get(key(it.label)) > 1) reason = 'another milestone has this name: rename one first';
       else if(!afterTitleOk(it.label)) reason = 'this name cannot be written inside a tag';
-      else if(loops.has(it.srcLine)) reason = 'would make a loop: it already comes after this milestone';
+      else if(loops.has(it.srcLine)) reason = 'makes a loop: it already comes after this milestone';
     }
     return {srcLine: it.srcLine, label: it.label, sub: it.lane, on: !!link, reason, drops: link ? link.refs : [],
       search: key(it.label + ' ' + it.lane)};

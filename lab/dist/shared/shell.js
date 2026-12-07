@@ -12,7 +12,7 @@ export function mountShell({active}={}) {
   const header=document.querySelector('.mg-masthead');
   if(active&&!document.querySelector('.lab-tool-switch')){
     const nav=document.createElement('nav');nav.className='lab-tool-switch';nav.setAttribute('aria-label','Tool navigation');
-    nav.innerHTML=`<div class="lab-tool-choice"><label for="lab-experiment">Switch tool</label><select id="lab-experiment"><option value="">All tools</option><optgroup label="Models to play with">${options(models)}</optgroup><optgroup label="Scaffolds to think with">${options(scaffolds)}</optgroup>${archive.length?`<optgroup label="Archived and combined prototypes">${options(archive)}</optgroup>`:''}</select></div>`;
+    nav.innerHTML=`<div class="lab-tool-choice"><label for="lab-experiment">Switch tool</label><select id="lab-experiment"><option value="">All tools</option><optgroup label="Models">${options(models)}</optgroup><optgroup label="Scaffolds">${options(scaffolds)}</optgroup>${archive.length?`<optgroup label="Archived and combined prototypes">${options(archive)}</optgroup>`:''}</select></div>`;
     nav.querySelector('select').addEventListener('change',e=>{location.href=e.target.value?prefix+e.target.value+'/':document.querySelector('[data-suite-link="explore"]').href;});
     if(item){
       const toggle=document.createElement('button');toggle.type='button';toggle.className='lab-tool-guide-toggle';toggle.id='lab-tool-guide-toggle';toggle.textContent='Guide';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','lab-tool-guide');

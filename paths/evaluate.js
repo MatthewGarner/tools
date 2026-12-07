@@ -81,7 +81,7 @@ const sentenceName = value => value ? value[0].toUpperCase() + value.slice(1) : 
 
 export function oversizedUrlWarning(){
   return projectWarning('oversized-url-state', null, 'url-state',
-    'This plan is too large to store in the URL — shorten notes or remove unused items before sharing it.');
+    'This plan is too large to store in the URL. Shorten the notes or remove unused items before you share it.');
 }
 
 function hypotheticalOf(assignment, key){
@@ -309,31 +309,31 @@ export function evaluate(model, injectedToday, assignment = {}){
     const reason = decision.mootReason;
     if(decision.answer){
       if(decision.availability === 'dormant') appendWarning(warnings, seen, 'answer-dormant', answerLine, decision.key,
-        `line ${answerLine}: the answer for ${JSON.stringify(decision.name)} is kept, but is not used until this question opens`);
+        `line ${answerLine}: the answer for ${JSON.stringify(decision.name)} is kept but not used. It is used when this question opens.`);
       else if(decision.availability === 'moot') appendWarning(warnings, seen, 'answer-moot', answerLine, decision.key,
-        `line ${answerLine}: the answer for ${JSON.stringify(decision.name)} is kept, but is not used — ${sentenceName(decision.name)} did not apply because ${sentenceName(reason?.host) || 'its host'} was ${reason?.direction || 'no'}; remove the answer if it is no longer useful`);
+        `line ${answerLine}: the answer for ${JSON.stringify(decision.name)} is kept but not used. ${sentenceName(decision.name)} did not apply because ${sentenceName(reason?.host) || 'its host'} was ${reason?.direction || 'no'}. Remove the answer if you do not need it.`);
     }
     if(decision.assumption){
       if(decision.availability === 'dormant') appendWarning(warnings, seen, 'assumption-dormant', assumptionLine, decision.key,
-        `line ${assumptionLine}: assumption not used because ${JSON.stringify(decision.name)} is not open yet — remove it, or wait until the question opens`);
+        `line ${assumptionLine}: assumption not used because ${JSON.stringify(decision.name)} is not open yet. Remove it, or wait until the question opens.`);
       else if(decision.availability === 'moot') appendWarning(warnings, seen, 'assumption-moot', assumptionLine, decision.key,
-        `line ${assumptionLine}: assumption not used — ${sentenceName(decision.name)} did not apply because ${sentenceName(reason?.host) || 'its host'} was ${reason?.direction || 'no'}; remove the assumption`);
+        `line ${assumptionLine}: assumption not used. ${sentenceName(decision.name)} did not apply because ${sentenceName(reason?.host) || 'its host'} was ${reason?.direction || 'no'}. Remove the assumption.`);
       else if(decision.answer) appendWarning(warnings, seen, 'assumption-answered', assumptionLine, decision.key,
-        `line ${assumptionLine}: assumption not used because ${JSON.stringify(decision.name)} already has "Answer: ${decision.answer.direction}" — remove the assumption`);
+        `line ${assumptionLine}: assumption not used because ${JSON.stringify(decision.name)} already has "Answer: ${decision.answer.direction}". Remove the assumption.`);
       else if(!decision.answerBy) appendWarning(warnings, seen, 'assumption-no-due', assumptionLine, decision.key,
-        `line ${assumptionLine}: the assumption for ${JSON.stringify(decision.name)} cannot start without an "answer-by:" date — add one; assumption not used`);
+        `line ${assumptionLine}: the assumption for ${JSON.stringify(decision.name)} cannot start without an "answer-by:" date. Add one. The assumption is not used.`);
       else if(!assumptionInForceOn(decision, resolution.today)){
         /* say what is true (it starts once both dates have passed) and which change would put it to use now */
         const dueOpen = !resolution.today || resolution.today <= decision.answerBy;
         const startsLater = !!(decision.assumption.date && (!resolution.today || resolution.today < decision.assumption.date));
         const code = dueOpen ? 'assumption-before-due' : 'assumption-not-started';
         const takesEffect = dueOpen
-          ? `it takes effect after the answer is due (${formatDue(decision.answerBy)})${startsLater ? ` and on its own date (${formatDue(decision.assumption.date)})` : ''}`
-          : `it takes effect on its own date (${formatDue(decision.assumption.date)})`;
+          ? `It takes effect after the answer is due (${formatDue(decision.answerBy)})${startsLater ? ` and on its own date (${formatDue(decision.assumption.date)})` : ''}`
+          : `It takes effect on its own date (${formatDue(decision.assumption.date)})`;
         const fixes = [dueOpen ? 'move "answer-by:" to a date before today' : '',
           startsLater ? 'set the assumption date to today or earlier' : ''].filter(Boolean).join(' and ');
         appendWarning(warnings, seen, code, assumptionLine, decision.key,
-          `line ${assumptionLine}: the assumption for ${JSON.stringify(decision.name)} is not in force yet — ${takesEffect}; to use it now, ${fixes}`);
+          `line ${assumptionLine}: the assumption for ${JSON.stringify(decision.name)} is not in force yet. ${takesEffect}. To use it now, ${fixes}.`);
       }
     }
   }
@@ -345,7 +345,7 @@ export function evaluate(model, injectedToday, assignment = {}){
       if(conditionResult.value === 'false'){
         const line = source.srcLine + 1;
         appendWarning(warnings, seen, 'done-false-condition', line, String(source.identity),
-          `line ${line}: completed item ${JSON.stringify(source.title)} is labelled "Not needed" — kept because "[done]" records work already finished; remove the condition if the item was unconditional`);
+          `line ${line}: completed item ${JSON.stringify(source.title)} is labelled "Not needed". It is kept because "[done]" records finished work. Remove the condition if the item has no condition.`);
       }
       itemState = 'in-plan';
     }

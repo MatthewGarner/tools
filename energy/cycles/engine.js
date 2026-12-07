@@ -309,12 +309,12 @@ export function thresholdFigure(out){
 /* The page's named simplifications: ONE source for the About paragraph (index.html, bound by a test)
    and the markdown export's "What this leaves out". */
 export const LEAVES_OUT = [
-  'Spread is the achieved spread — market depth and dispatch quality are your problem, not the model’s.',
-  'Power (MW) is shown but does not change the result, so the spread you enter must be the spread a battery of this duration captures.',
-  'Degradation is linear in cycles and time on the ranges you state — a belief container, not electrochemistry; bring your OEM’s curve as a range, not a point.',
-  'The charge-price leg is a level, not a shape.',
-  'Augmentation restores nameplate and inherits the remaining warranty budget.',
-  'Spreads stay flat over the life unless you say otherwise with drift: — omitting it flatters augmentation, and the tool warns you so.',
+  'Spread is the achieved spread. Market depth and dispatch quality are not in the model.',
+  'Power (MW) is shown but does not change the result. The spread you enter must be the spread that a battery of this duration captures.',
+  'Degradation is linear in cycles and time, on the ranges you state. It is not an electrochemical model. Enter the OEM degradation curve as a range, not a point.',
+  'The charge price is a level, not a shape.',
+  'Augmentation restores nameplate capacity and keeps the remaining warranty budget.',
+  'Spreads stay flat over the life unless you set the drift: line. Without it, augmentation looks better than it is, and the tool warns you.',
 ];
 
 export function verdict(band, out){
@@ -322,41 +322,41 @@ export function verdict(band, out){
     const t = out.threshold;
     if(t.noBudget)
       return 'No cycles are allowed: the warranty budget is ' + fmt(t.budget) + ' over ' + out.H + ' year' + (out.H === 1 ? '' : 's') + '.';
-    if(t.noSpread) return 'There is no spread to earn, so a cycle has no value.';
+    if(t.noSpread) return 'There is no spread to earn. A cycle has no value.';
     const days = Math.round(t.clearingDays) + ' days a year';
     const bar = fmtPrice(t.need.p50);
     if(t.p50 === 0){
       if(t.clearingDays < 0.5)
-        return 'No day’s spread clears the efficiency loss of about ' + bar + ', so a cycle has no value.';
-      return 'A cycle is worth ' + fmtPrice(0) + ' after efficiency losses. Nothing binds: the warranty has room and wear costs nothing, ' +
-        'so dispatch whenever the day’s spread clears about ' + bar + '; ' + days + ' do.';
+        return 'No day’s spread clears the efficiency loss of about ' + bar + '. A cycle has no value.';
+      return 'A cycle is worth ' + fmtPrice(0) + ' after efficiency losses. Nothing binds: the warranty has room and wear costs nothing. ' +
+        'Dispatch whenever the day’s spread clears about ' + bar + '. ' + days + ' clear this.';
     }
     const [w, e] = bindTenths(t.bindingShare);
     const binder = t.bindingShare >= 0.5
-      ? 'In year 1 it’s the warranty doing the rationing, not the wear, in ' + tenRuns(w) + '.'
-      : 'In year 1 it’s the wear cost setting the bar, not the warranty, in ' + tenRuns(e) + '.';
+      ? 'In year 1 the warranty limits the cycles, not the wear, in ' + tenRuns(w) + '.'
+      : 'In year 1 the wear cost sets the threshold, not the warranty, in ' + tenRuns(e) + '.';
     return 'A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) +
-      ' – P90 ' + fmtPrice(t.p90) + '), so only dispatch when the day’s spread clears about ' + bar + '; ' + days + ' do. ' + binder;
+      ' to P90 ' + fmtPrice(t.p90) + '). Dispatch only when the day’s spread clears about ' + bar + '. ' + days + ' clear this. ' + binder;
   }
   if(band === 'second'){
     if(!out.second) return null;
     const s = out.second;
     const cappedBit = s.capped >= 0.3
-      ? ' The warranty caps the pair in year 1 in ' + inTen(s.capped) + ' — the second cycle spends budget the best single days want back.'
+      ? ' The warranty caps the pair in year 1 in ' + inTen(s.capped) + '. The second cycle uses budget that the best single days need.'
       : '';
     return 'The second cycle earns ' + fmtRough(s.dRev, '£/yr') + ' and costs ' + fmtRough(s.dWear, '£/yr') +
-      ' of wear in year 1 — ' + fmtRough(s.dNet, '£/yr') + ' net' +
-      (s.lifetimeNpvDelta > 0 ? ', and it pays over the life' : ', but over the life it destroys value') +
-      ' (' + fmtRough(s.lifetimeNpvDelta, '£') + ' NPV).' + cappedBit;
+      ' of wear in year 1. The net is ' + fmtRough(s.dNet, '£/yr') + '. ' +
+      (s.lifetimeNpvDelta > 0 ? 'It pays over the life' : 'Over the life it destroys value') +
+      ': ' + fmtRough(s.lifetimeNpvDelta, '£') + ' NPV.' + cappedBit;
   }
   if(band === 'augment'){
     if(!out.augment) return null;
     const a = out.augment;
     if(a.pNever >= 0.6) return 'Augmentation never pays at these numbers in ' + inTen(a.pNever) + '.';
-    if(a.pNever >= 0.35) return 'It’s a coin flip whether augmentation pays at all (never in ' + inTen(a.pNever) +
-      ') — when it does, the window is years ' + a.window[0] + '–' + a.window[1] + ' (P25–P75).';
-    return 'Augment in years ' + a.window[0] + '–' + a.window[1] + ' (P25–P75): earlier wastes warranty headroom, a year later forgoes ' +
-      fmtRough(a.forgoneP50, '£') + ' (P50).' + (a.pNever > 0.15 ? ' (Never pays at all in ' + inTen(a.pNever) + '.)' : '');
+    if(a.pNever >= 0.35) return 'Augmentation never pays in ' + inTen(a.pNever) +
+      '. When it pays, the window is years ' + a.window[0] + '–' + a.window[1] + ' (P25–P75).';
+    return 'Augment in years ' + a.window[0] + '–' + a.window[1] + ' (P25–P75). Earlier augmentation wastes warranty headroom. Augmentation a year later forgoes ' +
+      fmtRough(a.forgoneP50, '£') + ' (P50).' + (a.pNever > 0.15 ? ' Augmentation never pays in ' + inTen(a.pNever) + '.' : '');
   }
   return null;
 }

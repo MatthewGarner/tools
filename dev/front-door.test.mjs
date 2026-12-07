@@ -1,13 +1,14 @@
-/* The front door at `/` is generated from the catalogue, so the contract worth
-   pinning is data and routing, not markup: every entry has a room, the featured
-   set is capped, a catalogue title is the page's own name, every current entry is
-   at most one click from `/`, and the routes that make `/` the front door and
+/* The front door is two pages generated from the catalogue: `/` (Tools: seven pictured tools in three jobs,
+   a list of eight more, one row of links) and `/models/` (the character-select device with two classes,
+   Models and Energy). The contract worth pinning is data and routing, not markup: every entry has a room,
+   the featured set is capped, a catalogue title is the page's own name, every current tool is reachable
+   from one of the two pages, and the routes that make `/` the front door, `/models/` a real directory and
    `/product/` a redirect exist in vercel.json AND in the local server. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
-import {SUITE_CATALOG, ROOMS, JOBS, filterCatalog, parseFilters, toolHref} from '../assets/suite-catalog.js';
+import {SUITE_CATALOG, ROOMS, JOBS, TOOLS_DOOR, filterCatalog, parseFilters, toolHref} from '../assets/suite-catalog.js';
 import {SHELL_MANIFEST} from './shell-manifest.mjs';
 import {SKETCHES} from './front-door-art.mjs';
 import {STATS} from './front-door-stats.mjs';
@@ -16,6 +17,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const vercel = JSON.parse(readFileSync(ROOT + 'vercel.json', 'utf8'));
 const current = SUITE_CATALOG.filter(t => t.maturity !== 'archived');
 const page = readFileSync(ROOT + 'home/index.html', 'utf8');
+const models = readFileSync(ROOT + 'models/index.html', 'utf8');
 
 test('every catalogue entry has a room, instruments have a job, and the job table agrees', () => {
   for (const tool of SUITE_CATALOG) {
@@ -67,26 +69,57 @@ test('a catalogue title is that page\'s own name in the shell manifest', () => {
   }
 });
 
-/* The links the generated page carries, read back out of the markup. */
-const hrefs = [...page.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(m => m[1]);
+/* The links each generated page carries, read back out of the markup. */
+const linksOf = html => [...html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(m => m[1]);
+const hrefs = linksOf(page), modelHrefs = linksOf(models);
+const section = (html, re) => (html.match(re) || [''])[0];
 
-test('every current entry is staged: one card, one Open link, so one click from /', () => {
-  for (const tool of current) {
-    const open = hrefs.filter(h => h === toolHref(tool)).length;
-    assert.equal(open, 2, `${tool.id}: its art link and its Open link, and nothing else, point at ${toolHref(tool)}`);
-    assert.ok(page.includes(`<a class="door-open" href="${toolHref(tool)}">Open ${tool.title.replace(/&/g, '&amp;')}</a>`), `${tool.id} has an "Open <name>" link`);
-  }
-  assert.equal([...page.matchAll(/<li class="door-card"/g)].length, current.length);
+test('`/` has three groups with seven cards, a "More tools" list of eight and one row of links, written from TOOLS_DOOR', () => {
+  const groups = [...page.matchAll(/<section class="tools-group"[\s\S]*?<\/section>/g)].map(m => m[0]);
+  assert.deepEqual(groups.map(g => g.match(/<h2[^>]*>([^<]+)<\/h2>/)[1]), TOOLS_DOOR.groups.map(g => g.title));
+  assert.deepEqual(groups.map(g => [...g.matchAll(/<li><a class="tools-card" href="([^"]+)"/g)].length), [2, 3, 2]);
+  const cards = [...page.matchAll(/<li><a class="tools-card" href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(cards, TOOLS_DOOR.groups.flatMap(g => g.tools.map(([id]) => toolHref(SUITE_CATALOG.find(t => t.id === id)))));
+  assert.equal(cards.length, 7);
+  const more = section(page, /<section class="tools-more"[\s\S]*?<\/section>/);
+  assert.match(more, /<h2[^>]*>More tools<\/h2>/);
+  const moreLinks = [...more.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><span>([^<]+)<\/span><\/li>/g)];
+  assert.deepEqual(moreLinks.map(m => m[1]), TOOLS_DOOR.more.map(([id]) => toolHref(SUITE_CATALOG.find(t => t.id === id))));
+  assert.equal(moreLinks.length, 8);
+  const rows = [...page.matchAll(/<nav class="tools-links"[^>]*>([\s\S]*?)<\/nav>/g)];
+  assert.equal(rows.length, 1, 'one row of links');
+  assert.deepEqual([...rows[0][1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[2], m[1]]), TOOLS_DOOR.links.map(([label, href]) => [label, href]));
+  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/models/', '/models/#energy', '/explore/?type=scaffold', '/explore/']);
+  assert.ok(!page.includes('door-class') && !page.includes('data-door-rooms'), 'the character-select device lives on /models/ only');
 });
 
-test('the four classes hold 15 / 19 / 7 / 5 cards, in the catalogue\'s order, instruments grouped by job with the flagship first', () => {
-  const sections = Object.fromEntries([...page.matchAll(/<section class="door-class" id="(\w+)"[\s\S]*?<\/section>/g)].map(m => [m[1], [...m[0].matchAll(/<li class="door-card" data-id="([^"]+)"/g)].map(x => x[1])]));
-  assert.deepEqual(Object.keys(sections), ['instruments', 'models', 'workbenches', 'energy']);
-  assert.deepEqual(Object.values(sections).map(l => l.length), [15, 19, 7, 5]);
-  assert.deepEqual(sections.instruments, Object.values(JOBS).flatMap(j => j.order));
+test('every instrument is on `/` exactly once; every model and Energy tool is on `/models/`; workbenches are one link away', () => {
+  const instruments = current.filter(t => t.room === 'instrument');
+  assert.equal(instruments.length, 15);
+  for (const tool of instruments) assert.equal(hrefs.filter(h => h === toolHref(tool)).length, 1, `${tool.id}: one link on /`);
+  assert.deepEqual([...TOOLS_DOOR.groups.flatMap(g => g.tools), ...TOOLS_DOOR.more].map(([id]) => id).sort(), instruments.map(t => t.id).sort(), 'the groups and the list hold exactly the 15 instruments');
+  assert.equal(hrefs.filter(h => /^\/(lab|energy)\//.test(h)).length, 0, 'no model is linked from /');
+  const mods = current.filter(t => t.room === 'model');
+  assert.equal(mods.length, 24);
+  for (const tool of mods) {
+    const href = toolHref(tool);
+    assert.equal(modelHrefs.filter(h => h === href).length, 2, `${tool.id}: its art link and its Open link, and nothing else, point at ${href}`);
+    assert.ok(models.includes(`<a class="door-open" href="${href}" aria-label="Open ${tool.title.replace(/&/g, '&amp;')}">Open</a>`), `${tool.id} has an Open link that names it`);
+  }
+  assert.equal([...models.matchAll(/<li class="door-card"/g)].length, mods.length);
+  assert.equal(current.filter(t => t.room === 'workbench').length, 7);
+  assert.ok(hrefs.includes('/explore/?type=scaffold'), 'the seven workbenches are reached through the Workbenches link');
+});
+
+test('`/models/` has two classes, Models (19) and Energy (5), in the catalogue\'s order with the flagship models first', () => {
+  const sections = Object.fromEntries([...models.matchAll(/<section class="door-class" id="(\w+)"[\s\S]*?<\/section>/g)].map(m => [m[1], [...m[0].matchAll(/<li class="door-card" data-id="([^"]+)"/g)].map(x => x[1])]));
+  assert.deepEqual(Object.keys(sections), ['models', 'energy']);
+  assert.deepEqual(Object.values(sections).map(l => l.length), [19, 5]);
   assert.deepEqual(sections.models.slice(0, 6), ['product:flow', 'product:alarm', 'lab:context', 'lab:commitment', 'lab:teams', 'lab:delay'].sort((a, b) => current.find(t => t.id === a).featured - current.find(t => t.id === b).featured));
   assert.deepEqual(new Set(sections.energy), new Set(current.filter(t => t.source === 'energy').map(t => t.id)));
-  assert.equal(new Set(Object.values(sections).flat()).size, current.length, 'every active entry exactly once');
+  assert.equal(new Set(Object.values(sections).flat()).size, 24, 'every model exactly once');
+  assert.equal([...models.matchAll(/<section class="door-class"[^>]*data-line=/g)].length, 0, 'the classes carry no tagline');
+  assert.ok(!models.includes('door-kicker') && !models.includes('door-stats'), 'a card is art, name, line and Open only');
 });
 
 test('every active catalogue entry has a sketch and all three stats; the stats stay out of the catalogue', () => {
@@ -102,19 +135,23 @@ test('every active catalogue entry has a sketch and all three stats; the stats s
   assert.deepEqual(Object.keys(STATS).filter(id => !current.some(t => t.id === id)), [], 'no stats for a tool that is not active');
 });
 
-test('the foot counts every current tool and links to the full catalogue', () => {
-  const m = page.match(/<a\b[^>]*\shref="\/explore\/"[^>]*>\s*Search all (\d+) tools/);
-  assert.ok(m, 'Search all N tools');
-  assert.equal(Number(m[1]), current.length);
+test('`/models/` links back to Tools, and `/` links on to Models, Energy, Workbenches and Search', () => {
+  assert.ok(modelHrefs.includes('/'), 'the foot of /models/ links to /');
+  assert.match(models, /<p class="door-foot"><a href="\/">Tools<\/a><\/p>/);
+  assert.ok(models.includes('<script src="/assets/front-door-device.js"></script>'), '/models/ loads the device');
+  assert.ok(!page.includes('front-door-device.js'), '/ does not load the device');
 });
 
-test('routing: `/` serves the front door, `/product/` redirects to its Instruments, `/explore/` stays', () => {
+test('routing: `/` serves the front door, `/models/` is a real directory, `/product/` redirects to `/`, `/explore/` stays', () => {
   const rewrites = vercel.rewrites.filter(r => !r.has);
   assert.deepEqual(rewrites.find(r => r.source === '/'), {source: '/', destination: '/home/'});
   assert.equal(rewrites.some(r => r.source === '/product/'), false, '/product/ is no longer a rewrite');
   for (const source of ['/product', '/product/']) {
-    assert.deepEqual(vercel.redirects.filter(r => r.source === source), [{source, destination: '/#instruments', permanent: false}], source);
+    assert.deepEqual(vercel.redirects.filter(r => r.source === source), [{source, destination: '/', permanent: false}], source);
   }
+  assert.deepEqual(vercel.redirects.filter(r => r.source === '/models'), [{source: '/models', destination: '/models/', permanent: false}], 'bare /models canonicalises to /models/ on every host');
+  assert.equal(rewrites.some(r => r.source.startsWith('/models') || r.destination.startsWith('/models')), false, '/models/ is a real directory, not a rewrite');
+  assert.equal(vercel.rewrites.some(r => /^\/models/.test(r.source) && r.has), false, '/models/ is not tied to one host');
   assert.equal(rewrites.some(r => r.destination === '/explore/'), false, 'nothing rewrites to /explore/; it is a real directory');
 });
 
@@ -130,19 +167,40 @@ async function withServer(fn) {
   } finally { child.kill(); }
 }
 
-test('the local server mirrors it: `/` is the front door, `/product/` and `/product` redirect', async () => {
+test('the local server mirrors it: `/` is the front door, `/models/` is served, `/product/` and `/product` redirect', async () => {
   await withServer(async base => {
     const root = await fetch(base + '/');
     assert.equal(root.status, 200);
-    assert.match(await root.text(), /id="instruments"/);
+    assert.match(await root.text(), /class="tools-body"/);
+    const mod = await fetch(base + '/models/');
+    assert.equal(mod.status, 200);
+    assert.match(await mod.text(), /data-door-rooms/);
+    const bare = await fetch(base + '/models', {redirect: 'manual'});
+    assert.ok([301, 302, 307, 308].includes(bare.status), '/models status ' + bare.status);
+    assert.equal(bare.headers.get('location'), '/models/');
     for (const path of ['/product/', '/product']) {
       const r = await fetch(base + path, {redirect: 'manual'});
       assert.ok([301, 302, 307, 308].includes(r.status), path + ' status ' + r.status);
-      assert.equal(r.headers.get('location'), '/#instruments', path);
+      assert.equal(r.headers.get('location'), '/', path);
     }
     assert.equal((await fetch(base + '/explore/')).status, 200);
     assert.match(await (await fetch(base + '/explore/')).text(), /data-explore-form/);
   });
+});
+
+test('on the Energy origin /models/ is served exactly as the other shared pages are (it is no Energy page)', async () => {
+  const child = spawn(process.execPath, ['dev/serve.mjs', '0', '--origin=energy'], {cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit']});
+  try {
+    const port = await new Promise((resolve, reject) => {
+      let out = '';
+      child.stdout.on('data', d => { out += d; const m = out.match(/ on (\d+)/); if (m) resolve(Number(m[1])); });
+      child.once('exit', code => reject(new Error('serve.mjs exited ' + code)));
+    });
+    const base = 'http://127.0.0.1:' + port;
+    assert.equal((await fetch(base + '/models/')).status, (await fetch(base + '/explore/')).status, '/models/ and /explore/ behave alike');
+    assert.equal((await fetch(base + '/')).status, 200);
+    assert.match(await (await fetch(base + '/')).text(), /Ember series|energy/i, '/ on the Energy origin is still the Energy landing');
+  } finally { child.kill(); }
 });
 
 test('the drawings are 160x100 critters painted with the seven page tokens only, in the page and in the art module', () => {
@@ -153,8 +211,9 @@ test('the drawings are 160x100 critters painted with the seven page tokens only,
     assert.ok(art.includes('var(--accent)'), `${tool.route} has an accent-coloured protagonist`);
     assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|font-family/i.test(art), `${tool.route} carries no literal colour or font`);
   }
-  assert.equal([...page.matchAll(/<svg class="sketch"[^>]*viewBox="0 0 160 100"/g)].length, current.length, 'every card carries a 160x100 drawing');
-  assert.ok(!/viewBox="0 0 120 44"/.test(page), 'no thin-line diagram is left');
+  assert.equal([...page.matchAll(/<svg class="sketch"[^>]*viewBox="0 0 160 100"/g)].length, 7, 'each of the seven cards on / carries a 160x100 drawing');
+  assert.equal([...models.matchAll(/<svg class="sketch"[^>]*viewBox="0 0 160 100"/g)].length, 24, 'each of the 24 cards on /models/ carries a 160x100 drawing');
+  assert.ok(!/viewBox="0 0 120 44"/.test(page + models), 'no thin-line diagram is left');
 });
 
 test('Scene-first invention: the spotlight reads as light, not as a paper-coloured shadow', () => {

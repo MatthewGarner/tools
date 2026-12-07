@@ -22,7 +22,6 @@ import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets
 import {mapReadout} from './render.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {makeDragClickGuard} from './drag-click-guard.js';
 import {STARTER} from './starter.js';
 
@@ -78,7 +77,7 @@ function inspectComponent(line, origin){
   clearInspection(); inspected={line,origin};
   for(const el of $('preview').querySelectorAll('[data-line="'+line+'"]')) el.classList.add('is-inspected');
   const key=node.name.toLowerCase(), needs=model.edges.filter(e=>e.from===key).map(e=>e.to).join(', ')||'—', neededBy=model.edges.filter(e=>e.to===key).map(e=>e.from).join(', ')||'—';
-  const m=$('margin'),k=document.createElement('p'),h=document.createElement('h2'),dl=document.createElement('dl');k.className='margin-kicker';k.textContent='DECISION MARGIN';h.id='margin-title';m.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=node.name;
+  const m=$('margin'),k=document.createElement('p'),h=document.createElement('h2'),dl=document.createElement('dl');k.className='margin-kicker';k.textContent='COMPONENT';h.id='margin-title';m.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=node.name;
   for(const [a,b] of [['Source','Line '+(line+1)],['Evolution',node.stage || (node.x == null ? 'Unplaced' : Math.round(node.x*100)+'%')],['Needs',needs],['Needed by',neededBy]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;dl.append(dt,dd);}
   const actions=document.createElement('div'),edit=document.createElement('button'),close=document.createElement('button');actions.className='margin-actions';edit.className=close.className='btn';edit.textContent='Edit source';close.textContent='Close';edit.addEventListener('click',()=>{clearInspection();ws.setCollapsed(false);const l=editor.view.state.doc.line(line+1);editor.view.dispatch({selection:{anchor:l.from},scrollIntoView:true});editor.view.focus();});close.addEventListener('click',()=>clearInspection({restore:true}));actions.append(edit,close);m.replaceChildren(k,h,dl,actions);m.hidden=false;m.parentElement.classList.add('has-margin');h.focus();
 }
@@ -133,7 +132,6 @@ function doRefresh(){
   paint(svg, REVEAL); lastSvg = svg;
   /* the verdict itself is drawn INSIDE the artefact — one verdict per page,
      travelling with native SVG and every complete presentation plate. */
-  paintMetrics($('metrics'), '', mapCounts());
   renderWarnings();
   setActionsEnabled(!!lastSvg);
   rememberSource('wardley-src', text);
@@ -401,12 +399,6 @@ provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({
 function svgString(intent){
   return model ? activeRender(intent) : null;
 }
-/* The counted facts the map already knows, feeding the page's metrics row. */
-function mapCounts(){
-  const comps = layout.nodes.filter(n => !n.anchor);
-  const ghostN = comps.filter(n => n.ghost).length;
-  return ghostN ? [ghostN + ' unplaced'] : [];
-}
 function slug(){
   return slugify(model.title, 'wardley');
 }
@@ -425,8 +417,8 @@ wireExports({
 $('copymd').addEventListener('click', async () => {
   if(!model) return;
   const md = toMarkdown(model, layoutMap(model, {measure, intent: 'native', geom: GEOM}), location.href);
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); announceExport('Markdown copied — paste into your doc.'); }
-  catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); announceExport('Markdown copied.'); }
+  catch(e){ announceExport('Copy blocked. Copy the text from the box.'); prompt('Copy this text:', md); }
 });
 function flash(id, msg, ms){
   const b = $(id), was = b.textContent;
@@ -438,7 +430,6 @@ function flash(id, msg, ms){
 onThemeChange(() => { lastSvg = ''; paint.reset(); refresh(); });
 
 /* ---------- boot ---------- */
-paintKicker($('kicker'), '09', 'The landscape as text');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';

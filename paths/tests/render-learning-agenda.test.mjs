@@ -48,11 +48,11 @@ ${extra}`;
 test('wide agenda makes parallel moves, the three-layer focus dossier and conditional outcomes visible without a legend', () => {
   const svg = renderLearningAgenda(agenda(), {colors, measure, width:1160, selectedKey:'pricing'});
   for(const copy of ['LEARNING AGENDA', 'PARALLEL LEARNING MOVES',
-    'Moves run in parallel; attention is triage, not a sequence.', 'FOCUS DOSSIER',
+    'Moves run in parallel. They are not a sequence.', 'FOCUS DOSSIER',
     '1 · CURRENT TRUTH', '2 · LEARNING CONTRACT', '3 · WHAT THE RESULT CHANGES',
-    'DO NEXT', 'BLOCKED LEARNING', 'NOT READY', 'SETTLED / NO LONGER APPLICABLE',
+    'DO NEXT', 'BLOCKED LEARNING', 'NOT READY', 'SETTLED / NO LONGER APPLIES',
     'Get pricing acceptance from pricing owner by 2026-08-01.',
-    'Yes above the pricing threshold; no below it', 'Unanswered — overdue since 2026-08-01',
+    'Yes above the pricing threshold; no below it', 'Unanswered: overdue since 2026-08-01',
     'DIRECT · Revenue offer', 'DIRECT · Fixed fee', 'ALSO NEEDS · Joint launch',
     'EITHER CAN UNLOCK · Either route']) assert.match(svg, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   assert.doesNotMatch(svg, /data-kind="agenda-entry"[^>]*data-decision-key="pricing"/);
@@ -80,7 +80,7 @@ test('narrow agenda stays compact and leaves selected detail to the accessible r
   assert.match(svg, /data-kind="learning-agenda-narrow" data-layout="dossier-stack"/);
   assert.doesNotMatch(svg, /FOCUS DOSSIER/);
   const text = visibleText(svg);
-  assert.match(text, /Not open yet — opens when pricing and groups/);
+  assert.match(text, /Not open yet: opens when pricing and groups/);
   assert.match(text, /Wait until this question opens/);
   assert.match(text, /Missing signal/);
   assert.match(text, /Answered no/);
@@ -122,7 +122,7 @@ test('complete export can deliberately omit transient selection while retaining 
     if(entry.learningMove) assert.match(text, new RegExp(entry.learningMove.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     if(entry.evidenceStandard) assert.match(text, new RegExp(entry.evidenceStandard.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
-  assert.match(text, /Result changes are computed from current Paths conditions at the evaluated date; not a delivery commitment/);
+  assert.match(text, /The changes follow from the current conditions on the evaluation date\. They are not a delivery commitment/);
 });
 
 test('selected decision receipt is explicitly scoped and contains the three semantic layers plus basis', () => {
@@ -131,11 +131,11 @@ test('selected decision receipt is explicitly scoped and contains the three sema
   const text = visibleText(svg);
   assert.match(svg, /data-kind="learning-agenda-receipt" data-scope="selected-decision"/);
   assert.match(svg, /role="img" aria-labelledby="paths-agenda-receipt-name paths-agenda-receipt-description"/);
-  for(const copy of ['DECISION RECEIPT · SCOPED TO ONE DECISION', '1 · CURRENT TRUTH',
+  for(const copy of ['DECISION RECEIPT · ONE DECISION', '1 · CURRENT TRUTH',
     '2 · LEARNING CONTRACT', '3 · WHAT THE RESULT CHANGES',
     'Get pricing acceptance from pricing owner by 2026-08-01.',
     'Yes above the pricing threshold; no below it',
-    'Result changes are computed from current Paths conditions at the evaluated date; not a delivery commitment.'])
+    'The changes follow from the current conditions on the evaluation date\. They are not a delivery commitment.'])
     assert.match(text, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   assert.doesNotMatch(svg, /data-kind="agenda-roster-entry"|data-kind="agenda-section"|LEGEND/i);
 });
@@ -145,9 +145,9 @@ test('selected semantic description includes state, learning contract and both o
     interactive:true, selectedKey:'pricing'});
   const description = /<desc id="paths-agenda-description">([\s\S]*?)<\/desc>/.exec(svg)?.[1] || '';
   assert.match(description, /Selected decision Pricing/);
-  assert.match(description, /Current state: Unanswered — overdue since 2026-08-01/);
+  assert.match(description, /Current state: Unanswered: overdue since 2026-08-01/);
   assert.match(description, /Learning move: Get pricing acceptance/);
-  assert.match(description, /Evidence sufficient when: Yes above the pricing threshold/);
+  assert.match(description, /Enough to decide: Yes above the pricing threshold/);
   assert.match(description, /If yes:/);
   assert.match(description, /If no:/);
 });
@@ -163,8 +163,8 @@ test('invalid opening conditions say repair first and never tell the user to wai
   const model = parse(text), view = learningAgendaProjection(model, project(model, '2026-08-13'));
   const svg = renderLearningAgendaNarrow(view, {colors, measure, width:390});
   const copy = visibleText(svg);
-  assert.match(copy, /Opening condition needs repair — this question cannot be scheduled yet/);
-  assert.match(copy, /Repair the opening condition before planning any learning move\./);
+  assert.match(copy, /Opening condition needs repair\. The question cannot open yet\./);
+  assert.match(copy, /Repair the opening condition before you plan a learning move\./);
   assert.match(copy, /no decision named &quot;missing&quot;/);
   assert.doesNotMatch(svg, /Wait until this question opens\./);
   assert.match(svg, /data-section="not-ready"[\s\S]*data-decision-key="gated"/);

@@ -13,7 +13,7 @@ import {offer as provide} from '../assets/recent-ui.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {parse, STATUS_LABEL, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} from './parse.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {roadmapDiff} from './diff.js';
@@ -42,7 +42,6 @@ import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
-paintKicker($('kicker'), '01', 'The plan as an artefact');
 wireCopyVerdict($('verdict'));
 
 /* ---------- examples ---------- */
@@ -154,7 +153,7 @@ function singleColumnFit(m, ctx, width){
 function syncFitNote(m, cannotFit, fits){
   const note = $('fitnote');
   note.hidden = !cannotFit;
-  if(cannotFit) note.textContent = 'This plan has ' + m.horizons.length + ' columns and ' + fits + ' fit at a readable size in this width. Choose 100% and scroll sideways to see all of them, or switch to Horizons, which pages through them.';
+  if(cannotFit) note.textContent = 'The plan has ' + m.horizons.length + ' columns. ' + fits + ' fit at a readable size in this width. Choose 100% and scroll sideways to see all columns, or switch to Horizons, which shows some columns at a time.';
 }
 /* ---------- what-if preview (A4) ---------- */
 /* Per-bet preview map, view-state only — never text, never hash (spec §3).
@@ -242,10 +241,10 @@ function syncWhatIfChip(m){
   names.forEach((k, i) => {
     if(i) chip.appendChild(document.createTextNode(' · '));
     const strong = document.createElement('strong');
-    strong.textContent = m.bets[k].display + ' ' + (whatIf[k] === 'won' ? 'pays off' : "doesn't pay off");
+    strong.textContent = m.bets[k].display + ' ' + (whatIf[k] === 'won' ? 'pays off' : 'does not pay off');
     chip.appendChild(strong);
   });
-  chip.appendChild(document.createTextNode(' — exports show all paths — '));
+  chip.appendChild(document.createTextNode('. Exports show all paths. '));
   const reset = document.createElement('button');
   reset.type = 'button';
   reset.textContent = 'reset';
@@ -266,8 +265,8 @@ function syncConditionalityHealth(m){
   pathsStarterRevision++;
   host.hidden = health.items === 0;
   $('conditionalitymsg').textContent = health.message + (health.items && !pathsStarter
-    ? ' This needs a Paths plan, but this Roadmap cannot be converted automatically.' : '') +
-    (health.dropsTags ? ' Keys and owners stay in this Roadmap; the Paths copy leaves them out.' : '');
+    ? ' This roadmap needs a Paths plan. The tool cannot convert it automatically.' : '') +
+    (health.dropsTags ? ' Keys and owners stay in this roadmap. The Paths copy does not include them.' : '');
   $('pathsstarter').hidden = !pathsStarter;
 }
 function renderWarnings(m){
@@ -279,10 +278,10 @@ function renderWarnings(m){
      must not become unavailable merely because this rendering has run. */
   const comparison = makeDiff(model);
   const ambiguity = comparison?.ambiguous?.length
-    ? ['Snapshot comparison has duplicate item titles; matching is title-based, so change badges and counts are intentionally withheld for those titles.']
+    ? ['The snapshot comparison has duplicate item titles. The comparison matches items by title, so it shows no change badges or counts for those titles.']
     : [];
   const warnings = breaches.length
-    ? [...m.warnings, ...ambiguity, ...breaches, '(Raise or silence with wip: N / wip: off.)']
+    ? [...m.warnings, ...ambiguity, ...breaches, '(Change the limit with wip: N. Remove it with wip: off.)']
     : [...m.warnings, ...ambiguity];
   renderWarningList(warns, warnings);
 }
@@ -545,8 +544,8 @@ function doRefresh(){
   if(!model.items.length){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
-      ? 'No items yet — add lines under a NOW / NEXT / LATER header.'
-      : 'Start typing — or load an example.') + '</p>';
+      ? 'No items yet. Add lines under a NOW, NEXT or LATER header.'
+      : 'Start typing, or load an example.') + '</p>';
   } else {
     const w = liveWidth;                           // number only <520, else undefined
     /* An unstyled roadmap is Grid, both live and in every export. Other views are
@@ -676,7 +675,7 @@ function itemMenu(m, srcLine, whatIfMap){
   const resolveRow = (item && item.bet) ? {label: 'Resolve…', submenu: [
     {label: 'paid off', on: item.bet.outcome === 'won',
       commit: {kind: 'resolvebet', line: srcLine, oldRaw: item.bet.outcome || '', value: 'won'}},
-    {label: "didn't pay off", on: item.bet.outcome === 'lost',
+    {label: 'did not pay off', on: item.bet.outcome === 'lost',
       commit: {kind: 'resolvebet', line: srcLine, oldRaw: item.bet.outcome || '', value: 'lost'}},
     ...(item.bet.outcome ? [{label: 'reopen', on: false,
       commit: {kind: 'resolvebet', line: srcLine, oldRaw: item.bet.outcome, value: ''}}] : []),
@@ -690,7 +689,7 @@ function itemMenu(m, srcLine, whatIfMap){
   const whatIfRows = whatIfName ? [
     {label: 'What if: it pays off', on: (whatIfMap || {})[whatIfName] === 'won',
       commit: {kind: 'whatif', line: srcLine, oldRaw: '', value: 'won'}},
-    {label: "What if: it doesn't", on: (whatIfMap || {})[whatIfName] === 'lost',
+    {label: 'What if: it does not pay off', on: (whatIfMap || {})[whatIfName] === 'lost',
       commit: {kind: 'whatif', line: srcLine, oldRaw: '', value: 'lost'}},
     {label: 'clear preview', on: !(whatIfMap || {})[whatIfName],
       commit: {kind: 'whatif', line: srcLine, oldRaw: '', value: ''}},
@@ -970,8 +969,8 @@ function openSlidePreview(change = false){
   slidePreviewChange = change;
   $('slidepreviewtitle').textContent = change ? 'Change deck preview' : 'Roadmap slide set';
   $('slidecopy').textContent = change
-    ? 'This is the exact comparison slide set: current work, change markers, dropped work, and the authored story.'
-    : ($('exportdetail').value === 'titles' ? 'Every item is included. Commentary is omitted by your choice.' : 'Every horizon, item and commentary is included.');
+    ? 'The comparison slide set shows current work, change markers, dropped work and the story.'
+    : ($('exportdetail').value === 'titles' ? 'Every item is included. Commentary is not included.' : 'Every horizon, item and commentary is included.');
   slideStatus('');
   if(available)renderSlidePage(0);
   else $('slidecopy').textContent='Your roadmap is preserved. Adjust the framing and try again.';
@@ -1023,10 +1022,10 @@ $('slidecopyimage').addEventListener('click',()=>{
   if(!svg)return;
   if(!navigator.clipboard || !window.ClipboardItem){button.textContent='Use Download on this browser';slideStatus('This browser cannot copy images. Use Download.');return;}
   try{navigator.clipboard.write([new ClipboardItem({'image/png':pngFromSvg(svg)})])
-    .then(()=>{button.textContent='Copied — paste into your deck';})
-    .catch(()=>{button.textContent='Copy blocked — use Download';slideStatus('The browser blocked copying this slide. Use Download.');})
+    .then(()=>{button.textContent='Copied. Paste into your deck.';})
+    .catch(()=>{button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');})
     .finally(()=>setTimeout(()=>{button.textContent='Copy slide PNG';},1800));
-  }catch(_){button.textContent='Copy blocked — use Download';slideStatus('The browser blocked copying this slide. Use Download.');}
+  }catch(_){button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');}
 });
 /* Native modal focus handling is not consistent across every embedded browser
    surface. Keep the small export dialog self-contained: a backwards Tab from
@@ -1098,8 +1097,8 @@ $('copymd').addEventListener('click', async () => {
   try{
     await navigator.clipboard.writeText(markdown);
     flashButton($('copymd'), 'Copied', 1500);
-    announceExport('Markdown copied — paste into your doc.');
-  }catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', markdown); }
+    announceExport('Markdown copied. Paste it into your document.');
+  }catch(e){ announceExport('Copy blocked. Copy it from the box.'); prompt('Copy this:', markdown); }
 });
 
 /* ---------- snapshot wiring (shared) ---------- */
@@ -1544,7 +1543,7 @@ async function prepareTypography(){
   /* a normal load never shows a loading note: only a slow one does */
   const slow = setTimeout(() => { $('fontstatus').hidden = false; }, 800);
   try{ await loadChapterFonts(); clearTimeout(slow); $('fontstatus').hidden=true; refresh(); }
-  catch(error){ clearTimeout(slow); $('fontstatus').hidden=false; $('fontmessage').textContent='The roadmap fonts could not load. Retry to render and export with the right typography.'; setActionsEnabled(false); }
+  catch(error){ clearTimeout(slow); $('fontstatus').hidden=false; $('fontmessage').textContent='The fonts did not load. Retry to draw and export the roadmap with the correct typeface.'; setActionsEnabled(false); }
 }
 $('retryfonts').addEventListener('click',prepareTypography);
 prepareTypography();

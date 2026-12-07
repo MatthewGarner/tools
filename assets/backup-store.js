@@ -96,7 +96,7 @@ export function readOwned(storage) {
     return [...keys].sort().flatMap(key => { const value = storage.getItem(key); return value === null ? [] : [{key, value}]; });
   } catch(error) {
     if(error instanceof BackupError) throw error;
-    throw new BackupError('This browser is blocking access to saved work. No changes were made.', 'storage');
+    throw new BackupError('This browser blocks access to saved work. The tool made no changes.', 'storage');
   }
 }
 function makeArchive(entries, {origin, now = new Date()} = {}) {
@@ -104,7 +104,7 @@ function makeArchive(entries, {origin, now = new Date()} = {}) {
 }
 export function exportArchive(storage, metadata) {
   const entries = readOwned(storage), archive = makeArchive(entries, metadata);
-  if(!same(entries, readOwned(storage))) throw new BackupError('Saved work changed while preparing the backup. Close other tool tabs and download again.', 'stale');
+  if(!same(entries, readOwned(storage))) throw new BackupError('Saved work changed during the backup. Close other tool tabs and download again.', 'stale');
   return archive;
 }
 export function serializeArchive(archive) {
@@ -163,19 +163,19 @@ export function previewImport(storage, input) {
 }
 function stateFor(plan) {
   const state = plans.get(plan);
-  if(!state) throw new BackupError('Preview this backup again before importing.', 'stale');
+  if(!state) throw new BackupError('Preview this backup again before you import it.', 'stale');
   return state;
 }
 export function recoveryArchive(plan, metadata) { return makeArchive(stateFor(plan).before, metadata); }
 export function assertUnchanged(storage, plan) {
-  if(!same(stateFor(plan).before, readOwned(storage))) throw new BackupError('Saved work changed after this preview. Preview the file again before importing.', 'stale');
+  if(!same(stateFor(plan).before, readOwned(storage))) throw new BackupError('Saved work changed after this preview. Preview the file again before you import it.', 'stale');
 }
 
 export function applyImport(storage, plan, {replace = false, backupDownloaded = false} = {}) {
   const {archive, before, current} = stateFor(plan);
   assertUnchanged(storage, plan);
   if(replace && plan.rows.some(row => row.status === 'conflict') && !backupDownloaded)
-    throw new BackupError('Save the pre-import recovery backup before replacing existing work.', 'backup-required');
+    throw new BackupError('Save the pre-import recovery backup before you replace existing work.', 'backup-required');
   const writes = archive.entries.filter((entry, index) => plan.rows[index].status === 'add' || (replace && plan.rows[index].status === 'conflict' && current.get(entry.key) !== entry.value));
   const expected = new Map(before.map(entry => [entry.key, entry.value]));
   const written = [];
@@ -186,7 +186,7 @@ export function applyImport(storage, plan, {replace = false, backupDownloaded = 
       storage.setItem(entry.key, entry.value);
       written.push(entry);
       expected.set(entry.key, entry.value);
-      if(storage.getItem(entry.key) !== entry.value) throw new Error('Storage did not retain the write.');
+      if(storage.getItem(entry.key) !== entry.value) throw new Error('Storage did not keep the write.');
     }
     if(!same(expectedEntries(), readOwned(storage))) throw new BackupError('Another tab changed saved work during import.', 'stale');
   } catch(error) {
@@ -201,8 +201,8 @@ export function applyImport(storage, plan, {replace = false, backupDownloaded = 
     }
     plans.delete(plan);
     throw new BackupError(rollbackFailed.length
-      ? 'Import stopped, and some changes could not be undone. Keep both backup files and review the items listed below.'
-      : 'Import stopped. Its completed writes were undone; other tabs may have changed saved work. Check storage space and preview the file again.',
+      ? 'Import stopped. The tool cannot undo some changes. Keep both backup files and check the items below.'
+      : 'Import stopped. The tool undid its completed writes. Another tab can also change saved work. Check storage space, then preview the file again.',
     'import-failed', {rollbackFailed, cause:error});
   }
   plans.delete(plan);

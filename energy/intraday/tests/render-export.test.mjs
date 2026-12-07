@@ -22,7 +22,7 @@ test('composite export is deterministic and carries both complete day and select
   assert.match(a, /data-cursor='18'/);
   assert.match(a, /MARGINAL · sets the price/);
   assert.match(a, /E5 · INTRADAY/);
-  assert.match(a, /THE TAKEAWAY/);
+  assert.match(a, /RESULT/);
   assert.match(a, /flattens the day(?:&#39;|’)s spread|leaves the day(?:&#39;|’)s spread/);
   assert.equal((a.match(/<svg(?:\s|>)/g) || []).length, 3, 'composite has root plus two panel roots');
   assert.doesNotMatch(a, /undefined|null/);

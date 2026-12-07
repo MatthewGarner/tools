@@ -105,7 +105,7 @@ test('TR-9: p=-0.2 is zero in the midpoint story exactly as in the Monte Carlo, 
   const mc = evaluate(m), det = evalDet(m);
   assert.equal(det.values[0], mc.stats.get(m.root.children[0]).mean);
   assert.equal(det.rec, mc.policy.get(m.root));
-  assert.ok(m.warnings.some(w => /outside 0–1/.test(w)), 'and the reader is told');
+  assert.ok(m.warnings.some(w => /outside 0 to 1/.test(w)), 'and the reader is told');
   assert.ok(mc.warnings.some(w => /sum to 0\.50/.test(w)), 'the sum warning reads the clamped values: ' + JSON.stringify(mc.warnings));
 });
 

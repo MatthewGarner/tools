@@ -10,7 +10,7 @@ export function decisionNote(value) {
     noteField('Next move',p.nextMove,'Unresolved — no next move written.'),
     noteField('Assumption to test',p.assumption,'Unknown — no assumption recorded.'),
     noteField('Smallest useful test',p.test,'Not planned.'),
-    noteField('What would change my mind',p.learn,'Not recorded.')
+    noteField('What changes my mind',p.learn,'Not recorded.')
   ];
   if(selected.length){
     parts.push('## Selected source frames','The working interpretation above is an independent draft.');

@@ -47,7 +47,7 @@ test('F-MO-3: "the wind has dropped" only when it has', () => {
   assert.equal(r.marginalName, 'Gas-CCS');
   const v = R.buildVerdict(r, {demand: p.demand, wind: p.wind});
   assert.doesNotMatch(v, /wind has dropped/);
-  assert.match(v, /Demand has outrun the cheaper plant, so Gas-CCS/);
+  assert.match(v, /Demand is above the capacity of the cheaper plant\. Gas-CCS is the firm low-carbon backup/);
   const cold = paramsFor('ht', 'coldPeak');
   const rc = dispatch(buildStack(cold, W.catalogue), cold.demand);
   assert.match(R.buildVerdict(rc, {demand: cold.demand, wind: cold.wind}), /The wind has dropped/);
@@ -76,7 +76,7 @@ test('F-MO-5: unmet demand has no clearing price — the verdict names the last 
 
 test('F-MO-6: a condition that leaves the price unchanged says why', () => {
   const n = SC.conditionNote('ht', 'gasSpike');
-  assert.equal(n, 'Gas spike changes nothing in this world: gas is not setting the price — Nuclear is (£5/MWh).');
+  assert.equal(n, 'Gas spike changes nothing in this world. Gas does not set the price: Nuclear does (£5/MWh).');
   assert.equal(SC.conditionNote('gbToday', 'gasSpike'), '', 'gas sets the price in GB today, so it moves');
   assert.equal(SC.conditionNote('gbToday', 'coldPeak'), '');
   assert.equal(SC.conditionNote('ht', null), '');

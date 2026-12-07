@@ -68,15 +68,15 @@ export function parse(text){
 
     if(indent >= 4){                                    // kill child
       const m = body.match(/^kill:\s*(.*)$/i);
-      if(!m){ warn(srcLine, 'Indented line is not a `kill:` — ignored.'); return; }
-      if(!curBet){ warn(srcLine, '`kill:` has no bet above it — ignored.'); return; }
+      if(!m){ warn(srcLine, 'Indented line is not a `kill:`. Ignored.'); return; }
+      if(!curBet){ warn(srcLine, '`kill:` has no bet above it. Ignored.'); return; }
       curBet.kill = parseKill(m[1], srcLine, warn);
       return;
     }
 
     if(indent >= 2){                                    // bet
       if(!curGroup){                                    // bet before any group → implicit "Bets"
-        warn(srcLine, 'Bet before any group — put it under a group heading; filed under "Bets".');
+        warn(srcLine, 'Bet before any group. Put it under a group heading; filed under "Bets".');
         curGroup = {name: 'Bets', srcLine, bets: []};
         model.groups.push(curGroup);
         seenGroup = true;
@@ -89,7 +89,7 @@ export function parse(text){
     /* A bet written at indent 0 ("Name: stake …") is a bet, not a group named after the whole line: it goes into an
        implicit "Bets" group, as a bet before any group does. */
     if(BET_SHAPE.test(body)){
-      warn(srcLine, 'Bet at the left margin — indent it under a group heading; filed under "Bets".');
+      warn(srcLine, 'Bet at the left margin. Indent it under a group heading; filed under "Bets".');
       if(!(curGroup && curGroup.implicit)){
         curGroup = {name: 'Bets', srcLine, bets: [], implicit: true};
         model.groups.push(curGroup);
@@ -103,19 +103,19 @@ export function parse(text){
     // indent 0 — config key or group heading
     const cfg = body.match(/^([A-Za-z][\w-]*)\s*:\s*(.*)$/);
     if(cfg && CONFIG.has(cfg[1].toLowerCase())){
-      if(seenGroup){ warn(srcLine, 'Config key after the first group is ignored — put `' + cfg[1] + ':` at the top.'); return; }
+      if(seenGroup){ warn(srcLine, 'Config key after the first group is ignored. Put `' + cfg[1] + ':` at the top.'); return; }
       model[cfg[1].toLowerCase()] = cfg[2].trim();
       return;
     }
     if(cfg && !seenGroup){                              // known-shape config line, unknown key
-      warn(srcLine, 'Unknown config key `' + cfg[1] + '` — ignored.');
+      warn(srcLine, 'Unknown config key `' + cfg[1] + '`. Ignored.');
       return;
     }
     // otherwise: a group heading (strip a trailing colon if present)
     const name = body.replace(/:\s*$/, '');
     const prior = model.groups.find(g => !g.implicit && identityPart(g.name) === identityPart(name));
     const twiceRunning = !!prior && curGroup === prior && !prior.bets.length;
-    if(prior) warn(srcLine, 'Duplicate group "' + name + '" — already on line ' + prior.srcLine + '; ' +
+    if(prior) warn(srcLine, 'Duplicate group "' + name + '". Already on line ' + prior.srcLine + '; ' +
       (twiceRunning ? 'its bets are read under that heading.' : 'it is kept as a second group with the same heading.'));
     if(twiceRunning){ curBet = null; return; }   // the same heading twice running is one group
     curGroup = {name, srcLine, bets: []};
@@ -136,7 +136,7 @@ function warnDuplicateBets(model, warn){
   const first = new Map();
   for(const group of model.groups) for(const bet of group.bets){
     const key = identityPart(group.name) + '\u0000' + identityPart(bet.name);
-    if(first.has(key)) warn(bet.srcLine, 'Duplicate bet "' + bet.name + '" — already on line ' + first.get(key) + '; both are counted in the total stake. Rename one if they are different bets.');
+    if(first.has(key)) warn(bet.srcLine, 'Duplicate bet "' + bet.name + '". Already on line ' + first.get(key) + '; both are counted in the total stake. Rename one if they are different bets.');
     else first.set(key, bet.srcLine);
   }
 }
@@ -144,48 +144,48 @@ function warnDuplicateBets(model, warn){
 function parseBet(body, srcLine, warn){
   const bet = {name: '', stake: null, odds: null, payoff: null, kill: null, srcLine, authored: {}};
   const colon = body.indexOf(':');
-  if(colon < 0){ bet.name = body; warn(srcLine, 'Bet has no `: stake …, odds …, payoff …` — name only.'); return bet; }
+  if(colon < 0){ bet.name = body; warn(srcLine, 'Bet has no `: stake …, odds …, payoff …`. Name only.'); return bet; }
   bet.name = body.slice(0, colon).trim();
   const attrs = splitAttrs(body.slice(colon + 1));
   const seen = new Set(), invalid = new Set();
   for(const a of attrs){
     const mm = a.trim().match(/^(stake|odds|payoff)\s+(.+)$/i);
-    if(!mm){ if(a.trim()) warn(srcLine, 'Unrecognised attribute `' + a.trim() + '` — expected stake/odds/payoff.'); continue; }
+    if(!mm){ if(a.trim()) warn(srcLine, 'Unrecognised attribute `' + a.trim() + '`. Expected stake/odds/payoff.'); continue; }
     const key = mm[1].toLowerCase(), raw = mm[2].trim(), read = readRange(raw), val = read && [read.lo, read.hi];
     if(seen.has(key)){
       invalid.add(key);
       bet[key] = null;
-      warn(srcLine, capitalize(key) + ' is declared more than once — this bet is excluded from simulation.');
+      warn(srcLine, capitalize(key) + ' is declared more than once. This bet is excluded from the runs.');
       continue;
     }
     seen.add(key);
     if(!val){
       invalid.add(key);
       warn(srcLine, 'Could not read a valid ' + key + ' range from `' + raw +
-        '` (a number needs digits and at most one decimal point; commas only as thousands separators) — this bet is excluded from simulation.');
+        '` (a number needs digits and at most one decimal point; commas only as thousands separators). This bet is excluded from the runs.');
       continue;
     }
     if(val[0] > val[1]){
       invalid.add(key);
-      warn(srcLine, capitalize(key) + ' range must run low to high — this bet is excluded from simulation.');
+      warn(srcLine, capitalize(key) + ' range must run low to high. This bet is excluded from the runs.');
       continue;
     }
     if((key === 'stake' || key === 'payoff') && val[0] < 0){
       invalid.add(key);
-      warn(srcLine, capitalize(key) + ' cannot be negative — this bet is excluded from simulation.');
+      warn(srcLine, capitalize(key) + ' cannot be negative. This bet is excluded from the runs.');
       continue;
     }
     if(key === 'odds' && (val[0] < 0 || val[1] > 100)){
       invalid.add(key);
-      warn(srcLine, 'Odds must stay within 0–100% — this bet is excluded from simulation.');
+      warn(srcLine, 'Odds must stay within 0–100%. This bet is excluded from the runs.');
       continue;
     }
     if(key !== 'odds' && val[1] >= 1e15)
-      warn(srcLine, capitalize(key) + ' ' + fmt(val[1]) + ' is past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
-    if(key !== 'odds' && read.percent) warn(srcLine, 'A % sign on ' + key + ' is ignored — ' + key + ' is an amount, only odds take a %.');
+      warn(srcLine, capitalize(key) + ' ' + fmt(val[1]) + ' is past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
+    if(key !== 'odds' && read.percent) warn(srcLine, 'A % sign on ' + key + ' is ignored. ' + key + ' is an amount. Only odds take a %.');
     if(key === 'odds' && !read.percent && val[1] <= 1 && val[1] > 0)
       warn(srcLine, 'Odds `' + raw + '` were read as ' + val[0] + '%' + (read.isRange ? '–' + val[1] + '%' : '') +
-        '; write ' + scaled(val[0]) + (read.isRange ? '-' + scaled(val[1]) : '') + '% for ' + scaled(val[0]) +
+        '. Write ' + scaled(val[0]) + (read.isRange ? '-' + scaled(val[1]) : '') + '% for ' + scaled(val[0]) +
         (read.isRange ? ' to ' + scaled(val[1]) : '') + ' percent.');
     if(!invalid.has(key)){ bet[key] = val; bet.authored[key] = read.text; }
   }
@@ -204,7 +204,7 @@ function realDate(iso){
 function parseKill(s, srcLine, warn){
   const text = s.trim();
   const m = text.match(/^(.*?)\s+by\s+(\d{4}-\d{2}-\d{2})$/);   // an ISO-shaped date is a `by`
-  if(m && !realDate(m[2])) warn(srcLine, 'Kill date ' + m[2] + ' is not a real calendar date — check the day and month.');
+  if(m && !realDate(m[2])) warn(srcLine, 'Kill date ' + m[2] + ' is not a real calendar date. Check the day and month.');
   return m ? {text: m[1].trim(), by: m[2], srcLine} : {text, by: null, srcLine};
 }
 

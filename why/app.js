@@ -4,7 +4,7 @@ import {mountModelLink} from '../assets/model-link.js';
 /* State, view toggle, refresh loop, saved trees, exports, boot. */
 import {parse} from './parse.js';
 import {project, whyVerdict} from './project.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {renderCausalField} from './render-causal-field.js';
 import {renderCausalPresentation} from './causal-presentation.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
@@ -29,7 +29,6 @@ import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
-paintKicker($('kicker'), '08', 'One tree, two projections');
 wireCopyVerdict($('verdict'));
 
 
@@ -79,9 +78,9 @@ function clearInspection({restore=false} = {}){ const origin=inspected&&inspecte
 function inspectNode(line, origin){
   const hit=findNode(line); if(!hit) return; clearInspection(); inspected={line,origin};
   for(const el of $('preview').querySelectorAll('[data-line="'+line+'"]')) el.classList.add('is-inspected');
-  const {node,trail}=hit, m=$('margin'),k=document.createElement('p'),h=document.createElement('h2'),dl=document.createElement('dl');k.className='margin-kicker';k.textContent='DECISION MARGIN';h.id='margin-title';m.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=node.label;
+  const {node,trail}=hit, m=$('margin'),k=document.createElement('p'),h=document.createElement('h2'),dl=document.createElement('dl');k.className='margin-kicker';k.textContent='ITEM';h.id='margin-title';m.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=node.label;
   const route=trail.map(n=>n.label).join(' → '), children=(node.children||[]).reduce((a,n)=>(a[n.kind]=(a[n.kind]||0)+1,a),{}), support=node.kind==='solution'?(node.children||[]).filter(n=>n.kind==='assumption').map(n=>n.status).join(', ')||'No assumptions recorded':Object.entries(children).map(([k,n])=>n+' '+k+(n===1?'':'s')).join(' · ')||'No child claims';
-  for(const [a,b] of [['Source','Line '+(line+1)],['Chain',route],['Kind',node.kind],['Status',node.status||'—'],[node.kind==='solution'?'Assumptions':'Connected claims',support],['Lens',view==='ost'?'Causal Tree':'Derived readiness — not a delivery plan']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;dl.append(dt,dd);}
+  for(const [a,b] of [['Source','Line '+(line+1)],['Chain',route],['Kind',node.kind],['Status',node.status||'—'],[node.kind==='solution'?'Assumptions':'Connected items',support],['Lens',view==='ost'?'Causal Tree':'Derived readiness. It is not a delivery plan.']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;dl.append(dt,dd);}
   const actions=document.createElement('div'),edit=document.createElement('button'),close=document.createElement('button');actions.className='margin-actions';edit.className=close.className='btn';edit.textContent='Edit source';close.textContent='Close';edit.addEventListener('click',()=>{clearInspection();ws.setCollapsed(false);const l=editor.view.state.doc.line(line+1);editor.view.dispatch({selection:{anchor:l.from},scrollIntoView:true});editor.view.focus();});close.addEventListener('click',()=>clearInspection({restore:true}));actions.append(edit,close);m.replaceChildren(k,h,dl,actions);m.hidden=false;m.parentElement.classList.add('has-margin');h.focus();
 }
 const previewEl = $('preview');
@@ -120,8 +119,8 @@ function doRefresh(){
     projection = null;
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
-      ? 'No tree yet — start with an outcome: line.'
-      : 'Start typing — or load an example.') + '</p>';
+      ? 'No tree yet. Start with an outcome: line.'
+      : 'Enter text or load an example.') + '</p>';
   } else {
     projection = project(model);
     const svg = activeRender('live', true);
@@ -132,7 +131,6 @@ function doRefresh(){
      when their strings are unchanged, so a keystroke that doesn't move a count
      costs nothing. The verdict is a projection of the SAME audits the Causal Tree
      draws, so the two views can't disagree either. */
-  paintMetrics($('metrics'), '', []);
   const vd = whyVerdict(model, projection);
   paintVerdict($('verdict'), vd ? vd.line : '', vd ? vd.fig : '');
   setActionsEnabled(!!lastSvg);
@@ -184,8 +182,8 @@ function syncViewToggle(){
   $('viewost').setAttribute('aria-selected', String(view === 'ost'));
   $('viewmap').setAttribute('aria-selected', String(view === 'map'));
   $('viewnote').textContent = view === 'ost'
-    ? 'Causal Tree — trace every solution to the customer opportunity and assumption it relies on.'
-    : 'Delivery Lens — shows derived readiness, not delivery capacity or a decision plan.';
+    ? 'Causal Tree: each solution links to an opportunity and its assumptions.'
+    : 'Delivery Lens: readiness derived from status. It does not show delivery capacity or a plan.';
 }
 $('viewost').addEventListener('click', () => setView('ost'));
 $('viewmap').addEventListener('click', () => setView('map'));
@@ -220,7 +218,7 @@ const whyEip = attachEditInPlace($('preview'), {
     'cardmenu-assumption': {menu: [
       {label: 'Inspect…', action: true},
       {label: 'Rename…', opens: 'label'},
-      {label: 'Claim state…', opens: 'astatus'},
+      {label: 'Assumption status…', opens: 'astatus'},
       {label: 'Remove branch', action: true, danger: true},
     ]},
     removeassump: {cycle: ['×']},

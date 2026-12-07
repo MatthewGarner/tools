@@ -133,7 +133,7 @@ test('multiple basis lines invalidate the whole datum and never last-win or reco
 test('basis missing its colon gets the normal config hint and is never filed as work', () => {
   const model = parse('basis paths "Growth"; answered pricing=yes@2026-08-03\nNOW\nCore: Work');
   assert.equal(model.basis, null);
-  assert.match(model.warnings[0], /did you mean "basis:"/);
+  assert.match(model.warnings[0], /Write "basis:"/);
   assert.equal(model.items.length, 1);
 });
 

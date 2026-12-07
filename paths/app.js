@@ -43,7 +43,6 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
-import {paintKicker} from '../assets/verdict.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {starterFor} from './starter.js';
 import {shiftDates, isExampleOfAnotherDay} from './dates.js';
@@ -188,7 +187,7 @@ function resetProjectionChoice(){
 }
 
 function answerName(key){ return displayName(model?.decisionByName?.[key] || key); }
-function answerLabel(key, direction){ return `${answerName(key)} — ${direction === 'yes' ? 'Yes' : 'No'}`; }
+function answerLabel(key, direction){ return `${answerName(key)}: ${direction === 'yes' ? 'Yes' : 'No'}`; }
 
 function projectionChoices(){
   const planRefs = new Map();
@@ -214,12 +213,12 @@ function projectionChoices(){
 }
 
 function receiptReason(entry){
-  if(entry.reason?.kind === 'moot') return `Did not arise because ${entry.reason.host || entry.reason.hostKey || 'an earlier decision'} made it unnecessary.`;
+  if(entry.reason?.kind === 'moot') return `Not needed because ${entry.reason.host || entry.reason.hostKey || 'an earlier decision'} made it unnecessary.`;
   if(entry.reason?.kind === 'dormant'){
     const waiting = (entry.reason.waitingFor || []).map(answerName);
-    return waiting.length ? `Not open in this world; it waits for ${waiting.join(', ')}.` : 'Not open in this world.';
+    return waiting.length ? `Not open in this world. It waits for ${waiting.join(', ')}.` : 'Not open in this world.';
   }
-  return 'Not active in this world.';
+  return 'Not open in this world.';
 }
 
 function projectionLedger(title, entries, empty, renderEntry){
@@ -246,12 +245,12 @@ function renderProjectionPanel(){
   const head = node('header', 'projection-head');
   head.appendChild(node('p', 'projection-kicker', 'Delivery projection'));
   const title = node('h2', '', 'Choose one exact outcome'); title.id = 'roadmap-projection-title'; title.tabIndex = -1; head.appendChild(title);
-  head.appendChild(node('p', 'projection-intro', 'Possible Plans groups matching work shapes. A Roadmap needs one exact set of answers.'));
+  head.appendChild(node('p', 'projection-intro', 'Possible plans group work of the same shape. A Roadmap needs one exact set of answers.'));
   host.appendChild(head);
   const body = node('div', 'projection-body');
   const choicesHost = node('fieldset', 'projection-choices'); choicesHost.appendChild(node('legend', '', 'Exact outcomes'));
   const {choices, problem} = projectionChoices();
-  if(!choices.length) choicesHost.appendChild(node('p', 'projection-empty', problem || 'No exact outcome is available from the current Paths source.'));
+  if(!choices.length) choicesHost.appendChild(node('p', 'projection-empty', problem || 'The current Paths source has no exact outcome.'));
   for(const choice of choices){
     const label = node('label', 'projection-choice'); label.dataset.available = String(choice.inspected.ok);
     const radio = node('input', ''); radio.type = 'radio'; radio.name = 'roadmap-projection-world'; radio.value = choice.key;
@@ -260,29 +259,29 @@ function renderProjectionPanel(){
     const copy = node('span', 'projection-choice-copy');
     copy.appendChild(node('span', 'projection-choice-reference', choice.reference));
     copy.appendChild(node('span', 'projection-choice-line', choice.label));
-    copy.appendChild(node('span', 'projection-choice-state', choice.inspected.ok ? 'Ready to confirm' : `Unavailable — ${choice.inspected.reason}`));
+    copy.appendChild(node('span', 'projection-choice-state', choice.inspected.ok ? 'Ready to confirm' : `Unavailable: ${choice.inspected.reason}`));
     label.appendChild(copy); choicesHost.appendChild(label);
   }
-  choicesHost.appendChild(node('p', 'projection-scope', 'Select one ready outcome. Only decisions that affect delivery appear here; unrelated questions stay in Paths.'));
+  choicesHost.appendChild(node('p', 'projection-scope', 'Select one ready outcome. Only decisions that affect delivery show here. Other questions stay in Paths.'));
   body.appendChild(choicesHost);
   const selected = choices.find(choice => choice.key === selectedProjectionKey && choice.inspected.ok && choice.inspected.fingerprint === selectedProjectionFingerprint);
   if(!selected) body.classList.add('is-unselected');
   if(selected){
     const receipt = selected.inspected.receipt, confirmation = node('section', 'projection-confirmation');
     confirmation.setAttribute('aria-live', 'polite'); confirmation.appendChild(node('h3', '', 'Confirm this delivery basis'));
-    confirmation.appendChild(projectionLedger('Known from Paths', receipt.known, 'No active answer is already recorded in Paths.', entry => {
+    confirmation.appendChild(projectionLedger('Known from Paths', receipt.known, 'No open decision has a recorded answer in Paths.', entry => {
       const item = node('li', ''); item.append(node('strong', '', answerLabel(entry.key, entry.direction)), node('span', '', `Answered ${entry.date}`)); return item;
     }));
-    confirmation.appendChild(projectionLedger('Assumed for this delivery projection', receipt.assumed, 'No assumptions are needed for this outcome.', entry => {
+    confirmation.appendChild(projectionLedger('Assumed for this delivery projection', receipt.assumed, 'This outcome needs no assumption.', entry => {
       const item = node('li', ''), label = node('label', 'projection-assumption'), check = node('input', '');
       check.type = 'checkbox'; check.value = entry.key; check.checked = acceptedProjectionAssumptions.has(entry.key);
       const wording = node('span', ''); wording.append(node('strong', '', answerLabel(entry.key, entry.direction)), node('span', '', `Treat as true on ${entry.date} for this projection`));
       label.append(check, wording); item.appendChild(label); return item;
     }));
-    confirmation.appendChild(projectionLedger('Not part', receipt.omitted, 'Every relevant decision is active in this outcome.', entry => {
+    confirmation.appendChild(projectionLedger('Not part', receipt.omitted, 'Every relevant decision is open in this outcome.', entry => {
       const item = node('li', ''); item.append(node('strong', '', entry.name), node('span', '', receiptReason(entry))); return item;
     }));
-    const foot = node('div', 'projection-foot'); foot.appendChild(node('p', 'projection-separation', 'This creates a new Roadmap. It does not answer or alter Paths.'));
+    const foot = node('div', 'projection-foot'); foot.appendChild(node('p', 'projection-separation', 'This creates a new Roadmap. It does not change Paths.'));
     if(projectionPanelMessage){ const message = node('p', 'projection-message', projectionPanelMessage); message.setAttribute('role', 'status'); foot.appendChild(message); }
     const create = node('button', 'btn primary projection-create', 'Create Roadmap with this basis'); create.type = 'button'; create.id = 'createroadmap'; create.dataset.createRoadmap = ''; create.dataset.handoffContract = 'paths-to-roadmap-projection';
     create.disabled = !receipt.assumed.every(entry => acceptedProjectionAssumptions.has(entry.key)); foot.appendChild(create); confirmation.appendChild(foot); body.appendChild(confirmation);
@@ -495,11 +494,11 @@ function appendImpactSection(host, label, entries, empty = ''){
 
 function appendAgendaOutcome(host, direction, outcome){
   const entries = [
-    ...(outcome?.work || []).map(entry => ({sentence:`${entry.title} — ${entry.effect}`})),
-    ...(outcome?.decisions || []).map(entry => ({sentence:`${entry.question} — ${entry.effect}`})),
+    ...(outcome?.work || []).map(entry => ({sentence:`${entry.title}: ${entry.effect}`})),
+    ...(outcome?.decisions || []).map(entry => ({sentence:`${entry.question}: ${entry.effect}`})),
   ];
   appendImpactSection(host, `If ${direction}, the plan changes`, entries,
-    `No modeled plan or downstream changes if ${direction}.`);
+    `No plan or later changes if ${direction}.`);
 }
 
 const closeOutLabel = value => String(value || 'Not stated').replace(/-/g, ' ')
@@ -533,10 +532,10 @@ function closeOutStatusGrid(receipt){
 
 function closeOutCurrencyCopy(receipt){
   if(!receipt) return 'No carry-forward statement is documented yet.';
-  if(receipt.currency === 'review-due') return 'The historic receipt remains documented; review it before citing it as current.';
-  if(receipt.currency === 'challenged') return 'A later inside-scope observation challenges this statement; the prior receipt remains visible.';
-  if(receipt.currency === 'retired') return 'This statement is retained as history and should not be cited as current.';
-  return 'The statement is current only within its authored scope and review date.';
+  if(receipt.currency === 'review-due') return 'The earlier receipt stays on record. Review it before you cite it as current.';
+  if(receipt.currency === 'challenged') return 'A later inside-scope observation challenges this statement. The earlier receipt stays visible.';
+  if(receipt.currency === 'retired') return 'This statement is history. Do not cite it as current.';
+  return 'The statement is current within its scope and until its review date.';
 }
 
 function appendCloseOutSummary(host, decision){
@@ -550,7 +549,7 @@ function appendCloseOutSummary(host, decision){
   section.appendChild(closeOutStatusGrid(receipt));
   section.appendChild(node('p', 'closeout-guidance', closeOutCurrencyCopy(receipt)));
   section.appendChild(node('p', 'receipt-basis', receipt?.qualifier ||
-    'Document what the author says may carry forward. This does not certify evidence quality or causal truth.'));
+    'Document what the author says can carry forward. This does not certify the evidence quality or the cause.'));
   const open = node('button', 'btn receipt-closeout-open', receipt ? 'Open learning close-out' : 'Document learning close-out');
   open.type = 'button';
   open.dataset.openCloseout = '';
@@ -583,13 +582,13 @@ function appendCloseOutHistory(host, receipt){
     const item = node('li', '');
     if(event.kind === 'review'){
       item.appendChild(node('strong', '', `Event ${index + 1} · Review · ${closeOutLabel(event.relation)} · ${closeOutLabel(event.effect)}`));
-      item.appendChild(node('span', '', event.newObservation || 'Observation not complete'));
-      item.appendChild(node('small', '', `Prior claim: ${event.priorClaim || 'Not authored'} · Prior scope: ${event.priorScope || 'Not authored'}`));
+      item.appendChild(node('span', '', event.newObservation || 'Observation incomplete'));
+      item.appendChild(node('small', '', `Prior claim: ${event.priorClaim || 'Not written'} · Prior scope: ${event.priorScope || 'Not written'}`));
       if(event.newScope) item.appendChild(node('small', '', `New scope: ${event.newScope}`));
       if(event.reviewedOn) item.appendChild(node('time', '', event.reviewedOn));
     } else {
       item.appendChild(node('strong', '', `Event ${index + 1} · Retirement · ${closeOutLabel(event.effect)}`));
-      item.appendChild(node('span', '', event.reason || 'Reason not complete'));
+      item.appendChild(node('span', '', event.reason || 'Reason incomplete'));
       if(event.retiredOn) item.appendChild(node('time', '', event.retiredOn));
     }
     list.appendChild(item);
@@ -606,14 +605,14 @@ function renderLearningCloseOutDetail(host, {sheet = false} = {}){
   host.dataset.closeoutDetail = 'true';
   const head = node('div', 'focus-head closeout-head');
   const identity = node('div', 'focus-identity');
-  identity.appendChild(node('p', 'inspector-kicker', 'Learning close-out · selected decision'));
+  identity.appendChild(node('p', 'inspector-kicker', 'Learning close-out · one decision'));
   const title = node('h2', '', decision.question || decision.name);
   title.id = sheet ? 'overview-receipt-title' : 'focus-lens-title';
   title.tabIndex = -1;
   identity.appendChild(title);
   identity.appendChild(node('p', 'focus-state', decision.answer?.direction
     ? `Answered ${decision.answer.date || 'without a recorded date'}`
-    : 'Current reading recorded; no answer is asserted here.'));
+    : 'A reading is recorded. No answer is recorded.'));
   head.appendChild(identity);
   const back = node('button', 'btn focus-return', 'Return to decision receipt');
   back.type = 'button';
@@ -624,17 +623,17 @@ function renderLearningCloseOutDetail(host, {sheet = false} = {}){
   host.appendChild(closeOutStatusGrid(receipt));
   host.appendChild(node('p', 'closeout-guidance', closeOutCurrencyCopy(receipt)));
   const boundary = node('p', 'closeout-boundary', receipt?.qualifier ||
-    'Author-stated contents; not evidence, causal, or research-quality certification.');
-  boundary.appendChild(document.createTextNode(' Close-out does not alter this answer, the Paths plan, or any Roadmap projection.'));
+    'The author states these contents. They do not certify the evidence, the cause or the research quality.');
+  boundary.appendChild(document.createTextNode(' The close-out does not change the answer, the Paths plan or a Roadmap projection.'));
   host.appendChild(boundary);
 
   const truth = node('section', 'closeout-truth');
-  truth.appendChild(node('h3', '', 'Learning contract & current truth'));
+  truth.appendChild(node('h3', '', 'Learning contract and current truth'));
   const truthGrid = node('dl', 'closeout-truth-grid');
   const facts = [
     ['Question', decision.question || decision.name],
-    ['Learn', decision.learn || 'No deliberate move authored'],
-    ['Enough', decision.enough || 'No evidence standard authored'],
+    ['Learn', decision.learn || 'No learning move written'],
+    ['Enough', decision.enough || 'No evidence standard written'],
     ['Answer', decision.answer?.direction ? `${decision.answer.direction}${decision.answer.date ? ` · ${decision.answer.date}` : ''}` : 'No answer recorded'],
     ['Latest reading', decision.reading || 'No reading recorded'],
   ];
@@ -645,18 +644,18 @@ function renderLearningCloseOutDetail(host, {sheet = false} = {}){
   host.appendChild(truth);
 
   const stated = node('section', 'closeout-authoring');
-  stated.appendChild(node('h3', '', 'What is stated'));
+  stated.appendChild(node('h3', '', 'Stated'));
   const statedFields = node('div', 'closeout-edit-grid');
   statedFields.append(
     closeOutEditable(decision, 'basis-kind', 'Basis kind', 'Choose observation / experiment / judgement / calculation / synthesis'),
-    closeOutEditable(decision, 'claim', 'Author-stated claim', 'State the bounded finding'),
-    closeOutEditable(decision, 'decision-use', 'Decision use', 'How should this inform a later decision?'),
+    closeOutEditable(decision, 'claim', 'Claim', 'The finding, with its limits'),
+    closeOutEditable(decision, 'decision-use', 'Decision use', 'How this informs a later decision'),
   );
   stated.appendChild(statedFields);
   host.appendChild(stated);
 
   const travel = node('section', 'closeout-authoring');
-  travel.appendChild(node('h3', '', 'What may travel forward'));
+  travel.appendChild(node('h3', '', 'Carry-forward'));
   const travelFields = node('div', 'closeout-edit-grid');
   travelFields.append(
     closeOutEditable(decision, 'carry-forward', 'Carry-forward', 'Choose operating-claim / scoped-finding / no-carry-forward'),
@@ -667,17 +666,17 @@ function renderLearningCloseOutDetail(host, {sheet = false} = {}){
   host.appendChild(travel);
 
   const reconsider = node('section', 'closeout-authoring');
-  reconsider.appendChild(node('h3', '', 'When to reconsider'));
+  reconsider.appendChild(node('h3', '', 'Reconsider'));
   const reconsiderFields = node('div', 'closeout-edit-grid');
   reconsiderFields.append(
-    closeOutEditable(decision, 'reconsider-if', 'Trigger', 'What would weaken this statement?'),
-    closeOutEditable(decision, 'next-check', 'Next check', 'What should be checked before wider use?'),
+    closeOutEditable(decision, 'reconsider-if', 'Trigger', 'What weakens this statement'),
+    closeOutEditable(decision, 'next-check', 'Next check', 'The check to make before wider use'),
   );
   reconsider.appendChild(reconsiderFields);
   host.appendChild(reconsider);
   appendCloseOutHistory(host, receipt);
   host.appendChild(node('p', 'closeout-source-note',
-    'Reviews and retirements are append-only source events in source order. Existing events remain visible here; add a new event in the editor rather than overwriting prior history.'));
+    'Reviews and retirements are append-only source events, in source order. Add a new event in the editor. Do not overwrite an earlier event.'));
   requestAnimationFrame(() => title.focus({preventScroll:false}));
   return true;
 }
@@ -685,11 +684,11 @@ function renderLearningCloseOutDetail(host, {sheet = false} = {}){
 function nextDecisionAction(decision){
   if(canonicalRoadmapStyle() === 'agenda') return learningAgendaNextAction(decision);
   if(decision.repairEvidence?.length)
-    return 'Complete the missing or invalid decision fields before planning the evidence move.';
-  if(decision.availability === 'moot') return 'No learning move is due while this question no longer applies.';
+    return 'Complete the missing or invalid decision fields before you plan the evidence move.';
+  if(decision.availability === 'moot') return 'No learning move is due. This question no longer applies.';
   if(decision.availability === 'dormant')
-    return `Wait until ${decision.when?.source || 'the opening condition'} makes this question available.`;
-  if(decision.effectiveAnswer) return 'No learning move is due while this answer remains current.';
+    return `Wait until ${decision.when?.source || 'the opening condition'} opens this question.`;
+  if(decision.effectiveAnswer) return 'No learning move is due. This answer is current.';
   return `Get ${decision.signal} from ${decision.owner} by ${decision.answerBy}.`;
 }
 
@@ -788,8 +787,8 @@ function renderOverviewReceipt(){
     const contractFields = node('div', 'receipt-contract-fields');
     const contractView = {srcLine:decision.srcLine};
     contractFields.appendChild(editableValue(contractView, {
-      kind:'learn', label:'Deliberate move', raw:decision.learn || '',
-      fallback:'Add the deliberate learning move', className:'learning-contract-field',
+      kind:'learn', label:'Learning move', raw:decision.learn || '',
+      fallback:'Add the learning move', className:'learning-contract-field',
     }));
     contractFields.appendChild(editableValue(contractView, {
       kind:'enough', label:'Enough to decide', raw:decision.enough || '',
@@ -806,17 +805,17 @@ function renderOverviewReceipt(){
   }
 
   appendImpactSection(host, 'Continues while unresolved', narrative.continues,
-    'No continuing authored work is unchanged by this answer.');
+    'No work continues unchanged under this answer.');
   if(agendaEntry){
     appendAgendaOutcome(host, 'yes', agendaEntry.outcomes?.yes);
     appendAgendaOutcome(host, 'no', agendaEntry.outcomes?.no);
     host.appendChild(node('p', 'receipt-basis',
-      'Result changes are computed from current Paths conditions at the evaluated date; not a delivery commitment.'));
+      'The changes follow from the current conditions on the evaluation date. They are not a delivery commitment.'));
   } else appendImpactSection(host, 'Changes directly with this answer', narrative.direct,
-    'No simple-condition work changes directly.');
+    'No work changes directly.');
   appendImpactSection(host, 'Also needs …', narrative.alsoNeeds);
-  appendImpactSection(host, 'Either … can unlock', narrative.eitherCanUnlock);
-  appendImpactSection(host, 'May open / makes irrelevant',
+  appendImpactSection(host, 'Either can unlock', narrative.eitherCanUnlock);
+  appendImpactSection(host, 'Can open / becomes irrelevant',
     [...narrative.mayOpen, ...narrative.makesIrrelevant]);
   appendImpactSection(host, 'Completed history', narrative.completedHistory);
   appendImpactSection(host, 'Repair evidence', narrative.repairEvidence);
@@ -848,7 +847,7 @@ function focusBranch(direction, branch){
   const column = node('section', 'focus-branch');
   column.dataset.direction = direction;
   column.appendChild(node('h3', '', `If answered ${direction}`));
-  const note = node('p', 'focus-branch-note', 'Counterfactual — not today’s plan.');
+  const note = node('p', 'focus-branch-note', 'This is not today’s plan.');
   column.appendChild(note);
 
   const work = node('div', 'focus-kind');
@@ -869,7 +868,7 @@ function focusBranch(direction, branch){
 
   const decisions = node('div', 'focus-kind');
   decisions.appendChild(node('h4', '', 'Conditional decisions'));
-  if(!branch.decisions.length) decisions.appendChild(node('p', 'impact-empty', 'No decision availability changes.'));
+  if(!branch.decisions.length) decisions.appendChild(node('p', 'impact-empty', 'No decision opens or closes.'));
   else {
     const list = node('ul', 'impact-list focus-decisions');
     for(const entry of branch.decisions){
@@ -917,8 +916,8 @@ function renderFocusLens(){
 
   const relations = node('div', 'focus-relations');
   appendImpactSection(relations, 'Also needs …', narrative.alsoNeeds);
-  appendImpactSection(relations, 'Either … can unlock', narrative.eitherCanUnlock);
-  appendImpactSection(relations, 'May open / makes irrelevant',
+  appendImpactSection(relations, 'Either can unlock', narrative.eitherCanUnlock);
+  appendImpactSection(relations, 'Can open / becomes irrelevant',
     [...narrative.mayOpen, ...narrative.makesIrrelevant]);
   if(relations.childElementCount) host.appendChild(relations);
 
@@ -1053,8 +1052,8 @@ function renderInspector(){
   answer.appendChild(editableValue(view, editField('answer')));
   const controls = node('div', 'inspector-answer-actions');
   controls.appendChild(node('p', 'inspector-answer-help', view.answerActionsEnabled
-    ? 'Choose a direction, then confirm its date and receipt.'
-    : 'This answer is source history; it is not active here.'));
+    ? 'Choose a direction. Then confirm the date and the receipt.'
+    : 'This answer is source history. It is not in use here.'));
   for(const direction of ['yes', 'no']){
     const button = node('button', 'btn', 'Answer ' + direction);
     button.type = 'button';
@@ -1143,8 +1142,8 @@ function doRefresh(){
   if(!model.items.length && !model.decisions.length){
     lastSvg = '';
     preview.innerHTML = `<p class="placeholder">${text.trim()
-      ? 'No paths yet — add a decision or an item under a period.'
-      : 'Start typing — or load an example.'}</p>`;
+      ? 'No paths yet. Add a decision or an item under a period.'
+      : 'Type a plan or load an example.'}</p>`;
   } else {
     const width = roadmapView ? overviewMetrics.previewWidth : preview.clientWidth;
     const narrow = width > 0 && width < 520;
@@ -1208,20 +1207,20 @@ function doRefresh(){
     projectionJump.textContent = `Choose exact outcome · ${ready} ready`;
   }
   $('view-method').textContent = roadmapView && overviewMode === 'closeout'
-    ? 'Close-out is scoped to the selected decision; the full plan export remains the originating four-view artefact.'
+    ? 'The close-out covers one decision. The export of the full plan stays the same.'
     : roadmapView && overviewMode === 'focus'
-    ? 'Focus is a local counterfactual lens; exports remain the selected full plan artefact.'
+    ? 'Focus compares the plan under each answer. Each export is the full plan.'
     : questionView
-    ? 'Question lens compares what changes under each answer; exports keep the selected decision visible.'
+    ? 'The question lens compares the answers. Each export shows the selected decision.'
     : conditionsView
-    ? 'Conditions is the full decision-to-work logic audit; exports preserve the complete matrix.'
+    ? 'Conditions shows the full logic from decision to work. Each export is the full matrix.'
     : agendaView
-    ? 'Learning moves run in parallel; default exports retain the full agenda, while the selected receipt is explicitly scoped.'
+    ? 'Learning moves run in parallel. Each export is the full agenda. The selected receipt covers one decision.'
     : plansView
-    ? 'The phone view groups work by possible plan; every export remains the wide matrix.'
+    ? 'The phone view groups work by possible plan. Each export is the wide matrix.'
     : treeView
-      ? 'The phone view becomes an outline; every export remains the wide tree.'
-      : 'Brief keeps the shared roadmap and parallel questions together; every export remains the full planning artefact.';
+      ? 'The phone view is an outline. Each export is the wide tree.'
+      : 'The brief shows the roadmap and the questions together. Each export is the full plan.';
 
   updateSelectedBar();
   if(pendingFocus){
@@ -1344,8 +1343,8 @@ $('roadmap-projection').addEventListener('click', async event => {
   if(source !== editor.getText() || !href){
     const changed = source !== editor.getText();
     resetProjectionChoice(); projectionPanelMessage = changed
-      ? 'Paths changed while the Roadmap was being prepared. Choose the outcome again.'
-      : 'This projection is too large for a shareable Roadmap URL with a safe return link.';
+      ? 'Paths changed while the Roadmap was in preparation. Choose the outcome again.'
+      : 'This projection is too large for a Roadmap link that can also return here.';
     renderProjectionPanel(); return;
   }
   location.href = href;
@@ -1610,7 +1609,7 @@ $('decision-inspector').addEventListener('click', event => {
     if(!input) return;
     input.value = auditableAnswerDraft(resolved, direction, projection?.today || todayString);
     input.setAttribute('aria-label', 'Confirm ' + direction + ' answer date and receipt');
-    input.placeholder = 'Add a receipt, or remove “--” to keep the dated answer';
+    input.placeholder = 'Add a receipt, or delete “--” to keep only the dated answer';
     input.setSelectionRange(input.value.length, input.value.length);
     return;
   }
@@ -1746,10 +1745,9 @@ wireExports({
 wirePrintArtefact({getSvg:() => lightTheme(exportSvg), fitOne:true});
 loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
   const line = $('exportstatus');
-  if(line){ line.textContent = 'The typeface could not load, so exports are unavailable. Reload the page to try again.'; line.hidden = false; }
+  if(line){ line.textContent = 'The typeface did not load. Exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
 
-paintKicker($('kicker'), '16', 'The questions inside the plan');
 wireSyntaxTry(document.querySelector('details.syntax'), editor, CONFIG_KEYS);
 
 document.querySelector('.paths-views').addEventListener('click', event => {

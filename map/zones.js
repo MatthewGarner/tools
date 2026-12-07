@@ -16,19 +16,19 @@ export const PRESETS = {
     ],
     fields: ['test'],
     advice: {
-      'test first': 'High importance, weak evidence — design a cheap test before building on these.',
-      'keep an eye on': 'Important or thinly evidenced — recheck as evidence lands.',
-      'safe enough': 'Well-evidenced or low-stakes — spend discovery effort elsewhere.',
+      'test first': 'High importance, weak evidence. Design a cheap test before you build.',
+      'keep an eye on': 'Important or thin evidence. Check again when new evidence arrives.',
+      'safe enough': 'Strong evidence or low importance. Spend discovery effort elsewhere.',
     },
     flag: (item, zone) => zone === 'test first' && !item.fields.some(f => f.key === 'test')
-      ? 'no test designed — pick a method: interview, prototype, or data pull' : null,
+      ? 'no test designed. Pick a method: interview, prototype or data pull.' : null,
     verdict(st){
-      if(!st.placed) return {line: 'Nothing placed yet — drag assumptions onto the map.', fig: ''};
+      if(!st.placed) return {line: 'No assumptions are placed. Drag assumptions onto the map.', fig: ''};
       const tf = (st.byZone.get('test first') || []).length;
       const nt = st.flagged.length;
       const fig = tf + ' of ' + st.placed;
-      return {line: fig + ' assumption' + (st.placed === 1 ? '' : 's') +
-        ' sit in test first' + (nt ? '; ' + nt + (nt === 1 ? ' has' : ' have') + ' no test designed.' : '.'),
+      return {line: fig + ' assumption' + (st.placed === 1 ? '' : 's') + (tf === 1 ? ' is' : ' are') +
+        ' in test first' + (nt ? '. ' + nt + (nt === 1 ? ' has' : ' have') + ' no test designed.' : '.'),
         fig};
     },
   },
@@ -41,19 +41,19 @@ export const PRESETS = {
     ],
     ruleZones: [], fields: ['attitude'],
     advice: {
-      'manage closely': 'High power, high interest — engage directly and often.',
-      'keep satisfied': 'High power, low interest — keep content without noise; watch for interest shifts.',
-      'keep informed': 'High interest, low power — honest updates; they amplify your story.',
-      'monitor': 'Low power, low interest — check occasionally; don’t over-invest.',
+      'manage closely': 'High power, high interest. Engage directly and often.',
+      'keep satisfied': 'High power, low interest. Keep them content with little contact. Watch for a rise in interest.',
+      'keep informed': 'High interest, low power. Send accurate updates. They can spread your message.',
+      'monitor': 'Low power, low interest. Check now and then. Do not spend much effort.',
     },
     flag: item => item.y != null && item.y > 50 && !item.fields.some(f => f.key === 'attitude')
-      ? 'high power with no attitude: read' : null,
+      ? 'high power, no attitude field' : null,
     verdict(st){
-      if(!st.placed) return {line: 'Nothing placed yet — drag stakeholders onto the grid.', fig: ''};
+      if(!st.placed) return {line: 'No stakeholders are placed. Drag stakeholders onto the grid.', fig: ''};
       const mc = (st.byZone.get('manage closely') || []).length;
       const fig = mc + ' stakeholder' + (mc === 1 ? '' : 's');
-      return {line: fig + ' to manage closely' +
-        (st.flagged.length ? '; ' + st.flagged.length + ' high-power without an attitude read.' : '.'),
+      return {line: fig + (mc === 1 ? ' is' : ' are') + ' in manage closely' +
+        (st.flagged.length ? '. ' + st.flagged.length + (st.flagged.length === 1 ? ' has' : ' have') + ' high power and no attitude field.' : '.'),
         fig};
     },
   },
@@ -67,10 +67,10 @@ export const PRESETS = {
     ],
     ruleZones: [], fields: [],
     advice: {},
-    axisHint: 'the futures preset wants your two critical uncertainties as x:/y: labels',
+    axisHint: 'The futures preset needs your two critical uncertainties as x: and y: labels.',
     flag: () => null,
     verdict(st){
-      if(!st.placed) return {line: 'Nothing placed yet — drag signals into the worlds.', fig: ''};
+      if(!st.placed) return {line: 'No signals are placed. Drag signals into the worlds.', fig: ''};
       const occupied = [...st.byZone.values()].filter(v => v.length).length;
       const fig = occupied + ' of 4 worlds';
       return {line: st.placed + ' signal' + (st.placed === 1 ? '' : 's') + ' across ' + fig + '.', fig};
@@ -86,19 +86,19 @@ export const PRESETS = {
     ],
     fields: ['owner', 'mitigation'],
     advice: {
-      severe: 'Act now — mitigate, transfer, or stop; name an owner.',
-      moderate: 'Plan a response and a trigger for review.',
-      low: 'Accept and revisit on cadence.',
+      severe: 'Mitigate, transfer or stop the risk. Name an owner.',
+      moderate: 'Plan a response. Set a trigger to review it.',
+      low: 'Accept the risk. Review it on a regular schedule.',
     },
     flag: (item, zone) => zone === 'severe' && !item.fields.some(f => f.key === 'owner')
-      ? 'severe with no owner:' : null,
+      ? 'severe risk with no owner' : null,
     sortItems: (a, b) => (b.x + b.y) - (a.x + a.y),
     verdict(st){
-      if(!st.placed) return {line: 'Nothing placed yet — drag risks onto the grid.', fig: ''};
+      if(!st.placed) return {line: 'No risks are placed. Drag risks onto the grid.', fig: ''};
       const sev = st.byZone.get('severe') || [];
       const fig = sev.length + ' of ' + st.placed;
-      return {line: fig + ' risk' + (st.placed === 1 ? '' : 's') +
-        ' sit in severe' + (sev.length ? '; worst: “' + sev[0].label + '”.' : '.'), fig};
+      return {line: fig + ' risk' + (st.placed === 1 ? '' : 's') + (sev.length === 1 ? ' is' : ' are') +
+        ' in severe' + (sev.length ? '. Worst: “' + sev[0].label + '”.' : '.'), fig};
     },
   },
   skills: {
@@ -112,23 +112,23 @@ export const PRESETS = {
     ],
     fields: ['owner', 'backup'],
     advice: {
-      'bus factor': 'Critical skill, one brain — pair, document, and rotate before it walks out the door.',
-      'thin': 'Coverage is shallow — schedule shadowing before it matters.',
-      'covered': 'Healthy spread — keep hiring and rotation from eroding it.',
+      'bus factor': 'Critical skill, one person. Pair, document and rotate before that person leaves.',
+      'thin': 'Coverage is shallow. Schedule shadowing before it matters.',
+      'covered': 'Coverage is broad. Make sure hiring and rotation keep it broad.',
     },
     flag: (item, zone) => zone === 'bus factor' && !item.fields.some(f => f.key === 'backup')
-      ? 'no backup named — pick who learns this next' : null,
+      ? 'no backup named. Choose who learns this next.' : null,
     verdict(st){
-      if(!st.placed) return {line: 'Nothing placed yet — drag skills onto the map.', fig: ''};
+      if(!st.placed) return {line: 'No skills are placed. Drag skills onto the map.', fig: ''};
       const bf = (st.byZone.get('bus factor') || []).length;
       const fig = bf + ' of ' + st.placed;
-      return {line: fig + ' skill' + (st.placed === 1 ? ' is' : 's are') +
-        ' a bus-factor risk' + (st.flagged.length ? '; ' + st.flagged.length + ' with no backup named.' : '.'),
+      return {line: fig + ' skill' + (st.placed === 1 ? '' : 's') + (bf === 1 ? ' is' : ' are') +
+        ' a bus-factor risk' + (st.flagged.length ? '. ' + st.flagged.length + (st.flagged.length === 1 ? ' has' : ' have') + ' no backup named.' : '.'),
         fig};
     },
   },
   rag: {
-    axes: {x:{label:'Evidence for the status', low:'vibes', high:'data'},
+    axes: {x:{label:'Evidence for the status', low:'opinion', high:'data'},
            y:{label:'Trajectory', low:'worsening', high:'improving'}},
     grid: null, cellNames: [],
     ruleZones: [
@@ -138,19 +138,19 @@ export const PRESETS = {
     ],
     fields: ['reported'],
     advice: {
-      'watermelon watch': 'Weak evidence, worsening trajectory — green on the slide, red inside. Ask for the underlying number.',
-      'verify': 'The status may be right, but it rests on vibes — agree what evidence would confirm it.',
-      'trust the colour': 'Evidenced and stable-or-improving — the reported status deserves belief.',
+      'watermelon watch': 'Weak evidence and a worsening trajectory. The reported status can hide a problem. Ask for the underlying number.',
+      'verify': 'The status can be right, but the evidence is weak. Agree what evidence confirms it.',
+      'trust the colour': 'Strong evidence and a stable or improving trajectory. Accept the reported status.',
     },
     flag: (item, zone) => zone === 'watermelon watch' &&
       item.fields.some(f => f.key === 'reported' && /green/i.test(f.val))
-      ? 'reported green — challenge it this week' : null,
+      ? 'reported green. Challenge it this week.' : null,
     verdict(st){
-      if(!st.placed) return {line: 'Nothing placed yet — drag workstreams onto the map.', fig: ''};
+      if(!st.placed) return {line: 'No workstreams are placed. Drag workstreams onto the map.', fig: ''};
       const wm = (st.byZone.get('watermelon watch') || []).length;
       const fig = wm + ' of ' + st.placed;
-      return {line: fig + ' workstream' + (st.placed === 1 ? '' : 's') +
-        ' in watermelon watch' + (st.flagged.length ? '; ' + st.flagged.length + ' reported green.' : '.'),
+      return {line: fig + ' workstream' + (st.placed === 1 ? '' : 's') + (wm === 1 ? ' is' : ' are') +
+        ' in watermelon watch' + (st.flagged.length ? '. ' + st.flagged.length + ' reported green.' : '.'),
         fig};
     },
   },
@@ -169,8 +169,8 @@ export function resolve(model){
   const warnings = [];
   const x = model.axes.x || (def ? def.axes.x : {label:'X', low:'low', high:'high'});
   const y = model.axes.y || (def ? def.axes.y : {label:'Y', low:'low', high:'high'});
-  if(!def && !model.axes.x) warnings.push('no x: axis label — using "X"');
-  if(!def && !model.axes.y) warnings.push('no y: axis label — using "Y"');
+  if(!def && !model.axes.x) warnings.push('no x: axis label. The tool uses "X".');
+  if(!def && !model.axes.y) warnings.push('no y: axis label. The tool uses "Y".');
   if(def && def.axisHint && !model.axes.x && !model.axes.y) warnings.push(def.axisHint);
 
   const grid = model.grid || (def ? def.grid : null);
@@ -181,7 +181,7 @@ export function resolve(model){
     for(const c of def.cellNames) cells.set(c.col + ',' + c.row, {name: c.name, srcLine: null});
   for(const c of model.cellNames){
     if(!grid){ warnings.push('line ' + (c.srcLine + 1) + ': zone ' + c.col + ',' + c.row +
-      ' — no grid declared (add zones: grid NxM)'); continue; }
+      ' has no grid. Add zones: grid NxM.'); continue; }
     if(c.col < 1 || c.col > grid.cols || c.row < 1 || c.row > grid.rows){
       warnings.push('line ' + (c.srcLine + 1) + ': zone ' + c.col + ',' + c.row +
         ' is outside the ' + grid.cols + 'x' + grid.rows + ' grid'); continue; }
@@ -198,7 +198,7 @@ export function resolve(model){
     : (def ? def.ruleZones.map(z => ({...z, srcLine: null})) : []);
   const seen = new Set();
   for(const z of rz){
-    if(seen.has(z.name)) warnings.push('zone "' + z.name + '" declared twice — the first wins');
+    if(seen.has(z.name)) warnings.push('zone "' + z.name + '" is declared twice. The tool uses the first.');
     seen.add(z.name);
   }
 

@@ -160,7 +160,7 @@ test('legacy protected-outcome-reading remains readable but warns toward canonic
   assert.equal(model.reportedPattern.outcomeReading, '-11%');
   assert.equal(model.reportedPattern.srcLines.outcomeReading, 23);
   assert.ok(model.warnings.some(w =>
-    w.includes('protected-outcome-reading is legacy syntax — use outcome-reading')));
+    w.includes('protected-outcome-reading is old syntax. Use outcome-reading.')));
 });
 
 test('comments and hostile text stay plain model text', () => {
@@ -267,7 +267,7 @@ test('named palettes and custom accents use suite-standard validation', () => {
   assert.equal(invalid.palette, 'ocean');
   assert.equal(invalid.accent, null);
   assert.ok(invalid.warnings.some(w => w.includes('unknown palette "neon"')));
-  assert.ok(invalid.warnings.some(w => w.includes('accent wants a 6-digit hex')));
+  assert.ok(invalid.warnings.some(w => w.includes('accent needs a 6-digit hex colour')));
 });
 
 test('stores a top-level authored verdict raw while blank and off stay distinct from absence', () => {
@@ -284,7 +284,7 @@ test('stores a top-level authored verdict raw while blank and off stay distinct 
 
   const laterWins = parse(`${COMPLETE}\nverdict: First line\nverdict: Later line`);
   assert.equal(laterWins.verdict, 'Later line');
-  assert.match(laterWins.warnings.at(-1), /later value used/i);
+  assert.match(laterWins.warnings.at(-1), /later value is used/i);
 });
 
 test('reported patterns must identify their desired or protected outcome when several are declared', () => {
@@ -297,7 +297,7 @@ test('reported patterns must identify their desired or protected outcome when se
   const ambiguous = parse(twoOutcomes);
   assert.equal(ambiguous.reportedPattern.outcomeRef, null);
   assert.ok(ambiguous.warnings.some(w =>
-    w.includes('reported-pattern must name outcome when more than one desired/protected outcome is declared')));
+    w.includes('reported-pattern must name its outcome when the hunt declares more than one desired or protected outcome')));
 
   const explicit = parse(twoOutcomes.replace(
     '  outcome-reading: -11%',

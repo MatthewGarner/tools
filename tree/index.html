@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Decision tree sketcher</title>
-<meta name="description" content="Expected-value decision trees with honest uncertainty: ranges in, Monte Carlo rollback, and what would flip the decision.">
+<title>Tree</title>
+<meta name="description" content="Draw a decision tree with ranges for probabilities and payoffs. The tool calculates expected values and shows what changes the decision.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌳</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -47,7 +47,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Tree</h1>
@@ -64,7 +63,7 @@
           <button type="button" data-act="template" disabled>Save as template…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -84,31 +83,30 @@
         <h4>Config</h4>
         <dl>
           <dt><code>title:</code> / <code>currency: £ $ €</code></dt>
-          <dd>optional; also <code>palette:</code> and <code>accent: #hex</code> as in the roadmap tool</dd>
+          <dd>Optional. <code>palette:</code> and <code>accent: #hex</code> work as in the Roadmap tool.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>carry no verdict at all. Any other text becomes <em>your</em> line in its place — omit the key and the tool writes one</dd>
+          <dd>Shows no verdict. Any other text replaces the verdict with your line. If you omit the key, the tool writes the verdict.</dd>
         </dl>
         <h4>Nodes</h4>
         <dl>
           <dt>indent 2 spaces</dt>
-          <dd>children of the line above</dd>
+          <dd>The indented lines below a line are its children.</dd>
           <dt><code data-try="">Submit bid: -150k</code></dt>
-          <dd>a value on any line is cash flow at that point on the path</dd>
+          <dd>A value on a line is a cash flow at that point on the path.</dd>
           <dt><code data-try="">Win (p=0.3-0.45): 2M to 5M</code></dt>
-          <dd>probabilities and payoffs take points or 90% ranges (<code>to</code> when negatives are involved)</dd>
+          <dd>Probabilities and payoffs take single values or 90% ranges. Use <code>to</code> for a range that includes negative numbers.</dd>
           <dt><code data-try="">Lose (p=rest): 0</code></dt>
-          <dd>one sibling may take the remaining probability</dd>
+          <dd>One sibling can take the remaining probability.</dd>
           <dt>node types</dt>
-          <dd>inferred: children with <code>p=</code> ⇒ chance ◯; without ⇒ decision ▢ (the tool picks); none ⇒ outcome</dd>
+          <dd>The tool infers the type. Children with <code>p=</code> make a chance node ◯. Children without <code>p=</code> make a decision node ▢. A line with no children is an outcome.</dd>
           <dt><code data-try="">// comment</code></dt>
-          <dd>ignored</dd>
+          <dd>The tool ignores the line.</dd>
         </dl>
       </details>
     </aside>
     <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
     <section class="stage">
-      <div class="metrics" id="metrics"></div>
-      <div class="preview" id="preview" data-capability="views.decision-diagram"><p class="placeholder" data-boot>Start typing — or load an example.</p></div>
+      <div class="preview" id="preview" data-capability="views.decision-diagram"><p class="placeholder" data-boot>Enter text or load an example.</p></div>
       <!-- B3: the priced-insistence walk. ONE persistent slider, created once, living
            OUTSIDE #preview (the refresh loop innerHTMLs that container) — hidden until a
            load-bearing number is engaged; tap/Enter on a different one re-binds the same
@@ -138,7 +136,7 @@
             <button class="btn" id="copyslide" data-capability="presentationExports.png">Copy slide</button>
           </div>
         </details>
-        <span class="method">Expected values exact · 60,000 simulations for the ranges · deterministic</span>
+        <span class="method">Expected values are exact. The ranges use 60,000 runs with a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </section>
@@ -146,12 +144,18 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>How the maths works</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Write a decision as an indented tree — options, chances, payoffs, all as honest 90% ranges. Get the expected value, the recommended path, how often it actually wins, and exactly what would flip the decision.</p>
-    <p>Every range you write is a 90% interval (log-normal for positive ranges, normal otherwise; probabilities are normalised so siblings sum to 1). Expected values are computed exactly from those ranges, so the recommendation never depends on a random draw. The spread around each expected value, and how often one option beats another, come from 60,000 simulations. The tree rolls back a <em>policy</em>: at each decision node the tool commits to the option with the highest expected value — you decide once, you don't get to re-decide with hindsight in each simulation. What you read at each node is the distribution of expected value given what you don't know.</p>
-    <p>The verdict includes how often the recommendation actually beats the alternative across simulations — an EV edge that wins only 55% of the time deserves different scrutiny from one that wins 95%. "What would flip this" is the sensitivity that matters in a meeting: the probability threshold at which the recommendation changes, found by bisection, and any payoff ranges wide enough to change the answer within themselves.</p>
-    <p>Sources: Ronald Howard's <a href="https://en.wikipedia.org/wiki/Decision_analysis" target="_blank" rel="noopener">decision analysis</a> tradition; Douglas Hubbard's <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a> on calibrated ranges; and the <a href="/fermi/">Fermi estimator</a>, this tool's sibling, for the estimation habits underneath it.</p>
+    <p>Write a decision as an indented tree of options, chances and payoffs. Each probability and payoff can be a 90% range. The tool shows the expected value of each option, the recommended path and how often the recommendation wins. It also shows what changes the decision.</p>
+    <p>Each range is a 90% interval. A positive range is log-normal. Other ranges are normal. The tool normalises probabilities so that siblings sum to 1. It calculates exact expected values from the ranges, so the recommendation does not change between runs. The spread around each expected value, and how often one option beats another, come from 60,000 runs.</p>
+    <p>The tree rolls back a <em>policy</em>. At each decision node the tool chooses the option with the highest expected value. You decide once, and you do not decide again in each run. The value at each node is the distribution of expected value, given what you do not know.</p>
+    <p>The verdict includes how often the recommended option beats the alternative across runs. A lead in expected value that wins in 55% of runs needs more care than one that wins in 95%. “Flip points” lists the probability threshold at which the recommendation changes, found by bisection. It also lists each payoff range that is wide enough to change the answer inside the range.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Ronald Howard, <a href="https://en.wikipedia.org/wiki/Decision_analysis" target="_blank" rel="noopener">decision analysis</a></li>
+      <li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a>, on calibrated ranges</li>
+      <li><a href="/fermi/">Fermi</a>, the sibling tool for estimation</li>
+    </ul>
     </div>
   </section>
 </div>
@@ -161,7 +165,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

@@ -44,7 +44,7 @@ test('every sampled figure comes from NSIM = 16,000 runs, named from the constan
   assert.doesNotMatch(html, /4,000/);
   assert.equal((html.match(/data-runs>16,000</g) || []).length, 2);
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(app, /NSIM_TEXT \+ ' simulations/);
+  assert.match(app, /NSIM_TEXT \+ ' runs/);
   assert.doesNotMatch(app, /4,000|4000/);
   const r = simulate(BUILT_INS[0][1]);
   assert.ok(Math.abs(r.stats.reduce((t, s) => t + s.ptop, 0) - r.k) < 1e-9, 'P(top-k) still sums to k');

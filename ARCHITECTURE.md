@@ -230,7 +230,7 @@ what the code **is**; how work happens here (branching, gates, deploy) is separa
 
 ### The page header and saving
 
-Every page — Product and Energy — carries one stamped header: a kicker, then a
+Every page — Product and Energy — carries one stamped header: a
 title row with a File menu (New, Examples, Your work, Save a copy, Save as
 template, Backup & restore, each only where the page offers it) and Share. A
 page's facts are one entry in `dev/shell-manifest.mjs`; `npm run sync` stamps the
@@ -240,7 +240,7 @@ hands over what it can do with `provide()` (`assets/recent-ui.js`): `getState`,
 `mountModelLink` are the usual routes, and `provide({withdraw: true})` takes the
 offer back. Pages do not render their own save, share, example or start-your-own
 controls; page actions sit in one row at the top of `main`. Energy headers add the
-E1-E5 strip as a 44px first row (120px in all, the kicker hidden) and have their
+E1-E5 strip as a 44px first row (120px in all) and have their
 own limits. The gate (`dev/pw/first-screen.mjs`, `dev/pw/tool-shell*.mjs`) holds
 every page to its header budget, one verb each and a working File and Share.
 

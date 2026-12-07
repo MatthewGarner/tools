@@ -4,8 +4,8 @@ import {renderHunt,renderHuntNarrow} from '../../proxy/render-hunt.js';
 import {MONITOR_HUNT} from '../../proxy/example.js';
 import {sourceDefinition,context,sourceSummary,boundedModel,choice,select} from './classic-shared.js';
 const source=MONITOR_HUNT;
-const v1=sourceDefinition({id:'proxy',title:'Proxy',description:'An editable, authored example using the native model and renderer.',source,
+const v1=sourceDefinition({id:'proxy',title:'Proxy',description:'An editable example Proxy Hunt.',source,
   validate(s){const m=boundedModel(parse(s.t));},
-  views:{model:{title:'Model',description:'The complete authored model in its native reading view.',controls:['source'],render(s,ctx){const m=parse(s.t),c=context(ctx);const p=project(m);return {svg:(c.width<520?renderHuntNarrow:renderHunt)(p,c),summary:sourceSummary('Proxy',m,(m.title||'Proxy hunt')+': the proxy, intended outcome and authored failure theories with guardrails. Mechanisms are hypotheses, not causal evidence.')} ;}}}
+  views:{model:{title:'Model',description:'The full hunt in the review view.',controls:['source'],render(s,ctx){const m=parse(s.t),c=context(ctx);const p=project(m);return {svg:(c.width<520?renderHuntNarrow:renderHunt)(p,c),summary:sourceSummary('Proxy',m,(m.title||'Proxy hunt')+': the proxy, the intended outcome and the failure theories with their guardrails. Each mechanism is a hypothesis. It is not causal evidence.')} ;}}}
 });
 export const definition=v1;

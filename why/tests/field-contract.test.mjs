@@ -263,7 +263,7 @@ test('Causal presentation is exhaustive when it fits and honestly refuses a dens
   }
   const refusal = renderWhyPresentation(parse(dense.join('\n')), ctx());
   assert.match(refusal, /data-causal-presentation="refusal"/);
-  assert.match(refusal, /CANNOT FIT COMPLETE CAUSAL TREE/);
+  assert.match(refusal, /THE TREE IS TOO LARGE FOR THE SLIDE/);
   assert.ok(refusal.includes('Outcome 0'), 'the refusal names the authored content that requires the native/export route');
 });
 

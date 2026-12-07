@@ -1,12 +1,12 @@
 /* Rank in pounds and weeks: the mode's table, results and copy. Loaded when the mode is first opened (see app.js),
    so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
 import {captureFlip, applyFlip} from '../assets/motion.js';
-import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
 import {createSimPending} from '../assets/sim-pending.js';
-import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteParts, unitsToLink, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
+import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteParts, unitsToLink, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
 import {pctStr} from './engine.js';
-import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_RULE, UNITS_HINT} from './units-render.js';
+import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_ORDER, UNITS_HINT} from './units-render.js';
 import {UNITS_EXAMPLES, UNITS_STARTER} from './units-examples.js';
 
 export {readUnitsLink} from './units.js';
@@ -30,7 +30,7 @@ const PANE = `      <div class="tblwrap">
       <p class="uhint" id="uhint"></p>
       <p class="uproblems perr" id="uproblems" role="status"></p>
       <div class="pastebox" id="upastebox">
-        <p class="hint">One row per initiative: name, value a year, weeks, then what it needs (optional). With a header row, columns are found by name (Value, Weeks, Needs). Tabs, commas, or markdown-table pipes all work. Replaces the current table.</p>
+        <p class="hint">Paste one row for each initiative: a name, a value a year, weeks, then needs (optional). Separate the cells with tabs, commas or pipes. A header row can name the columns Value, Weeks and Needs. The import replaces the table.</p>
         <textarea id="upastearea" spellcheck="false" placeholder="Offline reading	£150k-£320k	5-8	Sync engine rewrite"></textarea>
         <div style="margin-top:8px">
           <button class="btn" id="upastego" data-capability="imports.spreadsheet">Import</button>
@@ -38,11 +38,10 @@ const PANE = `      <div class="tblwrap">
         </div>
       </div>
     `;
-const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a value a year and weeks of effort above. The result is what fits in your capacity, and how sure that is.</p>
+const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a value and weeks. The result shows which initiatives fit the capacity.</p>
     <div id="uresults" data-capability="views.stability" hidden>
-      <div class="metrics" id="umetrics" hidden></div>
       <div class="khead">
-        <h2>What fits</h2>
+        <h2>Result</h2>
         <label class="kpick">Capacity: <input id="ucap" type="number" min="1" step="1" value="12" aria-label="Capacity in weeks of effort"> weeks</label>
       </div>
       <div class="verdict-block" id="uverdict" aria-live="polite" aria-atomic="true" hidden></div>
@@ -51,7 +50,7 @@ const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a valu
       <div class="legend" id="ulegend"></div>
       <p class="subverdict urule" id="urule"></p>
       <div class="actions">
-        <button class="btn primary" id="ucopydoc" data-capability="presentationExports.markdown">Copy as markdown</button>
+        <button class="btn primary" id="ucopydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
         <span class="method" id="ufootnote"></span>
       </div>
       <p class="export-status" id="uexportstatus" role="status" aria-live="polite" hidden></p>
@@ -69,19 +68,20 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
 
   const about = document.createElement('section');
   about.className = 'about'; about.id = 'about-units';
-  about.innerHTML = '<h2>What the plan does and does not say</h2><div class="prose">' +
-    '<p>A single figure is taken as exact. A range is a 90% interval: you would give 90% odds that the true number sits between the low and the high, so the middle is likeliest and either tail is possible. This page plans ' + N_TEXT + ' times with every range drawn at random, and counts how often each item makes it in.</p>' +
-    '<p>The rule is the same in every run: the plan is the set of items worth the most a year that fits in the capacity, with each item’s needs included. “In N%” is the share of runs where the item is in that run’s own plan; ' + SETTLED_IN + '% or more is settled in, ' + SETTLED_OUT + '% or less settled out, and between is contested. The line on each strip is the capacity: a bar that crosses it did not fit at the median weeks.</p>' +
-    '<p>It does not schedule people. The capacity is one pool of effort, nothing runs in parallel, and value is a steady yearly figure with no ramp, delay or discounting. It shows which choices are firm under your ranges, not what will happen.</p></div>';
+  about.innerHTML = '<h2>Method and limits</h2><div class="prose">' +
+    '<p>A single figure is exact. A range is a 90% interval: the true number is between the low and the high with 90% probability. This tool calculates the plan ' + N_TEXT + ' times with every range drawn at random. In each run, the plan is the set of items with the highest value a year that fits the capacity, with the needs of each item.</p>' +
+    '<p>The percentage on each row is the share of runs with the item in the plan. ' + SETTLED_IN + '% or more is settled in. ' + SETTLED_OUT + '% or less is settled out. Between those values is not settled. The line on each bar is the capacity. A bar that crosses it did not fit at the median weeks.</p>' +
+    '<p>The result shows which choices stay stable for your ranges. It does not predict what will happen. It does not schedule people. The capacity is one pool of effort. Work does not run in parallel. Value has no ramp, delay or discounting.</p>' +
+    '<h3>References</h3><ul><li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a></li><li>Itamar Gilad, <a href="https://itamargilad.com/ice-scores/" target="_blank" rel="noopener">ICE scores</a></li></ul></div>';
   $('about-scores').after(about);
   $('uhint').textContent = UNITS_HINT;
-  $('urule').textContent = UNITS_RULE;
+  $('urule').textContent = UNITS_ORDER;
   $('ulegend').innerHTML =
-    '<span class="key"><span class="swatch"></span> in the plan: median weeks, in sequence</span>' +
+    '<span class="key"><span class="swatch"></span> in the plan (median weeks, in sequence)</span>' +
     '<span class="key"><span class="swatch outline"></span> left out</span>' +
     '<span class="key"><span class="swatch capline"></span> capacity</span>' +
-    '<span class="key">in N% = share of the ' + N_TEXT + ' simulations where the item is in the plan</span>' +
-    '<span class="key"><span class="knifepill" style="display:inline-block">knife-edge</span> = in the plan in 15% to 85% of runs</span>';
+    '<span class="key">in N% = share of the ' + N_TEXT + ' runs with the item in the plan</span>' +
+    '<span class="key"><span class="knifepill" style="display:inline-block">not settled</span> = in the plan in ' + SETTLED_OUT + '% to ' + SETTLED_IN + '% of runs</span>';
   $('ufootnote').textContent = unitsFootnote();
   wireCopyVerdict($('uverdict'));
 
@@ -204,7 +204,6 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     if(!has) return;
     $('ufootnote').textContent = unitsFootnote(R);
     const v = lastVerdict = unitsVerdict(R);
-    paintMetrics($('umetrics'), '', [fmtWeeks(R.cap) + (R.cap === 1 ? ' week capacity' : ' weeks capacity')]);
     paintVerdict($('uverdict'), v.headline, v.fig);
     $('usubverdict').textContent = v.body.trim();
     const holder = $('urrows'), old = captureFlip(holder, 'data-item-idx');
@@ -258,8 +257,8 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     try{
       await navigator.clipboard.writeText(txt);
       $('ucopydoc').textContent = 'Copied';
-      clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('ucopydoc').textContent = 'Copy as markdown'; }, 2000);
-    }catch(e){ say('Copy blocked by this browser. The Markdown is in the prompt that opened: copy it from there.'); prompt('Copy this:', txt); }
+      clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('ucopydoc').textContent = 'Copy as Markdown'; }, 2000);
+    }catch(e){ say('This browser blocked the copy. Copy the Markdown from the dialog.'); prompt('Copy the Markdown:', txt); }
   });
 
   /* ---------- what the page needs ---------- */

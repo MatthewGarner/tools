@@ -12,7 +12,7 @@ test('assumptions: verdict counts test-first and missing tests; flags name the m
     'A @ 20,80 :: test: interview five users',
     'B @ 30,90', 'C @ 40,70', 'D @ 80,20', 'E',
   ].join('\n'));
-  assert.equal(ro.verdict, '3 of 4 assumptions sit in test first; 2 have no test designed.');
+  assert.equal(ro.verdict, '3 of 4 assumptions are in test first. 2 have no test designed.');
   assert.equal(ro.flagged.length, 2);
   assert.ok(ro.flagged[0].msg.includes('no test designed'));
   assert.equal(ro.unplaced.length, 1);
@@ -24,21 +24,21 @@ test('zone lists follow precedence order with items sorted by srcLine by default
   assert.deepEqual(tf.items.map(i => i.label), ['Late', 'Early']);   // srcLine order
   assert.ok(ro.zones.findIndex(e => e.zone.name === 'test first') <
             ro.zones.findIndex(e => e.zone.name === 'safe enough'));
-  assert.equal(tf.advice, 'High importance, weak evidence — design a cheap test before building on these.');
+  assert.equal(tf.advice, 'High importance, weak evidence. Design a cheap test before you build.');
 });
 
 test('risk: severity-ordered register (x+y desc within zone) and worst named in verdict', () => {
   const {ro} = run('preset: risk\nSmall slip @ 60,85\nBig slip @ 80,90\nQuiet @ 20,20');
   const sev = ro.zones.find(e => e.zone.name === 'severe');
   assert.deepEqual(sev.items.map(i => i.label), ['Big slip', 'Small slip']);
-  assert.equal(ro.verdict, '2 of 3 risks sit in severe; worst: “Big slip”.');
+  assert.equal(ro.verdict, '2 of 3 risks are in severe. Worst: “Big slip”.');
 });
 
 test('stakeholders: high-power without attitude flagged', () => {
   const {ro} = run('preset: stakeholders\nCFO @ 30,85\nFan @ 80,80 :: attitude: champion');
   assert.equal(ro.flagged.length, 1);
   assert.equal(ro.flagged[0].item.label, 'CFO');
-  assert.equal(ro.verdict, '1 stakeholder to manage closely; 1 high-power without an attitude read.');
+  assert.equal(ro.verdict, '1 stakeholder is in manage closely. 1 has high power and no attitude field.');
 });
 
 test('futures: worlds counted', () => {
@@ -48,14 +48,14 @@ test('futures: worlds counted', () => {
 
 test('generic verdict for custom mode; unzoned counted when occupied', () => {
   const {ro} = run('x: A\ny: B\nzone hot: x > 50\nP @ 80,50\nQ @ 81,50\nR @ 20,20');
-  assert.equal(ro.verdict, '2 of 3 items sit in hot.');
+  assert.equal(ro.verdict, '2 of 3 items are in hot.');
   const un = ro.zones.find(e => e.zone.kind === 'unzoned');
   assert.equal(un.items.length, 1);
 });
 
 test('empty map gets the nothing-placed verdict', () => {
   const {ro} = run('preset: assumptions\nOnly unplaced');
-  assert.equal(ro.verdict, 'Nothing placed yet — drag assumptions onto the map.');
+  assert.equal(ro.verdict, 'No assumptions are placed. Drag assumptions onto the map.');
 });
 
 test('anonymous cells appear only when occupied; named zones always listed', () => {
@@ -73,9 +73,9 @@ test('markdown export: method, axes, verdict, exact placement, zones, fields, an
   assert.match(md, /\*\*Method:\*\* assumptions/);
   assert.match(md, /\*\*X axis:\*\* Evidence \(none → strong\)/);
   assert.match(md, /\*\*Y axis:\*\* Importance \(low → high\)/);
-  assert.match(md, /\*\*Verdict:\*\* 1 of 1 assumption sit in test first/);
-  assert.match(md, /- \*\*A\*\* — @ 20,80\n  - Zone: test first\n  - Fields: none\n  - Flag: no test designed/);
-  assert.match(md, /- \*\*B\*\* — unplaced\n  - Zone: unplaced/);
+  assert.match(md, /\*\*Verdict:\*\* 1 of 1 assumption is in test first/);
+  assert.match(md, /- \*\*A\*\*: @ 20,80\n  - Zone: test first\n  - Fields: none\n  - Flag: no test designed/);
+  assert.match(md, /- \*\*B\*\*: unplaced\n  - Zone: unplaced/);
   assert.match(md, /_Source: local Map source snapshot\._\n$/);
 });
 
@@ -115,7 +115,7 @@ test('markdown export keeps the current map when duplicate labels pause comparis
 
 test('verdictFig is the load-bearing ratio, verbatim inside the verdict', () => {
   const {ro} = run('preset: assumptions\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
-  assert.equal(ro.verdict, '2 of 3 assumptions sit in test first; 2 have no test designed.');
+  assert.equal(ro.verdict, '2 of 3 assumptions are in test first. 2 have no test designed.');
   assert.equal(ro.verdictFig, '2 of 3');
   assert.ok(ro.verdict.includes(ro.verdictFig));
 });

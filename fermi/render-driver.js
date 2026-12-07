@@ -74,7 +74,7 @@ export function renderDriverTree(model, ctx){
   const s = [];
   /* header */
   if(model.title) s.push(txt(PAD, PAD + 8, fit(model.title, W - PAD * 2, '600 17px ' + SANS, measure), 17, c.ink, {weight: 600}));
-  s.push(txt(PAD, PAD + 4 + TOP, 'WHAT DRIVES THE ANSWER' + (scenLabel ? ' — SCENARIO ' + scenLabel : ''),
+  s.push(txt(PAD, PAD + 4 + TOP, 'DRIVER TREE' + (scenLabel ? ': VARIANT ' + scenLabel : ''),
     10, c.muted, {weight: 600, tracking: 1}));
   const fullLabel = isFinite(fullRatio) ? '×' + ratioStr(fullRatio) : fmt(p10) + ' – ' + fmt(p90);
   const headline = treeHeadline(sens, fullLabel);
@@ -147,7 +147,7 @@ export function renderDriverTree(model, ctx){
   const ox = rootCx + 30;
   s.push('<rect data-node="out" x="' + f1(ox) + '" y="' + f1(oy - OUT_H / 2) + '" width="' + OUT_W +
     '" height="' + OUT_H + '" rx="0" fill="' + tint(c.accent) + '" stroke="' + c.accent + '"/>');
-  s.push(txt(ox + 16, oy - OUT_H / 2 + 22, 'THE ANSWER', 9.5, c.ink, {weight: 600, tracking: 1}));   /* ink, not muted: on the tinted card muted is under 4.5:1 */
+  s.push(txt(ox + 16, oy - OUT_H / 2 + 22, 'ANSWER', 9.5, c.ink, {weight: 600, tracking: 1}));   /* ink, not muted: on the tinted card muted is under 4.5:1 */
   s.push(txt(ox + 16, oy - OUT_H / 2 + 46, fmt(p50), 21, c.ink, {weight: 700}));
   s.push(txt(ox + 16, oy - OUT_H / 2 + 64, 'P10 ' + fmt(p10) + '  ·  P90 ' + fmt(p90), 11.5, c.ink));
   s.push(txt(ox + 16, oy - OUT_H / 2 + 82, 'spread ' + fullLabel +
@@ -157,12 +157,12 @@ export function renderDriverTree(model, ctx){
      safe (it never hides interactive descendants) */
   const provenanceSummary = nodes.filter(nd => nd.leaf && nd.n.t === 'var')
     .map(nd => nd.n.name.replace(/_/g, ' ') + ': ' + receiptLabel(baseFor(nd.n.name))).join('. ');
-  const accessibleSummary = 'What drives the answer: ' + headline +
-    ' Outcome median ' + fmt(p50) + '. P10 ' + fmt(p10) + '. P90 ' + fmt(p90) + '. Spread ' + fullLabel + '.' +
-    (provenanceSummary ? ' Assumption sources. ' + provenanceSummary + '.' : '');
+  const accessibleSummary = 'Driver tree: ' + headline +
+    ' Median ' + fmt(p50) + '. P10 ' + fmt(p10) + '. P90 ' + fmt(p90) + '. Spread ' + fullLabel + '.' +
+    (provenanceSummary ? ' Input sources. ' + provenanceSummary + '.' : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
     '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '" role="img" aria-label="' +
-    esc(accessibleSummary) + '"><title>' + esc(model.title || 'What drives the answer') + '</title><desc>' + esc(accessibleSummary) + '</desc>' +
+    esc(accessibleSummary) + '"><title>' + esc(model.title || 'Driver tree') + '</title><desc>' + esc(accessibleSummary) + '</desc>' +
     '<rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
 }
 

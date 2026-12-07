@@ -137,10 +137,10 @@ test('Fermi Driver Tree exposes its verdict, numerical result and assumption bas
   const svg = renderDriverTree(driverFixture(), {colors, measure});
   const outline = inspectSemanticArtifact(svg);
   assert.equal(outline.rootRole, 'img');
-  assert.match(outline.title, /What drives the answer/);
+  assert.match(outline.title, /Driver tree/);
   assert.match(outline.description, /Research .* first|No single input dominates/);
-  assert.match(outline.description, /Outcome median .* P10 .* P90 .* spread/i);
-  assert.match(outline.description, /Assumption sources/);
+  assert.match(outline.description, /Median .* P10 .* P90 .* spread/i);
+  assert.match(outline.description, /Input sources/);
   assert.match(outline.description, /Gauge.*review needed/);
   assert.deepEqual(outline.liveInteractionMarkup, []);
 });

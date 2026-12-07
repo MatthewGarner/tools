@@ -26,7 +26,7 @@ for(const path of ['/explore/','/backup/','/lab/','/lab/about.html','/lab/knowle
 check('front door at / has the Instruments room', (await (await fetch(BASE + '/')).text()).includes('id="instruments"'));
 for(const path of ['/product/','/product']){
   const legacy = await fetch(BASE + path, {redirect: 'manual'});
-  check(path + ' redirects to the front door\'s Instruments', [301, 302, 307, 308].includes(legacy.status) && legacy.headers.get('location')?.endsWith('/#instruments'));
+  check(path + ' redirects to the front door', [301, 302, 307, 308].includes(legacy.status) && new URL(legacy.headers.get('location') ?? '', 'https://x.test').pathname === '/');
 }
 const labBare=await fetch(BASE+'/lab/knowledge?source=route-check',{redirect:'manual'});
 check('Lab bare-path redirect retains query',new URL(labBare.headers.get('location')||'/',BASE).pathname==='/lab/knowledge/'&&new URL(labBare.headers.get('location')||'/',BASE).search==='?source=route-check');

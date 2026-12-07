@@ -974,7 +974,7 @@ if(scope.wants("roadmap")){
     els => els.map(el => el.textContent.trim()));
   ok(rowTexts.some(t => t.startsWith('Resolve')), `roadmap: bet item card menu carries a Resolve… row (${JSON.stringify(rowTexts)})`);
   ok(rowTexts.some(t => t.startsWith('What if: it pays off')), 'roadmap: bet item card menu carries a "What if: it pays off" row');
-  ok(rowTexts.some(t => t.startsWith("What if: it doesn't")), 'roadmap: bet item card menu carries a "What if: it doesn\'t" row');
+  ok(rowTexts.some(t => t.startsWith('What if: it does not pay off')), 'roadmap: bet item card menu carries a "What if: it does not pay off" row');
 
   const rowHeights = await page.locator('.eip-pop > button, .eip-pop > [role="menuitem"]')
     .evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
@@ -1221,7 +1221,7 @@ if(scope.wants("why")){
   const menuBox = await menu.boundingBox();
   await page.mouse.click(menuBox.x + menuBox.width - 2, menuBox.y + menuBox.height - 2);
   await page.waitForTimeout(200);
-  ok((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Inspect…|Rename…|Claim state…|Remove branch' &&
+  ok((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Inspect…|Rename…|Assumption status…|Remove branch' &&
     (await page.evaluate(() => localStorage.getItem('why-src'))) === baseline,
   'why: a malformed assumption’s card control opens its truthful menu without a source write');
   await page.keyboard.press('Escape');

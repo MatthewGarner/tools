@@ -27,8 +27,8 @@ test('real matrix merges equivalent assignments and shows full mechanical assign
   assert.match(svg, /Launch paths/);
   assert.match(svg, /4 combinations of answers, 2 distinct plans/);
   assert.match(svg, /COVERS 3 COMBINATIONS OF ANSWERS/);
-  assert.match(svg, /Groups — If yes/);
-  assert.match(svg, /Pricing — If no/);
+  assert.match(svg, /Groups: If yes/);
+  assert.match(svg, /Pricing: If no/);
   assert.match(svg, /Foundation/);
   assert.match(svg, /Either route/);
   assert.match(svg, /Included/);
@@ -41,8 +41,8 @@ test('conditional headers call every unreached question Not open yet while cells
     decision('stalled', '\n  when: groups not') +
     'NOW\n  Growth: Group work [if groups]\n  Market: Price work [if pricing]\n' +
     '  Core: Stalled work [if stalled]');
-  assert.match(svg, /Pricing — Not open yet/);
-  assert.match(svg, /Stalled — Not open yet/);
+  assert.match(svg, /Pricing: Not open yet/);
+  assert.match(svg, /Stalled: Not open yet/);
   assert.match(svg, /Following an assumed yes/);
   assert.match(svg, /Waiting for Stalled/);
 });
@@ -61,13 +61,13 @@ test('plan headers give contextual truth for relevant authored, held and conditi
     decision('held', '\n  when: missing\n  answer: yes 2026-08-01') +
     'NOW\n  Core: A work [if a]\n  Core: B work [if b]\n  Core: Held work [if held]';
   const svg = render(doc);
-  assert.doesNotMatch(svg, /Settled — Answer: yes/,
+  assert.doesNotMatch(svg, /Settled: Answer: yes/,
     'a settled decision with no matrix dependency is not header context');
-  assert.match(svg, /Held — Not open yet/);
-  assert.match(svg, /A — If yes/);
-  assert.match(svg, /B — If yes/);
-  assert.match(svg, /A — If no/);
-  assert.match(svg, /B — Not open yet/);
+  assert.match(svg, /Held: Not open yet/);
+  assert.match(svg, /A: If yes/);
+  assert.match(svg, /B: If yes/);
+  assert.match(svg, /A: If no/);
+  assert.match(svg, /B: Not open yet/);
 });
 
 test('unbroken valid titles and decision names hard-wrap without narrow overflow or text loss', () => {
@@ -83,8 +83,8 @@ test('unbroken valid titles and decision names hard-wrap without narrow overflow
   const projection = project(parse(doc), '2026-08-11');
   const svg = renderPlansNarrow(projection, {...context(projection), width:320});
   assert.match(svg, /width="320"/);
-  assert.match(svg, new RegExp(`<title>[^<]*${shownLong} — If yes`));
-  assert.match(svg, new RegExp(`${shownWaiting} — Not open yet`));
+  assert.match(svg, new RegExp(`<title>[^<]*${shownLong}: If yes`));
+  assert.match(svg, new RegExp(`${shownWaiting}: Not open yet`));
   assert.match(svg, new RegExp(`<title>${itemTitle}<\/title>`));
   assert.match(svg, /Waiting for/);
   assert.doesNotMatch(svg, new RegExp(`<text[^>]*>${longTitle}<`),
@@ -119,7 +119,7 @@ test('enumeration refusal replaces matrix and figure with the actual guidance wi
   const doc = 'style: plans\ntitle: Too many paths\n' + decisions +
     'NOW\n  Core: Conditional [if q0]';
   for(const svg of [render(doc), render(doc, true)]){
-    assert.match(svg, /Seven open questions would make 128 combinations of answers\. Answer one, or use the Tree view\./);
+    assert.match(svg, /7 open questions make 128 combinations of answers\. Answer one question, or use the Tree view\./);
     assert.match(svg, /Use style: tree/);
     assert.doesNotMatch(svg, /data-kind="plans-matrix"/);
     assert.doesNotMatch(svg, /data-kind="share-figure"/);
@@ -133,7 +133,7 @@ test('narrow plans relayout is plan-first and preserves status, dependencies and
   assert.match(svg, /POSSIBLE PLAN 1/);
   assert.match(svg, /RISK · Included|RISK · Not needed/);
   assert.match(svg, /DOING · Included/);
-  assert.match(svg, /Groups — If yes/);
+  assert.match(svg, /Groups: If yes/);
   assert.ok(svg.indexOf('data-kind="artifact-verdict"') < svg.indexOf('data-kind="narrow-plan"'),
     'the phone verdict should precede the long plan stack');
 });

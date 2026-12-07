@@ -13,7 +13,7 @@ test('form structure: one .q per question, typed and indexed', () => {
   assert.ok(html.includes('data-part="prob"') && html.includes('data-touched="0"'));
   assert.ok(html.includes('data-part="low"') && html.includes('data-part="high"'));
   assert.ok(html.includes('weeks'));
-  assert.ok(html.includes('toss-up'));          // verbal anchors
+  assert.ok(html.includes('equal chance'));          // verbal anchors
   assert.ok(html.includes('90% range'));        // inline interval explainer
   assert.ok(html.includes('data-name'));        // named session collects a name
 });

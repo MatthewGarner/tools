@@ -89,7 +89,7 @@ test('the inserted line parses cleanly (soft warnings only, no new errors)', () 
     lines.splice(r.afterLine + 1, 0, r.newLine);
     const m = parse(lines.join('\n'));
     assert.ok(m.srcLines[k] != null, k + ' is now a real parsed key');
-    assert.ok(!m.warnings.some(w => /don’t know/.test(w)), k + ' produced no unknown-key warning');
+    assert.ok(!m.warnings.some(w => /does not read/.test(w)), k + ' produced no unknown-key warning');
   }
 });
 

@@ -102,7 +102,7 @@ test('unknown trailing status stays a solution, read as candidate, with a warnin
   assert.equal(sol.kind, 'solution');
   assert.equal(sol.status, 'candidate');
   assert.equal(sol.children[0].kind, 'assumption');
-  assert.deepEqual(m.warnings, ['line 3: unknown status [foo], read as candidate (use candidate, testing, delivering, shipped or parked)']);
+  assert.deepEqual(m.warnings, ['line 3: unknown status [foo]. The tool reads it as candidate. Use candidate, testing, delivering, shipped or parked.']);
 });
 
 /* Which bracket is the status: the first known one anywhere, else one that ends the line; any other is label text. */
@@ -124,7 +124,7 @@ test('a known status wins over other brackets; a closing bracket that is not kno
   assert.deepEqual([n.kind, n.status], ['solution', 'delivering']);
   ({m, n} = line3('Fix [iOS] [foo]'));
   assert.deepEqual([n.kind, n.status, n.label], ['solution', 'candidate', 'Fix [iOS]']);
-  assert.deepEqual(m.warnings, ['line 3: unknown status [foo], read as candidate (use candidate, testing, delivering, shipped or parked)']);
+  assert.deepEqual(m.warnings, ['line 3: unknown status [foo]. The tool reads it as candidate. Use candidate, testing, delivering, shipped or parked.']);
   ({m, n} = line3('A [done] b [foo]'));
   assert.deepEqual([n.status, n.label, m.warnings.length], ['shipped', 'A  b [foo]', 0]);
 });
@@ -197,12 +197,12 @@ test('multiple outcomes; config keys; comments', () => {
 test('a line written twice under one parent warns on the second line, and both are kept', () => {
   const m = parse('outcome: O\n  Need\n    Sol [candidate]\n    sol [candidate]\n  Other\n    Sol [candidate]');
   assert.equal(m.outcomes[0].children[0].children.length, 2);
-  assert.deepEqual(m.warnings, ['line 4: duplicate "sol" under "Need" — already on line 3; both are counted. Rename one if they are different things.']);
+  assert.deepEqual(m.warnings, ['line 4: duplicate "sol" under "Need". It is already on line 3. The tool counts both. Rename one if they are different items.']);
 });
 
 test('a repeated outcome label warns too', () => {
   const m = parse('outcome: Grow\noutcome: grow');
   assert.equal(m.outcomes.length, 2);
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /^line 2: duplicate outcome "grow" — already on line 1/);
+  assert.match(m.warnings[0], /^line 2: duplicate outcome "grow"\. It is already on line 1/);
 });

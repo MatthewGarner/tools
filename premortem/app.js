@@ -4,14 +4,13 @@ import {offer as provide} from '../assets/recent-ui.js';
 /* DOM shell for the premortem wizard. Engine/store/renderers are pure; this owns
    the DOM, the phase machine wiring, localStorage autosave, the WRITE timer, undo,
    and import-from-link. The doc is the single state; every mutation autosaves. */
-import {newEntry, mergeEntries, markdown, exposure, promote, promoteOpportunity, isRisk, isOpportunity, modeOf, isScoreable,
+import {newEntry, mergeEntries, markdown, exposure, promote, promoteOpportunity, isRisk, modeOf,
   isCompleteRange, exampleDoc} from './register.js';
 import {makeStore, toLink, fromLink, unchangedSeed} from './store.js';
 import {PHASES, canAdvance, advance, back, castVote, phaseLabel} from './wizard.js';
 import {renderPhase} from './render-wizard.js';
 import {renderBoard} from './render-board.js';
 import {debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {validHandoffMeta, withoutHandoffMeta} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
 
@@ -39,7 +38,6 @@ const entry = id => doc.entries.find(e => e.id === id);
 /* ---------- render ---------- */
 function render(paint = {}){
   const home = !doc;
-  paintKicker($('kicker'), '10', doc && modeOf(doc) === 'success' ? 'Success made deliberately' : 'Failure named in advance');
   $('home').hidden = !home;
   $('workspace').hidden = home;
   $('importstrip').hidden = home || !transientImport;
@@ -50,8 +48,7 @@ function render(paint = {}){
     if(meta?.returnTo) $('returntosource').href = meta.returnTo;
   }
   if(timer){ clearInterval(timer); timer = 0; }
-  if(home){ paintMetrics($('metrics'), '', []); renderHome(); finishPaint(paint); return; }
-  paintMetrics($('metrics'), doc.title || 'Untitled premortem', metricCounts(doc));
+  if(home){ renderHome(); finishPaint(paint); return; }
   $('workspace').dataset.view = view;   // per-view widths key off #workspace[data-view]
   renderToggle();
   $('boardview').hidden = view !== 'board';
@@ -97,25 +94,6 @@ function finishPaint({focus = '', phaseFocus = false, announce = ''} = {}){
     if(msg){ $('announcer').textContent = ''; requestAnimationFrame(() => { $('announcer').textContent = msg; }); }
   });
 }
-/* The metrics row over the workspace: the register's real shape, counted off the
-   doc on every render. Deliberately cheap — no Monte Carlo — so it rides the
-   existing render without adding a second exposure() pass. */
-function metricCounts(d){
-  const entries = d.entries || [];
-  if(modeOf(d) === 'success'){
-    const opportunities = entries.filter(isOpportunity);
-    const essential = opportunities.filter(e => e.essential).length;
-    const board = entries.length - opportunities.length;
-    return [opportunities.length + ' opportunit' + (opportunities.length === 1 ? 'y' : 'ies'),
-      essential + ' must make true', board ? board + ' on the board' : ''];
-  }
-  const risks = entries.filter(isRisk);
-  const scored = risks.filter(isScoreable).length;
-  const board = entries.length - risks.length;
-  return [risks.length + ' risk' + (risks.length === 1 ? '' : 's'),
-    scored + ' EV-ranked',
-    board ? board + ' on the board' : ''];
-}
 /* The three faces onto one doc (a button group, aria-pressed). None mutate
    doc.phase — the register view just shows the register; the wizard keeps its
    own terminal REGISTER phase reachable through the flow. */
@@ -123,7 +101,7 @@ function renderToggle(){
   const seg = (k, label) => '<button class="vtseg' + (view === k ? ' on' : '') +
     '" data-view="' + k + '" data-capabilities="views.workshop views.board views.register" aria-pressed="' + (view === k) + '">' + label + '</button>';
   const register = modeOf(doc) === 'success' ? 'Success register' : 'Risk register';
-  $('viewtoggle').innerHTML = seg('wizard', 'Run workshop') + seg('board', 'Working board') + seg('register', register);
+  $('viewtoggle').innerHTML = seg('wizard', 'Workshop') + seg('board', 'Board') + seg('register', register);
 }
 function renderRail(){
   const cur = PHASES.indexOf(doc.phase);
@@ -144,7 +122,7 @@ function renderHome(){
     escHtml(title) + '</button>' +
     '<span class="smeta">' + n + ' ' + (preParade ? 'opportunit' + (n === 1 ? 'y' : 'ies') : 'risk' + (n === 1 ? '' : 's')) + (preParade ? ' · pre-parade' : '') + '</span>' +
     '<button class="sdel" data-del="' + escHtml(m.id) + '" aria-label="Delete ' + escHtml(title) + '">×</button></div>'; }).join('')
-    : '<p class="savedempty">No registers yet — start a premortem below.</p>';
+    : '<p class="savedempty">No registers yet. Start a premortem below.</p>';
   renderDeletionFeedback();
 }
 function renderDeletionFeedback(){
@@ -235,7 +213,7 @@ boardPanel.addEventListener('keydown', e => {
     const id = promotingId;
     e.preventDefault();
     promotingId = null;
-    render({focus: '[data-promote="' + id + '"]', announce: 'Promotion cancelled.'});
+    render({focus: '[data-promote="' + id + '"]', announce: 'Cancelled.'});
     return;
   }
   if(e.target.dataset.addKind && e.key === 'Enter'){
@@ -259,9 +237,9 @@ boardPanel.addEventListener('click', e => {
 function confirmPromote(id){
   if(modeOf(doc) === 'success'){
     promotingId = null; view = 'register';
-    promotionNote = 'Working board → success register · ' + esc(entry(id).text) + ' was promoted.';
+    promotionNote = 'Board → success register · ' + esc(entry(id).text) + ' was added.';
     mutate(() => { doc.entries = doc.entries.map(x => x.id === id ? promoteOpportunity(x) : x); },
-      {phaseFocus: true, announce: 'Opportunity added to success register'});
+      {phaseFocus: true, announce: 'Condition added to success register'});
     return;
   }
   const wrap = boardPanel.querySelector('.bcard.promoting[data-id="' + id + '"]');
@@ -271,11 +249,11 @@ function confirmPromote(id){
   const impact = [num('[data-promoteimpact="lo"]'), num('[data-promoteimpact="hi"]')];
   if(!isCompleteRange(p, 0, 100) || !isCompleteRange(impact, 0)){
     wrap.querySelector('.pfhint').textContent =
-      'Give complete low–high ranges: likelihood from 0–100%, impact at least 0, with low no higher than high.';
+      'Enter a low and a high value. Likelihood is 0 to 100%. Impact is at least 0. Low must not be above high.';
     return;
   }
   promotingId = null; view = 'register';                            // land on the register so they see it arrive
-  promotionNote = 'Working board → risk register · ' + esc(entry(id).text) + ' was promoted.';
+  promotionNote = 'Board → risk register · ' + esc(entry(id).text) + ' was added.';
   mutate(() => { doc.entries = doc.entries.map(x => x.id === id ? promote(x, p, impact) : x); },
     {phaseFocus: true, announce: 'Risk added to register'});
 }
@@ -301,13 +279,13 @@ $('saveimport').addEventListener('click', () => {
     transientImport = false;
     render({focus: '#homebtn', announce: (doc.title || 'Untitled premortem') + ' saved as a new register'});
   }catch(e){
-    finishPaint({focus: '#saveimport', announce: 'Could not save this register. The imported draft is still open.'});
+    finishPaint({focus: '#saveimport', announce: 'The register was not saved. The imported draft is still open.'});
   }
 });
 $('returnfromimport').addEventListener('click', () => {
   if(!transientImport) return;
   transientImport = false; doc = null; undoStack = []; reached = new Set(); promotingId = null;
-  render({focus: '#home h2', announce: 'Returned to your registers. Imported draft was not saved.'});
+  render({focus: '#home h2', announce: 'Back at your registers. The imported draft was not saved.'});
 });
 $('savedlist').addEventListener('click', e => {
   const open = e.target.closest('[data-open]'), del = e.target.closest('[data-del]');
@@ -422,13 +400,13 @@ $('phasepanel').addEventListener('click', e => {
     mutate(() => { doc = advance(doc); }, {phaseFocus: true});
   }
   else if(d.act === 'copydoc'){ copyDoc(); }
-  else if(d.act === 'reviewall'){ if(confirm('Mark every ' + (modeOf(doc) === 'success' ? 'opportunity' : 'risk') + ' reviewed today?')) mutate(() => {
+  else if(d.act === 'reviewall'){ if(confirm('Mark every ' + (modeOf(doc) === 'success' ? 'condition' : 'risk') + ' as reviewed today?')) mutate(() => {
     const now = new Date().toISOString(); doc.entries.forEach(en => { en.lastReviewed = now; }); },
     {focus: '[data-act="reviewall"]', announce: 'All ' + (modeOf(doc) === 'success' ? 'opportunities' : 'risks') + ' marked reviewed.'}); }
 });
 async function copyDoc(){
   const md = markdown(doc, exposure(doc.entries.filter(isRisk)), new Date());
-  try{ await navigator.clipboard.writeText(md); toast('Copied for a doc'); }catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); toast('Copied'); }catch(e){ prompt('Copy this text:', md); }
 }
 /* Share in the header is the one link. render-register.js still emits its own "Copy link" because that module is
    frozen into the published article model (premortem@1); the page drops the button rather than alter that release. */
@@ -452,8 +430,8 @@ $('boardpanel').addEventListener('click', e => {
   if(!line) return;
   const done = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
   if(navigator.clipboard && navigator.clipboard.writeText)
-    navigator.clipboard.writeText(line).then(done, () => prompt('Copy this:', line));
-  else prompt('Copy this:', line);
+    navigator.clipboard.writeText(line).then(done, () => prompt('Copy this text:', line));
+  else prompt('Copy this text:', line);
 });
   // re-arm every pending tomb's own purge timer FIRST, unconditionally — the
   // imported-via-link path below returns early (it lands straight on the

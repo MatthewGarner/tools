@@ -54,8 +54,8 @@ test('the near-miss forms [key LAN-101] and [owner Priya] say what was meant', (
   const m = parse('NOW\nA [key LAN-101] [owner Priya]');
   assert.equal(m.items[0].key, null);
   assert.equal(m.items[0].owner, null);
-  assert.ok(m.warnings.some(w => /\[key LAN-101\] — did you mean "\[key: LAN-101\]"\?/.test(w)), m.warnings.join('|'));
-  assert.ok(m.warnings.some(w => /\[owner Priya\] — did you mean "\[owner: Priya\]"\?/.test(w)), m.warnings.join('|'));
+  assert.ok(m.warnings.some(w => /\[key LAN-101\]\. Write "\[key: LAN-101\]" instead/.test(w)), m.warnings.join('|'));
+  assert.ok(m.warnings.some(w => /\[owner Priya\]\. Write "\[owner: Priya\]" instead/.test(w)), m.warnings.join('|'));
 });
 
 test('two items with the same key warn, naming both lines; the key still reads on both', () => {
@@ -117,8 +117,8 @@ test('[needs: LAN-101] names an item by its key, before any title is tried', () 
 
 test('a need on a key held by two items is ambiguous; a near-miss key is suggested', () => {
   const dup = parse('NOW\nA [key: X-1]\nB [key: X-1]\nNEXT\nC [needs: X-1]');
-  assert.ok(dup.warnings.some(w => /line 5: "X-1" matches more than one item \(lines 2, 3\) — need ignored/.test(w)), dup.warnings.join('|'));
+  assert.ok(dup.warnings.some(w => /line 5: "X-1" matches more than one item \(lines 2, 3\)\. The tool ignores the need/.test(w)), dup.warnings.join('|'));
   assert.equal(dup.items[2].needs.length, 0);
   const near = parse('NOW\nSync [key: LAN-101]\nNEXT\nC [needs: LAN-1O1]');
-  assert.ok(near.warnings.some(w => /no item titled "LAN-1O1" — did you mean "LAN-101"\?/.test(w)), near.warnings.join('|'));
+  assert.ok(near.warnings.some(w => /no item titled "LAN-1O1"\. Write "LAN-101" instead/.test(w)), near.warnings.join('|'));
 });

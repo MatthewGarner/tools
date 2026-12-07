@@ -27,27 +27,27 @@ const dscrF = n => n.toFixed(2);
 export function financeVerdict(d){
   const un = d.unlevIrr.p50, lv = d.levIrr.p50, lp10 = d.levIrr.p10;
   const caseWord = d.sizingCase === 'downside' ? 'downside' : 'central';
-  const verb = (lv != null && un != null) ? (lv > un ? 'lifts' : 'trims') : 'reshapes';
+  const verb = (lv != null && un != null) ? (lv > un ? 'lifts' : 'trims') : 'changes';
   const dv = dscrF(d.dscrTarget), cover = Math.round(d.coverShortfall * 100);
   const head = lv == null
-    ? 'Gearing to ' + fmt(d.D) + ' at ' + dv + '× DSCR — equity IRR undefined at this gearing.'
+    ? 'Gearing to ' + fmt(d.D) + ' at ' + dv + '× DSCR. Equity IRR is undefined at this gearing.'
     : 'Gearing to ' + fmt(d.D) + ' (' + dv + '× DSCR, ' + caseWord + ' case) ' + verb +
-      ' equity IRR ' + pct1(un) + ' → ' + pct1(lv) + ' (P50).';
+      ' equity IRR from ' + pct1(un) + ' to ' + pct1(lv) + ' (P50).';
   // data-driven downside: only claim "cuts both ways" when the levered downside
   // actually dips below the unlevered P50 (with independent years it often doesn't).
   const crosses = lp10 != null && un != null && lp10 < un;
   const bits = [lp10 == null
     ? 'levered IRR undefined in ' + Math.round(d.levIrr.undefinedShare * 100) + '% of runs'
     : crosses
-      ? 'leverage cuts both ways — levered IRR P10 ' + pct1(lp10) + ' vs unlevered ' + pct1(un)
-      : 'levered IRR P10 ' + pct1(lp10) + ' holds above unlevered ' + pct1(un),
+      ? 'levered IRR P10 ' + pct1(lp10) + ' is below unlevered ' + pct1(un)
+      : 'levered IRR P10 ' + pct1(lp10) + ' is above unlevered ' + pct1(un),
     'equity NPV P50 ' + trioOf(d.eqNpv)[1],
-    '~' + cover + '% of operating-years under ' + dv + '× cover'];
+    'about ' + cover + '% of operating-years under ' + dv + '× cover'];
   let sub = bits.join('; ') + '.';
-  if(!crosses && cover >= 25) sub += ' The risk sits in cover, not the (independent-year) IRR spread.';
-  if(d.capped) sub += ' Debt at completion, interest during construction included, is capped at the peak funding need.';
-  if(d.tenorClamped) sub += ' Tenor capped at the operating life.';
-  if(d.sizingCase === 'central' && cover >= 25) sub += ' Size off the downside case for a bankable structure.';
+  if(!crosses && cover >= 25) sub += ' The risk is in the cover, not in the IRR spread (the years are independent).';
+  if(d.capped) sub += ' Debt at completion, including interest during construction, is capped at the peak funding need.';
+  if(d.tenorClamped) sub += ' The tenor is capped at the operating life.';
+  if(d.sizingCase === 'central' && cover >= 25) sub += ' Size the debt on the downside case for a bankable structure.';
   return {head, sub};
 }
 
@@ -56,18 +56,18 @@ export function verdictLines(r){
   const when = t => t === null ? 'not within the horizon' : periodWord(grain, t);
   if(framing === 'runway'){
     const head = period.p50 === null
-      ? 'Cash probably lasts the horizon — cash-out in only ' + pctS(1 - period.neverShare) + ' of runs.'
-      : 'Cash lasts until ' + periodWord(grain, period.p50) + ' (P50) — 10% chance of cash-out before ' +
+      ? 'Cash probably lasts the horizon. Cash runs out in only ' + pctS(1 - period.neverShare) + ' of runs.'
+      : 'Cash lasts until ' + periodWord(grain, period.p50) + ' (P50). There is a 10% chance that cash runs out before ' +
         periodWord(grain, period.p10) + '.';
     const bits = [];
     if(period.neverShare < 1)
       bits.push('cash-out P10 ' + when(period.p10) + ' · P90 ' + when(period.p90));
     if(period.neverShare > 0)
-      bits.push('survives the whole horizon in ' + pctS(period.neverShare) + ' of runs');
+      bits.push('cash lasts the whole horizon in ' + pctS(period.neverShare) + ' of runs');
     return {head, sub: bits.join(' · ')};
   }
   const [m10, m50, m90] = trioOf(npv);
-  const head = 'NPV P50 ' + m50 + ' — 80% range ' + m10 + ' to ' + m90 + '.';
+  const head = 'NPV P50 ' + m50 + '. 80% range ' + m10 + ' to ' + m90 + '.';
   const bits = ['P(NPV > 0) ' + pctS(npv.pPos)];
   if(r.outlay === false){
     bits.push('no outlay, so no payback or IRR');
@@ -89,7 +89,7 @@ export function renderCashflow(r, spec, ctx){
   const SANS = ctx.fonts ? ctx.fonts.sans : SANS_DEFAULT;
   const s = [];
   let y = PAD - 16;
-  s.push(txt(PAD, y + 14, r.framing === 'runway' ? 'THE RUNWAY VERDICT' : 'THE CASHFLOW VERDICT',
+  s.push(txt(PAD, y + 14, r.framing === 'runway' ? 'RUNWAY' : 'CASHFLOW',
     10, c.muted, {weight: 600, tracking: 1}));
   y += 38;
   const v = verdictLines(r);
@@ -146,7 +146,7 @@ export function renderCashflow(r, spec, ctx){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    s.push(txt(PAD, y, 'THE FINANCING VERDICT', 10, c.muted, {weight: 600, tracking: 1}));
+    s.push(txt(PAD, y, 'FINANCING', 10, c.muted, {weight: 600, tracking: 1}));
     y += 22;
     s.push(txt(PAD, y, fv.head, 18, c.ink, {weight: 600}));
     y += 22;
@@ -203,13 +203,13 @@ export function renderCashflow(r, spec, ctx){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    s.push(txt(PAD, y, 'DEBT SIZING — ' + r.debt.reason, 12.5, c.muted, {weight: 600}));
+    s.push(txt(PAD, y, 'DEBT SIZING: ' + r.debt.reason, 12.5, c.muted, {weight: 600}));
     y += 12;
   } else if(spec.debtError){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    s.push(txt(PAD, y, 'DEBT SIZING PAUSED — ' + spec.debtError, 12.5, c.muted, {weight: 600}));
+    s.push(txt(PAD, y, 'DEBT SIZING PAUSED: ' + spec.debtError, 12.5, c.muted, {weight: 600}));
     y += 12;
   }
 
@@ -224,34 +224,34 @@ export function renderCashflow(r, spec, ctx){
 
 export function cashflowMarkdown(r, spec, url, typed = null){
   const v = verdictLines(r);
-  const lines = ['**Cashflow — ' + v.head + '**', '', v.sub, '', 'Assumptions (90% ranges per period):'];
+  const lines = ['**Cashflow: ' + v.head + '**', '', v.sub, '', 'Assumptions (90% ranges per period):'];
   /* the ranges as the author typed them; money() only when no typed text is to hand */
   spec.periods.forEach((p, t) => {
     const tp = typed && typed.periods && typed.periods[t];
     lines.push('- t' + t + ': ' + (tp ? mdEscape(tp.lo) + ' to ' + mdEscape(tp.hi) : money(p.lo) + ' to ' + money(p.hi)));
   });
   if(r.horizon > spec.periods.length - 1)
-    lines.push('- t' + spec.periods.length + '…t' + r.horizon + ': repeats the last range, resampled');
+    lines.push('- t' + spec.periods.length + '…t' + r.horizon + ': repeats the last range, sampled again');
   lines.push('- discount rate: ' + (typed && typed.rate ? mdEscape(typed.rate.lo) + '–' + mdEscape(typed.rate.hi) : spec.rate.lo + '–' + spec.rate.hi) + '%/yr · grain: ' + r.grain);
   if(r.debt && r.debt.ok){
     const d = r.debt, fv = financeVerdict(d);
     lines.push('');
-    lines.push('**Financing — ' + fv.head + '**');
+    lines.push('**Financing: ' + fv.head + '**');
     lines.push('');
     lines.push(fv.sub);
     lines.push('');
-    lines.push('- senior debt ' + fmt(d.D) + ' · gearing ' + Math.round(d.gearingPct * 100) + '% (debt at completion, interest during construction included, as a share of peak funding) · tenor ' + d.tenor + ' ' + r.grain + 's');
+    lines.push('- senior debt ' + fmt(d.D) + ' · gearing ' + Math.round(d.gearingPct * 100) + '% (debt at completion, including interest during construction, as a share of peak funding) · tenor ' + d.tenor + ' ' + r.grain + 's');
     lines.push('- sculpted to ' + dscrF(d.dscrTarget) + '× DSCR off the ' + d.sizingCase + ' case · cost of debt ' + (d.costOfDebt * 100).toFixed(2) + '%');
     lines.push('- Levered IRR P50 ' + pct1(d.levIrr.p50) + ' (P10 ' + pct1(d.levIrr.p10) + ' – P90 ' + pct1(d.levIrr.p90) + ')' +
       (d.levIrr.undefinedShare >= 0.01 ? ' (undefined in ' + Math.round(d.levIrr.undefinedShare * 100) + '% of runs)' : '') +
       ' vs unlevered P50 ' + pct1(d.unlevIrr.p50));
-    lines.push('- _cover shortfall counts operating-years below covenant; periods are sampled independently, so the levered spread is tighter than correlated revenue would give_');
+    lines.push('- _Cover shortfall counts operating-years below the covenant. Periods are sampled independently, so the levered spread is tighter than the spread with correlated revenue._');
   } else if(r.debt && !r.debt.ok){
     lines.push('- debt sizing: ' + r.debt.reason);
   } else if(spec.debtError){
     lines.push('- debt sizing paused: ' + spec.debtError);
   }
   lines.push('');
-  lines.push('_' + cashflowMethod(spec, r.horizon, r.n, r.bandN) + ' · [live model](' + url + ')_');
+  lines.push('_' + cashflowMethod(spec, r.horizon, r.n, r.bandN) + ' [Open this model](' + url + ')_');
   return lines.join('\n');
 }

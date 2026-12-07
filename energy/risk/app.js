@@ -19,7 +19,7 @@ import {mountMotion} from "../../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
-import {paintKicker, paintMetrics, paintVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict} from '../../assets/verdict.js';
 import {STARTER} from './starter.js';
 import {pageTitle} from '../../assets/energy-title-fit.js';
 
@@ -74,9 +74,9 @@ function doRefresh(){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
       ? (model.merchantLine !== null
-        ? 'The merchant line is there but cannot be read — the warning says why. It needs a range like “merchant: 60..180”.'
-        : 'Add a merchant line — like “merchant: 60..180” — to have something to compare against.')
-      : 'Start typing — or load an example.') + '</p>';
+        ? 'The tool cannot read the merchant line. The warning gives the reason. The line needs a range, for example “merchant: 60..180”.'
+        : 'Add a merchant line, for example “merchant: 60..180”. The tool compares each route with it.')
+      : 'Type in the editor or load an example.') + '</p>';
     paintVerdict($('verdict'), '', '');
     paintMetrics($('metrics'), '', []);
   } else {
@@ -86,13 +86,8 @@ function doRefresh(){
     const v = riskVerdictParts(sim, model, focusIdx);
     paintVerdict($('verdict'), v.line, v.fig);
     $('verdict').parentElement.dataset.raw = model.verdict == null ? '' : String(model.verdict);
-    /* metrics: the routes on the board, the merchant belief they all share, and
-       the grid the payoffs are read off (exact quantiles, not random draws) — all straight from model/sim. */
-    paintMetrics($('metrics'), pageTitle(model.title), [
-      `${sim.rows.length} route${sim.rows.length === 1 ? '' : 's'}`,
-      `merchant ${Math.round(model.merchant.lo)}–${Math.round(model.merchant.hi)} ${model.unit}`,
-      `exact, ${sim.n.toLocaleString('en-GB')}-point grid`,
-    ]);
+    /* metrics row: the model title only. The routes and the merchant range sit in the chart; the grid is in the Method text. */
+    paintMetrics($('metrics'), pageTitle(model.title), []);
   }
   renderWarnings();
   setActionsEnabled(!!sim);
@@ -225,7 +220,7 @@ const riskEip = attachEditInPlace($('preview'), {
       // a second add activation while the first's popover hasn't resolved yet
       // would silently close that first input (attachEditInPlace allows only
       // one open target) and orphan its pendingLegAdd tracking — no-op instead.
-      if(pendingLegAdd){ announceEdit('Still adding the last structure — finish or cancel it first.'); return; }
+      if(pendingLegAdd){ announceEdit('The last structure is not finished. Finish or cancel it first.'); return; }
       const r = addLegLine(editor.getText(), value);
       if(!r) return;
       const freshLine = r.afterLine + 1;
@@ -243,10 +238,10 @@ const riskEip = attachEditInPlace($('preview'), {
           const removed = editor.getText() === addedText;
           if(removed) editor.undo();
           pendingLegAdd = null;
-          announceEdit(removed ? 'Structure creation cancelled.' : 'Structure kept — document changed.');
+          announceEdit(removed ? 'Structure cancelled.' : 'Structure kept. The document changed.');
           setTimeout(focusRiskAdd, 140);
         },
-        onMiss(){ pendingLegAdd = null; announceEdit('Structure added. Its in-place editor could not be opened.'); focusRiskAdd(); },
+        onMiss(){ pendingLegAdd = null; announceEdit('Structure added. The editor could not open.'); focusRiskAdd(); },
         timeout: 1200,
       });
       return;
@@ -286,7 +281,7 @@ new MutationObserver(updateAssumptions).observe($('preview'), {childList:true});
 const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   doRefresh();
-  return sim ? withReceipt(activeRender(slide, false, true), {lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'Illustrative beliefs, not a forecast. Results depend on the supplied ranges and model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
+  return sim ? withReceipt(activeRender(slide, false, true), {lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'risk');
@@ -304,10 +299,10 @@ $('copymd').addEventListener('click', async () => {
   doRefresh();
   if(!sim) return;
   const md = toMarkdown(model, sim) + '\n\n[Open this model](' + shareLink() + ')\n\n```\n' + editor.getText() + '\n```';
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied — paste into your doc'); sayExport('Markdown copied — paste into your doc.'); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied. Paste it into your document.'); sayExport('Markdown copied. Paste it into your document.'); }
   catch(e){
     flashButton($('copymd'), 'Copy blocked');
-    sayExport('Copy blocked. The Markdown is in the box that opened: copy it from there.');
+    sayExport('Copy blocked. The Markdown is in the box that opened. Copy it from there.');
     prompt('Copy this:', md);
   }
 });
@@ -320,12 +315,10 @@ onThemeChange(rerender);
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(stageEl, rerender);
 
-/* ---------- masthead + kicker: painted once ---------- */
+/* ---------- masthead: painted once ---------- */
 (function(){
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E2', 'Every route to market, one uncertain year');
-  $('kicker').append(' · Ember series');
 })();
 
 /* ---------- boot ---------- */

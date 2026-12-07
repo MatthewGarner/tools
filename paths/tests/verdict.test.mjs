@@ -24,7 +24,7 @@ test('overdue is first and describes only followers of its real assumption evide
   const result = verdictFor(`${decision('g', '\n  assume: yes 2026-12-08', '2026-12-08')}\n${decision('h', '\n  assume: no 2026-12-10', '2026-12-10')}\nNOW\n  Core: First [if g]\n  Core: Second [if g]\n  Core: Third [if g]\n  Core: Other assumption [unless h]`, '2026-12-15');
 
   assert.deepEqual(result, {
-    line:'The g answer is 7 days overdue; 3 items are following an assumed yes.',
+    line:'The g answer is 7 days overdue. 3 items are following an assumed yes.',
     fig:'7 days overdue',
   });
   assertDisplay(result);
@@ -51,7 +51,7 @@ for(const missing of ['signal', 'owner', 'signal and owner']) test(`untestable r
   const result = verdictFor(fields.join('\n'));
 
   assert.deepEqual(result, {
-    line:'1 question has no signal or owner — it cannot be answered as written.',
+    line:'1 question has no signal or owner. It cannot be answered as written.',
     fig:'1 question',
   });
   assertDisplay(result);
@@ -61,8 +61,8 @@ test('reach is composed from a real document with five unconditional and three c
   const result = verdictFor(`${decision('groups')}\nNOW\n  Core: Shared one\n  Core: Shared two\n  Core: Shared three\n  Core: Shared four\n  Core: Shared five\n  Core: Conditional one [if groups]\n  Core: Conditional two [if groups]\n  Core: Conditional three [if groups]`);
 
   assert.deepEqual(result, {
-    line:'Three of the eight open items depend on the groups answer, due 15 December.',
-    fig:'Three of the eight',
+    line:'3 of the 8 open items depend on the groups answer, due 15 December.',
+    fig:'3 of the 8',
   });
   assertDisplay(result);
 });
@@ -71,7 +71,7 @@ test('empty reports that a real plan has no questions', () => {
   const result = verdictFor('NOW\n  Core: Only');
 
   assert.deepEqual(result, {
-    line:'No questions yet — this is a plan, not a fork.',
+    line:'No questions yet. The plan has no decision points.',
     fig:'No questions yet',
   });
   assertDisplay(result);
@@ -81,7 +81,7 @@ test('settled reports that every item remains included', () => {
   const result = verdictFor(`${decision('settled')}\nNOW\n  Core: First\n  Core: Second`);
 
   assert.deepEqual(result, {
-    line:'Every item is included in every remaining plan.',
+    line:'Every item is in every remaining plan.',
     fig:'Every item',
   });
   assertDisplay(result);
@@ -108,22 +108,22 @@ test('an answered question does not rank for reach; the settled line wins', () =
   const doc = 'today: 2026-12-01\ndecision g:\n  question: q?\n  signal: s\n  owner: o\n' +
     '  answer-by: 2026-11-01\n  answer: yes 2026-11-01\nNOW\n  Core: A [if g]';
   const result = verdict(project(parse(doc), '2026-12-01'));
-  assert.equal(result.line, 'Every item is included in every remaining plan.');
+  assert.equal(result.line, 'Every item is in every remaining plan.');
 });
 
 test('reach reads singular for one item and plural for several', () => {
   const head = 'today: 2026-12-01\ndecision groups:\n  question: q?\n  signal: s\n  owner: o\n  answer-by: 2026-12-15\n';
   const one = verdict(project(parse(head + 'NOW\n  Core: S1\n  Core: S2\nLATER\n  Core: A [if groups]'), '2026-12-01'));
-  assert.equal(one.line, 'One of the three open items depends on the groups answer, due 15 December.');
+  assert.equal(one.line, '1 of the 3 open items depends on the groups answer, due 15 December.');
   const many = verdict(project(parse(head + 'NOW\n  Core: S1\n  Core: S2\n  Core: S3\n  Core: S4\n  Core: S5\n' +
     'LATER\n  Core: A [if groups]\n  Core: B [if groups]\n  Core: C [if not groups]'), '2026-12-01'));
-  assert.equal(many.line, 'Three of the eight open items depend on the groups answer, due 15 December.');
+  assert.equal(many.line, '3 of the 8 open items depend on the groups answer, due 15 December.');
 });
 
 test('a ranked question without a due date never emits an empty due phrase', () => {
   const doc = 'decision groups:\n  question: q?\n  signal: s\n  owner: o\n' +
     'LATER\n  Core: A [if groups]';
   const result = verdict(project(parse(doc), '2026-12-01'));
-  assert.equal(result.line, 'The one open item depends on the groups answer.');
+  assert.equal(result.line, 'The only open item depends on the groups answer.');
   assert.doesNotMatch(result.line, /due\s*\./i);
 });

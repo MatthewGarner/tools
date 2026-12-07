@@ -7,7 +7,7 @@ import { BASE_CAPACITY, DEFAULT_ASSUMPTIONS, HORIZON, SCENARIOS, createState, no
 import {createStudy,validateStudy,compareTiming,timingMarkdown} from './timing.js?v=0.21.0';
 import {mountTiming} from './timing-ui.js?v=0.21.0';
 
-mountShell({ active: 'commitment', label: 'MODEL 01', title: 'The Commitment Spiral' });
+mountShell({ active: 'commitment', label: 'MODEL 01', title: 'Commitment spiral' });
 const $ = selector => document.querySelector(selector);
 const STORE_KEY = 'thinking-lab:commitment:v1';
 const initial = { timing: null, version: 1, scenario: 'rush', week: 6, events: [], baseline: null, chart: 'work', assumptions: DEFAULT_ASSUMPTIONS };
@@ -74,7 +74,7 @@ function renderTransport() {
   $('#current-week').textContent = session.week;
   $('#run-label').textContent = running ? 'Pause' : 'Run';
   $('#run-icon').textContent = running ? 'Ⅱ' : '▶';
-  $('#run').setAttribute('aria-label', running ? 'Pause simulation' : 'Run simulation');
+  $('#run').setAttribute('aria-label', running ? 'Pause' : 'Run');
   $('#live-dot').classList.toggle('running', running);
   $('#run-state').textContent = session.week === HORIZON ? 'Complete' : running ? 'Running' : 'Paused';
   $('#run').disabled = session.week >= HORIZON;
@@ -97,8 +97,8 @@ function renderMetrics() {
 }
 
 const chartDefinitions = {
-  work: { title: 'Work waiting', unit: 'points', primary: 'outstanding', secondary: 'repairWork', primaryLabel: 'Open promises', secondaryLabel: 'Repair work, incl. hidden', secondaryColor: 'var(--warn)', description: 'Promises are due at the end of the following week.' },
-  output: { title: 'Done isn’t always done', unit: 'cumulative points', primary: 'usable', secondary: 'cumulativeShipped', primaryLabel: 'Usable output', secondaryLabel: 'Reported delivery', secondaryColor: 'var(--good)', description: 'The gap is delivered work with defects still outstanding.' },
+  work: { title: 'Work waiting', unit: 'points', primary: 'outstanding', secondary: 'repairWork', primaryLabel: 'Open promises', secondaryLabel: 'Repair work, with hidden defects', secondaryColor: 'var(--warn)', description: 'Promises are due at the end of the following week.' },
+  output: { title: 'Usable output', unit: 'cumulative points', primary: 'usable', secondary: 'cumulativeShipped', primaryLabel: 'Usable output', secondaryLabel: 'Reported delivery', secondaryColor: 'var(--good)', description: 'The gap is delivered work with defects still outstanding.' },
   capacity: { title: 'Capacity & overtime', unit: 'effort points / week', primary: 'capacity', secondary: 'overtime', primaryLabel: 'Team capacity', secondaryLabel: 'Overtime', secondaryColor: 'var(--warn)', description: 'Fatigue reduces capacity. Overtime borrows from recovery.' },
 };
 function legend(label, color, baseline = false) { return `<span class="legend-item${baseline ? ' baseline' : ''}"><i style="--legend-color:${color}"></i>${escapeHtml(label)}</span>`; }
@@ -171,7 +171,7 @@ function renderAllocation() {
   $('#allocation-bar').innerHTML = segments.filter(s => s.value > 0.001).map(s => `<div class="allocation-segment" style="width:${s.value / total * 100}%;background:${s.color}" title="${s.label}: ${number(s.value)} effort points"></div>`).join('');
   $('#allocation-bar').setAttribute('aria-label', segments.map(s => `${s.label}: ${number(s.value)} effort points`).join('. '));
   $('#allocation-legend').innerHTML = segments.map(s => `<span class="legend-item"><i style="--legend-color:${s.color}"></i>${s.label} <b>${number(s.value)}</b></span>`).join('');
-  $('#week-insight').innerHTML = `<strong>${number(row.accepted)} points promised</strong> from ${number(row.demand)} of demand. ${number(row.shipped)} reported delivered; <strong>${number(row.hidden)} points of hidden defects</strong> will return over the next two weeks. Fatigue is ${pct(row.fatigue)}.`;
+  $('#week-insight').innerHTML = `<strong>${number(row.accepted)} points promised</strong> from ${number(row.demand)} of demand. ${number(row.shipped)} reported delivered. <strong>${number(row.hidden)} points of hidden defects</strong> will return over the next two weeks. Fatigue is ${pct(row.fatigue)}.`;
 }
 function renderEvents() {
   const upcoming = session.events.filter(event => event.week > session.week);
@@ -195,8 +195,8 @@ function renderComparison() {
   $('#fork').disabled = session.week >= HORIZON;
   if (!reference) {
     $('#fork').textContent = 'Fork a baseline ⑂';
-    $('#comparison-title').textContent = 'What would change?';
-    $('#comparison-intro').textContent = 'Freeze the current policy as a reference. Your next changes affect only your experiment.';
+    $('#comparison-title').textContent = 'Comparison';
+    $('#comparison-intro').textContent = 'Fork keeps the current policy as a baseline. Your next changes affect only your experiment.';
     content.innerHTML = '';
     return;
   }
@@ -204,7 +204,7 @@ function renderComparison() {
   const base = reference.history.at(-1);
   const rows = comparisonRows(end, base);
   $('#fork').textContent = 'Re-fork here';
-  $('#comparison-title').textContent = 'At the end of week 36';
+  $('#comparison-title').textContent = 'Week 36';
   $('#comparison-intro').textContent = `${session.week < HORIZON ? 'Projected from' : 'Completed at'} week ${session.week}. The baseline keeps the policies you pinned in week ${session.baseline.week}. Both courses use the same demand and model assumptions.`;
   const outputDifference = end.usable - base.usable;
   const declinedDifference = end.cumulativeDeclined - base.cumulativeDeclined;
@@ -249,7 +249,7 @@ function applyPolicy(policy, week) {
   if (!Number.isInteger(week) || week <= session.week || week > HORIZON) throw new Error('Choose a whole week after the current week and no later than week 36.');
   session.events = schedulePolicy(session.events, week, policy);
   compute(); render(); save();
-  message(`Policy scheduled for week ${week}. ${running ? 'The simulation is running.' : 'Run to watch it unfold.'}`);
+  message(`Policy scheduled for week ${week}. ${running ? 'The model is running.' : 'Run to see the result.'}`);
   announce(`Policy scheduled in week ${week}.`);
 }
 function fork() {
@@ -275,7 +275,7 @@ function reset(startWeek = 0, scenarioId = session.scenario) {
   $('#scenario').value = scenarioId;
   $('#scenario-description').textContent = scenario().description;
   compute(); setDraft(); render(); save();
-  message(startWeek ? 'Scenario opens after six weeks. Your choices start next week.' : 'Fresh start. Policies and the baseline cleared; model assumptions kept.');
+  message(startWeek ? 'Scenario opens after six weeks. Your choices start next week.' : 'Reset. The policies and the baseline are cleared. The model assumptions stay.');
   announce(startWeek ? `${scenario().name}. Week 6.` : 'Scenario reset to week 0.');
 }
 function readAssumptionsDraft() {
@@ -315,8 +315,8 @@ function exportExperiment() {
   const final = forecast.history.at(-1);
   const policyText = p => `${p.commitment}% promise rate, ${p.quality}% quality protection, ${p.recovery}% recovery`;
   const lines = [
-    '# Commitment Spiral experiment', '', `Scenario: ${scenario().name} (seed ${scenario().seed}). Saved at week ${session.week} of ${HORIZON}.`, '',
-    '## Shared model assumptions', '', `Repair cost: ${number(session.assumptions.repairCost)} effort points per defective point (illustrative default: 1.7).`, `Maximum capacity loss from fatigue: ${pct(session.assumptions.fatigueCapacityLoss)} (default: 45%).`, `Late-work reporting: ${number(session.assumptions.lateReportingCost * 10, 2)} effort points per 10 overdue points (default: 0.65).`, '', 'These assumptions apply from week 1 to both courses. Changing them replays all history while preserving policies, demand and the selected week. Trust-related reporting remains active.', '',
+    '# Commitment spiral experiment', '', `Scenario: ${scenario().name} (seed ${scenario().seed}). Saved at week ${session.week} of ${HORIZON}.`, '',
+    '## Shared model assumptions', '', `Repair cost: ${number(session.assumptions.repairCost)} effort points per defective point (illustrative default: 1.7).`, `Maximum capacity loss from fatigue: ${pct(session.assumptions.fatigueCapacityLoss)} (default: 45%).`, `Late-work reporting: ${number(session.assumptions.lateReportingCost * 10, 2)} effort points per 10 overdue points (default: 0.65).`, '', 'These assumptions apply from week 1 to both courses. A change runs all weeks again and keeps the policies, demand and selected week. Trust-related reporting stays active.', '',
     '## Custom course policies', '', `Initial policy: ${policyText(scenario().policy)}.`, ...session.events.map(event => `- Week ${event.week}: ${policyText(event.policy)}${event.week > session.week ? ' (scheduled)' : ''}.`), '',
     '## Custom course now', '', `${number(currentRow.usable)} usable points; ${number(currentRow.outstanding)} open promises; ${number(currentRow.repairWork)} repair effort outstanding; trust ${number(currentRow.trust * 100, 0)}/100.`, '',
     `## ${session.week < HORIZON ? 'Projected' : 'Completed'} week 36 · custom course`, '',
@@ -325,7 +325,7 @@ function exportExperiment() {
     lines.push(`Baseline forked in week ${session.baseline.week}. Both branches use the same demand.`, '', '| Outcome | Baseline | Experiment |', '| --- | ---: | ---: |', ...comparisonRows(final, reference.history.at(-1)).map(row => `| ${row.label} | ${number(row.base, row.digits ?? 1)} | ${number(row.value, row.digits ?? 1)} |`), '', 'Baseline policies:', `Initial: ${policyText(scenario().policy)}.`, ...session.baseline.events.map(event => `- Week ${event.week}: ${policyText(event.policy)}.`), '');
   } else lines.push(`${number(final.usable)} usable points; ${number(final.outstanding)} open promises; ${number(final.cumulativeDeclined)} points declined; trust ${number(final.trust * 100, 0)}/100.`, '');
   lines.push(timingMarkdown(scenario(),session.timing,compareTiming(scenario(),session.timing,session.assumptions),session.assumptions));
-  lines.push('## Model limits', '', 'Fictional, divisible work and illustrative coefficients; this is a mechanism experiment, not an empirical forecast. Nominal capacity is 12 effort points per week. Promises are due by the end of the following week. Defects return after two weeks. Fatigue can reduce capacity; overdue work and lost trust create reporting load, using the shared assumptions above. Usable output excludes outstanding defects, including hidden ones.', '', '## Weekly data', '', '| Week | Status | Demand | Promised | Open | Repair work | Usable output | Capacity | Trust |', '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |', ...forecast.history.map(row => `| ${row.week} | ${row.week <= session.week ? 'simulated' : 'projected'} | ${number(row.demand)} | ${number(row.accepted)} | ${number(row.outstanding)} | ${number(row.repairWork)} | ${number(row.usable)} | ${number(row.capacity)} | ${number(row.trust * 100, 0)} |`));
+  lines.push('## Model limits', '', 'The work is fictional and divisible. The coefficients are illustrative. The model is not an empirical forecast. Nominal capacity is 12 effort points a week. Each promise is due by the end of the next week. Defects return after two weeks. Fatigue can reduce capacity. Overdue work and lost trust add reporting work, with the shared assumptions above. Usable output excludes all outstanding defects, including hidden ones.', '', '## Weekly data', '', '| Week | Status | Demand | Promised | Open | Repair work | Usable output | Capacity | Trust |', '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |', ...forecast.history.map(row => `| ${row.week} | ${row.week <= session.week ? 'simulated' : 'projected'} | ${number(row.demand)} | ${number(row.accepted)} | ${number(row.outstanding)} | ${number(row.repairWork)} | ${number(row.usable)} | ${number(row.capacity)} | ${number(row.trust * 100, 0)} |`));
   downloadText(`commitment-${session.scenario}-week-${session.week}.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
   announce('Experiment exported as Markdown.');
 }
@@ -365,7 +365,7 @@ if (modelContext && typeof modelContext.registerTool === 'function') {
   const requireObject = value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Provide an object with the documented parameters.');
   };
-  register({ name: 'commitment_get_state', description: 'Read the Commitment Spiral experiment, current policy, state and projection.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, execute: async (args = {}) => { requireObject(args); if (Object.keys(args).length) throw new Error('This tool takes no parameters.'); return result(readState()); } });
+  register({ name: 'commitment_get_state', description: 'Read the Commitment spiral experiment, current policy, state and projection.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, execute: async (args = {}) => { requireObject(args); if (Object.keys(args).length) throw new Error('This tool takes no parameters.'); return result(readState()); } });
   register({ name: 'commitment_schedule_policy', description: 'Schedule a policy in a future week of the current experiment. Promise rate is 40–100%, quality 0–100%, recovery 0–25%.', inputSchema: { type: 'object', properties: { week: { type: 'integer', minimum: 1, maximum: 36 }, commitment: { type: 'number', minimum: 40, maximum: 100 }, quality: { type: 'number', minimum: 0, maximum: 100 }, recovery: { type: 'number', minimum: 0, maximum: 25 } }, required: ['week', 'commitment', 'quality', 'recovery'], additionalProperties: false }, execute: async args => {
     requireObject(args);
     if (Object.keys(args).some(key => !['week', 'commitment', 'quality', 'recovery'].includes(key))) throw new Error('Unknown policy parameter.');
@@ -378,7 +378,7 @@ if (modelContext && typeof modelContext.registerTool === 'function') {
   register({ name: 'commitment_control', description: 'Step one week, run, pause, fork a baseline, return to the fork, or reset this experiment.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['step', 'run', 'pause', 'fork', 'return_to_fork', 'reset'] } }, required: ['action'], additionalProperties: false }, execute: async args => {
     requireObject(args);
     const { action } = args;
-    if (Object.keys(args).some(key => key !== 'action') || !['step', 'run', 'pause', 'fork', 'return_to_fork', 'reset'].includes(action)) throw new Error('Choose a documented simulation action.');
+    if (Object.keys(args).some(key => key !== 'action') || !['step', 'run', 'pause', 'fork', 'return_to_fork', 'reset'].includes(action)) throw new Error('Choose a documented action.');
     if (action === 'return_to_fork' && !session.baseline) throw new Error('Fork a baseline before returning to it.');
     if (['step', 'run', 'fork'].includes(action) && session.week >= HORIZON) throw new Error('This run has finished. Reset or return to the fork first.');
     if (action === 'step') { pause(); advance(); } else if (action === 'run') { pause(); run(); } else if (action === 'pause') pause(); else if (action === 'fork') fork(); else if (action === 'return_to_fork') returnToFork(); else if (action === 'reset') reset();

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why — one tree, two projections</title>
-<meta name="description" content="Your Opportunity Solution Tree and your roadmap as projections of one text file — so they can't disagree.">
+<title>Why</title>
+<meta name="description" content="Write one tree of outcomes, opportunities, solutions and assumptions. Two views show the same file: a Causal Tree and a Delivery Lens.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -47,7 +47,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Why</h1>
@@ -64,7 +63,7 @@
           <button type="button" data-act="template" disabled>Save as template…</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -84,20 +83,20 @@
         <h4>Config</h4>
         <dl>
           <dt><code>title:</code> <code>palette:</code> <code>accent:</code> <code>//</code></dt>
-          <dd>as in the other tools</dd>
+          <dd>Same keys as in the other tools.</dd>
         </dl>
         <h4>Nodes</h4>
         <dl>
           <dt><code data-try="">outcome: Improve retention</code></dt>
-          <dd>a root outcome (several allowed)</dd>
+          <dd>A root outcome. A tree can have more than one.</dd>
           <dt>indented, untagged</dt>
-          <dd>an opportunity — customer needs and pains, nesting freely</dd>
+          <dd>An opportunity: a customer need or pain. Opportunities can nest to any depth.</dd>
           <dt><code data-try="">Reading reminders [testing]</code></dt>
-          <dd>a solution — the status tag makes it one: <code>[candidate]</code> <code>[testing]</code> <code>[delivering]</code> <code>[shipped]</code> <code>[parked]</code>; plain words like <code>[building]</code>, <code>[idea]</code> or <code>[done]</code> work too</dd>
+          <dd>A solution. The status tag makes the line a solution: <code>[candidate]</code> <code>[testing]</code> <code>[delivering]</code> <code>[shipped]</code> <code>[parked]</code>. Plain words such as <code>[building]</code>, <code>[idea]</code> and <code>[done]</code> also work.</dd>
           <dt><code data-try="">? users want this [holds]</code></dt>
-          <dd>an assumption under a solution: <code>[untested]</code> (default) <code>[testing]</code> <code>[holds]</code> <code>[broken]</code></dd>
+          <dd>An assumption under a solution: <code>[untested]</code> (default) <code>[testing]</code> <code>[holds]</code> <code>[broken]</code></dd>
           <dt>Delivery Lens columns</dt>
-          <dd>derived, never declared: DELIVERING · TESTING · UNADDRESSED opportunities</dd>
+          <dd>The tool derives these from status: DELIVERING, TESTING, UNADDRESSED opportunities.</dd>
         </dl>
       </details>
     </aside>
@@ -107,9 +106,8 @@
         <button id="viewost" class="on" role="tab" data-capability="views.causal-tree" aria-selected="true">Causal Tree</button>
         <button id="viewmap" role="tab" data-capability="views.delivery-lens" aria-selected="false">Delivery Lens</button>
       </div>
-      <p class="viewnote" id="viewnote">Causal Tree — trace every solution to the customer opportunity and assumption it relies on.</p>
-      <div class="metrics" id="metrics" hidden></div>
-      <div class="review-region"><div class="preview" id="preview"><p class="placeholder">Start typing — or load an example.</p></div><section class="decision-margin" id="margin" aria-live="polite" hidden></section></div>
+      <p class="viewnote" id="viewnote">Causal Tree: trace every solution to the customer opportunity and assumption that it relies on.</p>
+      <div class="review-region"><div class="preview" id="preview"><p class="placeholder">Enter text or load an example.</p></div><section class="decision-margin" id="margin" aria-live="polite" hidden></section></div>
       <div class="verdict-block review-verdict" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
       <div class="actions">
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
@@ -129,7 +127,7 @@
             <button class="btn" id="snapdel" style="display:none">Delete snapshot</button>
           </div>
         </details>
-        <span class="method">Snapshot before each discovery review — compare renders the “what changed” narrative on the Causal Tree</span>
+        <span class="method">Compare with a snapshot to see what changed in the Causal Tree.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </section>
@@ -137,12 +135,17 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>Why one file?</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Your roadmap and your opportunity solution tree disagree because they're maintained separately. Write one tree — outcomes, opportunities, solutions, assumptions — and project it two ways: a Causal Tree for discovery, a Delivery Lens for readiness. Same file, so they can't drift.</p>
-    <p>Teresa Torres's <a href="https://www.producttalk.org/opportunity-solution-trees/" target="_blank" rel="noopener">Opportunity Solution Tree</a> keeps solutions tethered to customer needs and a desired outcome. The Causal Tree makes that chain legible as an instrument: outcome, opportunity, solution, assumption. Teams otherwise maintain a separate plan and drift: roadmap items lose their why, tested-nowhere solutions quietly become commitments. Here both are projections of the same text, so drift is structurally impossible.</p>
-    <p>The Delivery Lens is derived from discovery status, never declared: <em>delivering</em> means an active solution, <em>testing</em> means an active bet, and <em>unaddressed</em> means an acknowledged opportunity without a committed solution. It is not an operating roadmap: use <a href="/roadmap/">Roadmap</a> for delivery commitments and <a href="/paths/">Paths</a> when outcomes could stop, pivot, or expand the work.</p>
-    <p>The projections also audit each other: solutions with no opportunity ancestry land in a <strong>no why</strong> lane; committed solutions whose assumptions are all untested get an <strong>untested bet</strong> badge; a <strong>broken assumption</strong> on something you're delivering is the loudest flag on the page. Source: Torres, <em>Continuous Discovery Habits</em>.</p>
+    <p>The roadmap and the opportunity solution tree can disagree when different people maintain them. This tool uses one tree of outcomes, opportunities, solutions and assumptions. The tree has two views: the Causal Tree for discovery and the Delivery Lens for readiness. Both views come from the same file.</p>
+    <p>Teresa Torres's <a href="https://www.producttalk.org/opportunity-solution-trees/" target="_blank" rel="noopener">Opportunity Solution Tree</a> links each solution to a customer need and a desired outcome. The Causal Tree shows this chain: outcome, opportunity, solution, assumption. Separate plans lose this link. Roadmap items lose their reason, and solutions that nobody tested become commitments.</p>
+    <p>The Delivery Lens derives readiness from discovery status. <em>Delivering</em> means an active solution. <em>Testing</em> means an active bet. <em>Unaddressed</em> means an acknowledged opportunity with no committed solution.</p>
+    <p>The Delivery Lens is not an operating roadmap. Use <a href="/roadmap/">Roadmap</a> for delivery commitments. Use <a href="/paths/">Paths</a> when an outcome can stop, change or expand the work.</p>
+    <p>The two views check each other. A solution with no opportunity above it goes in the <strong>no why</strong> lane. A committed solution with only untested assumptions gets an <strong>untested bet</strong> badge. A <strong>broken assumption</strong> under a solution you deliver is the strongest flag on the page.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Teresa Torres, <em>Continuous Discovery Habits</em></li>
+    </ul>
     </div>
   </section>
 </div>
@@ -152,7 +155,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

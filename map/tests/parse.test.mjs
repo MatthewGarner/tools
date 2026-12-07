@@ -72,10 +72,10 @@ test('unknown preset warns; palette/accent/title as series', () => {
   assert.equal(m.accent, '#123ABC');
 });
 
-test('positions clamp to 0–100 with warning', () => {
+test('positions outside 0 to 100 move to the edge with a warning', () => {
   const m = parse('Over the edge @ 120,-5');
   assert.deepEqual([m.items[0].x, m.items[0].y], [100, 0]);
-  assert.ok(m.warnings.some(w => w.includes('clamped')));
+  assert.ok(m.warnings.some(w => w.includes('outside 0 to 100')));
 });
 
 test('field segment without key: value becomes a note with warning', () => {
@@ -161,5 +161,5 @@ Readers finish what they start @ 30,90`).verdict,
 test('a label written twice warns on the second line and both items are kept', () => {
   const m = parse('Risk A @ 20,80\nrisk   a @ 70,20\nRisk B @ 50,50');
   assert.equal(m.items.length, 3);
-  assert.deepEqual(m.warnings, ['line 2: duplicate label "risk a" — already on line 1; both are drawn and counted. Rename one if they are different things.']);
+  assert.deepEqual(m.warnings, ['line 2: duplicate label "risk a". It is already on line 1. The tool draws and counts both. Rename one if they are different items.']);
 });

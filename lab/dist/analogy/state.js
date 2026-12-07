@@ -156,7 +156,7 @@ export function markdown(work) {
   const unmapped=work.targets.filter(role=>!work.mappings.some(mapping=>mapping.targetId===role.id)); if (unmapped.length) parts.push('### Unmapped target roles','',...unmapped.map(role=>`- ${roleName(role)}: ${content(role.job)}`),'');
   parts.push('## Relationship checks','');
   for (const link of work.source.links) {const item=work.reviews[link.id]; parts.push(`### ${roleName(work.source.roles.find(role=>role.id===link.from))} → ${roleName(work.source.roles.find(role=>role.id===link.to))}`,'',content(link.label),'',`In the target: ${roleName(targetFor(work,link.from),'Unmapped')} → ${roleName(targetFor(work,link.to),'Unmapped')}`,'',`${FITS[item.fit]}${item.stale ? ' · mapping changed; recheck' : ''}`,'',content(item.note),'',`Target interaction: ${content(item.targetRelation)}`,'',`Required condition: ${content(item.condition)}`,'',`Failure point: ${content(item.failure)}`,'');}
-  parts.push('## Adaptation & test',''); for (const [key,label] of [['mechanism','Mechanism to keep'],['adaptation','Adaptation'],['boundary','Where the analogy breaks'],['test','Smallest test'],['learn','What would change my mind']]) parts.push(`**${label}**`,'',content(work.plan[key]),'');
+  parts.push('## Adaptation and test',''); for (const [key,label] of [['mechanism','Mechanism to keep'],['adaptation','Adaptation'],['boundary','Where the analogy breaks'],['test','Smallest test'],['learn','What changes my mind']]) parts.push(`**${label}**`,'',content(work.plan[key]),'');
   if(work.options?.length)parts.push(transfersMarkdown(work));
   return parts.join('\n');
 }

@@ -259,7 +259,7 @@ export function planUnits({items = [], cap} = {}){
     const bad = !r.v && !r.w ? 'value and weeks' : !r.v ? 'value' : 'weeks';
     const typed = [!r.v && !isBlank(r.src.v) ? String(r.src.v).trim() : '', !r.w && !isBlank(r.src.w) ? String(r.src.w).trim() : ''].filter(Boolean);
     warnings.push({kind: 'unreadable', i: r.row, name: r.name, field: bad,
-      text: r.name + ': the ' + bad + (typed.length ? ' cannot be read (' + typed.join('; ') + ').' : bad === 'value and weeks' ? ' are empty.' : ' is empty.').replace('the weeks is', 'the weeks are')});
+      text: typed.length ? r.name + ': Rank cannot read the ' + bad + ' (' + typed.join('; ') + ').' : r.name + ': the ' + bad + (bad === 'value' ? ' is' : ' are') + ' empty.'});
   });
   const symbol = live.map(r => r.v.symbol).find(Boolean) || '£';
   const capOk = Number.isFinite(+cap) && +cap > 0;
@@ -274,18 +274,18 @@ export function planUnits({items = [], cap} = {}){
   live.forEach((r, j) => {
     const rd = readNeeds(r.src.needs, names, r.row);
     rd.unknown.forEach(u => warnings.push({kind: 'unknown-need', i: r.row, name: r.name, text: u.text, reason: u.reason,
-      message: r.name + ': “' + u.text + '” is ignored (' + u.reason + ').'}));
+      message: r.name + ': Rank ignores “' + u.text + '” (' + u.reason + ').'}));
     rd.ambiguous.forEach(a => warnings.push({kind: 'ambiguous-need', i: r.row, name: r.name, text: a.text,
-      message: r.name + ': “' + a.text + '” matches more than one initiative, so it is ignored.'}));
+      message: r.name + ': “' + a.text + '” matches more than one initiative. Rank ignores it.'}));
     rd.idx.forEach(x => {
       if(place.has(x)) directNeeds[j].push(place.get(x));
       else warnings.push({kind: 'need-unreadable', i: r.row, name: r.name, text: names[x],
-        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks, so the need is ignored.'});
+        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks. Rank ignores the need.'});
     });
   });
   const g = graph(m, directNeeds);
   g.groups.forEach(grp => warnings.push({kind: 'cycle', names: grp.map(j => live[j].name),
-    message: 'These need each other, so their needs are ignored: ' + grp.map(j => live[j].name).join(', ') + '.'}));
+    message: 'These initiatives need each other: ' + grp.map(j => live[j].name).join(', ') + '. Rank ignores their needs.'}));
 
   /* central plan */
   const dV = live.map(r => dist(r.v.lo, r.v.hi)), dW = live.map(r => dist(r.w.lo, r.w.hi));
@@ -419,7 +419,7 @@ const range = (a, b, f) => f(a) === f(b) ? 'about ' + f(a) : f(a) + ' to ' + f(b
 
 export function unitsVerdict(r){
   if(!r || !r.readable || !r.plan){
-    return {headline: 'Nothing to plan yet.', fig: '', contested: [], body: ' Give at least one initiative a value a year and weeks of effort.'};
+    return {headline: 'Nothing to plan yet.', fig: '', contested: [], body: ' Enter a value a year and weeks for at least one initiative.'};
   }
   const {plan, rows, cap, symbol, readable} = r, capText = weeksWord(cap);
   const count = plan.count;
@@ -444,11 +444,11 @@ export function unitsVerdict(r){
       const W = members.reduce((a, x) => a + x.weeks, 0), V = members.reduce((a, x) => a + x.value, 0);
       if(V > 0 && (!best || W < best.W - 1e-9)) best = {it, W};
     }
-    parts.push(best ? 'The smallest piece of work worth doing is ' + best.it.name + (best.W > best.it.weeks + 1e-9 ? ' with what it needs' : '') +
-      ', at ' + weeksWord(best.W) + '.' : 'No initiative has a value above zero.');
+    parts.push(best ? 'The smallest work with a value above zero is ' + best.it.name + (best.W > best.it.weeks + 1e-9 ? ' with its needs' : '') +
+      '. It takes ' + weeksWord(best.W) + '.' : 'No initiative has a value above zero.');
     return {headline, fig, contested: [], body: ' ' + parts.join(' ')};
   }
-  if(settled.length) parts.push(joinNames(settled.map(s => s.name)) + (settled.length === 1 ? ' is' : ' are') + ' in on any reading of the ranges.');
+  if(settled.length) parts.push('Settled in the plan: ' + joinNames(settled.map(s => s.name)) + '.');
   if(contested.length){
     /* the contest, stated as a trade: what the best estimates put in the weeks left over, and what else happens */
     const inContest = contested.filter(s => s.inPlan);
@@ -461,32 +461,33 @@ export function unitsVerdict(r){
     const alt = plan.alt;
     if(alt){
       const sameOut = alt.out.length === inContest.length && alt.out.every(n => inContest.some(s => s.name === n)), who = joinNames(alt.in), share = runsShare(alt.share);
-      if(alt.in.length && alt.out.length) parts.push('In ' + share + ' of runs ' + who + (alt.in.length === 1 ? ' goes' : ' go') + ' in instead' + (sameOut ? '' : ' of ' + joinNames(alt.out)) + '.');
-      else if(alt.in.length) parts.push('In ' + share + ' of runs the plan also includes ' + who + '.');
-      else parts.push('In ' + share + ' of runs the plan drops ' + joinNames(alt.out) + '.');
-      if(plan.planShare >= alt.share) parts.push('This exact plan comes up in ' + runsShare(plan.planShare) + ' of runs.');
+      if(alt.in.length && alt.out.length) parts.push(who + (alt.in.length === 1 ? ' replaces ' : ' replace ') + (sameOut ? (alt.out.length === 1 ? 'it' : 'them') : joinNames(alt.out)) + ' in ' + share + ' of runs.');
+      else if(alt.in.length) parts.push('The plan also includes ' + who + ' in ' + share + ' of runs.');
+      else parts.push('The plan drops ' + joinNames(alt.out) + ' in ' + share + ' of runs.');
+      if(plan.planShare >= alt.share) parts.push('This exact plan appears in ' + runsShare(plan.planShare) + ' of runs.');
     }
   }
-  parts.push('The plan is worth ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)) +
-    ' a year and takes ' + range(plan.weeksP5, plan.weeksP95, v => String(Math.round(v))) + ' weeks; it fits in ' + capText +
-    ' in ' + runsShare(plan.fitShare) + ' of runs.');
+  parts.push('Plan value: ' + range(plan.valueP5, plan.valueP95, v => fmtMoney(v, symbol)) + ' a year.',
+    'Plan effort: ' + range(plan.weeksP5, plan.weeksP95, v => String(Math.round(v))) + ' weeks.',
+    'The plan fits in ' + capText + ' in ' + runsShare(plan.fitShare) + ' of runs.');
   if(plan.safer){
     const sf = plan.safer;
-    parts.push('Leaving out ' + sf.name + (sf.also.length ? ', and ' + joinNames(sf.also) + ' with it,' : '') + ' makes it fit in ' + runsShare(sf.fit) + ' of runs and costs about ' + fmtMoney(sf.lost, symbol) + ' a year.');
+    parts.push('If you leave out ' + joinNames([sf.name, ...sf.also]) + ', the plan fits in ' + runsShare(sf.fit) + ' of runs.', 'This costs about ' + fmtMoney(sf.lost, symbol) + ' a year.');
   }
   if(plan.greedy){
     const g = plan.greedy;
-    parts.push('Taking items strictly by value per week would ' + (g.leaveOut.length ? 'leave out ' + joinNames(g.leaveOut) : 'give a different set of items') +
-      (g.unused >= 1 ? ', with ' + weeksWord(g.unused) + ' unused' : '') + '; this plan is worth about ' + fmtMoney(g.gain, symbol) + ' a year more.');
+    parts.push('Choosing items by value per week alone ' + (g.leaveOut.length ? 'leaves out ' + joinNames(g.leaveOut) : 'gives a different set of items') +
+      (g.unused >= 1 ? ' and leaves ' + weeksWord(g.unused) + ' unused' : '') + '.', 'This plan is worth about ' + fmtMoney(g.gain, symbol) + ' a year more.');
   }
   const inPlan = rows.filter(s => s.inPlan), pulled = inPlan.filter(s => s.pulledIn);
   for(const p of pulled){
     const by = inPlan.filter(s => s.i !== p.i && closureHas(rows, s, p.i));
-    if(by.length) parts.push(p.name + ' is in because ' + joinNames(by.map(s => s.name)) + (by.length === 1 ? ' needs' : ' need') + ' it.');
+    if(by.length) parts.push(joinNames(by.map(s => s.name)) + (by.length === 1 ? ' needs ' : ' need ') + p.name + '.');
   }
   if(plan.unused >= 1){
-    const nx = plan.next, left = weeksWord(plan.unused) + (Math.round(plan.unused * 10) / 10 === 1 ? ' is' : ' are') + ' left over';
-    parts.push(nx ? left + '; the next item, ' + nx.name + ', needs ' + (nx.range ? range(nx.range[0], nx.range[1], fmtWeeks) + ' weeks.' : 'about ' + fmtWeeks(nx.weeks) + ' weeks with its needs.') : left + '.');
+    const nx = plan.next;
+    parts.push('Spare capacity: ' + weeksWord(plan.unused) + '.');
+    if(nx) parts.push(nx.range ? 'The next item, ' + nx.name + ', needs ' + range(nx.range[0], nx.range[1], fmtWeeks) + ' weeks.' : 'The next item, ' + nx.name + ', and its needs take about ' + fmtWeeks(nx.weeks) + ' weeks.');
   }
   return {headline, fig, contested, body: ' ' + parts.join(' ')};
 }
@@ -578,8 +579,8 @@ export function parseUnitsPaste(text){
           const refused = WEEK_UNITS_REFUSED.find(u => wu.includes(u));
           if(refused){ unitError = refused; break; }
           daysToWeeks = wu.includes('days') || wu.includes('day');
-          if(vUnit) notes.push('Value read in ' + vUnit.sym + vUnit.suf + ': a bare 200 is stored as ' + (vUnit.sym || '') + '200' + vUnit.suf + '.');
-          if(daysToWeeks) notes.push('Effort converted from days at 5 days a week.');
+          if(vUnit) notes.push('Values are in ' + vUnit.sym + vUnit.suf + ': a bare 200 becomes ' + (vUnit.sym || '') + '200' + vUnit.suf + '.');
+          if(daysToWeeks) notes.push('Days are converted to weeks at 5 days a week.');
         }
         continue;
       }
@@ -616,10 +617,10 @@ export function parseUnitsPaste(text){
    'error' (nothing was imported). `attach` joins a segment to the one before it without a space. */
 export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [], unmatched = [], notes = [], unitError = null, notRows = 0}, limit = 6){
   const more = n => n > limit ? ' and ' + (n - limit) + ' more' : '', clip = t => t.length > 40 ? t.slice(0, 39) + '…' : t;
-  if(unitError) return [{t: 'The weeks column is in ' + (unitError.endsWith('s') ? unitError : unitError + 's') + ', not weeks. Convert it to weeks first, then paste again.', kind: 'error'}];
-  if(missing.length) return [{t: 'The header has no ' + missing.join(' or ') + ' column. Name them Value and Weeks, or paste the rows without a header.', kind: 'error'}];
+  if(unitError) return [{t: 'The weeks column is in ' + (unitError.endsWith('s') ? unitError : unitError + 's') + '. Convert it to weeks, then paste again.', kind: 'error'}];
+  if(missing.length) return [{t: 'The header has no ' + missing.join(' or ') + ' column. Name the columns Value and Weeks, or remove the header.', kind: 'error'}];
   const parts = [];
-  if(!items.length) parts.push({t: 'No rows parsed — expected: name, value, weeks, then what it needs, per line.', kind: 'error'});
+  if(!items.length) parts.push({t: 'No rows found. Each line needs a name, a value, weeks and optional needs.', kind: 'error'});
   else if(fix.length){
     const fields = new Set(fix.map(f => f.field)), what = fields.size > 1 || fields.has('value and weeks') ? 'a value or weeks' : fields.has('value') ? 'a value' : 'weeks';
     parts.push({t: items.length + ' imported', kind: 'info'},
@@ -628,8 +629,8 @@ export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [
   else if(bad.length || ignored.length || unmatched.length || notes.length || notRows) parts.push({t: items.length + ' imported.', kind: 'info'});
   notes.forEach(t => parts.push({t, kind: 'info'}));
   if(ignored.length) parts.push({t: 'Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.', kind: 'info'});
-  if(notRows) parts.push({t: notRows === 1 ? '1 other line was not a table row and was left out.' : notRows + ' other lines were not table rows and were left out.', kind: 'info'});
-  if(bad.length) parts.push({t: 'Skipped: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.', kind: 'attention'});
+  if(notRows) parts.push({t: notRows === 1 ? '1 other line is not a table row. Rank ignores it.' : notRows + ' other lines are not table rows. Rank ignores them.', kind: 'info'});
+  if(bad.length) parts.push({t: 'Skipped lines: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.', kind: 'attention'});
   if(unmatched.length) parts.push({t: 'Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.', kind: 'attention'});
   return parts;
 }

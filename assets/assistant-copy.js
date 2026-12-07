@@ -27,7 +27,7 @@ export function copyBrief(tool){
   const blocked = async () => {
     let brief;
     try{ brief = await text; }
-    catch{ status.textContent = 'Could not load the syntax reference. Check your connection and try again.'; return; }
+    catch{ status.textContent = 'The tool cannot load the syntax reference. Check your connection and try again.'; return; }
     status.textContent = 'Copy blocked. Select the text in the box and copy it.';
     copyDialog({title, label: 'Select and copy this text', text: brief, button});
   };

@@ -20,7 +20,7 @@ for(const id of ids)test(id+' has a bounded native state, portable handoff and d
  for(const [viewName,v]of Object.entries(d.views)){
   const ctx=context(),a=await v.render(s,ctx,projected),b=await v.render(s,ctx,projected);
   assert.deepEqual(a,b,id+' '+viewName+' is deterministic');
-  assert.match(a.summary,/illustrative|synthetic/i);assert.ok(a.summary.length>35);
+  assert.match(a.summary,/illustrative|synthetic|simulat/i);assert.ok(a.summary.length>35);
   for(const rendered of [a,await v.render(s,context(true,800),projected)]){
    const output=rendered.svg||rendered.html;assert.ok(output?.length>100,id+' produces an artefact');
    assert.doesNotMatch(output,/\bNaN\b|undefined|\[object Object\]|<script\b|\son[a-z]+\s*=/i);
@@ -41,7 +41,7 @@ test('rank: a scores link renders the score view, a pounds-and-weeks link render
  assert.match(scores.html,/class="rrow/);assert.doesNotMatch(scores.html,/class="urow/);
  assert.match(plan.html,/class="urow/);assert.doesNotMatch(plan.html,/class="rrow/);
  assert.match(plan.summary,/^4 of 7 are settled for 28 weeks\./);
- assert.match(plan.html,/enabler for Offline reading · in /);
+ assert.match(plan.html,/needed by Offline reading · in /);
  const wide=applyControl(d,s,'capacity',40);assert.equal(wide.u.c,40);assert.equal(s.u.c,28);
  assert.notEqual(d.views.plan.render(wide,context()).summary,plan.summary);
  assert.ok(d.views.plan.controls.includes('capacity'));assert.ok(!d.views.ranking.controls.includes('capacity'));
@@ -67,9 +67,9 @@ test('Premortem output has no dead app controls and imports without changing ass
  for(let i=0;i<s.entries.length;i++)for(const key of ['text','p','impact','status','actions'])assert.deepEqual(imported.entries[i][key],s.entries[i][key]);
  assert.equal(imported.unit,s.unit);assert.equal(imported.phase,'REGISTER');
 });
-test('Gauge discloses synthetic data and question-only handoff',async()=>{
+test('Gauge discloses sample data and question-only handoff',async()=>{
  const d=definitions.gauge,r=await d.views.sample.render(d.initialState,context());
- assert.match(r.svg,/SYNTHETIC SAMPLE/);assert.match(d.fullTool.description,/questions.*Synthetic sample responses/s);
+ assert.match(r.svg,/SAMPLE DATA/);assert.match(d.fullTool.description,/questions.*sample responses/s);
 });
 test('Cycles projection supports an off-thread structured-clone boundary',()=>{
  const d=definitions['energy-cycles'];assert.equal(d.worker,true);const state=structuredClone(d.initialState),p=d.project(state);

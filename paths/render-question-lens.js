@@ -51,9 +51,9 @@ function accessibleHead(overview, decision, impact){
     ? `Selected question ${nameOf(decision)}. Current state: ${decision.currentState?.sentence || 'Unanswered'}. `
     : ''}`;
   const description = prefix + (decision && !questionIsOpen(decision)
-    ? `${question}. This question is not open yet. ${openingConditionCopy(decision.when)}. Answer outcomes are not compared until that prerequisite is satisfied.`
+    ? `${question}. This question is not open yet. ${openingConditionCopy(decision.when)}. The outcomes show after the question opens.`
     : decision
-    ? `${question}. If yes and if no are compared across ${affected} affected ${affected === 1 ? 'work item' : 'work items'}. Other questions are parallel, not sequential.`
+    ? `${question}. If yes and if no are compared across ${affected} affected ${affected === 1 ? 'work item' : 'work items'}. Other questions are parallel, not in sequence.`
     : 'No question is available to compare.');
   return '<title id="paths-question-lens-name">' + esc(title) + '</title>' +
     '<desc id="paths-question-lens-description">' + esc(description) + '</desc>';
@@ -107,7 +107,7 @@ function receipt(decision, x, y, width, C, measure, narrow){
   const state = decision.currentState?.sentence || 'Unanswered';
   const question = decision.question || nameOf(decision);
   let svg = '<g data-kind="question-receipt" data-decision-key="' + esc(decision.key) + '"><title>' +
-    esc(`${nameOf(decision)} — ${state}`) + '</title>';
+    esc(`${nameOf(decision)}: ${state}`) + '</title>';
   if(narrow){
     const inner = width - inset * 2;
     const questionLines = wrapped(question, inner, measure, `700 19px ${SERIF}`);
@@ -191,7 +191,7 @@ function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narr
   y += 24;
   const start = y;
   if(!questions.length){
-    svg += txt(x, y + 20, 'No questions authored yet', 11, C.muted, {weight:600});
+    svg += txt(x, y + 20, 'No questions yet', 11, C.muted, {weight:600});
     return {svg:svg + '</g>', height:48};
   }
   const columns = narrow ? 1 : Math.min(4, questions.length);
@@ -217,7 +217,7 @@ function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narr
       layout.question.currentState?.kind === 'repair' ? C.urgent : selected ? C.accentInk : C.muted;
     svg += '<g data-kind="parallel-question" data-decision-key="' + esc(layout.question.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(layout.question, selected, ctx) + '><title>' +
-      esc(`${nameOf(layout.question)} — ${layout.question.currentState?.sentence || compactState(layout.question)}`) + '</title>' +
+      esc(`${nameOf(layout.question)}: ${layout.question.currentState?.sentence || compactState(layout.question)}`) + '</title>' +
       rect(qx, qy, cardWidth, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1}) + rect(qx, qy, selected ? 4 : 2, height,
         selected ? C.accent : C.border);
@@ -257,12 +257,12 @@ function affectedEntries(impact){
 function branchSentence(entry, direction){
   const projected = entry?.[direction];
   if(projected?.displayState?.sentence) return projected.displayState.sentence;
-  if(projected?.itemState === 'in-plan') return 'Would be in the plan';
-  if(projected?.itemState === 'not-needed') return 'Would not be pursued';
-  if(projected?.itemState === 'limbo') return 'Would be working to an assumption';
-  if(projected?.itemState === 'set-aside') return 'Would be set aside by an assumption';
-  if(projected?.itemState === 'waiting') return 'Would still be waiting';
-  return 'Logic would still need repair';
+  if(projected?.itemState === 'in-plan') return 'In the plan';
+  if(projected?.itemState === 'not-needed') return 'Not pursued';
+  if(projected?.itemState === 'limbo') return 'Working to an assumption';
+  if(projected?.itemState === 'set-aside') return 'Set aside by an assumption';
+  if(projected?.itemState === 'waiting') return 'Still waiting';
+  return 'Logic still needs repair';
 }
 
 function workCardMeasure(entry, direction, width, measure){
@@ -288,7 +288,7 @@ function renderWorkCard(entry, direction, x, y, width, C, measure){
   const inactive = entry?.[direction]?.itemState === 'not-needed' || entry?.[direction]?.itemState === 'set-aside' || state === 'not-pursuing' || state === 'set-aside';
   let svg = '<g data-kind="question-work-card" data-item-identity="' + esc(String(item.identity)) +
     '" data-outcome="' + direction + '" data-current-state="' + esc(state) + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${branchSentence(entry, direction)}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${branchSentence(entry, direction)}`) + '</title>' +
     rect(x, y, width, layout.height, C.surface, {stroke:inactive ? C.muted : C.border, sw:1,
       dash:inactive ? '4 3' : null}) + rect(x, y, 4, layout.height, inactive ? C.muted : C.accent);
   let ty = y + 17;
@@ -323,8 +323,8 @@ function prerequisiteBarrier(decision, x, y, width, C, measure){
   const requirement = openingConditionCopy(decision.when);
   const state = decision.currentState?.kind === 'moot' ? 'NO LONGER APPLIES' : 'NOT OPEN YET';
   const copy = decision.currentState?.kind === 'moot'
-    ? 'This question is not applicable in the current plan, so answer outcomes are not shown.'
-    : 'This question cannot be answered yet. Answer outcomes are shown only after its opening condition is satisfied.';
+    ? 'This question does not apply in the current plan. The outcomes do not show.'
+    : 'This question cannot be answered yet. The outcomes show after the opening condition is met.';
   const requirementLines = wrapped(requirement, width - 32, measure, `700 10px ${SANS}`);
   const copyLines = wrapped(copy, width - 32, measure, `600 10px ${SANS}`);
   const height = 44 + requirementLines.length * 13 + 8 + copyLines.length * 13 + 16;
@@ -341,9 +341,9 @@ function prerequisiteBarrier(decision, x, y, width, C, measure){
 
 function branchQuestionSentence(state){
   if(state?.availability === 'active') return state.effectiveAnswer
-    ? `Would be open with a recorded ${state.effectiveAnswer} answer` : 'Would be open';
-  if(state?.availability === 'moot') return 'Would no longer apply';
-  return 'Would not be open yet';
+    ? `Open, with a recorded ${state.effectiveAnswer} answer` : 'Open';
+  if(state?.availability === 'moot') return 'No longer applies';
+  return 'Not open yet';
 }
 
 function decisionChanges(impact, direction){
@@ -370,7 +370,7 @@ function outcomeSection(impact, direction, x, y, width, C, measure){
   let ty = y + 70;
   if(!entries.length){
     svg += rect(x, ty, width, 58, C.surface, {stroke:C.border, sw:1}) +
-      txt(x + 12, ty + 25, 'No authored work changes under this answer', 10, C.muted, {weight:600});
+      txt(x + 12, ty + 25, 'No work changes under this answer', 10, C.muted, {weight:600});
     ty += 70;
   }else{
     for(const entry of entries){
@@ -384,7 +384,7 @@ function outcomeSection(impact, direction, x, y, width, C, measure){
       txt(x, ty + 10, 'OTHER QUESTIONS', 8, C.muted, {weight:700, tracking:0.7});
     ty += 23;
     for(const change of changes){
-      const lines = wrapped(`${change.question} — ${change.sentence}`, width - 24, measure, `600 9px ${SANS}`);
+      const lines = wrapped(`${change.question}: ${change.sentence}`, width - 24, measure, `600 9px ${SANS}`);
       const requirement = wrapped(change.requirement || '', width - 24, measure, `700 8px ${SANS}`);
       const height = Math.max(44, 20 + lines.length * 12 + requirement.length * 11);
       svg += rect(x, ty, width, height, wash(C.accent, '07'), {stroke:C.border, sw:1});
@@ -410,7 +410,7 @@ function historyBlock(impact, x, y, width, C, measure){
   let ty = y + 24;
   for(const entry of entries){
     const item = entry.item;
-    const label = `${item.title} — ${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`;
+    const label = `${item.title}: ${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`;
     const lines = wrapped(label, width - 24, measure, `600 10px ${SANS}`);
     const condition = wrapped(conditionCopy(item), width - 24, measure, `700 8px ${SANS}`);
     const height = 25 + lines.length * 13 + condition.length * 11;
@@ -435,7 +435,7 @@ function healthMessages(overview, impact){
   };
   for(const warning of overview.modelHealth || []) add(warning.message || warning);
   for(const entry of impact?.repairEvidence || []) add(entry.item
-    ? `${entry.item.title} — ${entry.evidence?.sentence || 'Logic needs repair'}`
+    ? `${entry.item.title}: ${entry.evidence?.sentence || 'Logic needs repair'}`
     : entry.evidence?.sentence);
   return entries;
 }
@@ -444,7 +444,7 @@ function healthBlock(overview, impact, x, y, width, C, measure){
   const messages = healthMessages(overview, impact);
   if(!messages.length) return {svg:'', height:0};
   let svg = '<g data-kind="question-model-health">' +
-    txt(x, y + 10, 'MODEL HEALTH', 9, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'WARNINGS', 9, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 25;
   for(const message of messages){
     const lines = wrapped(message, width - 24, measure, `600 9px ${SANS}`);
@@ -460,8 +460,8 @@ function healthBlock(overview, impact, x, y, width, C, measure){
 
 function emptyState(x, y, width, C){
   return '<g data-kind="question-lens-empty">' + rect(x, y, width, 82, C.surface, {stroke:C.border, sw:1}) +
-    txt(x + 16, y + 31, 'No questions authored yet', 14, C.ink, {weight:700}) +
-    txt(x + 16, y + 54, 'Add a decision to compare what changes under each answer.', 10, C.muted,
+    txt(x + 16, y + 31, 'No questions yet', 14, C.ink, {weight:700}) +
+    txt(x + 16, y + 54, 'Add a decision to compare the answers.', 10, C.muted,
       {weight:600}) + '</g>';
 }
 

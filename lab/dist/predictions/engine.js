@@ -4,7 +4,7 @@ export function create(){return{common:Array(COUNT).fill(true),reaction:.35,nois
 export function validate(s){
   if(!Array.isArray(s.common)||s.common.length!==COUNT||s.common.some(v=>typeof v!=='boolean'))throw Error('Choose a signal for every participant.');
   for(const[key,a,b]of[['reaction',.05,1],['noise',0,20],['seed',1,9999],['sensitivity',.1,3],['diversity',0,30],['impact',0,50],['initial',0,100]])if(!Number.isFinite(s[key])||s[key]<a||s[key]>b)throw Error(`Invalid ${key}.`);
-  if(!Number.isInteger(s.seed))throw Error('Choose a whole-number noise sample.');
+  if(!Number.isInteger(s.seed))throw Error('Choose a whole-number random sample.');
   if(!['steady','wave','shift'].includes(s.scenario))throw Error('Unknown underlying pattern.');
   return s;
 }

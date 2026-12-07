@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roadmap as code</title>
-<meta name="description" content="Write your roadmap as plain text; get a deck-ready now/next/later graphic with change tracking and SVG/PNG export.">
+<title>Roadmap</title>
+<meta name="description" content="Write the roadmap as plain text. The tool draws a now/next/later chart, tracks changes and exports SVG or PNG.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -48,7 +48,6 @@
 <!-- identity:header:end -->
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"><span class="num"><span class="kw">Instrument </span>01</span> — The plan as an artefact</p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Roadmap</h1>
@@ -66,7 +65,7 @@
           <button type="button" data-act="item" data-item="import-markdown" disabled>Import markdown</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
-          <a href="/backup/" data-act="backup">Backup &amp; restore</a>
+          <a href="/backup/" data-act="backup">Backup and restore</a>
         </div>
       </details>
       <button type="button" data-act="share" class="tool-share" disabled>Share</button>
@@ -81,7 +80,7 @@
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
       <div class="importbox" id="importbox">
-        <p class="hint">Paste a status note, a tracker export or rows from a spreadsheet. Headings become columns; bullets, task lists and table rows become cards. Tables can name the item, a lane (Team, Component), an owner (Assignee, Owner), a tracker key (Key), a status, a period (Quarter, Sprint, Due), what it depends on (Depends on, Blocked by) and a fixed date (Deadline, Fixed date). Replaces the editor.</p>
+        <p class="hint">Paste a status note, a tracker export or spreadsheet rows. Headings become columns. Bullets, task lists and table rows become cards. A table can have columns for the item, lane (Team, Component), owner (Assignee, Owner) and tracker key (Key). It can also have columns for status, period (Quarter, Sprint, Due), dependency (Depends on, Blocked by) and fixed date (Deadline, Fixed date). The import replaces the editor.</p>
         <textarea id="importarea" spellcheck="false"></textarea>
         <div style="margin-top:8px"><button class="btn" id="importgo" data-capability="imports.markdown">Convert</button></div>
       </div>
@@ -92,70 +91,70 @@
         <h4>Config</h4>
         <dl>
           <dt><code data-try="">title: Trading roadmap</code></dt>
-          <dd>title (optional; <code>date:</code> overrides today's date, <code>date: off</code> hides it)</dd>
+          <dd>The title. It is optional. <code>date:</code> replaces today's date. <code>date: off</code> hides the date.</dd>
           <dt><code data-try="">basis: paths &quot;Growth decisions&quot;; answered pricing=yes@2026-08-03; assumed groups=no@2026-08-12</code></dt>
-          <dd>the exact Paths world this delivery projection is based on. <code>answered</code> records written answers; <code>assumed</code> records choices accepted only for planning. Omit this on an ordinary roadmap</dd>
+          <dd>The Paths world that this delivery projection uses. <code>answered</code> records written answers. <code>assumed</code> records choices that are accepted for planning only. Omit it on an ordinary roadmap.</dd>
           <dt><code data-try="">horizons: Q3, Q4, 2027</code></dt>
-          <dd>rename the columns (2–8; default Now, Next, Later)</dd>
+          <dd>Names the columns. Use 2 to 8 names. The default is Now, Next, Later.</dd>
           <dt><code data-try="">horizons: quarterly from Q3 2026 x4</code></dt>
-          <dd>generate quarter columns (also <code>monthly from Aug 2026 x6</code>)</dd>
+          <dd>Makes quarter columns. Month columns also work: <code>monthly from Aug 2026 x6</code>.</dd>
           <dt><code data-try="">horizons: quarterly from Q1 2027 x4, Later</code></dt>
-          <dd>the same, then one or two undated columns for work with no date (also <code>then Later</code>, <code>+ Later</code>). Fixed dates and spans use only the dated columns; the Time grid draws the undated ones after a break</dd>
+          <dd>The same, then one or two undated columns for work with no date. <code>then Later</code> and <code>+ Later</code> also work. Fixed dates and spans use only the dated columns. The Time grid draws the undated columns after a break.</dd>
           <dt><code data-try="">links: https://tracker.example.com/browse/</code></dt>
-          <dd>where tracker keys lead: the key is added on the end, or put in place of <code>{key}</code>. An item's own <code>-&gt; url</code> wins</dd>
+          <dd>The tracker address for keys. The tool adds the key at the end, or in place of <code>{key}</code>. The <code>-&gt; url</code> of an item has priority.</dd>
           <dt><code>wip: 8</code> / <code>wip: off</code></dt>
-          <dd>overload warning threshold for each horizon (default 6)</dd>
+          <dd>Sets the overload warning limit for each horizon. The default is 6. <code>off</code> removes the warning.</dd>
           <dt><code data-try="">fade: off</code></dt>
-          <dd>accepted for older documents; Chapter keeps text at full contrast</dd>
+          <dd>Accepted in older documents. It has no effect. Text always has full contrast.</dd>
           <dt><code data-try="">palette: ember</code></dt>
-          <dd>diagram scheme — accent, background wash, card tint: <code>ocean</code> (default) · <code>slate</code> · <code>ember</code> · <code>plum</code></dd>
+          <dd>The colour scheme: accent, background and card tint. Values: <code>ocean</code> (default), <code>slate</code>, <code>ember</code>, <code>plum</code>.</dd>
           <dt><code data-try="">font: DM Sans</code></dt>
-          <dd>typography for the artifact and exports: <code>Chapter</code> (editorial headings) or <code>DM Sans</code> throughout. Fonts load locally.</dd>
+          <dd>The typeface for the chart and exports. <code>Chapter</code> has editorial headings. <code>DM Sans</code> is used for all text. Fonts load locally.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>any hex; derives a matching scheme (overrides palette)</dd>
+          <dd>Any hex colour. The tool makes a matching scheme. It replaces <code>palette:</code>.</dd>
           <dt><code data-try="">style: focus</code></dt>
-          <dd>the view picker edits this same setting; it controls the interactive view and every export — <code>board</code> (Horizons) · <code>focus</code> (Spotlight) · <code>register</code> (Register) · <code>grid</code> (Time grid)</dd>
+          <dd>Sets the view and every export. The view picker changes this setting. Values: <code>board</code> (Horizons), <code>focus</code> (Spotlight), <code>register</code> (Register), <code>grid</code> (Time grid).</dd>
           <dt><code data-try="">group: outcome</code></dt>
-          <dd>regroup the register by consequence — either way, only if a bet pays off, only if it doesn't. The By&nbsp;lane / By&nbsp;outcome control above a register writes this for you; omit the key for the usual lane order</dd>
+          <dd>Groups the register by outcome: either way, only if a bet pays off, only if it does not. The By&nbsp;lane and By&nbsp;outcome controls write this key. Omit the key for lane order.</dd>
           <dt><code data-try="">group: status</code></dt>
-          <dd>regroup the register by what needs attention: blocked, at risk, in progress, not started, done. The <em>By&nbsp;status</em> control writes it</dd>
+          <dd>Groups the register by status: blocked, at risk, in progress, not started, done. The <em>By&nbsp;status</em> control writes this key.</dd>
           <dt><code data-try="">group: owner</code></dt>
-          <dd>one register section per owner, in the order they first appear, then No owner. The <em>By&nbsp;owner</em> control (shown once someone owns something) writes it</dd>
+          <dd>Makes one register section for each owner, in order of first appearance, then No owner. The <em>By&nbsp;owner</em> control writes this key. It shows when an item has an owner.</dd>
           <dt><code data-try="">headline: We are betting on retention</code></dt>
-          <dd>the standfirst under the title — yours to write, never generated (also the field above the preview). It appears on <strong>every</strong> export</dd>
+          <dd>The line under the title. You write it. The tool never writes it. The field above the preview sets the same line. It appears on <strong>every</strong> export.</dd>
           <dt><code data-try="">story: We chose depth over breadth</code></dt>
-          <dd>one line on <em>why</em> the plan changed — shown on every view and export while a snapshot comparison is active</dd>
+          <dd>One line that says <em>why</em> the plan changed. It shows on every view and export while a snapshot comparison is active.</dd>
           <dt><code data-try="">focus: NEXT</code></dt>
-          <dd>which horizon the <code>focus</code> view heroes (defaults to the first with items)</dd>
+          <dd>The horizon that the <code>focus</code> view shows large. The default is the first horizon with items.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>carry no verdict at all. Any other text becomes <em>your</em> line in its place — omit the key and the tool shows its diagnosis while you edit</dd>
+          <dd>Hides the verdict. Any other text replaces the verdict with <em>your</em> line. Without the key, the tool shows its own verdict while you edit.</dd>
         </dl>
         <h4>Items</h4>
         <dl>
           <dt><code data-try="">Core: Sync engine rewrite x3</code></dt>
-          <dd>a duration — the item runs 3 columns from its section (time axis only). Drag its edges to change start or end, its middle to move it whole</dd>
+          <dd>A duration. The item runs for 3 columns from its section. Use it with a time axis only. Drag an edge to change the start or the end. Drag the middle to move the whole item.</dd>
           <dt><code>NOW</code> / <code>NEXT</code> / <code>LATER</code></dt>
-          <dd>start a column section (a horizon name on its own line)</dd>
+          <dd>Starts a column section. Write the horizon name on its own line.</dd>
           <dt><code data-try="">Trading: Auto-bidder v2</code></dt>
-          <dd>item in the <em>Trading</em> swimlane</dd>
+          <dd>An item in the <em>Trading</em> lane.</dd>
           <dt><code data-try="">Auto-bidder v2</code></dt>
-          <dd>item with no lane</dd>
+          <dd>An item with no lane.</dd>
           <dt><code data-try="">[done] [doing] [risk] [blocked]</code></dt>
-          <dd>status tag, anywhere in the item. The words people type work too: <code>[in progress]</code>, <code>[at risk]</code>, <code>[complete]</code>. <code>[on track]</code>, <code>[not started]</code> and <code>[todo]</code> mean no status</dd>
+          <dd>A status tag. Put it anywhere in the item. Other words also work: <code>[in progress]</code>, <code>[at risk]</code>, <code>[complete]</code>. <code>[on track]</code>, <code>[not started]</code> and <code>[todo]</code> mean no status.</dd>
           <dt><code data-try="">Growth: Referral loop [bet: referrals]</code></dt>
-          <dd>declare the item a <em>bet</em> — a fork the plan turns on. Click its capsule (or use the card menu) to preview each world; when reality answers, resolve it in the text: <code>[bet: referrals won]</code> / <code>[bet: referrals lost]</code></dd>
+          <dd>Marks the item as a <em>bet</em>: a fork that the plan depends on. Click its capsule, or use the card menu, to see each world. When the result is known, write it in the text: <code>[bet: referrals won]</code> or <code>[bet: referrals lost]</code>.</dd>
           <dt><code data-try="">Personalisation [if referrals]</code></dt>
-          <dd>happens only if the bet pays off; <code>[unless referrals]</code> marks the fallback if it doesn't. Conditional items retain their condition while the fork is open; work no longer needed stays visible with a struck-through title when it closes. When the fork can move without losing meaning, the conditional-work summary can start an incomplete <a href="/paths/">Paths</a> decision plan for you to finish</dd>
+          <dd>The item happens only if the bet pays off. <code>[unless referrals]</code> marks the fallback if the bet does not pay off. A conditional item keeps its condition while the fork is open. When the fork closes, work that is not needed stays visible with a struck-through title. If the fork can move and the plan keeps its meaning, the conditional-work summary can start an incomplete <a href="/paths/">Paths</a> decision plan for you to finish.</dd>
           <dt><code data-try="">Offline downloads [needs: Sync engine rewrite]</code></dt>
-          <dd>depends on another item, by its title (repeat the tag for several). The card says what it needs, the other card says how many wait on it, and a need that is at risk or blocked shows its status. The Needs… card menu writes it for you</dd>
+          <dd>The item depends on another item. Use the title of the other item. Repeat the tag for more than one.<br>The card shows what it needs. The other card shows how many items wait on it. A need that is at risk or blocked shows its status. The Needs… card menu writes the tag.</dd>
           <dt><code data-try="">Offline downloads [key: LAN-114] [owner: Sam]</code></dt>
-          <dd>a tracker key (one word) and an owner (free text), shown as a quiet line under the title. The key links through <code>links:</code>, and <code>[needs: LAN-114]</code> can name the item by it. The Owner… and Key… card menu rows write them</dd>
+          <dd>A tracker key (one word) and an owner (free text). Both show as a small line under the title. The key links through <code>links:</code>. <code>[needs: LAN-114]</code> can name the item by its key. The Owner… and Key… card menu rows write them.</dd>
           <dt><code data-try="">Data export [fixed: 2027-11-30]</code></dt>
-          <dd>a date that will not move. Also <code>30 Nov 2027</code> or <code>Nov 2027</code>. Shown as a semibold line; the plan warns if the item's columns run past it, and the verdict says so</dd>
+          <dd>A date that does not move. You can also write <code>30 Nov 2027</code> or <code>Nov 2027</code>. It shows as a bold line. The plan warns when the columns of the item run past the date. The verdict also says so.</dd>
           <dt><code data-try="">… -- note text</code></dt>
-          <dd>optional subtitle or commentary beneath the title; wraps and continues across slides when needed</dd>
+          <dd>An optional note under the title. A long note continues across slides.</dd>
           <dt><code data-try="">… -&gt; https://jira/PROJ-42</code></dt>
-          <dd>makes the card title a link. In the live view a link underlines on hover and keyboard focus; exports leave it plain</dd>
+          <dd>Makes the card title a link. In the live view the link has an underline on hover and on keyboard focus. Exports show the title as plain text.</dd>
           <dt><code data-try="">// comment</code></dt>
           <dd>ignored</dd>
         </dl>
@@ -201,9 +200,9 @@
       </div>
       <p class="fit-note" id="fitnote" role="status" hidden></p>
       <p id="fontstatus" role="status" hidden><span id="fontmessage">Loading roadmap typography…</span> <button class="btn" id="retryfonts" type="button">Retry fonts</button></p>
-      <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing — or load an example.</p></div>
+      <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
       <div class="vwrap" data-edit="verdictedit" data-line="-1" data-raw="">
-      <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Verdict — edit, copy, or switch it off"></div>
+      <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Edit, copy or turn off the verdict"></div>
       </div>
       <div class="whatif-chip" id="whatifchip" role="status" hidden></div>
       <aside class="conditionality-health" id="conditionality" aria-labelledby="conditionalitylabel" hidden>
@@ -219,8 +218,8 @@
         <div class="actions">
           <label class="method" for="headline" id="hdllbl">Headline:</label>
           <input class="ctl hdl" id="headline" type="text" autocomplete="off" spellcheck="true"
-                 placeholder="Your call, not the tool's — appears on every export"
-                 aria-label="Headline (writes the headline: line, and appears on every export)">
+                 placeholder="Appears on every export"
+                 aria-label="Headline. Writes the headline: line.">
         </div>
         <div class="actions">
           <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
@@ -250,16 +249,23 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>Why text?</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>A roadmap is a text file wearing a diagram. Write yours as plain text on the left; get a clean, deck-ready now/next/later graphic on the right. Change the text, the picture follows — no more nudging boxes in slides.</p>
-    <p><strong>Delivery roadmap · committed work.</strong> Use Roadmap for work you are prepared to carry. If an open question can stop, pivot or expand investment, design the decision plan in <a href="/paths/">Paths</a> first.</p>
-    <p>Roadmaps decay because updating them is friction: the truth changes in minutes, but the diagram lives in a slide nobody wants to reflow. Making the source plain text removes the friction — an update is one line, the layout is the tool's problem, and the diagram is always regenerable. Text also diffs: paste versions into git or a doc and you can see exactly what moved between planning cycles, which slides will never tell you.</p>
-    <p>The default now/next/later form (over date-based Gantt) is deliberate: dates on a roadmap read as commitments and get negotiated; horizons communicate sequence and intent while staying honest about uncertainty. See <a href="https://www.prodpad.com/blog/invented-now-next-later-roadmap/" target="_blank" rel="noopener">Janna Bastow on inventing now/next/later</a>, and her <a href="https://www.prodpad.com/blog/timeline-roadmap-issues/" target="_blank" rel="noopener">case against timeline roadmaps</a>. If your organisation plans in calendar time anyway, generate month or quarter columns (<code>horizons: quarterly from Q3 2026 x4</code>).</p>
-    <p>The snapshot/compare feature exists because the most useful roadmap artefact isn't the roadmap — it's <em>what changed since last time</em>. Snapshot before each planning cycle; the comparison renders new, moved, and dropped items as an exportable slide.</p>
-    <p>Exports leave at 16:9, because a roadmap's destination is almost always a deck: pick a structure with <code>style:</code> (columns, a hero for the current horizon, a formal register, or the chart itself), and colour still comes from <code>palette:</code>/<code>accent:</code> — a style owns structure, never colour. The headline under the title is the one thing the tool won't write for you. It could: the model knows which horizon is overloaded and what's at risk. But a headline is a claim you're making to a room, and a tool that drafts it for you has put words in your mouth — so <code>headline:</code> stays blank until you write it, and the deck simply omits it if you don't. The tool still tells <em>you</em> when Now is overloaded; it just says it in the editor, where an argument belongs, rather than on your slide.</p>
-    <p>The four Chapter layouts share typography and colour settings. Horizons arranges work by sequence; Spotlight gives one horizon a dominant reading surface; Register is an accountable review table; Time grid shows occupancy and overlap. Each is editable in place. On a phone each view keeps its purpose: Time grid stacks time, Horizons moves one horizon at a time, Spotlight becomes a vertical lens, and Register becomes a review log.</p>
-    <p>A span (<code>x3</code>) means an item runs for that many columns straight — full occupancy, not a landing-date guess. That distinction is deliberate: honest uncertainty about <em>when</em> something lands is what <a href="/timeline/">Timeline</a> is for, with its own P50/P90 language; a span here says the opposite, that the work is committed and running for its whole length. Drag its edges to change how long it runs, or its middle to move it without changing the length. A span can also leave an item active in a column it was never written under, so the WIP guardrail now counts everything active in a column, not just what starts there — a crunch two quarters out, invisible before, now warns.</p>
+    <p>Write the roadmap as plain text on the left. The tool draws a now/next/later chart on the right. When you change the text, the chart changes.</p>
+    <p>Roadmap is for committed work. Use it for work you are prepared to carry. The first horizon is the commitment. Items in later horizons are shaped: the plan describes them, but does not commit to them. If an open question can stop, pivot or expand investment, design the decision plan in <a href="/paths/">Paths</a> first.</p>
+    <p>A roadmap goes out of date when changes are hard to make. With plain text, a change is one line and the tool does the layout. Text also compares well. Paste two versions into git or a document to see what moved between planning cycles.</p>
+    <p>The default form is now/next/later, not a date-based Gantt chart. People read dates on a roadmap as commitments, and they negotiate them. Horizons show sequence and intent, and they show the uncertainty. If your organisation plans in calendar time, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
+    <p>A snapshot saves the roadmap before a planning cycle. A comparison shows new, moved and dropped items, and exports as a slide. The most useful record is what changed since the last cycle.</p>
+    <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
+    <p>The four layouts share typography and colour settings. Horizons arranges work by sequence. Spotlight shows one horizon large. Register is a review table. Time grid shows occupancy and overlap.</p>
+    <p>You can edit each view in place. On a phone, Time grid stacks the time and Horizons shows one horizon at a time. Spotlight is a vertical view. Register is a review log.</p>
+    <p>A span (<code>x3</code>) means an item runs for that many columns without a break. It is full occupancy, not an estimate of a landing date. <a href="/timeline/">Timeline</a> shows when work lands, as P50 and P90 ranges. A span says the work is committed for its whole length.</p>
+    <p>Drag an edge to change the length. Drag the middle to move the item without a change in length. A span can keep an item active in a column that the item is not written under. The WIP warning counts every item that is active in a column, not only the items that start there. A column that is over its WIP limit two quarters ahead now causes a warning.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Janna Bastow, <a href="https://www.prodpad.com/blog/invented-now-next-later-roadmap/" target="_blank" rel="noopener">Inventing now/next/later</a></li>
+      <li>Janna Bastow, <a href="https://www.prodpad.com/blog/timeline-roadmap-issues/" target="_blank" rel="noopener">The case against timeline roadmaps</a></li>
+    </ul>
     </div>
   </section>
 </div>
@@ -276,7 +282,7 @@
   <label class="chapter-setting">Include <select id="exportdetail" class="ctl"><option value="complete">Titles and commentary</option><option value="titles">Titles only</option></select></label>
   <p class="slide-set-copy" id="slidecopy">Every horizon and item is included.</p>
   <p class="slide-set-copy" id="slidestatus" role="status" aria-live="polite" hidden></p>
-  <p id="slideerror" role="alert" hidden>This plan cannot fit readable slides yet. Shorten the headline or story, or move supporting detail into item commentary, which can continue across slides. You can still download the full SVG from Export +.</p>
+  <p id="slideerror" role="alert" hidden>The plan does not fit readable slides. Shorten the headline or story, or move detail into item notes, which continue across slides. You can still download the full SVG from Export.</p>
   <div class="slide-set-art" id="slidecanvas" aria-live="polite" aria-atomic="true"></div>
   <div class="slide-set-actions">
     <button class="btn" id="slideprev" type="button">Previous</button>
@@ -291,7 +297,7 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup &amp; restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
 </body>
 </html>

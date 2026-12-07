@@ -17,9 +17,9 @@ test('well-formed svg, no NaN, verdict present', () => {
   const svg = render(m, evaluate(m), ctx());
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
   assert.ok(!svg.includes('NaN'));
-  assert.ok(svg.includes('VERDICT'));                 // 6b kicker, literal uppercase
+  assert.ok(!svg.includes('VERDICT'));                // the page shows no label above the verdict, so neither does the export
   assert.ok(svg.includes('Choose Bid'));              // the recommended option leads the display line
-  assert.ok(svg.includes('% of simulations'));
+  assert.ok(svg.includes('% of runs'));
 });
 
 /* ---- Swiss 6b: the display verdict + its one key figure ---- */
@@ -28,7 +28,7 @@ test('treeVerdictParts: the line names the recommended option and ends with its 
   const m = parse(BID);
   const {line, fig} = treeVerdictParts(m, evaluate(m));
   assert.match(fig, /^£[\d.]+[kM]?$/, 'figure is the EV money string, got ' + fig);
-  assert.equal(line, 'Choose Bid — expected value ' + fig);
+  assert.equal(line, 'Choose Bid: expected value ' + fig);
   assert.ok(line.endsWith(fig), 'the figure is the last token — a wrap can never split it');
   assert.equal(line.indexOf(fig), line.lastIndexOf(fig), 'the figure appears exactly once');
 });
@@ -80,7 +80,7 @@ test('money formatting: currency symbol, minus before symbol', () => {
 test('flip section renders', () => {
   const m = parse('Root\n  Bid: -150k\n    Outcome\n      Win (p=0.6): 2M\n      Lose (p=rest): 0\n  No bid: 0');
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(svg.includes('WHAT WOULD FLIP THIS'));
+  assert.ok(svg.includes('FLIP POINTS'));
   assert.ok(svg.includes('flips if p(Win) &lt; 0.08') || svg.includes('flips if p(Win) &lt; 0.07'));
 });
 
@@ -97,7 +97,7 @@ test('slide mode scales wider; chance-only tree has no verdict', () => {
   assert.ok(wOf(render(m, r, ctx({slide: true}))) > wOf(render(m, r, ctx())));
   const chanceOnly = parse('Weather\n  Sunny (p=0.7): 10\n  Rain (p=rest): -5');
   const svg2 = render(chanceOnly, evaluate(chanceOnly), ctx());
-  assert.ok(!svg2.includes('VERDICT'));
+  assert.ok(!svg2.includes('class="vfig"'), 'a tree with only a chance root has no verdict band');
 });
 
 test('edit-in-place targets: tspans carry kind, line and raw source', () => {
@@ -189,12 +189,12 @@ test('B2: golden-safety — none of the edit-only marks appear when edit is fals
 });
 
 /* ---------- `verdict:` on the artefact (2026-07-31) ---------- */
-test('verdict: off drops the whole band — kicker, line and the tool\'s evidence sentence', () => {
+test('verdict: off drops the whole band — line and the tool\'s evidence sentence', () => {
   const m = parse('verdict: off\n' + BID);
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(!svg.includes('VERDICT'));
+  assert.ok(!svg.includes('class="vfig"'));
   assert.ok(!svg.includes('Choose Bid'));
-  assert.ok(!svg.includes('% of simulations'));       // the muted evidence goes with its line
+  assert.ok(!svg.includes('% of runs'));       // the muted evidence goes with its line
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
   assert.ok(!svg.includes('NaN'));
 });
@@ -202,10 +202,10 @@ test('verdict: off drops the whole band — kicker, line and the tool\'s evidenc
 test('verdict: <text> replaces the line AND the tool\'s evidence — a claim of yours is not propped up by a sentence of ours', () => {
   const m = parse('verdict: We bid, and we bid high\n' + BID);
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(svg.includes('VERDICT'));                 // the anatomy stays
+  assert.ok(!svg.includes('VERDICT'));
   assert.ok(svg.includes('We bid, and we bid high'));
   assert.ok(!svg.includes('Choose Bid'));
-  assert.ok(!svg.includes('% of simulations'));
+  assert.ok(!svg.includes('% of runs'));
 });
 
 test('verdict: an authored line still carries ONE brand figure, derived from its own text', () => {
@@ -316,13 +316,13 @@ test('Decision comparison is truthfully partial when fixed-canvas capacity is ex
   assert.ok(slide.includes('PARTIAL ROOT COMPARISON'));
   assert.ok(slide.includes('OF 17 OPTIONS'));
   assert.ok(slide.includes('Option 17') && slide.includes('RECOMMENDED'));
-  assert.ok(slide.includes('Native SVG contains all options and branches'));
+  assert.ok(slide.includes('The SVG export has all options and branches'));
 });
 
 test('Decision comparison qualifies its closest flip against the authored range', () => {
   const m=parse(BID),slide=render(m,evaluate(m),ctx({intent:'presentation'}));
   assert.ok(slide.includes('CLOSEST DECISION FLIP'));
-  assert.ok(slide.includes('OUTSIDE AUTHORED 90% RANGE'));
+  assert.ok(slide.includes('OUTSIDE THE 90% RANGE'));
   assert.ok(slide.includes('Win'));
 });
 
@@ -330,8 +330,8 @@ test('Decision comparison preserves the midpoint/Monte Carlo honesty seam', () =
   const m=parse('Root\n  Risky\n    Big (p=0.5): 10M to 40M\n    Bust (p=rest): -5M\n  Safe: 9M');
   const slide=render(m,evaluate(m),ctx({intent:'presentation'}));
   assert.ok(slide.includes('MIDPOINT SENSITIVITY'));
-  assert.ok(slide.includes('On midpoints, Risky edges ahead'));
-  assert.ok(slide.includes('Across full ranges, Monte Carlo recommends Safe'));
+  assert.ok(slide.includes('With midpoint values, Risky is ahead'));
+  assert.ok(slide.includes('Across the full ranges, the model recommends Safe'));
   assert.ok(!slide.includes('CLOSEST DECISION FLIP'));
 });
 
@@ -339,8 +339,8 @@ test('long authored verdict stays bounded and declares its slide truncation', ()
   const verdict='A deliberately overlong authored conclusion '.repeat(70)+'ends here';
   const m=parse('verdict: '+verdict+'\nRoot\n  A: 10\n  B: 5');
   const slide=render(m,evaluate(m),ctx({intent:'presentation'}));
-  assert.ok(slide.includes('VERDICT ABBREVIATED FOR SLIDE'));
-  assert.ok(slide.includes('Native SVG keeps the full authored verdict'));
+  assert.ok(slide.includes('VERDICT SHORTENED'));
+  assert.ok(slide.includes('The SVG export keeps the full verdict'));
   const ys=[...slide.matchAll(/\sy="(-?[\d.]+)"/g)].map(match=>+match[1]);
   assert.ok(ys.length && Math.min(...ys)>=0 && Math.max(...ys)<=1080,
     'all authored-verdict composition remains on the 1080 canvas');
@@ -351,7 +351,7 @@ test('long option titles are visibly abbreviated and cards preserve metric/prove
   const long='An exceptionally long option title whose important distinguishing suffix is ALPHA '.repeat(12);
   const m=parse('Root\n  '+long+': 10\n  Brief: 5'),slide=render(m,evaluate(m),ctx({intent:'presentation'}));
   assert.ok(slide.includes('…'));
-  assert.ok(slide.includes('OPTION TITLES ABBREVIATED'));
+  assert.ok(slide.includes('OPTION TITLES SHORTENED'));
   const cards=[...slide.matchAll(/data-comparison-option="[^"]+"><rect[^>]*height="([\d.]+)"/g)].map(match=>+match[1]);
   assert.deepEqual(cards.length,2);
   assert.ok(cards.every(height=>height>=136));
@@ -360,11 +360,11 @@ test('long option titles are visibly abbreviated and cards preserve metric/prove
   }
 });
 
-test('chance-only and leaf Copy PNGs give an explicit Native SVG fallback', () => {
+test('chance-only and leaf Copy PNGs give an explicit SVG export fallback', () => {
   for(const source of ['Weather\n  Sun (p=0.5): 10\n  Rain (p=rest): 0','Single: 10']){
     const m=parse(source),slide=render(m,evaluate(m),ctx({intent:'presentation'}));
     assert.ok(slide.includes('NO ROOT DECISION TO COMPARE'));
-    assert.ok(slide.includes('Use Native SVG for the complete model'));
+    assert.ok(slide.includes('Use the SVG export for the full model'));
     assert.ok(!slide.includes('COMPLETE ROOT COMPARISON · 0 OF 0 OPTIONS'));
   }
 });
@@ -373,7 +373,7 @@ test('one-option root is not misrepresented as a comparison', () => {
   const m=parse('Root\n  Only option: 10'),slide=render(m,evaluate(m),ctx({intent:'presentation'}));
   assert.ok(slide.includes('NO ROOT DECISION TO COMPARE'));
   assert.ok(slide.includes('only one root option'));
-  assert.ok(slide.includes('there is no alternative to compare'));
+  assert.ok(slide.includes('There is no alternative to compare'));
   assert.ok(!slide.includes('COMPLETE ROOT COMPARISON · 1 OF 1 OPTIONS'));
 });
 
@@ -382,7 +382,7 @@ test('long sensitivity labels stay in separate bounded columns and disclose abbr
   const safe='Safe option with a very long distinguishing label '.repeat(7)+'SAFE-END';
   const m=parse('Root\n  '+risky+'\n    Big (p=0.5): 10M to 40M\n    Bust (p=rest): -5M\n  '+safe+': 9M');
   const slide=render(m,evaluate(m),ctx({intent:'presentation'}));
-  assert.ok(slide.includes('SENSITIVITY LABELS ABBREVIATED'));
+  assert.ok(slide.includes('SENSITIVITY LABELS SHORTENED'));
   const ribbons=[...slide.matchAll(/data-sensitivity-column="(left|right)"[^>]*>[\s\S]*?<text[^>]*x="([\d.]+)"[^>]*>([^<]+)<\/text>/g)];
   assert.equal(ribbons.length,2);
   assert.ok(ribbons.every(match=>match[3].includes('…')),'both long labels visibly abbreviate');
@@ -395,5 +395,5 @@ test('probability labels round for reading while edit targets retain the exact s
   const svg=render(m,evaluate(m),ctx({edit:true}));
   assert.match(svg,/>p=0\.632</);
   assert.match(svg,/data-raw="0\.631578947368421"/);
-  assert.match(svg,/not the probability of a/);
+  assert.match(svg,/does not give the probability of/);
 });

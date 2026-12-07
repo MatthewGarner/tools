@@ -33,7 +33,7 @@ export async function checkAssistantBrief(page, {tap = false} = {}){
   await page.evaluate(() => { window.pasted = null; });
   await page.route('**/DSL.md', route => route.abort());
   await press(await open());
-  await page.waitForFunction(() => document.querySelector('[data-tool-header] [role=status]').textContent.includes('Could not load the syntax reference'));
+  await page.waitForFunction(() => document.querySelector('[data-tool-header] [role=status]').textContent.includes('The tool cannot load the syntax reference'));
   assert.equal(await page.evaluate(() => window.pasted), null, 'nothing is copied when the reference is missing');
   await page.unroute('**/DSL.md');
 

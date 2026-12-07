@@ -19,7 +19,7 @@ import {mountMotion} from '../../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../../assets/schedule.js';
 import {trapPopoverFocus} from '../../assets/popover-focus.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {createPointerDrag, calloutPosition} from './interactions.js';
 
 if (typeof document !== 'undefined') boot();
@@ -251,7 +251,7 @@ async function boot(){
     if(gen.storage){
       const note = document.createElement('div');
       note.className = 'mo-callout-note';
-      note.textContent = 'Charging cost (what it paid to fill ÷ round-trip efficiency) — dispatched before gas; the shaded rent is the arbitrage spread it earns, not a fuel margin.';
+      note.textContent = 'The offer is the charging cost: the price paid to fill ÷ round-trip efficiency. The model dispatches the plant before gas. The shaded rent is the arbitrage spread, not a fuel margin.';
       pop.appendChild(note);
     }
 
@@ -412,17 +412,8 @@ async function boot(){
     syncChips();
     const v = buildVerdictParts(result, cs);
     paintVerdict($('verdict'), v.line, v.fig);
-    /* metrics: the world being stacked, then the three inputs that decide who is
-       marginal — how many plants are in the stack, the demand crossing it, and
-       the fuel/carbon prices that set the staircase. All from the dispatch. */
-    const imp = cs.generators.find(g => g.family === 'imports');
-    const importsEdited = () => Array.isArray(state.adv[imp.name]) && state.adv[imp.name].some(v => v != null);
-    paintMetrics($('metrics'), (WORLDS[state.world] || WORLDS.gbToday).label, [
-      `${result.sorted.length} plants`,
-      `${Math.round(cs.demand * 10) / 10} GW demand`,
-      `${state.params.gas} p/th gas · £${state.params.carbon}/t carbon`,
-      ...(imp ? [`${fmtGW(imp.capacity)} of ${fmtGW(importsOffer(state.params, catalogue()).installed)} GW imports, ${importsEdited() ? 'edited' : 'at an assumed price'}`] : []),
-    ]);
+    /* no metrics strip: the chips and sliders already show the world, the demand and the prices */
+    paintMetrics($('metrics'), '', []);
 
     if(settle && !reducedMotion.matches && lastMarginalName !== undefined && result.marginalName !== lastMarginalName){
       flashEl(chartwrap.querySelector('g[data-plant="' + result.marginalName + '"]'));
@@ -441,7 +432,7 @@ async function boot(){
   /* ---- exports ---- */
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
-    getSvg: () => withReceipt(renderStack(currentState(), {colors: themeColors(), measure, palette: palette()}, {forExport: true, labelCollide: 'drop'}), {lines: receiptLines(), limitation: 'Illustrative uniform-price dispatch; no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure}),
+    getSvg: () => withReceipt(renderStack(currentState(), {colors: themeColors(), measure, palette: palette()}, {forExport: true, labelCollide: 'drop'}), {lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure}),
     getMarkdown: () => { const cs = currentState(); return toMarkdown(cs, dispatch(cs.generators, cs.demand)) + '\n\n' + receiptLines().join('\n') + '\n\n[Open this model](' + shareLink() + ')'; },
     slug: () => 'merit-order',
   });
@@ -461,12 +452,10 @@ async function boot(){
              params: {...WORLDS[world].params, ...restored.params},
              adv: restored.adv || {}};
   }
-  /* masthead + kicker: static page furniture, painted once (Swiss 6c) */
+  /* masthead: static page furniture, painted once (Swiss 6c) */
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E4', 'Who sets the price');
 wireCopyVerdict($('verdict'));
-  $('kicker').append(' · Ember series');
 
   syncControls();
   render(true);

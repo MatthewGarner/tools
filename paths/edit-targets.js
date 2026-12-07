@@ -423,7 +423,7 @@ export const kinds = {
   question: {validate:validators.question, placeholder:'What must be true?'},
   signal: {validate:validators.signal, placeholder:'What evidence answers it?'},
   reading: {validate:validators.reading, placeholder:'Current reading'},
-  learn: {validate:validators.learn, placeholder:'Next deliberate learning move'},
+  learn: {validate:validators.learn, placeholder:'Next learning move'},
   enough: {validate:validators.enough, placeholder:'What evidence is enough to decide?'},
   owner: {validate:validators.owner, placeholder:'Owner'},
   'answer-by': {validate:validators['answer-by'], placeholder:'YYYY-MM-DD'},
@@ -439,6 +439,6 @@ export const closeOutKinds = {
   'closeout-claim': {validate:validators['closeout-claim'], placeholder:'What the author says was learned'},
   'closeout-scope': {validate:validators['closeout-scope'], placeholder:'Population, context and time boundary'},
   'closeout-review-by': {validate:validators['closeout-review-by'], placeholder:'YYYY-MM-DD'},
-  'closeout-reconsider-if': {validate:validators['closeout-reconsider-if'], placeholder:'What would weaken this statement'},
+  'closeout-reconsider-if': {validate:validators['closeout-reconsider-if'], placeholder:'What weakens this statement'},
   'closeout-next-check': {validate:validators['closeout-next-check'], placeholder:'Next check before wider use'},
 };

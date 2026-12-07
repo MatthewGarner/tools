@@ -149,10 +149,10 @@ test('PA-13: the moot-answer notice states the answer that was actually given', 
 
 /* ---------- PA-5 / PA-11: the verdict ---------- */
 test('PA-5: "Every item is included" is said only when it is true; otherwise it counts both groups', () => {
-  assert.equal(verdict(proj(MOOT)).line, 'One of two items is included in every plan; one is not needed.');
-  assert.equal(verdict(proj(D('host', '  answer: yes 2026-09-01\n') + 'NOW\n  A: x [if host]\n  B: y')).line, 'Every item is included in every remaining plan.');
+  assert.equal(verdict(proj(MOOT)).line, '1 of 2 items is in every plan. 1 is not needed.');
+  assert.equal(verdict(proj(D('host', '  answer: yes 2026-09-01\n') + 'NOW\n  A: x [if host]\n  B: y')).line, 'Every item is in every remaining plan.');
   const three = verdict(proj(D('host', '  answer: no 2026-09-01\n') + 'NOW\n  A: x [if host]\n  B: y [if host]\n  C: z\n  D: w [unless host]\n  E: v')).line;
-  assert.equal(three, 'Three of five items are included in every plan; two are not needed.');
+  assert.equal(three, '3 of 5 items are in every plan. 2 are not needed.');
 });
 
 test('PA-5: across random documents the sentence is never printed while an item is not included', () => {
@@ -174,7 +174,7 @@ test('PA-11: only a question that is open and active counts as having no signal 
   }
   assert.match(verdict(proj(answered, '2026-09-15')).line, /depends on the b answer/, 'the open question speaks');
   const open = 'decision a:\n  question: q\n  answer-by: 2026-10-01\n' + D('b') + 'NOW\n  X: x [if a]\n  Y: y [if b]';
-  assert.equal(verdict(proj(open, '2026-09-15')).line, '1 question has no signal or owner — it cannot be answered as written.');
+  assert.equal(verdict(proj(open, '2026-09-15')).line, '1 question has no signal or owner. It cannot be answered as written.');
   const dormant = 'decision a:\n  question: q\n  when: b\n  answer-by: 2026-10-01\n' + D('b') + 'NOW\n  X: x [if a]\n  Y: y [if b]';
   assert.ok(!/cannot be answered/.test(verdict(proj(dormant, '2026-09-15')).line), 'not open yet is not open and active');
 });
