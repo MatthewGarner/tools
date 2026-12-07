@@ -1543,7 +1543,7 @@ for(const theme of FLOW_THEMES){
   const field = await page.locator('#preview svg').innerHTML();
   check('why(' + theme + '): Causal Tree retains the rooted source topology and explicit assumption claims',
     ['outcome', 'opportunity', 'solution', 'assumption'].every(stage => field.includes('data-causal-stage="' + stage + '"')) &&
-    field.includes('data-causal-assumption-band') && field.includes('ASSUMPTION CLAIMS'));
+    field.includes('data-causal-assumption-band') && field.includes('ASSUMPTIONS'));
   await page.locator('#viewmap').click();
   await page.waitForTimeout(500);
   /* The Lens identity is a root-SVG contract; innerHTML cannot observe root
@@ -1552,7 +1552,7 @@ for(const theme of FLOW_THEMES){
   check('why(' + theme + '): Delivery Lens derives factual readiness without claiming an operating roadmap',
     lens.includes('data-readiness-ledger="why"') && lens.includes('DELIVERING') && lens.includes('TESTING') && lens.includes('UNADDRESSED') &&
     !/\bNOW\b|\bNEXT\b|\bLATER\b/.test(lens) && lens.includes('Resume where you left off') &&
-    (await page.locator('#viewnote').textContent()).includes('not delivery capacity or a decision plan'));
+    (await page.locator('#viewnote').textContent()).includes('does not show delivery capacity or a plan'));
   check('why(' + theme + '): Delivery Lens preserves the causal path for unaddressed discovery',
     lens.includes('Improve 90-day retention → Progress feels invisible'));
   check('why(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));

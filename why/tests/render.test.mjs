@@ -187,7 +187,7 @@ test('Causal Tree: a source warning inside a node is a short pointer that always
 test('Causal Tree: the live page gives a warning note its full sentence and a way to the source; exports stay bare', () => {
   const m = parse('outcome: O\n  Need\n    Sol [mystery]\n      ? belief');
   const live = renderOst(m, project(m), ctx({edit: true})), exported = renderOst(m, project(m), ctx());
-  assert.match(live, /<title>unknown status \[mystery\], read as candidate \(use candidate, testing, delivering, shipped or parked\)<\/title>/);
+  assert.match(live, /<title>unknown status \[mystery\]\. The tool reads it as candidate\. Use candidate, testing, delivering, shipped or parked\.<\/title>/);
   assert.match(live, /<rect data-warn-source="2"[^>]*role="button"/);
   assert.doesNotMatch(exported, /<title>|data-warn-source/, 'no title or hit target in anything an export can reach');
   assert.match(exported, />SOURCE WARNING · line 3</);

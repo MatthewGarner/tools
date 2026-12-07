@@ -137,19 +137,19 @@ export function whyVerdict(model, projection){
     const fig = broken + ' of ' + committed;
     return {fig, line: nOfT(broken, committed, 'committed solution') + ' ' +
       (broken === 1 ? 'rests' : 'rest') +
-      ' on a broken assumption — the tree already says this will not work.'};
+      ' on a broken assumption. The tree says it will not work.'};
   }
   if(p.noWhy.length){
     const fig = p.noWhy.length + ' of ' + committed;
     return {fig, line: nOfT(p.noWhy.length, committed, 'committed solution') + ' ' +
-      (p.noWhy.length === 1 ? 'sits' : 'sit') +
-      ' under no opportunity — that work answers a need nobody wrote down.'};
+      (p.noWhy.length === 1 ? 'is' : 'are') +
+      ' under no opportunity. No written need explains this work.'};
   }
   if(untested){
     const fig = untested + ' of ' + committed;
     return {fig, line: nOfT(untested, committed, 'committed solution') + ' ' +
       (untested === 1 ? 'is an untested bet' : 'are untested bets') +
-      ' — the commitment ran ahead of the discovery.'};
+      '. The commitment is ahead of the discovery.'};
   }
 
   const opps = counts.opportunities;
@@ -158,23 +158,23 @@ export function whyVerdict(model, projection){
     if(bare){
       const fig = bare + ' of ' + opps;
       return {fig, line: nOfT(bare, opps, 'opportunity', 'opportunities') + ' ' +
-        (bare === 1 ? 'carries' : 'carry') +
-        ' no solution — the tree is wider than the plan.'};
+        (bare === 1 ? 'has' : 'have') +
+        ' no solution. The tree is wider than the plan.'};
     }
     const fig = opps + ' of ' + opps;
     return {fig, line: nOfT(opps, opps, 'opportunity', 'opportunities') + ' ' +
-      (opps === 1 ? 'carries' : 'carry') +
-      ' a solution and nothing is flagged — discovery has covered the plan.'};
+      (opps === 1 ? 'has' : 'have') +
+      ' a solution and nothing is flagged. Discovery covers the plan.'};
   }
 
   /* no opportunities at all: the work skipped the why, or it's still an ambition */
   if(counts.solutions){
     const fig = plural(counts.solutions, 'solution');
-    return {fig, line: fig + ' ' + (counts.solutions === 1 ? 'hangs' : 'hang') +
-      " straight off an outcome — the tree records what you'll build, never why."};
+    return {fig, line: fig + ' ' + (counts.solutions === 1 ? 'is' : 'are') +
+      " directly under an outcome. The tree records what you will build and gives no reason."};
   }
   const fig = plural(counts.outcomes, 'outcome');
   return {fig, line: fig + ' with nothing beneath ' +
     (counts.outcomes === 1 ? 'it' : 'them') +
-    ' — the tree names an ambition and no needs.'};
+    '. The tree names a goal and no needs.'};
 }

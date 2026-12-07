@@ -1221,7 +1221,7 @@ if(scope.wants("why")){
   const menuBox = await menu.boundingBox();
   await page.mouse.click(menuBox.x + menuBox.width - 2, menuBox.y + menuBox.height - 2);
   await page.waitForTimeout(200);
-  ok((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Inspect…|Rename…|Claim state…|Remove branch' &&
+  ok((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Inspect…|Rename…|Assumption status…|Remove branch' &&
     (await page.evaluate(() => localStorage.getItem('why-src'))) === baseline,
   'why: a malformed assumption’s card control opens its truthful menu without a source write');
   await page.keyboard.press('Escape');

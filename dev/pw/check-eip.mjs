@@ -965,7 +965,7 @@ if(scope.wants("why")){
   const note = p.locator('#preview svg rect[data-warn-source="2"]');
   await note.waitFor();
   check('why: the note carries the full warning sentence as its tooltip and accessible name',
-    (await note.locator('title').textContent()).includes('unknown status [mystery-status], read as candidate') &&
+    (await note.locator('title').textContent()).includes('unknown status [mystery-status]. The tool reads it as candidate') &&
     (await note.getAttribute('aria-label')).includes('unknown status [mystery-status]'));
   check('why: the source editor starts collapsed', await p.locator('#workspace.collapsed').count() === 1);
   await note.click();
