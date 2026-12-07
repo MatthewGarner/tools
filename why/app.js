@@ -149,7 +149,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText(), v: view};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }

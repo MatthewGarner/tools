@@ -150,7 +150,7 @@ mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones h
 function writeHash(){
   if(!shouldPersist()) return;
   const state = {t: editor.getText()};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   writeHashState(state);
 }
 snaps = wireSnapshots({

@@ -677,6 +677,46 @@ if(scope.wants('/roadmap/')){
   }
 }
 
+/* The Fit advisory ("Fit would make this artefact hard to read") is shown exactly when Fit would leave the artefact panning
+   or scaled below its readable floor, in all thirteen rail tools, at the two laptop sizes, with the rail open. With the rail
+   closed it is never shown (the reader already has the room). Timeline and Case showed it on an artefact that fitted: the guard
+   judged the landing cap on the artefact's height, not the pane it fits. */
+for(const {path} of TOOLS){
+  if(!scope.wants(path)) continue;
+  for(const [vw, vh] of [[1280, 800], [1024, 768]]){
+    const page = await browser.newPage({viewport: {width: vw, height: vh}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    await page.waitForTimeout(900);
+    const tab = page.locator('#railtab');
+    const rail = async open => {
+      const now = await tab.isVisible() ? await tab.getAttribute('aria-expanded') === 'true' : !(await page.locator('#workspace.collapsed').count());
+      if(now === open) return;
+      if(await tab.isVisible()) await tab.click(); else if(open) await page.locator('#editsource:visible').first().click();
+      await page.waitForTimeout(1100);
+    };
+    const probe = () => page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+      const adv = document.querySelector('.fit-readability-advisory');
+      const natural = parseFloat(svg.getAttribute('width')) || svg.viewBox.baseVal.width;
+      const declared = parseFloat(svg.getAttribute('data-min-readable-scale')) || 0;
+      const scale = svg.getBoundingClientRect().width / natural;
+      return {shown: !!adv && !adv.hidden, pans: pv.scrollWidth - pv.clientWidth > 1, scale, floor: Math.max(0.7, declared),
+        fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
+    });
+    await rail(true);
+    const open = await probe();
+    const tag = path + ' at ' + vw + ', rail open';
+    const wanted = open.pans || open.scale < open.floor - 0.005;
+    check(tag + ': the Fit advisory is shown exactly when the artefact pans or is scaled below its floor (shown ' + open.shown + ', pans ' + open.pans + ', scale ' + open.scale.toFixed(2) + ' of ' + open.floor + ')', open.fit !== 'true' || open.shown === wanted);
+    await rail(false);
+    const shut = await probe();
+    check(path + ' at ' + vw + ', rail closed: the Fit advisory is not shown (' + shut.shown + ')', !shut.shown);
+    check(path + ' at ' + vw + ': no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
 /* The status note (paste confirmation, copied link) stands in the title row, right-aligned against File, and never over the
    tool's name, File, Share or any control. At 1280 and 900 wide, with the longest message any tool emits, its whole text is
    visible and its box meets nothing in the header or the page's controls. */

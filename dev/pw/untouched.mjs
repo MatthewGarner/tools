@@ -101,6 +101,15 @@ for(const [name, url] of SOURCE_SAVERS){
     await keepRail.reload({waitUntil: 'networkidle'});
     await keepRail.waitForTimeout(1000);
     ok(wasOpen === 'true' && await railOpen(keepRail) === 'true', `${name}: a rail the reader opened is open again after a reload (was ${wasOpen}, now ${await railOpen(keepRail)})`);
+    /* links made before the rail was written by one rule (e=0 or e=1 always present) open as they did */
+    const legacyText = await keepRail.locator('.cm-content').first().innerText();
+    for(const e of [0, 1]){
+      const old = await keepRail.context().newPage();
+      await old.goto(url + '#' + Buffer.from(JSON.stringify({t: legacyText, e})).toString('base64'), {waitUntil: 'networkidle'});
+      await old.waitForTimeout(900);
+      ok(await railOpen(old) === (e === 1 ? 'true' : 'false'), `${name}: an older link with e=${e} opens with the rail ${e === 1 ? 'open' : 'closed'} (${await railOpen(old)})`);
+      await old.close();
+    }
     const phoneRail = await browser.newContext(SEEN.phone);
     const onPhone = await phoneRail.newPage();
     await onPhone.goto(url, {waitUntil: 'networkidle'});

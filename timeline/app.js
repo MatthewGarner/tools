@@ -117,7 +117,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText()};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -339,7 +339,7 @@ $('slidedownload').addEventListener('click',async()=>{
    equivalent fallback, so migrating would lose that behaviour. */
 $('topremortem').addEventListener('click', async () => {
   const returnTo = await handoffReturnHref('/timeline/',
-    {t:editor.getText(), ...(ws.collapsed() ? {e:0} : {})});
+    {t:editor.getText(), ...ws.railHash()});
   if(!returnTo){
     $('handoffstatus').textContent = 'This plan is too large to send with a safe return link. Shorten it, then try again.';
     return;

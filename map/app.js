@@ -119,7 +119,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText()};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -364,7 +364,7 @@ $('togauge').addEventListener('click', async () => {
   if(!model || !ro) return;
   const doc = gaugeHandoff(model, ro);
   if(!doc) return;
-  const returnTo = await handoffReturnHref('/map/', {t:editor.getText(), ...(ws.collapsed() ? {e:0} : {})});
+  const returnTo = await handoffReturnHref('/map/', {t:editor.getText(), ...ws.railHash()});
   if(!returnTo){
     $('handoffstatus').textContent = 'This map is too large to send with a safe return link. Remove some items and try again.';
     return;

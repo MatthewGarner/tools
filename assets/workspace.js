@@ -174,7 +174,10 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
       }
       if(guard){w=Math.round(naturalWidth(svg))+'px';mw='none';mi='';}
       else {w='100%';mw=cap?cap+'px':'';mi=cap?'auto':'';}
-      showAdvisory(guard&&!reading&&!workspace.classList.contains('collapsed'));
+      /* `guard` is also tripped by the landing cap alone (the fold's height, see fitCap), and the artefact is then drawn at its
+         own width. That is a problem only when its own width is wider than the pane (it pans); a renderer that lays itself out
+         for the pane draws it at the pane's width, which fits. The pixel is a drawing rounded up to a fractional pane. */
+      showAdvisory(guard&&naturalWidth(svg)>pane+1&&!reading&&!workspace.classList.contains('collapsed'));
     } else {
       w = Math.round(naturalWidth(svg) * zoom) + 'px'; mw = 'none'; mi = '';
       showAdvisory(false);
