@@ -225,7 +225,7 @@ for(const [view, options, phone] of CONTEXTS){
     await installClipboard(page, {text: '```dsl\n' + exampleOf(md, 'timeline') + '\n```'});
     await fileMenuItem(page, 'Paste source', false);
     await until(async () => (await page.locator('[data-unread-note]').count()) === 0);
-    ok('timeline: its own example takes the line away again and the status has no warnings', await page.locator('#warns li').count() === 0 && /^Source replaced \(\d+ lines\)\. Undo brings the last one back\.$/.test(await status(page)));
+    ok('timeline: its own example takes the line away again and the status has no warnings', await page.locator('#warns li').count() === 0 && /^Source replaced \(\d+ lines\)\. Undo restores the earlier source\.$/.test(await status(page)));
     ok('timeline: no console or page errors', errors.length === 0);
     await context.close();
   }
