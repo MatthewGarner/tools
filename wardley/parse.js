@@ -22,7 +22,7 @@ export function parse(text){
   const declare = (name, x, stage, ghost, ln, warn, positionRaw = null) => {
     const k = key(name);
     if(model.components.has(k) || model.anchors.some(a => key(a.name) === k)){
-      warn('duplicate component "' + name + '" — first declaration wins');
+      warn('duplicate component "' + name + '". The tool uses the first declaration.');
       return;
     }
     model.components.set(k, {name, x, stage, ghost, srcLine: ln, positionRaw});
@@ -39,25 +39,25 @@ export function parse(text){
     if(config){
       const k = config[1].toLowerCase(), val = config[2].trim();
       if(k === 'anchor'){
-        if(!val){ warn('anchor wants a name'); continue; }
+        if(!val){ warn('anchor needs a name'); continue; }
         if(model.anchors.some(anchor => key(anchor.name) === key(val)) || model.components.has(key(val))){
-          warn('duplicate anchor "' + val + '" — first declaration wins');
+          warn('duplicate anchor "' + val + '". The tool uses the first declaration.');
           continue;
         }
         model.anchors.push({name: val, srcLine: ln});
         sawContent = true;
         continue;
       }
-      if(sawContent){ warn('config keys go before the map — ignored'); continue; }
+      if(sawContent){ warn('config keys must come before the map. The tool ignores this line.'); continue; }
       if(k === 'title') model.title = val;
       else if(k === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
       else if(k === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
-        else warn('unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+        else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       } else if(k === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent wants a 6-digit hex like #C05621');
+        else warn('accent needs a 6-digit hex value, for example #C05621');
       }
       continue;
     }
@@ -66,11 +66,11 @@ export function parse(text){
 
     if(line.includes('->')){
       const segs = line.split('->').map(s => s.trim());
-      if(segs.some(s => !s)){ warn('edge has an empty end — write "A -> B"'); }
+      if(segs.some(s => !s)){ warn('an edge has an empty end. Write "A -> B".'); }
       const names = segs.filter(Boolean);
       for(let i = 0; i + 1 < names.length; i++){
         const from = key(names[i]), to = key(names[i + 1]);
-        if(from === to){ warn('"' + names[i] + '" can\'t depend on itself'); continue; }
+        if(from === to){ warn('"' + names[i] + '" cannot depend on itself'); continue; }
         model.edges.push({from, to, srcLine: ln, _names: [names[i], names[i + 1]]});
       }
       continue;
@@ -79,17 +79,17 @@ export function parse(text){
     const at = line.match(/^(.*?)\s*@\s*(.+)$/);
     if(at){
       const name = at[1].trim(), pos = at[2].trim();
-      if(!name){ warn('missing component name before "@"'); continue; }
+      if(!name){ warn('no component name before "@"'); continue; }
       const stage = STAGES.find(s => s.name === pos.toLowerCase());
       if(stage){ declare(name, stage.mid, stage.name, false, ln, warn); continue; }
       const n = Number(pos);
       if(Number.isFinite(n)){
-        if(n < 0 || n > 1) warn('evolution runs 0–1 — clamped');
+        if(n < 0 || n > 1) warn('evolution must be from 0 to 1. The tool moved it to the nearest value.');
         const clamped = Math.min(1, Math.max(0, n));
         declare(name, clamped, null, false, ln, warn, String(clamped));
         continue;
       }
-      warn('unknown stage "' + pos + '" — use genesis, custom, product, commodity or a number 0–1');
+      warn('unknown stage "' + pos + '". Use genesis, custom, product, commodity or a number from 0 to 1.');
       declare(name, null, null, true, ln, warn);
       continue;
     }
@@ -100,7 +100,7 @@ export function parse(text){
   }
 
   if(!model.anchors.length){
-    model.warnings.push('no anchor: line — added "User need" (the map wants a user at the top)');
+    model.warnings.push('no anchor: line. The tool added "User need" at the top of the map.');
     model.anchors.push({name: 'User need', srcLine: -1});
   }
 
@@ -111,7 +111,7 @@ export function parse(text){
     for(const [i, k] of [e.from, e.to].entries()){
       if(!known(k)){
         model.warnings.push('line ' + (e.srcLine + 1) + ': undeclared "' + e._names[i] +
-          '" — added as a ghost');
+          '". The tool added it as a ghost.');
         model.components.set(k, {name: e._names[i], x: null, stage: null, ghost: true, srcLine: e.srcLine});
       }
     }

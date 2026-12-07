@@ -26,7 +26,7 @@ test('Strategic Field makes a single neutral evolution ruler and names vertical 
   const svg = render(source);
   assert.match(svg, /data-wardley-strategic-field/);
   assert.match(svg, /data-evolution-ruler/);
-  assert.match(svg, /DEPENDENCY PROJECTION/);
+  assert.match(svg, /data-dependency-projection/);
   assert.ok(!svg.includes('VISIBLE ↑'), 'the source has no measured visibility value');
   assert.equal((svg.match(/data-stage-colour/g) || []).length, 0, 'evolution is not encoded as decorative stage colour');
 });
@@ -50,7 +50,7 @@ test('every rendered component carries its exact authored evolution position whi
   assert.match(svg, /data-document-accent=""[^>]*stroke="#7b4a18"/);
   assert.equal((svg.match(/#7b4a18/g) || []).length, 1, 'accent has one restrained document role');
   const accentY = +svg.match(/data-document-accent=""[^>]*y1="([\d.]+)"/)[1];
-  const metricY = +svg.match(/<text x="56" y="([\d.]+)" font-size="12"[^>]*>horizontal positions are current claims/)[1];
+  const metricY = +svg.match(/<text x="56" y="([\d.]+)" font-size="12"[^>]*>Horizontal positions are current claims\./)[1];
   assert.ok(accentY <= metricY - 12, 'the rule uses the title/metadata gutter rather than striking the metric text');
 });
 
@@ -81,16 +81,16 @@ Need -> Core`;
   const native = renderMap(invalid, invalidLayout, {...ctx, intent:'native'}, {intent:'native'});
   const presentation = renderMap(invalid, invalidLayout, {...ctx, intent:'presentation'}, {intent:'presentation'});
   assert.match(native, /line 2: unknown stage &quot;bespoke&quot;/);
-  assert.match(presentation, /line 3: undeclared &quot;B&quot; — added as a ghost/);
+  assert.match(presentation, /line 3: undeclared &quot;B&quot;\. The tool added it as a ghost/);
 });
 
 test('duplicate user needs are rejected as retained source diagnostics rather than silently collapsing', () => {
   const model = parse('anchor: Same need\nanchor: Same need\nA @ custom\nSame need -> A');
   assert.equal(model.anchors.length, 1, 'first declaration owns the shared user-need identity');
-  assert.match(model.warnings.join('\n'), /line 2: duplicate anchor "Same need" — first declaration wins/);
+  assert.match(model.warnings.join('\n'), /line 2: duplicate anchor "Same need"\. The tool uses the first declaration/);
   const layout = layoutMap(model, {measure:ctx.measure, intent:'presentation', geom:GEOM});
   const svg = renderMap(model, layout, {...ctx, intent:'presentation'}, {intent:'presentation'});
-  assert.match(svg, /line 2: duplicate anchor &quot;Same need&quot; — first declaration wins/);
+  assert.match(svg, /line 2: duplicate anchor &quot;Same need&quot;\. The tool uses the first declaration/);
 });
 
 test('phone title and ruler targets meet the coarse 44px floor without competing, and desktop menus avoid other claims', () => {
