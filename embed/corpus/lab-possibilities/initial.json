@@ -1,0 +1,1 @@
+{"view":"landscape","state":{"version":1,"demand":"current","budget":12,"costs":{"report":2,"data":3,"permission":2,"connection":2,"export":3,"self":3,"alerts":2},"plan":["report","data","export"]},"controls":["demand","enable","direct"],"published":false}

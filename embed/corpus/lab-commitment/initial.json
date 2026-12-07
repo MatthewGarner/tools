@@ -1,0 +1,1 @@
+{"view":"timing","state":{"version":1,"scenario":"rush","week":6,"events":[],"baseline":null,"chart":"work","assumptions":{"repairCost":1.7,"fatigueCapacityLoss":0.45,"lateReportingCost":0.065},"timing":{"anchor":6,"baseEvents":[],"lever":"commitment","value":70,"a":7,"b":16,"inspect":9,"metric":"usable"}},"controls":["early","late"],"published":false}

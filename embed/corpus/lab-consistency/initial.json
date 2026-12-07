@@ -1,0 +1,1 @@
+{"view":"handoffs","state":{"scenario":"studio","policy":{"terms":"local","format":"local","method":"local","rule":"local"},"jobs":[12,20,30],"handoffs":[12,10,8],"translation":4,"mappedTranslation":1,"allowance":6,"setup":12,"mappingSetup":8,"workaround":[1,2,5,3]},"controls":["terms","format"],"published":false}

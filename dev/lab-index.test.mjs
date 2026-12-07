@@ -64,8 +64,8 @@ const files = (dir, out = []) => {
   return out;
 };
 
-/* Each of these sits in a module of a PUBLISHED article-embed definition (dev/embed-catalogue.mjs
-   refuses to replace a published version), so its words change only with a new definition version. */
+/* Each of these sits in a module of an article-embed definition. Their words are drawn into published figures, so changing
+   one means re-accepting those figures (dev/embed-catalogue.mjs accept) and is deliberate. */
 const FROZEN = {
   'lab/dist/mixer/model.js': 'lab-mixer: the footer of the Markdown export',
   'lab/dist/reframe/state.js': 'lab-reframe: the footer of the Markdown export',

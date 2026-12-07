@@ -1,0 +1,1 @@
+{"view":"model","state":{"t":"title: Bid decision\nRoot\n  Bid: -150k\n    Outcome\n      Win (p=0.3-0.45): 2M to 5M\n      Lose (p=rest): 0\n  No bid: 0","e":0},"controls":["source"],"published":false}
