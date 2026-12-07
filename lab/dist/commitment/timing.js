@@ -2,21 +2,21 @@ import {BASE_CAPACITY,HORIZON,normalizePolicy,policyAt,schedulePolicy,simulate} 
 
 export const LEVERS=Object.freeze({
   commitment:{label:'Promise rate',min:40,max:100,step:5,value:70,description:'Accept this share of incoming demand. Declined work never becomes output.',chain:['accepted','pressure','shortcuts','repairEffort']},
-  quality:{label:'Protect quality',min:0,max:100,step:5,value:85,description:'Resist pressure-driven shortcuts. More effort per delivery can reduce immediate throughput.',chain:['shortcuts','defects','returned','repairEffort']},
+  quality:{label:'Protect quality',min:0,max:100,step:5,value:85,description:'Limit the shortcuts that pressure causes. More effort for each delivery can reduce output now.',chain:['shortcuts','defects','returned','repairEffort']},
   recovery:{label:'Reserve recovery',min:0,max:25,step:1,value:18,description:'Protect a share of capacity and limit overtime. Both reduce work possible now.',chain:['recovery','overtime','fatigue','capacity']},
 });
 export const MECHANISMS=Object.freeze({
-  accepted:{label:'New promises',unit:'points / week',text:'Demand × promise rate. Reducing new promises does not cancel the backlog; increasing them need not create delivery capacity.'},
+  accepted:{label:'New promises',unit:'points / week',text:'Demand × promise rate. Fewer new promises do not cancel the backlog. More new promises do not create delivery capacity.'},
   pressure:{label:'Delivery pressure',unit:'work / normal effort',text:'Open promises plus returned repair work, divided by normal effort after reporting and recovery. Pressure above 1 can add overtime and shortcuts.'},
-  shortcuts:{label:'Shortcuts',unit:'effort avoided per delivery (%)',scale:38,text:'Pressure above 1 increases shortcuts, moderated by quality protection. Shortcuts reduce effort per delivery and increase defect rate. No pressure means no shortcut benefit to remove.'},
+  shortcuts:{label:'Shortcuts',unit:'effort avoided per delivery (%)',scale:38,text:'Pressure above 1 increases shortcuts, moderated by quality protection. Shortcuts reduce effort per delivery and increase defect rate. With no pressure, there is no shortcut benefit to remove.'},
   defects:{label:'New defects',unit:'defective points / week',text:'Reported delivery × defect rate. The rate combines ordinary defects, shortcuts and fatigue. Quality protection does not eliminate all defects.'},
-  returned:{label:'Defects return',unit:'points / week',text:'Exactly the defects created two weeks earlier become visible now. Better quality cannot erase defects already in transit.'},
-  repairEffort:{label:'Repair effort',unit:'effort points / week',text:'Returned defects get first claim on available effort. Each repaired point costs the shared repair-cost assumption. More required repairs can displace new delivery, but actual repair effort is capacity-limited.'},
+  returned:{label:'Defects return',unit:'points / week',text:'The defects created two weeks earlier become visible now. Better quality cannot remove a defect that already exists.'},
+  repairEffort:{label:'Repair effort',unit:'effort points / week',text:'Returned defects have first claim on the available effort. Each repaired point costs the repair-cost assumption. More repairs can displace new delivery. Capacity limits the repair effort.'},
   recovery:{label:'Protected recovery',unit:'effort points / week',text:'Capacity × recovery percentage. This time cannot deliver or repair work this week. Protected recovery and idle time help fatigue fall.'},
   overtime:{label:'Overtime',unit:'effort points / week',text:'Unmet effort need can add up to 3 overtime points, scaled down by recovery protection. At 25% recovery, overtime is off. Overtime also adds fatigue.'},
-  fatigue:{label:'Ending fatigue',unit:'illustrative index / 100',scale:100,text:'Utilisation, overtime and overdue promises add fatigue; recovery and idle effort reduce it. The combined effect can reverse the apparent benefit of protecting more recovery.'},
-  capacity:{label:'Next week’s capacity',unit:'effort points / week',text:'Twelve nominal points, reduced by this week’s ending fatigue and the shared fatigue assumption. At zero fatigue effect this link disappears; recovery still uses time.'},
-  usable:{label:'Usable output',unit:'cumulative points',text:'Reported delivery minus all outstanding defects, including hidden ones. Compare declined demand alongside output; the model does not assign that demand a strategic or financial value.'},
+  fatigue:{label:'Ending fatigue',unit:'illustrative index / 100',scale:100,text:'Utilisation, overtime and overdue promises add fatigue. Recovery and idle effort reduce it. The combined effect can reverse the benefit of more protected recovery.'},
+  capacity:{label:'Next week’s capacity',unit:'effort points / week',text:'12 nominal points, reduced by the ending fatigue of this week and the fatigue assumption. At zero fatigue effect, this link has no effect. Recovery still uses time.'},
+  usable:{label:'Usable output',unit:'cumulative points',text:'Reported delivery minus all outstanding defects, including hidden ones. Compare the declined demand with the output. The model gives that demand no strategic or financial value.'},
 });
 
 function validateEvents(events){

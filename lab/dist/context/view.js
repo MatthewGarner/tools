@@ -14,8 +14,8 @@ export function renderArticle(state,ctx={}){
    if(cols===1)y=yy+22;else if(i===2)y=top+Math.max(...r.layers.map(layer=>70+layer.carried.reduce((n,id)=>n+wrap(`${labels[id]}: ${valueText(id,state.facts[id])}`,chars).length*25+13,0)+wrap(`Drops: ${layer.dropped.map(id=>labels[id]).join(', ')||'none'}`,chars).length*22+65));
   }
   const chars=Math.floor((w-48)/9),retrieval=`Source retrieval: ${r.retrieved.map(id=>labels[id]).join(', ')||'none'} (${r.queryTime} ticks).`;
-  for(const value of [retrieval,...r.decision.reasons,`Same rule with all facts: ${r.full.choice}. ${r.differs?'Information changes this decision.':'The decision survives this reporting chain.'}`]){body+=text(24,y,value,{size:17,width:chars});y+=wrap(value,chars).length*25+18;}
-  const foot='Facts are selected whole, in priority order, while they fit. The full-information result is a comparison under this explicit rule, not ground truth.';
+  for(const value of [retrieval,...r.decision.reasons,`Same rule with all facts: ${r.full.choice}. ${r.differs?'Information changes this decision.':'The decision stays the same.'}`]){body+=text(24,y,value,{size:17,width:chars});y+=wrap(value,chars).length*25+18;}
+  const foot='Each fact is carried whole, in priority order, while it fits. The all-facts result is a comparison under this rule, not a true answer.';
   body+=text(24,y,foot,{size:15,width:Math.floor((w-48)/8),color:c.muted});return {body,end:y+wrap(foot,Math.floor((w-48)/8)).length*22};
  });return {svg,summary:summary(state,r)};
 }

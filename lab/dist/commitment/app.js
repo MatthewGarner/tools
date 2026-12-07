@@ -97,8 +97,8 @@ function renderMetrics() {
 }
 
 const chartDefinitions = {
-  work: { title: 'Work waiting', unit: 'points', primary: 'outstanding', secondary: 'repairWork', primaryLabel: 'Open promises', secondaryLabel: 'Repair work, incl. hidden', secondaryColor: 'var(--warn)', description: 'Promises are due at the end of the following week.' },
-  output: { title: 'Done isn’t always done', unit: 'cumulative points', primary: 'usable', secondary: 'cumulativeShipped', primaryLabel: 'Usable output', secondaryLabel: 'Reported delivery', secondaryColor: 'var(--good)', description: 'The gap is delivered work with defects still outstanding.' },
+  work: { title: 'Work waiting', unit: 'points', primary: 'outstanding', secondary: 'repairWork', primaryLabel: 'Open promises', secondaryLabel: 'Repair work, with hidden defects', secondaryColor: 'var(--warn)', description: 'Promises are due at the end of the following week.' },
+  output: { title: 'Usable output', unit: 'cumulative points', primary: 'usable', secondary: 'cumulativeShipped', primaryLabel: 'Usable output', secondaryLabel: 'Reported delivery', secondaryColor: 'var(--good)', description: 'The gap is delivered work with defects still outstanding.' },
   capacity: { title: 'Capacity & overtime', unit: 'effort points / week', primary: 'capacity', secondary: 'overtime', primaryLabel: 'Team capacity', secondaryLabel: 'Overtime', secondaryColor: 'var(--warn)', description: 'Fatigue reduces capacity. Overtime borrows from recovery.' },
 };
 function legend(label, color, baseline = false) { return `<span class="legend-item${baseline ? ' baseline' : ''}"><i style="--legend-color:${color}"></i>${escapeHtml(label)}</span>`; }
@@ -195,8 +195,8 @@ function renderComparison() {
   $('#fork').disabled = session.week >= HORIZON;
   if (!reference) {
     $('#fork').textContent = 'Fork a baseline ⑂';
-    $('#comparison-title').textContent = 'What would change?';
-    $('#comparison-intro').textContent = 'Freeze the current policy as a reference. Your next changes affect only your experiment.';
+    $('#comparison-title').textContent = 'Comparison';
+    $('#comparison-intro').textContent = 'Fork keeps the current policy as a baseline. Your next changes affect only your experiment.';
     content.innerHTML = '';
     return;
   }
@@ -204,7 +204,7 @@ function renderComparison() {
   const base = reference.history.at(-1);
   const rows = comparisonRows(end, base);
   $('#fork').textContent = 'Re-fork here';
-  $('#comparison-title').textContent = 'At the end of week 36';
+  $('#comparison-title').textContent = 'Week 36';
   $('#comparison-intro').textContent = `${session.week < HORIZON ? 'Projected from' : 'Completed at'} week ${session.week}. The baseline keeps the policies you pinned in week ${session.baseline.week}. Both courses use the same demand and model assumptions.`;
   const outputDifference = end.usable - base.usable;
   const declinedDifference = end.cumulativeDeclined - base.cumulativeDeclined;
@@ -249,7 +249,7 @@ function applyPolicy(policy, week) {
   if (!Number.isInteger(week) || week <= session.week || week > HORIZON) throw new Error('Choose a whole week after the current week and no later than week 36.');
   session.events = schedulePolicy(session.events, week, policy);
   compute(); render(); save();
-  message(`Policy scheduled for week ${week}. ${running ? 'The simulation is running.' : 'Run to watch it unfold.'}`);
+  message(`Policy scheduled for week ${week}. ${running ? 'The simulation is running.' : 'Run to see the result.'}`);
   announce(`Policy scheduled in week ${week}.`);
 }
 function fork() {
@@ -275,7 +275,7 @@ function reset(startWeek = 0, scenarioId = session.scenario) {
   $('#scenario').value = scenarioId;
   $('#scenario-description').textContent = scenario().description;
   compute(); setDraft(); render(); save();
-  message(startWeek ? 'Scenario opens after six weeks. Your choices start next week.' : 'Fresh start. Policies and the baseline cleared; model assumptions kept.');
+  message(startWeek ? 'Scenario opens after six weeks. Your choices start next week.' : 'Reset. The policies and the baseline are cleared. The model assumptions stay.');
   announce(startWeek ? `${scenario().name}. Week 6.` : 'Scenario reset to week 0.');
 }
 function readAssumptionsDraft() {
@@ -316,7 +316,7 @@ function exportExperiment() {
   const policyText = p => `${p.commitment}% promise rate, ${p.quality}% quality protection, ${p.recovery}% recovery`;
   const lines = [
     '# Commitment Spiral experiment', '', `Scenario: ${scenario().name} (seed ${scenario().seed}). Saved at week ${session.week} of ${HORIZON}.`, '',
-    '## Shared model assumptions', '', `Repair cost: ${number(session.assumptions.repairCost)} effort points per defective point (illustrative default: 1.7).`, `Maximum capacity loss from fatigue: ${pct(session.assumptions.fatigueCapacityLoss)} (default: 45%).`, `Late-work reporting: ${number(session.assumptions.lateReportingCost * 10, 2)} effort points per 10 overdue points (default: 0.65).`, '', 'These assumptions apply from week 1 to both courses. Changing them replays all history while preserving policies, demand and the selected week. Trust-related reporting remains active.', '',
+    '## Shared model assumptions', '', `Repair cost: ${number(session.assumptions.repairCost)} effort points per defective point (illustrative default: 1.7).`, `Maximum capacity loss from fatigue: ${pct(session.assumptions.fatigueCapacityLoss)} (default: 45%).`, `Late-work reporting: ${number(session.assumptions.lateReportingCost * 10, 2)} effort points per 10 overdue points (default: 0.65).`, '', 'These assumptions apply from week 1 to both courses. A change runs all weeks again and keeps the policies, demand and selected week. Trust-related reporting stays active.', '',
     '## Custom course policies', '', `Initial policy: ${policyText(scenario().policy)}.`, ...session.events.map(event => `- Week ${event.week}: ${policyText(event.policy)}${event.week > session.week ? ' (scheduled)' : ''}.`), '',
     '## Custom course now', '', `${number(currentRow.usable)} usable points; ${number(currentRow.outstanding)} open promises; ${number(currentRow.repairWork)} repair effort outstanding; trust ${number(currentRow.trust * 100, 0)}/100.`, '',
     `## ${session.week < HORIZON ? 'Projected' : 'Completed'} week 36 · custom course`, '',
@@ -325,7 +325,7 @@ function exportExperiment() {
     lines.push(`Baseline forked in week ${session.baseline.week}. Both branches use the same demand.`, '', '| Outcome | Baseline | Experiment |', '| --- | ---: | ---: |', ...comparisonRows(final, reference.history.at(-1)).map(row => `| ${row.label} | ${number(row.base, row.digits ?? 1)} | ${number(row.value, row.digits ?? 1)} |`), '', 'Baseline policies:', `Initial: ${policyText(scenario().policy)}.`, ...session.baseline.events.map(event => `- Week ${event.week}: ${policyText(event.policy)}.`), '');
   } else lines.push(`${number(final.usable)} usable points; ${number(final.outstanding)} open promises; ${number(final.cumulativeDeclined)} points declined; trust ${number(final.trust * 100, 0)}/100.`, '');
   lines.push(timingMarkdown(scenario(),session.timing,compareTiming(scenario(),session.timing,session.assumptions),session.assumptions));
-  lines.push('## Model limits', '', 'Fictional, divisible work and illustrative coefficients; this is a mechanism experiment, not an empirical forecast. Nominal capacity is 12 effort points per week. Promises are due by the end of the following week. Defects return after two weeks. Fatigue can reduce capacity; overdue work and lost trust create reporting load, using the shared assumptions above. Usable output excludes outstanding defects, including hidden ones.', '', '## Weekly data', '', '| Week | Status | Demand | Promised | Open | Repair work | Usable output | Capacity | Trust |', '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |', ...forecast.history.map(row => `| ${row.week} | ${row.week <= session.week ? 'simulated' : 'projected'} | ${number(row.demand)} | ${number(row.accepted)} | ${number(row.outstanding)} | ${number(row.repairWork)} | ${number(row.usable)} | ${number(row.capacity)} | ${number(row.trust * 100, 0)} |`));
+  lines.push('## Model limits', '', 'The work is fictional and divisible. The coefficients are illustrative. The model is not an empirical forecast. Nominal capacity is 12 effort points a week. Each promise is due by the end of the next week. Defects return after two weeks. Fatigue can reduce capacity. Overdue work and lost trust add reporting work, with the shared assumptions above. Usable output excludes all outstanding defects, including hidden ones.', '', '## Weekly data', '', '| Week | Status | Demand | Promised | Open | Repair work | Usable output | Capacity | Trust |', '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |', ...forecast.history.map(row => `| ${row.week} | ${row.week <= session.week ? 'simulated' : 'projected'} | ${number(row.demand)} | ${number(row.accepted)} | ${number(row.outstanding)} | ${number(row.repairWork)} | ${number(row.usable)} | ${number(row.capacity)} | ${number(row.trust * 100, 0)} |`));
   downloadText(`commitment-${session.scenario}-week-${session.week}.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
   announce('Experiment exported as Markdown.');
 }
