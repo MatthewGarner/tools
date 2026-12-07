@@ -12,4 +12,4 @@ v1.actions={first:s=>pick(s,0),second:s=>pick(s,1),undo:s=>({...structuredClone(
 
 v1.views['order'].defaultControls=['first', 'second', 'undo'];
 // Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-export const definition={...v1,version:2};
+export const definition={...v1,version:3};
