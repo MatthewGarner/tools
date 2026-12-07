@@ -3,11 +3,11 @@ export const SOURCE_TOOLS = ['bets', 'case', 'cycles', 'gauge', 'map', 'paths', 
 export const NAMED_TOOLS = ['bets', 'gauge', 'map', 'paths', 'proxy', 'roadmap', 'tree', 'why'];
 export const BASELINE_TOOLS = ['bets', 'map', 'roadmap', 'timeline', 'wardley', 'why'];
 export const LAB_TITLES = {
-  authority:'Who can actually decide?',context:'What survived the status update?',consistency:'How much consistency is enough?',alignment:'We’re aligned—until something changes',possibilities:'Making worthwhile work possible',clocks:'The organisation’s clocks',
-  commitment:'The commitment spiral', teams:'How teams fit the work', exploration:'Exploration versus delivery',
-  flexibility:'Where flexibility gets trapped', delay:'Steering through delay', exceptions:'How exceptions accumulate',
-  knowledge:'Specialists and shared knowledge', local:'Local wins, collective losses', predictions:'When predictions change behaviour',
-  accuracy:'Accurate enough for which decision?', reliability:'Almost reliable parts', adoption:'Crossing the adoption gap',
+  authority:'Decision authority',context:'Report context',consistency:'Team consistency',alignment:'Plan alignment',possibilities:'Work prerequisites',clocks:'Organisation clocks',
+  commitment:'Commitment spiral', teams:'Team boundaries', exploration:'Exploration versus delivery',
+  flexibility:'Battery flexibility', delay:'Feedback delay', exceptions:'Exception upkeep',
+  knowledge:'Specialist cover', local:'Local wins, collective losses', predictions:'Forecast feedback',
+  accuracy:'Forecast accuracy', reliability:'Dependency reliability', adoption:'Adoption network',
   reframe:'Reframing workbench', mixer:'Possibility mixer', constraints:'Constraint playground', analogy:'Analogy workshop',
   interventions:'Intervention workbench', answers:'Three different answers', objections:'Alternatives workbench',
   territory:'Unexplored territory', scenes:'Scene-first invention', family:'Idea family tree', questions:'Questions before answers', disagreement:'Productive disagreement',

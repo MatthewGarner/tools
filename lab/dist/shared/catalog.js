@@ -1,14 +1,14 @@
 export const experiments=[
-  {id:'M13',route:'authority',title:'Who can actually decide?',question:'Move information and authority. See which decisions wait or conflict.',move:'Move one decision to a team, then replay the same requests.',art:'map',caption:'KNOW → DECIDE → CONSEQUENCE',limits:'Information, decision queues and linked choices show the trade-offs of central and local authority. The scenarios are fictional. You can edit the timing. The model gives no personality or performance scores.',kind:'model',new:true},
-  {id:'M14',route:'context',title:'What survived the status update?',question:'Carry facts through three reports. See which omission changes a decision.',move:'Keep a different fact, then inspect what the final decision could know.',art:'lanes',caption:'FACT → SUMMARY → DECISION',limits:'Limited attention and fixed selection rules change a fictional set of facts. A source request has a visible cost. The model has no language understanding and does not assess real reports.',kind:'model',new:true},
-  {id:'M15',route:'consistency',title:'How much consistency is enough?',question:'Choose what teams standardise. Compare handoffs with local workarounds.',move:'Standardise a handoff, then change how different the teams’ work is.',art:'map',caption:'LOCAL FIT / SHARED INTERFACES',limits:'Local requirements, interface compatibility and effort assumptions set the results. A different mix of work and dependencies can reverse which policy looks best.',kind:'model',new:true},
-  {id:'M16',route:'alignment',title:'We’re aligned—until something changes',question:'Disturb an agreed plan. See the different reasoning under it.',move:'Reveal a disturbance, then change what evidence or principles people share.',art:'fork',caption:'SAME PLAN / DIFFERENT REASONS',limits:'Beliefs, evidence and decision rules give fictional responses. The model does not score agreement as good, infer personalities or measure psychological safety.',kind:'model',new:true},
-  {id:'M17',route:'possibilities',title:'Making worthwhile work possible',question:'Do available work, or remove what blocks better options. See the options change.',move:'Move an enabling task earlier, then replay with a different future demand.',art:'map',caption:'ENABLE → OPEN → DELIVER',limits:'Prerequisites, effort and limited budgets constrain a fictional sequence of work. Enabling work can stay unused. The model has no return-on-investment score.',kind:'model',new:true},
-  {id:'M18',route:'clocks',title:'The organisation’s clocks',question:'Move discovery, review, funding and delivery windows. See when evidence can change work.',move:'Slide a review window and follow the next piece of evidence.',art:'lanes',caption:'LEARN → REVIEW → FUND → ACT',limits:'A fixed event stream separates learning from the chance to act. Review time, waiting and outdated decisions are visible. Every comparison uses the same event order.',kind:'model',new:true},
+  {id:'M13',route:'authority',title:'Decision authority',question:'Move information and authority. See which decisions wait or conflict.',move:'Move one decision to a team, then replay the same requests.',art:'map',caption:'KNOW → DECIDE → CONSEQUENCE',limits:'Information, decision queues and linked choices show the trade-offs of central and local authority. The scenarios are fictional. You can edit the timing. The model gives no personality or performance scores.',kind:'model',new:true},
+  {id:'M14',route:'context',title:'Report context',question:'Carry facts through three reports. See which omission changes a decision.',move:'Keep a different fact, then inspect what the final decision could know.',art:'lanes',caption:'FACT → SUMMARY → DECISION',limits:'Limited attention and fixed selection rules change a fictional set of facts. A source request has a visible cost. The model has no language understanding and does not assess real reports.',kind:'model',new:true},
+  {id:'M15',route:'consistency',title:'Team consistency',question:'Choose what teams standardise. Compare handoffs with local workarounds.',move:'Standardise a handoff, then change how different the teams’ work is.',art:'map',caption:'LOCAL FIT / SHARED INTERFACES',limits:'Local requirements, interface compatibility and effort assumptions set the results. A different mix of work and dependencies can reverse which policy looks best.',kind:'model',new:true},
+  {id:'M16',route:'alignment',title:'Plan alignment',question:'Disturb an agreed plan. See the different reasoning under it.',move:'Reveal a disturbance, then change what evidence or principles people share.',art:'fork',caption:'SAME PLAN / DIFFERENT REASONS',limits:'Beliefs, evidence and decision rules give fictional responses. The model does not score agreement as good, infer personalities or measure psychological safety.',kind:'model',new:true},
+  {id:'M17',route:'possibilities',title:'Work prerequisites',question:'Do available work, or remove what blocks better options. See the options change.',move:'Move an enabling task earlier, then replay with a different future demand.',art:'map',caption:'ENABLE → OPEN → DELIVER',limits:'Prerequisites, effort and limited budgets constrain a fictional sequence of work. Enabling work can stay unused. The model has no return-on-investment score.',kind:'model',new:true},
+  {id:'M18',route:'clocks',title:'Organisation clocks',question:'Move discovery, review, funding and delivery windows. See when evidence can change work.',move:'Slide a review window and follow the next piece of evidence.',art:'lanes',caption:'LEARN → REVIEW → FUND → ACT',limits:'A fixed event stream separates learning from the chance to act. Review time, waiting and outdated decisions are visible. Every comparison uses the same event order.',kind:'model',new:true},
   {
     "id": "M01",
     "route": "commitment",
-    "title": "The commitment spiral",
+    "title": "Commitment spiral",
     "question": "Test whether too many promises reduce the ability of a team to deliver.",
     "move": "Run the surge, then move the intervention earlier.",
     "art": "loop",
@@ -20,7 +20,7 @@ export const experiments=[
   {
     "id": "M02",
     "route": "teams",
-    "title": "How teams fit the work",
+    "title": "Team boundaries",
     "question": "Move capabilities across team boundaries. See the work take a different route.",
     "move": "Bring two specialists together. Replay the same workload.",
     "art": "map",
@@ -46,7 +46,7 @@ export const experiments=[
   {
     "id": "M04",
     "route": "flexibility",
-    "title": "Where flexibility gets trapped",
+    "title": "Battery flexibility",
     "question": "Make battery promises before you see later prices and offers.",
     "move": "Accept an early offer. Watch the options it removes.",
     "art": "map",
@@ -58,7 +58,7 @@ export const experiments=[
   {
     "id": "M05",
     "route": "delay",
-    "title": "Steering through delay",
+    "title": "Feedback delay",
     "question": "Keep a level steady when the instrument shows an earlier level.",
     "move": "Move the inflow lever. Wait for the reading to catch up.",
     "art": "loop",
@@ -70,7 +70,7 @@ export const experiments=[
   {
     "id": "M06",
     "route": "exceptions",
-    "title": "How exceptions accumulate",
+    "title": "Exception upkeep",
     "question": "Accept an exception. See the upkeep it adds in later quarters.",
     "move": "Keep one request tailored, then play through six quarters.",
     "art": "ladder",
@@ -82,7 +82,7 @@ export const experiments=[
   {
     "id": "M07",
     "route": "knowledge",
-    "title": "Specialists and shared knowledge",
+    "title": "Specialist cover",
     "question": "Move a coaching period before or after a specialist is absent.",
     "move": "Pin the plan, then slide coaching along the timeline.",
     "art": "effort",
@@ -108,7 +108,7 @@ export const experiments=[
   {
     "id": "M09",
     "route": "predictions",
-    "title": "When predictions change behaviour",
+    "title": "Forecast feedback",
     "question": "Participants act on a shared forecast. Their actions change the price it predicts.",
     "move": "Remove random variation, compare sharing, then add it back.",
     "art": "wave",
@@ -120,7 +120,7 @@ export const experiments=[
   {
     "id": "M10",
     "route": "accuracy",
-    "title": "Accurate enough for which decision?",
+    "title": "Forecast accuracy",
     "question": "Keep the forecast accuracy the same. Change the decisions.",
     "move": "Swap two error tiles across the decision threshold.",
     "art": "errors",
@@ -132,7 +132,7 @@ export const experiments=[
   {
     "id": "M11",
     "route": "reliability",
-    "title": "Almost reliable parts",
+    "title": "Dependency reliability",
     "question": "Build a dependency map. See which failures a backup covers.",
     "move": "Add a backup, then give both routes a shared dependency.",
     "art": "map",
@@ -144,7 +144,7 @@ export const experiments=[
   {
     "id": "M12",
     "route": "adoption",
-    "title": "Crossing the adoption gap",
+    "title": "Adoption network",
     "question": "A change can be useful only when enough other people use it.",
     "move": "Add one person to the pilot. Step through the next choices.",
     "art": "network",

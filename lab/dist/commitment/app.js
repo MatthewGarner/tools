@@ -7,7 +7,7 @@ import { BASE_CAPACITY, DEFAULT_ASSUMPTIONS, HORIZON, SCENARIOS, createState, no
 import {createStudy,validateStudy,compareTiming,timingMarkdown} from './timing.js?v=0.21.0';
 import {mountTiming} from './timing-ui.js?v=0.21.0';
 
-mountShell({ active: 'commitment', label: 'MODEL 01', title: 'The Commitment Spiral' });
+mountShell({ active: 'commitment', label: 'MODEL 01', title: 'Commitment spiral' });
 const $ = selector => document.querySelector(selector);
 const STORE_KEY = 'thinking-lab:commitment:v1';
 const initial = { timing: null, version: 1, scenario: 'rush', week: 6, events: [], baseline: null, chart: 'work', assumptions: DEFAULT_ASSUMPTIONS };
@@ -315,7 +315,7 @@ function exportExperiment() {
   const final = forecast.history.at(-1);
   const policyText = p => `${p.commitment}% promise rate, ${p.quality}% quality protection, ${p.recovery}% recovery`;
   const lines = [
-    '# Commitment Spiral experiment', '', `Scenario: ${scenario().name} (seed ${scenario().seed}). Saved at week ${session.week} of ${HORIZON}.`, '',
+    '# Commitment spiral experiment', '', `Scenario: ${scenario().name} (seed ${scenario().seed}). Saved at week ${session.week} of ${HORIZON}.`, '',
     '## Shared model assumptions', '', `Repair cost: ${number(session.assumptions.repairCost)} effort points per defective point (illustrative default: 1.7).`, `Maximum capacity loss from fatigue: ${pct(session.assumptions.fatigueCapacityLoss)} (default: 45%).`, `Late-work reporting: ${number(session.assumptions.lateReportingCost * 10, 2)} effort points per 10 overdue points (default: 0.65).`, '', 'These assumptions apply from week 1 to both courses. A change runs all weeks again and keeps the policies, demand and selected week. Trust-related reporting stays active.', '',
     '## Custom course policies', '', `Initial policy: ${policyText(scenario().policy)}.`, ...session.events.map(event => `- Week ${event.week}: ${policyText(event.policy)}${event.week > session.week ? ' (scheduled)' : ''}.`), '',
     '## Custom course now', '', `${number(currentRow.usable)} usable points; ${number(currentRow.outstanding)} open promises; ${number(currentRow.repairWork)} repair effort outstanding; trust ${number(currentRow.trust * 100, 0)}/100.`, '',
@@ -365,7 +365,7 @@ if (modelContext && typeof modelContext.registerTool === 'function') {
   const requireObject = value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Provide an object with the documented parameters.');
   };
-  register({ name: 'commitment_get_state', description: 'Read the Commitment Spiral experiment, current policy, state and projection.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, execute: async (args = {}) => { requireObject(args); if (Object.keys(args).length) throw new Error('This tool takes no parameters.'); return result(readState()); } });
+  register({ name: 'commitment_get_state', description: 'Read the Commitment spiral experiment, current policy, state and projection.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, execute: async (args = {}) => { requireObject(args); if (Object.keys(args).length) throw new Error('This tool takes no parameters.'); return result(readState()); } });
   register({ name: 'commitment_schedule_policy', description: 'Schedule a policy in a future week of the current experiment. Promise rate is 40–100%, quality 0–100%, recovery 0–25%.', inputSchema: { type: 'object', properties: { week: { type: 'integer', minimum: 1, maximum: 36 }, commitment: { type: 'number', minimum: 40, maximum: 100 }, quality: { type: 'number', minimum: 0, maximum: 100 }, recovery: { type: 'number', minimum: 0, maximum: 25 } }, required: ['week', 'commitment', 'quality', 'recovery'], additionalProperties: false }, execute: async args => {
     requireObject(args);
     if (Object.keys(args).some(key => !['week', 'commitment', 'quality', 'recovery'].includes(key))) throw new Error('Unknown policy parameter.');

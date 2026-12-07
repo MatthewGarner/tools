@@ -1,7 +1,7 @@
 import {LANES,SCENARIOS,scheduled,simulate,needAt,format} from './model.js';
 import {canvas,text,e,wrap} from '../../../embed/definitions/_lab.js';
 export function render(s,ctx={}){const r=simulate(s),summary=`${r.matches} actions match the need, ${r.outdated} use an outdated need, ${r.unused} delivery slots unused. ${r.attentionUsed} of ${s.attention} attention used.`;
-const svg=canvas('The organisation’s clocks',summary+'\n'+SCENARIOS[s.scenario].detail,ctx,({w,c,top})=>{
+const svg=canvas('Organisation clocks',summary+'\n'+SCENARIOS[s.scenario].detail,ctx,({w,c,top})=>{
 let body='',y=top;const weeks=w<650?4:2,days=28/weeks,cw=(w-48)/days;
 for(let block=0;block<weeks;block++){
 body+=text(24,y,`Days ${block*days+1}–${(block+1)*days}`,{size:18,weight:700,width:35});y+=30;

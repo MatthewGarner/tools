@@ -3,7 +3,7 @@ import {project,roles,methods,summary} from './model.js';
 
 export function renderArticle(state,ctx={}){
  const r=project(state);
- const svg=canvas('Who can actually decide?',summary(state,r),ctx,({w,c,top})=>{
+ const svg=canvas('Decision authority',summary(state,r),ctx,({w,c,top})=>{
   let y=top,body='';const narrow=w<650,labelWidth=narrow?0:140,plot=w-48-labelWidth,scale=plot/Math.max(r.finish,state.deadline,1);
   const heading='Decision and permission queues',headingChars=Math.floor((w-48)/11);
   body+=text(24,y,heading,{size:20,weight:700,width:headingChars});y+=wrap(heading,headingChars).length*28+24;

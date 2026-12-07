@@ -24,7 +24,7 @@ try{
   const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(old+'/knowledge/');
   await page.locator('.lab-header').waitFor();
-  await page.getByRole('heading',{name:'Who else can do the work?'}).waitFor();
+  await page.getByRole('heading',{name:'Specialist cover'}).waitFor();
   await page.locator('.lab-appearance[title]').waitFor();
   await page.locator('.lab-appearance').click();
   await page.locator('html[data-theme="dark"]').waitFor();
