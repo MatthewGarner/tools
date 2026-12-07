@@ -69,7 +69,9 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   const about = document.createElement('section');
   about.className = 'about'; about.id = 'about-units';
   about.innerHTML = '<h2>Method and limits</h2><div class="prose">' +
-    '<p>This tool calculates the plan ' + N_TEXT + ' times with every range drawn at random. In each run, the plan is the set of items with the highest value a year that fits the capacity, with the needs of each item. The percentage on each row is the share of runs with the item in the plan. The capacity is one pool of effort. Work does not run in parallel. Value has no ramp, delay or discounting.</p>' +
+    '<p>A single figure is exact. A range is a 90% interval: the true number is between the low and the high with 90% probability. This tool calculates the plan ' + N_TEXT + ' times with every range drawn at random. In each run, the plan is the set of items with the highest value a year that fits the capacity, with the needs of each item.</p>' +
+    '<p>The percentage on each row is the share of runs with the item in the plan. ' + SETTLED_IN + '% or more is settled in. ' + SETTLED_OUT + '% or less is settled out. Between those values is not settled. The line on each bar is the capacity. A bar that crosses it did not fit at the median weeks.</p>' +
+    '<p>The result shows which choices stay stable for your ranges. It does not predict what will happen. It does not schedule people. The capacity is one pool of effort. Work does not run in parallel. Value has no ramp, delay or discounting.</p>' +
     '<h3>References</h3><ul><li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a></li><li>Itamar Gilad, <a href="https://itamargilad.com/ice-scores/" target="_blank" rel="noopener">ICE scores</a></li></ul></div>';
   $('about-scores').after(about);
   $('uhint').textContent = UNITS_HINT;

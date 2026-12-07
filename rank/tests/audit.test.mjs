@@ -46,17 +46,17 @@ test('RK-5 more than k items clearing the line is a contested cut, not "settled"
   assert.ok(r.stats.every(s => s.ptop >= 0.85), 'each clears the per-item line');
   assert.ok(r.setShare < 0.85, 'but no one group of 7 does');
   assert.doesNotMatch(v.headline, /is settled/);
-  assert.match(v.headline, /The cut for the top 7 is contested: 8 initiatives compete for 7 places\./);
+  assert.match(v.headline, /The top 7 is not settled: 8 initiatives compete for 7 places\./);
 });
 test('RK-5 all k pass the per-item line but no set does: contested, saying so', () => {
   const v = verdictCopy([{name: 'A', ptop: 0.9}, {name: 'B', ptop: 0.9}, {name: 'C', ptop: 0.9}, {name: 'D', ptop: 0.3}], 3, {setShare: 0.6});
-  assert.match(v.headline, /The cut for the top 3 is contested/);
-  assert.match(v.body, /no single group of 3 shows up in 85%/);
+  assert.match(v.headline, /The top 3 is not settled/);
+  assert.match(v.body, /No single group of 3 appears in 85%/);
 });
 test('RK-5 settled needs one set in at least 85% of runs', () => {
   const stats = [{name: 'A', ptop: 0.99}, {name: 'B', ptop: 0.95}, {name: 'C', ptop: 0.1}];
   assert.match(verdictCopy(stats, 2, {setShare: 0.94}).headline, /The top 2 is settled/);
-  assert.match(verdictCopy(stats, 2, {setShare: 0.7}).headline, /contested/);
+  assert.match(verdictCopy(stats, 2, {setShare: 0.7}).headline, /not settled/);
 });
 test('RK-5 the engine counts the exact set per run (a straddling tie supports no set)', () => {
   const sure = simulate(mk([['A', 9, 9, 9, 1], ['B', 8, 8, 8, 1], ['C', 1, 1, 1, 9]], {k: 2, sw: 0, ww: 0}));
@@ -80,14 +80,14 @@ test('RK-7 an item printed 85% is settled, and 15% is not contested', () => {
 });
 test('RK-8 capacity covering the whole list has no cut to contest', () => {
   const lantern = EXAMPLES[0], r = simulate(mk(lantern.items, {k: 5})), v = verdictCopy(r.stats, r.k, {setShare: r.setShare});
-  assert.equal(v.headline, 'There is no cut to contest.');
+  assert.equal(v.headline, 'No initiative is left out.');
   assert.doesNotMatch(v.headline + v.body, /settled|Stop tuning/);
 });
 test('RK-9 "under any reasonable weights" only above 99%; below it the sentence gives the percentage', () => {
   const v = verdictCopy([{name: 'A', ptop: .999}, {name: 'B', ptop: .86}, {name: 'C', ptop: .54}, {name: 'D', ptop: .5}], 3);
-  assert.match(v.body, /A makes the cut under any reasonable weights\./);
-  assert.match(v.body, /B makes the cut in 86% of reasonable weightings\./);
-  assert.doesNotMatch(v.body, /B[^.]*under any reasonable weights/);
+  assert.match(v.body, /A makes the cut in more than 99% of runs\./);
+  assert.match(v.body, /B makes the cut in 86% of runs\./);
+  assert.doesNotMatch(v.body, /B[^.]*more than 99%/);
 });
 
 /* ---------- RK-10, 11, 12: the weight wobble is multiplicative ---------- */
@@ -96,13 +96,13 @@ test('RK-10 the control and the flip line describe the wobble as larger-or-small
   assert.equal(weightWobbleText(50), 'weights up to 1.5× larger or smaller');
   assert.equal(wobbleFactorText(100), 'up to 2× larger or smaller');
   assert.equal(wobbleFactorText(25), 'up to 1.25× larger or smaller');
-  assert.equal(weightWobbleText(0), 'no weight wobble');
+  assert.equal(weightWobbleText(0), 'weights fixed');
 });
 test('RK-10 a 40% cut is ×0.6, beyond ÷1.5, so it is "beyond", not "inside"', () => {
   const fa = flipAnalysis(frag), fc = flipCopy(fa, 50);
   assert.ok(Math.abs(fa.easiest.pct + 40) < 1, 'the fixture needs a 40% cut');
   assert.equal(fc.tone, 'robust');
-  assert.match(fc.text, /beyond the wobble \(weights up to 1\.5× larger or smaller\)/);
+  assert.match(fc.text, /beyond the weight variation \(weights up to 1\.5× larger or smaller\)/);
   assert.doesNotMatch(fc.text, /inside|±/);
 });
 test('RK-10 a 33% cut is inside ÷1.5; a 50% raise is inside ×1.5', () => {
@@ -110,19 +110,19 @@ test('RK-10 a 33% cut is inside ÷1.5; a 50% raise is inside ×1.5', () => {
   assert.equal(flipCopy(mkFlip(-33), 50).tone, 'fragile');
   assert.equal(flipCopy(mkFlip(50), 50).tone, 'fragile');
   assert.equal(flipCopy(mkFlip(-34), 50).tone, 'robust');
-  assert.match(flipCopy(mkFlip(-33), 50).text, /inside the wobble you already call reasonable \(weights up to 1\.5× larger or smaller\)/);
+  assert.match(flipCopy(mkFlip(-33), 50).text, /inside the weight variation \(weights up to 1\.5× larger or smaller\)/);
 });
-test('RK-11 a tie for first place says first place is already tied', () => {
+test('RK-11 a tie for first place says first place is tied', () => {
   const tied = mk([['Alpha', 6, 6, 6, 1], ['Beta', 8, 3, 6, 1], ['Low', 1, 1, 1, 9]], {k: 1});
   const fc = flipCopy(flipAnalysis(tied), 50);
-  assert.match(fc.text, /^First place is already tied: Beta scores the same as Alpha/);
+  assert.match(fc.text, /^First place is tied: Beta scores the same as Alpha/);
   assert.doesNotMatch(fc.text, /0% \(3 → 3\)/);
 });
 test('RK-12 a figure that prints equal to the limit is "just beyond", not "well beyond"', () => {
   const near = flipCopy({top: {name: 'A'}, easiest: {criterion: 'Value', delta: 1.509, newWeight: 4.509, pct: 50.3, rivalName: 'B'}}, 50);
-  assert.match(near.text, /— just beyond the wobble/);
+  assert.match(near.text, /just beyond the weight variation/);
   const far = flipCopy({top: {name: 'A'}, easiest: {criterion: 'Value', delta: 4.5, newWeight: 7.5, pct: 150, rivalName: 'B'}}, 50);
-  assert.match(far.text, /— well beyond the wobble/);
+  assert.match(far.text, /well beyond the weight variation/);
 });
 
 /* ---------- RK-13, 14, 17: one reader ---------- */
@@ -170,7 +170,7 @@ test('RK-15 pair agreement that is not total prints >99%, never 100%', () => {
   const A = Array.from({length: 25}, (_, i) => 'Item ' + i), B = A.slice();
   [B[10], B[11]] = [B[11], B[10]];
   const copy = orderDiffCopy(orderDiff(A, B));
-  assert.match(copy, /agree on >99% of pairwise comparisons/);
+  assert.match(copy, /agree on >99% of pairs/);
   assert.doesNotMatch(copy, /100%/);
   assert.match(orderDiffCopy(orderDiff(A, A)), /agree on 100%/, 'identical orders really are 100%');
 });
@@ -183,13 +183,13 @@ test('RK-16 a | in a name is escaped in the Markdown table', () => {
 /* ---------- wording slips seen on the live page ---------- */
 test('names are joined "A, B and C", the way every other sentence joins them', () => {
   const tie2 = verdictCopy([{name: 'A', ptop: .999}, {name: 'Home widget', ptop: .55}, {name: 'Club challenges', ptop: .45}, {name: 'D', ptop: .01}], 2);
-  assert.match(tie2.body, /a genuine tie between Home widget and Club challenges —/);
+  assert.match(tie2.body, /Home widget and Club challenges compete for it\. The weights cannot decide it\./);
   const tie3 = verdictCopy([{name: 'A', ptop: .999}, {name: 'B', ptop: .5}, {name: 'C', ptop: .4}, {name: 'D', ptop: .3}, {name: 'E', ptop: .01}], 2);
-  assert.match(tie3.body, /a genuine tie between B, C and D —/);
-  assert.match(verdictCopy([{name: 'A', ptop: .999}, {name: 'B', ptop: .998}, {name: 'C', ptop: .5}, {name: 'D', ptop: .4}], 3).body, /A and B make the cut under any reasonable weights/);
+  assert.match(tie3.body, /B, C and D compete for it\. The weights cannot decide it\./);
+  assert.match(verdictCopy([{name: 'A', ptop: .999}, {name: 'B', ptop: .998}, {name: 'C', ptop: .5}, {name: 'D', ptop: .4}], 3).body, /A and B make the cut in more than 99% of runs/);
 });
 test('the knife-edge legend does not describe the wobble as ±N%', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /a stricter probe than the wobble above/);
-  assert.doesNotMatch(html, /stricter probe than the ±N% wobble/);
+  assert.match(html, /the rank changes when one weight changes by 10%/);
+  assert.doesNotMatch(html, /±N% wobble/);
 });

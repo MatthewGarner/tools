@@ -52,7 +52,7 @@ function paintHints(){
   const names = [...state.criteria.map(c => c.name.trim() || 'Criterion'), state.effort.name.trim() || 'Effort'];
   $('phint').textContent = 'Paste one row for each initiative: a name, then ' + names.length + ' numbers (' + names.join(', ') + '). Separate the cells with tabs, commas or pipes. A header row can name the columns in any order. The import replaces the table.';
   $('pastearea').placeholder = 'Onboarding revamp' + names.map((_, i) => '\t' + [8, 7, 5, 6, 4, 3][i % 6]).join('');
-  $('snote').textContent = 'Score = weighted benefits ÷ effort. You can rename the criteria.';
+  $('snote').textContent = 'Scores are 1–10. Score = weighted benefits ÷ effort. You can rename the criteria.';
 }
 
 /* ---------- table rendering ---------- */
@@ -359,7 +359,9 @@ function renderResults(){
   paintVerdict($('verdict'), headline, fig);
   /* the display line is the headline alone; the reasoning and the tie list are
      supporting text, muted, below the block */
-  $('subverdict').textContent = body.trim();
+  $('subverdict').textContent = body.trim() + (contested.length
+    ? ' Not settled: ' + contested.map(s => s.name + ' (' + pctStr(s.ptop) + ')').join(' · ')
+    : '');
 
   const fc = flipCopy(flipAnalysis(state), state.ww);
   const fl = $('flipline');

@@ -75,8 +75,8 @@ test('line numbers count blank lines of the pasted text', () => {
 test('message: the full report in one sentence run, with true counts', () => {
   const r = parsePaste('A, 5, 5, 5, 5\nWind ramp nowcast, 8, 7, 5, 13\nLegacy migration, 40, 3, 3, 4\nTBD, ?, ?, ?');
   assert.equal(engine.pasteMessage(r),
-    '3 imported. Changed to fit the 1–10 scale: Wind ramp nowcast (Effort 13 → 10); Legacy migration (Value 40 → 10). ' +
-    'Skipped: line 4 “TBD, ?, ?, ?” (needs a name and four numbers).');
+    '3 rows imported. Scores changed to fit 1–10: Wind ramp nowcast (Effort 13 → 10); Legacy migration (Value 40 → 10). ' +
+    'Skipped lines: line 4 “TBD, ?, ?, ?” (needs a name and four numbers).');
 });
 
 test('message: silent when nothing changed and nothing was skipped; the header is not a skip', () => {
@@ -86,7 +86,7 @@ test('message: silent when nothing changed and nothing was skipped; the header i
 test('message: more than six changes or skips lists six and counts the rest', () => {
   const rows = Array.from({length: 9}, (_, i) => 'Item ' + (i + 1) + ', 20, 5, 5, 5').concat(Array.from({length: 8}, (_, i) => 'bad' + (i + 1)));
   const msg = engine.pasteMessage(parsePaste(rows.join('\n')));
-  assert.match(msg, /^9 imported\./);
+  assert.match(msg, /^9 rows imported\./);
   assert.match(msg, /Item 6 \(Value 20 → 10\) and 3 more\./);
   assert.doesNotMatch(msg, /Item 7/);
   assert.match(msg, /and 2 more\./);
@@ -94,7 +94,7 @@ test('message: more than six changes or skips lists six and counts the rest', ()
 
 test('message: nothing imported says so, and still lists what was skipped', () => {
   const msg = engine.pasteMessage(parsePaste('nonsense'));
-  assert.match(msg, /^No rows parsed — expected: name, then 4 numbers per line\./);
+  assert.match(msg, /^No rows found\. Each line needs a name and 4 numbers\./);
   assert.match(msg, /line 1 “nonsense”/);
 });
 

@@ -448,13 +448,15 @@ export function unitsVerdict(r){
       '. It takes ' + weeksWord(best.W) + '.' : 'No initiative has a value above zero.');
     return {headline, fig, contested: [], body: ' ' + parts.join(' ')};
   }
-  if(settled.length) parts.push('Always in the plan: ' + joinNames(settled.map(s => s.name)) + '.');
+  if(settled.length) parts.push('Settled in the plan: ' + joinNames(settled.map(s => s.name)) + '.');
   if(contested.length){
     /* the contest, stated as a trade: what the best estimates put in the weeks left over, and what else happens */
     const inContest = contested.filter(s => s.inPlan);
     const left = cap - rows.filter(s => s.inPlan && isSettledIn(s.pIn)).reduce((a, s) => a + s.weeks, 0);
     if(inContest.length){
-      for(const s of inContest) parts.push(s.name + ' is in the plan in ' + pctShown(s.pIn) + '% of runs.');
+      const used = inContest.reduce((a, s) => a + s.weeks, 0), many = inContest.length > 1;
+      parts.push('On best estimates ' + (many ? joinNames(inContest.map(s => s.name + ' (' + pctShown(s.pIn) + '%)')) + ' take ' : inContest[0].name + ' takes ') +
+        fmtWeeks(used) + ' of the remaining ' + fmtWeeks(left) + ' weeks' + (many ? '.' : ' (in ' + pctShown(inContest[0].pIn) + '% of runs).'));
     }
     const alt = plan.alt;
     if(alt){

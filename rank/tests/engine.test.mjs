@@ -86,7 +86,7 @@ test('verdict: secure places with an empty contested band never emit a dangling 
   const {headline, body} = verdictCopy(stats, 3);
   assert.match(headline, /2 of the top 3 are settled/);
   assert.doesNotMatch(body, /tie between\s+—/);
-  assert.match(body, /up for grabs/);
+  assert.match(body, /No single challenger stands out/);
 });
 
 test('verdict: all k slots secure counts as settled even with a flickering challenger', () => {

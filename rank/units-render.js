@@ -6,8 +6,8 @@ import {fmtMoney, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT, isContested} from '
 
 export const UNITS_ORDER = 'Rows are in order of value a year per week of effort.';
 export const UNITS_RULE = 'The plan is the set of items with the highest value a year that fits in the capacity, with the needs of each item. ' + UNITS_ORDER;
-export const UNITS_HINT = 'Enter one number or a range (low–high). A range is a 90% interval. Needs: the items that must finish first.';
-export const unitsFootnote = r => 'Ranges are 90% intervals · ' + N_TEXT + ' runs · fixed seed' +
+export const UNITS_HINT = 'Enter value in pounds a year and effort in weeks. Enter one number or a range (low–high). A range is a 90% interval. Needs: the items that must finish first.';
+export const unitsFootnote = r => 'Ranges are 90% intervals · ' + N_TEXT + ' runs · fixed seed · one pool of effort; it does not schedule people in parallel' +
   (r?.plan?.cutShort ? ' · The plan search stopped early in ' + r.plan.cutShort.toLocaleString('en-GB') + ' of ' + N_TEXT + ' runs. Those runs use the best plan found.' : '');
 export const KNIFE_TITLE = 'In the plan in ' + SETTLED_OUT + '% to ' + SETTLED_IN + '% of runs';
 /* the right-hand text: value per week, or for a zero-value prerequisite what it is for */
@@ -23,7 +23,7 @@ export function unitsResultRows(r){
   const axis = Math.max(r.cap, ...r.rows.map(x => x.end)), nameOf = new Map(r.items.map(x => [x.i, x.name]));
   return r.rows.map(x => {
     const knife = isContested(x.pIn), needs = x.needs.map(i => nameOf.get(i));
-    const state = x.inPlan ? 'in the plan, weeks ' + fmtWeeks(x.start) + ' to ' + fmtWeeks(x.end) : 'left out, weeks ' + fmtWeeks(x.start) + ' to ' + fmtWeeks(x.end);
+    const state = x.inPlan ? 'in the plan, weeks ' + fmtWeeks(x.start) + ' to ' + fmtWeeks(x.end) : 'left out, weeks ' + fmtWeeks(x.start) + ' to ' + fmtWeeks(x.end) + ' if added';
     return `<div class="urow${knife ? ' knife' : ''}${x.inPlan ? '' : ' out'}" data-item-idx="${x.i}"><div class="pos">${x.pos}</div>` +
       `<div class="unm"><div class="nm"><span class="nmtext" title="${esc(x.name)}">${esc(x.name)}</span><span class="knifepill" title="${KNIFE_TITLE}" aria-label="not settled: ${KNIFE_TITLE.toLowerCase()}">not settled</span></div>` +
       (needs.length ? `<div class="uneeds">needs ${esc(list(needs))}</div>` : '') + '</div>' +

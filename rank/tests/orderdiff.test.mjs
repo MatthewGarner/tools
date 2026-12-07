@@ -46,7 +46,7 @@ test('normalisation: case, whitespace, duplicates (first occurrence wins)', () =
 
 test('fewer than two shared items → honest copy', () => {
   const d = orderDiff(['A', 'B'], ['C', 'D']);
-  assert.match(orderDiffCopy(d), /No shared items|share fewer than two/i);
+  assert.match(orderDiffCopy(d), /share fewer than 2 items/i);
 });
 
 test('movers sorted by displacement, capped copy names the biggest', () => {

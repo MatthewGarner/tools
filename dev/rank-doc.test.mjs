@@ -20,7 +20,7 @@ test('the worked table imports every row with nothing skipped, flagged, unmatche
   assert.equal(r.unitError, null);
   assert.ok(r.items.some(i => readValue(i.v)?.hi === 0 && r.items.some(o => o.needs === i.name)), 'a zero-value enabler another row needs');
   assert.ok(r.items.some(i => /-/.test(i.w)), 'a range in days, converted');
-  assert.ok(r.notes.some(n => /days at 5 days a week/.test(n)) && r.notes.some(n => /£k/.test(n)));
+  assert.ok(r.notes.some(n => /Days are converted to weeks at 5 days a week/.test(n)) && r.notes.some(n => /£k/.test(n)));
   for(const i of r.items){ assert.ok(readValue(i.v), i.name + ' value'); assert.ok(readWeeks(i.w), i.name + ' weeks'); }
 });
 

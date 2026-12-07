@@ -215,9 +215,9 @@ test('headlines: N of M, All N, Nothing, and the singular forms', () => {
 test('the body keeps its order: settled in, the contest as a trade, the plan sentence, prerequisites, leftover weeks', () => {
   const v = unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)), b = v.body;
   const at = s => { const i = b.indexOf(s); assert.ok(i >= 0, s + ' in ' + b); return i; };
-  assert.ok(at('are in on any reading of the ranges.') < at('On best estimates') && at('On best estimates') < at('The plan is worth ') && at('The plan is worth ') < at('is in because') && at('is in because') < at('left over; the next item, Home widget, needs 6 to 9 weeks.'));
-  assert.match(b, /The plan is worth £\d+k to £\d+k a year and takes \d+ to \d+ weeks; it fits in 28 weeks in \d+% of runs\./);
-  assert.match(b, /Sync engine rewrite is in because Offline reading needs it\./);
+  assert.ok(at('Settled in the plan:') < at('On best estimates') && at('On best estimates') < at('Plan value: ') && at('Plan value: ') < at('needs Sync engine rewrite.') && at('needs Sync engine rewrite.') < at('The next item, Home widget, needs 6 to 9 weeks.'));
+  assert.match(b, /Plan value: £\d+k to £\d+k a year\. Plan effort: \d+ to \d+ weeks\. The plan fits in 28 weeks in \d+% of runs\./);
+  assert.match(b, /Offline reading needs Sync engine rewrite\./);
   assert.match(b, /On best estimates Club challenges takes [\d.]+ of the remaining [\d.]+ weeks \(in \d+% of runs\)\./);
   assert.doesNotMatch(b, /Contested:/);
   assert.deepEqual(v.contested.map(x => x.name), ['Club challenges', 'Home widget']);
@@ -225,13 +225,13 @@ test('the body keeps its order: settled in, the contest as a trade, the plan sen
 test('every percentage the body prints is the row\'s own rounded pIn, or a set share the plan reports', () => {
   const r = plan(UNITS_EXAMPLES[0].items, 28), b = unitsVerdict(r).body;
   assert.ok(b.includes('(in ' + Math.round(r.items.find(x => x.name === 'Club challenges').pIn * 100) + '% of runs)'));
-  assert.ok(b.includes('In ' + Math.round(r.plan.alt.share * 100) + '% of runs'));
+  assert.ok(b.includes(' in ' + Math.round(r.plan.alt.share * 100) + '% of runs'));
   assert.ok(b.includes('in ' + runsShare(r.plan.fitShare) + ' of runs'));
   assert.equal(runsShare(0.999), 'over 99%'); assert.equal(runsShare(0.001), 'under 1%');
 });
 test('no leftover sentence under one week; capacity left is stated when there is some', () => {
-  assert.doesNotMatch(unitsVerdict(plan([['A', '1k', '4.5']], 5)).body, /left over/);
-  assert.match(unitsVerdict(plan([['A', '1k', '4']], 10)).body, /6 weeks are left over\./);
+  assert.doesNotMatch(unitsVerdict(plan([['A', '1k', '4.5']], 5)).body, /Spare capacity/);
+  assert.match(unitsVerdict(plan([['A', '1k', '4']], 10)).body, /Spare capacity: 6 weeks\./);
 });
 
 /* ---------- paste ---------- */
@@ -267,7 +267,7 @@ test('paste: a row with a cell that cannot be read is kept as typed and flagged;
   assert.deepEqual(r.unmatched.map(u => u.text), ['Zed']);
   assert.equal(r.items[5].needs, 'a', 'a unique prefix (a for A) is matched, not reported');
   const msg = unitsPasteMessage(r);
-  assert.match(msg, /^6 imported, 4 need a value or weeks: B, C, D, E\. Skipped: line 8 “, 3k, 2” \(has no name\)\./);
+  assert.match(msg, /^6 imported, 4 need a value or weeks: B, C, D, E\. Skipped lines: line 8 “, 3k, 2” \(has no name\)\./);
   assert.match(msg, /Needs that match no initiative: “Zed” \(on A\)/);
   assert.equal(unitsPasteMessage(parseUnitsPaste('Item\tValue\tWeeks\nGift subscriptions\tTBC\t3\nA\t5k\t2')), '2 imported, 1 needs a value: Gift subscriptions.');
   assert.equal(unitsPasteMessage(parseUnitsPaste('Item\tValue\tWeeks\nGift\t4k\tsoon\nA\t5k\t2')), '2 imported, 1 needs weeks: Gift.');
@@ -275,7 +275,7 @@ test('paste: a row with a cell that cannot be read is kept as typed and flagged;
 test('K2: a kept row with a bad cell is listed under the table as typed and is left out of the plan until fixed', () => {
   const r = plan([['Gift subscriptions', 'TBC', '3'], ['Soon', '4k', 'soon'], ['Neither', '', 'x'], ['Good', '10k', '2']], 10);
   assert.deepEqual(r.warnings.filter(w => w.kind === 'unreadable').map(w => w.text), [
-    'Gift subscriptions: the value cannot be read (TBC).', 'Soon: the weeks cannot be read (soon).', 'Neither: the value and weeks cannot be read (x).']);
+    'Gift subscriptions: Rank cannot read the value (TBC).', 'Soon: Rank cannot read the weeks (soon).', 'Neither: Rank cannot read the value and weeks (x).']);
   assert.deepEqual(r.items.map(x => x.name), ['Good']);
 });
 test('paste: a header without a value or weeks column is an error that names it; nothing imported', () => {
@@ -286,7 +286,7 @@ test('paste: a header without a value or weeks column is an error that names it;
 test('paste: four rows with a header, and an empty paste', () => {
   const r = parseUnitsPaste('Item, Value, Weeks\nA, 1k, 1\nB, 2k, 2\nC, 3k, 3\nD, 4k, 4');
   assert.equal(r.items.length, 4); assert.equal(unitsPasteMessage(r), '');
-  assert.match(unitsPasteMessage(parseUnitsPaste('')), /^No rows parsed/);
+  assert.match(unitsPasteMessage(parseUnitsPaste('')), /^No rows found/);
 });
 
 test('value per week is the rate the rule used: a bundle head counts its unfinished needs, a pulled-in prerequisite shows its own', () => {
@@ -320,14 +320,14 @@ test('markdown: title, verdict, the six-column table in order, then the rule and
   const items = rows([['A|b', '£80k', '3', ''], ['Needs *A*', '£10k', '2', 'A|b'], ['Later', '£1k', '30', '']]);
   const r = planUnits({items, cap: 6}), md = unitsMarkdown({result: r, verdict: unitsVerdict(r), items, link: 'https://x.test/rank/#z:abc'});
   const lines = md.split('\n');
-  assert.match(lines[0], /^\*\*Prioritisation in pounds and weeks: 6 weeks of capacity/);
+  assert.match(lines[0], /^\*\*Rank in pounds and weeks: capacity 6 weeks/);
   assert.ok(lines[2].startsWith('2 of 3 fit in 6 weeks.'));
   assert.ok(lines.includes('| Initiative | Value a year | Weeks | Needs | Value per week | In plan |'));
   const table = lines.filter(l => /^\| (A|Needs|Later)/.test(l));
   assert.deepEqual(table.map(l => l.split(' | ')[0]), ['| A\\|b', '| Needs \\*A\\*', '| Later']);
   assert.match(table[0], /£27k \| Yes \(in >99% of runs\) \|$/);
   assert.match(table[2], /No \(in <1% of runs\) \|$/);
-  assert.match(md, /Ranges are 90% intervals · 8,000 simulations · deterministic · one pool of effort; it does not schedule people in parallel · \[live table\]\(https:\/\/x\.test\/rank\/#z:abc\)_$/);
+  assert.match(md, /Ranges are 90% intervals · 8,000 runs · fixed seed · one pool of effort; it does not schedule people in parallel · \[live table\]\(https:\/\/x\.test\/rank\/#z:abc\)_$/);
 });
 
 /* ---------- round 2: R1 headers by word, R2 units in a header ---------- */
@@ -370,16 +370,16 @@ test('R2: (£k), £k/yr, (k), (£m), (m) scale a column\'s bare numbers and the 
   assert.equal(t('Value (£k)', '0'), '£0');
   assert.deepEqual(readValue(t('Value (£k)', '200')), {lo: 200000, hi: 200000, symbol: '£'});
   assert.equal(t('Value', '200'), '200', 'no unit in the header, no scaling');
-  assert.match(unitsPasteMessage(parseUnitsPaste('Item | Value (£k) | Weeks\nA | 200 | 3')), /Value read in £k/);
+  assert.match(unitsPasteMessage(parseUnitsPaste('Item | Value (£k) | Weeks\nA | 200 | 3')), /Values are in £k/);
 });
 test('R2: days convert at five a week and say so; months, sprints, points and hours import nothing', () => {
   const d = parseUnitsPaste('Item | Value | Effort (days)\nA | 10k | 10\nB | 5k | 5-10\nC | 1k | 3');
   assert.deepEqual(d.items.map(i => i.w), ['2', '1-2', '0.6']);
-  assert.match(unitsPasteMessage(d), /Effort converted from days at 5 days a week\./);
+  assert.match(unitsPasteMessage(d), /Days are converted to weeks at 5 days a week\./);
   for(const unit of ['months', 'sprints', 'points', 'hours', 'month']){
     const r = parseUnitsPaste('Item | Value | Effort (' + unit + ')\nA | 10k | 2');
     assert.deepEqual(r.items, [], unit);
-    assert.match(unitsPasteMessage(r), new RegExp('weeks column is in ' + unit.replace(/s$/, '') + 's?\\b.*convert it to weeks first', 'i'), unit);
+    assert.match(unitsPasteMessage(r), new RegExp('weeks column is in ' + unit.replace(/s$/, '') + 's?\\b.*convert it to weeks, then paste again', 'i'), unit);
   }
   assert.equal(parseUnitsPaste('Item | Value | Effort (weeks)\nA | 10k | 2').items.length, 1);
 });
@@ -395,35 +395,35 @@ test('R3: the alternative set is the most common other set, with what goes in an
   assert.equal(byName(adds, 'B').inPlan, false);
   assert.deepEqual([adds.plan.alt.in, adds.plan.alt.out], [['B'], []]);
   assert.ok(Math.abs(adds.plan.planShare + adds.plan.alt.share - 1) < 1e-9, 'two sets between them cover every run');
-  assert.match(unitsVerdict(adds).body, /In \d+% of runs the plan also includes B\./);
+  assert.match(unitsVerdict(adds).body, /The plan also includes B in \d+% of runs\./);
   const drops = plan([['A', '100k', '3'], ['B', '10k', '1-3']], 5);   // B is in at the median but not when it runs slow
   assert.equal(byName(drops, 'B').inPlan, true);
   assert.deepEqual([drops.plan.alt.in, drops.plan.alt.out], [[], ['B']]);
-  assert.match(unitsVerdict(drops).body, /In \d+% of runs the plan drops B\./);
+  assert.match(unitsVerdict(drops).body, /The plan drops B in \d+% of runs\./);
 });
 test('R3: the tracker table at 20 weeks is settled-first and the trade names the alternative', () => {
   const r = planUnits({items: TAB, cap: 20}), v = unitsVerdict(r);
   assert.equal(v.headline, '2 of 6 are settled for 20 weeks.'); assert.equal(v.fig, '2');
-  assert.match(v.body, /^ Data pipeline hardening and Forecast retrain are in on any reading of the ranges\. On best estimates Trader dashboard v2 takes [\d.]+ of the remaining [\d.]+ weeks \(in \d+% of runs\)\. In \d+% of runs Alerting rewrite and Mobile approvals go in instead\./);
+  assert.match(v.body, /^ Settled in the plan: Data pipeline hardening and Forecast retrain\. On best estimates Trader dashboard v2 takes [\d.]+ of the remaining [\d.]+ weeks \(in \d+% of runs\)\. Alerting rewrite and Mobile approvals replace it in \d+% of runs\./);
   assert.deepEqual(r.plan.alt.in, ['Alerting rewrite', 'Mobile approvals']); assert.deepEqual(r.plan.alt.out, ['Trader dashboard v2']);
   assert.ok(r.plan.planShare > 0 && r.plan.planShare < 1);
-  if(r.plan.planShare >= r.plan.alt.share) assert.match(v.body, /This exact plan comes up in \d+% of runs\./);
-  assert.match(v.body, /The plan is worth/);
+  if(r.plan.planShare >= r.plan.alt.share) assert.match(v.body, /This exact plan appears in \d+% of runs\./);
+  assert.match(v.body, /Plan value:/);
 });
 test('R3: when nothing is contested the headline counts what fits', () => {
   const v = unitsVerdict(plan([['A', '100k', '3'], ['B', '10k', '2'], ['C', '5k', '9']], 6));
   assert.equal(v.headline, '2 of 3 fit in 6 weeks.'); assert.doesNotMatch(v.body, /On best estimates/);
 });
-test('R4: a zero-value prerequisite is an enabler for what pulled it in, not a £0 a week verdict', () => {
+test('R4: a zero-value prerequisite is an needed by what pulled it in, not a £0 a week verdict', () => {
   const r = planUnits({items: TAB, cap: 20});
   const pipe = byName(r, 'Data pipeline hardening');
   assert.deepEqual(pipe.dependents, [TAB.findIndex(x => x.name === 'Forecast retrain')]);
-  assert.match(unitsResultRows(r), /enabler for Forecast retrain · in (?:&gt;)?\d+%/);
+  assert.match(unitsResultRows(r), /needed by Forecast retrain · in (?:&gt;)?\d+%/);
   assert.doesNotMatch(unitsResultRows(r), /£0 a week/);
   const two = plan([['Base', '0', '2'], ['A', '50k', '2', 'Base'], ['B', '40k', '2', 'Base']], 10);
-  assert.match(unitsResultRows(two), /enabler for A and B · in/);
+  assert.match(unitsResultRows(two), /needed by A and B · in/);
   const md = unitsMarkdown({result: two, verdict: unitsVerdict(two), items: rows([['Base', '0', '2'], ['A', '50k', '2', 'Base'], ['B', '40k', '2', 'Base']])});
-  assert.match(md, /\| Base \| 0 \| 2 \| {2}\| enabler for A and B \|/);
+  assert.match(md, /\| Base \| 0 \| 2 \| {2}\| needed by A and B \|/);
   const alone = plan([['Lonely', '0', '2'], ['A', '50k', '2']], 10);
   assert.match(unitsResultRows(alone), /£0 a week/);
 });
@@ -516,19 +516,19 @@ test('K1: the answer is never worse than the greedy plan, and a capped search sa
 
 test('K1: the sub-verdict says why not the obvious order, with the real names and figures, and only when the plans differ', () => {
   const r = plan(TRACKER26, 26), b = unitsVerdict(r).body, g = r.plan.greedy;
-  assert.match(b, /Taking items strictly by value per week would leave out Offline reading and Publisher data export, with 10\.\d weeks unused; this plan is worth about £\d+k a year more\./);
-  assert.ok(b.indexOf('Taking items strictly') > b.indexOf('The plan is worth ') && b.indexOf('Taking items strictly') < b.indexOf('is in because'));
+  assert.match(b, /Choosing items by value per week alone leaves out Offline reading and Publisher data export and leaves 10\.\d weeks unused\. This plan is worth about £\d+k a year more\./);
+  assert.ok(b.indexOf('Choosing items by value') > b.indexOf('Plan value: ') && b.indexOf('Choosing items by value') < b.indexOf('need Sync engine rewrite.'));
   assert.equal(`£${Math.round(g.gain / 1e3)}k`, b.match(/about (£\d+k) a year more/)[1]);
   const same = unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).body;
-  assert.doesNotMatch(same, /strictly by value per week/);
+  assert.doesNotMatch(same, /Choosing items by value per week/);
   assert.equal(plan(UNITS_EXAMPLES[0].items, 28).plan.greedy, null);
 });
 test('K1: leftover weeks name the next item and what it needs; a bundle says so; nothing left out says nothing more', () => {
-  assert.match(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).body, /1\.1 weeks are left over; the next item, Home widget, needs 6 to 9 weeks\./);
+  assert.match(unitsVerdict(plan(UNITS_EXAMPLES[0].items, 28)).body, /Spare capacity: 1\.1 weeks\. The next item, Home widget, needs 6 to 9 weeks\./);
   const bundle = unitsVerdict(plan([['Base', '0', '2'], ['A', '50k', '5', 'Base'], ['B', '40k', '1']], 4)).body;
-  assert.match(bundle, /left over; the next item, A, needs about 7 weeks with its needs\./);
+  assert.match(bundle, /The next item, A, and its needs take about 7 weeks\./);
   const all = unitsVerdict(plan([['A', '50k', '2'], ['B', '40k', '1']], 10)).body;
-  assert.match(all, /7 weeks are left over\.$/);
+  assert.match(all, /Spare capacity: 7 weeks\.$/);
 });
 test('K1: a run that hits the search cap is counted and the plan says so', () => {
   const hard = Array.from({length: 30}, (_, i) => ['Item ' + (i + 1), '90k-110k', '9-11', i % 5 === 4 ? 'Item ' + i : '']);
@@ -539,18 +539,18 @@ test('K1: a run that hits the search cap is counted and the plan says so', () =>
 });
 test('K4: the Markdown title is about this mode and carries no rank-stability parenthesis', () => {
   const r = plan(UNITS_EXAMPLES[0].items, 26), md = unitsMarkdown({result: r, verdict: unitsVerdict(r), items: rows(UNITS_EXAMPLES[0].items)});
-  assert.equal(md.split('\n')[0], '**Prioritisation in pounds and weeks: 26 weeks of capacity**');
+  assert.equal(md.split('\n')[0], '**Rank in pounds and weeks: capacity 26 weeks**');
   assert.doesNotMatch(md, /rank stability/);
 });
 test('K1: the footnote and the rule say what the plan is; a cut-short search is named in plain words; the embed and Markdown print the same sentences', async () => {
   const {unitsFootnote, UNITS_RULE, unitsResultRows: rowsHtml} = await import('../units-render.js');
-  assert.equal(UNITS_RULE, 'The plan is the set of items worth the most a year that fits in the weeks, with each item’s needs included. Rows are ordered by value a year per week of effort.');
+  assert.equal(UNITS_RULE, 'The plan is the set of items with the highest value a year that fits in the capacity, with the needs of each item. Rows are in order of value a year per week of effort.');
   const r = plan(TRACKER26, 26);
   assert.doesNotMatch(unitsFootnote(r), /cut short/);
   const hard = plan(Array.from({length: 30}, (_, i) => ['Item ' + (i + 1), '90k-110k', '9-11', i % 5 === 4 ? 'Item ' + i : '']), 150);
-  assert.match(unitsFootnote(hard), new RegExp('the search for the best plan was cut short in [\\d,]+ of 8,000 runs; those use the best plan found$'));
+  assert.match(unitsFootnote(hard), new RegExp('The plan search stopped early in [\\d,]+ of 8,000 runs\\. Those runs use the best plan found\\.$'));
   const verdict = unitsVerdict(r), md = unitsMarkdown({result: r, verdict, items: rows(TRACKER26)});
-  const why = verdict.body.match(/Taking items strictly[^;]*; this plan is worth about £\d+k a year more\./)[0];
+  const why = verdict.body.match(/Choosing items by value per week alone.*? This plan is worth about £\d+k a year more\./)[0];
   assert.ok(md.includes(why), 'Markdown carries the why-not-greedy sentence: ' + why);
   assert.ok(md.includes(UNITS_RULE));
   const {definition} = await import('../../embed/definitions/rank.js');
@@ -589,11 +589,11 @@ function safest(list, cap){
   return {r, fit, pick, out};
 }
 const closure = (items, i) => { const seen = new Set(), st = [...items[i].needs]; while(st.length){ const k = st.pop(); if(seen.has(k)) continue; seen.add(k); st.push(...items[k].needs); } return seen; };
-const saferText = p => p && ('Leaving out ' + p.name + (p.also.length ? ', and ' + p.also.join(' and ') + ' with it,' : '') + ' makes it fit in ' + runsShare(p.fit) + ' of runs and costs about ' + fmtMoney(p.lost) + ' a year.');
+const saferText = p => p && ('If you leave out ' + [p.name, ...p.also].join(' and ') + ', the plan fits in ' + runsShare(p.fit) + ' of runs. This costs about ' + fmtMoney(p.lost) + ' a year.');
 test('L1: the tracker table at 26 weeks says what to drop to be safe, and the numbers are the draws\' own', () => {
   const {r, fit, pick} = safest(TRACKER26, 26), body = unitsVerdict(r).body;
   assert.ok(fit < .67);
-  assert.ok(body.includes('it fits in 26 weeks in ' + runsShare(fit) + ' of runs. ' + saferText(pick)), body);
+  assert.ok(body.includes('plan fits in 26 weeks in ' + runsShare(fit) + ' of runs. ' + saferText(pick)), body);
   assert.ok(pick.fit >= .8, 'a reduced plan that reaches 80% exists here');
   assert.equal(Math.round(r.plan.safer.fit * 100), Math.round(pick.fit * 100));
   assert.ok(Math.abs(r.plan.safer.lost - pick.lost) < 1e-6 * pick.lost);
@@ -601,13 +601,13 @@ test('L1: the tracker table at 26 weeks says what to drop to be safe, and the nu
 test('L1: a plan that fits in 67% or more says nothing of the kind', () => {
   const r = plan(UNITS_EXAMPLES[0].items, 28);
   assert.ok(r.plan.fitShare >= .67);
-  assert.doesNotMatch(unitsVerdict(r).body, /Leaving out/);
+  assert.doesNotMatch(unitsVerdict(r).body, /If you leave out/);
 });
 test('L1: dropping an item also drops the enabler nothing else needs, and says so', () => {
   const list = [['Base', '0', '4'], ['A', '100k', '4-12', 'Base'], ['B', '2k', '1']], {r, fit, pick} = safest(list, 12);
   assert.ok(fit < .67 && pick.name === 'A' && pick.also.join() === 'Base', JSON.stringify(pick));
   assert.ok(unitsVerdict(r).body.includes('fits in 12 weeks in ' + runsShare(fit) + ' of runs. ' + saferText(pick)));
-  assert.match(unitsVerdict(r).body, /Leaving out A, and Base with it, makes it fit in/);
+  assert.match(unitsVerdict(r).body, /If you leave out A and Base, the plan fits in/);
 });
 test('L1: an enabler another kept item needs stays, so only the item goes', () => {
   const list = [['Base', '0', '20-40'], ['A', '50k', '2-4', 'Base'], ['B', '40k', '2-4', 'Base']], {r, fit, pick, out} = safest(list, 34.5);
@@ -623,10 +623,10 @@ test('L1: when no single drop reaches 80%, the one with the highest fit is named
 test('L1: a single-item plan has no candidate and says nothing', () => {
   const r = plan([['A', '10k', '4-12']], 7);
   assert.ok(r.plan.fitShare < .67 && r.plan.safer === null);
-  assert.doesNotMatch(unitsVerdict(r).body, /Leaving out/);
+  assert.doesNotMatch(unitsVerdict(r).body, /If you leave out/);
 });
 test('L1: the Markdown and the embed carry the same sentence', async () => {
-  const r = plan(TRACKER26, 26), sentence = unitsVerdict(r).body.match(/Leaving out [^.]*\./)[0];
+  const r = plan(TRACKER26, 26), sentence = unitsVerdict(r).body.match(/If you leave out [^.]*\.[^.]*\./)[0];
   assert.ok(unitsMarkdown({result: r, verdict: unitsVerdict(r), items: rows(TRACKER26)}).includes(sentence));
   const {definition} = await import('../../embed/definitions/rank.js'), s = structuredClone(definition.initialState); s.u = {i: TRACKER26.map(([a, b, c, d = '']) => [a, b, c, d]), c: 26};
   assert.ok(definition.views.plan.render(s, {}).summary.includes(sentence));
@@ -642,7 +642,7 @@ test('a whole assistant reply imports the table rows only, and says how many oth
   assert.deepEqual(r.items.map(i => i.name), ['Offline reading', 'Sync engine rewrite']);
   assert.deepEqual([r.bad, r.fix, r.unmatched], [[], [], []]);
   assert.equal(r.notRows, 4);
-  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines were not table rows and were left out.');
+  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines are not table rows. Rank ignores them.');
 });
 test('the same table with no fence: lines without the header row\'s separator are not rows', () => {
   const r = parseUnitsPaste(REPLY.split('\n').filter(l => !l.startsWith('```')).join('\n'));
@@ -652,7 +652,7 @@ test('the same table with no fence: lines without the header row\'s separator ar
   const tabs = parseUnitsPaste('From the planning sheet:\nInitiative\tAnnual benefit\tWeeks\nOffline reading\t£180k\t8\nWe have one quarter, two engineers.');
   assert.deepEqual(tabs.items.map(i => i.name), ['Offline reading']);
   assert.deepEqual([tabs.bad, tabs.fix], [[], []]);
-  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines were not table rows and were left out.');
+  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines are not table rows. Rank ignores them.');
 });
 test('a fenced comma table keeps the notes outside the fence out, and a plain paste is read as before', () => {
   const r = parseUnitsPaste('```csv\nInitiative,Value,Weeks\nOffline reading,£180k,8\n```\nNote: value is a guess, weeks from Sam, check both.');
@@ -663,5 +663,5 @@ test('a fenced comma table keeps the notes outside the fence out, and a plain pa
   assert.equal(plain.bad.length, 1, 'with no header and no fence a short line is still reported as skipped');
   assert.equal(plain.notRows, 0);
   const one = parseUnitsPaste('| Initiative | Value | Weeks |\n| A | £1k | 1 |\nnote');
-  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line was not a table row and was left out.');
+  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line is not a table row. Rank ignores it.');
 });
