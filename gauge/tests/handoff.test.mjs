@@ -117,7 +117,7 @@ test('gaugeHandoff: flagged items become prob questions that gauge itself parses
   const r = resolve(m);
   const doc = gaugeHandoff(m, readout(m, r));
   assert.ok(doc.includes('title: Lantern — launch assumptions — room prior'));
-  assert.ok(doc.includes('does not replace a test'));
+  assert.ok(doc.includes('They do not replace a test'));
   const back = gparse(doc);
   assert.equal(back.questions.length, 2);              // the two test-first flags
   assert.ok(back.questions.every(q => q.type === 'prob'));
@@ -150,7 +150,7 @@ test('gaugeHandoff: refusal reasons are explicit and oversized drafts never trun
   const overflow = mparse('preset: assumptions\n' +
     Array.from({length:21}, (_, index) => `Flag ${index + 1} @ 20,80`).join('\n'));
   const report = readout(overflow, resolve(overflow));
-  assert.match(gaugeHandoffIssue(overflow, report), /at most 20 questions/);
+  assert.match(gaugeHandoffIssue(overflow, report), /20 questions at most/);
   assert.equal(gaugeHandoff(overflow, report), null);
 });
 
@@ -170,7 +170,7 @@ test('gaugeHandoff: C0, C1, and Unicode format controls are stripped under bound
 test('gaugeHandoff: a control-only flagged label is refused instead of opening an invalid draft', () => {
   const model = {preset:'assumptions', title:'Controls'};
   const report = {flagged:[{item:{label:'\u0000\u0085\u202e'}}]};
-  assert.match(gaugeHandoffIssue(model, report), /no portable question text/);
+  assert.match(gaugeHandoffIssue(model, report), /has no text after the tool removes control characters/);
   assert.equal(gaugeHandoff(model, report), null);
 });
 

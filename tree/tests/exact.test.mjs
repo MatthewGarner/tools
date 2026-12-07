@@ -107,7 +107,7 @@ test('every surface prints the same shared-step pair', () => {
 test('the wide-range sentence fires exactly when a range is over 1,000x or its exact mean exceeds its top', () => {
   for(const [lo, hi] of [[10, 100], [1, 1000], [1, 1001], [1, 1e5], [1, 6e4], [1e3, 1e9]]){
     const m = parse('R\n  A: ' + lo + ' to ' + hi + '\n  B: 0'), r = evaluate(m);
-    const n = [...m.warnings, ...r.warnings].filter(w => /rare extremes/.test(w)).length;
+    const n = [...m.warnings, ...r.warnings].filter(w => /Rare extreme values/.test(w)).length;
     const over = hi / lo > 1000 || r.stats.get(m.root.children[0]).mean > hi;
     assert.equal(n, over ? 1 : 0, lo + ' to ' + hi);
   }
@@ -143,7 +143,7 @@ test('the page states the run count the engine uses, and says expected values ar
   const {WORLDS} = await import('../engine.js');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const count = WORLDS.toLocaleString('en-GB');
-  assert.ok(html.includes(count + ' simulations'), 'method line names ' + count);
+  assert.ok(html.includes(count + ' runs'), 'method line names ' + count);
   assert.ok(!/\b10,000\b/.test(html), 'no stale 10,000');
-  assert.match(html, /Expected values are computed exactly/);
+  assert.match(html, /calculates exact expected values/);
 });

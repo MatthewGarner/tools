@@ -9,7 +9,7 @@ import {sharePct} from '../format.js';
 const CTX = {colors: {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', accent: '#08c', bg: '#f7f8f6', err: '#b33', brandText: '#D62015'},
   measure: t => String(t).length * 7, today: '2026-11-13'};
 const texts = svg => [...svg.matchAll(/>([^<>]+)</g)].map(x => x[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')).join(' | ');
-const SEAM = 'On midpoints, Bold edges ahead; across your full ranges, Safe still wins.';
+const SEAM = 'With midpoint values, Bold is ahead. Across the full ranges, Safe is ahead.';
 const BOLD = 'R\n  Bold: 10k to 1M\n  Safe: 450k';
 
 /* ---------- TR-5: the exported picture says what the page says ---------- */
@@ -17,36 +17,36 @@ test('TR-5: when the midpoint story and the simulation differ, the exported flip
   const m = parse(BOLD), r = evaluate(m);
   for(const intent of ['native']){
     const t = texts(render(m, r, {...CTX, intent}));
-    assert.match(t, /WHAT WOULD FLIP THE MIDPOINT CALL/);
+    assert.match(t, /MIDPOINT FLIP POINTS/);
     const flat = t.replace(/ \| /g, ' ');   // the picture is sized to its content, so a long sentence may wrap
-    assert.ok(flat.includes(SEAM), intent + ': ' + t.slice(t.indexOf('WHAT WOULD')));
-    assert.ok(flat.indexOf(SEAM) < flat.indexOf('Bold matters'), 'the explanation comes before the list it explains');
+    assert.ok(flat.includes(SEAM), intent + ': ' + t.slice(t.indexOf('FLIP POINTS')));
+    assert.ok(flat.indexOf(SEAM) < flat.indexOf('Bold: the recommendation changes'), 'the explanation comes before the list it explains');
   }
   const narrow = texts(render(m, r, {...CTX, intent: 'live-narrow', width: 390}));
-  assert.ok(narrow.replace(/ \| /g, ' ').includes(SEAM) && /WHAT WOULD FLIP THE MIDPOINT CALL/.test(narrow), 'the export-shaped narrow picture too');
+  assert.ok(narrow.replace(/ \| /g, ' ').includes(SEAM) && /MIDPOINT FLIP POINTS/.test(narrow), 'the export-shaped narrow picture too');
 });
 
 test('TR-5: the live page already has its own seam line, so the live picture only labels the list', () => {
   const m = parse(BOLD), r = evaluate(m);
   const t = texts(render(m, r, {...CTX, intent: 'live-wide', edit: true}));
-  assert.match(t, /WHAT WOULD FLIP THE MIDPOINT CALL/);
+  assert.match(t, /MIDPOINT FLIP POINTS/);
   assert.ok(!t.includes(SEAM));
 });
 
 test('TR-5: when both stories agree the list is unlabelled and carries no seam', () => {
   const m = parse('Bid\n  Submit bid: -150k\n    Outcome\n      Win (p=0.3-0.45): 2M to 5M\n      Lose (p=rest): 0\n  No bid: 0'), r = evaluate(m);
   const t = texts(render(m, r, {...CTX, intent: 'native'}));
-  assert.match(t, /WHAT WOULD FLIP THIS \|/);
+  assert.match(t, /FLIP POINTS \|/);
   assert.ok(!/MIDPOINT/.test(t) && !/edges ahead/.test(t));
 });
 
 test('TR-5: the slide still carries the disagreement, and every flip is printed in words with all its boundaries', () => {
   const m = parse(BOLD), r = evaluate(m);
   const slide = texts(render(m, r, {...CTX, intent: 'presentation'}));
-  assert.match(slide, /Monte Carlo recommends Safe/);
+  assert.match(slide, /the simulation recommends Safe/);
   const nm = parse('R\n  A\n    Z (p=0.8): 100\n    X (p=0.2): 60\n    Rest (p=rest): 0\n  B: 85');
   const t = texts(render(nm, evaluate(nm), {...CTX, intent: 'native'}));
-  assert.ok(t.includes('flips if p(X) < 0.08 or > 0.48'), t.slice(t.indexOf('WHAT WOULD')));
+  assert.ok(t.includes('flips if p(X) < 0.08 or > 0.48'), t.slice(t.indexOf('FLIP POINTS')));
 });
 
 /* ---------- TR-7: a coin toss is worded as one ---------- */
@@ -110,13 +110,13 @@ test('TR-10: sharePct is whole percent from 1% to 99%, "<1%" and ">99%" outside,
 test('TR-10: the verdict evidence and the slide win rate print the honest share', () => {
   const m = parse('R\n  A: 1050 to 1250\n  B: 800 to 1000'), r = evaluate(m);
   const native = texts(render(m, r, {...CTX, intent: 'native'}));
-  assert.match(native.replace(/ \| /g, ' '), /higher expected value than B in >99% of simulations/);
-  assert.ok(!/in 100% of simulations/.test(native));
+  assert.match(native.replace(/ \| /g, ' '), /higher expected value than B in >99% of runs/);
+  assert.ok(!/in 100% of runs/.test(native));
   const slide = texts(render(m, r, {...CTX, intent: 'presentation'}));
   assert.ok(/\| <1% \|/.test(slide) || /<1%/.test(slide), 'B wins a fraction of a percent: ' + slide);
   assert.ok(!/\| 0% \|/.test(slide));
   const flat = parse('R\n  A: 10\n  B: 5'), fr = evaluate(flat);
-  assert.match(texts(render(flat, fr, {...CTX, intent: 'native'})).replace(/ \| /g, ' '), /in 100% of simulations/, 'with nothing uncertain, all of them is all of them');
+  assert.match(texts(render(flat, fr, {...CTX, intent: 'native'})).replace(/ \| /g, ' '), /in 100% of runs/, 'with nothing uncertain, all of them is all of them');
 });
 
 test('outcomes with no values at all get no recommendation and no tie: there is nothing to compare yet', () => {

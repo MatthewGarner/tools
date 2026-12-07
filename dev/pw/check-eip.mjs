@@ -508,15 +508,15 @@ if(scope.wants('tree')){
      does the exported picture, whose flip list is labelled as the midpoint call */
   {
     const {page, errs} = await open('title: Seam check\nR\n  Bold: 10k to 1M\n  Safe: 450k');
-    const seam = 'On midpoints, Bold edges ahead; across your full ranges, Safe still wins.';
+    const seam = 'With midpoint values, Bold is ahead. Across the full ranges, Safe is ahead.';
     check('tree: the page shows the seam line', (await page.locator('#seam').innerText()).trim() === seam);
     await openExportMenu(page);
     const download = page.waitForEvent('download');
     await page.locator('#dlsvg').click();
     const file = await download;
     const svg = readFileSync(await file.path(), 'utf8');
-    check('tree: the exported SVG carries the seam line', svg.includes('On midpoints, Bold edges ahead'));
-    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('WHAT WOULD FLIP THE MIDPOINT CALL'));
+    check('tree: the exported SVG carries the seam line', svg.includes('With midpoint values, Bold is ahead'));
+    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('MIDPOINT FLIP POINTS'));
     check('tree: seam checks leave no console/page errors', errs.length === 0);
     await page.close();
   }
@@ -537,7 +537,7 @@ if(scope.wants('tree')){
       const text = await shown();
       check('tree unvalued (' + label + '): nothing names a choice or states an expected value: ' + (text.match(BANNED) || ['clean'])[0], !BANNED.test(text));
       check('tree unvalued (' + label + '): each of the three outcomes shows "no value"', (text.match(/no value/g) || []).length === 3);
-      check('tree unvalued (' + label + '): the header strip carries no EV', !/\bEV\b/.test(await page.locator('#metrics').innerText()));
+      check('tree unvalued (' + label + '): the picture carries no EV figure', !/\bEV\b/.test(await page.locator('#preview').innerText()));
       await editRow(page);
       const src = await untilValue(() => page.evaluate(() => localStorage.getItem('tree-src')), t => t.includes('Build in house: 40k'));
       check('tree unvalued (' + label + '): typing 40k writes "Build in house: 40k" into the source', /\n  Build in house: 40k\n/.test(src));
@@ -965,7 +965,7 @@ if(scope.wants("why")){
   const note = p.locator('#preview svg rect[data-warn-source="2"]');
   await note.waitFor();
   check('why: the note carries the full warning sentence as its tooltip and accessible name',
-    (await note.locator('title').textContent()).includes('unknown status [mystery-status], read as candidate') &&
+    (await note.locator('title').textContent()).includes('unknown status [mystery-status]. The tool reads it as candidate') &&
     (await note.getAttribute('aria-label')).includes('unknown status [mystery-status]'));
   check('why: the source editor starts collapsed', await p.locator('#workspace.collapsed').count() === 1);
   await note.click();

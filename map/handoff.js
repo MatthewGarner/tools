@@ -34,7 +34,7 @@ export function gaugeHandoff(model, ro){
   const lines = [
     'title: ' + gaugeTitle(model.title) + ' — room prior',
     'names: off',
-    '// Generated from Map: collect independent prior judgements; this does not replace a test.',
+    '// Generated from Map. These are independent prior judgements. They do not replace a test.',
     '',
   ];
   for(const f of ro.flagged){
@@ -45,12 +45,12 @@ export function gaugeHandoff(model, ro){
 
 export function gaugeHandoffIssue(model, ro){
   if(!model || model.preset !== 'assumptions')
-    return 'Only an assumption Map can ask Gauge for independent room priors. Risk, stakeholder, futures, skills, and RAG Maps need their own follow-up.';
+    return 'Only an assumption Map can ask Gauge for room priors. The other Map methods need a different next step.';
   if(!ro || !Array.isArray(ro.flagged) || !ro.flagged.length)
-    return 'This assumption Map has no flagged, untested claims to ask the room about.';
+    return 'This assumption Map has no flagged items without a test.';
   if(ro.flagged.length > 20)
-    return 'Gauge supports at most 20 questions. Split the flagged assumptions into smaller Maps before asking the room.';
+    return 'Gauge accepts 20 questions at most. Split the flagged items into smaller Maps before you ask the room.';
   if(ro.flagged.some(flag => !gaugeQuestion(flag?.item?.label)))
-    return 'A flagged assumption has no portable question text after control characters were removed. Rename it before asking the room.';
+    return 'A flagged item has no text after the tool removes control characters. Rename it, then ask the room.';
   return '';
 }

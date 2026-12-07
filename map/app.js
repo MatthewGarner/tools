@@ -10,7 +10,6 @@ import {renderMapPresentation} from './render-presentation.js';
 import {createEditor} from './editor.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref} from '../assets/handoff.js';
-import {paintMetrics} from '../assets/verdict.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
@@ -51,7 +50,7 @@ function inspectItem(line, origin){
   const zone = item.x == null ? null : zoneFor(resolved, item.x, item.y);
   const entry = zone && ro.zones.find(x => x.zone.id === zone.id);
   const margin=$('margin'), k=document.createElement('p'), h=document.createElement('h2'), dl=document.createElement('dl');
-  k.className='margin-kicker';k.textContent='DECISION MARGIN';h.id='margin-title';margin.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=item.label;
+  k.className='margin-kicker';k.textContent='ITEM';h.id='margin-title';margin.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=item.label;
   const facts=[['Source','Line '+(line+1)],['Position',item.x==null?'Unplaced':item.x+', '+item.y],['Zone',zone?zone.name:'—'],...(entry&&entry.advice?[['Next action',entry.advice]]:[]),...item.fields.map(f=>[f.key,f.val])];
   for(const [key,value] of facts){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;dl.append(dt,dd);}
   const a=document.createElement('div'), edit=document.createElement('button'), close=document.createElement('button');a.className='margin-actions';edit.className=close.className='btn';edit.textContent='Edit source';close.textContent='Close';
@@ -95,15 +94,14 @@ function doRefresh(){
     ro = null;
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
-      ? 'No map yet — add an item, or a preset: line.'
-      : 'Start typing — or load an example.') + '</p>';
+      ? 'No map yet. Add an item or a preset: line.'
+      : 'Enter text or load an example.') + '</p>';
   } else {
     ro = readout(model, resolved);
     const svg = activeRender('live');
     paint(svg, REVEAL); lastSvg = svg;
   }
   renderWarnings();
-  paintMetrics($('metrics'), model && model.items.length ? (model.title || 'Map') : '', ro ? ro.counts.filter(Boolean) : []);
   setActionsEnabled(!!lastSvg);
   $('togauge').hidden = !gaugeHandoff(model, ro);
   rememberSource('map-src', text);
@@ -365,7 +363,7 @@ $('togauge').addEventListener('click', async () => {
   if(!doc) return;
   const returnTo = await handoffReturnHref('/map/', {t:editor.getText(), ...ws.railHash()});
   if(!returnTo){
-    $('handoffstatus').textContent = 'This map is too large to send with a safe return link. Remove some items and try again.';
+    $('handoffstatus').textContent = 'The return link is too long for this map. Remove some items and try again.';
     return;
   }
   const href = await handoffHref('/gauge/', {t: doc},

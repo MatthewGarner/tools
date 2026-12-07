@@ -22,7 +22,7 @@ export function comparisonSafety(oldModel, model){
   const duplicates = [...duplicateVisibleLabels(oldModel), ...duplicateVisibleLabels(model)];
   return duplicates.length ? {
     safe: false,
-    warning: 'Snapshot comparison paused: duplicate claim names are ambiguous. Rename duplicates before comparing.',
+    warning: 'Snapshot comparison is paused. Two items have the same name. Rename one before you compare.',
     line: duplicates[0].duplicate.srcLine,
   } : {safe: true, warning: '', line: null};
 }
@@ -43,12 +43,12 @@ export function mapDiffView(d, since){
   const newLabels = new Set(d.added.map(e => diffItems.norm(e.label)));
   const bits = [];
   if(ghosts.length) bits.push(ghosts.length + ' moved');
-  if(placedFromTray) bits.push(placedFromTray + ' placed from the tray');
+  if(placedFromTray) bits.push(placedFromTray + ' placed from the unplaced list');
   if(d.added.length){
     const names = d.added.map(e => e.label);
     bits.push(d.added.length + ' new' + (names.length <= 3 ? ' (' + names.join(', ') + ')' : ''));
   }
   if(d.dropped.length) bits.push(d.dropped.length + ' dropped');
-  const sinceLine = 'Since ' + since + ': ' + (bits.length ? bits.join(' · ') : 'no drift') + '.';
+  const sinceLine = 'Since ' + since + ': ' + (bits.length ? bits.join(' · ') : 'no change') + '.';
   return {ghosts, newLabels, dropped: d.dropped.map(e => e.label), sinceLine, since, any: d.any};
 }

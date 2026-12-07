@@ -36,7 +36,7 @@ test('Causal Tree presentation is complete when it fits; it never selects a pref
   const mode = (svg.match(/data-causal-presentation="(plate|refusal)"/) || [])[1];
   assert.ok(mode === 'plate' || mode === 'refusal');
   if(mode === 'plate') assert.ok(svg.includes('First outcome') && svg.includes('Second outcome') && svg.includes('Third outcome'));
-  else assert.match(svg, /CANNOT FIT COMPLETE CAUSAL TREE/);
+  else assert.match(svg, /THE TREE IS TOO LARGE FOR THE SLIDE/);
   assert.doesNotMatch(svg, /DEEPEST SOLUTION CHAIN|SHOWING OUTCOME/);
   assert.ok(!svg.includes('data-edit='));
 });

@@ -45,7 +45,7 @@ test('field: neutral ruler, dependency projection, metrics and factual readout',
   assert.ok(s.includes('Lantern platform'));
   assert.ok(!s.includes('3 components')); // The field owns its inventory; no census strip.
   assert.ok(s.includes('data-evolution-ruler'));
-  assert.ok(s.includes('DEPENDENCY PROJECTION'));
+  assert.ok(s.includes('data-dependency-projection'));
   assert.ok(!s.includes('VISIBLE ↑'), 'the DSL has no measured visibility value');
   /* every stage name is a centred uppercase micro on the one ruler */
   for(const w of ['GENESIS', 'CUSTOM', 'PRODUCT', 'COMMODITY'])
@@ -55,7 +55,7 @@ test('field: neutral ruler, dependency projection, metrics and factual readout',
   assert.equal(ys.length, 4);
   assert.equal(new Set(ys).size, 1, 'stage labels sit on one baseline');
   assert.match(s, /has <tspan class="vfig"[^>]*>1 direct dependant/);
-  assert.match(s, /horizontal positions are current claims/);
+  assert.match(s, /Horizontal positions are current claims\./);
   wellFormed(s);
   assert.ok(!s.includes('NaN'));
 });
@@ -120,7 +120,7 @@ test('markdown lists exact claims, ghosts and carries the live link', async () =
   assert.match(md, /\*\*Push gateway\*\* — UNPLACED/);
   assert.match(md, /example\.com/);
   assert.match(md, /3 dependencies/);
-  assert.match(md, /not measured visibility/);
+  assert.match(md, /does not measure visibility/);
 });
 
 test('readout: names the direct-dependant fact without an implied recommendation', async () => {

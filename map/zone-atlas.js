@@ -118,11 +118,11 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
   let cy=y;
   const text=(value,size=11,fill=C.ink,weight='',tracking='')=>out.push('<text x="'+n(x)+'" y="'+n(cy)+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+(tracking?' letter-spacing="'+tracking+'"':'')+' fill="'+fill+'">'+esc(value)+'</text>');
   out.push('<line x1="'+n(x-14)+'" y1="'+n(y-2)+'" x2="'+n(x-14)+'" y2="'+n(y+34)+'" stroke="'+C.ink+'" stroke-width="2"/>');
-  text('DECISION MARGIN',9.5,C.muted,'600','1.25'); cy+=25;
+  text('NEXT ACTION',9.5,C.muted,'600','1.25'); cy+=25;
   const action=priority(ro);
   if(action){
     text(upper(action.zone.name)+' · '+action.items.length,13,zoneInk(action.zone,C),'650','.85'); cy+=18;
-    for(const line of lines(action.advice||'No action rule attached to this zone.','400 10px '+FONT,w,measure).slice(0,4)){ text(line,10,C.muted); cy+=13; }
+    for(const line of lines(action.advice||'This zone has no action rule.','400 10px '+FONT,w,measure).slice(0,4)){ text(line,10,C.muted); cy+=13; }
     cy+=12;
   }
   if(ro.flagged.length){
@@ -177,7 +177,7 @@ function narrow(model,resolved,ro,ctx,C,diff){
   out.push('<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="1" viewBox="0 0 '+W+' 1" font-family="'+FONT+'">','<rect width="'+W+'" height="1" fill="'+C.bg+'"/>');
   title.forEach((line,index)=>out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y+index*25)+'" font-family="'+DISPLAY+'" font-size="22" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
   y+=title.length*25+16;
-  out.push('<text x="'+p+'" y="'+y+'" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="'+C.muted+'">SOURCE ORDER · PLACEMENT AUDIT</text>'); y+=21;
+  out.push('<text x="'+p+'" y="'+y+'" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="'+C.muted+'">SOURCE ORDER · POSITIONS</text>'); y+=21;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".8" fill="'+C.muted+'">X · '+esc(upper(resolved.x.label))+' — '+esc(upper(resolved.x.low||'LOW'))+' TO '+esc(upper(resolved.x.high||'HIGH'))+'</text>'); y+=14;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".8" fill="'+C.muted+'">Y · '+esc(upper(resolved.y.label))+' — '+esc(upper(resolved.y.low||'LOW'))+' TO '+esc(upper(resolved.y.high||'HIGH'))+'</text>'); y+=14;
   const px=p,py=y,pw=W-p*2,ph=128,LW=Math.min(232,W-146);   // a label and its rename hit end before the 44 wide menu hit
@@ -198,7 +198,7 @@ function narrow(model,resolved,ro,ctx,C,diff){
     y+=rowH;
   }
   if(edit){out.push(editTarget('<text class="quiet-add" x="'+p+'" y="'+n(y+10)+'" font-size="11" font-weight="600" fill="'+C.muted+'">＋ Add item</text>',{x:p-8,y:y-22,w:112,h:44,bg:C.bg},{kind:'additem',line:-1,raw:'',label:'Add item'}));y+=42;}
-  if(ro.verdict){out.push('<line x1="'+p+'" y1="'+n(y+4)+'" x2="'+(W-p)+'" y2="'+n(y+4)+'" stroke="'+C.border+'"/>');y+=26;out.push('<text x="'+p+'" y="'+y+'" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="'+C.muted+'">VERDICT</text>');y+=18;for(const line of lines(ro.verdict,'650 15px '+DISPLAY,W-p*2,measure)){out.push('<text x="'+p+'" y="'+y+'" font-family="'+DISPLAY+'" font-size="15" font-weight="650" fill="'+C.ink+'">'+esc(line)+'</text>');y+=19;}}
+  if(ro.verdict){out.push('<line x1="'+p+'" y1="'+n(y+4)+'" x2="'+(W-p)+'" y2="'+n(y+4)+'" stroke="'+C.border+'"/>');y+=26;for(const line of lines(ro.verdict,'650 15px '+DISPLAY,W-p*2,measure)){out.push('<text x="'+p+'" y="'+y+'" font-family="'+DISPLAY+'" font-size="15" font-weight="650" fill="'+C.ink+'">'+esc(line)+'</text>');y+=19;}}
   const H=Math.ceil(y+24);out[0]='<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+FONT+'">';out[1]='<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>';out.push('</svg>');return out.join('');
 }
 

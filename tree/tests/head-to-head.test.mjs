@@ -59,7 +59,7 @@ test('past 20 options only the pairs with the recommended option are kept, they 
   const rec = r.policy.get(m.root);
   assert.equal(r.headToHead.length, 20);
   assert.ok(r.headToHead.every(h => h.aNode === rec || h.bNode === rec));
-  assert.ok(r.warnings.some(w => /^Head-to-head is shown against the recommended option only: this tree has 21 options/.test(w)), r.warnings.join('|'));
+  assert.ok(r.warnings.some(w => /^Head-to-head shows the recommended option only\. This tree has 21 options/.test(w)), r.warnings.join('|'));
   const key = h => h.a + '|' + h.b + '|' + h.aShare;
   const baseKeys = new Set(base.headToHead.map(key));
   for(const h of r.headToHead) assert.ok(baseKeys.has(key(h)), 'pair ' + key(h) + ' differs from the base engine');

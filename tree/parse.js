@@ -47,8 +47,8 @@ function parseP(str, warn){
   const s = str.trim();
   if(/^rest$/i.test(s)) return 'rest';
   const r = parseProbability(s);
-  if(!r){ warn('unreadable probability "' + s + '"'); return null; }
-  if(r.lo < 0 || r.hi > 1) warn('probability outside 0–1: "' + s + '"');
+  if(!r){ warn('cannot read probability "' + s + '"'); return null; }
+  if(r.lo < 0 || r.hi > 1) warn('probability "' + s + '" is outside 0 to 1');
   return r;
 }
 
@@ -71,7 +71,7 @@ export function splitValue(body){
    top). The distribution is unchanged — a wide log-normal's average is carried by its rare extremes. */
 export const WIDE_RATIO = 1000;
 export const wideRangeSentence = (label, raw) =>
-  '"' + label + '": a range this wide (' + raw + ') has an average driven by rare extremes, so its expected value may print above its own top';
+  '"' + label + '": the range (' + raw + ') is very wide. Rare extreme values drive its average, so its expected value can be above the top of the range.';
 export const isWideRange = v => !!v && v.lo > 0 && v.hi / v.lo > WIDE_RATIO;
 
 export function parse(text){
@@ -93,22 +93,22 @@ export function parse(text){
       else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
       else if(key === 'currency'){
         if(/^[£$€]$/.test(val)) model.currency = val;
-        else model.warnings.push('line ' + (ln+1) + ': currency wants £, $ or € — kept ' + model.currency);
+        else model.warnings.push('line ' + (ln+1) + ': currency must be £, $ or €. The tool kept ' + model.currency + '.');
       }
       else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
-        else model.warnings.push('line ' + (ln+1) + ': unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+        else model.warnings.push('line ' + (ln+1) + ': unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
       else if(key === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else model.warnings.push('line ' + (ln+1) + ': accent wants a 6-digit hex like #C05621');
+        else model.warnings.push('line ' + (ln+1) + ': accent needs a 6-digit hex value, for example #C05621');
       }
       continue;
     }
 
     const spaces = raw.match(/^ */)[0].length;
-    if(spaces % 2 !== 0) model.warnings.push('line ' + (ln+1) + ': odd indent (' + spaces + ' spaces) — expected multiples of 2');
+    if(spaces % 2 !== 0) model.warnings.push('line ' + (ln+1) + ': indent of ' + spaces + ' spaces. Use multiples of 2.');
     const level = Math.round(spaces / 2);
     const warn = msg => model.warnings.push('line ' + (ln+1) + ': ' + msg);
 
@@ -122,8 +122,8 @@ export function parse(text){
     let value = null, valueRaw = null, label = body;
     const split = splitValue(body);
     if(split && !split.glued){ value = split.value; valueRaw = split.tail; label = body.slice(0, split.index).trim(); }
-    else if(split) warn('"' + body + '": a colon between digits is read as part of the label (a time or a ratio), not a payoff — write a space after the colon ("Label: value") to give it a value');
-    if(!label){ warn('missing label'); label = '(unnamed)'; }
+    else if(split) warn('"' + body + '": the tool reads a colon between digits as part of the label, for example a time or a ratio. It does not read it as a payoff. Write a space after the colon ("Label: value") to give the line a value.');
+    if(!label){ warn('no label'); label = '(unnamed)'; }
 
     const node = {label, kind: 'leaf', value, valueRaw, p, pRaw, pParseValid, children: [], srcLine: ln};
     while(stack.length && stack[stack.length - 1].level >= level) stack.pop();
@@ -142,7 +142,7 @@ export function parse(text){
   const warnHuge = node => {
     const big = [node.value?.lo, node.value?.hi].filter(Number.isFinite).sort((x, y) => Math.abs(y) - Math.abs(x))[0];
     if(Math.abs(big) >= HUGE) model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" is ' + (big < 0 ? '−' : '') + model.currency +
-      fmt(Math.abs(big)) + ', past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
+      fmt(Math.abs(big)) + ', past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
   };
   (function finalise(node){
     warnHuge(node);
@@ -160,7 +160,7 @@ export function parse(text){
     const rest = node.children.filter(c => c.p === 'rest');
     for(const duplicate of rest.slice(1)){
       model.warnings.push('line ' + (duplicate.srcLine + 1) + ': second p=rest under "' +
-        node.label + '" — rejected and given p=0');
+        node.label + '". The tool rejects it and uses p=0.');
       duplicate.p = {lo: 0, hi: 0};
       duplicate.pRaw = '0';
     }
@@ -172,7 +172,7 @@ export function parse(text){
       const withoutP = node.children.filter(c => c.p === null);
       for(const c of withoutP){
         if(c.pParseValid !== false)
-          model.warnings.push('line ' + (c.srcLine + 1) + ': "' + c.label + '" has no p= among probabilistic siblings — given p=0');
+          model.warnings.push('line ' + (c.srcLine + 1) + ': "' + c.label + '" has no p=, but its siblings have one. The tool uses p=0.');
         c.p = {lo: 0, hi: 0};
       }
     } else {

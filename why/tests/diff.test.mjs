@@ -130,5 +130,5 @@ test('comparison safety permits repeated labels on distinct paths but refuses du
   const safety = whyComparisonSafety(distinctPaths, duplicateSiblings);
   assert.equal(safety.safe, false);
   assert.equal(safety.line, 3);
-  assert.match(safety.warning, /duplicate sibling claims/);
+  assert.match(safety.warning, /Two sibling items have the same name/);
 });

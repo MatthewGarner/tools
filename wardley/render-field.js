@@ -45,7 +45,7 @@ export function comparisonSafety(previous, model){
   const duplicate = duplicateDiagnostic(previous) || duplicateDiagnostic(model);
   return duplicate ? {
     safe:false,
-    warning:'Snapshot comparison paused: duplicate component or user-need names are ambiguous. Rename duplicates before comparing.',
+    warning:'Snapshot comparison is paused. Two components or user needs have the same name. Rename one before you compare.',
     line:duplicate.line,
   } : {safe:true, warning:'', line:null};
 }
@@ -115,11 +115,11 @@ export function mapReadout(model, layout, opts = {}){
   if(indexed[0]?.direct){
     const lead = indexed[0];
     fig = count(lead.direct, 'direct dependant');
-    derived = lead.node.name + ' has ' + fig + '; its evolution position is ' + stageText(lead.node) + '. This is not a delivery forecast.';
+    derived = lead.node.name + ' has ' + fig + '. Its evolution position is ' + stageText(lead.node) + '. This is not a delivery forecast.';
   }else if(placed.length){
     const left = placed.filter(node => node.x < .5).length;
     fig = left + ' of ' + placed.length;
-    derived = fig + ' placed components sit before product; evolution positions are current strategic claims, not a delivery forecast.';
+    derived = fig + ' placed components are before product. Evolution positions are current claims. They are not a delivery forecast.';
   }else derived = 'No evolution positions are placed yet.';
   const flags = [];
   /* Parser warnings are factual source diagnostics. Keep their line identity
@@ -127,7 +127,7 @@ export function mapReadout(model, layout, opts = {}){
      a generic ghost count is not an honest substitute for a bad declaration. */
   for(const warning of model.warnings) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
   for(const edge of layout.droppedEdges)
-    flags.push('DEPENDENCY LOOP · ' + edge.from + ' → ' + edge.to + ' is retained in source but omitted from the vertical projection.');
+    flags.push('DEPENDENCY LOOP · ' + edge.from + ' → ' + edge.to + ' stays in the source. The vertical layout does not use it.');
   const authored = resolveVerdict(model.verdict, {line:derived, fig});
   return {verdict:authored.line, fig:authored.fig, flags};
 }
@@ -177,7 +177,7 @@ function strategicDiff(model, compare){
 
 function comparisonReceipt(diff, x, y, width, c, measure, size = 11){
   if(!diff) return {svg:'', height:0};
-  const all = diff.facts.length ? diff.facts : ['NO STRATEGIC CLAIMS CHANGED'];
+  const all = diff.facts.length ? diff.facts : ['NO CHANGES'];
   const rendered = [];
   let cursor = y;
   rendered.push('<g data-strategic-diff="" aria-label="Comparison with ' + esc(diff.label) + '">');
@@ -300,14 +300,14 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
   header.push('<line data-document-accent="" x1="' + pad + '" y1="' + accentY + '" x2="' + (pad+(presentation?34:24)) + '" y2="' + accentY + '" stroke="' + c.accent + '" stroke-width="2"/>');
   if(typeof ctx.today === 'string') header.push('<text x="' + (w-pad) + '" y="' + (presentation?52:26) + '" text-anchor="end" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' + esc(ctx.today) + '</text>');
   header.push('<text x="' + pad + '" y="' + y + '" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' +
-    'horizontal positions are current claims</text>');
+    'Horizontal positions are current claims.</text>');
   y += presentation ? 24 : 20;
   const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure, presentation ? 12 : 11);
   header.push(receipt.svg); y += receipt.height;
   y += presentation ? 30 : 22;
   const fieldTop = y;
   const plane = ['<g data-wardley-strategic-field="" data-dependency-projection="" transform="translate(0 ' + fieldTop + ')">',
-    '<text x="' + pad + '" y="14" font-size="10" font-weight="700" letter-spacing="1.5" fill="' + c.muted + '">DEPENDENCY PROJECTION ↓ · USER NEEDS ABOVE WHAT THEY NEED</text>'];
+    ];
   for(const edge of layout.links) plane.push(edgePath(edge, c));
   for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="9" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
   plane.push('<g data-strategic-inventory="" data-components="' + components.length + '" data-dependencies="' + model.edges.length + '">');
@@ -356,9 +356,9 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
 function presentationRefusal(model, ctx, reason){
   const c = ctx.colors, measure = ctx.measure, W=1920, pad=84;
   const title = lines(model.title || 'Wardley map', '700 38px ' + SERIF, W-pad*2, measure), shown=title.slice(0,4), hidden=title.length>shown.length;
-  const body = ['<rect width="1920" height="1080" fill="' + c.bg + '"/>','<text x="84" y="70" font-size="12" font-weight="700" letter-spacing="1.8" fill="' + c.muted + '">WARDLEY MAP · PRESENTATION REFUSAL</text>'];
+  const body = ['<rect width="1920" height="1080" fill="' + c.bg + '"/>','<text x="84" y="70" font-size="12" font-weight="700" letter-spacing="1.8" fill="' + c.muted + '">WARDLEY MAP · SLIDE NOT POSSIBLE</text>'];
   shown.forEach((line,i) => body.push('<text x="84" y="' + (132+i*44) + '" font-family="' + SERIF + '" font-size="38" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'));
-  body.push('<line x1="84" y1="360" x2="1836" y2="360" stroke="' + c.border + '"/>','<text x="84" y="420" font-size="24" font-weight="700" fill="' + c.ink + '">COPY PNG UNAVAILABLE</text>','<text x="84" y="464" font-size="18" fill="' + c.muted + '">The complete strategic field would fall below its readable type floor.</text>','<text x="84" y="502" font-size="18" fill="' + c.muted + '">Download SVG for every retained component, dependency and diagnostic.</text>','<text x="84" y="930" font-size="14" font-weight="700" letter-spacing="1.4" fill="' + c.err + '">' + esc(reason) + '</text>','<text x="84" y="1010" font-size="12" fill="' + c.muted + '">' + count(model.components.size, 'COMPONENT') + ' · ' + count(model.edges.length, 'DEPENDENCY', 'DEPENDENCIES') + (hidden ? ' · SOURCE TITLE CONTINUES IN SVG' : '') + '</text>');
+  body.push('<line x1="84" y1="360" x2="1836" y2="360" stroke="' + c.border + '"/>','<text x="84" y="420" font-size="24" font-weight="700" fill="' + c.ink + '">COPY PNG IS NOT AVAILABLE</text>','<text x="84" y="464" font-size="18" fill="' + c.muted + '">The full map does not fit on the slide at a readable text size.</text>','<text x="84" y="502" font-size="18" fill="' + c.muted + '">Download the SVG to get every component, dependency and warning.</text>','<text x="84" y="930" font-size="14" font-weight="700" letter-spacing="1.4" fill="' + c.err + '">' + esc(reason) + '</text>','<text x="84" y="1010" font-size="12" fill="' + c.muted + '">' + count(model.components.size, 'COMPONENT') + ' · ' + count(model.edges.length, 'DEPENDENCY', 'DEPENDENCIES') + (hidden ? ' · THE TITLE CONTINUES IN THE SVG' : '') + '</text>');
   return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation-refusal="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '">' + body.join('') + '</svg>';
 }
 
@@ -369,8 +369,8 @@ function renderPresentation(model, ctx, opts){
   /* No fit-by-scaling and no “representative spine”: this is the exact
      physical plate. A field that cannot keep 24px verdict / 13px labels above
      the footer explicitly refuses so Copy PNG can return null. */
-  if(field.title.length > 2) return presentationRefusal(model, ctx, 'SOURCE TITLE EXCEEDS THE PLATE TITLE POLICY');
-  if(field.naturalHeight > 986) return presentationRefusal(model, ctx, 'COMPLETE FIELD EXCEEDS THE 16:9 TYPE FLOOR');
+  if(field.title.length > 2) return presentationRefusal(model, ctx, 'THE TITLE IS TOO LONG FOR THE SLIDE');
+  if(field.naturalHeight > 986) return presentationRefusal(model, ctx, 'THE MAP IS TOO LARGE FOR THE SLIDE');
   const c=ctx.colors;
   return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"><rect width="1920" height="1080" fill="' + c.bg + '"/>' + field.body + '<line x1="72" y1="1022" x2="1848" y2="1022" stroke="' + c.border + '"/><text x="72" y="1054" font-size="12" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">WARDLEY STRATEGIC FIELD · COMPLETE CURRENT CLAIM · ' + esc(ctx.today || '') + '</text></svg>';
 }
@@ -401,14 +401,14 @@ function renderNarrow(model, layout, ctx, opts){
 }
 
 export function toMarkdown(model, layout, href, compare = null){
-  const out=['# '+markdownHeading(model.title||'Wardley map'),'','> Horizontal evolution positions are current strategic claims; vertical order is derived from `A -> B` dependencies, not measured visibility.',''];
+  const out=['# '+markdownHeading(model.title||'Wardley map'),'','> Horizontal positions are current claims about evolution. The vertical order comes from the `A -> B` dependencies. It does not measure visibility.',''];
   const read=mapReadout(model,layout);
   if(read.verdict) out.push('**'+markdownInline(read.verdict)+'**','');
 
   const diff=strategicDiff(model,compare);
   if(diff){
     out.push('## Compared with '+markdownHeading(diff.label),'');
-    for(const fact of diff.facts.length ? diff.facts : ['NO STRATEGIC CLAIMS CHANGED']) out.push('- '+markdownInline(fact));
+    for(const fact of diff.facts.length ? diff.facts : ['NO CHANGES']) out.push('- '+markdownInline(fact));
     out.push('');
   }
 
@@ -425,14 +425,14 @@ export function toMarkdown(model, layout, href, compare = null){
       const from=relations.label(edge.from),to=relations.label(edge.to);
       out.push('- '+markdownInline(from)+' needs '+markdownInline(to)+' ('+markdownCode(from+' -> '+to)+')');
     }
-  }else out.push('- None authored');
+  }else out.push('- None');
 
   if(read.flags.length){
     out.push('','## Projection notes','');
     for(const flag of read.flags) out.push('- '+markdownInline(flag));
   }
   out.push('',count(model.edges.length,'dependency','dependencies')+' · user needs: '+model.anchors.map(anchor=>markdownInline(anchor.name)).join(', '),'');
-  out.push(typeof href==='string'&&href ? '[live map]('+href+')' : '_Local Wardley source snapshot_');
+  out.push(typeof href==='string'&&href ? '[live map]('+href+')' : '_Wardley source in this browser_');
   return out.join('\n')+'\n';
 }
 

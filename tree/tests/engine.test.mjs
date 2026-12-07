@@ -53,7 +53,7 @@ test('a zero-total chance is an explicit no-outcome state, never described as no
   assert.equal(r.stats.get(chance).mean, 0, 'no authored outcome contributes');
   assert.equal(r.noOutcome.get(chance), 250, 'every zero-total draw is recorded');
   assert.ok(r.warnings.some(w => w.includes('250 of 250') && w.includes('100%') && w.includes('no outcome contributed')));
-  assert.ok(!r.warnings.some(w => w.includes('zero') && w.includes('normalised')));
+  assert.ok(!r.warnings.some(w => w.includes('zero') && w.includes('normalises')));
   assert.equal(r.effectiveProbability.get(chance.children[0]), 0);
   assert.equal(r.effectiveProbability.get(chance.children[1]), 0);
 });
