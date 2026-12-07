@@ -80,12 +80,12 @@ test('the warning says what is true and which change would put the assumption to
   const warn = (src, today = TODAY) => proj(src, today).warnings.find(w => /^assumption-(before-due|not-started)$/.test(w.code));
   const waitingOnDue = warn(A('2026-11-01', '2026-12-01'));
   assert.equal(waitingOnDue.code, 'assumption-before-due');
-  assert.equal(waitingOnDue.message, 'line 6: the assumption for "a" is not in force yet — it takes effect after the answer is due (1 December); to use it now, move "answer-by:" to a date before today');
+  assert.equal(waitingOnDue.message, 'line 6: the assumption for "a" is not in force yet. It takes effect after the answer is due (1 December). To use it now, move "answer-by:" to a date before today.');
   const both = warn(A('2026-12-31', '2026-12-01'));
-  assert.equal(both.message, 'line 6: the assumption for "a" is not in force yet — it takes effect after the answer is due (1 December) and on its own date (31 December); to use it now, move "answer-by:" to a date before today and set the assumption date to today or earlier');
+  assert.equal(both.message, 'line 6: the assumption for "a" is not in force yet. It takes effect after the answer is due (1 December) and on its own date (31 December). To use it now, move "answer-by:" to a date before today and set the assumption date to today or earlier.');
   const notStarted = warn(A('2026-12-31', '2026-10-01'));
   assert.equal(notStarted.code, 'assumption-not-started');
-  assert.equal(notStarted.message, 'line 6: the assumption for "a" is not in force yet — it takes effect on its own date (31 December); to use it now, set the assumption date to today or earlier');
+  assert.equal(notStarted.message, 'line 6: the assumption for "a" is not in force yet. It takes effect on its own date (31 December). To use it now, set the assumption date to today or earlier.');
   // following the advice clears the warning
   assert.equal(warn(A('2026-11-13', '2026-10-01')), undefined);
   assert.equal(warn(A('2026-11-01', '2026-11-12')), undefined);
@@ -194,8 +194,8 @@ test('the impact narrative and Question lens say "set aside" for a branch an ass
   const src = D('a', '  assume: no 2026-11-01\n', '2026-10-01') + D('b') + 'NOW\n  X: x [if a and b]';
   const m = parse(src), p = project(m, TODAY);
   const impact = decisionImpactProjection(m, p, 'b');
-  assert.equal(impact.narrative.branches.yes.work[0].sentence, 'Would be set aside by an assumption');
-  assert.equal(impact.narrative.branches.no.work[0].sentence, 'Would not be pursued');
+  assert.equal(impact.narrative.branches.yes.work[0].sentence, 'Set aside by an assumption');
+  assert.equal(impact.narrative.branches.no.work[0].sentence, 'Not pursued');
   const ov = overviewProjection(p);
   assert.equal(ov.items[0].displayState.sentence, 'Set aside on the assumption A = no');
 });

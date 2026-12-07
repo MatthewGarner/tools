@@ -41,9 +41,9 @@ test('Paths, Roadmap and Timeline name their different planning claims at the en
   const paths = read('paths/index.html');
   const roadmap = read('roadmap/index.html');
   const timeline = read('timeline/index.html');
-  assert.match(paths, /Decision plan · all outcomes/,
+  assert.match(paths, /A decision plan covers all outcomes/,
     'Paths must identify its all-outcomes decision-plan claim before the workspace');
-  assert.match(paths, /question can stop, pivot or expand investment/,
+  assert.match(paths, /question can stop work, change its direction or add to it/,
     'Paths must state the uncertainty it owns, rather than reading like a schedule');
   assert.match(roadmap, /Delivery roadmap · committed work/,
     'Roadmap must identify its delivery claim before the workspace');

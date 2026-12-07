@@ -4237,9 +4237,9 @@ if(scope.wants("paths")){
     /If answered yes/.test(await p.locator('#focus-lens').innerText()) &&
     /If answered no/.test(await p.locator('#focus-lens').innerText()) &&
     /AND · requires Groups = yes and Pricing = no/.test(await p.locator('#focus-lens').innerText()) &&
-    /Counterfactual — not today’s plan/.test(await p.locator('#focus-lens').innerText()));
+    /This is not today’s plan/.test(await p.locator('#focus-lens').innerText()));
   check('paths: Focus states honest export semantics',
-    /local counterfactual lens; exports remain the selected full plan artefact/i.test(
+    /Focus compares the plan under each answer\. Each export is the full plan/i.test(
       await p.locator('#view-method').innerText()));
   await openExportMenu(p);
   const focusDownload = p.waitForEvent('download');
@@ -4371,7 +4371,7 @@ if(scope.wants("paths")){
   await p.locator('#overview-receipt [data-open-closeout]').click();
   check('paths: Close-out stays inside the selected receipt and not a fifth whole-plan view', await until(async () => (await p.locator('#overview-live').getAttribute('data-mode') === 'closeout' &&
     /Learning close-out/i.test(await p.locator('#overview-receipt').innerText()) &&
-    /Author-stated contents/i.test(await p.locator('#overview-receipt').innerText()) &&
+    /The author states these contents/i.test(await p.locator('#overview-receipt').innerText()) &&
     await p.locator('[data-paths-view="closeout"]').count() === 0)));
   await p.keyboard.press('Escape');
   check('paths: Close-out returns to its originating four-view receipt', await until(async () => (await p.locator('#overview-live').getAttribute('data-mode') !== 'closeout' &&

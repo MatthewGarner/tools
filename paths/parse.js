@@ -150,10 +150,10 @@ function conditionWarning(add, line, shown, condition){
   const token = `[${shown}]`;
   if(condition.error === 'mixed'){
     add('parse', 'mixed-condition', line, shown,
-      `line ${line}: condition ${quote(token)} mixes "and" and "or" — use one operator, or split this into two items; item labelled "Condition needs fixing"`);
+      `line ${line}: condition ${quote(token)} mixes "and" and "or". Use one operator, or split it into two items. The item is labelled "Condition needs fixing".`);
   } else {
     add('parse', 'malformed-condition', line, shown,
-      `line ${line}: condition ${quote(token)} cannot be read — use "[if groups]" or "[if not groups]"; item labelled "Condition needs fixing"`);
+      `line ${line}: condition ${quote(token)} cannot be read. Use "[if groups]" or "[if not groups]". The item is labelled "Condition needs fixing".`);
   }
 }
 
@@ -164,7 +164,7 @@ function parseAnswer(raw, decision, line, add){
   const direction = /^(yes|no)\b/i.exec(head);
   if(!direction){
     add('parse', 'invalid-answer-value', line, decision.key,
-      `line ${line}: answer ${quote(raw)} is not valid — use "yes" or "no"; answer ignored`);
+      `line ${line}: answer ${quote(raw)} is not valid. Use "yes" or "no". The answer is ignored.`);
     return {direction:null, date:null, target:null, actual:null, receipt, raw, srcLine:line - 1, valid:false};
   }
   const answer = {direction:direction[1].toLowerCase(), date:null, target:null, actual:null,
@@ -175,7 +175,7 @@ function parseAnswer(raw, decision, line, add){
     if(isValidDate(date[1])) answer.date = date[1];
     else {
       add('parse', 'invalid-answer-date', line, decision.key,
-        `line ${line}: answer date ${quote(date[1])} is not valid — use YYYY-MM-DD; answer date ignored`);
+        `line ${line}: answer date ${quote(date[1])} is not valid. Use YYYY-MM-DD. The answer date is ignored.`);
     }
   }
   const target = /(?:^|\s)target:\s*(\S+)/i.exec(rest);
@@ -190,7 +190,7 @@ function parseAssumption(raw, decision, line, add){
   if(!m || !isValidDate(m[2])){
     const date = m ? m[2] : (raw.trim().split(/\s+/)[1] || raw.trim());
     add('parse', 'invalid-assumption-date', line, decision.key,
-      `line ${line}: assumption date ${quote(date)} is not valid — use YYYY-MM-DD; assumption ignored`);
+      `line ${line}: assumption date ${quote(date)} is not valid. Use YYYY-MM-DD. The assumption is ignored.`);
     return null;
   }
   return {direction:m[1].toLowerCase(), date:m[2], srcLine:line - 1, raw};
@@ -214,23 +214,23 @@ function parseCloseOutField(content, line, decision, add){
   const field = /^([a-z-]+)\s*:\s*(.*)$/i.exec(content);
   if(!field){
     add('parse', 'malformed-close-out-field', line, decision.key,
-      `line ${line}: ${quote(content)} cannot be read as a close-out field — use "field: value"; line ignored`);
+      `line ${line}: ${quote(content)} cannot be read as a close-out field. Use "field: value". The line is ignored.`);
     return;
   }
   const key = field[1].toLowerCase(), value = field[2].trim(), closeOut = decision.closeOut;
   if(key === 'currency'){
     add('parse', 'unsupported-close-out-currency', line, `${decision.key}:currency`,
-      `line ${line}: close-out currency ${quote(value)} is derived, not authored — use "review-by:", append an inside-scope "review:" or append a "retirement:" event; field ignored`);
+      `line ${line}: close-out currency ${quote(value)} is derived and cannot be written. Use "review-by:", add an inside-scope "review:" or add a "retirement:" event. The field is ignored.`);
     return;
   }
   if(!CLOSE_OUT_FIELD_SET.has(key)){
     add('parse', 'unknown-close-out-field', line, `${decision.key}:${key}`,
-      `line ${line}: unknown close-out field ${quote(key + ':')} — field ignored; use basis-kind / carry-forward / decision-use / claim / scope / review-by / reconsider-if / next-check`);
+      `line ${line}: unknown close-out field ${quote(key + ':')}. The field is ignored. Use basis-kind / carry-forward / decision-use / claim / scope / review-by / reconsider-if / next-check.`);
     return;
   }
   if(Object.prototype.hasOwnProperty.call(closeOut.fieldLines, key)){
     add('parse', 'duplicate-close-out-field', line, `${decision.key}:${key}`,
-      `line ${line}: second ${quote(key + ':')} close-out field ignored — the value on line ${closeOut.fieldLines[key]} is kept; keep one ${quote(key + ':')} field`);
+      `line ${line}: second ${quote(key + ':')} close-out field is ignored. The value on line ${closeOut.fieldLines[key]} is kept. Keep one ${quote(key + ':')} field.`);
     return;
   }
   closeOut.fieldLines[key] = line;
@@ -239,16 +239,16 @@ function parseCloseOutField(content, line, decision, add){
     const normalized = value.toLowerCase();
     if(BASIS_KIND_SET.has(normalized)) closeOut.basisKind = normalized;
     else add('parse', 'invalid-close-out-basis-kind', line, decision.key,
-      `line ${line}: basis-kind ${quote(value)} is not valid — use observation / experiment / judgement / calculation / synthesis; basis ignored`);
+      `line ${line}: basis-kind ${quote(value)} is not valid. Use observation / experiment / judgement / calculation / synthesis. The basis is ignored.`);
   } else if(key === 'carry-forward'){
     const normalized = value.toLowerCase();
     if(CARRY_FORWARD_KIND_SET.has(normalized)) closeOut.carryForward = normalized;
     else add('parse', 'invalid-close-out-carry-forward', line, decision.key,
-      `line ${line}: carry-forward ${quote(value)} is not valid — use operating-claim / scoped-finding / no-carry-forward; declaration ignored`);
+      `line ${line}: carry-forward ${quote(value)} is not valid. Use operating-claim / scoped-finding / no-carry-forward. The declaration is ignored.`);
   } else if(key === 'review-by'){
     if(isValidDate(value)) closeOut.reviewBy = value;
     else add('parse', 'invalid-close-out-review-date', line, decision.key,
-      `line ${line}: review-by ${quote(value)} is not a valid date — use YYYY-MM-DD; review date ignored`);
+      `line ${line}: review-by ${quote(value)} is not a valid date. Use YYYY-MM-DD. The review date is ignored.`);
   } else closeOut[property] = value;
 }
 
@@ -258,7 +258,7 @@ function parseEventField(content, line, decision, event, kind, add){
   const properties = kind === 'review' ? REVIEW_FIELD_PROPERTIES : RETIREMENT_FIELD_PROPERTIES;
   if(!field){
     add('parse', `malformed-close-out-${kind}-field`, line, decision.key,
-      `line ${line}: ${quote(content)} cannot be read as a ${kind} field — use "field: value"; line ignored`);
+      `line ${line}: ${quote(content)} cannot be read as a ${kind} field. Use "field: value". The line is ignored.`);
     return;
   }
   const key = field[1].toLowerCase(), value = field[2].trim();
@@ -267,12 +267,12 @@ function parseEventField(content, line, decision, event, kind, add){
       ? 'prior-claim / prior-scope / new-observation / new-scope / relation / reviewed-on'
       : 'reason / retired-on';
     add('parse', `unknown-close-out-${kind}-field`, line, `${decision.key}:${key}`,
-      `line ${line}: unknown ${kind} field ${quote(key + ':')} — field ignored; use ${allowed}`);
+      `line ${line}: unknown ${kind} field ${quote(key + ':')}. The field is ignored. Use ${allowed}.`);
     return;
   }
   if(Object.prototype.hasOwnProperty.call(event.fieldLines, key)){
     add('parse', `duplicate-close-out-${kind}-field`, line, `${decision.key}:${event.srcLine}:${key}`,
-      `line ${line}: second ${quote(key + ':')} ${kind} field ignored — the value on line ${event.fieldLines[key]} is kept`);
+      `line ${line}: second ${quote(key + ':')} ${kind} field is ignored. The value on line ${event.fieldLines[key]} is kept.`);
     return;
   }
   event.fieldLines[key] = line;
@@ -281,11 +281,11 @@ function parseEventField(content, line, decision, event, kind, add){
     const normalized = value.toLowerCase();
     if(REVIEW_RELATION_SET.has(normalized)) event.relation = normalized;
     else add('parse', 'invalid-close-out-review-relation', line, decision.key,
-      `line ${line}: relation ${quote(value)} is not valid — use inside-scope or outside-scope; relation ignored`);
+      `line ${line}: relation ${quote(value)} is not valid. Use inside-scope or outside-scope. The relation is ignored.`);
   } else if(key === 'reviewed-on' || key === 'retired-on'){
     if(isValidDate(value)) event[property] = value;
     else add('parse', `invalid-close-out-${kind}-date`, line, decision.key,
-      `line ${line}: ${key} ${quote(value)} is not a valid date — use YYYY-MM-DD; date ignored`);
+      `line ${line}: ${key} ${quote(value)} is not a valid date. Use YYYY-MM-DD. The date is ignored.`);
   } else event[property] = value;
 }
 
@@ -307,7 +307,7 @@ function parseItem(raw, line, period, model, add, warnUnmatched = true){
     if(word){
       if(status){
         add('parse', 'duplicate-status', line, `${status}:${word}`,
-          `line ${line}: both "[${statusToken}]" and "[${tag}]" are present — "[${tag}]" is used because it appears last; keep one status`);
+          `line ${line}: both "[${statusToken}]" and "[${tag}]" are present. "[${tag}]" is used because it appears last. Keep one status.`);
       }
       status = word; statusToken = tag;
       return '';
@@ -321,7 +321,7 @@ function parseItem(raw, line, period, model, add, warnUnmatched = true){
       parsed.srcLine = line - 1; parsed.kind = kind; parsed.original = tag;
       if(condition){
         add('parse', 'duplicate-condition', line, tag,
-          `line ${line}: second condition "[${tag}]" ignored — "[${conditionShown}]" appears first; keep one condition`);
+          `line ${line}: second condition "[${tag}]" is ignored. "[${conditionShown}]" appears first. Keep one condition.`);
       } else {
         condition = parsed; conditionShown = tag;
         if(!parsed.valid) conditionWarning(add, line, tag, parsed);
@@ -329,7 +329,7 @@ function parseItem(raw, line, period, model, add, warnUnmatched = true){
       return '';
     }
     add('parse', 'unknown-item-tag', line, tag,
-      `line ${line}: unknown tag "[${tag}]" — tag ignored; use done / doing / risk / blocked`);
+      `line ${line}: unknown tag "[${tag}]". The tag is ignored. Use done / doing / risk / blocked.`);
     return '';
   }).trim();
 
@@ -352,7 +352,7 @@ function parseItem(raw, line, period, model, add, warnUnmatched = true){
   if(lane){ laneName = lane[1].trim(); title = lane[2].trim(); }
   else if(warnUnmatched){
     add('parse', 'unmatched-line', line, raw.trim(),
-      `line ${line}: ${quote(raw.trim())} cannot be read as a setting, decision or period — kept as an item in ${quote(period.name)}; use "Lane: Title" for an item`);
+      `line ${line}: ${quote(raw.trim())} cannot be read as a setting, decision or period. It is kept as an item in ${quote(period.name)}. Use "Lane: Title" for an item.`);
   }
   const item = {identity:line - 1, lane:laneName, title, note, url, status, condition,
     period:period.name, periodIndex:model.periods.indexOf(period), srcLine:line - 1, raw:raw.trim()};
@@ -376,7 +376,7 @@ function build(model, add){
       decision.ignored = true;
       const first = byName[decision.key];
       add('build', 'duplicate-decision', decision.srcLine + 1, decision.key,
-        `line ${decision.srcLine + 1}: decision ${quote(decision.name)} is already declared on line ${first.srcLine + 1} — second declaration ignored; keep one declaration`);
+        `line ${decision.srcLine + 1}: decision ${quote(decision.name)} is already declared on line ${first.srcLine + 1}. The second declaration is ignored. Keep one declaration.`);
     } else byName[decision.key] = decision;
   }
   model.decisions = model.decisions.filter(d => !d.ignored);
@@ -385,13 +385,13 @@ function build(model, add){
   for(const decision of model.decisions){
     const line = decision.srcLine + 1;
     if(!decision.question) add('build', 'missing-question', line, decision.key,
-      `line ${line}: decision ${quote(decision.name)} has no question — add "question:" below its heading`);
+      `line ${line}: decision ${quote(decision.name)} has no question. Add "question:" below its heading.`);
     if(!decision.signal) add('build', 'missing-signal', line, decision.key,
-      `line ${line}: decision ${quote(decision.name)} has no signal — add "signal:" to say what would answer it`);
+      `line ${line}: decision ${quote(decision.name)} has no signal. Add "signal:" to say what answers it.`);
     if(!decision.owner) add('build', 'missing-owner', line, decision.key,
-      `line ${line}: decision ${quote(decision.name)} has no owner — add "owner:" to say who will answer it`);
+      `line ${line}: decision ${quote(decision.name)} has no owner. Add "owner:" to say who answers it.`);
     if(!decision.answerBy) add('build', 'missing-due-date', line, decision.key,
-      `line ${line}: decision ${quote(decision.name)} has no due date — add "answer-by:"`);
+      `line ${line}: decision ${quote(decision.name)} has no due date. Add "answer-by:".`);
   }
 
   const uses = new Map(model.decisions.map(d => [d.key, []]));
@@ -405,10 +405,10 @@ function build(model, add){
         const line = condition.srcLine + 1;
         if(kind === 'item'){
           add('build', 'unknown-item-decision', line, term.key,
-            `line ${line}: no decision named ${quote(term.name)}${suggestion ? ` — did you mean ${quote(suggestion.name)}?` : ''} Item labelled "Condition needs fixing"`);
+            `line ${line}: no decision named ${quote(term.name)}${suggestion ? `. The nearest name is ${quote(suggestion.name)}.` : ''} The item is labelled "Condition needs fixing".`);
         } else {
           add('build', 'unknown-when-decision', line, `${owner.key}:${term.key}`,
-            `line ${line}: no decision named ${quote(term.name)} — ${quote(owner.name)} is labelled "Condition needs fixing"; correct the name`);
+            `line ${line}: no decision named ${quote(term.name)}. ${quote(owner.name)} is labelled "Condition needs fixing". Correct the name.`);
         }
         continue;
       }
@@ -416,7 +416,7 @@ function build(model, add){
       if(kind === 'item' && target.srcLine > condition.srcLine){
         const line = condition.srcLine + 1;
         add('build', 'decision-after-use', line, `${owner.identity}:${term.key}`,
-          `line ${line}: ${quote(term.name)} is used before its declaration on line ${target.srcLine + 1} — move the decision above this item`);
+          `line ${line}: ${quote(term.name)} is used before its declaration on line ${target.srcLine + 1}. Move the decision above this item.`);
       }
     }
   };
@@ -437,7 +437,7 @@ function build(model, add){
         const lines = ordered.map(d => d.srcLine + 1).join(' and ');
         const names = ordered.map(d => quote(d.name)).join(' and ');
         add('build', 'when-cycle', ordered[0].srcLine + 1, subject,
-          `lines ${lines}: ${names} depend on each other — neither question can open; remove one "when:" dependency`);
+          `lines ${lines}: ${names} depend on each other. Neither question can open. Remove one "when:" dependency.`);
       }
       return;
     }
@@ -455,7 +455,7 @@ function build(model, add){
     if(!(uses.get(decision.key) || []).length && !decision.answer){
       const line = decision.srcLine + 1;
       add('build', 'unused-decision', line, decision.key,
-        `line ${line}: nothing depends on decision ${quote(decision.name)} — use it in an item condition or remove it`);
+        `line ${line}: nothing depends on decision ${quote(decision.name)}. Use it in an item condition, or remove it.`);
     }
   }
 }
@@ -495,27 +495,27 @@ export function parse(text){
     if(tabIndent){
       /* one warning for the document, on the first such line; the closing pass says how many */
       if(!tabLines.length) add('parse', 'tab-indent', lineNo, 'indent',
-        `line ${lineNo}: tab used for indentation — read as 2 spaces; replace it with 2 spaces`);
+        `line ${lineNo}: tab used for indentation. It is read as 2 spaces. Replace it with 2 spaces.`);
       tabLines.push(lineNo);
       physical = physical.replace(/^[ \t]+/, prefix => prefix.replace(/\t/g, '  '));
     }
     let indent = /^ */.exec(physical)[0].length;
     if(indent === 1 || indent === 3){
       add('parse', 'odd-indent', lineNo, 'indent',
-        `line ${lineNo}: item is indented by ${indent} spaces — read as 2 spaces; use 2 spaces`);
+        `line ${lineNo}: item is indented by ${indent} spaces. It is read as 2 spaces. Use 2 spaces.`);
       indent = 2;
     } else if(indent >= 4 && block?.type === 'decision'){
       add('parse', 'odd-indent', lineNo, 'indent',
-        `line ${lineNo}: decision field is indented by ${indent} spaces — read as 2 spaces; use 2 spaces`);
+        `line ${lineNo}: decision field is indented by ${indent} spaces. It is read as 2 spaces. Use 2 spaces.`);
       indent = 2;
     } else if(indent >= 5 && indent !== 6 &&
       (block?.type === 'close-out-review' || block?.type === 'close-out-retirement')){
       add('parse', 'odd-indent', lineNo, 'indent',
-        `line ${lineNo}: ${block.type === 'close-out-review' ? 'review' : 'retirement'} field is indented by ${indent} spaces — read as 6 spaces; use 6 spaces`);
+        `line ${lineNo}: ${block.type === 'close-out-review' ? 'review' : 'retirement'} field is indented by ${indent} spaces. It is read as 6 spaces. Use 6 spaces.`);
       indent = 6;
     } else if(indent > 4 && block?.type === 'close-out'){
       add('parse', 'odd-indent', lineNo, 'indent',
-        `line ${lineNo}: close-out field is indented by ${indent} spaces — read as 4 spaces; use 4 spaces`);
+        `line ${lineNo}: close-out field is indented by ${indent} spaces. It is read as 4 spaces. Use 4 spaces.`);
       indent = 4;
     }
     let content = physical.trim();
@@ -531,11 +531,11 @@ export function parse(text){
       if(heading[1].length === 1 && !model.title && !model.periods.length && !model.decisions.length){
         model.title = text;
         add('parse', 'markdown-heading', lineNo, content,
-          `line ${lineNo}: ${quote(content)} read as the title — write ${quote('title: ' + text)} to say so directly`);
+          `line ${lineNo}: ${quote(content)} read as the title. Write ${quote('title: ' + text)} to say so directly.`);
         continue;
       }
       add('parse', 'markdown-heading', lineNo, content,
-        `line ${lineNo}: ${quote(content)} read as the period ${quote(text.replace(/:$/, ''))} — write the period name on its own line, without "#"`);
+        `line ${lineNo}: ${quote(content)} read as the period ${quote(text.replace(/:$/, ''))}. Write the period name on its own line, without "#".`);
       content = text; fromHeading = true;
     }
     if(!content) continue;
@@ -546,18 +546,18 @@ export function parse(text){
       const key = config[1].toLowerCase(), value = config[2].trim();
       if(block?.type === 'period'){
         add('parse', 'setting-in-item-position', lineNo, key,
-          `line ${lineNo}: ${quote(content)} read as the ${key} setting, not an item in a lane called ${quote(config[1])} — move settings above the first period, or rename the lane`);
+          `line ${lineNo}: ${quote(content)} read as the ${key} setting, not an item in a lane called ${quote(config[1])}. Move settings above the first period, or rename the lane.`);
       }
       if(key === 'title') model.title = value;
       else if(key === 'date'){
         if(/^off$/i.test(value)) model.dateStr = 'off';
         else if(isValidDate(value)) model.dateStr = value;
         else add('parse', 'invalid-date', lineNo, 'date',
-          `line ${lineNo}: date ${quote(value)} is not valid — use YYYY-MM-DD or "off"; date ignored`);
+          `line ${lineNo}: date ${quote(value)} is not valid. Use YYYY-MM-DD or "off". The date is ignored.`);
       } else if(key === 'today'){
         if(isValidDate(value)) model.today = value;
         else add('parse', 'invalid-today', lineNo, 'today',
-          `line ${lineNo}: today ${quote(value)} is not a valid date — use YYYY-MM-DD; date ignored`);
+          `line ${lineNo}: today ${quote(value)} is not a valid date. Use YYYY-MM-DD. The date is ignored.`);
       } else if(key === 'style'){
         const style = value.toLowerCase();
         if(style === 'brief' || style === 'question' || style === 'conditions' || style === 'agenda' ||
@@ -565,7 +565,7 @@ export function parse(text){
         else {
           model.style = 'brief';
           add('parse', 'invalid-style', lineNo, 'style',
-            `line ${lineNo}: style ${quote(value)} is not valid — use "brief", "question", "conditions", "agenda", "tree" or "plans"; style read as "brief"`);
+            `line ${lineNo}: style ${quote(value)} is not valid. Use "brief", "question", "conditions", "agenda", "tree" or "plans". The style is read as "brief".`);
         }
       }
       else if(key === 'verdict') model.verdict = value;
@@ -573,7 +573,7 @@ export function parse(text){
       else if(key === 'accent'){
         if(/^#[0-9a-f]{6}$/i.test(value)) model.accent = value;
         else add('parse', 'invalid-accent', lineNo, 'accent',
-          `line ${lineNo}: accent ${quote(value)} is not a valid 6-digit hex colour — accent ignored`);
+          `line ${lineNo}: accent ${quote(value)} is not a valid 6-digit hex colour. The accent is ignored.`);
       }
       continue;
     }
@@ -591,7 +591,7 @@ export function parse(text){
       if(spaced){
         const key = slugOf(spaced[1]);
         add('parse', 'spaced-decision-name', lineNo, content,
-          `line ${lineNo}: decision name ${quote(spaced[1].trim().replace(/\s+/g, ' '))} is not one word — read as ${quote(key)}; write ${quote('decision ' + key + ':')} to remove this warning`);
+          `line ${lineNo}: decision name ${quote(spaced[1].trim().replace(/\s+/g, ' '))} is not one word. It is read as ${quote(key)}. Write ${quote('decision ' + key + ':')} to remove this warning.`);
         const decision = {name:key, key, srcLine:index,
           question:null, signal:null, reading:null, learn:null, enough:null, owner:null, answerBy:null,
           when:null, assumption:null, answer:null, answers:[], closeOut:null, fieldLines:{}, cycle:false};
@@ -604,16 +604,16 @@ export function parse(text){
           const suggested = content.replace(/^decision\s*/i, '').replace(/:$/, '')
             .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'coach-pricing';
           add('parse', 'invalid-decision-heading', lineNo, content,
-            `line ${lineNo}: ${quote(content)} is not a valid decision heading — use one word with letters, numbers or hyphens, such as ${quote('decision ' + suggested + ':')}; its indented lines are ignored`);
+            `line ${lineNo}: ${quote(content)} is not a valid decision heading. Use one word with letters, numbers or hyphens, such as ${quote('decision ' + suggested + ':')}. Its indented lines are ignored.`);
           block = {type:'ignored-decision'};
         } else if(/:$/.test(content)){
           add('parse', 'invalid-decision-heading', lineNo, content,
-            `line ${lineNo}: ${quote(content)} is not a valid decision heading — use one word with letters, numbers or hyphens, such as "decision coach-pricing:"`);
+            `line ${lineNo}: ${quote(content)} is not a valid decision heading. Use one word with letters, numbers or hyphens, such as "decision coach-pricing:".`);
           parseItem(content, lineNo, period, model, add, false);
           block = {type:'period', period};
         } else {
           add('parse', 'invalid-period-heading', lineNo, content,
-            `line ${lineNo}: ${quote(content)} cannot be used as a period heading — kept as an item in ${quote(period.name)}; use a heading that does not begin with "decision"`);
+            `line ${lineNo}: ${quote(content)} cannot be used as a period heading. It is kept as an item in ${quote(period.name)}. Use a heading that does not begin with "decision".`);
           parseItem(content, lineNo, period, model, add, false);
           block = {type:'period', period};
         }
@@ -626,7 +626,7 @@ export function parse(text){
         else if(model.periods.length){
           period = model.periods.at(-1);
           add('parse', 'item-after-decision', lineNo, content,
-            `line ${lineNo}: ${quote(content)} follows a decision block — read as an item in ${quote(period.name)}; put a period heading above it to be clear`);
+            `line ${lineNo}: ${quote(content)} follows a decision block. It is read as an item in ${quote(period.name)}. Put a period heading above it.`);
         } else {
           period = implicitPeriod(model);
           const item = parseItem(content, lineNo, period, model, add);
@@ -649,7 +649,7 @@ export function parse(text){
       } else if(priorPeriod){
         const period = priorPeriod;
         add('parse', 'duplicate-period', lineNo, key,
-          `line ${lineNo}: period ${quote(name)} already appears on line ${period.srcLine == null ? lineNo : period.srcLine + 1} — items below continue in the existing ${quote(period.name)} period; keep one heading`);
+          `line ${lineNo}: period ${quote(name)} already appears on line ${period.srcLine == null ? lineNo : period.srcLine + 1}. Items below continue in the existing ${quote(period.name)} period. Keep one heading.`);
         block = {type:'period', period};
       } else if(!fromHeading && !model.title && lineNo === firstContent && !/:$/.test(content) &&
         !/^(now|next|later|soon|done|backlog|someday|q[1-4]|h[12]|(19|20)\d\d)\b/i.test(name) &&
@@ -657,13 +657,13 @@ export function parse(text){
         /* The first line, with nothing under it, is the plan's title and no empty period. */
         model.title = name;
         add('parse', 'first-line-title', lineNo, content,
-          `line ${lineNo}: ${quote(name)} read as the title — write ${quote('title: ' + name)} to say so directly`);
+          `line ${lineNo}: ${quote(name)} read as the title. Write ${quote('title: ' + name)} to say so directly.`);
       } else {
         const period = {name, srcLine:index, implicit:false, items:[]};
         periods.set(key, period); model.periods.push(period); block = {type:'period', period};
         if(!fromHeading && (name.split(/\s+/).length > 4 || name.length > 40 || /\.$/.test(name))){
           add('parse', 'long-period-heading', lineNo, name,
-            `line ${lineNo}: ${quote(name)} was read as a period heading — if it is the plan's title, write ${quote('title: ' + name)}; otherwise shorten it`);
+            `line ${lineNo}: ${quote(name)} was read as a period heading. If it is the title of the plan, write ${quote('title: ' + name)}. If not, shorten it.`);
         }
       }
       continue;
@@ -678,11 +678,11 @@ export function parse(text){
         const value = closeOutHeading[1].trim();
         if(value){
           add('parse', 'invalid-close-out-heading', lineNo, activeDecision.key,
-            `line ${lineNo}: "close-out:" opens a nested receipt and cannot have a value — ${quote(value)} ignored; put fields on lines indented by 4 spaces`);
+            `line ${lineNo}: "close-out:" opens a nested receipt and cannot have a value. ${quote(value)} is ignored. Put fields on lines indented by 4 spaces.`);
         }
         if(activeDecision.closeOut){
           add('parse', 'duplicate-close-out', lineNo, activeDecision.key,
-            `line ${lineNo}: decision ${quote(activeDecision.name)} already has a close-out on line ${activeDecision.closeOut.srcLine + 1} — first receipt kept; keep one "close-out:" block`);
+            `line ${lineNo}: decision ${quote(activeDecision.name)} already has a close-out on line ${activeDecision.closeOut.srcLine + 1}. The first receipt is kept. Keep one "close-out:" block.`);
         } else activeDecision.closeOut = newCloseOut(index);
         block = {type:'close-out', decision:activeDecision};
         continue;
@@ -699,7 +699,7 @@ export function parse(text){
         if(child && childFields.has(child)){
           add('parse', `close-out-${eventKind}-field-indent`, lineNo,
             `${activeDecision.key}:${block.event.srcLine}:${child}`,
-            `line ${lineNo}: ${eventKind} field ${quote(child + ':')} is indented by 4 spaces — read inside "${eventKind}:"; use 6 spaces`);
+            `line ${lineNo}: ${eventKind} field ${quote(child + ':')} is indented by 4 spaces. It is read inside "${eventKind}:". Use 6 spaces.`);
           parseEventField(content, lineNo, activeDecision, block.event, eventKind, add);
           continue;
         }
@@ -708,7 +708,7 @@ export function parse(text){
       if(eventHeading){
         const kind = eventHeading[1].toLowerCase(), value = eventHeading[2].trim();
         if(value) add('parse', `invalid-close-out-${kind}-heading`, lineNo, activeDecision.key,
-          `line ${lineNo}: "${kind}:" opens an append-only event and cannot have a value — ${quote(value)} ignored; put fields on lines indented by 6 spaces`);
+          `line ${lineNo}: "${kind}:" opens an append-only event and cannot have a value. ${quote(value)} is ignored. Put fields on lines indented by 6 spaces.`);
         const event = kind === 'review' ? newReview(index) : newRetirement(index);
         if(kind === 'review') activeDecision.closeOut.reviews.push(event);
         else activeDecision.closeOut.retirements.push(event);
@@ -724,7 +724,7 @@ export function parse(text){
         const nested = /^([a-z-]+)\s*:/i.exec(content)?.[1]?.toLowerCase();
         if(nested && (CLOSE_OUT_FIELD_SET.has(nested) || nested === 'currency')){
           add('parse', 'close-out-field-indent', lineNo, `${activeDecision.key}:${nested}`,
-            `line ${lineNo}: close-out field ${quote(nested + ':')} is indented by 2 spaces — read inside "close-out:"; use 4 spaces`);
+            `line ${lineNo}: close-out field ${quote(nested + ':')} is indented by 2 spaces. It is read inside "close-out:". Use 4 spaces.`);
           parseCloseOutField(content, lineNo, activeDecision, add);
           continue;
         }
@@ -743,7 +743,7 @@ export function parse(text){
         const key = written.replace(/[ _]/g, '-'), value = field[2].trim(), decision = activeDecision;
         if(!FIELDS.has(key)){
           add('parse', 'unknown-decision-field', lineNo, key,
-            `line ${lineNo}: unknown decision field ${quote(written + ':')} — field ignored; use question / signal / reading / learn / enough / owner / answer-by / when / assume / answer`);
+            `line ${lineNo}: unknown decision field ${quote(written + ':')}. The field is ignored. Use question / signal / reading / learn / enough / owner / answer-by / when / assume / answer.`);
           continue;
         }
         if(key === 'answer'){
@@ -756,11 +756,11 @@ export function parse(text){
             if(directions.size > 1){
               decision.answer = null;
               add('parse', 'conflicting-answers', lineNo, decision.key,
-                `line ${lineNo}: decision ${quote(decision.name)} has both "Answer: yes" and "Answer: no" — no answer is used; keep one answer`);
+                `line ${lineNo}: decision ${quote(decision.name)} has both "Answer: yes" and "Answer: no". No answer is used. Keep one answer.`);
             } else {
               decision.answer = first;
               add('parse', 'repeated-answer', lineNo, decision.key,
-                `line ${lineNo}: decision ${quote(decision.name)} has a second "Answer: ${answer.direction}" — the answer on line ${first.srcLine + 1} is kept; keep one answer`);
+                `line ${lineNo}: decision ${quote(decision.name)} has a second "Answer: ${answer.direction}". The answer on line ${first.srcLine + 1} is kept. Keep one answer.`);
             }
           } else decision.answer = answer.direction ? answer : null;
           continue;
@@ -768,7 +768,7 @@ export function parse(text){
         if(Object.prototype.hasOwnProperty.call(decision.fieldLines, key)){
           const firstLine = decision.fieldLines[key];
           add('parse', 'duplicate-decision-field', lineNo, `${decision.key}:${key}`,
-            `line ${lineNo}: second ${quote(key + ':')} field ignored — the value on line ${firstLine} is kept; keep one ${quote(key + ':')} field`);
+            `line ${lineNo}: second ${quote(key + ':')} field is ignored. The value on line ${firstLine} is kept. Keep one ${quote(key + ':')} field.`);
           continue;
         }
         decision.fieldLines[key] = lineNo;
@@ -777,7 +777,7 @@ export function parse(text){
         else if(key === 'answer-by'){
           if(isValidDate(value)) decision.answerBy = value;
           else add('parse', 'invalid-due-date', lineNo, decision.key,
-            `line ${lineNo}: answer-by ${quote(value)} is not a valid date — use YYYY-MM-DD; due date ignored`);
+            `line ${lineNo}: answer-by ${quote(value)} is not a valid date. Use YYYY-MM-DD. The due date is ignored.`);
         } else if(key === 'when') decision.when = addCondition(value, lineNo, add, 'when', model);
         else if(key === 'assume') decision.assumption = parseAssumption(value, decision, lineNo, add);
         continue;
@@ -785,9 +785,9 @@ export function parse(text){
       const dashed = /^([a-z][a-z _-]*?)\s*[-=–—]+\s+(\S.*)$/i.exec(content);
       const dashedKey = dashed?.[1].toLowerCase().replace(/[ _]+/g, '-');
       add('parse', 'malformed-decision-field', lineNo, content,
-        `line ${lineNo}: ${quote(content)} is not a decision field — line skipped; ` + (dashed && FIELDS.has(dashedKey)
-          ? `write ${quote(dashedKey + ': ' + dashed[2].trim())}`
-          : 'use "field: value", such as "owner: Priya"'));
+        `line ${lineNo}: ${quote(content)} is not a decision field. The line is skipped. ` + (dashed && FIELDS.has(dashedKey)
+          ? `Write ${quote(dashedKey + ': ' + dashed[2].trim())}.`
+          : 'Use "field: value", such as "owner: Priya".'));
       continue;
     }
 
@@ -796,7 +796,7 @@ export function parse(text){
     else {
       period = implicitPeriod(model);
       add('parse', 'item-before-period', lineNo, content,
-        `line ${lineNo}: ${quote(content)} appears before any period — kept in the first period, "Now"; add a period heading above it`);
+        `line ${lineNo}: ${quote(content)} appears before any period. It is kept in the first period, "Now". Add a period heading above it.`);
       block = {type:'period', period};
     }
     parseItem(content, lineNo, period, model, add);
@@ -804,7 +804,7 @@ export function parse(text){
 
   if(tabLines.length > 1){
     const warning = model.warnings.find(w => w.code === 'tab-indent');
-    warning.message = `line ${tabLines[0]}: tab used for indentation on ${tabLines.length} lines (lines ${tabLines[0]} to ${tabLines.at(-1)}) — read as 2 spaces; replace each with 2 spaces`;
+    warning.message = `line ${tabLines[0]}: tab used for indentation on ${tabLines.length} lines (lines ${tabLines[0]} to ${tabLines.at(-1)}). Each is read as 2 spaces. Replace each with 2 spaces.`;
   }
   build(model, add);
   return model;

@@ -267,7 +267,7 @@ async function runLegibilityCase(name, contextOptions, screenshotPath){
         const onScreen = rect => !!rect && rect.top < innerHeight && rect.bottom > 0;
         return {learningMove:text.includes('Put both pricing offers to 20 publishers'),
           evaluation:text.includes(`EVALUATED ${expectedToday}`) &&
-            /computed from current Paths conditions at the evaluated date; not a delivery commitment/.test(text),
+            /follow from the current conditions on the evaluation date\. They are not a delivery commitment/.test(text),
           readableState:/unanswered/i.test(selected?.textContent || '') &&
             /unanswered/i.test(detail?.textContent || ''),
           stateSurfaceOnScreen:onScreen(detail?.getBoundingClientRect()) || onScreen(selected?.getBoundingClientRect())};

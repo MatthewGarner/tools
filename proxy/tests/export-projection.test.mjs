@@ -27,14 +27,14 @@ test('X1: bookkeeping is small print, never the headline', () => {
     'Do not optimise “Invitation rate” alone. Carry “Qualified group retention after seven days” and “Support requests per newly active group” as the paired measures.');
   assert.doesNotMatch(full.verdict.line, /fully stated|incomplete|scoped receipt/i);
   assert.equal(full.bookkeeping, '2 failure theories are fully stated; 0 are incomplete.');
-  assert.equal(full.scopeNote, 'No scoped receipt is selected in this full-hunt view.');
-  assert.match(full.verdict.limit, /authored hypothesis, not proof/i);
+  assert.equal(full.scopeNote, 'No receipt is selected in this full-hunt view.');
+  assert.match(full.verdict.limit, /hypothesis. It does not prove a causal effect/i);
 });
 
 test('a speculative theory anywhere in the hunt keeps the whole verdict non-authoritative', () => {
   const full = fullHuntProjection(parse(INVITATION_HUNT));
   assert.equal(full.verdict.authoritative, false);
-  assert.equal(full.verdict.line, 'Stress-test “support-load” before making “Invitation rate” a target: it is a speculative concern.');
+  assert.equal(full.verdict.line, 'Stress-test “support-load” before you make “Invitation rate” a target: it is a speculative concern.');
 });
 
 test('an incomplete theory names itself and what it lacks', () => {
@@ -42,7 +42,7 @@ test('an incomplete theory names itself and what it lacks', () => {
   assert.equal(full.failureTheories.length, 3);
   assert.equal(full.status, 'needs completion');
   assert.equal(full.verdict.authoritative, false);
-  assert.equal(full.verdict.line, 'Complete the failure theories before treating the review as a guardrail: “third” is missing harmed-outcome, guardrail, weaken-with and basis.');
+  assert.equal(full.verdict.line, 'Complete the failure theories before you treat the review as a guardrail: “third” is missing harmed-outcome, guardrail, weaken-with and basis.');
   assert.equal(full.bookkeeping, '2 of 3 failure theories are fully stated; 1 is incomplete.');
 });
 
@@ -59,10 +59,10 @@ test('a ready monitor hunt reads in the monitor grammar with the author text quo
 
 test('an undecided trade-off is preserved, not flattened', () => {
   const full = fullHuntProjection(parse(TRADE_OFF_HUNT));
-  assert.equal(full.status, 'trade-off not yet decided');
+  assert.equal(full.status, 'trade-off not decided');
   assert.equal(full.verdict.authoritative, false);
-  assert.match(full.verdict.line, /Trade-off not yet decided/);
-  assert.match(full.verdict.line, /author a decision-rule/);
+  assert.match(full.verdict.line, /The trade-off is not decided/);
+  assert.match(full.verdict.line, /Add a decision-rule/);
 });
 
 test('X3: missing core fields are named in the syntax\'s own words', () => {

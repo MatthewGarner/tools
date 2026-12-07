@@ -209,7 +209,7 @@ function impactCounts(projected, decision){
 
 function impactSummary(counts){
   if(!counts.directItems && !counts.sharedConditionItems)
-    return 'No authored work depends on this yet';
+    return 'No work depends on this yet';
   const parts = [];
   if(counts.directItems) parts.push(`${counts.directItems} direct ${counts.directItems === 1 ? 'item' : 'items'}`);
   if(counts.sharedConditionItems) parts.push(`${counts.sharedConditionItems} shared-condition ${counts.sharedConditionItems === 1 ? 'item' : 'items'}`);
@@ -359,19 +359,19 @@ function termSentence(term){
 }
 
 function branchWorkSentence(outcome){
-  if(outcome.itemState === 'in-plan') return 'Would be in the plan';
-  if(outcome.itemState === 'not-needed') return 'Would not be pursued';
-  if(outcome.itemState === 'limbo') return 'Would be working to an assumption';
-  if(outcome.itemState === 'set-aside') return 'Would be set aside by an assumption';
-  if(outcome.itemState === 'waiting') return 'Would still be waiting';
-  return 'Logic would still need repair';
+  if(outcome.itemState === 'in-plan') return 'In the plan';
+  if(outcome.itemState === 'not-needed') return 'Not pursued';
+  if(outcome.itemState === 'limbo') return 'Working to an assumption';
+  if(outcome.itemState === 'set-aside') return 'Set aside by an assumption';
+  if(outcome.itemState === 'waiting') return 'Still waiting';
+  return 'Logic still needs repair';
 }
 
 function branchDecisionSentence(state){
   if(state.availability === 'active') return state.effectiveAnswer
-    ? `Would be open with a recorded ${state.effectiveAnswer} answer` : 'Would be open';
-  if(state.availability === 'moot') return 'Would no longer apply';
-  return 'Would not be open yet';
+    ? `Open, with a recorded ${state.effectiveAnswer} answer` : 'Open';
+  if(state.availability === 'moot') return 'No longer applies';
+  return 'Not open yet';
 }
 
 function impactNarrativeProjection(impact){
@@ -384,17 +384,17 @@ function impactNarrativeProjection(impact){
   const alsoNeeds = impact.compound.and.map(entry => {
     const others = joinTerms(entry.otherTerms, 'and');
     return {identity:entry.item.identity, title:entry.item.title, direction:entry.selectedDirection,
-      sentence:`${entry.item.title} — ${selectedName} = ${entry.selectedDirection} is necessary, not sufficient; also needs ${others}`};
+      sentence:`${entry.item.title} — ${selectedName} = ${entry.selectedDirection} is necessary but not enough. It also needs ${others}`};
   });
   const eitherCanUnlock = impact.compound.or.map(entry => ({
     identity:entry.item.identity, title:entry.item.title, direction:entry.selectedDirection,
     sentence:`${entry.item.title} — either ${joinTerms(entry.condition.terms, 'or')} can unlock this work`,
   }));
   const mayOpen = impact.whenEffects.mayOpen.map(entry => ({key:entry.key, direction:entry.direction,
-    sentence:`If answered ${entry.direction}, may open ${entry.question || displayName(entry)}`}));
+    sentence:`If answered ${entry.direction}, ${entry.question || displayName(entry)} can open`}));
   const makesIrrelevant = impact.whenEffects.makesIrrelevant.map(entry => ({key:entry.key,
     direction:entry.direction,
-    sentence:`If answered ${entry.direction}, makes ${entry.question || displayName(entry)} irrelevant`}));
+    sentence:`If answered ${entry.direction}, ${entry.question || displayName(entry)} becomes irrelevant`}));
   const completedHistory = impact.completedHistory.map(entry => ({identity:entry.item.identity,
     title:entry.item.title,
     sentence:`${entry.item.title} — completed history; ${lowerFirst(entry.item.displayState.sentence)}`}));

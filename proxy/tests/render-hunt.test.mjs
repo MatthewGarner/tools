@@ -77,7 +77,7 @@ test('reported readings stay in a scoped pattern strip with both causal limits',
   const copy = visibleText(strip);
   for(const value of ['REPORTED PATTERN', '+18%', '-11%', 'Invited teams', 'Prior 14 days',
     'Previous 14 days', 'Author-entered product reading',
-    'Reported pattern does not establish causality.'])
+    'A reported pattern does not establish causality.'])
     assert.match(copy, new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   assert.doesNotMatch(copy, /Mechanism remains a hypothesis/);
   assert.doesNotMatch(strip, /<line[^>]+marker|data-kind="(?:intended|failure)-route"/);
@@ -143,11 +143,11 @@ test('incomplete and speculative theories cannot look like approval', () => {
     '  guardrail: Qualified group retention after seven days\n', '');
   const incomplete = renderHuntNarrow(project(parse(incompleteSource)), context({width:390}));
   assert.match(visibleText(incomplete), /MISSING GUARDRAIL/);
-  assert.match(visibleText(incomplete), /Complete the failure theories before treating the review as a guardrail/);
+  assert.match(visibleText(incomplete), /Complete the failure theories before you treat the review as a guardrail/);
 
   const speculative = renderHunt(project(parse(source({basis:'speculative-concern'}))), context({width:1180}));
   assert.match(visibleText(speculative), /SPECULATIVE/);
-  assert.match(visibleText(speculative), /Stress-test .low-intent. before making .Invitation rate. a target/);
+  assert.match(visibleText(speculative), /Stress-test .low-intent. before you make .Invitation rate. a target/);
   assert.match(visibleText(speculative), /Reported pattern does not establish causality/i);
 });
 
@@ -158,8 +158,8 @@ action: Prompt members
 intended-theory:
   mechanism: Relevant friends join`));
   const emptySvg = renderHuntNarrow(empty, context({width:390}));
-  assert.match(visibleText(emptySvg), /Challenge not yet articulated/);
-  assert.match(visibleText(emptySvg), /Incomplete review (?:—|is) not endorsement/);
+  assert.match(visibleText(emptySvg), /No failure theory yet/);
+  assert.match(visibleText(emptySvg), /The review is incomplete/);
 
   const monitor = project(parse(source({pattern:'', extra:
     'optimisation-pressure: Aggressive acquisition targets'}).replace('mode: optimise', 'mode: monitor')));
@@ -171,8 +171,8 @@ intended-theory:
   const tradeOff = project(parse(source({pattern:'', extra:
     'trade-off: Group creation versus qualified retention'})));
   const tradeSvg = renderHunt(tradeOff, context({width:1180}));
-  assert.match(visibleText(tradeSvg), /Trade-off not yet decided/);
-  assert.match(visibleText(tradeSvg), /Decision rule: Not authored/);
+  assert.match(visibleText(tradeSvg), /The trade-off is not decided/);
+  assert.match(visibleText(tradeSvg), /Decision rule: Not written/);
 });
 
 test('narrow static hunt is width-aware, semantically named and keeps every theory expanded', () => {
@@ -181,7 +181,7 @@ test('narrow static hunt is width-aware, semantically named and keeps every theo
   assert.match(svg, /^<svg[^>]+width="320"[^>]+viewBox="0 0 320 \d+"/);
   assert.match(svg, /role="img" aria-labelledby="proxy-hunt-name proxy-hunt-description" data-layout="proxy-hunt-narrow"/);
   assert.equal((svg.match(/data-kind="failure-theory"/g) || []).length, 2);
-  assert.match(visibleText(svg), /WHAT WOULD WEAKEN THIS CONCERN/);
+  assert.match(visibleText(svg), /WHAT WEAKENS THIS CONCERN/);
   assert.doesNotMatch(svg, /data-select-theory|data-selected=|aria-pressed=|tabindex=/);
   const rootHeight = Number(/<svg[^>]+height="(\d+)"/.exec(svg)?.[1]);
   const ys = [...svg.matchAll(/<text[^>]+ y="([\d.]+)"/g)].map(match => Number(match[1]));
@@ -194,13 +194,13 @@ test('scoped receipt contains guardrail, basis, weakening condition and causal c
   const copy = visibleText(svg);
   assert.match(svg, /data-kind="selected-theory-receipt" data-theory-id="low-intent"/);
   assert.match(svg, /data-kind="receipt-reported-pattern"/);
-  for(const value of ['AUTHORED DATE · 2026-08-13', 'Group invitations',
+  for(const value of ['DATE · 2026-08-13', 'Group invitations',
     'Groups retain after the first week', 'Invitation rate',
-    'FAILURE THEORY RECEIPT · SCOPED', 'PAIRED GUARDRAIL', 'Reasoned mechanism',
+    'FAILURE THEORY RECEIPT', 'PAIRED GUARDRAIL', 'Reasoned mechanism',
     'Qualified retention remains comparable in matched cohorts', 'APPLICABLE REPORTED PATTERN',
     'NON-CAUSAL CONTEXT', '+18%', '-11%', 'Invited teams', 'Prior 14 days',
     'Previous 14 days', 'Author-entered product reading',
-    'Reported pattern does not establish causality.'])
+    'A reported pattern does not establish causality.'])
     assert.match(copy, new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   assert.match(copy, /RECEIPT FOR FAILURE THEORY .low-intent./);
   assert.doesNotMatch(copy, /Mechanism remains a hypothesis/);
@@ -216,13 +216,13 @@ test('every receipt carries its causal limitation even with no reported pattern'
     renderHuntReceipt(hunt, context({width:520}))]){
     const copy = visibleText(svg);
     assert.match(copy, /CAUSAL LIMIT/);
-    assert.match(copy, /mechanism is an authored hypothesis, not proof of causal effect/i);
+    assert.match(copy, /mechanism is a hypothesis. It does not prove a causal effect/i);
     assert.doesNotMatch(svg, /data-kind="receipt-reported-pattern"/);
   }
   for(const svg of [renderHunt(hunt, context({width:1180})),
     renderHuntNarrow(hunt, context({width:390}))]){
     assert.match(svg, /data-kind="causal-limitation"/);
-    assert.match(visibleText(svg), /mechanism is an authored hypothesis, not proof of causal effect/i);
+    assert.match(visibleText(svg), /mechanism is a hypothesis. It does not prove a causal effect/i);
   }
 });
 
@@ -238,10 +238,10 @@ test('an author-stated verdict is labelled, hunt-level, and never replaces revie
   ]){
     const copy = visibleText(svg);
     assert.match(copy, /REVIEW STATE.*TOOL-DERIVED/i);
-    assert.match(copy, /Stress-test .low-intent. before making .Invitation rate. a target/i);
-    assert.match(copy, /AUTHOR-STATED VERDICT.*HUNT-LEVEL/i);
+    assert.match(copy, /Stress-test .low-intent. before you make .Invitation rate. a target/i);
+    assert.match(copy, /AUTHOR-STATED VERDICT.*WHOLE HUNT/i);
     assert.match(copy, /Proceed with caution for 2 cohorts/i);
-    assert.match(copy, /mechanism is an authored hypothesis, not proof of causal effect/i);
+    assert.match(copy, /mechanism is a hypothesis. It does not prove a causal effect/i);
   }
   const receipt = visibleText(renderHuntReceipt(incomplete, context({width:520})));
   assert.match(receipt, /NOT A THEORY CONCLUSION/i);

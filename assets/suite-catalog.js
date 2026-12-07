@@ -49,9 +49,15 @@ const product = [
   ['alarm', 'Alarm', 'See how the base rate changes the share of alarms that are false.', 'model', 'probability false positives monitoring bayes'],
   ['flow', 'Flow', 'See how work in progress, throughput and demand change waiting time.', 'model', 'queues capacity little law'],
   ['signal-vs-noise', 'Signal vs noise', 'Respond to results that change at random and see how your actions add variation.', 'model', 'deming tampering regression mean'],
+<<<<<<< HEAD
   ['paths', 'Paths', 'Map the questions inside a plan, what their answers buy and what happens either way.', 'artefact', 'decision learning uncertainty options'],
   ['proxy', 'Proxy Hunt', 'Stress-test whether pressure on a metric can harm the outcomes it is meant to serve.', 'artefact', 'measurement incentives goodhart'],
   ['case', 'Case file', 'Collect tool links, a decision question and a verdict in one case.', 'binder', 'evidence decision exhibits'],
+=======
+  ['paths', 'Paths', 'Show the open questions in a plan, and the work that each answer adds or removes.', 'artefact', 'decision learning uncertainty options'],
+  ['proxy', 'Proxy Hunt', 'Test whether pressure on a metric can harm the outcome that it serves.', 'artefact', 'measurement incentives goodhart'],
+  ['case', 'Case file', 'Bring tool links, a decision question and a verdict together in one case.', 'binder', 'evidence decision exhibits'],
+>>>>>>> worktree-plain-paths
 ].map(([route, title, description, type, keywords]) => {
   const id = `product:${route}`;
   return { id, route, title, description, type, keywords, domains: ['alarm','flow','signal-vs-noise','why','wardley'].includes(route)?['product','systems']:['product'], maturity: 'established', status: 'active', source: 'product',

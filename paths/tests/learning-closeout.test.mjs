@@ -135,8 +135,8 @@ test('authored hostile text stays inert source text and receives no evidence cer
     'claim: Setup completers returned more often', `claim: ${hostile}`)}\nNOW\n  Core: Continue [if setup]`);
   const projected = projectLearningCloseOut(model.decisionByName.setup, '2026-08-14');
   assert.equal(projected.claim, hostile);
-  assert.match(projected.qualifier, /Author-stated/);
-  assert.match(projected.qualifier, /not evidence, causal, or research-quality certification/);
+  assert.match(projected.qualifier, /author states these contents/);
+  assert.match(projected.qualifier, /do not certify the evidence, the cause or the research quality/);
 });
 
 test('all currency states are derived from dated and append-only source events, never a direct label', () => {

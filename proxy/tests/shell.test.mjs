@@ -17,8 +17,8 @@ test('shell keeps the suite scaffold, local URL model and PWA head', () => {
 });
 
 test('full and scoped exports state their different scope in the interface', () => {
-  assert.match(html, /Full hunt · all theories/);
-  assert.match(html, /Selected theory · scoped receipt/);
+  assert.match(html, /Full hunt/);
+  assert.match(html, /Selected theory/);
   assert.match(app, /renderHunt\(fullHuntProjection\(model\),/);
   assert.match(app, /renderHuntReceipt/);
 });
@@ -26,7 +26,7 @@ test('full and scoped exports state their different scope in the interface', () 
 test('shell keeps causal caveats visible outside the SVG and supports keyboard selection', () => {
   assert.match(html, /id="causalnote"[^>]+aria-live="polite"/);
   assert.match(html, /id="viewreceipt"[^>]+disabled>View selected receipt/);
-  assert.match(app, /Causal limit —/);
+  assert.match(app, /Causal limit:/);
   assert.match(app, /event\.key !== 'Enter' && event\.key !== ' '/);
   assert.match(app, /function focusReceipt/);
   assert.match(app, /scrollIntoView/);

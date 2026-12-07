@@ -68,8 +68,8 @@ test('AND and OR remain complete, joined and free of false ownership', () => {
   const svg = wide(doc, {selectedKey:'pricing'});
 
   assert.match(svg, /ONLY IF Pricing = YES AND Groups = YES/);
-  assert.match(svg, /All are necessary; none is/);
-  assert.match(svg, /sufficient alone/);
+  assert.match(svg, /All are necessary\. None is/);
+  assert.match(svg, /alone\./);
   assert.match(svg, /data-kind="condition-join" data-operator="and"/);
   assert.match(svg, /ALL REQUIRED/);
   assert.match(svg, /IF EITHER Pricing = YES OR Retention = YES/);
@@ -170,9 +170,9 @@ test('cards retain evaluator truth and model-health gives the exact repair reaso
     assert.doesNotMatch(svg, /Check the model health notes/);
     const history = svg.slice(svg.indexOf('<title>History —'), svg.indexOf('</g>', svg.indexOf('<title>History —')));
     const excluded = svg.slice(svg.indexOf('<title>Excluded —'), svg.indexOf('</g>', svg.indexOf('<title>Excluded —')));
-    assert.match(history, /Historical condition[\s\S]*already[\s\S]*completed/);
+    assert.match(history, /Historical condition[\s\S]*work is[\s\S]*complete/);
     assert.doesNotMatch(history, /unlocks the work/);
-    assert.match(excluded, /This outcome is no longer[\s\S]*being[\s\S]*pursued/);
+    assert.match(excluded, /This outcome is not[\s\S]*pursued/);
     assert.doesNotMatch(excluded, /unlocks the work/);
   }
 });
