@@ -29,7 +29,7 @@ test('assumptions map renders zones, cards, axes, verdict', () => {
   assert.ok(!/>Evidence</.test(svg), 'no sentence-case axis label left in the plane');
   assert.ok(svg.includes('data-raw="Evidence"'), 'the rewrite still carries the author’s own casing');
   assert.ok(svg.includes('data-edit="label"'));
-  assert.ok(svg.includes('sit in test first'));
+  assert.ok(svg.includes('is in test first'));
   assert.ok(!svg.includes('NaN'));
 });
 
@@ -293,7 +293,7 @@ test('verdict block: VERDICT kicker and one restrained shared key figure', () =>
   assert.match(svg, /font-size="24" font-weight="700"/);
   assert.match(svg, /<tspan class="vfig" fill="#D62015">2 of 3<\/tspan>/,
     'the verdict may carry exactly one shared key figure, never decorative field chrome');
-  assert.match(svg, /assumptions sit in test first/);
+  assert.match(svg, /assumptions are in test first/);
 });
 
 test('the verdict flows below the field — a long verdict never overlaps its decision margin', () => {
@@ -338,7 +338,7 @@ test('narrow dense map becomes a source-order placement ledger', () => {
   const plane = svg.match(/data-plane="1"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)" height="([\d.]+)"/);
   assert.equal(+plane[2], 354);
   assert.match(svg, /data-map-layout="zone-atlas-phone"[^>]*data-narrow=""/);
-  assert.match(svg, /SOURCE ORDER · PLACEMENT AUDIT/);
+  assert.match(svg, /SOURCE ORDER · POSITIONS/);
 });
 
 test('the phone ledger is drawn at the width it has, so nothing is cut off at the right on a 360 or a 362 wide container', () => {

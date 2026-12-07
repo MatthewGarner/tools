@@ -25,7 +25,7 @@ test('Zone Atlas has one quiet coordinate field and a factual decision margin', 
   const svg = render(model, resolved, ro, ctx);
   assert.match(svg, /data-map-layout="zone-atlas"/);
   assert.match(svg, /data-map-field="coordinates"/);
-  assert.match(svg, /DECISION MARGIN/);
+  assert.match(svg, /NEXT ACTION/);
   assert.match(svg, /UNPLACED · 1/);
   assert.match(svg, /TEST FIRST/);
   assert.ok(!svg.includes('data-map-key'), 'the field does not relapse to a separate key-card dashboard');
@@ -36,7 +36,7 @@ test('Zone Atlas has one quiet coordinate field and a factual decision margin', 
 test('Zone Atlas phone is a source-order audit ledger, not a shrunken plane', () => {
   const svg = render(model, resolved, ro, {...ctx, width:390, edit:true});
   assert.match(svg, /data-map-layout="zone-atlas-phone"/);
-  assert.match(svg, /SOURCE ORDER · PLACEMENT AUDIT/);
+  assert.match(svg, /SOURCE ORDER · POSITIONS/);
   assert.match(svg, /X · EVIDENCE — NONE TO STRONG/);
   assert.match(svg, /Y · IMPORTANCE — LOW TO HIGH/);
   assert.match(svg, /data-title-hit/);

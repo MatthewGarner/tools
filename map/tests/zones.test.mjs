@@ -41,7 +41,7 @@ test('skills preset (#69): bus-factor corner, backup flag, verdict', () => {
   assert.ok(def.flag({fields: []}, 'bus factor'));
   assert.equal(def.flag({fields: [{key: 'backup', val: 'Jo'}]}, 'bus factor'), null);
   const v = def.verdict({placed: 3, byZone: new Map([['bus factor', [1, 2]]]), flagged: [1]});
-  assert.match(v.line, /^2 of 3 skills are a bus-factor risk; 1 with no backup named\.$/);
+  assert.match(v.line, /^2 of 3 skills are a bus-factor risk. 1 has no backup named\.$/);
   assert.equal(v.fig, '2 of 3');
 });
 
@@ -55,7 +55,7 @@ test('rag preset (#70): watermelon corner, green flag, verdict', () => {
   assert.ok(def.flag({fields: [{key: 'reported', val: 'Green'}]}, 'watermelon watch'));
   assert.equal(def.flag({fields: [{key: 'reported', val: 'red'}]}, 'watermelon watch'), null);
   const v = def.verdict({placed: 6, byZone: new Map([['watermelon watch', [1]]]), flagged: [1]});
-  assert.match(v.line, /^1 of 6 workstreams in watermelon watch; 1 reported green\.$/);
+  assert.match(v.line, /^1 of 6 workstreams is in watermelon watch. 1 reported green\.$/);
   assert.equal(v.fig, '1 of 6');
 });
 

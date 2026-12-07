@@ -18,7 +18,7 @@ export function parseRules(src){
   const rules = [];
   for(const part of src.split('&')){
     const m = part.trim().match(/^(x\s*\+\s*y|x\s*-\s*y|x|y)\s*([<>])\s*(-?\d+(?:\.\d+)?)$/i);
-    if(!m) return {error: 'can’t read "' + part.trim() + '" — use x/y/x+y/x-y with < or > a number'};
+    if(!m) return {error: 'cannot read "' + part.trim() + '". Use x, y, x+y or x-y with < or > and a number.'};
     rules.push({expr: m[1].replace(/\s+/g, '').toLowerCase(), op: m[2], val: +m[3]});
   }
   return {rules};
@@ -41,7 +41,7 @@ export function parse(text){
       const head = zoneM[1].trim(), body = zoneM[2].replace(/\s\/\/.*$/, '').trim();
       const cellM = head.match(/^(\d+)\s*,\s*(\d+)$/);
       if(cellM){
-        if(!body){ warn('zone ' + head + ' wants a name'); continue; }
+        if(!body){ warn('zone ' + head + ' needs a name'); continue; }
         model.cellNames.push({col: +cellM[1], row: +cellM[2], name: body, srcLine: ln});
       } else {
         const r = parseRules(body);
@@ -59,24 +59,24 @@ export function parse(text){
       else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
-        else warn('unknown palette "' + val + '" — options: ' + PALETTE_NAMES.join(', '));
+        else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
       else if(key === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent wants a 6-digit hex like #C05621');
+        else warn('accent needs a 6-digit hex value, for example #C05621');
       }
       else if(key === 'preset'){
         const p = val.toLowerCase();
         if(PRESET_NAMES.includes(p)) model.preset = p;
-        else warn('unknown preset "' + val + '" — options: ' + PRESET_NAMES.join(', '));
+        else warn('unknown preset "' + val + '". Options: ' + PRESET_NAMES.join(', '));
       }
       else if(key === 'x' || key === 'y') model.axes[key] = parseAxis(val, ln);
       else if(key === 'zones'){
         const g = val.match(/^grid\s+(\d+)\s*x\s*(\d+)$/i);
-        if(!g){ warn('zones wants "grid NxM", e.g. zones: grid 3x3'); continue; }
+        if(!g){ warn('zones needs "grid NxM", for example zones: grid 3x3'); continue; }
         const cols = +g[1], rows = +g[2];
         if(cols < 1 || rows < 1 || cols > 6 || rows > 6)
-          warn('grid ' + cols + 'x' + rows + ' out of range — 1x1 to 6x6');
+          warn('grid ' + cols + 'x' + rows + ' is out of range. Use 1x1 to 6x6.');
         else model.grid = {cols, rows, srcLine: ln};
       }
       continue;
@@ -91,7 +91,7 @@ export function parse(text){
       x = +posM[1]; y = +posM[2];
       head = head.slice(0, posM.index).trim();
       if(x < 0 || x > 100 || y < 0 || y > 100){
-        warn('position ' + x + ',' + y + ' clamped to 0–100');
+        warn('position ' + x + ',' + y + ' is outside 0 to 100. The tool moved it to the edge.');
         x = Math.min(100, Math.max(0, x));
         y = Math.min(100, Math.max(0, y));
       }
@@ -100,29 +100,29 @@ export function parse(text){
          position, not label text — say so instead of silently traying the item */
       const stray = head.match(/@\s*([^@]*)$/);
       if(stray && (/\d/.test(stray[1]) || stray[1].trim() === ''))
-        warn('"' + stray[0].trim() + '" looks like a position — expected @ x,y (numbers 0–100); kept in the label');
+        warn('"' + stray[0].trim() + '" looks like a position. Use @ x,y with numbers from 0 to 100. The tool kept it in the label.');
     }
     const fields = [];
     for(const seg of segs.slice(1)){
       const fm = seg.trim().match(/^([\w-]+)\s*:\s*(.*)$/);
       if(fm) fields.push({key: fm[1].toLowerCase(), val: fm[2].trim(), srcLine: ln});
       else {
-        warn('field "' + seg.trim().slice(0, 24) + '" wants key: value — kept as a note');
+        warn('field "' + seg.trim().slice(0, 24) + '" needs the form key: value. The tool kept it as a note.');
         fields.push({key: 'note', val: seg.trim(), srcLine: ln});
       }
     }
-    if(!head){ warn('missing label'); head = '(unnamed)'; }
+    if(!head){ warn('no label'); head = '(unnamed)'; }
     const folded = head.replace(/\s+/g, ' ').toLowerCase();
     if(head !== '(unnamed)'){
-      if(firstOf.has(folded)) warn('duplicate label "' + head.replace(/\s+/g, ' ') + '" — already on line ' + (firstOf.get(folded) + 1) +
-        '; both are drawn and counted. Rename one if they are different things.');
+      if(firstOf.has(folded)) warn('duplicate label "' + head.replace(/\s+/g, ' ') + '". It is already on line ' + (firstOf.get(folded) + 1) +
+        '. The tool draws and counts both. Rename one if they are different items.');
       else firstOf.set(folded, ln);
     }
     model.items.push({label: head, x, y, fields, srcLine: ln});
   }
 
   if(model.items.length > MAX_ITEMS)
-    model.warnings.push(model.items.length + ' items — beyond ~' + MAX_ITEMS +
-      ' the map gets crowded; consider splitting');
+    model.warnings.push(model.items.length + ' items. A map with more than ' + MAX_ITEMS +
+      ' items is crowded. Split it into two maps.');
   return model;
 }

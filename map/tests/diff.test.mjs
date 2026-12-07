@@ -24,13 +24,13 @@ test('mapDiff view: ghosts, tray placements, new labels, dropped, since line', (
   assert.deepEqual(v.ghosts[0].to, [25, 40]);
   assert.ok(v.newLabels.has('e'));
   assert.deepEqual(v.dropped, ['C']);
-  assert.match(v.sinceLine, /^Since last review: 1 moved · 1 placed from the tray · 1 new \(E\) · 1 dropped\.$/);
+  assert.match(v.sinceLine, /^Since last review: 1 moved · 1 placed from the unplaced list · 1 new \(E\) · 1 dropped\.$/);
 });
 
-test('no drift → says so', () => {
+test('no change → says so', () => {
   const v = mapDiffView(mapDiff(parse(OLD), parse(OLD)), 'x');
   assert.equal(v.any, false);
-  assert.match(v.sinceLine, /no drift/);
+  assert.match(v.sinceLine, /no change/);
 });
 
 test('render with diff: ghost trail, NEW ring, since line, dropped strip', () => {
@@ -59,7 +59,7 @@ test('snapshot comparison refuses duplicate visible claim names on either side',
   for(const [before, after] of [[duplicate, unique], [unique, duplicate]]){
     const safety = comparisonSafety(before, after);
     assert.equal(safety.safe, false);
-    assert.match(safety.warning, /comparison paused.*Rename duplicates/i);
+    assert.match(safety.warning, /comparison is paused.*Rename one/i);
   }
   assert.deepEqual(comparisonSafety(unique, unique), {safe:true, warning:'', line:null});
 });
