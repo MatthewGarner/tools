@@ -147,7 +147,7 @@
     <h2>Method</h2>
     <div class="prose">
     <p>Write a decision as an indented tree of options, chances and payoffs. Each probability and payoff can be a 90% range. The tool shows the expected value of each option, the recommended path and how often the recommendation wins. It also shows what changes the decision.</p>
-    <p>Each range is a 90% interval. A positive range is log-normal. Other ranges are normal. The tool normalises probabilities so that siblings sum to 1. It calculates exact expected values from the ranges, so the recommendation does not depend on a random draw. The spread around each expected value, and how often one option beats another, come from 60,000 runs.</p>
+    <p>Each range is a 90% interval. A positive range is log-normal. Other ranges are normal. The tool normalises probabilities so that siblings sum to 1. It calculates exact expected values from the ranges, so the recommendation does not change between runs. The spread around each expected value, and how often one option beats another, come from 60,000 runs.</p>
     <p>The tree rolls back a <em>policy</em>. At each decision node the tool chooses the option with the highest expected value. You decide once, and you do not decide again in each run. The value at each node is the distribution of expected value, given what you do not know.</p>
     <p>The verdict includes how often the recommended option beats the alternative across runs. A lead in expected value that wins in 55% of runs needs more care than one that wins in 95%. “Flip points” lists the probability threshold at which the recommendation changes, found by bisection. It also lists each payoff range that is wide enough to change the answer inside the range.</p>
     <h3>References</h3>
