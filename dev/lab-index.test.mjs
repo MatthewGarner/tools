@@ -52,7 +52,7 @@ test('the index names itself Models and workbenches, and keeps no old name as a 
   assert.match(index, /<h1>Models and workbenches<\/h1>/);
   for(const old of ['THE THINKING BENCH', 'The thinking bench', 'A bench of models and thinking tools', 'Thinking Lab'])
     assert.ok(!index.includes(old), `retired name still on the index: ${old}`);
-  assert.ok(index.includes('What happens if you change this?'), 'the question stays as a supporting line');
+  assert.ok(index.includes('Change one thing. See what happens.'), 'the instruction stays as a supporting line');
 });
 
 const files = (dir, out = []) => {
