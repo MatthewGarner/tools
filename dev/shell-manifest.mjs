@@ -23,18 +23,19 @@
    dev/shell-manifest.test.mjs asserts it. Today's page h1s differ on several
    tools; stamping the header from this field is what fixes that. */
 
-import {ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
+import {ENERGY_TOOL_DIRS, BINDERS} from './tool-dirs.mjs';
 
 /* Spec section 2. Positions are CSS px from the top of the document. */
 export const HEADER_BUDGET = Object.freeze({phone: 215, laptop: 180});
-/* Energy pages carry the E1-E5 strip as the header's first row (one 44px row, no kicker), so their
+/* Energy pages carry the E1-E5 strip as the header's first row (one 44px row), so their
    header is 120px and their limit is the Product budget plus that row. */
 export const STRIP_HEIGHT = 44;
 export const HEADER_BUDGET_ENERGY = Object.freeze({phone: HEADER_BUDGET.phone + STRIP_HEIGHT, laptop: HEADER_BUDGET.laptop + STRIP_HEIGHT});
-export const HEADER_HEIGHT = Object.freeze({product: 96, energy: 96 + STRIP_HEIGHT - 20});
+/* A binder (the Case file) keeps a 20px kicker above the title row, so its header is 96px. */
+export const HEADER_HEIGHT = Object.freeze({product: 76, binder: 96, energy: 76 + STRIP_HEIGHT});
 export const isEnergy = dir => ENERGY_TOOL_DIRS.includes(dir);
 export const headerBudget = dir => isEnergy(dir) ? HEADER_BUDGET_ENERGY : HEADER_BUDGET;
-export const headerHeight = dir => isEnergy(dir) ? HEADER_HEIGHT.energy : HEADER_HEIGHT.product;
+export const headerHeight = dir => isEnergy(dir) ? HEADER_HEIGHT.energy : BINDERS.includes(dir) ? HEADER_HEIGHT.binder : HEADER_HEIGHT.product;
 export const ANCHOR_BUDGET = Object.freeze({phone: 280, laptop: 240});
 export const HEADER_CONTROLS_MAX = 2;
 /* An anchor must be a real surface, not a sliver or an empty container. */

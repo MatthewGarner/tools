@@ -43,7 +43,6 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
-import {paintKicker} from '../assets/verdict.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {starterFor} from './starter.js';
 import {shiftDates, isExampleOfAnotherDay} from './dates.js';
@@ -1749,7 +1748,6 @@ loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
   if(line){ line.textContent = 'The typeface could not load, so exports are unavailable. Reload the page to try again.'; line.hidden = false; }
 });
 
-paintKicker($('kicker'), '16', 'The questions inside the plan');
 wireSyntaxTry(document.querySelector('details.syntax'), editor, CONFIG_KEYS);
 
 document.querySelector('.paths-views').addEventListener('click', event => {

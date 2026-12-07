@@ -4,7 +4,7 @@ import {mountModelLink} from '../assets/model-link.js';
 /* State, view toggle, refresh loop, saved trees, exports, boot. */
 import {parse} from './parse.js';
 import {project, whyVerdict} from './project.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {renderCausalField} from './render-causal-field.js';
 import {renderCausalPresentation} from './causal-presentation.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
@@ -29,7 +29,6 @@ import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
-paintKicker($('kicker'), '08', 'One tree, two projections');
 wireCopyVerdict($('verdict'));
 
 

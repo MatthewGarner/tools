@@ -10,7 +10,7 @@ import {renderMapPresentation} from './render-presentation.js';
 import {createEditor} from './editor.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref} from '../assets/handoff.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
+import {paintMetrics} from '../assets/verdict.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
@@ -203,7 +203,6 @@ const startFrom = ex => editor.setText(ex.src);
 provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
 
-paintKicker($('kicker'), '06', 'Two axes, named zones');
 
 function nativeSvgString(){
   if(!hasContent() || !ro) return null;

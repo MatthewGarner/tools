@@ -11,7 +11,7 @@ import {wireExports} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, wireCopyTap} from '../assets/verdict.js';
+import {paintMetrics, wireCopyTap} from '../assets/verdict.js';
 import {queueMotionAllowed, queueTime, flowHashState} from './motion-runtime.js';
 
 const $ = id => document.getElementById(id);
@@ -44,7 +44,6 @@ $('lens-chooser').addEventListener('keydown', e => {
   selectLens(lensTabs[to].dataset.flowLens, true);
 });
 
-paintKicker($('kicker'), '14', 'Queues, not effort');
 
 const PRESETS = {
   overloaded: {demand: 6, size: 4, team: 4, wip: 12, v: 'high'},

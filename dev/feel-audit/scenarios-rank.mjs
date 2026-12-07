@@ -41,7 +41,6 @@ export async function load(env, kind, {hash, label = ''} = {}){
   check('r.load.renders', w, 'result-row renders during load', s.fl.rows.length, s.fl.rows.length <= 1, '1');
   check('r.load.first', w, 'ranked rows on screen (ms from navigation)', s.fl.rows[0], s.fl.rows[0] <= (M(env) === 'normal' ? 1200 : 3000), M(env) === 'normal' ? '<= 1200ms' : '<= 3000ms');
   check('r.load.longtask', w, 'longest task during load', s.longTaskMax, s.longTaskMax <= (M(env) === 'normal' ? 200 : 600), M(env) === 'normal' ? '<= 200ms' : '<= 600ms');
-  check('r.load.kicker', w, 'kicker text present at first contentful paint', {kicker: s.fl.kicker, fcp: s.fcp}, s.fl.kicker != null && s.fl.kicker <= s.fcp + 25, 'in the first painted frame (the observer batches after the parse: 25ms of allowance; a script-painted kicker lands 30-60ms later)');
   if(M(env) === 'normal' && !label) check('r.load.errors', w, 'console errors', errors, errors.length === 0, 'none');
   if(M(env) === 'normal' && !label) await shot(page, `${env.out}/shots/rank-load-${kind}${env.engine === 'webkit' ? '-webkit' : ''}.png`);
   await ctx.close();

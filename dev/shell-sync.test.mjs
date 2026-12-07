@@ -79,12 +79,13 @@ test('the retired header controls and their producers are gone from every page a
   }
 });
 
-test('an Energy page\'s header is the E1-E5 strip, then the hidden kicker, then the title row', () => {
+test('an Energy page\'s header is the E1-E5 strip, then the title row, with no kicker', () => {
   const strips = new Set();
   for(const dir of ENERGY_TOOL_DIRS){
     const html = page(dir), header = html.match(/<header data-tool-header data-shell>([\s\S]*?)<\/header>/)[1];
     assert.match(header.trim(), /^<nav class="series"/, dir + ': the strip is not the header\'s first row');
-    assert.ok(header.indexOf('class="kicker"') > header.indexOf('</nav>') && header.indexOf('class="kicker"') < header.indexOf('<!-- shell:start -->'), dir + ': the kicker must sit between the strip and the title row');
+    assert.ok(!header.includes('class="kicker"'), dir + ': an Energy header has no kicker');
+    assert.ok(header.indexOf('</nav>') < header.indexOf('<!-- shell:start -->'), dir + ': the title row must follow the strip');
     assert.match(header, /<nav class="series" aria-label="The ember series">\s*<a href="\.\.\/" aria-label="All energy tools">All<\/a>/, dir + ': the strip must open with the All energy tools link');
     strips.add(header.match(/<nav class="series"[\s\S]*?<\/nav>/)[0].replace(/ aria-current="page"/, ''));
   }

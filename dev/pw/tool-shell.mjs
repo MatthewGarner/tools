@@ -578,14 +578,14 @@ for(const dir of SHELLS){
     const where = `${dir} @${vp}`;
     const anatomy = await page.evaluate(() => {
       const header = document.querySelector('[data-tool-header]'), r = el => el.getBoundingClientRect();
-      const kicker = header.querySelector('.kicker'), h1 = header.querySelector('h1'), row = header.querySelector('.tool-titlerow');
-      return {header: r(header).height, kicker: r(kicker).height, row: r(row).height, h1: getComputedStyle(h1).fontSize, h1Text: h1.textContent,
-        kickerText: kicker.textContent.trim(), crumb: !!header.querySelector('.crumb'), tagline: !!header.querySelector('.tagline')};
+      const h1 = header.querySelector('h1'), row = header.querySelector('.tool-titlerow');
+      return {header: r(header).height, kickers: header.querySelectorAll('.kicker').length, row: r(row).height, h1: getComputedStyle(h1).fontSize, h1Text: h1.textContent,
+        crumb: !!header.querySelector('.crumb'), tagline: !!header.querySelector('.tagline')};
     });
-    ok(anatomy.header === 96 && anatomy.row === 48 && anatomy.kicker === 20, `${where}: header 96px = kicker 20 + title row 48 + 16 above + 12 below (got ${anatomy.header}/${anatomy.kicker}/${anatomy.row})`);
+    ok(anatomy.header === 76 && anatomy.row === 48, `${where}: header 76px = title row 48 + 16 above + 12 below (got ${anatomy.header}/${anatomy.row})`);
     ok(anatomy.h1 === (vp === 'phone' ? '28px' : '32px'), `${where}: h1 is ${vp === 'phone' ? 28 : 32}px (got ${anatomy.h1})`);
     ok(anatomy.h1Text === entry.name, `${where}: h1 reads the manifest name ${JSON.stringify(entry.name)} (got ${JSON.stringify(anatomy.h1Text)})`);
-    ok(anatomy.kickerText.length > 0 && !anatomy.crumb && !anatomy.tagline, `${where}: header holds the kicker and title row only (kicker ${JSON.stringify(anatomy.kickerText.slice(0, 24))}…)`);
+    ok(anatomy.kickers === 0 && !anatomy.crumb && !anatomy.tagline, `${where}: header holds the title row only, with no kicker line (${anatomy.kickers} kickers)`);
     const summary = page.locator('[data-shell-file] summary'), share = page.locator('[data-act=share]');
     const sBox = await summary.boundingBox(), shBox = await share.boundingBox();
     ok(sBox.height >= 44 && shBox.height >= 44, `${where}: File and Share are at least 44px tall (${Math.round(sBox.height)}/${Math.round(shBox.height)})`);
@@ -612,9 +612,9 @@ for(const dir of SHELLS){
     await page.keyboard.press('Escape');
     ok(!(await menu.isVisible()) && await summary.evaluate(el => document.activeElement === el), `${where}: Escape closes File and returns focus to its summary`);
 
-    /* an outside tap closes it: the kicker is above the menu and does nothing */
+    /* an outside tap closes it: the title is left of the menu and does nothing */
     await tap(summary); await menu.waitFor({state: 'visible'});
-    const k = await box(page, '[data-tool-header] .kicker');
+    const k = await box(page, '[data-tool-header] h1');
     if(vp === 'phone') await page.touchscreen.tap(k.x + 20, k.y + k.height / 2); else await page.mouse.click(k.x + 20, k.y + k.height / 2);
     ok(!(await menu.isVisible()), `${where}: tapping outside closes File`);
     const closed = await geometry(page);
@@ -1162,7 +1162,7 @@ if(!scope.focused && MODE === 'core'){
   const fixture = script => `<!doctype html><html lang="en" data-mg-section="tools"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/assets/identity/theme-init.js"></script><link rel="stylesheet" href="/assets/identity/identity.css"><link rel="stylesheet" href="/assets/identity-tools.css">
 <link rel="stylesheet" href="/assets/tool-shell.css"><script type="module" src="/assets/tool-shell.js"></script></head>
-<body class="mg-site"><div class="wrap"><header data-tool-header data-shell><p class="kicker">Fixture</p>${shellRegion('why', entry)}</header>
+<body class="mg-site"><div class="wrap"><header data-tool-header data-shell>${shellRegion('why', entry)}</header>
 <main id="main"><p id="log"></p>
 <script type="module">
 import {offer as provide} from '/assets/recent-ui.js';
@@ -1251,12 +1251,12 @@ window.supply = () => provide({items: {'fixture-item': () => log('item')}});`).r
   }
   {
   try{
-    /* Energy hides its kicker on purpose (the E-series strip stands in); the shell must not un-hide it */
+    /* Energy has no kicker line: the E-series strip is the first row, then the title row, 120px in all */
     const context = await browser.newContext(laptopOpts), page = await context.newPage();
     await page.goto(E + '/frequency/', {waitUntil: 'networkidle'});
-    const kicker = await page.evaluate(() => ({display: getComputedStyle(document.querySelector('[data-tool-header] > .kicker')).display, shell: document.querySelector('[data-tool-header]').hasAttribute('data-shell'),
+    const kicker = await page.evaluate(() => ({count: document.querySelectorAll('[data-tool-header] .kicker').length, height: document.querySelector('[data-tool-header]').getBoundingClientRect().height, shell: document.querySelector('[data-tool-header]').hasAttribute('data-shell'),
       css: [...document.styleSheets].some(sheet => (sheet.href || '').endsWith('/assets/tool-shell.css'))}));
-    ok(kicker.shell && kicker.css && kicker.display === 'none', `energy origin: a stamped header keeps the kicker hidden (display ${kicker.display}, shell css loaded ${kicker.css})`);
+    ok(kicker.shell && kicker.css && kicker.count === 0 && kicker.height === 120, `energy origin: a stamped header has no kicker and is 120px (kickers ${kicker.count}, height ${kicker.height}, shell css loaded ${kicker.css})`);
     await context.close();
     }catch(error){ ok(false, `hand-off fixture: stopped — ${String(error).split('\n')[0]}`); await closeLeftovers(); }
   }

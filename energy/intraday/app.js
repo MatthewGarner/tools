@@ -29,7 +29,7 @@ import {wireExports} from '../../assets/exports.js';
 import {debounced} from '../../assets/schedule.js';
 import {trapPopoverFocus} from '../../assets/popover-focus.js';
 import {mountMotion} from '../../assets/motion.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {REVEAL} from './motion-spec.js';
 import {calloutOwnsFocus, findPlantTarget, calloutPosition} from './interaction.js';
 
@@ -339,12 +339,10 @@ async function boot(){
   }, 100);
   new ResizeObserver(onResize).observe(priceEl);
 
-  /* masthead + kicker: static page furniture, painted once (Swiss 6c). */
+  /* masthead: static page furniture, painted once (Swiss 6c). */
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E5', 'A battery’s trading day');
 wireCopyVerdict($('verdict'));
-  $('kicker').append(' · Ember series');
 
   refresh();
 }

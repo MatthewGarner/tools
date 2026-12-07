@@ -11,7 +11,7 @@ import {captureFlip, applyFlip, motionStill} from '../assets/motion.js';
 import {EXAMPLES, DEFAULT_CRITERIA, DEFAULT_EFFORT} from './examples.js';
 import {STARTER} from './starter.js';
 import {rankMarkdown} from './md.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 
 /* the run count on the page is the engine's constant */
 for(const el of document.querySelectorAll('[data-runs]')) el.textContent = NSIM_TEXT;
@@ -347,7 +347,6 @@ function renderResults(){
     $('results').style.display = 'none';
     verdictText = '';
     paintVerdict($('verdict'), '', '');
-    paintMetrics($('metrics'), '', []);
     return;
   }
   $('ph').style.display = 'none';
@@ -361,9 +360,6 @@ function renderResults(){
   /* the display line is the headline alone; the reasoning and the tie list are
      supporting text, muted, below the block */
   $('subverdict').textContent = body.trim();
-  paintMetrics($('metrics'), '', [
-    'top ' + k + ' capacity',
-  ]);
 
   const fc = flipCopy(flipAnalysis(state), state.ww);
   const fl = $('flipline');
@@ -637,8 +633,6 @@ else {
   syncCapacity(ex.k);
 }
 paintWobble();
-paintKicker($('kicker'), '04', '');
-$('kicker').lastChild.remove();   // the shared painter always adds ' — epithet'; Rank has none
 wireCopyVerdict($('verdict'));
 paintHints();
 renderHead();

@@ -13,7 +13,7 @@ import {offer as provide} from '../assets/recent-ui.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {parse, STATUS_LABEL, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} from './parse.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {roadmapDiff} from './diff.js';
@@ -42,7 +42,6 @@ import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
-paintKicker($('kicker'), '01', 'The plan as an artefact');
 wireCopyVerdict($('verdict'));
 
 /* ---------- examples ---------- */

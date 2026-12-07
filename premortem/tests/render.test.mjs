@@ -114,7 +114,7 @@ test('boardVerdict names one figure, verbatim in the line, on every branch', () 
 });
 test('board renders the verdict as the 6b block with exactly one .fig', () => {
   const h = renderBoard({entries: [kinded('a', 'assumption'), kinded('b', 'belief')]}, new Date());
-  assert.match(h, /<div class="verdict-block"><div class="vkick">Verdict<\/div>/);
+  assert.match(h, /<div class="verdict-block" role="group" aria-label="Verdict"><p class="vline">/);
   assert.equal((h.match(/class="fig"/g) || []).length, 1);
   assert.match(h, /<span class="fig">2<\/span> assumptions &amp; beliefs/);
   assert.ok(!h.includes('boardverdict'), 'the old paragraph is gone');

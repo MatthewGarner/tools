@@ -6,7 +6,7 @@ import {renderDuel, renderOrder, renderLoops, markdown} from './render.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {unreadableLink} from '../assets/link-note.js';
 import {debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 
 const $ = id => document.getElementById(id);
 const EXAMPLE = {q: 'Which should we build first?',
@@ -196,7 +196,6 @@ ex.addEventListener('click', () => { $('question').value = EXAMPLE.q; $('items')
 $('examples').appendChild(ex);
 
 /* ---------- boot ---------- */
-paintKicker($('kicker'), '05', 'Order without scores');
 wireCopyVerdict($('verdict'));
 (async function boot(){
   const h = await readHashState();

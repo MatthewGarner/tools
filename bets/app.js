@@ -34,7 +34,7 @@ import {applyLineOps} from '../assets/editor-common.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {STARTER} from './starter.js';
 import {NSIM_TEXT, lossText, outcomeText, warningText} from './format.js';
 for(const el of document.querySelectorAll('[data-runs]')) el.textContent = NSIM_TEXT;   // the count on the page is the engine's constant
@@ -451,7 +451,6 @@ loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
 onThemeChange(() => { lastSvg = ''; paint.reset(); refresh(); });
 
 /* ---------- boot: hash > localStorage > example ---------- */
-paintKicker($('kicker'), '03', 'Initiatives priced as wagers');
 wireCopyVerdict($('verdict'));
 (async function(){
   const hash = await readHashState();

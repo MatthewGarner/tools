@@ -11,7 +11,7 @@ import {wireExports} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {trapPopoverFocus} from '../assets/popover-focus.js';
 import {adjustThreshold, dragEndsForPointer} from './interaction.js';
 
@@ -267,7 +267,6 @@ function flash(id, msg){ const b = $(id), was = b.textContent; b.textContent = m
 
 /* ---------- boot ---------- */
 (async function boot(){
-  paintKicker($('kicker'), '13', 'The base rate has its say');
 wireCopyVerdict($('verdict'));
 wireCopyVerdict($('verdictAlarm'));
   const h = await readHashState();

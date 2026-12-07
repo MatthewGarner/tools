@@ -19,7 +19,7 @@ import {mountMotion} from "../../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
-import {paintKicker, paintMetrics, paintVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict} from '../../assets/verdict.js';
 import {STARTER} from './starter.js';
 import {pageTitle} from '../../assets/energy-title-fit.js';
 
@@ -320,12 +320,10 @@ onThemeChange(rerender);
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(stageEl, rerender);
 
-/* ---------- masthead + kicker: painted once ---------- */
+/* ---------- masthead: painted once ---------- */
 (function(){
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E2', 'Every route to market, one uncertain year');
-  $('kicker').append(' · Ember series');
 })();
 
 /* ---------- boot ---------- */

@@ -11,7 +11,7 @@ import {PHASES, canAdvance, advance, back, castVote, phaseLabel} from './wizard.
 import {renderPhase} from './render-wizard.js';
 import {renderBoard} from './render-board.js';
 import {debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
+import {paintMetrics} from '../assets/verdict.js';
 import {validHandoffMeta, withoutHandoffMeta} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
 
@@ -39,7 +39,6 @@ const entry = id => doc.entries.find(e => e.id === id);
 /* ---------- render ---------- */
 function render(paint = {}){
   const home = !doc;
-  paintKicker($('kicker'), '10', doc && modeOf(doc) === 'success' ? 'Success made deliberately' : 'Failure named in advance');
   $('home').hidden = !home;
   $('workspace').hidden = home;
   $('importstrip').hidden = home || !transientImport;

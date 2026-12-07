@@ -7,7 +7,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {INSTRUMENTS, ENERGY_INSTRUMENTS, BINDERS, TOOL_DIRS} from './tool-dirs.mjs';
+import {ENERGY_INSTRUMENTS, BINDERS, TOOL_DIRS} from './tool-dirs.mjs';
 import {SUITE_CATALOG} from '../assets/suite-catalog.js';
 import {SHELL_MANIFEST} from './shell-manifest.mjs';
 
@@ -17,7 +17,7 @@ test('the front door numbers nothing: instrument numbers live on the pages\' kic
   const home = read('home/index.html');
   assert.doesNotMatch(home, /<span class="num">/, 'the front door groups by job; a number would imply an order it does not have');
   assert.doesNotMatch(home, /catalogue-row/, 'the old numbered rows are gone from home');
-  for(const dir of Object.keys(INSTRUMENTS))
+  for(const dir of TOOL_DIRS.filter(d => !BINDERS.includes(d)))
     if(!['alarm', 'flow', 'signal-vs-noise'].includes(dir))
       assert.ok(home.includes('href="/' + dir + '/"') || SUITE_CATALOG.find(t => t.id === 'product:' + dir)?.room !== 'instrument', dir + ' is an instrument and must be on the front door');
 });

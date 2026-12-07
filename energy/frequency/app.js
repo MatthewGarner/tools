@@ -12,7 +12,7 @@ import {readHashState, writeHashState} from '../../assets/series.js';
 import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {traceMotionMode} from './interaction.js';
 
 if (typeof document !== 'undefined') boot();
@@ -185,12 +185,10 @@ async function boot(){
     $('dr').value = s.dr; $('dm').value = s.dm;
     $('dc').value = s.dc; $('gfm').value = s.g;
   }
-  /* masthead + kicker: static page furniture, painted once (Swiss 6c) */
+  /* masthead: static page furniture, painted once (Swiss 6c) */
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E3', 'The grid catching itself');
 wireCopyVerdict($('verdict'));
-  $('kicker').append(' · Ember series');
 
   refresh();
 }

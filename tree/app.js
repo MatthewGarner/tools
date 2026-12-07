@@ -20,7 +20,7 @@ import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/
 import './face-house.js';
 import {rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
+import {paintMetrics} from '../assets/verdict.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
@@ -703,7 +703,6 @@ provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({na
 /* The VERDICT lives INSIDE the artefact (tree/render.js draws it), so the page
    carries only the kicker and the metrics row — one verdict per page. Counts
    come from the parsed model + the same MC results the tree renders from. */
-paintKicker($('kicker'), '07', 'Choices priced before you make them');
 function countLeaves(node){
   return node.children.length === 0 ? 1 : node.children.reduce((a, c) => a + countLeaves(c), 0);
 }

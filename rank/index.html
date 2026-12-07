@@ -174,8 +174,6 @@
   }
   /* while a weight is being dragged the deterministic re-rank is live; the MC-derived readouts are stale → fade */
   #results.pending .rankbar, #results.pending .ptop, #results.pending .flipline,
-  /* pilot: the capacity strip repeats the Capacity field, and "Verdict" labels a line that needs no label */
-  #metrics,#umetrics,.verdict-block .vkick{display:none}
   #results.pending .verdict-block, #results.pending .subverdict{opacity:.4;transition:opacity var(--dur-base) var(--ease-out)}
   @media (prefers-reduced-motion: reduce){
     #results.pending .rankbar, #results.pending .ptop, #results.pending .flipline,
@@ -191,11 +189,9 @@
   .ptop b{color:var(--ink);font-weight:600}
   /* Section wayfinding is an uppercase micro-label over a 2px ink rule (mockup
      32), not display type — the display scale on this page belongs to the
-     verdict alone. Where the metrics row sits directly above, it already closes
-     on that rule, so the heading drops its own rather than doubling it. */
+     verdict alone. */
   .khead{display:flex;gap:10px;align-items:baseline;justify-content:space-between;
     flex-wrap:wrap;margin-bottom:14px;border-top:2px solid var(--ink);padding-top:10px}
-  .metrics:not([hidden]) + .khead{border-top:none;padding-top:2px}
   .khead h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;
     font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
     color:var(--ink);margin:0}
@@ -280,7 +276,6 @@
 
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"><span class="num"><span class="kw">Instrument </span>04</span></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Rank</h1>
@@ -336,7 +331,6 @@
   <section class="card" id="resultcard" data-boot>
     <p class="placeholder" id="ph">Add initiatives and scores. The result shows which ranks are stable.</p>
     <div id="results" data-capability="views.stability">
-      <div class="metrics" id="metrics" hidden></div>
       <div class="khead">
         <h2>Result</h2>
         <label class="kpick">Capacity: top <input id="kin" type="number" min="1" step="1" value="3" aria-label="Top-k capacity"> make the cut</label>

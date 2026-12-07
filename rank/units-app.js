@@ -1,10 +1,10 @@
 /* Rank in pounds and weeks: the mode's table, results and copy. Loaded when the mode is first opened (see app.js),
    so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
 import {captureFlip, applyFlip} from '../assets/motion.js';
-import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
 import {createSimPending} from '../assets/sim-pending.js';
-import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteParts, unitsToLink, fmtWeeks, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
+import {planUnits, unitsVerdict, readValue, readWeeks, readNeeds, renameNeeds, parseUnitsPaste, unitsPasteParts, unitsToLink, N_TEXT, SETTLED_IN, SETTLED_OUT} from './units.js';
 import {pctStr} from './engine.js';
 import {unitsResultRows, unitsMarkdown, unitsFootnote, UNITS_ORDER, UNITS_HINT} from './units-render.js';
 import {UNITS_EXAMPLES, UNITS_STARTER} from './units-examples.js';
@@ -40,7 +40,6 @@ const PANE = `      <div class="tblwrap">
     `;
 const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a value and weeks. The result shows which initiatives fit the capacity.</p>
     <div id="uresults" data-capability="views.stability" hidden>
-      <div class="metrics" id="umetrics" hidden></div>
       <div class="khead">
         <h2>Result</h2>
         <label class="kpick">Capacity: <input id="ucap" type="number" min="1" step="1" value="12" aria-label="Capacity in weeks of effort"> weeks</label>
@@ -203,7 +202,6 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     if(!has) return;
     $('ufootnote').textContent = unitsFootnote(R);
     const v = lastVerdict = unitsVerdict(R);
-    paintMetrics($('umetrics'), '', [fmtWeeks(R.cap) + (R.cap === 1 ? ' week capacity' : ' weeks capacity')]);
     paintVerdict($('uverdict'), v.headline, v.fig);
     $('usubverdict').textContent = v.body.trim();
     const holder = $('urrows'), old = captureFlip(holder, 'data-item-idx');

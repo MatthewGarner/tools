@@ -19,7 +19,7 @@ import {mountMotion} from '../../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../../assets/schedule.js';
 import {trapPopoverFocus} from '../../assets/popover-focus.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {createPointerDrag, calloutPosition} from './interactions.js';
 
 if (typeof document !== 'undefined') boot();
@@ -461,12 +461,10 @@ async function boot(){
              params: {...WORLDS[world].params, ...restored.params},
              adv: restored.adv || {}};
   }
-  /* masthead + kicker: static page furniture, painted once (Swiss 6c) */
+  /* masthead: static page furniture, painted once (Swiss 6c) */
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E4', 'Who sets the price');
 wireCopyVerdict($('verdict'));
-  $('kicker').append(' · Ember series');
 
   syncControls();
   render(true);

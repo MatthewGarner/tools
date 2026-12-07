@@ -9,7 +9,7 @@ import {themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, wireCopyTap} from '../assets/verdict.js';
+import {paintMetrics, wireCopyTap} from '../assets/verdict.js';
 import {transitionCue} from './interaction.js';
 
 const $ = id => document.getElementById(id);
@@ -246,7 +246,6 @@ coarsePointer.addEventListener?.('change', () => {
   render();
 });
 
-paintKicker($('kicker'), '15', 'The luck you mistook for management');
 wireCopyTap(stage, () => phase === 'done' ? verdict(scenario(), calls).line : '');
 await loadHash();
 if(params.noiseSd) $('noise').value = params.noiseSd;

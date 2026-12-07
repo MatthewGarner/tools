@@ -11,6 +11,7 @@
 .stage .preview svg [data-kind="selected-theory-receipt"]:focus-visible>rect:first-of-type{stroke:var(--data);stroke-width:3}
 .causal-note{margin:10px 2px 0;padding:10px 12px;border-left:3px solid var(--err);color:var(--muted);font-size:12.5px;line-height:1.5}
 .causal-note:empty{display:none}
+.vsource{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;color:var(--muted);margin:0 0 10px}
 .author-verdict-wrap{margin:-12px 0 22px}
 .author-verdict{margin:20px 0 8px;padding:14px 16px;border:1px solid var(--border);border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--bg));cursor:pointer}
 .author-verdict .vline{font-size:18px;line-height:1.35;max-width:60ch}

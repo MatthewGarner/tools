@@ -1299,7 +1299,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
   check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '4 of 7 are settled for 28 weeks.');
-  check(tag + 'the capacity kicker, header and rows', /28 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()) && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
+  check(tag + 'the capacity field, header and rows (no repeated capacity strip)', await page.locator('#ucap').inputValue() === '28' && await page.locator('#umetrics').count() === 0 && /What fits/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
   check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
   check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
   check(tag + 'the pill, the needs line and a strip on the shared axis', await page.locator('#urrows .urow.knife').count() === 2 && /needs Sync engine rewrite/.test(await page.locator('#urrows .uneeds').first().innerText()) && await page.locator('#urrows .ustrip .ucap').count() === 7);
@@ -1324,7 +1324,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   // capacity
   await page.locator('#ucap').fill('10');
   await until(async () => /10 weeks/.test(await page.locator('#uverdict .vline').innerText()));
-  check(tag + 'changing capacity re-plans', /settled for 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && /10 WEEKS CAPACITY/i.test(await page.locator('#umetrics').innerText()));
+  check(tag + 'changing capacity re-plans', /settled for 10 weeks\./.test(await page.locator('#uverdict .vline').innerText()) && await page.locator('#ucap').inputValue() === '10');
   await page.locator('#ucap').fill('28');
   // problems
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');

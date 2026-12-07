@@ -22,7 +22,7 @@ import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets
 import {mapReadout} from './render.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
+import {paintMetrics} from '../assets/verdict.js';
 import {makeDragClickGuard} from './drag-click-guard.js';
 import {STARTER} from './starter.js';
 
@@ -438,7 +438,6 @@ function flash(id, msg, ms){
 onThemeChange(() => { lastSvg = ''; paint.reset(); refresh(); });
 
 /* ---------- boot ---------- */
-paintKicker($('kicker'), '09', 'The landscape as text');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';

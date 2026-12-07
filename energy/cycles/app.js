@@ -18,7 +18,7 @@ import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../../assets/wor
 import {mountMotion} from "../../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../../assets/edit-in-place.js';
-import {paintKicker, paintMetrics, paintVerdict, resolveVerdict} from '../../assets/verdict.js';
+import {paintMetrics, paintVerdict, resolveVerdict} from '../../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
 import {createPreviewRevisionGuard} from './interaction-state.js';
 import {STARTER} from './starter.js';
@@ -518,12 +518,10 @@ onThemeChange(rerender);
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(stageEl, rerender);
 
-/* ---------- masthead + kicker: painted once ---------- */
+/* ---------- masthead: painted once ---------- */
 (function(){
   const mh = $('mhdate');
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  paintKicker($('kicker'), 'E1', 'What each cycle is really worth');
-  $('kicker').append(' · Ember series');
 })();
 
 /* ---------- boot ---------- */

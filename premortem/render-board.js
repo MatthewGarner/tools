@@ -44,7 +44,7 @@ function verdictBlock({line, fig}){
   if(!line) return '';
   const runs = markFigure(line, fig).map(r =>
     r.fig ? '<span class="fig">' + esc(r.t) + '</span>' : esc(r.t)).join('');
-  return '<div class="verdict-block"><div class="vkick">Verdict</div>' +
+  return '<div class="verdict-block" role="group" aria-label="Verdict">' +
     '<p class="vline">' + runs + '</p></div>';
 }
 

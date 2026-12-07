@@ -44,7 +44,8 @@ test('the budgets are the spec section 2 numbers', () => {
 
 test('Energy pages add the 44px strip row to the Product budget and header height', () => {
   assert.deepEqual({...HEADER_BUDGET_ENERGY}, {phone: 259, laptop: 224});
-  assert.equal(headerHeight('fermi'), 96);
+  assert.equal(headerHeight('fermi'), 76);
+  assert.equal(headerHeight('case'), 96);
   assert.equal(headerHeight('cycles'), 120);
   assert.deepEqual({...headerBudget('risk')}, {phone: 259, laptop: 224});
   assert.deepEqual({...headerBudget('rank')}, {phone: 215, laptop: 180});

@@ -21,7 +21,7 @@ import {estimateMarkdown} from './md.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {autoloadExample, shouldPersist} from '../assets/mobile.js';
 import {rafBatched, debounced} from '../assets/schedule.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {effectiveHorizon, cashflowHashState, cashflowTailNote, parseCashflowInputs, periodsFromLink} from './interactions.js';
 import {packScen as packEstimateScenario, unpackScen as unpackEstimateScenario,
   normalizeReceipt, receiptLabel, formulaReplaced} from './state.js';
@@ -1710,7 +1710,6 @@ if(boot && boot.m === 'cf'){
   setMode('cf');
 }
 
-paintKicker($('kicker'), '11', 'A number built from its parts');
 provide({blank: startBlank, examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => loadExample(ex)}))});
 wireCopyVerdict($('verdict'), {canCopy: () => !!last && !$('results').classList.contains('is-stale')});
 

@@ -53,12 +53,12 @@ try{
   /* the live console and the participant page offer nothing to file or share: the title alone */
   const bare = async page => ({
     file: await page.locator('[data-shell-file]').isVisible(), share: await page.locator('[data-tool-header] [data-act=share]').isVisible(),
-    title: await page.locator('[data-tool-header] h1').innerText(), kicker: await page.locator('[data-tool-header] .kicker').innerText(),
+    title: await page.locator('[data-tool-header] h1').innerText(), kickers: await page.locator('[data-tool-header] .kicker').count(),
     ready: await page.locator('[data-tool-header][data-shell-ready]').count(),
   });
   const consoleBare = await bare(pageF);
-  check('console: header shows the kicker and title alone, no File and no Share',
-    !consoleBare.file && !consoleBare.share && consoleBare.title === 'Gauge' && /12/.test(consoleBare.kicker) && consoleBare.ready === 1);
+  check('console: header shows the title alone, no File and no Share',
+    !consoleBare.file && !consoleBare.share && consoleBare.title === 'Gauge' && consoleBare.kickers === 0 && consoleBare.ready === 1);
 
   /* The console generates the compressed participant URL asynchronously.
      Waiting on its value—not an incidental button state—keeps this check
@@ -104,8 +104,8 @@ try{
     /Submitted/.test(await A.page.locator('#pstatus').innerText()) &&
     /Submitted/.test(await B.page.locator('#pstatus').innerText()));
   const partBare = await bare(A.page);
-  check('participant: header shows the kicker and title alone, no File and no Share',
-    !partBare.file && !partBare.share && partBare.title === 'Gauge' && /12/.test(partBare.kicker) && partBare.ready === 1);
+  check('participant: header shows the title alone, no File and no Share',
+    !partBare.file && !partBare.share && partBare.title === 'Gauge' && partBare.kickers === 0 && partBare.ready === 1);
   await A.page.reload({waitUntil: 'networkidle'});
   check('participant: reload restores the local draft before relay status can repaint it',
     await A.page.locator('.q[data-q="0"] input[type=range]').inputValue() === '80' &&

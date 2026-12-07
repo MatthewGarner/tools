@@ -17,14 +17,13 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
-paintKicker($('kicker'), '17', 'Test the measure, not the story');
 wireCopyVerdict($('verdict'));
 
 let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null;
@@ -90,14 +89,23 @@ function renderChrome(){
     pattern,
   ]);
   paintVerdict($('verdict'), hunt.verdict?.line || '', '');
-  const toolKicker = $('verdict').querySelector('.vkick');
-  if(toolKicker) toolKicker.textContent = 'Review state · tool-derived';
+  labelVerdict($('verdict'), 'Review state · tool-derived');
   paintAuthorVerdict();
   $('causalnote').textContent = `Causal limit — ${hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || CAUSAL_LIMIT}`;
   $('selectionnote').textContent = hunt.selectedReceipt
     ? `Selected theory: ${hunt.selectedReceipt.id}`
     : 'Select a failure theory to inspect its scoped receipt.';
   $('viewreceipt').disabled = !hunt.selectedReceipt;
+}
+
+/* The page shows two verdict blocks, so each one keeps a visible label that says where its line comes from.
+   paintVerdict clears the block on a change, so the label is added again when it is missing. */
+function labelVerdict(el, text){
+  if(el.hidden || el.querySelector('.vsource')) return;
+  const label = document.createElement('div');
+  label.className = 'vsource';
+  label.textContent = text;
+  el.prepend(label);
 }
 
 /* This is deliberately a second surface: an authored note can travel with a
@@ -114,8 +122,7 @@ function paintAuthorVerdict(){
   }
   if(authored){
     paintVerdict(statement, authored.line, authored.fig);
-    const kicker = statement.querySelector('.vkick');
-    if(kicker) kicker.textContent = 'Author-stated verdict · hunt-level';
+    labelVerdict(statement, 'Author-stated verdict · hunt-level');
     statement.hidden = false;
     add.hidden = true;
     boundary.hidden = false;

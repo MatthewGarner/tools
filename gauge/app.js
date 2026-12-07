@@ -24,7 +24,7 @@ import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {paintKicker, paintMetrics} from '../assets/verdict.js';
+import {paintMetrics} from '../assets/verdict.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
 import {gaugeImport} from './import-state.js';
@@ -506,7 +506,6 @@ async function initCompose(hash){
 
 /* ---------- mode routing ---------- */
 (async function boot(){
-  paintKicker($('kicker'), '12', "The room's honest odds");
   const hash = await readHashState();
   const mode = hash && hash.id ? (hash.key ? 'console' : 'participant') : 'compose';
   document.body.dataset.mode = mode;
