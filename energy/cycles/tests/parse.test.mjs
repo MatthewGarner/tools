@@ -45,7 +45,7 @@ test('charge defaults to 45% of spread P50 with a warning; drift omission warns'
   assert.ok(Math.abs(m.charge.lo - 0.45 * p50) < 1e-9 && m.charge.lo === m.charge.hi);
   assert.ok(m.chargeDefaulted);
   assert.ok(m.warnings.some(w => w.includes('charge')));
-  assert.ok(m.warnings.some(w => w.includes('flatter')));
+  assert.ok(m.warnings.some(w => w.includes('look better')));
   assert.deepEqual(m.rte, {lo: 0.88, hi: 0.88});
 });
 
@@ -62,7 +62,7 @@ test('soft warnings: inverted range, fade 0, efficiency penalty > spread, unknow
     'rte: 88%', 'fade: 0 %/cycle', 'calendar: 1.5 %/yr', 'cycles: 6000 over 40yr',
     'nonsense: 12'].join('\n'));
   assert.deepEqual(m.spread, {lo: 8, hi: 12});
-  for(const frag of ['inverted', 'free cycling', 'efficiency penalty', 'don’t know', '30'])
+  for(const frag of ['wrong order', 'no wear cost', 'efficiency penalty', 'don’t know', '30'])
     assert.ok(m.warnings.some(w => w.includes(frag)), 'want: ' + frag + ' got ' + JSON.stringify(m.warnings));
 });
 

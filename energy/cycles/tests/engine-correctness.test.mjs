@@ -87,9 +87,9 @@ test('CYC-5: unit words are read; fractions read as percent with a warning; ever
   assert.equal(m.rte.lo, 0.9);
   assert.ok(m.warnings.some(w => /rte 0\.9 read as a fraction \(90%\)/.test(w)), m.warnings);
   m = M(base + 'spread: 35..85\nrte: 40..90');
-  assert.ok(m.warnings.some(w => /rte below 50%/.test(w)), m.warnings);
+  assert.ok(m.warnings.some(w => /rte is below 50%/.test(w)), m.warnings);
   m = M(base + 'spread: 35..85\nrte: 90..100');
-  assert.ok(m.warnings.some(w => /caps it at 99\.9%/.test(w)), m.warnings);
+  assert.ok(m.warnings.some(w => /uses 99\.9%/.test(w)), m.warnings);
   // the starter and the examples stay quiet
   const quiet = M('battery: 100MW / 200MWh\nspread: 30..80\ncharge: 15..40\ndrift: -4..0\nrte: 85..90\nfade: 0.006..0.012\ncalendar: 1.0..1.8\ncycles: 6000 over 15yr');
   assert.deepEqual(quiet.warnings, []);
@@ -100,7 +100,7 @@ test('CYC-6: when nothing binds (price £0) the verdict says so', () => {
   const m = M('battery: 100MW / 200MWh\nrte: 90\ncalendar: 0\nspread: 35..85\ncharge: 15..45\nfade: 0\ncycles: 6000 over 15yr');
   const line = verdict('threshold', simulate(m, {seed: 1, n: 50}));
   assert.match(line, /Nothing binds/);
-  assert.doesNotMatch(line, /wear cost setting the bar/);
+  assert.doesNotMatch(line, /wear cost sets the threshold/);
 });
 
 test('CYC-Q1: the year-1 figures say "in year 1"', () => {

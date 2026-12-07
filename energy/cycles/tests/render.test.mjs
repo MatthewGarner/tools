@@ -14,7 +14,7 @@ test('three bands render; shared £/MWh axis; state strip labels present', () =>
   const {m, o} = sim(FULL);
   const svg = render(m, o, ctx);
   assert.ok(svg.startsWith('<svg'));
-  for(const frag of ['THE CYCLE PRICE', 'THE SECOND CYCLE', 'THE ASSET LIFE',
+  for(const frag of ['CYCLE PRICE', 'SECOND CYCLE', 'ASSET LIFE',
     '£/MWh', 'SoH', 'cycles left', 'days a year clear'])
     assert.ok(svg.includes(frag), 'missing: ' + frag);
 });
@@ -22,8 +22,8 @@ test('three bands render; shared £/MWh axis; state strip labels present', () =>
 test('ghost bands when second/augment absent', () => {
   const {m, o} = sim(FULL.replace('second: 35..60%\n', '').replace('augment: 120..180 £/kWh', ''));
   const svg = render(m, o, ctx);
-  assert.ok(svg.includes('add second:'), 'second ghost hint');
-  assert.ok(svg.includes('add augment:'), 'augment ghost hint');
+  assert.ok(svg.includes('Add second:'), 'second ghost hint');
+  assert.ok(svg.includes('Add augment:'), 'augment ghost hint');
 });
 
 test('empty state: incomplete model renders nothing', () => {
@@ -54,7 +54,7 @@ test('narrow + edit: per-band ⋯ card menus and ghost ＋ capsules; wide/non-ed
   const ghost = render(mg, og, NARROW, {edit: true});
   assert.ok(ghost.includes('data-edit="addkey"') && ghost.includes('data-key="second"'), 'second add capsule');
   assert.ok(ghost.includes('data-key="augment"'), 'augment add capsule');
-  assert.ok(!ghost.includes('add second:'), 'ghost prompt text replaced by capsule on phone');
+  assert.ok(!ghost.includes('Add second:'), 'ghost prompt text replaced by capsule on phone');
   // the golden paths carry NONE of this
   assert.ok(!render(m, o, {...ctx, width: 360}).includes('data-edit'), 'narrow non-edit stays clean');
   assert.ok(!render(m, o, ctx, {edit: true}).includes('data-menu'), 'wide edit has no card menu (goldens)');
@@ -74,7 +74,7 @@ test('markdown carries all three verdicts', () => {
   const md = toMarkdown(m, o);
   assert.match(md, /A cycle is worth/);
   assert.match(md, /second cycle earns/);
-  assert.match(md, /Augment in years|never pays|coin flip/);
+  assert.match(md, /Augment in years|never pays/);
 });
 
 /* ---------- `verdict:` on the artefact (2026-07-31) ---------- */
