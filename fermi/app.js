@@ -123,7 +123,7 @@ function reviewDetail(){
   const rows = selected ? [['Selected result', fmt(values[selected]) + (resultUnit ? ' ' + resultUnit : '')], ['Formula', formulaLabel()],
     ['Interval', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Input receipts', receiptSummary(last.varNames)]] :
     [['Formula', formulaLabel()], ['Input ranges', last.varNames.length + ' ranged input' + (last.varNames.length === 1 ? '' : 's')],
-      ['Input receipts', receiptSummary(last.varNames)], ['Simulation', N.toLocaleString('en-GB') + ' runs, fixed seed']];
+      ['Input receipts', receiptSummary(last.varNames)], ['Runs', N.toLocaleString('en-GB') + ' runs, fixed seed']];
   for(const [label, value] of rows){
     const row = document.createElement('div'), term = document.createElement('dt'), description = document.createElement('dd');
     term.textContent = label; description.textContent = value; row.append(term, description); facts.appendChild(row);

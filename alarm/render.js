@@ -135,7 +135,7 @@ export function renderArtefact(params, counts, reading, rates, c, href = ''){
     for(let j = 0; j < counts[key]; j++) s.push('<circle cx="' + (x + (j % columns) * 8 + 3) + '" cy="' + (y + 68 + Math.floor(j / columns) * 7) + '" r="2" fill="' + (key === 'tp' || key === 'fn' ? c.accent : c.muted) + '"/>');
   });
   y += 90 + Math.ceil(Math.max(...Object.values(counts)) / 20) * 7;
-  line('This is a simulation with a fixed seed. Observed counts can differ from the model expectation.', 12, c.muted);
+  line('This run uses a fixed seed. Observed counts can differ from the model expectation.', 12, c.muted);
   line('The model assumes normal scores with equal spread. The threshold sets the balance between misses and false alarms.', 12, c.muted);
   if(href){ y += 8; line('Open this model: ' + href, 9, c.muted); }
   const H = Math.ceil(y + 24);

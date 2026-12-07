@@ -92,7 +92,7 @@ test('reversed and negative ranges are line-warned and excluded from scoring', (
   assert.equal(bets[4].odds, null);
   assert.equal(bets[5].payoff, null);
   assert.deepEqual(m.warnings.map(w => w.line), [2, 3, 4, 5, 6, 7]);
-  assert.ok(m.warnings.every(w => /excluded from simulation/i.test(w.msg)));
+  assert.ok(m.warnings.every(w => /excluded from the runs/i.test(w.msg)));
 });
 
 test('malformed numeric text warns once for that authored attribute and remains null', () => {

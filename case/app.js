@@ -101,7 +101,7 @@ function paintInspector(){
     html+='</div>';
   }
   if(model.owner||model.reviewBy)html+=`<dl class="rule">${fact('Decision owner',model.owner)}${fact('Review by',model.reviewBy)}</dl>`;
-  if(!html)html='<p class="fact-label">Decision</p><h2>No decision yet.</h2><p>Add the choice, the reason for it and what would change it.</p><button id="setupdecision">Edit decision</button>';
+  if(!html)html='<p class="fact-label">Decision</p><h2>No decision yet.</h2><p>Add the choice, the reason for it and what changes it.</p><button id="setupdecision">Edit decision</button>';
   $('inspector').innerHTML=html;
   $('editselected')?.addEventListener('click',()=>openEdit(kind,item));
   $('replaceselected')?.addEventListener('click',openReplacement);

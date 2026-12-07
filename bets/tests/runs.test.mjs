@@ -68,10 +68,10 @@ test('every sampled figure comes from NSIM = 40,000 runs, and every surface name
   const m = parse(LANTERN), s = simulate(m);
   assert.equal(s.portfolio.runs, NSIM);
   const board = text(renderBoard(m, s, CTX)), narrow = text(renderBoard(m, s, {...CTX, width: 390}));
-  assert.match(board, /40,000 SIMULATIONS/);
+  assert.match(board, /40,000 RUNS/);
   assert.match(narrow, /INDEPENDENT OUTCOMES: 40,000 RUNS/);
-  assert.match(text(renderQuadrant(m, s, CTX)), /40,000 SIMULATIONS/);
-  assert.match(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})), /40,000 SIMULATIONS/);
+  assert.match(text(renderQuadrant(m, s, CTX)), /40,000 RUNS/);
+  assert.match(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})), /40,000 RUNS/);
   const html = readFileSync(new URL('bets/index.html', ROOT), 'utf8');
   assert.doesNotMatch(html, /4,000/, 'the page text does not carry a hand-written run count');
   assert.match(html, /data-runs>40,000</);

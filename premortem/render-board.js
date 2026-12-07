@@ -93,7 +93,7 @@ export function boardVerdict(entries, mode = 'risk'){
   const shaky = list.filter(e => e.kind === 'assumption' || e.kind === 'belief').length;
   const facts = list.filter(e => e.kind === 'fact').length;
   if(!shaky && !facts) return {
-    line: 'Empty board. Add what you know, what you assume and what you believe. Then ' + (success ? 'add the conditions to make true to the success register.' : 'add the ones that would hurt if wrong to the risk register.'),
+    line: 'Empty board. Add what you know, what you assume and what you believe. Then ' + (success ? 'add the conditions to make true to the success register.' : 'add the ones that hurt if wrong to the risk register.'),
     fig: ''};   // no number, no red — a phrase is never the brand figure
   if(!shaky) return {
     line: facts + ' fact' + (facts === 1 ? '' : 's') +
@@ -101,6 +101,6 @@ export function boardVerdict(entries, mode = 'risk'){
     fig: String(facts)};
   return {
     line: shaky + ' assumption' + (shaky === 1 ? '' : 's') + ' and belief' + (shaky === 1 ? '' : 's') +
-      '. ' + (success ? 'Add the ones to make true to the success register.' : 'Add the ones that would hurt if wrong to the risk register.'),
+      '. ' + (success ? 'Add the ones to make true to the success register.' : 'Add the ones that hurt if wrong to the risk register.'),
     fig: String(shaky)};
 }

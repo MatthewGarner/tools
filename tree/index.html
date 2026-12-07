@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tree</title>
-<meta name="description" content="Draw a decision tree with ranges for probabilities and payoffs. The tool calculates expected values and shows what would change the decision.">
+<meta name="description" content="Draw a decision tree with ranges for probabilities and payoffs. The tool calculates expected values and shows what changes the decision.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌳</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -146,7 +146,7 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>Write a decision as an indented tree of options, chances and payoffs. Each probability and payoff can be a 90% range. The tool shows the expected value of each option, the recommended path and how often the recommendation wins. It also shows what would change the decision.</p>
+    <p>Write a decision as an indented tree of options, chances and payoffs. Each probability and payoff can be a 90% range. The tool shows the expected value of each option, the recommended path and how often the recommendation wins. It also shows what changes the decision.</p>
     <p>Each range is a 90% interval. A positive range is log-normal. Other ranges are normal. The tool normalises probabilities so that siblings sum to 1. It calculates exact expected values from the ranges, so the recommendation does not depend on a random draw. The spread around each expected value, and how often one option beats another, come from 60,000 runs.</p>
     <p>The tree rolls back a <em>policy</em>. At each decision node the tool chooses the option with the highest expected value. You decide once, and you do not decide again in each run. The value at each node is the distribution of expected value, given what you do not know.</p>
     <p>The verdict includes how often the recommended option beats the alternative across runs. A lead in expected value that wins in 55% of runs needs more care than one that wins in 95%. “Flip points” lists the probability threshold at which the recommendation changes, found by bisection. It also lists each payoff range that is wide enough to change the answer inside the range.</p>

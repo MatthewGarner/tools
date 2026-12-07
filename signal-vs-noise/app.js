@@ -155,7 +155,7 @@ function markdown(){
     '- ' + v.correctHolds + ' readings of random variation were correctly left alone.',
     '- If you move the target to each quarter’s number, the gap has ' + (f.ratio ? '~' + (Math.round(f.ratio * 10) / 10) + '×' : 'about 2×') + ' the variance (Deming’s funnel).',
     '',
-    'You can see the band only in a simulation. A real team has no band. Ask about each swing: is it a spike or a shift?'
+    'You can see the band only in a model. A real team has no band. Ask about each swing: is it a spike or a shift?'
   ].join('\n');
 }
 

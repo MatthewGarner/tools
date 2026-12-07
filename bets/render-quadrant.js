@@ -554,7 +554,7 @@ function renderWide(model, sim, ctx){
 
   const panelBot = bottomY + 14;
   parts.push(...body);
-  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' SIMULATIONS', 9, c.muted, {tracking: '0.04em'}));
+  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 9, c.muted, {tracking: '0.04em'}));
   if(model.unit) parts.push(txt(right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 9, c.muted, {anchor: 'end', tracking: '0.05em'}));
 
   const H = panelBot + 40;

@@ -139,7 +139,7 @@ export const PRESETS = {
     fields: ['reported'],
     advice: {
       'watermelon watch': 'Weak evidence and a worsening trajectory. The reported status can hide a problem. Ask for the underlying number.',
-      'verify': 'The status can be right, but the evidence is weak. Agree what evidence would confirm it.',
+      'verify': 'The status can be right, but the evidence is weak. Agree what evidence confirms it.',
       'trust the colour': 'Strong evidence and a stable or improving trajectory. Accept the reported status.',
     },
     flag: (item, zone) => zone === 'watermelon watch' &&

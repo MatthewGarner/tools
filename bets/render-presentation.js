@@ -343,7 +343,7 @@ export function renderBetsPresentation(model, sim, ctx = {}){
 
   if(partial) parts.push(txt(96, 1040, 'ALLOCATION FIELD · FULL DETAIL: DOWNLOAD SVG', 11, c.muted,
     {weight: 700, tracking: '0.1em'}));
-  parts.push(txt(1824, 1040, 'P10–P90 RANGES · ' + NSIM_TEXT + ' SIMULATIONS', 11, c.muted,
+  parts.push(txt(1824, 1040, 'P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 11, c.muted,
     {anchor: 'end', tracking: '0.06em'}));
   const baseline = reading(conditions.baseline.result), stress = reading(conditions.stress.result);
   const svgTitle = esc(authoredTitle + ': allocation field');

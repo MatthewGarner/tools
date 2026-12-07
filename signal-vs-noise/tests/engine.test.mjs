@@ -116,10 +116,10 @@ test('C-C symmetry: equal evidence → equal quality, opposite outcome by truth'
   assert.equal(sigCall.outcome, 'caught');
 });
 
-test('I6 detectability-aware: undetectable seed + no calls says nobody could know; detectable + no calls says missed', () => {
+test('I6 detectability-aware: undetectable seed + no calls says nobody knew; detectable + no calls says missed', () => {
   const hard = makeScenario(11);                             // firstCatchable === null
   assert.equal(hard.firstCatchable, null);
-  assert.match(verdict(hard, []).line, /nobody could know|unspottable|couldn.t/i);
+  assert.match(verdict(hard, []).line, /nobody knew|unspottable|couldn.t/i);
   assert.match(verdict(makeScenario(42), []).line, /missed/i);
 });
 
@@ -196,7 +196,7 @@ test('edges: all-acts, and scoring on an undetectable scenario', () => {
   assert.ok(sc.falseAlarms > 30 && sc.caught, 'all-acts flags every noise cell + the signal');
   const hard = makeScenario(11);
   assert.equal(scoreCalls(hard, []).caught, null);
-  assert.match(verdict(hard, []).line, /nobody could know/i);
+  assert.match(verdict(hard, []).line, /nobody knew/i);
 });
 
 /* ---------- Task 4b: Fable engine-checkpoint gaps (I3/I4/M4) ---------- */

@@ -47,6 +47,6 @@ test('complete export preserves the base-rate argument and all 1,000 cases', asy
   for(const label of ['true alarms', 'false alarms', 'missed real cases', 'correctly quiet']) assert.ok(svg.includes(label));
   assert.equal((svg.match(/<circle /g) || []).length, 1000);
   assert.ok(svg.includes('https://example.com/#model'));
-  assert.match(svg, /simulation with a fixed seed/);
+  assert.match(svg, /run uses a fixed seed/);
   wellFormed(svg);
 });

@@ -56,7 +56,7 @@ function collect(doc){
     '<ul class="clist">' + list + '</ul>' +
     '<p class="phint">Write a concrete condition that the team can choose, build, test or keep. Do not write a prediction.</p></div>';
   return '<div class="phase" data-phase="COLLECT"><h2>Failure modes</h2>' +
-    '<input type="text" data-add="entry" placeholder="A way it could fail. Press Enter." aria-label="Add a risk">' +
+    '<input type="text" data-add="entry" placeholder="A way it failed. Press Enter." aria-label="Add a risk">' +
     '<ul class="clist">' + list + '</ul>' +
     '<p class="phint">Tag the large risks: <b>tiger</b> (real and urgent), <b>paper tiger</b> (loud but harmless), <b>elephant</b> (everyone sees it and nobody mentions it).</p></div>';
 }

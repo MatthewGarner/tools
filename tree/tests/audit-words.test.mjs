@@ -43,7 +43,7 @@ test('TR-5: when both stories agree the list is unlabelled and carries no seam',
 test('TR-5: the slide still carries the disagreement, and every flip is printed in words with all its boundaries', () => {
   const m = parse(BOLD), r = evaluate(m);
   const slide = texts(render(m, r, {...CTX, intent: 'presentation'}));
-  assert.match(slide, /the simulation recommends Safe/);
+  assert.match(slide, /the model recommends Safe/);
   const nm = parse('R\n  A\n    Z (p=0.8): 100\n    X (p=0.2): 60\n    Rest (p=rest): 0\n  B: 85');
   const t = texts(render(nm, evaluate(nm), {...CTX, intent: 'native'}));
   assert.ok(t.includes('flips if p(X) < 0.08 or > 0.48'), t.slice(t.indexOf('FLIP POINTS')));

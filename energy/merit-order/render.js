@@ -155,7 +155,7 @@ export function buildVerdict(result, state){
   const mustRunStranded = result.sorted.filter(g => g.mustRun)
     .reduce((s, g) => s + result.perPlant[g.name].strandedMW, 0);
   if(mustRunStranded > 0){
-    parts.push(`${fmtShort(mustRunStranded)} would generate anyway. The model does not show the curtailment or export of this output.`);
+    parts.push(`${fmtShort(mustRunStranded)} generate anyway. The model does not show the curtailment or export of this output.`);
   }
   if(priced && result.totalRent > 0){
     parts.push('Shaded plants earn above running cost on every MW they dispatch. The merit order redistributes this rent, not the price itself.');

@@ -256,7 +256,7 @@ function presentation(model,results,ctx,C,layout,verdictParts){
   if(seam){
     const left=clippedLines('With midpoint values, '+comparison.midpointRecommendation.label+' is ahead',
       '650 16px '+SANS,820,ctx.measure,1);
-    const right=clippedLines('Across the full ranges, the simulation recommends '+comparison.recommendation.label,
+    const right=clippedLines('Across the full ranges, the model recommends '+comparison.recommendation.label,
       '650 13px '+SANS,820,ctx.measure,1);
     sensitivityAbbreviated=left.clipped||right.clipped;
     out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">MIDPOINT SENSITIVITY · '+e(left.lines[0])+'</text></g>',

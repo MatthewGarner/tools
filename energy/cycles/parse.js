@@ -256,7 +256,7 @@ export function parse(text){
     const loss = m.fade.hi * m.cycles.budget;
     if(loss > 1)
       m.warnings.push(at('fade') + 'fade at the top of its range (' + numPct(m.fade.hi * 100) + '% a cycle) over a budget of ' + numPct(m.cycles.budget) +
-        ' cycles is ' + numPct(loss * 100) + '% of capacity (more than 100%). The battery would lose all of it inside its own warranty');
+        ' cycles is ' + numPct(loss * 100) + '% of capacity (more than 100%). The battery loses all of it inside its own warranty');
     if(m.drift){
       const span = m.cycles.years - 1;
       const grow = Math.pow(1 + m.drift.hi, span), shrink = 1 + m.drift.lo <= 0 ? 0 : Math.pow(1 + m.drift.lo, span);

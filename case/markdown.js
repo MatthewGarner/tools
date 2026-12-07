@@ -36,7 +36,7 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     out.push('## Options', '');
     for(const o of m.options){
       out.push('### ' + text(o.label), '');
-      for(const [label, key] of [['Expected value or outcome', 'value'], ['What it requires', 'requires'], ['Main downside', 'downside'], ['What would change the choice', 'reconsider']])
+      for(const [label, key] of [['Expected value or outcome', 'value'], ['What it requires', 'requires'], ['Main downside', 'downside'], ['Conditions that change the choice', 'reconsider']])
         if(o[key]) out.push('- **' + label + ':** ' + text(o[key]));
       out.push('');
     }
@@ -51,7 +51,7 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     }
   }
   if(m.unresolved) out.push('## Still unresolved', '', text(m.unresolved), '');
-  if(m.reconsider) out.push('## What would change the choice', '', text(m.reconsider), '');
+  if(m.reconsider) out.push('## Conditions that change the choice', '', text(m.reconsider), '');
   if(m.constraints) out.push('## Non-negotiable', '', text(m.constraints), '');
   if(m.reviews.length){
     out.push('## Dated reviews', '');

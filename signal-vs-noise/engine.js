@@ -105,7 +105,7 @@ export function verdict(s, calls){
     line = conv + '. ' + noise + '. ' + tail + '.';
   } else if(!detectable){
     line = conv + '. ' + noise + '. ' + name + '’s decline was not visible in ' + s.quarters +
-      ' quarters. Nobody could know.';
+      ' quarters. Nobody knew.';
   } else {
     line = conv + '. ' + noise + '. You missed the one real decline (' + name + ').';
   }

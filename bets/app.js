@@ -229,7 +229,7 @@ function drawPicture(){
     const safety = comparisonSafety(selectedSnapshot.model, model);
     if(!safety.safe) warnings.push({line: safety.line, msg: safety.warning});
   }
-  if(simError) warnings.push('The simulation could not solve these numbers (' + simError + '). The figures show the last solution that worked');
+  if(simError) warnings.push('The runs could not solve these numbers (' + simError + '). The figures show the last solution that worked');
   renderWarningList($('warns'), warnings.map(warningText));
   $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
   setActionsEnabled(!!lastSvg);

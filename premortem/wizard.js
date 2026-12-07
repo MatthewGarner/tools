@@ -16,7 +16,7 @@ export function canAdvance(doc){
     case 'FRAME': return doc.title?.trim() && doc.question?.trim()
       ? {ok: true} : {ok: false, why: success ? 'Name the effort and the success question first.' : 'Name the effort and the failure question first.'};
     case 'COLLECT': return es.length
-      ? {ok: true} : {ok: false, why: success ? 'Write down at least one condition that made success possible.' : 'Write down at least one way it could fail.'};
+      ? {ok: true} : {ok: false, why: success ? 'Write down at least one condition that made success possible.' : 'Write down at least one way it failed.'};
     case 'SCORE': return success
       ? es.some(e => e.essential)
         ? {ok: true} : {ok: false, why: 'Mark at least one condition we must deliberately make true.'}

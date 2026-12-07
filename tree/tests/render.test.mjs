@@ -331,7 +331,7 @@ test('Decision comparison preserves the midpoint/Monte Carlo honesty seam', () =
   const slide=render(m,evaluate(m),ctx({intent:'presentation'}));
   assert.ok(slide.includes('MIDPOINT SENSITIVITY'));
   assert.ok(slide.includes('With midpoint values, Risky is ahead'));
-  assert.ok(slide.includes('Across the full ranges, the simulation recommends Safe'));
+  assert.ok(slide.includes('Across the full ranges, the model recommends Safe'));
   assert.ok(!slide.includes('CLOSEST DECISION FLIP'));
 });
 

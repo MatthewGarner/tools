@@ -172,7 +172,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
     parts.push(txt(PAD, y, line, statFont, c.muted)); y += 16;
   }
   y += 6;
-  for(const line of wrap('You can see this band only in a simulation. A real team has no band. Ask about each swing: is it a spike or a shift?', closeWrap)){
+  for(const line of wrap('You can see this band only in a model. A real team has no band. Ask about each swing: is it a spike or a shift?', closeWrap)){
     parts.push(txt(PAD, y, line, closeFont, c.ink, {weight: 600})); y += 17;
   }
   return svg(W, y + PAD - 6, c, parts.join(''), esc(v.line));

@@ -161,7 +161,7 @@ export function renderExpedite(reading, ctx){
   s.push(txt(PAD, y, 'EXPEDITE LANE', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
   s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>'); y += 24;
   const sub = off ? 'Set a priority arrival rate to see the trade.' :
-    'The lane uses the same people and WIP. The ' + (tax > 0 ? day(tax) + ' gap is waiting shifted onto standard work.' : 'difference is random variation in the simulation, not extra capacity.');
+    'The lane uses the same people and WIP. The ' + (tax > 0 ? day(tax) + ' gap is waiting shifted onto standard work.' : 'difference is random variation in the runs, not extra capacity.');
   s.push(txt(PAD, y, sub, 12.5, tax > 0 ? C.err : C.muted, tax > 0 ? {weight: 600} : {})); y += 30;
   const rows = [
     ['EXPEDITED', exp, C.accent],
@@ -410,7 +410,7 @@ export function markdownSummary(result, sweep, knee, params, extras){
       f1(d.delivered / d.days) + '/day and left ' + d.finalWip + ' items waiting between steps. It shows dependency. It is not a forecast for a team.');
   }
   lines.push('');
-  lines.push('_Fixed-seed queue simulation. [Open the live model](' +
+  lines.push('_Fixed-seed queue model. [Open the live model](' +
     (typeof location !== 'undefined' ? location.href : 'https://tools.matthewgarner.me/flow/') + ')_');
   return lines.join('\n');
 }

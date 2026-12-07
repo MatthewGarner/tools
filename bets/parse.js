@@ -155,29 +155,29 @@ function parseBet(body, srcLine, warn){
     if(seen.has(key)){
       invalid.add(key);
       bet[key] = null;
-      warn(srcLine, capitalize(key) + ' is declared more than once. This bet is excluded from simulation.');
+      warn(srcLine, capitalize(key) + ' is declared more than once. This bet is excluded from the runs.');
       continue;
     }
     seen.add(key);
     if(!val){
       invalid.add(key);
       warn(srcLine, 'Could not read a valid ' + key + ' range from `' + raw +
-        '` (a number needs digits and at most one decimal point; commas only as thousands separators). This bet is excluded from simulation.');
+        '` (a number needs digits and at most one decimal point; commas only as thousands separators). This bet is excluded from the runs.');
       continue;
     }
     if(val[0] > val[1]){
       invalid.add(key);
-      warn(srcLine, capitalize(key) + ' range must run low to high. This bet is excluded from simulation.');
+      warn(srcLine, capitalize(key) + ' range must run low to high. This bet is excluded from the runs.');
       continue;
     }
     if((key === 'stake' || key === 'payoff') && val[0] < 0){
       invalid.add(key);
-      warn(srcLine, capitalize(key) + ' cannot be negative. This bet is excluded from simulation.');
+      warn(srcLine, capitalize(key) + ' cannot be negative. This bet is excluded from the runs.');
       continue;
     }
     if(key === 'odds' && (val[0] < 0 || val[1] > 100)){
       invalid.add(key);
-      warn(srcLine, 'Odds must stay within 0–100%. This bet is excluded from simulation.');
+      warn(srcLine, 'Odds must stay within 0–100%. This bet is excluded from the runs.');
       continue;
     }
     if(key !== 'odds' && val[1] >= 1e15)
