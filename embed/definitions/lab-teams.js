@@ -14,7 +14,7 @@ const views={
   const lanes=Object.entries(s.names).map(([id,label])=>({label,items:CAPABILITIES.filter(c=>s.layout[c.id]===id).map(c=>({title:c.name,detail:'One specialist'}))}));
   const rows=[`After 30 days: ${f.completed} completed · ${f.unfinished} unfinished · ${number(f.medianLeadTime)} days median lead time · ${f.handoffs} handoffs`];
   if(b)rows.push(`Pinned arrangement · same workload: ${b.final.completed} completed · ${b.final.unfinished} unfinished · ${number(b.final.medianLeadTime)} days median lead time · ${b.final.handoffs} handoffs`);
-  return{svg:columns('How teams fit the work','Six specialists · Move a capability across the team boundaries',lanes,ctx,rows.join('\n')+'\nLead time covers finished work only. The coordination and boundary assumptions are illustrative.'),summary:rows.join(' ')};
+  return{svg:columns('Team boundaries','Six specialists · Move a capability across the team boundaries',lanes,ctx,rows.join('\n')+'\nLead time covers finished work only. The coordination and boundary assumptions are illustrative.'),summary:rows.join(' ')};
  }},
  maps:{title:'Maps and coordination',description:'The same work crosses customer, technical, funding and team boundaries.',controls:['map','ari','bea','cam',...Object.keys(LAYERS).map(key=>'owner-'+key)],defaultControls:['map','owner-customer','ari'],render(s,ctx){
   const r=s.relationships,out=coordinationFor(s.layout,activeWorkload(s),r),groups=r.view==='team'?s.names:LAYERS[r.view].groups;
@@ -24,7 +24,7 @@ const views={
   return{svg:columns('Organisational maps',LAYERS[r.view].label+' · same six capabilities and workload',lanes,ctx,summary+' This planning ledger is separate. Liaison time is shared across roles. The ledger adds no delivery penalty.'),summary};
  }}
 };
-export const definition=base('teams','How teams fit the work','Move capabilities across boundaries. Read the organisational maps and the coordination that no one owns.',initial,validate,views,controls,{},nativeSchema(initial));
+export const definition=base('teams','Team boundaries','Move capabilities across boundaries. Read the organisational maps and the coordination that no one owns.',initial,validate,views,controls,{},nativeSchema(initial));
 export const toToolState=clone;
 // Undo history belongs to the native session, not the authored article state.
 export const fromToolState=validate;

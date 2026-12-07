@@ -3,7 +3,7 @@ import {project,roles,methods,summary} from './model.js';
 
 export function renderArticle(state,ctx={}){
  const r=project(state);
- const svg=canvas('Who can actually decide?',summary(state,r),ctx,({w,c,top})=>{
+ const svg=canvas('Decision authority',summary(state,r),ctx,({w,c,top})=>{
   let y=top,body='';const narrow=w<650,labelWidth=narrow?0:140,plot=w-48-labelWidth,scale=plot/Math.max(r.finish,state.deadline,1);
   const heading='Decision and permission queues',headingChars=Math.floor((w-48)/11);
   body+=text(24,y,heading,{size:20,weight:700,width:headingChars});y+=wrap(heading,headingChars).length*28+24;
@@ -16,7 +16,7 @@ export function renderArticle(state,ctx={}){
     const yy=y-16+slot*35;body+=`<path d="M${x} ${yy+26} H${x+plot}" stroke="${e(c.line)}"/>`;
     for(const entry of entries.filter(s=>s.slot===slot)){
      const xx=x+entry.start*scale,bw=(entry.end-entry.start)*scale;
-     body+=`<rect x="${xx}" y="${yy}" width="${Math.max(1,bw-2)}" height="25" fill="${e(c.accent)}" opacity="${entry.kind==='approve'?'.35':'.85'}"><title>${e(`${entry.id} ${entry.kind} ${entry.start}–${entry.end}; ${methods[entry.method]}; waited ${entry.wait}`)}</title></rect>`;
+     body+=`<rect x="${xx}" y="${yy}" width="${Math.max(1,bw-2)}" height="25" fill="${e(c.accent)}" opacity="${entry.kind==='approve'?'.35':'.85'}"><title>${e(`${entry.id} ${entry.kind} ${entry.start}–${entry.end}. ${methods[entry.method]}. Waited ${entry.wait}.`)}</title></rect>`;
      if(bw>27)body+=text(xx+3,yy+17,entry.id,{size:12,color:c.paper,width:20});
     }
    }

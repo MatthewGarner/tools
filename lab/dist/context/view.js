@@ -1,7 +1,7 @@
 import {canvas,text,e,wrap} from '../../../embed/definitions/_lab.js';
 import {project,labels,layerNames,valueText,summary} from './model.js';
 export function renderArticle(state,ctx={}){
- const r=project(state),svg=canvas('What survived the status update?',`${r.decision.choice.toUpperCase()} from the brief · ${r.full.choice.toUpperCase()} with all facts`,ctx,({w,c,top})=>{
+ const r=project(state),svg=canvas('Report context',`${r.decision.choice.toUpperCase()} from the brief · ${r.full.choice.toUpperCase()} with all facts`,ctx,({w,c,top})=>{
   const cols=w<650?1:3,gap=24,cw=(w-48-(cols-1)*gap)/cols;let y=top,body='';
   for(let i=0;i<3;i++){
    const l=r.layers[i],x=24+(i%cols)*(cw+gap),chars=Math.max(20,Math.floor(cw/9));let yy=y;

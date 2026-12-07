@@ -82,3 +82,16 @@ test('every Lab page title ends "· Tools Lab", and no human-visible "Thinking L
   const found = files('lab/dist').filter(f => /Thinking Lab/.test(read(f)));
   assert.deepEqual(found, Object.keys(FROZEN), 'prose naming the old product in: ' + found.join(', '));
 });
+
+test('the About page counts match the catalogue, and every current entry has a section', () => {
+  const about = read('lab/dist/about.html');
+  const current = experiments.filter(isCurrent), archived = experiments.filter(e => !isCurrent(e));
+  const n = (list, kind) => list.filter(e => e.kind === kind).length;
+  const lede = about.match(/<p class="lede">([^<]*)<\/p>/)[1];
+  assert.equal(
+    lede,
+    `There are ${n(current, 'model')} active models and ${n(current, 'scaffold')} workbenches. ` +
+    `The archive holds ${n(archived, 'model')} retired models and ${n(archived, 'scaffold')} earlier workbenches.`,
+  );
+  for(const e of current) assert.ok(about.includes(`<h2>${e.id} · `), `${e.id} has no section on lab/dist/about.html`);
+});
