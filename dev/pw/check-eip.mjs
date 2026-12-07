@@ -479,7 +479,7 @@ if(scope.wants('tree')){
       return rows.includes('Explore odds…') && !rows.some(r => /success odds/.test(r));
     }));
     await page.locator('.eip-pop button', {hasText: 'Explore odds…'}).click();
-    check('tree: the slider on a losing outcome reads "Reject — odds"', await until(async () => (await page.locator('#exploreLabel').innerText()) === 'Reject — odds'));
+    check('tree: the slider on a losing outcome reads "Reject: odds"', await until(async () => (await page.locator('#exploreLabel').innerText()) === 'Reject: odds'));
     check('tree: the slider\'s accessible name says odds, never success odds',
       await page.locator('#exploreRange').getAttribute('aria-label') === 'Reject odds');
 
@@ -2139,7 +2139,7 @@ if(scope.wants("roadmap")){
   await setDoc('NOW\nCore: Sync engine [needs: Offline downloads]\nNEXT\nCore: Offline downloads -- n\n');
   await tap();
   const loopRow = p.locator('.eip-needs button.need-row', {hasText: 'Sync engine'});
-  check('roadmap: an item that would close a loop is disabled and says why' + tag, (await loopRow.getAttribute('aria-disabled')) === 'true' && (await loopRow.innerText()).includes('would make a loop'));
+  check('roadmap: an item that would close a loop is disabled and says why' + tag, (await loopRow.getAttribute('aria-disabled')) === 'true' && (await loopRow.innerText()).includes('makes a loop'));
 
   // (d) a long list is searchable
   const many = ['NOW', ...Array.from({length: 9}, (_, i) => 'Lane' + (i % 3) + ': Item number ' + i), 'NEXT', 'Core: Offline downloads -- n', ''].join('\n');

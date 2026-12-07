@@ -237,7 +237,7 @@ try{
     dim:[getComputedStyle(document.getElementById('preview')).opacity,getComputedStyle(document.querySelector('.vwrap')).opacity].map(Number),
     off:['copypng','copymd','dlpng','dlsvg'].map(id=>document.getElementById(id).disabled),
     inert:[document.getElementById('preview').hasAttribute('inert'),document.querySelector('.vwrap').hasAttribute('inert')]}));
-   assert.match(s.note,/last model that the tool could calculate/,'cycles: a refused model says the picture is the last good one');
+   assert.match(s.note,/last model that the tool calculated/,'cycles: a refused model says the picture is the last good one');
    assert.ok(s.dim.every(o=>o<1),`cycles: the picture and verdict are dimmed (${s.dim})`);
    assert.deepEqual(s.off,[true,true,true,true],'cycles: Copy PNG, Copy as markdown and both downloads are off while the picture is held');
    assert.deepEqual(s.inert,[true,true],'cycles: the held picture and verdict cannot be edited');
