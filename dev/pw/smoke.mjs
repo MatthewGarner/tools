@@ -1514,7 +1514,7 @@ for(const theme of FLOW_THEMES){
   const svg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
   check('tree(' + theme + '): verdict present (6b anatomy: kicker + one brand key figure)',
     svg.includes('VERDICT') && /Choose /.test(svg) && /<tspan class="vfig" fill=['"](#D62015|#FF4B3E)['"]>/.test(svg));
-  check('tree(' + theme + '): flip analysis present', svg.includes('WHAT WOULD FLIP THIS') || svg.includes('flips if'));
+  check('tree(' + theme + '): flip analysis present', svg.includes('FLIP POINTS') || svg.includes('flips if'));
   check('tree(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('tree(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('tree(' + theme + '): Tab indents, Shift-Tab restores', await (async () => {

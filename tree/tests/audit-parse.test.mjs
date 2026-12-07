@@ -27,12 +27,12 @@ test('TR-1: p=40% reads as 0.4 in a point, a range and beside rest', () => {
 
 test('TR-1: an over-100% percent still warns; an unreadable probability never turns a chance node into a decision', () => {
   const over = parse('Root\n  A\n    Hit (p=150%): 100\n    Miss (p=rest): 0\n  B: 1');
-  assert.ok(over.warnings.some(w => /outside 0–1/.test(w)));
+  assert.ok(over.warnings.some(w => /outside 0 to 1/.test(w)));
   const bad = parse('Root\n  Launch\n    Works (p=likely): 1M\n    Fails (p=unlikely): -500k\n  Hold: 100k');
   const launch = bad.root.children[0];
   assert.equal(launch.kind, 'chance', 'every sibling carries a p= annotation, readable or not');
-  assert.ok(bad.warnings.some(w => w.includes('line 3') && /unreadable probability "likely"/.test(w)));
-  assert.ok(bad.warnings.some(w => w.includes('line 4') && /unreadable probability "unlikely"/.test(w)));
+  assert.ok(bad.warnings.some(w => w.includes('line 3') && /cannot read probability "likely"/.test(w)));
+  assert.ok(bad.warnings.some(w => w.includes('line 4') && /cannot read probability "unlikely"/.test(w)));
   assert.ok(evaluate(bad, {sims: 50}).warnings.some(w => /no outcome contributed/.test(w)), 'and the zero total is named');
 });
 
@@ -96,19 +96,19 @@ test('TR-11: the edit helpers agree with the parser about which colon is the val
 /* ---------- TR-2 / TR-3: words only. The distributions stay. ---------- */
 test('TR-2/3: a positive range wider than 1,000x warns once, naming the node; the figures are unchanged', () => {
   const m = parse('R\n  Wide: 1k to 1b\n  B: 0');
-  const w = m.warnings.filter(x => /rare extremes/.test(x));
+  const w = m.warnings.filter(x => /Rare extreme values/.test(x));
   assert.equal(w.length, 1, JSON.stringify(m.warnings));
-  assert.ok(w[0].includes('line 2') && w[0].includes('"Wide"') && /above its own top/.test(w[0]));
+  assert.ok(w[0].includes('line 2') && w[0].includes('"Wide"') && /above the top of the range/.test(w[0]));
   const r = evaluate(m);
-  assert.equal(r.warnings.filter(x => /rare extremes/.test(x)).length, 0, 'not repeated by the simulation');
+  assert.equal(r.warnings.filter(x => /Rare extreme values/.test(x)).length, 0, 'not repeated by the simulation');
   assert.ok(r.stats.get(m.root.children[0]).mean > 1e9 / 1000, 'the draws did not change');
 });
 
 test('TR-2/3: ranges within 1,000x, ranges touching zero, and points stay quiet', () => {
   for(const src of ['R\n  A: 1k to 1M\n  B: 0', 'R\n  A: 0 to 1b\n  B: 0', 'R\n  A: -5M to 1b\n  B: 0', 'R\n  A: 1000\n  B: 0']){
     const m = parse(src);
-    assert.ok(!m.warnings.some(x => /rare extremes/.test(x)), src);
-    assert.ok(!evaluate(m, {sims: 500}).warnings.some(x => /rare extremes/.test(x)), src);
+    assert.ok(!m.warnings.some(x => /Rare extreme values/.test(x)), src);
+    assert.ok(!evaluate(m, {sims: 500}).warnings.some(x => /Rare extreme values/.test(x)), src);
   }
 });
 
@@ -117,7 +117,7 @@ test('TR-2/3: the expected value is exact, so a normal range never warns from se
     const m = parse('R\n  A: -10 to 10\n  B: 0');
     const r = evaluate(m, {sims: 1, seed});
     assert.equal(r.stats.get(m.root.children[0]).mean, 0);
-    assert.ok(!r.warnings.some(x => /rare extremes/.test(x)), 'seed ' + seed);
+    assert.ok(!r.warnings.some(x => /Rare extreme values/.test(x)), 'seed ' + seed);
   }
 });
 
@@ -135,7 +135,7 @@ test('a payoff past 999T warns on its line, in plain words', () => {
   const m = parse('Choice\n  Big : 99999999999999999999999b\n  Small : 5k');
   const warns = m.warnings.filter(w => /^line 2:/.test(w));
   assert.equal(warns.length, 1, JSON.stringify(m.warnings));
-  assert.equal(warns[0], 'line 2: "Big" is £1e32, past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
+  assert.equal(warns[0], 'line 2: "Big" is £1e32, past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
 });
 
 test('a payoff just under the limit does not warn', () => {

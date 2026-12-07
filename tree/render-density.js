@@ -117,11 +117,11 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
     if(h){
       const recIsA = h.aNode ? h.aNode === rec : h.a === rec.label;
       const share = recIsA ? h.aShare : 1-h.aShare;
-      msg += ' · higher expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of simulations';
+      msg += ' · higher expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of runs';
     }
-    if(model.root.children.length > HEAD_TO_HEAD_ALL) msg += ' · Head-to-head is shown against the recommended option only.';
+    if(model.root.children.length > HEAD_TO_HEAD_ALL) msg += ' · Head-to-head shows the recommended option only.';
     const size=presentation ? 18 : 11.5, lineHeight=presentation ? 24 : 16;
-    const lines=wrapText(msg+' · This compares model assumptions, not the probability of a successful outcome.',size+'px '+SANS,W-pad*2,ctx.measure || ((text)=>text.length*size*.55));
+    const lines=wrapText(msg+' · This compares model assumptions. It does not give the probability of success.',size+'px '+SANS,W-pad*2,ctx.measure || ((text)=>text.length*size*.55));
     ev=lines.map((line,i)=>'<text x="'+pad+'" y="'+(vy+block.height+3+i*lineHeight)+'" font-size="'+size+'" fill="'+C.muted+'">'+e(line)+'</text>').join('');
     evHeight=lines.length*lineHeight+10;
   }
@@ -174,9 +174,9 @@ function seamLine(model,results){
 }
 function flips(results,v,C,x,y,w,measure,seam='',showSeam=true){
   /* a flip that is not a possible probability (above 1, below 0) is not printed */
-  const rows=(results.flips||[]).map(f=>f.kind==='prob'?flipCopy(f):f.label+' matters: the recommendation changes within its '+v.range({lo:f.lo,hi:f.hi})+' range').filter(Boolean);
+  const rows=(results.flips||[]).map(f=>f.kind==='prob'?flipCopy(f):f.label+': the recommendation changes inside its '+v.range({lo:f.lo,hi:f.hi})+' range').filter(Boolean);
   if(!rows.length) return {svg:'',h:0};
-  const out=['<text x="'+x+'" y="'+y+'" font-size="10" font-weight="650" letter-spacing="1.2" fill="'+C.muted+'">'+(seam?'WHAT WOULD FLIP THE MIDPOINT CALL':'WHAT WOULD FLIP THIS')+'</text>']; let cy=y+24;
+  const out=['<text x="'+x+'" y="'+y+'" font-size="10" font-weight="650" letter-spacing="1.2" fill="'+C.muted+'">'+(seam?'MIDPOINT FLIP POINTS':'FLIP POINTS')+'</text>']; let cy=y+24;
   if(seam&&showSeam){ wrapText(seam,'11px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+x+'" y="'+cy+'" font-size="11" font-style="italic" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); cy+=4; }
   rows.forEach(msg=>{ wrapText('– '+msg,'11px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+(x+8)+'" y="'+cy+'" font-size="11" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); });
   return {svg:out.join(''),h:cy-y};
@@ -246,17 +246,17 @@ function presentation(model,results,ctx,C,layout,verdictParts){
     const kind=all.length===1?'only one root option':model.root?.kind==='chance'?'chance model':'single outcome';
     out.push('<rect x="72" y="'+(start+12)+'" width="1776" height="170" fill="'+C.card+'" stroke="'+C.border+'"/>',
       '<text x="96" y="'+(start+58)+'" font-size="15" font-weight="650" letter-spacing="1.6" fill="'+C.muted+'">NO ROOT DECISION TO COMPARE</text>',
-      '<text x="96" y="'+(start+96)+'" font-size="26" font-weight="650" fill="'+C.ink+'">This has '+kind+'; there is no alternative to compare.</text>',
-      '<text x="96" y="'+(start+132)+'" font-size="17" fill="'+C.muted+'">Use Native SVG for the complete model.</text>',
+      '<text x="96" y="'+(start+96)+'" font-size="26" font-weight="650" fill="'+C.ink+'">This tree has '+kind+'. There is no alternative to compare.</text>',
+      '<text x="96" y="'+(start+132)+'" font-size="17" fill="'+C.muted+'">Use the SVG export for the full model.</text>',
       '<line x1="72" y1="'+footerY+'" x2="1848" y2="'+footerY+'" stroke="'+C.border+'"/>',
-      '<text x="72" y="1045" font-size="15" font-weight="650" letter-spacing="1.1" fill="'+C.muted+'">COMPARISON UNAVAILABLE · Native SVG remains exhaustive</text></svg>');
+      '<text x="72" y="1045" font-size="15" font-weight="650" letter-spacing="1.1" fill="'+C.muted+'">NO COMPARISON · The SVG export has the full model</text></svg>');
     return out.join('');
   }
   let sensitivityAbbreviated=false;
   if(seam){
-    const left=clippedLines('On midpoints, '+comparison.midpointRecommendation.label+' edges ahead',
+    const left=clippedLines('With midpoint values, '+comparison.midpointRecommendation.label+' is ahead',
       '650 16px '+SANS,820,ctx.measure,1);
-    const right=clippedLines('Across full ranges, Monte Carlo recommends '+comparison.recommendation.label,
+    const right=clippedLines('Across the full ranges, the simulation recommends '+comparison.recommendation.label,
       '650 13px '+SANS,820,ctx.measure,1);
     sensitivityAbbreviated=left.clipped||right.clipped;
     out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">MIDPOINT SENSITIVITY · '+e(left.lines[0])+'</text></g>',
@@ -266,15 +266,15 @@ function presentation(model,results,ctx,C,layout,verdictParts){
     const authored=flip.kind==='prob'
       ? 'p='+n2(flip.authored.lo)+(flip.authored.lo===flip.authored.hi?'':'–'+n2(flip.authored.hi))
       : v.range(flip.authored);
-    const rangeState=flip.insideAuthoredRange?'WITHIN AUTHORED 90% RANGE':'OUTSIDE AUTHORED 90% RANGE';
+    const rangeState=flip.insideAuthoredRange?'INSIDE THE 90% RANGE':'OUTSIDE THE 90% RANGE';
     const left=clippedLines('CLOSEST DECISION FLIP · '+flip.label+' '+(flip.kind==='prob'?'probability':'payoff')+' at '+threshold,
       '650 16px '+SANS,820,ctx.measure,1);
-    const right=clippedLines(rangeState+' · AUTHORED '+authored,'650 13px '+SANS,820,ctx.measure,1);
+    const right=clippedLines(rangeState+' · YOUR RANGE '+authored,'650 13px '+SANS,820,ctx.measure,1);
     sensitivityAbbreviated=left.clipped||right.clipped;
     out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">MIDPOINT SENSITIVITY · '+e(left.lines[0])+'</text></g>',
       '<g data-sensitivity-column="right"><text x="1848" y="'+(sectionY+28)+'" text-anchor="end" font-size="13" font-weight="650" fill="'+(flip.insideAuthoredRange?C.accent:C.muted)+'">'+e(right.lines[0])+'</text></g>');
   }else if(!ctx.neutral){
-    out.push('<text x="72" y="'+(sectionY+28)+'" font-size="16" fill="'+C.muted+'">CLOSEST DECISION FLIP · No threshold found in the explored input ranges</text>');
+    out.push('<text x="72" y="'+(sectionY+28)+'" font-size="16" fill="'+C.muted+'">CLOSEST DECISION FLIP · No threshold found in the explored ranges</text>');
   }
   let titlesAbbreviated=false;
   shown.forEach((option,i)=>{
@@ -306,10 +306,10 @@ function presentation(model,results,ctx,C,layout,verdictParts){
   });
   const complete=shown.length===all.length,provenancePartial=shown.some(option=>option.chanceInputs.length>1);
   const foot=(complete?'COMPLETE':'PARTIAL')+' ROOT COMPARISON · '+shown.length+' OF '+all.length+' OPTIONS'+(complete?'':' (+'+(all.length-shown.length)+' more)')+
-    (provenancePartial?' · CHANCE INPUTS ABBREVIATED':'')+(titlesAbbreviated?' · OPTION TITLES ABBREVIATED':'')+
-    (sensitivityAbbreviated?' · SENSITIVITY LABELS ABBREVIATED':'')+
-    (verdictAbbreviated?' · VERDICT ABBREVIATED FOR SLIDE · Native SVG keeps the full authored verdict':'')+
-    (!verdictAbbreviated?' · Native SVG contains '+(complete?'the exhaustive branch model':'all options and branches'):'');
+    (provenancePartial?' · CHANCE INPUTS SHORTENED':'')+(titlesAbbreviated?' · OPTION TITLES SHORTENED':'')+
+    (sensitivityAbbreviated?' · SENSITIVITY LABELS SHORTENED':'')+
+    (verdictAbbreviated?' · VERDICT SHORTENED · The SVG export keeps the full verdict':'')+
+    (!verdictAbbreviated?' · The SVG export has '+(complete?'the full branch model':'all options and branches'):'');
   out.push('<line x1="72" y1="'+footerY+'" x2="1848" y2="'+footerY+'" stroke="'+C.border+'"/><text x="72" y="1045" font-size="15" font-weight="650" letter-spacing="1.1" fill="'+C.muted+'">'+e(foot)+'</text></svg>');
   return out.join('');
 }

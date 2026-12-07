@@ -508,15 +508,15 @@ if(scope.wants('tree')){
      does the exported picture, whose flip list is labelled as the midpoint call */
   {
     const {page, errs} = await open('title: Seam check\nR\n  Bold: 10k to 1M\n  Safe: 450k');
-    const seam = 'On midpoints, Bold edges ahead; across your full ranges, Safe still wins.';
+    const seam = 'With midpoint values, Bold is ahead. Across the full ranges, Safe is ahead.';
     check('tree: the page shows the seam line', (await page.locator('#seam').innerText()).trim() === seam);
     await openExportMenu(page);
     const download = page.waitForEvent('download');
     await page.locator('#dlsvg').click();
     const file = await download;
     const svg = readFileSync(await file.path(), 'utf8');
-    check('tree: the exported SVG carries the seam line', svg.includes('On midpoints, Bold edges ahead'));
-    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('WHAT WOULD FLIP THE MIDPOINT CALL'));
+    check('tree: the exported SVG carries the seam line', svg.includes('With midpoint values, Bold is ahead'));
+    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('MIDPOINT FLIP POINTS'));
     check('tree: seam checks leave no console/page errors', errs.length === 0);
     await page.close();
   }
