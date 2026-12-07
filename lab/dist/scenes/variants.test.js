@@ -55,6 +55,6 @@ test('invalid scene references and ancestry fail atomically; Undo restores the c
 
 test('large Unicode context stays flat and export limits reject new branches before replacing saved work',()=>{
  let h=start(),long='界'.repeat(20000);for(const m of w(h).moments)for(const f of ['actor','knows','unknown','can','stakes'])h=edit(h,'moments',m.id,f,long);
- h=edit(h,'ideas','i1','fit','change');h=step(h,'review',{id:'i1'});h=branch(h,'large');assert.equal(w(h).scene.ancestry.parents[0].fields.find(f=>f.label==='Moment 1 · What do they know?').text,long);assert.deepEqual(parse(portable(w(h),'scenes',validate),'scenes',validate),w(h));
+ h=edit(h,'ideas','i1','fit','change');h=step(h,'review',{id:'i1'});h=branch(h,'large');assert.equal(w(h).scene.ancestry.parents[0].fields.find(f=>f.label==='Moment 1 · Knows').text,long);assert.deepEqual(parse(portable(w(h),'scenes',validate),'scenes',validate),w(h));
  let rejected=false;for(let n=0;n<12;n++){const before=structuredClone(h);try{h=branch(h,'large-'+n,{actor:'Another actor'});}catch(error){assert.match(error.message,/export limit/);assert.deepEqual(h,before);rejected=true;break;}}assert.equal(rejected,true);
 });
