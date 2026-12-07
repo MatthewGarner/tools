@@ -537,7 +537,7 @@ if(scope.wants('tree')){
       const text = await shown();
       check('tree unvalued (' + label + '): nothing names a choice or states an expected value: ' + (text.match(BANNED) || ['clean'])[0], !BANNED.test(text));
       check('tree unvalued (' + label + '): each of the three outcomes shows "no value"', (text.match(/no value/g) || []).length === 3);
-      check('tree unvalued (' + label + '): the header strip carries no EV', !/\bEV\b/.test(await page.locator('#metrics').innerText()));
+      check('tree unvalued (' + label + '): the picture carries no EV figure', !/\bEV\b/.test(await page.locator('#preview').innerText()));
       await editRow(page);
       const src = await untilValue(() => page.evaluate(() => localStorage.getItem('tree-src')), t => t.includes('Build in house: 40k'));
       check('tree unvalued (' + label + '): typing 40k writes "Build in house: 40k" into the source', /\n  Build in house: 40k\n/.test(src));
