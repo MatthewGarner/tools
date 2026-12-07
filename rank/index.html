@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rank stability</title>
-<meta name="description" content="Prioritisation scoring that reports which ranks survive weight wobble — and which are noise.">
+<title>Rank</title>
+<meta name="description" content="Rank initiatives and see which ranks stay stable when the weights and scores vary.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚖️</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -278,7 +278,7 @@
 
 <div class="wrap">
   <header data-tool-header data-shell>
-    <p class="kicker" id="kicker"><span class="num"><span class="kw">Instrument </span>04</span> — Ranking that survives its own uncertainty</p>
+    <p class="kicker" id="kicker"><span class="num"><span class="kw">Instrument </span>04</span></p>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
       <h1>Rank</h1>
@@ -315,10 +315,10 @@
     <div class="toolbar">
       <button class="btn" id="addrow">＋ Add initiative</button>
       <button class="btn" id="pastebtn">Paste from spreadsheet</button>
-      <span class="note" id="snote">Scores 1–10. Weighted benefits ÷ effort (WSJF-style). Rename criteria and weights to match your scheme.</span>
+      <span class="note" id="snote">Score = weighted benefits ÷ effort. You can rename the criteria.</span>
     </div>
     <div class="pastebox" id="pastebox">
-      <p class="hint" id="phint">One row per initiative: name, then 4 numbers (Value, Time criticality, Risk reduction, Effort). Tabs, commas, or markdown-table pipes all work — paste straight from Excel, Sheets, or a doc. Replaces the current table.</p>
+      <p class="hint" id="phint">Paste one row for each initiative: a name, then 4 numbers (Value, Time criticality, Risk reduction, Effort). Separate the cells with tabs, commas or pipes. A header row can name the columns in any order. The import replaces the table.</p>
       <textarea id="pastearea" spellcheck="false" placeholder="Onboarding revamp	8	7	5	6"></textarea>
       <div style="margin-top:8px">
         <button class="btn" id="pastego" data-capability="imports.spreadsheet">Import</button>
@@ -332,11 +332,11 @@
   <section class="card" id="uresultcard" hidden></section>
 
   <section class="card" id="resultcard" data-boot>
-    <p class="placeholder" id="ph">Add initiatives and scores above. The result isn't a ranking — it's how much of the ranking you can trust.</p>
+    <p class="placeholder" id="ph">Add initiatives and scores. The result shows which ranks are stable.</p>
     <div id="results" data-capability="views.stability">
       <div class="metrics" id="metrics" hidden></div>
       <div class="khead">
-        <h2>What survives the wobble</h2>
+        <h2>Result</h2>
         <label class="kpick">Capacity: top <input id="kin" type="number" min="1" step="1" value="3" aria-label="Top-k capacity"> make the cut</label>
       </div>
       <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
@@ -347,22 +347,22 @@
       <div class="legend">
         <span class="key"><span class="swatch med" style="border-radius:0"></span> median rank</span>
         <span class="key"><span class="swatch dim"></span> 90% rank range</span>
-        <span class="key">P(top-k) = share of simulations where the initiative makes the cut</span>
-        <span class="key"><span class="knifepill" style="display:inline-block">knife-edge</span> = this rank flips under a ±10% nudge of one weight — a stricter probe than the wobble above</span>
+        <span class="key">top-k = share of runs that make the cut</span>
+        <span class="key"><span class="knifepill" style="display:inline-block">not settled</span> = the rank changes when one weight changes by 10%</span>
       </div>
       <div class="actions">
-        <button class="btn primary" id="copydoc" data-capability="presentationExports.markdown">Copy as markdown</button>
-        <span class="method">Wobble: weights <input id="ww" type="number" min="0" max="200" step="10" value="50" aria-label="Weight wobble percent">% (<span id="wwx">up to 1.5× larger or smaller</span>) · scores ±<input id="sw" type="number" min="0" max="5" step="0.5" value="1" aria-label="Score wobble points"> pts · <span data-runs>16,000</span> simulations · deterministic</span>
+        <button class="btn primary" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
+        <span class="method">Weight variation: <input id="ww" type="number" min="0" max="200" step="10" value="50" aria-label="Weight variation percent">% (<span id="wwx">up to 1.5× larger or smaller</span>) · Score variation: ±<input id="sw" type="number" min="0" max="5" step="0.5" value="1" aria-label="Score variation points"> points · <span data-runs>16,000</span> runs · fixed seed</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </div>
   </section>
 
   <section class="card">
-    <div class="khead"><h2>Do two orders agree?</h2></div>
-    <p class="subverdict" style="margin-top:6px">Paste two priority orders, one item per line — yours vs a stakeholder's, last quarter's vs this one's, the framework's vs your gut. Items are matched by name; ranks are compared over the shared set.</p>
+    <div class="khead"><h2>Compare two orders</h2></div>
+    <p class="subverdict" style="margin-top:6px">Paste two orders, one item on each line. The tool matches items by name and compares the ranks of the shared items.</p>
     <div class="odgrid">
-      <textarea id="oda" data-capability="views.compare-orders" spellcheck="false" placeholder="Order A — one initiative per line" aria-label="Order A"></textarea>
+      <textarea id="oda" data-capability="views.compare-orders" spellcheck="false" placeholder="Order A" aria-label="Order A"></textarea>
       <textarea id="odb" spellcheck="false" placeholder="Order B" aria-label="Order B"></textarea>
     </div>
     <p class="odline" id="odverdict" style="margin-top:14px" hidden></p>
@@ -370,11 +370,14 @@
   </section>
 
   <section class="about" id="about-scores">
-    <h2>Why wobble the weights?</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Weighted prioritisation scores are guesses wearing a suit. This runs your scoring thousands of times with the weights and scores wobbled, and tells you which ranks survive — and which are noise you shouldn't argue about.</p>
-    <p>Frameworks like RICE and WSJF produce a ranked list from scores nobody believes to one decimal place. The ranking inherits that false precision — and teams lose hours debating whether the weight on "time criticality" should be 2 or 3, when the honest question is whether the answer would change either way. This tool asks exactly that: it re-runs your scoring <span data-runs>16,000</span> times, wobbling every weight (±50% as a 90% interval — occasional draws go further) and every score (within ±1 point; both dials sit under the table), then reports how often each initiative lands where. Ranks that hold across the wobble are real signal; ranks that reshuffle are ties — decide those on strategy, sequencing, or gut, and stop pretending the spreadsheet decided.</p>
-    <p>The idea is plain sensitivity analysis applied to decision frameworks — see Douglas Hubbard's <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a> on modelling what you're unsure about, and Itamar Gilad <a href="https://itamargilad.com/ice-scores/" target="_blank" rel="noopener">on ICE scores</a> — even scoring's defenders read the numbers as hints to be qualified by confidence, not answers.</p>
+    <p>RICE and WSJF rank initiatives from estimated scores and weights. This tool calculates the ranking <span data-runs>16,000</span> times. Each run changes the weights and scores by a random amount. The variation settings under the result set the size of each change. The result shows how often each initiative makes the cut. A rank that changes between runs is a tie: decide it on strategy or sequencing.</p>
+    <h3>References</h3>
+    <ul>
+      <li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a></li>
+      <li>Itamar Gilad, <a href="https://itamargilad.com/ice-scores/" target="_blank" rel="noopener">ICE scores</a></li>
+    </ul>
     </div>
   </section>
   </main>

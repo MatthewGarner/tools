@@ -50,9 +50,9 @@ const clampWeight = value => Math.max(0, Number(value.toPrecision(12)));
 const andList = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 function paintHints(){
   const names = [...state.criteria.map(c => c.name.trim() || 'Criterion'), state.effort.name.trim() || 'Effort'];
-  $('phint').textContent = 'One row per initiative: name, then ' + names.length + ' numbers (' + names.join(', ') + '). Tabs, commas, or markdown-table pipes all work — paste straight from Excel, Sheets, or a doc. With a header row, columns are found by those names, in any order. Replaces the current table.';
+  $('phint').textContent = 'Paste one row for each initiative: a name, then ' + names.length + ' numbers (' + names.join(', ') + '). Separate the cells with tabs, commas or pipes. A header row can name the columns in any order. The import replaces the table.';
   $('pastearea').placeholder = 'Onboarding revamp' + names.map((_, i) => '\t' + [8, 7, 5, 6, 4, 3][i % 6]).join('');
-  $('snote').textContent = 'Scores 1–10. Weighted ' + andList(names.slice(0, -1)) + ' ÷ ' + names.at(-1) + ' (WSJF-style). Rename criteria and weights to match your scheme.';
+  $('snote').textContent = 'Score = weighted benefits ÷ effort. You can rename the criteria.';
 }
 
 /* ---------- table rendering ---------- */
@@ -360,9 +360,7 @@ function renderResults(){
   paintVerdict($('verdict'), headline, fig);
   /* the display line is the headline alone; the reasoning and the tie list are
      supporting text, muted, below the block */
-  $('subverdict').textContent = body.trim() + (contested.length
-    ? ' Contested for the cut: ' + contested.map(s => s.name + ' (' + pctStr(s.ptop) + ')').join(' · ')
-    : '');
+  $('subverdict').textContent = body.trim();
   paintMetrics($('metrics'), '', [
     'top ' + k + ' capacity',
   ]);
@@ -396,15 +394,15 @@ $('copydoc').addEventListener('click', async () => {
     rows: baseOrder.map((idx, pos) => { const s = stats.find(x => x.i === idx);
       return {pos: pos + 1, name: s.name, med: s.med + 1, p10: s.p10 + 1, p90: s.p90 + 1, ptop: pctStr(s.ptop), knife: !!knife[idx]}; }),
     verdict: verdictText, flip: $('flipline').textContent,
-    wobble: weightWobbleText(exportState.w).replace(/^./, ch => ch.toUpperCase()) + ', scores ±' + exportState.s,
-    runs: NSIM_TEXT + ' simulations', link: link.href});
+    wobble: 'Variation: ' + weightWobbleText(exportState.w) + ', scores ±' + exportState.s + ' points',
+    runs: NSIM_TEXT + ' runs', link: link.href});
   const say = t => { $('exportstatus').textContent = t; $('exportstatus').hidden = !t; };
   say('');
   try{
     await navigator.clipboard.writeText(txt);
     $('copydoc').textContent = 'Copied';
-    clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('copydoc').textContent = 'Copy as markdown'; }, 2000);
-  }catch(e){ say('Copy blocked by this browser. The Markdown is in the prompt that opened: copy it from there.'); prompt('Copy this:', txt); }
+    clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('copydoc').textContent = 'Copy as Markdown'; }, 2000);
+  }catch(e){ say('This browser blocked the copy. Copy the Markdown from the dialog.'); prompt('Copy the Markdown:', txt); }
 });
 
 /* ---------- URL state ---------- */
@@ -426,7 +424,7 @@ async function readHash(){
     const s = await readHashState();
     const shape = linkShape(s);
     if(!shape) return false;
-    if(shape.left) note('This link had ' + (shape.rows.length + shape.left) + ' initiatives. Rank keeps the first ' + shape.rows.length + '.');
+    if(shape.left) note('This link has ' + (shape.rows.length + shape.left) + ' initiatives. Rank keeps the first ' + shape.rows.length + '.');
     state.criteria = s.c.map(p => ({name:String(p[0]), w:readWeight(p[1])}));
     if(Array.isArray(s.e)) state.effort = {name:String(s.e[0]), w:+s.e[1] || 1};
     /* the same bounds as the controls: scores 1-10, weight wobble 0-200, score wobble 0-5; an
@@ -639,7 +637,8 @@ else {
   syncCapacity(ex.k);
 }
 paintWobble();
-paintKicker($('kicker'), '04', 'Ranking that survives its own uncertainty');
+paintKicker($('kicker'), '04', '');
+$('kicker').lastChild.remove();   // the shared painter always adds ' — epithet'; Rank has none
 wireCopyVerdict($('verdict'));
 paintHints();
 renderHead();

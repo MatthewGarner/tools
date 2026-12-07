@@ -5,15 +5,15 @@ export const mdEscape = s => String(s ?? '').replace(/[\\|*_`\[\]<>]/g, '\\$&');
 export const mdCell = s => mdEscape(String(s ?? '').replace(/\r?\n/g, ' '));
 
 /* d: {criteria: [{name, w}], effort: {name, w}, items: [{name, s: [...], e}], k, ww, sw, nsim, rows: [{pos, name, med, p10, p90, ptop, knife}],
-   verdict, flip, wobble, runs (e.g. "16,000 simulations"), link}. Everything the page shows and what produced it: the capacity, the criteria with their weights, each
+   verdict, flip, wobble, runs (e.g. "16,000 runs"), link}. Everything the page shows and what produced it: the capacity, the criteria with their weights, each
    initiative's scores and effort, and the knife-edge flags. */
 export function rankMarkdown(d){
   const k = d.k, n = d.items.length, lines = [];
-  lines.push('**Prioritisation — top ' + k + ' of ' + n + ' initiative' + (n === 1 ? '' : 's') + ' make the cut (rank stability check)**', '');
+  lines.push('**Rank: the top ' + k + ' of ' + n + ' initiative' + (n === 1 ? '' : 's') + ' make the cut**', '');
   lines.push('Criteria and weights: ' + d.criteria.map(c => mdEscape(c.name) + ' ' + c.w).join(' · ') + ' · ÷ ' + mdEscape(d.effort.name) + ' ' + d.effort.w, '');
-  lines.push('| # | Initiative | Median rank | 90% rank range | P(top-' + k + ') | Flag |');
+  lines.push('| # | Initiative | Median rank | 90% rank range | Runs in top ' + k + ' | Status |');
   lines.push('|---|---|---|---|---|---|');
-  for(const r of d.rows) lines.push('| ' + r.pos + ' | ' + mdCell(r.name) + ' | ' + r.med + ' | ' + r.p10 + '–' + r.p90 + ' | ' + r.ptop + ' | ' + (r.knife ? 'knife-edge' : '') + ' |');
+  for(const r of d.rows) lines.push('| ' + r.pos + ' | ' + mdCell(r.name) + ' | ' + r.med + ' | ' + r.p10 + '–' + r.p90 + ' | ' + r.ptop + ' | ' + (r.knife ? 'not settled' : '') + ' |');
   lines.push('');
   lines.push('Inputs (scores 1–10):', '');
   lines.push('| Initiative | ' + d.criteria.map(c => mdCell(c.name)).join(' | ') + ' | ' + mdCell(d.effort.name) + ' |');
@@ -22,6 +22,6 @@ export function rankMarkdown(d){
   lines.push('');
   lines.push(mdEscape(d.verdict));
   if(d.flip){ lines.push('', mdEscape(d.flip)); }
-  lines.push('', '_' + mdEscape(d.wobble) + ', ' + d.runs + ' · [live table](' + d.link + ')_');
+  lines.push('', '_' + mdEscape(d.wobble) + ' · ' + d.runs + ' · [live table](' + d.link + ')_');
   return lines.join('\n');
 }
