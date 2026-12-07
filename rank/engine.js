@@ -79,7 +79,7 @@ export function parsePaste(text, columns = PASTE_COLUMNS){
       if(cells.length < nc + 1) { skip(at, line, need); continue; }
       const lead = cells.slice(0, cells.length - nc);
       if(lead.length > 1 && (sep !== 'comma' || lead.slice(1).some(c => c === '' || isNum(c)))){
-        skip(at, line, 'has ' + cells.length + ' cells; a row needs a name and ' + countWord(nc) + ' numbers'); continue;
+        skip(at, line, 'has ' + cells.length + ' cells. A row needs a name and ' + countWord(nc) + ' numbers'); continue;
       }
       name = lead.join(', ');
       vals = cells.slice(-nc);

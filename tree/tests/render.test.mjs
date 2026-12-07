@@ -28,7 +28,7 @@ test('treeVerdictParts: the line names the recommended option and ends with its 
   const m = parse(BID);
   const {line, fig} = treeVerdictParts(m, evaluate(m));
   assert.match(fig, /^£[\d.]+[kM]?$/, 'figure is the EV money string, got ' + fig);
-  assert.equal(line, 'Choose Bid — expected value ' + fig);
+  assert.equal(line, 'Choose Bid: expected value ' + fig);
   assert.ok(line.endsWith(fig), 'the figure is the last token — a wrap can never split it');
   assert.equal(line.indexOf(fig), line.lastIndexOf(fig), 'the figure appears exactly once');
 });

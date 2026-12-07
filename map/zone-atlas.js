@@ -127,7 +127,7 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
   }
   if(ro.flagged.length){
     cy+=5;
-    for(const flag of ro.flagged){ for(const line of lines(flag.item.label+' — '+flag.msg,'400 10px '+FONT,w,measure).slice(0,3)){text(line,10,C.err);cy+=13;} cy+=4; }
+    for(const flag of ro.flagged){ for(const line of lines(flag.item.label+': '+flag.msg,'400 10px '+FONT,w,measure).slice(0,3)){text(line,10,C.err);cy+=13;} cy+=4; }
     cy+=7;
   }
   if(plan.mode==='keyed'){

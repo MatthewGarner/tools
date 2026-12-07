@@ -149,10 +149,10 @@ test('PA-13: the moot-answer notice states the answer that was actually given', 
 
 /* ---------- PA-5 / PA-11: the verdict ---------- */
 test('PA-5: "Every item is included" is said only when it is true; otherwise it counts both groups', () => {
-  assert.equal(verdict(proj(MOOT)).line, '1 of 2 items is in every plan; 1 is not needed.');
+  assert.equal(verdict(proj(MOOT)).line, '1 of 2 items is in every plan. 1 is not needed.');
   assert.equal(verdict(proj(D('host', '  answer: yes 2026-09-01\n') + 'NOW\n  A: x [if host]\n  B: y')).line, 'Every item is in every remaining plan.');
   const three = verdict(proj(D('host', '  answer: no 2026-09-01\n') + 'NOW\n  A: x [if host]\n  B: y [if host]\n  C: z\n  D: w [unless host]\n  E: v')).line;
-  assert.equal(three, '3 of 5 items are in every plan; 2 are not needed.');
+  assert.equal(three, '3 of 5 items are in every plan. 2 are not needed.');
 });
 
 test('PA-5: across random documents the sentence is never printed while an item is not included', () => {

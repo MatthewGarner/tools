@@ -4207,7 +4207,7 @@ if(scope.wants("paths")){
     await p.evaluate(() => document.activeElement?.id) === 'overview-receipt-title' &&
     await p.locator('#decision-inspector').isHidden())));
   check('paths: decision selection announces the selected question and current state',
-    /Selected question: Will people invite three friends without prompting\?. Unanswered — due/.test(
+    /Selected question: Will people invite three friends without prompting\?. Unanswered: due/.test(
       await p.locator('#summary').innerText()));
 
   await p.locator('#overview-receipt [data-open-closeout]').click();

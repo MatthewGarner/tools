@@ -26,7 +26,7 @@ test('buildTraceScene preserves the display domain and adds one counterfactual o
   const scene = buildTraceScene(result, params);
   assert.deepEqual(scene.time, {start: 0, end: 30});
   assert.deepEqual(scene.frequency.nominalBand, {low: 49.8, high: 50.2, frequency: 50, label: '50 Hz', visibility: 'static'});
-  assert.deepEqual(scene.frequency.threshold, {frequency: 48.8, label: '48.8 Hz — load shed', visibility: 'static'});
+  assert.deepEqual(scene.frequency.threshold, {frequency: 48.8, label: '48.8 Hz: load shed', visibility: 'static'});
   assert.deepEqual(scene.frequency.gridTicks, [{frequency: 50, visibility: 'static'}, {frequency: 49, visibility: 'static'}]);
   assert.strictEqual(scene.domain.time, scene.time, 'domain is an alias, never a duplicated source');
   assert.strictEqual(scene.domain.frequency, scene.frequency, 'domain is an alias, never a duplicated source');
@@ -51,7 +51,7 @@ test('paintTraceScene draws static guides, gates trace/nadir by cursor, and labe
   const scene = buildTraceScene(result, params);
   const before = recorder();
   paintTraceScene(scene, before, 640, 320, 0);
-  assert.ok(before.calls.some(c => c[0] === 'fillText' && c[1] === '48.8 Hz — load shed'));
+  assert.ok(before.calls.some(c => c[0] === 'fillText' && c[1] === '48.8 Hz: load shed'));
   assert.ok(before.calls.some(c => c[0] === 'fillText' && c[1] === scene.ghost.label));
   assert.ok(before.calls.some(c => c[0] === 'fillText' && c[1] === scene.rocof.label));
   assert.equal(before.calls.filter(c => c[0] === 'arc').length, 0, 'nadir is hidden before cursor reaches it');

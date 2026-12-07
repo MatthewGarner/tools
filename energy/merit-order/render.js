@@ -72,8 +72,8 @@ export function receiptLines(state, {worldLabel, gas, carbon, importsInstalled, 
 export function calloutMath(gen, pp, installed, priced = true){
   const isVre = gen.family === 'wind' || gen.family === 'solar';
   const availClause = (isVre && installed != null)
-    ? `${fmtGW(gen.capacity)} GW available now (of ${fmtGW(installed)} GW installed) — `
-    : `${fmtGW(gen.capacity)} GW at ${fmtMoney(gen.cost)}/MWh — `;
+    ? `${fmtGW(gen.capacity)} GW available now (of ${fmtGW(installed)} GW installed): `
+    : `${fmtGW(gen.capacity)} GW at ${fmtMoney(gen.cost)}/MWh: `;
   return availClause +
     `${fmtGW(pp.dispatchedMW)} GW dispatched, ${fmtGW(pp.strandedMW)} GW not dispatched, ${priced ? `rent ${fmtRent(pp.rent)}` : 'no price clears'}`;
 }
@@ -203,7 +203,7 @@ export function renderStack(state, ctx, opts = {}){
       // texture marks the non-plain-fuel blocks: storage hatch, CCS dots, hydrogen cross-hatch
       const texId = g.storage ? 'mo-hatch' : g.family === 'ccs' ? 'mo-dots' : g.family === 'hydrogen' ? 'mo-cross' : null;
       const texAttr = g.storage ? " data-storage='1'" : g.family === 'ccs' ? " data-tex='ccs'" : g.family === 'hydrogen' ? " data-tex='h2'" : '';
-      const plantLabel = `${g.name} — ${fmtMoney(g.cost)}/MWh, ${fmtGW(pp.dispatchedMW)} GW dispatched`;
+      const plantLabel = `${g.name}: ${fmtMoney(g.cost)}/MWh, ${fmtGW(pp.dispatchedMW)} GW dispatched`;
       const rows = [`<g data-plant='${esc(g.name)}'${texAttr} tabindex='0' role='button' aria-label='${esc(plantLabel)}'>`];
       if(pp.dispatchedMW > 0){
         rows.push(`<rect x='${r2(xA)}' y='${r2(yTop)}' width='${r2(xB - xA)}' height='${r2(h)}' fill='${fill}'` +
@@ -272,7 +272,7 @@ export function renderStack(state, ctx, opts = {}){
     `<path d='M0 0 L7 7 M7 0 L0 7' stroke='${C.card}' stroke-width='1' opacity='0.5'/></pattern>` +
     `</defs>`);
   P.push(`<rect width='${W}' height='${H}' fill='${C.bg}'/>`);
-  P.push(txt(x0, 34, isNarrow ? 'MERIT ORDER — £/MWh' : 'MERIT ORDER — £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
+  P.push(txt(x0, 34, isNarrow ? 'MERIT ORDER: £/MWh' : 'MERIT ORDER: £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
 
   // chart card
   P.push(`<rect x='${x0 - 16}' y='${y0 - 16}' width='${x1 - x0 + 32}' height='${chartH + 32}' rx='0' fill='${C.card}' stroke='${C.border}'/>`);
@@ -335,7 +335,7 @@ export function renderStack(state, ctx, opts = {}){
   const clearLabel = isShort(result)
     ? (isNarrow ? `last offer ${fmtMoney(cp)}/MWh` : `no price clears: last offer ${fmtMoney(cp)}/MWh`)
     : isNarrow
-    ? `${fmtMoney(cp)}/MWh` + (cp < 0 ? ' — paying' : '')
+    ? `${fmtMoney(cp)}/MWh` + (cp < 0 ? ', paying' : '')
     : (cp < 0 ? `paying to generate: ${fmtMoney(cp)}/MWh clears` : `clears at ${fmtMoney(cp)}/MWh`);
   /* narrow, negative price: the line sits inside the bars that hang below £0, so the label starts at the left only when
      those bars leave room; otherwise it ends at the right edge, past them (shortened if it still would not fit) */
@@ -395,7 +395,7 @@ export function toMarkdown(state, result){
     const pp = result.perPlant[g.name];
     lines.push(`| ${g.name} | ${fmtPrice(g.cost).replace('-', '−')} | ${fmtGW(pp.dispatchedMW)} | ${fmtGW(pp.strandedMW)} | ${isShort(result) ? 'no price clears' : fmtRent(pp.rent)} |`);
   }
-  return `**Merit order** — ${verdictText}\n\n` + lines.join('\n') +
+  return `**Merit order**: ${verdictText}\n\n` + lines.join('\n') +
     (isShort(result)
       ? `\n\nNo price clears · demand ${fmtGW(state.demand)} GW · last offer ${result.marginalName} at ${fmtMoney(result.clearingPrice)}/MWh · ${fmtShort(result.unmet)} unmet`
       : `\n\nClears at ${fmtMoney(result.clearingPrice)}/MWh · demand ${fmtGW(state.demand)} GW` +

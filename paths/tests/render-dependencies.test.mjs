@@ -36,7 +36,7 @@ test('wide dependencies keep each work item once in the canonical period by lane
   assert.match(svg, /data-kind="dependency-lane"><title>Growth/);
   assert.equal((svg.match(/data-kind="dependency-item"/g) || []).length, 4);
   for(const title of ['Shared', 'Price route', 'Joint route', 'Alternative'])
-    assert.equal((svg.match(new RegExp(`<title>${title} —`, 'g')) || []).length, 1);
+    assert.equal((svg.match(new RegExp(`<title>${title}:`, 'g')) || []).length, 1);
   assert.match(svg, /data-min-readable-scale="0\.86"/);
   assert.ok(Number(/width="(\d+)"/.exec(svg)[1]) >= 36 * 2 + 150 + 2 * 280);
 });
@@ -162,14 +162,14 @@ test('cards retain evaluator truth and model-health gives the exact repair reaso
   const overview = view(doc, '2026-08-22');
   for(const svg of [renderDependencies(overview, {colors, measure, width:1160, selectedKey:'answered'}),
     renderDependenciesNarrow(overview, {colors, measure, width:390, selectedKey:'answered'})]){
-    assert.match(svg, /Completed — conditional on[\s\S]*Answered = yes/);
+    assert.match(svg, /Completed: conditional on[\s\S]*Answered = yes/);
     assert.match(svg, /Not pursuing after Answered = no/);
     assert.match(svg, /Working to the assumption Assumed[\s\S]*= yes/);
     assert.match(svg, /data-kind="dependency-model-health"/);
     assert.match(svg, /no decision named &quot;missing&quot;/);
     assert.doesNotMatch(svg, /Check the model health notes/);
-    const history = svg.slice(svg.indexOf('<title>History —'), svg.indexOf('</g>', svg.indexOf('<title>History —')));
-    const excluded = svg.slice(svg.indexOf('<title>Excluded —'), svg.indexOf('</g>', svg.indexOf('<title>Excluded —')));
+    const history = svg.slice(svg.indexOf('<title>History:'), svg.indexOf('</g>', svg.indexOf('<title>History:')));
+    const excluded = svg.slice(svg.indexOf('<title>Excluded:'), svg.indexOf('</g>', svg.indexOf('<title>Excluded:')));
     assert.match(history, /Historical condition[\s\S]*work is[\s\S]*complete/);
     assert.doesNotMatch(history, /unlocks the work/);
     assert.match(excluded, /This outcome is not[\s\S]*pursued/);

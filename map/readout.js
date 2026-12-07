@@ -124,7 +124,7 @@ export function toMarkdown(ro, model, {comparison = null} = {}){
   if(!model.items.length) out.push('_No items._');
   for(const item of model.items){
     const state = position(item);
-    out.push('- **' + listLiteral(item.label) + '** — ' + state);
+    out.push('- **' + listLiteral(item.label) + '**: ' + state);
     out.push('  - Zone: ' + (item.x == null ? 'unplaced' : listLiteral(zonesByLine.get(item.srcLine) || 'unzoned')));
     if(item.fields.length){
       for(const field of item.fields)

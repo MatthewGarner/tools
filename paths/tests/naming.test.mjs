@@ -33,10 +33,10 @@ const plansDoc = 'today: 2026-12-20\n' + block('bm-registration', '\n  assume: y
 test('P7: a plan header calls a supposition "If", an assumption in force "Assumed", and a recorded answer "Answer"', () => {
   const plans = enumeratePlans(parse(plansDoc), '2026-12-20');
   const headers = new Set(plans.worlds.plans.flatMap(plan => plan.assignments.flatMap(a => a.contextLabels)));
-  assert.ok(headers.has('Bm registration — Assumed yes'));
-  assert.ok(headers.has('Bm registration — If no'), 'the opposite of an assumption is only a supposition');
-  assert.ok(headers.has('Trial — If yes') && headers.has('Trial — If no'));
-  assert.ok(headers.has('Settled — Answer: yes'), 'a recorded answer is still an answer');
+  assert.ok(headers.has('Bm registration: Assumed yes'));
+  assert.ok(headers.has('Bm registration: If no'), 'the opposite of an assumption is only a supposition');
+  assert.ok(headers.has('Trial: If yes') && headers.has('Trial: If no'));
+  assert.ok(headers.has('Settled: Answer: yes'), 'a recorded answer is still an answer');
   assert.equal([...headers].filter(label => /Answer: (yes|no)$/.test(label) && !label.startsWith('Settled')).length, 0,
     'no supposition is dressed as an answer');
 });
@@ -71,7 +71,7 @@ test('P9: the verdict, the plan header, the tree and the outline name a decision
   assert.match(outline, /Bm registration/);
   assert.doesNotMatch(outline, />Bm-registration|>bm-registration/);
   const plans = renderPlans(projection, {colors, measure, dark:false, today:'2026-12-20', projection, width:1160});
-  assert.match(plans, /Bm registration — If yes/);
+  assert.match(plans, /Bm registration: If yes/);
   assert.doesNotMatch(plans, /Bm-registration|bm-registration —/);
 });
 
@@ -79,7 +79,7 @@ test('P9: the inspector, overview sentences and conditions chart use the same di
   const projection = project(parse(docNamed), '2026-12-20');
   const overview = overviewProjection(projection);
   const waiting = overview.items.find(item => item.title === 'A');
-  assert.equal(waiting.displayState.sentence, 'Waiting — Bm registration = yes');
+  assert.equal(waiting.displayState.sentence, 'Waiting: Bm registration = yes');
   for(const svg of [renderConditions(overview, {colors, measure, width:1160}),
     renderDependencies(overview, {colors, measure, width:1160, selectedKey:'bm-registration'})]){
     assert.match(svg, /Bm registration/);

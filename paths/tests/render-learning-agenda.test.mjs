@@ -52,7 +52,7 @@ test('wide agenda makes parallel moves, the three-layer focus dossier and condit
     '1 · CURRENT TRUTH', '2 · LEARNING CONTRACT', '3 · WHAT THE RESULT CHANGES',
     'DO NEXT', 'BLOCKED LEARNING', 'NOT READY', 'SETTLED / NO LONGER APPLIES',
     'Get pricing acceptance from pricing owner by 2026-08-01.',
-    'Yes above the pricing threshold; no below it', 'Unanswered — overdue since 2026-08-01',
+    'Yes above the pricing threshold; no below it', 'Unanswered: overdue since 2026-08-01',
     'DIRECT · Revenue offer', 'DIRECT · Fixed fee', 'ALSO NEEDS · Joint launch',
     'EITHER CAN UNLOCK · Either route']) assert.match(svg, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   assert.doesNotMatch(svg, /data-kind="agenda-entry"[^>]*data-decision-key="pricing"/);
@@ -80,7 +80,7 @@ test('narrow agenda stays compact and leaves selected detail to the accessible r
   assert.match(svg, /data-kind="learning-agenda-narrow" data-layout="dossier-stack"/);
   assert.doesNotMatch(svg, /FOCUS DOSSIER/);
   const text = visibleText(svg);
-  assert.match(text, /Not open yet — opens when pricing and groups/);
+  assert.match(text, /Not open yet: opens when pricing and groups/);
   assert.match(text, /Wait until this question opens/);
   assert.match(text, /Missing signal/);
   assert.match(text, /Answered no/);
@@ -145,7 +145,7 @@ test('selected semantic description includes state, learning contract and both o
     interactive:true, selectedKey:'pricing'});
   const description = /<desc id="paths-agenda-description">([\s\S]*?)<\/desc>/.exec(svg)?.[1] || '';
   assert.match(description, /Selected decision Pricing/);
-  assert.match(description, /Current state: Unanswered — overdue since 2026-08-01/);
+  assert.match(description, /Current state: Unanswered: overdue since 2026-08-01/);
   assert.match(description, /Learning move: Get pricing acceptance/);
   assert.match(description, /Enough to decide: Yes above the pricing threshold/);
   assert.match(description, /If yes:/);

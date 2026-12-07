@@ -111,7 +111,7 @@ function accessibleHead(data){
     ? `${data.counts.join(', ')}. ${data.worlds.reason} Use style: tree to see the decision paths.`
     : `${data.counts.join(', ')}. The matrix compares each item across every distinct possible plan.` +
       (data.readout?.line ? ` Verdict: ${data.readout.line}` : '');
-  return '<title id="paths-plans-name">' + esc(data.title + ' — possible plans') + '</title>' +
+  return '<title id="paths-plans-name">' + esc(data.title + ': possible plans') + '</title>' +
     '<desc id="paths-plans-description">' + esc(description) + '</desc>';
 }
 

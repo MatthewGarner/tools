@@ -36,7 +36,7 @@ test('atlas keeps work once in canonical period and lane groups against parallel
   assert.match(svg, /data-kind="conditions-period"><title>NOW/);
   assert.match(svg, /data-kind="conditions-lane"><title>Growth/);
   for(const title of ['Shared', 'Price route', 'Joint route', 'Alternative'])
-    assert.equal((svg.match(new RegExp(`<title>${title} —`, 'g')) || []).length, 1);
+    assert.equal((svg.match(new RegExp(`<title>${title}:`, 'g')) || []).length, 1);
   assert.match(svg, /data-min-readable-scale="0\.88"/);
   assert.doesNotMatch(svg, /<path\b/);
 });
@@ -115,7 +115,7 @@ test('evaluator state, completed history and exact repair evidence survive into 
   for(const svg of [renderConditions(overview, {colors, measure, width:1160}),
     renderConditionsNarrow(overview, {colors, measure, width:390})]){
     assert.match(svg, /COMPLETED HISTORY/);
-    assert.match(svg, /Completed — conditional on/);
+    assert.match(svg, /Completed: conditional on/);
     assert.match(svg, /NOT PURSUING/);
     assert.match(svg, /Not pursuing after Answered = no/);
     assert.match(svg, /WORKING TO ASSUMPTION/);

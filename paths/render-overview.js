@@ -138,7 +138,7 @@ function attentionRow(decision, x, y, width, C, measure, selected, ctx, kind = '
   const height = Math.max(72, 26 + question.length * 15 + meta.length * 13 + impact.length * 13);
   const stroke = selected ? C.accent : decision.currentState?.kind === 'overdue' ? C.urgent : C.border;
   let svg = '<g data-kind="' + kind + '" data-state="' + esc(decision.currentState?.kind || 'open') + '"' +
-    decisionAttrs(decision, selected, ctx) + '><title>' + esc(`${decisionName(decision)} — ${state}`) + '</title>' +
+    decisionAttrs(decision, selected, ctx) + '><title>' + esc(`${decisionName(decision)}: ${state}`) + '</title>' +
     rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface, {stroke, sw:selected ? 2 : 1}) +
     rect(x, y, 4, height, stroke);
   let ty = y + 18;
@@ -278,7 +278,7 @@ function itemCard(item, x, y, width, C, measure, selectedKey){
   const stroke = related ? C.accent : C.border;
   let svg = '<g data-kind="roadmap-item" data-identity="' + item.identity + '" data-state="' +
     esc(item.displayState?.kind || 'repair') + '" data-related="' + related + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${item.displayState?.sentence || 'Logic needs repair'}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${item.displayState?.sentence || 'Logic needs repair'}`) + '</title>' +
     rect(x, y, width, height, C.surface, {stroke, sw:related ? 2 : 1, dash:notPursuing ? '4 3' : null});
   let ty = y + 18;
   if(status){ svg += txt(x + 12, ty, status, 8, C.muted, {weight:700}); ty += 14; }

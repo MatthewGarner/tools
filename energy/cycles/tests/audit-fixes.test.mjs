@@ -215,7 +215,7 @@ test('C8: the threshold verdict names the cycle value AND the spread a day must 
   const t = out.threshold;
   assert.ok(t.need.p50 > t.p50 + 5, 'the spread needed is the cycle value plus the efficiency cost');
   const line = verdict('threshold', out);
-  assert.ok(line.startsWith('A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) + ' – P90 ' + fmtPrice(t.p90) + '). Dispatch only when the day’s spread clears about ' + fmtPrice(t.need.p50) + '. '), line);
+  assert.ok(line.startsWith('A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) + ' to P90 ' + fmtPrice(t.p90) + '). Dispatch only when the day’s spread clears about ' + fmtPrice(t.need.p50) + '. '), line);
   assert.match(line, /\. \d+ days a year clear this\. /);
   assert.ok(!/only dispatch above that/.test(line));
   assert.equal(thresholdFigure(out), fmtPrice(t.p50));

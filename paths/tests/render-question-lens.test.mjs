@@ -64,7 +64,7 @@ test('both outcomes preserve authored place and write complete simple, AND, OR a
       svg.indexOf('</g>', svg.indexOf(`data-kind="question-outcome" data-outcome="${direction}"`)));
     assert.match(section, /data-kind="question-work-card"/);
   }
-  assert.equal((svg.match(/<title>Revenue offer —/g) || []).length, 2,
+  assert.equal((svg.match(/<title>Revenue offer:/g) || []).length, 2,
     'the same affected item is compared once in each counterfactual outcome');
 });
 

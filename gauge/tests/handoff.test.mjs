@@ -221,7 +221,7 @@ test('Map labels leading with every Gauge config key remain readable probability
   });
   const parsed = gparse(doc);
   assert.deepEqual(parsed.questions.map(question => question.text),
-    labels.map(label => 'Assumption — ' + label));
+    labels.map(label => 'Assumption: ' + label));
   assert.equal(parsed.questions.length, labels.length);
   assert.ok(parsed.questions.every(question => question.type === 'prob'));
   assert.deepEqual(parsed.warnings, []);
@@ -235,8 +235,8 @@ test('Map comment-looking labels and title text survive the Gauge round trip', (
   const parsed = gparse(doc);
   assert.equal(parsed.title, 'Launch ∕∕ dissent ∕∕ room — room prior');
   assert.deepEqual(parsed.questions.map(question => [question.text, question.type]), [
-    ['Assumption — // verify retention', 'prob'],
-    ['Assumption — // challenge pricing', 'prob'],
+    ['Assumption: // verify retention', 'prob'],
+    ['Assumption: // challenge pricing', 'prob'],
   ]);
   assert.equal(parsed.questions.length, labels.length);
   assert.deepEqual(parsed.warnings, []);

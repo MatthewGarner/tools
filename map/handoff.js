@@ -25,7 +25,7 @@ function gaugeTitle(value){
 function gaugeQuestion(value){
   let question = cleanGaugeLine(value);
   if(/^(?:\/\/|(?:title|names|palette|accent|verdict)\s*:)/i.test(question))
-    question = 'Assumption — ' + question;
+    question = 'Assumption: ' + question;
   return boundedGaugeLine(question, GAUGE_HANDOFF_TEXT_POLICY.questionCodePoints);
 }
 

@@ -215,7 +215,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   /* ================= band 1: dispatch threshold ================= */
   let y = TOP;
   card(y, B1H);
-  caption(y + 26, isNarrow ? 'CYCLE PRICE' : 'CYCLE PRICE — DISPATCH THRESHOLD');
+  caption(y + 26, isNarrow ? 'CYCLE PRICE' : 'CYCLE PRICE: DISPATCH THRESHOLD');
   {
     const ry = y + 40, rh = 34, wy = ry + rh;
     /* don't-cycle shading left of τ */
@@ -245,7 +245,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     for(const p of [out.threshold.p10, out.threshold.p90])
       parts.push('<line x1=\'' + vX(p).toFixed(1) + '\' y1=\'' + (wy + 5) + '\' x2=\'' + vX(p).toFixed(1) +
         '\' y2=\'' + (wy + 15) + '\' stroke=\'' + accent + '\' stroke-width=\'2.5\'/>');
-    parts.push(txt(isNarrow ? 48 : tauX, wy + 28, fmtPrice(out.threshold.p50) + (isNarrow ? ' · whisker = P10–P90' : ' — whisker = P10–P90'),
+    parts.push(txt(isNarrow ? 48 : tauX, wy + 28, fmtPrice(out.threshold.p50) + (isNarrow ? ' · whisker = P10–P90' : ': whisker = P10–P90'),
       11.5, C.muted, {anchor: isNarrow ? 'start' : 'middle'}));
     parts.push(txt(Math.min(x1 - 4, tauX + 14), ry + 26,
       '~' + Math.round(out.threshold.clearingDays) + ' days a year clear', 11.5, C.ink));

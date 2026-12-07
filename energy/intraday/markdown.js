@@ -23,7 +23,7 @@ export function toMarkdown(result, p, link = 'https://energy.matthewgarner.me/in
     : `The ${r1(p.fleetGW)} GW × ${r1(p.fleetH)} h fleet charges ${r1(sched.charge.reduce((a, b) => a + b, 0))} GWh (${hoursOf(sched.charge)}) ` +
       `and discharges ${r1(result.dischargedGWh)} GWh (${hoursOf(sched.discharge)}). Margin on the day: £${Math.round(result.achievedMargin)}k ` +
       `on the prices its own trading makes, £${Math.round(result.plannedMargin)}k as planned on the raw shape.`;
-  return `**Intraday** — ${buildDayVerdict(result, p)}\n\n` + (note ? `${note}\n\n` : '') + lines.join('\n') + `\n\n${fleet}\n\n` +
+  return `**Intraday**: ${buildDayVerdict(result, p)}\n\n` + (note ? `${note}\n\n` : '') + lines.join('\n') + `\n\n${fleet}\n\n` +
     `**Assumptions.** ${assumptionLines(p).join(' ')}\n\n` +
     `**Limits.** ${DAY_LIMITATION} The model uses flat bids. It has no unit commitment, no start-up costs, no network constraints and no strategic bidding. ` +
     `Imports are fixed at 3 GW at an assumed neighbour price, must-run is off and the solar bell is a shape, not weather.\n\n` +

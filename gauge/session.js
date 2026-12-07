@@ -157,7 +157,7 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
 
   const counters = model.questions.map((q, i) => {
     const li = document.createElement('li');
-    li.textContent = (i + 1) + '. ' + q.text + ' — ';
+    li.textContent = (i + 1) + '. ' + q.text + ': ';
     const b = document.createElement('b');
     b.textContent = '0';
     li.appendChild(b);

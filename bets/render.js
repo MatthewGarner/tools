@@ -382,7 +382,7 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
     prevBins ? prevBins[prevBins.length - 1][1] : -Infinity);
   const rx = v => x0 + (v - hlo) / (hhi - hlo || 1) * (x1 - x0);
   if(narrow){                                              // stack — the two captions collide on a phone
-    body.push(txt(x0, y + 6, 'INDEPENDENT OUTCOMES — ' + NSIM_TEXT + ' RUNS', 9, c.muted, {weight: 700, tracking: '0.06em'}));
+    body.push(txt(x0, y + 6, 'INDEPENDENT OUTCOMES: ' + NSIM_TEXT + ' RUNS', 9, c.muted, {weight: 700, tracking: '0.06em'}));
     body.push(mc(txt(x0, y + 20, pl + ' BELOW ZERO · MEDIAN ' + p50Text(pf), 9.5,
       lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, tracking: '0.04em'})));
     y += 18;

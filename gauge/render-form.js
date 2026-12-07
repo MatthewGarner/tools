@@ -53,8 +53,8 @@ export function renderForm(model, opts = {}){
         '<input type="range" min="0" max="100" step="1" value="50" data-part="prob" data-touched="0"' +
         ' aria-label="Probability for: ' + esc(q.text) + '">' +
         '<output class="probout">—</output></div>' +
-        '<div class="anchors" aria-hidden="true"><span>5% — very unlikely</span>' +
-        '<span>50% — equal chance</span><span>95% — very likely</span></div></div>';
+        '<div class="anchors" aria-hidden="true"><span>5%: very unlikely</span>' +
+        '<span>50%: equal chance</span><span>95%: very likely</span></div></div>';
     }
     if(q.type === 'chips'){
       const rowsH = q.options.map((opt, j) => {

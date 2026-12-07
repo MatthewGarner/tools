@@ -327,7 +327,7 @@ test('markdown: title, verdict, the six-column table in order, then the rule and
   assert.deepEqual(table.map(l => l.split(' | ')[0]), ['| A\\|b', '| Needs \\*A\\*', '| Later']);
   assert.match(table[0], /£27k \| Yes \(in >99% of runs\) \|$/);
   assert.match(table[2], /No \(in <1% of runs\) \|$/);
-  assert.match(md, /Ranges are 90% intervals · 8,000 runs · fixed seed · one pool of effort; it does not schedule people in parallel · \[live table\]\(https:\/\/x\.test\/rank\/#z:abc\)_$/);
+  assert.match(md, /Ranges are 90% intervals · 8,000 runs · fixed seed · one pool of effort. It does not schedule people in parallel · \[live table\]\(https:\/\/x\.test\/rank\/#z:abc\)_$/);
 });
 
 /* ---------- round 2: R1 headers by word, R2 units in a header ---------- */

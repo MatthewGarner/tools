@@ -74,8 +74,8 @@ test('markdown export: method, axes, verdict, exact placement, zones, fields, an
   assert.match(md, /\*\*X axis:\*\* Evidence \(none → strong\)/);
   assert.match(md, /\*\*Y axis:\*\* Importance \(low → high\)/);
   assert.match(md, /\*\*Verdict:\*\* 1 of 1 assumption is in test first/);
-  assert.match(md, /- \*\*A\*\* — @ 20,80\n  - Zone: test first\n  - Fields: none\n  - Flag: no test designed/);
-  assert.match(md, /- \*\*B\*\* — unplaced\n  - Zone: unplaced/);
+  assert.match(md, /- \*\*A\*\*: @ 20,80\n  - Zone: test first\n  - Fields: none\n  - Flag: no test designed/);
+  assert.match(md, /- \*\*B\*\*: unplaced\n  - Zone: unplaced/);
   assert.match(md, /_Source: local Map source snapshot\._\n$/);
 });
 

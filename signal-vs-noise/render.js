@@ -82,7 +82,7 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
     parts.push(btn(cx + 11 + bw + 6, bt, bw, btnH, 'leave', p, turn, false, c, !on));
     parts.push('</g>');
   }
-  return interactiveSvg(W, HT, c, parts.join(''), 'Signal vs noise — quarter ' + (turn + 1));
+  return interactiveSvg(W, HT, c, parts.join(''), 'Signal vs noise: quarter ' + (turn + 1));
 }
 
 function btn(x, y, w, h, act, person, quarter, on, c, checked = on){
@@ -164,7 +164,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
   }
   if(s.signalPerson != null)
     parts.push(txt(f1(chL + chW), f1(yMap(s.shown[s.signalPerson][s.quarters - 1], chTop, chH, lo, hi) + 15),
-      s.names[s.signalPerson] + ' — the one real decline', 10, c.err, {weight: 700, anchor: 'end'}));
+      s.names[s.signalPerson] + ': the decline is a signal', 10, c.err, {weight: 700, anchor: 'end'}));
   y = chTop + chH + 26;
 
   for(const line of wrap(v.coinFlip + ' investigations used a single point. ' + v.correctHolds +

@@ -1334,9 +1334,9 @@ $('copy').addEventListener('click', async () => {
   ensureFreshEstimate();
   if(!last) return;
   await flushEstimateHash();
-  const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + ' — ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + ' — ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
+  const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + '. ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + '. ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
     (last.p10 > 0 ? ' (spread ×' + ratioStr(last.p90 / last.p10) + ')' : '') +
-    ' — ' + $('formula').value + ' — Input receipts: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => ' — ' + t).join('') + ' — ' + location.href;
+    '. ' + $('formula').value + '. Input receipts: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => '. ' + t).join('') + '. ' + location.href;
   try{
     await navigator.clipboard.writeText(txt);
     $('copy').textContent = 'Copied';

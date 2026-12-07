@@ -119,7 +119,7 @@ export function buildDayVerdictParts(result, p){
   const verb = (Xr - Yr >= 1)
     ? `flattens the day's spread from £${Xr} to £${Yr}`
     : `leaves the day's spread at £${Xr}` +
-      (extremesStay && tradedMove ? ' (the highest and lowest hourly prices stay; the hours that it trades move)' : '');
+      (extremesStay && tradedMove ? ' (the highest and lowest hourly prices stay, and the hours that it trades move)' : '');
   /* Tank, not dropped-GWh: a bare "6.9 GWh" has no denominator; "43% of the tank"
      carries its own scale and is the number the SoC lane draws. From PEAK SoC/cap —
      the lane's own number — so line and ribbon can never disagree. "The day it MADE"
@@ -223,7 +223,7 @@ export function renderDay(result, p, ctx, opts = {}){
   }
 
   // house anatomy: in-plane letterspaced title (both screen + export)
-  parts.push(txt(M.l, 20, isNarrow ? 'INTRADAY PRICE — £/MWh' : 'INTRADAY PRICE — £/MWh across 24 h',
+  parts.push(txt(M.l, 20, isNarrow ? 'INTRADAY PRICE: £/MWh' : 'INTRADAY PRICE: £/MWh across 24 h',
     11.5, colors.muted, {weight: 700, tracking: '.08em'}));
   if(opts.forExport){
     if(typeof ctx.today === 'string')

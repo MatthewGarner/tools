@@ -30,7 +30,7 @@ export function conditionReadings(sim){
     stress: {
       key: 'shared', label: 'Shared-outcome stress', result: stress,
       condition: metadata.condition || metadata.description ||
-        'If realised wins and losses move together; parameter ranges stay independent',
+        'If realised wins and losses move together, parameter ranges stay independent',
       available: !!stress,
     },
   };

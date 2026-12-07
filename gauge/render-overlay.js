@@ -469,8 +469,8 @@ export function renderOverlay(model, stats, ctx, opts = {}){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants); the same headline is
      also mirrored as HTML next to this overlay (session.js/app.js) */
-  const svgLabel = (sample ? 'Sample data, not participant data — ' : '') +
-    displayTitle(model, 'Gauge') + (vv.line ? ' — ' + vv.line : '');
+  const svgLabel = (sample ? 'Sample data, not participant data. ' : '') +
+    displayTitle(model, 'Gauge') + (vv.line ? ': ' + vv.line : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
     '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '" role="img" aria-label="' +
     esc(svgLabel) + '">' +

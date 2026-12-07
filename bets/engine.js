@@ -354,7 +354,7 @@ function comparisonMarkdown(model, comparison){
     '**Scope:** Current allocations versus the selected baseline; prior portfolio values use its Independent baseline.'];
   const bets = model.groups.flatMap(g => g.bets.map(b => ({...b, group:g.name})));
   const additions = bets.filter(bet => comparison.newKeys.has(betKey(bet)));
-  const name = b => mdInline(b.group) + ' — ' + mdInline(b.name);
+  const name = b => mdInline(b.group) + ': ' + mdInline(b.name);
   if(additions.length) out.push('', '**New:** ' + additions.map(name).join('; '));
   const changes = bets.filter(b => comparison.movedFields.has(betKey(b))).map(b => {
     const old = comparison.movedFields.get(betKey(b)), facts = [];

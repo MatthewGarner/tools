@@ -84,7 +84,7 @@ export function markdown(state, href){
   const out = ['# ' + text(state.q || 'Duel'), '',
     '## Result', '', verdict.line, '',
     '## Order', ''];
-  order.forEach((o, pos) => out.push(o.rank + '. ' + text(state.items[o.idx]) + ' — ' +
+  order.forEach((o, pos) => out.push(o.rank + '. ' + text(state.items[o.idx]) + ': ' +
     (settled[pos] === 'settled' ? 'neighbours compared' : 'neighbours not compared') +
     ' (' + (o.score > 0 ? '+' : '') + o.score + ')'));
   if(ls.length){

@@ -107,7 +107,7 @@ function receipt(decision, x, y, width, C, measure, narrow){
   const state = decision.currentState?.sentence || 'Unanswered';
   const question = decision.question || nameOf(decision);
   let svg = '<g data-kind="question-receipt" data-decision-key="' + esc(decision.key) + '"><title>' +
-    esc(`${nameOf(decision)} — ${state}`) + '</title>';
+    esc(`${nameOf(decision)}: ${state}`) + '</title>';
   if(narrow){
     const inner = width - inset * 2;
     const questionLines = wrapped(question, inner, measure, `700 19px ${SERIF}`);
@@ -217,7 +217,7 @@ function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narr
       layout.question.currentState?.kind === 'repair' ? C.urgent : selected ? C.accentInk : C.muted;
     svg += '<g data-kind="parallel-question" data-decision-key="' + esc(layout.question.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(layout.question, selected, ctx) + '><title>' +
-      esc(`${nameOf(layout.question)} — ${layout.question.currentState?.sentence || compactState(layout.question)}`) + '</title>' +
+      esc(`${nameOf(layout.question)}: ${layout.question.currentState?.sentence || compactState(layout.question)}`) + '</title>' +
       rect(qx, qy, cardWidth, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1}) + rect(qx, qy, selected ? 4 : 2, height,
         selected ? C.accent : C.border);
@@ -288,7 +288,7 @@ function renderWorkCard(entry, direction, x, y, width, C, measure){
   const inactive = entry?.[direction]?.itemState === 'not-needed' || entry?.[direction]?.itemState === 'set-aside' || state === 'not-pursuing' || state === 'set-aside';
   let svg = '<g data-kind="question-work-card" data-item-identity="' + esc(String(item.identity)) +
     '" data-outcome="' + direction + '" data-current-state="' + esc(state) + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${branchSentence(entry, direction)}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${branchSentence(entry, direction)}`) + '</title>' +
     rect(x, y, width, layout.height, C.surface, {stroke:inactive ? C.muted : C.border, sw:1,
       dash:inactive ? '4 3' : null}) + rect(x, y, 4, layout.height, inactive ? C.muted : C.accent);
   let ty = y + 17;
@@ -384,7 +384,7 @@ function outcomeSection(impact, direction, x, y, width, C, measure){
       txt(x, ty + 10, 'OTHER QUESTIONS', 8, C.muted, {weight:700, tracking:0.7});
     ty += 23;
     for(const change of changes){
-      const lines = wrapped(`${change.question} — ${change.sentence}`, width - 24, measure, `600 9px ${SANS}`);
+      const lines = wrapped(`${change.question}: ${change.sentence}`, width - 24, measure, `600 9px ${SANS}`);
       const requirement = wrapped(change.requirement || '', width - 24, measure, `700 8px ${SANS}`);
       const height = Math.max(44, 20 + lines.length * 12 + requirement.length * 11);
       svg += rect(x, ty, width, height, wash(C.accent, '07'), {stroke:C.border, sw:1});
@@ -410,7 +410,7 @@ function historyBlock(impact, x, y, width, C, measure){
   let ty = y + 24;
   for(const entry of entries){
     const item = entry.item;
-    const label = `${item.title} — ${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`;
+    const label = `${item.title}: ${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`;
     const lines = wrapped(label, width - 24, measure, `600 10px ${SANS}`);
     const condition = wrapped(conditionCopy(item), width - 24, measure, `700 8px ${SANS}`);
     const height = 25 + lines.length * 13 + condition.length * 11;
@@ -435,7 +435,7 @@ function healthMessages(overview, impact){
   };
   for(const warning of overview.modelHealth || []) add(warning.message || warning);
   for(const entry of impact?.repairEvidence || []) add(entry.item
-    ? `${entry.item.title} — ${entry.evidence?.sentence || 'Logic needs repair'}`
+    ? `${entry.item.title}: ${entry.evidence?.sentence || 'Logic needs repair'}`
     : entry.evidence?.sentence);
   return entries;
 }

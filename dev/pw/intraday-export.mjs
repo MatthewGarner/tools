@@ -159,7 +159,7 @@ for(const theme of ['light', 'dark']){
     await page.waitForFunction(() => /Copied/.test(document.getElementById('copydoc').textContent), null, {timeout: 6000});
     const md = await page.evaluate(() => navigator.clipboard.readText());
     check('intraday markdown: Copy as markdown puts the day on the clipboard (verdict, 24-hour table, fleet total, link)',
-      md.startsWith('**Intraday** — ') && (md.match(/^\| \d\d:00 \|/gm) || []).length === 24 && /discharges [\d.]+ GWh/.test(md) && /\[Open this model\]\(https:\/\/energy\.matthewgarner\.me\/intraday\/#/.test(md));
+      md.startsWith('**Intraday**: ') && (md.match(/^\| \d\d:00 \|/gm) || []).length === 24 && /discharges [\d.]+ GWh/.test(md) && /\[Open this model\]\(https:\/\/energy\.matthewgarner\.me\/intraday\/#/.test(md));
     const svg = (await downloadBytes(page, '#dlsvg')).bytes.toString('utf8');
     check('intraday export: the date is labelled as the export date and the day is named, not dated',
       /Exported \d+ \w{3} \d{4}/.test(svg) && !/Illustrative day · \d/.test(svg) && />Summer weekday · /.test(svg));

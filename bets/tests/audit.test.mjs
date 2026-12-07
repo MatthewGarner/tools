@@ -128,12 +128,12 @@ test('BT-8 concentration: none for one bet, every bet over the line named, "one 
 
 /* ---------- BT-9, BT-10, BT-11, BT-14, BT-15 ---------- */
 test('BT-9 the wide receipt keeps the whole shared-scenario condition', () => {
-  assert.match(board(LANTERN), /If realised wins and losses move together; parameter ranges(?: \|)? stay independent/);
+  assert.match(board(LANTERN), /If realised wins and losses move together, parameter ranges(?: \|)? stay independent/);
 });
 test('BT-10 the narrow quadrant describes the scenario the way the board does', () => {
   const m = parse(LANTERN), t = text(renderQuadrant(m, simulate(m), {...CTX, width: 400}));
   assert.doesNotMatch(t, /Whole portfolio moves together/);
-  assert.match(t, /If realised wins and losses move(?: \|)? together; parameter ranges(?: \|)? stay independent/);
+  assert.match(t, /If realised wins and losses move(?: \|)? together, parameter ranges(?: \|)? stay independent/);
 });
 test('BT-11 no bare "ALL FIGURES" without a unit, on board and quadrant', () => {
   const src = 'title: T\nG\n  A: stake 10, odds 50%, payoff 30\n    kill: k', m = parse(src), s = simulate(m);

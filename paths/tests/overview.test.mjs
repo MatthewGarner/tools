@@ -42,9 +42,9 @@ LATER
   assert.equal(Object.hasOwn(byTitle.Joint, 'parentDecision'), false);
   assert.equal(Object.hasOwn(byTitle.Joint, 'displayEvidence'), false);
   assert.equal(byTitle.Shared.displayState.sentence, 'Moves regardless');
-  assert.equal(byTitle['Pricing yes'].displayState.sentence, 'Waiting — Pricing = yes');
-  assert.equal(byTitle['Pricing no'].displayState.sentence, 'Waiting — Pricing = no');
-  assert.equal(byTitle.Joint.displayState.sentence, 'Waiting — Pricing = yes and Groups = yes');
+  assert.equal(byTitle['Pricing yes'].displayState.sentence, 'Waiting: Pricing = yes');
+  assert.equal(byTitle['Pricing no'].displayState.sentence, 'Waiting: Pricing = no');
+  assert.equal(byTitle.Joint.displayState.sentence, 'Waiting: Pricing = yes and Groups = yes');
   assert.equal(byTitle.Either.displayState.sentence,
     'Can proceed after either Pricing = yes or Groups = yes');
 });
@@ -64,11 +64,11 @@ NOW
   assert.equal(byTitle.Continued.sentence, 'Proceeding after Groups = yes');
   assert.equal(byTitle.Rejected.sentence, 'Not pursuing after Groups = yes');
   assert.equal(byTitle.Historical.kind, 'completed');
-  assert.equal(byTitle.Historical.sentence, 'Completed — conditional on Groups = no');
+  assert.equal(byTitle.Historical.sentence, 'Completed: conditional on Groups = no');
   assert.doesNotMatch(byTitle.Historical.sentence, /before|after/);
   assert.deepEqual(overview.groups.workingToAssumption.map(entry => entry.key), ['pricing']);
   assert.deepEqual(overview.groups.answered.map(entry => entry.key), ['groups']);
-  assert.equal(overview.groups.answered[0].currentState.sentence, 'Answered yes — recorded late');
+  assert.equal(overview.groups.answered[0].currentState.sentence, 'Answered yes. Recorded late');
   assert.deepEqual(overview.attention.map(entry => entry.key), []);
 });
 
@@ -106,9 +106,9 @@ NOW
   const overview = overviewProjection(project(parse(source), '2026-08-11'));
 
   assert.match(overview.groups.dormant.find(entry => entry.key === 'held').currentState.sentence,
-    /^Stored, not active — Not open yet/);
+    /^Stored, not active: Not open yet/);
   assert.match(overview.groups.moot.find(entry => entry.key === 'moot-child').currentState.sentence,
-    /^Stored, not active — No longer applies/);
+    /^Stored, not active: No longer applies/);
   assert.deepEqual(new Set(overview.groups.repair.map(entry => entry.key)),
     new Set(['conflict', 'cycle-a', 'cycle-b', 'incomplete']));
   assert.ok(overview.modelHealth.some(warning => warning.code === 'mixed-condition'));
@@ -154,7 +154,7 @@ NOW
   assert.match(impact.narrative.eitherCanUnlock[0].sentence,
     /either A = yes or Gate = yes can unlock this work/);
   assert.match(impact.narrative.completedHistory[0].sentence,
-    /Historical — completed history; completed — conditional on A = no/);
+    /Historical: completed history. Completed: conditional on A = no/);
   assert.deepEqual(impact.narrative.repairEvidence.map(entry => entry.title).filter(Boolean), ['Broken']);
   const yesWorld = Object.fromEntries(impact.narrative.branches.yes.work.map(entry => [entry.title, entry]));
   const noWorld = Object.fromEntries(impact.narrative.branches.no.work.map(entry => [entry.title, entry]));

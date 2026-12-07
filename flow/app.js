@@ -394,4 +394,4 @@ function flash(id, msg){
   refresh();
 })();
 
-mountRecentSave({getState:liveFlowState,note:'Saves the model settings; animations restart when opened.'});
+mountRecentSave({getState:liveFlowState,note:'Saves the model settings. Animations restart when opened.'});

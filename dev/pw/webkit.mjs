@@ -370,7 +370,7 @@ if(scope.wants("frequency")){
       const image = new Image(); image.onload = () => resolve(true); image.onerror = () => resolve(false);
       image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source || '');
     }), svg);
-    ok(typeof svg === 'string' && svg.includes('50 Hz') && svg.includes('48.8 Hz — load shed') && svg.includes('same grid, no battery'),
+    ok(typeof svg === 'string' && svg.includes('50 Hz') && svg.includes('48.8 Hz: load shed') && svg.includes('same grid, no battery'),
       'frequency (webkit): SVG action carries the live scene labels');
     ok(decoded, 'frequency (webkit): SVG action natively decodes for PNG export');
     ok(errs.length === 0, 'frequency (webkit): export action has no page errors' + (errs.length ? ' — ' + errs[0] : ''));

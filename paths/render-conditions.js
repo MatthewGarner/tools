@@ -152,7 +152,7 @@ function decisionHeaders(overview, x, y, workWidth, decisionWidth, C, measure, s
     const stroke = selected ? C.accent : stateKind === 'repair' || stateKind === 'overdue' ? C.urgent : C.border;
     svg += '<g data-kind="conditions-decision-header" data-decision-key="' + esc(layout.decision.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(layout.decision, selected, ctx) + '><title>' +
-      esc(`${nameOf(layout.decision)} — ${decisionState(layout.decision)} — ${openingCopy(layout.decision)}`) + '</title>' +
+      esc(`${nameOf(layout.decision)}: ${decisionState(layout.decision)}: ${openingCopy(layout.decision)}`) + '</title>' +
       rect(hx, y, decisionWidth, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke, sw:selected ? 2 : 1}) + rect(hx, y, 4, height, stroke);
     let ty = y + 21;
@@ -237,7 +237,7 @@ function renderWorkRow(item, x, y, workWidth, decisionWidth, decisions, C, measu
   const stateKind = item.displayState?.kind;
   let svg = '<g data-kind="conditions-work-row" data-identity="' + item.identity +
     '" data-condition="' + layout.condition.kind + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${layout.condition.formula}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${layout.condition.formula}`) + '</title>' +
     rect(x, y, width, layout.height, bg) + line(x, y, x + width, y, C.border, 1);
   let ty = y + 18;
   svg += txt(x + 14, ty, stateLabel(item), 8,
@@ -344,7 +344,7 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
     const stateKind = decision.currentState?.kind;
     svg += '<g data-kind="conditions-narrow-decision" data-decision-key="' + esc(decision.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(decision, selected, ctx) + '><title>' +
-      esc(`${nameOf(decision)} — ${decisionState(decision)} — ${openingCopy(decision)}`) + '</title>' +
+      esc(`${nameOf(decision)}: ${decisionState(decision)}: ${openingCopy(decision)}`) + '</title>' +
       rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1});
     let ty = y + 19;

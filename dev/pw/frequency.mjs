@@ -66,13 +66,13 @@ async function downloadSvg(page){
     });
     await page.evaluate(() => { window.__frequencyPaint = {paints: 0, frames: [], labels: []}; });
     await page.locator('#tripbtn').click();
-    await page.waitForFunction(() => window.__frequencyPaint.labels.includes('48.8 Hz — load shed'));
+    await page.waitForFunction(() => window.__frequencyPaint.labels.includes('48.8 Hz: load shed'));
     const initial = await page.locator('#trace').evaluate(canvas => canvas.toDataURL());
     const first = await page.evaluate(() => window.__frequencyPaint);
     check('frequency live: initial frame paints static nominal and load-shed teaching labels',
-      first.paints > 0 && first.labels.includes('50 Hz') && first.labels.includes('48.8 Hz — load shed'));
+      first.paints > 0 && first.labels.includes('50 Hz') && first.labels.includes('48.8 Hz: load shed'));
     check('frequency live: initial frame withholds the progressive nadir marker',
-      !first.frames.find(frame => frame.includes('48.8 Hz — load shed'))?.some(label => label.startsWith('nadir ')));
+      !first.frames.find(frame => frame.includes('48.8 Hz: load shed'))?.some(label => label.startsWith('nadir ')));
 
     await page.waitForFunction(() => window.__frequencyPaint.paints >= 20);
     const middle = await page.locator('#trace').evaluate(canvas => canvas.toDataURL());
@@ -90,7 +90,7 @@ async function downloadSvg(page){
     const exportFile = await downloadSvg(page);
     const exportState = await page.evaluate(svg => ({
       parseError: new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') !== null,
-      labels: ['50 Hz', '49.2 Hz — FRCR limit', '48.8 Hz — load shed', 'same grid, no battery'].every(label => svg.includes(label)),
+      labels: ['50 Hz', '49.2 Hz: FRCR limit', '48.8 Hz: load shed', 'same grid, no battery'].every(label => svg.includes(label)),
       tiles: [...document.querySelectorAll('#t-rocof, #t-nadir, #t-shed')].map(el => el.textContent.trim()),
     }), exportFile.svg);
     check('frequency export: SVG download names the trace artefact', exportFile.name === 'frequency-inertia.svg');

@@ -66,7 +66,7 @@ test('TR-7: a head-to-head share of 45% to 55% between the top two is too close 
   }
   for(const share of [0.4499, 0.5501, 0.9]){
     const {m, r} = results(share);
-    assert.match(treeVerdictParts(m, r).line, /^Choose A — expected value £100/, String(share));
+    assert.match(treeVerdictParts(m, r).line, /^Choose A: expected value £100/, String(share));
   }
 });
 
@@ -87,7 +87,7 @@ test('TR-7: an authored verdict still wins, and a real near-tie reads as one wit
   assert.equal(treeVerdictParts(m, r).line, 'We go with the range');
   const tie = parse('R\n  Ranged: 100k to 200k\n  Fixed: 144451'), tr = evaluate(tie);
   const v = treeVerdictParts(tie, tr).line;
-  assert.match(v, /^(Ranged and Fixed|Fixed and Ranged) are too close to call — expected value £/);
+  assert.match(v, /^(Ranged and Fixed|Fixed and Ranged) are too close to call: expected value £/);
   assert.match(texts(render(tie, tr, {...CTX, intent: 'native'})), /too close to call/);
 });
 
@@ -127,7 +127,7 @@ test('outcomes with no values at all get no recommendation and no tie: there is 
     assert.doesNotMatch(texts(render(m, r, {...CTX, intent: 'native'})), /too close to call|Choose /, src);
   }
   const one = parse('Build or buy\n  Build in house: 40k\n  Buy a licence'), or = evaluate(one);
-  assert.match(treeVerdictParts(one, or).line, /^Choose Build in house — expected value £40k/, 'one valued outcome is enough to compare');
+  assert.match(treeVerdictParts(one, or).line, /^Choose Build in house: expected value £40k/, 'one valued outcome is enough to compare');
   const zero = parse('Build or buy\n  Build in house: 0\n  Buy a licence: 0'), zr = evaluate(zero);
   assert.doesNotMatch(treeVerdictParts(zero, zr).line, /No values yet/, 'a typed 0 is a value');
   const own = parse('verdict: Still gathering quotes\nBuild or buy\n  Build in house\n  Buy a licence');

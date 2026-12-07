@@ -187,7 +187,7 @@ function resetProjectionChoice(){
 }
 
 function answerName(key){ return displayName(model?.decisionByName?.[key] || key); }
-function answerLabel(key, direction){ return `${answerName(key)} — ${direction === 'yes' ? 'Yes' : 'No'}`; }
+function answerLabel(key, direction){ return `${answerName(key)}: ${direction === 'yes' ? 'Yes' : 'No'}`; }
 
 function projectionChoices(){
   const planRefs = new Map();
@@ -259,7 +259,7 @@ function renderProjectionPanel(){
     const copy = node('span', 'projection-choice-copy');
     copy.appendChild(node('span', 'projection-choice-reference', choice.reference));
     copy.appendChild(node('span', 'projection-choice-line', choice.label));
-    copy.appendChild(node('span', 'projection-choice-state', choice.inspected.ok ? 'Ready to confirm' : `Unavailable — ${choice.inspected.reason}`));
+    copy.appendChild(node('span', 'projection-choice-state', choice.inspected.ok ? 'Ready to confirm' : `Unavailable: ${choice.inspected.reason}`));
     label.appendChild(copy); choicesHost.appendChild(label);
   }
   choicesHost.appendChild(node('p', 'projection-scope', 'Select one ready outcome. Only decisions that affect delivery show here. Other questions stay in Paths.'));
@@ -494,8 +494,8 @@ function appendImpactSection(host, label, entries, empty = ''){
 
 function appendAgendaOutcome(host, direction, outcome){
   const entries = [
-    ...(outcome?.work || []).map(entry => ({sentence:`${entry.title} — ${entry.effect}`})),
-    ...(outcome?.decisions || []).map(entry => ({sentence:`${entry.question} — ${entry.effect}`})),
+    ...(outcome?.work || []).map(entry => ({sentence:`${entry.title}: ${entry.effect}`})),
+    ...(outcome?.decisions || []).map(entry => ({sentence:`${entry.question}: ${entry.effect}`})),
   ];
   appendImpactSection(host, `If ${direction}, the plan changes`, entries,
     `No plan or later changes if ${direction}.`);

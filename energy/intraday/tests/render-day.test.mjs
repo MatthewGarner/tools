@@ -370,7 +370,7 @@ test('renderDay: narrow mode thins the hour axis and shortens the strip caption'
 
 test('renderDay: the in-plane letterspaced title rides on screen too (B1)', () => {
   const svg = renderDay(runDay(DAY_DEFAULTS), DAY_DEFAULTS, ctx);
-  assert.match(svg, /letter-spacing="\.08em"[^>]*>INTRADAY PRICE — £\/MWh across 24 h<\/text>/);
+  assert.match(svg, /letter-spacing="\.08em"[^>]*>INTRADAY PRICE: £\/MWh across 24 h<\/text>/);
 });
 
 test('renderDay: forExport adds the page bg + chart card, a date (only with ctx.today) and a metrics line (B1)', () => {

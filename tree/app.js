@@ -334,7 +334,7 @@ function paintSlider(ext, value){
   exploreRange.step = isProb ? 0.001 : Math.max((ext.hi - ext.lo) / 500, 0.01);
   exploreRange.value = value;
   const noun = isProb ? 'odds' : 'payoff';
-  exploreLabel.textContent = focus.label + ' — ' + noun;
+  exploreLabel.textContent = focus.label + ': ' + noun;
   exploreRange.setAttribute('aria-label', focus.label + ' ' + noun);
   exploreRange.setAttribute('aria-valuetext', formatValueText(focus.kind, value));
   drawBand(ext);

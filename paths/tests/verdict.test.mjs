@@ -24,7 +24,7 @@ test('overdue is first and describes only followers of its real assumption evide
   const result = verdictFor(`${decision('g', '\n  assume: yes 2026-12-08', '2026-12-08')}\n${decision('h', '\n  assume: no 2026-12-10', '2026-12-10')}\nNOW\n  Core: First [if g]\n  Core: Second [if g]\n  Core: Third [if g]\n  Core: Other assumption [unless h]`, '2026-12-15');
 
   assert.deepEqual(result, {
-    line:'The g answer is 7 days overdue; 3 items are following an assumed yes.',
+    line:'The g answer is 7 days overdue. 3 items are following an assumed yes.',
     fig:'7 days overdue',
   });
   assertDisplay(result);

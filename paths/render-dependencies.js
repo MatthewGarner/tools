@@ -133,7 +133,7 @@ function renderSpine(layouts, x, y, width, C, measure, selectedKey, ctx){
     svg += '<g data-kind="decision-node" data-decision-key="' + esc(decision.key) +
       '" data-emphasis="' + (selected ? 'selected' : affected ? 'affected' : dimmed ? 'unrelated' : 'normal') + '" opacity="' +
       (dimmed ? '0.35' : '1') + '"' + decisionAttrs(decision, selected, ctx) + '><title>' +
-      esc(`${nameOf(decision)} — ${decision.currentState?.sentence || state}`) + '</title>' +
+      esc(`${nameOf(decision)}: ${decision.currentState?.sentence || state}`) + '</title>' +
       rect(layout.x, layout.y, layout.width, layout.height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke, sw:selected ? 2 : 1}) + rect(layout.x, layout.y, 4, layout.height, stroke);
     titleLines.forEach((value, index) => {
@@ -220,7 +220,7 @@ function renderCard(item, x, y, width, C, measure, selectedKey, narrow = false, 
   const dash = item.displayState?.kind === 'not-pursuing' || item.displayState?.kind === 'set-aside' ? '4 3' : null;
   let svg = '<g data-kind="dependency-item" data-identity="' + item.identity + '" data-condition="' +
     layout.condition.kind + '" data-emphasis="' + relation + '" opacity="' + opacity + '"><title>' +
-    esc(`${item.title || 'Untitled item'} — ${layout.condition.label}`) + '</title>' +
+    esc(`${item.title || 'Untitled item'}: ${layout.condition.label}`) + '</title>' +
     rect(x, y, width, layout.height, C.surface, {stroke, sw:relation === 'selected' ? 2 : 1, dash});
   let ty = y + 16;
   for(const value of layout.conditionLines){
@@ -487,7 +487,7 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
     svg += '<g data-kind="narrow-decision-node" data-decision-key="' + esc(decision.key) +
       '" data-emphasis="' + (selected ? 'selected' : affected ? 'affected' : selectedKey ? 'unrelated' : 'normal') + '" opacity="' +
       (selectedKey && !selected && !affected ? '.4' : '1') + '"' + decisionAttrs(decision, selected, ctx) + '><title>' +
-      esc(`${nameOf(decision)} — ${decision.currentState?.sentence || decisionStateLabel(decision)}`) + '</title>' +
+      esc(`${nameOf(decision)}: ${decision.currentState?.sentence || decisionStateLabel(decision)}`) + '</title>' +
       rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1});
     nameLines.forEach((value, index) => { svg += txt(x + 12, y + 20 + index * 14, value, 11, C.ink, {weight:700}); });

@@ -336,7 +336,7 @@ export function verdict(band, out){
       ? 'In year 1 the warranty limits the cycles, not the wear, in ' + tenRuns(w) + '.'
       : 'In year 1 the wear cost sets the threshold, not the warranty, in ' + tenRuns(e) + '.';
     return 'A cycle is worth ' + fmtPrice(t.p50) + ' after efficiency losses (P10 ' + fmtPrice(t.p10) +
-      ' – P90 ' + fmtPrice(t.p90) + '). Dispatch only when the day’s spread clears about ' + bar + '. ' + days + ' clear this. ' + binder;
+      ' to P90 ' + fmtPrice(t.p90) + '). Dispatch only when the day’s spread clears about ' + bar + '. ' + days + ' clear this. ' + binder;
   }
   if(band === 'second'){
     if(!out.second) return null;

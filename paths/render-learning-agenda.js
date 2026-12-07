@@ -49,7 +49,7 @@ function dossierHead(agenda, selected){
     `Enough to decide: ${stopless(selected.evidenceStandard || 'not written')}. ` +
     `If yes: ${stopless(selected.outcomes?.yes?.summary || 'No plan or later changes for this outcome')}. ` +
     `If no: ${stopless(selected.outcomes?.no?.summary || 'No plan or later changes for this outcome')}.`;
-  return `<title id="paths-agenda-name">${esc(`${agenda.title || UNTITLED} — Learning agenda`)}</title>` +
+  return `<title id="paths-agenda-name">${esc(`${agenda.title || UNTITLED}: Learning agenda`)}</title>` +
     `<desc id="paths-agenda-description">${esc(`${verdict ? `Verdict: ${verdict.replace(/[.!?]+$/, '')}. ` : ''}${counts}. ${RESULT_BASIS}${selection}`)}</desc>`;
 }
 
@@ -310,7 +310,7 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
   let svg = `<g data-kind="agenda-entry" data-detail="compact-register" data-group="${group}" ` +
     `data-decision-key="${esc(entry.key)}" data-current-state="${esc(entry.currentState?.kind || 'unknown')}" ` +
     `data-selected="${selected}"${interactive ? dossierAttrs(entry, selected) : ''}>` +
-    `<title>${esc(`${entry.question || nameOf(entry)} — ${entry.currentState?.sentence || 'State unavailable'}`)}</title>` +
+    `<title>${esc(`${entry.question || nameOf(entry)}: ${entry.currentState?.sentence || 'State unavailable'}`)}</title>` +
     rect(x, y, width, L.height, C.surface, {stroke:C.border, sw:1});
   if(narrow){
     let cursor = y + L.inset;

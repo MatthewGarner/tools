@@ -187,8 +187,8 @@ export function renderDice(game, ctx){
   const C = ctx.colors, s = [], n = game.stations;
   let y = PAD + 20;
   const average = game.delivered / game.days;
-  const head = 'Every station averages about <tspan font-weight="700">' + game.averageRoll + '</tspan> units/day; the system delivered <tspan font-weight="700">' + f1(average) + '</tspan>.';
-  const plain = 'Every station averages about ' + game.averageRoll + ' units/day; the system delivered ' + f1(average) + '.';
+  const head = 'Every station averages about <tspan font-weight="700">' + game.averageRoll + '</tspan> units/day. The system delivered <tspan font-weight="700">' + f1(average) + '</tspan>.';
+  const plain = 'Every station averages about ' + game.averageRoll + ' units/day. The system delivered ' + f1(average) + '.';
   s.push(txt(PAD, y, 'DEPENDENT DICE', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
   s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>'); y += 24;
   const sub = game.finalWip ? game.finalWip + ' items wait between steps after ' + game.days + ' days.' : 'In this short run, every buffer cleared. Roll again to see the variation.';

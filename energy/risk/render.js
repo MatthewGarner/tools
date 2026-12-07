@@ -247,7 +247,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
     const vy = ay + AXIS + 8;
     parts.push('<rect x=\'48\' y=\'' + (vy + 12) + '\' width=\'4\' height=\'' + (vLines.length * 24 + 8) +
       '\' fill=\'' + accent + '\'/>');
-    parts.push(txt(66, vy + 4, vAuthored ? 'TRADE' : 'TRADE — ' + rows[fi].label.toUpperCase(),
+    parts.push(txt(66, vy + 4, vAuthored ? 'TRADE' : 'TRADE: ' + rows[fi].label.toUpperCase(),
       11.5, C.muted, {weight: 700, tracking: '.08em'}));
     vLines.forEach((l, k) => parts.push(txt(66, vy + 32 + k * 24, l, 16, C.ink)));
   }

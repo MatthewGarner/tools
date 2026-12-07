@@ -11,8 +11,8 @@ test('worlds enumerate both assumption arms, assumed arm first, with mechanical 
   assert.equal(result.worlds.enumerableCount, 1);
   assert.equal(result.worlds.possibleCount, 2);
   assert.equal(result.worlds.plans[0].assignments[0].answers.groups, 'no');
-  assert.equal(result.worlds.plans[0].labels[0], 'Groups — Assumed no');
-  assert.equal(result.worlds.plans[1].labels[0], 'Groups — If yes');
+  assert.equal(result.worlds.plans[0].labels[0], 'Groups: Assumed no');
+  assert.equal(result.worlds.plans[1].labels[0], 'Groups: If yes');
 });
 
 test('dormant decisions are recursively counted and non-open assignment labels say Not open yet', () => {
@@ -20,7 +20,7 @@ test('dormant decisions are recursively counted and non-open assignment labels s
   const result = enumeratePlans(model, '2026-02-02');
   assert.equal(result.worlds.enumerableCount, 2);
   assert.equal(result.worlds.possibleCount, 4);
-  assert.ok(result.worlds.plans.some(plan => plan.assignments.some(a => a.labels.includes('Pricing — Not open yet'))));
+  assert.ok(result.worlds.plans.some(plan => plan.assignments.some(a => a.labels.includes('Pricing: Not open yet'))));
 });
 
 test('context headers follow matrix ancestry, keep a relevant held child and omit settled unused decisions', () => {
@@ -34,11 +34,11 @@ NOW
   const result = enumeratePlans(parse(doc), '2026-02-02');
   assert.equal(result.worlds.possibleCount, 2, 'only the unanswered ancestor a is enumerated');
   const contexts = result.worlds.plans.flatMap(plan => plan.assignments.map(assignment => assignment.contextLabels));
-  assert.ok(contexts.every(labels => labels.length === 2 && labels.some(label => label.startsWith('A —')) &&
-    labels.some(label => label.startsWith('B —'))), 'only the relevant child and its ancestor are shown');
+  assert.ok(contexts.every(labels => labels.length === 2 && labels.some(label => label.startsWith('A:')) &&
+    labels.some(label => label.startsWith('B:'))), 'only the relevant child and its ancestor are shown');
   assert.ok(contexts.every(labels => labels.every(label => !label.startsWith('Unused'))));
-  assert.ok(contexts.some(labels => labels.includes('A — If yes') && labels.includes('B — Answer: yes')));
-  assert.ok(contexts.some(labels => labels.includes('A — If no') && labels.includes('B — Not open yet')),
+  assert.ok(contexts.some(labels => labels.includes('A: If yes') && labels.includes('B: Answer: yes')));
+  assert.ok(contexts.some(labels => labels.includes('A: If no') && labels.includes('B: Not open yet')),
     'the relevant held child remains visible but unreached');
 });
 

@@ -557,7 +557,7 @@ export function markdownSummary(model, stats, delphi){
     const dv = model.verdict == null ? delphiVerdict(delphi) : '';
     if(dv) out.push('**' + dv + '**', '');
     delphi.forEach((d, i) => {
-      out.push('- **' + (i + 1) + '. ' + mdLiteral(d.question.text) + '** — ' + mdLiteral(d.headline) +
+      out.push('- **' + (i + 1) + '. ' + mdLiteral(d.question.text) + '**: ' + mdLiteral(d.headline) +
         (d.n2 < d.n ? ' (' + (d.n - d.n2) + ' of ' + d.n + ' carried forward from round 1)' : ''));
     });
     out.push('');

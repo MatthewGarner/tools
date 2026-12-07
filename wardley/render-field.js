@@ -378,7 +378,7 @@ function renderPresentation(model, ctx, opts){
 function ledgerRow(node, relations, c, measure, W, pad, y, opts){
   const inner=W-pad*2,key=norm(node.name),need=(relations.needs.get(key)||[]).map(relations.label),by=(relations.neededBy.get(key)||[]).map(relations.label),from=relations.ancestors(key);
   const title=lines(node.name,'650 16px '+SANS,inner-70,measure),facts=node.anchor?['USER NEED']:[stageText(node),need.length?'NEEDS · '+need.join(' · '):'NEEDS · —',by.length?'NEEDED BY · '+by.join(' · '):'NEEDED BY · —',from.length?'FROM · '+from.join(' · '):'FROM · —'];
-  if(node.ghost)facts.unshift('UNPLACED — TAP RULER TO PLACE');
+  if(node.ghost)facts.unshift('UNPLACED: TAP RULER TO PLACE');
   const factLines=facts.flatMap(f=>lines(f,'11px '+SANS,inner-28,measure)),h=30+title.length*19+factLines.length*16+(node.anchor?4:32)+18;
   const row=['<g data-strategic-row="'+node.srcLine+'"'+(!node.anchor&&opts.edit?' data-drag="evo" data-strip="" data-name="'+esc(node.name)+'" data-line="'+node.srcLine+'"':'')+' aria-label="'+esc(node.name+'. '+facts.join('. '))+'">','<rect x="'+pad+'" y="'+y+'" width="'+inner+'" height="'+h+'" fill="'+c.bg+'" stroke="'+(node.ghost?c.muted:c.border)+'" stroke-width="1"'+(node.ghost?' stroke-dasharray="4 3"':'')+'/>'];
   const titleKind=node.anchor?'anchor':'name',titleHitH=Math.max(44,title.length*19+12),titleHitW=Math.max(44,inner-68);
@@ -416,7 +416,7 @@ export function toMarkdown(model, layout, href, compare = null){
   for(const anchor of model.anchors) out.push('- **'+markdownInline(anchor.name)+'**');
   out.push('','## Components','');
   for(const node of [...layout.nodes].filter(node=>!node.anchor).sort(sourceOrder))
-    out.push('- **'+markdownInline(node.name)+'** — '+stageText(node));
+    out.push('- **'+markdownInline(node.name)+'**: '+stageText(node));
 
   const relations=relationIndex(model);
   out.push('','## Dependencies','');

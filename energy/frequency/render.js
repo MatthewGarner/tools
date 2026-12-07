@@ -111,7 +111,7 @@ export function assumptionLines(p){
   ];
 }
 export function toMarkdown(result, p, link = 'https://energy.matthewgarner.me/frequency/'){
-  return `**Frequency & inertia** — ${verdict(result, p)}\n\n` +
+  return `**Frequency & inertia**: ${verdict(result, p)}\n\n` +
     `RoCoF ${fmtHz(result.rocof)} Hz/s · nadir ${fmtHz(result.nadir.f)} Hz ` +
     `· settles at ${fmtHz(result.settle)} Hz\n\n` + assumptionLines(p).join('\n\n') + `\n\nThe model is illustrative and has one area. It has no network constraints.\n\n[Open this model](${link})`;
 }

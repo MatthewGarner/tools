@@ -290,7 +290,7 @@ for(const ex of EXAMPLES){
   const lan = parse(EXAMPLES[0].src), ls = simulate(lan), wide = board(lan, ls);
   check('W5 the wide board\'s shared-stress receipt prints its whole condition, not a dangling "parameter ranges"', /stay independent/.test(wide), `wide receipt reads "${(/If realised[^|]+/.exec(wide) || [''])[0].trim()}" (copyLines.slice(0, 1) keeps one line)`);
   const nq = svgText(renderQuadrant(lan, ls, {...ctxN, width: 400}));
-  check('W6 the narrow quadrant\'s shared-stress caption does not overstate the scenario ("Whole portfolio moves together" while stakes, odds and payoffs stay independent)', !/Whole portfolio moves together/.test(nq), '"Whole portfolio moves together" vs board "If realised wins and losses move together; parameter ranges stay independent"');
+  check('W6 the narrow quadrant\'s shared-stress caption does not overstate the scenario ("Whole portfolio moves together" while stakes, odds and payoffs stay independent)', !/Whole portfolio moves together/.test(nq), '"Whole portfolio moves together" vs board "If realised wins and losses move together, parameter ranges stay independent"');
   const nounit = parse('title: T\nG\n  A: stake 10, odds 50%, payoff 30\n    kill: k');
   const nut = board(nounit, simulate(nounit));
   check('W7 with no unit the footer does not print a bare "ALL FIGURES"', !/ALL FIGURES\s*$/.test(nut), `footer ends "${nut.slice(-20)}"`);

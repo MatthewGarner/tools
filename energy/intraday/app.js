@@ -207,7 +207,7 @@ async function boot(){
     /* Read-only callout: focus the named container for AT, but leave Tab free
        to continue through the page because this is not a modal dialog. */
     pop.setAttribute('role', 'group');
-    pop.setAttribute('aria-label', title.textContent + ' — ' + math.textContent);
+    pop.setAttribute('aria-label', title.textContent + ': ' + math.textContent);
     document.body.appendChild(pop);
     const pos = calloutPosition(rect, pop.getBoundingClientRect(), {width: innerWidth, height: innerHeight});
     pop.style.left = pos.x + 'px';

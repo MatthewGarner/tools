@@ -245,7 +245,7 @@ function decisionTargetAttrs(decision, state, ctx){
   return ' data-select-decision="" data-decision-key="' + esc(decision.key) +
     '" data-line="' + decision.srcLine + '" data-selected="' + selected +
     '" aria-expanded="' + selected + '" aria-controls="decision-inspector"' +
-    btnAttrs('Inspect question ' + decisionName(decision) + ' — ' + state);
+    btnAttrs('Inspect question ' + decisionName(decision) + ': ' + state);
 }
 
 function decisionMap(projection){

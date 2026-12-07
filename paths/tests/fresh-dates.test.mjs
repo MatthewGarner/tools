@@ -31,7 +31,7 @@ test('P10: the Lantern example shows the state it was written to show on any day
     return verdict(project(model, today)).line;
   });
   assert.equal(new Set(lines).size, 1, lines.join('\n'));
-  assert.equal(lines[0], 'The pricing answer is 9 days overdue; 1 item is following an assumed no.');
+  assert.equal(lines[0], 'The pricing answer is 9 days overdue. 1 item is following an assumed no.');
   assert.equal(shiftDates(LANTERN, '2026-08-10', '2026-08-10'), LANTERN, 'on its authoring day it is byte-identical');
 });
 

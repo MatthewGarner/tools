@@ -71,7 +71,7 @@ test('I5: Intraday has a Markdown export with the verdict, hourly table, fleet h
   assert.equal(typeof MD.toMarkdown, 'function');
   const p = {...DAY_DEFAULTS, fleetGW: 6}, r = runDay(p);
   const md = MD.toMarkdown(r, p, 'https://energy.example/intraday/#abc');
-  assert.ok(md.startsWith('**Intraday** — ' + buildDayVerdict(r, p)), 'verdict first');
+  assert.ok(md.startsWith('**Intraday**: ' + buildDayVerdict(r, p)), 'verdict first');
   assert.match(md, /\| Hour \| Raw price \(£\/MWh\) \| Price with fleet \(£\/MWh\) \| Set by \(with fleet\) \| Fleet \(GW\) \|/);
   assert.equal((md.match(/^\| \d\d:00 \|/gm) || []).length, 24, 'one row per hour');
   assert.match(md, /^\| 18:00 \| 80 \| \d+ \| \w[^|]* \| (?:discharge \d|charge \d|)/m);
@@ -105,7 +105,7 @@ test('I6: "leaves the spread at" says why the figure does not move, and only whe
     const max = a => Math.round(Math.max(...a)), min = a => Math.round(Math.min(...a));
     const extremesStay = max(r.flat.prices) === max(r.raw.prices) && min(r.flat.prices) === min(r.raw.prices);
     const moved = r.flat.hours.some((x, h) => (r.sched.charge[h] > 0.01 || r.sched.discharge[h] > 0.01) && Math.abs(r.flat.prices[h] - r.raw.prices[h]) >= 0.5);
-    if(extremesStay && moved){ said++; assert.match(v, /leaves the day's spread at £\d+ \(the highest and lowest hourly prices stay; the hours that it trades move\)\./, v); }
+    if(extremesStay && moved){ said++; assert.match(v, /leaves the day's spread at £\d+ \(the highest and lowest hourly prices stay, and the hours that it trades move\)\./, v); }
     else assert.doesNotMatch(v, /do not move; the hours/, v);
   }
   assert.ok(said >= 3, 'the clause is exercised: ' + said);
@@ -128,7 +128,7 @@ test('R2-F2: one fuel at both ends is one clause; plant names are capitalised as
   // the Markdown headline is the same function: a real day where gas sets both ends
   const real = runDay({...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0});
   const md = MD.toMarkdown(real, {...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0}, 'x');
-  assert.ok(md.startsWith('**Intraday** — ' + RD.buildDayVerdict(real, {...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0})));
+  assert.ok(md.startsWith('**Intraday**: ' + RD.buildDayVerdict(real, {...DAY_DEFAULTS, fleetGW: 0, trough: 36, peak: 37, solarPeak: 0})));
   assert.match(md.split('\n')[0], /sets both ends of the day|Gas sets the/);
   assert.doesNotMatch(md.split('\n')[0], /, gas |gas sets/, 'no lower-case gas in the headline');
 });
@@ -137,7 +137,7 @@ test('R2-F3: the Markdown carries the preset note on its own line after the head
   const note = PRESETS.gasSpike.label + " changes nothing on this day: gas sets no hour's price.";
   const r = runDay(DAY_DEFAULTS), md = MD.toMarkdown(r, DAY_DEFAULTS, 'x', note);
   const lines = md.split('\n');
-  assert.ok(lines[0].startsWith('**Intraday** — '));
+  assert.ok(lines[0].startsWith('**Intraday**: '));
   assert.equal(lines[1], '');
   assert.equal(lines[2], note);
   assert.equal(lines[3], '');

@@ -97,14 +97,14 @@ export function verdict(projection){
     const following = direction ? items.filter(item => followsAssumption(item, overdue)).length : 0;
     const setAside = direction ? items.filter(item => setAsideByAssumption(item, overdue)).length : 0;
     const plural = (n, one, many) => n === 1 ? one : many;
-    let clause = '';
-    if(following && setAside) clause = `; ${following} ${plural(following, 'item is', 'items are')} following an assumed ${direction}; ` +
-      `${setAside} ${plural(setAside, 'is', 'are')} set aside by it`;
-    else if(following) clause = `; ${following} ${plural(following, 'item is', 'items are')} following an assumed ${direction}`;
-    else if(setAside) clause = `; ${setAside} ${plural(setAside, 'item is', 'items are')} set aside by an assumed ${direction}`;
-    else if(overdue.assumption && !overdue.assumption.inForce && overdue.assumption.date)
-      clause = `; assumed ${overdue.assumption.direction} from ${dueLabel(overdue.assumption.date)}`;
-    return {line:`The ${decisionName(overdue)} answer is ${fig}${clause}.`, fig};
+    const clauses = [];
+    if(following) clauses.push(`${following} ${plural(following, 'item is', 'items are')} following an assumed ${direction}.`);
+    if(following && setAside) clauses.push(`${setAside} ${plural(setAside, 'is', 'are')} set aside by that assumption.`);
+    else if(setAside) clauses.push(`${setAside} ${plural(setAside, 'item is', 'items are')} set aside by an assumed ${direction}.`);
+    if(!following && !setAside && overdue.assumption && !overdue.assumption.inForce && overdue.assumption.date)
+      clauses.push(`The tool assumes ${overdue.assumption.direction} from ${dueLabel(overdue.assumption.date)}.`);
+    const clause = clauses.length ? ' ' + clauses.join(' ') : '';
+    return {line:`The ${decisionName(overdue)} answer is ${fig}.${clause}`, fig};
   }
 
   /* only a question that is still open and active can be "unanswerable as written": an answered
@@ -155,7 +155,7 @@ export function verdict(projection){
   const parts = [`${fig} items ${included === 1 ? 'is' : 'are'} in every plan`];
   if(notNeeded) parts.push(`${notNeeded} ${notNeeded === 1 ? 'is' : 'are'} not needed`);
   if(unsettled) parts.push(`${unsettled} ${unsettled === 1 ? 'is' : 'are'} not settled yet`);
-  return {line: parts.join('; ') + '.', fig};
+  return {line: parts.join('. ') + '.', fig};
 }
 
 export default verdict;

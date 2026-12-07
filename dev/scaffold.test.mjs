@@ -42,7 +42,7 @@ test('no tools-origin page has a kicker slot or a paintKicker call, except the C
     const html = read(dir + '/index.html');
     if(dir==='timeline')assert.match(html, /data-visual-family="observatory"/);
     if(BINDERS.includes(dir)){
-      assert.match(html, /<p class="kicker" id="kicker"><span class="num">Binder<\/span> — /, dir + ': the binder keeps its kicker');
+      assert.match(html, /<p class="kicker" id="kicker"><span class="num">Binder<\/span>: /, dir + ': the binder keeps its kicker');
       assert.match(read(dir+'/index.html'),/data-visual-family="chapter-review"/);
       assert.match(read(dir+'/render.js'),/m\.decision\|\|m\.unresolved/);
       continue;

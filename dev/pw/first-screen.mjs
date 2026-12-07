@@ -292,7 +292,7 @@ for(const [dir] of PAGES){
       ok(stray === 0, `${where}: one verb each — ${stray ? stray + ' stray model-link, recent-save, #copylink or "Save on this device" control(s) on the page' : 'no stray share or save controls outside File and Share'}`);
       if(BINDER_DIRS.includes(dir)){
         if(vp === 'phone') ok(m.kickerOver <= 0, `${where}: the whole kicker fits on one line${m.kickerOver > 0 ? ' — ' + m.kickerOver + 'px wider than its box (' + m.kickerText + ')' : ''}`);
-        if(vp === 'phone') ok(/^Binder — \S/.test(m.kickerText ?? ''), `${where}: the binder kicker still reads "Binder — …" to assistive tech (${JSON.stringify((m.kickerText ?? '').slice(0, 28))})`);
+        if(vp === 'phone') ok(/^Binder: \S/.test(m.kickerText ?? ''), `${where}: the binder kicker still reads "Binder: …" to assistive tech (${JSON.stringify((m.kickerText ?? '').slice(0, 28))})`);
       } else ok(m.kickerText === null, `${where}: the header has no kicker line above the title${m.kickerText === null ? '' : ' (found ' + JSON.stringify(m.kickerText.slice(0, 28)) + ')'}`);
       if(vp === 'phone') ok(m.h1Over <= 0, `${where}: the h1 is not cut off${m.h1Over > 0 ? ' — ' + m.h1Over + 'px wider than its box' : ''}`);
       const title = titleProblems(entry, m);

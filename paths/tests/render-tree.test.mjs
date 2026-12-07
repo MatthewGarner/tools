@@ -50,14 +50,14 @@ test('interactive wide questions are named keyboard buttons carrying stable pars
   const svg = renderInteractiveDoc(decisionBlock('groups') +
     'LATER\n  Growth: Club challenges [if groups]', {selectedKey:'groups'});
   assert.match(svg, /role="group" aria-labelledby="paths-tree-name paths-tree-description"/);
-  assert.match(svg, /data-kind="question" data-select-decision="" data-decision-key="groups" data-line="0" data-selected="true" aria-expanded="true" aria-controls="decision-inspector" tabindex="0" role="button" aria-label="Inspect question Groups — 7 days overdue"/);
+  assert.match(svg, /data-kind="question" data-select-decision="" data-decision-key="groups" data-line="0" data-selected="true" aria-expanded="true" aria-controls="decision-inspector" tabindex="0" role="button" aria-label="Inspect question Groups: 7 days overdue"/);
 });
 
 test('interactive collapsed breadcrumbs retain a 44px hit target and answer-labelled button', () => {
   const svg = renderInteractiveDoc(decisionBlock('groups', '  answer: yes 2026-12-10\n') +
     'LATER\n  Growth: Club challenges [if groups]', {width:1});
   assert.match(svg, /data-kind="breadcrumb" data-select-decision="" data-decision-key="groups"/);
-  assert.match(svg, /aria-label="Inspect question Groups — Answer: yes"/);
+  assert.match(svg, /aria-label="Inspect question Groups: Answer: yes"/);
   assert.match(svg, /<rect data-hit=""[^>]*height="44" fill="transparent"/);
 });
 

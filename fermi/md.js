@@ -8,7 +8,7 @@ export function estimateMarkdown(d){
   const lines = [];
   if(d.question) lines.push(mdEscape(d.question), '');
   if(d.unit) lines.push('Results in ' + mdEscape(d.unit), '');
-  lines.push('**Estimate — `' + d.formula + '`**', '');
+  lines.push('**Estimate: `' + d.formula + '`**', '');
   let head = 'P50 ≈ **' + d.p50 + '** · 80% range ' + d.p10 + ' – ' + d.p90;
   if(d.ratio) head += ' (spread ×' + d.ratio + ')';
   lines.push(head);
@@ -16,7 +16,7 @@ export function estimateMarkdown(d){
   if(d.threshold) lines.push('P(> ' + mdEscape(d.threshold.text) + ') = ' + d.threshold.pct);
   lines.push('');
   lines.push('Assumptions (90% intervals' + (d.vars.some(v => v.uniform) ? '; a uniform input is its full range' : '') + '):');
-  for(const v of d.vars) lines.push('- ' + mdEscape(v.name) + ': ' + mdEscape(v.lo) + ' – ' + mdEscape(v.hi) + (v.uniform ? ' (uniform, full range)' : '') + ' — ' + mdEscape(v.receipt));
+  for(const v of d.vars) lines.push('- ' + mdEscape(v.name) + ': ' + mdEscape(v.lo) + ' – ' + mdEscape(v.hi) + (v.uniform ? ' (uniform, full range)' : '') + '. ' + mdEscape(v.receipt));
   if(d.lever){ lines.push('', mdEscape(d.lever)); }
   if(d.pour){ lines.push('', mdEscape(d.pour)); }
   if(d.confession){ lines.push('', mdEscape(d.confession)); }

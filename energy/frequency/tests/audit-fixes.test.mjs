@@ -43,15 +43,15 @@ test('F1: the markdown export carries the same verdict', () => {
 test('F1: the 49.2 Hz limit is a labelled line on the scene, the canvas and the SVG, quieter than the 48.8 Hz line', () => {
   const {p, r} = run(HOLD);
   const scene = buildTraceScene(r, p);
-  assert.deepEqual(scene.frequency.limit, {frequency: 49.2, label: '49.2 Hz — FRCR limit', visibility: 'static'});
+  assert.deepEqual(scene.frequency.limit, {frequency: 49.2, label: '49.2 Hz: FRCR limit', visibility: 'static'});
   const calls = [];
   const g = {globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
     clearRect(){}, fillRect(){}, beginPath(){}, moveTo(){}, lineTo(){}, stroke(){}, arc(){}, fill(){},
     setLineDash(d){ calls.push(['dash', d.join(',')]); }, fillText(...a){ calls.push(['text', a[0]]); }};
   paintTraceScene(scene, g, 640, 320, Infinity);
-  assert.ok(calls.some(c => c[0] === 'text' && c[1] === '49.2 Hz — FRCR limit'), 'canvas labels the limit');
+  assert.ok(calls.some(c => c[0] === 'text' && c[1] === '49.2 Hz: FRCR limit'), 'canvas labels the limit');
   const svg = renderTraceScene(scene, {});
-  assert.ok(svg.includes('49.2 Hz — FRCR limit'), 'SVG labels the limit');
+  assert.ok(svg.includes('49.2 Hz: FRCR limit'), 'SVG labels the limit');
   assert.ok(svg.includes("stroke-dasharray='5 4'"), 'the 48.8 Hz line keeps its dash');
   assert.ok(svg.includes("stroke-dasharray='2 4'"), 'the limit is a quieter, dotted line');
 });

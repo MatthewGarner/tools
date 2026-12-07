@@ -126,7 +126,7 @@ export function markdown(doc, exp, now = new Date()){
     .sort((a, b) => (b.votes || 0) - (a.votes || 0));
   if(acts.length){
     out.push('', '## Actions', '');
-    for(const a of acts) out.push('- ' + a.text + (a.owner ? ' — ' + a.owner : '') + ' _(' + a.risk + ')_');
+    for(const a of acts) out.push('- ' + a.text + (a.owner ? '. Owner: ' + a.owner : '') + ' _(' + a.risk + ')_');
   }
   return out.join('\n') + '\n';
 }
@@ -149,7 +149,7 @@ function successMarkdown(doc, now){
     .sort((a, b) => (b.votes || 0) - (a.votes || 0));
   if(acts.length){
     out.push('', '## Deliberate actions', '');
-    for(const a of acts) out.push('- ' + a.text + (a.owner ? ' — ' + a.owner : '') + ' _(' + a.opportunity + ')_');
+    for(const a of acts) out.push('- ' + a.text + (a.owner ? '. Owner: ' + a.owner : '') + ' _(' + a.opportunity + ')_');
   }
   return out.join('\n') + '\n';
 }

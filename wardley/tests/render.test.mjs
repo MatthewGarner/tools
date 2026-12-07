@@ -116,8 +116,8 @@ test('markdown lists exact claims, ghosts and carries the live link', async () =
   const {toMarkdown} = await import('../render.js');
   const m = parse(SRC);
   const md = toMarkdown(m, mapLayout(m), 'https://example.com/#z');
-  assert.match(md, /\*\*Recommendations\*\* — CUSTOM · 0\.38/);
-  assert.match(md, /\*\*Push gateway\*\* — UNPLACED/);
+  assert.match(md, /\*\*Recommendations\*\*: CUSTOM · 0\.38/);
+  assert.match(md, /\*\*Push gateway\*\*: UNPLACED/);
   assert.match(md, /example\.com/);
   assert.match(md, /3 dependencies/);
   assert.match(md, /does not measure visibility/);

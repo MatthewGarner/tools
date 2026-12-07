@@ -44,7 +44,7 @@ test('renderTraceScene uses the full canonical teaching set with partial and dar
   for(const colors of [{accent:'#C05621'}, {bg:'#151515', ink:'#f6f4ef', muted:'#b9b6ae', accent:'#E06A2E', err:'#ff6b57'}]){
     const svg = renderTraceScene(scene, {colors});
     assert.ok(!svg.includes('undefined'), 'fallback colours complete a partial context');
-    assert.match(svg, />50 Hz<.*>48\.8 Hz — load shed</s);
+    assert.match(svg, />50 Hz<.*>48\.8 Hz: load shed</s);
     assert.match(svg, /stroke-dasharray='5 4'/, 'threshold remains distinct from whole-Hz grid');
     assert.match(svg, />49</, 'whole-Hz grid labels reach the SVG');
   }

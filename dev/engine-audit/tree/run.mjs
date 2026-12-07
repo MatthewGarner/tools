@@ -422,7 +422,7 @@ for(const ex of EXAMPLES){
 // TR-7: a head-to-head share between 45% and 55% reads as too close to call, naming both, with the same figures
 {
   const tie = parse('R\n  Ranged: 100k to 200k\n  Fixed: 144451'), tr = evaluate(tie), line = treeVerdictParts(tie, tr).line, h = tr.headToHead[0];
-  check('T7 near-tie (Ranged 100k..200k vs Fixed 144451): the verdict says the two are too close to call, naming both (share ' + (100 * h.aShare).toFixed(0) + '%)', /^Ranged and Fixed are too close to call — expected value £/.test(line) && h.aShare >= 0.45 && h.aShare <= 0.55, line);
+  check('T7 near-tie (Ranged 100k..200k vs Fixed 144451): the verdict says the two are too close to call, naming both (share ' + (100 * h.aShare).toFixed(0) + '%)', /^Ranged and Fixed are too close to call: expected value £/.test(line) && h.aShare >= 0.45 && h.aShare <= 0.55, line);
 }
 // TR-5: the exported picture carries the midpoint label and the seam sentence
 {
