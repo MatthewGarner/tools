@@ -15,14 +15,14 @@ const keywordsOf = file => {
 
 test('cycles: the editor highlights exactly the keys the parser accepts', () => {
   assert.deepEqual(keywordsOf('../cycles/editor.js'), [...CYCLES_KEYS].sort());
-  for(const k of CYCLES_KEYS) assert.ok(!parseCycles(k + ': 1').warnings.some(w => /don.t know/.test(w)), k + ' is a key the parser knows');
-  assert.ok(parseCycles('colour: 1').warnings.some(w => /don.t know/.test(w)), 'a known-positive: an unknown key does warn');
+  for(const k of CYCLES_KEYS) assert.ok(!parseCycles(k + ': 1').warnings.some(w => /does not read/.test(w)), k + ' is a key the parser knows');
+  assert.ok(parseCycles('colour: 1').warnings.some(w => /does not read/.test(w)), 'a known-positive: an unknown key does warn');
 });
 
 test('risk: the editor highlights exactly the keys the parser accepts', () => {
   assert.deepEqual(keywordsOf('../risk/editor.js'), [...RISK_KEYS].sort());
-  for(const k of RISK_KEYS) assert.ok(!parseRisk(k + ': 1').warnings.some(w => /don.t know what this is/.test(w)), k + ' is a key the parser knows');
-  assert.ok(parseRisk('colour: 1').warnings.some(w => /don.t know what this is/.test(w)));
+  for(const k of RISK_KEYS) assert.ok(!parseRisk(k + ': 1').warnings.some(w => /does not read this line/.test(w)), k + ' is a key the parser knows');
+  assert.ok(parseRisk('colour: 1').warnings.some(w => /does not read this line/.test(w)));
 });
 
 /* The unit words a Cycles line may carry. Each line must be one the parser accepts as written (no unit warning), and every
