@@ -1,4 +1,3 @@
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {workToken} from '../assets/work-reference.js';
 import {mountRecentSave} from '../assets/recent-work.js';
@@ -17,13 +16,14 @@ import {sampleResponses} from './sample.js';
 import {createRelay, randomHex, sha256hex} from './relay-client.js';
 import {wireExports} from '../assets/exports.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {measure, themeColors, onThemeChange, renderWarningList} from '../assets/app-common.js';
+import {measure, themeColors, onThemeChange} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
@@ -300,7 +300,7 @@ async function initCompose(hash){
   function writeHash(){
     if(!shouldPersist()) return;
     const state = {t: editor.getText()};
-    if(ws.collapsed()) state.e = 0;
+    Object.assign(state, ws.railHash());
     writeHashState(targetHashState(state, transient ? inbound.meta : null));
   }
   /* One list, two places: #warns in the source rail, and (only where that rail is collapsed with no way to open it, the
@@ -335,10 +335,7 @@ async function initCompose(hash){
     renderWarnings();
     $('startbtn').disabled = !model.questions.length;
     if(!transient && shouldPersist()){
-      if(activeSaved === null && shouldSaveSource(text)){
-        try{ saveTrackedWork(localStorage,'gauge-src', text); $('saveerror').textContent = ''; }
-        catch(e){ $('saveerror').textContent = 'Could not remember this draft in this browser.'; }
-      }
+      if(activeSaved === null && rememberSource('gauge-src', text)) $('saveerror').textContent = '';   // a draft the browser will not keep is said in the status note
       if(activeSaved !== null){
         const list = loadSaved('gauge-saved');
         if(list[activeSaved]){
@@ -481,6 +478,7 @@ async function initCompose(hash){
   /* boot */
   const invalidImport = hash && Object.prototype.hasOwnProperty.call(hash, 'x') && !inbound;
   let text = inbound ? inbound.text : (!invalidImport && hash && typeof hash.t === 'string' ? hash.t : '');
+  const linked = text !== '';
   if(inbound){
     $('handofftitle').textContent = 'Draft from Map' + (inbound.meta.label ? ' · ' + inbound.meta.label : '');
     if(inbound.meta.returnTo){
@@ -490,7 +488,7 @@ async function initCompose(hash){
     $('handoffstrip').hidden = false;
   }
   mountRecentSave({getState:()=>({t:editor.getText(),e:ws.collapsed()?0:1}),note:'Questions only. Live rooms and responses aren’t saved.'});
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   const workURL=new URL(location.href),workId=workURL.searchParams.get('work');
   if(workId){
     workURL.searchParams.delete('work');history.replaceState(history.state,'',workURL.pathname+workURL.search+workURL.hash);
@@ -501,7 +499,8 @@ async function initCompose(hash){
     }
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!linked) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 }
 

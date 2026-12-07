@@ -4,6 +4,7 @@
    The lo..hi → sampler maths lives in assets/series.js (rangeSampler) since
    /cycles became its 4th consumer; fermi migrates when next touched. */
 import {quantile, fmt, Z90} from '../../assets/series.js';
+import {fmtShown} from '../../assets/energy-number-form.js';
 import {rangeQuantile} from '../../assets/quantile-grid.js';
 export {Z90};
 
@@ -93,9 +94,9 @@ export function fmtUnit(v, unit){
   /* a "£k/…" unit already says thousands: from 1000 up, step to millions rather than print "kk" */
   if(m && /^k/.test(m[2]) && Math.abs(v) >= 1000){
     m = [m[0], m[1], 'm' + m[2].slice(1)];
-    return m[1] + fmt(v / 1000) + m[2];
+    return m[1] + fmtShown(v / 1000) + m[2];
   }
-  const s = fmt(Math.abs(v) < 1e-9 ? 0 : v);
+  const s = fmtShown(Math.abs(v) < 1e-9 ? 0 : v);
   return m ? m[1] + s + m[2] : s + ' ' + unit;
 }
 

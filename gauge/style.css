@@ -224,3 +224,6 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .warnsmirror p{margin:0 0 6px;font-size:12.5px;line-height:1.5;color:var(--ink)}
 .warnsmirror ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--err)}
 @media (max-width:900px){#workspace.collapsed .warnsmirror:not([hidden]){display:block}}
+
+.export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}
+.workspace .metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}

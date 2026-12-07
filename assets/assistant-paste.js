@@ -6,7 +6,7 @@
    denied permission) the text goes in a box to paste into by hand, the sibling of Share's copy box (copyDialog). */
 import {cleanSource, stripFence, INDENTED} from './source-clean.js';
 import {pasteStatus} from './paste-status.js';
-import {mostlyUnread, UNREAD} from './unread-source.js';
+import {mostlyUnread, UNREAD, unreadMeasure} from './unread-source.js';
 import {assistantTarget} from './assistant-target.js';
 
 const NOTHING = 'Nothing to paste. Copy the source first.';
@@ -26,7 +26,7 @@ const canOpenSource = () => [...document.querySelectorAll('#railtab, #editsource
 /* One undoable change that replaces the whole document. Sets the status line at once, then, when the page has re-read
    the new source (it lists its warnings in #warns, so the count is what the person sees), says how many warnings there
    are, whether the list is on screen, and whether most of the document was not read as this tool's syntax. */
-function replaceAll(editor, tool, cleaned, reset, unreadLines){
+function replaceAll(editor, tool, cleaned, reset, unreadLines, unreadWarnings){
   const status = document.querySelector('.tool-status'), warns = document.getElementById('warns');
   const {view} = editor, lines = lineCount(cleaned);
   reset?.();
@@ -41,7 +41,7 @@ function replaceAll(editor, tool, cleaned, reset, unreadLines){
     clearTimeout(quiet); clearTimeout(cap); observer.disconnect();
     const texts = [...warns.children].map(li => li.textContent);
     const message = pasteStatus({lines, warnings: texts.length, listVisible: listOnScreen(warns), canOpen: canOpenSource(),
-      unread: mostlyUnread(cleaned, texts, unreadLines ?? UNREAD[tool]), name: assistantTarget(tool)?.name ?? ''});
+      unread: mostlyUnread(cleaned, texts, unreadMeasure(tool, unreadLines, unreadWarnings) ?? UNREAD[tool]), name: assistantTarget(tool)?.name ?? ''});
     if(status.textContent === first) status.textContent = message;
   };
   const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 250); });
@@ -50,14 +50,14 @@ function replaceAll(editor, tool, cleaned, reset, unreadLines){
 }
 
 /* the text from the clipboard (or the box), cleaned for this tool, into the editor; false when there was nothing */
-function apply(editor, tool, text, reset, unreadLines){
+function apply(editor, tool, text, reset, unreadLines, unreadWarnings){
   const cleaned = cleanSource(text, {tabs: INDENTED.has(tool)});
   if(!cleaned.trim()){ document.querySelector('.tool-status').textContent = NOTHING; return false; }
-  replaceAll(editor, tool, cleaned, reset, unreadLines);
+  replaceAll(editor, tool, cleaned, reset, unreadLines, unreadWarnings);
   return true;
 }
 
-function pasteDialog({tool, editor, button, reset, unreadLines}){
+function pasteDialog({tool, editor, button, reset, unreadLines, unreadWarnings}){
   const d = document.createElement('dialog'), h = document.createElement('h2'), f = document.createElement('label'),
     t = document.createElement('textarea'), row = document.createElement('div'), go = document.createElement('button'), no = document.createElement('button');
   d.className = 'model-link-dialog'; d.setAttribute('aria-label', 'Paste source');
@@ -66,21 +66,21 @@ function pasteDialog({tool, editor, button, reset, unreadLines}){
   row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
   f.append(t); row.append(go, no); d.append(h, f, row); document.body.append(d);
   no.addEventListener('click', () => d.close());
-  go.addEventListener('click', () => { apply(editor, tool, t.value, reset, unreadLines); d.close(); });
+  go.addEventListener('click', () => { apply(editor, tool, t.value, reset, unreadLines, unreadWarnings); d.close(); });
   d.addEventListener('close', () => { d.remove(); button.focus(); });
   d.showModal(); t.focus();
 }
 
 /* `read` is the clipboard.readText() promise the click started (rejected when reading is not possible); `reset` is the
    page's own "a new document" step (drop a selection that no longer exists), the one Examples and New run */
-export async function pasteSource({tool, editor, read, reset, unreadLines}){
+export async function pasteSource({tool, editor, read, reset, unreadLines, unreadWarnings}){
   const status = document.querySelector('.tool-status'), button = document.querySelector('[data-shell-file] summary');
   status.textContent = '';
   let text;
   try{ text = await read; }
-  catch{ pasteDialog({tool, editor, button, reset, unreadLines}); return; }
+  catch{ pasteDialog({tool, editor, button, reset, unreadLines, unreadWarnings}); return; }
   if(typeof text !== 'string' || !text.trim()){ status.textContent = NOTHING; return; }
-  apply(editor, tool, text, reset, unreadLines);
+  apply(editor, tool, text, reset, unreadLines, unreadWarnings);
 }
 
 /* a paste over the whole document (or into an empty one): a fenced answer arrives as its source. Anywhere else the

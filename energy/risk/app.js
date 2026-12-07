@@ -1,5 +1,4 @@
 import {offer as provide} from '../../assets/recent-ui.js';
-import {saveTrackedWork} from '../../assets/work-metadata.js';
 import {mountAssistantItems} from '../../assets/assistant-items.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.js';
@@ -11,9 +10,9 @@ import {createEditor} from './editor.js';
 import {validators, editField, editLabel, removeParam, addLegLine, removeLegLine,
   addedLegTarget} from './edit-targets.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
-import {wireExports} from '../../assets/exports.js';
+import {wireExports, flashButton} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../../assets/workspace.js';
 import {mountMotion} from "../../assets/motion.js";
@@ -22,6 +21,7 @@ import {attachEditInPlace} from '../../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
 import {paintKicker, paintMetrics, paintVerdict} from '../../assets/verdict.js';
 import {STARTER} from './starter.js';
+import {pageTitle} from '../../assets/energy-title-fit.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
@@ -73,7 +73,9 @@ function doRefresh(){
   if(!sim){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
-      ? 'Add a merchant line — like “merchant: 60..180” — to have something to compare against.'
+      ? (model.merchantLine !== null
+        ? 'The merchant line is there but cannot be read — the warning says why. It needs a range like “merchant: 60..180”.'
+        : 'Add a merchant line — like “merchant: 60..180” — to have something to compare against.')
       : 'Start typing — or load an example.') + '</p>';
     paintVerdict($('verdict'), '', '');
     paintMetrics($('metrics'), '', []);
@@ -86,7 +88,7 @@ function doRefresh(){
     $('verdict').parentElement.dataset.raw = model.verdict == null ? '' : String(model.verdict);
     /* metrics: the routes on the board, the merchant belief they all share, and
        the grid the payoffs are read off (exact quantiles, not random draws) — all straight from model/sim. */
-    paintMetrics($('metrics'), model.title, [
+    paintMetrics($('metrics'), pageTitle(model.title), [
       `${sim.rows.length} route${sim.rows.length === 1 ? '' : 's'}`,
       `merchant ${Math.round(model.merchant.lo)}–${Math.round(model.merchant.hi)} ${model.unit}`,
       `exact, ${sim.n.toLocaleString('en-GB')}-point grid`,
@@ -94,7 +96,7 @@ function doRefresh(){
   }
   renderWarnings();
   setActionsEnabled(!!sim);
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'risk-src', text); }catch(e){}
+  rememberSource('risk-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -110,7 +112,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function writeHash(){
   const state = {t: editor.getText()};
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   if(focusIdx !== null) state.f = focusIdx;
   if(shouldPersist()) writeHashState(state);
 }
@@ -302,15 +304,15 @@ $('copymd').addEventListener('click', async () => {
   doRefresh();
   if(!sim) return;
   const md = toMarkdown(model, sim) + '\n\n[Open this model](' + shareLink() + ')\n\n```\n' + editor.getText() + '\n```';
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied — paste into your doc'); sayExport('Markdown copied — paste into your doc.'); }
+  catch(e){
+    flashButton($('copymd'), 'Copy blocked');
+    sayExport('Copy blocked. The Markdown is in the box that opened: copy it from there.');
+    prompt('Copy this:', md);
+  }
 });
-function flash(id, msg, ms){
-  const b = $(id), was = b.textContent;
-  b.textContent = msg;
-  setTimeout(() => { b.textContent = was; }, ms);
-}
-
+/* the page's export status line (the one wireExports writes to), so a copy that worked or was refused says so and keeps saying so */
+function sayExport(text){ const line = $('exportstatus'); if(line){ line.textContent = text; line.hidden = !text; } }
 /* ---------- theme ---------- */
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
 onThemeChange(rerender);
@@ -330,12 +332,14 @@ watchNarrowBucket(stageEl, rerender);
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  const linked = text !== '';
+  if(hash) ws.restoreRail(hash.e);
   if(hash && typeof hash.f === 'number') focusIdx = hash.f;
   if(!text){
     try{ text = localStorage.getItem('risk-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

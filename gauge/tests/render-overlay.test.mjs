@@ -221,3 +221,13 @@ test('verdict: reaches markdownSummary — one summary feeds THREE copy buttons'
   const auth = parse('verdict: The room is split\n' + 'title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
   assert.ok(markdownSummary(auth, sessionStats(auth, RESP)).includes('**The room is split**'));
 });
+
+test('a very long title is cut at four lines with an ellipsis', () => {
+  for(const title of ['Long title words '.repeat(400), 'W'.repeat(20000)]){
+    const m = parse('title: ' + title + '\nShip by Q3 :: prob');
+    const s = renderOverlay(m, sessionStats(m, RESP), ctx);
+    const lines = [...s.matchAll(/<text x="\d+" y="[\d.]+" font-family="[^"]*" font-size="22" font-weight="700"[^>]*>([^<]*)</g)].map(x => x[1]);
+    assert.equal(lines.length, 4, 'four title lines, not ' + lines.length);
+    assert.match(lines[3], /…$/);
+  }
+});

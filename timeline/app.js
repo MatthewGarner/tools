@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {paintKicker} from '../assets/verdict.js';
@@ -8,6 +7,7 @@ import {parse, STATUSES} from './parse.js';
 import {EXAMPLES} from './examples.js';
 import {ROW} from './menu-labels.js';
 import {render, toMarkdown, timelineVerdict, timelineReadout, timelineDeadlines} from './render.js';
+import {deadlineSummary} from './deadline.js';
 import {timelineDiff, timelineDiffView} from './diff.js';
 import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
@@ -17,7 +17,8 @@ import {validators, editLabel, editDates, setStatus, setLane, editNote,
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {observatoryPages, observatoryColors} from './observatory.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
@@ -25,14 +26,14 @@ import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {inspectorHTML} from './inspector.js';
 import {mountActionIcons} from '../assets/action-icons.js';
-import {wireExports, flashButton} from '../assets/exports.js';
+import {wireExports, flashButton, announceExport} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {starterFor} from './starter.js';
 import {localDay, localISO} from './clock.js';
 
@@ -92,14 +93,15 @@ function doRefresh(){
   syncInspector();
   restorePending();
   $('readout').textContent = timelineReadout(model, effToday());
-  const due = timelineDeadlines(model);                    // its own group, one per line, worst first
+  const due = timelineDeadlines(model, effToday());                    // its own group, one per line, worst first
   $('deadlines').hidden = !due.length;
+  document.querySelector('.forecast-analysis summary').textContent = deadlineSummary(model, effToday());
   $('deadlinelist').replaceChildren(...due.map(t => Object.assign(document.createElement('li'), {textContent: t})));
   setActionsEnabled(!!lastSvg);
   $('exportdeck').disabled = !model.items.length;
   /* #93: the hop appears only when there is a merge to premortem (never a dead link) */
   $('topremortem').hidden = !(model && model.items.length && premortemHandoff(model, effToday()));
-  if(shouldSaveSource(text)){ try{ saveTrackedWork(localStorage,'timeline-src', text); }catch(e){} }
+  rememberSource('timeline-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -115,7 +117,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText()};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -337,7 +339,7 @@ $('slidedownload').addEventListener('click',async()=>{
    equivalent fallback, so migrating would lose that behaviour. */
 $('topremortem').addEventListener('click', async () => {
   const returnTo = await handoffReturnHref('/timeline/',
-    {t:editor.getText(), ...(ws.collapsed() ? {e:0} : {})});
+    {t:editor.getText(), ...ws.railHash()});
   if(!returnTo){
     $('handoffstatus').textContent = 'This plan is too large to send with a safe return link. Shorten it, then try again.';
     return;
@@ -352,8 +354,8 @@ $('topremortem').addEventListener('click', async () => {
 $('copymd').addEventListener('click', async () => {
   if(!model) return;
   const md = toMarkdown(model, currentDiff(), location.href, effToday());
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); announceExport('Markdown copied — paste into your doc.'); }
+  catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', md); }
 });
 /* fingers open at 100% zoom — pan so the first upcoming milestone lands ~30% in
    (TODAY stays in view when it's close), not the empty left board. Falls back to
@@ -398,12 +400,14 @@ paintKicker($('kicker'), '02', 'Ranges, not promises');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 1) ws.setCollapsed(false);
+  const linked = text !== '';
+  if(hash && hash.e === 1) ws.restoreRail(1);
   await prepareTypography();
   if(!text){
     try{ text = localStorage.getItem('timeline-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 
@@ -554,3 +558,12 @@ $('slidepreviewdialog').addEventListener('keydown',event=>{
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'timeline', editor});
+
+/* On a phone the shared status note is fixed to the foot of the screen, where the milestone sheet also sits. Tell the
+   sheet how much room the note takes, so its last controls rest above the note rather than under it. */
+{
+  const note = document.querySelector('.tool-status'), root = document.documentElement;
+  const room = () => root.style.setProperty('--status-room', note.offsetHeight && getComputedStyle(note).position === 'fixed' ? note.offsetHeight + 12 + 'px' : '0px');
+  new ResizeObserver(room).observe(note);
+  addEventListener('resize', room);
+}

@@ -4,8 +4,9 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* Simulation + verdict copy live in ./engine.js (pure, tested); this script owns the DOM. */
 import {simulate, verdictCopy, flipAnalysis, flipCopy, orderDiff, orderDiffCopy, perRowKnife, sliderScale,
-  readWeight, readWobbleWeights, readWobbleScores, readLinkItems, parsePaste, pasteMessage, weightWobbleText, wobbleFactorText, NSIM_TEXT} from './engine.js';
+  readWeight, readWobbleWeights, readWobbleScores, readLinkItems, linkShape, parsePaste, pasteMessage, weightWobbleText, wobbleFactorText, NSIM_TEXT} from './engine.js';
 import {readHashState, writeHashState, encodeHash, fmt} from '../assets/series.js';
+import {note, unreadableLink} from '../assets/link-note.js';
 import {captureFlip, applyFlip, motionStill} from '../assets/motion.js';
 import {EXAMPLES, DEFAULT_CRITERIA, DEFAULT_EFFORT} from './examples.js';
 import {STARTER} from './starter.js';
@@ -423,12 +424,14 @@ function writeHash(){ return writeHashState(hashState()); }
 async function readHash(){
   try{
     const s = await readHashState();
-    if(!s || !Array.isArray(s.c) || !Array.isArray(s.i)) return false;
+    const shape = linkShape(s);
+    if(!shape) return false;
+    if(shape.left) note('This link had ' + (shape.rows.length + shape.left) + ' initiatives. Rank keeps the first ' + shape.rows.length + '.');
     state.criteria = s.c.map(p => ({name:String(p[0]), w:readWeight(p[1])}));
     if(Array.isArray(s.e)) state.effort = {name:String(s.e[0]), w:+s.e[1] || 1};
     /* the same bounds as the controls: scores 1-10, weight wobble 0-200, score wobble 0-5; an
        unreadable cell keeps its row (as the new-row score 5) so no other row changes place */
-    state.items = readLinkItems(s.i, state.criteria.length);
+    state.items = readLinkItems(shape.rows, state.criteria.length);
     if(isFinite(+s.k)) state.k = +s.k;
     const ww = readWobbleWeights(s.w), sw = readWobbleScores(s.s);
     if(ww !== null) state.ww = ww;
@@ -624,7 +627,9 @@ const loadItems = (items, k) => {
 offerMode();
 mountAssistantItems({tool: 'rank', copyOnly: true});   // File > Copy syntax for an assistant, in both modes; the table goes into the page's own paste box
 
-if(await readHash()){ syncCapacity(); $('ww').value = state.ww; $('sw').value = state.sw; renderOrderDiff(); }
+const linkRead = await readHash();
+if(!linkRead) unreadableLink(false);
+if(linkRead){ syncCapacity(); $('ww').value = state.ww; $('sw').value = state.sw; renderOrderDiff(); }
 else {
   // Open on a real, contested backlog (not 3 identical rows that never re-sort) so the
   // drag-weights mechanism is live and a knife-edge shows the moment you land. Matches

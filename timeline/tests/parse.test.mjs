@@ -172,3 +172,9 @@ test('verdict: the exemption costs a lane named "Verdict" — the same trade tod
   // a lane sharing a NON-exempt key's name still works, which is what the guard is for
   assert.equal(parse('Title: Energisation 2027-02 .. 2027-06').items.length, 1);
 });
+
+test('a milestone written twice in one lane warns on the second line, and both are kept', () => {
+  const m = parse('Build: Beta 2026-05-01 .. 2026-06-01\nbuild:  beta 2026-05-01 .. 2026-06-01\nLaunch: Beta 2026-05-01 .. 2026-06-01', {today: parseDate('2026-01-01')});
+  assert.equal(m.items.length, 3);
+  assert.deepEqual(m.warnings, ['line 2: duplicate milestone "beta" in lane "Build" — already on line 1; both are drawn and counted. Rename one, so a [after:] can name it.']);
+});

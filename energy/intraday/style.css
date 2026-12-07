@@ -6,6 +6,8 @@
 
 .wrap{max-width:var(--w-band);margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:0 24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:0;box-shadow:var(--shadow);padding:20px}
+/* the cards sit in <main>, not in .wrap, so .wrap's flex gap never reached them: space them as Merit order's board does */
+.card + .card{margin-top:24px}
 .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 18px;margin-top:12px}
 /* min-width:0 overrides the flex/grid automatic-minimum-size default (content
    intrinsic width) — without it a longer label ("Storage fleet") + wider output
@@ -23,6 +25,8 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .preset-note{margin:0;color:var(--ink);font-size:14px;line-height:1.4}
 .preset-note:not(:empty){margin:10px 0 0}
 .chips .chip.on{border-color:var(--accent);color:var(--accent-ink)}
+/* under the pointer the shared .chip:hover fills with ink: the chosen chip's text follows it (accent on ink is 2.5:1) */
+@media(hover:hover){.chips .chip.on:hover{color:var(--bg)}}
 .dayrow{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
 .dayrow #scrub{flex:1;min-width:160px;min-height:44px}
 #clock{font-variant-numeric:tabular-nums;color:var(--muted);min-width:52px}

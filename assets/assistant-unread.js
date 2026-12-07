@@ -4,13 +4,13 @@
    (assistant-items.js); the test itself is pure (unread-source.js).
    A page whose warnings list is out of sight on a phone (Gauge) shows the same warnings in a block marked
    data-warnings-mirror; the line is copied last in that block. */
-import {mostlyUnread, UNREAD, UNREAD_NOTE} from './unread-source.js';
+import {mostlyUnread, UNREAD, UNREAD_NOTE, unreadMeasure} from './unread-source.js';
 import {assistantTarget} from './assistant-target.js';
 
-export function syncUnreadNote({tool, warns, getText, unreadLines}){
+export function syncUnreadNote({tool, warns, getText, unreadLines, unreadWarnings}){
   let note = warns.previousElementSibling?.matches('[data-unread-note]') ? warns.previousElementSibling : null;
-  const warnings = [...warns.children].map(li => li.textContent), measure = unreadLines ?? UNREAD[tool];
-  const unread = measure && (warnings.length || unreadLines) && mostlyUnread(getText(), warnings, measure);
+  const warnings = [...warns.children].map(li => li.textContent), measure = unreadMeasure(tool, unreadLines, unreadWarnings) ?? UNREAD[tool];
+  const unread = measure && (warnings.length || unreadLines || unreadWarnings) && mostlyUnread(getText(), warnings, measure);
   const mirrors = [...document.querySelectorAll('[data-warnings-mirror]')];
   if(!unread){ note?.remove(); mirrors.forEach(m => m.querySelector('[data-unread-mirror]')?.remove()); return; }
   const words = UNREAD_NOTE(assistantTarget(tool)?.name ?? '');

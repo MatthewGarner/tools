@@ -135,3 +135,4 @@ body:has(.stage .preview .placeholder[data-boot]) :is(.workspace > *, .workspace
   .workspace.collapsed .railtab,.workspace.focus-artefact .railtab{top:8px}
   .workspace.collapsed .stage,.workspace.focus-artefact .stage{padding-top:62px}
 }
+.workspace .metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}

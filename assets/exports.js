@@ -47,6 +47,10 @@ const describe = (btn, description) => {
 
 /* `getCopy` re-points Copy PNG at a different picture. `getSlide` + a `copyslide` button add one more clearly named row that copies a
    presentation slide, while Copy PNG and Download PNG stay the same picture of the current view. */
+/* The page's export status line (#exportstatus), for a copy handler a page keeps for itself: says what happened, for a screen reader too. */
+export function announceExport(text, line = typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null){
+  if(line){ line.textContent = text || ''; line.hidden = !text; }
+}
 export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, slug, labels = {}, descriptions = {}, status}){
   // A status line, where the page has one, keeps what happened until the next export action; the button
   // label alone reverts after two seconds. Pages without one keep the label.
@@ -124,10 +128,10 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
   if(buttons.copyslide && getSlide) wireCopy(buttons.copyslide, getSlide, 'Copy slide', 'Copy slide');
   if(buttons.copymd) buttons.copymd.addEventListener('click', () => {
     const md = getMarkdown();
-    if(!md || !navigator.clipboard)
-      return flash(buttons.copymd, 'Clipboard unavailable');
+    say('');
+    if(!md || !navigator.clipboard){ flash(buttons.copymd, 'Clipboard unavailable'); return say('Clipboard unavailable.'); }
     navigator.clipboard.writeText(md)
       .then(() => { flash(buttons.copymd, 'Copied — paste into your doc'); say('Markdown copied — paste into your doc.'); })
-      .catch(() => flash(buttons.copymd, 'Copy blocked'));
+      .catch(() => { flash(buttons.copymd, 'Copy blocked'); say('Copy blocked.'); });
   });
 }

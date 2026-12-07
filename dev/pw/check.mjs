@@ -923,8 +923,9 @@ Growth: Shared foundations`;
   const sourceBefore = await p.evaluate(() => localStorage.getItem('roadmap-src'));
   await action.click();
   await p.waitForURL(/\/paths\/#z:/);
-  await until(() => p.evaluate(() => localStorage.getItem('paths-src')));
-  const target = await p.evaluate(() => localStorage.getItem('paths-src'));
+  /* the starter arrives as a link: Paths shows it and does not save it over a draft of the reader's until it changes */
+  await until(() => p.evaluate(async () => !!(await import('/assets/vendor/codemirror.js')).EditorView.findFromDOM(document.querySelector('.cm-editor'))?.state.doc.length));
+  const target = await p.evaluate(async () => (await import('/assets/vendor/codemirror.js')).EditorView.findFromDOM(document.querySelector('.cm-editor')).state.doc.toString());
   const sourceAfter = await p.evaluate(() => localStorage.getItem('roadmap-src'));
   check('roadmap -> paths: action opens a fresh codec-seeded Paths URL',
     p.url().includes('/paths/#z:') && target?.includes('title: Lantern — decision-plan starter'));
@@ -933,7 +934,7 @@ Growth: Shared foundations`;
   check('roadmap -> paths: Paths keeps its four truthful completion warnings',
     await p.locator('#warns li').count() === 4);
   check('roadmap -> paths: the source Roadmap is unchanged by the handoff',
-    sourceBefore === source && sourceAfter === source);
+    (sourceBefore ?? source) === source && (sourceAfter ?? source) === source);   // the Roadmap was itself opened from a link, so nothing of it is saved unless it changed
   check('roadmap -> paths: wide handoff has no console/page errors', handoffErrors.length === 0);
   await p.close();
 }

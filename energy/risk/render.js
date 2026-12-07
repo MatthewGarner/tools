@@ -5,9 +5,11 @@ import {esc, txt, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.j
 import {niceTicks} from '../../assets/series.js';
 import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT, RANGE_KEY} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
+import {plainNum} from '../../assets/energy-number-form.js';
+import {fitTitle} from '../../assets/energy-title-fit.js';
 
 const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
-const num = v => v === Infinity ? '∞' : (Math.round(v * 100) / 100).toString();
+const num = v => v === Infinity ? '∞' : plainNum(Math.round(v * 100) / 100, 12);
 /* axis labels: a true minus sign (num() also feeds the editable raw values, which must stay parseable) */
 const axisNum = v => v < 0 ? '−' + num(-v) : num(v);
 
@@ -55,8 +57,8 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   const W = ctx.width ?? (ctx.slide ? 1280 : 1200);
   const LBL = 250, x0 = isNarrow ? 48 : LBL + 20, x1 = W - 48;
   const showTitle = !!model.title;
-  const titleLines = showTitle ? (isNarrow ? wrapText(model.title, '18px ' + FONT, W - 72, ctx.measure) : [model.title]) : [];
-  const TOP = showTitle ? (isNarrow ? 30 + titleLines.length * 24 : 92) : 56;
+  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + FONT, W - 96, ctx.measure)) : [];
+  const TOP = showTitle ? (isNarrow ? 30 + titleLines.length * 24 : 92 + (titleLines.length - 1) * 32) : 56;
   const rows = sim.rows;
   const fi = focusedIndex(rows, focus);
   const vX = v => Math.max(x0, Math.min(x1,
@@ -111,7 +113,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   if(showTitle){
     parts.push('<rect x=\'48\' y=\'' + (isNarrow ? 14 : 34) + '\' width=\'34\' height=\'4\' fill=\'' + accent + '\'/>');
     if(isNarrow) titleLines.forEach((l, i) => parts.push(txt(48, 38 + i * 24, l, 18, C.ink, {weight: 700})));
-    else parts.push(txt(48, 66, model.title, 26, C.ink, {weight: 700}));
+    else titleLines.forEach((l, i) => parts.push(txt(48, 66 + i * 32, l, 26, C.ink, {weight: 700})));
   }
 
   rows.forEach((r, i) => {

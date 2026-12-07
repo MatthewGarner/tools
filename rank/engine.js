@@ -129,6 +129,15 @@ export function readLinkItems(rows, nc){
   });
 }
 
+/* A link holds at most 100 rows (every row draws a cell per place: 300 rows took 3.4 s, 1,000 nearly a minute at 4x CPU slowdown); `left` counts the rest. null: not a Rank document. */
+export const LINK_ITEMS_MAX = 100, LINK_CRITERIA_MAX = 10;
+export function linkShape(s){
+  if(!s || !Array.isArray(s.c) || !Array.isArray(s.i)) return null;
+  if(s.c.length < 1 || s.c.length > LINK_CRITERIA_MAX || !s.c.every(p => Array.isArray(p) && typeof p[0] === 'string')) return null;
+  if(s.e !== undefined && !(Array.isArray(s.e) && typeof s.e[0] === 'string')) return null;
+  return {rows: s.i.slice(0, LINK_ITEMS_MAX), left: Math.max(0, s.i.length - LINK_ITEMS_MAX)};
+}
+
 export function simulate(state, {nsim = NSIM, seed = SEED} = {}){
   const items = [], origin = [];          // origin[j]: the row's own place in state.items
   state.items.forEach((it, oi) => { if(it.s.every(v => isFinite(v)) && isFinite(it.e)){ items.push(it); origin.push(oi); } });

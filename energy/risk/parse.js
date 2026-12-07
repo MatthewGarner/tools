@@ -1,6 +1,7 @@
 /* /risk DSL → model. No DOM. Soft line-numbered warnings, never hard errors;
    srcLine on every node. Values are one representative year in `unit`. */
 import {PALETTE_NAMES} from '../../assets/series.js';
+import {oddNumber, notReadSaid, say} from '../../assets/energy-number-form.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
 /* every key a line may start with: the config keys, then the four structure kinds (the source editor's highlighter is bound to this list by energy/tests/editor-keys.test.mjs) */
@@ -8,9 +9,9 @@ export const KEYS = ['title', 'palette', 'accent', 'unit', 'verdict', 'merchant'
 const PARAM_KEYS = {floor: ['share', 'fee'], toll: ['fee'], insure: ['premium', 'attach', 'limit']};
 
 export function defaultLabel(kind, p){
-  if(kind === 'floor') return 'Floor ' + p.level + (p.share < 1 ? ' / ' + Math.round(p.share * 100) + '%' : '');
-  if(kind === 'toll') return 'Toll ' + p.fixed;
-  return 'Insure @' + p.attach;
+  if(kind === 'floor') return 'Floor ' + say(p.level) + (p.share < 1 ? ' / ' + Math.round(p.share * 100) + '%' : '');
+  if(kind === 'toll') return 'Toll ' + say(p.fixed);
+  return 'Insure @' + say(p.attach);
 }
 
 /* the unit text with spacing and case ignored, so "£k/MW/yr" and "£K / MW / yr" are the same unit */
@@ -18,7 +19,7 @@ const unitKey = u => String(u).replace(/\s+/g, '').toLowerCase();
 
 export function parse(text){
   const model = {title: '', palette: 'ember', accent: null, unit: '£k/MW/yr', verdict: null,
-    merchant: null, structures: [], warnings: []};
+    merchant: null, merchantLine: null, structures: [], warnings: []};
   const lines = String(text).split(/\r?\n/);
   /* unit: may come after merchant:, so read it first (the last non-empty one wins, as below) */
   for(const raw of lines){
@@ -56,6 +57,12 @@ export function parse(text){
     let body = head[2].trim(), label = null;
     const lm = body.match(/"([^"]*)"\s*$/);
     if(lm){ label = lm[1].trim() || null; body = body.slice(0, lm.index).trim(); }
+    if(kind === 'merchant' && model.merchantLine === null) model.merchantLine = ln;
+    /* a number written in a form this page does not read (1e3, 5,000, --5, 50%%) is never half-read:
+       the line is not used and the warning says what was written and what form is read. A k on a
+       merchant range is the merchant branch's own ("45k..130k" on a thousands unit is read there). */
+    const odd = oddNumber(body, {allowK: kind === 'merchant'});
+    if(odd){ warn(kind + ': ' + notReadSaid(odd) + ', line not used'); continue; }
 
     if(kind === 'merchant'){
       /* 40..110, £40..£110, 40 to 110, 40–110 — optionally followed by the document's unit (40..110 £k/MW/yr) */
@@ -82,7 +89,7 @@ export function parse(text){
       }
       let lo = parseFloat(r[1]), hi = parseFloat(r[2]);
       if(lo > hi){ warn('merchant range is inverted — swapping'); const t = lo; lo = hi; hi = t; }
-      if(lo === hi) warn('a zero-width range claims a certainty nobody has');
+      if(lo === hi) warn('a zero-width range claims a certainty nobody has; every route is read against that one figure, so no check of where a floor, toll or cover sits against your range is made');
       if(model.merchant){ warn('second merchant line ignored — one revenue distribution per model'); continue; }
       if(lo <= 0) warn('merchant range reaches zero or below — a lognormal is impossible there, so a normal is used and the tail-shape check is unavailable');
       model.merchant = {lo, hi, srcLine: ln};
@@ -102,7 +109,7 @@ export function parse(text){
       const k = m[1].toLowerCase();
       if(!PARAM_KEYS[kind].includes(k)){ warn(k + ' doesn’t apply to ' + kind); continue; }
       params[k] = parseFloat(m[2]);
-      if(m[3] && k !== 'share') warn(k + ' is in the plan’s unit, not percent — read as ' + params[k] + ', not ' + params[k] + '%');
+      if(m[3] && k !== 'share') warn(k + ' is in the plan’s unit, not percent — read as ' + say(params[k]) + ', not ' + say(params[k]) + '%');
       else if(k === 'share' && !m[3] && params[k] > 0 && params[k] <= 1){
         warn('share ' + m[2] + ' read as a fraction (' + Math.round(params[k] * 100) + '%) — write the percent, like "share ' + Math.round(params[k] * 100) + '%"');
         params[k] *= 100;
@@ -136,8 +143,8 @@ export function parse(text){
       if(params.fee < 0) warn('negative fee — clamping to 0');
       params.fee = Math.max(0, params.fee || 0);
       if(params.share === 0)
-        warn('floor at ' + params.level + ' with a 0% share keeps none of the upside, so it pays a fixed ' +
-          Number((params.level - params.fee).toPrecision(6)) + ' (a toll), not a floor');
+        warn('floor at ' + say(params.level) + ' with a 0% share keeps none of the upside, so it pays a fixed ' +
+          say(params.level - params.fee, 6) + ' (a toll), not a floor');
       delete params.fixed;
     } else if(kind === 'toll'){
       if(!('fixed' in params)){ warn('toll wants a fixed payment, like "toll: 95"'); continue; }
@@ -162,17 +169,18 @@ export function parse(text){
     /* the median of the distribution the engine actually fits: lognormal above 0, a normal when the range reaches 0 */
     const median = lo > 0 ? Math.sqrt(lo * hi) : (lo + hi) / 2;
     const at = ln => 'line ' + (ln + 1) + ': ';
-    for(const s of model.structures){
+    /* a range with no width has no P5 or P95 to sit above or below: the one warning on the merchant line says so, and nothing here claims how often anything binds */
+    if(lo !== hi) for(const s of model.structures){
       if(s.kind === 'floor' && s.params.level >= hi)
-        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + ' is above your P95 — it always binds; this is really a toll');
+        model.warnings.push(at(s.srcLine) + 'floor at ' + say(s.params.level) + ' is above your P95 — it always binds; this is really a toll');
       if(s.kind === 'floor' && s.params.level <= lo)
-        model.warnings.push(at(s.srcLine) + 'floor at ' + s.params.level + (s.params.level < lo
+        model.warnings.push(at(s.srcLine) + 'floor at ' + say(s.params.level) + (s.params.level < lo
           ? ' is below your P5, so it binds in under 5% of years (the verdict gives the figure); is that intended?'
           : ' is at your P5, so it binds in about 5% of years'));
       if(s.kind === 'toll'){
         /* what beats merchant is the payment after its fee */
         const net = s.params.fixed - s.params.fee;
-        const said = s.params.fixed + (s.params.fee ? ' (' + Number(net.toPrecision(6)) + ' after the fee)' : '');
+        const said = say(s.params.fixed) + (s.params.fee ? ' (' + say(net, 6) + ' after the fee)' : '');
         if(net >= hi)
           model.warnings.push(at(s.srcLine) + 'toll at ' + said + ' is above your P95 — it always beats merchant; is that intended?');
         if(net <= lo)
@@ -181,11 +189,11 @@ export function parse(text){
             : ' is at your P5, so it beats merchant in about 5% of years'));
       }
       if(s.kind === 'insure' && s.params.attach >= hi)
-        model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover');
+        model.warnings.push(at(s.srcLine) + 'attach at ' + say(s.params.attach) + ' is above your P95 — it pays in almost every year, so it is a fixed transfer, not cover');
       else if(s.kind === 'insure' && s.params.attach >= median)
-        model.warnings.push(at(s.srcLine) + 'attach at ' + s.params.attach + ' insures the median year — cover usually sits in the tail');
+        model.warnings.push(at(s.srcLine) + 'attach at ' + say(s.params.attach) + ' insures the median year — cover usually sits in the tail');
     }
-  } else if(model.structures.length){
+  } else if(model.structures.length && model.merchantLine === null){
     model.warnings.push('no merchant: line — add one (like "merchant: 60..180") to have something to compare against');
   }
   return model;

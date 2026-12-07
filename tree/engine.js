@@ -78,6 +78,8 @@ function quantiles(arr, qs){
   });
 }
 
+export const HEAD_TO_HEAD_ALL = 20;
+
 export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
   const warnings = [], noOutcome = new Map(), effectiveProbability = new Map();
   const policy = new Map(), stats = new Map();
@@ -268,8 +270,12 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
   const headToHead = [];
   if(model.root.kind === 'decision'){
     const kids = model.root.children;
+    /* past HEAD_TO_HEAD_ALL options, only the pairs with the recommended option (the only pair any surface reads) */
+    const focus = kids.length > HEAD_TO_HEAD_ALL ? policy.get(model.root) : null;
+    if(focus) warnings.push('Head-to-head is shown against the recommended option only: this tree has ' + kids.length + ' options, and more than ' + HEAD_TO_HEAD_ALL + ' are not compared in pairs.');
     for(let i = 0; i < kids.length; i++){
       for(let j = i + 1; j < kids.length; j++){
+        if(focus && kids[i] !== focus && kids[j] !== focus) continue;
         const A = kids[i]._arr, B = kids[j]._arr;
         let wins = 0;
         for(let s = 0; s < sims; s++) wins += A[s] > B[s] ? 1 : (A[s] === B[s] ? 0.5 : 0);
@@ -282,7 +288,10 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
 
   const flips = [];
   if(model.root.kind === 'decision' && model.root.children.length > 1){
-    const baseRec = evalDet(model).rec;
+    const baseRun = evalDet(model), baseRec = baseRun.rec;
+    const owner = new Map();
+    model.root.children.forEach((option, i) => (function mark(node){ owner.set(node, i); node.children.forEach(mark); })(option));
+    const known = {values: baseRun.values, owner};
 
     /* probability flips: bisect each explicit chance-child probability */
     const probNodes = [];
@@ -293,7 +302,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
       node.children.forEach(collect);
     })(model.root);
     for(const c of probNodes){
-      const recAt = v => evalDet(model, new Map([[c, v]])).rec;
+      const recAt = v => evalDet(model, new Map([[c, v]]), new Map(), known).rec;
       /* every boundary across [0,1] (the same scan the slider's flipAlong uses), not just the first:
          the effect of one probability is not always monotone. The override is the probability that
          applies — siblings without a rest sibling are scaled to the remainder (see evalDet). */
@@ -316,7 +325,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
     /* payoff flips: pin each ranged value at either end */
     (function collectV(node){
       if(node.value && node.value.lo !== node.value.hi){
-        const at = v => evalDet(model, new Map(), new Map([[node, v]])).rec;
+        const at = v => evalDet(model, new Map(), new Map([[node, v]]), known).rec;
         if(at(node.value.lo) !== baseRec || at(node.value.hi) !== baseRec){
           flips.push({kind: 'payoff', label: node.label, lo: node.value.lo, hi: node.value.hi});
         }
@@ -333,7 +342,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
    Returns {rec, values}: the recommended root option AND the per-root-option deterministic values
    (so callers have margins). evalDet only ever mids real ranges here (rest is filtered), so a plain
    midpoint suffices. Extracted from `evaluate` (B0) — behaviour-preserving: `flips` identical + goldens IDENTICAL. */
-export function evalDet(model, pOver = new Map(), vOver = new Map()){
+export function evalDet(model, pOver = new Map(), vOver = new Map(), known = null){
   const mid = r => (r.lo + r.hi) / 2;
   const pmid = r => Math.min(1, Math.max(0, mid(r)));   // a probability, clamped as every simulated draw is (TR-9)
   function walk(node){
@@ -364,7 +373,9 @@ export function evalDet(model, pOver = new Map(), vOver = new Map()){
   }
   if(model.root.kind !== 'decision') return {rec: null, values: []};
   const base = model.root.value ? mid(model.root.value) : 0;
-  const values = model.root.children.map(c => base + walk(c));
+  /* `known` = {values, owner}: an override changes only the options that contain an overridden node, so only those are walked again */
+  const touched = known && new Set([...pOver.keys(), ...vOver.keys()].map(node => known.owner.get(node)));
+  const values = model.root.children.map((c, i) => touched && !touched.has(i) ? known.values[i] : base + walk(c));
   let best = null, bestV = -Infinity;
   model.root.children.forEach((c, i) => { if(values[i] > bestV){ bestV = values[i]; best = c; } });
   return {rec: best, values};

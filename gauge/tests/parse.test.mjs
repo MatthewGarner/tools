@@ -152,3 +152,9 @@ test('rank warnings: <2 options, >8 options, duplicate, empty label', () => {
 test('unknown-type warning lists rank', () => {
   aok(parse('Q :: nonsense').warnings.some(w => w.includes('rank A | B')));
 });
+
+test('a question written twice warns on the second line, and both are kept', () => {
+  const m = parse('Will it ship? :: prob\nwill  it ship? :: prob\nHow long? :: range weeks');
+  assert.equal(m.questions.length, 3);
+  assert.deepEqual(m.warnings, ['line 2: duplicate question "will it ship?" — already on line 1; the room is asked both. Delete one, or reword it if it asks something different.']);
+});

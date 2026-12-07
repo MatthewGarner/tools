@@ -156,3 +156,10 @@ test('verdict: a line merely STARTING with off is authored text, not suppression
 Readers finish what they start @ 30,90`).verdict,
     'Off the back of Q3 we hold the date');
 });
+
+/* two markers with one name draw on top of each other and count twice: say so, keep both */
+test('a label written twice warns on the second line and both items are kept', () => {
+  const m = parse('Risk A @ 20,80\nrisk   a @ 70,20\nRisk B @ 50,50');
+  assert.equal(m.items.length, 3);
+  assert.deepEqual(m.warnings, ['line 2: duplicate label "risk a" — already on line 1; both are drawn and counted. Rename one if they are different things.']);
+});

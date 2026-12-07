@@ -1,5 +1,4 @@
 import {offer as provide} from '../../assets/recent-ui.js';
-import {saveTrackedWork} from '../../assets/work-metadata.js';
 import {mountAssistantItems} from '../../assets/assistant-items.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.js';
@@ -11,9 +10,9 @@ import {createEditor} from './editor.js';
 import {validators, editField, pairBudgetEdit, addKeyLine, removeKeyLine, addedKeyTarget,
   addKeyReturnIdentity} from './edit-targets.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../../assets/app-common.js';
-import {wireExports} from '../../assets/exports.js';
+import {wireExports, flashButton} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../../assets/workspace.js';
 import {mountMotion} from "../../assets/motion.js";
@@ -23,6 +22,7 @@ import {paintKicker, paintMetrics, paintVerdict, resolveVerdict} from '../../ass
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../assets/verdict-edit.js';
 import {createPreviewRevisionGuard} from './interaction-state.js';
 import {STARTER} from './starter.js';
+import {pageTitle} from '../../assets/energy-title-fit.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('preview');
@@ -97,6 +97,9 @@ let previewEip = null, verdictEip = null;
    every later edit onto the main thread for the rest of the session (review
    Critical, reproduced with a mocked-timer harness). */
 let pendingKey = null, seq = 0, timeoutId = 0;
+/* held: the text cannot be simulated (a refused or unsolvable model), so the picture, verdict and metrics on
+   screen are the last good model's. They are marked as that, dimmed, and nothing is exported or edited from them. */
+let held = false;
 const SIM_TIMEOUT_MS = 5000;
 /* test seam: a suite can shrink the failsafe window (globalThis.__cyclesSim-
    TimeoutMs) so the timeout/leak paths are exercisable in ms, not 5s. */
@@ -122,7 +125,7 @@ function rejectStaleEdit(e){
   if(!target) return;
   const revision = Number(stageEl.dataset.renderRevision);
   const entityExists = target.isConnected && stageEl.contains(target);
-  if(previewRevision.accepts(revision, entityExists)) return;
+  if(!held && previewRevision.accepts(revision, entityExists)) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }
@@ -157,7 +160,7 @@ function abandonInFlight(){
 let goodModel = null;
 function commit(res, key, revision){
   if(!previewRevision.settle(revision)) return;
-  out = res; lastKey = key; pendingKey = null; goodModel = model;
+  out = res; lastKey = key; pendingKey = null; goodModel = model; held = false;
   render();                                     // renders out + sets actions ON (via setActionsEnabled(!!out))
 }
 
@@ -178,7 +181,7 @@ function modelError(message, revision){
   pendingKey = null;
   previewRevision.clear(revision);
   const failed = model;
-  if(goodModel) model = goodModel; else { out = null; lastKey = null; }
+  if(goodModel){ model = goodModel; held = true; } else { out = null; lastKey = null; }
   render();
   renderWarningList($('warns'), [...(failed ? failed.warnings : []), 'the simulation could not solve these numbers (' + message + ') — the picture is the last one that worked']);
 }
@@ -265,7 +268,7 @@ verdictEip = attachEditInPlace($('verdict').parentElement, {
 function renderMetrics(){
   const m = model;
   if(!m || !out){ paintMetrics($('metrics'), '', []); return; }
-  paintMetrics($('metrics'), m.title, [
+  paintMetrics($('metrics'), pageTitle(m.title), [
     m.battery ? `${m.battery.mw} MW / ${m.battery.mwh} MWh` : '',
     m.cycles ? `${m.cycles.budget} cycles over ${m.cycles.years} yr` : '',
     m.spread ? `spread £${Math.round(m.spread.lo)}–£${Math.round(m.spread.hi)}/MWh` : '',
@@ -283,7 +286,8 @@ function render(){
   if(!out){
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (lastText.trim()
-      ? (model.refused.length ? 'Can’t simulate: ' + model.refused.join('; ') + '.' : 'Missing: ' + model.missing.join(', ') + ' — or load an example.')
+      ? (model.refused.length ? 'Can’t simulate: ' + model.refused.join('; ') + '.' : [model.missing.length ? 'Missing: ' + model.missing.join(', ') : '',
+          model.unreadable.length ? 'Written but not readable: ' + model.unreadable.join(', ') + ' (the warnings say why)' : ''].filter(Boolean).join('. ') + ' — or load an example.')
       : 'Start typing — or load an example.') + '</p>';
   } else {
     const svg = activeRender(false, true);
@@ -292,10 +296,15 @@ function render(){
   renderVerdict();
   renderMetrics();
   renderWarnings();
-  setActionsEnabled(!!out && !previewRevision.blocked);
+  setActionsEnabled(!!out && !previewRevision.blocked && !held);
+  const stage = stageEl.closest('.stage');
+  stage.classList.toggle('held', held);
+  $('heldnote').hidden = !held;
+  stageEl.toggleAttribute('inert', held || previewRevision.blocked);
+  $('verdict').closest('.vwrap').toggleAttribute('inert', held);
 }
 function persistAndScheduleHash(text){
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'cycles-src', text); }catch(e){}
+  rememberSource('cycles-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -307,11 +316,12 @@ function doRefresh(){
   /* a REFUSED model (0 MWh, a horizon under a year ...) keeps the last good picture and shows only the
      new warnings — while the user types through such a state the page does not blank (audit CYC-4) */
   if(parsed.refused.length && out){
+    held = true;
     render();                                   // repaint the good picture (theme/width may have changed)
     renderWarningList($('warns'), parsed.warnings);
     return;
   }
-  model = parsed;
+  model = parsed; held = false;
   const key = simKey(model);
   if(key === null){ abandonInFlight(); previewRevision.clear(seq); out = null; lastKey = null; render(); return; }
   if(key === pendingKey) return;                // in-flight request will render this
@@ -330,7 +340,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function writeHash(){
   const state = {t: editor.getText()};
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   if(shouldPersist()) writeHashState(state);
 }
 const ws = initWorkspace({
@@ -473,7 +483,7 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   if(editor.getText() !== lastText) doRefresh();
   if(previewRevision.blocked) return null;
-  return out ? withReceipt(activeRender(slide, false, true), {lines: receiptLines(model, editor.getText()), limitation: 'Illustrative beliefs, not a forecast. Results depend on the supplied ranges and model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
+  return out && !held ? withReceipt(activeRender(slide, false, true), {lines: receiptLines(model, editor.getText()), limitation: 'Illustrative beliefs, not a forecast. Results depend on the supplied ranges and model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'cycles');
@@ -489,18 +499,18 @@ wireExports({
    equivalent fallback, so migrating would lose that behaviour. */
 $('copymd').addEventListener('click', async () => {
   if(editor.getText() !== lastText) doRefresh();
-  if(previewRevision.blocked) return;
+  if(previewRevision.blocked || held) return;
   if(!out) return;
   const md = toMarkdown(model, out) + '\n\n[Open this model](' + shareLink() + ')\n\n```\n' + editor.getText() + '\n```';
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied — paste into your doc'); sayExport('Markdown copied — paste into your doc.'); }
+  catch(e){
+    flashButton($('copymd'), 'Copy blocked');
+    sayExport('Copy blocked. The Markdown is in the box that opened: copy it from there.');
+    prompt('Copy this:', md);
+  }
 });
-function flash(id, msg, ms){
-  const b = $(id), was = b.textContent;
-  b.textContent = msg;
-  setTimeout(() => { b.textContent = was; }, ms);
-}
-
+/* the page's export status line (the one wireExports writes to), so a copy that worked or was refused says so and keeps saying so */
+function sayExport(text){ const line = $('exportstatus'); if(line){ line.textContent = text; line.hidden = !text; } }
 /* ---------- theme ---------- */
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
 onThemeChange(rerender);
@@ -520,11 +530,13 @@ watchNarrowBucket(stageEl, rerender);
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  const linked = text !== '';
+  if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('cycles-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

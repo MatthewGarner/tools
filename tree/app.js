@@ -1,4 +1,3 @@
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountModelLink} from '../assets/model-link.js';
@@ -10,9 +9,11 @@ import {unvalued} from './comparison.js';
 import {render, treeVerdictParts} from './render.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect, applyLineOps} from '../assets/editor-common.js';
-import {readHashState, writeHashState, fmt} from '../assets/series.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
+import {readHashState, writeHashState} from '../assets/series.js';
+import {fmtBig as fmt} from '../assets/big-number.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
@@ -151,7 +152,7 @@ function doRefresh(){
   model = parse(lastText);
   simError = '';
   paintModel();
-  try{ if(shouldSaveSource(lastText)) saveTrackedWork(localStorage,'tree-src', lastText); }catch(e){}
+  rememberSource('tree-src', lastText);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -759,13 +760,15 @@ onThemeChange(rerender);
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash && hash.e === 0) ws.setCollapsed(true);
   if(!text){
     try{ text = localStorage.getItem('tree-src') || ''; }catch(e){}
   }
   /* the first tree is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); first(); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
   else refresh();
 })();
@@ -775,4 +778,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'palette', 'accent', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'tree', editor});
+mountAssistantItems({tool: 'tree', editor, unreadWarnings: source => parse(source).warnings});

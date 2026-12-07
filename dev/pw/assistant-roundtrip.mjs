@@ -229,7 +229,8 @@ for(const [view, options, phone] of CONTEXTS){
     ok('timeline: no console or page errors', errors.length === 0);
     await context.close();
   }
-  /* a tool whose parser cannot say "not read" still reports its warnings, and never says the document was unread */
+  /* Why with its source closed: the status counts the warnings and points at the control called "Edit tree source". Why used to be a tool
+     whose parser could not say "not read", so this line said nothing of the kind; since 2026-12-06 its warnings are counted, and it does. */
   {
     const context = await browser.newContext({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce', serviceWorkers: 'block'});
     const page = await context.newPage();
@@ -240,7 +241,7 @@ for(const [view, options, phone] of CONTEXTS){
     await fileMenuItem(page, 'Paste source', false);
     await page.waitForTimeout(1500);   // KEPT SETTLE: as above
     const warnings = await page.locator('#warns li').count();
-    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Undo brings the last one back. ${warnings} warnings: open the source to read them.`);
+    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). Most of it was not read as Why syntax. Undo brings the last one back. ${warnings} warnings: open the source to read them.`);
     await context.close();
   }
 }
@@ -281,13 +282,50 @@ for(const [view, options, phone] of CONTEXTS){
   }
 }
 
+/* ---- Paths, Wardley, Tree, Why (and Map again) read a line of prose as something, so a meeting note about a reading app
+   drew no "not read" line and a status that never said so. The same note, pasted at both widths, now gets both, and a
+   legitimate first draft (a list of short names, which these tools hold) gets neither. ---- */
+{
+  const drafts = {
+    paths: 'title: Lantern plan\nLaunch prep\nBeta\nStore review\n  Fix the login bug\n  Write release notes\n  Ask for feedback\n',
+    wardley: 'title: Lantern platform\nReader\nLibrary\nSync\nOffline store\nPayments\nCloud hosting\n',
+    tree: 'Bid for the contract\n  Bid\n    Win\n    Lose\n  No bid\n  Partner\n',
+    why: 'Improve 90-day retention\nGrow paid readers\nReduce support load\nShip the offline library\nFix sync\n',
+    map: 'title: Lantern\nReader trust\nOffline mode\nSearch\nPayments\nBookmarks\n',
+  };
+  const meeting = `Reading app sync, Tuesday\n\nAttendees: Priya, Tom, Aisha\n\nWe talked about the offline library. Priya thinks the download queue is the main risk.\nTom will look at the sync bug before the next release.\nAisha wants to cut the bookmarks redesign for now.\n\nNext steps\n- Priya to write up the queue problem\n- Tom to fix sync\n- Revisit bookmarks in the spring\n`;
+  for(const [section, path, name] of [['paths', BASE + '/paths/', 'Paths'], ['wardley', BASE + '/wardley/', 'Wardley'], ['tree', BASE + '/tree/', 'Tree'], ['why', BASE + '/why/', 'Why'], ['map', BASE + '/map/', 'Map']]){
+    for(const [view, options, phone] of CONTEXTS){
+      const where = `${section} at ${view}`, context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
+      const page = await context.newPage(), errors = trackErrors(page);
+      page.setDefaultTimeout(8000);
+      await page.goto(path, {waitUntil: 'networkidle'});
+      await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+      await installClipboard(page, {text: meeting});
+      await fileMenuItem(page, 'Paste source', phone);
+      await until(async () => (await status(page)).includes('Most of it was not read'), {timeout: 6000});
+      await page.waitForTimeout(1200);   // KEPT SETTLE: the page re-reads after 120ms and the status waits a quiet 250ms
+      ok(`${where}: a pasted meeting note says most of it was not read (${await status(page)})`, (await status(page)).includes(`Most of it was not read as ${name} syntax.`));
+      await page.locator('[data-unread-note]').waitFor({state: 'attached'});
+      ok(`${where}: and the line points at Copy syntax for an assistant`, (await page.locator('[data-unread-note]').textContent()) === line(name));
+      await installClipboard(page, {text: drafts[section]});
+      await fileMenuItem(page, 'Paste source', phone);
+      ok(`${where}: a first draft of short names takes the line away`, !!(await until(async () => (await page.locator('[data-unread-note]').count()) === 0, {timeout: 6000})));
+      await page.waitForTimeout(1200);   // KEPT SETTLE: the status waits a quiet 250ms after the list stops changing
+      ok(`${where}: and the status does not say it was not read ("${await status(page)}")`, !(await status(page)).includes('not read'));
+      ok(`${where}: no console or page errors`, errors.length === 0);
+      await context.close();
+    }
+  }
+}
+
 /* ---- the same Markdown note into every tool with a section in DSL.md: it never throws (a tokenizer that does not
    advance, an engine that cannot read the lines), and the line appears exactly where the tool can say "not read" ---- */
 {
   const ALL = [
-    ['proxy', BASE + '/proxy/', true], ['paths', BASE + '/paths/', false], ['roadmap', BASE + '/roadmap/', true], ['wardley', BASE + '/wardley/', false],
-    ['bets', BASE + '/bets/', true], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', true], ['tree', BASE + '/tree/', false],
-    ['why', BASE + '/why/', false], ['gauge', BASE + '/gauge/', true], ['energy/cycles', EBASE + '/cycles/', true], ['energy/risk', EBASE + '/risk/', true],
+    ['proxy', BASE + '/proxy/', true], ['paths', BASE + '/paths/', false], ['roadmap', BASE + '/roadmap/', true], ['wardley', BASE + '/wardley/', true],
+    ['bets', BASE + '/bets/', true], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', true], ['tree', BASE + '/tree/', true],
+    ['why', BASE + '/why/', true], ['gauge', BASE + '/gauge/', true], ['energy/cycles', EBASE + '/cycles/', true], ['energy/risk', EBASE + '/risk/', true],
     ['case', BASE + '/case/', true],
   ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;

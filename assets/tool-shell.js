@@ -7,6 +7,7 @@
 import {button, shellRow, offer} from './recent-ui.js';
 import {shareModel} from './model-link.js';
 import {trapPopoverFocus} from './popover-focus.js';
+import {linkFragment} from './link-note.js';
 
 /* Disclosure menus: Escape or a press elsewhere closes the open one (Escape returns focus to its summary); an open menu is
    shifted sideways to stay on screen. */
@@ -65,6 +66,7 @@ function init(row){
   };
   const absorb = () => {
     for(const o of row.shellOffers?.splice(0) ?? []){
+      if(o.note !== undefined){ if(!row.hasAttribute('data-shell-off')) status.textContent = o.note; continue; }
       if(o.withdraw){ for(const key of Object.keys(caps)) delete caps[key]; row.setAttribute('data-shell-off', ''); continue; }
       row.removeAttribute('data-shell-off');
       for(const [key, value] of Object.entries(o)){
@@ -75,6 +77,8 @@ function init(row){
     wire();
   };
   row.addEventListener('shell-offer', absorb); absorb();
+  /* a link opened in this tab changes only the fragment; the page's own replaceState writes never fire this */
+  addEventListener('hashchange', () => { if(linkFragment()) location.reload(); });
 
   /* ---- File menu ---- */
   const POPOVER = ':is(details.action-disclosure, details[data-shell-popover])';

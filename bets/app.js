@@ -1,4 +1,3 @@
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountModelLink} from '../assets/model-link.js';
@@ -17,7 +16,8 @@ import {kinds, rewriteStake, rewriteOdds, rewritePayoff, rewriteKill,
   renameBet, removeBet, addBetLine, addGroupLine,
   addedBetTarget, addedGroupTarget, addedKillTarget} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
@@ -32,7 +32,7 @@ import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {applyLineOps} from '../assets/editor-common.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {STARTER} from './starter.js';
@@ -198,7 +198,7 @@ function doRefresh(){
   model = parse(lastText);
   simError = '';
   paintModel();
-  try{ if(shouldSaveSource(lastText)) saveTrackedWork(localStorage,'bets-src', lastText); }catch(e){}
+  rememberSource('bets-src', lastText);
   clearTimeout(hashTimer);
   // Suppressed autoload never gets a deferred URL write.
   if(shouldPersist()) hashTimer = setTimeout(writeHash, 400);
@@ -247,7 +247,7 @@ mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: refre
 function modelLinkState(){
   const state = {t: editor.getText()};
   if(view !== 'board') state.v = view;
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -456,15 +456,17 @@ wireCopyVerdict($('verdict'));
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   if(hash && (hash.v === 'board' || hash.v === 'quadrant')) view = hash.v;
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('bets-src') || ''; }catch(e){}
   }
   syncViewToggle();
   /* the first artefact is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { typed.cancel(); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); first(); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
   else refresh();
 })();

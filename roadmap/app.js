@@ -1,9 +1,9 @@
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, snapshots, saved roadmaps, import, exports, drag, boot. */
-import {onThemeChange, renderWarningList, measure, isDark, themeColors, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
-import {wireExports, flashButton} from '../assets/exports.js';
+import {onThemeChange, measure, isDark, themeColors, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
+import {wireExports, flashButton, announceExport} from '../assets/exports.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {renderChapter, renderChapterPages} from './chapter-svg.js';
 import {chapterHero as focusHeroIndex, chapterNativeWidth, layoutChapter} from './chapter-layout.js';
@@ -21,7 +21,7 @@ import {createEditor} from './editor.js';
 import {moveItem} from './edit.js';
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
@@ -142,6 +142,14 @@ function columnsThatFit(m, width, ctx){
     if(!layout.wordsBreak && !(layout.titleDrop > FIT_TITLE_DROP_MAX)) return k;
   }
   return 1;
+}
+/* Spotlight and Register can be laid out as the phone's single column at any width. When the squeezed wide layout would cut a
+   word, that is the Fit layout (titles 20px, nothing under 12px), not a pan under a control that reads Fit. Null when the
+   view has no such layout or a word still would not fit. */
+function singleColumnFit(m, ctx, width){
+  if(m.style !== 'focus' && m.style !== 'register') return null;
+  const layout = layoutChapter(m, {...ctx, width, phone:true});
+  return layout.brokenTitles || layout.brokenOther ? null : renderChapter(m, {...ctx, width, layout});
 }
 function syncFitNote(m, cannotFit, fits){
   const note = $('fitnote');
@@ -496,7 +504,7 @@ function setBoardWindowStart(start){
 }
 function modelLinkState(){
   const state = {t: editor.getText()};
-  if(ws.collapsed()) state.e = 0;
+  Object.assign(state, ws.railHash());
   if(Number.isInteger(boardWindowStart)) state.b = boardWindowStart;
   return targetHashState(state, inboundHandoff);
 }
@@ -562,10 +570,13 @@ function doRefresh(){
     if(reflowFit){
       const layout = layoutChapter(projected, {...liveCtx, width:authorWidth});
       fitFits = !layout.wordsBreak && !(layout.titleDrop > FIT_TITLE_DROP_MAX);
-      svg = fitFits ? renderChapter(projected, {...liveCtx, width:authorWidth, layout}) : renderChapter(projected, {...liveCtx, width:nativeWidth});
+      if(fitFits) svg = renderChapter(projected, {...liveCtx, width:authorWidth, layout});
+      else if(svg = singleColumnFit(projected, liveCtx, authorWidth)) fitFits = true;
+      else svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
     } else svg = renderChapter(projected, {...liveCtx, width:narrow ? w : authorWidth});
-    /* a word that cannot fit the squeezed pane is never cut: keep the natural width and let the pane pan */
-    if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = renderChapter(projected, {...liveCtx, width:nativeWidth});
+    /* a word that cannot fit the squeezed pane is never cut: Spotlight and Register take the phone's single column at this
+       width, and any other view keeps the natural width and lets the pane pan */
+    if(!narrow && authorWidth < nativeWidth && svg.includes('data-words-break')) svg = singleColumnFit(projected, liveCtx, authorWidth) || renderChapter(projected, {...liveCtx, width:nativeWidth});
     syncFitNote(projected, reflowFit && !fitFits, reflowFit && !fitFits ? columnsThatFit(projected, authorWidth, liveCtx) : 0);
     fitReflowing = !!reflowFit;
     if(svg !== lastSvg){
@@ -595,7 +606,7 @@ function doRefresh(){
   $('verdict').parentElement.dataset.raw = model.verdict == null ? '' : String(model.verdict);
   syncDeckActions();
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'roadmap-src', text); }catch(e){}
+  rememberSource('roadmap-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -639,7 +650,7 @@ $('pathsstarter').addEventListener('click', async () => {
   button.disabled = true;
   try{
     const returnTo = await handoffReturnHref('/roadmap/',
-      {t:editor.getText(), ...(ws.collapsed() ? {e:0} : {})});
+      {t:editor.getText(), ...ws.railHash()});
     const href = returnTo && await handoffHref('/paths/', {t:starter},
       handoffMeta('roadmap', 'decision-plan', model?.title || 'Roadmap', returnTo));
     /* Text can change during async compression. Refuse a stale navigation;
@@ -1087,7 +1098,8 @@ $('copymd').addEventListener('click', async () => {
   try{
     await navigator.clipboard.writeText(markdown);
     flashButton($('copymd'), 'Copied', 1500);
-  }catch(e){ prompt('Copy this:', markdown); }
+    announceExport('Markdown copied — paste into your doc.');
+  }catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', markdown); }
 });
 
 /* ---------- snapshot wiring (shared) ---------- */
@@ -1547,18 +1559,20 @@ prepareTypography();
       $('handoffreturn').href = inboundHandoff.returnTo;
       $('handoffstrip').hidden = false;
     }
-    if(state.e === 0) ws.setCollapsed(true);
+    ws.restoreRail(state.e);
     if(Number.isInteger(state.b)) boardWindowStart = state.b;
   } else if(location.hash && location.hash.length > 1){
     /* legacy links: hash is the raw base64 source text */
     try{ text = decodeURIComponent(escape(atob(location.hash.slice(1)))); }catch(e){}
   }
+  const linked = text !== '';
   if(!text){
     try{ text = localStorage.getItem('roadmap-src') || ''; }catch(e){}
   }
   snaps.refresh();
   sourceReady = true;
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!linked) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

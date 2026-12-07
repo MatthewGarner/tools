@@ -7,8 +7,9 @@ import {simulate, verdict, verdictFigure, fmtHz, leverDeltas, deltaText, GFM_GVA
 import {renderTraceScene, toMarkdown, assumptionLines} from './render.js';
 import {buildTraceScene} from './scene.js';
 import {paintTraceScene} from './canvas.js';
-import {PRESETS, paramsFromControls} from './state.js';
+import {PRESETS, paramsFromControls, decodeFreqState} from './state.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
+import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {paintKicker, paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
@@ -20,6 +21,7 @@ async function boot(){
   const $ = id => document.getElementById(id);
   const IDS = ['inertia', 'trip', 'dr', 'dm', 'dc', 'gfm'];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const urlDirty = stateChangedFromBoot();
   let lastSvg = '', rafId = 0, inputRaf = 0, hashTimer = null, resizeRaf = 0;
   let lastResult = null, lastParams = null, lastScene = null;
 
@@ -83,8 +85,8 @@ async function boot(){
     const still = traceMotionMode({reduced: reducedMotion.matches, hidden: document.hidden, animate}) === 'still';
     drawCanvas(lastScene, still ? Infinity : 0, still);   // Infinity = draw fully at once
     clearTimeout(hashTimer);
-    hashTimer = setTimeout(() => writeHashState({
-      i: v.inertia, tr: v.trip, dr: v.dr, dm: v.dm, dc: v.dc, g: v.gfm}), 400);
+    const saved = {i: v.inertia, tr: v.trip, dr: v.dr, dm: v.dm, dc: v.dc, g: v.gfm};
+    if(urlDirty(saved)) hashTimer = setTimeout(() => writeHashState(saved), 400);   // an untouched page leaves its URL clean
   }
 
   /* Animate only the primary trace. Scene construction (including the one
@@ -176,10 +178,11 @@ async function boot(){
 
   // restore state from the URL, else default (guard s.dr/s.dm for older links
   // saved before those levers existed)
-  const s = await readHashState();
+  const s = decodeFreqState(await readHashState());
+  noteUnreadableLink(s);
   if(s){
     $('inertia').value = s.i; $('trip').value = s.tr;
-    $('dr').value = s.dr ?? 0; $('dm').value = s.dm ?? 0;
+    $('dr').value = s.dr; $('dm').value = s.dm;
     $('dc').value = s.dc; $('gfm').value = s.g;
   }
   /* masthead + kicker: static page furniture, painted once (Swiss 6c) */

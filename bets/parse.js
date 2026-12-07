@@ -10,6 +10,8 @@
    visible duplicate names remain distinct without pretending the DSL has a
    durable authored id. */
 
+import {fmtBig as fmt} from '../assets/big-number.js';
+
 const CONFIG = new Set(['title', 'unit', 'palette', 'accent']);
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented
 /* One number reader for stake, payoff and odds. The loose pattern only finds
@@ -59,7 +61,7 @@ export function parse(text){
 
   lines.forEach((raw, i) => {
     const srcLine = i + 1;
-    const noComment = raw.replace(/(^|\s+)\/\/.*$/, '');   // a // is a comment only at the start of a line or after whitespace: https://… survives
+    const noComment = raw.replace(/^[ \t]+/, pad => pad.replace(/\t/g, '  ')).replace(/(^|\s+)\/\/.*$/, '');   // a tab indents as two spaces   // a // is a comment only at the start of a line or after whitespace: https://… survives
     if(!noComment.trim()) return;                       // blank or comment-only
     const indent = noComment.match(/^ */)[0].length;
     const body = noComment.trim();
@@ -110,14 +112,33 @@ export function parse(text){
       return;
     }
     // otherwise: a group heading (strip a trailing colon if present)
-    curGroup = {name: body.replace(/:\s*$/, ''), srcLine, bets: []};
+    const name = body.replace(/:\s*$/, '');
+    const prior = model.groups.find(g => !g.implicit && identityPart(g.name) === identityPart(name));
+    const twiceRunning = !!prior && curGroup === prior && !prior.bets.length;
+    if(prior) warn(srcLine, 'Duplicate group "' + name + '" — already on line ' + prior.srcLine + '; ' +
+      (twiceRunning ? 'its bets are read under that heading.' : 'it is kept as a second group with the same heading.'));
+    if(twiceRunning){ curBet = null; return; }   // the same heading twice running is one group
+    curGroup = {name, srcLine, bets: []};
     curBet = null;
     seenGroup = true;
     model.groups.push(curGroup);
   });
 
+  warnDuplicateBets(model, warn);
+  model.warnings.sort((a, b) => a.line - b.line);   // stable: the order within a line is kept
   assignOccurrenceKeys(model);
   return model;
+}
+
+/* Two bets with one name under one group heading are counted twice and cannot be told apart in a snapshot
+   comparison. Both stay in the model; the second is named so the author can rename or delete it. */
+function warnDuplicateBets(model, warn){
+  const first = new Map();
+  for(const group of model.groups) for(const bet of group.bets){
+    const key = identityPart(group.name) + '\u0000' + identityPart(bet.name);
+    if(first.has(key)) warn(bet.srcLine, 'Duplicate bet "' + bet.name + '" — already on line ' + first.get(key) + '; both are counted in the total stake. Rename one if they are different bets.');
+    else first.set(key, bet.srcLine);
+  }
 }
 
 function parseBet(body, srcLine, warn){
@@ -159,6 +180,8 @@ function parseBet(body, srcLine, warn){
       warn(srcLine, 'Odds must stay within 0–100% — this bet is excluded from simulation.');
       continue;
     }
+    if(key !== 'odds' && val[1] >= 1e15)
+      warn(srcLine, capitalize(key) + ' ' + fmt(val[1]) + ' is past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
     if(key !== 'odds' && read.percent) warn(srcLine, 'A % sign on ' + key + ' is ignored — ' + key + ' is an amount, only odds take a %.');
     if(key === 'odds' && !read.percent && val[1] <= 1 && val[1] > 0)
       warn(srcLine, 'Odds `' + raw + '` were read as ' + val[0] + '%' + (read.isRange ? '–' + val[1] + '%' : '') +

@@ -31,7 +31,9 @@ The grammars share conventions, with tool-specific details in each section:
   follow their section-specific rules. Other tools read flat lines or lists.
 - **Parsers never throw. Mistakes come back as soft, line-numbered warnings** (`line N: …`),
   and a half-finished or partly wrong document still renders. You can paste an incomplete
-  draft and iterate.
+  draft and iterate. A warning quotes about 60 characters of the line it is about, then an
+  ellipsis. A tab at the start of a line counts as two spaces; Paths says so once for the whole
+  document, naming how many lines and which.
 - **Numbers** are a point (`120`) or a range (`30-50`, or `30–50` with an en-dash); some
   fields take a trailing `%`.
 - **`palette:`** is one of `ocean`, `slate`, `ember`, `plum`. **`accent:`** is a 6-digit hex
@@ -513,7 +515,10 @@ before any group, or written at indent 0 (filed under an implicit "Bets"); an in
 bet missing its `: stake …, odds …, payoff …`; an unrecognised attribute; an unreadable,
 malformed (`1.2.3`, `1,5`) or non-finite number (the bet is left out of the simulation);
 odds outside 0–100%; odds written at or below 1 with no `%` (read as percent, not
-fractions); a `%` sign on a stake or payoff; a `by` date that does not exist.
+fractions); a `%` sign on a stake or payoff; a `by` date that does not exist; a stake or payoff
+past 999T (drawn in powers of ten); a bet written twice under one group heading (both are counted, and
+the second is named); the same group heading twice in a row (read as one group), or again later
+(kept as a second group). A tab at the start of a line counts as two spaces.
 
 ```dsl tool=bets
 title: Q3 portfolio
@@ -616,7 +621,9 @@ Complete slide sets repeat their chronological scale and lane context across pag
 no interval is split across pages, and no milestone or commentary is silently omitted.
 
 **What it warns about:** unknown font / style / palette; bad accent / today; missing,
-unreadable, too many or reversed dates; unknown tags; invalid or repeated starts and
+unreadable, too many or reversed dates; a date more than 50 years from today (it is drawn, on an
+axis thinned to fit; five or more lines are one warning); a milestone written twice in one lane (both are
+drawn and counted, and the second is named); unknown tags; invalid or repeated starts and
 leads; unreadable, reversed, zero, negative or over-ten-year `[takes:]`; `[after Label]` or
 `[takes 6w]` without the colon; an `[after:]` that matches nothing, several, or itself;
 loops of `[after:]` links; a derived milestone with `[takes:]` but nothing to start from (and no usable `[before:]`), a `[before:]` that matches nothing, several, itself, or a milestone that is not `[fixed]`, or whose `by` is not one duration, or
@@ -661,7 +668,7 @@ RAG): items placed at x,y on a plane, with method presets, custom axes and named
 - `:: key: value` attaches fields (e.g. `:: note: from interviews`); an unrecognised field is
   kept as a note.
 
-**What it warns about:** unknown palette / preset; a bad `zones:` spec or zone rule; a
+**What it warns about:** unknown palette / preset; a label written twice (both are drawn and counted, and the second is named); a bad `zones:` spec or zone rule; a
 position clamped to 0–100; a stray `@` that looks like a fumbled position; a `::` field that
 isn't `key: value`; more than ~40 items (crowding).
 
@@ -697,7 +704,7 @@ probabilities, run through a 10,000-sample EV / distribution.
 **What it warns about:** bad currency / palette / accent; an unreadable probability or one
 outside 0–1; an indent that isn't a multiple of 2; a leaf with no value; a p-less child among
 probabilistic siblings; a positive range wider than 1,000× (its average is driven by rare
-extremes and may print above its own top).
+extremes and may print above its own top); a payoff past 999T (drawn in powers of ten); more than 20 options at the root (head-to-head shares are then worked out against the recommended option only, and the artefact says so).
 
 ```dsl tool=tree
 title: Bid or no bid
@@ -738,7 +745,8 @@ assumptions, which also projects into a now/next/later roadmap view.
 
 **What it warns about:** unknown palette / accent; an odd indent; an unknown assumption or
 solution status (the line is kept, a solution read as `candidate`, an assumption as `untested`); a top-level line that isn't an `outcome:` (treated as one); an assumption
-not under a solution; a solution nested under a solution.
+not under a solution; a solution nested under a solution; the same line twice under one parent
+(both are counted, and the second is named).
 
 ```dsl tool=why
 title: Retention
@@ -766,7 +774,8 @@ anonymous, the default), `palette:`, `accent:`.
 
 **What it warns about:** a config key after the first question; `names` not `on`/`off`; a line
 that isn't `text :: type`; missing question text; a `range` with no unit; empty or duplicate
-chips or rank options, or fewer than 2 / more than 8; an unknown type; more than 20 questions.
+chips or rank options, or fewer than 2 / more than 8; an unknown type; more than 20 questions;
+a question written twice (the room is asked both, and the second is named).
 
 ```dsl tool=gauge
 title: Q3 review
@@ -849,6 +858,7 @@ optional trailing `"label"`):
   (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
   `45k..130k` is read as `45..130` with one warning when `unit:` is already thousands (the default
   `£k/MW/yr`), and refused when it is not.
+- Numbers are written in plain digits, here and on `/cycles`: scientific notation (`1e3`), a thousands or decimal comma (`5,000`, `1,5`), a doubled sign (`--5`) or percent (`50%%`) and a figure of more than 15 digits are not read. The line is not used, and the warning says what was written and what to write (`1e3 is not read; write 1000`). A `merchant:` line that cannot be read is reported as unreadable, not as missing.
 - `floor: LEVEL [share N%] [fee N]` — a revenue floor.
 - `toll: FIXED [fee N]` — a fixed tolling payment.
 - `insure: premium P attach A [limit L]` — an insurance structure.

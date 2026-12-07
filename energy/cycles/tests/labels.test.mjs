@@ -35,10 +35,10 @@ function segHitsBox(a, b, box, pad){
   }
   return true;
 }
-function read(svg){
+function read(svg, measure = ctx.measure){
   const texts = [], segs = [], cards = [];
   for(const t of svg.match(/<text [^>]*>[^<]*<\/text>/g) || []){
-    const size = +attr(t, 'font-size'), s = t.replace(/<[^>]+>/g, ''), w = ctx.measure(s) * (size / 11 > 1 ? 1 : 1);
+    const size = +attr(t, 'font-size'), s = t.replace(/<[^>]+>/g, ''), w = measure(s);
     const x = +attr(t, 'x'), anchor = attr(t, 'text-anchor');
     const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
     texts.push({s, size, x0, x1: x0 + w, y0: +attr(t, 'y') - size * 0.8, y1: +attr(t, 'y') + size * 0.2});
@@ -83,9 +83,47 @@ for(const [name, src] of STATES) for(const [wn, width] of WIDTHS) for(const edit
       for(const o of inCard) if(o !== t && hit(t, o, 0)) assert.fail('"' + t.s + '" meets "' + o.s + '"');
       for(const [p, q] of lines) if(segHitsBox(p, q, t, 1)) assert.fail('"' + t.s + '" meets a line ' + JSON.stringify([p, q]) + ' box ' + JSON.stringify(t));
     }
+    /* (c0) the window label stays inside the card's content edges (the caption's own left edge, and the same on the right) */
+    const winLabel = inCard.find(t => t.s === 'augment window');
+    if(winLabel){
+      assert.ok(winLabel.x0 >= c3.x0 + 20 - 0.5 && winLabel.x1 <= c3.x1 - 20 + 0.5, 'the window label sits inside the content edges: ' + winLabel.x0.toFixed(1) + '..' + winLabel.x1.toFixed(1) + ' card content ' + (c3.x0 + 20) + '..' + (c3.x1 - 20));
+    }
+    /* (c) the window label sits inside or directly above the window it names, never below it */
+    const win = (svg.match(/<rect [^>]*\/>/g) || []).map(r => ({x0: +attr(r, 'x'), y0: +attr(r, 'y'), w: +attr(r, 'width'), h: +attr(r, 'height')}))
+      .find(r => r.h === 190 && r.y0 > c3.y0 && r.y0 < c3.y1);
+    const label = inCard.find(t => t.s === 'augment window');
+    if(label && win){
+      assert.ok(label.y1 <= win.y0 + win.h, 'the window label is not below its window: label bottom ' + label.y1.toFixed(1) + ' window bottom ' + (win.y0 + win.h).toFixed(1));
+      assert.ok(label.y0 >= win.y0 - 40, 'and not far above it: label top ' + label.y0.toFixed(1) + ' window top ' + win.y0.toFixed(1));
+      const cx = (label.x0 + label.x1) / 2;
+      assert.ok(label.x1 > win.x0 && label.x0 < win.x0 + win.w, 'and over it: label ' + label.x0.toFixed(0) + '..' + label.x1.toFixed(0) + ' window ' + win.x0.toFixed(0) + '..' + (win.x0 + win.w).toFixed(0));
+      assert.ok(label.y1 <= win.y0 + 2 || label.y0 >= win.y0 && label.y1 <= win.y0 + win.h / 3, 'directly above the window or in its top third: label ' + label.y0.toFixed(1) + '..' + label.y1.toFixed(1) + ' window top ' + win.y0.toFixed(1));
+    }
+    /* (d) wide: the plot uses the card's width: no empty quarter on the left (first-year figure sits just left of the line) */
+    const fanXs = () => segs.filter(([p, q]) => p[1] > c3.y0 && p[1] === q[1] && q[0] - p[0] > 100 && p[1] < c3.y1).flat().map(pt => pt[0]);   // the baseline under the state strip starts where the plot does
+    if(W >= 900 && fanXs().length){
+      const fan = fanXs();
+      assert.ok(Math.min(...fan) - c3.x0 <= 160, 'the asset-life plot starts within 160px of the card edge: starts ' + (Math.min(...fan) - c3.x0).toFixed(0));
+    }
     for(const want of [/^SoH \d+%$/, / cycles left$/, /^augment window$/, /^revenue fan|^fan P10/, /^£[\d.]+[kM]?\/yr$/])
       if(!inCard.some(t => want.test(t.s)) && !(want.source.includes('augment') && !texts.some(t => t.s === 'augment window')))
         assert.fail('label ' + want + ' drawn in the asset-life card: ' + inCard.map(t => t.s).join(' | '));
+  });
+
+/* (e) every pill's value starts at least 4px after its label ends. The gap must not depend on how a trailing space measures
+   (a phone render measured "fade " as if the space were not there), so this renders with a measure that drops trailing spaces. */
+const TRIMMED = {...ctx, measure: t => String(t).trimEnd().length * 6.5};
+for(const [name, src] of STATES) for(const [wn, width] of WIDTHS) for(const editMode of [false, true])
+  test('cycles pills: label and value are apart: ' + name + ' @ ' + wn + (editMode ? ' (edit)' : ''), () => {
+    const m = parse(src);
+    const svg = render(m, simulate(m, {seed: 1, n: 400}), {...TRIMMED, width, slide: width === 1280}, {edit: editMode});
+    const {texts} = read(svg, TRIMMED.measure);
+    for(let i = 1; i < texts.length; i++){
+      const a = texts[i - 1], b = texts[i];
+      if(a.size !== 12 || b.size !== 12 || Math.abs(a.y0 - b.y0) > 0.01 || a.s === '..' || b.s === '..') continue;
+      if(b.x0 < a.x1) continue;   // not left to right on one line: a different pill group
+      assert.ok(b.x0 - a.x1 >= 4, '"' + a.s + '" then "' + b.s + '" are ' + (b.x0 - a.x1).toFixed(1) + 'px apart, needs 4');
+    }
   });
 
 test('placeLabels: a label with no clear spot says so instead of hiding it', () => {

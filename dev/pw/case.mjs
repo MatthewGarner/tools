@@ -185,6 +185,17 @@ await page.emulateMedia({media:'screen'});
   check('closing from the tab hides it again and returns focus to Edit source',!shut.tab&&shut.expanded==='false'&&shut.focus==='editsource');
   await rail.close();
 }
+/* Copy PNG says what happened in a status region (role=status), not only on the button label for two seconds. */
+{
+  const ctx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',serviceWorkers:'block'});const p=await ctx.newPage();
+  await p.goto(BASE+'/case/',{waitUntil:'networkidle'});await p.locator('#preview svg, svg').first().waitFor();
+  await p.evaluate(()=>{window.__png=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async items=>{window.__png=(await items[0].getType('image/png')).size;},writeText:async()=>{}}});});
+  await p.locator('#copypng').click();
+  const said=await p.waitForFunction(()=>{const s=document.getElementById('appstatus');return s&&!s.hidden&&s.textContent.trim()?s.textContent.trim():false;},null,{timeout:8000}).then(h=>h.jsonValue()).catch(()=>'');
+  check('case: Copy PNG puts a PNG on the clipboard',(await p.evaluate(()=>window.__png))>1000);
+  check('case: Copy PNG says so in a status region ("'+said+'")',/Decision slide copied/.test(said)&&(await p.locator('#appstatus').getAttribute('role'))==='status');
+  await ctx.close();
+}
 if(errors.length)console.log('Browser errors:',errors);
 check('no console or page errors',errors.length===0);
 await browser.close();console.log(results.join('\n'));report('case',{...tally(results),min:30});

@@ -11,4 +11,4 @@ const v1=sourceDefinition({id:'bets',title:'Bets',description:'An editable, auth
 // Version 2: 40,000 runs on an unconditional draw order, figures printed to what the runs support, a split median where the runs cannot pin it, authored inputs shown as written. Version 1 stays frozen as published.
 // Version 3: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
 // Version 4: the 2026-12-05 audit fixes (warning text helper beside the formatters; figures unchanged).
-export const definition={...v1,version:4};
+export const definition={...v1,version:5};

@@ -188,3 +188,44 @@ test('XB-16: a bet written at indent 0 goes into an implicit "Bets" group, with 
   assert.equal(after.groups[1].bets[0].kill.text, 'stop');
   assert.ok(after.warnings.some(w => w.line === 3));
 });
+
+/* a bet written twice in one group is counted twice: say so, keep both, and draw the group heading once */
+test('a bet written twice in one group warns on the second line and both are kept', () => {
+  const m = parse('Growth\n  Referral: stake 80, odds 40-60%, payoff 300-500\n  referral: stake 80, odds 40-60%, payoff 300-500');
+  assert.equal(m.groups[0].bets.length, 2);
+  assert.deepEqual(m.warnings.map(w => w.line), [3]);
+  assert.match(m.warnings[0].msg, /duplicate bet "referral" — already on line 2; both are counted/i);
+});
+
+test('the same bet name in two different groups is not a duplicate', () => {
+  const m = parse('Growth\n  Pilot: stake 1, odds 50%, payoff 2\nPlatform\n  Pilot: stake 1, odds 50%, payoff 2');
+  assert.deepEqual(m.warnings, []);
+});
+
+test('a group heading written twice in a row is one group, with a warning', () => {
+  const m = parse('Growth\nGrowth\n  A: stake 1, odds 50%, payoff 2\n  B: stake 1, odds 50%, payoff 2');
+  assert.equal(m.groups.length, 1);
+  assert.equal(m.groups[0].bets.length, 2);
+  assert.deepEqual(m.warnings.map(w => w.line), [2]);
+  assert.match(m.warnings[0].msg, /duplicate group "Growth" — already on line 1/i);
+});
+
+test('a group repeated later in the document still warns, and stays a separate group', () => {
+  const m = parse('Growth\n  A: stake 1, odds 50%, payoff 2\nPlatform\n  B: stake 1, odds 50%, payoff 2\nGrowth\n  C: stake 1, odds 50%, payoff 2');
+  assert.equal(m.groups.length, 3);
+  assert.deepEqual(m.warnings.map(w => w.line), [5]);
+});
+
+test('tab-indented bets and kills keep their group, as spaces do', () => {
+  const m = parse('Growth\n\tA: stake 1, odds 50%, payoff 2\n\t\tkill: stop by 2026-09-01');
+  assert.equal(m.groups.length, 1);
+  assert.equal(m.groups[0].bets[0].kill.by, '2026-09-01');
+  assert.deepEqual(m.warnings, []);
+});
+
+test('a stake or payoff past 999T warns on its line, in plain words', () => {
+  const m = parse('G\n  Big: stake 99999999999999999999999, odds 50%, payoff 10-20\n  Fine: stake 5, odds 50%, payoff 10-20');
+  assert.deepEqual(m.warnings.map(w => w.line), [2]);
+  assert.equal(m.warnings[0].msg, 'Stake 1e23 is past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
+  assert.equal(m.groups[0].bets[0].stake[0], 99999999999999999999999);
+});

@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 import {parse} from './parse.js';
@@ -12,8 +11,9 @@ import {createEditor} from './editor.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref} from '../assets/handoff.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
@@ -106,7 +106,7 @@ function doRefresh(){
   paintMetrics($('metrics'), model && model.items.length ? (model.title || 'Map') : '', ro ? ro.counts.filter(Boolean) : []);
   setActionsEnabled(!!lastSvg);
   $('togauge').hidden = !gaugeHandoff(model, ro);
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'map-src', text); }catch(e){}
+  rememberSource('map-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -119,7 +119,7 @@ const editor = createEditor({
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText()};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
@@ -364,7 +364,7 @@ $('togauge').addEventListener('click', async () => {
   if(!model || !ro) return;
   const doc = gaugeHandoff(model, ro);
   if(!doc) return;
-  const returnTo = await handoffReturnHref('/map/', {t:editor.getText(), ...(ws.collapsed() ? {e:0} : {})});
+  const returnTo = await handoffReturnHref('/map/', {t:editor.getText(), ...ws.railHash()});
   if(!returnTo){
     $('handoffstatus').textContent = 'This map is too large to send with a safe return link. Remove some items and try again.';
     return;
@@ -381,11 +381,13 @@ onThemeChange(rerender);
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 1) ws.setCollapsed(false);
+  const linked = text !== '';
+  if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('map-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 

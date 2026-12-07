@@ -3,6 +3,9 @@
    One tool per page → a module singleton is correct. See
    docs/superpowers/specs/2026-07-08-mobile-experience-design.md §hash-safety. */
 
+import {saveTrackedWork} from './work-metadata.js';
+import {note, unreadableLink} from './link-note.js';
+
 let _suppress = false;
 let _example = null;   // the auto-loaded source text while it is still unedited, else null
 let _read = null;
@@ -48,13 +51,27 @@ export function autoloadExample(load, read, examples){
   return true;
 }
 
-/* The load-from-URL twin of autoloadExample: text that equals a built-in example and has not differed during
-   this visit is not the reader's work, however it arrived (a reload after a view change, a shared link). Unlike
-   autoloadExample it never suppresses URL writes, so view state keeps round-tripping. */
-export function adoptExample(read, examples){
+/* The load-from-URL twin of autoloadExample: an example is not the reader's work however it arrived, and neither is a document that
+   came from a link (`fromLink`) until the reader first changes it. It never suppresses URL writes. */
+export function adoptExample(read, examples, fromLink = false){
   _read = _read || read;
   _examples = examples;
-  try{ const now = read(); _adopted = examples.includes(now) ? now : null; }catch(e){ _adopted = null; }
+  try{ const now = read(); _adopted = fromLink || examples.includes(now) ? now : null; }catch(e){ _adopted = null; }
+}
+
+export {note, unreadableLink};
+let _failed = false;
+/* The save every text tool shares: unchanged examples and links are refused; a failed save is said once, and again only if it fails after working. */
+export function rememberSource(key, text, storage){
+  if(!shouldSaveSource(text)) return false;
+  try{
+    saveTrackedWork(storage || localStorage, key, text);
+    _failed = false;
+    return true;
+  }catch(e){
+    if(!_failed){ _failed = true; note('Could not keep this draft in this browser. Export the source to keep a copy.'); }
+    return false;
+  }
 }
 /* An example picked from File > Examples is adopted the same way (bubble phase: the menu has already loaded it). */
 if(typeof addEventListener === 'function') addEventListener('click', e => {

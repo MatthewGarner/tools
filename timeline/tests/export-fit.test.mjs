@@ -158,3 +158,33 @@ test('H3: every-feature as a register splits no lane 1 + n: the scale comes down
   assert.ok(at.length === 1 || at.every(i => per[i].get('launch') >= 2), 'launch rows per slide: ' + per.map(n => n.get('launch') || 0));
   assert.ok(deck.scale >= .88, 'the scale stays in range: ' + deck.scale);   // the real-font case (2 slides at 0.91) is the gate's: its KNOWN exception for this set is gone
 });
+
+/* dates centuries apart: the axis thins to a step its labels can clear at any span, and Today keeps its year */
+for(const [from, to] of [['1426-06-01', '2826-01-01'], ['1000-01-01', '9999-12-31'], ['2026-09-10', '2036-09-10']]){
+  test(`axis labels never overprint across ${from} to ${to}, and Today names its year once the axis counts in years`, () => {
+    const svg = render(parse(`today: 2026-09-05\nA ${from} .. 2026-10-01\nB 2026-10-02 .. ${to}`), {...ctx, intent: 'native'});
+    const ticks = texts(svg).filter(t => /data-axis="tick"/.test(t.attrs)).sort((a, b) => a.x - b.x);
+    assert.ok(ticks.length >= 2, 'the axis has labels: ' + ticks.length);
+    for(let i = 1; i < ticks.length; i++){
+      const size = +/font-size="([\d.]+)"/.exec(ticks[i - 1].attrs)[1];
+      assert.ok(ticks[i].x - ticks[i - 1].x >= ticks[i - 1].text.length * size * .53 + 4,
+        `${ticks[i - 1].text} and ${ticks[i].text} overprint (${Math.round(ticks[i].x - ticks[i - 1].x)}px apart)`);
+    }
+    const today = texts(svg).find(t => /data-axis="today"/.test(t.attrs)).text;
+    if(ticks.every(t => /^\d{4}$/.test(t.text))) assert.match(today, /\d{4}$/, today);
+  });
+}
+
+test('a date more than fifty years from today is named on its line, and past two lines in one warning', () => {
+  const two = parse('today: 2026-09-05\nA 1426-06-01 .. 2026-10-01\nB 2026-10-02 .. 2826-01-01');
+  assert.deepEqual(two.warnings.filter(w => /years/.test(w)), [
+    'line 2: 1426-06-01 is 600 years before today (2026-09-05) — check the year. It is still drawn, on an axis thinned to fit (dates more than 50 years from today are flagged).',
+    'line 3: 2826-01-01 is 799 years after today (2026-09-05) — check the year. It is still drawn, on an axis thinned to fit (dates more than 50 years from today are flagged).']);
+  const many = parse('today: 2026-09-05\n' + Array.from({length: 5}, (_, i) => `M${i} 2826-0${i + 1}-01 .. 2826-0${i + 1}-20`).join('\n'));
+  assert.deepEqual(many.warnings.filter(w => /years/.test(w)), [
+    'line 2: 5 lines (lines 2 to 6) have a date more than 50 years from today (2026-09-05), such as 2826-05-20 — check the year. They are still drawn, on an axis thinned to fit.']);
+});
+
+test('dates within fifty years of today do not warn', () => {
+  assert.deepEqual(parse('today: 2026-09-05\nA 2026-10-01 .. 2056-01-01\nB 1980-01-01 [done]').warnings.filter(w => /years/.test(w)), []);
+});

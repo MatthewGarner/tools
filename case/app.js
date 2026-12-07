@@ -1,4 +1,3 @@
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide} from '../assets/recent-ui.js';
@@ -14,10 +13,11 @@ import {setConfig, setBlockField, appendBlock, editLabel, editNote} from './edit
 import {EXAMPLES, DEFAULT_TEXT} from './examples.js';
 import {STARTER} from './starter.js';
 import {readHashState, writeHashState, decodeHash} from '../assets/series.js';
-import {measure, renderWarningList, download, svgToCanvas, pngRasterPlan, slugify} from '../assets/app-common.js';
+import {measure, download, svgToCanvas, pngRasterPlan, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {debounced} from '../assets/schedule.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {loadChapterFonts, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import {createSlideZip} from '../assets/export-zip.js';
 import {mountActionIcons, actionIcon} from '../assets/action-icons.js';
@@ -38,7 +38,7 @@ const slug=()=>slugify(model?.title||'case');
 function scheduleHash(){clearTimeout(hashTimer);hashTimer=setTimeout(writeHash,400);}
 async function writeHash(){
   if(!shouldPersist())return false;
-  const ok=await writeHashState({t:editor.getText(),...(ws.collapsed()?{e:0}:{})},SHARE_MAX);
+  const ok=await writeHashState({t:editor.getText(),...ws.railHash()},SHARE_MAX);
   oversize=!ok;warnings();return ok;
 }
 function warnings(){renderWarningList($('warns'),[...(model?.warnings||[]),...(oversize?['This Case exceeds the link limit. The URL has not been updated; save the complete source instead.']:[])]);}
@@ -75,7 +75,7 @@ function paint(){
 async function refresh(){
   const source=editor.getText(),turn=++revision;
   model=project(parse(source));paint();
-  if(shouldSaveSource(source))try{saveTrackedWork(localStorage,'case-src',source);}catch{}
+  rememberSource('case-src',source);
   scheduleHash();
   try{const inspected=await inspectReview(parse(source));if(turn!==revision)return;model=inspected;paint();}catch{if(turn===revision)status('Some captured references could not be inspected. Their source is preserved.');}
 }
@@ -185,6 +185,6 @@ $('deckprint').addEventListener('click',()=>{$('printpages').innerHTML=deck.map(
 $('copypng').addEventListener('click',async()=>{try{const first=(await makeDeck())[0];await navigator.clipboard.write([new ClipboardItem({'image/png':await png(first.svg)})]);status('Decision slide copied. Export deck includes the complete review.');}catch(error){status('Could not copy the slide. Use Export deck to download PNG pages.');}});
 new ResizeObserver(debounced(paint,100)).observe($('preview'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
-(async()=>{try{await loadChapterFonts();ready=true;const hash=await readHashState();let source=typeof hash?.t==='string'?hash.t:'';if(hash?.t&&hash.e!==0)ws.setCollapsed(false);if(!source)try{source=localStorage.getItem('case-src')||'';}catch{}if(source){editor.setText(source);adoptExample(()=>editor.getText(),EXAMPLES.map(ex=>ex.text));}else if(!autoloadExample(()=>editor.setText(DEFAULT_TEXT),()=>editor.getText(),EXAMPLES.map(ex=>ex.text)))refresh();}catch(error){status(error.message);}})();
+(async()=>{try{await loadChapterFonts();ready=true;const hash=await readHashState();let source=typeof hash?.t==='string'?hash.t:'';if(hash?.t)ws.restoreRail(hash.e===0?0:1);const linked=source!=='';if(!source)try{source=localStorage.getItem('case-src')||'';}catch{}if(!(hash&&typeof hash.t==='string'))unreadableLink(!!source);if(source){editor.setText(source);adoptExample(()=>editor.getText(),EXAMPLES.map(ex=>ex.text),linked);}else if(!autoloadExample(()=>editor.setText(DEFAULT_TEXT),()=>editor.getText(),EXAMPLES.map(ex=>ex.text)))refresh();}catch(error){status(error.message);}})();
 
-mountRecentSave({getState:()=>({t:editor.getText(),...(ws.collapsed()?{e:0}:{})})});
+mountRecentSave({getState:()=>({t:editor.getText(),...ws.railHash()})});

@@ -62,6 +62,17 @@ const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
 let text=null;try{text=execFileSync('pdftotext',[tmp+'/p.pdf','-'],{encoding:'utf8'}).replace(/\s+/g,' ');}catch{}
 check('printed PDF is one page and carries the verdict'+(text===null?' (pdftotext unavailable: page count only)':''),pages===1&&(text===null||text.includes('Do not optimise')));
 await page.emulateMedia({media:'screen'});
+/* Copy PNG says what happened in a status region (role=status), not only on the button label for two seconds. */
+{
+  const ctx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',serviceWorkers:'block'});const p=await ctx.newPage();
+  await p.goto(BASE+'/proxy/',{waitUntil:'networkidle'});await p.locator('#preview svg, svg').first().waitFor();
+  await p.evaluate(()=>{window.__png=null;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async items=>{window.__png=(await items[0].getType('image/png')).size;},writeText:async()=>{}}});});
+  await p.locator('#copypng').click();
+  const said=await p.waitForFunction(()=>{const s=document.getElementById('exportstatus');return s&&!s.hidden&&s.textContent.trim()?s.textContent.trim():false;},null,{timeout:8000}).then(h=>h.jsonValue()).catch(()=>'');
+  check('proxy: Copy PNG puts a PNG on the clipboard',(await p.evaluate(()=>window.__png))>1000);
+  check('proxy: Copy PNG says so in a status region ("'+said+'")',/^PNG copied/.test(said)&&(await p.locator('#exportstatus').getAttribute('role'))==='status');
+  await ctx.close();
+}
 if(errors.length)console.log('Browser errors:',errors);
 check('no console or page errors',errors.length===0);
 await browser.close();console.log(results.join('\n'));report('proxy',{...tally(results),min:10});

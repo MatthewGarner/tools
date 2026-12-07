@@ -1,6 +1,7 @@
 /* Pure decision-tree layout. No DOM and no model mutation.
    The renderer adds theme and edit chrome after these rectangles are fixed. */
 import {wrapText} from '../assets/svg.js';
+import {clipLines} from '../assets/clip-lines.js';
 import {SANS} from './face.js';
 
 export const TREE_GEOM = {
@@ -82,24 +83,7 @@ function rawRange(node){
   return node.value.lo === node.value.hi ? String(node.value.lo) : node.value.lo + ' … ' + node.value.hi;
 }
 
-/* Lines clipped to `maxLines`: the last kept line ends at a word boundary and carries an ellipsis (a word is cut only when
-   one word is wider than the line). Returns the lines and whether anything was left out. */
-export function clipLines(full, maxLines, fontStr, width, measure){
-  const clipped = full.length > maxLines, lines = full.slice(0, maxLines);
-  if(clipped){
-    const last = lines.length - 1;
-    let s = lines[last];
-    const fits = t => measure(t + '…', fontStr) <= width;
-    if(!fits(s)){
-      const words = s.split(' ');
-      while(words.length > 1 && !fits(words.join(' '))) words.pop();
-      s = words.join(' ');
-      while(s.length > 1 && !fits(s)) s = s.slice(0, -1);
-    }
-    lines[last] = s.replace(/[\s,.;:]+$/, '') + '…';
-  }
-  return {lines, clipped};
-}
+export {clipLines};
 
 /* `evRows(node)`: how many detail rows the expected-value block of this card takes (the renderer owns that text) */
 function cardFor(node, measure, {maxLines = 2, evRows} = {}){

@@ -145,3 +145,49 @@ test('a pick is adopted only when the text afterwards is one of the tool\'s exam
   fire('click', {target: {closest: sel => sel === '[data-shell-examples-list] button' ? {} : null}});
   assert.equal(mod.shouldSaveSource('EXAMPLE B'), false);
 });
+
+test('adoptExample from a link: text that arrives through the URL is the sender\'s until the reader first changes it', async () => {
+  const {mod} = await load();
+  let text = 'SOMEONE ELSE\'S DOCUMENT';
+  mod.adoptExample(() => text, ['EXAMPLE'], true);
+  assert.equal(mod.shouldSaveSource(text), false);        // looked at, not changed
+  assert.equal(mod.shouldSaveSource(text), false);        // a re-render or a reload of the link changes nothing
+  text += '!';
+  assert.equal(mod.shouldSaveSource(text), true);         // the first real change is the reader's work
+  text = 'SOMEONE ELSE\'S DOCUMENT';
+  assert.equal(mod.shouldSaveSource(text), true);         // sticky: undoing back is still the reader's work
+});
+
+test('adoptExample without a link leaves a document that is not an example alone (a saved draft is the reader\'s)', async () => {
+  const {mod} = await load();
+  mod.adoptExample(() => 'MY DRAFT', ['EXAMPLE'], false);
+  assert.equal(mod.shouldSaveSource('MY DRAFT'), true);
+});
+
+test('rememberSource saves a changed document and says once, through the status note, when the browser will not keep it', async () => {
+  const {mod} = await load();
+  const row = {shellOffers: [], dispatchEvent(){}};
+  const notes = row.shellOffers;
+  globalThis.document = {querySelector: sel => sel === '[data-shell-row]' ? row : null};
+  const stored = {};
+  const good = {getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }};
+  let full = false;
+  const store = {...good, setItem: (k, v) => { if(full) throw new DOMException('full', 'QuotaExceededError'); stored[k] = v; }};
+  mod.adoptExample(() => 'A', ['EXAMPLE'], true);
+  mod.rememberSource('x-src', 'A', store);
+  assert.equal(stored['x-src'], undefined);               // the link's own text is not saved
+  mod.rememberSource('x-src', 'B', store);
+  assert.equal(stored['x-src'], 'B');
+  assert.deepEqual(notes, []);                            // saving worked: nothing said
+  full = true;
+  mod.rememberSource('x-src', 'C', store);
+  mod.rememberSource('x-src', 'D', store);
+  assert.equal(notes.length, 1);                          // said once, not on every keystroke
+  assert.match(notes[0].note, /could not keep/i);
+  full = false;
+  mod.rememberSource('x-src', 'E', store);
+  full = true;
+  mod.rememberSource('x-src', 'F', store);
+  assert.equal(notes.length, 2);                          // failing again after it had worked: said again
+  delete globalThis.document;
+});

@@ -142,6 +142,7 @@
         </details>
         <span class="method">Sample reveal uses seeded fake responses</span>
       </div>
+      <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
       <p class="errline" id="starterr" hidden></p>
     </section>
   </div>
@@ -172,6 +173,7 @@
       <input id="joinlink" readonly aria-label="Join link">
       <button class="btn" id="copylink" disabled>Copy</button>
     </div>
+    <p class="export-status" id="linkstatus" role="status" aria-live="polite" hidden></p>
     <p class="hint">This tab is the facilitator console — its URL is your facilitator link (bookmark-safe; sessions live 24 hours).</p>
   </div>
   <p class="statusline" id="ccount" aria-live="polite">Waiting for responses…</p>
@@ -200,6 +202,7 @@
     <button class="btn" id="tofermi" data-handoff-contract="gauge-to-fermi-review-needed" hidden title="Open the room's ranges as a review-needed Fermi draft">Draft Fermi inputs</button>
     <span class="method" id="fermiDraftNote" hidden>A room range is an elicited assumption, not automatically a calibrated 90% belief. Fermi will ask you to restate or adopt every range before simulating.</span>
   </div>
+  <p class="export-status" id="exportstatus2" role="status" aria-live="polite" hidden></p>
   <div class="session-end" id="cendarea" hidden>
     <button class="btn danger" id="cend">End session now</button>
     <span class="method">Ending deletes all responses from the relay immediately — exports keep working</span>

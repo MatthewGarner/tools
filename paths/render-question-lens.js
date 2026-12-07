@@ -6,6 +6,7 @@
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
+import {clipQuoted} from '../assets/input-clip.js';
 import {SANS, SERIF, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
@@ -429,7 +430,7 @@ function healthMessages(overview, impact){
   const entries = [];
   const seen = new Set();
   const add = value => {
-    const text = String(value || '').trim();
+    const text = clipQuoted(String(value || '').trim());   // a quoted source line is shown at about 60 characters
     if(text && !seen.has(text)){ seen.add(text); entries.push(text); }
   };
   for(const warning of overview.modelHealth || []) add(warning.message || warning);

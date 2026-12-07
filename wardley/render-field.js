@@ -5,6 +5,7 @@
    live wide for inspection/editing, a source-order phone ledger, and a
    complete-or-refused presentation plate. */
 import {esc, wrapText} from '../assets/svg.js';
+import {clipQuoted} from '../assets/input-clip.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {diffItems} from '../assets/diff-items.js';
@@ -124,7 +125,7 @@ export function mapReadout(model, layout, opts = {}){
   /* Parser warnings are factual source diagnostics. Keep their line identity
      intact in native, phone, markdown and the complete presentation plate;
      a generic ghost count is not an honest substitute for a bad declaration. */
-  for(const warning of model.warnings) flags.push(warning);
+  for(const warning of model.warnings) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
   for(const edge of layout.droppedEdges)
     flags.push('DEPENDENCY LOOP · ' + edge.from + ' → ' + edge.to + ' is retained in source but omitted from the vertical projection.');
   const authored = resolveVerdict(model.verdict, {line:derived, fig});

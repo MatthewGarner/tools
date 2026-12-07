@@ -67,7 +67,7 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
 const TITLE_FLOOR = 14;
 const SQUEEZED_COLUMN_MIN = 170;   // a squeezed time grid gives up its side rail for lane names across the top below this column width
 export function layoutChapter(model, ctx = {}){
-  const squeezed = !ctx.slide && ctx.width >= 520 && ctx.width < chapterNativeWidth(model) && !ctx.layoutProbe;
+  const squeezed = !ctx.slide && !ctx.phone && ctx.width >= 520 && ctx.width < chapterNativeWidth(model) && !ctx.layoutProbe;
   if(!squeezed) return layoutOnce(model, ctx);
   let drop = 0, L = layoutOnce(model, {...ctx, titleDrop: 0});
   while(L.brokenTitles && drop < 22 - TITLE_FLOOR) L = layoutOnce(model, {...ctx, titleDrop: ++drop});
@@ -78,7 +78,7 @@ function layoutOnce(model, ctx = {}){
   const type = resolveTypography(model);
   const style = ctx.style || model.style || 'grid';
   const width = ctx.width || (ctx.slide ? 1440 : chapterNativeWidth(model));
-  const phone = width < 520;
+  const phone = width < 520 || !!ctx.phone;   // ctx.phone: the phone's single column at a width of the pane's own choosing (Fit, live)
   const margin = phone ? 20 : style === 'register' ? 128 : 48;
   // The time grid's accent bars sit 14 left of the margin, so its right edge does the same: left margin equals right margin.
   const rightPad = phone ? 20 : style === 'grid' ? margin - 14 : style === 'register' ? margin : 48;

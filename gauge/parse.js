@@ -6,6 +6,7 @@ export const MAX_QUESTIONS = 20;
 export function parse(text){
   const model = {title: '', names: false, palette: 'ocean', accent: null, questions: [], warnings: [], verdict: null};
   const lines = text.split(/\r?\n/);
+  const firstOf = new Map();   // folded question text -> the line it was first written on
   for(let ln = 0; ln < lines.length; ln++){
     const line = lines[ln].trim();
     if(!line || line.startsWith('//')) continue;
@@ -67,6 +68,10 @@ export function parse(text){
       warn('question limit is ' + MAX_QUESTIONS + ' — "' + qtext.slice(0, 30) + '" ignored');
       continue;
     }
+    const folded = qtext.replace(/\s+/g, ' ').toLowerCase();
+    if(firstOf.has(folded)) warn('duplicate question "' + qtext.replace(/\s+/g, ' ') + '" — already on line ' + (firstOf.get(folded) + 1) +
+      '; the room is asked both. Delete one, or reword it if it asks something different.');
+    else firstOf.set(folded, ln);
     model.questions.push(q);
   }
   return model;

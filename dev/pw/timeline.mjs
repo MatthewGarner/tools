@@ -97,13 +97,13 @@ try{
   const receipt=await p.locator('#inspector').innerText();
   assert.match(receipt,/Starts after\s+Sync engine/);assert.match(receipt,/Takes\s+6 to 8 weeks/);assert.match(receipt,/27 Apr 2027/);assert.match(receipt,/the 90% date is 14 Jun 2027/);
   await p.getByRole('button',{name:'Close milestone details'}).click();
-  const qa=()=>p.evaluate(()=>localStorage.getItem('timeline-src').split('\n').find(l=>l.startsWith('Engineering: QA')));
+  const qa=()=>p.evaluate(()=>(localStorage.getItem('timeline-src')||'').split('\n').find(l=>l.startsWith('Engineering: QA')));
   await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Comes after…').click();
   await p.locator('.eip-needs .need-row',{hasText:'Sync engine'}).click();
-  await p.waitForFunction(()=>localStorage.getItem('timeline-src').includes('[after: Offline reading] [after: Sync engine]'));
+  await p.waitForFunction(()=>(localStorage.getItem('timeline-src')||'').includes('[after: Offline reading] [after: Sync engine]'));
   assert.equal(await p.locator('.eip-needs').count(),1,'the checklist stays open across a tick');
   await p.locator('.eip-needs .need-row',{hasText:'Offline reading'}).click();
-  await p.waitForFunction(()=>!localStorage.getItem('timeline-src').includes('[after: Offline reading]'));
+  await p.waitForFunction(()=>!(localStorage.getItem('timeline-src')||'').includes('[after: Offline reading]'));
   assert.match(await qa(),/\[after: Sync engine\] \[takes: 3w\]/);
   await p.keyboard.press('Escape');
   await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Duration…').click();
@@ -151,6 +151,48 @@ try{
    await c.close();
   }
   evidence.push({deadlines:true});
+ }
+ /* the status note and the milestone sheet share the foot of a phone: the note must not sit on the sheet's controls (a long note, 390x844, light and dark) */
+ for(const dark of [false,true]){
+  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},reducedMotion:'reduce',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(BASE+'/timeline/#'+enc(source),{waitUntil:'networkidle'});await ready(p,6);
+  await p.evaluate(()=>{document.querySelector('.tool-status').textContent='Source replaced (8 lines). Most of it was not read as Timeline syntax. Undo brings the last one back. 7 warnings: open the source to read them.';});
+  await p.getByRole('button',{name:'Inspect milestone: Privacy audit',exact:true}).click();await p.locator('#inspector').waitFor({state:'visible'});
+  await p.locator('#inspector').evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await p.waitForTimeout(150);
+  const hit=await p.evaluate(()=>{const n=document.querySelector('.tool-status').getBoundingClientRect(),sheet=document.querySelector('#inspector').getBoundingClientRect();
+   const over=[...document.querySelectorAll('#inspector button,#inspector input,#inspector select,#inspector textarea,#inspector a')].filter(e=>e.checkVisibility()).map(e=>({n:(e.textContent||e.name).trim().slice(0,24),r:e.getBoundingClientRect()}))
+    .filter(({r})=>r.bottom>n.top&&r.top<n.bottom&&r.right>n.left&&r.left<n.right).map(o=>o.n);
+   return {over,noteInView:n.top>=0&&n.bottom<=innerHeight,sheetTop:sheet.top};});
+  assert.deepEqual(hit.over,[],`${dark?'dark':'light'}: the status note covers the sheet's controls: ${hit.over}`);
+  assert.equal(hit.noteInView,true,'the note stays on screen');
+  await p.screenshot({path:join(out,`phone-note-and-sheet-${dark?'dark':'light'}.png`)});
+  await c.close();
+ }
+ /* the Forecast analysis summary says how many deadlines and the tightest, and keeps one line at a tap-sized height */
+ {
+  const REVIEW5=`today: 2027-02-01\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nEngineering: QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w]\nApp: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference]\nApp: Beta with 200 readers [after: QA] [takes: 2w] [before: Publisher conference by 2w]\nMarketing: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]\nMarketing: Landing page 2027-05-01 .. 2027-06-20 [before: Publisher conf by 10d]\nPublisher conference 2027-07-10 [fixed]`;
+  for(const phone of [false,true]){
+   const c=await browser.newContext({...(phone?{...devices['iPhone 13'],viewport:{width:390,height:844}}:{viewport:{width:1280,height:900}}),reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+   await p.goto(BASE+'/timeline/#'+enc(REVIEW5),{waitUntil:'networkidle'});await p.locator('#preview svg').first().waitFor();
+   const sum=p.locator('.forecast-analysis summary');
+   assert.match(await sum.innerText(),/^Forecast analysis: 5 deadlines, tightest \d+%$/);
+   const doc=()=>sum.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,height:r.height};});
+   const before=await doc();assert.ok(before.height>=(phone?44:28)-1,'tap height '+before.height);
+   assert.notEqual(await sum.evaluate(e=>getComputedStyle(e).display),'flex','a flex summary loses its disclosure marker');
+   assert.equal(await sum.evaluate(e=>getComputedStyle(e).display),'list-item');
+   assert.notEqual(await sum.evaluate(e=>getComputedStyle(e,'::marker').content),'none','the marker is drawn');
+   const textX=()=>sum.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e.firstChild);return Math.round(r.getBoundingClientRect().left);});
+   const about=await p.locator('.about summary').evaluate(e=>getComputedStyle(e).display);assert.equal(about,'list-item','the other disclosure is a list-item too');
+   const tx=await textX();
+   await sum.click();const after=await doc();assert.equal(await textX(),tx,'the text does not move when it opens');
+   assert.equal(await p.locator('.forecast-analysis').evaluate(e=>e.open),true);assert.deepEqual([after.x,after.y,after.height],[before.x,before.y,before.height],'opening it moves nothing');
+   await c.close();
+  }
+  const c=await browser.newContext({viewport:{width:1280,height:900}}),p=await c.newPage();
+  await p.goto(BASE+'/timeline/#'+enc('A: x 2027-03 .. 2027-04'),{waitUntil:'networkidle'});await p.locator('#preview svg').first().waitFor();
+  assert.equal(await p.locator('.forecast-analysis summary').innerText(),'Forecast analysis','no deadlines: the summary is unchanged');
+  await c.close();
  }
  /* closing the source rail from its own tab used to leave focus on nothing (document.body) */
  {

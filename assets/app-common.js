@@ -48,7 +48,7 @@ export function themeColors(){
 /* Filename-safe slug: lowercase, non-alnum runs collapsed to '-', trimmed.
    Falls back to `fallback` if the input is empty or slugifies to nothing. */
 export function slugify(s, fallback){
-  return (s || fallback).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback;
+  return (s || fallback).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).replace(/-$/, '') || fallback;
 }
 
 export function download(name, blob){

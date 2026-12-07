@@ -1,5 +1,4 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, drag-to-evolve, edit-in-place, snapshots, exports, boot. */
@@ -11,8 +10,9 @@ import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
   addComponent, addedComponentTarget, removeComponent, addEdge, removeEdge} from './edit-targets.js';
 import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {applyLineOps} from '../assets/editor-common.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
-import {wireExports} from '../assets/exports.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
+import {wireExports, announceExport} from '../assets/exports.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
@@ -21,7 +21,7 @@ import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {mapReadout} from './render.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {paintKicker, paintMetrics} from '../assets/verdict.js';
 import {makeDragClickGuard} from './drag-click-guard.js';
 import {STARTER} from './starter.js';
@@ -136,7 +136,7 @@ function doRefresh(){
   paintMetrics($('metrics'), '', mapCounts());
   renderWarnings();
   setActionsEnabled(!!lastSvg);
-  if(shouldSaveSource(text)){ try{ saveTrackedWork(localStorage,'wardley-src', text); }catch(e){} }
+  rememberSource('wardley-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -150,7 +150,7 @@ mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones h
 function writeHash(){
   if(!shouldPersist()) return;
   const state = {t: editor.getText()};
-  state.e = ws.collapsed() ? 0 : 1;
+  Object.assign(state, ws.railHash());
   writeHashState(state);
 }
 snaps = wireSnapshots({
@@ -425,8 +425,8 @@ wireExports({
 $('copymd').addEventListener('click', async () => {
   if(!model) return;
   const md = toMarkdown(model, layoutMap(model, {measure, intent: 'native', geom: GEOM}), location.href);
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); }
-  catch(e){ prompt('Copy this:', md); }
+  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); announceExport('Markdown copied — paste into your doc.'); }
+  catch(e){ announceExport('Copy blocked — copy it from the box.'); prompt('Copy this:', md); }
 });
 function flash(id, msg, ms){
   const b = $(id), was = b.textContent;
@@ -442,11 +442,13 @@ paintKicker($('kicker'), '09', 'The landscape as text');
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
-  if(hash && hash.e === 1) ws.setCollapsed(false);
+  const linked = text !== '';
+  if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('wardley-src') || ''; }catch(e){}
   }
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src)); }
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
 
@@ -455,4 +457,4 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'verdict']);
 
 mountModelLink({getState: () => ({t:editor.getText(),e:ws.collapsed()?0:1})});
-mountAssistantItems({tool: 'wardley', editor});
+mountAssistantItems({tool: 'wardley', editor, unreadWarnings: source => parse(source).warnings});

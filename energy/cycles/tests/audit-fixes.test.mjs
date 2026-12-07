@@ -88,7 +88,7 @@ test('C2: the old per-cycle reading no longer swallows the new wording', () => {
 test('C3: an unrecognised unit means the line is not used, the warning says so and names the accepted forms', () => {
   const m = parse(swap('spread', 'spread: 0.03k..0.11k'));
   assert.equal(m.spread, null);
-  assert.ok(m.missing.includes('spread'));
+  assert.ok(m.unreadable.includes('spread') && !m.missing.includes('spread'));
   assert.ok(!complete(m));
   const w = m.warnings.find(x => /spread: unrecognised unit/.test(x));
   assert.ok(w, m.warnings.join('|'));
@@ -106,7 +106,7 @@ test('C3: every numeric key refuses an unknown unit; optional keys fall back to 
     assert.ok(has(m, /line not used/), key + ' says the line is not used');
     if(key === 'charge') assert.ok(m.chargeDefaulted, 'charge falls back to its 45% default');
     else if(key === 'drift') assert.equal(m.drift, null);
-    else assert.ok(m.missing.includes(key), key + ' counts as missing');
+    else assert.ok(m.unreadable.includes(key), key + ' is on a line that cannot be used: unreadable, not missing');
   }
   for(const key of ['second', 'discount']){
     const m = parse(DOC + '\n' + key + ': 40..60 per yr');
@@ -155,7 +155,7 @@ test('C4: an on-canvas edit of a GW line converts the typed MW back to the unit 
 test('C5: a spread below 0 is refused with a warning that says why; no efficiency-penalty warning', () => {
   const m = parse(swap('spread', 'spread: -20..60'));
   assert.equal(m.spread, null);
-  assert.ok(m.missing.includes('spread'));
+  assert.ok(m.unreadable.includes('spread'));
   const w = m.warnings.find(x => /spread/.test(x));
   assert.match(w, /below 0/);
   assert.match(w, /gap between its (high|highest) and (low|lowest) price/);
@@ -452,7 +452,7 @@ test('E-R4: cycles per day over a term are read as rate x 365 x years, rounded, 
 test('E-R4: a bare per-day rate is refused with what is missing and what it would come to', () => {
   const m = parse(swap('cycles', 'cycles: 1.5/day'));
   assert.equal(m.cycles, null);
-  assert.ok(m.missing.includes('cycles'));
+  assert.ok(m.unreadable.includes('cycles'));
   assert.ok(m.warnings.includes('line 8: cycles: 1.5/day needs a term, for example "1.5/day over 15 years" (8,213 cycles), or a separate line such as "warranty: 15 years"'), m.warnings.join('|'));   // extended by energy faults 2026-12
 });
 

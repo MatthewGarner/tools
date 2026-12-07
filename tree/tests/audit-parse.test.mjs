@@ -130,3 +130,15 @@ test('TR-16: several top-level lines carrying p= make a chance root that is not 
   assert.equal(d.root.kind, 'decision');
   assert.equal(d.root.label, 'Decision');
 });
+
+test('a payoff past 999T warns on its line, in plain words', () => {
+  const m = parse('Choice\n  Big : 99999999999999999999999b\n  Small : 5k');
+  const warns = m.warnings.filter(w => /^line 2:/.test(w));
+  assert.equal(warns.length, 1, JSON.stringify(m.warnings));
+  assert.equal(warns[0], 'line 2: "Big" is £1e32, past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
+});
+
+test('a payoff just under the limit does not warn', () => {
+  const m = parse('Choice\n  Big : 999000b\n  Small : 5k');
+  assert.deepEqual(m.warnings, []);
+});

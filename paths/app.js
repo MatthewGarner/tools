@@ -1,9 +1,9 @@
 import {offer as provide} from '../assets/recent-ui.js';
-import {saveTrackedWork} from '../assets/work-metadata.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, saved paths, exports, boot. */
 import {parse, CONFIG_KEYS} from './parse.js';
+import {unreadLines} from './unread.js';
 import {project} from './project.js';
 import {cloneNames, displayName, UNTITLED} from './names.js';
 import {oversizedUrlWarning} from './evaluate.js';
@@ -35,17 +35,18 @@ import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import './face-house.js';
-import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {renderWarningList} from '../assets/warning-list.js';
 import {readHashState, writeHashState, PALETTES, scheme} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {autoloadExample, adoptExample, shouldPersist, shouldSaveSource} from '../assets/mobile.js';
+import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from '../assets/motion.js';
 import {paintKicker} from '../assets/verdict.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {starterFor} from './starter.js';
-import {shiftDates} from './dates.js';
+import {shiftDates, isExampleOfAnotherDay} from './dates.js';
 
 const $ = id => document.getElementById(id);
 const preview = $('preview');
@@ -440,6 +441,7 @@ function renderWarnings(){
   }
   if(urlStateOversized) warnings.push(oversizedUrlWarning());
   renderWarningList($('warns'), warnings.map(warning => warning.message || String(warning)));
+  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
 }
 
 function node(tag, className, text){
@@ -1228,7 +1230,7 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) want()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
-  try{ if(shouldSaveSource(text)) saveTrackedWork(localStorage,'paths-src', text); }catch(_){ }
+  rememberSource('paths-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
@@ -1336,7 +1338,7 @@ $('roadmap-projection').addEventListener('click', async event => {
   if(!built.ok){ projectionPanelMessage = built.reason; renderProjectionPanel(); return; }
   create.disabled = true; create.textContent = 'Creating…';
   const returnTo = await handoffReturnHref('/paths/',
-    {t:source, ...(ws.collapsed() ? {e:0} : {})});
+    {t:source, ...ws.railHash()});
   const href = returnTo && await handoffHref('/roadmap/', {t:built.text},
     handoffMeta('paths', 'delivery-projection', latest.title || UNTITLED, returnTo));
   if(source !== editor.getText() || !href){
@@ -1790,18 +1792,21 @@ onThemeChange(rerender);
 (async function boot(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
+  const linked = text !== '';
   inboundHandoff = validHandoffMeta(hash?.x, {from:'roadmap', kind:'decision-plan'});
   if(inboundHandoff?.returnTo){
     $('handofftitle').textContent = 'Decision-plan starter from ' + (inboundHandoff.label || 'Roadmap');
     $('handoffreturn').href = inboundHandoff.returnTo;
     $('handoffstrip').hidden = false;
   }
-  if(hash && hash.e === 0) ws.setCollapsed(true);
+  if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('paths-src') || ''; }catch(_){ }
   }
   /* the first plan is drawn in this task, from the source that is already known: one render */
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday()]); typed.cancel(); doRefresh(); }
+  /* a link or a save made on another day holds the example with that day's dates: it is still the example, and not the reader's work */
+  if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday(), ...(isExampleOfAnotherDay(text, LANTERN) ? [text] : [])], linked); typed.cancel(); doRefresh(); }
   else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText(), [lanternToday()])){ typed.cancel(); doRefresh(); }
   else refresh();
 })();
@@ -1809,6 +1814,6 @@ onThemeChange(rerender);
 export {LANTERN};
 
 function modelLinkState(){ return targetHashState(
-    {t:editor.getText(), ...(ws.collapsed() && !sourceAutoFolded ? {e:0} : {})}, inboundHandoff); }
+    {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'paths', editor});
+mountAssistantItems({tool: 'paths', editor, unreadLines: source => unreadLines(parse(source))});

@@ -68,7 +68,12 @@ async function undoStep(pg, focus){
    author, rather than force a click on an intentionally hidden editor. */
 async function focusRoadmapSource(pg){
   await openRoadmapSource(pg);
-  await pg.locator('.cm-content').click({force:true});
+  /* a forced click skips the wait for a settled layout, so one made while the rail is still opening can find the editor
+     outside the viewport (seen under a loaded gate, 2026-12-07): try again once the layout has had time to settle */
+  for(let i = 0; ; i++){
+    try{ await pg.locator('.cm-content').click({force:true}); break; }
+    catch(e){ if(i >= 3 || !/outside of the viewport/.test(String(e))) throw e; await pg.waitForTimeout(300); }
+  }
   return true;
 }
 
@@ -844,7 +849,7 @@ if(scope.wants("why")){
   const hrefAfterAddUndo = await p.evaluate(() => location.href);
   const hashPage = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   await hashPage.goto(hrefAfterAddUndo);
-  const hashDoc = await untilValue(() => hashPage.evaluate(() => localStorage.getItem('why-src')),
+  const hashDoc = await untilValue(() => sourceBaseline(hashPage, 'why-src'),   // the link's document is shown, not saved, until it changes
     hashDoc => (hashDoc === afterAddUndo && afterAddUndo !== baseline));
   check('why: location.hash after add→rename→undo decodes a model that round-trips the source',
     hashDoc === afterAddUndo && afterAddUndo !== baseline);
@@ -888,7 +893,7 @@ if(scope.wants("why")){
   const secondBox = await secondLine.boundingBox();
   await p.mouse.click(secondBox.x + secondBox.width / 2, secondBox.y + secondBox.height / 2);
   check('why: visible second Field label line opens its row menu without a source write', await until(async () =>
-    (await p.locator('.eip-pop').count() === 1 && (await p.evaluate(() => localStorage.getItem('why-src'))) === baseline)));
+    (await p.locator('.eip-pop').count() === 1 && (await sourceBaseline(p, 'why-src')) === baseline)));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(150);
   const state = p.locator('#preview svg [data-causal-state="testing"]');
@@ -896,7 +901,7 @@ if(scope.wants("why")){
   await p.mouse.click(stateBox.x + stateBox.width / 2, stateBox.y + stateBox.height / 2);
   check('why: visible Field state word opens its marked status picker without a source write', await until(async () =>
     (await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'candidate|testing|delivering|shipped|parked' &&
-    (await p.evaluate(() => localStorage.getItem('why-src'))) === baseline));
+    (await sourceBaseline(p, 'why-src')) === baseline));
   await p.close();
 }
 
@@ -2316,6 +2321,33 @@ if(scope.wants("roadmap")){
   await p.close();
 }
 
+/* ---- roadmap: with the rail open in a 600px pane, Spotlight and Register lay themselves out for the pane (the phone's single
+   column) and a change paints the artefact ONCE: one character typed in the source, and one step of the window's width. ---- */
+if(scope.wants("roadmap")){
+  const doc = 'title: Reading app roadmap\nhorizons: quarterly from Q1 2027 x4, Later\nQ1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\nQ2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam]\nLater\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n';
+  for(const style of ['focus', 'register', 'board']){
+    const p = await browser.newPage({viewport: {width: 1116, height: 900}, reducedMotion: 'reduce'});
+    const errs = trackErrors(p);
+    await p.goto(BASE.replace('/tree/', '/roadmap/') + '#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await focusRoadmapSource(p);
+    await p.waitForTimeout(700);
+    const paints = async act => {
+      await p.evaluate(() => { window.__paints = 0; window.__mo?.disconnect(); window.__mo = new MutationObserver(() => { window.__paints++; }); window.__mo.observe(document.getElementById('preview'), {childList: true}); });
+      await act();
+      await p.waitForTimeout(900);
+      return p.evaluate(() => window.__paints);
+    };
+    /* a title every view shows (the first horizon with work is the Board's and Spotlight's first screen) gains a letter */
+    const typed = await paints(async () => { await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.insertText('style: ' + style + '\n' + doc.replace('Sync engine rewrite', 'Sync engine rewrites')); });
+    check('roadmap ' + style + ', rail open, 600px pane: a source edit paints the artefact once (' + typed + ')', typed === 1);
+    const resized = await paints(async () => { await p.setViewportSize({width: 1076, height: 900}); });
+    check('roadmap ' + style + ', rail open: a 40px change of the window paints the artefact once (' + resized + ')', resized === 1);
+    check('roadmap ' + style + ', rail open: the pane does not scroll sideways', await p.evaluate(() => { const pv = document.getElementById('preview'); return pv.scrollWidth - pv.clientWidth <= 1; }));
+    check('roadmap ' + style + ', rail open: no console/page errors', errs.length === 0);
+    await p.close();
+  }
+}
+
 /* ---- roadmap: narrow Register preserves its own editing surface. It no
    longer falls back to the generic chart: its lane target remains real, while
    the card menu provides the same action for a concise resting artifact. ---- */
@@ -3065,7 +3097,7 @@ if(scope.wants("wardley", "timeline", "bets")){
       await mpage.mouse.click(b.x + 24, b.y + b.height / 2);   // left of the diamonds — the title/sub band
       await mpage.waitForTimeout(300);
     };
-    const tlSrc = () => mpage.evaluate(() => localStorage.getItem('timeline-src'));
+    const tlSrc = () => sourceBaseline(mpage, 'timeline-src');   // saved, else the document shown: a document opened from a link is not saved until it changes
     const tlBase = await tlSrc();
   
     // Feature freeze (App, srcLine 1): the full menu, no silent commit
@@ -3377,7 +3409,7 @@ merchant: 60..180
 floor: 70 share 60% fee 5
 toll: 95
 insure: premium 6 attach 65 limit 30`;
-  const rkSrc = () => mpage.evaluate(() => localStorage.getItem('risk-src'));
+  const rkSrc = () => sourceBaseline(mpage, 'risk-src');   // as tlSrc: the document came from a link
   const rkTap = async sel => {
     const pt = await mpage.evaluate(s => { const g = document.querySelector(s); if(!g) return null;
       g.scrollIntoView({block: 'center'}); const r = g.getBoundingClientRect();
@@ -3953,7 +3985,7 @@ if(scope.wants("timeline")){
   const errs = trackErrors(p);
   const seed=Buffer.from(JSON.stringify({t:'title: Tablet editing\nApp: Beta 2026-10 .. 2026-11\nApp: Launch 2026-12 .. 2027-01',e:0})).toString('base64');
   await p.goto(BASE.replace('/tree/', '/timeline/#')+seed, {waitUntil: 'networkidle'});
-  await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('Tablet editing'));
+  await until(async () => (await sourceBaseline(p, 'timeline-src'))?.includes('Tablet editing'));   // the link's document is shown, not saved, until it changes
   const baseline = await sourceBaseline(p, 'timeline-src');
   const menu = p.locator('[data-edit="cardmenu"]').first();
   const box = await untilValue(() => menu.boundingBox(), b => b && b.width >= 44 && b.height >= 44);
@@ -3961,7 +3993,7 @@ if(scope.wants("timeline")){
   await settledTap(p, menu);
   await p.locator('.eip-pop button', {hasText: 'Status…'}).click();
   check('tablet timeline: opening status picker preserves source',
-    (await p.evaluate(() => localStorage.getItem('timeline-src'))) === baseline);
+    (await sourceBaseline(p, 'timeline-src')) === baseline);
   await p.locator('.eip-pop button', {hasText: 'risk'}).click();
   check('tablet timeline: status selection commits', await until(async () => {
     const text = await p.evaluate(() => localStorage.getItem('timeline-src'));
@@ -4014,6 +4046,9 @@ Pick the Q3 bet :: chips Offline downloads | Book clubs | Onboarding polish`;
   const gUndo = async () => { await gTap('.stage .actions .touch-undo'); await mpage.waitForTimeout(400); };
   const inCm = () => mpage.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.cm-editor'));
 
+  /* The document arrives by link, which saves nothing until it changes; every check below compares saved text, so the reader here
+     already holds the same document as their own draft (a link of one's own saved work changes nothing). */
+  await mctx.addInitScript(doc => { if(!localStorage.getItem('gauge-src')) localStorage.setItem('gauge-src', doc); }, GDOC);
   await mpage.goto(BASEU + '/gauge/#' + gEnc(GDOC), {waitUntil: 'networkidle'});
   await mpage.waitForTimeout(500);
   // Narrow mode stacks the visible question source below the artefact; the

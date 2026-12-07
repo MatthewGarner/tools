@@ -49,3 +49,5 @@
   .mapping-workspace.collapsed .railtab::after{content:''}
   .mapping-workspace.collapsed .stage{padding-top:62px}
 }
+
+.export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

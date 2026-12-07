@@ -634,6 +634,89 @@ if(scope.wants('/roadmap/')){
   }
 }
 
+/* Roadmap Fit with the source rail OPEN. The pane beside the rail is 520 to 700 wide on a laptop, and Horizons, Spotlight and
+   Register used to keep their 1440 native width there and pan under a control that reads Fit, with only the advice. Each view
+   is laid out for the pane instead: nothing pans, no word is cut, and nothing is below 11.5px (titles 16px or more). The
+   viewport is the pane plus the rail and the page's own margins (516px), so the pane is the width named. */
+if(scope.wants('/roadmap/')){
+  const OPEN_DOCS = {
+    'five columns': 'title: Reading app roadmap\nhorizons: quarterly from Q1 2027 x4, Later\n' +
+      'Q1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\n' +
+      'Q2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam] [needs: LAN-101]\nPlatform: Accessibility audit fixes [key: LAN-180] [fixed: 2027-06-28] -- regulator\'s deadline\n' +
+      'Later\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n',
+    'now, next, later': 'title: Reading app\nhorizons: Now, Next, Later\nNow\nCore: Resume where you stopped on every device [doing] [owner: Priya] -- sync across phone and tablet\n' +
+      'Next\nSocial: Reading streaks [risk]\nAccessibility remediation programme [doing]\nLater\nPublishers: Publisher data export [blocked]\n',
+  };
+  for(const [docName, doc] of Object.entries(OPEN_DOCS)) for(const style of ['board', 'focus', 'register']) for(const pane of [520, 600, 700]){
+    const page = await browser.newPage({viewport: {width: pane + 516, height: 900}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await page.locator('#preview svg').waitFor();
+    const tab = page.locator('#railtab');
+    if(await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
+    await page.waitForTimeout(900);
+    const m = await page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      let min = Infinity;
+      for(const t of svg.querySelectorAll('text, tspan')){
+        if(!t.textContent.trim()) continue;
+        const fs = parseFloat(getComputedStyle(t).fontSize) || 0;
+        if(fs) min = Math.min(min, fs * scale);
+      }
+      return {pane: pv.clientWidth, pans: pv.scrollWidth - pv.clientWidth, minText: min, words: svg.hasAttribute('data-words-break'), fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed'),
+        open: document.querySelector('#railtab')?.getAttribute('aria-expanded')};
+    });
+    const tag = 'roadmap Fit, rail open, ' + docName + ', ' + style + ', pane ' + m.pane;
+    check(tag + ': the rail is open and Fit is selected', m.open === 'true' && m.fit === 'true');
+    check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
+    check(tag + ': no word is cut', !m.words);
+    check(tag + ': the smallest text is at least 11.5px (' + m.minText.toFixed(1) + 'px)', m.minText >= 11.5);
+    check(tag + ': no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
+/* The Fit advisory ("Fit would make this artefact hard to read") is shown exactly when Fit would leave the artefact panning
+   or scaled below its readable floor, in all thirteen rail tools, at the two laptop sizes, with the rail open. With the rail
+   closed it is never shown (the reader already has the room). Timeline and Case showed it on an artefact that fitted: the guard
+   judged the landing cap on the artefact's height, not the pane it fits. */
+for(const {path} of TOOLS){
+  if(!scope.wants(path)) continue;
+  for(const [vw, vh] of [[1280, 800], [1024, 768]]){
+    const page = await browser.newPage({viewport: {width: vw, height: vh}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    await page.waitForTimeout(900);
+    const tab = page.locator('#railtab');
+    const rail = async open => {
+      const now = await tab.isVisible() ? await tab.getAttribute('aria-expanded') === 'true' : !(await page.locator('#workspace.collapsed').count());
+      if(now === open) return;
+      if(await tab.isVisible()) await tab.click(); else if(open) await page.locator('#editsource:visible').first().click();
+      await page.waitForTimeout(1100);
+    };
+    const probe = () => page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+      const adv = document.querySelector('.fit-readability-advisory');
+      const natural = parseFloat(svg.getAttribute('width')) || svg.viewBox.baseVal.width;
+      const declared = parseFloat(svg.getAttribute('data-min-readable-scale')) || 0;
+      const scale = svg.getBoundingClientRect().width / natural;
+      return {shown: !!adv && !adv.hidden, pans: pv.scrollWidth - pv.clientWidth > 1, scale, floor: Math.max(0.7, declared),
+        fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
+    });
+    await rail(true);
+    const open = await probe();
+    const tag = path + ' at ' + vw + ', rail open';
+    const wanted = open.pans || open.scale < open.floor - 0.005;
+    check(tag + ': the Fit advisory is shown exactly when the artefact pans or is scaled below its floor (shown ' + open.shown + ', pans ' + open.pans + ', scale ' + open.scale.toFixed(2) + ' of ' + open.floor + ')', open.fit !== 'true' || open.shown === wanted);
+    await rail(false);
+    const shut = await probe();
+    check(path + ' at ' + vw + ', rail closed: the Fit advisory is not shown (' + shut.shown + ')', !shut.shown);
+    check(path + ' at ' + vw + ': no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
 /* The status note (paste confirmation, copied link) stands in the title row, right-aligned against File, and never over the
    tool's name, File, Share or any control. At 1280 and 900 wide, with the longest message any tool emits, its whole text is
    visible and its box meets nothing in the header or the page's controls. */
@@ -731,6 +814,37 @@ if(scope.wants('/roadmap/')){
   }
   check('roadmap phone: no console errors', errors.length === 0);
   await context.close();
+}
+
+/* A long title wraps inside the page and in the artefact; one unbroken run is cut with an ellipsis. It never widens the
+   page: a 20,000-character title once made Tree, Map and Gauge 170,843px wide. The page itself is measured, at phone
+   and desktop width, for every tool that reads a title: line (the audit's sloppy-input pass, 2026-12-06). */
+for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '/timeline/', '/why/', '/case/', '/paths/', '/proxy/'].includes(t.path))){
+  if(!scope.wants(path)) continue;
+  for(const [width, height] of [[390, 844], [1280, 900]]) for(const [kind, title, line] of [['a 20,000-character title', 'T'.repeat(20000)], ['one 300-character word', 'W'.repeat(300)], ['a 20,000-character source line', '', 'W'.repeat(20000)]]){
+    const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce'});
+    const errors = trackErrors(page);
+    await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    await page.locator('.cm-content').first().waitFor({state: 'attached'});
+    await page.evaluate(async ({title, line}) => {
+      const cm = await import('/assets/vendor/codemirror.js');
+      const view = cm.EditorView.findFromDOM(document.querySelector('.cm-editor'));
+      const lines = view.state.doc.toString().split('\n');
+      if(line){   // the long run goes on a content line (not blank, a comment or a setting) near the middle of the document
+        let at = Math.floor(lines.length / 2);
+        while(at < lines.length - 1 && (!lines[at].trim() || /^\s*\/\//.test(lines[at]) || /^[a-z][a-z-]*\s*:/i.test(lines[at]) && !/^\s/.test(lines[at]))) at++;
+        lines[at] += ' ' + line;
+        return view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: lines.join('\n')}, userEvent: 'input.paste'});
+      }
+      const rest = lines.filter(row => !/^title:/.test(row)).join('\n');
+      view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: 'title: ' + title + '\n' + rest}, userEvent: 'input.paste'});
+    }, {title, line});
+    await page.waitForTimeout(1200);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(path + ' ' + width + 'px: ' + kind + ' does not widen the page (' + wide + 'px over)', wide <= 1);
+    check(path + ' ' + width + 'px: ' + kind + ' raises no console error', errors.length === 0);
+    await page.close();
+  }
 }
 
 console.log(results.join('\n'));

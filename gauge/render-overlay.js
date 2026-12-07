@@ -1,5 +1,6 @@
 /* model + per-question stats → overlay SVG string. Pure; colours from ctx only. */
 import {esc, tint, wrapText} from '../assets/svg.js';
+import {clipLines} from '../assets/clip-lines.js';
 import {fmt} from '../assets/series.js';
 import {verdictOf, delphiVerdictOf, ordinal} from './engine.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
@@ -373,7 +374,9 @@ export function renderOverlay(model, stats, ctx, opts = {}){
     y += 24;
   }
   const title = displayTitle(model, 'Gauge the room');
-  const titleLines = wrapText(title, '700 22px ' + SERIF, panelW - (delphi && !narrow ? 180 : 0), measure);
+  /* a long title wraps inside the panel; past four lines it is cut at a word and ends in an ellipsis */
+  const titleW = panelW - (delphi && !narrow ? 180 : 0), titleFont = '700 22px ' + SERIF;
+  const titleLines = clipLines(wrapText(title, titleFont, titleW, measure), 4, titleFont, titleW, measure).lines;
   titleLines.forEach((t, i) => {
     if(i) y += 26;
     head.push('<text x="' + PAD + '" y="' + y + '" font-family="' + SERIF +
