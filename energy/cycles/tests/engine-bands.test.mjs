@@ -58,13 +58,13 @@ test('verdicts: templates carry the defined numbers', () => {
   const o = simulate(parse(FULL), N);
   const t = verdict('threshold', o);
   assert.match(t, /A cycle is worth £\d/);
-  assert.match(t, /only dispatch when the day’s spread clears about £\d/);
+  assert.match(t, /Dispatch only when the day’s spread clears about £\d/);
   assert.match(t, /runs? in 10|every run|no run/);
   const s = verdict('second', o);
   assert.match(s, /second cycle earns £/);
-  assert.match(s, /£[\d.]+[kM]?\/yr net/);
+  assert.match(s, /The net is £[\d.]+[kM]?\/yr/);
   const a = verdict('augment', o);
-  assert.match(a, /Augment in years \d+–\d+|Augmentation never pays|coin flip/);
+  assert.match(a, /Augment in years \d+–\d+|Augmentation never pays/);
   assert.equal(verdict('second', {...o, second: null}), null);
   assert.equal(fmtUnit(41.2, '£/MWh'), '£41.2/MWh');
 });

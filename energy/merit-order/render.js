@@ -128,10 +128,10 @@ export function buildVerdict(result, state){
     parts.push(`No price clears: ${fmtGW(state.demand)} GW of demand is more than the ${fmtGW(offered)} GW offered. ` +
       `The last offer is ${result.marginalName} at ${fmtMoney(cp)}/MWh, and ${fmtShort(result.unmet)} goes unmet.`);
   } else if(result.marginalName){
-    parts.push(`${fmtGW(state.demand)} GW of demand clears at ${fmtMoney(cp)}/MWh — ` +
+    parts.push(`${fmtGW(state.demand)} GW of demand clears at ${fmtMoney(cp)}/MWh. ` +
       `${result.marginalName} is the marginal plant and sets the price.`);
   } else {
-    parts.push('No demand to clear — nothing dispatches, and no plant sets a price.');
+    parts.push('No demand to clear. Nothing dispatches, and no plant sets a price.');
   }
   /* storage's offer is not a market observation: say where this model's figure comes from */
   const marginal = result.sorted.find(g => g.name === result.marginalName);
@@ -142,23 +142,23 @@ export function buildVerdict(result, state){
   }
   if(result.marginalName === 'Hydrogen' || result.marginalName === 'Gas-CCS'){
     parts.push(state.wind != null && state.wind < LOW_WIND
-      ? 'The wind has dropped and gas is scarce — a net-zero grid’s firm low-carbon backup (hydrogen or gas-CCS) sets the price, not cheap gas.'
-      : `Demand has outrun the cheaper plant, so ${result.marginalName} — a net-zero grid’s firm low-carbon backup — sets the price.`);
+      ? 'The wind has dropped and gas is scarce. Hydrogen or gas-CCS, the firm low-carbon backup of a net-zero grid, sets the price instead of cheap gas.'
+      : `Demand is above the capacity of the cheaper plant. ${result.marginalName} is the firm low-carbon backup of a net-zero grid.`);
   }
-  if(cp < 0) parts.push('The market is paying to generate: price runs negative until the must-run block clears.');
+  if(cp < 0) parts.push('The market is paying to generate. The price is negative until the must-run block clears.');
   const priced = !isShort(result);   // no price clears when demand is unmet, so there is no rent either
   const storageRent = !priced ? 0 : result.sorted.filter(g => g.storage)
     .reduce((s, g) => s + result.perPlant[g.name].rent, 0);
   if(storageRent > 0){
-    parts.push('Storage is dispatched ahead of gas — the shaded rent on it is the arbitrage spread it earns, not a fuel margin.');
+    parts.push('The model dispatches storage ahead of gas. The shaded rent on it is the arbitrage spread that it earns, not a fuel margin.');
   }
   const mustRunStranded = result.sorted.filter(g => g.mustRun)
     .reduce((s, g) => s + result.perPlant[g.name].strandedMW, 0);
   if(mustRunStranded > 0){
-    parts.push(`${fmtShort(mustRunStranded)} would generate anyway — curtailed or exported, simplified away here.`);
+    parts.push(`${fmtShort(mustRunStranded)} would generate anyway. The model does not show the curtailment or export of this output.`);
   }
   if(priced && result.totalRent > 0){
-    parts.push('Shaded plants earn above running cost on every MW they dispatch — that rent, not the price itself, is what the merit order redistributes.');
+    parts.push('Shaded plants earn above running cost on every MW they dispatch. The merit order redistributes this rent, not the price itself.');
   }
   return parts.join(' ');
 }
@@ -333,10 +333,10 @@ export function renderStack(state, ctx, opts = {}){
   P.push(`<line class='clearing-line' x1='${r2(x0)}' y1='${r2(sy(cp))}' x2='${r2(x1)}' y2='${r2(sy(cp))}' ` +
     `stroke='${clearCol}' stroke-width='2' stroke-dasharray='6 4'/>`);
   const clearLabel = isShort(result)
-    ? (isNarrow ? `last offer ${fmtMoney(cp)}/MWh` : `no price clears — last offer ${fmtMoney(cp)}/MWh`)
+    ? (isNarrow ? `last offer ${fmtMoney(cp)}/MWh` : `no price clears: last offer ${fmtMoney(cp)}/MWh`)
     : isNarrow
     ? `${fmtMoney(cp)}/MWh` + (cp < 0 ? ' — paying' : '')
-    : (cp < 0 ? `paying to generate — ${fmtMoney(cp)}/MWh clears` : `clears at ${fmtMoney(cp)}/MWh`);
+    : (cp < 0 ? `paying to generate: ${fmtMoney(cp)}/MWh clears` : `clears at ${fmtMoney(cp)}/MWh`);
   /* narrow, negative price: the line sits inside the bars that hang below £0, so the label starts at the left only when
      those bars leave room; otherwise it ends at the right edge, past them (shortened if it still would not fit) */
   let clearX = isNarrow ? x0 : x1, clearAnchor = isNarrow ? 'start' : 'end', clearText = clearLabel;
@@ -372,14 +372,14 @@ export function renderStack(state, ctx, opts = {}){
 
   // narrow drops the thin sliver labels — point at the tap callout for identifying them
   if(isNarrow){
-    P.push(txt(x0, (showLegend ? legendY : tickY) + 22, 'tap a band to name it', 11, C.muted));
+    P.push(txt(x0, (showLegend ? legendY : tickY) + 22, 'Tap a band to name it.', 11, C.muted));
   }
 
   // verdict — export-only (HTML #verdict carries it on screen)
   if(showVerdict){
     const vy = (showLegend ? legendY : tickY) + 30;
     P.push(`<rect x='${x0 - 16}' y='${r2(vy)}' width='4' height='${vLines.length * 22 + 8}' fill='${C.accent}'/>`);
-    P.push(txt(x0, vy - 4, 'THE TRADE', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
+    P.push(txt(x0, vy - 4, 'TRADE', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
     vLines.forEach((l, i) => P.push(txt(x0, vy + 20 + i * 22, l, 15, C.ink)));
   }
 

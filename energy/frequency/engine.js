@@ -176,19 +176,19 @@ const capitalised = s => s[0].toUpperCase() + s.slice(1);
 export function verdict(r, p){
   const nadirHz = hz(r.nadir.f);
   const shed = r.shedOccurred
-    ? ` Load shedding catches it — ~${Math.round(r.shedTotal * 100)}% of demand disconnected to save the rest.`
+    ? ` Load shedding stops the fall. About ${Math.round(r.shedTotal * 100)}% of demand is disconnected.`
     : r.nadir.f >= LIMIT_HZ
-      ? ` The nadir holds at ${nadirHz} Hz, inside the ${LIMIT_HZ} Hz limit the GB system is secured to.`
-      : ` The nadir holds at ${nadirHz} Hz, above the ${UFLS_STAGES[0].f} Hz shedding line but below the ${LIMIT_HZ} Hz limit.`;
+      ? ` The nadir is inside the ${LIMIT_HZ} Hz limit that the GB system is secured to.`
+      : ` The nadir is above the ${UFLS_STAGES[0].f} Hz shedding line and below the ${LIMIT_HZ} Hz limit.`;
   // judged on the printed figure, so "above 1 Hz/s" never sits beside "1.00 Hz/s"
   const lom = +hz(r.rocof) > LOM_ROCOF
-    ? ` The RoCoF is above the ${LOM_ROCOF} Hz/s loss-of-mains setting, and any trips it causes are not modelled.` : '';
+    ? ` The RoCoF is above the ${LOM_ROCOF} Hz/s loss-of-mains setting. The model does not include the trips that this causes.` : '';
   const gfm = Math.round(r.eEff - p.eSync);
   const inertia = Math.round(gfm > 0 ? r.eEff : p.eSync);
   const grid = gfm > 0 ? `${inertia} GVA·s grid (${Math.round(p.eSync)} synchronous + ${gfm} grid-forming)`
     : `${inertia} GVA·s grid`;
   return `${capitalised(aOrAn(p.trip))} ${p.trip} GW loss on ${aOrAn(inertia)} ${grid} falls at ` +
-    `${hz(r.rocof)} Hz/s and bottoms at ${nadirHz} Hz.${shed}${lom}`;
+    `${hz(r.rocof)} Hz/s to a nadir of ${nadirHz} Hz.${shed}${lom}`;
 }
 
 /* The lines under the verdict. Each lift is one lever alone against none (leverDeltas), so they overlap. */
@@ -196,16 +196,16 @@ export function deltaText(p, d){
   const services = [
     {mw: p.dcMw, name: 'Dynamic Containment', delta: d.dc, suffix: ''},
     {mw: p.dmMw, name: 'Dynamic Moderation', delta: d.dm, suffix: ''},
-    {mw: p.drMw, name: 'Dynamic Regulation', delta: d.dr, suffix: ' (slow — mostly after the nadir)'},
+    {mw: p.drMw, name: 'Dynamic Regulation', delta: d.dr, suffix: ' (slow: most of its effect comes after the nadir)'},
   ].filter(s => s.mw > 0);
   const gfm = p.eGfm > 0;
   let text = '';
   if(services.length){
-    text = (services.length > 1 ? 'Each measured alone: ' : 'Measured alone: ') + services.map((s, i) =>
-      (i === 0 ? `${s.name} lifts the nadir ` : `${s.name} `) + hz(s.delta.nadir) + ' Hz' + s.suffix
+    text = (services.length > 1 ? 'Each service on its own: ' : 'On its own: ') + services.map((s, i) =>
+      (i === 0 ? `${s.name} raises the nadir by ` : `${s.name} `) + hz(s.delta.nadir) + ' Hz' + s.suffix
     ).join(' · ') + '.';
     if(services.length > 1 || gfm) text += ' They overlap, so they do not add up.';
   }
-  if(gfm) text += (text ? ' ' : '') + `Grid-forming eases the slope ${hz(Math.abs(d.gfm.rocof))} Hz/s.`;
+  if(gfm) text += (text ? ' ' : '') + `Grid-forming reduces the RoCoF by ${hz(Math.abs(d.gfm.rocof))} Hz/s.`;
   return text;
 }

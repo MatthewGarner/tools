@@ -25,7 +25,7 @@ export function toMarkdown(result, p, link = 'https://energy.matthewgarner.me/in
       `on the prices its own trading makes, £${Math.round(result.plannedMargin)}k as planned on the raw shape.`;
   return `**Intraday** — ${buildDayVerdict(result, p)}\n\n` + (note ? `${note}\n\n` : '') + lines.join('\n') + `\n\n${fleet}\n\n` +
     `**Assumptions.** ${assumptionLines(p).join(' ')}\n\n` +
-    `**Simplifications.** ${DAY_LIMITATION} The model uses flat bids, no unit commitment or start-up costs, no network constraints and no strategic bidding. ` +
-    `Imports are held at 3 GW at an assumed neighbour price, must-run is off and the solar bell is a shape, not weather.\n\n` +
+    `**Limits.** ${DAY_LIMITATION} The model uses flat bids. It has no unit commitment, no start-up costs, no network constraints and no strategic bidding. ` +
+    `Imports are fixed at 3 GW at an assumed neighbour price, must-run is off and the solar bell is a shape, not weather.\n\n` +
     `[Open this model](${link})`;
 }

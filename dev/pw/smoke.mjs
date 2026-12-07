@@ -199,7 +199,7 @@ for(const theme of FLOW_THEMES){
   await openExamples(page); await page.getByRole('button', {name: 'Route to market'}).click();
   await page.waitForTimeout(600);
   check('risk(' + theme + '): diagram renders', await page.locator('#preview svg').count() === 1);
-  check('risk(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('THE TRADE'));
+  check('risk(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('TRADE'));
   check('risk(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
   check('risk(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('risk(' + theme + '): the strip marks this page and lists All energy tools and the five instruments',
@@ -292,7 +292,7 @@ for(const theme of FLOW_THEMES){
   await showSourceIfReading(page);
   await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
   await page.waitForTimeout(1000);
-  check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
+  check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('ASSET LIFE'));
   check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('A cycle is worth'));
   check('cycles(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
   /* 2026-12 energy audit C10: with a model the assumption select is shown */
@@ -523,7 +523,7 @@ if(scope.wants("cycles")){
   await openExamples(page); await page.getByRole('button', {name: 'Tight warranty'}).click();    // dispatch K1 → 10ms timer wins the race → sync fallback
   await page.waitForTimeout(900);
 
-  check('cycles timeout: fallback rendered a diagram', (await page.locator('#preview svg').innerHTML()).includes('THE ASSET LIFE'));
+  check('cycles timeout: fallback rendered a diagram', (await page.locator('#preview svg').innerHTML()).includes('ASSET LIFE'));
   check('cycles timeout: fallback verdict present', (await page.locator('#verdict').innerText()).trim().length > 20);
   check('cycles timeout: actions enabled after the fallback commit', await page.locator('#dlsvg').isEnabled());
   /* +2: the worker dispatch counts one real simulate (the abandoned off-thread
@@ -623,8 +623,8 @@ for(const theme of FLOW_THEMES){
   // the substring match tolerates it without anchoring the end of the string.
   /* On the summer-weekday default the wide £20 and £80 plateaus survive the fleet, so the verdict reads
   // "leaves the day's spread at £60"; a day that does flatten reads "flattens … £a → £b". Either quotes the spread. */
-  check('intraday(' + theme + '): fleet verdict quotes the spread (flattened or left)', /(flattens the day's spread £\d+ → £\d+|leaves the day's spread at £\d+)/.test(v6));
-  check('intraday(' + theme + '): verdict names the cannibalised tank', /% of the tank/.test(v6));
+  check('intraday(' + theme + '): fleet verdict quotes the spread (flattened or left)', /(flattens the day's spread from £\d+ to £\d+|leaves the day's spread at £\d+)/.test(v6));
+  check('intraday(' + theme + '): verdict names the cannibalised energy capacity', /pay for only \d+% of its energy capacity/.test(v6));
   check('intraday(' + theme + '): ghost raw shape appears', await page.locator('[data-raw-shape]').count() === 1);
   await page.locator('#scrub').fill('3');
   await page.locator('#scrub').dispatchEvent('input');

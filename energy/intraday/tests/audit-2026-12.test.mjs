@@ -105,7 +105,7 @@ test('I6: "leaves the spread at" says why the figure does not move, and only whe
     const max = a => Math.round(Math.max(...a)), min = a => Math.round(Math.min(...a));
     const extremesStay = max(r.flat.prices) === max(r.raw.prices) && min(r.flat.prices) === min(r.raw.prices);
     const moved = r.flat.hours.some((x, h) => (r.sched.charge[h] > 0.01 || r.sched.discharge[h] > 0.01) && Math.abs(r.flat.prices[h] - r.raw.prices[h]) >= 0.5);
-    if(extremesStay && moved){ said++; assert.match(v, /leaves the day's spread at £\d+ \(the highest and lowest hourly prices do not move; the hours it trades do\)\./, v); }
+    if(extremesStay && moved){ said++; assert.match(v, /leaves the day's spread at £\d+ \(the highest and lowest hourly prices stay; the hours that it trades move\)\./, v); }
     else assert.doesNotMatch(v, /do not move; the hours/, v);
   }
   assert.ok(said >= 3, 'the clause is exercised: ' + said);
@@ -122,7 +122,7 @@ test('R2-F2: one fuel at both ends is one clause; plant names are capitalised as
   const split = {raw: {spread: 9, prices: [83, 83, 92, 92], troughHour: 0, peakHour: 2,
     hours: [{marginal: 'Imports'}, {marginal: 'Imports'}, {marginal: 'CCGT 60%'}, {marginal: 'CCGT 60%'}]}};
   assert.equal(RD.buildDayVerdictParts(split, {fleetGW: 0}).line,
-    "The day's spread is £9: Gas sets the £92 peak from 02:00, Imports the £83 floor from 00:00.");
+    "The day's spread is £9. Gas sets the £92 peak from 02:00. Imports sets the £83 floor from 00:00.");
   const same = {...both, raw: {...both.raw, hours: both.raw.hours.map(() => ({marginal: 'Imports'}))}};
   assert.match(RD.buildDayVerdictParts(same, {fleetGW: 0}).line, /Imports sets both ends of the day: the £92 peak from 02:00 and the £83 floor from 00:00\.$/);
   // the Markdown headline is the same function: a real day where gas sets both ends

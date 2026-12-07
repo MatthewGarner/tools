@@ -47,9 +47,9 @@ export function parse(text){
 
   const range = (body, warn, what, re = RANGE) => {
     const r = body.match(re);
-    if(!r){ warn(what + ' wants a number or range like 35..85'); return null; }
+    if(!r){ warn(what + ' needs a number or a range, for example 35..85'); return null; }
     let lo = parseFloat(r[1]), hi = r[2] === undefined ? parseFloat(r[1]) : parseFloat(r[2]);
-    if(lo > hi){ warn(what + ' range is inverted — swapping'); const t = lo; lo = hi; hi = t; }
+    if(lo > hi){ warn(what + ' range is in the wrong order. The tool swaps the two numbers'); const t = lo; lo = hi; hi = t; }
     return {lo, hi, tail: body.slice(r[0].length).trim()};
   };
 
@@ -58,9 +58,9 @@ export function parse(text){
     m.cycles = {budget, years: Math.round(parseFloat(yearsRaw))};
     if(perDay !== null) m.cycles.perDay = perDay;
     if(m.cycles.years < 1) refuse('cycles needs a horizon of at least 1 year (' + yearsRaw + 'yr rounds to ' + m.cycles.years + ')');
-    else if(m.cycles.years > 100) refuse('cycles needs a horizon of no more than 100 years (' + yearsRaw + ' years is far past what any warranty or belief supports; 30 is the honest cap)');
+    else if(m.cycles.years > 100) refuse('cycles needs a horizon of 100 years or less (' + yearsRaw + ' years is far past what a warranty or a range can support; 30 years is the cap for a useful result)');
     else if(String(m.cycles.years) !== String(parseFloat(yearsRaw))) warn('horizon ' + yearsRaw + 'yr rounded to ' + m.cycles.years);
-    if(m.cycles.years > 30) warn('a ' + m.cycles.years + '-year horizon — beliefs this far out are decoration; 30 is the honest cap');
+    if(m.cycles.years > 30) warn('a ' + m.cycles.years + '-year horizon: ranges this far ahead carry little information. 30 years is the cap for a useful result');
   };
   let rateOnly = null, warranty = null;   // "cycles: 1.5/day" with no term, and "warranty: 20 years": joined after the loop
   const fmtN = n => Number(n).toLocaleString('en-GB');
@@ -71,12 +71,12 @@ export function parse(text){
     line = line.replace(/(^|\s)\/\/.*$/, '').trim();   // boundary-only: never split a URL's //
     if(!line) continue;
     const warn = msg => m.warnings.push('line ' + (ln + 1) + ': ' + msg);
-    const refuse = msg => { warn(msg + ' — nothing can be simulated until this is fixed (the picture stays as it was)'); m.refused.push(msg); };
+    const refuse = msg => { warn(msg + '. The tool cannot calculate until you fix this. The picture stays as it was'); m.refused.push(msg); };
 
     const head = line.match(/^([a-z]+)\s*:\s*(.*)$/i);
-    if(!head){ warn('don’t know what this is — lines are key: value (' + KEYS.slice(4).join('/') + ')'); continue; }
+    if(!head){ warn('don’t know what this is. A line must be key: value (' + KEYS.slice(4).join('/') + ')'); continue; }
     const key = head[1].toLowerCase(), body = head[2].trim();
-    if(!KEYS.includes(key)){ warn('don’t know "' + key + '" — lines are ' + KEYS.slice(4).join('/')); continue; }
+    if(!KEYS.includes(key)){ warn('don’t know "' + key + '". The keys are ' + KEYS.slice(4).join('/')); continue; }
     m.srcLines[key] = ln;
 
     if(key === 'title'){ m.title = body; continue; }
@@ -102,7 +102,7 @@ export function parse(text){
       if(!b){
         const bu = body.match(new RegExp('^' + NUM + '\\s*([a-z]+)\\s*/\\s*' + NUM + '\\s*([a-z]+)$', 'i'));
         if(bu) warn('battery: unrecognised unit "' + bu[1] + ' / ' + bu[2] + '", line not used. Write power in MW and energy in MWh, for example 100MW / 200MWh (GW and GWh also work)');
-        else warn('battery wants "100MW / 200MWh" (GW and GWh also work)');
+        else warn('battery must be like "100MW / 200MWh" (GW and GWh also work)');
         continue;
       }
       const toMega = (v, u) => /^g/i.test(u) ? Number((parseFloat(v) * 1000).toPrecision(12)) : parseFloat(v);
@@ -129,7 +129,7 @@ export function parse(text){
         const pu = body.match(new RegExp('^' + NUM + '\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\s+)\\s*([a-z]+)', 'i'));
         if(cu) warn('cycles: unrecognised unit "' + cu[1] + '", line not used. Write the term in years, for example 6000 over 15 years');
         else if(pu) warn('cycles: unrecognised unit "per ' + pu[1] + '", line not used. A rate is per day, for example 1.5/day over 20 years');
-        else warn('cycles wants "6000 over 15yr"');
+        else warn('cycles must be like "6000 over 15yr"');
         continue;
       }
       setCycles(perDay === null ? parseFloat(c[1]) : Math.round(parseFloat(c[1])), c[2], perDay, warn, refuse);
@@ -141,7 +141,7 @@ export function parse(text){
       if(!w){
         const wu = body.match(new RegExp('^' + NUM + '\\s*([a-z]+)$', 'i'));
         if(wu) warn('warranty: unrecognised unit "' + wu[1] + '", line not used. Write the term in years, for example warranty: 20 years');
-        else warn('warranty wants a term in years, for example "warranty: 20 years"');
+        else warn('warranty needs a term in years, for example "warranty: 20 years"');
         continue;
       }
       warranty = {raw: w[1], ln};
@@ -169,7 +169,7 @@ export function parse(text){
         continue;
       }
       if(!r.tail && FRACTION_OK.includes(key) && r.lo > 0 && r.hi <= 1){
-        warn(key + ' ' + body + ' read as a fraction (' + numPct(r.lo * 100) + (r.hi !== r.lo ? '..' + numPct(r.hi * 100) : '') + '%) — write the percent to be explicit');
+        warn(key + ' ' + body + ' read as a fraction (' + numPct(r.lo * 100) + (r.hi !== r.lo ? '..' + numPct(r.hi * 100) : '') + '%). Write the percent to be clear');
         r.lo *= 100; r.hi *= 100;
       }
     } else if(money){
@@ -185,7 +185,7 @@ export function parse(text){
       scale = perKwh ? 1000 : 1;
       r.lo *= scale; r.hi *= scale;
       if(key === 'spread' && r.lo < 0){
-        warn('spread can’t be below 0: a day’s spread is the gap between its highest and lowest price, line not used');
+        warn('spread cannot be below 0: the spread of a day is the gap between its highest and lowest price. Line not used');
         continue;
       }
     }
@@ -196,17 +196,17 @@ export function parse(text){
     else if(key === 'drift') m.drift = pct(r);
     else if(key === 'rte'){
       m.rte = pct(r);
-      if(r.lo < 50) warn('rte below 50% — the model floors it at 50%');
-      if(r.hi >= 99.9) warn('rte of ' + numPct(r.hi) + '% — the model caps it at 99.9%');
+      if(r.lo < 50) warn('rte is below 50%. The model uses 50%');
+      if(r.hi >= 99.9) warn('rte of ' + numPct(r.hi) + '% is too high. The model uses 99.9%');
     }
     else if(key === 'fade'){
       m.fade = pct(r); m.fadeForm = form;
-      if(m.fade.hi === 0) warn('fade: 0 — free cycling claimed; the threshold will be warranty-only');
+      if(m.fade.hi === 0) warn('fade: 0 means cycling has no wear cost. Only the warranty sets the threshold');
       if(r.lo < 0) warn('fade below 0 — treated as 0');
     }
     else if(key === 'calendar'){ m.calendar = pct(r); if(r.lo < 0) warn('calendar below 0 — treated as 0'); }
     else if(key === 'augment'){ m.augment = {lo: r.lo, hi: r.hi}; if(r.lo < 0) warn('augment below 0 — treated as 0'); }
-    else if(key === 'discount'){ m.discount = pct(r); if(r.lo < 0.1) warn('discount below 0.1% — the model floors it at 0.1%'); }
+    else if(key === 'discount'){ m.discount = pct(r); if(r.lo < 0.1) warn('discount is below 0.1%. The model uses 0.1%'); }
     delete r.tail;
   }
 
@@ -215,7 +215,7 @@ export function parse(text){
   if(rateOnly && warranty){
     const wy = Math.round(parseFloat(warranty.raw));
     const warnAt = msg => m.warnings.push(lineNo(warranty.ln) + msg);
-    const refuseAt = msg => { warnAt(msg + ' — nothing can be simulated until this is fixed (the picture stays as it was)'); m.refused.push(msg); };
+    const refuseAt = msg => { warnAt(msg + '. The tool cannot calculate until you fix this. The picture stays as it was'); m.refused.push(msg); };
     setCycles(wy > 0 ? Math.round(rateOnly.perDay * 365 * wy) : 0, warranty.raw, rateOnly.perDay, warnAt, refuseAt);
     m.cycles.readAs = numPct(rateOnly.perDay) + ' cycles a day × 365 days × ' + m.cycles.years + ' years = ' + fmtN(m.cycles.budget) +
       ' cycles over ' + m.cycles.years + ' years';
@@ -241,7 +241,7 @@ export function parse(text){
       const c = 0.45 * p50;
       m.charge = {lo: c, hi: c};
       m.chargeDefaulted = true;
-      m.warnings.push((m.srcLines.charge === undefined ? 'no charge: line' : 'the charge: line is not used') + ' — assuming a charge cost of 45% of the median spread (about £' + numPct(c) + '/MWh), the same every day, for the efficiency penalty');
+      m.warnings.push((m.srcLines.charge === undefined ? 'no charge: line' : 'the charge: line is not used') + '. The tool assumes a charge cost of 45% of the median spread (about £' + numPct(c) + '/MWh), the same every day, for the efficiency penalty');
     } else if(m.rte && (m.rte.lo + m.rte.hi) / 2 > 0){
       // charge only bites as the round-trip efficiency penalty k = (1/rte − 1)·charge
       // (~11% of charge at rte 0.9); comparing charge itself to the spread warned ~9× too eagerly.
@@ -250,23 +250,23 @@ export function parse(text){
       /* the median the engine actually fits: lognormal above 0, a normal when the range reaches 0 */
       const fitted50 = m.spread.lo > 0 ? p50 : (m.spread.lo + m.spread.hi) / 2;
       if(k >= fitted50)
-        m.warnings.push('the round-trip efficiency penalty exceeds the spread — check rte: / charge:');
+        m.warnings.push('The round-trip efficiency penalty is larger than the spread. Check rte: and charge:');
     }
     const at = key => 'line ' + ((m.srcLines[key] ?? 0) + 1) + ': ';
     const loss = m.fade.hi * m.cycles.budget;
     if(loss > 1)
       m.warnings.push(at('fade') + 'fade at the top of its range (' + numPct(m.fade.hi * 100) + '% a cycle) over a budget of ' + numPct(m.cycles.budget) +
-        ' cycles is ' + numPct(loss * 100) + '% of capacity (more than 100%): the battery would lose all of it inside its own warranty');
+        ' cycles is ' + numPct(loss * 100) + '% of capacity (more than 100%). The battery would lose all of it inside its own warranty');
     if(m.drift){
       const span = m.cycles.years - 1;
       const grow = Math.pow(1 + m.drift.hi, span), shrink = 1 + m.drift.lo <= 0 ? 0 : Math.pow(1 + m.drift.lo, span);
       if(grow > 10)
-        m.warnings.push(at('drift') + 'drift compounds the spread by ' + numPct(grow) + '× over the horizon (more than 10×): check it is a yearly percentage');
+        m.warnings.push(at('drift') + 'drift compounds the spread by ' + numPct(grow) + '× over the horizon (more than 10×). Check that the value is a percentage for each year');
       if(shrink < 0.1)
-        m.warnings.push(at('drift') + 'drift compounds the spread down to ' + numPct(shrink) + '× over the horizon (below a tenth): check it is a yearly percentage');
+        m.warnings.push(at('drift') + 'drift compounds the spread down to ' + numPct(shrink) + '× over the horizon (below a tenth). Check that the value is a percentage for each year');
     }
     if(!m.drift)
-      m.warnings.push('no drift: line — flat spreads flatter the augmentation case; is that intended?');
+      m.warnings.push('No drift: line. Flat spreads make augmentation look better than it is');
   }
   return m;
 }

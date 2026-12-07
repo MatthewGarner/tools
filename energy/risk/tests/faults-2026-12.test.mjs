@@ -13,12 +13,12 @@ test('floor below the 5th percentile: the verdict names it, with the tool’s ow
   const {s, v} = go('merchant: 60..180\nfloor: 45 share 80% fee 1');
   const pct = bindPercent(s.rows[1].bind);
   assert.equal(pct, 1);
-  assert.match(v, /^The floor binds in 1% of years\. Its level sits below the low end of your range \(the 5th percentile\), so it is unlikely to matter\. You sold /);
+  assert.match(v, /^The floor binds in 1% of years\. Its level is below the low end of your range \(the 5th percentile\), so it is unlikely to matter\. You sold /);
 });
 
 test('a floor so low it never binds says never, with the same reason', () => {
   const {v} = go('merchant: 60..180\nfloor: 20');
-  assert.match(v, /^The floor never binds\. Its level sits below the low end of your range \(the 5th percentile\)/);
+  assert.match(v, /^The floor never binds\. Its level is below the low end of your range \(the 5th percentile\)/);
 });
 
 test('a floor that binds in 5% of years or more reads as an ordinary trade', () => {
@@ -27,7 +27,7 @@ test('a floor that binds in 5% of years or more reads as an ordinary trade', () 
 });
 
 test('toll after fees below the 5th percentile is said the same way; cover in the tail is not flagged', () => {
-  assert.match(go('merchant: 60..180\ntoll: 50').v, /^The toll beats merchant in 1% of years\. Its payment after fees sits below the low end of your range \(the 5th percentile\)/);
+  assert.match(go('merchant: 60..180\ntoll: 50').v, /^The toll beats merchant in 1% of years\. Its payment after fees is below the low end of your range \(the 5th percentile\)/);
   assert.ok(!/5th percentile/.test(go('merchant: 60..180\ninsure: premium 2 attach 50 limit 20').v), 'cover is meant to sit in the tail');
 });
 

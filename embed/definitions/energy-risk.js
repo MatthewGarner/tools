@@ -3,8 +3,8 @@ import {simulate} from '../../energy/risk/engine.js';
 import {render,riskVerdict} from '../../energy/risk/render.js';
 import {sourceDefinition,context,sourceSummary,boundedModel,choice,select} from './classic-shared.js';
 const source='title: Route to market\nmerchant: 60..180\nfloor: 70 share 60% fee 5\ntoll: 95\ninsure: premium 6 attach 65 limit 30';
-const v1=sourceDefinition({id:'energy-risk',title:'Risk transfer',description:'An editable, authored example using the native model and renderer.',source,
-  validate(s){const m=boundedModel(parse(s.t));if(!m.merchant)throw new Error('Supply a merchant revenue range.');if(s.t.split('\n').length>20)throw new Error('Keep article risk comparisons under 20 lines.');},
-  views:{model:{title:'Model',description:'The complete authored model in its native reading view.',controls:['source'],render(s,ctx){const m=parse(s.t),c=context(ctx);const sim=simulate(m);return {svg:render(m,sim,c,{edit:false}),summary:sourceSummary('Risk transfer',m,riskVerdict(sim,m)+' Exact quantile grid, assumed merchant revenue distribution.')} ;}}}
+const v1=sourceDefinition({id:'energy-risk',title:'Risk transfer',description:'A route-to-market comparison that you can edit.',source,
+  validate(s){const m=boundedModel(parse(s.t));if(!m.merchant)throw new Error('Add a merchant revenue range.');if(s.t.split('\n').length>20)throw new Error('The comparison can have 20 lines at most.');},
+  views:{model:{title:'Model',description:'The full model.',controls:['source'],render(s,ctx){const m=parse(s.t),c=context(ctx);const sim=simulate(m);return {svg:render(m,sim,c,{edit:false}),summary:sourceSummary('Risk transfer',m,riskVerdict(sim,m)+' The calculation uses an exact quantile grid and an assumed merchant revenue distribution.')} ;}}}
 });
 export const definition=v1;

@@ -58,7 +58,7 @@ test('units: every form accepted on purpose still reads, with no warning from th
   for(const line of ok){
     const key = line.split(':')[0];
     const m = parse(swap(key, line));
-    assert.ok(!m.warnings.some(w => /unrecognised unit|wants/.test(w)), line + ' -> ' + m.warnings.join(' | '));
+    assert.ok(!m.warnings.some(w => /unrecognised unit|must be like/.test(w)), line + ' -> ' + m.warnings.join(' | '));
     assert.ok(!m.missing.includes(key), line);
   }
 });
@@ -111,7 +111,7 @@ test('warranty: a full cycles line keeps its own term and the warranty line says
 
 test('warranty: a bad unit or a term under a year is named', () => {
   assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20 months')).warnings.some(w => /warranty: unrecognised unit "months", line not used/.test(w)));
-  assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20')).warnings.some(w => /warranty wants a term in years/.test(w)));
+  assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20')).warnings.some(w => /warranty needs a term in years/.test(w)));
   const short = parse(withPair('cycles: 1.5/day', 'warranty: 0.2 years'));
   assert.ok(short.refused.length > 0);
 });
