@@ -485,7 +485,7 @@ export function unitsVerdict(r){
   if(plan.unused >= 1){
     const nx = plan.next;
     parts.push('Spare capacity: ' + weeksWord(plan.unused) + '.');
-    if(nx) parts.push(nx.range ? nx.name + ' needs ' + range(nx.range[0], nx.range[1], fmtWeeks) + ' weeks.' : nx.name + ' and its needs take about ' + fmtWeeks(nx.weeks) + ' weeks.');
+    if(nx) parts.push(nx.range ? 'The next item, ' + nx.name + ', needs ' + range(nx.range[0], nx.range[1], fmtWeeks) + ' weeks.' : 'The next item, ' + nx.name + ', and its needs take about ' + fmtWeeks(nx.weeks) + ' weeks.');
   }
   return {headline, fig, contested, body: ' ' + parts.join(' ')};
 }

@@ -13,7 +13,7 @@ export function rankMarkdown(d){
   lines.push('Criteria and weights: ' + d.criteria.map(c => mdEscape(c.name) + ' ' + c.w).join(' · ') + ' · ÷ ' + mdEscape(d.effort.name) + ' ' + d.effort.w, '');
   lines.push('| # | Initiative | Median rank | 90% rank range | Runs in top ' + k + ' | Status |');
   lines.push('|---|---|---|---|---|---|');
-  for(const r of d.rows) lines.push('| ' + r.pos + ' | ' + mdCell(r.name) + ' | ' + r.med + ' | ' + r.p10 + '–' + r.p90 + ' | ' + r.ptop + ' | ' + (r.knife ? 'not settled' : '') + ' |');
+  for(const r of d.rows) lines.push('| ' + r.pos + ' | ' + mdCell(r.name) + ' | ' + r.med + ' | ' + r.p10 + '–' + r.p90 + ' | ' + r.ptop + ' | ' + (r.knife ? 'sensitive' : '') + ' |');
   lines.push('');
   lines.push('Inputs (scores 1–10):', '');
   lines.push('| Initiative | ' + d.criteria.map(c => mdCell(c.name)).join(' | ') + ' | ' + mdCell(d.effort.name) + ' |');

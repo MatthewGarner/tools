@@ -174,6 +174,8 @@
   }
   /* while a weight is being dragged the deterministic re-rank is live; the MC-derived readouts are stale → fade */
   #results.pending .rankbar, #results.pending .ptop, #results.pending .flipline,
+  /* pilot: the capacity strip repeats the Capacity field, and "Verdict" labels a line that needs no label */
+  #metrics,#umetrics,.verdict-block .vkick{display:none}
   #results.pending .verdict-block, #results.pending .subverdict{opacity:.4;transition:opacity var(--dur-base) var(--ease-out)}
   @media (prefers-reduced-motion: reduce){
     #results.pending .rankbar, #results.pending .ptop, #results.pending .flipline,
@@ -348,7 +350,7 @@
         <span class="key"><span class="swatch med" style="border-radius:0"></span> median rank</span>
         <span class="key"><span class="swatch dim"></span> 90% rank range</span>
         <span class="key">top-k = share of runs that make the cut</span>
-        <span class="key"><span class="knifepill" style="display:inline-block">not settled</span> = the rank changes when one weight changes by 10%</span>
+        <span class="key"><span class="knifepill" style="display:inline-block">sensitive</span> = the rank changes when one weight changes by 10%</span>
       </div>
       <div class="actions">
         <button class="btn primary" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
