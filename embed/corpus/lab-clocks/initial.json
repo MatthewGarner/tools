@@ -1,0 +1,1 @@
+{"view":"timing","state":{"version":1,"scenario":"changing","clocks":{"discovery":{"start":2,"every":7},"review":{"start":1,"every":7},"funding":{"start":4,"every":14},"delivery":{"start":5,"every":7}},"reviewCost":1,"attention":8},"controls":["scenario","review","review-every"],"published":false}

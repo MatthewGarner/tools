@@ -9,7 +9,7 @@ import {join} from 'node:path';
 import {TOOL_DIRS} from './tool-dirs.mjs';
 import {STANDARD_REGISTRY} from './embed-registry.mjs';
 import {FONT_FACES} from '../assets/chapter-fonts.js';
-import {COMPATIBILITY_MODULES, moduleGraph as walkModules} from './module-graph.mjs';
+import {COMPATIBILITY_MODULES, moduleGraph as walkModules, unalias} from './module-graph.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = p => readFileSync(join(ROOT, p), 'utf8');
@@ -25,7 +25,7 @@ function resolveRef(fromDir, ref){
     else if(part === '..') out.pop();
     else out.push(part);
   }
-  return out.join('/');
+  return unalias(out.join('/'));
 }
 function moduleGraph(entry, seen = new Set(), skip = new Set()){
   return walkModules(new URL('../', import.meta.url), entry, seen, skip);
@@ -58,8 +58,8 @@ function pageLoad(page, skip = LAZY){
   if(page.startsWith('embed/')){
     // The article host uses CSS imports and frozen FontFace URLs in its entry.
     for(const file of files){if(file.endsWith('.css'))for(const m of read(file).matchAll(/@import\s+['"]([^'"]+)['"]/g))files.add(resolveRef(file.split('/').slice(0,-1).join('/'),m[1]));}
-    const tool=ARTICLE_TOOLS.find(t=>t.route.slice(1)+'index.html'===page);
-    for(const font of tool?.fonts??[])files.add(font.file);
+    // The live entry names the required faces itself, as files under assets/fonts.
+    if([...files].some(f=>f==='assets/chapter-fonts.js'))for(const face of FONT_FACES)files.add('assets/fonts/'+face.file);
   }
   return files;
 }
@@ -82,7 +82,7 @@ function pageLoad(page, skip = LAZY){
    the unread check are lazy), 0.7k more of edit-in-place, and on Map, Wardley, Gauge and Tree the closed rail tab's own
    row. Flow moved only because controls.css is shared. */
 const PAGES = {
-  // Article demos carry a frozen model and focused shell, with no identity fonts.
+  // Article demos carry the live model and a focused shell, with no identity fonts.
   'embed/v1/flow/index.html': 40_000,
   // 2026-09 design bar: complete Alarm/Energy export receipts, faithful Flow
   // queue states, readable Bets/Premortem phone artefacts and native Energy

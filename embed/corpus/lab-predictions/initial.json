@@ -1,0 +1,1 @@
+{"view":"sharing","state":{"s":{"common":[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true],"reaction":0.35,"noise":4,"seed":1,"sensitivity":1.7,"diversity":5,"impact":35,"initial":50,"scenario":"steady"},"baseline":null,"week":0},"controls":["noise","reaction"],"published":false}

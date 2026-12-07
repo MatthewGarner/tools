@@ -1,0 +1,1 @@
+{"view":"day","state":{"v":1,"c":null,"p":{"trough":21,"peak":32,"solarPeak":9,"sunrise":5,"sunset":21,"gas":100,"carbon":50,"wind":0.32,"fleetGW":4,"fleetH":2,"rte":0.85}},"controls":["fleet","duration"],"published":false}

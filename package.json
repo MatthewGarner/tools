@@ -11,7 +11,6 @@
     "export:sheets": "node dev/pw/export-sheets.mjs",
     "test:changed": "node dev/pw/run.mjs --changed",
     "test:browser": "node dev/pw/run.mjs --browser-only",
-    "embed:check": "node dev/embed-catalogue.mjs check",
-    "embed:release": "node dev/embed-catalogue.mjs release"
+    "embed:check": "node dev/embed-catalogue.mjs check"
   }
 }

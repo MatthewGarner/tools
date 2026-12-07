@@ -8,6 +8,4 @@ const v1=sourceDefinition({id:'proxy',title:'Proxy',description:'An editable, au
   validate(s){const m=boundedModel(parse(s.t));},
   views:{model:{title:'Model',description:'The complete authored model in its native reading view.',controls:['source'],render(s,ctx){const m=parse(s.t),c=context(ctx);const p=project(m);return {svg:(c.width<520?renderHuntNarrow:renderHunt)(p,c),summary:sourceSummary('Proxy',m,(m.title||'Proxy hunt')+': the proxy, intended outcome and authored failure theories with guardrails. Mechanisms are hypotheses, not causal evidence.')} ;}}}
 });
-// Version 2: the 2026-11-14 feel and export round (shared drawing, export and workspace code). Version 1 stays frozen as published.
-// Version 3: the header labels clear the verdict lines beneath them.
-export const definition={...v1,version:4};
+export const definition=v1;

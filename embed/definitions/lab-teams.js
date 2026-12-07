@@ -25,10 +25,9 @@ const views={
  }}
 };
 export const definition=base('teams','How teams fit the work','Move capabilities across boundaries, inspect organisational maps and uncover unowned coordination.',initial,validate,views,controls,{},nativeSchema(initial));
-definition.version=2;
 export const toToolState=clone;
 // Undo history belongs to the native session, not the authored article state.
 export const fromToolState=validate;
-// Published v1 links retain their arrangement and workload. New map settings
-// receive the same defaults as old native saves; edits then write a v2 link.
-export const articleMigrations={1:validate};
+// Earlier articles carry no `relationships`: they keep their arrangement and workload, and the
+// map settings receive the same defaults as old native saves. Shape-based, so a current state passes unchanged.
+definition.upgrade=state=>state&&typeof state==='object'&&!Array.isArray(state)&&!Object.hasOwn(state,'relationships')?validate(state):state;

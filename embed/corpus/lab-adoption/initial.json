@@ -1,0 +1,1 @@
+{"view":"network","state":{"s":{"network":"groups","seeds":[0,1],"benefit":2,"coordination":8,"switching":1.5,"bridge":false,"compatibility":0,"hold":true},"baseline":null,"round":1,"selected":2,"mode":"pilot","decision":""},"controls":["round","spread"],"published":false}

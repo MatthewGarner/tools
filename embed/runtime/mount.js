@@ -1,7 +1,8 @@
 import {validateState,applyControl,statePath} from '../core/schema.js';
-import {definitionMetadata,readExampleState,validateControls,selectView} from '../core/definition.js';
+import {definitionMetadata,readExampleState,validateControls,selectView,upgradeState} from '../core/definition.js';
 import {fullToolURL,decodeArticleFragment} from '../core/codec.js';
 import {createProjector} from './projector.js';
+import {outputMarkup} from './output.js';
 import {parentOrigin,validThemeMessage} from '../v1/bridge.js';
 
 function element(tag, attributes = {}, text){
@@ -22,10 +23,7 @@ function renderContext(width){
     today:'2026-10-03',measure(text,font='16px system-ui'){context.font=font;return context.measureText(String(text)).width;}};
 }
 function outputFragment(result){
-  if(!result || typeof result.summary!=='string' || !result.summary.trim() ||
-    (typeof result.svg!=='string' && typeof result.html!=='string')) throw Error('The tool did not produce an accessible illustration.');
-  const markup=result.svg ?? result.html;
-  if(markup.length>2000000) throw Error('This illustration is too large. Use a smaller example.');
+  const markup=outputMarkup(result);
   const template=element('template');template.innerHTML=markup;
   if(template.content.querySelector('script,iframe,object,embed,link,meta,base,form')) throw Error('The illustration contains unsupported content.');
   const externalCSS=value=>/@import/i.test(value)||[...value.matchAll(/url\s*\(([^)]*)\)/gi)].some(match=>!match[1].trim().replace(/^['"]|['"]$/g,'').startsWith('#'));
@@ -182,7 +180,7 @@ export async function mount(definition, root=document.getElementById('embed'), o
   addEventListener('pagehide',dispose,{once:true});
   try{
     definitionMetadata(definition);
-    selection=standalone ? {...selectView(definition),state:validateState(definition,location.hash?decodeArticleFragment(location.hash,{tool:definition.id,version:definition.version}):definition.initialState)} : readExampleState(definition,location.hash);state=selection.state;
+    selection=standalone ? {...selectView(definition),state:validateState(definition,upgradeState(definition,location.hash?decodeArticleFragment(location.hash,{tool:definition.id}):definition.initialState))} : readExampleState(definition,location.hash);state=selection.state;
     validateControls(definition,state,selection.controls);
     if(standalone){link.hidden=true;root.classList.add('tool-standalone');}
     const initial=structuredClone(state);

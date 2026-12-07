@@ -20,7 +20,4 @@ const v1 = base('rank','Rank','See which priorities survive uncertainty in score
   }}},s=>{if(s.u&&s.u.i.some(r=>r.length!==4))throw Error('Invalid pounds-and-weeks row.');if(s.k>s.i.length)throw Error('Capacity cannot exceed the number of initiatives.');if(s.c.some(r=>typeof r[0]!=='string'||typeof r[1]!=='number')||s.i.some(r=>typeof r[0]!=='string'||r.slice(1).some(x=>typeof x!=='number'))||typeof s.e[0]!=='string'||typeof s.e[1]!=='number')throw Error('Invalid named score/weight row.');});
 
 v1.views['ranking'].defaultControls=['value', 'wobble'];
-// Version 2: exact ties share places, the set-based "settled" verdict, 16,000 runs. Version 1 stays frozen as published.
-// Version 3: the 2026-11-14 feel and export round (shared drawing, export and workspace code).
-// Version 4: the paste parser reports clamped scores, skipped lines and the header row (rankings unchanged).
-export const definition={...v1,version:7};
+export const definition=v1;

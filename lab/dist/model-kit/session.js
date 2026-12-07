@@ -68,7 +68,7 @@ export async function mountExperiment({route,definition,render,bind,describe}) {
   app.querySelector('#experiment-json').onclick=()=>downloadText(route+'-experiment.json',JSON.stringify(portableExperiment(route,session),null,2),'application/json');
   app.querySelector('#experiment-markdown').onclick=()=>downloadText(route+'-experiment.md',describe?.(copy(session.state),copy(session.pinned))||'# '+definition.title+'\n\n'+definition.description+'\n\n```json\n'+JSON.stringify(portableExperiment(route,session),null,2)+'\n```\n','text/markdown');
   app.querySelector('#experiment-share').onclick=async()=>{
-    const url=new URL(location.href);url.search='';url.hash=encodeArticleFragment({tool:definition.id,version:definition.version,state:session.state});
+    const url=new URL(location.href);url.search='';url.hash=encodeArticleFragment({tool:definition.id,state:session.state});
     try{await navigator.clipboard.writeText(url.href);report('Link copied. It opens this state as a separate example; export JSON to include the pinned comparison.');}
     catch{const input=document.createElement('textarea');input.value=url.href;input.setAttribute('aria-label','Shareable experiment link');status.replaceChildren(document.createTextNode('Copy this link: '),input);input.focus();input.select();}
   };

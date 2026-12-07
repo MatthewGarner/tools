@@ -12,7 +12,7 @@ const colors={card:'#fff',border:'#ddd',ink:'#222',muted:'#667',accent:'#08c',bg
 const context=(dark=false,width=390)=>({width,dark,theme:dark?'dark':'light',today:'2026-10-03',colors:{...colors,...dark?{card:'#1a1a19',bg:'#121212',ink:'#f1f1ee',muted:'#aaa',border:'#333'}:{}},measure:t=>String(t).length*7});
 for(const id of ids)test(id+' has a bounded native state, portable handoff and deterministic views',async()=>{
  const d=definitions[id],before=JSON.stringify(d.initialState);definitionMetadata(d);
- assert.equal(d.id,id);assert.equal(d.version,({'alarm':2,'bets':5,'case':4,'duel':3,'energy-cycles':8,'energy-frequency':8,'energy-intraday':7,'energy-merit-order':7,'energy-risk':8,'fermi':6,'flow':3,'gauge':4,'map':3,'paths':6,'premortem':2,'proxy':4,'rank':7,'roadmap':9,'signal-vs-noise':2,'timeline':8,'tree':5,'wardley':3,'why':5})[id]??1);   // each tool's current version; 2026-12-06 (tracker round) moved six up one (Roadmap keys, owners and undated columns; Timeline links and durations; Rank's single mdCell; the Cycles, Risk and Frequency fault fixes); earlier on 2026-12-06 fourteen moved up one (Rank pounds and weeks, Roadmap needs, Gauge ranking, the Paths, Case, Proxy, Tree and Energy audit fixes, and the shared workspace code they bundle); 2026-11-14 moved every classic tool up one because the shared drawing, export and workspace code inside their bundles changed (feel and export round); earlier versions stay frozen
+ assert.equal(d.id,id);assert.equal(Object.hasOwn(d,'version'),false);
  const s=validateState(d,d.initialState),href=fullToolURL(d,s);
  assert.deepEqual(await decodeHash(new URL(href).hash.slice(1)),s);
  const projected=d.project?d.project(s):undefined;
