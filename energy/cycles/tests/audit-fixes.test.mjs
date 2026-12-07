@@ -92,7 +92,7 @@ test('C3: an unrecognised unit means the line is not used, the warning says so a
   assert.ok(!complete(m));
   const w = m.warnings.find(x => /spread: unrecognised unit/.test(x));
   assert.ok(w, m.warnings.join('|'));
-  assert.match(w, /line not used/);
+  assert.match(w, /The tool does not use this line/);
   assert.match(w, /£\/MWh/);
   assert.match(w, /£\/kWh/);
 });
@@ -103,7 +103,7 @@ test('C3: every numeric key refuses an unknown unit; optional keys fall back to 
   for(const [key, line] of Object.entries(bad)){
     const m = parse(swap(key, line));
     assert.ok(has(m, new RegExp(key + ': unrecognised unit')), key + ' warned: ' + m.warnings.join('|'));
-    assert.ok(has(m, /line not used/), key + ' says the line is not used');
+    assert.ok(has(m, /The tool does not use this line/), key + ' says the line is not used');
     if(key === 'charge') assert.ok(m.chargeDefaulted, 'charge falls back to its 45% default');
     else if(key === 'drift') assert.equal(m.drift, null);
     else assert.ok(m.unreadable.includes(key), key + ' is on a line that cannot be used: unreadable, not missing');

@@ -148,7 +148,7 @@ test('R6: natural spellings of the merchant range are read', () => {
 test('R6: a unit that differs from unit: is a warning and the line is not used', () => {
   const m = parse('unit: £/kW/yr\nmerchant: 40..110 £k/MW/yr');
   assert.equal(m.merchant, null);
-  assert.ok(m.warnings.some(w => /^line 2: merchant is in £k\/MW\/yr but unit: says £\/kW\/yr, line not used/.test(w)), m.warnings.join('|'));
+  assert.ok(m.warnings.some(w => /^line 2: merchant is in £k\/MW\/yr but unit: says £\/kW\/yr. The tool does not use this line/.test(w)), m.warnings.join('|'));
   const order = parse('merchant: 40..110 £k/MW/yr\nunit: £/kW/yr');
   assert.equal(order.merchant, null, 'unit: may come after the merchant line');
   assert.ok(parse('unit: £/kW/yr\nmerchant: 40..110 £/kW/yr').merchant);

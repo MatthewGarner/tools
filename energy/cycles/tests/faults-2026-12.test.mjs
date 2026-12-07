@@ -23,15 +23,15 @@ const ctx = {colors: {bg: '#fff', card: '#fff', ink: '#111', muted: '#666', bord
 
 /* ---------- fault 1: a unit the key does not read is named and the line is not used ---------- */
 const WRONG = [
-  ['drift', 'drift: -4 %/cycle', /drift: unrecognised unit "%\/cycle", line not used\. .*%\/yr/],
+  ['drift', 'drift: -4 %/cycle', /drift: unrecognised unit "%\/cycle". The tool does not use this line\. .*%\/yr/],
   ['drift', 'drift: -4..0 %/day', /drift: unrecognised unit/],
-  ['calendar', 'calendar: 1.0..1.8 %/cycle', /calendar: unrecognised unit "%\/cycle", line not used/],
-  ['fade', 'fade: 0.006 %/yr', /fade: unrecognised unit "%\/yr", line not used\. .*%\/cycle/],
-  ['rte', 'rte: 85..88 %/yr', /rte: unrecognised unit "%\/yr", line not used/],
+  ['calendar', 'calendar: 1.0..1.8 %/cycle', /calendar: unrecognised unit "%\/cycle". The tool does not use this line/],
+  ['fade', 'fade: 0.006 %/yr', /fade: unrecognised unit "%\/yr". The tool does not use this line\. .*%\/cycle/],
+  ['rte', 'rte: 85..88 %/yr', /rte: unrecognised unit "%\/yr". The tool does not use this line/],
   ['rte', 'rte: 85..88 %/cycle', /rte: unrecognised unit/],
-  ['battery', 'battery: 50kW / 100kWh', /battery: unrecognised unit "kW \/ kWh", line not used\. .*MW.*MWh/],
-  ['cycles', 'cycles: 5475 over 15 months', /cycles: unrecognised unit "months", line not used\. .*years/],
-  ['cycles', 'cycles: 1.5/week over 20 years', /cycles: unrecognised unit "per week", line not used\. .*per day|\/day/],
+  ['battery', 'battery: 50kW / 100kWh', /battery: unrecognised unit "kW \/ kWh". The tool does not use this line\. .*MW.*MWh/],
+  ['cycles', 'cycles: 5475 over 15 months', /cycles: unrecognised unit "months". The tool does not use this line\. .*years/],
+  ['cycles', 'cycles: 1.5/week over 20 years', /cycles: unrecognised unit "per week". The tool does not use this line\. .*per day|\/day/],
 ];
 for(const [key, line, re] of WRONG)
   test('units: "' + line + '" warns by name and is not used', () => {
@@ -110,7 +110,7 @@ test('warranty: a full cycles line keeps its own term and the warranty line says
 });
 
 test('warranty: a bad unit or a term under a year is named', () => {
-  assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20 months')).warnings.some(w => /warranty: unrecognised unit "months", line not used/.test(w)));
+  assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20 months')).warnings.some(w => /warranty: unrecognised unit "months". The tool does not use this line/.test(w)));
   assert.ok(parse(withPair('cycles: 1.5/day', 'warranty: 20')).warnings.some(w => /warranty needs a term in years/.test(w)));
   const short = parse(withPair('cycles: 1.5/day', 'warranty: 0.2 years'));
   assert.ok(short.refused.length > 0);

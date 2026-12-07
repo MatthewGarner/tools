@@ -62,7 +62,7 @@ export function parse(text){
        the line is not used and the warning says what was written and what form is read. A k on a
        merchant range is the merchant branch's own ("45k..130k" on a thousands unit is read there). */
     const odd = oddNumber(body, {allowK: kind === 'merchant'});
-    if(odd){ warn(kind + ': ' + notReadSaid(odd) + ', line not used'); continue; }
+    if(odd){ warn(kind + ': ' + notReadSaid(odd) + '. The tool does not use this line'); continue; }
 
     if(kind === 'merchant'){
       /* 40..110, £40..£110, 40 to 110, 40–110 — optionally followed by the document's unit (40..110 £k/MW/yr) */
@@ -84,7 +84,7 @@ export function parse(text){
         }
       }
       if(r[3] && unitKey(r[3]) !== unitKey(model.unit)){
-        warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + ', line not used');
+        warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + '. The tool does not use this line');
         continue;
       }
       let lo = parseFloat(r[1]), hi = parseFloat(r[2]);
@@ -129,7 +129,7 @@ export function parse(text){
         insure: 'Cover reads "premium P", "attach A" and "limit L"'}[kind];
       /* a wrong unit on a number keeps the line out (the magnitude may be wrong); an unknown word is named and
          ignored while the readable parameters are still drawn, so a half-typed "floor: 70 sha" does not flicker */
-      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '", line not used. ' + reads); continue; }
+      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '". The tool does not use this line. ' + reads); continue; }
       warn(kind + ': unrecognised "' + tok + '", ignored. ' + reads);
     }
 

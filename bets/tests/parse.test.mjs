@@ -226,6 +226,6 @@ test('tab-indented bets and kills keep their group, as spaces do', () => {
 test('a stake or payoff past 999T warns on its line, in plain words', () => {
   const m = parse('G\n  Big: stake 99999999999999999999999, odds 50%, payoff 10-20\n  Fine: stake 5, odds 50%, payoff 10-20');
   assert.deepEqual(m.warnings.map(w => w.line), [2]);
-  assert.equal(m.warnings[0].msg, 'Stake 1e23 is past the 999T this tool writes out; it is drawn in powers of ten. Check the number of zeros.');
+  assert.equal(m.warnings[0].msg, 'Stake 1e23 is past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
   assert.equal(m.groups[0].bets[0].stake[0], 99999999999999999999999);
 });

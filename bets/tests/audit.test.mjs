@@ -195,7 +195,7 @@ const bet = s => parse('G\n  A: ' + s).groups[0].bets[0];
 test('BT-16 odds written as a fraction warn that they were read as percent', () => {
   const w = warns('stake 10, odds 0.3-0.5, payoff 30');
   assert.equal(w.length, 1);
-  assert.match(w[0], /read as 0\.3%–0\.5%; write 30-50% for 30 to 50 percent/);
+  assert.match(w[0], /read as 0\.3%–0\.5%\. Write 30-50% for 30 to 50 percent/);
   assert.deepEqual(bet('stake 10, odds 0.3-0.5, payoff 30').odds, [0.3, 0.5], 'warn, do not reinterpret');
   assert.equal(warns('stake 10, odds 0.3-0.5%, payoff 30').length, 0, 'a % sign is deliberate');
   assert.equal(warns('stake 10, odds 30-50, payoff 30').length, 0);

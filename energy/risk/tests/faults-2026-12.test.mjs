@@ -47,10 +47,10 @@ test('the parse warning no longer claims "never" when the figure is a few percen
 /* ---------- parameters a structure line does not read are named, and the line is not used ---------- */
 /* a wrong UNIT on a number keeps the line out (the magnitude may be wrong); an unknown WORD is ignored and named, and the rest is drawn */
 const UNIT = [
-  ['floor: 70 share 80 kg', /^line 2: floor: unrecognised unit "kg", line not used\. A floor reads a level, "share N%" and "fee N"/],
-  ['floor: 70 share 60 percent', /^line 2: floor: unrecognised unit "percent", line not used\./],
-  ['toll: 95 fee 5 gbp', /^line 2: toll: unrecognised unit "gbp", line not used\. A toll reads a fixed payment and "fee N"/],
-  ['insure: premium 6 attach 65 limit 30 pounds', /^line 2: insure: unrecognised unit "pounds", line not used\. Cover reads "premium P", "attach A" and "limit L"/],
+  ['floor: 70 share 80 kg', /^line 2: floor: unrecognised unit "kg". The tool does not use this line\. A floor reads a level, "share N%" and "fee N"/],
+  ['floor: 70 share 60 percent', /^line 2: floor: unrecognised unit "percent". The tool does not use this line\./],
+  ['toll: 95 fee 5 gbp', /^line 2: toll: unrecognised unit "gbp". The tool does not use this line\. A toll reads a fixed payment and "fee N"/],
+  ['insure: premium 6 attach 65 limit 30 pounds', /^line 2: insure: unrecognised unit "pounds". The tool does not use this line\. Cover reads "premium P", "attach A" and "limit L"/],
 ];
 for(const [line, re] of UNIT)
   test('unread unit: "' + line + '" is named and the line is not used', () => {

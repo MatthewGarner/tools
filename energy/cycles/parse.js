@@ -90,18 +90,18 @@ export function parse(text){
       /* validated like every other palette parser — cycles was the one that
          silently accepted any name (the artefact just fell back to accent) */
       if(PALETTE_NAMES.includes(body.toLowerCase())) m.palette = body.toLowerCase();
-      else warn('unknown palette "' + body + '" — options: ' + PALETTE_NAMES.join(', '));
+      else warn('unknown palette "' + body + '". The options are ' + PALETTE_NAMES.join(', '));
       continue;
     }
     /* a number written in a form this page does not read (1e3, 5,000, --5, 50%%, 5k) is never half-read:
        the line is not used, and the warning says what was written and what form is read */
     const odd = oddNumber(body, {allowK: true});   // a k on a figure (30k) is refused by the unit rule below, which names the units this key reads
-    if(odd){ warn(key + ': ' + notReadSaid(odd) + ', line not used'); continue; }
+    if(odd){ warn(key + ': ' + notReadSaid(odd) + '. The tool does not use this line'); continue; }
     if(key === 'battery'){
       const b = body.match(new RegExp('^(' + NUM + ')\\s*(MW|GW)\\s*/\\s*(' + NUM + ')\\s*(MWh|GWh)$', 'i'));
       if(!b){
         const bu = body.match(new RegExp('^' + NUM + '\\s*([a-z]+)\\s*/\\s*' + NUM + '\\s*([a-z]+)$', 'i'));
-        if(bu) warn('battery: unrecognised unit "' + bu[1] + ' / ' + bu[2] + '", line not used. Write power in MW and energy in MWh, for example 100MW / 200MWh (GW and GWh also work)');
+        if(bu) warn('battery: unrecognised unit "' + bu[1] + ' / ' + bu[2] + '". The tool does not use this line. Write power in MW and energy in MWh, for example 100MW / 200MWh (GW and GWh also work)');
         else warn('battery must be like "100MW / 200MWh" (GW and GWh also work)');
         continue;
       }
@@ -127,8 +127,8 @@ export function parse(text){
       if(!c){
         const cu = body.match(new RegExp('^' + NUM + '\\s+over\\s+' + NUM + '\\s*([a-z]+)$', 'i'));
         const pu = body.match(new RegExp('^' + NUM + '\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\s+)\\s*([a-z]+)', 'i'));
-        if(cu) warn('cycles: unrecognised unit "' + cu[1] + '", line not used. Write the term in years, for example 6000 over 15 years');
-        else if(pu) warn('cycles: unrecognised unit "per ' + pu[1] + '", line not used. A rate is per day, for example 1.5/day over 20 years');
+        if(cu) warn('cycles: unrecognised unit "' + cu[1] + '". The tool does not use this line. Write the term in years, for example 6000 over 15 years');
+        else if(pu) warn('cycles: unrecognised unit "per ' + pu[1] + '". The tool does not use this line. A rate is per day, for example 1.5/day over 20 years');
         else warn('cycles must be like "6000 over 15yr"');
         continue;
       }
@@ -140,7 +140,7 @@ export function parse(text){
       const w = body.match(new RegExp('^(' + NUM + ')\\s*(?:years?|yrs?)$', 'i'));
       if(!w){
         const wu = body.match(new RegExp('^' + NUM + '\\s*([a-z]+)$', 'i'));
-        if(wu) warn('warranty: unrecognised unit "' + wu[1] + '", line not used. Write the term in years, for example warranty: 20 years');
+        if(wu) warn('warranty: unrecognised unit "' + wu[1] + '". The tool does not use this line. Write the term in years, for example warranty: 20 years');
         else warn('warranty needs a term in years, for example "warranty: 20 years"');
         continue;
       }
@@ -152,13 +152,13 @@ export function parse(text){
     if(!r) continue;
     const PCT = ['second', 'drift', 'rte', 'fade', 'calendar', 'discount'];
     const FRACTION_OK = ['rte', 'second', 'discount'];   // plausible percents are > 1 there; fade/calendar legitimately sit below 1
-    const notUsed = what => warn(key + ': unrecognised unit "' + r.tail.split(/\s*\.\.\s*|\s+to\s+/)[0] + '", line not used. ' + what);
+    const notUsed = what => warn(key + ': unrecognised unit "' + r.tail.split(/\s*\.\.\s*|\s+to\s+/)[0] + '". The tool does not use this line. ' + what);
     let scale = 1, form = null;
     if(PCT.includes(key)){
       const f = key === 'fade' ? r.tail.match(FADE_FORM) : null;
       if(f){
         const M = parseFloat(f[2]);
-        if(!(M > 0)){ warn('fade over ' + f[2] + ' cycles needs a number of cycles above 0, line not used'); continue; }
+        if(!(M > 0)){ warn('fade over ' + f[2] + ' cycles needs a number of cycles above 0. The tool does not use this line'); continue; }
         form = {kind: f[1].toLowerCase(), lo: r.lo, hi: r.hi, cycles: M};
         const per = n => (form.kind === 'over' ? n : 100 - n) / M;
         const a = per(r.lo), z = per(r.hi);
@@ -175,7 +175,7 @@ export function parse(text){
     } else if(money){
       if(key === 'charge' && CHARGE_FORM.test(r.tail)){
         m.charge = null; m.chargeForm = {lo: r.lo, hi: r.hi};   // resolved against the spread once every line is read
-        if(r.lo < 0) warn('charge below 0 — treated as 0');
+        if(r.lo < 0) warn('charge below 0. The tool uses 0');
         continue;
       }
       const u = r.tail === '' ? null : (r.tail.match(/^(?:£|gbp)?\s*\/\s*(kwh|mwh)$/i) || [])[1];
@@ -185,13 +185,13 @@ export function parse(text){
       scale = perKwh ? 1000 : 1;
       r.lo *= scale; r.hi *= scale;
       if(key === 'spread' && r.lo < 0){
-        warn('spread cannot be below 0: the spread of a day is the gap between its highest and lowest price. Line not used');
+        warn('spread cannot be below 0: the spread of a day is the gap between its highest and lowest price. The tool does not use this line');
         continue;
       }
     }
     const pct = x => ({lo: x.lo / 100, hi: x.hi / 100});
     if(key === 'spread') m.spread = r;
-    else if(key === 'charge'){ m.charge = r; m.chargeForm = null; if(r.lo < 0) warn('charge below 0 — treated as 0'); }
+    else if(key === 'charge'){ m.charge = r; m.chargeForm = null; if(r.lo < 0) warn('charge below 0. The tool uses 0'); }
     else if(key === 'second'){ m.second = pct(r); if(r.lo < 0 || r.hi > 100) warn('second is clamped to 0–100% of the day’s best'); }
     else if(key === 'drift') m.drift = pct(r);
     else if(key === 'rte'){
@@ -202,10 +202,10 @@ export function parse(text){
     else if(key === 'fade'){
       m.fade = pct(r); m.fadeForm = form;
       if(m.fade.hi === 0) warn('fade: 0 means cycling has no wear cost. Only the warranty sets the threshold');
-      if(r.lo < 0) warn('fade below 0 — treated as 0');
+      if(r.lo < 0) warn('fade below 0. The tool uses 0');
     }
-    else if(key === 'calendar'){ m.calendar = pct(r); if(r.lo < 0) warn('calendar below 0 — treated as 0'); }
-    else if(key === 'augment'){ m.augment = {lo: r.lo, hi: r.hi}; if(r.lo < 0) warn('augment below 0 — treated as 0'); }
+    else if(key === 'calendar'){ m.calendar = pct(r); if(r.lo < 0) warn('calendar below 0. The tool uses 0'); }
+    else if(key === 'augment'){ m.augment = {lo: r.lo, hi: r.hi}; if(r.lo < 0) warn('augment below 0. The tool uses 0'); }
     else if(key === 'discount'){ m.discount = pct(r); if(r.lo < 0.1) warn('discount is below 0.1%. The model uses 0.1%'); }
     delete r.tail;
   }
