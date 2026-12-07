@@ -1,3 +1,3 @@
-import {definition} from '../definitions/energy-risk.js';
-import {mount} from '../runtime/mount.js';
-mount(definition,undefined,{moduleURL:new URL('../definitions/energy-risk.js',import.meta.url).href});
+import {definition} from '../src/embed/definitions/energy-risk.js';
+import {mount} from '../src/embed/runtime/mount.js';
+mount(definition,undefined,{moduleURL:new URL('../src/embed/definitions/energy-risk.js',import.meta.url).href});

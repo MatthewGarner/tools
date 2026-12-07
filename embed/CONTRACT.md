@@ -27,6 +27,8 @@ The example command validates inputs, creates a matching illustration from the a
 
 There is one live interface (`interface: 1`). `/embed/<id>/` always runs the tool's current code; definitions have no version, and `definitionMetadata` rejects a `version` key or any unknown top-level key. `embed/catalogue.json` and its copy `embed/portable/catalogue.json` list one entry per registered tool: its metadata and `route: "/embed/<id>/"`. The browser host, routes, catalogues and portable helpers are generated; never edit them by hand.
 
+Embed entries load every module through `/embed/src/<repo path>`, a rewrite to the live file (`dev/origins.mjs`), so that an installed offline cache, which holds the application's own paths, cannot serve an embed an older copy of a shared module. Nothing exists on disk under `embed/src/`.
+
 A definition may declare `upgrade(state)`: pure, shape-based and idempotent. It turns a state in an older shape into a current state and returns a current state unchanged. The host and the Lab article import call it before validation. Article links may still carry an integer `version`; it is ignored.
 
 The corpus, `embed/corpus/<tool>/<name>.json`, holds the states that must stay readable and the figures that must not change silently:

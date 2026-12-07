@@ -87,6 +87,16 @@ try{
   assert.equal(await workerPage.evaluate(()=>window.workersStopped),1,'cached reset cancels the obsolete calculation');
   await workerPage.reload();await workerPage.locator('#embed[data-embed-state=ready]').waitFor();
   await workerContext.close();
+  // An installed offline cache answers app paths (/rank/engine.js) from old bytes, so an embed may request nothing outside /embed/.
+  for(const id of ['rank','lab-knowledge','energy-risk','energy-cycles','roadmap']){
+    const entry=latest.find(item=>item.id===id),seen=[],requestContext=await browser.newContext({serviceWorkers:'block'});
+    requestContext.on('request',request=>{const url=new URL(request.url());if(url.origin===new URL(base).origin)seen.push(url.pathname);});
+    const requestPage=await requestContext.newPage();await requestPage.goto(base+entry.route);await requestPage.locator('#embed[data-embed-state=ready]').waitFor();
+    const outside=seen.filter(pathname=>!pathname.startsWith('/embed/'));
+    assert.deepEqual(outside,[],id+' requested paths outside /embed/: '+outside.join(', '));
+    assert.ok(seen.some(pathname=>pathname.startsWith('/embed/src/')),id+' loads through the alias');
+    await requestContext.close();
+  }
   const blockedContext=await browser.newContext();await blockedContext.route('**/project-worker.js',route=>route.abort());
   const blockedPage=await blockedContext.newPage();await blockedPage.goto(base+cycles.route);await blockedPage.locator('[role="alert"]:visible').waitFor();assert.equal(await blockedPage.locator('#embed').getAttribute('data-embed-state'),'error');await blockedContext.close();
   fs.writeFileSync(path.join(evidence,'timings.json'),JSON.stringify(timings,null,2));

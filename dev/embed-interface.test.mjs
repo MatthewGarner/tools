@@ -104,7 +104,7 @@ test('live routes and catalogue are generated, deterministic, and one per tool',
  assert.deepEqual([...a.files],[...b.files]);validateCatalogue(a.catalogue);assert.equal(a.catalogue.tools.length,2);
  assert.deepEqual(a.catalogue.tools.map(t=>t.route),['/embed/alpha/','/embed/beta/']);
  const entry=a.files.get('embed/alpha/entry.js').toString();
- assert.match(entry,/from '\.\.\/definitions\/alpha\.js'/);assert.match(entry,/\.\.\/runtime\/mount\.js/);assert.match(entry,/moduleURL:new URL/);
+ assert.match(entry,/from '\.\.\/src\/embed\/definitions\/alpha\.js'/);assert.match(entry,/\.\.\/src\/embed\/runtime\/mount\.js/);assert.match(entry,/moduleURL:new URL/);
  writePlan(dir,a);writePlan(dir,b,{check:true});
  write(dir,'embed/alpha/entry.js','import "https://example.com/wrong.js";');assert.throws(()=>writePlan(dir,b,{check:true}),/stale/);
  assert.throws(()=>validateCatalogue({schemaVersion:1,tools:a.catalogue.tools}));
@@ -144,6 +144,16 @@ test('checked-in routes, catalogues and portable helpers are current',async()=>{
  const plan=await planInterface(root);validateCatalogue(plan.catalogue);writePlan(root,plan,{check:true});
  assert.equal(JSON.parse(fs.readFileSync(path.join(root,'embed/portable/catalogue.json'),'utf8')).interface,1);
  assert.deepEqual(fs.readdirSync(path.join(root,'embed/portable')).sort(),['catalogue.json','codec.js','definition.js','legacy.js','schema.js']);
+});
+test('generated entries load only through /embed/src/ and nothing exists on disk under it',()=>{
+ assert.equal(fs.existsSync(path.join(root,'embed/src')),false,'embed/src must not exist: Vercel serves a real file before the alias rewrite');
+ for(const e of loaded){
+  const entry=fs.readFileSync(path.join(root,'embed',e.id,'entry.js'),'utf8'),page=fs.readFileSync(path.join(root,'embed',e.id,'index.html'),'utf8');
+  const specifiers=[...entry.matchAll(/(?:from |URL\()'([^']+)'|URL\("([^"]+)"/g)].map(m=>m[1]??m[2]);
+  assert.ok(specifiers.length>=3,e.id);
+  for(const spec of specifiers)assert.match(spec,/^\.\.\/src\//,e.id+' entry imports '+spec+' outside the alias');
+  assert.match(page,/href="\.\.\/src\/embed\/runtime\/style\.css"/);assert.doesNotMatch(page,/(?:href|src)="\.\.\/(?!src\/)/);
+ }
 });
 test('no frozen releases or versioned routes remain',{skip:REMOVAL_PENDING},()=>{
  assert.equal(fs.existsSync(path.join(root,'embed/releases')),false,'embed/releases must not exist');

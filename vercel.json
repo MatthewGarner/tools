@@ -185,6 +185,10 @@
       "destination": "/energy/manifest.webmanifest"
     },
     {
+      "source": "/embed/src/:path(.+\\.(?:js|mjs|json|css|svg|png|webp|jpg|jpeg|woff2))",
+      "destination": "/:path"
+    },
+    {
       "source": "/lab/authority/",
       "destination": "/lab/dist/authority/"
     },

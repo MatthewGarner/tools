@@ -9,7 +9,7 @@ import {join} from 'node:path';
 import {TOOL_DIRS} from './tool-dirs.mjs';
 import {STANDARD_REGISTRY} from './embed-registry.mjs';
 import {FONT_FACES} from '../assets/chapter-fonts.js';
-import {COMPATIBILITY_MODULES, moduleGraph as walkModules} from './module-graph.mjs';
+import {COMPATIBILITY_MODULES, moduleGraph as walkModules, unalias} from './module-graph.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = p => readFileSync(join(ROOT, p), 'utf8');
@@ -25,7 +25,7 @@ function resolveRef(fromDir, ref){
     else if(part === '..') out.pop();
     else out.push(part);
   }
-  return out.join('/');
+  return unalias(out.join('/'));
 }
 function moduleGraph(entry, seen = new Set(), skip = new Set()){
   return walkModules(new URL('../', import.meta.url), entry, seen, skip);

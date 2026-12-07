@@ -21,7 +21,8 @@ export function portableFiles(root,catalogue){
  return files;
 }
 
-/* Fonts the tool's own module graph asks for, as live files under assets/fonts. */
+/* Entries load every module through /embed/src/ (see dev/origins.mjs), so an installed offline cache cannot serve them an older copy.
+   Fonts the tool's own module graph asks for are live files under assets/fonts. */
 async function fontFaces(root,file){
  const graph=frozenGraph(root,[file]);
  if(!graph.has('assets/chapter-fonts.js'))return [];
@@ -29,10 +30,10 @@ async function fontFaces(root,file){
  return module.FONT_FACES;
 }
 export function routeFiles(tool,faces=[]){
- const directory='embed/'+tool.id,definition='../definitions/'+tool.id+'.js';
- const fonts=faces.length?',fonts:['+faces.map(face=>`{family:${JSON.stringify(face.family)},weight:${JSON.stringify(face.weight)},unicodeRange:${JSON.stringify(face.unicodeRange)},url:new URL(${JSON.stringify('../../assets/fonts/'+face.file)},import.meta.url).href}`).join(',')+']':'';
- const entry=`import {definition} from '${definition}';\nimport {mount} from '../runtime/mount.js';\nmount(definition,undefined,{moduleURL:new URL('${definition}',import.meta.url).href${fonts}});\n`;
- const html=`<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escape(tool.title)} · article example</title><link rel="stylesheet" href="../runtime/style.css"><script type="module" src="./entry.js"></script></head><body><main id="embed"><p>Loading example…</p><noscript>This example needs JavaScript. <a href="${escape(tool.fullTool.url)}">Open the full tool</a>.</noscript></main></body></html>\n`;
+ const directory='embed/'+tool.id,definition='../src/embed/definitions/'+tool.id+'.js';
+ const fonts=faces.length?',fonts:['+faces.map(face=>`{family:${JSON.stringify(face.family)},weight:${JSON.stringify(face.weight)},unicodeRange:${JSON.stringify(face.unicodeRange)},url:new URL(${JSON.stringify('../src/assets/fonts/'+face.file)},import.meta.url).href}`).join(',')+']':'';
+ const entry=`import {definition} from '${definition}';\nimport {mount} from '../src/embed/runtime/mount.js';\nmount(definition,undefined,{moduleURL:new URL('${definition}',import.meta.url).href${fonts}});\n`;
+ const html=`<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escape(tool.title)} · article example</title><link rel="stylesheet" href="../src/embed/runtime/style.css"><script type="module" src="./entry.js"></script></head><body><main id="embed"><p>Loading example…</p><noscript>This example needs JavaScript. <a href="${escape(tool.fullTool.url)}">Open the full tool</a>.</noscript></main></body></html>\n`;
  return new Map([[directory+'/index.html',Buffer.from(html)],[directory+'/entry.js',Buffer.from(entry)]]);
 }
 
