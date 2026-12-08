@@ -22,14 +22,21 @@ export function drawLiveRules(container, before){
   const fresh = [...container.querySelectorAll('[data-zone-rule="live"]')].filter(r => !before.live.has(keyOf(r)));
   const runs = fresh.map(prepare).filter(Boolean);
   if(!runs.length) return;
+  /* a rule already on screen draws at once, in the frame the new picture appears; the observer is only for the ones below the fold */
+  const edge = innerHeight * .88, waiting = [];
+  for(const run of runs){
+    const box = run.rule.getBoundingClientRect();
+    if(box.bottom > 0 && box.top < edge) run.play(); else waiting.push(run);
+  }
+  if(!waiting.length) return;
   watcher = new IntersectionObserver(entries => {
     for(const entry of entries) if(entry.isIntersecting){
       watcher && watcher.unobserve(entry.target);
-      const run = runs.find(r => r.rule === entry.target);
+      const run = waiting.find(r => r.rule === entry.target);
       if(run) run.play();
     }
   }, {rootMargin: '0px 0px -12% 0px', threshold: 0});
-  for(const run of runs) watcher.observe(run.rule);
+  for(const run of waiting) watcher.observe(run.rule);
 }
 
 function prepare(rule){

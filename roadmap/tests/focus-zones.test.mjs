@@ -147,12 +147,21 @@ test('a what-if preview moves nothing: same rows, same height, only the rule sta
 test('no row grows in a preview: lane-less rows, a row with several facts, nested bets', () => {
   const bare = 'style: focus\nNOW\nFoundation [bet: reminders]\nNEXT\nSmart nudges [if reminders]\nManual digest [unless reminders]\nSecond fallback [unless reminders]';
   same(worldsOf(bare, {open: null, won: {reminders: 'won'}, lost: {reminders: 'lost'}}), ['open', 'won', 'lost']);
-  /* short bet names: the "Depends on a (…) → b (…)" chain fact then stays on one line in every world. With long names it wraps in the
-     did-not-pay-off world and rows below it move (see the round-2 report: the chain's state words are the one fact that varies). */
   const busy = 'style: focus\nNOW\nRoot [bet: a]\nNEXT\nPlatform: Voices [bet: b] [if a] [doing] -- Let readers hear a page read aloud, on every device they own\n' +
     'Extra [if b]\nPlatform: Other [unless b] [risk] -- A fallback with a note\nPlain [if a]\nLATER\nLater [unless a]';
   const w = worldsOf(busy, {open: null, won: {a: 'won'}, lost: {a: 'lost'}, vwon: {b: 'won'}, vlost: {b: 'lost'}});
   same(w, ['open', 'won', 'lost', 'vwon', 'vlost']);
+  /* long bet names: a grouped row's "Depends on …" chain names the bets and leaves their state to the rule and the struck titles,
+     so the one fact that used to change length between worlds no longer does */
+  const long = 'style: focus\nNOW\nRoot [bet: publisher-pricing]\nNEXT\nVoices [bet: narrator-voices] [if publisher-pricing]\n' +
+    'Premium narrators [if narrator-voices]\nCommunity recordings [unless narrator-voices]';
+  const lw = worldsOf(long, {open: null, won: {'publisher-pricing': 'won'}, lost: {'publisher-pricing': 'lost'}, vlost: {'narrator-voices': 'lost'}});
+  same(lw, ['open', 'won', 'lost', 'vlost']);
+  for(const world of [{}, {'publisher-pricing': 'lost'}]){
+    const m = parse(long), L = layoutChapter(applyWorld(m, world), ctx({textModel: m, textBets: m.bets}));
+    const chain = L.rows.find(r => r.item.title === 'Premium narrators').blocks.find(b => /^Depends on /.test(b.text));
+    assert.equal(chain.text, 'Depends on publisher-pricing → narrator-voices');
+  }
 });
 
 test('rule states follow the drawn bet: moot drops both sides, resolved sides split, open stays open', () => {

@@ -181,7 +181,8 @@ function layoutOnce(model, ctx = {}){
     const facts = chapterFacts({...model,sourceModel:ctx.sourceModel}, item, {showLane, showRun, showHorizon, noCond, diff:ctx.diff});
     if(style === 'focus' && !rail && item.cond && item.status !== 'done'){
       const chain = betChain(sourceModel,item);
-      if(chain.length > 1) facts.push({text:'Depends on ' + chain.map(b=>b.display + ' ('+ b.state +')').join(' → '),kind:'condition'});
+      /* on a grouped row (phone Spotlight) the chain names the bets only: the group's rule and the struck titles carry their state, and no row changes height in a preview */
+      if(chain.length > 1) facts.push({text:'Depends on ' + chain.map(b=>noCond ? b.display : b.display + ' ('+ b.state +')').join(' → '),kind:'condition'});
     }
     let cursor = pad;
     const blocks = [{...title, y:cursor, kind:'title'}];
