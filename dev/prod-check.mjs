@@ -23,7 +23,10 @@ check('sw.js served', (await fetch(BASE + '/sw.js')).status === 200);
 check('manifest served', (await fetch(BASE + '/manifest.webmanifest')).status === 200);
 for(const path of ['/explore/','/backup/','/lab/','/lab/about.html','/lab/knowledge/','/lab/reframe/','/lab/answers/'])
   check(path+' 200', (await fetch(BASE+path)).status===200);
-check('front door at / has the Instruments room', (await (await fetch(BASE + '/')).text()).includes('id="instruments"'));
+{
+  const door = await (await fetch(BASE + '/')).text();
+  check('front door at / has its three groups', ['tools-g0', 'tools-g1', 'tools-g2'].every(id => door.includes(`id="${id}"`)));
+}
 for(const path of ['/product/','/product']){
   const legacy = await fetch(BASE + path, {redirect: 'manual'});
   check(path + ' redirects to the front door', [301, 302, 307, 308].includes(legacy.status) && new URL(legacy.headers.get('location') ?? '', 'https://x.test').pathname === '/');
