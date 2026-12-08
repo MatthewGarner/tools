@@ -40,8 +40,10 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
   if(showLane && item.lane) facts.push({text:item.lane, kind:'lane'});
   if(showHorizon) facts.push({text:model.horizons[item.h], kind:'horizon'});
   if(item.status) facts.push({text:STATUS_LABEL[item.status] || item.status, kind:'status', status:item.status});
-  const tag = cardTag(model, item);
-  if(tag && !(noCond && tag.kind === 'cond')) facts.push({text:tag.label, kind:'condition'});
+  /* a row inside a Spotlight group on a phone is told by the label, the struck title and the rule: neither the condition tag nor
+     "not needed: …" is written on it, so no preview can change its height. A bet it declares is still named. */
+  const tag = cardTag(model, noCond ? {...item, worldState:null, dropReason:null} : item);
+  if(tag) facts.push({text:tag.label, kind:'condition'});
   const source = model.sourceModel || model;
   facts.push(...needsFacts(item, source.items));
   const ex = item.export;
@@ -258,15 +260,16 @@ function layoutOnce(model, ctx = {}){
       for(const side of ['if', 'unless']){
         const members = side === 'if' ? zone.ifItems : zone.unlessItems;
         if(!members.length) continue;
-        at += 8;
+        at += 16;
         const label = text('Only if ' + zone.bet.display + (side === 'if' ? ' pays off' : ' does not pay off'), inner, meta, {weight:600});
         const key = nameLc + '|' + side;
-        sections.push({name:label.text, x:margin, y:at, w:inner, h:label.lines.length * label.step + 12, label, horizon:h, small:true, zone:{key, bet:nameLc, h}});
+        sections.push({name:label.text, x:margin, y:at, w:inner, h:label.lines.length * label.step + 16, label, horizon:h, small:true, zone:{key, bet:nameLc, h}});
         const labelTop = at;
-        at += label.lines.length * label.step + 12;
+        at += label.lines.length * label.step + 16;
         at = list(members.map(t => drawn.get(t)), margin, at, inner, {noCond:true});
         const last = rows[rows.length - 1], effective = model.bets?.[nameLc]?.effective;
-        const state = effective === 'won' ? (side === 'if' ? 'live' : 'dropped') : effective === 'lost' ? (side === 'if' ? 'dropped' : 'live') : 'open';
+        /* effective is unresolved | won | lost | moot. A bet that never runs (its own condition failed) has neither side happen. */
+        const state = effective === 'won' ? (side === 'if' ? 'live' : 'dropped') : effective === 'lost' ? (side === 'if' ? 'dropped' : 'live') : effective === 'moot' ? 'dropped' : 'open';
         zoneRules.push({x:margin - 14, y:labelTop, y2:last.y + last.h, key, h, state});
       }
     }

@@ -301,55 +301,94 @@ if(scope.wants("roadmap")){
   await page.close();
 }
 
-/* ---- roadmap Spotlight on a phone: a group's rule that turns live gets one brief ink accent (shared motion.js inkAccent), and nothing
-   else moves. The doc gives every item a lane so a dropped row's "not needed" tag shares the lane's line and no row changes height. ---- */
-const spotlightHash = '/roadmap/#' + Buffer.from('style: focus\nNOW\nCore: Foundation\nCore: Reminders engine [bet: reminders]\n' +
-  'NEXT\nCore: Nice UI [if reminders]\nCore: Fallback plan [unless reminders]', 'utf8').toString('base64');
+/* ---- roadmap Spotlight on a phone: a group's rule that turns live DRAWS itself (roadmap/zone-motion.js, Web Animations on the real
+   line, over a dashed underlay), only once it is in view, and leaves the DOM exactly the painted SVG afterwards. Nothing else moves.
+   The first doc gives every item a lane so the rows' facts are alike in every world; the second is tall, so a rule can sit below the fold. ---- */
+const spotlightDoc = body => '/roadmap/#' + Buffer.from('style: focus\nNOW\nCore: Foundation\nCore: Reminders engine [bet: reminders]\nNEXT\n' + body, 'utf8').toString('base64');
+const spotlightHash = spotlightDoc('Core: Nice UI [if reminders]\nCore: Fallback plan [unless reminders]');
+const tallHash = spotlightDoc(Array.from({length: 9}, (_, i) => 'Core: Gain number ' + (i + 1) + ' [if reminders]').join('\n') + '\nCore: Fallback plan [unless reminders]');
+const labels = '#preview svg rect[data-whatif][data-zone]';
 const spotlightState = page => page.evaluate(() => ({
   rows: [...document.querySelectorAll('#preview svg g[data-key]')].map(g => g.dataset.key + '@' + Math.round(g.getBoundingClientRect().top + scrollY)),
   scrollY, height: document.querySelector('#preview svg').getAttribute('height'),
   rules: [...document.querySelectorAll('#preview svg [data-zone-rule]')].map(r => r.dataset.zone + '=' + r.dataset.zoneRule),
 }));
-const flipSpotlight = page => page.locator('#preview svg rect[data-whatif][data-zone]').first().click();
+/* the picture is its painted SVG again: no underlay, no inline dash style on a rule, nothing animating on one */
+const settled = page => page.evaluate(() => !document.querySelector('#preview .zone-under') &&
+  [...document.querySelectorAll('#preview svg [data-zone-rule]')].every(r => !(r.getAttribute('style') || '').includes('stroke-dasharray') && r.getAnimations().length === 0));
+const drawing = page => page.waitForFunction(() => {
+  const live = document.querySelector('#preview svg [data-zone-rule="live"]');
+  return live && live.getAnimations().some(a => a.effect.getKeyframes().some(k => 'strokeDashoffset' in k)) && document.querySelector('#preview .zone-under');
+}, null, {polling: 'raf', timeout: 1500}).then(() => true).catch(() => false);
 if(scope.wants("roadmap")){
   const {page, errors} = await open(spotlightHash, {viewport: {width: 390, height: 844}});
   await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
-  check('spotlight what-if: the groups carry a label hit rect', await $count(page, '#preview svg rect[data-whatif][data-zone]') === 2);
-  await page.locator('#preview svg rect[data-whatif][data-zone]').first().scrollIntoViewIfNeeded();   // the click must not be what scrolls the page
+  check('spotlight what-if: the groups carry a label hit rect', await $count(page, labels) === 2);
+  await page.locator(labels).first().scrollIntoViewIfNeeded();   // the click must not be what scrolls the page
   const before = await spotlightState(page);
-  check('spotlight what-if: both rules start open', before.rules.every(r => r.endsWith('=open')) && before.rules.length === 2);
-  await flipSpotlight(page);
-  await page.waitForFunction(() => document.querySelector('#preview .mo-draw'), null, {polling: 'raf', timeout: 1000});
-  check('spotlight what-if: the live rule carries the ink accent', await page.evaluate(() => document.querySelector('#preview .mo-draw').previousElementSibling?.dataset.zoneRule === 'live'));
-  await page.waitForTimeout(400);
-  check('spotlight what-if: the accent is gone 400ms later', await $count(page, '#preview .mo-draw') === 0);
+  check('spotlight what-if: both rules start open, and nothing animates at rest', before.rules.length === 2 && before.rules.every(r => r.endsWith('=open')) && await settled(page));
+  await page.locator(labels).first().click();
+  check('spotlight what-if: the live rule draws (a stroke-dashoffset animation) over a dashed underlay', await drawing(page));
+  await page.waitForTimeout(500);
+  check('spotlight what-if: 500ms later the DOM is the painted SVG again', await settled(page));
   const won = await spotlightState(page);
   check('spotlight what-if: nothing moves (rows, scroll, height)', JSON.stringify([won.rows, won.scrollY, won.height]) === JSON.stringify([before.rows, before.scrollY, before.height]));
   check('spotlight what-if: the if rule is live, the unless rule dropped', won.rules.join() === 'reminders|if=live,reminders|unless=dropped');
-  await flipSpotlight(page);                       // won -> lost, then at once lost -> open: no accent may be stranded
-  await flipSpotlight(page);
-  await page.waitForTimeout(400);
-  check('spotlight what-if: a second flip during the accent leaves no .mo-draw', await $count(page, '#preview .mo-draw') === 0);
+  await page.locator(labels).first().click();      // won -> lost, then at once lost -> open: mid-draw flips leave nothing behind
+  await page.locator(labels).first().click();
+  await page.waitForTimeout(500);
   const open_ = await spotlightState(page);
-  check('spotlight what-if: back to open, still nothing moved', open_.rules.every(r => r.endsWith('=open')) && JSON.stringify([open_.rows, open_.height]) === JSON.stringify([before.rows, before.height]));
-  await page.locator('#preview svg rect[data-whatif][data-zone]').nth(1).focus();   // keyboard: two labels name one bet, focus must come back to the same one
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('#preview svg [data-zone-rule="live"]'), null, {timeout: 1000});
-  check('spotlight what-if: keyboard focus returns to the same group label after a flip', await page.evaluate(() => document.activeElement?.dataset?.zone === 'reminders|unless'));
+  check('spotlight what-if: flips mid-draw leave the DOM clean, back at open, nothing moved',
+    await settled(page) && open_.rules.every(r => r.endsWith('=open')) && JSON.stringify([open_.rows, open_.height]) === JSON.stringify([before.rows, before.height]));
+  /* keyboard: Enter on each kind of rect (the bet's own tag, then each group label) returns focus to that same rect */
+  const where = el => [el.tagName, el.getAttribute('x'), el.getAttribute('y'), el.getAttribute('data-zone') || ''].join('|');
+  for(const index of [0, 1, 2]){
+    const rect = page.locator('#preview svg rect[data-whatif]').nth(index);
+    await rect.focus();
+    const was = await rect.evaluate(where);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#preview svg [data-zone-rule]:not([data-zone-rule="open"])'), null, {timeout: 1000}).catch(() => {});
+    await page.waitForTimeout(100);
+    check('spotlight what-if: Enter on rect ' + index + ' returns focus to the same rect', await page.evaluate(`(${where})(document.activeElement)`) === was);
+    await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);   // back to open for the next
+  }
+  await page.locator(labels).nth(1).click();
+  await page.waitForTimeout(100);
+  check('spotlight what-if: a click leaves no focus on the picture', await page.evaluate(() => !document.activeElement?.closest('#preview svg')));
   check('spotlight what-if: no console errors', errors.length === 0);
+  await page.close();
+}
+if(scope.wants("roadmap")){
+  const {page, errors} = await open(tallHash, {viewport: {width: 390, height: 844}});
+  await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
+  await page.locator(labels).first().scrollIntoViewIfNeeded();
+  await page.locator(labels).first().click();      // the if group goes live, in view
+  await page.waitForTimeout(500);
+  await page.locator(labels).first().click();      // lost: the unless rule goes live, a screen or more below
+  await page.waitForTimeout(500);
+  const below = await page.evaluate(() => { const r = document.querySelector('#preview svg [data-zone-rule="live"]'); return !!r && r.getBoundingClientRect().top > innerHeight; });
+  const paused = await page.evaluate(() => { const r = document.querySelector('#preview svg [data-zone-rule="live"]'); return !!r && r.getAnimations().length > 0 && r.getAnimations().every(a => a.playState === 'paused') && !!document.querySelector('#preview .zone-under'); });
+  check('spotlight what-if: a rule below the fold waits, paused, with its dashed underlay', below && paused);
+  await page.evaluate(() => document.querySelector('#preview svg [data-zone-rule="live"]').scrollIntoView({block: 'center'}));
+  const played = await page.waitForFunction(() => document.querySelector('#preview svg [data-zone-rule="live"]').getAnimations().some(a => a.playState === 'running'), null, {polling: 'raf', timeout: 2000}).then(() => true).catch(() => false);
+  check('spotlight what-if: scrolled into view, it plays', played);
+  await page.waitForTimeout(500);
+  check('spotlight what-if: and ends clean', await settled(page));
+  check('spotlight what-if (tall): no console errors', errors.length === 0);
   await page.close();
 }
 if(scope.wants("roadmap")){
   const {page, errors} = await open(spotlightHash, {viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
   await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
   await page.evaluate(() => {
-    window.__accentSeen = false;
-    new MutationObserver(muts => { for(const m of muts) for(const n of m.addedNodes) if(n.classList && n.classList.contains('mo-draw')) window.__accentSeen = true; })
+    window.__underSeen = false;
+    new MutationObserver(muts => { for(const m of muts) for(const n of m.addedNodes) if(n.classList && n.classList.contains('zone-under')) window.__underSeen = true; })
       .observe(document.getElementById('preview'), {subtree: true, childList: true});
   });
-  await flipSpotlight(page);
+  await page.locator(labels).first().scrollIntoViewIfNeeded();
+  await page.locator(labels).first().click();
   await page.waitForTimeout(500);
-  check('spotlight what-if reduced-motion: no accent is ever made', !(await page.evaluate(() => window.__accentSeen)));
+  check('spotlight what-if reduced-motion: no underlay and no animation is ever made', !(await page.evaluate(() => window.__underSeen)) && await settled(page));
   check('spotlight what-if reduced-motion: the rule state is still right', (await spotlightState(page)).rules.join() === 'reminders|if=live,reminders|unless=dropped');
   check('spotlight what-if reduced-motion: no console errors', errors.length === 0);
   await page.close();

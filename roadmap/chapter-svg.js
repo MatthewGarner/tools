@@ -59,8 +59,13 @@ export function renderChapter(model,ctx={}){
     // a lane's heading is marked so print can keep it with its first row and name the lane again where it continues on a later sheet
     if(section.lane)s.push(`<g data-lane-heading="${e(section.lane)}" data-lane-top="${Math.round((section.laneTop??section.y)*10)/10}">`);
     s.push(blockSvg(section.label,section.x,section.y,ink));
+    /* the group label is the what-if target on every pointer type: a 44px-high rect, centred on the text, 6px wider each side,
+       reaching up into the gap above and never below the label's own box */
     const zoneBet=ctx.edit&&section.zone&&previewableBet(ctx.textBets||model.bets,{bet:{name:section.zone.bet}});
-    if(zoneBet)s.push(rect(section.x,section.y,section.w,section.h,'transparent',{'data-whatif':zoneBet,'data-zone':section.zone.key,'data-zone-h':section.zone.h,...(!ctx.coarse?{role:'button',tabindex:0,'aria-label':`what-if: ${zoneBet} pays off or does not pay off. Click to switch.`}:{})}));
+    if(zoneBet){
+      const textH=section.label.lines.length*section.label.step,hitH=Math.max(44,textH+16);
+      s.push(rect(section.x-6,section.y+textH/2-hitH/2,section.w+12,hitH,'transparent',{'data-whatif':zoneBet,'data-zone':section.zone.key,'data-zone-h':section.zone.h,role:'button',tabindex:0,'aria-label':`what-if: ${zoneBet} pays off or does not pay off. Click to switch.`}));
+    }
     if(extra['data-lens'])s.push('</g>');
     if(section.hint)s.push(blockSvg(section.hint,section.x,section.y+section.label.lines.length*section.label.step+4,ink));
     if(section.lane)s.push('</g>');

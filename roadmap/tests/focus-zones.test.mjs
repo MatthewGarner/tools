@@ -27,13 +27,13 @@ test('groups come after live rows, per zone: if side, then unless side, labelled
   const next = L.rows.filter(r => r.item.h === 1).map(r => r.item.title);
   assert.deepEqual(next, ['Smart nudges', 'Manual digest']);
   const [a, b] = zoneSections(L);
-  assert.equal(a.h, a.label.lines.length * a.label.step + 12);
+  assert.equal(a.h, a.label.lines.length * a.label.step + 16);
   assert.equal(a.x, L.margin);
   assert.equal(a.label.weight, 600);
   const firstRow = L.rows.find(r => r.item.title === 'Smart nudges');
   assert.equal(firstRow.y, a.y + a.h);
   const lastIf = firstRow;
-  assert.equal(b.y, lastIf.y + lastIf.h + 12 + 8);   // list leaves 12, the label sits 8 below that
+  assert.equal(b.y, lastIf.y + lastIf.h + 12 + 16);   // list leaves 12, the label sits 16 below that
   assert.equal(firstRow.x, L.margin);
   assert.equal(firstRow.w, L.width - 2 * L.margin);
 });
@@ -122,22 +122,47 @@ test('open plan: rule states, one rule per group, clear of the text', () => {
   }
 });
 
-test('a what-if preview moves nothing: same rows, same height, only the rule states change', () => {
-  const m = parse(DOC);
-  const worlds = {};
-  for(const w of ['open', 'won', 'lost']){
-    const drawn = w === 'open' ? m : applyWorld(m, {reminders: w});
+/* rows, heights and the picture's height in each drawn world; textModel keeps the groups where the text puts them */
+const worldsOf = (doc, worlds) => {
+  const m = parse(doc), out = {};
+  for(const [name, assumed] of Object.entries(worlds)){
+    const drawn = assumed ? applyWorld(m, assumed) : m;
     assert.deepEqual(drawn.items.map(i => i.title), m.items.map(i => i.title), 'applyWorld keeps item order and length');
-    const c = ctx({textModel: m, textBets: m.bets});
-    const L = layoutChapter(drawn, c);
-    worlds[w] = {rows: L.rows.map(r => [r.item.title, r.y, r.h]), height: L.height, labels: zoneSections(L).map(label), rules: ruleTags(renderChapter(drawn, c)).map(r => r['data-zone-rule'])};
+    const c = ctx({textModel: m, textBets: m.bets}), L = layoutChapter(drawn, c);
+    out[name] = {rows: L.rows.map(r => [r.item.title, r.y, r.h]), height: L.height, labels: zoneSections(L).map(label),
+      rules: ruleTags(renderChapter(drawn, c)).map(r => r['data-zone'] + '=' + r['data-zone-rule'])};
   }
-  assert.deepEqual(worlds.won.rows, worlds.open.rows); assert.deepEqual(worlds.lost.rows, worlds.open.rows);
-  assert.equal(worlds.won.height, worlds.open.height); assert.equal(worlds.lost.height, worlds.open.height);
-  assert.deepEqual(worlds.won.labels, worlds.open.labels);
-  assert.deepEqual(worlds.open.rules, ['open', 'open']);
-  assert.deepEqual(worlds.won.rules, ['live', 'dropped']);
-  assert.deepEqual(worlds.lost.rules, ['dropped', 'live']);
+  return out;
+};
+const same = (w, names) => { for(const n of names.slice(1)){ assert.deepEqual(w[n].rows, w[names[0]].rows, n + ' rows'); assert.equal(w[n].height, w[names[0]].height, n + ' height'); assert.deepEqual(w[n].labels, w[names[0]].labels, n + ' labels'); } };
+
+test('a what-if preview moves nothing: same rows, same height, only the rule states change', () => {
+  const w = worldsOf(DOC, {open: null, won: {reminders: 'won'}, lost: {reminders: 'lost'}});
+  same(w, ['open', 'won', 'lost']);
+  assert.deepEqual(w.open.rules, ['reminders|if=open', 'reminders|unless=open']);
+  assert.deepEqual(w.won.rules, ['reminders|if=live', 'reminders|unless=dropped']);
+  assert.deepEqual(w.lost.rules, ['reminders|if=dropped', 'reminders|unless=live']);
+});
+
+test('no row grows in a preview: lane-less rows, a row with several facts, nested bets', () => {
+  const bare = 'style: focus\nNOW\nFoundation [bet: reminders]\nNEXT\nSmart nudges [if reminders]\nManual digest [unless reminders]\nSecond fallback [unless reminders]';
+  same(worldsOf(bare, {open: null, won: {reminders: 'won'}, lost: {reminders: 'lost'}}), ['open', 'won', 'lost']);
+  /* short bet names: the "Depends on a (…) → b (…)" chain fact then stays on one line in every world. With long names it wraps in the
+     did-not-pay-off world and rows below it move (see the round-2 report: the chain's state words are the one fact that varies). */
+  const busy = 'style: focus\nNOW\nRoot [bet: a]\nNEXT\nPlatform: Voices [bet: b] [if a] [doing] -- Let readers hear a page read aloud, on every device they own\n' +
+    'Extra [if b]\nPlatform: Other [unless b] [risk] -- A fallback with a note\nPlain [if a]\nLATER\nLater [unless a]';
+  const w = worldsOf(busy, {open: null, won: {a: 'won'}, lost: {a: 'lost'}, vwon: {b: 'won'}, vlost: {b: 'lost'}});
+  same(w, ['open', 'won', 'lost', 'vwon', 'vlost']);
+});
+
+test('rule states follow the drawn bet: moot drops both sides, resolved sides split, open stays open', () => {
+  const doc = 'style: focus\nNOW\nRoot [bet: pricing]\nNEXT\nVoices [bet: voices] [if pricing]\nExtra [if voices]\nOther [unless voices]';
+  const w = worldsOf(doc, {open: null, won: {pricing: 'won'}, lost: {pricing: 'lost'}, vwon: {voices: 'won'}});
+  assert.deepEqual(w.open.rules.filter(r => r.startsWith('voices')), ['voices|if=open', 'voices|unless=open']);
+  assert.deepEqual(w.won.rules.filter(r => r.startsWith('voices')), ['voices|if=open', 'voices|unless=open']);
+  assert.deepEqual(w.lost.rules.filter(r => r.startsWith('voices')), ['voices|if=dropped', 'voices|unless=dropped'], 'voices never runs');
+  assert.deepEqual(w.lost.rules.filter(r => r.startsWith('pricing')), ['pricing|if=dropped']);
+  assert.deepEqual(w.vwon.rules.filter(r => r.startsWith('voices')), ['voices|if=live', 'voices|unless=dropped']);
 });
 
 test('live and dropped rule strokes', () => {
@@ -148,18 +173,25 @@ test('live and dropped rule strokes', () => {
   assert.equal(won[1].stroke, C.border); assert.equal(won[1]['stroke-width'], '1'); assert.equal(won[1]['stroke-dasharray'], '5 5');
 });
 
-test('the what-if hit rect sits on the group label: full attributes on a fine pointer, bare on a coarse one, none unless editing', () => {
+test('the what-if hit rect is a 44px target on the group label for every pointer, clear of every row', () => {
   const m = parse(DOC);
   const rects = svg => [...svg.matchAll(/<rect [^>]*data-zone="[^"]*"[^>]*\/>/g)].map(x => attrsOf(x[0]));
-  const fine = rects(renderChapter(m, ctx({textBets: m.bets})));
-  assert.equal(fine.length, 2);
-  assert.equal(fine[0]['data-whatif'], 'reminders'); assert.equal(fine[0].role, 'button'); assert.equal(fine[0].tabindex, '0');
-  assert.match(fine[0]['aria-label'], /what-if: reminders pays off or does not pay off/);
-  assert.notEqual(fine[0]['data-zone'], fine[1]['data-zone']);
-  const z = zoneSections(layoutChapter(m, ctx()))[0];
-  assert.equal(+fine[0].y, z.y); assert.equal(+fine[0].width, z.w); assert.equal(+fine[0].height, z.h);
-  const coarse = rects(renderChapter(m, ctx({textBets: m.bets, coarse: true})));
-  assert.equal(coarse[0]['data-whatif'], 'reminders'); assert.equal(coarse[0].role, undefined); assert.equal(coarse[0].tabindex, undefined);
+  for(const coarse of [false, true]){
+    const L = layoutChapter(m, ctx({textBets: m.bets, coarse}));
+    const found = rects(renderChapter(m, ctx({textBets: m.bets, coarse})));
+    assert.equal(found.length, 2);
+    found.forEach((r, i) => {
+      const z = zoneSections(L)[i], textH = z.label.lines.length * z.label.step;
+      assert.equal(r['data-whatif'], 'reminders'); assert.equal(r.role, 'button'); assert.equal(r.tabindex, '0');
+      assert.match(r['aria-label'], /what-if: reminders pays off or does not pay off/);
+      assert.equal(+r.x, z.x - 6); assert.equal(+r.width, z.w + 12);
+      assert.ok(+r.height >= 44);
+      assert.ok(Math.abs(+r.y + +r.height / 2 - (z.y + textH / 2)) < .01, 'centred on the text');
+      assert.ok(+r.y + +r.height <= z.y + z.h, 'never below the label box');
+      for(const row of L.rows) assert.ok(+r.y + +r.height <= row.y || +r.y >= row.y + row.h, 'clear of ' + row.item.title);
+    });
+    assert.notEqual(found[0]['data-zone'], found[1]['data-zone']);
+  }
   assert.equal(rects(renderChapter(m, ctx({edit: false}))).length, 0);
   const resolved = parse(DOC.replace('[bet: reminders]', '[bet: reminders won]'));
   assert.equal(rects(renderChapter(resolved, ctx({textBets: resolved.bets}))).length, 0);

@@ -23,7 +23,8 @@ import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
-import {mountMotion, motionStill, inkAccent} from "../assets/motion.js";
+import {mountMotion, motionStill} from "../assets/motion.js";
+import {zoneSnapshot, drawLiveRules} from "./zone-motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, renameKeepingNeeds, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
@@ -191,34 +192,37 @@ function whatIfNames(){ return Object.keys(whatIf); }
    consumed once, right after doRefresh's paint(), by restoreWhatIfFocus()
    below — never for a menu-row click, where the old focus is a menu item,
    not the rect, so the check below is false and nothing is forced. */
-let pendingWhatIfFocus = null, pendingWhatIfZone = null;
-function setWhatIf(nameLc, value){
+let pendingWhatIfFocus = null, pendingWhatIfPoint = null;
+function setWhatIf(nameLc, value, fromKeyboard = false){
   const ae = document.activeElement;
-  if(ae && ae.dataset && ae.dataset.whatif === nameLc){
+  /* Focus comes back only after a keyboard cycle (a click or tap leaves no ring on the picture). Several rects can name one bet
+     (the bet's own tag, one label per group): remember where the focused one sat in the picture and return to the nearest. */
+  if(fromKeyboard && ae && ae.dataset && ae.dataset.whatif === nameLc && ae.closest('svg')){
+    const box = ae.closest('svg').getBoundingClientRect(), r = ae.getBoundingClientRect();
     pendingWhatIfFocus = nameLc;
-    /* two group labels can name one bet: focus returns to the same one (a plain what-if rect carries no zone) */
-    pendingWhatIfZone = ae.dataset.zone ? ae.dataset.zone + '#' + ae.dataset.zoneH : null;
+    pendingWhatIfPoint = {x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top};
   }
   if(value) whatIf[nameLc] = value; else delete whatIf[nameLc];
   fadeNext = true;
   lastSvg = ''; paint.reset(); refresh();
 }
 /* cycles a bet's preview: unresolved -> won -> lost -> unresolved (the capsule click/tap gesture). */
-function cycleWhatIf(nameLc){
+function cycleWhatIf(nameLc, fromKeyboard = false){
   const cur = whatIf[nameLc];
-  setWhatIf(nameLc, cur === 'won' ? 'lost' : cur === 'lost' ? null : 'won');
+  setWhatIf(nameLc, cur === 'won' ? 'lost' : cur === 'lost' ? null : 'won', fromKeyboard);
 }
 /* Consumed once per doRefresh, right after the preview repaints: re-focuses
-   the SAME bet's hit rect in the new markup, or — if the rect is gone
-   (resolved/pruned by this very cycle, or a text edit mid-preview) — the
-   chip's reset button when the chip is visible. Silent no-op otherwise (a
-   keyboard user who wasn't on the rect never gets their focus hijacked). */
+   the what-if rect of the SAME bet nearest where the focused one was — or, if
+   the rect is gone (resolved/pruned by this very cycle, or a text edit
+   mid-preview), the chip's reset button when the chip is visible. */
 function restoreWhatIfFocus(pv){
   if(!pendingWhatIfFocus) return;
-  const name = pendingWhatIfFocus, zone = pendingWhatIfZone; pendingWhatIfFocus = null; pendingWhatIfZone = null;
+  const name = pendingWhatIfFocus, at = pendingWhatIfPoint; pendingWhatIfFocus = null; pendingWhatIfPoint = null;
   const rects = [...pv.querySelectorAll("[data-whatif='" + name.replace(/[^a-z0-9-]/g, '') + "']")];
-  const rect = (zone && rects.find(r => r.dataset.zone + '#' + r.dataset.zoneH === zone)) || rects[0];
-  if(rect){ rect.focus(); return; }
+  const box = rects[0] && rects[0].closest('svg') ? rects[0].closest('svg').getBoundingClientRect() : null;
+  const dist = r => { const b = r.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - box.left - at.x, b.top + b.height / 2 - box.top - at.y); };
+  const rect = box && at ? rects.reduce((best, r) => !best || dist(r) < dist(best) ? r : best, null) : rects[0];
+  if(rect){ rect.focus({preventScroll: true}); return; }
   const chip = $('whatifchip');
   if(chip && !chip.hidden){ const btn = chip.querySelector('button'); if(btn) btn.focus(); }
 }
@@ -588,12 +592,10 @@ function doRefresh(){
       // keyed data-key=title, zoom-scale-aware). Gated to drops via flipNext.
       // A what-if world flip has no flipAttr (nothing moves) — the opacity
       // capture/apply pair around paint() cross-fades what changed state.
-      const liveRules = () => new Set([...pv.querySelectorAll('[data-zone-rule="live"]')].map(r => r.dataset.zone + '#' + r.dataset.zoneH));
-      const liveBefore = liveRules();
+      const zonesBefore = zoneSnapshot(pv);
       paint(svg, REVEAL, {flipAttr: flipNext ? 'data-key' : undefined, scale: ws.scale, onSwap: ws.applyZoom, mode: fadeNext ? 'fade' : undefined, flipFrom: dropChip ? new Map([[dropChip.key, dropChip.rect]]) : undefined});
       lastSvg = svg;
-      /* a group rule that has just turned live gets one brief ink accent (Spotlight on a phone) */
-      inkAccent(pv, [...pv.querySelectorAll('[data-zone-rule="live"]')].filter(r => !liveBefore.has(r.dataset.zone + '#' + r.dataset.zoneH)));
+      drawLiveRules(pv, zonesBefore);   // a group rule that has just turned live draws itself (Spotlight on a phone)
       flipNext = false;
       previousStageWidth = previewEl.clientWidth;   // this render IS at the current width: the resize observer must not repeat it
     }
@@ -1512,7 +1514,7 @@ $('preview').addEventListener('click', e => {
 $('preview').addEventListener('keydown', e => {
   if(e.key !== 'Enter' && e.key !== ' ') return;
   const wi = e.target.closest && e.target.closest('[data-whatif]');
-  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif); }
+  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, true); }
 });
 
 /* ---------- theme change → re-render ---------- */
