@@ -23,6 +23,23 @@ function inkClone(el, len, index){
   return accent;
 }
 
+/* One brief ink accent down already-solid strokes (a rule that has just turned live): the same trace the reveal uses, run on
+   demand. Nothing under reduced motion or in a hidden tab; a clone that never gets its animationend (a tab hidden mid-run) is
+   swept after a beat. */
+const ACCENT_SWEEP = 600;
+export function inkAccent(container, elements){
+  if(motionStill()) return;
+  const made = [];
+  [...elements].forEach((el, i) => {
+    if(!el.getTotalLength || el.getAttribute('stroke-dasharray')) return;
+    const len = el.getTotalLength(); if(!len) return;
+    made.push(inkClone(el, len, i));
+  });
+  if(!made.length) return;
+  container.classList.add('mo-go');
+  setTimeout(() => made.forEach(a => a.remove()), ACCENT_SWEEP);
+}
+
 /* Reveal: only authored hero strokes (spec.draw) draw on. All other SVG content
    remains in its authored, readable state from the first frame. getTotalLength is
    a geometry read (not a layout reflow). Never dash-draws an already-dashed element. */

@@ -301,6 +301,60 @@ if(scope.wants("roadmap")){
   await page.close();
 }
 
+/* ---- roadmap Spotlight on a phone: a group's rule that turns live gets one brief ink accent (shared motion.js inkAccent), and nothing
+   else moves. The doc gives every item a lane so a dropped row's "not needed" tag shares the lane's line and no row changes height. ---- */
+const spotlightHash = '/roadmap/#' + Buffer.from('style: focus\nNOW\nCore: Foundation\nCore: Reminders engine [bet: reminders]\n' +
+  'NEXT\nCore: Nice UI [if reminders]\nCore: Fallback plan [unless reminders]', 'utf8').toString('base64');
+const spotlightState = page => page.evaluate(() => ({
+  rows: [...document.querySelectorAll('#preview svg g[data-key]')].map(g => g.dataset.key + '@' + Math.round(g.getBoundingClientRect().top + scrollY)),
+  scrollY, height: document.querySelector('#preview svg').getAttribute('height'),
+  rules: [...document.querySelectorAll('#preview svg [data-zone-rule]')].map(r => r.dataset.zone + '=' + r.dataset.zoneRule),
+}));
+const flipSpotlight = page => page.locator('#preview svg rect[data-whatif][data-zone]').first().click();
+if(scope.wants("roadmap")){
+  const {page, errors} = await open(spotlightHash, {viewport: {width: 390, height: 844}});
+  await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
+  check('spotlight what-if: the groups carry a label hit rect', await $count(page, '#preview svg rect[data-whatif][data-zone]') === 2);
+  await page.locator('#preview svg rect[data-whatif][data-zone]').first().scrollIntoViewIfNeeded();   // the click must not be what scrolls the page
+  const before = await spotlightState(page);
+  check('spotlight what-if: both rules start open', before.rules.every(r => r.endsWith('=open')) && before.rules.length === 2);
+  await flipSpotlight(page);
+  await page.waitForFunction(() => document.querySelector('#preview .mo-draw'), null, {polling: 'raf', timeout: 1000});
+  check('spotlight what-if: the live rule carries the ink accent', await page.evaluate(() => document.querySelector('#preview .mo-draw').previousElementSibling?.dataset.zoneRule === 'live'));
+  await page.waitForTimeout(400);
+  check('spotlight what-if: the accent is gone 400ms later', await $count(page, '#preview .mo-draw') === 0);
+  const won = await spotlightState(page);
+  check('spotlight what-if: nothing moves (rows, scroll, height)', JSON.stringify([won.rows, won.scrollY, won.height]) === JSON.stringify([before.rows, before.scrollY, before.height]));
+  check('spotlight what-if: the if rule is live, the unless rule dropped', won.rules.join() === 'reminders|if=live,reminders|unless=dropped');
+  await flipSpotlight(page);                       // won -> lost, then at once lost -> open: no accent may be stranded
+  await flipSpotlight(page);
+  await page.waitForTimeout(400);
+  check('spotlight what-if: a second flip during the accent leaves no .mo-draw', await $count(page, '#preview .mo-draw') === 0);
+  const open_ = await spotlightState(page);
+  check('spotlight what-if: back to open, still nothing moved', open_.rules.every(r => r.endsWith('=open')) && JSON.stringify([open_.rows, open_.height]) === JSON.stringify([before.rows, before.height]));
+  await page.locator('#preview svg rect[data-whatif][data-zone]').nth(1).focus();   // keyboard: two labels name one bet, focus must come back to the same one
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#preview svg [data-zone-rule="live"]'), null, {timeout: 1000});
+  check('spotlight what-if: keyboard focus returns to the same group label after a flip', await page.evaluate(() => document.activeElement?.dataset?.zone === 'reminders|unless'));
+  check('spotlight what-if: no console errors', errors.length === 0);
+  await page.close();
+}
+if(scope.wants("roadmap")){
+  const {page, errors} = await open(spotlightHash, {viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
+  await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
+  await page.evaluate(() => {
+    window.__accentSeen = false;
+    new MutationObserver(muts => { for(const m of muts) for(const n of m.addedNodes) if(n.classList && n.classList.contains('mo-draw')) window.__accentSeen = true; })
+      .observe(document.getElementById('preview'), {subtree: true, childList: true});
+  });
+  await flipSpotlight(page);
+  await page.waitForTimeout(500);
+  check('spotlight what-if reduced-motion: no accent is ever made', !(await page.evaluate(() => window.__accentSeen)));
+  check('spotlight what-if reduced-motion: the rule state is still right', (await spotlightState(page)).rules.join() === 'reminders|if=live,reminders|unless=dropped');
+  check('spotlight what-if reduced-motion: no console errors', errors.length === 0);
+  await page.close();
+}
+
 for(const r of results) console.log(r);
 await browser.close();
 scope.report('motion', {...tally(results), min: 150});   // ~90% of the 166 measured 2026-08-16 (was 60, stale since before the what-if motion cases)

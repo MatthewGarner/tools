@@ -2,7 +2,7 @@
    Coordinates use a 1440-unit composition; slides scale it to 1920×1080. */
 import {wrapText} from '../assets/svg.js';
 import {STATUS_LABEL, activeCount, condCount} from './parse.js';
-import {cardTag, registerOutcomeGroups, registerStatusGroups, registerOwnerGroups, betChain} from './cond-parts.js';
+import {cardTag, splitColumnZones, registerOutcomeGroups, registerStatusGroups, registerOwnerGroups, betChain} from './cond-parts.js';
 import {needsFacts} from './needs-parts.js';
 /* status and fixed-date facts read semibold; the rest stay regular */
 const factWeight = fact => fact.kind === 'status' || fact.kind === 'fixed' ? 600 : 400;
@@ -35,13 +35,13 @@ export function chapterHero(model){
   const named = model.horizons.findIndex(h => h.toLowerCase() === String(model.focus || '').toLowerCase());
   return named >= 0 ? named : Math.max(0, model.horizons.findIndex((_, h) => model.items.some(i => i.h === h)));
 }
-export function chapterFacts(model, item, {showLane = true, showRun = true, showHorizon = false, diff} = {}){
+export function chapterFacts(model, item, {showLane = true, showRun = true, showHorizon = false, diff, noCond = false} = {}){
   const facts = [];
   if(showLane && item.lane) facts.push({text:item.lane, kind:'lane'});
   if(showHorizon) facts.push({text:model.horizons[item.h], kind:'horizon'});
   if(item.status) facts.push({text:STATUS_LABEL[item.status] || item.status, kind:'status', status:item.status});
   const tag = cardTag(model, item);
-  if(tag) facts.push({text:tag.label, kind:'condition'});
+  if(tag && !(noCond && tag.kind === 'cond')) facts.push({text:tag.label, kind:'condition'});
   const source = model.sourceModel || model;
   facts.push(...needsFacts(item, source.items));
   const ex = item.export;
@@ -99,7 +99,7 @@ function layoutOnce(model, ctx = {}){
   const noteSize = q(noteBase);
   const headingSize = q(phone ? 32 : compactSlide ? 32 : CHAPTER_TYPE.section);
   const addSpace = ctx.edit && !ctx.slide ? 48 : 0;
-  const rows = [], sections = [], panels = [], lines = [], header = [], dropzones = [];
+  const rows = [], sections = [], panels = [], lines = [], header = [], dropzones = [], zoneRules = [];
   let headerBand = null;   // the column/axis header a printed continuation repeats
   const dense = planItems > 8;
   // Dense exports use the reviewed 20/16/14 type floor and tighter framing.
@@ -170,13 +170,13 @@ function layoutOnce(model, ctx = {}){
   const bodyTop = y;
   const titleOf = item => item.export?.fragment?.title ?? item.title;
   const noteOf = item => ctx.titlesOnly ? '' : item.export?.fragment?.note ?? item.note;
-  function itemRow(item, w, {rail = false, showLane = true, showRun = true, showHorizon = false, compact = false} = {}){
+  function itemRow(item, w, {rail = false, showLane = true, showRun = true, showHorizon = false, compact = false, noCond = false} = {}){
     const pad = style === 'grid' && !phone ? sp(compactGrid ? 4 : 12) : 0;
     const sideFacts = style === 'focus' && !phone && !rail;
     const contentW = sideFacts ? w * .70 - 24 : w - pad * 2;
     const title = text(titleOf(item), contentW, compact && !compactSlide ? Math.max(itemSize - 2, 21) : itemSize, {weight:500});
     const note = noteOf(item) ? text(noteOf(item), contentW, noteSize) : null;
-    const facts = chapterFacts({...model,sourceModel:ctx.sourceModel}, item, {showLane, showRun, showHorizon,diff:ctx.diff});
+    const facts = chapterFacts({...model,sourceModel:ctx.sourceModel}, item, {showLane, showRun, showHorizon, noCond, diff:ctx.diff});
     if(style === 'focus' && !rail && item.cond && item.status !== 'done'){
       const chain = betChain(sourceModel,item);
       if(chain.length > 1) facts.push({text:'Depends on ' + chain.map(b=>b.display + ' ('+ b.state +')').join(' → '),kind:'condition'});
@@ -242,6 +242,36 @@ function layoutOnce(model, ctx = {}){
     for(const item of items){ const row=itemRow(item,w,options); row.x=x;row.y=bottom;rows.push(row);bottom += row.h + (phone ? 12 : sp(compactSlide ? 10 : 16)); }
     return bottom;
   }
+  /* Spotlight on a phone: work that hinges on an open bet sits under a label that names the bet. Membership is read from the
+     text's own world (ctx.textModel), so a what-if preview redraws the same items in the same places; the rows are the drawn
+     model's (same index: applyWorld keeps item order and length). */
+  function phoneFocusList(h, top){
+    const own = model.items.flatMap((it, i) => it.h === h ? [i] : []);
+    const tm = ctx.textModel && ctx.textModel.items.length === model.items.length ? ctx.textModel : model;
+    const textItems = own.map(i => tm.items[i]);
+    const {live, zones} = splitColumnZones(tm, textItems);
+    const drawn = new Map(textItems.map((t, k) => [t, model.items[own[k]]]));
+    if(!zones.length) return list(own.map(i => model.items[i]), margin, top, inner);
+    let at = list(live.map(t => drawn.get(t)), margin, top, inner);
+    for(const zone of zones){
+      const nameLc = zone.bet.name.toLowerCase();
+      for(const side of ['if', 'unless']){
+        const members = side === 'if' ? zone.ifItems : zone.unlessItems;
+        if(!members.length) continue;
+        at += 8;
+        const label = text('Only if ' + zone.bet.display + (side === 'if' ? ' pays off' : ' does not pay off'), inner, meta, {weight:600});
+        const key = nameLc + '|' + side;
+        sections.push({name:label.text, x:margin, y:at, w:inner, h:label.lines.length * label.step + 12, label, horizon:h, small:true, zone:{key, bet:nameLc, h}});
+        const labelTop = at;
+        at += label.lines.length * label.step + 12;
+        at = list(members.map(t => drawn.get(t)), margin, at, inner, {noCond:true});
+        const last = rows[rows.length - 1], effective = model.bets?.[nameLc]?.effective;
+        const state = effective === 'won' ? (side === 'if' ? 'live' : 'dropped') : effective === 'lost' ? (side === 'if' ? 'dropped' : 'live') : 'open';
+        zoneRules.push({x:margin - 14, y:labelTop, y2:last.y + last.h, key, h, state});
+      }
+    }
+    return at;
+  }
   /* the register's regrouping lenses (outcome, status) replace the per-horizon sections with their own */
   const sectioned = model.group==='outcome' || model.group==='status' || model.group==='owner';
   const sectionGroups = (m,rows) => m.group==='status' ? registerStatusGroups(m,rows) : m.group==='owner' ? registerOwnerGroups(m,rows) : registerOutcomeGroups(m,rows);
@@ -267,7 +297,8 @@ function layoutOnce(model, ctx = {}){
           if(group.label){ const label=text(group.label,inner,meta,{weight:600});sections.push({name:group.label,x:margin,y,w:inner,h:label.step+12,label,horizon:h,small:true});y+=label.step+12; }
           y=list(groupItems,margin,y,inner,{showLane:false});
         }
-      }else y=list(model.items.filter(i=>i.h===h),margin,y,inner);
+      }else if(style === 'focus')y=phoneFocusList(h,y);
+      else y=list(model.items.filter(i=>i.h===h),margin,y,inner);
       const through=style==='grid' ? model.items.filter(i=>i.h<h && i.h+Math.max(1,i.span||1)>h && (i.worldState!=='dropped'||i.status==='doing')) : [];
       if(through.length){const label=text('Also running: '+through.map(i=>i.title).join(' · '),inner,noteSize);sections.push({name:'Also running',x:margin,y,w:inner,h:label.lines.length*label.step+18,label,small:true,horizon:h});y+=label.lines.length*label.step+18;}
       if(!model.items.some(i=>i.h===h) && !through.length){ const label=text('No work planned',inner,noteSize);sections.push({name:'No work planned',x:margin,y,w:inner,h:label.step+24,label,small:true,horizon:h});y+=label.step+24; }
@@ -503,5 +534,5 @@ function layoutOnce(model, ctx = {}){
   const split = b => b.text && b.lines.join(' ').split(' ').filter(Boolean).length > b.text.split(/\s+/).filter(Boolean).length;
   const brokenTitles = rows.some(r => r.blocks.some(b => b.kind === 'title' && split(b)));
   const brokenOther = rows.some(r => r.blocks.some(b => b.kind !== 'title' && split(b))) || sections.some(s => s.label && split(s.label));
-  return {brokenTitles,brokenOther,style,width,height,phone,type,margin,bodyTop,rows,sections,panels,lines,header,dropzones,footerY:ctx.slide?height-30:height-26,fits,railXFurniture,headerBand,contentBottom:bottom,inkBottom,bodyBottom,scale:k,boardIndices};
+  return {brokenTitles,brokenOther,style,width,height,phone,type,margin,bodyTop,rows,sections,panels,lines,header,dropzones,zoneRules,footerY:ctx.slide?height-30:height-26,fits,railXFurniture,headerBand,contentBottom:bottom,inkBottom,bodyBottom,scale:k,boardIndices};
 }

@@ -23,7 +23,7 @@ import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
-import {mountMotion, motionStill} from "../assets/motion.js";
+import {mountMotion, motionStill, inkAccent} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, renameKeepingNeeds, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
@@ -191,10 +191,14 @@ function whatIfNames(){ return Object.keys(whatIf); }
    consumed once, right after doRefresh's paint(), by restoreWhatIfFocus()
    below — never for a menu-row click, where the old focus is a menu item,
    not the rect, so the check below is false and nothing is forced. */
-let pendingWhatIfFocus = null;
+let pendingWhatIfFocus = null, pendingWhatIfZone = null;
 function setWhatIf(nameLc, value){
   const ae = document.activeElement;
-  if(ae && ae.dataset && ae.dataset.whatif === nameLc) pendingWhatIfFocus = nameLc;
+  if(ae && ae.dataset && ae.dataset.whatif === nameLc){
+    pendingWhatIfFocus = nameLc;
+    /* two group labels can name one bet: focus returns to the same one (a plain what-if rect carries no zone) */
+    pendingWhatIfZone = ae.dataset.zone ? ae.dataset.zone + '#' + ae.dataset.zoneH : null;
+  }
   if(value) whatIf[nameLc] = value; else delete whatIf[nameLc];
   fadeNext = true;
   lastSvg = ''; paint.reset(); refresh();
@@ -211,8 +215,9 @@ function cycleWhatIf(nameLc){
    keyboard user who wasn't on the rect never gets their focus hijacked). */
 function restoreWhatIfFocus(pv){
   if(!pendingWhatIfFocus) return;
-  const name = pendingWhatIfFocus; pendingWhatIfFocus = null;
-  const rect = pv.querySelector("[data-whatif='" + name.replace(/[^a-z0-9-]/g, '') + "']");
+  const name = pendingWhatIfFocus, zone = pendingWhatIfZone; pendingWhatIfFocus = null; pendingWhatIfZone = null;
+  const rects = [...pv.querySelectorAll("[data-whatif='" + name.replace(/[^a-z0-9-]/g, '') + "']")];
+  const rect = (zone && rects.find(r => r.dataset.zone + '#' + r.dataset.zoneH === zone)) || rects[0];
   if(rect){ rect.focus(); return; }
   const chip = $('whatifchip');
   if(chip && !chip.hidden){ const btn = chip.querySelector('button'); if(btn) btn.focus(); }
@@ -558,7 +563,7 @@ function doRefresh(){
        role/aria-label on a coarse pointer promises a cycle CSS already blocks
        (style.css's pointer-events:none default) and VoiceOver would announce
        an unreachable button; the card menu's What-if… rows stay the coarse path. */
-    const liveCtx = {colors: themeColors(), measure, diff: makeDiff(model), dark: isDark(), edit: true, today: todayISO(), textBets: model.bets, coarse: !finePointer(), boardWindow: model.style === 'board' ? boardWindowFor(model) : null};
+    const liveCtx = {colors: themeColors(), measure, diff: makeDiff(model), dark: isDark(), edit: true, today: todayISO(), textBets: model.bets, textModel: model, coarse: !finePointer(), boardWindow: model.style === 'board' ? boardWindowFor(model) : null};
     const nativeWidth = model.style === 'board' ? 1440 : chapterNativeWidth(model);
     // Source authoring reflows to the available stage; exports keep native width.
     // So does Fit when the reader's pane is too narrow to show the native width at the readable scale: the time grid
@@ -583,8 +588,12 @@ function doRefresh(){
       // keyed data-key=title, zoom-scale-aware). Gated to drops via flipNext.
       // A what-if world flip has no flipAttr (nothing moves) — the opacity
       // capture/apply pair around paint() cross-fades what changed state.
+      const liveRules = () => new Set([...pv.querySelectorAll('[data-zone-rule="live"]')].map(r => r.dataset.zone + '#' + r.dataset.zoneH));
+      const liveBefore = liveRules();
       paint(svg, REVEAL, {flipAttr: flipNext ? 'data-key' : undefined, scale: ws.scale, onSwap: ws.applyZoom, mode: fadeNext ? 'fade' : undefined, flipFrom: dropChip ? new Map([[dropChip.key, dropChip.rect]]) : undefined});
       lastSvg = svg;
+      /* a group rule that has just turned live gets one brief ink accent (Spotlight on a phone) */
+      inkAccent(pv, [...pv.querySelectorAll('[data-zone-rule="live"]')].filter(r => !liveBefore.has(r.dataset.zone + '#' + r.dataset.zoneH)));
       flipNext = false;
       previousStageWidth = previewEl.clientWidth;   // this render IS at the current width: the resize observer must not repeat it
     }
