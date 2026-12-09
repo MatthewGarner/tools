@@ -91,6 +91,7 @@ test('a met condition and the previewed bet take the accent off the rail and the
     const C = chapterColors(open, {dark});
     const lit = C.lit ?? C.accent;
     for(const ground of ['bg', 'tint', 'band'])assert.ok(chapterContrast(lit, C[ground]) >= 4.5, palette + (dark ? ' dark' : ' light') + ': a lit tag holds 4.5:1 on the ' + ground);
+    for(const ground of ['bg', 'tint', 'band'])assert.ok(chapterContrast(lit, C[ground]) >= chapterContrast(C.muted, C[ground]) - .6, palette + (dark ? ' dark' : ' light') + ': a lit tag is not dimmer than a plain tag on the ' + ground);
     const won = applyWorld(open, {reminders: 'won'});
     const svg = renderChapter(won, {measure, today: TODAY, width: 1440, dark, edit: true, textModel: open, textBets: open.bets});
     assert.deepEqual(tagText(svg, 'if reminders'), [lit], 'met condition: accent');
