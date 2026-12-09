@@ -35,8 +35,7 @@ export function chapterHero(model){
   const named = model.horizons.findIndex(h => h.toLowerCase() === String(model.focus || '').toLowerCase());
   return named >= 0 ? named : Math.max(0, model.horizons.findIndex((_, h) => model.items.some(i => i.h === h)));
 }
-/* `open` ({model, item}) is the same row in the world the text writes. A what-if preview draws the projected row, but its words come
-   from the open one, so a preview moves nothing; a tag the preview has changed to a live state is marked `lit` for the painter. */
+/* `open` ({model, item}): the same row in the text's own world. A what-if preview draws the projected row with these words; a tag it makes live is `lit`. */
 export function chapterFacts(model, item, {showLane = true, showRun = true, showHorizon = false, diff, noCond = false, open} = {}){
   const facts = [];
   if(showLane && item.lane) facts.push({text:item.lane, kind:'lane'});
@@ -48,7 +47,7 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
   const tag = open ? tagOf(open.model, open.item) : tagOf(model, item);
   if(tag){
     const shown = open && tagOf(model, item);
-    facts.push({text:tag.label, kind:'condition', ...(open && shown?.kind !== tag.kind && shown?.kind !== 'dropped' && tag.kind !== 'dropped' ? {lit:true} : {})});
+    facts.push({text:tag.label, kind:'condition', lit:open && shown?.kind !== tag.kind && shown?.kind !== 'dropped'});
   }
   const source = model.sourceModel || model;
   facts.push(...needsFacts(item, (open ? open.model : source).items));
@@ -142,7 +141,7 @@ function layoutOnce(model, ctx = {}){
     header.push({...b, x:margin, y, ...options}); y += b.lines.length * b.step;
   };
   const sourceModel = ctx.sourceModel || model;
-  /* the world the text writes (the live view draws a what-if preview's projection): every word and grouping comes from it, so a preview only repaints */
+  /* a what-if preview draws a projection; every word and grouping comes from the text's own world, so a preview only repaints */
   const textModel = ctx.textModel && ctx.textModel.items.length === model.items.length ? ctx.textModel : model;
   const openOf = new Map(model.items.map((it, i) => [it, textModel.items[i]]));
   const openFor = item => openOf.has(item) ? {model:textModel, item:openOf.get(item)} : undefined;
@@ -218,7 +217,7 @@ function layoutOnce(model, ctx = {}){
       let fy = 0;
       for(const fact of facts){
         const b=text(fact.text,w*.30,meta,{weight:factWeight(fact)});
-        blocks.push({...b,x:w*.70,y:fy,kind:fact.kind,status:fact.status,...(fact.lit?{lit:true}:{})});
+        blocks.push({...b,x:w*.70,y:fy,kind:fact.kind,status:fact.status,lit:fact.lit});
         fy += b.lines.length*b.step+6;
       }
       cursor=Math.max(cursor,fy);
@@ -230,14 +229,19 @@ function layoutOnce(model, ctx = {}){
         const b = text(fact.text, w - pad * 2, meta, {weight:factWeight(fact)});
         const bw = Math.min(w - pad * 2, Math.max(...b.lines.map(t => measure(t,b.font)),0));
         if(fx && fx + bw > w - pad * 2){cursor += lineHeight + sp(5); fx = 0; lineHeight = 0;}
-        blocks.push({...b, x:fx, y:cursor, kind:fact.kind, status:fact.status, ...(fact.lit?{lit:true}:{})});
+        blocks.push({...b, x:fx, y:cursor, kind:fact.kind, status:fact.status, lit:fact.lit});
         lineHeight = Math.max(lineHeight,b.lines.length * b.step); fx += bw + 24;
       }
       cursor += lineHeight;
     }
     return {item, w, h:Math.max(phone ? 60 : sp(62), cursor + pad + (phone ? 18 : sp(style === 'grid' ? (compactGrid ? 4 : 10) : compactSlide ? 14 : 22))), blocks,pad,rail};
   }
-  function horizonHint(name,w,from=ctx.sourceModel||textModel){
+  /* the count line follows the preview but keeps the open line's room; longer words give way to the open ones, and no open line means none */
+  function hintPair(name,w){
+    const open=horizonHint(name,w,ctx.sourceModel||textModel), shown=horizonHint(name,w,sourceModel);
+    return {room:open, hint:open && shown ? (shown.lines.length<=open.lines.length ? shown : open) : null};
+  }
+  function horizonHint(name,w,from){
     const h=from.horizons.indexOf(name), active=activeCount(from,h), conditional=condCount(from,h);
     const count=conditional ? (active-conditional)+' + '+conditional+' conditional' : String(active);
     const label=!ctx.slide && from.wip>0 && active>from.wip ? count+' · Over WIP '+from.wip : '';
@@ -247,8 +251,8 @@ function layoutOnce(model, ctx = {}){
     let label = text(name,w - (phone ? 0 : 32),headingSize,{family:type.display,weight:type.displayWeight});
     if(!phone && label.lines.length>3)label=text(name,w,meta,{weight:500});
     const undated=phone&&style==='grid'&&sourceModel.timeAxis&&Number.isInteger(sourceModel.datedCount)&&sourceModel.horizons.indexOf(name)>=sourceModel.datedCount;
-    const hint=undated?text('No date',w,meta):horizonHint(name,w);   // the phone grid has no break to show, so the column says it
-    const s = {name,x,y:top,w,h:label.lines.length * label.step + (compactSlide ? 16 : 25)+(hint?hint.lines.length*hint.step+8:0),label,hint,rail,horizon:h,lane,idx,lens}; sections.push(s);return top + s.h;
+    const nd=undated?text('No date',w,meta):null, {room,hint}=nd?{room:nd,hint:nd}:hintPair(name,w);   // the phone grid has no break to show, so the column says it
+    const s = {name,x,y:top,w,h:label.lines.length * label.step + (compactSlide ? 16 : 25)+(room?room.lines.length*room.step+8:0),label,hint,rail,horizon:h,lane,idx,lens}; sections.push(s);return top + s.h;
   }
   function list(items,x,top,w,options = {}){
     let bottom = top;
@@ -259,8 +263,7 @@ function layoutOnce(model, ctx = {}){
      world (ctx.textModel), so a preview redraws the same items in the same places; rows are the drawn model's (same index). */
   function phoneFocusList(h, top){
     const own = model.items.flatMap((it, i) => it.h === h ? [i] : []);
-    const tm = textModel;
-    const textItems = own.map(i => tm.items[i]);
+    const tm = textModel, textItems = own.map(i => tm.items[i]);
     const {live, zones} = splitColumnZones(tm, textItems);
     const drawn = new Map(textItems.map((t, k) => [t, model.items[own[k]]]));
     if(!zones.length) return list(own.map(i => model.items[i]), margin, top, inner);
@@ -292,13 +295,9 @@ function layoutOnce(model, ctx = {}){
   }
   /* the register's regrouping lenses (outcome, status) replace the per-horizon sections with their own */
   const sectioned = model.group==='outcome' || model.group==='status' || model.group==='owner';
-  /* the groups are the open world's; each row in them is the drawn one */
+  /* groups come from the open world; their rows are the drawn ones */
   const drawnOf = new Map(textModel.items.map((t, i) => [t, model.items[i]]));
-  const sectionGroups = (m,rows) => {
-    const open = rows.map(r => openOf.get(r) || r);
-    const groups = textModel.group==='status' ? registerStatusGroups(textModel,open) : textModel.group==='owner' ? registerOwnerGroups(textModel,open) : registerOutcomeGroups(textModel,open);
-    return groups.map(g => ({...g, items:g.items.map(t => drawnOf.get(t) || t)}));
-  };
+  const sectionGroups = (m,rows) => (m.group==='status' ? registerStatusGroups : m.group==='owner' ? registerOwnerGroups : registerOutcomeGroups)(textModel,rows.map(r=>openOf.get(r)||r)).map(g=>({...g,items:g.items.map(t=>drawnOf.get(t)||t)}));
   const allIndices = model.horizons.map((_,i)=>i);
   const boardIndices = style === 'board' && ctx.boardWindow?.indices ? ctx.boardWindow.indices : allIndices;
   if(phone){
@@ -476,8 +475,8 @@ function layoutOnce(model, ctx = {}){
       let label=text(model.horizons[h],cw-28,24,{family:type.display,weight:type.displayWeight});
       if(label.lines.length>3)label=text(model.horizons[h],cw-28,meta,{weight:500});
       const undated=brk>0&&h>=dCount;
-      const hint=undated?text('No date',cw-28,meta):ctx.edit?horizonHint(model.horizons[h],cw-28):null;
-      const height=label.lines.length*label.step+24+(hint?hint.lines.length*hint.step+8:0);
+      const nd=undated?text('No date',cw-28,meta):null, {room,hint}=nd?{room:nd,hint:nd}:ctx.edit?hintPair(model.horizons[h],cw-28):{};
+      const height=label.lines.length*label.step+24+(room?room.lines.length*room.step+8:0);
       sections.push({name:model.horizons[h],x:colX(h)+12,y,w:cw-24,h:height,label,hint,horizon:h,...(undated?{role:'muted'}:{})});
       headerH=Math.max(headerH,height);
     });y+=headerH;
