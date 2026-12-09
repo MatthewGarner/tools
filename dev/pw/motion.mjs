@@ -302,7 +302,7 @@ if(scope.wants("roadmap")){
 }
 
 /* ---- roadmap Spotlight on a phone: a group's rule that turns live DRAWS itself (roadmap/zone-motion.js, Web Animations on the real
-   line, over a dashed underlay), only once it is in view, and leaves the DOM exactly the painted SVG afterwards. Nothing else moves.
+   line, over a dashed underlay), only when it is on screen at that moment, and leaves the DOM exactly the painted SVG afterwards. Nothing else moves.
    The first doc gives every item a lane so the rows' facts are alike in every world; the second is tall, so a rule can sit below the fold. ---- */
 const spotlightDoc = body => '/roadmap/#' + Buffer.from('style: focus\nNOW\nCore: Foundation\nCore: Reminders engine [bet: reminders]\nNEXT\n' + body, 'utf8').toString('base64');
 const spotlightHash = spotlightDoc('Core: Nice UI [if reminders]\nCore: Fallback plan [unless reminders]');
@@ -334,8 +334,8 @@ if(scope.wants("roadmap")){
   const won = await spotlightState(page);
   check('spotlight what-if: nothing moves (rows, scroll, height)', JSON.stringify([won.rows, won.scrollY, won.height]) === JSON.stringify([before.rows, before.scrollY, before.height]));
   check('spotlight what-if: the if rule is live, the unless rule dropped', won.rules.join() === 'reminders|if=live,reminders|unless=dropped');
-  await page.locator(labels).first().click();      // won -> lost, then at once lost -> open: mid-draw flips leave nothing behind
-  await page.locator(labels).first().click();
+  await page.locator(labels).nth(1).click();       // won -> lost, then at once lost -> open: mid-draw flips leave nothing behind
+  await page.locator(labels).nth(1).click();
   await page.waitForTimeout(500);
   const open_ = await spotlightState(page);
   check('spotlight what-if: flips mid-draw leave the DOM clean, back at open, nothing moved',
@@ -350,7 +350,7 @@ if(scope.wants("roadmap")){
     await page.waitForFunction(() => document.querySelector('#preview svg [data-zone-rule]:not([data-zone-rule="open"])'), null, {timeout: 1000}).catch(() => {});
     await page.waitForTimeout(100);
     check('spotlight what-if: Enter on rect ' + index + ' returns focus to the same rect', await page.evaluate(`(${where})(document.activeElement)`) === was);
-    await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);   // back to open for the next
+    await page.keyboard.press('Enter'); if(index === 0) await page.keyboard.press('Enter'); await page.waitForTimeout(100);   // back to open for the next (a label clears on its second press, the bet's tag cycles)
   }
   await page.locator(labels).nth(1).click();
   await page.waitForTimeout(100);
@@ -362,18 +362,13 @@ if(scope.wants("roadmap")){
   const {page, errors} = await open(tallHash, {viewport: {width: 390, height: 844}});
   await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
   await page.locator(labels).first().scrollIntoViewIfNeeded();
-  await page.locator(labels).first().click();      // the if group goes live, in view
-  await page.waitForTimeout(500);
-  await page.locator(labels).first().click();      // lost: the unless rule goes live, a screen or more below
-  await page.waitForTimeout(500);
-  const below = await page.evaluate(() => { const r = document.querySelector('#preview svg [data-zone-rule="live"]'); return !!r && r.getBoundingClientRect().top > innerHeight; });
-  const paused = await page.evaluate(() => { const r = document.querySelector('#preview svg [data-zone-rule="live"]'); return !!r && r.getAnimations().length > 0 && r.getAnimations().every(a => a.playState === 'paused') && !!document.querySelector('#preview .zone-under'); });
-  check('spotlight what-if: a rule below the fold waits, paused, with its dashed underlay', below && paused);
+  await page.locator(labels).nth(1).dispatchEvent('click');      // the unless rule goes live, a screen or more below, and the page does not scroll to it
+  await page.waitForTimeout(300);
+  const offscreen = () => page.evaluate(() => { const r = document.querySelector('#preview svg [data-zone-rule="live"]'); return !!r && r.getBoundingClientRect().top > innerHeight && r.getAnimations().length === 0 && !document.querySelector('#preview .zone-under') && !r.hasAttribute('style') && !r.hasAttribute('stroke-dasharray'); });
+  check('spotlight what-if: a rule off screen when its bet is previewed is left as painted (no animation, no underlay, no style)', await offscreen());
   await page.evaluate(() => document.querySelector('#preview svg [data-zone-rule="live"]').scrollIntoView({block: 'center'}));
-  const played = await page.waitForFunction(() => document.querySelector('#preview svg [data-zone-rule="live"]').getAnimations().some(a => a.playState === 'running'), null, {polling: 'raf', timeout: 2000}).then(() => true).catch(() => false);
-  check('spotlight what-if: scrolled into view, it plays', played);
-  await page.waitForTimeout(500);
-  check('spotlight what-if: and ends clean', await settled(page));
+  await page.waitForTimeout(300);
+  check('spotlight what-if: scrolled to, it is solid and still does not animate', await settled(page) && await page.evaluate(() => { const r = document.querySelector('#preview svg [data-zone-rule="live"]'); return !r.hasAttribute('stroke-dasharray') && r.getAttribute('stroke-width') === '2'; }));
   check('spotlight what-if (tall): no console errors', errors.length === 0);
   await page.close();
 }

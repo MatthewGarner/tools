@@ -47,6 +47,10 @@ export function condCountLabel(activeN, condN){
    never previewable — a moot/cycle bet's own item is already dropped/
    unresolved-forever, so offering a world where it "pays off" is incoherent
    (review finding F2). Returns the lowercase bet name, or null. */
+/* a not-live zone rule: its left edge is the live 2px rule's */
+/* "the pricing bet"; a name ending in "bet" is not doubled */
+export const betPhrase = d => 'the ' + d + (/\bbet$/i.test(d) ? '' : ' bet');
+export const ZONE_DASH = {width:1.5, dash:'5 5', dx:-.25};
 export function previewableBet(bets, it){
   if(!it || !it.bet) return null;
   const nameLc = it.bet.name.toLowerCase();
@@ -188,7 +192,7 @@ export function registerOutcomeGroups(model, rows){
     const mine = it => isCond(it) && it.cond.name.toLowerCase() === nameLc;
     const ifItems = rows.filter(it => mine(it) && it.cond.when === 'if');
     const unlessItems = rows.filter(it => mine(it) && it.cond.when === 'unless');
-    if(ifItems.length) groups.push({kind: 'pays', label: 'Only if ' + bet.display + ' pays off', items: ifItems});
+    if(ifItems.length) groups.push({kind: 'pays', label: 'Only if ' + betPhrase(bet.display) + ' pays off', items: ifItems});
     if(unlessItems.length) groups.push({kind: 'not-pays', label: 'Only if it does not pay off', items: unlessItems});
   }
   const cycleItems = rows.filter(it => isCond(it) && cycleNames.has(it.cond.name.toLowerCase()));
@@ -299,13 +303,9 @@ export function betChain(model, it){
    Enter-cycling on the capsule, same trade the spec's coarse story takes
    everywhere else. single-quoted XML-legal attrs throughout. */
 export function whatifHitRect(nameLc, display, x, y, w, h, coarse){
-  /* wording avoids the literal substring "if <name>" (a colon, not a space,
-     separates "what-if" from the bet name) — the render-conditional suite
-     greps live SVG for exactly that substring to prove a rail row carries
-     NO cond capsule, and a hero's own what-if aria-label sitting right next
-     to it would otherwise false-positive that check. */
+  /* "what-if:" keeps a colon, never "if <name>": a suite greps live SVG for that substring to prove a rail row has no cond capsule */
   const a11y = coarse ? '' : " tabindex='0' role='button' aria-label='" +
-    esc('what-if: ' + display + ' pays off or does not pay off. Click to switch.') + "'";
+    esc('what-if: ' + betPhrase(display) + ' pays off or does not pay off. Click to switch.') + "'";
   return "<rect data-whatif='" + esc(nameLc) + "'" + a11y +
     " x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' fill='transparent'/>";
 }

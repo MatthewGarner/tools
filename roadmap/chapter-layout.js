@@ -2,7 +2,7 @@
    Coordinates use a 1440-unit composition; slides scale it to 1920×1080. */
 import {wrapText} from '../assets/svg.js';
 import {STATUS_LABEL, activeCount, condCount} from './parse.js';
-import {cardTag, splitColumnZones, registerOutcomeGroups, registerStatusGroups, registerOwnerGroups, betChain} from './cond-parts.js';
+import {cardTag, betPhrase, previewableBet, splitColumnZones, registerOutcomeGroups, registerStatusGroups, registerOwnerGroups, betChain} from './cond-parts.js';
 import {needsFacts} from './needs-parts.js';
 /* status and fixed-date facts read semibold; the rest stay regular */
 const factWeight = fact => fact.kind === 'status' || fact.kind === 'fixed' ? 600 : 400;
@@ -247,9 +247,8 @@ function layoutOnce(model, ctx = {}){
     for(const item of items){ const row=itemRow(item,w,options); row.x=x;row.y=bottom;rows.push(row);bottom += row.h + (phone ? 12 : sp(compactSlide ? 10 : 16)); }
     return bottom;
   }
-  /* Spotlight on a phone: work that hinges on an open bet sits under a label that names the bet. Membership is read from the
-     text's own world (ctx.textModel), so a what-if preview redraws the same items in the same places; the rows are the drawn
-     model's (same index: applyWorld keeps item order and length). */
+  /* Spotlight on a phone: work that hinges on an open bet sits under a label naming it. Membership comes from the text's own
+     world (ctx.textModel), so a preview redraws the same items in the same places; rows are the drawn model's (same index). */
   function phoneFocusList(h, top){
     const own = model.items.flatMap((it, i) => it.h === h ? [i] : []);
     const tm = ctx.textModel && ctx.textModel.items.length === model.items.length ? ctx.textModel : model;
@@ -264,14 +263,19 @@ function layoutOnce(model, ctx = {}){
         const members = side === 'if' ? zone.ifItems : zone.unlessItems;
         if(!members.length) continue;
         at += 16;
-        const label = text('Only if ' + zone.bet.display + (side === 'if' ? ' pays off' : ' does not pay off'), inner, meta, {weight:600});
+        const effective = model.bets?.[nameLc]?.effective, pressed = effective === (side === 'if' ? 'won' : 'lost');
+        /* the "What if?" cue shows where the label is a what-if target; its room is the same in every state */
+        const cued = ctx.edit && previewableBet(ctx.textBets || model.bets, {bet:{name:nameLc}});
+        const verb = side === 'if' ? 'pays off' : 'does not pay off', d = betPhrase(zone.bet.display);
+        const label = text('Only if ' + d + ' ' + verb, inner - (cued ? measure('Previewing', fontSpec(type.body, meta, 600)) + 12 : 0), meta, {weight:600});
         const key = nameLc + '|' + side;
-        sections.push({name:label.text, x:margin, y:at, w:inner, h:label.lines.length * label.step + 16, label, horizon:h, small:true, zone:{key, bet:nameLc, h}});
+        const cue = cued && {text:pressed ? 'Previewing' : 'What if?', pressed, aria:pressed ? `Previewing: ${d} ${verb}. Press to stop.` : `What if ${d} ${verb}? Press to preview.`};
+        sections.push({name:label.text, x:margin, y:at, w:inner, h:label.lines.length * label.step + 16, label, horizon:h, small:true, zone:{key, bet:nameLc, h, cue}});
         const labelTop = at;
         at += label.lines.length * label.step + 16;
         at = list(members.map(t => drawn.get(t)), margin, at, inner, {noCond:true});
-        const last = rows[rows.length - 1], effective = model.bets?.[nameLc]?.effective;
-        /* effective is unresolved | won | lost | moot. A bet that never runs (its own condition failed) has neither side happen. */
+        const last = rows[rows.length - 1];
+        /* effective: unresolved | won | lost | moot (never runs: neither side happens) */
         const state = effective === 'won' ? (side === 'if' ? 'live' : 'dropped') : effective === 'lost' ? (side === 'if' ? 'dropped' : 'live') : effective === 'moot' ? 'dropped' : 'open';
         zoneRules.push({x:margin - 14, y:labelTop, y2:last.y + last.h, key, h, state});
       }

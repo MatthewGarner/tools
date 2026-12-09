@@ -1,10 +1,11 @@
-/* Spotlight on a phone groups conditional work under "Only if <bet> pays off" labels.
+/* Spotlight on a phone groups conditional work under "Only if the <bet> bet pays off" labels.
    Pure: parse -> layoutChapter / renderChapter. A plan with no open bet is not touched. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse, applyWorld} from '../parse.js';
 import {layoutChapter} from '../chapter-layout.js';
 import {renderChapter, chapterColors} from '../chapter-svg.js';
+import {betPhrase} from '../cond-parts.js';
 
 const measure = (s, f) => (s ? s.length : 0) * ((/(\d+)px/.exec(String(f)) || [])[1] || 12) * 0.55;
 const colors = {
@@ -23,7 +24,7 @@ const condFacts = L => L.rows.flatMap(r => r.blocks.filter(b => b.kind === 'cond
 
 test('groups come after live rows, per zone: if side, then unless side, labelled with the bet', () => {
   const L = layoutChapter(parse(DOC), ctx());
-  assert.deepEqual(zoneSections(L).map(label), ['Only if reminders pays off', 'Only if reminders does not pay off']);
+  assert.deepEqual(zoneSections(L).map(label), ['Only if the reminders bet pays off', 'Only if the reminders bet does not pay off']);
   const next = L.rows.filter(r => r.item.h === 1).map(r => r.item.title);
   assert.deepEqual(next, ['Smart nudges', 'Manual digest']);
   const [a, b] = zoneSections(L);
@@ -73,13 +74,13 @@ test('other facts stay on a grouped row; a bet inside a group keeps its bet tag'
 
 test('a column with only an unless side draws one label', () => {
   const L = layoutChapter(parse('style: focus\nNOW\nCore: Root [bet: x]\nNEXT\nCore: Plan B [unless x]'), ctx());
-  assert.deepEqual(zoneSections(L).map(label), ['Only if x does not pay off']);
+  assert.deepEqual(zoneSections(L).map(label), ['Only if the x bet does not pay off']);
 });
 
 test('a bet that depends on another bet stays in that bet\'s group, and its own riders get their own group', () => {
   const m = parse('style: focus\nNOW\nCore: Root [bet: pricing]\nNEXT\nCore: Voices [bet: voices] [if pricing]\nCore: Extra [if voices]\nCore: Other [if pricing]');
   const L = zoneSections(layoutChapter(m, ctx()));
-  assert.deepEqual(L.map(label), ['Only if pricing pays off', 'Only if voices pays off']);
+  assert.deepEqual(L.map(label), ['Only if the pricing bet pays off', 'Only if the voices bet pays off']);
   const rows = layoutChapter(m, ctx()).rows.filter(r => r.item.h === 1).map(r => r.item.title);
   assert.deepEqual(rows, ['Voices', 'Other', 'Extra']);
 });
@@ -117,8 +118,8 @@ test('open plan: rule states, one rule per group, clear of the text', () => {
   assert.deepEqual(rules.map(r => [r['data-zone'], r['data-zone-rule'], r['data-zone-h']]),
     [['reminders|if', 'open', '1'], ['reminders|unless', 'open', '1']]);
   for(const r of rules){
-    assert.equal(r.stroke, C.accent); assert.equal(r['stroke-width'], '1'); assert.equal(r['stroke-dasharray'], '5 5');
-    assert.equal(r.x1, '6.5'); assert.equal(r.x1, r.x2);
+    assert.equal(r.stroke, C.accent); assert.equal(r['stroke-width'], '1.5'); assert.equal(r['stroke-dasharray'], '5 5');
+    assert.equal(r.x1, '5.75'); assert.equal(r.x1, r.x2);
   }
 });
 
@@ -187,7 +188,8 @@ test('live and dropped rule strokes', () => {
   const won = ruleTags(renderChapter(applyWorld(m, {reminders: 'won'}), c));
   assert.equal(won[0]['stroke-width'], '2'); assert.equal(won[0]['stroke-dasharray'], undefined); assert.equal(won[0].stroke, C.accent);
   assert.equal(won[0].x1, '6');
-  assert.equal(won[1].stroke, C.border); assert.equal(won[1]['stroke-width'], '1'); assert.equal(won[1]['stroke-dasharray'], '5 5');
+  assert.equal(won[1].stroke, C.border); assert.equal(won[1]['stroke-width'], '1.5'); assert.equal(+won[0].x1 - 1, +won[1].x1 - .75, 'dashed and live share a left edge');
+  assert.equal(won[1].x1, '5.75'); assert.equal(won[1]['stroke-dasharray'], '5 5');
 });
 
 test('the what-if hit rect is a 44px target on the group label for every pointer, clear of every row', () => {
@@ -200,7 +202,7 @@ test('the what-if hit rect is a 44px target on the group label for every pointer
     found.forEach((r, i) => {
       const z = zoneSections(L)[i], textH = z.label.lines.length * z.label.step;
       assert.equal(r['data-whatif'], 'reminders'); assert.equal(r.role, 'button'); assert.equal(r.tabindex, '0');
-      assert.match(r['aria-label'], /what-if: reminders pays off or does not pay off/);
+      assert.match(r['aria-label'], /^What if the reminders bet (pays off|does not pay off)\? Press to preview\.$/);
       assert.equal(+r.x, z.x - 6); assert.equal(+r.width, z.w + 12);
       assert.ok(+r.height >= 44);
       assert.ok(Math.abs(+r.y + +r.height / 2 - (z.y + textH / 2)) < .01, 'centred on the text');
@@ -212,4 +214,65 @@ test('the what-if hit rect is a 44px target on the group label for every pointer
   assert.equal(rects(renderChapter(m, ctx({edit: false}))).length, 0);
   const resolved = parse(DOC.replace('[bet: reminders]', '[bet: reminders won]'));
   assert.equal(rects(renderChapter(resolved, ctx({textBets: resolved.bets}))).length, 0);
+});
+
+/* the "What if?" cue on each group label */
+const cueTexts = svg => [...svg.matchAll(/<text [^>]*text-anchor="end"[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
+const zoneRects = svg => [...svg.matchAll(/<rect [^>]*data-zone="[^"]*"[^>]*\/>/g)].map(x => attrsOf(x[0]));
+const worldSvg = (doc, world, extra = {}) => { const m = parse(doc), c = ctx({textModel: m, textBets: m.bets, ...extra}); return {m, c, svg: renderChapter(world ? applyWorld(m, world) : m, c), L: layoutChapter(world ? applyWorld(m, world) : m, c)}; };
+
+test('the cue reads What if? on both labels, and Previewing on the side that is the plan', () => {
+  assert.deepEqual(cueTexts(worldSvg(DOC, null).svg), ['What if?', 'What if?']);
+  assert.deepEqual(cueTexts(worldSvg(DOC, {reminders: 'won'}).svg), ['Previewing', 'What if?']);
+  assert.deepEqual(cueTexts(worldSvg(DOC, {reminders: 'lost'}).svg), ['What if?', 'Previewing']);
+  const {svg, c, m} = worldSvg(DOC, null), C = chapterColors(m, c);
+  assert.match(svg, new RegExp('<text [^>]*font-size="' + layoutChapter(m, c).sections.find(s => s.zone).label.size + '"[^>]*font-weight="600"[^>]*fill="' + C.accent + '"[^>]*>What if\\?'));
+});
+
+test('a bet that never runs (moot) shows What if? on both sides; no cue when not editable or with no open bet', () => {
+  const doc = 'style: focus\nNOW\nRoot [bet: pricing]\nNEXT\nVoices [bet: voices] [if pricing]\nExtra [if voices]\nOther [unless voices]';
+  const lost = worldSvg(doc, {pricing: 'lost'}).svg;
+  assert.ok(!cueTexts(lost).includes('Previewing'));
+  assert.deepEqual(cueTexts(worldSvg(DOC, null, {edit: false}).svg), []);
+  assert.deepEqual(cueTexts(renderChapter(parse('style: focus\nNOW\nCore: Root [bet: x won]\nNEXT\nCore: A [if x]'), ctx())), []);
+});
+
+test('the label wraps within the width less the cue room, the same in every state; with no cue it wraps within the full width', () => {
+  const long = 'style: focus\nNOW\nRoot [bet: a-rather-long-bet-name-for-wrapping]\nNEXT\nA [if a-rather-long-bet-name-for-wrapping]\nB [unless a-rather-long-bet-name-for-wrapping]';
+  const m = parse(long), inner = layoutChapter(m, ctx()).width - 2 * layoutChapter(m, ctx()).margin;
+  const lines = (world, extra) => zoneSections(layoutChapter(world ? applyWorld(m, world) : m, ctx({textModel: m, textBets: m.bets, ...extra}))).map(s => s.label.lines);
+  const L = layoutChapter(m, ctx({textModel: m, textBets: m.bets})), sz = zoneSections(L)[0].label.size;
+  const room = inner - (measure('Previewing', `600 ${sz}px "x"`) + 12);
+  for(const ls of lines(null)) for(const line of ls) assert.ok(measure(line, `600 ${sz}px "x"`) <= room + .01, line);
+  assert.deepEqual(lines(null), lines({a: 'won'})); assert.deepEqual(lines(null), lines({a: 'lost'}));
+  assert.ok(lines(null, {edit: false}).flat().length < lines(null).flat().length, 'without a cue the label has more room');
+  for(const ls of lines(null, {edit: false})) for(const line of ls) assert.ok(measure(line, `600 ${sz}px "x"`) <= inner + .01);
+});
+
+test('the hit rect says whether its side is being previewed', () => {
+  const states = [[null, ['false', 'false']], [{reminders: 'won'}, ['true', 'false']], [{reminders: 'lost'}, ['false', 'true']]];
+  for(const [world, pressed] of states){
+    const r = zoneRects(worldSvg(DOC, world).svg);
+    assert.deepEqual(r.map(x => x['aria-pressed']), pressed);
+  }
+  assert.deepEqual(zoneRects(worldSvg(DOC, null).svg).map(x => x['aria-label']),
+    ['What if the reminders bet pays off? Press to preview.', 'What if the reminders bet does not pay off? Press to preview.']);
+  assert.deepEqual(zoneRects(worldSvg(DOC, {reminders: 'won'}).svg).map(x => x['aria-label']),
+    ['Previewing: the reminders bet pays off. Press to stop.', 'What if the reminders bet does not pay off? Press to preview.']);
+  assert.deepEqual(zoneRects(worldSvg(DOC, {reminders: 'lost'}).svg).map(x => x['aria-label']),
+    ['What if the reminders bet pays off? Press to preview.', 'Previewing: the reminders bet does not pay off. Press to stop.']);
+});
+
+test('betPhrase wraps a bet name, without doubling a trailing "bet"', () => {
+  assert.equal(betPhrase('reminders'), 'the reminders bet');
+  assert.equal(betPhrase('pricing bet'), 'the pricing bet');
+  assert.equal(betPhrase('Pricing BET'), 'the Pricing BET');
+  assert.equal(betPhrase('alphabet'), 'the alphabet bet');
+});
+
+test('the Register group label names the bet, and the second label is unchanged', () => {
+  const m = parse(DOC.replace('style: focus', 'style: register\ngroup: outcome'));
+  const svg = renderChapter(m, ctx({width: 1200}));
+  assert.ok(svg.includes('Only if the reminders bet pays off'));
+  assert.ok(svg.includes('Only if it does not pay off'));
 });

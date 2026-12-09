@@ -90,6 +90,14 @@ try{
     await settledTap(label);
     await page.waitForFunction(()=>document.querySelector('#preview svg [data-zone-rule="live"]'));
     assert.ok(!(await page.locator('#whatifchip').isHidden()),'tapping the label previews the world');
+    const rules=()=>page.evaluate(()=>[...document.querySelectorAll('#preview svg [data-zone-rule]')].map(r=>r.dataset.zone+'='+r.dataset.zoneRule).join());
+    assert.equal(await rules(),'reminders|if=live,reminders|unless=dropped','the if label shows the pays-off world first');
+    await settledTap(page.locator('#preview svg rect[data-whatif][data-zone]').nth(1));
+    await page.waitForFunction(()=>document.querySelector('#preview svg [data-zone="reminders|unless"][data-zone-rule="live"]'));
+    assert.equal(await rules(),'reminders|if=dropped,reminders|unless=live','the unless label shows the does-not-pay-off world first');
+    await settledTap(page.locator('#preview svg rect[data-whatif][data-zone]').nth(1));
+    await page.waitForFunction(()=>[...document.querySelectorAll('#preview svg [data-zone-rule]')].every(r=>r.dataset.zoneRule==='open'));
+    assert.equal(await rules(),'reminders|if=open,reminders|unless=open','tapping it again returns to open');
     await settledTap(page.locator('[data-item-title="Nice UI"]'),{x:12,y:12});
     await page.getByRole('menuitem',{name:'Edit note…',exact:true}).waitFor();
     await page.keyboard.press('Escape');

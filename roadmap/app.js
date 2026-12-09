@@ -33,7 +33,7 @@ import {parseFixedDate, keyOk, ownerOk} from './parse.js';
 const validateKey = v => !v.trim() || keyOk(v.trim());
 const validateOwner = v => !v.trim() || (ownerOk(v.trim()) && !/[[\]]/.test(v));
 import {createPostDragClickGuard, moveCommit} from './interactions.js';
-import {previewableBet} from './cond-parts.js';
+import {previewableBet, betPhrase} from './cond-parts.js';
 import {roadmapConditionalityHealth} from './handoff-paths.js';
 import {roadmapToMarkdown} from './markdown.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
@@ -185,13 +185,8 @@ function whatIfNames(){ return Object.keys(whatIf); }
    onChange already uses) since the SOURCE TEXT hasn't changed — doRefresh's
    own `svg !== lastSvg` memo would otherwise see the identical text and skip
    the render entirely. */
-/* Keyboard focus survives a cycle (review F3): paint()'s innerHTML swap drops
-   focus to <body> on every repaint, so without this a keyboard user gets ONE
-   Enter/Space cycle per Tab journey. Recorded here (BEFORE the swap, while
-   document.activeElement is still the rect that triggered this call) and
-   consumed once, right after doRefresh's paint(), by restoreWhatIfFocus()
-   below — never for a menu-row click, where the old focus is a menu item,
-   not the rect, so the check below is false and nothing is forced. */
+/* Keyboard focus survives a cycle: the repaint drops focus to <body>, so the focused rect is recorded here (before the swap) and
+   restoreWhatIfFocus() consumes it after the paint. Never for a menu-row click. */
 let pendingWhatIfFocus = null, pendingWhatIfPoint = null;
 function setWhatIf(nameLc, value, fromKeyboard = false){
   const ae = document.activeElement;
@@ -206,10 +201,10 @@ function setWhatIf(nameLc, value, fromKeyboard = false){
   fadeNext = true;
   lastSvg = ''; paint.reset(); refresh();
 }
-/* cycles a bet's preview: unresolved -> won -> lost -> unresolved (the capsule click/tap gesture). */
-function cycleWhatIf(nameLc, fromKeyboard = false){
-  const cur = whatIf[nameLc];
-  setWhatIf(nameLc, cur === 'won' ? 'lost' : cur === 'lost' ? null : 'won', fromKeyboard);
+/* cycles a bet's preview: open -> won -> lost -> open; a group label (zone '<bet>|if' or '|unless') toggles the world it names */
+function cycleWhatIf(nameLc, fromKeyboard = false, zone = ''){
+  const cur = whatIf[nameLc], want = zone && (zone.endsWith('|if') ? 'won' : 'lost');
+  setWhatIf(nameLc, want ? (cur === want ? null : want) : cur === 'won' ? 'lost' : cur === 'lost' ? null : 'won', fromKeyboard);
 }
 /* Consumed once per doRefresh, right after the preview repaints: re-focuses
    the what-if rect of the SAME bet nearest where the focused one was — or, if
@@ -250,7 +245,7 @@ function syncWhatIfChip(m){
   names.forEach((k, i) => {
     if(i) chip.appendChild(document.createTextNode(' · '));
     const strong = document.createElement('strong');
-    strong.textContent = m.bets[k].display + ' ' + (whatIf[k] === 'won' ? 'pays off' : 'does not pay off');
+    strong.textContent = betPhrase(m.bets[k].display) + ' ' + (whatIf[k] === 'won' ? 'pays off' : 'does not pay off');
     chip.appendChild(strong);
   });
   chip.appendChild(document.createTextNode('. Exports show all paths. '));
@@ -1509,12 +1504,12 @@ $('preview').addEventListener('keydown', e => {
    style.css, coarse taps land on the card instead). */
 $('preview').addEventListener('click', e => {
   const wi = e.target.closest && e.target.closest('[data-whatif]');
-  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif); }
+  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, false, wi.dataset.zone); }
 }, false);
 $('preview').addEventListener('keydown', e => {
   if(e.key !== 'Enter' && e.key !== ' ') return;
   const wi = e.target.closest && e.target.closest('[data-whatif]');
-  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, true); }
+  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, true, wi.dataset.zone); }
 });
 
 /* ---------- theme change → re-render ---------- */
