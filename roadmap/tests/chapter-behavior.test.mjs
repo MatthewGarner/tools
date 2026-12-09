@@ -4,9 +4,11 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {renderChapter,renderChapterPages} from '../chapter-svg.js';
+import {renderChapter,renderChapterPages,chapterColors} from '../chapter-svg.js';
 import {layoutChapter} from '../chapter-layout.js';
 import {registerOutcomeGroups,betChain} from '../cond-parts.js';
+import {PALETTES} from '../../assets/series.js';
+import {chapterContrast} from '../../assets/chapter-colors.js';
 const styles=['board','grid','focus','register'];
 const ctx={today:'2026-09-04'};
 const visible=s=>s.replace(/<desc>[\s\S]*?<\/desc>|<title>[\s\S]*?<\/title>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -205,4 +207,24 @@ test('a crowded Register balances its final pages without reordering work',()=>{
   assert.ok(set.complete);
   assert.deepEqual(set.plan.pages.flatMap(p=>p.sourceItemIndices),m.items.map((_,i)=>i));
   assert.ok(set.plan.pages.every(p=>p.model.items.length>=3),'avoid a lone final initiative when preceding pages can share space');
+});
+
+test('a row the previewed world drops recedes: title and fixed date go muted, the status keeps its colour',()=>{
+  const src='NOW\nRoot [bet: root lost]\nHero\nNEXT\nGate [if root] [doing] [fixed: 2026-10-01]';
+  const fills=svg=>{const g=/<g[^>]*data-world-state="dropped"[^>]*>([\s\S]*?)<\/g>/.exec(svg);assert.ok(g,'a dropped row is drawn');
+    return [...g[1].matchAll(/<text[^>]*>/g)].map(x=>({fill:/fill="([^"]*)"/.exec(x[0])[1],struck:/line-through/.test(x[0])}));};
+  const check=(style,muted)=>{
+    const m=parse('style: '+style+'\n'+src),C=chapterColors(m,ctx),f=fills(renderChapter(m,{...ctx,width:1440}));
+    assert.equal(f.find(x=>x.struck).fill,muted(C),style+' title');
+    assert.ok(f.some(x=>x.fill===C.status.doing||x.fill===C.railStatus.doing),style+' status keeps its colour');
+    assert.ok(f.filter(x=>!x.struck&&x.fill===muted(C)).length>=1,style+' fixed date muted');
+  };
+  check('board',C=>C.muted);
+  check('focus',C=>C.railMuted);
+  for(const palette of Object.keys(PALETTES))for(const dark of [false,true]){const C=chapterColors({palette},{dark});
+    assert.ok(chapterContrast(C.railMuted,C.rail)>=4.5,palette+(dark?' dark':' light')+': a dropped title on the rail reads at 4.5:1');
+    assert.notEqual(C.railMuted,C.railInk,palette+': it is not the rail ink');}
+  const cmp=renderChapterPages(parse('style: board\n'+source),{...ctx,diff:{any:true,since:'Baseline',dropped:['Removed path'],badge:()=>null}}).pages.join('');
+  const m=parse('style: board\n'+source),C=chapterColors(m,ctx);
+  assert.match(cmp,new RegExp('<text[^>]*fill="'+C.ink+'"[^>]*line-through|<text[^>]*line-through[^>]*fill="'+C.ink+'"'),'a comparison-dropped title keeps ink');
 });

@@ -81,7 +81,7 @@ export function renderChapter(model,ctx={}){
     else s.push(rect(row.x,row.y,row.w,row.h,'transparent',{'data-hit':edit?'':null}));
     for(const b of row.blocks){
       const ink=row.rail?C.railInk:C.ink;
-      const colour=b.kind==='status'?(row.rail?C.railStatus:C.status)[b.status]||ink:b.kind==='title'||b.kind==='fixed'?(row.rail?C.railInk:ink):b.kind==='needs'&&b.status?(row.rail?C.railStatus:C.status)[b.status]||C.muted:row.rail?C.railInk:C.muted;
+      const colour=b.kind==='status'?(row.rail?C.railStatus:C.status)[b.status]||ink:b.kind==='title'||b.kind==='fixed'?(item.worldState==='dropped'?(row.rail?C.railMuted:C.muted):ink):b.kind==='needs'&&b.status?(row.rail?C.railStatus:C.status)[b.status]||C.muted:row.rail?C.railInk:C.muted;
       const kinds=['title','note','status','lane'];
       const label=b.kind==='title'?'Rename: ':b.kind==='note'?'Edit note: ':b.kind==='lane'?'Edit lane: ':'Change status: ';
       const extra=edit&&!ctx.coarse&&kinds.includes(b.kind)?editAttrs(b.kind,item,label+item.title):{};

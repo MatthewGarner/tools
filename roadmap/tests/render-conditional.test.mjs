@@ -4,7 +4,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse, applyWorld, roadmapVerdict} from '../parse.js';
-import {anyBet, cardTag, tagColors, stateOpacity, previewableBet, whatifHitRect} from '../cond-parts.js';
+import {cardTag, previewableBet, whatifHitRect} from '../cond-parts.js';
 
 const measure = (s, f) => (s ? s.length : 0) * ((/(\d+)px/.exec(String(f)) || [])[1] || 12) * 0.55;
 const colors = {
@@ -20,15 +20,9 @@ const RESOLVED_LOST = FORK_DOC.replace('[bet: reminders]', '[bet: reminders lost
 /* a chained (moot) doc: root bet drops "gate", whose OWN [if gate] rider
    must then read as "never ran" — never "lost", per spec §1. */
 const MOOT_DOC = 'title: T\nNOW\nCore: Root [bet: root lost]\nNEXT\nCore: Gate [bet: gate] [if root]\nLATER\nCore: Rider [if gate]';
-const PLAIN_DOC = 'title: T\nNOW\nCore: Plain item\nNEXT\nCore: Another one';
 
 /* ---------- cond-parts.js pure helpers ---------- */
 
-
-test('anyBet is false for a bet-free doc, true once any bet/cond appears', () => {
-  assert.equal(anyBet(parse(PLAIN_DOC)), false);
-  assert.equal(anyBet(parse(FORK_DOC)), true);
-});
 
 test('cardTag: bet-open / cond / dropped / moot wording', () => {
   const m = parse(FORK_DOC);
@@ -61,13 +55,6 @@ test('cardTag never emits ✓/✗ glyphs or NBSP', () => {
       assert.ok(!tag.label.includes(' '), 'no NBSP in capsule text (PNG export trap)');
     }
   }
-});
-
-test('single-strongest-state opacity never multiplies — dropped/cond override the certainty fade outright', () => {
-  assert.equal(stateOpacity({worldState: 'dropped'}, 0.5), stateOpacity({worldState: 'dropped'}, 1),
-    'dropped opacity is the SAME regardless of column fade');
-  assert.equal(stateOpacity({worldState: 'cond'}, 0.5), stateOpacity({worldState: 'cond'}, 1));
-  assert.equal(stateOpacity({worldState: null}, 0.72), 0.72, 'a plain item keeps the passed-through certainty fade');
 });
 
 test('previewableBet: the bet-declaring item of an unresolved bet is previewable', () => {

@@ -6,6 +6,7 @@
 import {chromium} from 'playwright';
 import {trackErrors, tally} from './_harness.mjs';
 import {scopeFor} from './_scope.mjs';
+import {whatIfFloatChecks} from './whatif-float.mjs';
 const scope = scopeFor('motion.mjs');
 
 const BASE = process.env.BASE || 'http://localhost:8087';
@@ -301,6 +302,17 @@ if(scope.wants("roadmap")){
   await page.close();
 }
 
+/* ---- roadmap what-if line: floats at the bottom of the viewport (nothing moves), enters once with motion, never with reduced motion ---- */
+if(scope.wants("roadmap")){
+  for(const [style, viewport, mobile] of [['focus', {width: 390, height: 844}, true], ['board', {width: 1280, height: 900}, false]])
+    for(const reduced of [false, true]){
+      const page = await browser.newPage({viewport, isMobile: mobile, hasTouch: mobile, reducedMotion: reduced ? 'reduce' : 'no-preference'});
+      const errors = trackErrors(page);
+      for(const [name, ok] of await whatIfFloatChecks(page, BASE, {style, reduced, label: 'what-if line, ' + style + ' ' + viewport.width + 'px' + (reduced ? ' reduced motion' : '')})) check(name, ok);
+      check('what-if line: no console errors', errors.length === 0);
+      await page.close();
+    }
+}
 /* ---- roadmap Spotlight on a phone: a group's rule that turns live DRAWS itself (roadmap/zone-motion.js, Web Animations on the real
    line, over a dashed underlay), only when it is on screen at that moment, and leaves the DOM exactly the painted SVG afterwards. Nothing else moves.
    The first doc gives every item a lane so the rows' facts are alike in every world; the second is tall, so a rule can sit below the fold. ---- */
