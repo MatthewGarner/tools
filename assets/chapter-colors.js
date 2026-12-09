@@ -11,8 +11,8 @@ function readable(col,bg){
   for(let t=.05;t<=1;t+=.05){const adjusted=mix(col,to,t);if(chapterContrast(adjusted,bg)>=4.5)return adjusted;}
   return to;
 }
-/* Light theme only: small text also sits on the card band and the column tint, which are darker than the page.
-   Raise an ink just far enough that it reaches 4.6:1 on every surface it can sit on (dark already passes). */
+/* Small text also sits on the card band and the column tint. Raise an ink just far enough that it reaches 4.6:1
+   on every surface it can sit on. Every light ink uses it; in dark only `lit` does (accent text on a card). */
 function readableOn(col,surfaces,min=4.6){
   const worst=c=>Math.min(...surfaces.map(b=>chapterContrast(c,b)));
   if(worst(col)>=min)return col;
@@ -27,9 +27,9 @@ export function chapterColors(model,ctx={}){
   const rail=accent,railInk=chapterContrast('#ffffff',rail)>=4.5?'#ffffff':'#111111';
   const status=dark?{doing:'#93A8FF',risk:'#D2AE5B',blocked:'#EE9B94',done:'#80BD94'}:{doing:'#1A44C2',risk:'#8E6200',blocked:'#B3403A',done:'#1C753C'};
   const tint=mix(bg,accent,dark?.14:.055),band=mix(bg,accent,dark?.18:.075);
-  const ink2=(col)=>dark?readable(col,bg):readableOn(readable(col,bg),[bg,tint,band]);
-  /* railMuted: a dropped row's title on the rail, receded but still 4.5:1 on it */
-  return {bg,ink,muted:ink2(dark?'#B8BDB8':'#686B65'),accent:ink2(accent),rail,spine:rail,railInk,railMuted:readable(mix(rail,railInk,.72),rail),
+  const on=col=>readableOn(readable(col,bg),[bg,tint,band]),ink2=col=>dark?readable(col,bg):on(col);
+  /* railMuted: a dropped row's title on the rail, receded but still 4.5:1 on it. */
+  return {bg,ink,muted:ink2(dark?'#B8BDB8':'#686B65'),accent:ink2(accent),lit:on(accent),rail,spine:rail,railInk,railMuted:readable(mix(rail,railInk,.72),rail),
     border:mix(bg,ink,.2),tint,band,
     status:Object.fromEntries(Object.entries(status).map(([k,v])=>[k,ink2(v)])),
     railStatus:Object.fromEntries(Object.entries(status).map(([k,v])=>[k,readable(v,rail)]))};
