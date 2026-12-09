@@ -8,6 +8,7 @@ import {evidenceDirectory} from './session.mjs';
 import {join} from 'node:path';
 import {encodeHash} from '../../assets/series.js';
 import {waitChapterSource} from './chapter-state.mjs';
+import {watchTrouble,troubleReport} from './_harness.mjs';
 const base=process.env.BASE || 'http://localhost:8087';
 // CI runs on Linux; evidence must use the host's writable temporary directory.
 const out=process.env.CHAPTER_OUTPUT || evidenceDirectory('chapter');
@@ -15,6 +16,7 @@ mkdirSync(out,{recursive:true});
 const browser=await chromium.launch();
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const page=await context.newPage();
+watchTrouble(page);
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
@@ -119,7 +121,12 @@ try{
   // a distinct query forces a real document load, as the export fixtures do (CodeMirror virtualizes a large previous source)
   await page.setViewportSize({width,height});
   await page.goto(base+'/roadmap/?needs-test='+key+'#'+await encodeHash({t:source,e:0}));
-  await page.waitForFunction(style=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')===style && document.querySelector('#preview svg').textContent.includes('Sync engine rewrite'),style);
+  try{await page.waitForFunction(style=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')===style && document.querySelector('#preview svg').textContent.includes('Sync engine rewrite'),style);}
+  catch(error){
+   // name which of the three conditions was false: a font that did not load leaves #fontstatus up for good
+   const seen=await page.evaluate(style=>({fontStatusHidden:document.querySelector('#fontstatus').hidden,fontMessage:document.querySelector('#fontmessage').textContent,layout:document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')??null,hasSyncEngineText:!!document.querySelector('#preview svg')?.textContent.includes('Sync engine rewrite'),wanted:style}),style);
+   throw new Error(key+' did not settle: '+JSON.stringify(seen)+'\n  '+await troubleReport(page),{cause:error});
+  }
   if(width<500)await page.waitForFunction(()=>document.querySelector('#preview svg')?.getAttribute('data-min-readable-scale')==='1');
   const got=await overlaps();
   assert.deepEqual(got.found,[],key+' card text overlaps');
