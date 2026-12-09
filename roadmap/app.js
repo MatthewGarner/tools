@@ -187,7 +187,7 @@ function whatIfNames(){ return Object.keys(whatIf); }
    the render entirely. */
 /* Keyboard focus survives a cycle: the repaint drops focus to <body>, so the focused rect is recorded here (before the swap) and
    restoreWhatIfFocus() consumes it after the paint. Never for a menu-row click. */
-let pendingWhatIfFocus = null, pendingWhatIfPoint = null;
+let pendingWhatIfFocus = null, pendingWhatIfPoint = null, pendingCover = null;
 function setWhatIf(nameLc, value, fromKeyboard = false){
   const ae = document.activeElement;
   /* Focus comes back only after a keyboard cycle (a click or tap leaves no ring on the picture). Several rects can name one bet
@@ -202,7 +202,10 @@ function setWhatIf(nameLc, value, fromKeyboard = false){
   lastSvg = ''; paint.reset(); refresh();
 }
 /* cycles a bet's preview: open -> won -> lost -> open; a group label (zone '<bet>|if' or '|unless') toggles the world it names */
-function cycleWhatIf(nameLc, fromKeyboard = false, zone = ''){
+function cycleWhatIf(nameLc, fromKeyboard = false, zone = '', el = null){
+  const svg = el && el.closest('svg');
+  if(svg){ const box = svg.getBoundingClientRect(), r = el.getBoundingClientRect();
+    pendingCover = {name: nameLc, zone, x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top}; }
   const cur = whatIf[nameLc], want = zone && (zone.endsWith('|if') ? 'won' : 'lost');
   setWhatIf(nameLc, want ? (cur === want ? null : want) : cur === 'won' ? 'lost' : cur === 'lost' ? null : 'won', fromKeyboard);
 }
@@ -221,6 +224,21 @@ function restoreWhatIfFocus(pv){
   const chip = $('whatifchip');
   if(chip && !chip.hidden){ const btn = chip.querySelector('button'); if(btn) btn.focus(); }
 }
+/* The floating line must never cover what was just pressed: once it is up, scroll the page just far enough to clear the target. */
+function clearChipFromTarget(pv){
+  const cover = pendingCover; pendingCover = null;
+  const chip = $('whatifchip');
+  if(!cover || !chip || chip.hidden) return;
+  const svg = pv.querySelector('svg'); if(!svg) return;
+  const box = svg.getBoundingClientRect();
+  const rects = [...pv.querySelectorAll("[data-whatif='" + cover.name.replace(/[^a-z0-9-]/g, '') + "']")].filter(r => !cover.zone || r.dataset.zone === cover.zone);
+  const d = r => { const b = r.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - box.left - cover.x, b.top + b.height / 2 - box.top - cover.y); };
+  const t = rects.reduce((best, r) => !best || d(r) < d(best) ? r : best, null);
+  if(!t) return;
+  const a = t.getBoundingClientRect(), c = chip.getBoundingClientRect();
+  if(a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top)
+    window.scrollBy({top: a.bottom - c.top + 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
 function resetWhatIf(){
   if(!whatIfNames().length) return;
   whatIf = {};
@@ -229,9 +247,9 @@ function resetWhatIf(){
 }
 /* A world flip changes condition labels and strike-through. It cross-fades like a view switch (doRefresh's 'fade'), the
    same way every time, rather than tweening each changed card's opacity. */
-/* the chip: a roadmap-only element OUTSIDE #preview (the paint innerHTML-swap
-   wipes anything inside it) — sibling of the verdict block in index.html.
-   role="status" (in the markup) so a world flip is announced; hidden when no
+/* the chip: a roadmap-only element OUTSIDE #preview (the paint innerHTML-swap wipes anything inside it), in a zero-height
+   sticky wrapper right after #preview. It floats at the bottom of the viewport, so starting a preview moves nothing and the
+   line is seen where the person is looking. role="status" (in the markup) so a world flip is announced; hidden when no
    bet is being previewed. */
 function syncWhatIfChip(m){
   const chip = $('whatifchip');
@@ -243,12 +261,15 @@ function syncWhatIfChip(m){
   lead.textContent = 'previewing: ';
   chip.appendChild(lead);
   names.forEach((k, i) => {
-    if(i) chip.appendChild(document.createTextNode(' · '));
+    if(i) lead.appendChild(document.createTextNode(' · '));
     const strong = document.createElement('strong');
     strong.textContent = betPhrase(m.bets[k].display) + ' ' + (whatIf[k] === 'won' ? 'pays off' : 'does not pay off');
-    chip.appendChild(strong);
+    lead.appendChild(strong);
   });
-  chip.appendChild(document.createTextNode('. Exports show all paths. '));
+  lead.appendChild(document.createTextNode('.'));
+  const exports = document.createElement('span');
+  exports.textContent = ' Exports show all paths.';
+  chip.appendChild(exports);
   const reset = document.createElement('button');
   reset.type = 'button';
   reset.textContent = 'reset';
@@ -599,6 +620,7 @@ function doRefresh(){
   clearDropChip();   // the repaint has the dragged card in its new slot (or nothing moved): the chip's job is done
   fadeNext = false;
   restoreWhatIfFocus(pv);
+  clearChipFromTarget(pv);
   restoreRerenderFocus(pv);
   /* the header/verdict anatomy rides this same loop — both painters bail out
      when their strings are unchanged, so a keystroke that doesn't move a count
@@ -1504,12 +1526,12 @@ $('preview').addEventListener('keydown', e => {
    style.css, coarse taps land on the card instead). */
 $('preview').addEventListener('click', e => {
   const wi = e.target.closest && e.target.closest('[data-whatif]');
-  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, false, wi.dataset.zone); }
+  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, false, wi.dataset.zone, wi); }
 }, false);
 $('preview').addEventListener('keydown', e => {
   if(e.key !== 'Enter' && e.key !== ' ') return;
   const wi = e.target.closest && e.target.closest('[data-whatif]');
-  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, true, wi.dataset.zone); }
+  if(wi){ e.preventDefault(); cycleWhatIf(wi.dataset.whatif, true, wi.dataset.zone, wi); }
 });
 
 /* ---------- theme change → re-render ---------- */

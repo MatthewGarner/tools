@@ -2,7 +2,7 @@
    roadmap surface (chart, board, register, focus, deck). No SVG-string
    building here: each renderer already owns an incompatible capsule()
    builder (render.js vs deck-parts.js), so this module hands back plain
-   {kind, label} / [col, inkCol] data and lets the caller paint it with its
+   {kind, label} data and lets the caller paint it with its
    own primitives, same division of labour as STATUS_LABEL in parse.js.
 
    Every helper treats a missing bet/cond/worldState as ABSENT — /why's
@@ -10,28 +10,9 @@
    roadmap doc has them explicitly null (parse.js always bakes worldState).
    So `cardTag` returns null for every item on such a doc, and nothing new
    paints — that IS the byte-identity gate, distributed per item rather
-   than a single flag. `anyBet` is exported too, for callers that want one
-   cheap top-level guard as defence in depth. */
+   than a single flag. */
 
 import {esc} from '../assets/svg.js';
-
-export function anyBet(model){
-  return !!(model && model.items && model.items.some(i => i.bet || i.cond));
-}
-
-/* E9 honest counts: the shared "F + M conditional" label body, where F is
-   the settled/unconditional share of an activeCount and M is its condCount
-   (the caller passes both numbers, computed via parse.js's activeCount/
-   condCount — this module stays render-primitive-only, no model walking).
-   M === 0 returns the PLAIN count as a string — byte-identical to every
-   count label that predates this slice, which is the whole point: a
-   bet-free (or cond-free-at-this-column) doc never sees new text. board/
-   focus/register share this exact "conditional" wording; render.js's grid
-   uses its own tighter "COND" form (narrower columns, sometimes phone-width). */
-export function condCountLabel(activeN, condN){
-  if(!condN) return String(activeN);
-  return (activeN - condN) + ' + ' + condN + ' conditional';
-}
 
 /* The what-if click target (A4): the bet's OWN declaring item, but only
    when the bet is unresolved IN THE TEXT WORLD. Takes `bets` — the TEXT-
@@ -123,41 +104,6 @@ export function splitColumnZones(model, list){
   return {live, zones};
 }
 
-/* Colour for a tag capsule — every pairing reuses tokens already validated
-   and shipped elsewhere in this codebase (status pills, the register's own
-   muted DROPPED capsule): won/lost ride the existing done/blocked status
-   colours (always paired with the word won/lost, never colour-alone);
-   dropped/moot/cond stay muted grey, matching the register's shipped
-   dropped-row treatment; an open bet uses the accent (a fork point is the
-   most "look here" state on the board, same register as a NEW badge). */
-export function tagColors(tag, C){
-  if(!tag) return null;
-  switch(tag.kind){
-    case 'bet-won': return [C.status.done, C.statusInk.done];
-    case 'bet-lost': return [C.status.blocked, C.statusInk.blocked];
-    case 'bet-open': return [C.accent, C.accentInk];
-    case 'dropped':
-    case 'bet-moot':
-    case 'cond':
-    default: return [C.muted, C.muted];
-  }
-}
-
-/* Card opacity: single strongest state wins outright — dropped, then cond,
-   then the column's certainty fade — NEVER multiplied together (a cond item
-   in a faded later column paints at the flat cond opacity, not cond*fade).
-   `atRisk` (why's render-map only — roadmap's own parser never sets it) rides
-   the same COND_OPACITY tier: a committed solution with a broken assumption
-   is "falling out unless you act", the same half-committed register as an
-   unresolved condition, never roadmap's `worldState`. */
-export const DROPPED_OPACITY = 0.4;
-export const COND_OPACITY = 0.65;
-export function stateOpacity(it, certFade){
-  if(it && it.worldState === 'dropped') return DROPPED_OPACITY;
-  if(it && (it.worldState === 'cond' || it.atRisk)) return COND_OPACITY;
-  return certFade;
-}
-
 /* E10 (S4): the register's `group: outcome` lens — a pure REGROUPING over
    the same row list registerRows() already produces (h/lane/srcLine order is
    preserved WITHIN each section). Sections, in painting order:
@@ -175,7 +121,7 @@ export function stateOpacity(it, certFade){
        the visual weight; this section only handles ORDER.
    Empty sections are omitted outright (the caller never paints a bare
    header). Returns [{kind, label, items}] — `kind` doubles as the tint
-   lookup key (outcomeSectionTint) so the two never drift apart. */
+   lookup key so the two never drift apart. */
 export function registerOutcomeGroups(model, rows){
   const bets = (model && model.bets) || {};
   const betList = Object.keys(bets).map(k => bets[k]);
@@ -223,22 +169,6 @@ export function registerOwnerGroups(model, rows){
   const none = byHorizon.filter(it => !it.owner);
   if(none.length) out.push({kind: 'owner-none', label: 'No owner', items: none});
   return out;
-}
-
-/* Section header tint, by kind — reusing the same validated status-pill
-   fill/ink pairs the board's zone washes (S3) already ride: pays-off tracks
-   the done family, doesn't tracks blocked, cycle/not-needed/either stay
-   neutral muted (no fork tension to signal). Callers paint a thin coloured
-   rule at ~5% alpha under a letterspaced label — never a full wash — since
-   a register row is already dense; see render-register.js. */
-export function outcomeSectionTint(kind, C){
-  switch(kind){
-    case 'pays': return [C.status.done, C.statusInk.done];
-    case 'not-pays': return [C.status.blocked, C.statusInk.blocked];
-    case 'cycle':
-    case 'not-needed': return [C.muted, C.muted];
-    default: return [C.border, C.muted];   // 'either'
-  }
 }
 
 /* E6 (S5, Rev A): the focus hero "hinges on" chain — walks an item's OWN

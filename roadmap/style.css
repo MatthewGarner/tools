@@ -215,9 +215,15 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
    live there. role="status" is on the element in index.html (announces a
    world flip); hidden whenever no bet is being previewed. Survives the
    <520px narrow relayout unchanged — it isn't part of the SVG artefact. */
-.whatif-chip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;
-  margin:10px 0 0;padding:8px 12px;font-size:12.5px;color:var(--muted);
+.whatif-float{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:0;z-index:5}
+.whatif-chip{position:absolute;bottom:0;left:0;right:0;margin:0 auto;width:max-content;max-width:100%;box-sizing:border-box;
+  box-shadow:0 10px 28px rgb(0 0 0 / .14);
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:8px 12px;font-size:12.5px;color:var(--muted);
   background:var(--card);border:1px solid var(--border)}
+@media (max-width:519px){.whatif-chip{width:auto}}
+@keyframes whatif-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.whatif-chip:not([hidden]){animation:whatif-in 160ms var(--ease-out)}}
 .whatif-chip[hidden]{display:none}
 .whatif-chip strong{color:var(--ink);font-weight:600}
 .whatif-chip button{font:inherit;font-weight:600;color:var(--accent);
