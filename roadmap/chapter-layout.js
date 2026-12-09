@@ -227,10 +227,10 @@ function layoutOnce(model, ctx = {}){
     }
     return {item, w, h:Math.max(phone ? 60 : sp(62), cursor + pad + (phone ? 18 : sp(style === 'grid' ? (compactGrid ? 4 : 10) : compactSlide ? 14 : 22))), blocks,pad,rail};
   }
-  function horizonHint(name,w){
-    const h=sourceModel.horizons.indexOf(name), active=activeCount(sourceModel,h), conditional=condCount(sourceModel,h);
+  function horizonHint(name,w,from=sourceModel){
+    const h=from.horizons.indexOf(name), active=activeCount(from,h), conditional=condCount(from,h);
     const count=conditional ? (active-conditional)+' + '+conditional+' conditional' : String(active);
-    const label=!ctx.slide && sourceModel.wip>0 && active>sourceModel.wip ? count+' · Over WIP '+sourceModel.wip : '';
+    const label=!ctx.slide && from.wip>0 && active>from.wip ? count+' · Over WIP '+from.wip : '';
     return label ? text(label,w,meta) : null;
   }
   function section(name,x,top,w,h,{rail = false, lane = '', idx = h, lens = false} = {}){
@@ -238,7 +238,9 @@ function layoutOnce(model, ctx = {}){
     if(!phone && label.lines.length>3)label=text(name,w,meta,{weight:500});
     const undated=phone&&style==='grid'&&sourceModel.timeAxis&&Number.isInteger(sourceModel.datedCount)&&sourceModel.horizons.indexOf(name)>=sourceModel.datedCount;
     const hint=undated?text('No date',w,meta):horizonHint(name,w);   // the phone grid has no break to show, so the column says it
-    const s = {name,x,y:top,w,h:label.lines.length * label.step + (compactSlide ? 16 : 25)+(hint?hint.lines.length*hint.step+8:0),label,hint,rail,horizon:h,lane,idx,lens}; sections.push(s);return top + s.h;
+    // phone Spotlight: a what-if preview keeps the limit line's room, so the rows below stay put
+    const room=hint || (phone && style==='focus' && ctx.textModel ? horizonHint(name,w,ctx.textModel) : null);
+    const s = {name,x,y:top,w,h:label.lines.length * label.step + (compactSlide ? 16 : 25)+(room?room.lines.length*room.step+8:0),label,hint,rail,horizon:h,lane,idx,lens}; sections.push(s);return top + s.h;
   }
   function list(items,x,top,w,options = {}){
     let bottom = top;
