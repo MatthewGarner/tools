@@ -96,7 +96,7 @@ for(const [name, url] of SOURCE_SAVERS){
   await same.keyboard.press('ControlOrMeta+End');
   await same.evaluate(() => { window.__stayed = true; });
   const before = await docOf(same);
-  await same.keyboard.type('qz');
+  await same.keyboard.insertText('qz');   // one input event: typing key by key can split into two undo steps (500ms grouping) on a slow runner
   await same.waitForTimeout(1000);   // KEPT SETTLE: the URL write is debounced ~400ms after a render; a reload would show here
   ok(await same.evaluate(() => window.__stayed === true), `${name}: typing, and the URL write after it, does not reload the page`);
   await same.keyboard.press('ControlOrMeta+z');
