@@ -7,7 +7,8 @@ import {parse} from '../parse.js';
 import {renderChapter,renderChapterPages,chapterColors} from '../chapter-svg.js';
 import {layoutChapter} from '../chapter-layout.js';
 import {registerOutcomeGroups,betChain} from '../cond-parts.js';
-import {mix} from '../../assets/series.js';
+import {PALETTES} from '../../assets/series.js';
+import {chapterContrast} from '../../assets/chapter-colors.js';
 const styles=['board','grid','focus','register'];
 const ctx={today:'2026-09-04'};
 const visible=s=>s.replace(/<desc>[\s\S]*?<\/desc>|<title>[\s\S]*?<\/title>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -219,7 +220,10 @@ test('a row the previewed world drops recedes: title and fixed date go muted, th
     assert.ok(f.filter(x=>!x.struck&&x.fill===muted(C)).length>=1,style+' fixed date muted');
   };
   check('board',C=>C.muted);
-  check('focus',C=>mix(C.rail,C.railInk,.72));
+  check('focus',C=>C.railMuted);
+  for(const palette of Object.keys(PALETTES))for(const dark of [false,true]){const C=chapterColors({palette},{dark});
+    assert.ok(chapterContrast(C.railMuted,C.rail)>=4.5,palette+(dark?' dark':' light')+': a dropped title on the rail reads at 4.5:1');
+    assert.notEqual(C.railMuted,C.railInk,palette+': it is not the rail ink');}
   const cmp=renderChapterPages(parse('style: board\n'+source),{...ctx,diff:{any:true,since:'Baseline',dropped:['Removed path'],badge:()=>null}}).pages.join('');
   const m=parse('style: board\n'+source),C=chapterColors(m,ctx);
   assert.match(cmp,new RegExp('<text[^>]*fill="'+C.ink+'"[^>]*line-through|<text[^>]*line-through[^>]*fill="'+C.ink+'"'),'a comparison-dropped title keeps ink');
