@@ -115,6 +115,13 @@ test('CI matrix neither duplicates nor loses selected suites; no-work is explici
     assert.deepEqual(matrix.flatMap(s=>s.suites.split(',')).sort(),[...plan.suites].sort());
     assert.equal(matrix.find(s=>s.suites.includes('webkit.mjs')).browsers,'chromium webkit');
   }
+  const full=matrixFor({mode:'full',files:[],tools:[],suites:SUITES,reasons:[]});
+  const union=full.flatMap(s=>s.suites.split(','));
+  assert.deepEqual([...union].sort(),[...SUITES].sort());
+  assert.equal(new Set(union).size,union.length);
+  assert.equal(new Set(full.map(s=>s.name)).size,full.length);
+  assert.deepEqual(full.filter(s=>s.browsers==='chromium webkit').map(s=>s.suites.split(',').includes('webkit.mjs')),[true]);
+  assert.ok(full.filter(s=>s.browsers==='chromium').every(s=>!s.suites.split(',').includes('webkit.mjs')));
   assert.deepEqual(matrixFor(planChanges(['README.md'])).map(s=>s.suites),['']);
   assert.throws(()=>matrixFor({mode:'oops',suites:[]}),/Invalid CI/);
   assert.throws(()=>matrixFor({mode:'full',suites:[],tools:[]}),/cover every suite/);

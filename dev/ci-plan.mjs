@@ -1,7 +1,7 @@
 import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {repositoryPlan, SUITES} from './test-plan.mjs';
-import {SHARDS} from './pw/shards.mjs';
+import {ALL_SUITES, WEBKIT_SUITES, packSuites} from './pw/shards.mjs';
 
 export function matrixFor(plan){
   if(!['full','affected','docs','none'].includes(plan.mode)) throw new Error('Invalid CI plan mode');
@@ -13,11 +13,11 @@ export function matrixFor(plan){
   if(plan.mode === 'affected' && (!plan.suites.length || !plan.tools.length))
     throw new Error('Affected CI plan must contain selected work');
   if(new Set(plan.suites).size !== plan.suites.length) throw new Error('Duplicate CI suite');
-  const matrix = SHARDS.map(shard => {
-    const suites = shard.suites.filter(s => plan.suites.includes(s));
-    const browsers = suites.includes('webkit.mjs') ? 'chromium webkit' : 'chromium';
-    return {name:shard.name,suites:suites.join(','),tools:plan.tools.join(','),browsers,cachekey:browsers.replaceAll(' ','-')};
-  }).filter(shard => shard.suites);
+  const matrix = packSuites(ALL_SUITES.filter(s => plan.suites.includes(s))).map(suites => {
+    const browsers = suites.some(s => WEBKIT_SUITES.includes(s)) ? 'chromium webkit' : 'chromium';
+    const name = suites[0].replace(/\.mjs$/, '') + (suites.length > 1 ? ' +' + (suites.length - 1) : '');
+    return {name,suites:suites.join(','),tools:plan.tools.join(','),browsers,cachekey:browsers.replaceAll(' ','-')};
+  });
   // GitHub rejects empty matrices. A successful explicit no-work job still
   // reaches the aggregate verifier, unlike a silently skipped required workflow.
   return matrix.length ? matrix : [{name:'no browser changes',suites:'',tools:'',browsers:'',cachekey:'none'}];
