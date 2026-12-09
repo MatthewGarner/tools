@@ -82,6 +82,27 @@ try{
     await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(revised);
     console.log(style+' touch edit, undo, reload and add');
   }
+  if(!process.env.CHAPTER_UNDO_ONLY){
+    /* Spotlight on a phone: a group's label is a what-if target for a finger, and a grouped row still opens its card menu */
+    await source('title: Touch groups\nstyle: focus\nNOW\nCore: Foundation\nCore: Reminders engine [bet: reminders]\nNEXT\nCore: Nice UI [if reminders]\nCore: Fallback plan [unless reminders]');
+    const label=page.locator('#preview svg rect[data-whatif][data-zone]').first();
+    assert.equal(await label.getAttribute('role'),'button','the group label is a button on a touch device too');
+    await settledTap(label);
+    await page.waitForFunction(()=>document.querySelector('#preview svg [data-zone-rule="live"]'));
+    assert.ok(!(await page.locator('#whatifchip').isHidden()),'tapping the label previews the world');
+    const rules=()=>page.evaluate(()=>[...document.querySelectorAll('#preview svg [data-zone-rule]')].map(r=>r.dataset.zone+'='+r.dataset.zoneRule).join());
+    assert.equal(await rules(),'reminders|if=live,reminders|unless=dropped','the if label shows the pays-off world first');
+    await settledTap(page.locator('#preview svg rect[data-whatif][data-zone]').nth(1));
+    await page.waitForFunction(()=>document.querySelector('#preview svg [data-zone="reminders|unless"][data-zone-rule="live"]'));
+    assert.equal(await rules(),'reminders|if=dropped,reminders|unless=live','the unless label shows the does-not-pay-off world first');
+    await settledTap(page.locator('#preview svg rect[data-whatif][data-zone]').nth(1));
+    await page.waitForFunction(()=>[...document.querySelectorAll('#preview svg [data-zone-rule]')].every(r=>r.dataset.zoneRule==='open'));
+    assert.equal(await rules(),'reminders|if=open,reminders|unless=open','tapping it again returns to open');
+    await settledTap(page.locator('[data-item-title="Nice UI"]'),{x:12,y:12});
+    await page.getByRole('menuitem',{name:'Edit note…',exact:true}).waitFor();
+    await page.keyboard.press('Escape');
+    console.log('spotlight group label tap flips the world; a grouped row still opens its card menu');
+  }
   if(!process.env.CHAPTER_UNDO_ONLY)await source('title: Export recovery\nheadline: '+('Very long framing '.repeat(1000))+'\nNOW\nKeep this item -- Keep this commentary');
   if(!process.env.CHAPTER_UNDO_ONLY){
   await page.locator('#exportdeck').tap();

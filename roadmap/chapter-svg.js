@@ -3,7 +3,7 @@ import {esc, btnAttrs} from '../assets/svg.js';
 import {mix} from '../assets/series.js';
 import {layoutChapter} from './chapter-layout.js';
 import {exportPages, exportPageCoverage} from './export-pages.js';
-import {previewableBet, registerStatusGroups, registerOutcomeGroups, registerOwnerGroups} from './cond-parts.js';
+import {previewableBet, ZONE_DASH, registerStatusGroups, registerOutcomeGroups, registerOwnerGroups} from './cond-parts.js';
 
 const e = value => esc(String(value ?? ''));
 const n = value => Math.round(value * 100) / 100;
@@ -42,6 +42,11 @@ export function renderChapter(model,ctx={}){
     `<desc>${e([model.headline,model.story,basisSummary(model.basis)].filter(Boolean).join(' — ')||model.title||'Roadmap')}</desc>`,rect(0,0,W,H,C.bg)];
   for(const p of layout.panels)s.push(rect(p.x,p.y,p.w,p.h,C[p.role]));
   for(const l of layout.lines)s.push(rule(l.x,l.y,l.x2,l.y2,C[l.role]||C.border));
+  /* a zone rule: dashed open, solid on the side that happens, dashed grey on the side that does not */
+  for(const z of layout.zoneRules||[]){
+    const live=z.state==='live',x=Math.round(z.x)+(live?0:ZONE_DASH.dx);
+    s.push(`<line${attrs({x1:x,y1:n(z.y),x2:x,y2:n(z.y2),stroke:z.state==='dropped'?C.border:C.accent,'stroke-width':live?2:ZONE_DASH.width,'stroke-dasharray':live?null:ZONE_DASH.dash,'data-zone-rule':z.state,'data-zone':z.key,'data-zone-h':z.h})}/>`);
+  }
   if(ctx.edit)for(const z of layout.dropzones){
     const data=layout.style==='grid'?{'data-cell':`${z.horizon}|${z.lane||''}`}:{'data-hdrop':z.horizon};
     s.push(rect(z.x,z.y,z.w,z.h,'transparent',data));
@@ -54,6 +59,13 @@ export function renderChapter(model,ctx={}){
     // a lane's heading is marked so print can keep it with its first row and name the lane again where it continues on a later sheet
     if(section.lane)s.push(`<g data-lane-heading="${e(section.lane)}" data-lane-top="${Math.round((section.laneTop??section.y)*10)/10}">`);
     s.push(blockSvg(section.label,section.x,section.y,ink));
+    /* the group label is the what-if target: a 44px rect centred on the text, 6px wider each side, never below the label box */
+    const zoneBet=ctx.edit&&section.zone&&previewableBet(ctx.textBets||model.bets,{bet:{name:section.zone.bet}});
+    if(zoneBet&&section.zone.cue){
+      const textH=section.label.lines.length*section.label.step,hitH=Math.max(44,textH+16),zn=section.zone,cue=zn.cue;
+      s.push(`<text${attrs({x:n(section.x+section.w),y:n(section.y+section.label.size),'text-anchor':'end','font-family':section.label.family,'font-size':section.label.size,'font-weight':600,fill:C.accent})}>${e(cue.text)}</text>`);
+      s.push(rect(section.x-6,section.y+textH/2-hitH/2,section.w+12,hitH,'transparent',{'data-whatif':zoneBet,'data-zone':zn.key,'data-zone-h':zn.h,role:'button',tabindex:0,'aria-pressed':String(cue.pressed),'aria-label':cue.aria}));
+    }
     if(extra['data-lens'])s.push('</g>');
     if(section.hint)s.push(blockSvg(section.hint,section.x,section.y+section.label.lines.length*section.label.step+4,ink));
     if(section.lane)s.push('</g>');

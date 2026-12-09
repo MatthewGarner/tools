@@ -152,6 +152,8 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .preview svg rect[data-span-edge]{pointer-events:auto;cursor:col-resize}
   .preview svg rect[data-whatif]{pointer-events:auto;cursor:pointer}
 }
+/* a Spotlight group's label is the what-if target on touch too (the row-level capsule above stays fine-pointer-only) */
+.preview svg rect[data-whatif][data-zone]{pointer-events:auto;cursor:pointer}
 .preview svg rect[data-whatif]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 /* the hover dim and the drop glide share one transition list: .mo-flip's own rule is less specific than this one, so the glide needs naming here */
 @media (prefers-reduced-motion: no-preference){

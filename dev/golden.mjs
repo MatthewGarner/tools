@@ -35,7 +35,7 @@ const ctxDark = {
 };
 const variants = {};
 if(selected('chapter')){
-  const {parse} = await import('../roadmap/parse.js');
+  const {parse, applyWorld} = await import('../roadmap/parse.js');
   const {renderChapter, renderChapterPages} = await import('../roadmap/chapter-svg.js');
   /* Chapter's real renderer owns all four reading compositions in both themes.
      Separate narrow fixtures pin each phone layout; page sets pin complete exports. */
@@ -54,6 +54,11 @@ if(selected('chapter')){
   variants['chapter-grid-narrow'] = renderChapter(parse('style: grid\n'+chapterSource),{...ctxBase,width:360,edit:true});
   variants['chapter-board-narrow'] = renderChapter(parse('style: board\n'+chapterSource),{...ctxBase,width:360,edit:true});
   variants['chapter-focus-narrow'] = renderChapter(parse('style: focus\n'+chapterSource),{...ctxBase,width:360,edit:true});
+  /* the Spotlight groups under a what-if preview: textModel is the text's own world, so the groups stay put while the rules change */
+  {
+    const text = parse('style: focus\n'+chapterSource);
+    for(const world of ['won','lost'])variants['chapter-focus-narrow-'+world] = renderChapter(applyWorld(text,{shelves:world}),{...ctxBase,width:360,edit:true,textModel:text,textBets:text.bets});
+  }
   variants['chapter-register-narrow'] = renderChapter(parse('style: register\n'+chapterSource),{...ctxBase,width:360,edit:true});
   const chapterBasis='basis: paths "Growth decisions"; answered pricing=yes@2026-08-03; assumed groups=no@2026-08-12\n';
   variants['chapter-basis'] = renderChapter(parse(chapterBasis+chapterSource),ctxBase);
