@@ -145,11 +145,11 @@ test('a what-if preview moves nothing: same rows, same height, only the rule sta
   assert.deepEqual(w.lost.rules, ['reminders|if=dropped', 'reminders|unless=live']);
 });
 
-test('a preview that takes a column back under its wip limit keeps the heading line\'s room', () => {
+test('a preview that takes a column back under its wip limit keeps the heading line as the open plan writes it', () => {
   const doc = 'style: focus\ntitle: T\nwip: 2\nNOW\nCore: Pricing test [bet: pricing]\nNEXT\nCore: A\nCore: Storefront [if pricing]\nCore: Pre-orders [if pricing]\nCore: Affiliate links [unless pricing]\nLATER\nCore: Later thing';
   const m = parse(doc), hints = world => layoutChapter(world ? applyWorld(m, world) : m, ctx({textModel: m, textBets: m.bets})).sections.filter(s => s.hint).map(s => s.name);
   assert.deepEqual(hints(null), ['Next'], 'the open plan is over its limit in Next');
-  assert.deepEqual(hints({pricing: 'lost'}), [], 'the preview is not');
+  assert.deepEqual(hints({pricing: 'lost'}), ['Next'], 'a preview changes no words: the line stays');
   same(worldsOf(doc, {open: null, won: {pricing: 'won'}, lost: {pricing: 'lost'}}), ['open', 'won', 'lost']);
 });
 
