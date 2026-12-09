@@ -28,8 +28,8 @@ export function chapterColors(model,ctx={}){
   const status=dark?{doing:'#93A8FF',risk:'#D2AE5B',blocked:'#EE9B94',done:'#80BD94'}:{doing:'#1A44C2',risk:'#8E6200',blocked:'#B3403A',done:'#1C753C'};
   const tint=mix(bg,accent,dark?.14:.055),band=mix(bg,accent,dark?.18:.075);
   const ink2=(col)=>dark?readable(col,bg):readableOn(readable(col,bg),[bg,tint,band]);
-  /* railMuted: a dropped row's title on the rail, receded but still 4.5:1 on it */
-  return {bg,ink,muted:ink2(dark?'#B8BDB8':'#686B65'),accent:ink2(accent),rail,spine:rail,railInk,railMuted:readable(mix(rail,railInk,.72),rail),
+  /* railMuted: a dropped rail title, at 4.5:1. lit: a tag a preview makes live (dark accents are dim) */
+  return {bg,ink,muted:ink2(dark?'#B8BDB8':'#686B65'),accent:ink2(accent),lit:dark?ink:ink2(accent),rail,spine:rail,railInk,railMuted:readable(mix(rail,railInk,.72),rail),
     border:mix(bg,ink,.2),tint,band,
     status:Object.fromEntries(Object.entries(status).map(([k,v])=>[k,ink2(v)])),
     railStatus:Object.fromEntries(Object.entries(status).map(([k,v])=>[k,readable(v,rail)]))};

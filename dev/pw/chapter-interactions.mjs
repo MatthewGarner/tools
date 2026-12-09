@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {waitChapterSource} from './chapter-state.mjs';
 import {until} from './_harness.mjs';
 import {whatIfFloatChecks} from './whatif-float.mjs';
+import {whatIfStillChecks} from './whatif-still.mjs';
 const browser=await chromium.launch();
 const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
 const page=await context.newPage();page.setDefaultTimeout(5000);
@@ -109,6 +110,8 @@ try{
     for(const [name,ok] of await whatIfFloatChecks(fp,base,{style:'focus',reduced:true,label:'phone Spotlight what-if line'}))assert.ok(ok,name);
     await fp.close();
     console.log('the previewing line floats, stays in view and clears the pressed target');
+    for(const [name,ok] of await whatIfStillChecks(browser,base))assert.ok(ok,name);
+    console.log('a what-if preview moves no row in Horizons, Time grid or Register');
   }
   if(!process.env.CHAPTER_UNDO_ONLY)await source('title: Export recovery\nheadline: '+('Very long framing '.repeat(1000))+'\nNOW\nKeep this item -- Keep this commentary');
   if(!process.env.CHAPTER_UNDO_ONLY){

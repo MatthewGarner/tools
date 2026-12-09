@@ -1416,8 +1416,8 @@ if(scope.wants("roadmap")){
     (await p.locator('#whatifchip').innerText()).includes('pays off'));
   const svgPreview = await p.locator('#preview svg').innerHTML();
   const plainPreview = svgPreview.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  check('roadmap: the previewed world drops the fallback in the LIVE board too',
-    /not needed:\s*reminders paid off/.test(plainPreview) && plainPreview.includes('Fallback plan'));
+  check('roadmap: the previewed world drops the fallback in the LIVE board too, in the open words',
+    (await p.locator('#preview svg g[data-world-state="dropped"]', {hasText: 'Fallback plan'}).count()) === 1 && /unless reminders/.test(plainPreview) && !/not needed:/.test(plainPreview));
 
   await tapCard('Ship reminders');
   check('roadmap: the "pays off" row now reads on', await until(async () => ((await p.locator('.eip-pop button', {hasText: 'What if: it pays off'}).getAttribute('class') || '').includes('on'))));
