@@ -181,6 +181,27 @@ export async function fileItem(page, name){
 export const recentReady = page => page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
 export const openSaveCopy = page => fileItem(page, 'Save a copy…');
 
+/* What went wrong while a page loaded, so a timeout waiting on the page can name its cause: uncaught errors, failed requests
+   and HTTP errors, kept from the moment this is called (call it before goto), plus anything the page's own resource timing
+   shows failed before that. `note(text)` adds a line the suite knows about, such as a goto error it chose to swallow. */
+const trouble = new WeakMap();
+export function watchTrouble(page){
+  if(trouble.has(page)) return trouble.get(page);
+  const lines = [], watch = {lines, note: text => lines.push(text)};
+  page.on('pageerror', e => lines.push('pageerror: ' + e.message));
+  page.on('requestfailed', r => lines.push('request failed: ' + r.url() + ' (' + (r.failure()?.errorText ?? 'no reason') + ')'));
+  page.on('response', r => { if(r.status() >= 400) lines.push('HTTP ' + r.status() + ': ' + r.url()); });
+  trouble.set(page, watch);
+  return watch;
+}
+export async function troubleReport(page){
+  const lines = [...watchTrouble(page).lines];
+  const timing = await page.evaluate(() => performance.getEntriesByType('resource')
+    .filter(e => e.responseStatus === 0 || e.responseStatus >= 400).map(e => 'resource timing, status ' + e.responseStatus + ': ' + e.name)).catch(() => []);
+  for(const t of timing) if(!lines.some(l => l.includes(t.split(': ').slice(1).join(': ')))) lines.push(t);
+  return lines.length ? lines.join('\n  ') : 'nothing was recorded (no page error, failed request or HTTP error)';
+}
+
 /* Examples are a File item: the list is inside File > Examples and picking one closes File. */
 export async function openExamples(page){
   /* The manifest decides whether File carries Examples; a page that grants them
@@ -192,7 +213,17 @@ export async function openExamples(page){
     return;
   }
   await openFileMenu(page);
-  if(await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  if(await toggle.getAttribute('aria-expanded') !== 'true'){
+    watchTrouble(page);
+    try{ await toggle.click(); }
+    catch(error){
+      /* the header enables Examples only once the page has offered them, so a button that stays disabled means the page's
+         script never got that far: say what failed to load instead of only that the click timed out */
+      if(await toggle.isDisabled().catch(() => false))
+        throw new Error(`openExamples: Examples stayed disabled on ${tool}, so the page never offered them.\n  ${await troubleReport(page)}\n  ${error.message.split('\n')[0]}`, {cause: error});
+      throw error;
+    }
+  }
 }
 
 export async function openExportMenu(page){

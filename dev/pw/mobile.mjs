@@ -1,4 +1,4 @@
-import {openExamples, openFileMenu} from './_harness.mjs';
+import {openExamples, openFileMenu, watchTrouble} from './_harness.mjs';
 /* Mobile foundations gate: phone-width first-run behaviour for in-scope tools.
    Run from dev/pw with both servers up (:8087 tools, :8089 energy), or point
    BASE/EBASE at other servers — same env-knob convention as the sibling suites. */
@@ -1106,7 +1106,8 @@ if(scope.wants("roadmap")){
 // contextual route; no document-level horizontal scroll is allowed.
 if(scope.wants("why")){
   const page = await ctx.newPage();
-  await page.goto(T + '/why/', {waitUntil: 'networkidle'}).catch(()=>{});
+  const whyTrouble = watchTrouble(page);
+  await page.goto(T + '/why/', {waitUntil: 'networkidle'}).catch(error => whyTrouble.note('goto: ' + error.message.split('\n')[0]));
   await page.waitForTimeout(400);
   await page.getByRole('button', {name: 'Edit tree source'}).click();
   await openExamples(page);
@@ -1274,7 +1275,8 @@ if(scope.wants("why")){
 // sub-popover's status/remove buttons are all finger-size (>= 44px).
 if(scope.wants("why")){
   const page = await ctx.newPage();
-  await page.goto(T + '/why/', {waitUntil: 'networkidle'}).catch(()=>{});
+  const whyTrouble = watchTrouble(page);
+  await page.goto(T + '/why/', {waitUntil: 'networkidle'}).catch(error => whyTrouble.note('goto: ' + error.message.split('\n')[0]));
   await page.waitForTimeout(400);
   await page.getByRole('button', {name: 'Edit tree source'}).click();
   await openExamples(page);
