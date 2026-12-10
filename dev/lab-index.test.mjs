@@ -48,7 +48,7 @@ test('counts on the index are computed from the catalogue, never typed', () => {
 });
 
 test('the index names itself Models and workbenches, and keeps no old name as a title', () => {
-  assert.match(index, /<title>Tools Lab · Models and workbenches<\/title>/);
+  assert.match(index, /<title>Models and workbenches — Matthew Garner<\/title>/);
   assert.match(index, /<h1>Models and workbenches<\/h1>/);
   for(const old of ['THE THINKING BENCH', 'The thinking bench', 'A bench of models and thinking tools', 'Thinking Lab'])
     assert.ok(!index.includes(old), `retired name still on the index: ${old}`);
@@ -72,12 +72,12 @@ const FROZEN = {
   'lab/dist/teams/library.js': 'lab-teams: the message shown for a file that is not a Teams export',
 };
 
-test('every Lab page title ends "· Tools Lab", and no human-visible "Thinking Lab" remains in lab/dist', () => {
+test('every Lab page title ends " — Matthew Garner", and no human-visible "Thinking Lab" remains in lab/dist', () => {
   for(const e of experiments){
     const title = read(`lab/dist/${e.route}/index.html`).match(/<title>([^<]*)<\/title>/)[1];
-    assert.match(title, /^.+ · Tools Lab$/, `${e.route}: ${title}`);
+    assert.match(title, /^.+ — Matthew Garner$/, `${e.route}: ${title}`);
   }
-  assert.match(read('lab/dist/about.html').match(/<title>([^<]*)<\/title>/)[1], /^About the experiments · Tools Lab$/);
+  assert.match(read('lab/dist/about.html').match(/<title>([^<]*)<\/title>/)[1], /^About the experiments — Matthew Garner$/);
   // Identifiers use the hyphenated "thinking-lab" (storage keys, formats, the hostname); prose never says "Thinking Lab".
   const found = files('lab/dist').filter(f => /Thinking Lab/.test(read(f)));
   assert.deepEqual(found, Object.keys(FROZEN), 'prose naming the old product in: ' + found.join(', '));

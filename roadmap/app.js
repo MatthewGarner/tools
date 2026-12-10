@@ -653,8 +653,8 @@ const ws = initWorkspace({
   preview: $('preview'), zoomHost: $('zoomctl'), autoFold: true, initialCollapsed: true,
   focusEditor: () => editor.view.focus(),
   fitToFold: false, // Chapter reflows source previews; preserve type size and scroll vertically.
-  collapsedLabel: 'Edit roadmap source',
-  collapsedAriaLabel: 'Edit roadmap source',
+  collapsedLabel: 'Edit source',
+  collapsedAriaLabel: 'Edit source',
   expandedLabel: 'Read roadmap',
   onCollapseChange(_collapsed, {auto = false} = {}){
     // A phone collapse leaves the preview unchanged; keep its live edit targets. A reader's own toggle draws in this
@@ -1117,8 +1117,7 @@ $('headline').addEventListener('keydown', e => { if(e.key === 'Enter') commitHea
 $('roadmapreceipt').addEventListener('click', event => {
   if(event.target.closest?.('[data-close-roadmap-receipt]')) clearInspection({restoreFocus:true});
 });
-/* copymd keeps its inline handler: label is 'Copy as markdown' / 'Copied', not
-   wireExports' literal 'Copy as markdown' revert — kept for the different flash copy. */
+/* copymd keeps its own handler: its flash copy differs from wireExports'. */
 $('copymd').addEventListener('click', async () => {
   if(!model || !model.items.length) return;
   const markdown = roadmapToMarkdown(model, {href: location.href, includeStory: !!makeDiff(model)});

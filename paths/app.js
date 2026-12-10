@@ -1666,9 +1666,9 @@ const ws = initWorkspace({
   workspace:$('workspace'), tab:$('railtab'), preview, zoomHost:$('zoomctl'),
   autoFold:true,
   focusEditor:() => editor.view.focus(),   // opening the rail moves focus into the editor
-  collapsedLabel:'Edit plan source',
-  collapsedAriaLabel:'Edit Paths plan source',
-  expandedLabel:'Hide plan source',
+  collapsedLabel:'Edit source',
+  collapsedAriaLabel:'Edit source',
+  expandedLabel:'Hide source',
   onCollapseChange(_collapsed, {auto}){
     sourceAutoFolded = !!(auto && _collapsed);
     if(auto) return;

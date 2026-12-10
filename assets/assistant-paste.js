@@ -19,7 +19,7 @@ const onScreen = el => {
 /* a page whose own list cannot be reached (Gauge on a phone: the source rail is collapsed and has no tab) may show the same
    warnings elsewhere and mark that block data-warnings-mirror; when it is on screen the list is visible for the status */
 const listOnScreen = warns => onScreen(warns) || [...document.querySelectorAll('[data-warnings-mirror]')].some(onScreen);
-/* a control the page calls for the source ("Edit roadmap source", "Show source editor", "Edit source"), visible now; the
+/* a control the page calls for the source ("Edit source"), visible now; the
    chevron named "Toggle the editor panel" does not say "source", so a page with only that gets the plain wording */
 const canOpenSource = () => [...document.querySelectorAll('#railtab, #editsource')].some(b => /source/i.test((b.getAttribute('aria-label') || '') + ' ' + b.textContent) && getComputedStyle(b).visibility !== 'hidden' && b.checkVisibility?.() !== false);
 

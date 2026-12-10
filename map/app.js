@@ -135,7 +135,7 @@ const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'),
   onCollapseChange(){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); }, initialCollapsed: true,
-  collapsedLabel: 'Edit map source', collapsedAriaLabel: 'Edit map source', expandedLabel: 'Hide map source',
+  collapsedLabel: 'Edit source', collapsedAriaLabel: 'Edit source', expandedLabel: 'Hide source',
 });
 watchNarrowBucket($('preview'), () => { lastSvg = ''; paint.reset(); refresh(); });
 

@@ -164,7 +164,7 @@ const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'),
   onCollapseChange(){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); }, initialCollapsed:true,
-  collapsedLabel:'Edit landscape source', collapsedAriaLabel:'Edit landscape source', expandedLabel:'Hide landscape source',
+  collapsedLabel:'Edit source', collapsedAriaLabel:'Edit source', expandedLabel:'Hide source',
 });
 
 /* narrow-bucket resize: re-render only when the bucket flips (cycles' pattern) */

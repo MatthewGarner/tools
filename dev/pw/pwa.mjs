@@ -44,7 +44,7 @@ const persisted = (p, key, was) => {
 };
 const shown = (p, sel) => until(() => p.locator(sel).count());
 async function showSourceIfReading(page, timeout = 5000){
-  const source = page.getByRole('button', {name: 'Show source editor'});
+  const source = page.getByRole('button', {name: 'Edit source', exact: true});
   await source.waitFor({state: 'visible', timeout}).catch(() => {});
   if(await source.isVisible()) await source.click();
   /* Timeline hides its rail tab while collapsed: its opener is the labelled Edit source button */
@@ -90,13 +90,13 @@ async function installAndWait(page){
        green.) */
     ['/rank/', async p => { const was = await p.locator('.rankbar').count(); await openExamples(p); await p.getByRole('button', {name: OPS_INFRA_BACKLOG.name}).click(); await until(() => p.locator('.rankbar').count().then(n => n !== was)); return await p.locator('.rankbar').count() === OPS_INFRA_BACKLOG.items.length; }],
     ['/roadmap/', async p => { await openRoadmapSource(p); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Reading app roadmap'}).click(); await persisted(p, 'roadmap-src', was); return await p.locator('#preview svg').count() === 1; }],
-    ['/why/', async p => { await p.getByRole('button', {name: 'Edit tree source'}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click(); await persisted(p, 'why-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/why/', async p => { await p.getByRole('button', {name: 'Edit source', exact: true}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click(); await persisted(p, 'why-src', was); return await p.locator('#preview svg').count() === 1; }],
     ['/tree/', async p => { const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Bid or no bid'}).click(); await persisted(p, 'tree-src', was); return await p.locator('#preview svg').count() === 1; }],
-    ['/map/', async p => { await p.getByRole('button', {name: 'Edit map source'}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click(); await persisted(p, 'map-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/map/', async p => { await p.getByRole('button', {name: 'Edit source', exact: true}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click(); await persisted(p, 'map-src', was); return await p.locator('#preview svg').count() === 1; }],
     ['/gauge/', async p => { const was = await docBefore(p); await openExamples(p); await p.locator('[data-shell-examples-list]').getByRole('button', {name: 'Q3 commitment review'}).click(); await persisted(p, 'gauge-src', was); return await p.locator('#preview svg').count() === 1; }],
     ['/flow/', async p => { await shown(p, '#verdictwrap svg'); return await p.locator('#verdictwrap svg').count() === 1; }],
     ['/timeline/', async p => { await showSourceIfReading(p); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'App launch programme'}).click(); await persisted(p, 'timeline-src', was); return await p.locator('#preview svg').count() === 1; }],
-    ['/wardley/', async p => { await p.getByRole('button', {name: 'Edit landscape source'}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern platform'}).click(); await persisted(p, 'wardley-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/wardley/', async p => { await p.getByRole('button', {name: 'Edit source', exact: true}).click(); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern platform'}).click(); await persisted(p, 'wardley-src', was); return await p.locator('#preview svg').count() === 1; }],
     ['/bets/', async p => { const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern portfolio'}).click(); await persisted(p, 'bets-src', was); return await p.locator('#preview svg').count() === 1; }],
     /* the gate canvas is sized by the first paint, so width>100 is false until it runs */
     ['/alarm/', async p => { await until(() => p.locator('#gate').evaluate(c => c.width > 100)); return await p.locator('#distwrap svg').count() === 1 && await p.locator('#gate').evaluate(c => c.width > 100); }],

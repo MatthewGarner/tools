@@ -64,7 +64,7 @@ test('I4: the export never presents today as the day shown, and its title is the
   assert.match(price, />Exported 5 Dec 2026</);
   assert.doesNotMatch(RD.DAY_LIMITATION, /Generated date/);
   assert.match(RD.DAY_LIMITATION, /export date is not the date of the day shown/);
-  assert.match(html, /<title>A day through the stack<\/title>/);
+  assert.match(html, /<title>A day through the stack — Matthew Garner<\/title>/);
 });
 
 test('I5: Intraday has a Markdown export with the verdict, hourly table, fleet hours and total, assumptions and link', () => {
@@ -93,8 +93,8 @@ test('I5: Intraday has a Markdown export with the verdict, hourly table, fleet h
   assert.match(none, /No storage fleet/);
 });
 
-test('I5: the page has a "Copy as markdown" button in the Export menu', () => {
-  assert.match(html, /<button class="btn" id="copydoc">Copy as markdown<\/button>/);
+test('I5: the page has a "Copy as Markdown" button in the Export menu', () => {
+  assert.match(html, /<button class="btn" id="copydoc">Copy as Markdown<\/button>/);
 });
 
 test('I6: "leaves the spread at" says why the figure does not move, and only when that is true', () => {

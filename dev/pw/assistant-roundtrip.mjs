@@ -229,7 +229,7 @@ for(const [view, options, phone] of CONTEXTS){
     ok('timeline: no console or page errors', errors.length === 0);
     await context.close();
   }
-  /* Why with its source closed: the status counts the warnings and points at the control called "Edit tree source". Why used to be a tool
+  /* Why with its source closed: the status counts the warnings and points at the control called "Edit source". Why used to be a tool
      whose parser could not say "not read", so this line said nothing of the kind; since 2026-12-06 its warnings are counted, and it does. */
   {
     const context = await browser.newContext({viewport: {width: 1280, height: 800}, reducedMotion: 'reduce', serviceWorkers: 'block'});
@@ -241,7 +241,7 @@ for(const [view, options, phone] of CONTEXTS){
     await fileMenuItem(page, 'Paste source', false);
     await page.waitForTimeout(1500);   // KEPT SETTLE: as above
     const warnings = await page.locator('#warns li').count();
-    ok(`why (the source closed, a control called "Edit tree source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). The tool did not read most of it as Why syntax. Undo restores the earlier source. ${warnings} warnings: open the source to read them.`);
+    ok(`why (the source closed, a control called "Edit source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). The tool did not read most of it as Why syntax. Undo restores the earlier source. ${warnings} warnings: open the source to read them.`);
     await context.close();
   }
 }

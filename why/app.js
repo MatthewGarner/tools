@@ -165,7 +165,7 @@ const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'),
   onCollapseChange(){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); }, initialCollapsed:true,
-  collapsedLabel:'Edit tree source', collapsedAriaLabel:'Edit tree source', expandedLabel:'Hide tree source',
+  collapsedLabel:'Edit source', collapsedAriaLabel:'Edit source', expandedLabel:'Hide source',
 });
 
 /* ---------- view toggle ---------- */

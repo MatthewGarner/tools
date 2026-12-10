@@ -442,7 +442,7 @@ for(const dir of SHELLS){
       const reg = await open(dir, laptopOpts), rp = reg.page;
       await rp.locator('#viewtoggle [data-view=register]').click();
       await rp.locator('#phasepanel [data-act=copydoc], #registerpanel [data-act=copydoc], [data-act=copydoc]').first().waitFor();
-      ok(await rp.locator('[data-act=copylink]').count() === 0 && await rp.locator('[data-act=copydoc]').count() >= 1, `${dir}: the register view offers Copy as markdown and no second Copy link`);
+      ok(await rp.locator('[data-act=copylink]').count() === 0 && await rp.locator('[data-act=copydoc]').count() >= 1, `${dir}: the register view offers Copy as Markdown and no second Copy link`);
       await reg.context.close();
     }
 
