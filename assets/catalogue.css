@@ -65,7 +65,7 @@ body.catalogue-page {
 
 .catalogue .num {
   color: var(--mg-accent, var(--accent-ink));
-  font: 500 1rem/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 500 1rem/1.4 var(--mg-display, sans-serif);
 }
 .catalogue .thumb {
   --ink: var(--mg-ink);
@@ -99,7 +99,7 @@ body.catalogue-page {
 .catalogue .go {
   justify-self: end;
   color: var(--mg-accent, var(--accent-ink));
-  font: 400 1.75rem/1 sans-serif;
+  font: 400 1.75rem/1 var(--ui, sans-serif);
 }
 .catalogue-row:focus-visible,
 .catalogue-binder:focus-visible {

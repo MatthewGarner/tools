@@ -14,7 +14,7 @@ export function setActionsEnabled(on){
 export function mountTouchUndo(actionsEl, editor, {onUndo} = {}){
   if(!actionsEl) return null;
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn touch-undo'; b.textContent = '↶ Undo';
+  b.type = 'button'; b.className = 'btn touch-undo'; b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>Undo';
   b.setAttribute('aria-label', 'Undo');
   const status = document.createElement('span');
   status.className = 'sr-only'; status.setAttribute('role', 'status');

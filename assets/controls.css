@@ -6,18 +6,16 @@
    validation error text that doesn't need its own visible banner) */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip:rect(0,0,0,0);white-space:nowrap;border:0}
-/* Swiss control language (Phase 1, 2026-07-30): square, 1px ink border, uppercase
-   micro labels; hover inverts to ink. Per-tool variants (.chip.on, .btn.primary,
-   .btn.danger) still win by source order until their Phase-3 sweeps. */
-.chip{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
-  padding:7px 13px;border:1px solid var(--ink);border-radius:0;
-  background:none;color:var(--ink);cursor:pointer;font-family:inherit}
+/* The one control kit: DM Sans 500, sentence case, square, 1px ink border, 44px tall (chips 36px on a fine pointer);
+   hover inverts to ink; the focus ring is 2px accent. Per-tool variants (.chip.on, .btn.primary, .btn.danger) win by source order. */
+.chip,.btn,.action-disclosure>summary,.method>summary,.syntax>summary{display:inline-flex;align-items:center;letter-spacing:0;text-transform:none;
+  border:1px solid var(--ink);border-radius:0;background:none;color:var(--ink);cursor:pointer}
+.chip{font:500 13px/1.2 var(--ui);min-height:36px;padding:0 13px}
+:is(select,button).ctl{font:500 14px/1.2 var(--ui);min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink)}
 /* Hover only where a pointer can leave again: on a touch screen :hover sticks to the last chip tapped and reads as selected. */
 @media(hover:hover){.chip:hover{background:var(--ink);color:var(--bg)}}
-.btn{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
-  padding:9px 16px;border:1px solid var(--ink);border-radius:0;
-  background:none;color:var(--ink);cursor:pointer;font-family:inherit}
-@media(hover:hover){.btn:hover{background:var(--ink);color:var(--bg)}}
+.btn,.action-disclosure>summary,.method>summary,.syntax>summary{font:500 14px/1.2 var(--ui);min-height:44px;padding:0 16px}
+@media(hover:hover){.btn:hover,.action-disclosure>summary:hover,.method>summary:hover,.syntax>summary:hover{background:var(--ink);color:var(--bg)}}
 /* The ONE brand-filled action per surface (Swiss 6b). White fails on the dark
    brand red, so the label rides --brand-on (#fff light / #121212 dark). */
 .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-on)}
@@ -36,24 +34,20 @@
    aria-pressed="true" OR aria-selected="true", so radiogroup, tablist and
    pressed-button markup all light up from this one rule. */
 .segmented{display:inline-flex;border:1px solid var(--ink);border-radius:0;overflow:hidden}
-.segmented button{font:inherit;font-size:10.5px;font-weight:700;letter-spacing:.14em;
-  text-transform:uppercase;padding:8px 14px;border:none;border-radius:0;
-  background:none;color:var(--muted);cursor:pointer}
+.segmented button{font:500 14px/1.2 var(--ui);display:inline-flex;align-items:center;justify-content:center;flex:1 1 auto;
+  min-height:44px;padding:0 16px;border:none;border-radius:0;background:none;color:var(--ink);cursor:pointer}
 .segmented button + button{border-left:1px solid var(--ink)}
-.segmented button:hover{color:var(--ink)}
 .segmented button.on,
 .segmented button[aria-pressed="true"],
 .segmented button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 /* overflow:hidden on the group clips an outset ring — inset it instead */
-.segmented button:focus-visible{outline:2px solid var(--data);outline-offset:-3px}
+.segmented button:focus-visible{outline-offset:-3px}
+:is(a,button,summary,select,input,textarea,[tabindex],[data-edit]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* A phone-sized window can still report a fine pointer (desktop responsive
    testing, an external pointing device, and a few embedded webviews). Treat
    either condition as touch-scale territory: controls remain compact on the
    desktop, but never become precision targets once the layout has crossed its
    narrow breakpoint. */
-@media (max-width: 520px), (pointer: coarse){
-  .segmented button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-}
 @media (prefers-reduced-motion: no-preference){
   .segmented button{transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out)}
   /* the pressed fill lands with the press (and the view it picks), not 150ms behind it; only hover and release ease */
@@ -69,7 +63,7 @@ button,summary,.btn,.chip,.segmented button{touch-action:manipulation}
 
 /* fingers get full-size controls */
 @media (max-width: 520px), (pointer: coarse){
-  .chip,.btn{min-height:44px;display:inline-flex;align-items:center}
+  .chip{min-height:44px}
   /* iOS Safari zooms the page whenever a focused field is under 16px. Hold every
      editable field at the threshold so tapping a value never triggers a zoom-and-pinch.
      !important because per-tool inline styles (fermi/rank size fields by id) otherwise
@@ -86,8 +80,6 @@ button,summary,.btn,.chip,.segmented button{touch-action:manipulation}
    the CSS companion to the already-shared saved-items.js). NB the .chips row
    container stays per-tool: it has genuine margin variants a shared rule would
    cascade-override. */
-.chips .lead{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted)}
 /* on-ramp chip: opens the row, accented so it reads as the way in (why: app-common.js) */
 #warns{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--err)}
 /* the line above the warnings when a pasted document was not read as this tool's syntax: advice, so ink, in the list's own place and size */
@@ -95,7 +87,7 @@ button,summary,.btn,.chip,.segmented button{touch-action:manipulation}
 .savedchip{display:inline-flex;align-items:stretch;border:1px solid var(--border);
   border-radius:0;overflow:hidden}
 .savedchip button{border:none;background:none;color:var(--ink);cursor:pointer;
-  font-family:inherit;font-size:12.5px;padding:4px 6px 4px 12px}
+  font:500 13px var(--ui);padding:4px 6px 4px 12px}
 .savedchip button:hover{color:var(--accent-ink)}
 .savedchip .chipdel{padding:4px 10px 4px 4px;color:var(--muted)}
 .savedchip .chipdel:hover{color:var(--err)}
@@ -103,7 +95,7 @@ button,summary,.btn,.chip,.segmented button{touch-action:manipulation}
 .model-link-dialog::backdrop{background:rgb(0 0 0 / .45)}
 .model-link-dialog h2{margin-top:0}
 .model-link-dialog label{display:grid;gap:8px}
-.model-link-dialog textarea{box-sizing:border-box;width:100%;min-height:140px;font:16px/1.5 monospace;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);border:1px solid var(--border)}
+.model-link-dialog textarea{box-sizing:border-box;width:100%;min-height:140px;font:16px/1.5 var(--ui);overflow-wrap:anywhere;background:var(--bg);color:var(--ink);border:1px solid var(--border)}
 .model-link-dialog button{margin-top:16px;min-height:44px}
 @media (max-width: 520px), (pointer: coarse){
   .savedchip button{min-height:44px;display:inline-flex;align-items:center}
