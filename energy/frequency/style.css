@@ -1,6 +1,6 @@
 /* Frequency's page chrome follows the shared identity. Canvas and downloadable
    artefacts retain their established palette and measured typography. */
-:root{--page-max:var(--w-board);--frequency-trace-surface:var(--card)}
+:root{--page-max:1424px;--frequency-trace-surface:var(--card)}
 
 header:has(>h1) h1{font-family:var(--mg-display,"Oswald Variable",sans-serif);
   font-size:clamp(36px,5vw,64px);font-weight:600;line-height:1.12;letter-spacing:-.025em}

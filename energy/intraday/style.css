@@ -4,6 +4,8 @@
    panel's true measured width — full 1760px band, not the old 1020px pin. */
 /* the ember token block lives once, in assets/energy.css (linked before this) */
 
+/* the band frame: the masthead and footer take their width from this */
+:root{--page-max:var(--w-band)}
 .wrap{max-width:var(--w-band);margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:0 24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:0;box-shadow:var(--shadow);padding:20px}
 /* the cards sit in <main>, not in .wrap, so .wrap's flex gap never reached them: space them as Merit order's board does */

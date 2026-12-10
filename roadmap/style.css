@@ -253,7 +253,7 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Chapter lets the artifact own the page. Authoring remains available on demand. */
 .chapter-app {font-family:'DM Sans',sans-serif}
-.chapter-app > .wrap {max-width:none;padding:0 32px}
+.chapter-app > .wrap {max-width:none;padding:0 var(--page-gutter)}
 .chapter-app .workspace {margin-top:0;max-width:none}
 .chapter-app .stage {background:transparent;border:0;padding:14px 24px 24px}
 .chapter-app .stage-head {min-height:54px;padding-bottom:16px;border-bottom:1px solid var(--border)}
@@ -280,7 +280,6 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chapter-app #fontstatus {padding:20px;border:1px solid var(--border)}
 .chapter-app svg [data-edit]:focus-visible,.chapter-app svg [data-lens]:focus-visible {outline:2px solid var(--accent);outline-offset:5px}
 @media(max-width:900px){
- .chapter-app > .wrap{padding:0 20px}
  .chapter-app .stage{padding:8px 12px 20px}
  .chapter-app .stage-head,.chapter-app .workspace.collapsed .stage-head{padding-left:0;padding-top:50px}
  .chapter-app .composition-bar {justify-content:flex-start}
