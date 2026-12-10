@@ -45,6 +45,7 @@ export function shellRegion(dir, entry){
     <!-- shell:end -->`;
 }
 export const headBlock = `<!-- shell:head:start -->
+<link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/tool-shell.css">
 <script type="module" src="/assets/tool-shell.js"></script>
 <!-- shell:head:end -->`;

@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
-  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font:16px/1.55 var(--ui);font-variant-numeric:tabular-nums;
   color:var(--ink);
   background-color:var(--bg);
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),
@@ -15,26 +15,22 @@ body{
   background-size:26px 26px;
   padding:40px 0 40px;
 }
-h1{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size:34px;
-  font-weight:700;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h1{font-family:var(--mg-display);font-size:34px;
+  font-weight:600;letter-spacing:-.02em;margin:0;text-wrap:balance}
 /* Swiss micro-labels — the uppercase wayfinding voice (Phase 1, 2026-07-30) */
-.micro{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:500}
-.micro-ink{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);font-weight:700}
+/* the one small-label recipe */
+:is(.micro,.micro-ink,.kicker,.metrics .model,.metrics .counts,.chips .lead){font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tagline{color:var(--muted);margin:6px 0 0;font-size:15.5px;max-width:62ch}
 
 /* --- Swiss 6b: the shared header / verdict anatomy (2026-07-30) ---
    kicker above the h1 · metrics row on a 2px ink rule opening the artefact ·
    one verdict block with exactly one brand-coloured key figure. Values are
    transcribed from the Claude Design pattern sheet (file 60). */
-.kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;
-  color:var(--muted);line-height:1.7;margin:0 0 8px}
+.kicker{margin:0 0 8px}
 .kicker .num{color:var(--brand-text);font-weight:700}
 .metrics{display:flex;gap:24px;align-items:baseline;flex-wrap:wrap;
   margin:26px 0 0;padding-bottom:10px;border-bottom:2px solid var(--ink)}
-.metrics .model{font-size:10px;letter-spacing:.18em;text-transform:uppercase;
-  font-weight:700;color:var(--ink)}
-.metrics .counts{font-size:10px;letter-spacing:.18em;text-transform:uppercase;
-  font-weight:500;color:var(--muted)}
+.method p{font:400 18px/1.5 var(--mg-serif)}
 .verdict-block{margin:40px 0 32px}
 .verdict-block .vline{font-size:24px;font-weight:700;letter-spacing:-.015em;
   line-height:1.3;max-width:60ch;margin:0;color:var(--ink);text-wrap:pretty}
@@ -52,11 +48,11 @@ h1{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size
    like an undifferentiated button bank. Native details/summary supplies the
    disclosure state and keyboard semantics; the panel is only presentation. */
 .action-disclosure{position:relative}
-.action-disclosure > summary{list-style:none;display:inline-flex;align-items:center;gap:8px}
-.action-disclosure > summary::-webkit-details-marker{display:none}
-.action-disclosure > summary::after{content:"+";font-size:13px;line-height:1;letter-spacing:0}
-.action-disclosure[open] > summary::after{content:"\2212"}
-.action-disclosure > summary:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+:is(.action-disclosure,.method,.syntax) > summary,.touch-undo,#undo{gap:8px}
+:is(.action-disclosure,.method,.syntax) > summary{list-style:none}
+:is(.action-disclosure,.method,.syntax) > summary::-webkit-details-marker{display:none}
+:is(.action-disclosure,.method,.syntax) > summary::after{content:"+";font-size:13px;line-height:1;letter-spacing:0}
+:is(.action-disclosure,.method,.syntax)[open] > summary::after{content:"\2212"}
 .action-menu{position:absolute;z-index:40;left:0;top:calc(100% + 6px);min-width:220px;
   padding:5px;background:var(--card);border:1px solid var(--ink);box-shadow:var(--shadow)}
 .action-disclosure.history .action-menu{left:auto;right:0;min-width:250px}
@@ -64,14 +60,10 @@ h1{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size
 @keyframes menu-in{from{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion: no-preference){.action-menu,.eip-pop,.tool-menu{animation:menu-in var(--dur-fast) var(--ease-out)}}
 .action-menu .btn{display:flex;width:100%;justify-content:flex-start;text-align:left;
-  border-color:transparent;padding:9px 11px}
+  border-color:transparent;padding:0 12px}
 .action-menu .btn:hover{border-color:var(--ink)}
-.action-menu .ctl{width:100%;min-height:36px;margin:2px 0;padding:7px 9px;
-  border:1px solid var(--border);border-radius:0;background:var(--card);color:var(--ink);
-  font:inherit;font-size:12px}
-.action-menu .ctl:focus-visible{outline:2px solid var(--data);outline-offset:1px}
+.action-menu :is(select,button).ctl{width:100%;margin:2px 0}
 .placeholder{color:var(--muted);font-size:14.5px;margin:0;padding:30px 10px;text-align:center}
-button:focus-visible{outline:2px solid var(--data);outline-offset:2px}
 footer{color:var(--muted);font-size:12.5px;text-align:center;line-height:1.6}
 footer a{color:var(--muted)}
 footer a:hover{color:var(--brand-text)}
@@ -79,18 +71,13 @@ footer a:hover{color:var(--brand-text)}
 
 /* Copy-the-verdict chip (2026-08-02): muted ghost, sibling of the block; red
    stays the figure's. Hidden with its block; always-visible ≥44px on coarse. */
-.vcopy{font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+.vcopy{font: 500 14px/1.2 var(--ui); color: var(--muted);
   background: none; border: 1px solid transparent; border-radius: 0;
-  padding: 4px 8px; margin: 2px 0 0; cursor: pointer; min-height: 28px}
+  padding: 0 16px; margin: 2px 0 0; cursor: pointer; min-height: 44px}
 .vcopy:hover, .vcopy:focus-visible{border-color: var(--border); color: var(--ink)}
-.vcopy:focus-visible{outline: 2px solid var(--data); outline-offset: 2px}
 .verdict-block[hidden] + .vcopy{display: none}
-@media (max-width: 520px), (pointer: coarse){ .vcopy{min-height: 44px; padding: 10px 12px} }
 @media (max-width: 520px), (pointer: coarse){
-  .action-disclosure > summary{min-height:44px;box-sizing:border-box;padding-block:0}   /* an inline-flex, vertically centred: exactly the 44px every other control is */
-  .method > summary,details[data-dismiss] > summary{min-height:44px;box-sizing:border-box;padding-block:13px}
-  .action-menu .btn,.action-menu .ctl{min-height:44px}
+  details[data-dismiss] > summary{min-height:44px;box-sizing:border-box;padding-block:13px}
 }
 @media (pointer: fine){
   .vcopy{opacity: 0}

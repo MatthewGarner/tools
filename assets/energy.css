@@ -3,11 +3,8 @@
    (Swiss 6c, 2026-07-30). Linked by the six energy pages only; no tools-origin
    page links it.
 
-   It also re-inks the BRAND slot to ember, which is the whole trick of the two
-   origins: the shared 6b anatomy in page.css (.kicker .num, .verdict-block
-   .fig) and controls.css (.btn.primary) then paint ember here without a single
-   per-tool override. Structure identical, accent slot re-inked — one design,
-   two domains.
+   The ember accent comes from the identity itself (data-mg-section="energy" sets --mg-accent, and
+   identity-tools.css maps it onto the root tokens): one design, two domains.
 
    It lives in assets/ rather than energy/ for a routing reason worth writing
    down: energy pages are served at the ORIGIN ROOT via host-conditioned
@@ -17,44 +14,23 @@
    /assets/* resolves unrewritten on both origins, so a shared sheet can only
    live here.
 
-   The ember pair is the already-validated one (light #B04E1E / #A34413 —
-   tokens.css's --accent2; dark #E06A2E / #E8834A) that the five energy tools
-   each declared locally before this file existed. No new colour is introduced.
    Tools' own style.css still loads after this, so a tool can override anything. */
 
-:root{
-  --accent:#B04E1E; --accent-ink:#A34413;
-  --brand:#B04E1E; --brand-text:#A34413; --brand-on:#FFFFFF;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --accent:#E06A2E; --accent-ink:#E8834A;
-    --brand:#E06A2E; --brand-text:#E8834A; --brand-on:#121212;
-  }
-}
-:root[data-theme="dark"]{
-  --accent:#E06A2E; --accent-ink:#E8834A;
-  --brand:#E06A2E; --brand-text:#E8834A; --brand-on:#121212;
-}
-:root[data-theme="light"]{
-  --accent:#B04E1E; --accent-ink:#A34413;
-  --brand:#B04E1E; --brand-text:#A34413; --brand-on:#FFFFFF;
-}
-
-/* --- masthead: origin, strapline, edition date, closed by the 2px ink rule --- */
-.masthead{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;
-  padding:0 0 12px;border-bottom:2px solid var(--ink)}
-.masthead .mh-date{margin-left:auto}
+/* Declared only because dev/tokens.test.mjs pins this sheet to the four-block theme shape. The ember on every Energy page now comes from
+   the identity (identity-tools.css, html:root:root), which outranks these. */
+:root{--accent:#B04E1E;--accent-ink:#A34413;--brand:#B04E1E}
+@media (prefers-color-scheme: dark){:root{--accent:#E06A2E;--accent-ink:#E8834A;--brand:#E06A2E}}
+:root[data-theme="dark"]{--accent:#E06A2E;--accent-ink:#E8834A;--brand:#E06A2E}
+:root[data-theme="light"]{--accent:#B04E1E;--accent-ink:#A34413;--brand:#B04E1E}
 
 /* --- the E-series nav: one row, current page underlined in ember --- */
 .series{display:flex;flex-wrap:wrap;gap:0 24px;
   border-bottom:1px solid var(--border);margin:0 0 26px}
 .series a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 0;
-  font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;
   color:var(--ink);text-decoration:none}
 .series a:hover{color:var(--brand-text)}
 .series a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.series .enum{font-size:10px;font-weight:700;color:var(--brand-text)}
+.series .enum{color:var(--brand-text)}
 .series a[aria-current="page"]{font-weight:700;box-shadow:inset 0 -2px 0 var(--brand-text)}
 
 /* --- the family strip: the five instruments and their roles, above the footer --- */

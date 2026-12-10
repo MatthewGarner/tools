@@ -2,7 +2,7 @@
    vertically; every Bet is one measured mark. Guides carry geometry; colour
    is reserved for loss and the missing-kill ring. */
 import {esc} from '../assets/svg.js';
-import {SANS, MONO_FONT, txt, useFace} from './face.js';
+import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';
 import {conditionReadings, measuredLines, quadrantDensity, sourceBets} from './layout.js';
 import {NSIM_TEXT, outcomeText, sgn, pv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
@@ -610,6 +610,6 @@ function renderNarrow(model, sim, ctx){
 function svgShell(W, H, c, inner, narrow, title = 'Bets quadrant', desc = 'A risk-return view of explicit portfolio bets.'){
   H = Math.ceil(H);
   return '<svg data-bets-surface="allocation-plane" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H +
-    '" font-family="' + SANS + '" role="img" aria-labelledby="bets-quadrant-title bets-quadrant-desc"><title id="bets-quadrant-title">' +
+    '" font-family="' + SANS + '"' + FIG + ' role="img" aria-labelledby="bets-quadrant-title bets-quadrant-desc"><title id="bets-quadrant-title">' +
     esc(title) + '</title><desc id="bets-quadrant-desc">' + esc(desc) + '</desc><rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>' + inner + '</svg>';
 }

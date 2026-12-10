@@ -26,20 +26,19 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .workspace.collapsed .stage-head,.workspace.focus-artefact .stage-head{margin-top:12px;padding-left:168px}
 .composition-bar{display:flex;align-items:center;gap:10px 16px;flex:0 1 auto;flex-wrap:wrap;
   margin:0;padding:0;border:0}
-.composition-label{color:var(--accent-ink);font-size:10px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
 .composition-bar #grouppicker{margin-left:auto}
 @media (max-width:720px){
   .stage-head{display:block;margin-top:18px}
   .stage-head .metrics{margin:0 0 10px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
   .composition-bar #grouppicker{margin-left:0;flex-basis:100%}
 }
+.composition-label,#boardwindowlabel,.inspector-kicker,.receipt-ledger dt,.action-menu-label,.slide-set-kicker,.conditionality-label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .narrow-composition-note{display:none;margin:0;flex-basis:100%;color:var(--muted);font-size:12px;line-height:1.4}
-@media (max-width:900px){.narrow-composition-note{display:block}}
-select.ctl{font-size:12.5px;padding:6px 8px;border:1px solid var(--border);border-radius:0;
-  background:var(--card);color:var(--ink);font-family:inherit;max-width:210px}
+@media (max-width:900px){.composition-label,#boardwindowlabel,.inspector-kicker,.receipt-ledger dt,.action-menu-label,.slide-set-kicker,.conditionality-label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.narrow-composition-note{display:block}}
+select.ctl{max-width:210px}
 .board-window[hidden]{display:none}
 .board-window{gap:6px;min-height:44px;padding-block:2px}
-.board-window #boardwindowlabel{color:var(--accent-ink);font-size:10px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
 .board-window #boardrange{min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums}
 .board-window #boardjump{max-width:150px}
 .board-step{min-width:32px;padding-inline:10px;font-size:19px;line-height:1}
@@ -57,8 +56,8 @@ select.ctl{font-size:12.5px;padding:6px 8px;border:1px solid var(--border);borde
 .workspace.collapsed .railtab,.workspace.focus-artefact .railtab{
   top:12px;left:18px;width:auto;min-height:44px;padding:10px 10px 10px 13px;
   border:0;border-left:2px solid var(--accent);background:transparent;
-  color:var(--ink);font:700 10px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  letter-spacing:.1em;text-transform:uppercase;opacity:1;
+  color:var(--ink);font:500 14px/1.2 var(--ui);
+  letter-spacing:0;text-transform:none;opacity:1;
 }
 .workspace.collapsed .railtab::before,.workspace.focus-artefact .railtab::before{content:none}
 .workspace.collapsed .railtab:hover,.workspace.focus-artefact .railtab:hover{background:var(--ink);color:var(--bg)}
@@ -81,13 +80,11 @@ select.ctl{font-size:12.5px;padding:6px 8px;border:1px solid var(--border);borde
 .roadmap-receipt{color:var(--ink);background:transparent;border-left:2px solid var(--accent);
   padding:16px 18px;box-shadow:none}
 .receipt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.inspector-kicker{margin:0;color:var(--accent-ink);font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
-.receipt-head h2{margin:4px 0 0;font-family:Charter,Georgia,serif;font-size:21px;line-height:1.08}
+.inspector-kicker{margin:0}
+.receipt-head h2{margin:4px 0 0;font-family:var(--mg-display);font-size:21px;line-height:1.08}
 #roadmapreceipt-title:focus{outline:0}
-.receipt-head .btn{min-height:32px;padding:7px 10px}
 .receipt-ledger{margin:18px 0 0;border-top:1px solid var(--border)}
-.receipt-ledger > div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
-.receipt-ledger dt{color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.receipt-ledger > div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
 .receipt-ledger dd{margin:0;font-size:13px;font-weight:650;line-height:1.3}
 .receipt-basis{margin:16px 0 0;padding-top:14px;border-top:2px solid var(--ink);font-size:13px;line-height:1.45}
 @media (min-width:1180px){
@@ -110,13 +107,12 @@ select.ctl{font-size:12.5px;padding:6px 8px;border:1px solid var(--border);borde
    treated Export menu therefore opens into the utility area, never over the
    editorial reading column below. */
 .roadmap-utilities .actions .action-disclosure:not(.history) .action-menu{top:auto;bottom:calc(100% + 6px)}
-.action-menu-label{margin:2px 7px 5px;padding:0 0 6px;border-bottom:1px solid var(--border);
-  color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.action-menu-label{margin:2px 7px 5px;padding:0 0 6px;border-bottom:1px solid var(--border)}
 /* the headline field — the UI half of `headline:`. Given its own labelled row
    (2026-07-31): wedged between the style chips and the zoom control it inherited
    the chips' label, and once it held text nothing said what it was. 16px floor on
    coarse pointers or iOS zooms the whole page on focus (the house rule). */
-input.hdl{font-size:12.5px;padding:6px 10px;border:1px solid var(--border);border-radius:0;
+input.hdl{font-size:14px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:0;
   background:var(--card);color:var(--ink);font-family:inherit;flex:1 1 420px;min-width:200px;max-width:720px}
 input.hdl::placeholder{color:var(--muted)}
 input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -127,7 +123,7 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .importbox.open{display:block}
 .importbox textarea{width:100%;min-height:120px;font-size:12.5px;padding:10px;resize:vertical;
   border:1px solid var(--border);border-radius:0;background:var(--bg);color:var(--ink);
-  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  font-family:var(--ui)}
 .importreport{margin-top:10px;font-size:12.5px;color:var(--ink)}
 .importreport[hidden]{display:none}
 .importreport ul{color:var(--muted);padding-left:18px;margin:6px 0}
@@ -192,8 +188,8 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
 .slide-set::backdrop{background:color-mix(in srgb,var(--ink) 38%,transparent)}
 .slide-set-head{display:flex;align-items:start;justify-content:space-between;gap:20px;margin-bottom:4px}
-.slide-set-kicker{margin:0 0 4px;color:var(--accent-ink);font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
-.slide-set h2{margin:0;font-family:Charter,Georgia,serif;font-size:26px;line-height:1.1}
+.slide-set-kicker{margin:0 0 4px}
+.slide-set h2{margin:0;font-family:var(--mg-display);font-size:26px;line-height:1.1}
 .slide-set-copy{margin:8px 0 14px;color:var(--muted);font-size:12.5px}
 .slide-set-art{border:1px solid var(--border);background:var(--card);line-height:0}
 .slide-set-art svg{display:block;width:100%;height:auto;max-height:calc(100vh - 265px)}
@@ -238,8 +234,7 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   border-left:3px solid var(--accent);
   background:color-mix(in srgb,var(--accent) 5%,var(--card));color:var(--ink)}
 .conditionality-health[hidden]{display:none}
-.conditionality-label{margin:0 0 3px;font-size:10px;font-weight:700;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
+.conditionality-label{margin:0 0 3px}
 .conditionality-message{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .conditionality-health .btn{max-width:310px;text-align:left;line-height:1.35}
 @media (max-width:620px){
@@ -252,7 +247,6 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
 
 /* Chapter lets the artifact own the page. Authoring remains available on demand. */
-.chapter-app {font-family:'DM Sans',sans-serif}
 .chapter-app > .wrap {max-width:none;padding:0 var(--page-gutter)}
 .chapter-app .workspace {margin-top:0;max-width:none}
 .chapter-app .stage {background:transparent;border:0;padding:14px 24px 24px}
@@ -261,17 +255,14 @@ input.hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chapter-app .composition-bar {width:100%;justify-content:flex-end;gap:12px}
 .chapter-app .composition-label {display:none}
 .chapter-app .composition-bar .segmented {margin-right:auto}
-.chapter-app .btn,.chapter-app .ctl,.chapter-app .segmented button {text-transform:none;letter-spacing:0;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;min-height:44px}
 .chapter-setting {display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-.chapter-setting select.ctl {font-size:14px}
-.chapter-setting input[type=color] {width:44px;height:44px;padding:3px;border:1px solid var(--border);background:transparent;cursor:pointer}
+.chapter-setting input[type=color] {width:44px;height:44px;padding:3px;border:1px solid var(--border);background:transparent;cursor:pointer;font-family:var(--ui)}
 .chapter-app .chapter-export {background:var(--ink);color:var(--bg);padding:10px 22px}
 .chapter-app .chapter-export:hover{background:transparent;color:var(--ink)}
 .chapter-app .preview {padding:0;background:transparent;border:0;margin-top:20px}
 /* Diagnosis helps the author; the reading surface carries authored content. */
 .chapter-app .workspace.collapsed .vwrap {display:none}
 .chapter-app .workspace.collapsed .stage-head {padding-left:168px}
-.chapter-app .railtab {font-family:'DM Sans',sans-serif!important;letter-spacing:0!important;text-transform:none!important;font-size:13px!important}
 .chapter-app .roadmap-utilities {margin-top:28px}
 .chapter-app #verdict {font-size:20px;max-width:900px}
 .chapter-app #fontstatus[hidden] {display:none}

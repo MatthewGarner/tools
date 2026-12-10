@@ -22,6 +22,7 @@
 <!-- identity:head:end -->
 <link rel="stylesheet" href="/assets/recent-work.css">
 <!-- shell:head:start -->
+<link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/tool-shell.css">
 <script type="module" src="/assets/tool-shell.js"></script>
 <!-- shell:head:end -->
@@ -42,25 +43,22 @@
 <link rel="stylesheet" href="/assets/handoff.css">
 <link rel="stylesheet" href="/assets/motion.css">
 <link rel="stylesheet" href="/assets/print-artefact.css" media="print">
-<style>  .wrap{max-width:1424px;margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
+<style>  :is(.trace-label,.source-kicker,.inspector-kicker,.result-review dt,label.field,.vhead,.tile .tl,.cfmeta label){font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .wrap{max-width:1424px;margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
 @media(min-width:761px){.wrap{padding-inline:24px}}
-  h1{
-    font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;
-    font-size:34px;font-weight:700;letter-spacing:-.03em;margin:0;text-wrap:balance;
-  }
   .card{
     background:var(--card);border:1px solid var(--border);border-radius:0;
     box-shadow:var(--shadow);padding:22px;
   }
   .fermi-sheet{display:flex;flex-direction:column;background:var(--card);border-block:1px solid var(--border);box-shadow:var(--shadow)}
   .model-trace{display:flex;gap:20px;justify-content:space-between;align-items:flex-start;padding:18px 22px;border-bottom:1px solid var(--border)}
-  .trace-copy{min-width:0}.trace-label,.source-kicker,.inspector-kicker{display:block;margin:0 0 7px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-  #modeltrace{display:block;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.45;color:var(--ink)}
+  .trace-copy{min-width:0}.trace-label,.source-kicker,.inspector-kicker{display:block;margin:0 0 7px}
+  #modeltrace{display:block;font-family:var(--ui);white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.45;color:var(--ink)}
   #modelmeta{margin:6px 0 0;overflow-wrap:anywhere;font-size:12.5px;color:var(--muted)}
   .trace-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none}.trace-actions .scentabs{margin:0}
   .trace-actions .pagemode{margin:0}.model-source{padding:18px 22px 22px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--card) 93%,var(--bg))}
   .source-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.source-head .source-kicker{margin:0}
-  .text-action{border:0;padding:6px 0;background:none;color:var(--accent-ink);font:600 12.5px/1.2 inherit;cursor:pointer}.text-action:hover{text-decoration:underline}
+  .text-action{border:0;min-height:44px;padding:0 4px;background:none;color:var(--accent-ink);font:500 14px/1.2 var(--ui);cursor:pointer}.text-action:hover{text-decoration:underline}
   .analysis-stage{padding:24px 22px 22px;min-width:0;position:relative}
   /* the page lands in its final layout: until the first estimate paints, the stage holds the height the default example's result takes */
   .analysis-stage[data-boot]{min-height:1044px}
@@ -69,16 +67,15 @@
   #estimate-status{position:absolute;inset:0 0 auto 0;z-index:3;margin:0;padding:5px 22px;background:var(--card);border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.4}
   @media (max-width:640px){#estimate-status{padding-inline:12px}}.analysis-stage .placeholder{margin:0}
   #results{grid-template-columns:minmax(0,1fr) minmax(220px,270px);gap:28px;align-items:start}
-  .analysis-main{min-width:0}.result-review{border-left:1px solid var(--border);padding-left:20px;min-width:0}.result-review h2{margin:0 0 8px;font-size:16px}.result-review p{margin:0;color:var(--muted);font-size:13px;line-height:1.48}.result-review dl{margin:18px 0 0}.result-review dl div{padding:9px 0;border-top:1px solid var(--border)}.result-review dt{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.result-review dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:13px;line-height:1.4}
-  label.field{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .analysis-main{min-width:0}.result-review{border-left:1px solid var(--border);padding-left:20px;min-width:0}.result-review h2{margin:0 0 8px;font-size:16px}.result-review p{margin:0;color:var(--muted);font-size:13px;line-height:1.48}.result-review dl{margin:18px 0 0}.result-review dl div{padding:9px 0;border-top:1px solid var(--border)}.result-review dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:13px;line-height:1.4}
+  label.field{display:block;margin-bottom:7px}
   .fieldrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;flex-wrap:wrap;gap:8px}
   .fieldrow label.field{margin-bottom:0}
   .scentabs{display:flex;gap:6px;align-items:center}
   .tab{
-    display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
-    padding:3px 12px;border:1px solid var(--border);border-radius:0;
-    background:none;color:var(--muted);cursor:pointer;font-family:inherit;
+    display:inline-flex;align-items:center;gap:6px;font:500 14px/1.2 var(--ui);
+    min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:0;
+    background:none;color:var(--muted);cursor:pointer;
   }
   .tab .dot{width:8px;height:8px;border-radius:50%}
   .tab[data-s="A"] .dot{background:var(--accent)}
@@ -94,29 +91,25 @@
   .cmp .swB{background:var(--accent2)}
   .cmp b{font-variant-numeric:tabular-nums}
   .cmp .note{color:var(--muted);font-size:12.5px}
-  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .mono{font-family:var(--ui)}
   #formula{
     width:100%;font-size:16.5px;padding:11px 13px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
   }
-  #formula:focus-visible, input:focus-visible, button:focus-visible{
-    outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent);
-  }
+  #formula:focus-visible, input:focus-visible{border-color:var(--accent)}
   #formula{resize:vertical;line-height:1.5;overflow-wrap:anywhere}.estimate-context{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px}.estimate-context label{font-size:13px}.estimate-context input,.estimate-context textarea{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.5;min-height:44px}.estimate-context textarea{resize:vertical}.result-context h2{font-size:24px;line-height:1.3;margin:0 0 8px;overflow-wrap:anywhere}.result-context p{font-size:14px;color:var(--muted);margin:0 0 18px}@media(max-width:600px){.estimate-context{grid-template-columns:1fr}}
   .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
   .chip.on{border-color:var(--accent);color:var(--accent-ink)}
   #err{color:var(--err);font-size:13.5px;margin-top:10px;display:none}
   #vars{margin-top:18px;display:none}
-  .vhead{display:grid;grid-template-columns:1fr 96px 12px 96px 100px 56px 140px;gap:8px;align-items:end;
-    font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--muted);margin-bottom:6px}
+  .vhead{display:grid;grid-template-columns:1fr 96px 12px 96px 100px 56px 140px;gap:8px;align-items:end;margin-bottom:6px}
   .vrow{display:grid;grid-template-columns:1fr 96px 12px 96px 100px 56px 140px;gap:8px;align-items:center;
     padding:5px 0}
   .vname{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .vrow input{
     width:100%;font-size:14.5px;padding:7px 9px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-family:var(--ui);
   }
   .vrow select{
     width:100%;font-size:12.5px;padding:7px 4px;border:1px solid var(--border);
@@ -135,9 +128,8 @@
   .tiles{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:12px;align-items:end}
   .tile{min-width:0;border:0;padding:4px 0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
   .tile:hover,.tile[aria-pressed="true"]{border-color:var(--accent)}
-  .tile .tl{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--muted);margin-bottom:4px}
-  .tile .tv{display:block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  .tile .tl{display:block;margin-bottom:4px}
+  .tile .tv{display:block;font-family:var(--ui);
     font-variant-numeric:tabular-nums;font-weight:600;font-size:26px;line-height:1.15;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tile.mid .tv{font-size:36px}
@@ -152,19 +144,18 @@
   .viewseg{margin-top:18px}
   .pagemode{margin:0 0 0 auto}
   .cfmeta{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
-  .cfmeta label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--muted);display:flex;gap:8px;align-items:center}
+  .cfmeta label{display:flex;gap:8px;align-items:center}
   .cfmeta input{width:64px;font-size:14px;padding:6px 8px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+    font-family:var(--ui)}
   .cfrow{display:grid;grid-template-columns:44px minmax(0,1fr) 12px minmax(0,1fr) 28px;
     max-width:460px;gap:8px;align-items:center;padding:3px 0}
   .cfrow input{width:100%;min-width:0}
-  .cfrow .cft{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;
+  .cfrow .cft{font-family:var(--ui);font-size:13px;
     color:var(--muted)}
   .cfrow input{font-size:14px;padding:6px 9px;border:1px solid var(--border);border-radius:0;
     background:var(--bg);color:var(--ink);
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+    font-family:var(--ui)}
   .cfrow .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px}
   .cfrow .del:hover{color:var(--err)}
   .cftail{color:var(--muted);font-size:12.5px;margin:8px 0 0}
@@ -202,20 +193,19 @@
   .cspark{width:56px;height:26px;flex:none;opacity:.9}
   .ctxt{flex:1;min-width:0;font-variant-numeric:tabular-nums}
   .cghost.over .ctxt{color:var(--err)}
-  .adopt{font:inherit;font-size:12px;padding:3px 11px;border:1px solid var(--border);border-radius:0;
+  .adopt{font:500 13px var(--ui);min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:0;
     background:var(--card);color:var(--ink);cursor:pointer;flex:none}
   .adopt:hover{border-color:var(--ink)}
-  .adopt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .warn{color:var(--err);font-size:13px;margin-top:8px;display:none}
   .thresh{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:14.5px}
   .thresh input{
     width:112px;font-size:14px;padding:6px 9px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-family:var(--ui);
   }
   .thresh b{font-variant-numeric:tabular-nums;font-size:15.5px}
   .thresh .hint{color:var(--muted);font-size:12.5px}
-  h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size:18px;margin:26px 0 4px}
+  h2{font-family:var(--mg-display);font-weight:600;font-size:18px;margin:26px 0 4px}
   .senshint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
   .srow{display:grid;grid-template-columns:minmax(0,160px) 1fr 92px;gap:12px;
     align-items:center;padding:4px 0}
@@ -254,24 +244,22 @@
   /* fingers get full-size controls */
   @media (pointer: coarse){
     /* fingers need 44px: the segmented toggles and fit-selects predated this and were 29–33px */
-    .tab,.savedchip button,.text-action{min-height:44px;display:inline-flex;align-items:center}
+    .savedchip button{min-height:44px;display:inline-flex;align-items:center}
     .vrow select,.vrow input,#tin,#cftin{min-height:44px;font-size:16px}
-    .adopt{min-height:44px;padding:8px 16px}
+    .adopt{min-height:44px;padding:0 16px}
     .cfrow{grid-template-columns:44px minmax(0,1fr) 12px minmax(0,1fr) 44px}
     .cfrow input,.cfmeta input,#cfcase,#cftin,.cfrow .del{min-height:44px;font-size:16px}
     .cfmeta input{min-width:64px}
     .cfdebttoggle{min-height:44px}
-    details.method>summary{min-height:44px;display:flex;align-items:center}
   }
   .tab:hover{border-color:var(--ink);color:var(--ink)}
-  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   /* a phone: while an input has focus and the result is off screen, one line of it is pinned to the top (the keyboard owns the bottom) */
   #liveread{display:none}
   @media (pointer:coarse) and (max-width:700px){
     #liveread{display:block;position:fixed;inset:0 0 auto 0;z-index:40;opacity:0;visibility:hidden;transform:translateY(-8px);pointer-events:none}
     #liveread.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
     #liveread button{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--border);background:var(--ink);color:var(--bg);
-      font:600 14px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:left;font-variant-numeric:tabular-nums;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      font:600 14px/1.3 var(--ui);text-align:left;font-variant-numeric:tabular-nums;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #liveread.stale button{opacity:.6}
   }
   @media (pointer:coarse) and (max-width:700px) and (prefers-reduced-motion:no-preference){

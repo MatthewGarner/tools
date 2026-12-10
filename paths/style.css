@@ -1,3 +1,8 @@
+/* labels: the shared small-label recipe (type, case, tracking, colour), paths' own spacing stays in each rule */
+.paths-views-label,.planning-boundary span,.paths-viewbar .method,.projection-kicker,.projection-choices legend,.projection-choice-reference,
+.projection-ledger h4,.inspector-kicker,.inspector-label,.inspector-contract h3,.receipt-contract h3,.inspector-arm h3,.receipt-fact dt,
+.impact-section h3,.focus-kind h4,.receipt-provenance,.receipt-next h3,.closeout-currency,.closeout-status dt,.closeout-truth h3,
+.closeout-authoring h3,.closeout-history h3,.closeout-truth-grid dt{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 /* Selected-decision receipt: the tree chooses a question; this quiet ledger
    edits its source fields. The accent rule is the visual tether between them. */
 .preview [data-select-decision]{cursor:pointer; outline:none}
@@ -6,21 +11,20 @@
   padding-bottom:12px; border-bottom:1px solid var(--border);
 }
 .paths-views-label{
-  color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
 }
 .paths-views .segmented{display:flex; flex-wrap:wrap; gap:0}
-.paths-views .segmented .btn{min-height:36px; border-radius:0}
 .paths-views .segmented .btn + .btn{margin-left:-1px}
-.paths-more-views{margin-left:auto; color:var(--muted); font-size:11px}
-.paths-more-views summary{cursor:pointer}
+.paths-more-views{margin-left:auto}
+.paths-more-views summary{display:inline-flex;align-items:center;min-height:44px;font:500 14px var(--ui);color:var(--muted);cursor:pointer;gap:6px}
+.paths-more-views summary::after{content:"\25BE"}
 .paths-more-views > div{
   position:absolute; z-index:8; right:0; display:grid; min-width:112px; margin-top:6px;
   background:var(--bg); border:1px solid var(--border); box-shadow:var(--shadow);
 }
 .paths-more-views{position:relative}
 .paths-more-views button{
-  min-height:36px; padding:7px 11px; color:var(--ink); background:var(--bg); border:0;
-  border-bottom:1px solid var(--border); font:600 11px system-ui,-apple-system,"Segoe UI",sans-serif; text-align:left; cursor:pointer;
+  min-height:44px; padding:0 12px; color:var(--ink); background:var(--bg); border:0;
+  border-bottom:1px solid var(--border); font:500 14px var(--ui); text-align:left; cursor:pointer;
 }
 .paths-more-views button:last-child{border-bottom:0}
 .paths-more-views button:hover{color:var(--accent-ink); background:var(--hl)}
@@ -28,16 +32,10 @@
   margin-top:5px; padding-top:12px; border-top:1px solid var(--border);
   color:var(--accent-ink); font-weight:700;
 }
-/* The four Paths views and their disclosure share the stage's compact action
-   language. Their local 36px rule is intentional on desktop, but must not win
-   over the touch floor at a phone width with a fine pointer. */
-@media (max-width:520px), (pointer:coarse){
-  .paths-views .segmented .btn,.paths-more-views summary,.paths-more-views button{min-height:44px}
-}
 @media (max-width:520px){
   .paths-views{align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px}
-  .paths-views-label{padding-top:13px}
-  .paths-more-views{position:relative; margin-left:0; padding-top:11px}
+  .paths-views-label{padding-top:15px}
+  .paths-more-views{position:relative; margin-left:0}
   /* The mobile disclosure is anchored to the view strip, not to its final
      wrapped trigger. Its left edge therefore never escapes the phone pane. */
   .paths-more-views > div{left:0; right:auto; width:max-content; min-width:112px; max-width:calc(100vw - 20px)}
@@ -59,8 +57,6 @@
 .planning-boundary{display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap;
   margin:16px 0 0;padding:10px 12px;border-left:3px solid var(--accent);
   background:color-mix(in srgb,var(--accent) 5%,var(--card))}
-.planning-boundary span{color:var(--accent-ink);font-size:9px;font-weight:750;
-  letter-spacing:.13em;text-transform:uppercase}
 .planning-boundary p{flex:1 1 350px;margin:0;color:var(--muted);font-size:12px;line-height:1.45}
 .planning-boundary a{color:var(--accent-ink);font-weight:700}
 @media (max-width:520px){.planning-boundary{align-items:flex-start;margin-top:12px}.planning-boundary p{flex-basis:100%}}
@@ -69,18 +65,12 @@
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   margin:0 0 12px; padding:0 0 10px; border-bottom:1px solid var(--border);
 }
-.paths-viewbar .method{
-  color:var(--muted); font-size:9px; font-weight:750; letter-spacing:.12em;
-  text-transform:uppercase;
-}
 .paths-view-switch{flex:none}
 .paths-projection-jump{
-  display:none; min-height:44px; padding:8px 10px; color:var(--accent-ink);
+  display:none; min-height:44px; padding:0 12px; color:var(--accent-ink);
   background:color-mix(in srgb,var(--accent) 7%,var(--card)); border:1px solid var(--accent);
-  font:750 10px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;
-  letter-spacing:.06em; text-transform:uppercase; cursor:pointer;
+  font:500 14px/1.3 var(--ui); cursor:pointer;
 }
-.paths-projection-jump:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 @media (max-width:430px){
   .paths-viewbar{align-items:stretch; flex-direction:column; gap:7px}
   .paths-view-switch{display:flex; width:100%}
@@ -101,11 +91,10 @@
 .roadmap-projection[hidden]{display:none}
 .projection-head{padding:16px 18px 14px; border-bottom:1px solid var(--border)}
 .projection-kicker{
-  margin:0 0 4px; color:var(--accent-ink); font-size:9px; font-weight:750;
-  letter-spacing:.14em; text-transform:uppercase;
+  margin:0 0 4px;
 }
 .projection-head h2{
-  margin:0; font-family:Charter,"Bitstream Charter",Georgia,serif;
+  margin:0; font-family:var(--mg-display);
   font-size:21px; line-height:1.15;
 }
 .projection-intro{
@@ -118,8 +107,7 @@
   min-width:0; margin:0; padding:14px; border:0; border-right:1px solid var(--border);
 }
 .projection-choices legend{
-  width:100%; margin:0 0 8px; padding:0; color:var(--muted); font-size:9px;
-  font-weight:750; letter-spacing:.11em; text-transform:uppercase;
+  width:100%; margin:0 0 8px; padding:0;
 }
 .projection-choice{
   display:grid; grid-template-columns:18px minmax(0,1fr); gap:8px; align-items:start;
@@ -136,8 +124,7 @@
 .projection-choice input{width:16px; height:16px; margin:2px 0 0; accent-color:var(--accent)}
 .projection-choice-copy,.projection-choice-line,.projection-choice-state{display:block; min-width:0}
 .projection-choice-reference{
-  display:block; margin-bottom:2px; color:var(--muted); font-size:8px; font-weight:750;
-  letter-spacing:.1em; line-height:1.35; text-transform:uppercase;
+  display:block; margin-bottom:2px;
 }
 .projection-choice-line{font-size:11px; font-weight:680; line-height:1.4; overflow-wrap:anywhere}
 .projection-choice-state{margin-top:3px; color:var(--muted); font-size:9px; line-height:1.4}
@@ -152,15 +139,14 @@
 }
 .projection-confirmation{min-width:0; padding:16px 18px 18px}
 .projection-confirmation > h3{
-  margin:0 0 14px; font-family:Charter,"Bitstream Charter",Georgia,serif;
+  margin:0 0 14px; font-family:var(--mg-display);
   font-size:18px; line-height:1.2;
 }
 .projection-confirmation > h3:focus{outline:none}
 .projection-ledger{display:grid; grid-template-columns:150px minmax(0,1fr); gap:14px; padding:12px 0}
 .projection-ledger + .projection-ledger{border-top:1px solid var(--border)}
 .projection-ledger h4{
-  margin:2px 0 0; color:var(--muted); font-size:9px; font-weight:750;
-  letter-spacing:.1em; line-height:1.35; text-transform:uppercase;
+  margin:2px 0 0;
 }
 .projection-ledger-list{list-style:none; margin:0; padding:0}
 .projection-ledger-list li{min-width:0}
@@ -213,37 +199,32 @@
 .decision-inspector[hidden]{display:none}
 .inspector-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px}
 .inspector-kicker{
-  margin:0 0 3px; color:var(--muted); font-size:9px; font-weight:700;
-  letter-spacing:.12em; text-transform:uppercase;
+  margin:0 0 3px;
 }
 .inspector-head h2{
-  margin:0; font-family:Charter,"Bitstream Charter",Georgia,serif;
+  margin:0; font-family:var(--mg-display);
   font-size:20px; line-height:1.15;
 }
 .inspector-close{
-  min-height:32px; padding:5px 0; color:var(--muted); background:none;
-  border:0; font:600 11px system-ui,-apple-system,"Segoe UI",sans-serif; cursor:pointer;
+  min-height:44px; padding:0 4px; color:var(--muted); background:none;
+  border:0; font:500 14px var(--ui); cursor:pointer;
 }
 .inspector-close:hover{color:var(--accent-ink)}
-.inspector-close:focus-visible,
-.inspector-value:focus-visible,
-.inspector-answer-actions button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
 .inspector-field{min-width:0}
 .inspector-field.question-field{margin-top:14px}
 .inspector-label{
-  display:block; margin:0 0 4px; color:var(--muted); font-size:9px;
-  font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  display:block; margin:0 0 4px;
 }
 .inspector-value{
-  display:block; width:100%; min-height:30px; padding:3px 2px;
+  display:block; width:100%; min-height:44px; padding:3px 2px;
   overflow-wrap:anywhere; color:var(--ink); background:none;
   border:0; border-bottom:1px dotted var(--border); border-radius:0;
-  font:500 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  font:500 14px/1.4 var(--ui);
   text-align:left; cursor:text;
 }
 .question-field .inspector-value{
-  min-height:38px; font-family:Charter,"Bitstream Charter",Georgia,serif;
+  min-height:38px; font-family:var(--mg-serif);
   font-size:17px; font-weight:600; line-height:1.35;
 }
 .inspector-value:hover{color:var(--accent-ink); border-color:var(--accent)}
@@ -266,8 +247,7 @@
 }
 .inspector-contract{margin:14px 0; padding:12px; background:color-mix(in srgb,var(--accent) 6%,var(--card)); border-left:2px solid var(--accent)}
 .inspector-contract h3,.receipt-contract h3{
-  margin:0 0 10px; color:var(--accent-ink); font-size:9px; font-weight:750;
-  letter-spacing:.1em; text-transform:uppercase;
+  margin:0 0 10px;
 }
 .inspector-contract-fields,.receipt-contract-fields{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px}
 .inspector-arms{
@@ -277,8 +257,7 @@
 .inspector-arm{min-width:0; padding:12px 14px}
 .inspector-arm + .inspector-arm{border-left:1px solid var(--border)}
 .inspector-arm h3{
-  margin:0 0 8px; color:var(--muted); font-size:9px; font-weight:700;
-  letter-spacing:.08em; text-transform:uppercase;
+  margin:0 0 8px;
 }
 .inspector-work{list-style:none; margin:0; padding:0}
 .inspector-work li + li{margin-top:8px; padding-top:8px; border-top:1px dotted var(--border)}
@@ -309,7 +288,6 @@
   .inspector-arm + .inspector-arm{border-left:0; border-top:1px solid var(--border)}
 }
 @media (pointer:coarse){
-  .inspector-value,.inspector-close,.inspector-answer-actions .btn,.receipt-edit-source{min-height:44px}
   .inspector-value{font-size:16px}
 }
 
@@ -334,13 +312,13 @@
 }
 .receipt-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px}
 .receipt-close{
-  flex:none; min-width:44px; min-height:44px; padding:8px 0; color:var(--muted);
-  background:none; border:0; font:650 11px system-ui,-apple-system,"Segoe UI",sans-serif;
+  flex:none; min-width:44px; min-height:44px; padding:0 4px; color:var(--muted);
+  background:none; border:0; font:500 14px var(--ui);
   cursor:pointer;
 }
 .receipt-close:hover{color:var(--accent-ink)}
 .receipt-head h2,.focus-head h2{
-  margin:0; overflow-wrap:anywhere; font-family:Charter,"Bitstream Charter",Georgia,serif;
+  margin:0; overflow-wrap:anywhere; font-family:var(--mg-display);
   font-size:20px; line-height:1.2;
 }
 .receipt-head h2:focus{outline:none}
@@ -353,32 +331,28 @@
 }
 .receipt-fact{min-width:0}
 .receipt-fact dt,.impact-section h3,.focus-kind h4{
-  margin:0 0 4px; color:var(--muted); font-size:9px; font-weight:700;
-  letter-spacing:.08em; text-transform:uppercase;
+  margin:0 0 4px;
 }
 .receipt-fact dd{margin:0; overflow-wrap:anywhere; font-size:11px; font-weight:600; line-height:1.35}
 .receipt-provenance{
   display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 0;
-  padding-top:10px; color:var(--muted); border-top:1px solid var(--border);
-  font-size:9px; font-weight:700; letter-spacing:.06em; line-height:1.35; text-transform:uppercase;
+  padding-top:10px; border-top:1px solid var(--border);
 }
 .receipt-edit-source{
-  flex:none; min-height:32px; padding:4px 0; color:var(--accent-ink); background:none; border:0;
-  font:750 10px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.04em; cursor:pointer;
+  flex:none; min-height:44px; padding:0 4px; color:var(--accent-ink); background:none; border:0;
+  font:500 14px/1.3 var(--ui); cursor:pointer;
 }
 .receipt-edit-source:hover{text-decoration:underline}
-.receipt-edit-source:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .receipt-next{
   margin:14px 0; padding:10px 11px; color:var(--ink);
   background:color-mix(in srgb,var(--accent) 7%,var(--card)); border-left:2px solid var(--accent);
 }
 .receipt-next h3{
-  margin:0 0 4px; color:var(--accent-ink); font-size:9px; font-weight:750;
-  letter-spacing:.1em; text-transform:uppercase;
+  margin:0 0 4px;
 }
 .receipt-next p{margin:0; overflow-wrap:anywhere; font-size:11px; font-weight:650; line-height:1.4}
 .receipt-contract{margin:14px 0; padding:12px; background:color-mix(in srgb,var(--accent) 6%,var(--card)); border-left:2px solid var(--accent)}
-.receipt-contract .inspector-value{width:100%; min-height:34px; font-size:11px; line-height:1.4}
+.receipt-contract .inspector-value{width:100%; min-height:44px; font-size:12px; line-height:1.4}
 .receipt-basis{
   margin:14px 0 0; padding:10px 0 0; color:var(--muted); border-top:1px solid var(--border);
   font-size:9px; font-weight:600; line-height:1.45;
@@ -395,13 +369,10 @@
   margin-top:16px; padding-top:14px; border-top:1px solid var(--border);
 }
 .receipt-closeout-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px}
-.receipt-closeout-head h3,.closeout-truth h3,.closeout-authoring h3,.closeout-history h3{
-  margin:0; font-size:11px; font-weight:760; letter-spacing:.02em;
-}
+.receipt-closeout-head h3{margin:0; font-size:13px; font-weight:600}
 .closeout-currency{
-  padding:4px 7px; color:var(--accent-ink); background:color-mix(in srgb,var(--accent) 9%,var(--card));
+  padding:4px 7px; background:color-mix(in srgb,var(--accent) 9%,var(--card));
   border:1px solid color-mix(in srgb,var(--accent) 42%,var(--border));
-  font-size:8px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
 }
 .closeout-status-grid{
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0;
@@ -410,7 +381,7 @@
   min-width:0; padding:9px 10px; background:var(--card); border:1px solid var(--border);
 }
 .closeout-status dt{
-  margin:0 0 5px; color:var(--muted); font-size:8px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+  margin:0 0 5px;
 }
 .closeout-status dd{margin:0; overflow-wrap:anywhere; font-size:10px; font-weight:720; line-height:1.3}
 .closeout-guidance{margin:9px 0 0; color:var(--ink); font-size:10px; font-weight:650; line-height:1.4}
@@ -480,7 +451,6 @@ body.overview-sheet-open::before{
 @media (max-width:520px){
   .inspector-contract-fields,.receipt-contract-fields{grid-template-columns:1fr}
   .receipt-provenance{align-items:flex-start; flex-direction:column}
-  .receipt-edit-source{min-height:44px}
 }
 .overview-live[data-receipt-layout="overlay"] .overview-receipt[data-layout="overlay"]{
   position:absolute; top:12px; right:12px;
@@ -518,14 +488,14 @@ body.overview-sheet-open::before{
   margin-top:14px; padding:16px; background:var(--card); border:1px solid var(--border);
 }
 .closeout-truth h3,.closeout-authoring h3,.closeout-history h3{
-  margin-bottom:13px; color:var(--accent-ink); font-size:9px; letter-spacing:.1em; text-transform:uppercase;
+  margin-bottom:13px;
 }
 .closeout-truth-grid{
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 20px; margin:0;
 }
 .closeout-truth-grid div{min-width:0}
 .closeout-truth-grid dt{
-  margin:0 0 4px; color:var(--muted); font-size:8px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+  margin:0 0 4px;
 }
 .closeout-truth-grid dd{margin:0; overflow-wrap:anywhere; font-size:11px; font-weight:620; line-height:1.4}
 .closeout-edit-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}
@@ -576,9 +546,8 @@ body.overview-sheet-open::before{
 .selected-bar[hidden]{display:none}
 .selected-words{flex:1 1 auto; min-width:0; margin:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .selected-words span{color:var(--muted)}
-.selected-bar .btn{flex:none; min-height:36px}
-@media (pointer:coarse),(max-width:520px){.selected-bar .btn{min-height:44px}}
-.receipt-back{margin-left:auto; min-height:32px; font-size:12px}
+.selected-bar .btn{flex:none}
+.receipt-back{margin-left:auto}
 .overview-live[data-receipt-layout="rail"] .receipt-back{display:none}
 /* the export status line: what happened to the last export (a reduced scale, a refusal) stays until the next one */
 .export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

@@ -1,6 +1,4 @@
-/* /merit-order page styles — tokens only; layout comes from the shared sheets.
-   The ember token block (and the origin chrome) live in assets/energy.css. */
-/* the ember token block lives once, in assets/energy.css (linked before this) */
+/* /merit-order page styles — tokens only; layout comes from the shared sheets. */
 
 /* chart card, then controls card — a single stacked column */
 .board{display:flex;flex-direction:column;gap:24px;margin:28px auto 0}
@@ -38,8 +36,7 @@
 .mo-callout-note{color:var(--accent-ink);font-size:12.5px;line-height:1.4;margin-bottom:10px}
 .mo-stepper{display:flex;align-items:center;gap:8px;margin:10px 0}
 .mo-stepper-label{flex:1;font-size:12px;color:var(--muted)}
-.mo-stepper-out{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  font-variant-numeric:tabular-nums;min-width:70px;text-align:center;font-size:13px}
+.mo-stepper-out{min-width:70px;text-align:center;font-size:13px}
 .mo-step-btn{width:28px;height:28px;flex:none;border-radius:0;border:1px solid var(--border);
   background:none;color:var(--ink);cursor:pointer;font-size:16px;line-height:1;font-family:inherit}
 .mo-step-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
@@ -55,13 +52,10 @@
 
 .controls{display:flex;flex-direction:column;gap:18px}
 .ctl label{display:flex;justify-content:space-between;align-items:baseline;
-  font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted);margin-bottom:8px}
-.ctl output{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--ink);
-  text-transform:none;letter-spacing:0}
+  font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.ctl output{font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0}
 input[type=range]{width:100%;accent-color:var(--accent);
-  -webkit-appearance:none;appearance:none;height:6px;border-radius:0;background:var(--mg-muted,var(--muted))}
+  -webkit-appearance:none;appearance:none;border-radius:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
   width:22px;height:22px;border-radius:50%;background:var(--accent);
   border:2px solid var(--card);box-shadow:var(--shadow)}
@@ -90,6 +84,6 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   .card > :last-child{margin-bottom:0}
 }
 
-/* The whole 44px lane is interactive; the visible track remains 4px. It is --mg-muted, not --track:
+/* The whole 44px lane is interactive; the visible track remains 4px. It is --muted, not --track:
    the track must reach 3:1 against the card in both themes (--track was 1.04:1 and 1.08:1). */
-input[type=range]{height:44px;background:linear-gradient(var(--mg-muted,var(--muted)),var(--mg-muted,var(--muted))) center/100% 4px no-repeat;margin:0}
+input[type=range]{height:44px;background:linear-gradient(var(--muted),var(--muted)) center/100% 4px no-repeat;margin:0}

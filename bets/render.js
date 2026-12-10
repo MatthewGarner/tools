@@ -1,7 +1,7 @@
 /* Pure model + sim → Allocation Field. Wide is a shared exposure ledger;
    narrow is a menu-first register. Compare data is precomputed in app.js. */
 import {esc, tint, editTarget, btnAttrs} from '../assets/svg.js';
-import {SANS, MONO_FONT, txt, useFace} from './face.js';
+import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';
 import {betKey, comparisonHeadline, sameUnit} from './diff.js';
 import {boardPlan, conditionReadings, measuredLines} from './layout.js';
@@ -621,6 +621,6 @@ function ncell(parts, x, y, label, val, c, hooks, tone, direct = true){
 function svgShell(W, H, c, inner, narrow, title = 'Bets board', desc = 'A portfolio of explicit bets with uncertainty ranges and audit exceptions.'){
   H = Math.ceil(H);
   return '<svg data-bets-surface="allocation-field" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H +
-    '" font-family="' + SANS + '" role="img" aria-labelledby="bets-title bets-desc"><title id="bets-title">' + esc(title) +
+    '" font-family="' + SANS + '"' + FIG + ' role="img" aria-labelledby="bets-title bets-desc"><title id="bets-title">' + esc(title) +
     '</title><desc id="bets-desc">' + esc(desc) + '</desc><rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>' + inner + '</svg>';
 }

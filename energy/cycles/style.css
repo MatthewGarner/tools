@@ -1,6 +1,4 @@
-/* /cycles page styles — tokens only; layout comes from the shared sheets.
-   The ember token block (and the origin chrome) live in assets/energy.css. */
-/* the ember token block lives once, in assets/energy.css (linked before this) */
+/* /cycles page styles — tokens only; layout comes from the shared sheets. */
 
 #cmhost .cm-editor{min-height:440px}
 .stage .preview{--reserve-ar: 1200 / 912}   /* load-grace: default example's viewBox — see workspace.css */

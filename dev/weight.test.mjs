@@ -635,7 +635,10 @@ test('per-page load stays under budget', () => {
     // chip and button hover fill is limited to devices that hover in controls.css (+0.2k). The per-page raises dated the same
     // day are what each page needed beyond this.
     const shell = files.has('assets/tool-shell.js') ? 24_000 : 0;
-    const limit =budget + (files.has('assets/identity/identity.css') ? 180_000 : 0) + recent + personal + shell;
+    // 2026-12-10 brand base: identity-tools.css declares DM Sans (dm-sans-latin.woff2 36,980 + dm-sans-latin-ext.woff2 18,192 = 55,172 bytes).
+    // The allowance is for a page that did not already count those two files through the chapter-font loader; they are never counted twice.
+    const dmSans = files.has('assets/identity-tools.css') && !files.has('assets/chapter-font-loader.js') ? 56_000 : 0;
+    const limit =budget + (files.has('assets/identity/identity.css') ? 180_000 : 0) + recent + personal + shell + dmSans;
     assert.ok(bytes <= limit, page + ': ' + bytes + ' bytes > budget ' + limit);
   }
 });

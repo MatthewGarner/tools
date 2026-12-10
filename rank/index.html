@@ -22,6 +22,7 @@
 <!-- identity:head:end -->
 <link rel="stylesheet" href="/assets/recent-work.css">
 <!-- shell:head:start -->
+<link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/tool-shell.css">
 <script type="module" src="/assets/tool-shell.js"></script>
 <!-- shell:head:end -->
@@ -43,12 +44,10 @@
 <style>  .wrap{max-width:860px;margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:0;
     box-shadow:var(--shadow);padding:22px}
-  .lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--muted)}
-  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  :is(.lbl,#tbl td::before,.wstrip::before){font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .mono{font-family:var(--ui)}
   input,select{font-family:inherit;color:var(--ink);background:var(--bg);
     border:1px solid var(--border);border-radius:0}
-  input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   /* numeric cells type like text — no native steppers crowding the table */
   input[type=number]{-moz-appearance:textfield;appearance:textfield}
   input[type=number]::-webkit-inner-spin-button,
@@ -78,10 +77,10 @@
   td .iname:hover,td .iname:focus{background:var(--bg)}
   td .score{width:62px;font-size:14px;padding:6px;text-align:center;
     font-variant-numeric:tabular-nums;
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+    font-family:var(--ui)}
   td.effcol,th.effcol{border-left:2px solid var(--border)}
   .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:16px;
-    padding:4px 8px;border-radius:0}
+    min-width:44px;min-height:44px;padding:0 8px;border-radius:0;font-family:var(--ui)}
   .del:hover{color:var(--err)}
 
   /* phones: the input table can't hold ~5 fixed-width columns without scrolling
@@ -101,10 +100,7 @@
       display:flex;align-items:center;justify-content:space-between;gap:12px;
       padding:9px 0;border-top:1px solid var(--border);min-height:44px;
     }
-    #tbl td::before{
-      content:attr(data-label);flex:0 0 auto;font-size:11px;font-weight:600;
-      letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
-    }
+    #tbl td::before{content:attr(data-label);flex:0 0 auto}
     /* the name field IS the card title, not a labelled row */
     #tbl td:first-child{border-top:none;padding-bottom:8px}
     #tbl td:first-child::before{content:none}
@@ -144,12 +140,12 @@
   .rrow{display:grid;grid-template-columns:30px minmax(140px,1fr) minmax(180px,2fr) 92px;
     gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}
   .rrow:first-of-type{border-top:none}
-  .rrow .pos{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;
+  .rrow .pos{font-family:var(--ui);font-variant-numeric:tabular-nums;
     font-weight:600;font-size:15px;color:var(--muted);text-align:right}
   .rrow .nm{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px;min-width:0}
   .rrow .nmtext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* house square status tag: tinted fill + coloured label + border, uppercase micro */
-  .knifepill{flex:none;display:none;font-size:10px;font-weight:700;letter-spacing:.1em;
+  .knifepill{flex:none;display:none;font:600 12px/1.3 var(--ui);letter-spacing:.06em;
     text-transform:uppercase;padding:1px 7px;border-radius:0;white-space:nowrap;
     border:1px solid color-mix(in srgb, var(--err) 45%, transparent);
     background:color-mix(in srgb, var(--err) 13%, transparent);color:var(--err)}
@@ -161,8 +157,7 @@
   @media (max-width:640px){
     .wstrip{display:block;margin:2px 0 12px;padding:10px 12px;border:1px solid var(--border);
       border-radius:0;background:color-mix(in srgb, var(--accent) 5%, var(--card))}
-    .wstrip::before{content:"Weights: drag to re-rank the list below";display:block;font-size:11px;
-      font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .wstrip::before{content:"Weights: drag to re-rank the list below";display:block;margin-bottom:4px}
     .wsrow{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px 10px;align-items:center;
       padding:6px 0;border-top:1px solid var(--border)}
     .wsrow:first-of-type{border-top:none}
@@ -192,9 +187,7 @@
      verdict alone. */
   .khead{display:flex;gap:10px;align-items:baseline;justify-content:space-between;
     flex-wrap:wrap;margin-bottom:14px;border-top:2px solid var(--ink);padding-top:10px}
-  .khead h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;
-    font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
-    color:var(--ink);margin:0}
+  .khead h2{font-family:var(--mg-display);font-size:18px;font-weight:600;color:var(--ink);margin:0}
   .kpick{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
   .kpick input{width:52px;padding:4px 6px;font-size:13.5px;text-align:center}
   .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;
@@ -255,9 +248,6 @@
   }
 
   /* fingers get full-size controls */
-  @media (pointer: coarse){
-    td .del{min-width:40px;min-height:40px}
-  }
 
   /* Phone edge system — "16px prose / 10px surface" (Camp A, assets/workspace.css):
      the reading gutter lives on the base .wrap (unconditional — prose sat flush

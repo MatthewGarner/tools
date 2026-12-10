@@ -1,4 +1,4 @@
-body{padding-top:0;font-family:'DM Sans',system-ui,sans-serif}
+body{padding-top:0}
 .btn:has(.action-icon){display:inline-flex;align-items:center;gap:9px}
 .action-icon{flex:none;vertical-align:middle}
 .workspace{margin-top:12px;background:var(--bg);color:var(--ink)}
@@ -13,7 +13,7 @@ body{padding-top:0;font-family:'DM Sans',system-ui,sans-serif}
 @media(max-width:560px){.appearance{margin-left:0;order:1}.review-hint{order:2;flex:0 0 auto}.review-hint span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 .appearance{margin-left:auto}.appearance label{display:flex;gap:12px;justify-content:space-between;align-items:center}
 .appearance .action-menu{min-width:260px;left:auto;right:0}
-.appearance input[type=color]{min-width:44px;height:44px;border:0;background:none}
+.appearance input[type=color]{min-width:44px;height:44px;border:0;background:none;font-family:var(--ui)}
 .observatory-body{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
 .observatory-body:has(.milestone-inspector:not([hidden])){grid-template-columns:minmax(0,1fr) 292px}
 /* a phone lays the artefact out tall (about 1305px for the example): reserve that while the first render is coming, so nothing below it moves */
@@ -35,14 +35,14 @@ body{padding-top:0;font-family:'DM Sans',system-ui,sans-serif}
 .inspector-edit{margin-top:18px}
 .inspector-form{display:grid;gap:14px;margin-top:8px}
 .inspector-form label{display:grid;gap:6px;font-size:13px}
-.inspector-form input,.inspector-form textarea,.inspector-form select{min-width:0;max-width:100%;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:0;font:400 16px/1.4 'DM Sans',sans-serif}
+.inspector-form input,.inspector-form textarea,.inspector-form select{min-width:0;max-width:100%;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:0;font:400 16px/1.4 var(--ui)}
 .inspector-form textarea{resize:vertical;min-height:84px}
 .inspector-form .form-actions{display:flex;gap:8px;flex-wrap:wrap}
 .inspector-error{color:var(--err);line-height:1.4}
 .forecast-analysis{border-top:1px solid var(--border);padding:20px 28px;font-size:13px;color:var(--muted)}
-.forecast-analysis summary{cursor:pointer;color:var(--ink);width:fit-content;min-height:28px}
+.forecast-analysis summary{cursor:pointer;color:var(--ink);width:fit-content}
 /* a list-item, not a flex box, so the same disclosure marker as the other details shows; padding makes the 44px */
-@media (pointer:coarse),(max-width:520px){.forecast-analysis summary{min-height:44px;box-sizing:border-box;padding-block:12px;line-height:20px}}
+.forecast-analysis summary,.about summary{min-height:44px;box-sizing:border-box;padding-block:12px;line-height:20px}
 .forecast-analysis p{max-width:100ch;line-height:1.65}
 .forecast-analysis h3{margin:18px 0 6px;font-size:13px;color:var(--ink)}
 .forecast-analysis ul{margin:0;padding:0;list-style:none;max-width:100ch;line-height:1.65}
@@ -63,15 +63,15 @@ body{padding-top:0;font-family:'DM Sans',system-ui,sans-serif}
 /* touch has no hover: the add and empty-field controls are drawn at rest */
 @media (hover:none),(pointer:coarse){.preview svg [data-add-control],.preview svg [data-edit="cardmenu"] [data-empty-control]{opacity:.7}}
 .slide-preview{width:min(1200px,94vw);max-height:92dvh;padding:24px;border:1px solid var(--border);background:var(--bg);color:var(--ink)}
-.slide-preview::backdrop{background:#0009}.slide-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.slide-heading h2{font:400 32px 'Instrument Serif',serif;margin:0 0 16px}.slide-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:20px}.slide-actions #slidedownload{margin-left:auto}#slidecanvas svg{width:100%;height:auto;display:block}
+.slide-preview::backdrop{background:#0009}.slide-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.slide-heading h2{font:400 32px var(--mg-display);margin:0 0 16px}.slide-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:20px}.slide-actions #slidedownload{margin-left:auto}#slidecanvas svg{width:100%;height:auto;display:block}
 @media(max-width:900px){.observatory-body:has(.milestone-inspector:not([hidden])){grid-template-columns:minmax(0,1fr)}.milestone-inspector{position:fixed;z-index:50;inset:auto 0 0;margin:0;max-height:80dvh;overflow:auto;background:var(--bg);border:1px solid var(--border);box-shadow:0 -20px 80px #0004;padding:24px 24px calc(24px + var(--status-room,0px))}.milestone-inspector::backdrop{background:#0006}.inspector-heading h2{margin-bottom:16px}.inspector-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.inspector-form{max-width:520px;margin:auto}.stage .actions{padding:16px}.observatory-settings{padding:10px 12px}.stylepick button{padding:8px 10px}.appearance{margin-left:0}#cmhost .cm-editor{min-height:280px}}
 @media(max-width:560px){.tool-stage-row .btn{font-size:14px}.workspace{margin-top:0}.observatory-settings{gap:8px}.appearance summary{font-size:13px}.forecast-analysis{padding:18px 16px}}
 
 /* Shared segmented controls use an inverse fill; Observatory keeps a quiet text tab. */
-#stylepicker button{background:transparent;color:var(--muted);border:0;box-shadow:none;letter-spacing:0;text-transform:none;font:400 15px 'DM Sans',sans-serif}
+#stylepicker button{background:transparent;color:var(--muted);border:0;box-shadow:none}
 #stylepicker button[aria-pressed="true"]{background:transparent;color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
-.tool-stage-row{justify-content:flex-end}.tool-stage-row .btn{border:0;text-transform:none;letter-spacing:0;font:400 15px 'DM Sans',sans-serif}
-#inspectedit{border:0;padding-left:0;text-transform:none;letter-spacing:0;font:400 15px 'DM Sans',sans-serif;color:var(--accent)}
+.tool-stage-row{justify-content:flex-end}.tool-stage-row .btn{border:0}
+#inspectedit{border:0;padding-left:0;color:var(--accent)}
 .inspector-close{border:0}.milestone-inspector{margin-top:120px}
 
 #stylepicker{border:0}.inspector-facts dt{font-size:14px}.inspector-facts:has(>div:only-child){grid-template-columns:1fr}
