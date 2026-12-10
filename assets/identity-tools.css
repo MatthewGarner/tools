@@ -20,7 +20,7 @@ body.mg-site .series a[aria-current='page']{font-weight:600}
 body.mg-site .series .enum{font-size:11px;letter-spacing:0}
 body.mg-site .mg-footer{margin-top:36px}
 @media(max-width:760px){
-  body.mg-site > :is(.mg-masthead,.mg-footer){width:calc(100% - 32px)}
+  body.mg-site > :is(.mg-masthead,.mg-footer){width:calc(100% - var(--page-gutter,16px) * 2)}
   body.mg-site > .wrap{margin-top:20px}
   body.mg-site [data-tool-header] .tagline{font-size:20px}
   body.mg-site .series{gap:0 20px}
