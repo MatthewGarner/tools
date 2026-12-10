@@ -327,9 +327,9 @@ for(const theme of ['light', 'dark']){
       const arrival = await page.evaluate(() => ({state:document.getElementById('workspace')?.dataset.workspaceView,
         rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0,
         label:document.getElementById('railtab')?.getAttribute('aria-label'), hash:location.hash}));
-      ok(arrival.state === 'reading' && arrival.rail <= 1 && arrival.label === 'Show source editor' && !arrival.hash,
+      ok(arrival.state === 'reading' && arrival.rail <= 1 && arrival.label === 'Edit source' && !arrival.hash,
         `${name} (webkit ${theme}): arrives in the reader without a persisted collapse`);
-      await page.getByRole('button', {name:'Show source editor'}).click();
+      await page.getByRole('button', {name:'Edit source',exact:true}).click();
       await page.waitForTimeout(350);
       const editor = await page.evaluate(async () => {
         const {readHashState} = await import('/assets/series.js');

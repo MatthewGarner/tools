@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Map</title>
+<title>Map — Matthew Garner</title>
 <meta name="description" content="Place items on two axes. Each zone gives advice for the next step. Methods: assumptions, stakeholders, futures and risk.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
@@ -106,7 +106,7 @@
         </dl>
       </details>
     </aside>
-    <button class="railtab" id="railtab" aria-label="Edit map source">Edit map source</button>
+    <button class="railtab" id="railtab" aria-label="Edit source">Edit source</button>
     <section class="stage">
       <div class="review-region"><div class="preview" id="preview" data-capabilities="views.strategic-field editing.direct-placement"><p class="placeholder">Enter text or load an example.</p></div><section class="decision-margin" id="margin" aria-live="polite" hidden></section></div>
       <div class="verdict-block review-verdict" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
@@ -116,9 +116,9 @@
         <details class="action-disclosure">
           <summary class="btn">Export</summary>
           <div class="action-menu">
-            <button class="btn" id="copymd" data-capability="presentationExports.markdown">Copy as markdown</button>
-            <button class="btn" id="dlpng" data-capability="presentationExports.png">PNG</button>
-            <button class="btn" id="dlsvg" data-capability="presentationExports.svg">SVG</button>
+            <button class="btn" id="copymd" data-capability="presentationExports.markdown">Copy as Markdown</button>
+            <button class="btn" id="dlpng" data-capability="presentationExports.png">Download PNG</button>
+            <button class="btn" id="dlsvg" data-capability="presentationExports.svg">Download SVG</button>
           </div>
         </details>
         <button class="btn" id="togauge" data-handoff-contract="map-to-gauge-priors" hidden title="Collect independent room priors for untested assumptions. A prior is not a test.">→ Ask the room for priors</button>

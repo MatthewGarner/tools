@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fermi estimator</title>
+<title>Fermi estimator — Matthew Garner</title>
 <meta name="description" content="Estimate a quantity from ranges. Each input is a 90% range and the answer is a distribution.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -386,7 +386,7 @@
       <div class="actions">
         <button id="cfcopypng" class="btn primary" data-capability="presentationExports.cashflow-png">Copy PNG</button>
         <details class="action-disclosure"><summary class="btn">Export</summary><div class="action-menu">
-          <button id="cfcopydoc" class="btn" data-capability="presentationExports.cashflow-markdown">Copy as markdown</button><button id="cfpng" class="btn" data-capability="presentationExports.cashflow-png">PNG</button><button id="cfsvg" class="btn" data-capability="presentationExports.cashflow-svg">SVG</button>
+          <button id="cfcopydoc" class="btn" data-capability="presentationExports.cashflow-markdown">Copy as Markdown</button><button id="cfpng" class="btn" data-capability="presentationExports.cashflow-png">Download PNG</button><button id="cfsvg" class="btn" data-capability="presentationExports.cashflow-svg">Download SVG</button>
         </div></details>
         <details class="method"><summary>Method</summary><p id="cfmethod">Flows arrive at the end of each period, so t0 is not discounted. The tool samples the periods independently. 40,000 runs with a fixed seed. The chart uses the first 10,000 runs.</p></details>
       </div>
@@ -432,10 +432,10 @@
       </div>
       <div class="actions">
         <button id="copy" class="btn">Copy summary</button>
-        <button id="copydoc" class="btn" data-capability="presentationExports.estimate-markdown">Copy as markdown</button>
+        <button id="copydoc" class="btn" data-capability="presentationExports.estimate-markdown">Copy as Markdown</button>
         <button id="distcopypng" class="btn" data-capability="presentationExports.distribution-png">Copy PNG</button>
-        <button id="png" class="btn" data-capability="presentationExports.distribution-png">PNG</button>
-        <button id="distsvg" class="btn" data-capability="presentationExports.distribution-svg">SVG</button>
+        <button id="png" class="btn" data-capability="presentationExports.distribution-png">Download PNG</button>
+        <button id="distsvg" class="btn" data-capability="presentationExports.distribution-svg">Download SVG</button>
         <button id="treepng" class="btn" data-capability="presentationExports.driver-tree-png" hidden>Tree PNG</button>
         <button id="treesvg" class="btn" data-capability="presentationExports.driver-tree-svg" hidden>Tree SVG</button>
         <span class="method" id="estmethod">20,000 samples</span>

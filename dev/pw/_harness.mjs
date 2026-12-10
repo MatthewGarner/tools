@@ -159,7 +159,7 @@ export function report(name, {pass, fail, min}){
 /* Source readiness is the editor itself; examples have a separate disclosure. */
 export async function openRoadmapSource(page){
   const closed=await page.locator('#workspace').evaluate(el=>el.classList.contains('collapsed')||el.classList.contains('focus-artefact')||el.classList.contains('reading-pending'));
-  if(closed)await page.getByRole('button',{name:'Edit roadmap source',exact:true}).click();
+  if(closed)await page.getByRole('button',{name:'Edit source',exact:true}).click();
   await page.locator('.cm-content').waitFor({state:'visible'});
 }
 

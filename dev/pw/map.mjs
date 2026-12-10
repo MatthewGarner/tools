@@ -54,7 +54,7 @@ const dragTo = async (sel, fx, fy) => {
 };
 
 /* ---- drag a placed card: @ x,y rewrites ---- */
-await page.getByRole('button', {name: 'Edit map source'}).click();
+await page.getByRole('button', {name: 'Edit source', exact: true}).click();
 await openExamples(page);
 await page.getByRole('button', {name: ASSUMPTION_MAP.name}).click();
 /* Assumption map IS EXAMPLES[0], i.e. the doc already auto-loaded on screen, so no

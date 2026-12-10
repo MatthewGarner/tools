@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({colorScheme: 'light', reducedMotion: 'reduce'});
 const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message)); page.on('console', m => { if(m.type() === 'error') errors.push('console: ' + m.text()); });
 await page.goto(BASE + '/energy/cycles/', {waitUntil: 'networkidle'});
-const src = page.getByRole('button', {name: 'Show source editor'}); await src.waitFor({state: 'visible', timeout: 3000}).catch(() => {}); if(await src.isVisible()) await src.click();
+const src = page.getByRole('button', {name: 'Edit source', exact: true}); await src.waitFor({state: 'visible', timeout: 3000}).catch(() => {}); if(await src.isVisible()) await src.click();
 await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
 await page.waitForTimeout(1500);
 const verdict = () => page.locator('#verdict').innerText();

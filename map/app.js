@@ -53,7 +53,7 @@ function inspectItem(line, origin){
   k.className='margin-kicker';k.textContent='ITEM';h.id='margin-title';margin.setAttribute('aria-labelledby',h.id);h.tabIndex=-1;h.textContent=item.label;
   const facts=[['Source','Line '+(line+1)],['Position',item.x==null?'Unplaced':item.x+', '+item.y],['Zone',zone?zone.name:'—'],...(entry&&entry.advice?[['Next action',entry.advice]]:[]),...item.fields.map(f=>[f.key,f.val])];
   for(const [key,value] of facts){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;dl.append(dt,dd);}
-  const a=document.createElement('div'), edit=document.createElement('button'), close=document.createElement('button');a.className='margin-actions';edit.className=close.className='btn';edit.textContent='Edit source';close.textContent='Close';
+  const a=document.createElement('div'), edit=document.createElement('button'), close=document.createElement('button');a.className='margin-actions';edit.className=close.className='btn';edit.textContent='Edit in source';close.textContent='Close';
   edit.addEventListener('click',()=>{clearInspection();ws.setCollapsed(false);const l=editor.view.state.doc.line(line+1);editor.view.dispatch({selection:{anchor:l.from},scrollIntoView:true});editor.view.focus();});close.addEventListener('click',()=>clearInspection({restore:true}));a.append(edit,close);margin.replaceChildren(k,h,dl,a);margin.hidden=false;margin.parentElement.classList.add('has-margin');h.focus();
 }
 
@@ -135,7 +135,7 @@ const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'),
   onCollapseChange(){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); }, initialCollapsed: true,
-  collapsedLabel: 'Edit map source', collapsedAriaLabel: 'Edit map source', expandedLabel: 'Hide map source',
+  collapsedLabel: 'Edit source', collapsedAriaLabel: 'Edit source', expandedLabel: 'Hide source',
 });
 watchNarrowBucket($('preview'), () => { lastSvg = ''; paint.reset(); refresh(); });
 

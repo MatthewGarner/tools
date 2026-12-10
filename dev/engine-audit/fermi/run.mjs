@@ -677,7 +677,7 @@ const cfRun = (spec, o = {}) => simulateCashflow(spec, {seed: 0xCA5F, ...o});   
   check('CW1 the NPV verdict calls P10..P90 the "80% range" (the fraction of runs inside P10..P90 is 80 %; FM-2)', !/90% range/.test(v.head) && /80% range/.test(v.head), v.head);
   // the Markdown for the estimate page: 'P50 ≈ x · 90% range p10 – p90' (copydoc in app.js) is the same mislabel
   const appSrc = (await import('node:fs')).readFileSync(new URL('../../../fermi/app.js', import.meta.url), 'utf8');
-  check('CW1b the estimate "Copy as markdown" line labels P10 – P90 "80% range" (source test on app.js: the interval holds 80 % of runs)', !/90% range ' \+ fmt\(last\.p10\)/.test(appSrc) && /80% range ' \+ fmt\(last\.p10\)/.test(appSrc), 'app.js copydoc head');
+  check('CW1b the estimate "Copy as Markdown" line labels P10 – P90 "80% range" (source test on app.js: the interval holds 80 % of runs)', !/90% range ' \+ fmt\(last\.p10\)/.test(appSrc) && /80% range ' \+ fmt\(last\.p10\)/.test(appSrc), 'app.js copydoc head');
   // whole-percent rounding of probabilities
   const fake = {...eng, npv: {...eng.npv, pPos: 0.9962}, irr: {...eng.irr, undefinedShare: 0.004}, period: {...eng.period, neverShare: 0.003, p50: 4}};
   const vf = verdictLines(fake);

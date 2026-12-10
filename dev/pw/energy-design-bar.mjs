@@ -239,7 +239,7 @@ try{
     inert:[document.getElementById('preview').hasAttribute('inert'),document.querySelector('.vwrap').hasAttribute('inert')]}));
    assert.match(s.note,/last model that the tool calculated/,'cycles: a refused model says the picture is the last good one');
    assert.ok(s.dim.every(o=>o<1),`cycles: the picture and verdict are dimmed (${s.dim})`);
-   assert.deepEqual(s.off,[true,true,true,true],'cycles: Copy PNG, Copy as markdown and both downloads are off while the picture is held');
+   assert.deepEqual(s.off,[true,true,true,true],'cycles: Copy PNG, Copy as Markdown and both downloads are off while the picture is held');
    assert.deepEqual(s.inert,[true,true],'cycles: the held picture and verdict cannot be edited');
    await setSource(page,src);
    await page.waitForFunction(()=>!document.querySelector('.stage').classList.contains('held')&&!document.getElementById('copypng').disabled);
@@ -264,7 +264,7 @@ try{
    await context.close();
   }
   console.log('PASS Energy cycles and risk: a long title wraps inside the page and the artefact at 390 and 1280; one long word is cut with an ellipsis');
-  /* 3. Copy PNG and Copy as markdown say whether they worked, refused or allowed */
+  /* 3. Copy PNG and Copy as Markdown say whether they worked, refused or allowed */
   for(const tool of ['cycles','risk']) for(const mode of ['denied','allowed']){
    const context=await browser8.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce',permissions:mode==='allowed'?['clipboard-read','clipboard-write']:[]});
    if(mode==='denied') await context.addInitScript(()=>{const no=()=>Promise.reject(new DOMException('denied','NotAllowedError'));navigator.clipboard.writeText=no;navigator.clipboard.write=no;});
@@ -278,7 +278,7 @@ try{
    }
    await context.close();
   }
-  console.log('PASS Energy cycles and risk: Copy PNG and Copy as markdown say so when the clipboard works and when it is refused');
+  console.log('PASS Energy cycles and risk: Copy PNG and Copy as Markdown say so when the clipboard works and when it is refused');
   /* 4. at 200% text the Edit assumption row stays inside the screen */
   for(const tool of ['cycles','risk']){
    const context=await browser8.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});

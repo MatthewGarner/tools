@@ -180,7 +180,7 @@ Platform: Legacy sync shutdown [blocked] [needs: Sync engine rewrite] -- waiting
    await page.goto(base+'/roadmap/?squeeze-test='+style+'#'+await encodeHash({t:plan+'\nstyle: '+style}));
    await page.waitForFunction(style=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')===style && document.querySelector('#preview svg').textContent.includes('Legacy'),style);
    // the source editor open beside the artefact: the page may land in the reading view, so open the editor if it did
-   if(await page.evaluate(()=>document.querySelector('#preview').clientWidth)>1000){await page.getByRole('button',{name:'Edit roadmap source'}).click();}
+   if(await page.evaluate(()=>document.querySelector('#preview').clientWidth)>1000){await page.getByRole('button',{name:'Edit source',exact:true}).click();}
    await page.waitForFunction(()=>document.querySelector('#preview').clientWidth<1000);
    await page.waitForTimeout(500);
    const got=await page.evaluate(laneWords=>{

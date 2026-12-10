@@ -60,7 +60,7 @@ test('export buttons expose native versus presentation semantics accessibly', as
     setAttribute(name, value){ this[name] = value; },
   });
   const buttons = {
-    copypng: makeButton('Copy PNG'), copymd: makeButton('Copy as markdown'),
+    copypng: makeButton('Copy PNG'), copymd: makeButton('Copy as Markdown'),
     dlpng: makeButton('PNG'), dlsvg: makeButton('SVG'),
   };
   wireExports({buttons, getSvg: () => null, getCopy: () => null,

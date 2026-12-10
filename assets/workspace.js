@@ -64,8 +64,9 @@ export function initialReadingState(options){
 }
 
 export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChange, autoFold = false,
-  collapsedLabel = 'Source', collapsedAriaLabel = 'Show source editor', expandedLabel = '‹', initialCollapsed = false,
+  collapsedLabel = 'Edit source', collapsedAriaLabel = 'Edit source', expandedLabel = '‹', initialCollapsed = false,
   initialReading = false, focusEditor = null, fitToFold = true}){
+  const hideName = expandedLabel === '‹' ? 'Hide source' : expandedLabel;
   let zoom = 'fit';   // 'fit' | number (1 = natural size)
   let reading = false;
   let readingResolved = initialReading !== 'when-guarded';
@@ -295,8 +296,8 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     workspace.classList.toggle('focus-artefact', reading);
     workspace.dataset.workspaceView = reading ? 'reading' : 'expanded';
     tab.textContent = reading ? collapsedAriaLabel : expandedLabel;
-    tab.title = reading ? collapsedAriaLabel : 'Hide source editor';
-    tab.setAttribute('aria-label', reading ? collapsedAriaLabel : 'Hide source editor');
+    tab.title = reading ? collapsedAriaLabel : hideName;
+    tab.setAttribute('aria-label', reading ? collapsedAriaLabel : hideName);
     tab.setAttribute('aria-expanded', String(!reading));
     applyZoom();
     if(!reading) railIn();
@@ -312,8 +313,8 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     workspace.classList.toggle('collapsed', c);
     workspace.dataset.workspaceView = c ? 'collapsed' : 'expanded';
     tab.textContent = c ? collapsedLabel : expandedLabel;
-    tab.title = c ? collapsedAriaLabel : 'Hide source editor';
-    tab.setAttribute('aria-label', c ? collapsedAriaLabel : 'Hide source editor');
+    tab.title = c ? collapsedAriaLabel : hideName;
+    tab.setAttribute('aria-label', c ? collapsedAriaLabel : hideName);
     tab.setAttribute('aria-expanded', String(!c));
     applyZoom();                                    // collapsing releases the fold cap (see applyZoom)
     if(!c) railIn();
