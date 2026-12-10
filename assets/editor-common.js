@@ -69,7 +69,7 @@ const cmTheme = EditorView.theme({
     padding: '12px 0', lineHeight: '1.6', caretColor: 'var(--ink)'},
   '.cm-line': {padding: '0 12px'},
   '&.cm-focused': {outline: '2px solid var(--accent)', outlineOffset: '2px'},
-  '.cm-activeLine': {backgroundColor: 'rgba(17,17,17,0.045)'},
+  '.cm-activeLine': {backgroundColor: 'color-mix(in srgb, var(--ink) 4.5%, transparent)'},
   '.cm-cursor': {borderLeftColor: 'var(--ink)'},
   '&.cm-focused .cm-selectionBackground, ::selection':
     {backgroundColor: 'rgba(31,79,216,0.22)'},

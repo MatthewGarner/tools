@@ -18,7 +18,7 @@ export {trapPopoverFocus};
 
 /* Clamp after append; SVG keyboard focus can leave its trigger offscreen. */
 function clampToViewport(el, rect){
-  const w = el.offsetWidth, h = el.offsetHeight;
+  const {width: w, height: h} = el.getBoundingClientRect();   /* fractional: offsetWidth rounds down and let a menu overshoot by under a pixel */
   let x = parseFloat(el.style.left), y = parseFloat(el.style.top);
   x = Math.min(Math.max(8, x), Math.max(8, innerWidth - w - 8));
   if(y + h > innerHeight - 8) y = Math.max(8, rect.top - h - 6);

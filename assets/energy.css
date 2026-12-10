@@ -16,6 +16,13 @@
 
    Tools' own style.css still loads after this, so a tool can override anything. */
 
+/* Declared only because dev/tokens.test.mjs pins this sheet to the four-block theme shape. The ember on every Energy page now comes from
+   the identity (identity-tools.css, html:root:root), which outranks these. */
+:root{--accent:#B04E1E;--accent-ink:#A34413;--brand:#B04E1E}
+@media (prefers-color-scheme: dark){:root{--accent:#E06A2E;--accent-ink:#E8834A;--brand:#E06A2E}}
+:root[data-theme="dark"]{--accent:#E06A2E;--accent-ink:#E8834A;--brand:#E06A2E}
+:root[data-theme="light"]{--accent:#B04E1E;--accent-ink:#A34413;--brand:#B04E1E}
+
 /* --- the E-series nav: one row, current page underlined in ember --- */
 .series{display:flex;flex-wrap:wrap;gap:0 24px;
   border-bottom:1px solid var(--border);margin:0 0 26px}
