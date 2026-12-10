@@ -2,7 +2,8 @@
 :root{--paper:var(--mg-paper);--ink:var(--mg-ink);--muted:var(--mg-muted);--line:var(--mg-line);--accent:var(--mg-accent);--surface:var(--mg-surface);--display:var(--mg-display);--serif:var(--mg-serif)}
 body.mg-site>.mg-masthead,body.mg-site>.mg-footer{width:min(1376px,calc(100% - 48px));margin-inline:auto}
 body.mg-site>.mg-footer{margin-top:48px}
-body[data-lab-tool]>.mg-masthead{--mg-masthead-height:76px}
+/* A model page keeps its own vertical padding, but its app container takes the masthead's left and right edges. */
+body.mg-site>main:is(#app,#main,#workbench):not(.about,.gallery){box-sizing:border-box;width:min(1376px,calc(100% - 48px));max-width:none;margin-inline:auto;padding-inline:0}
 
 /* One navigation row; guidance expands in the page without covering the work. */
 .lab-tool-switch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;width:min(1376px,calc(100% - 48px));margin:8px auto 0}
@@ -54,8 +55,7 @@ body[data-lab-tool="mixer"] .view-nav{margin-bottom:16px;padding-bottom:12px}
 @media(min-width:1101px){body[data-lab-kind="scaffold"] main>:is(.page-top,.work-top,.workbench-top,.intro){align-items:center}}
 @media(max-width:760px){
   body.mg-site>.mg-masthead,body.mg-site>.mg-footer,.lab-tool-switch{width:calc(100% - 32px)}
-  body[data-lab-tool]>.mg-masthead{min-height:98px;padding-top:6px}
-  body[data-lab-tool]>.mg-masthead .mg-nav{padding:0 0 4px}
+  body.mg-site>main:is(#app,#main,#workbench):not(.about,.gallery){width:calc(100% - 32px)}
   .lab-tool-switch{gap:8px}
   .lab-tool-choice{max-width:none}
   .lab-tool-choice label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -118,7 +118,7 @@
 
 /* phone (and a landscape phone): the selection screen is the page; controls sit in the thumb zone */
 @media (max-width: 719.98px), (max-height: 500px) and (max-width: 1000px) and (pointer: coarse) {
-  :root { --door-mast: 109px; --door-bar-h: 92px; }
+  :root { --door-mast: 109px; --door-bar-h: 92px; --page-gutter: 16px; }
   .door { display: flex; flex-direction: column; width: 100%; box-sizing: border-box; padding-inline: 16px; padding-bottom: .5rem; }
   body:has(.door-rooms.is-device) { padding-bottom: calc(var(--door-bar-h) + env(safe-area-inset-bottom, 0px)); }
   .door .catalogue-intro { display: contents; }

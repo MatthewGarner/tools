@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
-body.mg-site { margin: 0; --page-max: 1208px; font: 16px/1.5 var(--mg-sans); }
-.explore { width: min(1160px, calc(100% - 48px)); margin-inline: auto; padding-bottom: 2rem; }
+body.mg-site { margin: 0; --page-max: 1424px; font: 16px/1.5 var(--mg-sans); }
+.explore { width: min(1376px, calc(100% - 48px)); margin-inline: auto; padding-bottom: 2rem; }
 .explore-intro { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 3rem; padding-block: 3rem 2rem; }
 .explore h1 { margin: 0; font: 600 clamp(3rem, 6vw, 5rem)/1.07 var(--mg-display); letter-spacing: -.035em; }
 .explore-intro p { max-width: 30ch; margin: 0; color: var(--mg-muted); font: 400 1.6rem/1.3 var(--mg-serif); }
@@ -61,7 +61,8 @@ body.mg-site { margin: 0; --page-max: 1208px; font: 16px/1.5 var(--mg-sans); }
 }
 
 /* Keep the search controls close to the collection and let the cards scan in columns. */
-.explore { width: min(1280px, calc(100% - 48px)); --explore-control-height: 46px; --explore-control-radius: 4px; }
+.explore { width: min(1376px, calc(100% - 48px)); --explore-control-height: 46px; --explore-control-radius: 4px; }
+@media(max-width:760px) { .explore { width: calc(100% - 32px); } }
 .explore-intro { padding-block: 1.5rem .85rem; }
 .explore-intro p { font-size: 1.4rem; }
 .explore [data-recent-work] { margin-bottom: .85rem; }

@@ -12,8 +12,9 @@ body.catalogue-page {
   line-height: 1.4;
 }
 
+:root { --page-gutter: 24px; }
 .catalogue {
-  width: min(calc(100% - 3rem), 1160px);
+  width: min(calc(100% - 3rem), 1376px);
   margin-inline: auto;
   padding-bottom: 2.5rem;
 }
@@ -144,6 +145,7 @@ body.catalogue-page {
 }
 
 @media (max-width: 640px) {
+  :root { --page-gutter: 16px; }
   .catalogue { width: calc(100% - 2rem); padding-bottom: 2rem; }
   .catalogue-intro {
     grid-template-columns: minmax(0, 1fr);

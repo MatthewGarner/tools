@@ -8,7 +8,7 @@ body.mg-site{
 }
 @media(prefers-color-scheme:dark){:root:not([data-theme='light']) body.mg-site{--err:#f1948d;--st-done-ink:#78c18d;--st-risk-ink:#e0b34e;--st-blocked-ink:#f1948d}}
 :root[data-theme='dark'] body.mg-site{--err:#f1948d;--st-done-ink:#78c18d;--st-risk-ink:#e0b34e;--st-blocked-ink:#f1948d}
-body.mg-site > :is(.mg-masthead,.mg-footer){width:min(calc(var(--page-max,1208px) - var(--page-gutter,24px) * 2),calc(100% - 48px));margin-inline:auto}
+body.mg-site > :is(.mg-masthead,.mg-footer){width:min(calc(var(--page-max,1424px) - var(--page-gutter,24px) * 2),calc(100% - 48px));margin-inline:auto}
 body.mg-site > .wrap{margin-top:28px}
 /* The collection link in the masthead replaces a repeated back-link. */
 body.mg-site [data-tool-header] h1{font-family:var(--mg-display);font-size:clamp(34px,4vw,52px);line-height:1.14;letter-spacing:-.02em;font-weight:600}
@@ -20,7 +20,7 @@ body.mg-site .series a[aria-current='page']{font-weight:600}
 body.mg-site .series .enum{font-size:11px;letter-spacing:0}
 body.mg-site .mg-footer{margin-top:36px}
 @media(max-width:760px){
-  body.mg-site > :is(.mg-masthead,.mg-footer){width:calc(100% - 32px)}
+  body.mg-site > :is(.mg-masthead,.mg-footer){width:calc(100% - var(--page-gutter,16px) * 2)}
   body.mg-site > .wrap{margin-top:20px}
   body.mg-site [data-tool-header] .tagline{font-size:20px}
   body.mg-site .series{gap:0 20px}
