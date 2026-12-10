@@ -22,6 +22,7 @@ import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import './face-house.js';
+import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {createSimMemo, carrySim, runSimulations, isSmall} from './sim-memo.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
@@ -442,7 +443,12 @@ wireExports({
 });
 /* Print is the current view's artefact alone, light, whatever theme the page is in; the quadrant is one picture, shrunk onto the sheet */
 wirePrintArtefact({getSvg: () => lightTheme(printSvgString), fitOne: () => view === 'quadrant'});
-loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
+const fontsLoaded = loadChapterFonts();
+fontsLoaded.then(() => {
+  useHouseLive();
+  if(lastSvg){ lastSvg = ''; paint.reset(); refresh(); }
+  setActionsEnabled(!!lastSvg);
+}, () => {
   const line = $('exportstatus');
   if(line){ line.textContent = 'The typeface did not load, so exports are unavailable. Reload the page to try again.'; line.hidden = false; }
 });
@@ -462,6 +468,7 @@ wireCopyVerdict($('verdict'));
     try{ text = localStorage.getItem('bets-src') || ''; }catch(e){}
   }
   syncViewToggle();
+  await Promise.race([fontsLoaded.catch(() => {}), new Promise(r => setTimeout(r, 300))]);
   /* the first artefact is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { typed.cancel(); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);

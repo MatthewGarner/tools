@@ -7,13 +7,16 @@ import {txt as svgTxt} from '../assets/svg.js';
 const SYSTEM = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 let HOUSE = null;
 let current = SYSTEM;
+let liveHouse = false;
 export function registerHouseFace(family){ HOUSE = family; }
+export function useHouseLive(){ liveHouse = true; }
 
 export const SANS = {toString: () => current};
 /* the font figures are drawn in, for measuring them */
 export const MONO_FONT = {toString: () => HOUSE && current === HOUSE ? HOUSE : "ui-monospace,'SF Mono',Menlo,Consolas,monospace"};
 export const leavesThePage = ctx => ctx && (ctx.intent === 'native' || ctx.intent === 'presentation');
-export function useFace(ctx){ current = leavesThePage(ctx) && HOUSE ? HOUSE : SYSTEM; }
+export function useFace(ctx){ current = HOUSE && (leavesThePage(ctx) || liveHouse) ? HOUSE : SYSTEM; }
+export const FIG = {toString: () => HOUSE && current === HOUSE ? ' style="font-variant-numeric:tabular-nums"' : ''};
 /* figures: the system mono on the page, the house face (the embedded one) in an export */
 export function txt(x, y, str, size, fill, opts = {}){
   return svgTxt(x, y, str, size, fill, opts.mono && HOUSE && current === HOUSE ? {...opts, mono: HOUSE} : opts);
