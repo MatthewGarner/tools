@@ -1,4 +1,4 @@
-/* The type face of a Bets surface. The page itself draws in the system sans (and system mono for figures); a surface that
+/* The type face of a Bets surface. The page draws in the system sans (system mono for figures) until useHouseLive(); a surface that
    leaves the page — Download SVG/PNG, Copy PNG, the slide, Print — is drawn in the house face and carries that
    face embedded, so it reads the same on any machine and its measured wraps hold. A renderer calls useFace(ctx) first;
    SANS stringifies to the face in force, so every `'600 13px ' + SANS` measures and draws in one face. The house family is named only in face-house.js (page and export harnesses), so an embed carries none. Pure, no DOM. */
@@ -17,7 +17,7 @@ export const MONO_FONT = {toString: () => HOUSE && current === HOUSE ? HOUSE : "
 export const leavesThePage = ctx => ctx && (ctx.intent === 'native' || ctx.intent === 'presentation');
 export function useFace(ctx){ current = HOUSE && (leavesThePage(ctx) || liveHouse) ? HOUSE : SYSTEM; }
 export const FIG = {toString: () => HOUSE && current === HOUSE ? ' style="font-variant-numeric:tabular-nums"' : ''};
-/* figures: the system mono on the page, the house face (the embedded one) in an export */
+/* figures: the system mono, or the house face when it is in force */
 export function txt(x, y, str, size, fill, opts = {}){
   return svgTxt(x, y, str, size, fill, opts.mono && HOUSE && current === HOUSE ? {...opts, mono: HOUSE} : opts);
 }
