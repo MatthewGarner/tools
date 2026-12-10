@@ -2498,7 +2498,7 @@ if(scope.wants("map")){
 
   await tapCard(3);
   await p.locator('.eip-pop button', {hasText: 'Inspect…'}).click();
-  await p.locator('#margin button', {hasText: 'Edit source'}).click();
+  await p.locator('#margin button', {hasText: 'Edit in source'}).click();
   check('map: receipt source handoff clears selection and focuses the DSL line', await until(async () => (await p.locator('#margin').isHidden() &&
     await p.evaluate(() => document.activeElement?.closest('.cm-editor') && !document.getElementById('workspace').classList.contains('collapsed')))));
 
