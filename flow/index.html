@@ -46,22 +46,20 @@
     box-shadow:var(--shadow);padding:22px}
   .core-lesson,.supporting-lessons{display:flex;flex-direction:column;gap:20px}
   .lesson-heading{max-width:70ch;padding-top:4px}
-  .lesson-kicker{color:var(--accent-ink);font-size:10px;font-weight:700;letter-spacing:.12em;margin:0 0 5px;text-transform:uppercase}
-  .lesson-heading h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size:20px;line-height:1.15;margin:0 0 6px}
+  .lesson-kicker{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 5px}
+  .lesson-heading h2{font-family:var(--mg-display);font-size:20px;line-height:1.15;margin:0 0 6px}
   .lesson-heading > p:last-child{color:var(--muted);font-size:13.5px;line-height:1.5;margin:0}
   .supporting-lessons{border-top:2px solid var(--ink);margin-top:20px;padding-top:24px}
   .lens-chooser{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
-  .lens-tab[aria-selected="true"]{border-color:var(--accent);color:var(--accent-ink)}
+  .lens-tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .lesson-card .lesson-kicker{margin-bottom:7px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
   .chip.on{border-color:var(--accent);color:var(--accent-ink)}
   .controls{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
   @media (max-width:640px){.controls{grid-template-columns:1fr}}
   .ctl label{display:flex;justify-content:space-between;align-items:baseline;
-    font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--muted);margin-bottom:8px}
-  .ctl output{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-    font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--ink);
+    font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .ctl output{font-size:14px;font-weight:600;color:var(--ink);
     text-transform:none;letter-spacing:0}
   input[type=range]{width:100%;accent-color:var(--accent);--fill:50%;
     -webkit-appearance:none;appearance:none;height:6px;border-radius:0;
@@ -71,8 +69,7 @@
     border:2px solid var(--card);box-shadow:var(--shadow)}
   input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
     background:var(--accent);border:2px solid var(--card)}
-  input[type=range]:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .card h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size:16px;margin:0 0 10px}
+  .card h2{font-family:var(--mg-display);font-size:16px;margin:0 0 10px}
   .cardintro{color:var(--muted);font-size:13.5px;margin:0 0 16px;max-width:70ch}
   /* real HTML mirror of the readout SVG's headline sentence — screen readers
      get it via aria-live; sighted users get it too (never SVG-text-only) */

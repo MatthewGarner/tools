@@ -22,7 +22,7 @@
   font-size:14px;font-weight:600;
 }
 .placehint span{min-width:0}   /* wrap long labels; the bar is transient */
-.placehint .btn{min-height:44px;flex:none}
+.placehint .btn{flex:none}
 .preview.placing svg{cursor:crosshair}
 .preview.placing rect[data-plane]{stroke:var(--accent);stroke-width:1.5}
 

@@ -8,9 +8,6 @@
 /* ---- drag affordances ---- */
 #preview svg g[data-drag], #preview svg g[data-drag] *{ cursor: grab; }
 #preview svg [data-edit]{cursor:pointer}
-/* SVG controls do not inherit a dependable browser focus ring. Keep keyboard
-   location visible without adding resting chrome to the quiet Field. */
-#preview svg [data-edit]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* Hidden desktop affordances must be genuinely inactive. Their inert bridge
    preserves a component/add-row hover corridor without creating a clickable
    invisible menu or add action. */

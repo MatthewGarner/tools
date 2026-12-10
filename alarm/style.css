@@ -7,7 +7,7 @@
 main{display:flex;flex-direction:column;gap:20px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:0;
   box-shadow:var(--shadow);padding:22px}
-.card h2{font-family:"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif;font-size:16px;margin:0 0 10px}
+.card h2{font-family:var(--mg-display);font-size:16px;margin:0 0 10px}
 .cardintro{color:var(--muted);font-size:13.5px;margin:0 0 16px;max-width:70ch}
 .cardintro b{color:var(--ink);font-weight:600}
 
@@ -23,15 +23,12 @@ main{display:flex;flex-direction:column;gap:20px}
    authored px == displayed px (scale 1) and the ≥8px label gate holds honestly */
 #distwrap svg{display:block;width:100%;min-width:520px;height:auto;touch-action:pan-y}
 #distwrap [data-drag]{cursor:ew-resize}
-#distwrap [data-drag]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px 28px}
 @media (max-width:640px){.controls{grid-template-columns:1fr}}
 .ctl label{display:flex;justify-content:space-between;align-items:baseline;
-  font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted);margin-bottom:8px}
-.ctl output{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--ink);
+  font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.ctl output{font-size:14px;font-weight:600;color:var(--ink);
   text-transform:none;letter-spacing:0}
 input[type=range]{width:100%;accent-color:var(--accent);--fill:50%;
   -webkit-appearance:none;appearance:none;height:6px;border-radius:0;
@@ -41,7 +38,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
   border:2px solid var(--card);box-shadow:var(--shadow)}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
   background:var(--accent);border:2px solid var(--card)}
-input[type=range]:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* the gate canvas re-flows to its container width (a genuine narrow relayout,
    not a pan) — layoutFlow re-packs the 1,000 dots and app.js shrinks the dot
@@ -62,17 +58,15 @@ input[type=range]:focus-visible,button:focus-visible{outline:2px solid var(--acc
 .fq-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fq-cell{border:1px solid var(--border);border-radius:0;padding:12px 14px;
   display:flex;flex-direction:column;gap:2px;background:var(--bg)}
-.fq-cell b{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;
-  font-variant-numeric:tabular-nums;line-height:1}
-.fq-cell span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.fq-cell b{font-size:22px;font-weight:700;line-height:1}
+.fq-cell span{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .fq-tp b{color:var(--accent-ink)} .fq-fp b{color:var(--st-risk-ink)}
 .fq-fn b{color:var(--st-blocked-ink)} .fq-tn b{color:var(--muted)}
 .fq-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .cap{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:0;
   background:color-mix(in srgb,var(--accent) 12%,transparent);
   font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
-.cap i{font-style:normal;color:var(--accent-ink);font-weight:600;
-  text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.cap i{font-style:normal;font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 
 .method{color:var(--muted);font-size:12.5px}
 
@@ -84,12 +78,10 @@ input[type=range]:focus-visible,button:focus-visible{outline:2px solid var(--acc
 .claim-row{display:flex;gap:14px;flex-wrap:wrap}
 .claim-row label{font-size:12.5px;color:var(--ink);display:flex;align-items:center;gap:6px}
 .claim-row input{width:64px;font-size:16px;padding:6px 8px;border:1px solid var(--border);
-  border-radius:0;background:var(--bg);color:var(--ink);
-  font-family:ui-monospace,Menlo,monospace}
+  border-radius:0;background:var(--bg);color:var(--ink);font-family:var(--ui)}
 .claim-actions{display:flex;gap:10px;margin-top:16px}
 
 @media (pointer:coarse){
-  .btn,.chip{min-height:44px;display:inline-flex;align-items:center}
   .claim-row input{min-height:44px}
 }
 
