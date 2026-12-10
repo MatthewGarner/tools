@@ -176,7 +176,7 @@ for(const [name, url] of AUTOLOAD){
     const cm = page.locator('.cm-content').first();
     if(!(await cm.isVisible())){
       // the rail is closed: open it through its visible tab (some narrow layouts stack the editor and have no tab)
-      await page.getByRole('button', {name: /^(Edit .*source|Show source editor)$/i}).first().click({timeout: 5000});
+      await page.getByRole('button', {name: /^(Edit .*source|Edit source)$/i}).first().click({timeout: 5000});
     }
     await cm.waitFor({state: 'visible'});
     await cm.click();
@@ -239,7 +239,7 @@ if(scope.wants("wardley")){
   if(!loaded){ ok(false, 'wardley: width-reclaim page loads'); }
   else {
     await page.waitForTimeout(900);
-    await page.getByRole('button', {name: 'Edit landscape source'}).click();
+    await page.getByRole('button', {name: 'Edit source', exact: true}).click();
     const m = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth;
       const svg = document.querySelector('.stage .preview svg');
@@ -702,7 +702,7 @@ for(const [name, url, chip] of WIDENED){
   const page = await ctx.newPage();
   await page.goto(url, {waitUntil: 'networkidle'}).catch(()=>{});
   await page.waitForTimeout(400);
-  if(name === 'why') await page.getByRole('button', {name: 'Edit tree source'}).click();
+  if(name === 'why') await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(page);
   const b = page.getByRole('button', {name: chip});
   if(await b.count()) await b.click();
@@ -1109,7 +1109,7 @@ if(scope.wants("why")){
   const whyTrouble = watchTrouble(page);
   await page.goto(T + '/why/', {waitUntil: 'networkidle'}).catch(error => whyTrouble.note('goto: ' + error.message.split('\n')[0]));
   await page.waitForTimeout(400);
-  await page.getByRole('button', {name: 'Edit tree source'}).click();
+  await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(page);
   const chip = page.getByRole('button', {name: 'Reading retention'});
   if(await chip.count()) await chip.click();
@@ -1278,7 +1278,7 @@ if(scope.wants("why")){
   const whyTrouble = watchTrouble(page);
   await page.goto(T + '/why/', {waitUntil: 'networkidle'}).catch(error => whyTrouble.note('goto: ' + error.message.split('\n')[0]));
   await page.waitForTimeout(400);
-  await page.getByRole('button', {name: 'Edit tree source'}).click();
+  await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(page);
   const chip = page.getByRole('button', {name: 'Reading retention'});
   if(await chip.count()) await chip.click();

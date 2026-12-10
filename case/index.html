@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Case file</title>
+<title>Case file — Matthew Garner</title>
 <meta name="description" content="Collect the models, decision plans, delivery projections, forecasts and risks behind one decision. Each keeps its own claim.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗂️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
@@ -85,12 +85,12 @@
     <div class="source-actions"><button id="savesource">Save source</button><label class="file-button">Open source<input type="file" id="opensource" accept=".txt,.case,.md,text/plain"></label></div>
     <details class="syntax"><summary>Syntax reference</summary><p>Tap an example to insert it into the source.</p><p><code data-try="">title: Your decision</code> · <code data-try="">view: brief</code> · <code data-try="">font: chapter</code> · <code data-try="">theme: system</code></p><p><code>question:</code> the choice · <code>status:</code> open / decided / parked · <code>verdict:</code> your judgement · <code>palette:</code> ocean / slate / ember / plum · <code>accent:</code> a hex colour.</p><p><code>owner:</code> accountable person · <code>date:</code> decision date · <code>review-by:</code> next review · <code>constraints:</code> non-negotiables.</p><p><code>headline:</code> recommendation · <code>decision:</code> what is authorised · <code>unresolved:</code> what remains open.</p><p><code>claim id: Title</code> with indented <code>basis:</code>, <code>detail:</code>, <code>qualification:</code>, <code>assumptions:</code>, <code>url:</code>.</p><p><code>option id: Title</code> with <code>value:</code>, <code>requires:</code>, <code>downside:</code>, <code>reconsider:</code>.</p><p><code>review id: Title</code> with <code>date:</code>, <code>change:</code>, <code>implication:</code>, <code>decision:</code>, <code>previous:</code>, <code>url:</code>.</p><p>Existing <code>Label -&gt; URL // note</code> exhibits still work.</p><a href="https://github.com/MatthewGarner/tools/blob/main/DSL.md#case" target="_blank" rel="noopener">Full DSL spec</a></details>
   </aside>
-  <button class="railtab" id="railtab" aria-label="Show source editor">Source</button>
+  <button class="railtab" id="railtab" aria-label="Edit source">Edit source</button>
   <section class="stage">
     <nav class="case-views" aria-label="Case view"><button data-view="brief">Brief</button><button data-view="compare">Compare</button><button data-view="review">Reviews</button><button id="editdecision">Edit decision</button></nav>
     <ul id="warns" aria-live="polite"></ul><p id="appstatus" role="status"></p>
     <div class="review-layout"><div class="preview" id="preview" data-capability="views.case-file"></div><aside id="inspector" aria-label="Decision detail"></aside></div>
-    <div class="actions"><div id="zoomctl" class="zoomctl" hidden></div><button id="addentry">Add reason</button><button id="copypng" data-capability="presentationExports.png">Copy decision slide</button><button id="copymd" data-capability="presentationExports.markdown">Copy Markdown</button></div>
+    <div class="actions"><div id="zoomctl" class="zoomctl" hidden></div><button id="addentry">Add reason</button><button id="copypng" data-capability="presentationExports.png">Copy decision slide</button><button id="copymd" data-capability="presentationExports.markdown">Copy as Markdown</button></div>
   </section>
 </div>
 <div class="wrap">

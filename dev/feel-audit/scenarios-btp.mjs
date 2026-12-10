@@ -410,7 +410,7 @@ export async function shell(env, tool, kind){
   note('copy.png', w, 'Copy PNG', {firstResponse: c1.firstResponse, longTaskMax: c1.longTaskMax, flashed});
   check('copy.png.feedback', w, 'Copy PNG acknowledged (label changes)', {firstResponse: c1.firstResponse, flashed}, flashed !== orig && c1.firstResponse != null && c1.firstResponse <= BAR.feedback * 3, 'label changes within 300ms');
   check('copy.png.double', w, 'Copy PNG pressed again while confirming, label after 4.6s', {orig, flashed, after: finalLabel}, finalLabel === orig, 'returns to "' + orig + '"');
-  /* Export menu: Copy as markdown (Bets) */
+  /* Export menu: Copy as Markdown (Bets) */
   const md = page.locator('#copymd');
   if(await md.count()){
     await page.locator('.action-disclosure:not(.history) > summary').first().click(); await sleep(100);
@@ -419,8 +419,8 @@ export async function shell(env, tool, kind){
     const mdFlash = (await md.textContent()).trim();
     await md.click(); await sleep(3200);
     const mdFinal = (await md.textContent()).trim();
-    note('copy.md', w, 'Copy as markdown', {firstResponse: ms.firstResponse, longTaskMax: ms.longTaskMax, flash: mdFlash});
-    check('copy.md.label', w, 'Copy as markdown label after the confirmation clears (pressed twice)', {before: mdOrig, flash: mdFlash, after3s: mdFinal}, mdFinal === mdOrig, 'returns to "' + mdOrig + '"');
+    note('copy.md', w, 'Copy as Markdown', {firstResponse: ms.firstResponse, longTaskMax: ms.longTaskMax, flash: mdFlash});
+    check('copy.md.label', w, 'Copy as Markdown label after the confirmation clears (pressed twice)', {before: mdOrig, flash: mdFlash, after3s: mdFinal}, mdFinal === mdOrig, 'returns to "' + mdOrig + '"');
     await page.keyboard.press('Escape');
   }
   await ctx.close();

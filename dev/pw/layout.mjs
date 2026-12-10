@@ -54,26 +54,26 @@ const check = (name, ok) => { scope.checked(); results.push((ok ? 'PASS ' : 'FAI
    the chain (checked: `#railtab` appears in no other suite's assertions). */
 const TOOLS = [
   {path: '/tree/', chip: 'Bid or no bid', deep: true},
-  {path: '/why/', chip: 'Reading retention', source: 'Edit tree source'},
-  {path: '/roadmap/', source: 'Edit roadmap source', narrowTab: true, chip: 'Reading app roadmap'},
-  {path: '/map/', chip: 'Assumption map', source: 'Edit map source'},
-  {path: '/gauge/', chip: 'Q3 commitment review', view: '#viewreveal', source: 'Edit question source', narrowTab: false, deep: true},   // Narrow stacks the visible question source; no duplicate trigger.
+  {path: '/why/', chip: 'Reading retention', source: 'Edit source'},
+  {path: '/roadmap/', source: 'Edit source', narrowTab: true, chip: 'Reading app roadmap'},
+  {path: '/map/', chip: 'Assumption map', source: 'Edit source'},
+  {path: '/gauge/', chip: 'Q3 commitment review', view: '#viewreveal', source: 'Edit source', narrowTab: false, deep: true},   // Narrow stacks the visible question source; no duplicate trigger.
   {path: '/timeline/', chip: 'App launch programme', source: 'Edit source', narrowTab: false},   // Timeline's one opener is the labelled Edit source; its rail tab is hidden while collapsed
-  {path: '/wardley/', chip: 'Lantern platform', source: 'Edit landscape source'},
+  {path: '/wardley/', chip: 'Lantern platform', source: 'Edit source'},
   /* Bets keeps source open for editing, but its fit advisory has a named manual
      reader route. That route must release the hidden editor's layout height; a
      zero-width CodeMirror otherwise rewraps into a many-thousand-pixel phantom
      row behind the Field. */
-  {path: '/bets/', chip: 'Lantern portfolio', source: 'Show source editor', narrowTab: false, reader: 'auto'},   /* lands in the reading view at 1280px (feel pass: decided before first paint), like the energy tools */
-  {path: '/energy/risk/', chip: 'Route to market', source: 'Show source editor', narrowTab: false, reader: true},
-  {path: '/energy/cycles/', chip: 'Wexcombe base case', source: 'Show source editor', narrowTab: false, reader: true},
+  {path: '/bets/', chip: 'Lantern portfolio', source: 'Edit source', narrowTab: false, reader: 'auto'},   /* lands in the reading view at 1280px (feel pass: decided before first paint), like the energy tools */
+  {path: '/energy/risk/', chip: 'Route to market', source: 'Edit source', narrowTab: false, reader: true},
+  {path: '/energy/cycles/', chip: 'Wexcombe base case', source: 'Edit source', narrowTab: false, reader: true},
   /* Added 2026-08-16. All three import assets/workspace.js and have done since they
      shipped; this list had never caught up, so the rail/collapse/zoom behaviour of
      three tools — paths the largest page in the suite — was never exercised.
 
-     proxy opens with the rail EXPANDED (their railtab reads "Hide source
-     editor"), so neither needs a source trigger. paths opens COLLAPSED and its railtab
-     is labelled "Edit Paths plan source", so it takes the gauge shape: a source
+     proxy opens with the rail EXPANDED (their railtab reads "Hide
+     source"), so neither needs a source trigger. paths opens COLLAPSED and its railtab
+     is labelled "Edit source", so it takes the gauge shape: a source
      trigger, but narrowTab:false, because at 800px its rail stacks visibly while the
      tab itself is hidden.
 
@@ -81,8 +81,8 @@ const TOOLS = [
      guessed the label; a second removed the trigger entirely on the strength of a
      visibility probe that used offsetParent and reported the opposite of the truth. */
   {path: '/case/', chip: 'Morrow · paid tier', source: 'Edit source', narrowTab: false, receiptColumn: true},
-  {path: '/paths/', chip: 'Lantern', source: 'Edit Paths plan source', narrowTab: false, receiptColumn: true, deep: true},
-  {path: '/proxy/', chip: TWO_THEORIES.name, source: 'Show source editor', narrowTab: false, reader: true},
+  {path: '/paths/', chip: 'Lantern', source: 'Edit source', narrowTab: false, receiptColumn: true, deep: true},
+  {path: '/proxy/', chip: TWO_THEORIES.name, source: 'Edit source', narrowTab: false, reader: true},
 ];
 
 /* Reader-first workspaces are a new, deliberately transient arrival state. The
@@ -140,7 +140,7 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
     arrival.svg.width >= arrival.preview.right - arrival.preview.left - 1);
   check(path + ' reader: releases the hidden source from the layout row', !!arrival.stage &&
     arrival.stage.bottom - arrival.stage.lastChildBottom <= 24);
-  check(path + ' reader: exposes Show source editor without an advisory', arrival.tabLabel === 'Show source editor' &&
+  check(path + ' reader: exposes Edit source without an advisory', arrival.tabLabel === 'Edit source' &&
     arrival.tabExpanded === 'false' && arrival.tabControls === 'cmhost' && !arrival.advisory);
   check(path + ' reader: never persists a collapse or flashes one at arrival', arrival.hash === '' &&
     !arrival.transitions.includes('collapsed'));
@@ -150,7 +150,7 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
     await page.close();
     continue;
   }
-  await page.getByRole('button', {name:'Show source editor'}).click();
+  await page.getByRole('button', {name:'Edit source',exact:true}).click();
   const editorFocused = await until(() => page.evaluate(() => document.activeElement?.classList.contains('cm-content')));
   const before = await page.locator('.cm-content').textContent();
   await page.locator('.cm-content').press('End');
@@ -163,7 +163,7 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
     return {state:document.getElementById('workspace')?.dataset.workspaceView,
       hash:await readHashState(), rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0};
   });
-  check(path + ' reader: Show source editor moves focus into CodeMirror', editorFocused);
+  check(path + ' reader: Edit source moves focus into CodeMirror', editorFocused);
   check(path + ' reader: edit/undo remains expanded and leaves no e=0', before === after && authoring.state === 'expanded' &&
     authoring.rail > 0 && authoring.hash?.e !== 0);
   await page.locator('#railtab').click();

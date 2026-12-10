@@ -74,7 +74,7 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, sl
   if(buttons.dlpng) buttons.dlpng.addEventListener('click', () => {
     const svg = getSvg();
     if(!svg) return;
-    const revert = buttonText(buttons.dlpng, 'PNG');
+    const revert = buttonText(buttons.dlpng, 'Download PNG');
     say('');
     const plan = pngRasterPlan(svg);
     const fail = msg => { flash(buttons.dlpng, msg, revert); say(msg); };

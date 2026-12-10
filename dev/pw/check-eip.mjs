@@ -649,7 +649,7 @@ if(scope.wants("why")){
   const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const errs = trackErrors(p);
   await p.goto(BASE.replace('/tree/', '/why/'), {waitUntil: 'networkidle'});
-  await p.getByRole('button', {name: 'Edit tree source'}).click();
+  await p.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click();
   /* Status owns one canonical hit target. The visible label is no longer also
      an edit target, so exercise the actual SVG affordance rather than relying
@@ -972,7 +972,7 @@ if(scope.wants("why")){
   check('why: clicking the note opens the source editor with that line selected', await until(async () =>
     await p.locator('#workspace.collapsed').count() === 0 &&
     await p.evaluate(() => document.getSelection().toString().trim() === 'Sync reading position across phone tablet and web [mystery-status]')));
-  await p.locator('#editsource, [aria-label="Hide source editor"], button:has-text("Hide")').first().click({timeout: 1500}).catch(() => {});
+  await p.locator('#editsource, [aria-label="Hide source"], button:has-text("Hide")').first().click({timeout: 1500}).catch(() => {});
   await p.reload({waitUntil: 'networkidle'});
   await p.locator('#preview svg rect[data-warn-source="2"]').focus();
   await p.keyboard.press('Enter');
@@ -990,7 +990,7 @@ if(scope.wants("why")){
   const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const errs = trackErrors(p);
   await p.goto(BASE.replace('/tree/', '/why/'), {waitUntil: 'networkidle'});
-  await p.getByRole('button', {name: 'Edit tree source'}).click();
+  await p.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click();
   await p.locator('#viewmap').click();
   await p.waitForTimeout(500);
@@ -2453,7 +2453,7 @@ if(scope.wants("map")){
   const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const errs = trackErrors(p);
   await p.goto(BASE.replace('/tree/', '/map/'), {waitUntil: 'networkidle'});
-  await p.getByRole('button', {name: 'Edit map source'}).click();
+  await p.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click();
   await p.waitForTimeout(600);
 
@@ -2466,7 +2466,7 @@ if(scope.wants("map")){
   const cardBody = line => p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]');
   const tapCard = async line => {
     if(await p.locator('.cm-content').isVisible()){
-      await p.getByRole('button', {name: 'Hide source editor'}).click();
+      await p.getByRole('button', {name: 'Hide source', exact: true}).click();
       await p.waitForTimeout(100);
     }
     const box = await cardBody(line).boundingBox();
@@ -2475,7 +2475,7 @@ if(scope.wants("map")){
   const baseline = await sourceBaseline(p, 'map-src');
   const undo = () => undoStep(p, async () => {
     if(!(await p.locator('.cm-content').isVisible()))
-      await p.getByRole('button', {name: 'Edit map source'}).click();
+      await p.getByRole('button', {name: 'Edit source', exact: true}).click();
   });
 
   await tapCard(3);
@@ -2498,7 +2498,7 @@ if(scope.wants("map")){
 
   await tapCard(3);
   await p.locator('.eip-pop button', {hasText: 'Inspect…'}).click();
-  await p.locator('#margin button', {hasText: 'Edit source'}).click();
+  await p.locator('#margin button', {hasText: 'Edit in source'}).click();
   check('map: receipt source handoff clears selection and focuses the DSL line', await until(async () => (await p.locator('#margin').isHidden() &&
     await p.evaluate(() => document.activeElement?.closest('.cm-editor') && !document.getElementById('workspace').classList.contains('collapsed')))));
 
@@ -2605,7 +2605,7 @@ if(scope.wants("map")){
   const mpage = await mctx.newPage();
   const merrors = trackErrors(mpage);
   await mpage.goto(BASE.replace('/tree/', '/map/'), {waitUntil: 'networkidle'});
-  await mpage.getByRole('button', {name: 'Edit map source'}).click();
+  await mpage.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(mpage); await mpage.getByRole('button', {name: 'Assumption map'}).click();
   await mpage.waitForTimeout(600);
 
@@ -2673,7 +2673,7 @@ if(scope.wants("why")){
   const mpage = await mctx.newPage();
   const merrors = trackErrors(mpage);
   await mpage.goto(BASE.replace('/tree/', '/why/'), {waitUntil: 'networkidle'});
-  await mpage.getByRole('button', {name: 'Edit tree source'}).click();
+  await mpage.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(mpage); await mpage.getByRole('button', {name: 'Reading retention'}).click();
   await mpage.waitForTimeout(600);
 
@@ -2700,7 +2700,7 @@ if(scope.wants("risk")){
   const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const errs = trackErrors(p);
   await p.goto((process.env.BASE || 'http://localhost:8087') + '/energy/risk/', {waitUntil: 'networkidle'});
-  const source = p.getByRole('button', {name: 'Show source editor'});
+  const source = p.getByRole('button', {name: 'Edit source', exact: true});
   await source.waitFor({state: 'visible', timeout: 3000}).catch(() => {});
   if(await source.isVisible()) await source.click();
   await openExamples(p); await p.getByRole('button', {name: 'Route to market'}).click();
@@ -2726,7 +2726,7 @@ if(scope.wants("cycles")){
   const p = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const errs = trackErrors(p);
   await p.goto((process.env.BASE || 'http://localhost:8087') + '/energy/cycles/', {waitUntil: 'networkidle'});
-  const source = p.getByRole('button', {name: 'Show source editor'});
+  const source = p.getByRole('button', {name: 'Edit source', exact: true});
   await source.waitFor({state: 'visible', timeout: 3000}).catch(() => {});
   if(await source.isVisible()) await source.click();
   await openExamples(p); await p.getByRole('button', {name: 'Wexcombe base case'}).click();
@@ -2749,11 +2749,11 @@ if(scope.wants("wardley")){
   const wpage = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const werrors = trackErrors(wpage);
   await wpage.goto((process.env.BASE || 'http://localhost:8087') + '/wardley/', {waitUntil: 'networkidle'});
-  await wpage.getByRole('button', {name: 'Edit landscape source'}).click();
+  await wpage.getByRole('button', {name: 'Edit source', exact: true}).click();
   await wpage.waitForTimeout(500);
   const focusWardleySource = async () => {
     if(!(await wpage.locator('.cm-content').isVisible()))
-      await wpage.getByRole('button', {name: 'Edit landscape source'}).click();
+      await wpage.getByRole('button', {name: 'Edit source', exact: true}).click();
     await wpage.locator('.cm-content').click();
   };
   const openWideWardleyMenu = async raw => {
@@ -3286,7 +3286,7 @@ if(scope.wants("cycles")){
   const merrors = trackErrors(mpage);
   const BASEU = (process.env.BASE || 'http://localhost:8087');
   await mpage.goto(BASEU + '/energy/cycles/', {waitUntil: 'networkidle'});
-  const source = mpage.getByRole('button', {name: 'Show source editor'});
+  const source = mpage.getByRole('button', {name: 'Edit source', exact: true});
   await source.waitFor({state: 'visible', timeout: 3000}).catch(() => {});
   if(await source.isVisible()) await source.click();
   await openExamples(mpage); await mpage.getByRole('button', {name: 'Wexcombe base case'}).click();
@@ -3775,7 +3775,7 @@ if(scope.wants("why", "map", "roadmap")){
     const p = await mctx.newPage();
     const errs = trackErrors(p);
     await p.goto(BASE.replace('/tree/', '/why/'), {waitUntil: 'networkidle'});
-    await p.getByRole('button', {name: 'Edit tree source'}).click();
+    await p.getByRole('button', {name: 'Edit source', exact: true}).click();
     await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click();
     await p.waitForTimeout(700);
     const baseline = await sourceBaseline(p, 'why-src');
@@ -3821,7 +3821,7 @@ if(scope.wants("why", "map", "roadmap")){
     const p = await mctx.newPage();
     const errs = trackErrors(p);
     await p.goto(BASE.replace('/tree/', '/why/'), {waitUntil: 'networkidle'});
-    await p.getByRole('button', {name: 'Edit tree source'}).click();
+    await p.getByRole('button', {name: 'Edit source', exact: true}).click();
     await openExamples(p); await p.getByRole('button', {name: 'Reading retention'}).click();
     await p.waitForTimeout(700);
     const inCm = () => p.evaluate(() => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.cm-editor')));
@@ -3844,7 +3844,7 @@ if(scope.wants("why", "map", "roadmap")){
     const p = await mctx.newPage();
     const errs = trackErrors(p);
     await p.goto(BASE.replace('/tree/', '/map/'), {waitUntil: 'networkidle'});
-    await p.getByRole('button', {name: 'Edit map source'}).click();
+    await p.getByRole('button', {name: 'Edit source', exact: true}).click();
     await openExamples(p); await p.getByRole('button', {name: 'Assumption map'}).click();
     await p.waitForTimeout(700);
     const baseline = await sourceBaseline(p, 'map-src');

@@ -27,7 +27,7 @@ async function freshPage(path, theme = 'light'){
 }
 
 async function showSourceIfReading(page){
-  const source = page.getByRole('button', {name: 'Show source editor'});
+  const source = page.getByRole('button', {name: 'Edit source', exact: true});
   // The guarded reader state resolves after the first real artefact, not page
   // navigation. Wait for that transition instead of racing a chip that is
   // about to move behind the source rail.
@@ -1346,7 +1346,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#ucopydoc').click();
   await until(async () => (await page.locator('#ucopydoc').innerText()) === 'Copied');
   const md = await page.evaluate(() => navigator.clipboard.readText());
-  check(tag + 'Copy as markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 runs/.test(md) && /\[live table\]/.test(md));
+  check(tag + 'Copy as Markdown carries the verdict, the table and the footnote', /\| Initiative \| Value a year \| Weeks \| Needs \| Value per week \| In plan \|/.test(md) && /\| Profile page \| £20k-£60k \| 3-5 \| Sign-in \|/.test(md) && /Ranges are 90% intervals · 8,000 runs/.test(md) && /\[live table\]/.test(md));
   // reload keeps the state
   const sig = (await page.locator('#uverdict .vline').innerText()).trim();
   await page.waitForTimeout(900);
@@ -1536,7 +1536,7 @@ for(const theme of FLOW_THEMES){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("why")) continue;
   const {page, errors} = await freshPage('/why/', theme);
-  await page.getByRole('button', {name: 'Edit tree source'}).click();
+  await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(page); await page.getByRole('button', {name: 'Reading retention'}).click();
   await page.waitForTimeout(600);
   check('why(' + theme + '): Causal Tree renders', await page.locator('#preview svg[data-causal-field="why"]').count() === 1);
@@ -1580,7 +1580,7 @@ for(const theme of FLOW_THEMES){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("map", "gauge")) continue;
   const {page, errors} = await freshPage('/map/', theme);
-  await page.getByRole('button', {name: 'Edit map source'}).click();
+  await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(page); await page.getByRole('button', {name: 'Assumption map'}).click();
   await page.waitForTimeout(600);
   check('map(' + theme + '): renders SVG', await page.locator('#preview svg').count() === 1);
@@ -1752,7 +1752,7 @@ for(const theme of FLOW_THEMES){
   const {page, errors} = await freshPage('/wardley/', theme);
   await page.waitForTimeout(500);
   check('wardley(' + theme + '): opens alive (hash-safe autoload)', await page.locator('#preview svg').count() === 1);
-  await page.getByRole('button', {name: 'Edit landscape source'}).click();
+  await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   await openExamples(page); await page.getByRole('button', {name: 'Lantern platform'}).click();
   await page.waitForTimeout(600);
   const svg = await page.locator('#preview svg').innerHTML();
@@ -1773,7 +1773,7 @@ if(scope.wants("wardley")){
   const dense = 'title: Dense strategic field\nanchor: Need\n' + Array.from({length:30}, (_, i) =>
     'Capability with a deliberately long strategic source claim ' + (i + 1) + ' @ custom').join('\n');
   const {page, errors} = await freshPage('/wardley/');
-  await page.getByRole('button', {name: 'Edit landscape source'}).click();
+  await page.getByRole('button', {name: 'Edit source', exact: true}).click();
   const editor = page.locator('.cm-content');
   await editor.click();
   await page.keyboard.press('ControlOrMeta+A');

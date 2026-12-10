@@ -1679,7 +1679,7 @@ $('cfcopydoc').addEventListener('click', async () => {
   try{
     await navigator.clipboard.writeText(md);
     $('cfcopydoc').textContent = 'Copied';
-    setTimeout(() => { $('cfcopydoc').textContent = 'Copy as markdown'; }, 1500);
+    setTimeout(() => { $('cfcopydoc').textContent = 'Copy as Markdown'; }, 1500);
   }catch(e){ prompt('Copy this text:', md); }
 });
 

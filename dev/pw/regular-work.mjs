@@ -90,7 +90,7 @@ export async function verifyRegularWork(browser,base,out){
   const gaugeDraft='title: Current draft\nWill the launch be ready? :: prob';
   await page.evaluate(draft=>{localStorage.setItem('gauge-src',draft);localStorage.setItem('gauge-saved',JSON.stringify([{name:'Weekly question set',src:'title: Weekly questions\nWill requests arrive on time? :: prob'}]));},gaugeDraft);
   await page.reload();await openToolsWork(page);await page.getByLabel('Find saved work',{exact:true}).fill('Weekly question set');await page.locator('[data-work-kind=workspace]').click();
-  await page.getByRole('button',{name:'Edit question source',exact:true}).click();
+  await page.getByRole('button',{name:'Edit source',exact:true}).click();
   await page.locator('.saved-disclosure summary').click();await page.locator('.saved-disclosure button[aria-current=true]').waitFor();await page.locator('.saved-disclosure summary').click();
   await page.locator('#cmhost .cm-content').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('title: Edited weekly questions\nWill requests arrive on time? :: prob');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('gauge-saved'))[0].src.includes('Edited weekly questions'));

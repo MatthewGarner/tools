@@ -1,4 +1,4 @@
-/* Copy Markdown: a write-up a reader outside the site can use. Plain words for every
+/* Copy as Markdown: a write-up a reader outside the site can use. Plain words for every
    label (no source keys), absolute links, and the author's own classifications kept
    as the author's: a basis is how the author classified a reason, never an endorsement. */
 import {classifyReference} from './parse.js';

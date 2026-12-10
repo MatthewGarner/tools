@@ -12,7 +12,7 @@ import {knownFor} from './known.mjs';
 const OUT = arg('out', '/Users/matthew/repos/tools/docs/superpowers/specs/export-audit-instruments');
 const tools = asList(arg('tool')) || Object.keys(TOOLS);
 const docFilter = asList(arg('doc')) || ['a0', 'a-example', 'many', 'long'];
-const CHROME_WORDS = /\b(Copy PNG|Copy as markdown|Copy summary|Export|Undo|Edit formula|Add initiative|Paste from spreadsheet|Syntax reference|More views|Replay the maths)\b/i;
+const CHROME_WORDS = /\b(Copy PNG|Copy as Markdown|Copy summary|Export|Undo|Edit formula|Add initiative|Paste from spreadsheet|Syntax reference|More views|Replay the maths)\b/i;
 
 const env = await boot();
 const lines = [], results = [];
