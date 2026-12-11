@@ -4,7 +4,7 @@ export function createFace({sans, serif = sans, mono = "ui-monospace,'SF Mono',M
   let H = null, live = false, on = false;
   return {
     registerHouseFace(f){ H = f; },
-    useHouseLive(){ live = true; },
+    useHouseLive(){ on = live = !!H; },
     useFace(x){ const i = typeof x === 'string' ? x : x && x.intent; on = !!H && (live || i === 'native' || i === 'presentation'); },
     SANS: {toString: () => on ? H : sans},
     SERIF: {toString: () => on ? H : serif},

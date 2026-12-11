@@ -74,14 +74,16 @@ function marker(node, x, y, C, active){
 
 function head(model, results, ctx, C, W, verdictParts, presentation = false){
   const pad = presentation ? 72 : T.pad, titleSize = presentation ? 38 : 22;
-  const titleFont = '700 ' + titleSize + 'px ' + SERIF, titleW = W - pad * 2 - 150;
+  const date = ctx.today || new Date().toISOString().slice(0, 10), dateSize = presentation ? 18 : 11;
+  /* the title keeps clear of the date: the date's own width and a gap, never more than the old fixed 150 */
+  const titleFont = '700 ' + titleSize + 'px ' + SERIF, titleW = W - pad * 2 - Math.min(150, Math.ceil(ctx.measure(date, dateSize + 'px ' + SANS)) + 24);
   /* a long title wraps and pushes down what is below it; only past four lines is it cut, at a word, with its full text in the SVG title */
   const lines = model.title ? clipLines(wrapText(model.title, titleFont, titleW, ctx.measure), 4, titleFont, titleW, ctx.measure).lines : [];
   const out = [];
   let y = pad;
   lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family=\'' + SERIF + '\' font-size="' + titleSize + '" font-weight="700" fill="' + C.ink + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
   if(!lines.length) y = presentation ? 54 : 20;
-  out.push('<text x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + (presentation ? 18 : 11) + '" fill="' + C.muted + '">' + (ctx.today || new Date().toISOString().slice(0, 10)) + '</text>');
+  out.push('<text x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + dateSize + '" fill="' + C.muted + '">' + date + '</text>');
   const vy = y + (presentation ? 6 : 4), vp = verdictParts(model, results);
   if(!vp.line) return {svg:out.join(''), h:vy + 10};
   const block = svgVerdict({x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,

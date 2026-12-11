@@ -114,6 +114,7 @@ function activeRender(intent = 'native', edit = false){
   return view === 'ost' ? renderCausalField(model, projection, ctx, currentDiff()) : renderDeliveryLens(model, projection, ctx, currentDiff());
 }
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
   clearInspection();
   const text = editor.getText();
   model = parse(text);
@@ -141,6 +142,7 @@ function doRefresh(){
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
+let booted = false;
 const refresh = rafBatched(doRefresh);
 const editor = createEditor({
   parent: $('cmhost'),
@@ -318,6 +320,7 @@ previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data
   }
   syncViewToggle();
   await houseFontOrTimeout(300);
+  booted = true;
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();

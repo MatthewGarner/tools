@@ -298,3 +298,13 @@ test('crowded portfolio golden-shape sanity: a bubble + label per bet, well-form
     assert.ok(svg.includes(name), 'missing label text for ' + name);
   }
 });
+
+test('on a phone the two zone captions do not run into each other', () => {
+  const svg = renderQuadrant(model, sim, {...CTX, width: 390});
+  const caps = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>((?:LOW|HIGH) ODDS[^<]*|\d0% OR (?:LESS|MORE))<\/text>/g)]
+    .map(m => { const size = +/font-size="([\d.]+)"/.exec(m[0])[1], w = measure(m[3], '700 ' + size + 'px x') + m[3].length * .06 * size, x = +m[1];
+      return /text-anchor="end"/.test(m[0]) ? {t: m[3], x0: x - w, x1: x, y: +m[2]} : {t: m[3], x0: x, x1: x + w, y: +m[2]}; });
+  assert.ok(caps.length >= 2, 'both zones keep a caption');
+  for(const a of caps) for(const b of caps) if(a !== b && a.y === b.y)
+    assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0, a.t + ' runs into ' + b.t);
+});

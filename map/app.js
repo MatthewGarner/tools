@@ -86,6 +86,7 @@ function activeRender(intent = 'live'){
   return render(model, resolved, ro, ctx, intent === 'live' ? currentDiff() : null);
 }
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
   clearInspection();
   /* Re-parse invalidates the armed source line before it can go stale. */
   disarmPlace();
@@ -111,6 +112,7 @@ function doRefresh(){
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
+let booted = false;
 const refresh = rafBatched(doRefresh);
 const editor = createEditor({
   parent: $('cmhost'),
@@ -399,6 +401,7 @@ fontsLoaded.then(() => {
     try{ text = localStorage.getItem('map-src') || ''; }catch(e){}
   }
   await houseFontOrTimeout(300);
+  booted = true;
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();

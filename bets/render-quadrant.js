@@ -295,11 +295,18 @@ export function labelPlan(items, geo, measure, extraAvoid = []){
 /* the two zone captions at the top of the plot */
 const CAP_HIGH = 'HIGH ODDS OF SUCCESS: 90% OR MORE';
 const CAP_LOW = 'LOW ODDS OF SUCCESS: 10% OR LESS';
+/* where the two do not fit side by side (a phone) each goes on two short lines; the axis title below still says what the odds are of */
+function captionLines(geo, measure){
+  const font = '700 ' + geo.tickSize + 'px ' + SANS, w = s => measure(s, font) + s.length * .06 * geo.tickSize;
+  return w(CAP_HIGH) + w(CAP_LOW) + 24 <= geo.plotX1 - geo.plotX0 ? [[CAP_HIGH], [CAP_LOW]]
+    : [['HIGH ODDS', '90% OR MORE'], ['LOW ODDS', '10% OR LESS']];
+}
 function captionBoxes(geo, measure){
-  const font = '700 ' + geo.tickSize + 'px ' + SANS;
-  const hw = measure(CAP_HIGH, font) + 8, lw = measure(CAP_LOW, font) + 8;
-  return [{x: geo.plotX1 - 6 - hw, y: geo.plotY0 + 4, w: hw, h: geo.tickSize + 6},
-    {x: geo.plotX0 + 2, y: geo.plotY0 + 4, w: lw, h: geo.tickSize + 6}];
+  const font = '700 ' + geo.tickSize + 'px ' + SANS, [high, low] = captionLines(geo, measure);
+  const hw = Math.max(...high.map(s => measure(s, font))) + 8, lw = Math.max(...low.map(s => measure(s, font))) + 8;
+  const h = geo.tickSize + 6 + (high.length - 1) * (geo.tickSize + 2);
+  return [{x: geo.plotX1 - 6 - hw, y: geo.plotY0 + 4, w: hw, h},
+    {x: geo.plotX0 + 2, y: geo.plotY0 + 4, w: lw, h}];
 }
 
 const CHIP = {w: 28, h: 15};
@@ -382,10 +389,11 @@ function plotAndLegend(model, sim, c, measure, P, geo){
     parts.push(pieces(sx(v), plotY0, sx(v), plotY1, blockers,
       ' stroke="' + c.border + '" stroke-width="1" stroke-dasharray="2 4" stroke-opacity="0.82"', true));
   /* the zone captions sit in the top margin of the plot box, clear of the bubble band */
-  parts.push(txt(plotX1 - 6, plotY0 + tickSize + 6, CAP_HIGH, tickSize, c.muted,
-    {weight: 700, anchor: 'end', tracking: '0.06em', halo: c.bg}));
-  parts.push(txt(plotX0 + 6, plotY0 + tickSize + 6, CAP_LOW, tickSize, c.muted,
-    {weight: 700, anchor: 'start', tracking: '0.06em', halo: c.bg}));
+  const [capHigh, capLow] = captionLines(geo, measure);
+  capHigh.forEach((line, i) => parts.push(txt(plotX1 - 6, plotY0 + tickSize + 6 + i * (tickSize + 2), line, tickSize, c.muted,
+    {weight: 700, anchor: 'end', tracking: '0.06em', halo: c.bg})));
+  capLow.forEach((line, i) => parts.push(txt(plotX0 + 6, plotY0 + tickSize + 6 + i * (tickSize + 2), line, tickSize, c.muted,
+    {weight: 700, anchor: 'start', tracking: '0.06em', halo: c.bg})));
 
   // y ticks (0 is always in-domain by construction — drawn prominent)
   for(const t of niceTicks(elo, ehi)){

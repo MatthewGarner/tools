@@ -36,6 +36,16 @@ test('direct layout can reserve the true 44px menu footprint without falling bac
   }
 });
 
+test('a label that fits the plane but not with its menu goes to the left of its marker, not onto it', () => {
+  /* marker at x 678.8: the label alone ends inside the plane, the label with its 16px menu does not */
+  const model = parse('Abandoned books drive churn @ 74,80');
+  const plan = layoutPlaced(sourceItems(model, {flagged: []}), {planeX:72, planeY:60, planeW:820, planeH:540,
+    measure, font:'650 12px sans-serif', maxLabelW:184, zoneObstacles:[], interactionHeight:44});
+  const r = plan.records[0];
+  assert.equal(plan.mode, 'direct');
+  assert.ok(r.x >= r.cx + 7 - .01 || r.x + r.w <= r.cx - 7 + .01, 'the label box must clear its own marker: x ' + r.x + ', w ' + r.w + ', marker ' + r.cx);
+});
+
 test('more than nine items switches to an exhaustive keyed layout', () => {
   const model = parse(Array.from({length: 10}, (_, i) => `Item ${i + 1} @ 50,50`).join('\n'));
   const records = sourceItems(model, {flagged: []});

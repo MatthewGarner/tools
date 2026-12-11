@@ -136,7 +136,9 @@ export function renderDriverTree(model, ctx){
       const x = cx(nd);
       s.push('<circle data-node="op" cx="' + f1(x) + '" cy="' + f1(nd.y) + '" r="' + OP_R +
         '" fill="' + c.card + '" stroke="' + c.border + '" stroke-width="1.5"/>');
-      s.push(txt(x, nd.y + 5, OP[nd.n.t === 'neg' ? 'neg' : nd.n.op], 14, c.ink,
+      /* the house face draws these signs small, so they go up a size with it */
+      const big = String(FIG) ? 1 : 0;
+      s.push(txt(x, nd.y + 5 + big, OP[nd.n.t === 'neg' ? 'neg' : nd.n.op], 14 + 5 * big, c.ink,
         {weight: 600, anchor: 'middle'}));
     }
   }
