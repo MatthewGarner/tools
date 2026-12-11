@@ -1292,6 +1292,42 @@ if(scope.wants("rank")){
   await page.close();
 }
 
+/* print: only the artefact reaches the sheet. In print media at A4 landscape and portrait, the working controls are not displayed,
+   and nothing (an element box, a clipped line, the glyphs of a text) reaches past the body's content box. */
+const printAudit = async (page, hidden, shown) => page.evaluate(([hide, show]) => {
+  const shownNow = el => el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+  const body = getComputedStyle(document.body), box = document.body.getBoundingClientRect();
+  const right = box.right - (parseFloat(body.paddingRight) || 0);
+  const all = [...document.body.querySelectorAll('*')].filter(shownNow);
+  const reach = all.filter(e => !e.closest('svg') && e.getBoundingClientRect().right > right + .5).map(e => e.tagName + '.' + e.className);
+  const clipped = all.filter(e => e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX)).map(e => e.className + ': ' + e.textContent.trim().slice(0, 24));
+  const glyphs = all.filter(e => !e.closest('svg') && e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => { const r = document.createRange(); r.selectNodeContents(n); return {t: n.textContent.trim().slice(0, 24), r: r.getBoundingClientRect().right}; })).filter(o => o.r > right - 1.5).map(o => o.t + ' @' + Math.round(o.r) + ' of ' + Math.round(right));
+  return {still: hide.filter(sel => [...document.querySelectorAll(sel)].some(shownNow)), missing: show.filter(sel => !shownNow(document.querySelector(sel))), reach, clipped, glyphs};
+}, [hidden, shown]);
+if(scope.wants("duel") || scope.wants("rank")) for(const [label, vw, vh] of [['A4 landscape', 1123, 794], ['A4 portrait', 794, 1123]]){
+  for(const tool of ['duel', 'rank-scores', 'rank-units']){
+    if(!scope.wants(tool.split('-')[0])) continue;
+    const page = await browser.newPage({viewport: {width: vw, height: vh}, reducedMotion: 'reduce'});
+    await page.goto(BASE + '/' + tool.split('-')[0] + '/', {waitUntil: 'networkidle'});
+    let hidden, shown;
+    if(tool === 'duel'){
+      await page.locator('#examples button').first().click(); await page.locator('#start').click(); await page.waitForTimeout(300);
+      hidden = ['.pickcard', '#undo', '#restart', '#copydoc', '.about', '#setupcard', '.mg-masthead', '[data-tool-header]', '.duelcards', '.progress'];
+      shown = ['.framing', '#verdict', '.orderlist', '.method'];
+    }else{
+      await page.locator('#mode-' + tool.split('-')[1]).click(); await page.waitForTimeout(500);
+      hidden = ['.about', '[data-tool-header]', '#results .actions', '#uresults .actions', '.mg-masthead'];
+      shown = [tool === 'rank-scores' ? '#resultcard' : '#uresultcard', '.kpick input'];
+    }
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({media: 'print'}); await page.waitForTimeout(300);
+    const a = await printAudit(page, hidden, shown);
+    check(tool + ' print, ' + label + ': the working controls are not displayed and the artefact is (' + JSON.stringify([a.still, a.missing]) + ')', a.still.length === 0 && a.missing.length === 0);
+    check(tool + ' print, ' + label + ': nothing reaches past the content box (' + JSON.stringify([a.reach, a.clipped, a.glyphs].map(x => x.slice(0, 4))) + ')', a.reach.length === 0 && a.clipped.length === 0 && a.glyphs.length === 0);
+    await page.close();
+  }
+}
+
 /* rank scores paste: a header maps columns by name, and an empty cell in a markdown row keeps its column */
 if(scope.wants("rank")){
   const {page, errors} = await freshPage('/rank/');
