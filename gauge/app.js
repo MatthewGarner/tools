@@ -31,10 +31,25 @@ import {targetHashState} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
 import {BLANK} from './starter.js';
 import {wireRankPicks} from './rank-form.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
 const ctx = () => ({colors: themeColors(), measure});
+/* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
+   to export (the live picture does not wait: it uses the page's own font). */
+const nat = () => ({...ctx(), intent: 'native'});
+const sealed = svg => svg && houseFontReady() ? embedHouseFont(svg) : null;
+let repaintOnFont = () => {};
+const onFont = f => { repaintOnFont = f; };
+loadHouseFont().then(() => { useHouseLive(); repaintOnFont(); }, () => {
+  for(const id of ['exportstatus', 'exportstatus2']){
+    const line = $(id);
+    line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+  }
+});
 const relay = createRelay();
 
 const EXAMPLES = [
@@ -300,7 +315,9 @@ async function initCompose(hash){
     $('warnsmirrorhead').textContent = 'The source has ' + warnings.length + (warnings.length === 1 ? ' warning:' : ' warnings:');
     $('warnsmirror').hidden = !warnings.length;
   }
+  let booted = false;
   function doRefresh(){
+    if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
     const text = editor.getText();
     model = parse(text);
     const pv = $('preview');
@@ -424,7 +441,7 @@ async function initCompose(hash){
 
   /* exports (sample reveal) */
   const svgString = () => (model && model.questions.length)
-    ? renderOverlay(model, sessionStats(model, sampleResponses(model)), ctx(), {sample: true}) : null;
+    ? sealed(renderOverlay(model, sessionStats(model, sampleResponses(model)), nat(), {sample: true})) : null;
   const slug = () => (model ? displayTitle(model, 'gauge') : 'gauge').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   wireExports({
@@ -458,7 +475,7 @@ async function initCompose(hash){
 
   /* theme + narrow/wide bucket flips re-render through the same loop */
   function rerender(){ lastOut = ''; refresh(); }
-  onThemeChange(rerender);
+  onThemeChange(rerender); onFont(rerender);
   watchNarrowBucket($('preview'), rerender);
 
   /* boot */
@@ -486,6 +503,8 @@ async function initCompose(hash){
   }
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
   if(!linked) unreadableLink(!!text);
+  await houseFontOrTimeout(300);
+  booted = true;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 }
@@ -501,7 +520,7 @@ async function initCompose(hash){
   if(mode === 'compose') return initCompose(hash);
   withdraw();   // participants and the console see the title alone: no File, no Share
   const {initConsole, initParticipant} = await import('./session.js');
-  const deps = {model: parse(hash.t || ''), text: hash.t || '', relay, ctx, $, wireFormEvents};
+  const deps = {model: parse(hash.t || ''), text: hash.t || '', relay, ctx, nat, sealed, onFont, $, wireFormEvents};
   if(mode === 'console') initConsole({...deps, id: hash.id, key: hash.key});
   else initParticipant({...deps, id: hash.id});
 })();

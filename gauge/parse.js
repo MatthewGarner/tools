@@ -4,7 +4,7 @@ import {PALETTE_NAMES} from '../assets/series.js';
 export const MAX_QUESTIONS = 20;
 
 export function parse(text){
-  const model = {title: '', names: false, palette: 'ocean', accent: null, questions: [], warnings: [], verdict: null};
+  const model = {title: '', names: false, palette: '', accent: null, questions: [], warnings: [], verdict: null};
   const lines = text.split(/\r?\n/);
   const firstOf = new Map();   // folded question text -> the line it was first written on
   for(let ln = 0; ln < lines.length; ln++){

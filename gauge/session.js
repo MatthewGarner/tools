@@ -130,7 +130,7 @@ const slugOf = model => displayTitle(model, 'gauge').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sessionStatus = ($, text) => { $('csessionstatus').textContent = text; };
 
-export function initConsole({model, text, relay, ctx, $, id, key}){
+export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id, key}){
   $('ctitle').textContent = displayTitle(model);
   let joinUrl = '';   // filled when the encode lands (~1ms) — the copy button reads the variable, never a stale capture
   $('copylink').disabled = true;
@@ -352,8 +352,8 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
   wireExports({
     buttons: {dlsvg: $('dlsvg2'), dlpng: $('dlpng2'), copypng: $('copypng2'), copymd: $('copymd2')},
     status: $('exportstatus2'),
-    getSvg: () => responses2 ? delphiSvg(model, responses, responses2, ctx)
-      : responses ? renderOverlay(model, sessionStats(model, responses), ctx()) : null,
+    getSvg: () => sealed(responses2 ? delphiSvg(model, responses, responses2, nat)
+      : responses ? renderOverlay(model, sessionStats(model, responses), nat()) : null),
     getMarkdown: () => responses2 ? delphiMd(model, responses, responses2)
       : responses ? markdownSummary(model, sessionStats(model, responses)) : null,
     slug: () => slugOf(model) + (responses2 ? '-delphi' : ''),
@@ -394,11 +394,11 @@ export function initConsole({model, text, relay, ctx, $, id, key}){
     }
     else if(responses) showOverlay($('coverlay'), $('chead'), model, responses, ctx, $('cmetrics'));
   };
-  onThemeChange(repaint);
+  onThemeChange(repaint); onFont(repaint);
   watchNarrowBucket($('coverlay'), repaint);   // phone rotation / resize re-lays-out
 }
 
-export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
+export function initParticipant({model, relay, ctx, onFont, $, id, wireFormEvents}){
   $('ptitle').textContent = displayTitle(model);
   $('pform').innerHTML = renderForm(model);
   wireFormEvents($('pform'));
@@ -618,6 +618,6 @@ export function initParticipant({model, relay, ctx, $, id, wireFormEvents}){
     }
     else if(lastResponses) showOverlay($('presult'), $('phead'), model, lastResponses, ctx);
   };
-  onThemeChange(repaint);
+  onThemeChange(repaint); onFont(repaint);
   watchNarrowBucket($('presult'), repaint);   // phone rotation / resize re-lays-out
 }
