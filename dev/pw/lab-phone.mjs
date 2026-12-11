@@ -326,6 +326,73 @@ try {
     ok(`${route}: no table cell breaks a word across lines (${broken.length})`, broken.length === 0, broken.slice(0, 4).join(', '));
     await c.close();
   }
+
+  /* ---- Round five: two-part summaries, text actions, units and the authority chart ---- */
+  const MOBILE390 = {viewport: {width: 390, height: 844}};
+  /* a summary with a hint spans its container and does not squeeze the hint into a narrow column */
+  const summaryProbe = () => [...document.querySelectorAll('main details>summary')].filter(el => el.checkVisibility() && el.querySelector(':scope>span, :scope>small')).flatMap(el => {
+    const box = el.getBoundingClientRect(), pcs = getComputedStyle(el.parentElement), parent = {width: el.parentElement.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight)}, hint = [...el.children].filter(c => c.checkVisibility() && c.textContent.trim().length > 12).pop();
+    const bad = [];
+    if(el.children.length >= 1 && box.width < parent.width - 2) bad.push('narrow ' + Math.round(box.width) + '/' + Math.round(parent.width));
+    if(hint){ const lh = parseFloat(getComputedStyle(hint).lineHeight) || 18; if(hint.getBoundingClientRect().height > lh * 2 + 2) bad.push('hint ' + Math.round(hint.getBoundingClientRect().height / lh) + ' lines'); }
+    return bad.length ? [el.textContent.trim().slice(0, 30) + ': ' + bad.join(', ')] : [];
+  });
+  /* a quiet text action never breaks inside its label and never leaves its container */
+  const actionProbe = () => [...document.querySelectorAll('main .text-button')].filter(el => el.checkVisibility() && !el.closest('th')).flatMap(el => {
+    const lines = new Set();
+    for(const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t = {n: null}; (t.n = walker.nextNode());){
+      if(t.n.parentElement.closest('.sr-only') || !t.n.textContent.trim()) continue;
+      const r = document.createRange(); r.selectNodeContents(t.n);
+      [...r.getClientRects()].filter(x => x.width > 0).forEach(x => lines.add(Math.round(x.top / 4)));
+    }
+    const box = el.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const bad = [];
+    if(lines.size > 1) bad.push('breaks');
+    const scrolls = a => { for(; a; a = a.parentElement) if(/auto|scroll/.test(getComputedStyle(a).overflowX)) return true; return false; };
+    if(box.right > vw + 1 && !scrolls(el.parentElement)) bad.push('overflows');
+    return bad.length ? [el.textContent.trim().slice(0, 30) + ': ' + bad.join(', ')] : [];
+  });
+  /* a number stays with its unit across a line break */
+  const unitProbe = () => {
+    const bad = [];
+    document.querySelectorAll('main details:not([open])').forEach(d => { d.open = true; });
+    const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    for(let n = walker.nextNode(); n; n = walker.nextNode()){
+      if(!n.parentElement.checkVisibility()) continue;
+      for(const m of n.textContent.matchAll(/\d+(?:\.\d+)?[\s ]+h\b/g)){
+        const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        if(new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) bad.push(m[0]);
+      }
+    }
+    return bad;
+  };
+  for(const route of ROUTES){
+    const c = await context(MOBILE390), page = await c.newPage();
+    await open(page, route);
+    const sm = await page.evaluate(summaryProbe);
+    ok(`${route} @390: two-part summaries span the container and keep their hint readable (${sm.length})`, sm.length === 0, sm.slice(0, 3).join('; '));
+    const ac = await page.evaluate(actionProbe);
+    ok(`${route} @390: no text action breaks inside its label or overflows (${ac.length})`, ac.length === 0, ac.slice(0, 3).join('; '));
+    const un = await page.evaluate(unitProbe);
+    ok(`${route} @390: no number is split from its h unit (${un.length})`, un.length === 0, un.slice(0, 3).join('; '));
+    await c.close();
+  }
+  /* authority: the queue chart's text is at ordinary page sizes at phone and desktop width, and nothing is clipped */
+  for(const width of [390, 1280]){
+    const c = await context({viewport: {width, height: 900}, isMobile: width < 700, hasTouch: width < 700}), page = await c.newPage();
+    await open(page, 'authority');
+    const chart = await page.evaluate(() => {
+      const svg = document.querySelector('.authority-queue svg'), box = svg.getBoundingClientRect(), out = {small: [], big: [], clipped: []};
+      for(const t of svg.querySelectorAll('text')){
+        const px = parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a, r = t.getBoundingClientRect(), label = t.textContent.trim().slice(0, 24);
+        if(px < 11.5) out.small.push(label + ' ' + px.toFixed(1)); if(px > 27) out.big.push(label + ' ' + px.toFixed(1));
+        if(r.right > box.right + 1) out.clipped.push(label);
+      }
+      return out;
+    });
+    ok(`authority @${width}: queue chart text is between 11.5px and 27px on screen and not clipped`, !chart.small.length && !chart.big.length && !chart.clipped.length, JSON.stringify(chart).slice(0, 260));
+    await c.close();
+  }
 } catch(error){
   ok('the suite ran to the end without a crash', false, String(error?.stack || error).split('\n').slice(0, 3).join(' / '));
 } finally {

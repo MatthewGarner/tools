@@ -195,6 +195,13 @@ dialog::backdrop{background:color-mix(in srgb,var(--shadow-ink) 48%,transparent)
 :root main table :is(th[scope=row],tbody th){min-width:7.5em}
 :root main .agent small{padding:0 4px;box-sizing:border-box}
 :root main .agent button strong{white-space:nowrap}
-@media(min-width:521px){:root main .text-button{white-space:nowrap}}
+/* a text action never breaks inside its label; the row that holds it wraps whole actions (table headers keep their wrapping titles) */
+:root main .text-button:not(th .text-button){white-space:nowrap}
+:root main :is(div,footer,nav,p):has(>.text-button){flex-wrap:wrap}
 @media(max-width:520px){:root main .agent{padding:5px}:root main .agent small{font-size:11px;padding:0}}
 @media(max-width:520px){:root main :is(.heading,.page-heading){flex-direction:column;align-items:flex-start;gap:12px}:root main :is(.heading,.page-heading)>:is(button,.actions){flex:none;width:auto;font-size:16px}:root main .heading .actions>button{font-size:16px}}
+@media(max-width:520px){
+:root main details>summary:has(>span,>small){position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;width:100%;max-width:100%;padding-right:44px;column-gap:8px;row-gap:2px}
+:root main details>summary:has(>span,>small)::after{position:absolute;right:16px;top:14px;margin:0}
+:root main details>summary:has(>span,>small)>:is(span,small):not(:first-child){flex:1 1 11em;min-width:0;max-width:none}
+}

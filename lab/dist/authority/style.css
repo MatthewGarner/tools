@@ -10,3 +10,8 @@
 .authority-pan{display:none}@media(max-width:480px){.authority-pan{display:block;font-size:17px;color:var(--muted)}}
 .authority-queue svg text:is([font-size="24"],[font-size="20"]){font-family:var(--display);font-weight:600}
 :root body[data-lab-tool=authority] #experiment-body label:has(>select){font-size:16px}
+.authority-queue{overflow-x:visible}.authority-queue svg{min-width:0;max-width:1100px}.authority-pan{display:none}
+.authority-queue svg text:is([font-size="24"],[font-size="20"]){font-size:26px}
+.authority-queue svg text[font-size="16"]{font-size:15px}
+.authority-queue svg text[font-size="15"]{font-size:14px}
+#experiment-body .authority-queue svg{width:100%;max-width:1100px;min-width:0}
