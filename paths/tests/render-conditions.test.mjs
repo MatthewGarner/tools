@@ -161,3 +161,14 @@ test('wide and narrow atlas SVG remains well-formed with hostile and long author
     for(const opening of svg.match(/<[^!/][^>]*>/g) || []) assert.match(opening, tag);
   }
 });
+
+test('the atlas closes its table: a rule runs under the last row, as every other row boundary has one', () => {
+  const svg = wide('title: Lantern choices\ndate: 2026-08-11\n' + decision('pricing') + decision('groups') +
+    'NOW\n  Core: Shared\n  Growth: Price route [if pricing]\nLATER\n  Core: Joint route [if pricing and groups]');
+  const rows = [...svg.matchAll(/<g data-kind="conditions-work-row"[^>]*>[\s\S]*?<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => ({x:+m[1], y:+m[2], w:+m[3], bottom:+m[2] + +m[4]}));
+  assert.equal(rows.length, 3);
+  const rules = [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].map(m => ({x1:+m[1], y1:+m[2], x2:+m[3], y2:+m[4]})).filter(l => l.y1 === l.y2);
+  const last = rows.at(-1);
+  assert.ok(rules.some(l => l.y1 === last.bottom && l.x1 <= last.x && l.x2 >= last.x + last.w - 1), 'a rule spans the table at y ' + last.bottom);
+  for(const row of rows.slice(0, -1)) assert.ok(rules.some(l => l.y1 === row.y && l.x2 >= row.x + row.w - 1), 'known positive: a row top is ruled');
+});
