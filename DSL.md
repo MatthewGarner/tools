@@ -37,7 +37,7 @@ The grammars share conventions, with tool-specific details in each section:
 - **Numbers** are a point (`120`) or a range (`30-50`, or `30–50` with an en-dash); some
   fields take a trailing `%`.
 - **`palette:`** is one of `ocean`, `slate`, `ember`, `plum`. **`accent:`** is a 6-digit hex
-  like `#C05621` (it tints one accent role; the palette drives the rest). On `map`, `wardley`
+  like `#C05621` (it tints one accent role; the palette drives the rest). On `tree`, `paths`, `proxy`, `map`, `wardley`
   and `why`, a source with neither `palette:` nor `accent:` uses the site accent.
 - **`title:`** is free text on every tool.
 - **`verdict:`** decides whose words lead the artefact, on the seven tools whose verdict
