@@ -253,7 +253,12 @@ export function renderStack(state, ctx, opts = {}){
     before += g.capacity;
   }
 
-  const tickY = y1 + 44;
+  /* narrow: a rotated fuel label's lower-left end can reach the "0 GW" caption; the caption drops a row when one would */
+  const lowReach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
+    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
+    return mid - lw * 0.82 < x0 + ctx.measure('0 GW', '11px ' + SANS) + 6 ? lw * 0.57 + 16 : 0;
+  })) : 0;
+  const tickY = y1 + (lowReach > 30 ? 58 : 44);
   const showLegend = !isShort(result) && result.totalRent > 0;
   const legendY = tickY + 26;
   const verdictTopBase = (showLegend ? legendY : tickY) + 34;
@@ -354,7 +359,7 @@ export function renderStack(state, ctx, opts = {}){
   // Absent ⇒ today's label, byte-identical (golden-pinned).
   P.push(`<line class='demand-line' x1='${r2(sx(state.demand))}' y1='${r2(y0)}' x2='${r2(sx(state.demand))}' y2='${r2(y1)}' ` +
     `stroke='${C.ink}' stroke-width='1.5' stroke-dasharray='4 3'/>`);
-  P.push(txt(sx(state.demand), y0 - 8, opts.demandLabel ?? `demand ${fmtGW(state.demand)} GW`, 12, C.ink, {anchor: 'middle', weight: 600}));
+  P.push(txt(sx(state.demand), y0 - 4, opts.demandLabel ?? `demand ${fmtGW(state.demand)} GW`, 12, C.ink, {anchor: 'middle', weight: 600}));
 
   // capacity axis ticks
   P.push(txt(x0, tickY, '0 GW', 11, C.muted));

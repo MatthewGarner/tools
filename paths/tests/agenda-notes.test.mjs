@@ -6,7 +6,7 @@ import {learningAgendaProjection} from '../learning-agenda.js';
 import {parse} from '../parse.js';
 import {project} from '../project.js';
 import {renderLearningAgenda, renderLearningAgendaNarrow} from '../render-learning-agenda.js';
-import {svgTexts} from '../../dev/svg-geometry.mjs';
+import {svgTexts, boxesNear} from '../../dev/svg-geometry.mjs';
 
 const colors = {bg: '#FBFBFA', card: '#F4F4F1', ink: '#111111', muted: '#6B6B68', border: '#D9D9D5', accent: '#1F4FD8', accentInk: '#1A44C2', err: '#B3403A', urgent: '#B3403A'};
 const measure = (text, font) => String(text).length * +String(font).match(/([\d.]+)px/)[1] * 0.55;   // a plain-sans stand-in
@@ -36,3 +36,15 @@ test('agenda at desktop width: no text runs past the drawing either', () => {
     assert.deepEqual(svgTexts(svg, (t, size) => measure(t, size + 'px')).filter(t => t.x1 > W + 0.5).map(t => t.text), []);
   }
 });
+
+/* a field label (DECISION, CURRENT STATE, NEXT ACTION, ENOUGH TO DECIDE...) must not be overprinted by its value:
+   no two text boxes of the agenda may intersect, in any card, at any width */
+for(const [name, width, draw] of [['390', 390, renderLearningAgendaNarrow], ['360', 360, renderLearningAgendaNarrow], ['320', 320, renderLearningAgendaNarrow], ['wide 1160', 1160, renderLearningAgenda]])
+  for(const selectedKey of [undefined, 'groups', 'settled', 'pricing'])
+    test(`agenda at ${name}px (selected ${selectedKey ?? 'none'}): no text overprints another`, () => {
+      const svg = draw(view, {colors, measure, width, selectedKey});
+      const texts = svgTexts(svg, (t, size) => measure(t, size + 'px'));
+      const hits = [];
+      texts.forEach((a, i) => texts.slice(i + 1).forEach(b => { if(boxesNear(a, b, -0.5)) hits.push(`"${a.text.slice(0, 20)}" y${a.y0.toFixed(0)}..${a.y1.toFixed(0)} / "${b.text.slice(0, 20)}" y${b.y0.toFixed(0)}..${b.y1.toFixed(0)}`); }));
+      assert.deepEqual(hits, []);
+    });

@@ -169,9 +169,9 @@ export function renderCashflow(r, spec, ctx){
     for(const t of nw ? ['PROJECT vs EQUITY IRR', 'P10–P90 BAND, P50 MARK'] : ['PROJECT vs EQUITY IRR · P10–P90 BAND, P50 MARK']){ s.push(txt(PAD, y, t, 9.5, c.muted, {weight: 600, tracking: 1})); y += 12; }
     y -= 4;
     const grid = [[0, '0%'], [d.costOfDebt, 'debt ' + pct1(d.costOfDebt)]].filter(([gx]) => gx >= axLo && gx <= axHi).sort((p, q) => p[0] - q[0]);
+    const gridAt = s.length, shut = [];   // the gridlines are drawn after the rows, in two or more pieces where a value label stands
     grid.forEach(([gx, lbl], i) => {
       const xx = XI(gx), lw = measure(lbl, '9px ' + SANS);
-      s.push('<line x1="' + f1(xx) + '" y1="' + f1(y) + '" x2="' + f1(xx) + '" y2="' + f1(y + 74) + '" stroke="' + c.border + '" stroke-dasharray="3 3"/>');
       const flip = xx + 3 + lw > W - PAD || i < grid.length - 1 && XI(grid[i + 1][0]) - xx < lw + 10;   // read leftward at the right end, or when the next line is close
       s.push(txt(flip ? xx - 3 : xx + 3, y + 9, lbl, 9, c.muted, flip ? {anchor: 'end'} : {}));
     });
@@ -185,11 +185,24 @@ export function renderCashflow(r, spec, ctx){
         if(nn(qd.p50)){
           const xm = XI(qd.p50);
           s.push('<line x1="' + f1(xm) + '" y1="' + f1(ry + 1) + '" x2="' + f1(xm) + '" y2="' + f1(ry + 23) + '" stroke="' + col + '" stroke-width="2.5"/>');
-          s.push(txt(Math.min(W - PAD - 20, Math.max(PAD + 20, xm)), ry + 36, pct1(qd.p50), 11, col, {weight: 600, anchor: 'middle'}));
+          const vx = Math.min(W - PAD - 20, Math.max(PAD + 20, xm)), vw = measure(pct1(qd.p50), '600 11px ' + SANS);
+          s.push(txt(vx, ry + 36, pct1(qd.p50), 11, col, {weight: 600, anchor: 'middle'}));
+          shut.push([vx - vw / 2, vx + vw / 2, ry + 26, ry + 40]);
         }
-      } else s.push(txt(bx, ry + 15, 'undefined (' + Math.round((qd.undefinedShare || 0) * 100) + '% of runs)', 11, c.muted));
+      } else {
+        const un = 'undefined (' + Math.round((qd.undefinedShare || 0) * 100) + '% of runs)';
+        s.push(txt(bx, ry + 15, un, 11, c.muted));
+        shut.push([bx, bx + measure(un, '11px ' + SANS), ry + 5, ry + 18]);
+      }
       ry += 40;
     }
+    /* a gridline stops short of any value label in its way */
+    s.splice(gridAt, 0, ...grid.map(([gx]) => {
+      const xx = XI(gx);
+      let runs = [[y, y + 74]];
+      for(const [x0, x1, y0, y1] of shut) if(xx > x0 - 3 && xx < x1 + 3) runs = runs.flatMap(([a, b]) => [[a, Math.min(b, y0 - 2)], [Math.max(a, y1 + 2), b]].filter(([p, q]) => q > p));
+      return runs.map(([a, b]) => '<line x1="' + f1(xx) + '" y1="' + f1(a) + '" x2="' + f1(xx) + '" y2="' + f1(b) + '" stroke="' + c.border + '" stroke-dasharray="3 3"/>').join('');
+    }));
     y = ry + 4;
 
     // stat strip

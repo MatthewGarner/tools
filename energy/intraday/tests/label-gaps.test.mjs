@@ -54,3 +54,29 @@ test('price chart: the SOLAR caption keeps 6px from the scrub cursor at every ho
   }
   assert.equal(bad.length, 0, bad.length + ' collisions, first: ' + bad.slice(0, 3).join(' | '));
 });
+
+test('price chart, phone width: a changeover label stays on the first row beside its own tick, inside the drawing with 4px to spare', () => {
+  const bad = [];
+  for(const p of days) for(const width of [320, 360, 390, 440, 500]){
+    const svg = renderDay(runDay(p), p, dayCtx(width), {cursor: 12});
+    const ticks = tickXs(svg);
+    const labels = svgTexts(svg, wMeasure).filter(t => t.size === 10 && t.y0 < 40 && /^[A-Z]/.test(t.text) && !/^(NIGHT|SOLAR)/.test(t.text));
+    for(const l of labels){
+      if(l.x0 < 4 - 0.01 || l.x1 > width - 4 + 0.01) bad.push(`${width}px "${l.text}" ${l.x0.toFixed(0)}..${l.x1.toFixed(0)} is not 4px inside`);
+      const own = ticks.filter(x => Math.abs(x - l.x0) <= 3.5 || Math.abs(x - l.x1) <= 3.5);
+      if(!own.length) bad.push(`${width}px "${l.text}" is not beside a tick`);
+    }
+  }
+  assert.equal(bad.length, 0, bad.length + ' faults, first: ' + bad.slice(0, 3).join(' | '));
+});
+
+test('price chart, phone width: a label that a tick crosses on its right goes to the left of its tick, on the first row', () => {
+  const p = {...DAY_DEFAULTS, ...PRESETS.gasSpike.mutate}, r = runDay(p);
+  const m = (t, f) => t.length * +f.match(/([\d.]+)px/)[1] * 0.52;
+  const svg = renderDay(r, p, {width: 366, height: 420, colors, palette, measure: m}, {cursor: 12});
+  const labels = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"([^>]*)fill="#c05621"[^>]*>([^<]*)</gi)].map(x => ({x: +x[1], y: +x[2], end: /anchor="end"/.test(x[3]), text: x[4]}));
+  const biomass = labels.find(l => l.text === 'Biomass' && l.end && l.x < 300);
+  assert.ok(biomass, 'the hour-17 Biomass label stands left of its tick');
+  assert.equal(biomass.y, Math.min(...labels.map(l => l.y)), 'on the first row');
+  assert.ok(!labels.some(l => l.y > biomass.y), 'no label drops to a second row');
+});

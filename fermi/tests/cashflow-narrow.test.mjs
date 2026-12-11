@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {simulateCashflow} from '../cashflow.js';
 import {renderCashflow} from '../render-cashflow.js';
-import {svgTexts, boxesNear} from '../../dev/svg-geometry.mjs';
+import {svgTexts, svgSegments, segNearBox, boxesNear} from '../../dev/svg-geometry.mjs';
 
 const colors = {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', accent: '#08c', accent2: '#c62', bg: '#f7f8f6', err: '#b33'};
 const px = f => +String(f).match(/([\d.]+)px/)[1];
@@ -28,6 +28,10 @@ for(const width of [366, 340, 320]) for(const [name, spec] of cases){
     const touching = [];
     texts.forEach((a, i) => texts.slice(i + 1).forEach(b => { if(boxesNear(a, b, 2)) touching.push(`"${a.text.slice(0, 24)}" / "${b.text.slice(0, 24)}"`); }));
     assert.deepEqual(touching, [], 'text touching text');
+    const crossed = [];
+    for(const {seg, a} of svgSegments(svg)) if(/stroke-dasharray="3 3"/.test(a) && seg[0][0] === seg[1][0])
+      for(const t of texts) if(segNearBox(seg, t, 0)) crossed.push(`"${t.text}" under the gridline at ${seg[0][0]}`);
+    assert.deepEqual(crossed, [], 'a gridline runs through a text');
   });
 }
 

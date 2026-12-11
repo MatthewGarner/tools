@@ -272,7 +272,7 @@ function registerCell(label, value, width, measure, narrow, strong = false){
   const body = wrapped(value || '—', Math.max(24, width), measure,
     `${strong ? 700 : 550} ${size}px ${SANS}`);
   return {label, body:body.length ? body : ['—'], size, lineHeight,
-    weight:strong ? 700 : 550, height:16 + Math.max(1, body.length) * lineHeight};
+    weight:strong ? 700 : 550, height:(narrow ? 26 : 16) + Math.max(1, body.length) * lineHeight};
 }
 
 function registerNextAction(entry){
@@ -316,7 +316,7 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
     let cursor = y + L.inset;
     for(const field of L.fields){
       svg += txt(x + L.inset, cursor + 8, field.label, 8, C.muted, {weight:800, tracking:0.65});
-      cursor += 16;
+      cursor += 26;   // the value's first baseline sits 18 under the label's, as at full width
       for(const value of field.body){ svg += txt(x + L.inset, cursor, value, field.size, C.ink, {weight:field.weight}); cursor += field.lineHeight; }
       cursor += 8;
     }

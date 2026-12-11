@@ -305,9 +305,17 @@ export function renderDay(result, p, ctx, opts = {}){
     parts.push(`<line x1='${r1(cx)}' y1='${M.t}' x2='${r1(cx)}' y2='${M.t + TICK}' stroke='${colors.accent}' stroke-width='1.5' opacity='0.7'/>`);
     if(upTo != null && c.h > upTo) continue;   // draw-as-you-play: no label ahead of the cursor
     const w = measure(c.to, '10px ' + SANS);
-    const overflows = cx + 3 + w > width - 2;
+    const overflows = cx + 3 + w > width - (isNarrow ? 4 : 2);
     const labelL = overflows ? cx - 3 - w : cx + 3;
     let ly = M.t + 10;
+    /* first row, beside its own tick: right of it, else left of it (anchor end), when that side is clear of every other tick and of the last label */
+    const crossed = (l, r) => flat.changeovers.some(o => o !== c && x(o.h) > l - 3 && x(o.h) < r + 3);
+    const side = isNarrow && [cx + 3, cx - 3 - w].find(l => l >= 4 && l + w <= width - 4 && !crossed(l, l + w) && l >= lastLabelR + 6);
+    if(side !== undefined && side !== false){
+      lastLabelR = side + w;
+      parts.push(side < cx ? txt(cx - 3, ly, c.to, 10, colors.accent, {anchor: 'end'}) : txt(cx + 3, ly, c.to, 10, colors.accent));
+      continue;
+    }
     if(isNarrow){
       if(labelL < lastLabelR + 6) continue;
       lastLabelR = labelL + w;
