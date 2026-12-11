@@ -1,5 +1,10 @@
+/* The Lab's interface face is DM Sans (--ui), the same face and files as the tool pages (assets/identity-tools.css, which no Lab page loads).
+   Declared here because every Lab page loads this file, in both deployments: the consolidated /lab/ routes and the Site packaged from lab/dist,
+   whose package step already copies this file and the two fonts. Newsreader stays for running prose only; Oswald for headings and numbers. */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* The bench keeps its canvas geometry and semantic chart colours. */
-:root{--paper:var(--mg-paper);--ink:var(--mg-ink);--muted:var(--mg-muted);--line:var(--mg-line);--accent:var(--mg-accent);--surface:var(--mg-surface);--display:var(--mg-display);--serif:var(--mg-serif)}
+:root{--ui:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;--paper:var(--mg-paper);--ink:var(--mg-ink);--muted:var(--mg-muted);--line:var(--mg-line);--accent:var(--mg-accent);--surface:var(--mg-surface);--display:var(--mg-display);--serif:var(--mg-serif)}
 body.mg-site>.mg-masthead,body.mg-site>.mg-footer{width:min(1376px,calc(100% - 48px));margin-inline:auto}
 body.mg-site>.mg-footer{margin-top:48px}
 /* A model page keeps its own vertical padding, but its app container takes the masthead's left and right edges. */
@@ -8,15 +13,16 @@ body.mg-site>main:is(#app,#main,#workbench):not(.about,.gallery){box-sizing:bord
 /* One navigation row; guidance expands in the page without covering the work. */
 .lab-tool-switch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;width:min(1376px,calc(100% - 48px));margin:8px auto 0}
 .lab-tool-choice{display:flex;align-items:center;gap:10px;max-width:480px;min-width:0}
-.lab-tool-choice label{flex:none;font-size:16px;color:var(--muted)}
-.lab-tool-choice select{flex:1;min-width:0;width:100%;min-height:44px;border:1px solid var(--line);border-radius:3px;padding:7px 12px;color:var(--ink);background:var(--paper);font:400 16px/1.4 var(--serif)}
-.lab-tool-guide-toggle{min-width:60px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:3px;color:var(--ink);background:var(--paper);font:400 16px/1.4 var(--serif)}
-.lab-tool-guide-toggle:hover,.lab-tool-guide-toggle[aria-expanded="true"]{border-color:var(--accent);background:var(--surface)}
+.lab-tool-choice label{flex:none;font:400 16px/1.4 var(--ui);color:var(--muted)}
+.lab-tool-choice select{flex:1;min-width:0;width:100%;min-height:44px;border:1px solid var(--ink);border-radius:0;padding:0 12px;color:var(--ink);background:transparent;font:500 16px/1.4 var(--ui)}
+.lab-tool-guide-toggle{min-width:60px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:0;color:var(--ink);background:transparent;font:500 16px/1.2 var(--ui)}
+@media(hover:hover){.lab-tool-guide-toggle:hover{background:var(--ink);color:var(--paper)}}
+.lab-tool-guide-toggle[aria-expanded="true"]{background:var(--ink);color:var(--paper)}
 .lab-tool-guide{grid-column:1/-1;max-width:80ch;padding:14px 18px;border:1px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);font:400 18px/1.5 var(--serif)}
 .lab-tool-guide[hidden]{display:none}
 .lab-tool-guide p{margin:0}
 .lab-tool-guide p+p{margin-top:8px;color:var(--muted)}
-.lab-tool-switch :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.lab-tool-switch :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* The catalogue and guide own introductions; scaffold headers identify the work. */
 body[data-lab-kind="scaffold"]>main{padding-top:16px}
@@ -27,7 +33,8 @@ body[data-lab-kind="scaffold"] .page-top .lede,
 body[data-lab-tool="mixer"] .intro>div:first-child>p{display:none}
 body[data-lab-kind="scaffold"] main>:is(.page-top,.work-top,.workbench-top,.intro) h1{font-size:32px;line-height:1.15;margin:0}
 body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools){gap:6px}
-body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>:is(button,select){min-height:44px;font-size:16px;padding:8px 10px}
+body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>:is(button,select){min-height:44px;font-size:16px;padding:0 16px}
+body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>select{padding:0 12px}
 body[data-lab-kind="scaffold"] :is(.problem-box,.problem-bar){padding:12px 16px;margin-bottom:16px}
 body[data-lab-kind="scaffold"] :is(.problem-box,.problem-bar,.problem-label) label{font-size:16px}
 body[data-lab-kind="scaffold"] :is(.problem-box,.problem-bar) #save-status,

@@ -15,3 +15,9 @@
 .experiment-board{min-width:0;overflow:auto;border-block:1px solid var(--line);padding:16px 0}
 .experiment-output{border-top:2px solid var(--ink);padding-top:16px;margin-top:20px}
 @media(max-width:650px){.experiment-files{margin-left:0;width:100%}.experiment-toolbar{gap:6px}.experiment-toolbar>button{flex:1 1 auto}.experiment-files>div{width:100%}.experiment-import{width:100%}.experiment-import input{max-width:100%}}
+.experiment-status{font-family:var(--ui)}
+/* The Save & share disclosure takes the house button shape (assets/controls.css .action-disclosure>summary). */
+.experiment-files summary{display:inline-flex;align-items:center;padding:0 16px;border:1px solid var(--ink);border-radius:0;font-weight:500;line-height:1.2;list-style:none}
+.experiment-files summary::-webkit-details-marker{display:none}
+.experiment-files[open]>summary{background:var(--ink);color:var(--paper)}
+@media(hover:hover){.experiment-files summary:hover{background:var(--ink);color:var(--paper)}}

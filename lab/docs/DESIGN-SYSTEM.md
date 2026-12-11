@@ -2,7 +2,7 @@
 
 Matthew’s [personal website](https://www.matthewgarner.me) is the reference. Source inspected 2 October 2026: `website/site/src/styles/global.css` and `BaseLayout.astro`; the live site confirmed the same fonts and colours. The website repository itself is unchanged.
 
-Oswald carries headings and prominent numbers. Newsreader carries prose, questions, inputs and controls. Monospace is reserved for compact metadata and chart axes. Fonts are served locally, with their licences in `dist/shared/fonts`. Keep the working surface immediate: editorial typography should not turn a model into a long introduction.
+Oswald carries headings and prominent numbers. Newsreader carries running prose only: the lede, the Guide, About, explanatory paragraphs and method notes. DM Sans (`--ui`, declared in `assets/identity-lab.css`, the same face and files as the tool pages) carries the whole interface: controls, labels, values, table and grid cells, card text that is the user's own work, status lines, chart text and the small uppercase kickers. Controls take the tool pages' shapes (square, 1px ink border, weight 500, hover inverts to ink, 2px accent focus ring). Monospace is for code and literals the user copies. A different typeface is acceptable only where the user can configure it, never in the core interface. Fonts are served locally, with their licences in `dist/shared/fonts`. Keep the working surface immediate: editorial typography should not turn a model into a long introduction.
 
 | Role | Light | Dark |
 |---|---|---|
