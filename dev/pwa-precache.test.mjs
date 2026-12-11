@@ -76,3 +76,41 @@ test('release identity changes when bytes at an existing URL change', () => {
   assert.notEqual(cache('export const value = 1'), cache('export const value = 2'));
   assert.equal(cache('export const value = 1'), cache('export const value = 1'));
 });
+
+/* A response still streaming out of cache storage is cut off when the worker's heap is
+   collected: the page's module requests are cancelled and its script never runs. Measured on
+   CI runners on 2026-12-11 with a collection forced during each fetch: 48 of 48 runs stalled
+   with the cached response passed straight through (and with the response held, or the event
+   kept alive); 0 of 24 once the body was read into memory first. So the worker answers only
+   with bytes it already holds. A missing entry is still an error, never a network repair. */
+function workerFetch(cache){
+  const source = generateWorker('tools', [{url: '/app.js', integrity: integrity('x')}]);
+  const listeners = {};
+  new Script(source).runInNewContext({
+    self: {addEventListener: (type, fn) => { listeners[type] = fn; }},
+    caches: {open: async () => cache},
+    location: {origin: 'https://example.test'},
+    URL, Response, Promise, Object,
+  });
+  return path => {
+    let answer;
+    listeners.fetch({request: {method: 'GET', mode: 'cors', url: 'https://example.test' + path}, respondWith: promise => { answer = promise; }});
+    return answer;
+  };
+}
+
+test('the worker answers a cached request with a body already read into memory', async () => {
+  const cached = new Response('export const value = 1', {status: 200, statusText: 'OK', headers: {'content-type': 'text/javascript', 'x-kept': 'yes'}});
+  const response = await workerFetch({match: async path => path === '/app.js' ? cached : undefined})('/app.js?v=1');
+  assert.notEqual(response, cached, 'the cached response is not passed straight through');
+  assert.equal(cached.bodyUsed, true, 'the cached body was read before the worker answered');
+  assert.equal(await response.text(), 'export const value = 1');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/javascript');
+  assert.equal(response.headers.get('x-kept'), 'yes');
+});
+
+test('the worker still answers a missing cache entry with an error', async () => {
+  const response = await workerFetch({match: async () => undefined})('/app.js');
+  assert.equal(response.type, 'error');
+});
