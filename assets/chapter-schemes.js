@@ -2,7 +2,7 @@
 import {mix} from './series.js';
 import {SCHEME_NAMES} from './palette-names.js';
 import {chapterPalette,chapterContrast as cc,luminance} from './chapter-colors.js';
-const DEEP=1; // a dark side panel: 1 the paper 30% towards the accent, 0 the accent itself
+const DARK_RAIL='deep'; // a dark side panel: 'deep' the paper 30% towards the accent, 'bright' the accent itself
 const TABLE=[
   ['FAF8F2 1D1A22 594278','24212C F3F0E8 D6EC79'],['F4F3EC 171914 2F5D4A','161A17 F1F2EA 8FC7A8'],
   ['F3F6FA 131A2A 1F4FD8','10141F EEF2FA 7C97FF'],['F4F4F6 1A1B26 5B5E9E','17181F EEEFF5 8489D6'],
@@ -30,5 +30,5 @@ export function schemeColors(model,ctx={}){
   const clears=p=>[bg,tint,band].every(b=>cc(p,b)>=4.55);
   if(!clears('#000000')&&!clears('#ffffff'))tint=band=bg;   // mid-grey paper: nothing clears all three
   const ink=guard(chosen,[bg,tint,band]);
-  return chapterPalette({bg,ink,accent,rail:DEEP&&dark?mix(bg,accent,.3):accent,tint,band,muted:mix(ink,bg,dark?.3:.4),dark},guard,'#000000');
+  return chapterPalette({bg,ink,accent,rail:DARK_RAIL==='deep'&&dark?mix(bg,accent,.3):accent,tint,band,muted:mix(ink,bg,dark?.3:.4),dark},guard,'#000000');
 }
