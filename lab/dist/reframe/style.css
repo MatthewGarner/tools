@@ -10,3 +10,5 @@
 .problem-input{overflow-y:auto}.frame-card:has(>.frame-editor[open])>.frame-summary,.frame-card:has(>.frame-editor[open])>.frame-move-preview{display:none}
 
 .branch-context{padding:0 21px 18px}.branch-context .idea-ancestry h3{font-size:24px}.branch-context .field{margin-bottom:18px}
+
+.view-nav button[aria-current] .step-number{color:var(--ink)}

@@ -1,7 +1,7 @@
 .experiment-toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-start;border-block:1px solid var(--line);padding:12px 0;margin:0 0 12px}
 .experiment-toolbar button,.experiment-files summary,.experiment-import{min-height:44px;font-size:16px}
 .experiment-files{margin:0 0 0 auto;border:0;padding:0;max-width:100%;position:relative}
-.experiment-files summary{padding:10px 14px;cursor:pointer;border:1px solid var(--line)}
+.experiment-files summary{cursor:pointer}
 .experiment-files>div{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;max-width:600px}
 .experiment-import{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line)}
 .experiment-import input{max-width:240px;font-size:16px}

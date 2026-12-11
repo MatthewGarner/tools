@@ -106,6 +106,14 @@ try {
       await open(page, route);
       const over = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth}));
       ok(`${route} @${width}: no horizontal page scroll (${over.scroll} <= ${over.client})`, over.scroll <= over.client);
+      /* a menu stays inside its parent's box: the page can still fit while a select hangs out of its card,
+         and CI's slightly wider text then tips it into a page scroll (Teams' "Move to", 2026-12-11) */
+      const spill = await page.evaluate(() => [...document.querySelectorAll('main select')].filter(s => s.checkVisibility()).map(s => {
+        const p = s.parentElement, cs = getComputedStyle(p), pr = p.getBoundingClientRect(), r = s.getBoundingClientRect();
+        const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+        return {id: s.id || s.name || s.className, over: Math.round(r.right - right)};
+      }).filter(x => x.over > 0.5));
+      ok(`${route} @${width}: no menu hangs out of its parent's box (${spill.length})`, spill.length === 0, JSON.stringify(spill.slice(0, 4)));
       await c.close();
     }
   }
@@ -258,6 +266,147 @@ try {
     ok(`interventions: ${h}px tall at 375x812 (budget ${budgetOf('interventions')}; brief asked for ${BUDGET})`, h <= budgetOf('interventions'));
     table.push(`interventions  height ${h}  (exception: ${BUDGET_EXCEPTION.interventions.reason})`);
     await c2.close();
+  }
+
+  /* ---- Round four: three faults that earlier checks could not see (each fails on a build that has it) ---- */
+  /* (a) selected-question chips on Questions never overlap and never spill their own box, on a desktop and a phone */
+  for(const [label, opts] of [['375', {}], ['1280', {viewport: {width: 1280, height: 900}, isMobile: false, hasTouch: false}]]){
+    const c = await context(opts), page = await c.newPage();
+    await open(page, 'questions');
+    const chips = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('.selected-chips>*')].filter(el => el.checkVisibility());
+      const rects = els.map(el => el.getBoundingClientRect());
+      const overlap = [];
+      for(let i = 0; i < rects.length; i++) for(let j = i + 1; j < rects.length; j++){
+        const a = rects[i], b = rects[j];
+        if(a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) overlap.push(i + '/' + j);
+      }
+      const spill = els.filter(el => el.scrollWidth > el.clientWidth + 1).length;
+      /* text must not touch the chip's own border */
+      const tight = els.filter(el => { const cs = getComputedStyle(el); return parseFloat(cs.paddingTop) < 4 || parseFloat(cs.paddingLeft) < 6; }).length;
+      return {count: els.length, overlap, spill, tight};
+    });
+    ok(`questions @${label}: the selected-question chips (${chips.count}) do not overlap, spill or sit tight on their border`, chips.count >= 2 && chips.overlap.length === 0 && chips.spill === 0 && chips.tight === 0, JSON.stringify(chips));
+    await c.close();
+  }
+  /* (b) a boxed control whose label wraps keeps at least 6px between its text and its border, top and bottom */
+  const wrapProbe = () => {
+    const bad = [];
+    for(const el of document.querySelectorAll('main button, main summary, main .btn, main .button')){
+      if(!el.checkVisibility()) continue;
+      const cs = getComputedStyle(el);
+      if(parseFloat(cs.borderTopWidth) < 1 && parseFloat(cs.borderLeftWidth) < 1) continue;
+      const range = document.createRange(); range.selectNodeContents(el);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+      /* two lines, not a glyph sitting a few px off its neighbour: a line starts below the middle of the first */
+      const first = rects.reduce((a, r) => r.top < a.top ? r : a, rects[0] || {top: 0, height: 0});
+      if(!rects.some(r => r.top > first.top + first.height * 0.6)) continue;
+      const box = el.getBoundingClientRect();
+      const top = Math.min(...rects.map(r => r.top)) - (box.top + parseFloat(cs.borderTopWidth));
+      const bottom = (box.bottom - parseFloat(cs.borderBottomWidth)) - Math.max(...rects.map(r => r.bottom));
+      if(top < 6 - 0.5 || bottom < 6 - 0.5) bad.push((el.textContent || '').trim().slice(0, 28) + ' ' + Math.round(top) + '/' + Math.round(bottom));
+    }
+    return bad;
+  };
+  /* (c) a table cell never breaks a word across two lines */
+  const breakProbe = () => {
+    const bad = [];
+    for(const cell of document.querySelectorAll('main table th, main table td')){
+      if(!cell.checkVisibility()) continue;
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for(let n = walker.nextNode(); n; n = walker.nextNode()){
+        for(const m of n.textContent.matchAll(/[^\s\-\u2010-\u2014]+/g)){
+          if(m[0].length < 5) continue;
+          const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+          const tops = new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top)));
+          if(tops.size > 1){ bad.push(m[0]); break; }
+        }
+      }
+    }
+    return [...new Set(bad)];
+  };
+  for(const route of ROUTES){
+    const c = await context(), page = await c.newPage();
+    await open(page, route);
+    const wraps = await page.evaluate(wrapProbe);
+    ok(`${route}: no wrapped boxed control has under 6px between its text and its border (${wraps.length})`, wraps.length === 0, wraps.slice(0, 4).join('; '));
+    const broken = await page.evaluate(breakProbe);
+    ok(`${route}: no table cell breaks a word across lines (${broken.length})`, broken.length === 0, broken.slice(0, 4).join(', '));
+    /* the same with a little headroom: CI's Linux text runs a pixel or two wider than this Mac's, so a word
+       that fits by 1px here breaks there ("Membership" in Teams, 2026-12-11) */
+    await page.addStyleTag({content: 'main table, main table *{letter-spacing:.3px!important}'});
+    /* the injected sheet can take a moment to apply; measuring before it does passes vacuously */
+    await until(() => page.evaluate(() => [...document.querySelectorAll('main table th, main table td')].every(c => getComputedStyle(c).letterSpacing === '0.3px')), {timeout: 3000});
+    const tight = await page.evaluate(breakProbe);
+    ok(`${route}: table words still hold with 0.3px wider letters (${tight.length})`, tight.length === 0, tight.slice(0, 4).join(', '));
+    await c.close();
+  }
+
+  /* ---- Round five: two-part summaries, text actions, units and the authority chart ---- */
+  const MOBILE390 = {viewport: {width: 390, height: 844}};
+  /* a summary with a hint spans its container and does not squeeze the hint into a narrow column */
+  const summaryProbe = () => [...document.querySelectorAll('main details>summary')].filter(el => el.checkVisibility() && el.querySelector(':scope>span, :scope>small')).flatMap(el => {
+    const box = el.getBoundingClientRect(), pcs = getComputedStyle(el.parentElement), parent = {width: el.parentElement.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight)}, hint = [...el.children].filter(c => c.checkVisibility() && c.textContent.trim().length > 12).pop();
+    const bad = [];
+    if(el.children.length >= 1 && box.width < parent.width - 2) bad.push('narrow ' + Math.round(box.width) + '/' + Math.round(parent.width));
+    if(hint){ const lh = parseFloat(getComputedStyle(hint).lineHeight) || 18; if(hint.getBoundingClientRect().height > lh * 2 + 2) bad.push('hint ' + Math.round(hint.getBoundingClientRect().height / lh) + ' lines'); }
+    return bad.length ? [el.textContent.trim().slice(0, 30) + ': ' + bad.join(', ')] : [];
+  });
+  /* a quiet text action never breaks inside its label and never leaves its container */
+  const actionProbe = () => [...document.querySelectorAll('main .text-button')].filter(el => el.checkVisibility() && !el.closest('th')).flatMap(el => {
+    const lines = new Set();
+    for(const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t = {n: null}; (t.n = walker.nextNode());){
+      if(t.n.parentElement.closest('.sr-only') || !t.n.textContent.trim()) continue;
+      const r = document.createRange(); r.selectNodeContents(t.n);
+      [...r.getClientRects()].filter(x => x.width > 0).forEach(x => lines.add(Math.round(x.top / 4)));
+    }
+    const box = el.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const bad = [];
+    if(lines.size > 1) bad.push('breaks');
+    const scrolls = a => { for(; a; a = a.parentElement) if(/auto|scroll/.test(getComputedStyle(a).overflowX)) return true; return false; };
+    if(box.right > vw + 1 && !scrolls(el.parentElement)) bad.push('overflows');
+    return bad.length ? [el.textContent.trim().slice(0, 30) + ': ' + bad.join(', ')] : [];
+  });
+  /* a number stays with its unit across a line break */
+  const unitProbe = () => {
+    const bad = [];
+    document.querySelectorAll('main details:not([open])').forEach(d => { d.open = true; });
+    const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    for(let n = walker.nextNode(); n; n = walker.nextNode()){
+      if(!n.parentElement.checkVisibility()) continue;
+      for(const m of n.textContent.matchAll(/\d+(?:\.\d+)?[\s\u00a0]+h\b/g)){
+        const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        if(new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) bad.push(m[0]);
+      }
+    }
+    return bad;
+  };
+  for(const route of ROUTES){
+    const c = await context(MOBILE390), page = await c.newPage();
+    await open(page, route);
+    const sm = await page.evaluate(summaryProbe);
+    ok(`${route} @390: two-part summaries span the container and keep their hint readable (${sm.length})`, sm.length === 0, sm.slice(0, 3).join('; '));
+    const ac = await page.evaluate(actionProbe);
+    ok(`${route} @390: no text action breaks inside its label or overflows (${ac.length})`, ac.length === 0, ac.slice(0, 3).join('; '));
+    const un = await page.evaluate(unitProbe);
+    ok(`${route} @390: no number is split from its h unit (${un.length})`, un.length === 0, un.slice(0, 3).join('; '));
+    await c.close();
+  }
+  /* authority: the queue chart's text is at ordinary page sizes at phone and desktop width, and nothing is clipped */
+  for(const width of [390, 1280]){
+    const c = await context({viewport: {width, height: 900}, isMobile: width < 700, hasTouch: width < 700}), page = await c.newPage();
+    await open(page, 'authority');
+    const chart = await page.evaluate(() => {
+      const svg = document.querySelector('.authority-queue svg'), box = svg.getBoundingClientRect(), out = {small: [], big: [], clipped: []};
+      for(const t of svg.querySelectorAll('text')){
+        const px = parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a, r = t.getBoundingClientRect(), label = t.textContent.trim().slice(0, 24);
+        if(px < 11.5) out.small.push(label + ' ' + px.toFixed(1)); if(px > 27) out.big.push(label + ' ' + px.toFixed(1));
+        if(r.right > box.right + 1) out.clipped.push(label);
+      }
+      return out;
+    });
+    ok(`authority @${width}: queue chart text is between 11.5px and 27px on screen and not clipped`, !chart.small.length && !chart.big.length && !chart.clipped.length, JSON.stringify(chart).slice(0, 260));
+    await c.close();
   }
 } catch(error){
   ok('the suite ran to the end without a crash', false, String(error?.stack || error).split('\n').slice(0, 3).join(' / '));
