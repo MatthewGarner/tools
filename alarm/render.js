@@ -129,15 +129,16 @@ export function renderArtefact(params, counts, reading, rates, c, href = '', int
     .replace('The dots below show the base rate.', 'The population below shows the base rate.');
   s.push(plot); y += 246;
   line('1,000 CASES, FIXED SEED', 11, c.muted, 700); y += 8;
-  const cells = [['tp', 'true alarms'], ['fp', 'false alarms'], ['fn', 'missed real cases'], ['tn', 'correctly quiet']];
-  cells.forEach(([key, label], i) => {
-    const x = P + i * 212;
-    s.push(txt(x, y + 28, String(counts[key]), 30, c.ink, {weight: 700}));
-    s.push(txt(x, y + 49, label, 13, c.muted));
-    const columns = 20;
-    for(let j = 0; j < counts[key]; j++) s.push('<circle cx="' + (x + (j % columns) * 8 + 3) + '" cy="' + (y + 68 + Math.floor(j / columns) * 7) + '" r="2" fill="' + (key === 'tp' || key === 'fn' ? c.accent : c.muted) + '"/>');
-  });
-  y += 90 + Math.ceil(Math.max(...Object.values(counts)) / 20) * 7;
+  /* Three small groups on row one; the large quiet group is a full-width band on row two (same dot size and pitch). */
+  const group = (x, top, key, label, columns) => {
+    s.push(txt(x, top + 28, String(counts[key]), 30, c.ink, {weight: 700}));
+    s.push(txt(x, top + 49, label, 13, c.muted));
+    for(let j = 0; j < counts[key]; j++) s.push('<circle cx="' + (x + (j % columns) * 8 + 3) + '" cy="' + (top + 68 + Math.floor(j / columns) * 7) + '" r="2" fill="' + (key === 'tp' || key === 'fn' ? c.accent : c.muted) + '"/>');
+    return top + 90 + Math.ceil(counts[key] / columns) * 7;
+  };
+  let rowEnd = y;
+  [['tp', 'true alarms'], ['fp', 'false alarms'], ['fn', 'missed real cases']].forEach(([key, label], i) => { rowEnd = Math.max(rowEnd, group(P + i * 212, y, key, label, 20)); });
+  y = group(P, rowEnd, 'tn', 'correctly quiet', Math.floor((W - P * 2) / 8));
   line('This run uses a fixed seed. Observed counts can differ from the model expectation.', 12, c.muted);
   line('The model assumes normal scores with equal spread. The threshold sets the balance between misses and false alarms.', 12, c.muted);
   if(href){ y += 8; line('Open this model: ' + href, 9, c.muted); }
