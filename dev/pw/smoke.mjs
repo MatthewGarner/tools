@@ -1324,6 +1324,19 @@ if(scope.wants("duel") || scope.wants("rank")) for(const [label, vw, vh] of [['A
     const a = await printAudit(page, hidden, shown);
     check(tool + ' print, ' + label + ': the working controls are not displayed and the artefact is (' + JSON.stringify([a.still, a.missing]) + ')', a.still.length === 0 && a.missing.length === 0);
     check(tool + ' print, ' + label + ': nothing reaches past the content box (' + JSON.stringify([a.reach, a.clipped, a.glyphs].map(x => x.slice(0, 4))) + ')', a.reach.length === 0 && a.clipped.length === 0 && a.glyphs.length === 0);
+    if(tool !== 'duel'){
+      /* the capacity figure reads as one phrase, "top 3 make the cut": the space around the number (the gaps either side
+         and the input's own room beyond its digits) stays near two word spaces (2026-12-11: it printed ~30px) */
+      const space = await page.evaluate(() => {
+        const label = document.querySelector('.kpick'), input = label.querySelector('input'), [before, after] = [...label.childNodes].filter(n => n.nodeType === 3);
+        const range = n => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].filter(x => x.width > 0); };
+        const ctx = document.createElement('canvas').getContext('2d'); ctx.font = getComputedStyle(input).font;
+        const box = input.getBoundingClientRect(), digits = ctx.measureText(input.value).width;
+        const topEnd = Math.max(...range(before).map(x => x.right)), makeStart = Math.min(...range(after).map(x => x.left));
+        return Math.round((box.left - topEnd) + (box.width - digits) + (makeStart - box.right));
+      });
+      check(tool + ' print, ' + label + ': the capacity figure sits in its phrase (' + space + 'px of space around the number, at most 16)', space <= 16);
+    }
     await page.close();
   }
 }

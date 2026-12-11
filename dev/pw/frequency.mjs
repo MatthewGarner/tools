@@ -98,6 +98,18 @@ async function downloadSvg(page){
     const firstTexts = await page.evaluate(svg => [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].slice(0, 4).map(t => t.textContent), exportFile.svg);
     check('frequency export: it opens with the kicker, the title, one sub-line and the export date (' + firstTexts.join(' | ') + ')',
       firstTexts[0] === 'E3 · FREQUENCY' && firstTexts[1] === 'Frequency & inertia' && /^Trip a generator\./.test(firstTexts[2]) && /^Exported \d/.test(firstTexts[3]));
+    /* the chart sits a normal gap under the sub-line, as on Merit order and Intraday: the scene's own empty top is
+       tucked under the header (2026-12-11; it was ~95 units, nearly twice the others) */
+    const headerGap = await page.evaluate(svg => {
+      /* from the file's own coordinates (rendering it here would load its embedded font against the page's CSP):
+         the band's top in the scene plus the scene's offset, less the sub-line's baseline */
+      const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+      const sub = Number(root.querySelectorAll('text')[2].getAttribute('y'));
+      const group = root.querySelector('g[transform^="translate(0 "]'), dy = Number(group.getAttribute('transform').match(/translate\(0 ([\d.]+)\)/)[1]);
+      const band = [...group.querySelectorAll('rect')].find(r => r.getAttribute('opacity') === '0.06');
+      return Math.round(Number(band.getAttribute('y')) + dy - sub);
+    }, exportFile.svg);
+    check(`frequency export: the chart starts a normal gap under the sub-line (${headerGap} units, at most 64)`, headerGap > 16 && headerGap <= 64);
     check('frequency live: screen-reader summary remains in the RoCoF, nadir and shedding tiles',
       /Hz\/s/.test(exportState.tiles[0]) && /Hz/.test(exportState.tiles[1]) && exportState.tiles[2].length > 0);
     check('frequency live: no console errors', errors.length === 0);

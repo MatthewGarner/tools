@@ -151,7 +151,7 @@ async function boot(){
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
     /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-    getSvg: () => { ensureFresh(); return lastScene && houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderTraceScene(lastScene, {colors: themeColors(), measure, intent: 'native'}, {ariaLabel: lastCopy, footer: lastCopy}), {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: 'Trip a generator. See the effect of inertia, RoCoF and battery response.', date: exportDate(), colors: themeColors()}), {font: '13px ' + GENERIC, lines: assumptionLines(lastParams), limitation: 'The response is illustrative and has one area. The model has no network constraints and makes no forecast.', link: shareLink(), colors: themeColors(), measure})) : null; },
+    getSvg: () => { ensureFresh(); return lastScene && houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderTraceScene(lastScene, {colors: themeColors(), measure, intent: 'native'}, {ariaLabel: lastCopy, footer: lastCopy}), {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: 'Trip a generator. See the effect of inertia, RoCoF and battery response.', date: exportDate(), colors: themeColors(), trim: 40}), {font: '13px ' + GENERIC, lines: assumptionLines(lastParams), limitation: 'The response is illustrative and has one area. The model has no network constraints and makes no forecast.', link: shareLink(), colors: themeColors(), measure})) : null; },
     getMarkdown: () => { ensureFresh(); return toMarkdown(lastResult, lastParams, shareLink()); },
     slug: () => 'frequency-inertia',
   });
