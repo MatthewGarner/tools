@@ -106,6 +106,14 @@ try {
       await open(page, route);
       const over = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth}));
       ok(`${route} @${width}: no horizontal page scroll (${over.scroll} <= ${over.client})`, over.scroll <= over.client);
+      /* a menu stays inside its parent's box: the page can still fit while a select hangs out of its card,
+         and CI's slightly wider text then tips it into a page scroll (Teams' "Move to", 2026-12-11) */
+      const spill = await page.evaluate(() => [...document.querySelectorAll('main select')].filter(s => s.checkVisibility()).map(s => {
+        const p = s.parentElement, cs = getComputedStyle(p), pr = p.getBoundingClientRect(), r = s.getBoundingClientRect();
+        const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+        return {id: s.id || s.name || s.className, over: Math.round(r.right - right)};
+      }).filter(x => x.over > 0.5));
+      ok(`${route} @${width}: no menu hangs out of its parent's box (${spill.length})`, spill.length === 0, JSON.stringify(spill.slice(0, 4)));
       await c.close();
     }
   }
@@ -324,6 +332,13 @@ try {
     ok(`${route}: no wrapped boxed control has under 6px between its text and its border (${wraps.length})`, wraps.length === 0, wraps.slice(0, 4).join('; '));
     const broken = await page.evaluate(breakProbe);
     ok(`${route}: no table cell breaks a word across lines (${broken.length})`, broken.length === 0, broken.slice(0, 4).join(', '));
+    /* the same with a little headroom: CI's Linux text runs a pixel or two wider than this Mac's, so a word
+       that fits by 1px here breaks there ("Membership" in Teams, 2026-12-11) */
+    await page.addStyleTag({content: 'main table, main table *{letter-spacing:.3px!important}'});
+    /* the injected sheet can take a moment to apply; measuring before it does passes vacuously */
+    await until(() => page.evaluate(() => [...document.querySelectorAll('main table th, main table td')].every(c => getComputedStyle(c).letterSpacing === '0.3px')), {timeout: 3000});
+    const tight = await page.evaluate(breakProbe);
+    ok(`${route}: table words still hold with 0.3px wider letters (${tight.length})`, tight.length === 0, tight.slice(0, 4).join(', '));
     await c.close();
   }
 

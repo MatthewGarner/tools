@@ -40,3 +40,7 @@
 @media(max-width:650px){.relationships .section-heading{display:block}.relationship-map,.relationship-traces,.relationship-budgets,.relationship-people{grid-template-columns:1fr}.relationship-table{max-width:100%}.relationship-map>section{padding:10px}.relationships{padding-block:10px}}
 .table-pan-note{margin-top:16px}
 .relationships label{margin-bottom:4px}
+/* the shared phone floor for menus (200px) would push "Move to" out of its card; here the menu shares a row with its label */
+.teams-lab .card-move select{min-width:0}
+/* the row-header disclosure sits in a 145px column on phones: narrower inner padding keeps "Membership" whole */
+@media(max-width:700px){.arrangement-table-wrap th summary{padding-inline:8px}}
