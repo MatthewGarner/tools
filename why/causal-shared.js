@@ -1,4 +1,4 @@
-import {PALETTES, scheme} from '../assets/series.js';
+import {chartColors} from '../assets/accent.js';
 
 const STAGES = ['outcome', 'opportunity', 'solution', 'assumption'];
 const measureFallback = text => String(text || '').length * 7;
@@ -10,8 +10,7 @@ export const causalDims = svg => ({
 export const svgInner = svg => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
 
 export function causalColours(model, ctx){
-  const accent = model.accent || (PALETTES[model.palette] && PALETTES[model.palette][ctx.dark ? 'dark' : 'light']);
-  const source = accent ? {...ctx.colors, ...scheme(accent, !!ctx.dark)} : (ctx.colors || {});
+  const source = chartColors(model, ctx);
   return {bg:source.bg || '#FBFBFA', card:source.card || '#FFFFFF', ink:source.ink || '#111111', muted:source.muted || '#6B6B68',
     border:source.border || '#D9D9D5', err:source.err || '#B3403A'};
 }

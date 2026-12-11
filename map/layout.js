@@ -76,7 +76,8 @@ export function layoutPlaced(records, {planeX, planeY, planeW, planeH, scale = 1
     const h = record.lines.length * 13 * scale + 7 * scale;
     const cx = px(record.item.x), cy = py(record.item.y);
     let x = cx + 7 * scale;
-    if(x + w > planeX + planeW - 4) x = cx - 7 * scale - w;
+    /* the nudge clamps the label with its 16px menu inside the plane; a label that only fits without the menu would slide onto its marker */
+    if(x + w > planeX + planeW - (interactionHeight ? 18 * scale : 4)) x = cx - 7 * scale - w;
     return {...record, it: record.item, w, h, x, y: cy - h / 2, cx, cy};
   });
   const nudged = nudge([...boxes.map(({x, y, w, h}) => {

@@ -37,7 +37,8 @@ The grammars share conventions, with tool-specific details in each section:
 - **Numbers** are a point (`120`) or a range (`30-50`, or `30–50` with an en-dash); some
   fields take a trailing `%`.
 - **`palette:`** is one of `ocean`, `slate`, `ember`, `plum`. **`accent:`** is a 6-digit hex
-  like `#C05621` (it tints one accent role; the palette drives the rest).
+  like `#C05621` (it tints one accent role; the palette drives the rest). On `tree`, `paths`, `proxy`, `map`, `wardley`
+  and `why`, a source with neither `palette:` nor `accent:` uses the site accent.
 - **`title:`** is free text on every tool.
 - **`verdict:`** decides whose words lead the artefact, on the seven tools whose verdict
   is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`,
@@ -462,7 +463,7 @@ Billing: Manual outreach fallback [unless retention]
 vertical position *derived* from the dependency edges (anchors at the top).
 
 **Config keys** (`title` / `palette` / `accent` must come before any content):
-- `title:` / `palette:` / `accent:` — as above.
+- `title:` / `palette:` / `accent:` — as above. With neither `palette:` nor `accent:`, the map uses the site accent.
 - `verdict:` — `off` to carry no verdict at all, or your own line to replace the tool's. Omit it and the tool writes it, as before.
 - `anchor:` a user-need name at the top of the chain. This behaves like content (you can
   have several), and **a map needs at least one** — omit it and the parser adds "User need"
@@ -652,7 +653,7 @@ Conference 2026-12-15 [fixed] [lead: 6w]
 **`/map`** — a generic positioning matrix (assumptions, stakeholders, futures, risk, skills,
 RAG): items placed at x,y on a plane, with method presets, custom axes and named zones.
 
-**Config keys** (order-free): `title:`, `palette:`, `accent:`, plus:
+**Config keys** (order-free): `title:`, `palette:`, `accent:` (with neither, the map uses the site accent), plus:
 - `preset:` one of `assumptions`, `stakeholders`, `futures`, `risk`, `skills`, `rag` — sets
   axes and zones for that method.
 - `x:` / `y:` custom axis label, optionally with end labels: `x: Effort (low → high)`.
@@ -722,7 +723,7 @@ Bid decision
 **`/why`** — an opportunity-solution tree: outcomes → opportunities → solutions →
 assumptions, which also projects into a now/next/later roadmap view.
 
-**Config keys** (before any node): `title:`, `palette:`, `accent:`.
+**Config keys** (before any node): `title:`, `palette:`, `accent:`. With neither `palette:` nor `accent:`, the chart uses the site accent.
 
 **Node syntax** (2-space indentation = one level deeper; kind is inferred from the prefix):
 - `outcome: Label` — a root outcome.

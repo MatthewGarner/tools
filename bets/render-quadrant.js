@@ -48,7 +48,12 @@ function conditionReceipt(readings, x0, y0, width, c, narrow, measure){
    `dark` defaults false (bets/app.js doesn't thread a theme flag into the
    board renderer either; the future toggle-wiring task can pass ctx.dark). */
 const LANE_HUES = Object.values(PALETTES);
-const laneHue = (i, dark) => LANE_HUES[i % LANE_HUES.length][dark ? 'dark' : 'light'];
+/* no palette:/accent: -> page accent, ember, ocean, plum; otherwise (and in an embed) the named ramp */
+export function laneRamp(model, ctx){
+  if(ctx.embed || model.palette || model.accent || !ctx.colors || !ctx.colors.accent) return LANE_HUES;
+  return [{light: ctx.colors.accent, dark: ctx.colors.accent}, PALETTES.ember, PALETTES.ocean, PALETTES.plum];
+}
+const laneHue = (i, dark, ramp = LANE_HUES) => ramp[i % ramp.length][dark ? 'dark' : 'light'];
 
 export function renderQuadrant(model, sim, ctx = {}){
   useFace(ctx);
@@ -215,7 +220,7 @@ export function layoutBubbles(P, sim, geo){
     const stake = stakeMid(b);
     const radius = rMin + (rMax - rMin) * Math.sqrt(Math.max(0, stake / P.maxStake));
     return {
-      b, gi, id, sourceOrder, e, oLo, oHi, radius, hue: laneHue(gi, dark), kill: !!b.kill,
+      b, gi, id, sourceOrder, e, oLo, oHi, radius, hue: laneHue(gi, dark, geo.ramp), kill: !!b.kill,
       cx: sx(oMid), cy: sy(e.p50), hx0: sx(oLo), hx1: sx(oHi), vy0: sy(e.p10), vy1: sy(e.p90),
       name: b.name, micro: microSize ? microFor(b) : null, stake, absEv: Math.abs(e.p50),
     };
@@ -290,11 +295,18 @@ export function labelPlan(items, geo, measure, extraAvoid = []){
 /* the two zone captions at the top of the plot */
 const CAP_HIGH = 'HIGH ODDS OF SUCCESS: 90% OR MORE';
 const CAP_LOW = 'LOW ODDS OF SUCCESS: 10% OR LESS';
+/* where the two do not fit side by side (a phone) each goes on two short lines; the axis title below still says what the odds are of */
+function captionLines(geo, measure){
+  const font = '700 ' + geo.tickSize + 'px ' + SANS, w = s => measure(s, font) + s.length * .06 * geo.tickSize;
+  return w(CAP_HIGH) + w(CAP_LOW) + 24 <= geo.plotX1 - geo.plotX0 ? [[CAP_HIGH], [CAP_LOW]]
+    : [['HIGH ODDS', '90% OR MORE'], ['LOW ODDS', '10% OR LESS']];
+}
 function captionBoxes(geo, measure){
-  const font = '700 ' + geo.tickSize + 'px ' + SANS;
-  const hw = measure(CAP_HIGH, font) + 8, lw = measure(CAP_LOW, font) + 8;
-  return [{x: geo.plotX1 - 6 - hw, y: geo.plotY0 + 4, w: hw, h: geo.tickSize + 6},
-    {x: geo.plotX0 + 2, y: geo.plotY0 + 4, w: lw, h: geo.tickSize + 6}];
+  const font = '700 ' + geo.tickSize + 'px ' + SANS, [high, low] = captionLines(geo, measure);
+  const hw = Math.max(...high.map(s => measure(s, font))) + 8, lw = Math.max(...low.map(s => measure(s, font))) + 8;
+  const h = geo.tickSize + 6 + (high.length - 1) * (geo.tickSize + 2);
+  return [{x: geo.plotX1 - 6 - hw, y: geo.plotY0 + 4, w: hw, h},
+    {x: geo.plotX0 + 2, y: geo.plotY0 + 4, w: lw, h}];
 }
 
 const CHIP = {w: 28, h: 15};
@@ -377,10 +389,11 @@ function plotAndLegend(model, sim, c, measure, P, geo){
     parts.push(pieces(sx(v), plotY0, sx(v), plotY1, blockers,
       ' stroke="' + c.border + '" stroke-width="1" stroke-dasharray="2 4" stroke-opacity="0.82"', true));
   /* the zone captions sit in the top margin of the plot box, clear of the bubble band */
-  parts.push(txt(plotX1 - 6, plotY0 + tickSize + 6, CAP_HIGH, tickSize, c.muted,
-    {weight: 700, anchor: 'end', tracking: '0.06em', halo: c.bg}));
-  parts.push(txt(plotX0 + 6, plotY0 + tickSize + 6, CAP_LOW, tickSize, c.muted,
-    {weight: 700, anchor: 'start', tracking: '0.06em', halo: c.bg}));
+  const [capHigh, capLow] = captionLines(geo, measure);
+  capHigh.forEach((line, i) => parts.push(txt(plotX1 - 6, plotY0 + tickSize + 6 + i * (tickSize + 2), line, tickSize, c.muted,
+    {weight: 700, anchor: 'end', tracking: '0.06em', halo: c.bg})));
+  capLow.forEach((line, i) => parts.push(txt(plotX0 + 6, plotY0 + tickSize + 6 + i * (tickSize + 2), line, tickSize, c.muted,
+    {weight: 700, anchor: 'start', tracking: '0.06em', halo: c.bg})));
 
   // y ticks (0 is always in-domain by construction — drawn prominent)
   for(const t of niceTicks(elo, ehi)){
@@ -454,7 +467,7 @@ function plotAndLegend(model, sim, c, measure, P, geo){
   // legend: lane swatches + mark-language notes, flow-wrapped; each mark is drawn as the shape it names (a glyph would fall
   // outside the embedded face)
   const legendFont = '700 ' + legendSize + 'px ' + SANS;
-  const legendItems = model.groups.map((g, gi) => ({text: g.name.toUpperCase(), color: laneHue(gi, dark), shape: 'dot'}));
+  const legendItems = model.groups.map((g, gi) => ({text: g.name.toUpperCase(), color: laneHue(gi, dark, geo.ramp), shape: 'dot'}));
   legendItems.push({text: 'dashed ring = no kill criterion', color: c.err, shape: 'dashed'});
   legendItems.push({text: 'bubble area grows with stake', color: c.muted, shape: 'ring'});
   if(items.some(it => it.fanned)) legendItems.push({text: 'identical figures fan out around their point', color: c.muted, shape: 'ring'});
@@ -547,7 +560,7 @@ function renderWide(model, sim, ctx){
     panelTop += 5;
   }
   let geo = {plotX0: 92, plotY0: panelTop + 22, plotX1: right, plotY1: panelTop + 22 + 400,
-    dark, rMin: 10, rMax: 30, nameSize: 12.5, microSize: nameOnly ? null : 10, tickSize: 9.5, axisTitleSize: 10.5,
+    dark, ramp: laneRamp(model, ctx), rMin: 10, rMax: 30, nameSize: 12.5, microSize: nameOnly ? null : 10, tickSize: 9.5, axisTitleSize: 10.5,
     legendSize: 9.5, unit: model.unit, padX: 16, padTop: 16};
   geo = {...geo, keyX0: 30, keyX1: right, keyCols: 2};
   const {parts: body, bottomY} = plotAndLegend(model, sim, c, measure, P, geo);
@@ -592,7 +605,7 @@ function renderNarrow(model, sim, ctx){
 
   const plotX0 = pad + 40, plotX1 = W - pad - 4, plotW = plotX1 - plotX0;
   const plotY0 = y + 4, plotY1 = plotY0 + plotW;   // square-ish: height ≈ width
-  const geo = {plotX0, plotY0, plotX1, plotY1, dark, rMin: 6, rMax: 16, nameSize: 11, microSize: null,
+  const geo = {plotX0, plotY0, plotX1, plotY1, dark, ramp: laneRamp(model, ctx), rMin: 6, rMax: 16, nameSize: 11, microSize: null,
     // The narrow surface can be scaled a little by the workspace chrome; keep
     // its smallest authored labels above the 8px displayed legibility floor.
     tickSize: 9, axisTitleSize: 9.5, legendSize: 9, unit: model.unit, padX: 10, padTop: 8};

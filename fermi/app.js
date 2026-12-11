@@ -4,6 +4,9 @@ import {parseNum, tokenize, parse, collectVars, evalNode,
   distMedian, effDist, Z90, summariseEstimate, divisorCrossings, probExceeds, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
 import {readHashState, writeHashState, encodeHash} from '../assets/series.js';
 import {renderDriverTree} from './render-driver.js';
+import {SANS, MONO_FONT, useHouseLive} from './face.js';
+import './face-house.js';
+import {loadHouseFont, houseFontReady, embedHouseFont} from '../assets/house-font.js';
 import {histLayout} from './histlayout.js';
 import {mountPour, pourVerdict} from './pour.js';
 import {confess, asciiNum, CAP} from './solve.js';
@@ -890,29 +893,26 @@ function setView(next, btn){
 $('viewdist').addEventListener('click', () => setView('dist', $('viewdist')));
 $('viewtree').addEventListener('click', () => setView('tree', $('viewtree')));
 const treeSlug = () => 'drivers-' + ($('formula').value.trim().split(/[^A-Za-z0-9_]/)[0] || 'model');
-/* ---------- exports: the same embedded fonts as Roadmap and Timeline ---------- */
-const EXPORT_FONTS = {sans: "'DM Sans',sans-serif"};
+/* ---------- exports: the house face, embedded ---------- */
 const exportLine = $('exportstatus');
-/* The embedded faces (the same Roadmap and Timeline embed) load once the page is idle, or at the first sign of an export (a hover, a
+/* The house face (DM Sans) loads once the page is idle, or at the first sign of an export (a hover, a
    touch, the export row scrolling into view): a Copy PNG press has to build its picture in the click itself. */
-let fontsApi = null, fontsLoading = null;
-const chapterFontsReady = () => !!fontsApi && fontsApi.chapterFontsReady();
-const embedChapterFonts = svg => fontsApi.embedChapterFonts(svg);
+let fontsLoading = null;
 function warmFonts(){
-  return fontsLoading ||= import('../assets/chapter-font-loader.js').then(async m => { await m.loadChapterFonts(); fontsApi = m; })
-    .catch(() => { fontsLoading = null; exportLine.textContent = 'Fonts for exports could not load, so Copy PNG, PNG and SVG are unavailable. Reload to try again.'; exportLine.hidden = false; });
+  return fontsLoading ||= loadHouseFont().then(() => { useHouseLive(); redrawAll(); },   // the page's own charts take the house face once it is there
+    () => { fontsLoading = null; exportLine.textContent = 'Fonts for exports could not load, so Copy PNG, PNG and SVG are unavailable. Reload to try again.'; exportLine.hidden = false; });
 }
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(warmFonts, {timeout: 4000});
 for(const ev of ['pointerenter', 'touchstart', 'focusin']) document.querySelector('#results .actions').addEventListener(ev, warmFonts, {once: true, passive: true});
-const fontsReadyFor = fn => () => { if(!chapterFontsReady()){ warmFonts(); exportLine.textContent = 'Fonts for exports are loading. Try again in a moment.'; exportLine.hidden = false; return null; } exportLine.hidden = true; return fn(); };
+const fontsReadyFor = fn => () => { if(!houseFontReady()){ warmFonts(); exportLine.textContent = 'Fonts for exports are loading. Try again in a moment.'; exportLine.hidden = false; return null; } exportLine.hidden = true; return fn(); };
 const lightly = fn => {   // a print sheet is light whatever the page is
   const root = document.documentElement, was = root.dataset.theme;
   root.dataset.theme = 'light';
   try{ return fn(); }finally{ if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was; }
 };
 const treeExport = (embed = true) => { ensureFreshEstimate(); if(!last) return null;
-  return (embed ? embedChapterFonts : svg => svg)(renderDriverTree({...last, scenLabel: compareOn ? active : null, title: $('estimatequestion').value.trim() || formulaLabel()},
-    {colors: themeColors(), measure, fonts: EXPORT_FONTS})); };
+  return (embed ? embedHouseFont : svg => svg)(renderDriverTree({...last, scenLabel: compareOn ? active : null, title: $('estimatequestion').value.trim() || formulaLabel()},
+    {colors: themeColors(), measure, intent: 'native'})); };
 wireExports({buttons: {dlsvg: $('treesvg'), dlpng: $('treepng')}, getSvg: fontsReadyFor(treeExport), slug: treeSlug});
 
 /* ---------- histogram ---------- */
@@ -968,7 +968,7 @@ function drawHist(hoverIdx, output = null){
   ctx.stroke();
 
   /* percentile markers */
-  ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.font = '600 11px ' + String(SANS);
   for(const [v, name] of [[r.p10, 'P10'], [r.p50, 'P50'], [r.p90, 'P90']]){
     const x = px(v);
     if(x < 0 || x > cw) continue;
@@ -1036,7 +1036,7 @@ function drawHist(hoverIdx, output = null){
   }
   /* axis end labels */
   ctx.fillStyle = C.muted;
-  ctx.font = '11px ui-monospace, Menlo, monospace';
+  ctx.font = '11px ' + String(MONO_FONT);
   ctx.textAlign = 'left';
   ctx.fillText(fmt(lo), 2, ch - 5);
   ctx.textAlign = 'right';
@@ -1389,7 +1389,7 @@ function distExport(embed = true){
   const own = active === 'A' ? C.accent : C.accent2, otherLetter = active === 'A' ? 'B' : 'A', other = compareOn ? lastBy[otherLetter] : null;
   const variantOf = (name, res, snap) => ({name, formula: (snap?.f || '').trim(), p10: fmt(res.p10), p50: fmt(res.p50), p90: fmt(res.p90)});
   const cmpP = compareOn ? pBeatsStr() : null;
-  return (embed ? embedChapterFonts : svg => svg)(renderResultCard({
+  return (embed ? embedHouseFont : svg => svg)(renderResultCard({
     question: $('estimatequestion').value.trim(), unit: $('estimateunit').value.trim(), formula: $('formula').value.trim(),
     p10: r.p10, p50: r.p50, p90: r.p90, p10Text: fmt(r.p10), p50Text: fmt(r.p50), p90Text: fmt(r.p90),
     verdict: shown.verdict, split: !!r.caution?.sentence, spread: shown.spread, method: shown.method,
@@ -1400,7 +1400,7 @@ function distExport(embed = true){
     variants: compareOn && other ? [variantOf('A', lastBy.A, active === 'A' ? snapshot() : scenStore.A), variantOf('B', lastBy.B, active === 'B' ? snapshot() : scenStore.B)] : null,
     cautions: other ? cautionLines(other.caution, otherLetter) : [],
     compareText: cmpP ? 'B exceeds A in ' + cmpP + ' (independently sampled; sensitivity, not a chance state).' : '',
-  }, {colors: C, measure, fonts: EXPORT_FONTS}));
+  }, {colors: C, measure, intent: 'native'}));
 }
 wireExports({buttons: {dlsvg: $('distsvg'), dlpng: $('png'), copypng: $('distcopypng')}, getSvg: fontsReadyFor(distExport),
   slug: () => 'estimate-' + (($('formula').value.trim().split(/[^A-Za-z0-9_]/)[0] || 'model'))});
@@ -1665,7 +1665,7 @@ for(const ex of CF_EXAMPLES){
 
 function cfExport(embed = true){
   ensureFreshCashflow();
-  return cfResult ? (embed ? embedChapterFonts : svg => svg)(renderCashflow(cfResult, cfSpec, {colors: themeColors(), measure, fonts: EXPORT_FONTS})) : null;
+  return cfResult ? (embed ? embedHouseFont : svg => svg)(renderCashflow(cfResult, cfSpec, {colors: themeColors(), measure, intent: 'native'})) : null;
 }
 wireExports({buttons: {dlsvg: $('cfsvg'), dlpng: $('cfpng'), copypng: $('cfcopypng')},
   getSvg: fontsReadyFor(cfExport),

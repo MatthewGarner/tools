@@ -2,23 +2,22 @@
    one — leaves (your ranged inputs) on the left, the outcome on the right, and the
    value-of-information share printed on every leaf edge. Pure: SVG string out,
    colours and text measure from ctx only. */
-import {esc, tint, txt} from '../assets/svg.js';
+import {esc, tint} from '../assets/svg.js';
+import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {fmt, ratioStr} from './engine.js';
 import {topDrivers, treeHeadline} from './words.js';
 import {normalizeReceipt, receiptChipLabel, receiptLabel} from './state.js';
 
-const MONO_DEFAULT = "ui-monospace,'SF Mono',Menlo,Consolas,monospace";   /* no double quotes: lands in SVG attrs */
-const SANS_DEFAULT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 const OP = {'*': '×', '/': '÷', '+': '+', '-': '−', '^': '^', neg: '−'};
 const PAD = 28, ROW_H = 72, COL_W = 128, CAP_H = 58, OP_R = 13, OUT_W = 236, OUT_H = 96, HEAD_H = 64;
 
 const f1 = n => (Math.round(n * 100) / 100).toString();
 
-/* ctx.fonts {sans} is the export's own face (embedded by the page): every text then uses it. The live view keeps the system stacks.
+/* The face is the shared one (face.js): the house face on the page and in every export, the system stacks in an embed.
    model.title heads the picture with the question. */
 export function renderDriverTree(model, ctx){
-  const c = ctx.colors, measure = ctx.measure;
-  const SANS = ctx.fonts ? ctx.fonts.sans : SANS_DEFAULT, MONO = ctx.fonts ? ctx.fonts.sans : MONO_DEFAULT, monoAttr = !ctx.fonts;
+  useFace(ctx);
+  const c = ctx.colors, measure = ctx.measure, MONO = MONO_FONT;
   const TOP = model.title ? 26 : 0;   // room for the question above the kicker
   const {ast, ranges, sens = [], p10, p50, p90, fullRatio, scenLabel, bases} = model;
   const HEAD = HEAD_H + TOP;
@@ -121,7 +120,7 @@ export function renderDriverTree(model, ctx){
           '" width="' + f1(capW) + '" height="' + CAP_H + '" rx="0" fill="' +
           (isTop ? tint(c.accent) : c.card) + '" stroke="' + (isTop ? c.accent : c.border) + '"/>');
         const shownName = fit(nd.n.name, capW - 26, '600 12px ' + MONO, measure);
-        let nameText = txt(PAD + 13, nd.y - 10, shownName, 12, c.ink, {weight: 600, mono: monoAttr});
+        let nameText = txt(PAD + 13, nd.y - 10, shownName, 12, c.ink, {weight: 600, mono: true});
         if(shownName !== nd.n.name) nameText = nameText.replace(/<\/text>$/, ' <title>' + esc(nd.n.name) + '</title></text>');   // a cut name keeps its full text
         s.push(nameText);
         s.push(txt(PAD + 13, nd.y + 5, rangeText(ranges[nd.n.name]), 11, isTop ? c.ink : c.muted));   /* on the highlighted card muted ink is under 4.5:1 */
@@ -131,13 +130,15 @@ export function renderDriverTree(model, ctx){
       } else {
         s.push('<rect data-node="num" x="' + PAD + '" y="' + f1(nd.y - 12) + '" width="' + f1(capW) +
           '" height="24" rx="0" fill="none" stroke="' + c.border + '" stroke-dasharray="3 3"/>');
-        s.push(txt(PAD + 13, nd.y + 4, fmt(nd.n.v), 12, c.muted, {mono: monoAttr}));
+        s.push(txt(PAD + 13, nd.y + 4, fmt(nd.n.v), 12, c.muted, {mono: true}));
       }
     } else {
       const x = cx(nd);
       s.push('<circle data-node="op" cx="' + f1(x) + '" cy="' + f1(nd.y) + '" r="' + OP_R +
         '" fill="' + c.card + '" stroke="' + c.border + '" stroke-width="1.5"/>');
-      s.push(txt(x, nd.y + 5, OP[nd.n.t === 'neg' ? 'neg' : nd.n.op], 14, c.ink,
+      /* the house face draws these signs small, so they go up a size with it */
+      const big = String(FIG) ? 1 : 0;
+      s.push(txt(x, nd.y + 5 + big, OP[nd.n.t === 'neg' ? 'neg' : nd.n.op], 14 + 5 * big, c.ink,
         {weight: 600, anchor: 'middle'}));
     }
   }
@@ -161,7 +162,7 @@ export function renderDriverTree(model, ctx){
     ' Median ' + fmt(p50) + '. P10 ' + fmt(p10) + '. P90 ' + fmt(p90) + '. Spread ' + fullLabel + '.' +
     (provenanceSummary ? ' Input sources. ' + provenanceSummary + '.' : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
-    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '" role="img" aria-label="' +
+    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' +
     esc(accessibleSummary) + '"><title>' + esc(model.title || 'Driver tree') + '</title><desc>' + esc(accessibleSummary) + '</desc>' +
     '<rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
 }

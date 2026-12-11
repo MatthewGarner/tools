@@ -1,5 +1,6 @@
 /* Readiness ledger rendered directly from Why's derived projection. */
 import {esc, btnAttrs} from '../assets/svg.js';
+import {SANS, FIG, useFace} from './face.js';
 import {causalNodes, causalColours, wrapCausal} from './causal-shared.js';
 
 const heading = {delivering:'DELIVERING', testing:'TESTING', unaddressed:'UNADDRESSED'};
@@ -23,8 +24,8 @@ function row(svg, item, x, w, y, ctx, colours, diff){
   const {entry, column, audit = []} = item, n = entry.node;
   const context = entry.trail.map(node => node.label).join(' → ');
   const path = entry.trail.slice(0, -1).map(node => node.label).join(' → ');
-  const pathLines = path ? wrapCausal(path, '400 10px sans-serif', w - 24, ctx.measure || measureFallback) : [];
-  const lines = wrapCausal(n.label, '600 15px sans-serif', w - 12, ctx.measure || measureFallback);
+  const pathLines = path ? wrapCausal(path, '400 10px ' + SANS, w - 24, ctx.measure || measureFallback) : [];
+  const lines = wrapCausal(n.label, '600 15px ' + SANS, w - 12, ctx.measure || measureFallback);
   const broken = audit.includes('BROKEN ASSUMPTION');
   const change = diff && diff.badge(n);
   const changeLabel = change ? String(change.label).toUpperCase() : '';
@@ -42,6 +43,7 @@ function row(svg, item, x, w, y, ctx, colours, diff){
 }
 
 export function renderReadinessLedger(model, projection, ctx, diff = null){
+  useFace(ctx);
   const colours = C(model, ctx), all = causalNodes(model), byNode = new Map(all.map(entry => [entry.node, entry]));
   const noWhy = new Set(projection.noWhy.map(item => item.node));
   const records = [
@@ -54,10 +56,10 @@ export function renderReadinessLedger(model, projection, ctx, diff = null){
   const starts = narrow ? [pad] : [44, 392, 740], colW = narrow ? W - pad * 2 : 300;
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-readiness-ledger="why" data-readiness-layout="' +
     (narrow ? 'stack' : 'ledger') + '" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Delivery Lens, derived discovery readiness" width="' + W +
-    '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"><rect width="' + W + '" height="HEIGHT" fill="' + colours.bg + '"/>'];
+    '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="HEIGHT" fill="' + colours.bg + '"/>'];
   let y = ctx.bare ? 28 : 34;
   if(!ctx.bare){
-    const titleLines = wrapCausal(model.title || 'Untitled discovery', (narrow ? '700 22px' : '700 27px') + ' sans-serif', W - pad * 2, ctx.measure || measureFallback);
+    const titleLines = wrapCausal(model.title || 'Untitled discovery', (narrow ? '700 22px' : '700 27px') + ' ' + SANS, W - pad * 2, ctx.measure || measureFallback);
     titleLines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-size="' + (narrow ? 22 : 27) + '" font-weight="700" fill="' + colours.ink + '">' + esc(line) + '</text>'); y += narrow ? 27 : 31; });
     if(narrow){
       out.push('<text x="' + pad + '" y="' + y + '" font-size="10" font-weight="700" letter-spacing="1.3" fill="' + colours.muted + '">DELIVERY LENS · DERIVED READINESS</text>');
@@ -70,7 +72,7 @@ export function renderReadinessLedger(model, projection, ctx, diff = null){
     }
   }
   if(diff && !ctx.bare){
-    const comparisonLines = wrapCausal(diff.narrative, '600 11px sans-serif', W - pad * 2, ctx.measure || measureFallback);
+    const comparisonLines = wrapCausal(diff.narrative, '600 11px ' + SANS, W - pad * 2, ctx.measure || measureFallback);
     out.push('<g data-readiness-comparison="active">');
     comparisonLines.forEach((line, index) => {
       out.push('<text pointer-events="none" x="' + pad + '" y="' + y + '" font-size="11" font-weight="600" fill="' + colours.muted + '">' + esc(index === 0 ? 'COMPARE · ' + line : line) + '</text>');
@@ -92,7 +94,7 @@ export function renderReadinessLedger(model, projection, ctx, diff = null){
     y += 28; for(const record of integrity) y = row(out, record, pad, W - pad * 2, y, ctx, colours, diff); y += 8;
   }
   if(diff && diff.dropped.length){
-    const dropped = wrapCausal(diff.dropped.join(' · '), '600 10px sans-serif', W - pad * 2 - 72, ctx.measure || measureFallback);
+    const dropped = wrapCausal(diff.dropped.join(' · '), '600 10px ' + SANS, W - pad * 2 - 72, ctx.measure || measureFallback);
     dropped.forEach((line, index) => { out.push('<text data-readiness-dropped="' + index + '" pointer-events="none" x="' + pad + '" y="' + y + '" font-size="10" font-weight="700" letter-spacing="1" fill="' + colours.muted + '">' + esc(index === 0 ? 'DROPPED · ' + line : line) + '</text>'); y += 15; });
     y += 8;
   }

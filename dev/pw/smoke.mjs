@@ -1819,8 +1819,8 @@ for(const theme of FLOW_THEMES){
   check('bets(' + theme + '): quadrant axis title present', qsvg.includes('ODDS OF SUCCESS'));
   check('bets(' + theme + '): quadrant is a rule-led Allocation Plane, not shaded zones',
     qsvg.includes('data-allocation-guide') && !qsvg.includes('data-zone'));
-  if(theme === 'dark') check('bets(dark): quadrant uses the dark lane palette',
-    qsvg.includes('#7C97FF') && qsvg.includes('#8489D6') && !qsvg.includes('#1F4FD8'));
+  if(theme === 'dark') check('bets(dark): quadrant lanes are the page accent then ember, not ocean',
+    qsvg.includes('#d6ec79') && qsvg.includes('#E06A2E') && !qsvg.includes('#7C97FF') && !qsvg.includes('#1F4FD8'));
   check('bets(' + theme + '): quadrant toggle marks aria-pressed',
     await page.getByRole('button', {name: 'Quadrant'}).getAttribute('aria-pressed') === 'true' &&
     await page.getByRole('button', {name: 'Board'}).getAttribute('aria-pressed') === 'false');

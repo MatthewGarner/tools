@@ -477,7 +477,7 @@ function itemFollows(lines, index){
 
 export function parse(text){
   const model = {title:'', dateStr:null, today:null, style:'brief', verdict:null,
-    palette:'ocean', accent:null, decisions:[], decisionByName:nameMap(), periods:[], items:[], warnings:[]};
+    palette:'', accent:null, decisions:[], decisionByName:nameMap(), periods:[], items:[], warnings:[]};
   const add = warningSink(model);
   const lines = String(text ?? '').replace(/\r/g, '').split('\n');
   SPACED_NAMES.set(model, spacedNames(lines));

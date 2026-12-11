@@ -1,7 +1,8 @@
 /* The distribution export: the result card as the reader sees it (the question, P10 / P50 / P90, the verdict, the histogram,
-   the spread and the method line), as an SVG string. Pure: colours, fonts and text measure come from ctx. The PNG is this SVG
+   the spread and the method line), as an SVG string. Pure: colours and text measure come from ctx, the face from face.js. The PNG is this SVG
    rasterised at 2x, so Copy PNG and Download PNG are one picture, drawn the same on every device. No link text. */
-import {esc, txt, wrapText} from '../assets/svg.js';
+import {esc, wrapText} from '../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 
 const W = 800, PAD = 36, CW = W - 2 * PAD, CHART_H = 150, PAD_T = 30, PAD_B = 22;
 export const RESULT_CW = CW;
@@ -22,7 +23,8 @@ export function placeLabels(items, widths, {min = 0, max, gap = 6}){
 }
 
 export function renderResultCard(m, ctx){
-  const c = ctx.colors, measure = ctx.measure, SANS = ctx.fonts.sans;
+  useFace(ctx);
+  const c = ctx.colors, measure = ctx.measure;
   const F = (w, s) => w + ' ' + s + 'px ' + SANS;
   const out = [];
   let y = PAD;
@@ -100,7 +102,7 @@ export function renderResultCard(m, ctx){
   if(m.method) block(m.method, 12, 400, c.muted, {gap: 0});
   const H = Math.ceil(y + PAD);
   const summary = (m.question || m.formula) + '. P10 ' + m.p10Text + ', P50 ' + m.p50Text + ', P90 ' + m.p90Text + '.';
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS +
-    '" role="img" aria-label="' + esc(summary) + '"><title>' + esc(m.question || m.formula) + '</title><desc>' + esc(summary + (m.verdict ? ' ' + m.verdict : '')) + '</desc>' +
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG +
+    ' role="img" aria-label="' + esc(summary) + '"><title>' + esc(m.question || m.formula) + '</title><desc>' + esc(summary + (m.verdict ? ' ' + m.verdict : '')) + '</desc>' +
     '<rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + out.join('') + '</svg>';
 }

@@ -264,7 +264,7 @@ test('named palettes and custom accents use suite-standard validation', () => {
   assert.deepEqual(configured.warnings, []);
 
   const invalid = parse(`${COMPLETE}\npalette: neon\naccent: red`);
-  assert.equal(invalid.palette, 'ocean');
+  assert.equal(invalid.palette, '');
   assert.equal(invalid.accent, null);
   assert.ok(invalid.warnings.some(w => w.includes('unknown palette "neon"')));
   assert.ok(invalid.warnings.some(w => w.includes('accent needs a 6-digit hex colour')));

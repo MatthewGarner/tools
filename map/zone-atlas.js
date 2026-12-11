@@ -1,25 +1,21 @@
 /* The Map's Swiss field. The plane carries the placement claim; the factual
    margin says what deserves attention. It deliberately does not invent a
    status palette, owners, deadlines, or an operational workflow. */
-import {PALETTES, scheme} from '../assets/series.js';
+import {chartColors} from '../assets/accent.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {esc, editTarget, btnAttrs} from '../assets/svg.js';
 import {clipLines} from '../assets/clip-lines.js';
 import {effectiveBoundaries, labelAnchors} from './zones.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {layoutPlaced, measuredLines, sourceItems} from './layout.js';
 
-const FONT = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif';
-const DISPLAY = 'Helvetica, Arial, sans-serif';
 const n = value => (Math.round(value * 100) / 100).toString();
 const upper = value => String(value || '').toUpperCase();
 const lines = (value, font, width, measure) => measuredLines(value || '', font, width, measure);
 /* a long title wraps inside the plate; past four lines it is cut at a word and ends in an ellipsis */
 const titleLines = (value, font, width, measure) => clipLines(lines(value, font, width, measure), 4, font, width, measure).lines;
 
-function palette(model, ctx){
-  const hex = model.accent || (PALETTES[model.palette] ? PALETTES[model.palette][ctx.dark ? 'dark' : 'light'] : null);
-  return hex ? {...ctx.colors, ...scheme(hex, !!ctx.dark)} : ctx.colors;
-}
+const palette = chartColors;
 function flagSet(ro){ return new Set(ro.flagged.map(flag => flag.item.srcLine)); }
 function marker(x, y, bad, C, r = 4){
   return '<rect x="' + n(x-r) + '" y="' + n(y-r) + '" width="' + n(2*r) + '" height="' + n(2*r) +
@@ -122,18 +118,18 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
   const action=priority(ro);
   if(action){
     text(upper(action.zone.name)+' · '+action.items.length,13,zoneInk(action.zone,C),'650','.85'); cy+=18;
-    for(const line of lines(action.advice||'This zone has no action rule.','400 10px '+FONT,w,measure).slice(0,4)){ text(line,10,C.muted); cy+=13; }
+    for(const line of lines(action.advice||'This zone has no action rule.','400 10px '+SANS,w,measure).slice(0,4)){ text(line,10,C.muted); cy+=13; }
     cy+=12;
   }
   if(ro.flagged.length){
     cy+=5;
-    for(const flag of ro.flagged){ for(const line of lines(flag.item.label+': '+flag.msg,'400 10px '+FONT,w,measure).slice(0,3)){text(line,10,C.err);cy+=13;} cy+=4; }
+    for(const flag of ro.flagged){ for(const line of lines(flag.item.label+': '+flag.msg,'400 10px '+SANS,w,measure).slice(0,3)){text(line,10,C.err);cy+=13;} cy+=4; }
     cy+=7;
   }
   if(plan.mode==='keyed'){
     text('FIELD INDEX · SOURCE ORDER',9.5,C.muted,'600','1.25'); cy+=18;
     for(const record of plan.records){
-      const item=record.item,label=lines(item.label,'600 10.5px '+FONT,w-34,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine),rowH=Math.max(44,label.length*13+14);
+      const item=record.item,label=lines(item.label,'600 10.5px '+SANS,w-34,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine),rowH=Math.max(44,label.length*13+14);
       out.push(cardOpen(item,edit).replace('>', ' data-display-id="'+record.id+'">'));
       if(edit) out.push('<rect data-hit="" x="'+n(x-4)+'" y="'+n(cy-16)+'" width="'+n(w+4)+'" height="'+rowH+'" fill="'+C.card+'" fill-opacity="0"/>');
       out.push('<text pointer-events="none" x="'+n(x)+'" y="'+n(cy)+'" font-size="9.5" font-weight="650" letter-spacing=".5" fill="'+(bad?C.err:C.muted)+'">'+record.id+'</text>');
@@ -145,7 +141,7 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
   if(ro.unplaced.length){
     text('UNPLACED · '+ro.unplaced.length,9.5,C.muted,'600','1.25'); cy+=18;
     for(const item of ro.unplaced){
-      const label=lines(item.label,'600 10.5px '+FONT,w-16,measure),firstField=item.fields[0],rowH=Math.max(edit?44:22,label.length*13+9);
+      const label=lines(item.label,'600 10.5px '+SANS,w-16,measure),firstField=item.fields[0],rowH=Math.max(edit?44:22,label.length*13+9);
       out.push('<g data-line="'+item.srcLine+'" data-tray="1"'+(edit?' data-edit="cardmenu"'+btnAttrs('More options: '+item.label)+(firstField?' data-field-raw="'+esc(firstField.val)+'" data-key="'+esc(firstField.key)+'"':'')+' data-menu=""':'')+'>');
       if(edit) out.push('<rect data-hit="" x="'+n(x-4)+'" y="'+n(cy-13)+'" width="'+n(w+4)+'" height="'+rowH+'" fill="'+C.card+'" fill-opacity="0"/>');
       out.push('<line x1="'+n(x)+'" y1="'+n(cy-8)+'" x2="'+n(x+8)+'" y2="'+n(cy-8)+'" stroke="'+C.muted+'"/>');
@@ -172,10 +168,10 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
 }
 
 function narrow(model,resolved,ro,ctx,C,diff){
-  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=titleLines(model.title||model.preset||'Map','700 22px '+DISPLAY,W-p*2,measure);
+  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=titleLines(model.title||model.preset||'Map','700 22px '+SERIF,W-p*2,measure);
   let y=32;
-  out.push('<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="1" viewBox="0 0 '+W+' 1" font-family="'+FONT+'">','<rect width="'+W+'" height="1" fill="'+C.bg+'"/>');
-  title.forEach((line,index)=>out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y+index*25)+'" font-family="'+DISPLAY+'" font-size="22" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
+  out.push('<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="1" viewBox="0 0 '+W+' 1" font-family="'+SANS+'"'+FIG+'>','<rect width="'+W+'" height="1" fill="'+C.bg+'"/>');
+  title.forEach((line,index)=>out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y+index*25)+'" font-family="'+SERIF+'" font-size="22" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
   y+=title.length*25+16;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9.5" font-weight="600" letter-spacing="1.2" fill="'+C.muted+'">SOURCE ORDER · POSITIONS</text>'); y+=21;
   out.push('<text x="'+p+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".8" fill="'+C.muted+'">X · '+esc(upper(resolved.x.label))+' — '+esc(upper(resolved.x.low||'LOW'))+' TO '+esc(upper(resolved.x.high||'HIGH'))+'</text>'); y+=14;
@@ -186,7 +182,7 @@ function narrow(model,resolved,ro,ctx,C,diff){
   const flags=flagSet(ro); for(const record of sourceItems(model,ro))if(record.item.x!=null)out.push(marker(px+record.item.x/100*pw,py+(1-record.item.y/100)*ph,flags.has(record.item.srcLine),C,3));
   y=py+ph+26;
   for(const record of sourceItems(model,ro)){
-    const item=record.item,bad=flags.has(item.srcLine),label=lines(item.label,'650 13px '+FONT,LW,measure),rowH=Math.max(66,48+label.length*15),entry=item.x==null?null:ro.zones.find(z=>z.items.some(value=>value.srcLine===item.srcLine)),firstField=item.fields[0];
+    const item=record.item,bad=flags.has(item.srcLine),label=lines(item.label,'650 13px '+SANS,LW,measure),rowH=Math.max(66,48+label.length*15),entry=item.x==null?null:ro.zones.find(z=>z.items.some(value=>value.srcLine===item.srcLine)),firstField=item.fields[0];
     out.push('<g data-line="'+item.srcLine+'"'+(item.x==null?' data-tray="1"':'')+(edit?' data-edit="cardmenu"'+btnAttrs('More options: '+item.label)+(firstField?' data-field-raw="'+esc(firstField.val)+'" data-key="'+esc(firstField.key)+'"':'')+' data-menu=""':'')+'>');
     if(edit)out.push('<rect data-hit="" x="'+(W-p-44)+'" y="'+n(y-22)+'" width="44" height="44" fill="'+C.card+'" fill-opacity="0"/>');
     out.push('<line x1="'+p+'" y1="'+n(y+rowH-22)+'" x2="'+(W-p)+'" y2="'+n(y+rowH-22)+'" stroke="'+C.border+'"/>',marker(p+7,y-7,bad,C,3),'<text x="'+(p+20)+'" y="'+y+'" font-size="9" font-weight="600" letter-spacing=".7" fill="'+C.muted+'">'+record.id+'</text>');
@@ -198,26 +194,27 @@ function narrow(model,resolved,ro,ctx,C,diff){
     y+=rowH;
   }
   if(edit){out.push(editTarget('<text class="quiet-add" x="'+p+'" y="'+n(y+10)+'" font-size="11" font-weight="600" fill="'+C.muted+'">＋ Add item</text>',{x:p-8,y:y-22,w:112,h:44,bg:C.bg},{kind:'additem',line:-1,raw:'',label:'Add item'}));y+=42;}
-  if(ro.verdict){out.push('<line x1="'+p+'" y1="'+n(y+4)+'" x2="'+(W-p)+'" y2="'+n(y+4)+'" stroke="'+C.border+'"/>');y+=26;for(const line of lines(ro.verdict,'650 15px '+DISPLAY,W-p*2,measure)){out.push('<text x="'+p+'" y="'+y+'" font-family="'+DISPLAY+'" font-size="15" font-weight="650" fill="'+C.ink+'">'+esc(line)+'</text>');y+=19;}}
-  const H=Math.ceil(y+24);out[0]='<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+FONT+'">';out[1]='<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>';out.push('</svg>');return out.join('');
+  if(ro.verdict){out.push('<line x1="'+p+'" y1="'+n(y+4)+'" x2="'+(W-p)+'" y2="'+n(y+4)+'" stroke="'+C.border+'"/>');y+=26;for(const line of lines(ro.verdict,'650 15px '+SERIF,W-p*2,measure)){out.push('<text x="'+p+'" y="'+y+'" font-family="'+SERIF+'" font-size="15" font-weight="650" fill="'+C.ink+'">'+esc(line)+'</text>');y+=19;}}
+  const H=Math.ceil(y+24);out[0]='<svg data-map-layout="zone-atlas-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'>';out[1]='<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>';out.push('</svg>');return out.join('');
 }
 
 export function renderZoneAtlas(model,resolved,ro,ctx,diff=null){
+  useFace(ctx);
   const C=palette(model,ctx); if(ctx.width&&ctx.width<520)return narrow(model,resolved,ro,ctx,C,diff);
   const out=[],measure=ctx.measure,edit=!!ctx.edit,p=30,planeX=72,planeY=model.title?60:28,planeW=820,planeH=540,marginX=920,marginW=284,W=1234;
-  const title=model.title?titleLines(model.title,'700 24px '+DISPLAY,1174,measure):[];
+  const title=model.title?titleLines(model.title,'700 24px '+SERIF,1174,measure):[];
   const y=title.length?60+Math.max(0,title.length-1)*27:28;
   const geom=drawPlane(out,model,resolved,C,planeX,y,planeW,planeH,edit),flags=flagSet(ro),records=sourceItems(model,ro);
   if(diff)for(const ghost of diff.ghosts){const gx=geom.px(ghost.from[0]),gy=geom.py(ghost.from[1]),tx=geom.px(ghost.to[0]),ty=geom.py(ghost.to[1]);out.push('<line x1="'+n(gx)+'" y1="'+n(gy)+'" x2="'+n(tx)+'" y2="'+n(ty)+'" stroke="'+C.muted+'" stroke-width="1" stroke-dasharray="3 4"/><circle cx="'+n(gx)+'" cy="'+n(gy)+'" r="4" fill="none" stroke="'+C.muted+'" stroke-dasharray="2 2"/>');}
-  const planArgs={planeX,planeY:y,planeW,planeH,measure,font:'650 12px '+FONT,maxLabelW:184,zoneObstacles:geom.obstacles,interactionHeight:44};
+  const planArgs={planeX,planeY:y,planeW,planeH,measure,font:'650 12px '+SANS,maxLabelW:184,zoneObstacles:geom.obstacles,interactionHeight:44};
   let plan=layoutPlaced(records,planArgs);
   /* When 44px menus would collide, the factual source index is the only honest
      disambiguation: do not quietly make the editable targets smaller. */
   if(plan.mode==='direct' && directMenuOverlap(plan.records)) plan=layoutPlaced(records,{...planArgs,forceKeyed:true});
   drawPlaced(out,plan,flags,C,edit,diff);
   const marginEnd=drawMargin(out,model,ro,C,marginX,y+14,marginW,measure,edit,plan,diff),verdictY=Math.max(y+planeH+72,marginEnd+24);let end=verdictY+12;
-  if(ro.verdict){const block=svgVerdict({x:p,y:verdictY,width:W-p*2,line:ro.verdict,fig:ro.verdictFig,ink:C.ink,muted:C.muted,brandText:C.brandText||C.ink,font:DISPLAY,measure,size:24,scale:1,edit:edit?{raw:model.verdict??''}:undefined});out.push(block.svg);end=verdictY+block.height+24;}
-  const H=Math.ceil(end),slideScale=ctx.slide?1.35:1,physicalW=Math.round(W*slideScale),physicalH=Math.round(H*slideScale),start=['<svg data-map-layout="zone-atlas" xmlns="http://www.w3.org/2000/svg" width="'+physicalW+'" height="'+physicalH+'" viewBox="0 0 '+W+' '+H+'" font-family="'+FONT+'">','<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>'];
-  title.forEach((line,index)=>start.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+(36+index*27)+'" font-family="'+DISPLAY+'" font-size="24" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
+  if(ro.verdict){const block=svgVerdict({x:p,y:verdictY,width:W-p*2,line:ro.verdict,fig:ro.verdictFig,ink:C.ink,muted:C.muted,brandText:C.brandText||C.ink,font:SERIF,measure,size:24,scale:1,edit:edit?{raw:model.verdict??''}:undefined});out.push(block.svg);end=verdictY+block.height+24;}
+  const H=Math.ceil(end),slideScale=ctx.slide?1.35:1,physicalW=Math.round(W*slideScale),physicalH=Math.round(H*slideScale),start=['<svg data-map-layout="zone-atlas" xmlns="http://www.w3.org/2000/svg" width="'+physicalW+'" height="'+physicalH+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'>','<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>'];
+  title.forEach((line,index)=>start.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+(36+index*27)+'" font-family="'+SERIF+'" font-size="24" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));
   return start.concat(out,['</svg>']).join('');
 }

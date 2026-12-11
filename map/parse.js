@@ -25,7 +25,7 @@ export function parseRules(src){
 }
 
 export function parse(text){
-  const model = {title: '', palette: 'ocean', accent: null, preset: null, verdict: null,
+  const model = {title: '', palette: '', accent: null, preset: null, verdict: null,
     axes: {x: null, y: null}, grid: null, cellNames: [], ruleZones: [],
     items: [], warnings: []};
   const lines = text.split(/\r?\n/);

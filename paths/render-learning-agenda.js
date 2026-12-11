@@ -4,7 +4,7 @@
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, useFace} from './face.js';
+import {SANS, FIG, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const MIN_READABLE_SCALE = 0.9;
@@ -405,7 +405,7 @@ function renderDossierAgenda(agenda, ctx, narrow){
   const total = pad + header.height + rosterHeadHeight + roster.height + 22 + (selected ? focusHeight + 26 : 0) +
     sectionHeights.reduce((sum, h) => sum + h + 20, 0) + pad;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="__H__" viewBox="0 0 ${width} __H__" ` +
-    `font-family="${SANS}" ${rootRole(ctx)} data-kind="learning-agenda${narrow ? '-narrow' : ''}" data-layout="${narrow ? 'dossier-stack' : 'dossier-board'}" ` +
+    `font-family="${SANS}"${FIG} ${rootRole(ctx)} data-kind="learning-agenda${narrow ? '-narrow' : ''}" data-layout="${narrow ? 'dossier-stack' : 'dossier-board'}" ` +
     `data-min-readable-scale="${MIN_READABLE_SCALE}">` + dossierHead(agenda, selected) + `<rect x="0" y="0" width="${width}" height="__H__" fill="${C.bg}"/>` + header.svg;
   let y = pad + header.height;
   svg += txt(pad, y + 10, 'PARALLEL LEARNING MOVES', 9, C.accentInk, {weight:800, tracking:1});
@@ -456,7 +456,7 @@ export function renderLearningAgendaReceipt(agenda, ctx = {}){
   const description = `Receipt for one decision. Current state: ${entry.currentState?.sentence || 'State unavailable'}. ` +
     `Learning move: ${entry.learningMove || 'not written'}. Enough to decide: ${entry.evidenceStandard || 'not written'}. ${RESULT_BASIS}`;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${total}" viewBox="0 0 ${width} ${total}" ` +
-    `font-family="${SANS}" role="img" aria-labelledby="paths-agenda-receipt-name paths-agenda-receipt-description" ` +
+    `font-family="${SANS}"${FIG} role="img" aria-labelledby="paths-agenda-receipt-name paths-agenda-receipt-description" ` +
     `data-kind="learning-agenda-receipt" data-scope="selected-decision">` +
     `<title id="paths-agenda-receipt-name">${esc(title)}</title>` +
     `<desc id="paths-agenda-receipt-description">${esc(description)}</desc>` + rect(0, 0, width, total, C.bg);

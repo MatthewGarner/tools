@@ -16,8 +16,9 @@ import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/ap
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
-import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
 import './face-house.js';
+import {useHouseLive} from './face.js';
 import {rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
@@ -720,13 +721,13 @@ function metricCounts(){
 /* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
    to export (the live picture does not wait: it uses the page's own font). */
 function svgString(intent){
-  if(!model || !model.root || !results || !chapterFontsReady() || !pending.isFinal() || simError) return null;   // nothing leaves with pending figures
-  return embedChapterFonts(render(model, results, {colors: themeColors(), measure, intent, dark: isDark()}));
+  if(!model || !model.root || !results || !houseFontReady() || !pending.isFinal() || simError) return null;   // nothing leaves with pending figures
+  return embedHouseFont(render(model, results, {colors: themeColors(), measure, intent, dark: isDark()}));
 }
 /* Print cannot wait for a worker, so a print asked for while the figures are pending runs the same function here */
 function printSvgString(){
-  if(!pending.isFinal() && model && model.root && !simError && chapterFontsReady())
-    return embedChapterFonts(render(model, evalMemo.get(model), {colors: themeColors(), measure, intent: 'native', dark: isDark()}));
+  if(!pending.isFinal() && model && model.root && !simError && houseFontReady())
+    return embedHouseFont(render(model, evalMemo.get(model), {colors: themeColors(), measure, intent: 'native', dark: isDark()}));
   return svgString('native');
 }
 function slug(){
@@ -743,7 +744,12 @@ wireExports({
 });
 /* Print is the tree alone, light, whatever theme the page is in, shrunk onto one sheet (a tree is one picture, not rows) */
 wirePrintArtefact({getSvg: () => lightTheme(printSvgString), fitOne: true});
-loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
+const fontsLoaded = loadHouseFont();
+fontsLoaded.then(() => {
+  useHouseLive();
+  if(lastSvg){ lastSvg = ''; paint.reset(); refresh(); }
+  setActionsEnabled(!!lastSvg);
+}, () => {
   const line = $('exportstatus');
   if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
@@ -761,6 +767,7 @@ onThemeChange(rerender);
   if(!text){
     try{ text = localStorage.getItem('tree-src') || ''; }catch(e){}
   }
+  await houseFontOrTimeout(300);
   /* the first tree is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);

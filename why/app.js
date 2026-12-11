@@ -18,6 +18,9 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
@@ -111,6 +114,7 @@ function activeRender(intent = 'native', edit = false){
   return view === 'ost' ? renderCausalField(model, projection, ctx, currentDiff()) : renderDeliveryLens(model, projection, ctx, currentDiff());
 }
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
   clearInspection();
   const text = editor.getText();
   model = parse(text);
@@ -138,6 +142,7 @@ function doRefresh(){
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
+let booted = false;
 const refresh = rafBatched(doRefresh);
 const editor = createEditor({
   parent: $('cmhost'),
@@ -262,9 +267,11 @@ provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({
 
 
 /* ---------- exports (active view) ---------- */
+/* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
+   to export (the live picture does not wait: it uses the page's own font). */
 function svgString(intent){
-  if(!model || !model.outcomes.length || !projection) return null;
-  return activeRender(intent);
+  if(!model || !model.outcomes.length || !projection || !houseFontReady()) return null;
+  return embedHouseFont(activeRender(intent));
 }
 function slug(){
   return slugify((model.title || 'why') + '-' + view);
@@ -278,6 +285,15 @@ wireExports({
 
 /* ---------- theme ---------- */
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
+const fontsLoaded = loadHouseFont();
+fontsLoaded.then(() => {
+  useHouseLive();
+  if(lastSvg) rerender();
+  setActionsEnabled(!!lastSvg);
+}, () => {
+  const line = $('exportstatus');
+  if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
+});
 onThemeChange(rerender);
 
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
@@ -303,6 +319,8 @@ previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data
     try{ text = localStorage.getItem('why-src') || ''; }catch(e){}
   }
   syncViewToggle();
+  await houseFontOrTimeout(300);
+  booted = true;
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();

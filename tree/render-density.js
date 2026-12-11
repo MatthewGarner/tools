@@ -1,11 +1,11 @@
 /* Density-aware Tree renderer. Geometry comes entirely from layoutTree(); edit
    affordances are overlays and therefore cannot change live/native bounds. */
-import {PALETTES, scheme} from '../assets/series.js';
+import {chartColors} from '../assets/accent.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 import {esc, btnAttrs, wrapText} from '../assets/svg.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
-import {SANS, SERIF, useFace} from './face.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
 import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
 import {flipCopy, seamCopy, sharePct, sharedStep} from './format.js';
@@ -23,10 +23,6 @@ function intent(ctx){
   if(ctx.intent) return ctx.intent;
   if(ctx.width && ctx.width < NARROW) return 'live-narrow';
   return ctx.slide ? 'presentation' : (ctx.edit ? 'live-wide' : 'native');
-}
-function colors(model, ctx){
-  const hex = model.accent || (PALETTES[model.palette] && PALETTES[model.palette][ctx.dark ? 'dark' : 'light']);
-  return hex ? {...ctx.colors, ...scheme(hex, !!ctx.dark)} : ctx.colors;
 }
 function values(model){
   const cur = model.currency || '£';
@@ -78,14 +74,16 @@ function marker(node, x, y, C, active){
 
 function head(model, results, ctx, C, W, verdictParts, presentation = false){
   const pad = presentation ? 72 : T.pad, titleSize = presentation ? 38 : 22;
-  const titleFont = '700 ' + titleSize + 'px ' + SERIF, titleW = W - pad * 2 - 150;
+  const date = ctx.today || new Date().toISOString().slice(0, 10), dateSize = presentation ? 18 : 11;
+  /* the title keeps clear of the date: the date's own width and a gap, never more than the old fixed 150 */
+  const titleFont = '700 ' + titleSize + 'px ' + SERIF, titleW = W - pad * 2 - Math.min(150, Math.ceil(ctx.measure(date, dateSize + 'px ' + SANS)) + 24);
   /* a long title wraps and pushes down what is below it; only past four lines is it cut, at a word, with its full text in the SVG title */
   const lines = model.title ? clipLines(wrapText(model.title, titleFont, titleW, ctx.measure), 4, titleFont, titleW, ctx.measure).lines : [];
   const out = [];
   let y = pad;
   lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family=\'' + SERIF + '\' font-size="' + titleSize + '" font-weight="700" fill="' + C.ink + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
   if(!lines.length) y = presentation ? 54 : 20;
-  out.push('<text x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + (presentation ? 18 : 11) + '" fill="' + C.muted + '">' + (ctx.today || new Date().toISOString().slice(0, 10)) + '</text>');
+  out.push('<text x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + dateSize + '" fill="' + C.muted + '">' + date + '</text>');
   const vy = y + (presentation ? 6 : 4), vp = verdictParts(model, results);
   if(!vp.line) return {svg:out.join(''), h:vy + 10};
   const block = svgVerdict({x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,
@@ -186,7 +184,7 @@ function leftInkMargin(model){ return T.pad-(model.root&&model.root.kind!=='leaf
 
 function wide(model,results,ctx,C,layout,verdictParts){
   const v=values(model), W=Math.ceil(Math.max(480,layout.width+T.pad+leftInkMargin(model)+0.5)), h=head(model,results,ctx,C,W,verdictParts), ox=T.pad,oy=h.h+(layout.mode==='continuation'?48:0), bottom=oy+layout.height, seam=seamLine(model,results),f=flips(results,v,C,T.pad,bottom+34,W-T.pad*2,ctx.measure,seam,!ctx.edit), inkBottom=f.h?bottom+34+f.h-15:bottom,H=Math.ceil(inkBottom+T.bottom);   // the last ink, then the house margin: no band of empty paper
-  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family=\''+SANS+'\'>'+(model.title?'<title>'+e(model.title)+'</title>':'')+'<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg],tops=topLines(model.root);
+  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family=\''+SANS+'\''+FIG+'>'+(model.title?'<title>'+e(model.title)+'</title>':'')+'<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg],tops=topLines(model.root);
   layout.branch.edges.forEach(k=>{const x1=ox+k.from.x+k.from.w,y1=oy+k.from.y+k.from.h/2,x2=ox+k.to.x,y2=oy+k.to.y+k.to.h/2,b=Math.min(42,(x2-x1)*.42),active=layout.policy.has(k.from.node)&&layout.policy.has(k.to.node);out.push('<path data-tree-edge="" d="M '+n2(x1)+' '+n2(y1)+' C '+n2(x1+b)+' '+n2(y1)+', '+n2(x2-b)+' '+n2(y2)+', '+n2(x2)+' '+n2(y2)+'" fill="none" stroke="'+(active?C.accent:C.border)+'" stroke-width="'+(active?2.5:1.25)+'"/>');});
   layout.branch.items.forEach(i=>out.push(card({...i,x:ox+i.x,y:oy+i.y},model,results,ctx,C,layout,v,tops)));
   if(layout.mode==='continuation') out.push(register(layout,model,results,ctx,C,v,T.pad,oy+layout.branch.height+TREE_GEOM.registerGap));
@@ -195,7 +193,7 @@ function wide(model,results,ctx,C,layout,verdictParts){
 
 function narrow(model,results,ctx,C,layout,verdictParts){
   const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,rec=model.root.kind==='decision'?results.policy.get(model.root):null,lead=rec?48:0,start=h.h+lead+4,seam=seamLine(model,results),f=flips(results,v,C,x0,start+layout.height+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(start+layout.height+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
-  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family=\''+SANS+'\'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg]; if(rec) out.push('<rect x="'+x0+'" y="'+h.h+'" width="'+(W-x0*2)+'" height="38" fill="none" stroke="'+C.accent+'"/><text x="'+(x0+12)+'" y="'+(h.h+15)+'" font-size="9" font-weight="650" letter-spacing="1.4" fill="'+C.accent+'">RECOMMENDED PATH</text><text x="'+(x0+12)+'" y="'+(h.h+30)+'" font-size="12" font-weight="650" fill="'+C.ink+'">'+e(rec.label)+'</text>');
+  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family=\''+SANS+'\''+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg]; if(rec) out.push('<rect x="'+x0+'" y="'+h.h+'" width="'+(W-x0*2)+'" height="38" fill="none" stroke="'+C.accent+'"/><text x="'+(x0+12)+'" y="'+(h.h+15)+'" font-size="9" font-weight="650" letter-spacing="1.4" fill="'+C.accent+'">RECOMMENDED PATH</text><text x="'+(x0+12)+'" y="'+(h.h+30)+'" font-size="12" font-weight="650" fill="'+C.ink+'">'+e(rec.label)+'</text>');
   layout.rows.forEach(row=>{const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse,pathState=row.onPolicy||ctx.neutral?status(node,model.root,layout.policy,results,ctx.neutral):'ALTERNATIVE PATH · '+status(node,model.root,layout.policy,results);out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.card+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.muted)+'" stroke-width="3"/><text x="'+(x+14)+'" y="'+(y+18)+'" font-size="9" font-weight="650" fill="'+C.muted+'">'+e(row.id+' · '+pathState)+'</text>');let ty=y+42;if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="9.5" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="11" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="11" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=results.stats.get(node);if(st)out.push('<text x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="11.5" font-weight="650" fill="'+C.ink+'"'+(ctx.edit?' data-mc=""':'')+'>EV '+e(v.money(st.mean))+'</text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});out.push(f.svg,'</svg>');return out.join('');
 }
 
@@ -232,7 +230,7 @@ function presentation(model,results,ctx,C,layout,verdictParts){
   K=Math.max(1,Math.round(K*100)/100);
   const rowH=K>1?Math.min(availRow,Math.round(contentH(K))):Math.max(minCardH,Math.min(148,availRow));
   const blockH=rows*rowH+(rows-1)*gap,top=start+(K>1?Math.max(0,Math.floor((footerY-start-blockH)*.4)):0);
-  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" font-family=\''+SANS+'\'><rect width="1920" height="1080" fill="'+C.bg+'"/>',h.svg,
+  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" font-family=\''+SANS+'\''+FIG+'><rect width="1920" height="1080" fill="'+C.bg+'"/>',h.svg,
     '<text x="72" y="'+sectionY+'" font-size="14" font-weight="650" letter-spacing="2" fill="'+C.muted+'">DECISION COMPARISON</text>'];
   if(all.length<2){
     const kind=all.length===1?'only one root option':model.root?.kind==='chance'?'chance model':'single outcome';
@@ -313,7 +311,7 @@ export function renderDensity(model,results,ctx,verdictParts){
   /* No outcome has a value yet: nothing is chosen, priced or compared, so the drawing is given no policy and no figures */
   const neutral=unvalued(model);
   if(neutral){ results={...results,policy:new Map(),stats:new Map(),headToHead:[],flips:[]}; ctx={...ctx,neutral:true}; }
-  const C=colors(model,ctx),layout=layoutTree(model,results,{measure:ctx.measure,intent:i,width:ctx.width||(i==='live-narrow'?480:undefined),evRows:evRowsFor(results),neutral});
+  const C=chartColors(model,ctx),layout=layoutTree(model,results,{measure:ctx.measure,intent:i,width:ctx.width||(i==='live-narrow'?480:undefined),evRows:evRowsFor(results),neutral});
   if(i==='presentation')return presentation(model,results,ctx,C,layout,verdictParts);
   if(i==='live-narrow')return narrow(model,results,ctx,C,layout,verdictParts);
   return wide(model,results,ctx,C,layout,verdictParts);

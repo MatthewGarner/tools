@@ -13,6 +13,9 @@ import {download, isDark, measure, pngRasterPlan, slugify, svgToCanvas, themeCol
   onThemeChange} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
@@ -26,7 +29,7 @@ import {STARTER} from './starter.js';
 const $ = id => document.getElementById(id);
 wireCopyVerdict($('verdict'));
 
-let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null;
+let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null, up;
 const preview = $('preview');
 const CAUSAL_LIMIT = 'The mechanism is a hypothesis. It does not prove a causal effect.';
 const CONFIG_RE = /^(title|date|outcome|proxy|action|mode|optimisation-pressure|trade-off|decision-rule|verdict|palette|accent)\s*:/i;
@@ -38,26 +41,26 @@ function liveSvg(){
   return width ? renderHuntNarrow(hunt, {...ctx, width}) : renderHunt(hunt, ctx);
 }
 function fullSvg(){
-  if(!model || !hunt) return null;
+  if(!model || !hunt || !houseFontReady()) return null;
   /* Static full exports are invariant to the transient live selection. */
-  return renderHunt(fullHuntProjection(model),
-    {colors:themeColors(), dark:isDark(), measure, interactive:false});
+  return embedHouseFont(renderHunt(fullHuntProjection(model),
+    {colors:themeColors(), dark:isDark(), measure, interactive:false, intent:'native'}));
 }
 /* Print is the full hunt on the light theme, whatever the page is showing: the colours are read from the
    light tokens in the same turn (no frame is painted between), then the page's own theme is put back. */
 function printSvg(){
-  if(!model || !hunt) return '';
+  if(!model || !hunt || !houseFontReady()) return '';
   const root = document.documentElement, was = root.dataset.theme;
   root.dataset.theme = 'light';
   const colors = themeColors();
   if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
   // The live drawing owns the title and description ids; a second copy must not repeat them.
-  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false})
+  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
     .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, '');
 }
 function receiptSvg(){
-  if(!hunt?.selectedReceipt) return null;
-  return renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure});
+  if(!hunt?.selectedReceipt || !houseFontReady()) return null;
+  return embedHouseFont(renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure, intent:'native'}));
 }
 function modelLinkState(){
   const state = {t:editor.getText()};
@@ -65,7 +68,7 @@ function modelLinkState(){
   Object.assign(state, ws.railHash());
   return state;
 }
-function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
+function writeHash(){ if(up && shouldPersist()) writeHashState(modelLinkState()); }
 function scheduleHash(delay = 400){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, delay); }
 
 function renderChrome(){
@@ -129,7 +132,7 @@ function doRefresh(){
   const text = editor.getText();
   model = parse(text);
   const projected = project(model, selectedTheoryId);
-  const renderable = Boolean(model.outcome || model.proxy || model.action || model.failureTheories.length);
+  const renderable = !!(model.outcome || model.proxy || model.action || model.failureTheories.length);
   if(!renderable){
     hunt = null; selectedTheoryId = null; lastSvg = '';
     preview.innerHTML = `<p class="placeholder">${text.trim()
@@ -145,9 +148,9 @@ function doRefresh(){
   $('printview').innerHTML = printSvg();
   renderChrome();
   renderWarningList($('warns'), model.warnings || []);
-  setActionsEnabled(Boolean(lastSvg));
-  $('receiptpng').disabled = !hunt?.selectedReceipt;
-  $('receiptsvg').disabled = !hunt?.selectedReceipt;
+  const ready = houseFontReady();
+  setActionsEnabled(!!lastSvg && ready);
+  $('receiptpng').disabled = $('receiptsvg').disabled = !hunt?.selectedReceipt || !ready;
   rememberSource('proxy-src', text);
   scheduleHash();
 }
@@ -215,6 +218,13 @@ onThemeChange(() => { if(hunt){ lastSvg = liveSvg(); preview.innerHTML = lastSvg
 const startFrom = example => { selectedTheoryId = null; editor.setText(example.src); };
 provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
+loadHouseFont().then(() => {
+  useHouseLive();
+  if(lastSvg) doRefresh();
+}, () => {
+  const line = $('exportstatus');
+  if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
+});
 wireExports({
   buttons:{copypng:$('copypng'), dlpng:$('dlpng'), dlsvg:$('dlsvg')},
   getSvg:fullSvg,
@@ -245,6 +255,7 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
     'verdict', 'palette', 'accent']);
 
 (async function boot(){
+  await houseFontOrTimeout(300);
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';
@@ -252,6 +263,7 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   if(hash) ws.restoreRail(hash.e);
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  up = 1;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
 })();

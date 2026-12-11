@@ -75,7 +75,7 @@ export const wideRangeSentence = (label, raw) =>
 export const isWideRange = v => !!v && v.lo > 0 && v.hi / v.lo > WIDE_RATIO;
 
 export function parse(text){
-  const model = {title: '', currency: '£', palette: 'ocean', accent: null, verdict: null,
+  const model = {title: '', currency: '£', palette: '', accent: null, verdict: null,
     root: null, warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}

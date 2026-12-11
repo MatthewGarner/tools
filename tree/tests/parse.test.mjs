@@ -122,7 +122,7 @@ test('config: palette validated, accent hex, comments ignored', () => {
   assert.equal(m.palette, 'ember');
   assert.equal(m.accent, '#123ABC');
   const bad = parse('palette: neon\nRoot\n  A: 1\n  B: 2');
-  assert.equal(bad.palette, 'ocean');
+  assert.equal(bad.palette, '');
   assert.ok(bad.warnings.some(w => w.includes('neon')));
 });
 
