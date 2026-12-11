@@ -64,7 +64,7 @@ test('6b: the verdict band height is content-driven — a long option pushes the
 test('policy path uses scheme accent; rejected branches stay readable and explicitly labelled', () => {
   const m = parse(BID);
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(svg.includes('#08c') && !svg.includes('#1F4FD8'), 'no palette: the policy path takes the page accent (light)');
+  assert.ok(svg.includes('#0088cc') && !svg.includes('#1F4FD8'), 'no palette: the policy path takes the page accent (light)');
   const ocean = render(parse('palette: ocean\n' + BID), evaluate(parse(BID)), ctx());
   assert.ok(ocean.includes('#1F4FD8'), 'palette: ocean keeps the ocean scheme accent on the policy path (light)');
   assert.ok(svg.includes('data-policy-state="alternative"'));
