@@ -362,3 +362,21 @@ test('narrow ledger carries full labels and their source identity without a remo
   assert.match(svg,/data-strategic-row="4"/);
   assert.ok(!svg.includes('COMPONENT KEY'));
 });
+
+test('an export leaves the authoring warning out and closes the band under the axis; the live view keeps both', () => {
+  const src = SRC + '\nAnalytics pipeline';
+  const m = parse(src);
+  assert.ok(m.warnings.some(w => /no position/.test(w)), 'known positive: the source warns');
+  const gap = svg => {
+    const axis = +svg.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*>EVOLUTION/)[1];
+    const field = +svg.match(/data-wardley-strategic-field="" data-dependency-projection="" transform="translate\(0 ([\d.]+)\)"/)[1];
+    const rule = svg.match(/<line x1="\d+" y1="([\d.]+)" x2="\d+" y2="\1" stroke="#ddd"\/>/g).map(l => +l.match(/y1="([\d.]+)"/)[1]).filter(y => y > field + axis).sort((a, b) => a - b)[0];
+    return rule - (field + axis);
+  };
+  const exported = renderMap(m, mapLayout(m), ctx, {intent: 'native'});
+  assert.doesNotMatch(exported, /has no position|add &quot;@|drag it/);
+  assert.match(exported, /UNPLACED/, 'the node carries its own label');
+  assert.ok(gap(exported) <= 40, 'axis label to the verdict rule is ' + gap(exported));
+  const live = renderMap(m, mapLayout(m, 'live-wide'), ctx, {intent: 'live-wide', edit: true});
+  assert.match(live, /has no position/, 'the live view still shows the warning');
+});
