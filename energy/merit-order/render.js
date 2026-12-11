@@ -5,13 +5,12 @@
    Root <svg> carries double-quoted integer width/height so the PNG export path
    (svgToCanvas) can read them.
 
-   Colour language: each block is filled by its FUEL FAMILY hue (ctx.palette) —
-   the gas fleet is one hue in 5 tonal steps (the efficiency staircase); storage
-   is one hue + a diagonal hatch + data-storage marker ("not a fuelled plant").
-   dispatched = solid family fill; not dispatched = same fill, dimmed. Rent overlay
-   (translucent accent) on any dispatched block bidding below the clearing price —
-   for storage that overlay IS the arbitrage spread. Marginal block + clearing
-   line = accent; clearingPrice < 0 = err tint below £0 + worded label. */
+   Colour language: each block is filled by its FUEL FAMILY hue (ctx.palette); the gas
+   fleet is one hue in 5 tonal steps; storage is one hue + a diagonal hatch +
+   data-storage marker. Dispatched = solid fill, else dimmed. A translucent accent
+   overlay marks a dispatched block bidding below the clearing price (for storage,
+   the arbitrage spread). Marginal block + clearing line = accent; a negative price
+   = err tint below £0 + worded label. */
 import {esc, tint, wrapText} from '../../assets/svg.js';
 import {SANS, FIG, txt, useFace} from './face.js';
 import {clearOfLine} from '../../assets/label-geometry.js';
@@ -253,7 +252,13 @@ export function renderStack(state, ctx, opts = {}){
     before += g.capacity;
   }
 
-  const tickY = y1 + 44;
+  /* narrow: the caption row drops to clear rotated fuel labels that could reach it */
+  const cw = t => ctx.measure(t, '11px ' + SANS) + 6, cw1 = cw(`${fmtGW(totalOffered)} GW offered`), cw0 = cw('0 GW');
+  const reach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
+    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
+    return mid - lw * 0.82 < x0 + cw0 || mid > x1 - cw1 ? lw * 0.57 + 40 : 0;
+  })) : 0;
+  const tickY = y1 + Math.max(44, reach);
   const showLegend = !isShort(result) && result.totalRent > 0;
   const legendY = tickY + 26;
   const verdictTopBase = (showLegend ? legendY : tickY) + 34;
@@ -276,7 +281,10 @@ export function renderStack(state, ctx, opts = {}){
   P.push(txt(x0, 34, isNarrow ? 'MERIT ORDER: £/MWh' : 'MERIT ORDER: £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
 
   // chart card
-  P.push(`<rect x='${x0 - 16}' y='${y0 - 16}' width='${x1 - x0 + 32}' height='${chartH + 32}' rx='0' fill='${C.card}' stroke='${C.border}'/>`);
+  /* narrow: the frame's left edge stands left of the widest £ label */
+  const yEnd = isNarrow ? x0 - 4 : x0 - 10;
+  const fx = isNarrow ? Math.max(3, Math.min(x0 - 16, yEnd - 5 - Math.max(ctx.measure('£0', '12px ' + SANS), ctx.measure(fmtMoney(pMax), '11px ' + SANS), ctx.measure(fmtMoney(pMin), '11px ' + SANS)))) : x0 - 16;
+  P.push(`<rect x='${fx}' y='${y0 - 16}' width='${isNarrow ? x1 + 16 - fx : x1 - x0 + 32}' height='${chartH + 32}' rx='0' fill='${C.card}' stroke='${C.border}'/>`);
 
   // negative-price warning band: backdrop, before the bars
   if(cp < 0){
@@ -287,19 +295,13 @@ export function renderStack(state, ctx, opts = {}){
 
   // £0 line
   P.push(`<line class='zero-line' x1='${r2(x0)}' y1='${r2(sy(0))}' x2='${r2(x1)}' y2='${r2(sy(0))}' stroke='${C.border}' stroke-width='1.5'/>`);
-  P.push(txt(x0 - 10, sy(0) + 4, '£0', 12, C.muted, {anchor: 'end'}));
-  P.push(txt(x0 - 10, y0 + 4, `${fmtMoney(pMax)}`, 11, C.muted, {anchor: 'end'}));
-  P.push(txt(x0 - 10, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(txt(yEnd, sy(0) + 4, '£0', 12, C.muted, {anchor: 'end'}));
+  P.push(txt(yEnd, y0 + 4, `${fmtMoney(pMax)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(txt(yEnd, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
 
   // family-run labels under the axis (in-place identity — never colour-only)
-  // opts.labelCollide === 'drop' (opt-in; intraday's storage-less stack) adds
-  // collision-aware suppression on the desktop branch: measure each label's
-  // text extent (ctx.measure — same heuristic as the marginal label above),
-  // compare against the previously KEPT label's extent, and on overlap keep
-  // the wider run's label (the narrow branch's thin-sliver spirit, decided by
-  // text extent). Absent/other values keep today's unconditional behaviour —
-  // merit-order's own fixtures (negative, fes-ht, fes-he-coldpeak) have
-  // pre-existing collisions and stay pinned until opted in deliberately.
+  // opts.labelCollide === 'drop' (opt-in; intraday's stack) suppresses colliding desktop labels,
+  // keeping the wider run's; absent, every run is labelled (merit-order's own fixtures stay pinned).
   let labelRuns = runs;
   if(!isNarrow && opts.labelCollide === 'drop'){
     const kept = [];
@@ -309,7 +311,7 @@ export function renderStack(state, ctx, opts = {}){
       const halfLabelW = ctx.measure(label, '600 12px ' + SANS) / 2;
       const cand = {run, runW: sx(run.x1gw) - sx(run.x0gw), left: midX - halfLabelW, right: midX + halfLabelW};
       const prev = kept[kept.length - 1];
-      if(prev && cand.left < prev.right){
+      if(prev && cand.left < prev.right + 7){
         if(cand.runW > prev.runW) kept[kept.length - 1] = cand;   // wider run keeps its label
         continue;   // the narrower of the colliding pair is dropped either way
       }
@@ -323,8 +325,8 @@ export function renderStack(state, ctx, opts = {}){
     if(isNarrow){   // rotate so fuel labels don't overlap in a narrow stack
       const runW = sx(run.x1gw) - sx(run.x0gw);
       if(runW < 22){ continue; }   // drop the thin sliver labels (they collide even rotated); keep the wide ones — the marginal is named above its bar, tap any block to identify it
-      P.push(`<g transform='rotate(-35 ${r2(midX)} ${y1 + 16})'>` +
-        txt(midX, y1 + 16, label, 10.5, C.muted, {anchor: 'end', weight: 600}) + '</g>');
+      P.push(`<g transform='rotate(-35 ${r2(midX)} ${y1 + 26})'>` +
+        txt(midX, y1 + 26, label, 10.5, C.muted, {anchor: 'end', weight: 600}) + '</g>');
     } else
       P.push(txt(midX, y1 + 22, label, 12, C.muted, {anchor: 'middle', weight: 600}));
   }
@@ -354,7 +356,7 @@ export function renderStack(state, ctx, opts = {}){
   // Absent ⇒ today's label, byte-identical (golden-pinned).
   P.push(`<line class='demand-line' x1='${r2(sx(state.demand))}' y1='${r2(y0)}' x2='${r2(sx(state.demand))}' y2='${r2(y1)}' ` +
     `stroke='${C.ink}' stroke-width='1.5' stroke-dasharray='4 3'/>`);
-  P.push(txt(sx(state.demand), y0 - 8, opts.demandLabel ?? `demand ${fmtGW(state.demand)} GW`, 12, C.ink, {anchor: 'middle', weight: 600}));
+  P.push(txt(sx(state.demand), y0 - 4, opts.demandLabel ?? `demand ${fmtGW(state.demand)} GW`, 12, C.ink, {anchor: 'middle', weight: 600}));
 
   // capacity axis ticks
   P.push(txt(x0, tickY, '0 GW', 11, C.muted));

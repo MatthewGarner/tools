@@ -75,17 +75,19 @@ const cmTheme = EditorView.theme({
     {backgroundColor: 'rgba(31,79,216,0.22)'},
 });
 
+/* a change undo must not reach (the vendored bundle exports no Transaction) */
+const LOADED = EditorState.create().update({}).constructor.addToHistory.of(false);
+
 export function createEditorCore({parent, doc, langExtension, onChange, extraHighlights = [],
   indentBar = false}){
-  /* Every tool sets aria-label on the #cmhost wrapper, but that name never reaches
-     CM6's own contenteditable textbox (a wrapper's label doesn't cascade to a nested
-     role=textbox). Lift it onto the content element via CM's native facet so a SR
-     user hears "<Tool> source editor" instead of an unlabelled text box. */
+  /* The #cmhost wrapper's aria-label never reaches CM6's own textbox: lift it onto the
+     content element so a screen reader hears "<Tool> source editor". */
   const ariaLabel = parent.getAttribute('aria-label') || undefined;
   /* Tab indents, so the editor is a keyboard trap unless there is a way out: Escape, then Tab, moves focus on (the
      standard CodeMirror convention). It is stated in the editor's accessible description, and works whatever the
      vendored bundle's own tab-focus mode does: the flag is ours. */
   let escaped = false;
+  let fresh = true;
   const tabOut = EditorView.domEventHandlers({
     keydown(e){ if(e.key === 'Escape') escaped = true; else if(e.key !== 'Tab' && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) escaped = false; return false; },
     blur(){ escaped = false; return false; },
@@ -103,13 +105,12 @@ export function createEditorCore({parent, doc, langExtension, onChange, extraHig
         history(),
         drawSelection(),
         highlightActiveLine(),
-        /* Tab/Shift-Tab own indentation (before defaultKeymap so nothing shadows
-           them). Keyboard users escape the trap the standard CM way: Esc, then Tab. */
+        /* Tab/Shift-Tab indent (before defaultKeymap so nothing shadows them); Esc, then Tab, leaves. */
         keymap.of([{key: 'Tab', run: view => escaped ? false : indentMore(view), shift: view => escaped ? false : indentLess(view)},
           ...defaultKeymap, ...historyKeymap]),
         cmTheme,
         EditorView.lineWrapping,
-        EditorView.updateListener.of(u => { if(u.docChanged) onChange(); }),
+        EditorView.updateListener.of(u => { if(u.docChanged){ fresh = false; onChange(); } }),
       ],
     }),
   });
@@ -132,7 +133,9 @@ export function createEditorCore({parent, doc, langExtension, onChange, extraHig
   return {
     view,
     getText: () => view.state.doc.toString(),
-    setText: text => view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}}),
+    /* the first text into an untouched, empty editor is the page loading: undo must not empty it */
+    setText: (text, userEvent) => view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}, userEvent,
+      annotations: fresh && !view.state.doc.length ? LOADED : undefined}),
     replaceLine(n, text){
       const line = view.state.doc.line(n + 1);
       view.dispatch({changes: {from: line.from, to: line.to, insert: text}});
@@ -151,13 +154,9 @@ export function createEditorCore({parent, doc, langExtension, onChange, extraHig
     },
     insertLinesAfter(n, texts){
       const line = view.state.doc.line(n + 1);
-      // userEvent outside the input.type/delete family is never merge-eligible on
-      // the "before" side (CM6's history only composes into the previous done-stack
-      // entry when the incoming userEvent is empty or matches input.type*/delete*) —
-      // so every add-gesture insert lands as its own isolated undo group without
-      // needing the vendored bundle's unexported isolateHistory annotation. That in
-      // turn makes a bare editor.undo() on Escape-cancel provably clean: it pops
-      // exactly this insert, never a distinct edit made just before the add.
+      // CM6's history joins a change to the previous undo step only when its userEvent is
+      // empty or input.type*/delete*. Any other userEvent makes each add-gesture insert its
+      // own undo step, so editor.undo() on Escape-cancel pops exactly this insert.
       view.dispatch({changes: {from: line.to, to: line.to, insert: '\n' + texts.join('\n')},
         userEvent: 'input.complete'});
     },

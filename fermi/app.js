@@ -1287,6 +1287,8 @@ function adoptConfession(r){
 function redrawAll(){ drawHist(); drawSparks(); lastTreeSvg = ''; renderDriverView(); cfSvg = ''; cfPaint(); }
 // a ResizeObserver can fire multiple ticks per resize drag; coalesce to one redraw/frame
 if(window.ResizeObserver) new ResizeObserver(rafBatched(() => { pour.stop(); drawHist(); })).observe($('hist'));
+let cfSeenW = 0;
+if(window.ResizeObserver) new ResizeObserver(rafBatched(() => { const w = $('cfwrap').clientWidth; if(w !== cfSeenW){ cfSeenW = w; cfPaint(); } })).observe($('cfwrap'));
 onThemeChange(() => { pour.stop(); redrawAll(); if(lastConfess) paintConfession(); });
 
 /* ---------- chips / copy / boot ---------- */
@@ -1620,7 +1622,7 @@ function cfPaint(){
     cfSvg = '';
   }
   $('cfmethod').textContent = cashflowMethod(cfSpec, cfResult.horizon, CF_N, cfResult.bandN);
-  const svg = renderCashflow(cfResult, cfSpec, {colors: themeColors()});
+  const cfW = $('cfwrap').clientWidth, svg = renderCashflow(cfResult, cfSpec, cfW && cfW < 640 ? {colors: themeColors(), measure, width: cfW} : {colors: themeColors()});   // a phone gets a drawing laid out for it
   if(svg !== cfSvg){ $('cfwrap').innerHTML = svg; cfSvg = svg; }
   $('cfwarn').textContent = parsed.debtErrors.length ? 'Debt sizing is paused: ' + parsed.debtErrors.join(' ') : '';
   // debt sizing only makes sense for an investment (money out then in)
