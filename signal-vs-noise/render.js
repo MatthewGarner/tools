@@ -29,7 +29,8 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
   const cardW = width == null ? 230 : cols === 1 ? Math.round(Math.max(230, Math.min(560, width - PAD * 2)))
     : Math.round(Math.max(230, Math.min(360, (width - PAD * 2 - gap * (cols - 1)) / cols)));
   // The decision buttons follow the control kit: 44px high, 14px sentence case.
-  const btnH = 44, cardH = cols === 1 ? 140 : 126, chH = cols === 1 ? 48 : 34;
+  // One column is drawn unscaled, so its text is set at the size the scaled phone grid used to show.
+  const one = cols === 1, btnH = 44, cardH = one ? 146 : 126, chH = one ? 48 : 34, lab = one ? 12 : 10, top = one ? 24 : 20;
   const W = PAD * 2 + cols * cardW + gap * (cols - 1);
   const rows = Math.ceil(s.people / cols);
   const gridTop = 70;
@@ -44,8 +45,8 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
   if(cols > 1) parts.push(txt(PAD, 30, 'SIGNAL vs NOISE', 15, c.ink, {weight: 700, tracking: 0.5}));
   const sub = cols === 1 ? 'Q' + (turn + 1) + '/' + s.quarters
     : 'QUARTER ' + (turn + 1) + ' OF ' + s.quarters + ' · FEATURES SHIPPED';
-  parts.push(txt(PAD, 50, sub, 10, c.muted, {weight: 600, tracking: 0.8}));
-  parts.push(txt(W - PAD, 30, 'INVESTIGATIONS: ' + calls.length, 10, c.muted, {weight: 600, tracking: 0.8, anchor: 'end'}));
+  parts.push(txt(PAD, 50, sub, lab, c.muted, {weight: 600, tracking: 0.8}));
+  parts.push(txt(W - PAD, 30, 'INVESTIGATIONS: ' + calls.length, lab, c.muted, {weight: 600, tracking: 0.8, anchor: 'end'}));
 
   for(let p = 0; p < s.people; p++){
     const col = p % cols, row = Math.floor(p / cols);
@@ -53,10 +54,10 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
     const now = s.shown[p][turn];
     parts.push('<rect x="' + f1(cx) + '" y="' + f1(cy) + '" width="' + f1(cardW) + '" height="' + cardH +
       '" rx="0" fill="' + c.card + '" stroke="' + c.border + '"/>');
-    parts.push(txt(cx + 11, cy + 20, s.names[p], 13, c.ink, {weight: 650}));
-    parts.push(txt(cx + cardW - 11, cy + 20, String(now), 15, c.ink, {weight: 700, anchor: 'end'}));
+    parts.push(txt(cx + 11, cy + top, s.names[p], one ? 16 : 13, c.ink, {weight: 650}));
+    parts.push(txt(cx + cardW - 11, cy + top, String(now), one ? 19 : 15, c.ink, {weight: 700, anchor: 'end'}));
     // mini run-chart quarters 0..turn
-    const chTop = cy + 28, chL = cx + 11, chW = cardW - 22;
+    const chTop = cy + top + 8 + (one ? 2 : 0), chL = cx + 11, chW = cardW - 22;
     parts.push(bandRect(chL, chW, chTop, chH, c, lo, hi, s.band));
     const xq = q => chL + (turn < 1 ? chW / 2 : q / turn * chW);
     const pts = [];

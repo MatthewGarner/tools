@@ -57,7 +57,7 @@ export function renderDayStackExport(snapshot){
   const price = rootDimensions(priceSvg), stack = rootDimensions(stackSvg);
   const verdict = buildDayVerdictParts(result, params).line;
   const verdictLines = wrapText(verdict, '12px ' + SANS, WIDTH - 200, measure);
-  const footer = Math.max(52, 36 + (verdictLines.length - 1) * 18);
+  const footer = 60 + (verdictLines.length - 1) * 18;   // the card's border is 16 below the stack; the line starts clear of it
   const L = exportLayout(price, stack, WIDTH, footer);
   const scenario = `${dayLabel(params)} · ${params.fleetGW > 0 ? `${params.fleetGW} GW fleet` : 'no storage fleet'} · illustrative`;
   const hourLabel = String(hour).padStart(2, '0') + ':00';
@@ -75,7 +75,7 @@ export function renderDayStackExport(snapshot){
   parts.push(`<rect x="${L.stack.x - 16}" y="${L.stack.y - 16}" width="${L.stack.width + 32}" height="${L.stack.height + 32}" fill="${C.card}" stroke="${C.border || C.grid || C.card}"/>`);
   parts.push(`<svg x="${L.price.x}" y="${L.price.y}" width="${L.price.width}" height="${L.price.height}" viewBox="0 0 ${price.width} ${price.height}" preserveAspectRatio="xMinYMin meet">${childBody(priceSvg)}</svg>`);
   parts.push(`<svg x="${L.stack.x}" y="${L.stack.y}" width="${L.stack.width}" height="${L.stack.height}" viewBox="0 0 ${stack.width} ${stack.height}" preserveAspectRatio="xMinYMin meet">${childBody(stackSvg)}</svg>`);
-  const footerY = L.stack.y + L.stack.height + 21;
+  const footerY = L.stack.y + L.stack.height + 40;
   parts.push(txt(40, footerY, 'RESULT', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
   verdictLines.forEach((line, i) => parts.push(txt(160, footerY + i * 18, line, 12, C.ink)));
   parts.push('</svg>');

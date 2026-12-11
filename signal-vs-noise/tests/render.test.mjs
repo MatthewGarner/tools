@@ -131,3 +131,16 @@ test('6b: the verdict block is content-driven — narrow re-wraps to more lines 
     renderCollapse(s, C, calls, {width: w}))[1]);
   assert.ok(bandY(356) > 100, 'the chart band starts below the wrapped verdict, got ' + bandY(356));
 });
+
+test('renderGrid: the one-column phone grid is drawn unscaled, so its text is set at the size the scaled grid used to show', () => {
+  const g = renderGrid(s, C, {turn: 4, calls: [], cols: 1, width: 366});
+  const sizeOf = t => Number(new RegExp('font-size="([\\d.]+)"[^>]*>' + t + '<').exec(g)[1]);
+  assert.equal(sizeOf(s.names[0]), 16, 'name');
+  assert.equal(sizeOf(String(s.shown[0][4])), 19, 'this quarter\'s number');
+  assert.equal(sizeOf('Q5/8'), 12, 'quarter label');
+  assert.equal(sizeOf('INVESTIGATIONS: 0'), 12, 'count label');
+  assert.equal(sizeOf('Investigate'), 14, 'button label');
+  // the three-column grid keeps its compact sizes
+  const d = renderGrid(s, C, {turn: 4, calls: [], cols: 3, width: 1088});
+  assert.equal(Number(new RegExp('font-size="([\\d.]+)"[^>]*>' + s.names[0] + '<').exec(d)[1]), 13);
+});

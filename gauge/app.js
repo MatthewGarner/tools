@@ -16,7 +16,7 @@ import {sampleResponses} from './sample.js';
 import {createRelay, randomHex, sha256hex} from './relay-client.js';
 import {wireExports} from '../assets/exports.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {measure, themeColors, onThemeChange} from '../assets/app-common.js';
+import {measure, themeColors, onThemeChange, isDark} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
@@ -37,7 +37,7 @@ import {useHouseLive} from './face.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
-const ctx = () => ({colors: themeColors(), measure});
+const ctx = () => ({colors: themeColors(), measure, dark: isDark()});
 /* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
    to export (the live picture does not wait: it uses the page's own font). */
 const nat = () => ({...ctx(), intent: 'native'});

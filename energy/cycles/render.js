@@ -7,7 +7,7 @@
    attributes (numbers and escaped strings only inside them). */
 import {esc, tint, wrapText, editTarget} from '../../assets/svg.js';
 import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
-import {niceTicks} from '../../assets/series.js';
+import {niceTicks, PALETTES, scheme} from '../../assets/series.js';
 import {fmtUnit, fmtPrice, fmtRough, verdict, LEAVES_OUT, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {placeLabels} from './labels.js';
@@ -46,7 +46,9 @@ function bins(S, min, max, n = 64){
 export function render(model, out, ctx, {edit = false} = {}){
   useFace(ctx);
   if(!out) return '';
-  const C = ctx.colors;
+  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
+  const pal = PALETTES[model.palette];
+  const C = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
   const accent = model.accent || C.accent;
   const NARROW = 520;
   const isNarrow = !!(ctx.width && ctx.width < NARROW);

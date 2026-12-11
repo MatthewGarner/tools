@@ -3,7 +3,7 @@
    (numbers and escaped strings only inside them). */
 import {esc, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.js';
 import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
-import {niceTicks} from '../../assets/series.js';
+import {niceTicks, PALETTES, scheme} from '../../assets/series.js';
 import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT, RANGE_KEY} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {plainNum} from '../../assets/energy-number-form.js';
@@ -51,7 +51,9 @@ export function riskVerdict(sim, model, focus = null){
 export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   useFace(ctx);
   if(!sim) return '';
-  const C = ctx.colors;
+  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
+  const pal = PALETTES[model.palette];
+  const C = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
   const accent = model.accent || C.accent;
   const NARROW = 520;
   const isNarrow = !!(ctx.width && ctx.width < NARROW);
