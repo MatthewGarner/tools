@@ -29,11 +29,12 @@ function row(svg, item, x, w, y, ctx, colours, diff){
   const broken = audit.includes('BROKEN ASSUMPTION');
   const change = diff && diff.badge(n);
   const changeLabel = change ? String(change.label).toUpperCase() : '';
-  const h = Math.max(44, 11 + pathLines.length * 15 + lines.length * 18 + (audit.length ? 15 : 0) + (change ? 15 : 0) + 10);
+  const crumb = pathLines.length ? pathLines.length * 15 + 4 : 0, h = Math.max(44, 11 + crumb + lines.length * 18 + (audit.length ? 15 : 0) + (change ? 15 : 0) + 10);
   svg.push('<g data-readiness-node="' + n.srcLine + '" data-line="' + n.srcLine + '" data-readiness-column="' + column + '" data-readiness-context="' + esc(context) + '">');
   if(ctx.edit) svg.push('<rect' + menu(entry, true) + ' data-hit="" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="transparent" pointer-events="all"/>');
   let ty = y + 14;
   for(const line of pathLines){ svg.push('<text pointer-events="none" x="' + x + '" y="' + ty + '" font-size="10" fill="' + colours.muted + '">' + esc(line) + '</text>'); ty += 15; }
+  if(crumb) ty += 4;   // the title clears the breadcrumb by its size + 4
   lines.forEach((line, index) => { svg.push('<text' + (ctx.edit && index === 0 ? name(entry, true) : ' pointer-events="none"') + ' x="' + x + '" y="' + ty + '" font-size="15" font-weight="600" fill="' + colours.ink + '">' + esc(line) + '</text>'); ty += 18; });
   if(audit.length) svg.push('<text data-readiness-audit="' + esc(audit[0].toLowerCase()) + '" pointer-events="none" x="' + x + '" y="' + ty + '" font-size="10" font-weight="700" letter-spacing="1" fill="' + (broken ? colours.err : colours.muted) + '">' + esc(audit[0]) + '</text>');
   if(audit.length) ty += 15;
