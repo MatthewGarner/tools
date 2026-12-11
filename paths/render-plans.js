@@ -4,7 +4,7 @@ import {esc, txt, wash, wrapText} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, SERIF, useFace} from './face.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {legibleMuted} from '../assets/artefact-parts.js';
 import {verdict} from './verdict.js';
 
@@ -363,7 +363,7 @@ export function renderPlans(projection, ctx){
   const height = Math.ceil(y + (readout.svg ? 0 : -16));   // a house margin below the last ink, as above it
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" font-family="' + SANS + '" role="img" aria-labelledby="paths-plans-name paths-plans-description">' +
+    '" font-family="' + SANS + '"' + FIG + ' role="img" aria-labelledby="paths-plans-name paths-plans-description">' +
     accessibleHead(data) + rect(0, 0, width, height, C.bg) + header.svg + content + '</svg>';
 }
 
@@ -465,7 +465,7 @@ export function renderPlansNarrow(projection, ctx){
   const height = Math.ceil(y + NARROW_PAD);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r2(width) + '" height="' + r2(height) +
     '" viewBox="0 0 ' + r2(width) + ' ' + r2(height) + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" font-family="' + SANS + '" role="img" aria-labelledby="paths-plans-name paths-plans-description">' +
+    '" font-family="' + SANS + '"' + FIG + ' role="img" aria-labelledby="paths-plans-name paths-plans-description">' +
     accessibleHead(data) + rect(0, 0, width, height, C.bg) + header.svg + content + '</svg>';
 }
 

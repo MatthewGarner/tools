@@ -4,7 +4,7 @@ import {btnAttrs, esc, txt, wash, wrapText} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, SERIF, useFace} from './face.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {legibleMuted} from '../assets/artefact-parts.js';
 import {verdict} from './verdict.js';
 
@@ -550,7 +550,7 @@ export function renderTree(projection, layout, ctx){
   const decisions = decisionMap(projection);
   let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" font-family="' + SANS + '" role="' + (ctx.interactive ? 'group' : 'img') +
+    '" font-family="' + SANS + '"' + FIG + ' role="' + (ctx.interactive ? 'group' : 'img') +
     '" aria-labelledby="paths-tree-name paths-tree-description">';
   svg += accessibleHead(data, 'tree');
   svg += '<defs>' +
@@ -794,7 +794,7 @@ export function renderOutline(projection, ctx){
   }
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r2(W) + '" height="' + r2(height) +
     '" viewBox="0 0 ' + r2(W) + ' ' + r2(height) + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" font-family="' + SANS + '" role="' + (ctx.interactive ? 'group' : 'img') +
+    '" font-family="' + SANS + '"' + FIG + ' role="' + (ctx.interactive ? 'group' : 'img') +
     '" aria-labelledby="paths-tree-name paths-tree-description">' +
     accessibleHead(data, 'outline') + rect(0, 0, W, height, C.bg) + header + svg + '</svg>';
 }

@@ -4,7 +4,7 @@
 import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, SERIF, useFace} from './face.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const PAD = 36;
@@ -448,7 +448,7 @@ export function renderDependencies(overview, ctx = {}){
   const height = Math.ceil(gridY + Math.max(54, grid.height) + health.height + PAD + 18);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" data-min-readable-scale="' + MIN_READABLE_SCALE + '" font-family="' + SANS + '" ' +
+    '" data-min-readable-scale="' + MIN_READABLE_SCALE + '" font-family="' + SANS + '"' + FIG + ' ' +
     rootRole(ctx) + '>' + accessibleHead(overview, selectedKey) + rect(0, 0, width, height, C.bg) +
     head.svg + gridBase(grid, C) + routes.paths + decisionRouteLayer(spine, C, selectedKey, ctx.impact) +
     spineRendered.svg + gridCards(grid, C, measure, selectedKey, overview.modelHealth) +
@@ -542,7 +542,7 @@ export function renderDependenciesNarrow(overview, ctx = {}){
   const height = Math.ceil(y + NARROW_PAD);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r2(width) + '" height="' + r2(height) +
     '" viewBox="0 0 ' + r2(width) + ' ' + r2(height) + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" font-family="' + SANS + '" ' + rootRole(ctx) + '>' + accessibleHead(overview, selectedKey) +
+    '" font-family="' + SANS + '"' + FIG + ' ' + rootRole(ctx) + '>' + accessibleHead(overview, selectedKey) +
     rect(0, 0, width, height, C.bg) + head.svg + decisions.svg + body + '</g></svg>';
 }
 

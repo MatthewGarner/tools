@@ -5,7 +5,7 @@
 import {esc, txt, wash} from '../assets/svg.js';
 import {displayName} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, useFace} from './face.js';
+import {SANS, FIG, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 
@@ -116,7 +116,7 @@ function render(source, decision, receipt, ctx, narrow){
     `Record ${states.record}. Carry-forward ${states.carryForward}. ` +
     `Currency ${states.currency}. ${qualifier}`;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${total}" viewBox="0 0 ${width} ${total}" ` +
-    `font-family="${SANS}" role="img" aria-labelledby="paths-closeout-name paths-closeout-description" data-kind="learning-closeout" ` +
+    `font-family="${SANS}"${FIG} role="img" aria-labelledby="paths-closeout-name paths-closeout-description" data-kind="learning-closeout" ` +
     `data-scope="selected-decision" data-layout="${narrow ? 'narrow' : 'wide'}">` +
     `<title id="paths-closeout-name">${esc(title)}</title><desc id="paths-closeout-description">${esc(description)}</desc>` +
     rect(0, 0, width, total, C.bg);

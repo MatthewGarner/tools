@@ -12,22 +12,22 @@ let pending, data;
 export const houseFontReady = () => data !== undefined;
 export function loadHouseFont(){
   return pending ||= (async () => {
-    if(!globalThis.FontFace || !document.fonts) throw new Error('no Font Loading API');
+    if(!globalThis.FontFace || !document.fonts) throw 0;
     data = new Map(await Promise.all(FACES.map(async face => {
       const r = await fetch(new URL('./fonts/' + face.file, import.meta.url).href);
-      if(!r.ok) throw new Error(face.file + ' HTTP ' + r.status);
+      if(!r.ok) throw Error(face.file);
       const buf = await r.arrayBuffer(), u = new Uint8Array(buf);
-      if(String.fromCharCode(...u.slice(0, 4)) !== 'wOF2') throw new Error(face.file + ' is not WOFF2');
+      if(String.fromCharCode(...u.slice(0, 4)) !== 'wOF2') throw Error(face.file);
       const font = new FontFace('DM Sans', buf, {weight: '100 1000', style: 'normal', unicodeRange: face.range});
       await font.load(); document.fonts.add(font);
       let s = ''; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
       return [face, btoa(s)];
     })));
-  })().catch(e => { pending = data = undefined; throw new Error('The house typeface is unavailable: ' + e.message, {cause: e}); });
+  })().catch(e => { pending = data = undefined; throw new Error('The house typeface is unavailable', {cause: e}); });
 }
 export const houseFontOrTimeout = (ms = 300) => Promise.race([loadHouseFont().catch(() => {}), new Promise(r => setTimeout(r, ms))]);
 export function embedHouseFont(svg){
-  if(!houseFontReady()) throw new Error('The house typeface is not ready.');
+  if(!houseFontReady()) throw 0;
   const css = [...data].filter(([f]) => !f.optional || covers(f.range, svg)).map(([f, b]) =>
     "@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:block;src:url('data:font/woff2;base64," + b + "') format('woff2');unicode-range:" + f.range + ';}').join('\n');
   return svg.replace(/<style\b[^>]*data-chapter-fonts="embedded"[^>]*>[\s\S]*?<\/style>/g, '').replace(/(<svg\b[^>]*>)/, '$1<style data-chapter-fonts="embedded"><![CDATA[' + css + ']]></style>');

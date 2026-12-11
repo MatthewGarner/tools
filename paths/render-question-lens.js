@@ -7,7 +7,7 @@ import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {clipQuoted} from '../assets/input-clip.js';
-import {SANS, SERIF, useFace} from './face.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const PAD = 36;
@@ -511,7 +511,7 @@ export function renderQuestionLens(overview, ctx = {}){
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
     '" data-kind="question-lens" data-layout="paired" data-min-readable-scale="' + MIN_READABLE_SCALE + '" font-family="' + SANS +
-    '" ' + rootRole(ctx) + '>' + accessibleHead(overview, decision, impact) +
+    '"' + FIG + ' ' + rootRole(ctx) + '>' + accessibleHead(overview, decision, impact) +
     rect(0, 0, width, height, C.bg) + head.svg + body + '</svg>';
 }
 
@@ -556,7 +556,7 @@ export function renderQuestionLensNarrow(overview, ctx = {}){
   const height = Math.ceil(y + NARROW_PAD);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r2(width) + '" height="' + r2(height) +
     '" viewBox="0 0 ' + r2(width) + ' ' + r2(height) + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
-    '" data-kind="question-lens-narrow" data-layout="stacked" font-family="' + SANS + '" ' + rootRole(ctx) + '>' +
+    '" data-kind="question-lens-narrow" data-layout="stacked" font-family="' + SANS + '"' + FIG + ' ' + rootRole(ctx) + '>' +
     accessibleHead(overview, decision, impact) + rect(0, 0, width, height, C.bg) + head.svg + body + '</svg>';
 }
 

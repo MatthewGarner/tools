@@ -40,7 +40,6 @@ function liveSvg(){
   const width = narrowWidth(preview);
   return width ? renderHuntNarrow(hunt, {...ctx, width}) : renderHunt(hunt, ctx);
 }
-/* exports are drawn in the house face and carry it; none until it has loaded */
 function fullSvg(){
   if(!model || !hunt || !houseFontReady()) return null;
   /* Static full exports are invariant to the transient live selection. */
@@ -56,7 +55,7 @@ function printSvg(){
   const colors = themeColors();
   if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
   // The live drawing owns the title and description ids; a second copy must not repeat them.
-  return embedHouseFont(renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'}))
+  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
     .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, '');
 }
 function receiptSvg(){
@@ -149,9 +148,9 @@ function doRefresh(){
   $('printview').innerHTML = printSvg();
   renderChrome();
   renderWarningList($('warns'), model.warnings || []);
-  setActionsEnabled(Boolean(lastSvg) && houseFontReady());
-  $('receiptpng').disabled = !hunt?.selectedReceipt || !houseFontReady();
-  $('receiptsvg').disabled = !hunt?.selectedReceipt || !houseFontReady();
+  const ready = houseFontReady();
+  setActionsEnabled(Boolean(lastSvg) && ready);
+  $('receiptpng').disabled = $('receiptsvg').disabled = !hunt?.selectedReceipt || !ready;
   rememberSource('proxy-src', text);
   scheduleHash();
 }
