@@ -55,28 +55,41 @@ test('price chart: the SOLAR caption keeps 6px from the scrub cursor at every ho
   assert.equal(bad.length, 0, bad.length + ' collisions, first: ' + bad.slice(0, 3).join(' | '));
 });
 
-test('price chart, phone width: a changeover label stays on the first row beside its own tick, inside the drawing with 4px to spare', () => {
+test('price chart, phone width: every changeover label is beside a tick of its own and at least 2px inside the drawing', () => {
   const bad = [];
   for(const p of days) for(const width of [320, 360, 390, 440, 500]){
     const svg = renderDay(runDay(p), p, dayCtx(width), {cursor: 12});
     const ticks = tickXs(svg);
     const labels = svgTexts(svg, wMeasure).filter(t => t.size === 10 && t.y0 < 40 && /^[A-Z]/.test(t.text) && !/^(NIGHT|SOLAR)/.test(t.text));
     for(const l of labels){
-      if(l.x0 < 4 - 0.01 || l.x1 > width - 4 + 0.01) bad.push(`${width}px "${l.text}" ${l.x0.toFixed(0)}..${l.x1.toFixed(0)} is not 4px inside`);
-      const own = ticks.filter(x => Math.abs(x - l.x0) <= 3.5 || Math.abs(x - l.x1) <= 3.5);
-      if(!own.length) bad.push(`${width}px "${l.text}" is not beside a tick`);
+      if(l.x0 < 2 - 0.01 || l.x1 > width - 2 + 0.01) bad.push(`${width}px "${l.text}" ${l.x0.toFixed(0)}..${l.x1.toFixed(0)} is not 2px inside`);
+      if(!ticks.some(x => Math.abs(x - l.x0) <= 3.5 || Math.abs(x - l.x1) <= 3.5)) bad.push(`${width}px "${l.text}" is not beside a tick`);
     }
   }
   assert.equal(bad.length, 0, bad.length + ' faults, first: ' + bad.slice(0, 3).join(' | '));
 });
 
-test('price chart, phone width: a label that a tick crosses on its right goes to the left of its tick, on the first row', () => {
+/* the default state, in the real face's width (about 0.46em) at the stage widths of a 390, 375 and 360 phone */
+test('price chart, default state at phone widths: Biomass left of the hour-17 tick, Imports right of hour 18, Biomass right of hour 22, none touching', () => {
   const p = {...DAY_DEFAULTS, ...PRESETS.gasSpike.mutate}, r = runDay(p);
-  const m = (t, f) => t.length * +f.match(/([\d.]+)px/)[1] * 0.52;
-  const svg = renderDay(r, p, {width: 366, height: 420, colors, palette, measure: m}, {cursor: 12});
-  const labels = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"([^>]*)fill="#c05621"[^>]*>([^<]*)</gi)].map(x => ({x: +x[1], y: +x[2], end: /anchor="end"/.test(x[3]), text: x[4]}));
-  const biomass = labels.find(l => l.text === 'Biomass' && l.end && l.x < 300);
-  assert.ok(biomass, 'the hour-17 Biomass label stands left of its tick');
-  assert.equal(biomass.y, Math.min(...labels.map(l => l.y)), 'on the first row');
-  assert.ok(!labels.some(l => l.y > biomass.y), 'no label drops to a second row');
+  const m = (t, f) => t.length * +f.match(/([\d.]+)px/)[1] * 0.46;
+  for(const width of [366, 351, 336]){
+    const svg = renderDay(r, p, {width, height: 420, colors, palette, measure: m}, {cursor: 12});
+    const ticks = tickXs(svg);
+    const labels = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"([^>]*)fill="#c05621"[^>]*>([^<]*)</gi)].map(x => {
+      const w = m(x[4], '10px x'), end = /anchor="end"/.test(x[3]);
+      return {text: x[4], x0: end ? +x[1] - w : +x[1], x1: end ? +x[1] : +x[1] + w, y: +x[2], end};
+    });
+    const by = (text, test) => labels.find(l => l.text === text && test(l));
+    assert.ok(by('Biomass', l => l.end), `${width}: Biomass left of its tick`);
+    assert.ok(by('Imports', l => !l.end), `${width}: Imports right of its tick`);
+    assert.ok(by('Biomass', l => !l.end && l.x0 > width / 2), `${width}: Biomass right of the last tick`);
+    labels.sort((a, b) => a.x0 - b.x0);
+    labels.forEach((l, i) => {
+      assert.ok(l.x1 <= width - 2 + 0.01 && l.x0 >= 2, `${width}: "${l.text}" inside`);
+      assert.ok(!ticks.some(x => x > l.x0 + 0.01 && x < l.x1 - 0.01), `${width}: "${l.text}" crossed by a tick`);
+      if(i) assert.ok(l.x0 - labels[i - 1].x1 >= 6, `${width}: "${l.text}" within 6px of "${labels[i - 1].text}"`);
+    });
+    assert.equal(new Set(labels.map(l => l.y)).size, 1, `${width}: all on the first row`);
+  }
 });

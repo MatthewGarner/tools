@@ -5,13 +5,12 @@
    Root <svg> carries double-quoted integer width/height so the PNG export path
    (svgToCanvas) can read them.
 
-   Colour language: each block is filled by its FUEL FAMILY hue (ctx.palette) —
-   the gas fleet is one hue in 5 tonal steps (the efficiency staircase); storage
-   is one hue + a diagonal hatch + data-storage marker ("not a fuelled plant").
-   dispatched = solid family fill; not dispatched = same fill, dimmed. Rent overlay
-   (translucent accent) on any dispatched block bidding below the clearing price —
-   for storage that overlay IS the arbitrage spread. Marginal block + clearing
-   line = accent; clearingPrice < 0 = err tint below £0 + worded label. */
+   Colour language: each block is filled by its FUEL FAMILY hue (ctx.palette); the gas
+   fleet is one hue in 5 tonal steps; storage is one hue + a diagonal hatch +
+   data-storage marker. Dispatched = solid fill, else dimmed. A translucent accent
+   overlay marks a dispatched block bidding below the clearing price (for storage,
+   the arbitrage spread). Marginal block + clearing line = accent; a negative price
+   = err tint below £0 + worded label. */
 import {esc, tint, wrapText} from '../../assets/svg.js';
 import {SANS, FIG, txt, useFace} from './face.js';
 import {clearOfLine} from '../../assets/label-geometry.js';
@@ -253,12 +252,13 @@ export function renderStack(state, ctx, opts = {}){
     before += g.capacity;
   }
 
-  /* narrow: a rotated fuel label can reach the "0 GW" caption; the caption drops a row then */
-  const lowReach = isNarrow && runs.some(run => {
-    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS);
-    return sx(run.x1gw) - sx(run.x0gw) >= 22 && (sx(run.x0gw) + sx(run.x1gw)) / 2 - lw * 0.82 < x0 + ctx.measure('0 GW', '11px ' + SANS) + 6 && lw * 0.57 + 16 > 30;
-  });
-  const tickY = y1 + (lowReach ? 58 : 44);
+  /* narrow: rotated fuel labels hang 10px under the frame; the caption row drops to clear the lowest one that could reach it */
+  const cw = t => ctx.measure(t, '11px ' + SANS) + 6, cw1 = cw(`${fmtGW(totalOffered)} GW offered`), cw0 = cw('0 GW');
+  const reach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
+    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
+    return mid - lw * 0.82 < x0 + cw0 || mid > x1 - cw1 ? lw * 0.57 + 40 : 0;
+  })) : 0;
+  const tickY = y1 + Math.max(44, reach);
   const showLegend = !isShort(result) && result.totalRent > 0;
   const legendY = tickY + 26;
   const verdictTopBase = (showLegend ? legendY : tickY) + 34;
@@ -297,14 +297,8 @@ export function renderStack(state, ctx, opts = {}){
   P.push(txt(x0 - 10, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
 
   // family-run labels under the axis (in-place identity — never colour-only)
-  // opts.labelCollide === 'drop' (opt-in; intraday's storage-less stack) adds
-  // collision-aware suppression on the desktop branch: measure each label's
-  // text extent (ctx.measure — same heuristic as the marginal label above),
-  // compare against the previously KEPT label's extent, and on overlap keep
-  // the wider run's label (the narrow branch's thin-sliver spirit, decided by
-  // text extent). Absent/other values keep today's unconditional behaviour —
-  // merit-order's own fixtures (negative, fes-ht, fes-he-coldpeak) have
-  // pre-existing collisions and stay pinned until opted in deliberately.
+  // opts.labelCollide === 'drop' (opt-in; intraday's stack) suppresses colliding desktop labels,
+  // keeping the wider run's; absent, every run is labelled (merit-order's own fixtures stay pinned).
   let labelRuns = runs;
   if(!isNarrow && opts.labelCollide === 'drop'){
     const kept = [];
@@ -328,8 +322,8 @@ export function renderStack(state, ctx, opts = {}){
     if(isNarrow){   // rotate so fuel labels don't overlap in a narrow stack
       const runW = sx(run.x1gw) - sx(run.x0gw);
       if(runW < 22){ continue; }   // drop the thin sliver labels (they collide even rotated); keep the wide ones — the marginal is named above its bar, tap any block to identify it
-      P.push(`<g transform='rotate(-35 ${r2(midX)} ${y1 + 16})'>` +
-        txt(midX, y1 + 16, label, 10.5, C.muted, {anchor: 'end', weight: 600}) + '</g>');
+      P.push(`<g transform='rotate(-35 ${r2(midX)} ${y1 + 26})'>` +
+        txt(midX, y1 + 26, label, 10.5, C.muted, {anchor: 'end', weight: 600}) + '</g>');
     } else
       P.push(txt(midX, y1 + 22, label, 12, C.muted, {anchor: 'middle', weight: 600}));
   }

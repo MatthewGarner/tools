@@ -296,14 +296,14 @@ export function renderDay(result, p, ctx, opts = {}){
     parts.push(`<line x1='${r1(cx)}' y1='${M.t}' x2='${r1(cx)}' y2='${M.t + TICK}' stroke='${colors.accent}' stroke-width='1.5' opacity='0.7'/>`);
     if(upTo != null && c.h > upTo) continue;   // draw-as-you-play: no label ahead of the cursor
     const w = measure(c.to, '10px ' + SANS);
-    const overflows = cx + 3 + w > width - (isNarrow ? 4 : 2);
+    const overflows = cx + 3 + w > width - 2;
     const labelL = overflows ? cx - 3 - w : cx + 3;
-    const put = (end, yy) => parts.push(txt(end ? cx - 3 : cx + 3, yy, c.to, 10, colors.accent, end ? {anchor: 'end'} : {}));
+    const put = (xx, end, yy) => parts.push(txt(xx, yy, c.to, 10, colors.accent, end ? {anchor: 'end'} : {}));
     const crossed = (l, r) => flat.changeovers.some(o => o !== c && x(o.h) > l - 3 && x(o.h) < r + 3);
     let ly = M.t + 10;
     if(isNarrow){
-      const l = [cx + 3, cx - 3 - w].find(l => l >= 4 && l + w <= width - 4 && !crossed(l, l + w) && l >= lastLabelR + 6);
-      if(l !== undefined){ lastLabelR = l + w; put(l < cx, ly); continue; }
+      const l = [cx + 3, cx + 2, cx - 3 - w].find(l => l >= 2 && l + w <= width - 2 && !crossed(l, l + w) && l >= lastLabelR + 6);
+      if(l !== undefined){ lastLabelR = l + w; put(l < cx ? cx - 3 : l, l < cx, ly); continue; }
       if(labelL < lastLabelR + 6) continue;
       lastLabelR = labelL + w;
       if(crossed(labelL, labelL + w)) ly += 12;
@@ -312,7 +312,7 @@ export function renderDay(result, p, ctx, opts = {}){
       rowR[row] = labelL + w;
       ly += row * 12;
     }
-    put(overflows, ly);
+    put(overflows ? cx - 3 : cx + 3, overflows, ly);
   }
 
   // storage strip: charge below the strip midline, discharge above; abandoned

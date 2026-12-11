@@ -32,14 +32,28 @@ function rotatedPoints(svg){
   return pts;
 }
 
-for(const width of [320, 390, 440]) test(`stack at ${width}px: no rotated fuel label reaches the "0 GW" caption`, () => {
+/* the chart card's bottom edge: the card rect is the one stroked with the border colour */
+const frameBottom = svg => { const m = svg.match(/<rect x='[\d.-]+' y='([\d.-]+)' width='[\d.]+' height='([\d.]+)'[^>]*stroke='#ccc'/); return +m[1] + +m[2]; };
+
+for(const width of [320, 390, 440]) test(`stack at ${width}px: every rotated fuel label clears the frame's bottom line by 2px and the axis captions`, () => {
   const bad = [];
   for(const [name, state, opts] of stacks){
     const svg = renderStack(state, {width, colors, measure, palette}, opts);
-    const cap = svgTexts(svg, wm).find(t => t.text === '0 GW');
-    for(const pt of rotatedPoints(svg)) if(pt.x > cap.x0 - 2 && pt.x < cap.x1 + 2 && pt.y > cap.y0 - 2 && pt.y < cap.y1 + 2) bad.push(`${name}: "${pt.text}" over "0 GW"`);
+    const caps = svgTexts(svg, wm).filter(t => t.text === '0 GW' || /GW offered$/.test(t.text)), fb = frameBottom(svg);
+    for(const pt of rotatedPoints(svg)){
+      if(pt.y < fb + 2) bad.push(`${name}: "${pt.text}" reaches ${pt.y.toFixed(1)} against the frame bottom ${fb}`);
+      for(const cap of caps) if(pt.x > cap.x0 - 2 && pt.x < cap.x1 + 2 && pt.y > cap.y0 - 2 && pt.y < cap.y1 + 2) bad.push(`${name}: "${pt.text}" over "${cap.text}"`);
+    }
   }
   assert.deepEqual([...new Set(bad)], []);
+});
+
+test('stack at desk width: no rotated labels, the caption row stays 28px under the frame', () => {
+  for(const [name, state, opts] of stacks){
+    const svg = renderStack(state, {width: 900, colors, measure, palette}, opts);
+    assert.doesNotMatch(svg, /rotate\(-35/);
+    assert.equal(svgTexts(svg, wm).find(t => t.text === '0 GW').y1 - 0.22 * 11 - frameBottom(svg), 28, name);
+  }
 });
 
 for(const width of [390, 768, 1100]) test(`stack at ${width}px: the demand label clears the chart card's top line by 2px`, () => {
