@@ -39,6 +39,7 @@
    planned/kept, not as unrevealed future) and forExport never passes upTo. */
 import {wrapText, esc} from '../../assets/svg.js';
 import {SANS, FIG, txt, useFace} from './face.js';
+import {clearOfLine} from '../../assets/label-geometry.js';
 import {THERMAL_ORDER} from '../merit-order/diagram.js';   // shared fuel-family colour order (was a local copy)
 
 const r1 = n => Math.round(n * 10) / 10;
@@ -250,8 +251,9 @@ export function renderDay(result, p, ctx, opts = {}){
     if(xr - M.l > measure('NIGHT', '9px ' + SANS) + 12)
       parts.push(`<g opacity='0.6'>` + txt(M.l + 6, labelY, 'NIGHT', 9, colors.muted, {weight: 600, tracking: '.12em'}) + `</g>`);
     const solarLabel = isNarrow ? 'SOLAR' : 'SOLAR WINDOW';
-    if(xs - xr > measure(solarLabel, '9px ' + SANS) + 12)
-      parts.push(`<g opacity='0.6'>` + txt((xr + xs) / 2, labelY, solarLabel, 9, solarHue, {weight: 600, tracking: '.12em', anchor: 'middle'}) + `</g>`);
+    const sw = measure(solarLabel, '9px ' + SANS);
+    if(xs - xr > sw + 12)   // the caption steps off the scrub cursor to the side with room
+      parts.push(`<g opacity='0.6'>` + txt(clearOfLine((xr + xs) / 2, sw + solarLabel.length * 1.1 + 3, opts.cursor == null ? -1e9 : x(opts.cursor), xr, xs), labelY, solarLabel, 9, solarHue, {weight: 600, tracking: '.12em', anchor: 'middle'}) + `</g>`);
   }
 
   // y grid + labels (maxP is already padded to a step multiple, so the loop's
@@ -305,18 +307,17 @@ export function renderDay(result, p, ctx, opts = {}){
     const w = measure(c.to, '10px ' + SANS);
     const overflows = cx + 3 + w > width - 2;
     const labelL = overflows ? cx - 3 - w : cx + 3;
+    let ly = M.t + 10;
     if(isNarrow){
       if(labelL < lastLabelR + 6) continue;
       lastLabelR = labelL + w;
-      if(overflows) parts.push(txt(cx - 3, M.t + 10, c.to, 10, colors.accent, {anchor: 'end'}));
-      else parts.push(txt(cx + 3, M.t + 10, c.to, 10, colors.accent));
-      continue;
+      if(flat.changeovers.some(o => o !== c && x(o.h) > labelL - 3 && x(o.h) < labelL + w + 3)) ly += 12;   // a tick runs through it: second row, below the ticks
+    } else {
+      const row = labelL >= rowR[0] + 6 ? 0 : 1;
+      rowR[row] = labelL + w;
+      ly += row * 12;
     }
-    const row = labelL >= rowR[0] + 6 ? 0 : 1;
-    rowR[row] = labelL + w;
-    const ly = M.t + 10 + row * 12;
-    if(overflows) parts.push(txt(cx - 3, ly, c.to, 10, colors.accent, {anchor: 'end'}));
-    else parts.push(txt(cx + 3, ly, c.to, 10, colors.accent));
+    parts.push(overflows ? txt(cx - 3, ly, c.to, 10, colors.accent, {anchor: 'end'}) : txt(cx + 3, ly, c.to, 10, colors.accent));
   }
 
   // storage strip: charge below the strip midline, discharge above; abandoned

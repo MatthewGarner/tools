@@ -309,7 +309,7 @@ export function renderStack(state, ctx, opts = {}){
       const halfLabelW = ctx.measure(label, '600 12px ' + SANS) / 2;
       const cand = {run, runW: sx(run.x1gw) - sx(run.x0gw), left: midX - halfLabelW, right: midX + halfLabelW};
       const prev = kept[kept.length - 1];
-      if(prev && cand.left < prev.right){
+      if(prev && cand.left < prev.right + 7){
         if(cand.runW > prev.runW) kept[kept.length - 1] = cand;   // wider run keeps its label
         continue;   // the narrower of the colliding pair is dropped either way
       }
