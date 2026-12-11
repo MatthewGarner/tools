@@ -5,3 +5,7 @@
 .context-panel{display:grid;grid-template-columns:minmax(210px,1fr) 2fr;gap:28px;margin-bottom:24px}.context-panel p:first-child{margin-top:0}.context-panel select{width:100%}.context-panel .field label,.error-tile label,.actual-inputs label{font-size:16px}.moment h2{font-size:20px}.moment>span,.moment>b{font-size:16px}.error-tile select{font-size:16px}.moment .decision{font-size:19px;overflow-wrap:anywhere}.error-tile button{touch-action:none}.context-panel .hint{font-size:16px}@media(max-width:650px){.context-panel{grid-template-columns:1fr;gap:12px}}
 
 .context-assumptions{margin:0;padding:0;border:0;background:none}.context-assumptions summary{font-size:16px}.context-assumptions p{margin-bottom:0}
+
+:root .error-tile select{padding-inline-end:28px!important;font-size:14px}
+@media(max-width:520px){:root .error-tile select{font-size:16px}}
+@media(max-width:380px){:root .error-tile select{font-size:13px}}

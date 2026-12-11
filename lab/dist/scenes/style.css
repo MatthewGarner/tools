@@ -9,3 +9,4 @@
 /* Phones: the track shows the current moment only; Previous / n of N / Next walk it (view state is the
    saved selection, as before). The comparison below still covers every moment. */
 @media(max-width:640px){.scene-track>.moment:not(.current){display:none!important}}
+.scene-comparison th .text-button{font:600 20px/1.2 var(--ui)}

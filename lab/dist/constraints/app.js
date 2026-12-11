@@ -38,6 +38,7 @@ function act(action, {repaint = true, group = null, checkpoint = true, focus = n
   } catch (error) {toast(error.message); return false;}
 }
 function resize() {root.querySelectorAll('textarea').forEach(el => {el.style.height = 'auto'; el.style.height = `${Math.max(el.scrollHeight, 56)}px`;});}
+if (document.fonts?.ready) document.fonts.ready.then(() => resize());
 function field(id, label, value, data, prompt = '', rows = 2) {return `<div class="field"><label for="${e(id)}">${label}</label>${prompt ? `<p id="${e(id)}-help">${e(prompt)}</p>` : ''}<textarea id="${e(id)}" rows="${rows}" maxlength="20000" ${data} ${prompt ? `aria-describedby="${e(id)}-help"` : ''}>${e(value)}</textarea></div>`;}
 function cardMarkup(card) {
   const isSelected = workspace().selectedId === card.id;
