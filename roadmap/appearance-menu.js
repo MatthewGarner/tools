@@ -18,8 +18,10 @@ const CSS = `
 .pal-swatch input:focus-visible~.pal-face{outline:2px solid var(--accent);outline-offset:2px}
 .pal-custom .chapter-setting{min-height:44px}
 .pal-custom input[type=color]{font-size:16px}
-.pal-back{justify-content:center;min-height:44px}
-.pal-back[hidden]{display:none}
+.pal-set>.action-menu-label{margin-inline:0}
+.pal-custom{margin-top:6px}
+.pal-custom .pal-back{justify-content:center;width:100%;min-height:44px;border:1px solid var(--border)}
+.pal-custom .pal-back[hidden]{display:none}
 .pal-note{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
 .pal-note:empty{display:none}
 `;
