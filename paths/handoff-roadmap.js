@@ -181,7 +181,7 @@ function safeStructure(model, source){
     return refusal('unsafe-period', 'Roadmap cannot show a Paths period name as written.');
   if(new Set(model.periods.map(period => period.name.toLowerCase())).size !== model.periods.length)
     return refusal('duplicate-period', 'Each Paths period name must be unique for a Roadmap projection.');
-  if(!ROADMAP_PALETTES.has(model.palette))
+  if(model.palette && !ROADMAP_PALETTES.has(model.palette))   // unset: Roadmap's own default, which is what Paths wrote before it had none
     return refusal('unsupported-palette', 'Roadmap does not have the Paths palette.');
   if(model.accent != null && !/^#[0-9a-f]{6}$/i.test(model.accent))
     return refusal('unsafe-accent', 'Roadmap cannot show the Paths accent as written.');
@@ -270,7 +270,7 @@ function projectionText(model, candidate){
     'wip: off',
     `basis: ${clauses.join('; ')}`,
     `horizons: ${model.periods.map(period => period.name).join(', ')}`,
-    `palette: ${model.palette}`,
+    `palette: ${model.palette || 'ocean'}`,
   ];
   if(model.accent) lines.push(`accent: ${model.accent}`);
   lines.push('');

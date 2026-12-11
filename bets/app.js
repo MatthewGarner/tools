@@ -20,7 +20,7 @@ import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/ap
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
-import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
 import './face-house.js';
 import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
@@ -406,15 +406,15 @@ provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({na
    to export (the live picture does not wait: it uses the page's own font). */
 /* Nothing leaves the page with pending figures: a held press (below) replays on the final figures, and a document the engine could not
    solve exports nothing. Print cannot wait for a worker, so it runs the same function here. */
-const exportable = () => hasBets(model) && sim && chapterFontsReady() && pending.isFinal() && !simError;
+const exportable = () => hasBets(model) && sim && houseFontReady() && pending.isFinal() && !simError;
 function nativeSvgString(){
   if(!exportable()) return null;
-  return embedChapterFonts(activeRender('native'));
+  return embedHouseFont(activeRender('native'));
 }
 function printSvgString(){
-  if(!pending.isFinal() && hasBets(model) && !simError && chapterFontsReady()){
+  if(!pending.isFinal() && hasBets(model) && !simError && houseFontReady()){
     const final = simMemo.get(model);
-    return embedChapterFonts(view === 'quadrant' ? renderQuadrant(model, final, {colors: themeColors(), measure, intent: 'native', dark: isDark()})
+    return embedHouseFont(view === 'quadrant' ? renderQuadrant(model, final, {colors: themeColors(), measure, intent: 'native', dark: isDark()})
       : renderBoard(model, final, {colors: themeColors(), measure, intent: 'native', dark: isDark()}));
   }
   return nativeSvgString();
@@ -424,7 +424,7 @@ function slideSvgString(){
   const svg = renderBetsPresentation(model, sim, {colors: themeColors(), measure, intent: 'presentation'});
   /* A refusal is deliberate Copy-slide unavailability, never a rasterised apology. The exhaustive native SVG remains the
      truthful handoff. */
-  return /data-bets-(?:title|density)-refusal=""/.test(svg) ? null : embedChapterFonts(svg);
+  return /data-bets-(?:title|density)-refusal=""/.test(svg) ? null : embedHouseFont(svg);
 }
 function slug(){
   return slugify(model && model.title, 'bets');
@@ -443,7 +443,7 @@ wireExports({
 });
 /* Print is the current view's artefact alone, light, whatever theme the page is in; the quadrant is one picture, shrunk onto the sheet */
 wirePrintArtefact({getSvg: () => lightTheme(printSvgString), fitOne: () => view === 'quadrant'});
-const fontsLoaded = loadChapterFonts();
+const fontsLoaded = loadHouseFont();
 fontsLoaded.then(() => {
   useHouseLive();
   if(lastSvg){ lastSvg = ''; paint.reset(); refresh(); }
@@ -468,7 +468,7 @@ wireCopyVerdict($('verdict'));
     try{ text = localStorage.getItem('bets-src') || ''; }catch(e){}
   }
   syncViewToggle();
-  await Promise.race([fontsLoaded.catch(() => {}), new Promise(r => setTimeout(r, 300))]);
+  await houseFontOrTimeout(300);
   /* the first artefact is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { typed.cancel(); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);

@@ -23,7 +23,7 @@ export function sourceDefinition({id,title,description,source,views,extraState={
     state => {sourceCheck(state);validate?.(state);});
 }
 export function context(ctx){
-  return {...ctx, dark:ctx.dark ?? ctx.theme==='dark', today:ctx.today || '2026-10-03', edit:false,
+  return {...ctx, embed:true, dark:ctx.dark ?? ctx.theme==='dark', today:ctx.today || '2026-10-03', edit:false,
     width:Math.max(320,Math.min(1200,ctx.width || 720)), measure:ctx.measure || ((s,font='16px') => String(s).length * (parseFloat(String(font).match(/([\d.]+)px/)?.[1]) || 16)*.52)};
 }
 export const sourceSummary = (name, model, detail) => name + ': ' + detail + (model.warnings?.length ? ' The source has warnings: '+model.warnings.join(' ') : '') + ' The model is illustrative.';

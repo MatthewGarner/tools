@@ -33,11 +33,13 @@ import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
-import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import {useHouseLive} from './face.js';
 import './face-house.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
-import {readHashState, writeHashState, PALETTES, scheme} from '../assets/series.js';
+import {readHashState, writeHashState} from '../assets/series.js';
+import {chartColors} from '../assets/accent.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
@@ -422,9 +424,7 @@ function setOverviewSheetState(host, active){
 }
 
 function colorsFor(current){
-  const colors = themeColors();
-  const accent = current?.accent || PALETTES[current?.palette]?.[isDark() ? 'dark' : 'light'];
-  return accent ? {...colors, ...scheme(accent, isDark())} : colors;
+  return chartColors(current || {}, {colors:themeColors(), dark:isDark()});
 }
 
 function context(current, extra = {}){
@@ -1697,7 +1697,7 @@ function wideSvg(){
   const layout = treeLayout(topology, {width:1160, measure});
   return renderTree(topology, layout, context(model, {intent:'native', selectedKey:selectedDecision?.key || null}));
 }
-const embedded = svg => svg && chapterFontsReady() ? embedChapterFonts(svg) : null;
+const embedded = svg => svg && houseFontReady() ? embedHouseFont(svg) : null;
 const exportSvg = () => embedded(wideSvg());
 
 function selectedAgendaReceiptSvg(){
@@ -1743,7 +1743,12 @@ wireExports({
 /* Print is the current view's artefact alone, light, whatever theme the page is in, shrunk onto one sheet (a plan is one
    picture, not rows) */
 wirePrintArtefact({getSvg:() => lightTheme(exportSvg), fitOne:true});
-loadChapterFonts().then(() => { setActionsEnabled(!!lastSvg); }, () => {
+const fontsLoaded = loadHouseFont();
+fontsLoaded.then(() => {
+  useHouseLive();
+  if(lastSvg){ lastSvg = ''; refresh(); }
+  setActionsEnabled(!!lastSvg);
+}, () => {
   const line = $('exportstatus');
   if(line){ line.textContent = 'The typeface did not load. Exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
@@ -1801,6 +1806,7 @@ onThemeChange(rerender);
   if(!text){
     try{ text = localStorage.getItem('paths-src') || ''; }catch(_){ }
   }
+  await houseFontOrTimeout(300);
   /* the first plan is drawn in this task, from the source that is already known: one render */
   /* a link or a save made on another day holds the example with that day's dates: it is still the example, and not the reader's work */
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
