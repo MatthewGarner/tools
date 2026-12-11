@@ -6,7 +6,7 @@ import {hasDescendants,assertPortable} from '../shared/ancestry.js?v=0.21.0';
 import {mountShell} from '../shared/shell.js?v=0.26.0';
 import {escapeHtml as e,downloadText,writeStore} from '../shared/utils.js?v=0.24.0';
 import {PRESETS,uid,createWorkspace,ingredients,combinationCount,mixWorkspace,captureConcept,markdown,validateWorkspace} from './model.js?v=0.21.0';
-import {navigation,mapView,fitEditor,sourceRecord,wireCoverage} from './coverage.js?v=0.26.0';
+import {navigation,mapView,fitEditor,sourceRecord,wireCoverage} from './coverage.js?v=face2';
 import {gap,noteKey} from './map.js?v=0.26.0';
 import {parseImport} from './import.js?v=0.26.0';
 mountShell({active:'mixer'});
