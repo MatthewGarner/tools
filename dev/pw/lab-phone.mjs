@@ -359,7 +359,7 @@ try {
     const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
     for(let n = walker.nextNode(); n; n = walker.nextNode()){
       if(!n.parentElement.checkVisibility()) continue;
-      for(const m of n.textContent.matchAll(/\d+(?:\.\d+)?[\s ]+h\b/g)){
+      for(const m of n.textContent.matchAll(/\d+(?:\.\d+)?[\s\u00a0]+h\b/g)){
         const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
         if(new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) bad.push(m[0]);
       }
