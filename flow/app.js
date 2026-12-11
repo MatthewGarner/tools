@@ -131,7 +131,7 @@ function doRefresh(){
   const backlogNow = +$('backlog').value;
   const tKey = JSON.stringify({...p, q: backlogNow, k: lastKnee});
   if(tKey !== triageKey){ lastTriage = leverTriage(p, {initialBacklog: backlogNow, knee: lastKnee}); triageKey = tKey; }
-  const triageSvg = renderTriage(lastTriage, p, backlogNow, ctx);
+  const triageSvg = renderTriage(lastTriage, p, backlogNow, {...ctx, width: $('verdictwrap').clientWidth});   // always shown, so its width is the phone's
   if(triageSvg !== lastTriageSvg){ $('triagewrap').innerHTML = triageSvg; lastTriageSvg = triageSvg; }
 
   lastExpedite = expediteSensitivity(p, {expeditePerWeek: +$('expedite').value});

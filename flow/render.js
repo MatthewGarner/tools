@@ -118,7 +118,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
     const kx = x0 + sx(knee), ky = top + (chH - 30) * (1 - kv / maxV);
     s.push('<circle cx="' + f1(kx) + '" cy="' + f1(ky) + '" r="4" fill="' + colour +
       '" stroke="' + C.card + '" stroke-width="1.5"/>');
-    if(marker) s.push(txt(kx + 6, ky - 4, 'WIP ' + knee, 10, C.ink, {weight: 600}));
+    if(marker) s.push(txt(kx + 6, ky < top + 16 ? ky + 15 : ky - 4, 'WIP ' + knee, 10, C.ink, {weight: 600}));   /* below the plateau when above it meets the frame */
     s.push(txt(x0, y + chH, 'WIP 1', 10, C.muted));
     s.push(txt(x0 + chW, y + chH, String(maxWip), 10, C.muted, {anchor: 'end'}));
   };
@@ -250,16 +250,29 @@ export function renderBatch(econ, params, ctx){
   line('holding', C.muted, 1.5, '7 3');
   line('total', C.accent, 2.5);
   const last = econ.curve[maxB - 1];
-  s.push(txt(PAD + chW - 6, sy(last.transaction) - 5, 'transaction cost / item', 10.5, C.muted, {anchor: 'end'}));
-  s.push(txt(PAD + chW - 6, sy(last.holding) - 5, 'holding cost / item', 10.5, C.muted, {anchor: 'end'}));
-  const ox = sx(econ.optimum), oy = sy(econ.optimumCost);
+  const tw = (t, w) => ctx.measure ? ctx.measure(t, w + ' 10.5px ' + SANS) : t.length * 6.3;
+  const ox = sx(econ.optimum), oy = sy(econ.optimumCost), cx = sx(Math.min(maxB, econ.currentBatch));
+  const ol = 'economic batch: ' + econ.optimum, yl = 'yours: ' + econ.currentBatch, ow = tw(ol, 600), hx = PAD + chW - 6;
+  const ends = [['transaction cost / item', 'transaction'], ['holding cost / item', 'holding']].map(([t, k]) => [hx - tw(t, 400), sy(last[k]) - 5, t]);
+  const fixed = [...ends, [cx + 5, top + 12, yl, 600]];
+  const yAt = (k, u) => { const f = (u - PAD) / chW * (maxB - 1), i = Math.min(maxB - 2, f | 0), a = econ.curve[i][k]; return sy(a + (econ.curve[i + 1][k] - a) * (f - i)); };
+  /* the first spot 4px clear of curves, marker, yours line, labels and frame */
+  const clear = (lx, ly) => {
+    const x0 = lx - 4, x1 = lx + ow + 4, y0 = ly - 12, y1 = ly + 7;
+    if(x0 < PAD || x1 > PAD + chW || y0 < top || y1 > top + chH - 30 || cx > x0 && cx < x1 || ox + 5 > x0 && ox - 5 < x1 && oy + 5 > y0 && oy - 5 < y1) return false;
+    if(fixed.some(([a, y, t, w]) => a < x1 && a + tw(t, w || 400) > x0 && y - 8 < y1 && y + 3 > y0)) return false;
+    for(let u = x0; u < x1 + 3; u += 3) for(const k of ['total', 'holding', 'transaction']){ const v = yAt(k, Math.min(u, x1)); if(v > y0 && v < y1) return false; }
+    return true;
+  };
+  let lx = ox + 7, ly = oy - 7;
+  find: for(const dy of [-8, -18, -30, -44, 18, 30, 44]) for(const dx of [8, -8 - ow, -ow / 2, cx + 8 - ox, cx - 8 - ow - ox]) if(clear(ox + dx, oy + dy)){ lx = ox + dx; ly = oy + dy; break find; }
+  for(const [, y, t] of ends) s.push(txt(hx, y, t, 10.5, C.muted, {anchor: 'end'}));
   s.push('<circle cx="' + f1(ox) + '" cy="' + f1(oy) + '" r="4.5" fill="' + C.accent +
     '" stroke="' + C.card + '" stroke-width="1.5"/>');
-  s.push(txt(ox + 7, oy - 7, 'economic batch: ' + econ.optimum, 10.5, C.ink, {weight: 600}));
-  const cx = sx(Math.min(maxB, econ.currentBatch));
+  s.push(txt(lx, ly, ol, 10.5, C.ink, {weight: 600}));
   s.push('<line x1="' + f1(cx) + '" y1="' + top + '" x2="' + f1(cx) + '" y2="' + (top + chH - 30) +
     '" stroke="' + (meaningfulPenalty ? C.err : C.muted) + '" stroke-width="1" stroke-dasharray="3 3"/>');
-  s.push(txt(cx + 5, top + 12, 'yours: ' + econ.currentBatch, 10.5, meaningfulPenalty ? C.err : C.muted, {weight: 600}));
+  s.push(txt(cx + 5, top + 12, yl, 10.5, meaningfulPenalty ? C.err : C.muted, {weight: 600}));
   s.push(txt(PAD, top + chH - 8, '1 item per batch', 10, C.muted));
   s.push(txt(PAD + chW, top + chH - 8, maxB + ' items', 10, C.muted, {anchor: 'end'}));
   s.push(txt(PAD, top - 6, gbp(maxV) + ' / item', 10, C.muted));
@@ -278,64 +291,73 @@ export function renderBatch(econ, params, ctx){
 export function renderTriage(triage, params, initialBacklog, ctx){
   useFace(ctx);
   const C = ctx.colors;
+  const nw = ctx.width && ctx.width < 640;   // a phone: drawn at its width, never panned
+  const W = nw ? Math.max(320, ctx.width) : 860, PAD = nw ? 16 : 26;
   const s = [];
   let y = PAD + 6;
   const drainMode = triage.mode === 'drain';
   const top0 = triage.levers[0];
   s.push(txt(PAD, y + 14, 'QUEUE TRIAGE', 10, C.muted, {weight: 600, tracking: 1}));
   y += 38;
-  let head, headPlain;
+  const B = b => ({b});
+  let parts;
   if(drainMode){
-    if(top0.drainDays == null){
-      head = 'No single lever clears this backlog. Cut intake <tspan font-weight="700">and</tspan> add capacity.';
-      headPlain = 'No single lever clears this backlog. Cut intake and add capacity.';
-    } else if(triage.base.drainDays == null){
-      head = 'Today the backlog <tspan font-weight="700">never clears</tspan>. ' +
-        esc(top0.label) + ' clears it in <tspan font-weight="700">' + esc(wk(top0.drainDays)) + '</tspan>.';
-      headPlain = 'Today the backlog never clears. ' + top0.label + ' clears it in ' + wk(top0.drainDays) + '.';
-    } else {
-      head = 'Fastest lever: <tspan font-weight="700">' + esc(top0.label) + '</tspan>. The backlog clears in ' +
-        '<tspan font-weight="700">' + esc(wk(top0.drainDays)) + '</tspan> instead of ' +
-        esc(wk(triage.base.drainDays)) + '.';
-      headPlain = 'Fastest lever: ' + top0.label + '. The backlog clears in ' + wk(top0.drainDays) +
-        ' instead of ' + wk(triage.base.drainDays) + '.';
-    }
+    if(top0.drainDays == null) parts = ['No single lever clears this backlog. Cut intake ', B('and'), ' add capacity.'];
+    else if(triage.base.drainDays == null) parts = ['Today the backlog ', B('never clears'), '. ' + top0.label + ' clears it in ', B(wk(top0.drainDays)), '.'];
+    else parts = ['Fastest lever: ', B(top0.label), '. The backlog clears in ', B(wk(top0.drainDays)), ' instead of ' + wk(triage.base.drainDays) + '.'];
   } else {
-    head = 'Best lever for lead time: <tspan font-weight="700">' + esc(top0.label) + '</tspan>' +
-      '. P85 goes from ' + esc(day(triage.base.leadP85)) + ' to <tspan font-weight="700">' +
-      esc(day(top0.leadP85)) + '</tspan>.';
-    headPlain = 'Best lever for lead time: ' + top0.label + '. P85 goes from ' + day(triage.base.leadP85) +
-      ' to ' + day(top0.leadP85) + '.';
+    parts = ['Best lever for lead time: ', B(top0.label), '. P85 goes from ' + day(triage.base.leadP85) + ' to ', B(day(top0.leadP85)), '.'];
   }
-  s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>');
-  y += 22;
+  const headPlain = parts.map(p => p.b ?? p).join('');
+  const m = (t, wt, z) => ctx.measure ? ctx.measure(t, wt + ' ' + z + 'px ' + SANS) : t.length * z * 0.6;
+  /* wrap at spaces; a bold run keeps its tspan across the break */
+  const para = (runs, z, fill, lh) => {
+    const words = []; let cur = [];
+    for(const r of runs) for(const t of (r.b ?? r).split(/(?<= )/)){ cur.push([t, r.b != null]); if(t.endsWith(' ')){ words.push(cur); cur = []; } }
+    if(cur.length) words.push(cur);
+    const lines = [[]]; let lw = 0;
+    for(const w of words){
+      const ww = w.reduce((a, [t, b]) => a + m(t, b ? 700 : 400, z), 0);
+      if(lw && lw + ww > W - PAD * 2){ lines.push([]); lw = 0; }
+      lines[lines.length - 1].push(...w); lw += ww;
+    }
+    for(const l of lines){
+      s.push('<text x="' + PAD + '" y="' + y + '" font-size="' + z + '" fill="' + fill + '">' +
+        l.map(([t, b]) => b ? '<tspan font-weight="700">' + esc(t) + '</tspan>' : esc(t)).join('') + '</text>');
+      y += l === lines[lines.length - 1] ? lh : Math.max(lh, z * 1.3);
+    }
+  };
+  para(parts, 19, C.ink, 22);
   const sub = drainMode
     ? 'Ranked by time to clear the backlog of ' + initialBacklog + ' items. Steady-state P85 lead time breaks ties.'
     : 'The queue is healthy. Ranked by steady-state P85 lead time.';
-  s.push(txt(PAD, y, sub, 12.5, C.muted));
-  y += 22;
+  para([sub], 12.5, C.muted, nw ? 18 : 22);
+  if(nw) y += 12;
 
-  const labW = 250, barX = PAD + labW, barW = W - PAD - barX - 130, rowH = 34;
   const val = l => drainMode ? l.drainDays : l.leadP85;
+  const vtxt = l => val(l) == null ? 'never drains' : drainMode ? wk(val(l)) : day(val(l)) + ' P85';
+  const rowH = nw ? 46 : 34, by = nw ? 20 : 4;
+  const barX = nw ? PAD : PAD + 250;
+  const barW = nw ? W - PAD * 2 - 10 - Math.max(...triage.levers.map(l => m(vtxt(l), 600, 11.5))) : W - PAD - barX - 130;
   const finite = triage.levers.map(val).filter(v => v != null);
   const baseVal = drainMode ? triage.base.drainDays : triage.base.leadP85;
   if(baseVal != null) finite.push(baseVal);
   const maxV = Math.max(...finite, 1) * 1.05;
+  const vals = [];   /* labels follow the today line, haloed, so it reads behind them */
   triage.levers.forEach((l, i) => {
     const ry = y + i * rowH, rec = l.id === triage.recommended;
-    s.push(txt(PAD, ry + 15, l.label, 12.5, rec ? C.ink : C.muted, rec ? {weight: 700} : {}));
+    vals.push(txt(PAD, ry + (nw ? 12 : 15), l.label, 12.5, rec ? C.ink : C.muted, {weight: rec && 700, halo: C.card}));
     const v = val(l);
     if(v == null){
-      s.push('<rect data-bar="' + l.id + '" x="' + barX + '" y="' + (ry + 4) + '" width="' + barW +
+      s.push('<rect data-bar="' + l.id + '" x="' + barX + '" y="' + (ry + by) + '" width="' + barW +
         '" height="16" rx="3" fill="none" stroke="' + C.err + '" stroke-dasharray="4 3"/>');
-      s.push(txt(barX + barW + 8, ry + 16, 'never drains', 11.5, C.err, {weight: 600}));
+      vals.push(txt(barX + barW + 8, ry + by + 12, 'never drains', 11.5, C.err, {weight: 600, halo: C.card}));
     } else {
       const bw = Math.max(3, v / maxV * barW);
-      s.push('<rect data-bar="' + l.id + '" x="' + barX + '" y="' + (ry + 4) + '" width="' + f1(bw) +
+      s.push('<rect data-bar="' + l.id + '" x="' + barX + '" y="' + (ry + by) + '" width="' + f1(bw) +
         '" height="16" rx="3" fill="' + (rec ? C.accent : C.track) + '"' +
         (rec ? '' : ' stroke="' + C.border + '"') + '/>');
-      s.push(txt(barX + bw + 8, ry + 16, drainMode ? wk(v) : day(v) + ' P85', 11.5,
-        rec ? C.ink : C.muted, rec ? {weight: 600} : {}));
+      vals.push(txt(barX + bw + 8, ry + by + 12, vtxt(l), 11.5, rec ? C.ink : C.muted, {weight: rec && 600, halo: C.card}));
     }
   });
   const rowsH = triage.levers.length * rowH;
@@ -343,8 +365,9 @@ export function renderTriage(triage, params, initialBacklog, ctx){
     const bx = barX + baseVal / maxV * barW;
     s.push('<line x1="' + f1(bx) + '" y1="' + (y - 2) + '" x2="' + f1(bx) + '" y2="' + (y + rowsH - 6) +
       '" stroke="' + C.ink + '" stroke-width="1" stroke-dasharray="3 3"/>');
-    s.push(txt(bx + 5, y + rowsH - 8, 'today', 10, C.muted));
+    s.push(txt(bx + 5, y - 6, 'today', 10, C.muted));
   }
+  s.push(...vals);
   y += rowsH + 10;
 
   const H = y;
