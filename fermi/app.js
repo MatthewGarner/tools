@@ -69,12 +69,13 @@ let pageMode = 'est';
 let authorOpen = false;
 let reviewSelection = null;
 
+function cfTitle(){ return 'Discounted cashflow over ' + cf.horizon + ' ' + (cf.grain === 'year' ? 'years' : 'months'); }   // the cashflow model's title: the page's own model line, also the export's
 function updateModelTrace(){
   const estimate = pageMode === 'est';
   const formula = ($('formula').value || '').trim();
   $('modeltrace').textContent = estimate
     ? (formula || 'Formula not yet set')
-    : 'Discounted cashflow over ' + cf.horizon + ' ' + (cf.grain === 'year' ? 'years' : 'months');
+    : cfTitle();
   $('modelmeta').textContent = estimate
     ? (last ? last.varNames.length + ' ranged input' + (last.varNames.length === 1 ? '' : 's') +
         ' · ' + compactReceiptSummary(last.varNames) : 'Each range is a 90% interval.')
@@ -1667,7 +1668,7 @@ for(const ex of CF_EXAMPLES){
 
 function cfExport(embed = true){
   ensureFreshCashflow();
-  return cfResult ? (embed ? embedHouseFont : svg => svg)(renderCashflow(cfResult, cfSpec, {colors: themeColors(), measure, intent: 'native'})) : null;
+  return cfResult ? (embed ? embedHouseFont : svg => svg)(renderCashflow(cfResult, cfSpec, {colors: themeColors(), measure, intent: 'native', title: cfTitle()})) : null;
 }
 wireExports({buttons: {dlsvg: $('cfsvg'), dlpng: $('cfpng'), copypng: $('cfcopypng')},
   getSvg: fontsReadyFor(cfExport),
