@@ -46,8 +46,12 @@ function registerRelease(){
     }
     // Search strings and URL-state fragments do not select a different static
     // release. Never repair a missing entry with unverified current network bytes.
+    // The body is read into memory before answering: a response still streaming out
+    // of cache storage is cut off when this worker's heap is collected, and the page's
+    // modules never arrive (see dev/pwa-precache.test.mjs).
     event.respondWith(caches.open(CACHE).then(cache => cache.match(path))
-      .then(response => response || Response.error()));
+      .then(response => response ? response.arrayBuffer().then(body => new Response(body,
+        {status: response.status, statusText: response.statusText, headers: response.headers})) : Response.error()));
   });
 }
 
