@@ -253,12 +253,12 @@ export function renderStack(state, ctx, opts = {}){
     before += g.capacity;
   }
 
-  /* narrow: a rotated fuel label's lower-left end can reach the "0 GW" caption; the caption drops a row when one would */
-  const lowReach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
-    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
-    return mid - lw * 0.82 < x0 + ctx.measure('0 GW', '11px ' + SANS) + 6 ? lw * 0.57 + 16 : 0;
-  })) : 0;
-  const tickY = y1 + (lowReach > 30 ? 58 : 44);
+  /* narrow: a rotated fuel label can reach the "0 GW" caption; the caption drops a row then */
+  const lowReach = isNarrow && runs.some(run => {
+    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS);
+    return sx(run.x1gw) - sx(run.x0gw) >= 22 && (sx(run.x0gw) + sx(run.x1gw)) / 2 - lw * 0.82 < x0 + ctx.measure('0 GW', '11px ' + SANS) + 6 && lw * 0.57 + 16 > 30;
+  });
+  const tickY = y1 + (lowReach ? 58 : 44);
   const showLegend = !isShort(result) && result.totalRent > 0;
   const legendY = tickY + 26;
   const verdictTopBase = (showLegend ? legendY : tickY) + 34;

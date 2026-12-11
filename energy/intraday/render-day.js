@@ -26,17 +26,14 @@
    constant matches renderStack's (116 wide / 44 narrow) so the two cards' plots
    share edges.
 
-   XML discipline: all text goes through txt() (it escapes internally — never
-   esc() it again); hand-built tags single-quoted, numbers/tokens only; empty-
-   string data-* attributes (never bare). Root <svg> carries double-quoted
-   integer width/height so the PNG export path (svgToCanvas) can read them; the
-   rest of the root attrs — including font-family, matching roadmap/map/tree's
-   convention — stay single-quoted. Text metrics come from ctx.measure (app-
-   common's canvas measure); the char-width fallback keeps the module pure in
-   node. opts.upTo (hour index): the flat segments and raw ghost truncate to
-   hours ≤ upTo and changeover labels ahead of it are suppressed — "the price
-   shape draws itself" during Play; the storage strip stays full (it reads as
-   planned/kept, not as unrevealed future) and forExport never passes upTo. */
+   XML discipline: all text goes through txt() (it escapes; never esc() again);
+   hand-built tags single-quoted; empty-string data-* attributes. The root <svg>
+   carries double-quoted integer width/height for the PNG export path. Text
+   metrics come from ctx.measure; a char-width fallback keeps the module pure.
+   opts.upTo (hour index): the flat segments and raw ghost truncate to hours
+   <= upTo and changeover labels ahead of it are suppressed ("the price shape
+   draws itself" during Play); the storage strip stays full and forExport never
+   passes upTo. */
 import {wrapText, esc} from '../../assets/svg.js';
 import {SANS, FIG, txt, useFace} from './face.js';
 import {clearOfLine} from '../../assets/label-geometry.js';
@@ -287,16 +284,10 @@ export function renderDay(result, p, ctx, opts = {}){
   }
   parts.push(`<g data-flat-shape=''>` + flatSegs.join('') + `</g>`);
 
-  // changeover ticks: short marks at the top of the plot where the incoming
-  // marginal unit takes the price. Labels that would run off the canvas (h23
-  // sits ON the right plot edge) anchor end — so a fixed tick-to-tick distance
-  // can't tell crowding on its own: the last label often flips to end-anchor and
-  // grows LEFTWARD, back over its neighbour. At narrow widths, measure each
-  // label's real left/right extent (anchor-aware) and drop it if that box would
-  // land within ~6px of the last one actually drawn — the tick always stays
-  // (it's the honest signal). At non-narrow widths there's headroom to keep
-  // every label: a colliding label drops to a second row (+12px) instead of
-  // being dropped — two independent "last extent drawn" trackers, one per row.
+  // changeover ticks: short marks at the top of the plot where the incoming marginal unit takes the
+  // price; a tick is never dropped. Narrow: a label sits beside its own tick on the first row (right,
+  // else left) when clear of every other tick and the last label, else on the second row, else dropped.
+  // Wide: a colliding label drops to a second row (two "last extent drawn" trackers, one per row).
   const TICK = 12;
   let lastLabelR = -Infinity;
   const rowR = [-Infinity, -Infinity];
@@ -307,25 +298,21 @@ export function renderDay(result, p, ctx, opts = {}){
     const w = measure(c.to, '10px ' + SANS);
     const overflows = cx + 3 + w > width - (isNarrow ? 4 : 2);
     const labelL = overflows ? cx - 3 - w : cx + 3;
-    let ly = M.t + 10;
-    /* first row, beside its own tick: right of it, else left of it (anchor end), when that side is clear of every other tick and of the last label */
+    const put = (end, yy) => parts.push(txt(end ? cx - 3 : cx + 3, yy, c.to, 10, colors.accent, end ? {anchor: 'end'} : {}));
     const crossed = (l, r) => flat.changeovers.some(o => o !== c && x(o.h) > l - 3 && x(o.h) < r + 3);
-    const side = isNarrow && [cx + 3, cx - 3 - w].find(l => l >= 4 && l + w <= width - 4 && !crossed(l, l + w) && l >= lastLabelR + 6);
-    if(side !== undefined && side !== false){
-      lastLabelR = side + w;
-      parts.push(side < cx ? txt(cx - 3, ly, c.to, 10, colors.accent, {anchor: 'end'}) : txt(cx + 3, ly, c.to, 10, colors.accent));
-      continue;
-    }
+    let ly = M.t + 10;
     if(isNarrow){
+      const l = [cx + 3, cx - 3 - w].find(l => l >= 4 && l + w <= width - 4 && !crossed(l, l + w) && l >= lastLabelR + 6);
+      if(l !== undefined){ lastLabelR = l + w; put(l < cx, ly); continue; }
       if(labelL < lastLabelR + 6) continue;
       lastLabelR = labelL + w;
-      if(flat.changeovers.some(o => o !== c && x(o.h) > labelL - 3 && x(o.h) < labelL + w + 3)) ly += 12;   // a tick runs through it: second row, below the ticks
+      if(crossed(labelL, labelL + w)) ly += 12;
     } else {
       const row = labelL >= rowR[0] + 6 ? 0 : 1;
       rowR[row] = labelL + w;
       ly += row * 12;
     }
-    parts.push(overflows ? txt(cx - 3, ly, c.to, 10, colors.accent, {anchor: 'end'}) : txt(cx + 3, ly, c.to, 10, colors.accent));
+    put(overflows, ly);
   }
 
   // storage strip: charge below the strip midline, discharge above; abandoned
