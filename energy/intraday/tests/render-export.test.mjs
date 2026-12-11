@@ -79,3 +79,13 @@ test('composite export refuses an incomplete snapshot before rendering a mixed a
   assert.throws(() => renderDayStackExport({...good, hour: 24}), /complete day snapshot/);
   assert.throws(() => renderDayStackExport({...good, measure: null}), /complete day snapshot/);
 });
+
+test('the RESULT line sits below the stack card, clear of its bottom border', () => {
+  const svg = renderDayStackExport(snap(DAY_DEFAULTS, 14));
+  const cards = [...svg.matchAll(/<rect x="24" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" fill="#ffffff"/g)].map(m => +m[1] + +m[2]);
+  assert.equal(cards.length, 2, 'two cards: the day and the stack');
+  const y = +/y="([\d.]+)"[^>]*>RESULT</.exec(svg)[1];
+  assert.ok(y - 12 >= cards[1] + 6, `the 12px line (baseline ${y}) must start below the card's bottom edge (${cards[1]})`);
+  const H = +/<svg[^>]* height="(\d+)"/.exec(svg)[1];
+  assert.ok(H - y >= 16, 'and the canvas leaves room under it');
+});

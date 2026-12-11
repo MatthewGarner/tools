@@ -5,15 +5,15 @@
    on-canvas — a deck screenshot must not depend on a legend.
    XML discipline: txt()/esc() for content; hand-built tags use single-quoted
    attributes (numbers and escaped strings only inside them). */
-import {esc, txt, tint, wrapText, editTarget} from '../../assets/svg.js';
-import {niceTicks} from '../../assets/series.js';
+import {esc, tint, wrapText, editTarget} from '../../assets/svg.js';
+import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
+import {niceTicks, PALETTES, scheme} from '../../assets/series.js';
 import {fmtUnit, fmtPrice, fmtRough, verdict, LEAVES_OUT, makeBase, above, N_BASE, DAYS, RUN, baseSeed, bindTenths, bindPercents} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {placeLabels} from './labels.js';
 import {plainNum} from '../../assets/energy-number-form.js';
 import {fitTitle} from '../../assets/energy-title-fit.js';
 
-const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const bindPill = share => { const [w, e] = bindTenths(share); return 'binds in yr 1: warranty ' + w + '/10 · wear ' + e + '/10'; };
 const numStr = v => plainNum(v);
 /* the same grouping the receipt and the warnings use ("10,950"); display only, the edit targets keep the bare number */
@@ -44,8 +44,11 @@ function bins(S, min, max, n = 64){
 }
 
 export function render(model, out, ctx, {edit = false} = {}){
+  useFace(ctx);
   if(!out) return '';
-  const C = ctx.colors;
+  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
+  const pal = PALETTES[model.palette];
+  const C = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
   const accent = model.accent || C.accent;
   const NARROW = 520;
   const isNarrow = !!(ctx.width && ctx.width < NARROW);
@@ -55,7 +58,7 @@ export function render(model, out, ctx, {edit = false} = {}){
      verdict (reused as its hero) — the second/augment bands' own verdicts stay,
      they're distinct content the frame doesn't repeat. */
   const showTitle = !!model.title;
-  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + FONT, W - 96, ctx.measure)) : [];
+  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + SANS, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + SANS, W - 96, ctx.measure)) : [];
   const TOP = showTitle ? (isNarrow ? 34 + titleLines.length * 24 : 92 + (titleLines.length - 1) * 32) : 56, GAP = 18;
   const parts = [];
   const P = [];   // deferred: parts helper functions below push here then join
@@ -73,7 +76,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   /* narrow mode: pills flow-wrap. `flow` (when on) overrides the passed x/y with a
      wrapping cursor so the existing call sites work unchanged in both modes. */
   const flow = {on: false, x: 44, y: 0, rows: 1};
-  const MONO = '600 12px -apple-system,sans-serif';
+  const MONO = '600 12px ' + MONO_FONT;
   const place = w => {   // returns [x,y] for a pill of width w, advancing the cursor
     if(!flow.on) return null;
     if(flow.x + w > W - 24 && flow.x > 44){ flow.x = 44; flow.y += 28; flow.rows++; }
@@ -105,7 +108,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   /* one capsule, two editable numbers: "key lo..hi" with lo/hi as separate targets */
   const rangePill = (x, y, key, loS, hiS, fieldBase, line, suffix = '') => {
     const rawLo = loS, rawHi = hiS; loS = grp(loS); hiS = grp(hiS);   // shown grouped; the edit targets keep the bare numbers
-    const mono = '600 12px -apple-system,sans-serif';
+    const mono = '600 12px ' + MONO_FONT;
     const wKey = ctx.measure(key, mono) + KEY_GAP, wLo = ctx.measure(loS, mono),
       wDots = ctx.measure('..', mono), wHi = ctx.measure(hiS + suffix, mono);
     const single = loS === hiS && suffix !== '!';
@@ -154,7 +157,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     '\' height=\'' + h + '\' rx=\'0\' fill=\'' + (ghost ? 'none' : C.card) + '\' stroke=\'' + C.border +
     '\'' + (ghost ? ' stroke-dasharray=\'6 4\'' : '') + '/>');
   const verdictLines = (y, text, width) =>
-    wrapText(text, '15px ' + FONT, width, ctx.measure).map((l, i) => {
+    wrapText(text, '15px ' + SANS, width, ctx.measure).map((l, i) => {
       parts.push(txt(66, y + i * 22, l, 15, C.ink));
       return l;
     }).length;
@@ -168,7 +171,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   const vT = resolveVerdict(model.verdict, {line: verdict('threshold', out), fig: ''}).line;
   const vS = verdict('second', out);
   const vA = verdict('augment', out);
-  const wrapN = t => t ? wrapText(t, '15px ' + FONT, vw, ctx.measure).length : 0;
+  const wrapN = t => t ? wrapText(t, '15px ' + SANS, vw, ctx.measure).length : 0;
   /* narrow: pre-measure how many rows the pills wrap to, so band heights fit */
   const b = model.battery, cy = model.cycles;
   const b1w = [
@@ -201,7 +204,7 @@ export function render(model, out, ctx, {edit = false} = {}){
   const H = TOP + B1H + GAP + B2H + GAP + b3h + 40;
 
   parts.push('<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'' + W + '\' height=\'' + H +
-    '\' viewBox=\'0 0 ' + W + ' ' + H + '\' font-family=\'' + FONT + '\'>');
+    '\' viewBox=\'0 0 ' + W + ' ' + H + '\' font-family=\'' + SANS + '\'' + FIG + '>');
   parts.push('<rect width=\'' + W + '\' height=\'' + H + '\' fill=\'' + C.bg + '\'/>');
   if(showTitle){
     parts.push('<rect x=\'48\' y=\'' + (isNarrow ? 18 : 34) + '\' width=\'34\' height=\'4\' fill=\'' + accent + '\'/>');
@@ -225,7 +228,7 @@ export function render(model, out, ctx, {edit = false} = {}){
       /* centred in the shading when the whole word fits with room either side; when the cycle price is low the
          shading is narrower than the word, and a centred label would be struck through by the price line,
          so it sits just right of the line instead, above the "days a year clear" note */
-      const dcW = ctx.measure('don’t cycle', '11px ' + FONT);
+      const dcW = ctx.measure('don’t cycle', '11px ' + SANS);
       if(tauX - x0 >= dcW + 12) parts.push(txt((x0 + tauX) / 2, ry + 14, 'don’t cycle', 11, C.err, {anchor: 'middle'}));
       else parts.push(txt(tauX + 14, ry + 12, 'don’t cycle', 11, C.err));
     }
@@ -326,7 +329,7 @@ export function render(model, out, ctx, {edit = false} = {}){
     caption(y + 26, 'ASSET LIFE');
     const fy = y + (isNarrow ? 78 : 58), fh = 190;   // headroom above the plot: the window label sits directly above its window
     /* the two end-of-line labels get their own gutter right of the plot, so each sits beside the line it names */
-    const MS = t => ctx.measure(t, '10.5px ' + FONT);
+    const MS = t => ctx.measure(t, '10.5px ' + SANS);
     const sohT = 'SoH ' + Math.round(out.soh[out.H - 1].p50 * 100) + '%';
     const burnT = Math.round(out.burndown[out.H - 1]) + ' cycles left';
     const xe = x1 - Math.ceil(Math.max(MS(sohT), MS(burnT))) - 14;
@@ -343,15 +346,15 @@ export function render(model, out, ctx, {edit = false} = {}){
       fanP50 = out.fan.map((f, i) => [yrX(i), rY(f.p50)]);
     const sohPts = out.soh.map((s, i) => [yrX(i), sy + sh - s.p50 * sh]), budPts = out.burndown.map((bd, i) => [yrX(i), sy + sh - (bd / b0) * sh]);
     /* every second year from 11 years up, and wider steps when the labels would otherwise touch (a 30-year life on a phone) */
-    const yw = ctx.measure('y' + out.H, '10.5px ' + FONT) + 8;
+    const yw = ctx.measure('y' + out.H, '10.5px ' + SANS) + 8;
     let yStep = out.H > 10 ? 2 : 1; while(yStep < out.H && (xe - xa) / out.H * yStep < yw) yStep++;
     const years = []; for(let i = 0; i < out.H; i += yStep) years.push(i);
-    const yearBoxes = years.map(i => { const t = 'y' + (i + 1), w = ctx.measure(t, '10.5px ' + FONT); return {x0: yrX(i) - w / 2, x1: yrX(i) + w / 2, y0: fy + fh + 16 - 8.4, y1: fy + fh + 16 + 2.1}; });
-    const capW = ctx.measure('ASSET LIFE', '11.5px ' + FONT) * 1.25;
+    const yearBoxes = years.map(i => { const t = 'y' + (i + 1), w = ctx.measure(t, '10.5px ' + SANS); return {x0: yrX(i) - w / 2, x1: yrX(i) + w / 2, y0: fy + fh + 16 - 8.4, y1: fy + fh + 16 + 2.1}; });
+    const capW = ctx.measure('ASSET LIFE', '11.5px ' + SANS) * 1.25;
     const capBox = {x0: 44, x1: 44 + capW, y0: y + 26 - 9.2, y1: y + 26 + 2.3};
     const fanT = isNarrow ? 'fan P10–P90' : 'revenue fan P10–P90';
     const wMid = out.augment.window ? (yrX(out.augment.window[0] - 1) + yrX(out.augment.window[1] - 1)) / 2 : 0;
-    const M = (t, size) => ctx.measure(t, size + 'px ' + FONT);
+    const M = (t, size) => ctx.measure(t, size + 'px ' + SANS);
     /* upper plot: the window label, the first-year figure and the fan key; lower strip: the two end labels */
     const top = placeLabels({frame: {x0: 44, x1: W - 44, y0: y + 34, y1: fy + fh + 2}, measure: M,
       segs: [...poly(fanP90), ...poly(fanP10), ...poly(fanP50)], boxes: [capBox, ...yearBoxes],

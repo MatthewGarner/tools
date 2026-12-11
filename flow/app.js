@@ -13,6 +13,9 @@ import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../assets/schedule.js';
 import {wireCopyTap} from '../assets/verdict.js';
 import {queueMotionAllowed, queueTime, flowHashState} from './motion-runtime.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {SANS, MONO_FONT, useHouseLive} from './face.js';
 
 const $ = id => document.getElementById(id);
 const NO_LIMIT = 40;                       // the slider's top position (21) means "no limit"
@@ -52,8 +55,8 @@ const PRESETS = {
 };
 
 let variability = 'high';
-let lastSvg = '', lastResult = null, lastSweep = null, lastKnee = 1, lastParams = null;
-let sweepKey = '', debTimer = null, rafId = 0, hashTimer = null;
+let lastResult = null, lastSweep = null, lastKnee = 1, lastParams = null;
+let booted = false, sweepKey = '', debTimer = null, rafId = 0, hashTimer = null;
 let lastBatchSvg = '', lastEcon = null, lastTriageSvg = '', lastTriage = null, triageKey = '';
 let lastExpediteSvg = '', lastExpedite = null, lastDiceSvg = '', lastDice = null, diceSeed = 0xD1CE;
 
@@ -108,6 +111,7 @@ function syncOutputs(){
 }
 
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
   const p = params();
   syncOutputs();
   const result = simulate(p, {trace: !reducedMotion.matches});
@@ -117,10 +121,8 @@ function doRefresh(){
   lastResult = result;
   lastParams = p;
   const ctx = {colors: themeColors(), measure};
-  const svg = renderReadout(result, lastSweep, lastKnee, p, ctx);
-  /* the LIVE paint carries the tap-to-copy mark; lastSvg (exports) stays clean */
+  /* the LIVE paint carries the tap-to-copy mark; exports are drawn afresh without it */
   readoutPaint(renderReadout(result, lastSweep, lastKnee, p, {...ctx, copyTap: true, width: Math.min(860, $('verdictwrap').clientWidth || 860)}), REVEAL);
-  lastSvg = svg;
   $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
   lastEcon = batchEconomics(econParams());
   const batchSvg = renderBatch(lastEcon, econParams(), ctx);
@@ -294,7 +296,7 @@ function drawFrame(state, tau){
   g.clearRect(0, 0, w, h);
   const laneX = {backlog: 14,
     wip0: Math.max(100, w * 0.22), wip1: Math.min(w * 0.78, w - 82), done: w - 52};
-  g.font = '600 10px -apple-system, sans-serif';
+  g.font = '600 10px ' + SANS;
   g.fillStyle = C.muted;
   g.fillText('BACKLOG' + (state && state.backlogNow > 24 ? ' · ' + state.backlogNow : ''), laneX.backlog, 12);
   g.fillText('IN PROGRESS →', laneX.wip0, 12);
@@ -334,7 +336,7 @@ function drawFrame(state, tau){
   });
   /* done: counter */
   g.fillStyle = C.ink;
-  g.font = '700 22px ui-monospace, Menlo, monospace';
+  g.font = '700 22px ' + MONO_FONT;
   g.fillText(String(done), laneX.done, h / 2 + 6);
   $('cbacklog').textContent = backlog;
   $('cwip').textContent = active.length;
@@ -343,16 +345,28 @@ function drawFrame(state, tau){
 
 /* ---------- exports (shared wiring; one call per card) ---------- */
 const slug = () => 'flow-' + (lastParams ? lastParams.demandPerWeek + 'w' + lastParams.wipLimit : 'x');
+/* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing to export. */
+const out = draw => () => {
+  ensureFresh();
+  return lastResult && houseFontReady() ? embedHouseFont(draw({colors: themeColors(), measure, intent: 'native'})) : null;
+};
 wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
-  getSvg: () => { ensureFresh(); return lastSvg || null; }, slug});
+  getSvg: out(c => renderReadout(lastResult, lastSweep, lastKnee, lastParams, c)), slug});
 wireExports({buttons: {dlsvg: $('dlbatchsvg'), dlpng: $('dlbatchpng'), copypng: $('copybatchpng')},
-  getSvg: () => { ensureFresh(); return lastBatchSvg || null; }, slug: () => 'flow-batch-' + (lastEcon ? lastEcon.optimum : 'x')});
+  getSvg: out(c => renderBatch(lastEcon, econParams(), c)), slug: () => 'flow-batch-' + (lastEcon ? lastEcon.optimum : 'x')});
 wireExports({buttons: {dlsvg: $('dltriagesvg'), dlpng: $('dltriagepng'), copypng: $('copytriagepng')},
-  getSvg: () => { ensureFresh(); return lastTriageSvg || null; }, slug: () => 'flow-triage-' + $('backlog').value});
+  getSvg: out(c => renderTriage(lastTriage, lastParams, +$('backlog').value, c)), slug: () => 'flow-triage-' + $('backlog').value});
 wireExports({buttons: {dlsvg: $('dlexpeditesvg'), dlpng: $('dlexpeditepng'), copypng: $('copyexpeditepng')},
-  getSvg: () => { ensureFresh(); return lastExpediteSvg || null; }, slug: () => 'flow-expedite-' + $('expedite').value});
+  getSvg: out(c => renderExpedite(lastExpedite, c)), slug: () => 'flow-expedite-' + $('expedite').value});
 wireExports({buttons: {dlsvg: $('dldicesvg'), dlpng: $('dldicepng'), copypng: $('copydicepng')},
-  getSvg: () => { ensureFresh(); return lastDiceSvg || null; }, slug: () => 'flow-dice-' + $('diceDays').value});
+  getSvg: out(c => renderDice(lastDice, c)), slug: () => 'flow-dice-' + $('diceDays').value});
+loadHouseFont().then(() => {
+  useHouseLive();
+  if(booted){ lastBatchSvg = lastTriageSvg = lastExpediteSvg = lastDiceSvg = ''; doRefresh(); }
+}, () => {
+  const line = $('exportstatus');
+  line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+});
 $('rolldice').addEventListener('click', () => { diceSeed = (diceSeed + 0x9E3779B9) >>> 0; lastDiceSvg = ''; refresh(); });
 $('copydoc').addEventListener('click', async () => {
   ensureFresh();
@@ -387,8 +401,10 @@ function flash(id, msg){
     if(isFinite(+h.dd)) $('diceDays').value = +h.dd;
     if(isFinite(+h.ds)) diceSeed = +h.ds;
   }
-  onThemeChange(() => { lastSvg = ''; lastBatchSvg = ''; lastTriageSvg = ''; lastExpediteSvg = ''; lastDiceSvg = ''; refresh(); });
+  onThemeChange(() => { lastBatchSvg = ''; lastTriageSvg = ''; lastExpediteSvg = ''; lastDiceSvg = ''; refresh(); });
   reducedMotion.addEventListener('change', refresh);
+  await houseFontOrTimeout(300);
+  booted = true;
   // a resize fires many events per drag of the browser edge; coalesce to one redraw/frame
   addEventListener('resize', rafBatched(() => { if(lastResult){ refresh(); drawFrame(animState, animState ? animState.t1 : 0); } }));
   refresh();

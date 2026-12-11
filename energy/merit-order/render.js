@@ -12,12 +12,12 @@
    (translucent accent) on any dispatched block bidding below the clearing price —
    for storage that overlay IS the arbitrage spread. Marginal block + clearing
    line = accent; clearingPrice < 0 = err tint below £0 + worded label. */
-import {esc, txt, tint, wrapText} from '../../assets/svg.js';
+import {esc, tint, wrapText} from '../../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {clearOfLine} from '../../assets/label-geometry.js';
 import {dispatch} from './engine.js';
 import {storageBid} from './stack.js';
 
-const FONT = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";   // Swiss Phase 4
 const r2 = n => Math.round(n * 100) / 100;
 export const fmtGW = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '');
 const fmtPrice = v => Math.round(v).toString();
@@ -164,6 +164,7 @@ export function buildVerdict(result, state){
 }
 
 export function renderStack(state, ctx, opts = {}){
+  useFace(ctx);
   const C = ctx.colors;
   const P8 = ctx.palette;
   const result = dispatch(state.generators, state.demand);
@@ -229,13 +230,13 @@ export function renderStack(state, ctx, opts = {}){
           // narrow drops the per-run axis labels, so name the marginal plant here (it follows the
           // demand drag); x-clamp to the plot so a left-edge marginal (e.g. negative-price wind)
           // can't clip off-canvas
-          const halfW = ctx.measure(g.name, '700 11px ' + FONT) / 2;
+          const halfW = ctx.measure(g.name, '700 11px ' + SANS) / 2;
           const lx = clearOfLine(Math.max(x0 + halfW, Math.min(x1 - halfW, midX)), halfW * 2, sx(state.demand), x0, x1);   // and off the dotted demand line
           rows.push(txt(lx, labelY, g.name, 11, C.accent, {weight: 700, anchor: 'middle'}));
         } else {
           // when demand is unmet no price clears, so the last plant is the last offer, not the price-setter
           const badge = isShort(result) ? 'LAST OFFER' : 'MARGINAL · sets the price';
-          const bx = clearOfLine(midX, ctx.measure(badge, '700 11px ' + FONT), sx(state.demand), x0, x1);   // off the dotted demand line
+          const bx = clearOfLine(midX, ctx.measure(badge, '700 11px ' + SANS), sx(state.demand), x0, x1);   // off the dotted demand line
           rows.push(txt(bx, labelY, badge, 11, C.accent, {weight: 700, anchor: 'middle', halo: C.card}));
         }
       }
@@ -258,11 +259,11 @@ export function renderStack(state, ctx, opts = {}){
   const verdictTopBase = (showLegend ? legendY : tickY) + 34;
   const showVerdict = !!opts.forExport;
   const verdictText = buildVerdict(result, state);
-  const vLines = wrapText(verdictText, '15px ' + FONT, x1 - x0, ctx.measure);
+  const vLines = wrapText(verdictText, '15px ' + SANS, x1 - x0, ctx.measure);
   const vBlockH = 28 + vLines.length * 22 + 16;
   const H = Math.round((showVerdict ? verdictTopBase + vBlockH : verdictTopBase) + 24);
 
-  P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">`);
+  P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}"${FIG}>`);
   P.push(`<defs>` +
     `<pattern id='mo-hatch' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>` +
     `<line x1='0' y1='0' x2='0' y2='6' stroke='${C.card}' stroke-width='1.6' opacity='0.55'/></pattern>` +
@@ -305,7 +306,7 @@ export function renderStack(state, ctx, opts = {}){
     for(const run of runs){
       const label = run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name;
       const midX = (sx(run.x0gw) + sx(run.x1gw)) / 2;
-      const halfLabelW = ctx.measure(label, '600 12px ' + FONT) / 2;
+      const halfLabelW = ctx.measure(label, '600 12px ' + SANS) / 2;
       const cand = {run, runW: sx(run.x1gw) - sx(run.x0gw), left: midX - halfLabelW, right: midX + halfLabelW};
       const prev = kept[kept.length - 1];
       if(prev && cand.left < prev.right){
@@ -341,7 +342,7 @@ export function renderStack(state, ctx, opts = {}){
      those bars leave room; otherwise it ends at the right edge, past them (shortened if it still would not fit) */
   let clearX = isNarrow ? x0 : x1, clearAnchor = isNarrow ? 'start' : 'end', clearText = clearLabel;
   if(isNarrow && cp < 0 && !isShort(result)){
-    const w = t => ctx.measure(t, '700 12.5px ' + FONT);
+    const w = t => ctx.measure(t, '700 12.5px ' + SANS);
     clearX = x1; clearAnchor = 'end';
     if(x1 - w(clearText) < negEndX + 6) clearText = `${fmtMoney(cp)}/MWh`;
   }

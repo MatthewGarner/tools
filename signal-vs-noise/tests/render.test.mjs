@@ -44,9 +44,9 @@ test('renderGrid: wide width fills to ~1088 (cards grow, not zoom)', () => {
   assert.ok(w >= 1080 && w <= 1096, 'expected ~1088, got ' + w);
 });
 
-test('renderGrid: cols=1 (phone) ignores width — stays 274 for the tap-target scale-up', () => {
+test('renderGrid: cols=1 (phone) draws at its displayed width, capped at 560 plus the margins, so controls are not scaled', () => {
   const s = makeScenario(AUTHORED_SEED);
-  assert.equal(rootW(renderGrid(s, C, {turn: 4, calls: [], cols: 1, width: 1088})), 274);
+  assert.equal(rootW(renderGrid(s, C, {turn: 4, calls: [], cols: 1, width: 1088})), 604);
 });
 
 test('collapse is the verdict artefact: verdict line, the real-signal name, the oracle caption; valid; no NaN', () => {
@@ -130,4 +130,17 @@ test('6b: the verdict block is content-driven — narrow re-wraps to more lines 
   const bandY = w => Number(/<rect x="[\d.]+" y="([\d.]+)"[^>]*fill-opacity="0.12"/.exec(
     renderCollapse(s, C, calls, {width: w}))[1]);
   assert.ok(bandY(356) > 100, 'the chart band starts below the wrapped verdict, got ' + bandY(356));
+});
+
+test('renderGrid: the one-column phone grid is drawn unscaled, so its text is set at the size the scaled grid used to show', () => {
+  const g = renderGrid(s, C, {turn: 4, calls: [], cols: 1, width: 366});
+  const sizeOf = t => Number(new RegExp('font-size="([\\d.]+)"[^>]*>' + t + '<').exec(g)[1]);
+  assert.equal(sizeOf(s.names[0]), 16, 'name');
+  assert.equal(sizeOf(String(s.shown[0][4])), 19, 'this quarter\'s number');
+  assert.equal(sizeOf('Q5/8'), 12, 'quarter label');
+  assert.equal(sizeOf('INVESTIGATIONS: 0'), 12, 'count label');
+  assert.equal(sizeOf('Investigate'), 14, 'button label');
+  // the three-column grid keeps its compact sizes
+  const d = renderGrid(s, C, {turn: 4, calls: [], cols: 3, width: 1088});
+  assert.equal(Number(new RegExp('font-size="([\\d.]+)"[^>]*>' + s.names[0] + '<').exec(d)[1]), 13);
 });

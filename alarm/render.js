@@ -4,7 +4,8 @@
    share: at the base rates this tool is about (1–2%) a share-scaled real curve is
    invisible, so the dots below carry the base rate and the curves show the
    overlap/threshold trade-off (the standard signal-detection picture). */
-import {esc, txt} from '../assets/svg.js';
+import {esc} from '../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 
 /* score axis + plot margins, shared so app.js can invert a drag's clientX → t */
 export const AXIS = {X0: -3, X1: 6, ML: 16, MR: 16};
@@ -19,7 +20,8 @@ export function tFromSvgX(svgX, w){
   return clamp(X0 + (svgX - AXIS.ML) / (w - AXIS.ML - AXIS.MR) * (X1 - X0), X0, X1);
 }
 
-export function renderDistributions({baseRate, dprime, t}, c, {w, h}){
+export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
+  useFace(intent);
   const ml = AXIS.ML, mr = AXIS.MR, mt = 26, mb = 30;
   const px = w - ml - mr, py = h - mt - mb, base = mt + py;
   const xp = x => ml + (x - X0) / (X1 - X0) * px;
@@ -42,7 +44,7 @@ export function renderDistributions({baseRate, dprime, t}, c, {w, h}){
 
   const parts = [];
   parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
-    '" viewBox="0 0 ' + w + ' ' + h + '" class="dists" font-family="system-ui,-apple-system,sans-serif">');
+    '" viewBox="0 0 ' + w + ' ' + h + '" class="dists" font-family="' + SANS + '"' + FIG + '>');
 
   // alarm region wash (score > t)
   parts.push('<rect x="' + r1(tx) + '" y="' + mt + '" width="' + r1(ml + px - tx) + '" height="' + py +
@@ -107,7 +109,8 @@ export function renderBox(counts, c){
 
 /* A recipient needs the base-rate argument, not just the detector curves.
    Export from the same seeded classification as the live natural frequencies. */
-export function renderArtefact(params, counts, reading, rates, c, href = ''){
+export function renderArtefact(params, counts, reading, rates, c, href = '', intent){
+  useFace(intent);
   const W = 900, P = 32, s = [];
   let y = 36;
   const line = (text, size = 14, color = c.ink, weight = 400) => {
@@ -121,7 +124,7 @@ export function renderArtefact(params, counts, reading, rates, c, href = ''){
   line('Base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '% · detector d′ ' + r1(params.dprime) + ' · threshold ' + r1(params.t), 14, c.muted);
   line(reading.fine, 13, c.muted);
   y += 18;
-  const plot = renderDistributions(params, c, {w: W - P * 2, h: 220})
+  const plot = renderDistributions(params, c, {w: W - P * 2, h: 220, intent})
     .replace('class="dists"', 'x="' + P + '" y="' + y + '"')
     .replace('The dots below show the base rate.', 'The population below shows the base rate.');
   s.push(plot); y += 246;
@@ -139,5 +142,5 @@ export function renderArtefact(params, counts, reading, rates, c, href = ''){
   line('The model assumes normal scores with equal spread. The threshold sets the balance between misses and false alarms.', 12, c.muted);
   if(href){ y += 8; line('Open this model: ' + href, 9, c.muted); }
   const H = Math.ceil(y + 24);
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="system-ui,-apple-system,sans-serif" role="img" aria-label="' + esc(reading.alarm) + '"><rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(reading.alarm) + '"><rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
 }

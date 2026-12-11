@@ -14,6 +14,9 @@ import {measure, themeColors, onThemeChange} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {traceMotionMode} from './interaction.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive, GENERIC} from './face.js';
 
 if (typeof document !== 'undefined') boot();
 
@@ -22,8 +25,8 @@ async function boot(){
   const IDS = ['inertia', 'trip', 'dr', 'dm', 'dc', 'gfm'];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const urlDirty = stateChangedFromBoot();
-  let lastSvg = '', rafId = 0, inputRaf = 0, hashTimer = null, resizeRaf = 0;
-  let lastResult = null, lastParams = null, lastScene = null;
+  let booted = false, rafId = 0, inputRaf = 0, hashTimer = null, resizeRaf = 0;
+  let lastResult = null, lastParams = null, lastScene = null, lastCopy = '';
 
   // hot-path DOM queries: both node lists are static (fixed markup, no
   // dynamically added/removed sliders or preset chips) — cache once at
@@ -56,6 +59,7 @@ async function boot(){
   }
 
   function refresh(animate = true){
+    if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
     const v = controls();
     syncOutputs(v);
     const p = paramsFromControls(v);
@@ -74,7 +78,7 @@ async function boot(){
     paintMetrics($('metrics'), '', []);
     const hasBattery = p.drMw > 0 || p.dmMw > 0 || p.dcMw > 0 || p.eGfm > 0;
     $('deltas').textContent = hasBattery ? deltaText(p, leverDeltas(p)) : '';
-    lastSvg = renderTraceScene(lastScene, {colors: themeColors(), measure}, {ariaLabel: verdictCopy, footer: verdictCopy});
+    lastCopy = verdictCopy;
     const still = traceMotionMode({reduced: reducedMotion.matches, hidden: document.hidden, animate}) === 'still';
     drawCanvas(lastScene, still ? Infinity : 0, still);   // Infinity = draw fully at once
     clearTimeout(hashTimer);
@@ -145,11 +149,16 @@ async function boot(){
   for(const c of presetChips) c.setAttribute('aria-pressed', String(c.classList.contains('on')));
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
-    getSvg: () => { ensureFresh(); return withReceipt(lastSvg, {lines: assumptionLines(lastParams), limitation: 'The response is illustrative and has one area. The model has no network constraints and makes no forecast.', link: shareLink(), colors: themeColors(), measure}); },
+    /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
+    getSvg: () => { ensureFresh(); return lastScene && houseFontReady() ? embedHouseFont(withReceipt(renderTraceScene(lastScene, {colors: themeColors(), measure, intent: 'native'}, {ariaLabel: lastCopy, footer: lastCopy}), {font: '13px ' + GENERIC, lines: assumptionLines(lastParams), limitation: 'The response is illustrative and has one area. The model has no network constraints and makes no forecast.', link: shareLink(), colors: themeColors(), measure})) : null; },
     getMarkdown: () => { ensureFresh(); return toMarkdown(lastResult, lastParams, shareLink()); },
     slug: () => 'frequency-inertia',
   });
   onThemeChange(() => refresh(false));
+  loadHouseFont().then(() => { useHouseLive(); refresh(false); }, () => {
+    const line = $('exportstatus');
+    line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+  });
   // resize fires many times per frame during a drag-resize — coalesce to one
   // settled repaint per frame (cancel any pending, schedule one), same idiom
   // as the slider's inputRaf single-flight above. reducedMotion's own 'change'
@@ -183,5 +192,7 @@ async function boot(){
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
 wireCopyVerdict($('verdict'));
 
+  await houseFontOrTimeout(300);
+  booted = true;
   refresh();
 }

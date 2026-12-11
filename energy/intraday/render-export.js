@@ -1,12 +1,13 @@
 /* Pure composite export for Intraday. The screen has two useful views — the
    day's shape and the selected hour's book — so the portable artefact keeps
    both on one artboard instead of silently choosing one. */
-import {txt, esc, wrapText} from '../../assets/svg.js';
+import {esc, wrapText} from '../../assets/svg.js';
+import {SANS as DAY_SANS, FIG, txt, useFace} from './face.js';
 import {hourStack, dayLabel} from './day.js';
 import {renderDay, buildDayVerdictParts} from './render-day.js';
 import {renderStack} from '../merit-order/diagram.js';
 
-const FONT = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";
+const SANS = {toString: () => String(DAY_SANS).replace(/"/g, "'")};
 const WIDTH = 1200;
 
 function rootDimensions(svg){
@@ -44,24 +45,25 @@ export function exportLayout(price, stack, width = WIDTH, footer = 52){
  */
 export function renderDayStackExport(snapshot){
   const {result, params, hour, catalogue, date, colors, palette, measure} = snapshot;
+  useFace(snapshot);
   if(!result || !params || typeof measure !== 'function' || !Number.isInteger(hour) || hour < 0 || hour > 23)
     throw new Error('intraday export requires a complete day snapshot');
   const C = colors;
-  const childCtx = {width: WIDTH - 80, height: 420, colors: C, palette, measure};   // no date: the day shown is not today
+  const childCtx = {width: WIDTH - 80, height: 420, colors: C, palette, measure, intent: snapshot.intent};   // no date: the day shown is not today
   const priceSvg = renderDay(result, params, childCtx, {forExport: true, cursor: hour});
   const demand = result.flat.hours[hour].demand;
   const stackSvg = renderStack({generators: hourStack(params, hour, catalogue), demand},
     {...childCtx}, {forExport: true, labelCollide: 'drop', legendStorageNote: false});
   const price = rootDimensions(priceSvg), stack = rootDimensions(stackSvg);
   const verdict = buildDayVerdictParts(result, params).line;
-  const verdictLines = wrapText(verdict, '12px ' + FONT, WIDTH - 200, measure);
-  const footer = Math.max(52, 36 + (verdictLines.length - 1) * 18);
+  const verdictLines = wrapText(verdict, '12px ' + SANS, WIDTH - 200, measure);
+  const footer = 60 + (verdictLines.length - 1) * 18;   // the card's border is 16 below the stack; the line starts clear of it
   const L = exportLayout(price, stack, WIDTH, footer);
   const scenario = `${dayLabel(params)} · ${params.fleetGW > 0 ? `${params.fleetGW} GW fleet` : 'no storage fleet'} · illustrative`;
   const hourLabel = String(hour).padStart(2, '0') + ':00';
   const metrics = `24 hours · spread £${Math.round(result.raw.spread)} · selected hour ${hourLabel} · net demand ${Math.round(demand * 10) / 10} GW`;
   const aria = `Intraday day and merit-order stack at ${hourLabel}. ${scenario}. ${verdict}`;
-  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${L.width}" height="${Math.round(L.height)}" viewBox="0 0 ${L.width} ${Math.round(L.height)}" font-family="${FONT}" data-tool="intraday-day-stack" role="img" aria-label="${esc(aria)}">`];
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${L.width}" height="${Math.round(L.height)}" viewBox="0 0 ${L.width} ${Math.round(L.height)}" font-family="${SANS}"${FIG} data-tool="intraday-day-stack" role="img" aria-label="${esc(aria)}">`];
   parts.push(`<rect width="${L.width}" height="${Math.round(L.height)}" fill="${C.bg || C.card}"/>`);
   parts.push(txt(40, 34, 'E5 · INTRADAY', 11.5, C.accent, {weight: 700, tracking: '.08em'}));
   parts.push(txt(40, 72, 'A day through the stack', 28, C.ink, {weight: 700}));   // the page's own title
@@ -73,7 +75,7 @@ export function renderDayStackExport(snapshot){
   parts.push(`<rect x="${L.stack.x - 16}" y="${L.stack.y - 16}" width="${L.stack.width + 32}" height="${L.stack.height + 32}" fill="${C.card}" stroke="${C.border || C.grid || C.card}"/>`);
   parts.push(`<svg x="${L.price.x}" y="${L.price.y}" width="${L.price.width}" height="${L.price.height}" viewBox="0 0 ${price.width} ${price.height}" preserveAspectRatio="xMinYMin meet">${childBody(priceSvg)}</svg>`);
   parts.push(`<svg x="${L.stack.x}" y="${L.stack.y}" width="${L.stack.width}" height="${L.stack.height}" viewBox="0 0 ${stack.width} ${stack.height}" preserveAspectRatio="xMinYMin meet">${childBody(stackSvg)}</svg>`);
-  const footerY = L.stack.y + L.stack.height + 21;
+  const footerY = L.stack.y + L.stack.height + 40;
   parts.push(txt(40, footerY, 'RESULT', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
   verdictLines.forEach((line, i) => parts.push(txt(160, footerY + i * 18, line, 12, C.ink)));
   parts.push('</svg>');

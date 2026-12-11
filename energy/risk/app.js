@@ -22,6 +22,9 @@ import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../../ass
 import {paintMetrics, paintVerdict} from '../../assets/verdict.js';
 import {STARTER} from './starter.js';
 import {pageTitle} from '../../assets/energy-title-fit.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive, GENERIC} from './face.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
@@ -51,21 +54,22 @@ toll: 47 "Fixed-price PPA"`},
 ];
 
 let model = null, sim = null, lastSvg = '', focusIdx = null;
-let rafId = 0, debTimer = null, hashTimer = null;
+let rafId = 0, debTimer = null, hashTimer = null, booted = false;
 
 const stageEl = $('preview');
 function renderWidth(){ return narrowWidth(stageEl); }
-function ctx(slide, forExport = false){
+function ctx(slide, forExport = false, intent){
   return {colors: themeColors(), measure, slide, dark: isDark(), width: forExport ? undefined : renderWidth(),
-    readerFloor: forExport ? null : .75};
+    readerFloor: forExport ? null : .75, intent};
 }
-function activeRender(slide, edit = false, forExport = false){
-  return render(model, sim, ctx(slide, forExport), {edit, focus: focusIdx});
+function activeRender(slide, edit = false, forExport = false, intent){
+  return render(model, sim, ctx(slide, forExport, intent), {edit, focus: focusIdx});
 }
 function renderWarnings(){
   renderWarningList($('warns'), model ? model.warnings : []);
 }
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
   const text = editor.getText();
   model = parse(text);
   sim = simulate(model);
@@ -90,7 +94,7 @@ function doRefresh(){
     paintMetrics($('metrics'), pageTitle(model.title), []);
   }
   renderWarnings();
-  setActionsEnabled(!!sim);
+  setActionsEnabled(!!sim && houseFontReady());
   rememberSource('risk-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
@@ -109,7 +113,7 @@ function writeHash(){
   const state = {t: editor.getText()};
   Object.assign(state, ws.railHash());
   if(focusIdx !== null) state.f = focusIdx;
-  if(shouldPersist()) writeHashState(state);
+  if(booted && shouldPersist()) writeHashState(state);
 }
 const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
@@ -281,7 +285,8 @@ new MutationObserver(updateAssumptions).observe($('preview'), {childList:true});
 const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   doRefresh();
-  return sim ? withReceipt(activeRender(slide, false, true), {lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
+  /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
+  return sim && houseFontReady() ? embedHouseFont(withReceipt(activeRender(slide, false, true, 'native'), {font: '13px ' + GENERIC, lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure})) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'risk');
@@ -311,6 +316,10 @@ function sayExport(text){ const line = $('exportstatus'); if(line){ line.textCon
 /* ---------- theme ---------- */
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
 onThemeChange(rerender);
+loadHouseFont().then(() => { useHouseLive(); if(booted) rerender(); }, () => {
+  const line = $('exportstatus');
+  line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+});
 
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(stageEl, rerender);
@@ -332,6 +341,8 @@ watchNarrowBucket(stageEl, rerender);
     try{ text = localStorage.getItem('risk-src') || ''; }catch(e){}
   }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  await houseFontOrTimeout(300);
+  booted = true;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();

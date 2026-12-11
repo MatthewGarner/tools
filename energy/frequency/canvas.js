@@ -1,7 +1,7 @@
 /* Canvas painter for the frequency scene. No DOM or simulation work lives
    here; a recording 2D context can exercise every drawing decision in tests. */
 import {placeTraceLabels} from './labels.js';
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+import {SANS} from './face.js';
 const DEFAULT_COLORS = {accent:'#C05621', err:'#b00', ink:'#111', muted:'#666'};
 
 export function canvasTraceFrame(width, height){
@@ -34,7 +34,7 @@ export function paintTraceScene(scene, context, width, height, cursor = Infinity
   g.fillRect(x0, sy(scene.frequency.threshold.frequency), x1 - x0, y1 - sy(scene.frequency.threshold.frequency));
   g.globalAlpha = 1;
 
-  g.font = '11px ' + FONT; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineWidth = 1;
+  g.font = '11px ' + SANS; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineWidth = 1;
   for(const tick of scene.frequency.gridTicks){
     g.strokeStyle = C.muted; g.globalAlpha = tick.frequency === scene.frequency.nominalBand.frequency ? 1 : 0.3;
     g.beginPath(); g.moveTo(x0, sy(tick.frequency)); g.lineTo(x1, sy(tick.frequency)); g.stroke();
@@ -72,7 +72,7 @@ export function paintTraceScene(scene, context, width, height, cursor = Infinity
   g.stroke();
 
   /* nadir and RoCoF labels: the nearest spot clear of every line, the trace, the marker and each other (labels.js) */
-  g.font = '11px ' + FONT;
+  g.font = '11px ' + SANS;
   const measure = s => g.measureText ? g.measureText(s).width : s.length * 6.5;
   const spot = placeTraceLabels(scene, {x0, x1, y0: canvasTraceFrame(width, height).y0, y1}, {x: sx, y: sy}, measure, 11);
   if(scene.ghost){ g.fillStyle = C.muted; g.textAlign = 'left'; g.fillText(scene.ghost.label, spot.ghost.x, spot.ghost.y); }

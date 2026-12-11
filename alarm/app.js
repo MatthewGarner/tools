@@ -14,6 +14,9 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {trapPopoverFocus} from '../assets/popover-focus.js';
 import {adjustThreshold, dragEndsForPointer} from './interaction.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 
 const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,7 +36,7 @@ const PRESETS = {
 
 let claimed = null;                                    // {sens, spec} while a claim is pinned
 let lastDistSvg = '', lastBoxHtml = '', lastLayout = null, lastParams = null, lastCounts = null;
-let hashTimer = null;
+let hashTimer = null, booted = false;
 
 function readParams(){
   return {baseRate: Math.pow(10, +$('baseRate').value), dprime: +$('dprime').value, t: +$('threshold').value};
@@ -52,6 +55,7 @@ function syncOutputs(p){
 }
 
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
   const restoreThresholdFocus = document.activeElement?.closest?.('[data-drag="threshold"]') != null;
   const p = readParams();
   lastParams = p;
@@ -239,7 +243,11 @@ distwrap.addEventListener('keydown', e => {
 const modelHref = () => location.origin + location.pathname + '#' + btoa(JSON.stringify({b: +$('baseRate').value, d: lastParams.dprime, t: lastParams.t, ...(claimed ? {c: [claimed.sens, claimed.spec]} : {})}));
 const slug = () => 'alarm-b' + (lastParams ? Math.round(lastParams.baseRate * 1000) : 'x');
 wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
-  getSvg: () => lastParams ? renderArtefact(lastParams, lastCounts, verdicts(lastCounts, lastParams), derived(lastParams), themeColors(), modelHref()) : null, slug});
+  getSvg: () => lastParams && houseFontReady() ? embedHouseFont(renderArtefact(lastParams, lastCounts, verdicts(lastCounts, lastParams), derived(lastParams), themeColors(), modelHref(), 'native')) : null, slug});
+loadHouseFont().then(() => { useHouseLive(); lastDistSvg = ''; lastBoxHtml = ''; if(booted) doRefresh(); }, () => {
+  const line = $('exportstatus');
+  line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+});
 $('copydoc').addEventListener('click', async () => {
   if(!lastCounts) return;
   const md = markdown(lastParams, derived(lastParams), lastCounts, verdicts(lastCounts, lastParams), modelHref());
@@ -261,6 +269,8 @@ wireCopyVerdict($('verdictAlarm'));
     if(Array.isArray(h.c) && h.c.length === 2) setClaim(+h.c[0], +h.c[1]);
   }
   setPresetSelection(null);
+  await houseFontOrTimeout(300);
+  booted = true;
   onThemeChange(() => { lastDistSvg = ''; lastBoxHtml = ''; refreshThenAnimate(); });
   reducedMotion.addEventListener('change', animateGate);
   addEventListener('resize', rafBatched(() => refresh()));

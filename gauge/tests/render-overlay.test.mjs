@@ -233,3 +233,15 @@ test('a very long title is cut at four lines with an ellipsis', () => {
     assert.match(lines[3], /…$/);
   }
 });
+
+test('palette: and accent: set the chart colours; without them the chart keeps the page colours', () => {
+  const SRC = 'names: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks';
+  const draw = (head, c = ctx) => { const m = parse(head + SRC); return renderOverlay(m, sessionStats(m, RESP), c); };
+  assert.ok(draw('').includes('#08c') && draw('').includes('fill="#f7f8f6"'), 'no palette: the page accent on the page paper');
+  const ocean = draw('palette: ocean\n');
+  assert.ok(ocean.includes('#1F4FD8') && !ocean.includes('#08c'), 'palette: ocean replaces the page accent');
+  assert.ok(!ocean.includes('fill="#f7f8f6"'), 'the paper takes the palette wash');
+  assert.ok(draw('palette: ocean\n', {...ctx, dark: true}).includes('#7C97FF'), 'dark theme takes the dark hue');
+  const hex = draw('accent: #2F7D4F\n');
+  assert.ok(hex.includes('#2F7D4F') && !hex.includes('#08c'), 'accent: replaces the page accent');
+});

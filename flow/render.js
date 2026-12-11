@@ -1,15 +1,11 @@
 /* Flow readout → SVG string. Pure: colours and text measure come from ctx.
    Layout: verdict block, cycle-time histogram, two small WIP-sweep charts
    (never dual-axis). This SVG is what exports — the canvas strip never does. */
-import {esc, txt} from '../assets/svg.js';
+import {esc} from '../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 
 const W = 860, PAD = 26;
-/* the stack the SVG root sets — reused verbatim for the verdict block's own
-   text nodes so the measured wrap matches what the browser paints. It carries
-   no quote characters, so it splices into either attribute convention. */
-const FONT = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif';
-
 const day = n => {
   const v = n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
   return v + (v === 1 ? ' day' : ' days');
@@ -40,6 +36,7 @@ export function readoutVerdict(result){
 }
 
 export function renderReadout(result, sweep, knee, params, ctx){
+  useFace(ctx);
   const W = Math.max(320, ctx.width || 860), narrow = W < 640, PAD = narrow ? 16 : 26;
   const C = ctx.colors;
   const s = [];
@@ -53,14 +50,14 @@ export function renderReadout(result, sweep, knee, params, ctx){
   const lead = result.lead;
   const {line, fig} = readoutVerdictParts(result);
   const V = svgVerdict({x: PAD, y: y + 14, width: W - PAD * 2, line, fig, copyTap: !!ctx.copyTap,
-    ink: C.ink, muted: C.muted, brandText: C.brandText || C.ink, font: FONT, measure: ctx.measure});
+    ink: C.ink, muted: C.muted, brandText: C.brandText || C.ink, font: String(SANS), measure: ctx.measure});
   s.push(V.svg);
   y = y + 14 + V.height + 4;
   const prose = (text, color = C.muted, weight = 400) => {
     const words = text.split(' '); let line = '';
     for(const word of words){
       const next = line ? line + ' ' + word : word;
-      if(line && (ctx.measure ? ctx.measure(next, weight + ' 12.5px ' + FONT) : next.length * 6.5) > W - PAD * 2){
+      if(line && (ctx.measure ? ctx.measure(next, weight + ' 12.5px ' + SANS) : next.length * 6.5) > W - PAD * 2){
         s.push(txt(PAD, y, line, 12.5, color, {weight})); y += 18; line = word;
       } else line = next;
     }
@@ -134,7 +131,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
-    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"' +
+    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG +
     ' role="img" aria-label="' + esc(readoutVerdict(result)) + '">' +
     '<rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
@@ -148,6 +145,7 @@ const wk = days => {                       // 5 working days per week, as in the
 
 /* ---- expedite lane: a service-class trade, not a capacity claim ---- */
 export function renderExpedite(reading, ctx){
+  useFace(ctx);
   const C = ctx.colors, s = [], dayRate = n => n == null ? 'not enough completed items' : day(n.mean);
   const standard = reading.standard;
   const exp = reading.expedite;
@@ -179,11 +177,12 @@ export function renderExpedite(reading, ctx){
   y += 112;
   s.push(txt(PAD, y, 'Priority arrival rate ' + f1(reading.effectivePerWeek) + '/week · total throughput ' + f1(reading.throughputPerWeek) + '/week', 11.5, C.muted));
   const H = y + 26;
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + FONT + '" role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
 
 /* ---- dependent dice: local averages do not sum to a predictable system ---- */
 export function renderDice(game, ctx){
+  useFace(ctx);
   const C = ctx.colors, s = [], n = game.stations;
   let y = PAD + 20;
   const average = game.delivered / game.days;
@@ -210,11 +209,12 @@ export function renderDice(game, ctx){
   y += chH + 18;
   s.push(txt(PAD, y, 'One simulated run. Each step has the same distribution. Dependencies turn variation into waiting.', 11.5, C.muted));
   const H = y + 26;
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + FONT + '" role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
 
 /* ---- batch-size U-curve (#75): pure SVG, same visual grammar as the readout ---- */
 export function renderBatch(econ, params, ctx){
+  useFace(ctx);
   const C = ctx.colors;
   const s = [];
   let y = PAD + 6;
@@ -269,13 +269,14 @@ export function renderBatch(econ, params, ctx){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
-    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"' +
+    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG +
     ' role="img" aria-label="' + esc(batchHead + ' ' + batchSub) + '">' +
     '<rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
 
 /* ---- queue triage (#65): ranked levers, drain-or-lead framing ---- */
 export function renderTriage(triage, params, initialBacklog, ctx){
+  useFace(ctx);
   const C = ctx.colors;
   const s = [];
   let y = PAD + 6;
@@ -350,7 +351,7 @@ export function renderTriage(triage, params, initialBacklog, ctx){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
-    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"' +
+    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG +
     ' role="img" aria-label="' + esc(headPlain + ' ' + sub) + '">' +
     '<rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }

@@ -37,10 +37,10 @@
    hours ≤ upTo and changeover labels ahead of it are suppressed — "the price
    shape draws itself" during Play; the storage strip stays full (it reads as
    planned/kept, not as unrevealed future) and forExport never passes upTo. */
-import {txt, wrapText, esc} from '../../assets/svg.js';
+import {wrapText, esc} from '../../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {THERMAL_ORDER} from '../merit-order/diagram.js';   // shared fuel-family colour order (was a local copy)
 
-const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const r1 = n => Math.round(n * 10) / 10;
 const fallbackMeasure = (t, font) => parseFloat(font) * 0.55 * t.length;
 
@@ -161,6 +161,7 @@ export const assumptionLines = p => [
 ];
 
 export function renderDay(result, p, ctx, opts = {}){
+  useFace(ctx);
   const {width, colors} = ctx;
   const measure = ctx.measure || fallbackMeasure;
   const isNarrow = width < 520;
@@ -201,7 +202,7 @@ export function renderDay(result, p, ctx, opts = {}){
 
   // export verdict: wrapped to the plot width, its own band below the strip
   // caption (or the x labels when no strip) — the canvas grows to hold it
-  const vLines = opts.forExport ? wrapText(buildDayVerdict(result, p), '12px ' + FONT, plotW, measure) : [];
+  const vLines = opts.forExport ? wrapText(buildDayVerdict(result, p), '12px ' + SANS, plotW, measure) : [];
   /* Hangs off the BOTTOM OF THE CANVAS, never a hand-copied offset: it used to be
      `plotBottom + (hasFleet ? 79 : 16)`, which stopped tracking the canvas the moment
      the SoC lane grew it — the verdict printed over the ribbon in every export. From
@@ -213,7 +214,7 @@ export function renderDay(result, p, ctx, opts = {}){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants); the same text is also
      mirrored as HTML next to this chart (#verdict, app.js) */
-  const parts = [`<svg width="${width}" height="${H}" viewBox='0 0 ${width} ${H}' xmlns='http://www.w3.org/2000/svg' font-family='${FONT}' data-tool='intraday' role="img" aria-label="${esc(buildDayVerdict(result, p))}">`];
+  const parts = [`<svg width="${width}" height="${H}" viewBox='0 0 ${width} ${H}' xmlns='http://www.w3.org/2000/svg' font-family='${SANS}'${FIG} data-tool='intraday' role="img" aria-label="${esc(buildDayVerdict(result, p))}">`];
 
   // export chrome: page bg + chart card so the PNG stands alone in a deck
   if(opts.forExport){
@@ -246,10 +247,10 @@ export function renderDay(result, p, ctx, opts = {}){
     if(xs < width - M.r) parts.push(`<rect x='${r1(xs)}' y='${r1(M.t)}' width='${r1(width - M.r - xs)}' height='${r1(plotH)}' fill='${nightFill}'/>`);
     parts.push(`<rect x='${r1(xr)}' y='${r1(M.t)}' width='${r1(xs - xr)}' height='${r1(plotH)}' fill='${solarFill}'/>`);
     const labelY = M.t + plotH - 8;
-    if(xr - M.l > measure('NIGHT', '9px ' + FONT) + 12)
+    if(xr - M.l > measure('NIGHT', '9px ' + SANS) + 12)
       parts.push(`<g opacity='0.6'>` + txt(M.l + 6, labelY, 'NIGHT', 9, colors.muted, {weight: 600, tracking: '.12em'}) + `</g>`);
     const solarLabel = isNarrow ? 'SOLAR' : 'SOLAR WINDOW';
-    if(xs - xr > measure(solarLabel, '9px ' + FONT) + 12)
+    if(xs - xr > measure(solarLabel, '9px ' + SANS) + 12)
       parts.push(`<g opacity='0.6'>` + txt((xr + xs) / 2, labelY, solarLabel, 9, solarHue, {weight: 600, tracking: '.12em', anchor: 'middle'}) + `</g>`);
   }
 
@@ -301,7 +302,7 @@ export function renderDay(result, p, ctx, opts = {}){
     const cx = x(c.h);
     parts.push(`<line x1='${r1(cx)}' y1='${M.t}' x2='${r1(cx)}' y2='${M.t + TICK}' stroke='${colors.accent}' stroke-width='1.5' opacity='0.7'/>`);
     if(upTo != null && c.h > upTo) continue;   // draw-as-you-play: no label ahead of the cursor
-    const w = measure(c.to, '10px ' + FONT);
+    const w = measure(c.to, '10px ' + SANS);
     const overflows = cx + 3 + w > width - 2;
     const labelL = overflows ? cx - 3 - w : cx + 3;
     if(isNarrow){

@@ -18,7 +18,7 @@ export function defaultLabel(kind, p){
 const unitKey = u => String(u).replace(/\s+/g, '').toLowerCase();
 
 export function parse(text){
-  const model = {title: '', palette: 'ember', accent: null, unit: '£k/MW/yr', verdict: null,
+  const model = {title: '', palette: '', accent: null, unit: '£k/MW/yr', verdict: null,
     merchant: null, merchantLine: null, structures: [], warnings: []};
   const lines = String(text).split(/\r?\n/);
   /* unit: may come after merchant:, so read it first (the last non-empty one wins, as below) */

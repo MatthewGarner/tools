@@ -1,14 +1,14 @@
 /* Pure renderer: model + simulate() → SVG string. XML discipline throughout —
    txt()/esc() only for content; hand-built tags use single-quoted attributes
    (numbers and escaped strings only inside them). */
-import {esc, txt, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.js';
-import {niceTicks} from '../../assets/series.js';
+import {esc, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.js';
+import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
+import {niceTicks, PALETTES, scheme} from '../../assets/series.js';
 import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT, RANGE_KEY} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {plainNum} from '../../assets/energy-number-form.js';
 import {fitTitle} from '../../assets/energy-title-fit.js';
 
-const FONT = '"Helvetica Neue",Helvetica,"Segoe UI",Roboto,sans-serif';   // Swiss Phase 4 (single-quoted attr context)
 const num = v => v === Infinity ? '∞' : plainNum(Math.round(v * 100) / 100, 12);
 /* axis labels: a true minus sign (num() also feeds the editable raw values, which must stay parseable) */
 const axisNum = v => v < 0 ? '−' + num(-v) : num(v);
@@ -49,15 +49,18 @@ export function riskVerdict(sim, model, focus = null){
 }
 
 export function render(model, sim, ctx, {edit = false, focus = null} = {}){
+  useFace(ctx);
   if(!sim) return '';
-  const C = ctx.colors;
+  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
+  const pal = PALETTES[model.palette];
+  const C = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
   const accent = model.accent || C.accent;
   const NARROW = 520;
   const isNarrow = !!(ctx.width && ctx.width < NARROW);
   const W = ctx.width ?? (ctx.slide ? 1280 : 1200);
   const LBL = 250, x0 = isNarrow ? 48 : LBL + 20, x1 = W - 48;
   const showTitle = !!model.title;
-  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + FONT, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + FONT, W - 96, ctx.measure)) : [];
+  const titleLines = showTitle ? (isNarrow ? fitTitle(model.title, '700 18px ' + SANS, W - 72, ctx.measure) : fitTitle(model.title, '700 26px ' + SANS, W - 96, ctx.measure)) : [];
   const TOP = showTitle ? (isNarrow ? 30 + titleLines.length * 24 : 92 + (titleLines.length - 1) * 32) : 56;
   const rows = sim.rows;
   const fi = focusedIndex(rows, focus);
@@ -67,7 +70,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
 
   /* narrow: pills flow-wrap and each row is as tall as its content (label on top,
      full-width diagram, wrapped pills); wide keeps the fixed 132px row. */
-  const MONO = '600 12px -apple-system,sans-serif';
+  const MONO = '600 12px ' + MONO_FONT;
   const flow = {on: false, x: 44, y: 0, rows: 1};
   const place = w => { if(!flow.on) return null; if(flow.x + w > W - 24 && flow.x > 44){ flow.x = 44; flow.y += 28; flow.rows++; } const at = [flow.x, flow.y]; flow.x += w + 8; return at; };
   const startFlow = y => { flow.on = true; flow.x = 44; flow.y = y; flow.rows = 1; };
@@ -97,9 +100,9 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   const vRaw = model.verdict == null ? '' : String(model.verdict).trim();
   const vAuthored = vRaw !== '' && vRaw.toLowerCase() !== 'off';
   const vText = riskVerdictLine(rows[fi], model);
-  const vLines = !vText ? [] : wrapText(vText, '16px ' + FONT, isNarrow ? W - 66 - 30 : W - 96 - 60, ctx.measure);
+  const vLines = !vText ? [] : wrapText(vText, '16px ' + SANS, isNarrow ? W - 66 - 30 : W - 96 - 60, ctx.measure);
   /* the range key: phone wraps it under the axis, desktop sets it on a second line under the median key */
-  const keyLines = isNarrow ? wrapText(RANGE_KEY, '12px ' + FONT, W - 96, ctx.measure) : [RANGE_KEY];
+  const keyLines = isNarrow ? wrapText(RANGE_KEY, '12px ' + SANS, W - 96, ctx.measure) : [RANGE_KEY];
   const AXIS = (isNarrow ? 34 : 52) + keyLines.length * 18 + 4;
   /* phone-only ＋ Add structure capsule sits between the rows and the axis
      (edit && narrow — desktop/export goldens never reach this) */
@@ -108,7 +111,7 @@ export function render(model, sim, ctx, {edit = false, focus = null} = {}){
 
   parts.push('<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'' + W + '\' height=\'' + H +
     '\' viewBox=\'0 0 ' + W + ' ' + H + '\'' + (ctx.readerFloor ? ' data-min-readable-scale=\'' + ctx.readerFloor + '\'' : '') +
-    ' font-family=\'' + FONT + '\'>');
+    ' font-family=\'' + SANS + '\'' + FIG + '>');
   parts.push('<rect width=\'' + W + '\' height=\'' + H + '\' fill=\'' + C.bg + '\'/>');
   if(showTitle){
     parts.push('<rect x=\'48\' y=\'' + (isNarrow ? 14 : 34) + '\' width=\'34\' height=\'4\' fill=\'' + accent + '\'/>');

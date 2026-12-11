@@ -90,3 +90,16 @@ test('verdict: reaches the MARKDOWN export too, not just the artefact', () => {
   assert.equal(md.split('We take the floor').length - 1, 1, 'authored verdict appears exactly once');
   assert.ok(!/\*\*[^*]+:\*\* We take the floor/.test(md), 'authored verdict is never row-attributed');
 });
+
+test('palette: and accent: set the chart colours; without them the chart keeps the page colours', () => {
+  const draw = (head, c = ctx) => { const m = parse(head + DOC); return render(m, simulate(m), c); };
+  assert.ok(!draw('').includes('#1F4FD8'), 'no palette: nothing of the ocean hue');
+  assert.ok(draw('').includes("fill='#f7f8f6'"), 'no palette: the page paper');
+  const ocean = draw('palette: ocean\n');
+  assert.ok(ocean.includes('#1F4FD8'), 'palette: ocean draws the accent role in the ocean hue');
+  assert.ok(!ocean.includes('#C05621'), 'and nothing is left in the page accent');
+  assert.ok(!ocean.includes("fill='#f7f8f6'"), 'the paper takes the palette wash');
+  assert.ok(draw('palette: ocean\n', {...ctx, dark: true}).includes('#7C97FF'), 'dark theme takes the dark hue');
+  const both = draw('palette: ocean\naccent: #2F7D4F\n');
+  assert.ok(both.includes('#2F7D4F') && !both.includes('#1F4FD8'), 'accent: wins the accent role');
+});

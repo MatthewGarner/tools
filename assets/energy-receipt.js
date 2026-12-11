@@ -6,11 +6,11 @@ export function modelLink(tool, state, base = 'https://energy.matthewgarner.me')
   let binary = ''; for(const byte of bytes) binary += String.fromCharCode(byte);
   return `${base}/${tool}/#${btoa(binary)}`;
 }
-export function withReceipt(svg, {lines, limitation, link, colors, measure}){
+export function withReceipt(svg, {lines, limitation, link, colors, measure, font = '13px sans-serif'}){
   if(!svg) return svg;
   const match = svg.match(/<svg[^>]*width=["']([\d.]+)["'][^>]*height=["']([\d.]+)["']/);
   const w = Number(match[1]), h = Number(match[2]);
-  const C = colors, font = '13px sans-serif';
+  const C = colors;
   const rows = [...lines, limitation].flatMap(line => wrapText(line, font, w - 80, measure));
   const height = Math.ceil(h + 90 + rows.length * 20);
   const url = link.split('#')[0];

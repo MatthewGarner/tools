@@ -1,21 +1,13 @@
 /* model + per-question stats → overlay SVG string. Pure; colours from ctx only. */
 import {esc, tint, wrapText} from '../assets/svg.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 import {clipLines} from '../assets/clip-lines.js';
-import {fmt} from '../assets/series.js';
+import {fmt, PALETTES, scheme} from '../assets/series.js';
 import {verdictOf, delphiVerdictOf, ordinal} from './engine.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {displayTitle} from './parse.js';
 
-/* single-quoted family names: these stacks land inside double-quoted SVG
-   attributes, where an embedded double quote is invalid XML (breaks PNG export) */
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
-const SERIF = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";   // Swiss 3c
-/* the mirror image, for assets/verdict.js: svgVerdict emits SINGLE-quoted
-   attribute values, so the stack it receives must quote family names with
-   DOUBLE quotes or the font-family attribute closes early. Same stack, opposite
-   convention — quoting is per file, and this file now spans both. */
-const SANS_DQ = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 const WIDE_W = 960, NARROW = 520, MIN_W = 300;   // 300 floor matches bets' narrow clamp
 const ROW_H = 24, DOT_STEP = 11, DOT_R = 4.5;
 
@@ -356,7 +348,10 @@ function rankPanel(q, s, cw, c, measure, narrow){
 }
 
 export function renderOverlay(model, stats, ctx, opts = {}){
-  const c = ctx.colors, measure = ctx.measure;
+  useFace(ctx);
+  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
+  const pal = PALETTES[model.palette], k = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
+  const c = model.accent ? {...k, accent: model.accent} : k, measure = ctx.measure;
   const delphi = opts.delphi || null, round1 = opts.round1 || null, sample = opts.sample === true;
   /* width-aware: exports and desktop never pass opts.width (960, byte-stable);
      the phone preview passes its container width and re-lays-out below 520 */
@@ -405,7 +400,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
   if(vv.line){
     const block = svgVerdict({x: PAD, y, width: panelW, line: vv.line, fig: vv.fig,
       ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink,
-      font: SANS_DQ, measure, size: narrow ? 17 : 24,
+      font: SANS, measure, size: narrow ? 17 : 24,
       edit: opts.edit ? {raw: model.verdict ?? ''} : undefined});
     head.push(block.svg);
     y += block.height + 4;   // height already clears the last baseline by one advance
@@ -472,7 +467,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
   const svgLabel = (sample ? 'Sample data, not participant data. ' : '') +
     displayTitle(model, 'Gauge') + (vv.line ? ': ' + vv.line : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
-    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '" role="img" aria-label="' +
+    '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' +
     esc(svgLabel) + '">' +
     '<rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>' +
     head.join('') + parts.join('') + '</svg>';

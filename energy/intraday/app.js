@@ -19,7 +19,7 @@ import {runDay, hourStack, DAY_DEFAULTS, PRESETS, dayLabel, presetNote} from './
 import {renderDay, buildDayVerdictParts, outcomeLine, assumptionLines, DAY_LIMITATION} from './render-day.js';
 import {toMarkdown} from './markdown.js';
 import {renderDayStackExport} from './render-export.js';
-import {renderStack, MERIT_PALETTE} from '../merit-order/diagram.js';
+import {renderStack, MERIT_PALETTE, useStackHouseLive} from '../merit-order/diagram.js';
 import {GB_TODAY} from '../merit-order/model.js';
 import {encodeDayState, decodeDayState, setParam} from './state.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
@@ -32,6 +32,9 @@ import {mountMotion} from '../../assets/motion.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {REVEAL} from './motion-spec.js';
 import {calloutOwnsFocus, findPlantTarget, calloutPosition} from './interaction.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive, GENERIC} from './face.js';
 
 if(typeof document !== 'undefined') boot();
 
@@ -43,7 +46,7 @@ async function boot(){
      jumping back to midnight the moment you pressed Play read as a glitch */
   let p = {...DAY_DEFAULTS}, preset = null, hour = 0, result = null;
   const urlDirty = stateChangedFromBoot();
-  let hashTimer = null, lastPriceSvg = '', lastStackSvg = '';
+  let booted = false, hashTimer = null, lastPriceSvg = '', lastStackSvg = '';
 
   const restored = decodeDayState(await readHashState());
   noteUnreadableLink(restored);
@@ -81,6 +84,7 @@ async function boot(){
   });
   const presetNoteNow = () => preset ? presetNote(PRESETS[preset].label, PRESETS[preset].mutate) : '';
   function refresh(){
+    if(!booted) return;
     // If a timed frame replaces the SVG while its callout owns focus, restore
     // that focus to the same named band in the fresh SVG after the swap.
     const calloutFocus = closeCallout({restore: false});
@@ -303,11 +307,12 @@ async function boot(){
     colors: {...themeColors()},
     palette: palette(),
     measure,
+    intent: 'native',
   });
-  const getCompositeExport = () => withReceipt(renderDayStackExport(exportSnapshot()), {
-    lines: assumptionLines(p), limitation: DAY_LIMITATION,
+  const getCompositeExport = () => houseFontReady() ? embedHouseFont(withReceipt(renderDayStackExport(exportSnapshot()), {
+    font: '13px ' + GENERIC, lines: assumptionLines(p), limitation: DAY_LIMITATION,
     link: shareLink(), colors: themeColors(), measure,
-  });
+  })) : null;
   wireExports({
     getSvg: getCompositeExport,
     getCopy: getCompositeExport,
@@ -322,6 +327,10 @@ async function boot(){
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
   });
   onThemeChange(refresh);
+  loadHouseFont().then(() => { useHouseLive(); useStackHouseLive(); refresh(); }, () => {
+    const line = $('exportstatus');
+    line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+  });
   reducedMotion.addEventListener('change', refresh);
 
   /* ---- width-aware resize (Route B): re-render whenever the panel width moves
@@ -339,5 +348,7 @@ async function boot(){
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
 wireCopyVerdict($('verdict'));
 
+  await houseFontOrTimeout(300);
+  booted = true;
   refresh();
 }

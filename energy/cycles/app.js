@@ -15,6 +15,9 @@ import {measure, isDark, themeColors, onThemeChange, renderWarningList, slugify}
 import {wireExports, flashButton} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../../assets/workspace.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive, GENERIC} from './face.js';
 import {mountMotion} from "../../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../../assets/edit-in-place.js';
@@ -67,7 +70,7 @@ cycles: 6000 over 15yr
 augment: 120..180 £/kWh`},
 ];
 
-let model = null, out = null, lastSvg = '', lastText = '';
+let model = null, out = null, lastSvg = '', lastText = '', booted = false;
 /* Memoisation: doRefresh re-parses on every keystroke/theme-flip/resize, but
    simulate() only needs to re-run when the sim-relevant fields actually
    change (simKey excludes title/accent/palette/battery.mw/etc). lastKey
@@ -224,11 +227,11 @@ function dispatch(key){
 }
 
 function renderWidth(){ return narrowWidth(stageEl); }
-function ctx(slide, forExport = false){
-  return {colors: themeColors(), measure, slide, dark: isDark(), width: forExport ? undefined : renderWidth()};
+function ctx(slide, forExport = false, intent){
+  return {colors: themeColors(), measure, slide, dark: isDark(), width: forExport ? undefined : renderWidth(), intent};
 }
-function activeRender(slide, edit = false, forExport = false){
-  return renderSvg(model, out, ctx(slide, forExport), {edit});
+function activeRender(slide, edit = false, forExport = false, intent){
+  return renderSvg(model, out, ctx(slide, forExport, intent), {edit});
 }
 function renderWarnings(){
   renderWarningList($('warns'), model ? model.warnings : []);
@@ -291,7 +294,7 @@ function render(){
   renderVerdict();
   renderMetrics();
   renderWarnings();
-  setActionsEnabled(!!out && !previewRevision.blocked && !held);
+  setActionsEnabled(!!out && !previewRevision.blocked && !held && houseFontReady());
   const stage = stageEl.closest('.stage');
   stage.classList.toggle('held', held);
   $('heldnote').hidden = !held;
@@ -304,6 +307,7 @@ function persistAndScheduleHash(text){
   hashTimer = setTimeout(writeHash, 400);
 }
 function doRefresh(){
+  if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
   const text = editor.getText();
   lastText = text;
   const parsed = parse(text);
@@ -336,7 +340,7 @@ mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones h
 function writeHash(){
   const state = {t: editor.getText()};
   Object.assign(state, ws.railHash());
-  if(shouldPersist()) writeHashState(state);
+  if(booted && shouldPersist()) writeHashState(state);
 }
 const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
@@ -478,7 +482,8 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   if(editor.getText() !== lastText) doRefresh();
   if(previewRevision.blocked) return null;
-  return out && !held ? withReceipt(activeRender(slide, false, true), {lines: receiptLines(model, editor.getText()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure}) : null;   // forExport: width undefined => canonical 1200/1280
+  /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
+  return out && !held && houseFontReady() ? embedHouseFont(withReceipt(activeRender(slide, false, true, 'native'), {font: '13px ' + GENERIC, lines: receiptLines(model, editor.getText()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure})) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'cycles');
@@ -509,6 +514,10 @@ function sayExport(text){ const line = $('exportstatus'); if(line){ line.textCon
 /* ---------- theme ---------- */
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
 onThemeChange(rerender);
+loadHouseFont().then(() => { useHouseLive(); if(booted) rerender(); }, () => {
+  const line = $('exportstatus');
+  line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+});
 
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */
 watchNarrowBucket(stageEl, rerender);
@@ -529,6 +538,8 @@ watchNarrowBucket(stageEl, rerender);
     try{ text = localStorage.getItem('cycles-src') || ''; }catch(e){}
   }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  await houseFontOrTimeout(300);
+  booted = true;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
