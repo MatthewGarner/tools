@@ -50,7 +50,7 @@ export function createEditor({parent, doc, onChange}){
     ...core,
     // Controls and item popovers are discrete edits, never part of CM's typing group.
     // Without an explicit event, rapid font/accent changes can undo the whole loaded plan.
-    setText(text){core.view.dispatch({changes:{from:0,to:core.view.state.doc.length,insert:text},userEvent:'input.complete'});},
+    setText(text){core.setText(text,'input.complete');},
     replaceLine(n,text){const line=core.view.state.doc.line(n+1);core.view.dispatch({changes:{from:line.from,to:line.to,insert:text},userEvent:'input.complete'});},
     setHorizons(names){
       const key = names.join('|').toLowerCase();

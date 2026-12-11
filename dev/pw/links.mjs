@@ -49,6 +49,12 @@ for(const [name, url] of SOURCE_SAVERS){
   await mine.goto(url, {waitUntil: 'networkidle'});
   await mine.waitForTimeout(700);
   if(!await openSource(mine)){ console.log(`SKIP ${name}: no source rail at this width`); await c.close(); continue; }
+  /* the document a page loads is not an edit: undo straight after load leaves it alone (it used to empty the editor, and typing
+     within half a second of a load joined the load's undo step, so one undo took the whole document) */
+  const loaded = await docOf(mine);
+  await mine.keyboard.press('ControlOrMeta+z');
+  await mine.waitForTimeout(200);
+  ok(!!loaded && await docOf(mine) === loaded, `${name}: undo straight after load keeps the loaded document`);
   await mine.keyboard.type('x');
   await mine.waitForTimeout(800);
   const draft = await storedSource(mine, name), draftText = await docOf(mine);
