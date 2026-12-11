@@ -31,6 +31,7 @@ export async function start(config) {
   function status(){const el=document.querySelector('#save-status');if(el)el.textContent=saveMessage;}
   function save(now=false){clearTimeout(timer);if(paused)return;saveMessage='Saving…';status();const run=()=>{try{saveTrackedWork(localStorage,key,JSON.stringify(history.present));saveMessage='Saved in this browser';}catch{saveMessage='Saving unavailable · export a copy';}status();};if(now)run();else timer=setTimeout(run,250);}
   function resize(scope=root){scope.querySelectorAll('textarea').forEach(el=>{el.style.height='auto';el.style.height=`${Math.max(el.scrollHeight,52)}px`;});}
+  if(document.fonts?.ready)document.fonts.ready.then(()=>resize());
   function findControl(data){return data?[...root.querySelectorAll('[data-act]')].find(el=>['act','id','kind','side','lane','key','slot'].every(key=>el.dataset[key]===data[key])):null;}
   function update(action,{refresh=true,group=null,checkpoint=true,focus=null}={}) {
     const focused=document.activeElement,oldId=focused?.id,oldData=focused?.dataset?.act?{...focused.dataset}:null;

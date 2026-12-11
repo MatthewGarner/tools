@@ -10,9 +10,28 @@ button,input,textarea,select,label,summary,legend,output,table,th,td,small,figca
 button:not([class]),.btn,.button,.primary-button{font-weight:500;line-height:1.2;color:var(--ink);background:transparent;border:1px solid var(--ink)}
 .btn,.button,.primary-button{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;min-height:44px}
 button:not([class]){padding:0 16px;min-height:44px}
-:root select{padding-inline-end:32px;min-height:44px;font-weight:500;color:var(--ink);background-color:transparent;border:1px solid var(--ink)}
+:root select{padding-inline-end:28px!important;min-height:44px;font-weight:500;color:var(--ink);background-color:transparent;border:1px solid var(--ink)}
 @media(hover:hover){:is(button:not([class]),.btn,.button):not(.primary,:disabled,[aria-pressed=true],.active):hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}}
 @media(hover:hover){:is(button.primary,.btn.primary,.button.primary,.primary-button):not(:disabled):hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}}
+/* Disclosures take the tool pages' pattern (assets/page.css .action-disclosure and .method summaries): a button-shaped summary
+   with a + that becomes a minus when open. The aria state is the native open state, unchanged. */
+:root summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font:500 16px/1.2 var(--ui);letter-spacing:0;list-style:none;cursor:pointer}
+:root summary::-webkit-details-marker{display:none}
+:root summary::after{content:"+";font-size:13px;line-height:1;letter-spacing:0}
+:root details[open]>summary::after{content:"\2212"}
+@media(hover:hover){:root summary:hover{background:var(--ink);color:var(--paper)}}
+/* View and mode switches take the segmented pattern (assets/controls.css .segmented): one ink-bordered group, the active segment filled ink.
+   Only the one main action of a surface is accent-filled. */
+:root :is(.segmented,.modes,.phase-tabs,.chart-tabs,.entry-nav,.inquiry-filter,.filters,body[data-lab-tool=reframe] .view-nav){display:inline-flex;flex-wrap:wrap;gap:0;padding:1px 0 0 1px;border:0}
+:root :is(.segmented,.modes,.phase-tabs,.chart-tabs,.entry-nav,.inquiry-filter,.filters,body[data-lab-tool=reframe] .view-nav)>button{display:inline-flex;align-items:center;justify-content:center;margin:-1px 0 0 -1px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font:500 16px/1.2 var(--ui);box-shadow:none}
+:root :is(.segmented,.modes,.phase-tabs,.chart-tabs,.entry-nav,.inquiry-filter,.filters,body[data-lab-tool=reframe] .view-nav)>button:is(.active,.selected,[aria-pressed=true],[aria-selected=true],[aria-current=step]){background:var(--ink);color:var(--paper)}
+:root :is(.segmented,.modes,.phase-tabs,.chart-tabs,.entry-nav,.inquiry-filter,.filters,body[data-lab-tool=reframe] .view-nav)>button:focus-visible{position:relative;z-index:1}
+/* Newsreader is for running prose only: the lede under the h1, the Guide panel, Method and other long-form reading, About, and the gallery's intro and card descriptions. */
+:is(.heading,.page-heading,.page-top,.work-top,.workbench-top,.experiment-header,.intro) p:not(.eyebrow),.lede,.reading,.reading :is(p,li,pre,dd),.about,.about :not(.eyebrow),.intro-note p,.experiment-copy p,.lab-tool-guide{font-family:var(--serif)}
+.reading summary,.about summary{font-family:var(--ui)}
+@media(min-width:521px){:root :is(.segmented,.modes,.phase-tabs,.chart-tabs,.entry-nav,.inquiry-filter,.filters,body[data-lab-tool=reframe] .view-nav)>button{white-space:nowrap;flex:0 0 auto}}
+/* Phones: the same height, tighter sides, so a toolbar that fitted one row still does. */
+@media(max-width:520px){.btn,.button,button:not([class]),:root summary{padding-inline:12px}:root :is(.segmented,.modes,.phase-tabs,.chart-tabs,.entry-nav,.inquiry-filter,.filters,body[data-lab-tool=reframe] .view-nav)>button{padding-inline:12px}}
 button,select,input:not([type=range]):not([type=checkbox]){font-size:16px}
 input:not([type=range]):not([type=checkbox]),textarea,select{color:var(--ink);background-color:var(--card)}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
@@ -56,8 +75,6 @@ dialog::backdrop{background:color-mix(in srgb,var(--shadow-ink) 48%,transparent)
 .intro-note .edition{color:var(--muted)}
 .note-small{font-size:15px}
 .collection-heading{margin-top:30px}
-.filters button{background:transparent;color:var(--ink);border-color:var(--ink);border-radius:0;font-size:17px}
-.filters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .search-label{font-size:15px;color:var(--muted)}
 .search-label input{background:var(--card);border-color:var(--line);border-radius:0;font-size:17px}
 .catalog-count{color:var(--muted);font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;margin:0 0 24px}
@@ -107,3 +124,14 @@ dialog::backdrop{background:color-mix(in srgb,var(--shadow-ink) 48%,transparent)
  :where(input[type=file]){min-height:44px!important;padding-block:9px}
  :where(label:has(>input[type=checkbox],>input[type=radio])){display:inline-flex;align-items:center;gap:8px;min-height:44px!important}
 }
+:root .relationship-title,:root .step-title,:root .option-title,:root .text-button{font-family:var(--ui)}
+:root .relationship-title{font-weight:600}
+@media(max-width:520px){:root select{min-width:min(100%,200px)}}
+:root textarea#actual-text,:root textarea#problem{field-sizing:content;min-height:3.2em}
+:root .disturbances button{border-radius:0;font-family:var(--ui);min-height:44px}
+:root .disturbances button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media(max-width:380px){.btn,.button,button:not([class]){padding-inline:8px;font-size:15px}}
+:root main textarea{field-sizing:content;min-height:3.2em}
+:root :is(.btn,.button,.primary-button,button)[hidden]{display:none}
+:root main select{max-width:100%}
+:root .relationship-title{font-size:20px;line-height:1.25}
