@@ -172,7 +172,7 @@ export function renderExpedite(reading, ctx){
     s.push('<rect x="' + (PAD + 150) + '" y="' + ry + '" width="' + (W - PAD * 2 - 260) + '" height="18" fill="' + C.track + '"/>');
     s.push('<rect x="' + (PAD + 150) + '" y="' + ry + '" width="' + f1(Math.max(2, value / max * (W - PAD * 2 - 260))) + '" height="18" fill="' + colour + '"/>');
     s.push('<line x1="' + f1(PAD + 150 + p85 / max * (W - PAD * 2 - 260)) + '" y1="' + (ry - 3) + '" x2="' + f1(PAD + 150 + p85 / max * (W - PAD * 2 - 260)) + '" y2="' + (ry + 21) + '" stroke="' + C.ink + '" stroke-width="1"/>');
-    s.push(txt(W - PAD, ry + 13, r ? day(r.mean) + ' mean · P85 ' + day(r.p85) : 'no completed items', 11.5, C.ink, {anchor: 'end', weight: 600}));
+    s.push(txt(W - PAD, ry - 8, r ? day(r.mean) + ' mean · P85 ' + day(r.p85) : 'no completed items', 11.5, C.ink, {anchor: 'end', weight: 600}));
   });
   y += 112;
   s.push(txt(PAD, y, 'Priority arrival rate ' + f1(reading.effectivePerWeek) + '/week · total throughput ' + f1(reading.throughputPerWeek) + '/week', 11.5, C.muted));
