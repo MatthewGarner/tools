@@ -21,10 +21,16 @@ async function source(src){
 }
 const card=()=>page.locator('[data-item-title="Resume your reading"]');
 async function settledTap(target,position){
-  await target.scrollIntoViewIfNeeded();
-  // Native touch scroll settles before a person taps; the shared popover closes on scroll.
-  await page.waitForTimeout(300);
-  await target.tap(position?{position}:{});
+  // A repaint (two at load, more under load) can replace an SVG target mid-action: aim again at the new node.
+  for(let attempt=0;;attempt++){
+    try{
+      await target.scrollIntoViewIfNeeded();
+      // Native touch scroll settles before a person taps; the shared popover closes on scroll.
+      await page.waitForTimeout(300);
+      await target.tap(position?{position}:{});
+      return;
+    }catch(e){ if(attempt>=2||!/not attached/i.test(e.message))throw e; }
+  }
 }
 async function note(value, target=card()){
   const title=await target.getAttribute('data-item-title');
