@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="A playable model of promises, pressure, shortcuts and future capacity. Fork a baseline and explore the same demand with different policies.">
   <script src="../shared/appearance.js?v=0.21.0"></script><title>Commitment spiral — Matthew Garner</title>
-  <link rel="stylesheet" href="../shared/base.css?v=0.21.0">
-  <link rel="stylesheet" href="./style.css?v=0.21.0">
-  <script type="module" src="./app.js?v=0.26.0"></script>
-<link rel="stylesheet" href="../shared/design.css?v=0.27.0"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
+  <link rel="stylesheet" href="../shared/base.css?v=face3">
+  <link rel="stylesheet" href="./style.css?v=face3">
+  <script type="module" src="./app.js?v=face3"></script>
+<link rel="stylesheet" href="../shared/design.css?v=face3"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#24212c">
 <!-- identity:head:start -->
 <script src="/assets/identity/theme-init.js"></script>
@@ -66,7 +66,7 @@
 
   </details>
 
-  <details class="model-notes challenge-model"><summary><span>Assumptions</span><span class="small muted" id="assumptions-summary">Three illustrative assumptions</span><span aria-hidden="true">+</span></summary>
+  <details class="model-notes challenge-model"><summary><span>Assumptions</span><span class="small muted" id="assumptions-summary">Three illustrative assumptions</span></summary>
     <form id="assumptions-form" class="assumptions-form">
       <p class="assumptions-explanation">Change the strength of these feedbacks. A change runs <strong>both courses again from week 1</strong> with the same assumptions. The model keeps your policies, seed and current week.</p>
       <div class="assumptions-grid">
@@ -77,7 +77,7 @@
       <div class="assumptions-actions"><button class="primary-button" type="submit">Replay with these assumptions</button><button id="reset-assumptions" class="quiet-button" type="button">Restore illustrative defaults</button><span id="assumptions-status" class="small muted" role="status" aria-live="polite"></span></div>
     </form>
   </details>
-  <details class="model-notes"><summary><span>Method</span><span class="small muted">Steps, assumptions and limits</span><span aria-hidden="true">+</span></summary><div class="model-notes-body"><div><h3>Feedback loop</h3><p>Accept work → delivery pressure → overtime and shortcuts → fatigue and delayed repairs → less room for the next promise.</p><p>Each promise is due by the end of the next week. The team repairs returned defects first. Late promises reduce trust. Lateness and lower trust add reporting work.</p><p>Declined work has a cost: it never becomes output. Demand is external, so every fork has the same demand.</p></div><div><h3>Effort accounting</h3><p><code>Capacity = 12 × (1 − <span id="equation-fatigue">0.45</span> × fatigue)</code><br><code>Capacity + overtime = reporting + recovery + repairs + delivery effort + idle</code></p><p>Shortcuts reduce the effort for each delivered point and increase defects. Defects return two weeks later and cost <span id="equation-repair">1.7</span> effort points each to repair. “Usable output” subtracts all outstanding defects, including hidden ones.</p><p>Reporting costs 0.4 effort points, plus <span id="equation-reporting">0.65</span> per 10 overdue points and up to 1.4 for lost trust. Total reporting is capped at 40% of capacity.</p><p>Recovery protects 0–25% of capacity. At 25%, overtime is off. Spare capacity also helps fatigue fall.</p></div><div><h3>Limits</h3><p>The units, coefficients and scenarios are invented. Work is divisible and all work is alike. The model has no staff changes, no renegotiated deadlines, no strategic benefit from accepted work and no revenue model.</p><p>The full equations are in the <a href="./engine.js?v=0.21.0">engine</a>. The results show what follows from these assumptions. They do not show what will happen to a real team.</p><p>The browser saves your experiment. Export makes a Markdown record of the policies, assumptions and outcomes.</p></div></div></details>
+  <details class="model-notes"><summary><span>Method</span><span class="small muted">Steps, assumptions and limits</span></summary><div class="model-notes-body"><div><h3>Feedback loop</h3><p>Accept work → delivery pressure → overtime and shortcuts → fatigue and delayed repairs → less room for the next promise.</p><p>Each promise is due by the end of the next week. The team repairs returned defects first. Late promises reduce trust. Lateness and lower trust add reporting work.</p><p>Declined work has a cost: it never becomes output. Demand is external, so every fork has the same demand.</p></div><div><h3>Effort accounting</h3><p><code>Capacity = 12 × (1 − <span id="equation-fatigue">0.45</span> × fatigue)</code><br><code>Capacity + overtime = reporting + recovery + repairs + delivery effort + idle</code></p><p>Shortcuts reduce the effort for each delivered point and increase defects. Defects return two weeks later and cost <span id="equation-repair">1.7</span> effort points each to repair. “Usable output” subtracts all outstanding defects, including hidden ones.</p><p>Reporting costs 0.4 effort points, plus <span id="equation-reporting">0.65</span> per 10 overdue points and up to 1.4 for lost trust. Total reporting is capped at 40% of capacity.</p><p>Recovery protects 0–25% of capacity. At 25%, overtime is off. Spare capacity also helps fatigue fall.</p></div><div><h3>Limits</h3><p>The units, coefficients and scenarios are invented. Work is divisible and all work is alike. The model has no staff changes, no renegotiated deadlines, no strategic benefit from accepted work and no revenue model.</p><p>The full equations are in the <a href="./engine.js?v=0.21.0">engine</a>. The results show what follows from these assumptions. They do not show what will happen to a real team.</p><p>The browser saves your experiment. Export makes a Markdown record of the policies, assumptions and outcomes.</p></div></div></details>
   <div class="sr-only" id="announcement" role="status" aria-live="polite"></div>
 </main>
 <!-- identity:footer:start -->
