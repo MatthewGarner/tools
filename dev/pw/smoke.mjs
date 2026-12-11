@@ -990,6 +990,13 @@ for(const theme of FLOW_THEMES){
 const estimateSettled = page => page.waitForFunction(() =>
   document.querySelector('#estimate-status')?.hidden && document.querySelector('#p50')?.textContent.trim() !== '—', null, {timeout: 15000}).catch(() => {});
 
+/* Edit moves focus to the formula one frame after the click. A fill of another field that starts inside that frame has its
+   text land in the formula instead (13 of 120 runs on CI), so wait for the focus before filling anything else. */
+const openAuthor = async page => {
+  await page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'formula');
+};
+
 /* ---- fermi ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("fermi")) continue;
@@ -1035,7 +1042,7 @@ for(const theme of FLOW_THEMES){
     const after = await headline(arrived.page);
     const kept = await freshPage('/fermi/', theme);
     await estimateSettled(kept.page);
-    await kept.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+    await openAuthor(kept.page);
     await kept.page.locator('#estimatequestion').fill('How much will the shop take?');
     await kept.page.locator('#estimateunit').fill('pounds');
     await kept.page.locator('#formula').fill('visitors * conversion * basket');
@@ -1058,7 +1065,7 @@ for(const theme of FLOW_THEMES){
       const g = await freshPage(link, theme);
       await estimateSettled(g.page);
       const arrived = await g.page.locator('#tin').inputValue();
-      await g.page.getByRole('button', {name: 'Edit formula & ranges'}).click();
+      await openAuthor(g.page);
       if(typed) await g.page.locator('#tin').fill('6');
       await g.page.locator('#formula').fill('visitors * conversion');
       await estimateSettled(g.page);
