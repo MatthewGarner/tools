@@ -38,3 +38,5 @@
 .relationship-table input{width:90px}.relationship-table select{width:225px}
 .relationship-result{padding:18px 0;border-block:1px solid var(--line)}.relationship-result strong{font-family:var(--display);font-size:26px}
 @media(max-width:650px){.relationships .section-heading{display:block}.relationship-map,.relationship-traces,.relationship-budgets,.relationship-people{grid-template-columns:1fr}.relationship-table{max-width:100%}.relationship-map>section{padding:10px}.relationships{padding-block:10px}}
+.table-pan-note{margin-top:16px}
+.relationships label{margin-bottom:4px}

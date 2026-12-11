@@ -21,3 +21,5 @@
  .comparison-scroll th:first-child{font-size:15px;min-width:104px;width:104px;max-width:104px}
  .comparison-scroll thead th .text-button{font-size:16px}
 }
+:root main .text-button:not(#x){padding-block:0;min-height:0}
+@media(max-width:520px){:root main .microcopy:not(#x){font-size:15px}}

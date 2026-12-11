@@ -34,7 +34,7 @@ body[data-lab-tool="mixer"] .intro>div:first-child>p{display:none}
 body[data-lab-kind="scaffold"] main>:is(.page-top,.work-top,.workbench-top,.intro) h1{font-size:32px;line-height:1.15;margin:0}
 body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools){gap:6px}
 body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>:is(button,select){min-height:44px;font-size:16px;padding:0 16px}
-@media(max-width:520px){body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>button{padding:0 10px;font-size:15px}body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>select{padding-inline-start:10px}}
+@media(max-width:520px){body[data-lab-kind="scaffold"] main :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>button{padding:0 10px}body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>select{padding-inline-start:10px}}
 body[data-lab-kind="scaffold"] :is(.toolbar,.work-toolbar,.workspace-actions,.workspace-tools)>select{padding:0 12px}
 body[data-lab-kind="scaffold"] :is(.problem-box,.problem-bar){padding:12px 16px;margin-bottom:16px}
 body[data-lab-kind="scaffold"] :is(.problem-box,.problem-bar,.problem-label) label{font-size:16px}

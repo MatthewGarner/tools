@@ -124,7 +124,7 @@ function frameCard(item, index, session) {
     ${textarea({id: fieldId(item.id, 'intervention'), label: 'A different next move', value: item.intervention, prompt: lens.intervention, group: 'frame', frameId: item.id, key: 'intervention', rows: 3})}
     ${textarea({id: fieldId(item.id, 'test'), label: 'The smallest test', value: item.test, prompt: lens.test, group: 'frame', frameId: item.id, key: 'test', rows: 3})}
     </div>
-    <details class="reading frame-details"><summary>Assumptions & blind spots <span aria-hidden="true">+</span></summary><div class="detail-fields">
+    <details class="reading frame-details"><summary>Assumptions & blind spots</summary><div class="detail-fields">
     ${textarea({id: fieldId(item.id, 'whoWhen'), label: 'Who and when', value: item.whoWhen, prompt: lens.whoWhen, group: 'frame', frameId: item.id, key: 'whoWhen'})}
     ${textarea({id: fieldId(item.id, 'assumption'), label: 'The assumption', value: item.assumption, prompt: lens.assumption, group: 'frame', frameId: item.id, key: 'assumption'})}
     ${textarea({id: fieldId(item.id, 'reveals'), label: 'What this reveals', value: item.reveals, prompt: lens.reveals, group: 'frame', frameId: item.id, key: 'reveals'})}
