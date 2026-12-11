@@ -453,6 +453,7 @@ function narrowAgenda(overview, x, y, width, C, measure, selectedKey){
 }
 
 export function renderOverviewNarrow(overview, ctx = {}){
+  useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const selected = selectedDecision(overview, ctx);

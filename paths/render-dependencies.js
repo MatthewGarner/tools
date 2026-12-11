@@ -505,6 +505,7 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
 }
 
 export function renderDependenciesNarrow(overview, ctx = {}){
+  useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const selectedKey = String(ctx.selectedKey || '').toLowerCase();

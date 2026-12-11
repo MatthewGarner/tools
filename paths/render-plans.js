@@ -438,6 +438,7 @@ function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
 }
 
 export function renderPlansNarrow(projection, ctx){
+  useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const data = artifactData(projection, ctx);

@@ -516,6 +516,7 @@ export function renderQuestionLens(overview, ctx = {}){
 }
 
 export function renderQuestionLensNarrow(overview, ctx = {}){
+  useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const width = Math.max(280, Math.min(520, Number(ctx.width) || 360));

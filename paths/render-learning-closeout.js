@@ -159,5 +159,6 @@ export function renderLearningCloseOut(source, decision, receipt, ctx = {}){
 }
 
 export function renderLearningCloseOutNarrow(source, decision, receipt, ctx = {}){
+  useFace(ctx);
   return render(source, decision, receipt, ctx, true);
 }
