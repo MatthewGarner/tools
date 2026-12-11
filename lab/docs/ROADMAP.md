@@ -2,9 +2,9 @@
 
 Updated 3 October 2026. This is the working plan for improving the suite, incorporating Matthew’s portfolio review and the subsequent cutting decisions. Update it as implementation and feedback change the plan; earlier delivery records describe what shipped at the time.
 
-## House face (in progress, not published)
+## House face (built, not published)
 
-The Lab interface moves to the tool pages' DM Sans and control shapes. Stage one is built on branch `worktree-lab-brand`: the shared layer, Possibility mixer, Organisation clocks and Feedback delay. The other pages, the gallery's own styles and the exports follow in stage two.
+The Lab interface uses the tool pages' DM Sans and control shapes on every route, the gallery and About; Newsreader is kept for the lede, Guide, Method and long-form reading, About and the gallery's intro and card descriptions. Built on branch `worktree-lab-brand`; exports and article embeds are unchanged and listed in the delivery notes as still carrying their own typefaces.
 
 ## Workplace models
 
