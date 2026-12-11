@@ -37,7 +37,7 @@ test('a header puts the kicker, title, sub-line and date first, moves the chart 
   const head = withHeader(svg, {kicker: 'E9 · FICTION', title: 'A title & more', sub: 'One line.', date: '1 Jan 2030', colors});
   assert.deepEqual([...head.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1]), ['E9 · FICTION', 'A title &amp; more', 'One line.', 'Exported 1 Jan 2030', 'chart']);
   assert.match(head, /height="712" viewBox="0 0 1200 712"/);
-  assert.match(head, /<g transform="translate\(0 112\)"><rect width="1200" height="600"/);
+  assert.match(head, /<g transform="translate\(0 112\)"[^>]*><rect width="1200" height="600"/);
   const full = withReceipt(head, {lines: ['a'], limitation: 'b', link: 'https://example.test/#x', colors, measure: s => s.length * 7});
   assert.match(full, /data-receipt="true"><rect x="0" y="712"/);
   assert.equal(withHeader('', {}), '');
