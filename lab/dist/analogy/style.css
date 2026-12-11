@@ -33,3 +33,4 @@
 }
 :root .next-stage{display:none}
 @media(max-width:640px){:root .next-stage{display:inline-flex}}
+@media(max-width:520px){.match-reason summary>span{margin-left:0}}
