@@ -252,7 +252,7 @@ export function renderStack(state, ctx, opts = {}){
     before += g.capacity;
   }
 
-  /* narrow: rotated fuel labels hang 10px under the frame; the caption row drops to clear the lowest one that could reach it */
+  /* narrow: the caption row drops to clear rotated fuel labels that could reach it */
   const cw = t => ctx.measure(t, '11px ' + SANS) + 6, cw1 = cw(`${fmtGW(totalOffered)} GW offered`), cw0 = cw('0 GW');
   const reach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
     const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
@@ -281,7 +281,10 @@ export function renderStack(state, ctx, opts = {}){
   P.push(txt(x0, 34, isNarrow ? 'MERIT ORDER: £/MWh' : 'MERIT ORDER: £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
 
   // chart card
-  P.push(`<rect x='${x0 - 16}' y='${y0 - 16}' width='${x1 - x0 + 32}' height='${chartH + 32}' rx='0' fill='${C.card}' stroke='${C.border}'/>`);
+  /* narrow: the frame's left edge stands left of the widest £ label */
+  const yEnd = isNarrow ? x0 - 4 : x0 - 10;
+  const fx = isNarrow ? Math.max(3, Math.min(x0 - 16, yEnd - 5 - Math.max(ctx.measure('£0', '12px ' + SANS), ctx.measure(fmtMoney(pMax), '11px ' + SANS), ctx.measure(fmtMoney(pMin), '11px ' + SANS)))) : x0 - 16;
+  P.push(`<rect x='${fx}' y='${y0 - 16}' width='${isNarrow ? x1 + 16 - fx : x1 - x0 + 32}' height='${chartH + 32}' rx='0' fill='${C.card}' stroke='${C.border}'/>`);
 
   // negative-price warning band: backdrop, before the bars
   if(cp < 0){
@@ -292,9 +295,9 @@ export function renderStack(state, ctx, opts = {}){
 
   // £0 line
   P.push(`<line class='zero-line' x1='${r2(x0)}' y1='${r2(sy(0))}' x2='${r2(x1)}' y2='${r2(sy(0))}' stroke='${C.border}' stroke-width='1.5'/>`);
-  P.push(txt(x0 - 10, sy(0) + 4, '£0', 12, C.muted, {anchor: 'end'}));
-  P.push(txt(x0 - 10, y0 + 4, `${fmtMoney(pMax)}`, 11, C.muted, {anchor: 'end'}));
-  P.push(txt(x0 - 10, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(txt(yEnd, sy(0) + 4, '£0', 12, C.muted, {anchor: 'end'}));
+  P.push(txt(yEnd, y0 + 4, `${fmtMoney(pMax)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(txt(yEnd, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
 
   // family-run labels under the axis (in-place identity — never colour-only)
   // opts.labelCollide === 'drop' (opt-in; intraday's stack) suppresses colliding desktop labels,
