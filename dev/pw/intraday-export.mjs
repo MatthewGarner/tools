@@ -68,7 +68,7 @@ for(const theme of ['light', 'dark']){
     const cursor = svg.match(/data-cursor='(\d+)'/);
     check(`intraday export(${theme}): SVG download has the composite filename`, svgDownload.name === 'intraday-day-stack.svg');
     check(`intraday export(${theme}): SVG carries the full day, selected stack and verdict`,
-      !!root && svg.includes('INTRADAY PRICE') && svg.includes('MERIT ORDER') && svg.includes('RESULT'));
+      !!root && svg.includes('INTRADAY PRICE') && svg.includes('MERIT ORDER') && !svg.includes('>RESULT<') && svg.includes('spread is'));
     check(`intraday export(${theme}): SVG snapshot does not mix the selected hour`,
       !!header && !!cursor && Number(header[1]) === Number(cursor[1]));
 

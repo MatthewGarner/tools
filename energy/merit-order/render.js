@@ -265,7 +265,7 @@ export function renderStack(state, ctx, opts = {}){
   const showVerdict = !!opts.forExport;
   const verdictText = buildVerdict(result, state);
   const vLines = wrapText(verdictText, '15px ' + SANS, x1 - x0, ctx.measure);
-  const vBlockH = 28 + vLines.length * 22 + 16;
+  const vBlockH = vLines.length * 22 - 6;   // the block ends on the last line's baseline; 24 of foot follow
   const H = Math.round((showVerdict ? verdictTopBase + vBlockH : verdictTopBase) + 24);
 
   P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}"${FIG}>`);
