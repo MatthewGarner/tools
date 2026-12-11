@@ -73,7 +73,7 @@ function emptyModel(){
   return {
     title: '', date: '', outcome: '', proxy: '', action: '', mode: 'optimise',
     optimisationPressure: '', tradeOff: '', decisionRule: '', verdict: null,
-    palette: 'ocean', accent: null,
+    palette: '', accent: null,
     intendedTheory: null, protectedOutcomes: [], failureTheories: [],
     reportedPattern: null, warnings: [], srcLines: {}, rejected: false,
   };

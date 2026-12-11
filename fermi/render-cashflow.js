@@ -1,12 +1,12 @@
 /* Cashflow readout (#13): cumulative-cash fan chart + verdict. Pure — SVG string
    out, colours/measure from ctx. The fan is undiscounted cumulative cash; NPV
    and IRR are the discounted numbers in the verdict. */
-import {esc, tint, txt, wrapText} from '../assets/svg.js';
+import {esc, tint, wrapText} from '../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {fmt} from './engine.js';
 import {pctProb, pctOne, cashflowMethod, moneyTrio} from './words.js';
 import {mdEscape} from './md.js';
 
-const SANS_DEFAULT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 const W = 860, PAD = 26, GUTTER = 62;   // the right gutter holds the axis end values, clear of the band and the line
 const f1 = n => (Math.round(n * 100) / 100).toString();
 const pctS = p => pctProb(p, 'whole');   // counted from the runs: whole percent
@@ -83,10 +83,10 @@ export function verdictLines(r){
   return {head, sub: bits.join(' · ')};
 }
 
-/* ctx.fonts {sans} is the export's own face; the live view keeps the system stack. */
+/* The face is the shared one (face.js): the house face on the page and in every export, the system stack in an embed. */
 export function renderCashflow(r, spec, ctx){
+  useFace(ctx);
   const c = ctx.colors;
-  const SANS = ctx.fonts ? ctx.fonts.sans : SANS_DEFAULT;
   const s = [];
   let y = PAD - 16;
   s.push(txt(PAD, y + 14, r.framing === 'runway' ? 'RUNWAY' : 'CASHFLOW',
@@ -217,7 +217,7 @@ export function renderCashflow(r, spec, ctx){
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + HT +
-    '" viewBox="0 0 ' + W + ' ' + HT + '" font-family="' + SANS + '" role="img" aria-label="' +
+    '" viewBox="0 0 ' + W + ' ' + HT + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' +
     esc(v.head + (v.sub ? ' ' + v.sub : '') + ariaTail) + '">' +
     '<rect width="' + W + '" height="' + HT + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
 }

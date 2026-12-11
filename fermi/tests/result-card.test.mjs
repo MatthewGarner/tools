@@ -3,10 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {renderResultCard, placeLabels, RESULT_CW} from '../result-card.js';
 import {histLayout} from '../histlayout.js';
+import '../face-house.js';
 
 const measure = (text, font) => text.length * (parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]) * 0.55);
 const colors = {card: '#fff', ink: '#111', muted: '#555', border: '#ccc', accent: '#2a55d6', err: '#c33'};
-const ctx = {colors, measure, fonts: {sans: "'DM Sans',sans-serif"}};
+const ctx = {colors, measure, intent: 'native'};
 const sorted = Array.from({length: 2000}, (_, i) => 50 + (i / 2000) * 400);
 const base = {question: 'How many piano tuners does Chicago need?', unit: 'tuners', formula: 'a * b', p10: 78, p50: 183, p90: 430,
   p10Text: '78', p50Text: '183', p90Text: '430', verdict: 'Probably around 183 tuners — four runs in five land between 78 and 430.',

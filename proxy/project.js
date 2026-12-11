@@ -145,7 +145,7 @@ export function project(model, selectedTheoryId = null){
   const projection = {
     title: model?.title || '',
     date: model?.date || '',
-    palette: model?.palette || 'ocean',
+    palette: model?.palette || '',
     accent: model?.accent || null,
     status,
     selectedTheoryId: selected?.id || null,

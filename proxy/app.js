@@ -13,6 +13,9 @@ import {download, isDark, measure, pngRasterPlan, slugify, svgToCanvas, themeCol
   onThemeChange} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
@@ -37,27 +40,28 @@ function liveSvg(){
   const width = narrowWidth(preview);
   return width ? renderHuntNarrow(hunt, {...ctx, width}) : renderHunt(hunt, ctx);
 }
+/* exports are drawn in the house face and carry it; none until it has loaded */
 function fullSvg(){
-  if(!model || !hunt) return null;
+  if(!model || !hunt || !houseFontReady()) return null;
   /* Static full exports are invariant to the transient live selection. */
-  return renderHunt(fullHuntProjection(model),
-    {colors:themeColors(), dark:isDark(), measure, interactive:false});
+  return embedHouseFont(renderHunt(fullHuntProjection(model),
+    {colors:themeColors(), dark:isDark(), measure, interactive:false, intent:'native'}));
 }
 /* Print is the full hunt on the light theme, whatever the page is showing: the colours are read from the
    light tokens in the same turn (no frame is painted between), then the page's own theme is put back. */
 function printSvg(){
-  if(!model || !hunt) return '';
+  if(!model || !hunt || !houseFontReady()) return '';
   const root = document.documentElement, was = root.dataset.theme;
   root.dataset.theme = 'light';
   const colors = themeColors();
   if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
   // The live drawing owns the title and description ids; a second copy must not repeat them.
-  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false})
+  return embedHouseFont(renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'}))
     .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, '');
 }
 function receiptSvg(){
-  if(!hunt?.selectedReceipt) return null;
-  return renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure});
+  if(!hunt?.selectedReceipt || !houseFontReady()) return null;
+  return embedHouseFont(renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure, intent:'native'}));
 }
 function modelLinkState(){
   const state = {t:editor.getText()};
@@ -145,9 +149,9 @@ function doRefresh(){
   $('printview').innerHTML = printSvg();
   renderChrome();
   renderWarningList($('warns'), model.warnings || []);
-  setActionsEnabled(Boolean(lastSvg));
-  $('receiptpng').disabled = !hunt?.selectedReceipt;
-  $('receiptsvg').disabled = !hunt?.selectedReceipt;
+  setActionsEnabled(Boolean(lastSvg) && houseFontReady());
+  $('receiptpng').disabled = !hunt?.selectedReceipt || !houseFontReady();
+  $('receiptsvg').disabled = !hunt?.selectedReceipt || !houseFontReady();
   rememberSource('proxy-src', text);
   scheduleHash();
 }
@@ -215,6 +219,13 @@ onThemeChange(() => { if(hunt){ lastSvg = liveSvg(); preview.innerHTML = lastSvg
 const startFrom = example => { selectedTheoryId = null; editor.setText(example.src); };
 provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
+loadHouseFont().then(() => {
+  useHouseLive();
+  if(lastSvg) doRefresh();
+}, () => {
+  const line = $('exportstatus');
+  if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
+});
 wireExports({
   buttons:{copypng:$('copypng'), dlpng:$('dlpng'), dlsvg:$('dlsvg')},
   getSvg:fullSvg,
@@ -245,6 +256,7 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
     'verdict', 'palette', 'accent']);
 
 (async function boot(){
+  await houseFontOrTimeout(300);
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';

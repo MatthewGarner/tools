@@ -2,11 +2,11 @@
    action -> mechanism -> outcome only. Measurements and reported readings are
    drawn in separate regions so layout cannot imply that a proxy is a cause. */
 
-import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
-import {PALETTES, scheme} from '../assets/series.js';
+import {btnAttrs, esc, wash} from '../assets/svg.js';
+import {chartColors} from '../assets/accent.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
-const SANS = "system-ui,-apple-system,'Segoe UI',sans-serif";
 const DEFAULT_MEASURE = value => String(value ?? '').length * 7;
 
 const s = value => String(value ?? '');
@@ -17,10 +17,7 @@ const cap = value => {
 };
 
 function huntPalette(hunt, ctx){
-  const dark = Boolean(ctx.dark);
-  const accent = hunt?.accent || PALETTES[hunt?.palette]?.[dark ? 'dark' : 'light'];
-  const colors = accent ? {...(ctx.colors || {}), ...scheme(accent, dark)} : (ctx.colors || {});
-  return palette(colors);
+  return palette(chartColors(hunt, ctx));
 }
 
 function rect(x, y, width, height, fill, {stroke = 'none', sw = 0, dash = ''} = {}){
@@ -376,6 +373,7 @@ function targetBand(hunt, x, y, width, C, measure, narrow){
 }
 
 function renderWide(hunt, ctx){
+  useFace(ctx);
   const C = huntPalette(hunt, ctx), measure = ctx.measure || DEFAULT_MEASURE;
   const width = Math.max(860, Math.round(ctx.width || 1180)), pad = 34, gap = 22;
   const content = width - pad * 2;
@@ -431,12 +429,13 @@ function renderWide(hunt, ctx){
   }
   y += 16;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.ceil(y)}" viewBox="0 0 ${width} ${Math.ceil(y)}" ` +
-    `font-family="${SANS}" ${ctx.interactive ? 'role="group"' : 'role="img"'} ` +
+    `font-family="${SANS}"${FIG} ${ctx.interactive ? 'role="group"' : 'role="img"'} ` +
     'aria-labelledby="proxy-hunt-name proxy-hunt-description">' + semanticHead(hunt) +
     rect(0, 0, width, Math.ceil(y), C.bg) + body + '</svg>';
 }
 
 function renderNarrow(hunt, ctx){
+  useFace(ctx);
   const C = huntPalette(hunt, ctx), measure = ctx.measure || DEFAULT_MEASURE;
   const width = Math.max(300, Math.round(ctx.width || 390)), pad = 16, content = width - pad * 2;
   const liveSelection = !!ctx.interactive && ctx.selection !== false ? hunt.selectedTheoryId : null;
@@ -484,7 +483,7 @@ function renderNarrow(hunt, ctx){
   }
   y += 12;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.ceil(y)}" viewBox="0 0 ${width} ${Math.ceil(y)}" ` +
-    `font-family="${SANS}" ${ctx.interactive ? 'role="group"' : 'role="img"'} ` +
+    `font-family="${SANS}"${FIG} ${ctx.interactive ? 'role="group"' : 'role="img"'} ` +
     'aria-labelledby="proxy-hunt-name proxy-hunt-description" data-layout="proxy-hunt-narrow">' + semanticHead(hunt) +
     rect(0, 0, width, Math.ceil(y), C.bg) + body + '</svg>';
 }
@@ -493,6 +492,7 @@ export function renderHunt(hunt, ctx = {}){ return renderWide(hunt, ctx); }
 export function renderHuntNarrow(hunt, ctx = {}){ return renderNarrow(hunt, ctx); }
 
 export function renderHuntReceipt(hunt, ctx = {}){
+  useFace(ctx);
   const C = huntPalette(hunt, ctx), measure = ctx.measure || DEFAULT_MEASURE;
   const width = Math.max(300, Math.round(ctx.width || 520)), pad = 20, content = width - pad * 2;
   const narrow = width < 440;
@@ -510,7 +510,7 @@ export function renderHuntReceipt(hunt, ctx = {}){
     `${hunt.authoredVerdict?.line ? `Author-stated note for the whole hunt, not a conclusion about one theory: ${hunt.authoredVerdict.line}. ` : ''}` +
     `Causal limit: ${(hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || '').replace(/\.+$/, '')}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" ` +
-    `font-family="${SANS}" role="img" aria-labelledby="proxy-hunt-receipt-name proxy-hunt-receipt-description">` +
+    `font-family="${SANS}"${FIG} role="img" aria-labelledby="proxy-hunt-receipt-name proxy-hunt-receipt-description">` +
     `<title id="proxy-hunt-receipt-name">${esc(title)}</title><desc id="proxy-hunt-receipt-description">${esc(description)}</desc>` +
     rect(0, 0, width, height, C.bg) + head.svg + target.svg + receipt.svg + '</svg>';
 }
