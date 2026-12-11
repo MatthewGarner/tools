@@ -11,6 +11,9 @@ import {readHashState, writeHashState} from '../assets/series.js';
 import {debounced} from '../assets/schedule.js';
 import {wireCopyTap} from '../assets/verdict.js';
 import {transitionCue} from './interaction.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), reveal = $('reveal'), nextBtn = $('next'), hint = $('hint'),
@@ -19,7 +22,7 @@ const stage = $('stage'), reveal = $('reveal'), nextBtn = $('next'), hint = $('h
 
 let seed = AUTHORED_SEED, params = {}, calls = [], turn = 0, phase = 'play', lessons = [];
 const coarsePointer = matchMedia('(pointer: coarse)');
-let cols = 3;   // grid columns; a ResizeObserver flips 3→2→1 on a container bucket (narrow relayout)
+let booted = false, cols = 3;   // grid columns; a ResizeObserver flips 3→2→1 on a container bucket (narrow relayout)
 // A 2/3-column SVG grid is legible but cannot give every embedded decision a
 // 44px finger target. Coarse input always gets the deliberately roomy one-column
 // version; fine pointers retain the compact desktop comparison.
@@ -173,6 +176,7 @@ function paintLearningTrace(){
 
 /* ---------- render ---------- */
 function render({focusAction = null} = {}){
+  if(!booted) return;   // nothing is drawn before the start-up state is in place
   const s = scenario(), C = themeColors();
   const activeAction = !focusAction && stage.contains(document.activeElement)
     ? document.activeElement.closest?.('[data-act]') : null;
@@ -216,9 +220,13 @@ function renderTransition(){
 /* ---------- exports + replay + theme ---------- */
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},
-  getSvg: () => phase === 'done' ? renderCollapse(scenario(), themeColors(), calls, {width: 1088}) : null,
+  getSvg: () => phase === 'done' && houseFontReady() ? embedHouseFont(renderCollapse(scenario(), themeColors(), calls, {width: 1088, intent: 'native'})) : null,
   getMarkdown: markdown,
   slug: () => slugify('signal-vs-noise-' + seed, 'signal-vs-noise')
+});
+loadHouseFont().then(() => { useHouseLive(); render(); }, () => {
+  const line = $('exportstatus');
+  line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
 });
 $('again').addEventListener('click', () => startPlay((Math.random() * 2 ** 32) >>> 0));
 // 'change' (release), not 'input': restarting mid-drag would hide the endcard + this
@@ -243,6 +251,8 @@ wireCopyTap(stage, () => phase === 'done' ? verdict(scenario(), calls).line : ''
 await loadHash();
 if(params.noiseSd) $('noise').value = params.noiseSd;
 cols = colsFor(stage.clientWidth || 760);
+await houseFontOrTimeout(300);
+booted = true;
 render();
 
 mountRecentSave({getState:()=>({seed,params,calls,resume:{turn,phase}})});

@@ -2,15 +2,11 @@
    quarters ≤ turn and no truth markers (the game's integrity, tested by
    byte-invariance). The COLLAPSE is the verdict artefact: all six on one shared
    band, acts ringed, the real signal walking out of the band, true-mean ticks. */
-import {esc, txt} from '../assets/svg.js';
+import {esc} from '../assets/svg.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {verdict} from './engine.js';
 
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
-/* the same stack with DOUBLE-quoted family names: assets/verdict.js emits
-   single-quoted attribute values, and a single quote inside one is not
-   well-formed XML (dev/svg-wellformed.test.mjs would catch it). */
-const SANS_ATTR = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 const f1 = n => (Math.round(n * 10) / 10).toString();
 
 /* map a value to y within a plot of height h (domain 0..hiDomain) */
@@ -24,16 +20,16 @@ function bandRect(x, w, top, h, c, lo, hi, band){
 
 /* ---------- the play grid ---------- */
 export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, width} = {}){
+  useFace();
   const PAD = 22, gap = 12;
-  // cardW: pinned 230 for phone (cols=1, whose ~274 SVG is CSS-scaled ×1.27 to clear
-  // the 44px tap bar) and for the width-less default (keeps the 758/274 goldens + the
-  // injection corpus byte-identical); derived to fill `width` at cols>=2, clamped so
-  // cards neither shrink below 230 nor bloat past 360 (grid then centers under the wrap).
-  const cardW = (cols === 1 || width == null) ? 230
+  // cardW: pinned 230 for the width-less default (keeps the 758 goldens + the injection corpus byte-identical); derived to
+  // fill `width` otherwise, clamped so cards neither shrink below 230 nor bloat past 360 (grid then centers under the wrap).
+  // One column (phone, any coarse pointer) takes the whole width up to 560, so the SVG is drawn at the size it is shown and
+  // its 44px buttons and 14px labels are not scaled.
+  const cardW = width == null ? 230 : cols === 1 ? Math.round(Math.max(230, Math.min(560, width - PAD * 2)))
     : Math.round(Math.max(230, Math.min(360, (width - PAD * 2 - gap * (cols - 1)) / cols)));
-  // The coarse-pointer one-column layout scales this ~274-wide SVG up to its
-  // container, so its 38px SVG button clears the 44px CSS-pixel target minimum.
-  const btnH = cols === 1 ? 38 : 16, cardH = cols === 1 ? 134 : 96;
+  // The decision buttons follow the control kit: 44px high, 14px sentence case.
+  const btnH = 44, cardH = cols === 1 ? 140 : 126, chH = cols === 1 ? 48 : 34;
   const W = PAD * 2 + cols * cardW + gap * (cols - 1);
   const rows = Math.ceil(s.people / cols);
   const gridTop = 70;
@@ -60,7 +56,7 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
     parts.push(txt(cx + 11, cy + 20, s.names[p], 13, c.ink, {weight: 650}));
     parts.push(txt(cx + cardW - 11, cy + 20, String(now), 15, c.ink, {weight: 700, anchor: 'end'}));
     // mini run-chart quarters 0..turn
-    const chTop = cy + 28, chH = 34, chL = cx + 11, chW = cardW - 22;
+    const chTop = cy + 28, chL = cx + 11, chW = cardW - 22;
     parts.push(bandRect(chL, chW, chTop, chH, c, lo, hi, s.band));
     const xq = q => chL + (turn < 1 ? chW / 2 : q / turn * chW);
     const pts = [];
@@ -86,19 +82,18 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
 }
 
 function btn(x, y, w, h, act, person, quarter, on, c, checked = on){
-  const label = act === 'talk' ? 'INVESTIGATE' : 'LEAVE AS IS';
+  const label = act === 'talk' ? 'Investigate' : 'Leave as is';
   const fill = on ? c.err : c.card, stroke = on ? c.err : c.border, ink = on ? c.card : c.muted;
-  const fs = h >= 28 ? 10 : 9;
   return '<g data-act="' + act + '" data-person="' + person + '" data-quarter="' + quarter + '" role="radio" aria-checked="' + checked + '" aria-label="' + label + '" tabindex="0">' +
     '<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + h + '" rx="0" fill="' + fill +
-    '" stroke="' + stroke + '"/>' + txt(x + w / 2, y + h / 2 + 3.4, label, fs, ink, {weight: 600, tracking: 0.8, anchor: 'middle'}) + '</g>';
+    '" stroke="' + stroke + '"/>' + txt(x + w / 2, y + h / 2 + 5, label, 14, ink, {weight: 500, anchor: 'middle'}) + '</g>';
 }
 
 /* The play grid has real keyboard decisions inside it, so it must not carry
    role=img: that makes an accessibility-tree leaf and hides its radio children. */
 function interactiveSvg(W, H, c, inner, label){
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Math.round(H) +
-    '" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" font-family="' + SANS + '" role="group" aria-label="' + esc(label) + '">' +
+    '" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" font-family="' + SANS + '"' + FIG + ' role="group" aria-label="' + esc(label) + '">' +
     '<rect width="' + W + '" height="' + Math.round(H) + '" fill="' + c.bg + '"/>' + inner + '</svg>';
 }
 
@@ -108,7 +103,8 @@ function interactiveSvg(W, H, c, inner, label){
 // noise-walks separate, and everything in between (incl. no width) reproduces the
 // original 760 layout byte-for-byte. Exports always pass the wide artefact —
 // app.js's getSvg pins {width: 1088}.
-export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
+export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
+  useFace(intent);
   const w = width ?? 760;
   const narrow = w < 520;          // phone: pinned 356 layout, byte-identical to before
   const wide = w >= 900;           // desktop-wide: chart opens; prose stays capped
@@ -132,7 +128,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap} = {}){
      char-count metric the body prose below uses (measure = length, width =
      vWrap chars). Height is returned, so the chart follows the wrap. */
   const V = svgVerdict({x: PAD, y, width: vWrap, line: v.line, fig: v.fig, copyTap: !!copyTap,
-    ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink, font: SANS_ATTR,
+    ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink, font: SANS,
     measure: t => t.length, size: vFont});
   parts.push(V.svg);
   y += V.height + 4;
@@ -187,6 +183,6 @@ function wrap(text, maxChars){
 
 function svg(W, H, c, inner, label){
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Math.round(H) +
-    '" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" font-family="' + SANS + '" role="img" aria-label="' + esc(label) + '">' +
+    '" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(label) + '">' +
     '<rect width="' + W + '" height="' + Math.round(H) + '" fill="' + c.bg + '"/>' + inner + '</svg>';
 }

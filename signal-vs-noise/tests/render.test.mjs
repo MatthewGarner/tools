@@ -44,9 +44,9 @@ test('renderGrid: wide width fills to ~1088 (cards grow, not zoom)', () => {
   assert.ok(w >= 1080 && w <= 1096, 'expected ~1088, got ' + w);
 });
 
-test('renderGrid: cols=1 (phone) ignores width — stays 274 for the tap-target scale-up', () => {
+test('renderGrid: cols=1 (phone) draws at its displayed width, capped at 560 plus the margins, so controls are not scaled', () => {
   const s = makeScenario(AUTHORED_SEED);
-  assert.equal(rootW(renderGrid(s, C, {turn: 4, calls: [], cols: 1, width: 1088})), 274);
+  assert.equal(rootW(renderGrid(s, C, {turn: 4, calls: [], cols: 1, width: 1088})), 604);
 });
 
 test('collapse is the verdict artefact: verdict line, the real-signal name, the oracle caption; valid; no NaN', () => {
