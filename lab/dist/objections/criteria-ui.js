@@ -5,7 +5,7 @@ const title = d => d.title || 'Untitled alternative';
 const label = row => row.label || 'Unnamed criterion';
 function cell(row,d){
   const a=assessmentFor(d,row.id),judgement=JUDGEMENTS[a?.judgement??'unknown'];
-  return `<td><button class="criterion-cell" data-action="assess-criterion" data-id="${e(d.id)}" data-criterion="${e(row.id)}" aria-label="Assess ${e(title(d))} against ${e(label(row))}"><strong>${judgement}</strong><span class="criterion-record ${needsReassessment(row,a)?'needs-review':''}">${assessmentStatus(row,a)}</span><span class="criterion-reason">${e(a?.reason||'Add a reason or name what is still unknown.')}</span><span class="criterion-edit">Assess →</span></button></td>`;
+  return `<td><button class="criterion-cell" data-action="assess-criterion" data-id="${e(d.id)}" data-criterion="${e(row.id)}" aria-label="Assess ${e(title(d))} against ${e(label(row))}"><strong>${judgement}</strong><span class="criterion-record ${needsReassessment(row,a)?'needs-review':''}">${assessmentStatus(row,a)}</span><span class="criterion-reason">${e(a?.reason||'Add a reason or name what is still unknown.')}</span><span class="criterion-edit">Assess&nbsp;→</span></button></td>`;
 }
 export function criteriaComparison(w){
   const rows=w.criteriaRows.filter(row=>row.active),retired=w.criteriaRows.filter(row=>!row.active),designs=w.comparison.map(id=>w.designs.find(d=>d.id===id));

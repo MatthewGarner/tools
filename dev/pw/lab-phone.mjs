@@ -259,6 +259,73 @@ try {
     table.push(`interventions  height ${h}  (exception: ${BUDGET_EXCEPTION.interventions.reason})`);
     await c2.close();
   }
+
+  /* ---- Round four: three faults that earlier checks could not see (each fails on a build that has it) ---- */
+  /* (a) selected-question chips on Questions never overlap and never spill their own box, on a desktop and a phone */
+  for(const [label, opts] of [['375', {}], ['1280', {viewport: {width: 1280, height: 900}, isMobile: false, hasTouch: false}]]){
+    const c = await context(opts), page = await c.newPage();
+    await open(page, 'questions');
+    const chips = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('.selected-chips>*')].filter(el => el.checkVisibility());
+      const rects = els.map(el => el.getBoundingClientRect());
+      const overlap = [];
+      for(let i = 0; i < rects.length; i++) for(let j = i + 1; j < rects.length; j++){
+        const a = rects[i], b = rects[j];
+        if(a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) overlap.push(i + '/' + j);
+      }
+      const spill = els.filter(el => el.scrollWidth > el.clientWidth + 1).length;
+      /* text must not touch the chip's own border */
+      const tight = els.filter(el => { const cs = getComputedStyle(el); return parseFloat(cs.paddingTop) < 4 || parseFloat(cs.paddingLeft) < 6; }).length;
+      return {count: els.length, overlap, spill, tight};
+    });
+    ok(`questions @${label}: the selected-question chips (${chips.count}) do not overlap, spill or sit tight on their border`, chips.count >= 2 && chips.overlap.length === 0 && chips.spill === 0 && chips.tight === 0, JSON.stringify(chips));
+    await c.close();
+  }
+  /* (b) a boxed control whose label wraps keeps at least 6px between its text and its border, top and bottom */
+  const wrapProbe = () => {
+    const bad = [];
+    for(const el of document.querySelectorAll('main button, main summary, main .btn, main .button')){
+      if(!el.checkVisibility()) continue;
+      const cs = getComputedStyle(el);
+      if(parseFloat(cs.borderTopWidth) < 1 && parseFloat(cs.borderLeftWidth) < 1) continue;
+      const range = document.createRange(); range.selectNodeContents(el);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+      /* two lines, not a glyph sitting a few px off its neighbour: a line starts below the middle of the first */
+      const first = rects.reduce((a, r) => r.top < a.top ? r : a, rects[0] || {top: 0, height: 0});
+      if(!rects.some(r => r.top > first.top + first.height * 0.6)) continue;
+      const box = el.getBoundingClientRect();
+      const top = Math.min(...rects.map(r => r.top)) - (box.top + parseFloat(cs.borderTopWidth));
+      const bottom = (box.bottom - parseFloat(cs.borderBottomWidth)) - Math.max(...rects.map(r => r.bottom));
+      if(top < 6 - 0.5 || bottom < 6 - 0.5) bad.push((el.textContent || '').trim().slice(0, 28) + ' ' + Math.round(top) + '/' + Math.round(bottom));
+    }
+    return bad;
+  };
+  /* (c) a table cell never breaks a word across two lines */
+  const breakProbe = () => {
+    const bad = [];
+    for(const cell of document.querySelectorAll('main table th, main table td')){
+      if(!cell.checkVisibility()) continue;
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for(let n = walker.nextNode(); n; n = walker.nextNode()){
+        for(const m of n.textContent.matchAll(/[^\s\-\u2010-\u2014]+/g)){
+          if(m[0].length < 5) continue;
+          const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+          const tops = new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top)));
+          if(tops.size > 1){ bad.push(m[0]); break; }
+        }
+      }
+    }
+    return [...new Set(bad)];
+  };
+  for(const route of ROUTES){
+    const c = await context(), page = await c.newPage();
+    await open(page, route);
+    const wraps = await page.evaluate(wrapProbe);
+    ok(`${route}: no wrapped boxed control has under 6px between its text and its border (${wraps.length})`, wraps.length === 0, wraps.slice(0, 4).join('; '));
+    const broken = await page.evaluate(breakProbe);
+    ok(`${route}: no table cell breaks a word across lines (${broken.length})`, broken.length === 0, broken.slice(0, 4).join(', '));
+    await c.close();
+  }
 } catch(error){
   ok('the suite ran to the end without a crash', false, String(error?.stack || error).split('\n').slice(0, 3).join(' / '));
 } finally {
