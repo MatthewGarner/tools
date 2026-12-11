@@ -75,3 +75,20 @@ test('authored verdicts survive; generated narration stays in the separate analy
  const s=render(parse(src),ctx);assert.doesNotMatch(visible(s),/Merge risk|Next up|Widest whisker|\d+ MILESTONES/);
  assert.match(toMarkdown(m,null,'',today),/Started/);
 });
+test('an export and a slide leave the empty-state instruction out and close the gap under it; the page keeps its line; real content still exports',()=>{
+ const REVIEW='Choose a snapshot in History to compare forecasts.',DECIDE='Add a decision lead to a fixed event to see its decide-by date.';
+ const gapToAxis=(svg,title)=>{const t=[...svg.matchAll(/<text[^>]*y="([\d.]+)"[^>]*>([^<]*)<\/text>/g)];const axis=t.find(m=>/^Aug|^Sep|^Oct/.test(m[2]));const head=t.find(m=>m[2]===title);return Number(axis[1])-Number(head[1]);};
+ for(const [style,line] of [['review',REVIEW],['decisions',DECIDE]]){
+  const m=parse(`style: ${style}\n`+src);
+  const plain=render(m,{...ctx,intent:'native'}),slide=observatoryPages(m,ctx).pages[0].svg,live=render(m,{...ctx,intent:'live-wide',width:1440},undefined,{edit:true});
+  assert.ok(visible(live).includes(line)||style==='review','known positive: the page shows the decisions line');
+  assert.ok(!visible(plain).includes(line),style+' export');assert.ok(!visible(slide).includes(line),style+' slide');
+  const noLine=parse(`style: ${style}\ntitle: T\ntoday: 2026-09-05\nApp: A 2026-10 .. 2026-11`);
+  const a=render(noLine,{...ctx,intent:'native'});
+  assert.ok(gapToAxis(a,'T')<110,style+' nothing is left where the line was: '+gapToAxis(a,'T'));
+ }
+ const lead=parse('style: decisions\nLaunch: Conference 2026-12-15 [fixed] [lead: 6w]');
+ assert.match(visible(observatoryPages(lead,ctx).pages[0].svg),/Decide by 3 Nov 2026/);
+ const prior=parse('A: Review 2026-10 .. 2026-11'),m=parse('style: review\nA: Review 2026-10-22 .. 2026-12'),d=timelineDiffView(timelineDiff(prior,m),'September baseline');
+ assert.match(visible(observatoryPages(m,ctx,d).pages[0].svg),/Compared with/);
+});
