@@ -21,6 +21,9 @@ import {rafBatched} from '../../assets/schedule.js';
 import {trapPopoverFocus} from '../../assets/popover-focus.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
 import {createPointerDrag, calloutPosition} from './interactions.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive, GENERIC} from './face.js';
 
 if (typeof document !== 'undefined') boot();
 
@@ -37,7 +40,7 @@ async function boot(){
 
   /* ---- state ---- */
   let state = {world: 'gbToday', condition: null, params: {...WORLDS.gbToday.params}, adv: {}};
-  let hashTimer = null;
+  let hashTimer = null, booted = false;
   const urlDirty = stateChangedFromBoot();
   let wasNegative = false, lastMarginalName;
   let note = '';   // one-sentence explanation after a Conditions chip that changed nothing; cleared by the next edit
@@ -391,6 +394,7 @@ async function boot(){
   const receiptLines = () => makeReceiptLines(currentState(), {worldLabel: (WORLDS[state.world] || WORLDS.gbToday).label, gas: state.params.gas, carbon: state.params.carbon, importsInstalled: importsOffer(state.params, catalogue())?.installed, adv: state.adv});
   /* ---- the refresh loop ---- */
   function render(settle, motionMode){
+    if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
     // settle=false (mid-drag) → no motion; settle=true → reveal (first) then FLIP.
     // motionMode forces 'none' for theme/relayout re-renders.
     const mode = motionMode !== undefined ? motionMode : (settle ? undefined : 'none');
@@ -432,13 +436,18 @@ async function boot(){
   /* ---- exports ---- */
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
-    getSvg: () => withReceipt(renderStack(currentState(), {colors: themeColors(), measure, palette: palette()}, {forExport: true, labelCollide: 'drop'}), {lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure}),
+    /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
+    getSvg: () => houseFontReady() ? embedHouseFont(withReceipt(renderStack(currentState(), {colors: themeColors(), measure, palette: palette(), intent: 'native'}, {forExport: true, labelCollide: 'drop'}), {font: '13px ' + GENERIC, lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure})) : null,
     getMarkdown: () => { const cs = currentState(); return toMarkdown(cs, dispatch(cs.generators, cs.demand)) + '\n\n' + receiptLines().join('\n') + '\n\n[Open this model](' + shareLink() + ')'; },
     slug: () => 'merit-order',
   });
 
   /* ---- theme ---- */
   onThemeChange(() => render(false));
+  loadHouseFont().then(() => { useHouseLive(); render(true, 'none'); }, () => {
+    const line = $('exportstatus');
+    line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
+  });
 
   /* ---- narrow-bucket resize: re-render (chart + hit-rect) only when the bucket flips ---- */
   watchNarrowBucket(chartwrap, () => render(true, 'none'));   // relayout: no reveal/FLIP (positions changed for viewport reasons)
@@ -457,6 +466,8 @@ async function boot(){
   if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
 wireCopyVerdict($('verdict'));
 
+  await houseFontOrTimeout(300);
+  booted = true;
   syncControls();
   render(true);
 }

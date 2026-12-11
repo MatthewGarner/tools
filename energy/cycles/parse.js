@@ -39,7 +39,7 @@ const numPct = v => say(v);
 export const complete = m => m.missing.length === 0 && (m.unreadable || []).length === 0 && (m.refused || []).length === 0;
 
 export function parse(text){
-  const m = {title: '', verdict: null, accent: null, palette: 'ember', battery: null, spread: null,
+  const m = {title: '', verdict: null, accent: null, palette: '', battery: null, spread: null,
     charge: null, chargeForm: null, chargeDefaulted: false, second: null, drift: null, rte: null,
     fade: null, fadeForm: null, calendar: null, cycles: null, augment: null,
     discount: {lo: 0.08, hi: 0.08}, srcLines: {}, missing: [], unreadable: [], refused: [], warnings: []};

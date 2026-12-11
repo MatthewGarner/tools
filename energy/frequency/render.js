@@ -4,12 +4,12 @@
    XML discipline: txt()/esc() for content; hand-built tags single-quoted,
    numbers only. Root <svg> carries double-quoted integer width/height so the
    PNG export path (svgToCanvas) can read them. */
-import {txt, esc, wrapText} from '../../assets/svg.js';
+import {esc, wrapText} from '../../assets/svg.js';
+import {SANS, FIG, GENERIC, txt, useFace} from './face.js';
 import {verdict, effectiveInertia, fmtHz} from './engine.js';
 import {buildTraceScene} from './scene.js';
 import {placeTraceLabels} from './labels.js';
 
-const FONT = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";   // Swiss Phase 4
 const r2 = n => Math.round(n * 100) / 100;
 const FALLBACK_COLORS = {bg: '#f7f8f6', ink: '#111', muted: '#666', accent: '#C05621', err: '#b00'};
 export const TRACE_SVG_FRAME = {width: 1200, height: 520, x0: 64, x1: 1176, y0: 56, y1: 424};
@@ -24,10 +24,11 @@ export function projectTraceScene(scene, frame = TRACE_SVG_FRAME){
 }
 
 export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace', footer = ''} = {}){
+  useFace(ctx);
   const C = {...FALLBACK_COLORS, ...(ctx.colors || {})};
   const {width: W, height: H0, x0, x1, y0, y1} = TRACE_SVG_FRAME;
   // the verdict is the footer: wrap it to the trace width, growing the canvas a line per wrap
-  const FOOTER_LINE = 18, FOOTER_FONT = '14px sans-serif';
+  const FOOTER_LINE = 18, FOOTER_FONT = '14px ' + GENERIC;
   const footerRows = footer ? wrapText(footer, FOOTER_FONT, x1 - x0, ctx.measure || (s => s.length * 7)) : [];
   const H = H0 + Math.max(0, footerRows.length - 1) * FOOTER_LINE;
   const {x: sx, y: sy} = projectTraceScene(scene);
@@ -36,7 +37,7 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
 
   /* pure display (export path — the live view is a canvas, already labelled
      in index.html) — no data-edit targets here, so role="img" is safe */
-  P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}" role="img" aria-label="${esc(ariaLabel)}">`);
+  P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}"${FIG} role="img" aria-label="${esc(ariaLabel)}">`);
   P.push(`<rect width='${W}' height='${H}' fill='${C.bg}'/>`);
 
   // All teaching marks originate in the scene: SVG owns only this frame.
@@ -72,7 +73,7 @@ export function renderTraceScene(scene, ctx = {}, {ariaLabel = 'Frequency trace'
 
   // nadir marker
   P.push(`<circle cx='${r2(sx(scene.nadir.time))}' cy='${r2(sy(scene.nadir.frequency))}' r='4' fill='${C.ink}'/>`);
-  const measure = ctx.measure ? s => ctx.measure(s, '12px sans-serif') : s => s.length * 7;
+  const measure = ctx.measure ? s => ctx.measure(s, '12px ' + GENERIC) : s => s.length * 7;
   const spot = placeTraceLabels(scene, {x0, x1, y0, y1}, {x: sx, y: sy}, measure, 12);   // clear of every line, the trace and each other
   if(scene.ghost) P.push(txt(spot.ghost.x, spot.ghost.y, scene.ghost.label, 12, C.muted));
   P.push(txt(spot.nadir.x, spot.nadir.y, scene.nadir.label, 12, C.ink));
