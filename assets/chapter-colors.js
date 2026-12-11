@@ -20,8 +20,7 @@ function readableOn(col,surfaces,min=4.6){
   for(let t=.02;t<=1;t+=.02){const adjusted=mix(col,to,t);if(worst(adjusted)>=min)return adjusted;}
   return to;
 }
-/* The roles every Chapter surface reads, from the few an engine settles (R). fix(colour, surfaces) lifts a colour to the engine's
-   floor; pole is the dark end a rail's text may move to. Shared with the Roadmap schemes. */
+/* Every role a Chapter surface reads, from the few in R; fix lifts a colour to the floor, pole is a rail text's dark end */
 export function chapterPalette(R,fix,pole='#111111'){
   const {bg,ink,accent,rail,tint,band,dark}=R,S=[bg,tint,band],f=c=>fix(c,S);
   const railInk=chapterContrast('#ffffff',rail)>=4.5?'#ffffff':pole;

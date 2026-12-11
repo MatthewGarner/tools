@@ -13,6 +13,10 @@ export const STATUS_ALIASES = {
 export const QUIET_STATUS = new Set(['on track', 'on-track', 'not started', 'not-started', 'todo', 'to do', 'to-do', 'planned']);
 const statusKey = tag => String(tag).trim().toLowerCase().replace(/\s+/g, ' ');
 export const isStatusWord = tag => !!STATUS_ALIASES[statusKey(tag)] || QUIET_STATUS.has(statusKey(tag));
+/* The settings, in syntax-reference order: every reader of the DSL builds on this one list. links: is a setting
+   only above the first header, so it is not in it. */
+export const KEYS = 'title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis';
+const SETTING = new RegExp('^(' + KEYS + ')\\s*:\\s*(.*)$', 'i'), NO_COLON = new RegExp('^(' + KEYS + ')\\s+\\S', 'i');
 export const STATUS_LABEL = {done:'Done', doing:'In progress', risk:'At risk', blocked:'Blocked'};
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -521,7 +525,7 @@ export function parse(text, opts = {}){
 
     /* links: is a setting only above the first header (or below it with an address as its value), so a lane
        that happens to be called "Links" keeps working */
-    let config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
+    let config = line.match(SETTING);
     if(!config){
       const lk = line.match(/^(links)\s*:\s*(.*)$/i);
       if(lk && (currentH < 0 || /^https?:\/\//i.test(lk[2].trim()))) config = lk;
@@ -639,7 +643,7 @@ export function parse(text, opts = {}){
 
     /* item line */
     if(currentH < 0){
-      const ck = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis)\s+\S/i);
+      const ck = line.match(NO_COLON);
       if(ck) model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + ' has a missing colon. Write "' + ck[1].toLowerCase() + ':" instead. The tool skips the line');
       else preHeader.push(ln + 1);
       continue;

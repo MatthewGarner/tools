@@ -1,5 +1,5 @@
 /* Pure line rewrites for edit-in-place on the roadmap diagram. No DOM. */
-import {parse, STATUS_ALIASES, isStatusWord} from './parse.js';
+import {parse, KEYS, STATUS_ALIASES, isStatusWord} from './parse.js';
 import {moveItem} from './edit.js';
 
 export const STATUSES = ['done', 'doing', 'risk', 'blocked'];
@@ -232,7 +232,7 @@ export function setSpanStart(text, srcLine, newH, model){
 
 /* Exported so a later validator (the register "lane" cell edit) can reuse the
    same config-key collision list rather than a second, driftable copy. */
-export const CONFIG_KEYS = /^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis)$/i;
+export const CONFIG_KEYS = new RegExp('^(' + KEYS + ')$', 'i');
 
 /* peel the head of a line — the part before ` -- note` / ` -> url` — the same cut
    setSpan uses, so an inserted token/prefix lands in the right place. */

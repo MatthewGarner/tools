@@ -12,11 +12,10 @@ import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/
 import {offer as provide} from '../assets/recent-ui.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {parse, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} from './parse.js';
+import {parse, KEYS, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} from './parse.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {roadmapDiff} from './diff.js';
 import {createEditor} from './editor.js';
 import {moveItem} from './edit.js';
 import {readHashState, writeHashState} from '../assets/series.js';
@@ -108,10 +107,15 @@ API rate-limit tiers`},
 
 /* ---------- snapshots + diff (shared core in assets/snapshots.js) ---------- */
 let snaps = null;   // wired below, after the editor exists
+/* The differ is fetched when a baseline is first chosen (most visits never compare); boot waits for it when a link
+   opens on one, so the first paint already shows the comparison. */
+let differ = null, differLoad = null;
+const loadDiffer = () => (differLoad ||= import('./diff.js').then(m => { differ = m.roadmapDiff; }, e => { differLoad = null; throw e; }));
 function makeDiff(model){
   const cur = snaps && snaps.current();
   if(!cur) return null;
-  return roadmapDiff(cur.model, model, cur.label);
+  if(!differ){ loadDiffer().then(() => { lastSvg = ''; paint.reset(); refresh(); }, () => {}); return null; }
+  return differ(cur.model, model, cur.label);
 }
 
 /* ---------- refresh loop ---------- */
@@ -917,7 +921,7 @@ attachEditInPlace($('verdict').parentElement, {
   onCommit(kind, lineNo, oldRaw, newValue){
     handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis|links)\s*:/i,
+      configRe: new RegExp('^(' + KEYS + '|links)\\s*:', 'i'),
       getLine: () => (model ? (roadmapVerdict(model) || {}).line : '') || '',
     });
   },
@@ -1602,6 +1606,7 @@ prepareTypography();
     try{ text = localStorage.getItem('roadmap-src') || ''; }catch(e){}
   }
   snaps.refresh();
+  if(snaps.current()) await loadDiffer().catch(() => {});
   sourceReady = true;
   if(!linked) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
@@ -1610,4 +1615,4 @@ prepareTypography();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette', 'accent', 'paper', 'ink', 'font', 'style', 'focus', 'verdict', 'group', 'basis', 'links']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, [...KEYS.split('|'), 'links']);

@@ -53,7 +53,7 @@ try{
       // Two deliberate controls are two undo steps even inside CM's typing group delay.
       await page.locator('#appearance summary').tap();
       await page.locator('#fontchoice').selectOption('DM Sans');
-      await page.locator('#accentchoice').evaluate(el=>{el.value='#663b59';el.dispatchEvent(new Event('change',{bubbles:true}));});
+      await page.locator('#palette-accent').evaluate(el=>{el.value='#663b59';el.dispatchEvent(new Event('change',{bubbles:true}));});
       await page.locator('#appearance summary').tap();
       const changed=src.replace('font: Chapter','font: DM Sans').replace('#254C3D','#663b59');
       await saved(changed);
@@ -61,6 +61,31 @@ try{
       await saved(src.replace('font: Chapter','font: DM Sans'));
       await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(src);
       console.log('independent typography and accent undo');
+      /* the palette half of Appearance (2026-12-11): eight swatches a thumb can hit, a swatch clears custom colours,
+         Back to palette, and the line that says when the guard moved a custom colour */
+      const text=()=>page.evaluate(()=>[...document.querySelectorAll('.cm-line')].map(l=>l.textContent).join('\n'));
+      await page.locator('#appearance summary').tap();
+      const radios=page.locator('#palettemenu [role=radiogroup] input[type=radio]');
+      await until(async()=>await radios.count()===8,{timeout:4000});
+      const faces=await page.locator('#palettemenu .pal-face').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.height),Math.round(r.left),Math.round(r.right)];}));
+      assert.ok(faces.length===8&&faces.every(([h,l,r])=>h>=44&&l>=0&&r<=390),'every palette swatch is 44px tall and inside the phone: '+JSON.stringify(faces));
+      assert.ok(await page.locator('#palettemenu .pal-back').isVisible(),'a custom accent offers Back to palette');
+      assert.equal(await radios.evaluateAll(r=>r.filter(x=>x.checked).length),0,'no swatch reads as chosen while a custom accent is in force');
+      await page.locator('#palettemenu .pal-face',{hasText:'Ember'}).tap();
+      await until(async()=>{const t=await text();return /^palette: ember$/m.test(t)&&!/^accent:/m.test(t);},{timeout:4000});
+      await until(async()=>await page.locator('#palettemenu input[value=ember]').isChecked(),{timeout:4000,message:'Ember reads as chosen'});
+      await until(async()=>!(await page.locator('#palettemenu .pal-back').isVisible()),{timeout:4000,message:'Back to palette hides with no custom colour'});
+      await page.locator('#palette-ink').evaluate(el=>{el.value='#eeeeee';el.dispatchEvent(new Event('change',{bubbles:true}));});
+      await until(async()=>/^ink: #eeeeee$/m.test(await text()),{timeout:4000});
+      await until(async()=>/Ink darkened to stay readable/.test(await page.locator('#palettemenu .pal-note').textContent()),{timeout:4000});
+      await page.locator('#palettemenu .pal-back').tap();
+      await until(async()=>{const t=await text();return !/^ink:/m.test(t)&&/^palette: ember$/m.test(t);},{timeout:4000});
+      await until(async()=>await page.locator('#palettemenu .pal-note').textContent()==='',{timeout:4000,message:'the guard note clears with the custom ink'});
+      await page.locator('#appearance summary').tap();
+      for(let i=0;i<3;i++)await page.getByRole('button',{name:'Undo',exact:true}).tap();
+      await saved(src);
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));   // the batched repaint lands
+      console.log('palette swatches, custom ink, guard note, Back to palette, each one undo step');
       if(process.env.CHAPTER_UNDO_ONLY)break;
       await note('Available without a connection.',page.locator('[data-item-title="Offline downloads"]'));
       await saved(src.replace('Platform: Offline downloads','Platform: Offline downloads -- Available without a connection.'));

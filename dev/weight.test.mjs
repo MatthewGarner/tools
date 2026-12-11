@@ -34,8 +34,9 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Likewise Roadmap's importer, fetched when the import box opens, and the assistant round trip's modules: the brief builder
 // (File > Copy syntax for an assistant), Paste source, and the line shown when most of a pasted document was not read.
 // Roadmap's Needs… checklist and the needs/fixed tag writers load when those card-menu rows are used.
+// Roadmap's palette menu loads when Appearance first opens, and its snapshot differ when a baseline is first chosen.
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'roadmap/appearance-menu.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js']);
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'roadmap/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
