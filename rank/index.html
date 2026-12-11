@@ -239,12 +239,16 @@
   @media print{
     @page{margin:12mm}
     html,body{background:#fff!important;color:#000}
-    .mg-masthead,.mg-footer,.mg-skip,[data-tool-header],.about,#liveread,.wstrip,#results .actions,#uresults .actions,.kpick input,main>.card:not(#resultcard):not(#uresultcard){display:none!important}
+    .mg-masthead,.mg-footer,.mg-skip,[data-tool-header],.about,#liveread,.wstrip,#results .actions,#uresults .actions,main>.card:not(#resultcard):not(#uresultcard){display:none!important}
     .wrap{max-width:none;padding:0;margin:0}
     #resultcard,#uresultcard{border:0;box-shadow:none;padding:0;margin:0}
     .rrow,.urow,.verdict-block,.legend{break-inside:avoid}
     .rrow{padding:3px 0;gap:8px}.rankbar{height:14px}
     .rankbar .cell.in,.rankbar .cell.med,.knifepill,.useg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    /* the capacity figure prints as text (it was dropped, leaving "top make the cut"); names wrap rather than end in an ellipsis; the glyphs keep clear of the sheet's edge */
+    .kpick input{width:3ch;padding:0;border:0;background:none;font:inherit;color:inherit;-webkit-appearance:none;appearance:none}
+    .rrow .nmtext,.urow .nmtext{overflow:visible;white-space:normal;text-overflow:clip}
+    #resultcard,#uresultcard{padding-inline:4px}
   }
 
   /* fingers get full-size controls */
