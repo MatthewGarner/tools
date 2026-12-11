@@ -36,7 +36,7 @@ const ctxDark = {
 const variants = {};
 if(selected('chapter')){
   const {parse, applyWorld} = await import('../roadmap/parse.js');
-  const {renderChapter, renderChapterPages} = await import('../roadmap/chapter-svg.js');
+  const {renderChapter, renderChapterPages} = await import('../roadmap/chapter-paint.js');
   /* Chapter's real renderer owns all four reading compositions in both themes.
      Separate narrow fixtures pin each phone layout; page sets pin complete exports. */
   const chapterSource = 'title: Lantern roadmap\nheadline: Make reading a habit\ndate: 2026-09-04\naccent: #254C3D\n' +
@@ -908,7 +908,7 @@ if(selected('paths')){
 
 if(selected('roadmap')){
   const {parse} = await import('../roadmap/parse.js');
-  const {renderChapterPages} = await import('../roadmap/chapter-svg.js');
+  const {renderChapterPages} = await import('../roadmap/chapter-paint.js');
   /* This legacy-named fixture also uses Chapter. Six horizons x five lanes
      pin balanced time-window pagination beyond the one-page threshold. */
   const rdoc = 'style: board\ntitle: Roadmap\nhorizons: ' + ['Q1','Q2','Q3','Q4','Q5','Q6'].join(', ') + '\n\n' +
