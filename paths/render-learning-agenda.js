@@ -272,7 +272,7 @@ function registerCell(label, value, width, measure, narrow, strong = false){
   const body = wrapped(value || '—', Math.max(24, width), measure,
     `${strong ? 700 : 550} ${size}px ${SANS}`);
   return {label, body:body.length ? body : ['—'], size, lineHeight,
-    weight:strong ? 700 : 550, height:16 + Math.max(1, body.length) * lineHeight};
+    weight:strong ? 700 : 550, height:(narrow ? 26 : 16) + Math.max(1, body.length) * lineHeight};
 }
 
 function registerNextAction(entry){
@@ -316,7 +316,7 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
     let cursor = y + L.inset;
     for(const field of L.fields){
       svg += txt(x + L.inset, cursor + 8, field.label, 8, C.muted, {weight:800, tracking:0.65});
-      cursor += 16;
+      cursor += 26;   // the value's first baseline sits 18 under the label's, as at full width
       for(const value of field.body){ svg += txt(x + L.inset, cursor, value, field.size, C.ink, {weight:field.weight}); cursor += field.lineHeight; }
       cursor += 8;
     }
@@ -343,9 +343,11 @@ function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, i
   const selectedAbove = section.entries.length !== entries.length;
   svg += txt(x + width, y + 11, String(section.entries.length), 11, C.muted, {weight:700, anchor:'end'});
   const note = selectedAbove ? `${section.note} Selected decision is shown above.` : section.note;
-  svg += txt(x, y + 31, note, 10, C.muted, {weight:500}) + line(x, y + 43, x + width, y + 43, C.border, 1);
-  let cursor = y + 55;
-  if(!entries.length) return {height:70, svg:svg + txt(x + 14, cursor + 16,
+  const noteLines = wrapped(note, width, measure, `500 10px ${SANS}`), more = (noteLines.length - 1) * 13;   // a long note wraps and pushes the rule down
+  noteLines.forEach((value, i) => { svg += txt(x, y + 31 + i * 13, value, 10, C.muted, {weight:500}); });
+  svg += line(x, y + 43 + more, x + width, y + 43 + more, C.border, 1);
+  let cursor = y + 55 + more;
+  if(!entries.length) return {height:70 + more, svg:svg + txt(x + 14, cursor + 16,
     selectedAbove ? 'Selected decision shown above.' : 'None.', 11, C.muted) + '</g>'};
   for(const entry of entries){
     const drawn = registerEntry(entry, section.group, x, cursor, width, C, measure, narrow,

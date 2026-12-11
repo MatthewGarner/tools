@@ -26,19 +26,17 @@
    constant matches renderStack's (116 wide / 44 narrow) so the two cards' plots
    share edges.
 
-   XML discipline: all text goes through txt() (it escapes internally — never
-   esc() it again); hand-built tags single-quoted, numbers/tokens only; empty-
-   string data-* attributes (never bare). Root <svg> carries double-quoted
-   integer width/height so the PNG export path (svgToCanvas) can read them; the
-   rest of the root attrs — including font-family, matching roadmap/map/tree's
-   convention — stay single-quoted. Text metrics come from ctx.measure (app-
-   common's canvas measure); the char-width fallback keeps the module pure in
-   node. opts.upTo (hour index): the flat segments and raw ghost truncate to
-   hours ≤ upTo and changeover labels ahead of it are suppressed — "the price
-   shape draws itself" during Play; the storage strip stays full (it reads as
-   planned/kept, not as unrevealed future) and forExport never passes upTo. */
+   XML discipline: all text goes through txt() (it escapes; never esc() again);
+   hand-built tags single-quoted; empty-string data-* attributes. The root <svg>
+   carries double-quoted integer width/height for the PNG export path. Text
+   metrics come from ctx.measure; a char-width fallback keeps the module pure.
+   opts.upTo (hour index): the flat segments and raw ghost truncate to hours
+   <= upTo and changeover labels ahead of it are suppressed ("the price shape
+   draws itself" during Play); the storage strip stays full and forExport never
+   passes upTo. */
 import {wrapText, esc} from '../../assets/svg.js';
 import {SANS, FIG, txt, useFace} from './face.js';
+import {clearOfLine} from '../../assets/label-geometry.js';
 import {THERMAL_ORDER} from '../merit-order/diagram.js';   // shared fuel-family colour order (was a local copy)
 
 const r1 = n => Math.round(n * 10) / 10;
@@ -250,8 +248,9 @@ export function renderDay(result, p, ctx, opts = {}){
     if(xr - M.l > measure('NIGHT', '9px ' + SANS) + 12)
       parts.push(`<g opacity='0.6'>` + txt(M.l + 6, labelY, 'NIGHT', 9, colors.muted, {weight: 600, tracking: '.12em'}) + `</g>`);
     const solarLabel = isNarrow ? 'SOLAR' : 'SOLAR WINDOW';
-    if(xs - xr > measure(solarLabel, '9px ' + SANS) + 12)
-      parts.push(`<g opacity='0.6'>` + txt((xr + xs) / 2, labelY, solarLabel, 9, solarHue, {weight: 600, tracking: '.12em', anchor: 'middle'}) + `</g>`);
+    const sw = measure(solarLabel, '9px ' + SANS);
+    if(xs - xr > sw + 12)   // the caption steps off the scrub cursor to the side with room
+      parts.push(`<g opacity='0.6'>` + txt(clearOfLine((xr + xs) / 2, sw + solarLabel.length * 1.1 + 3, opts.cursor == null ? -1e9 : x(opts.cursor), xr, xs), labelY, solarLabel, 9, solarHue, {weight: 600, tracking: '.12em', anchor: 'middle'}) + `</g>`);
   }
 
   // y grid + labels (maxP is already padded to a step multiple, so the loop's
@@ -285,16 +284,10 @@ export function renderDay(result, p, ctx, opts = {}){
   }
   parts.push(`<g data-flat-shape=''>` + flatSegs.join('') + `</g>`);
 
-  // changeover ticks: short marks at the top of the plot where the incoming
-  // marginal unit takes the price. Labels that would run off the canvas (h23
-  // sits ON the right plot edge) anchor end — so a fixed tick-to-tick distance
-  // can't tell crowding on its own: the last label often flips to end-anchor and
-  // grows LEFTWARD, back over its neighbour. At narrow widths, measure each
-  // label's real left/right extent (anchor-aware) and drop it if that box would
-  // land within ~6px of the last one actually drawn — the tick always stays
-  // (it's the honest signal). At non-narrow widths there's headroom to keep
-  // every label: a colliding label drops to a second row (+12px) instead of
-  // being dropped — two independent "last extent drawn" trackers, one per row.
+  // changeover ticks: short marks at the top of the plot where the incoming marginal unit takes the
+  // price; a tick is never dropped. Narrow: a label sits beside its own tick on the first row (right,
+  // else left) when clear of every other tick and the last label, else on the second row, else dropped.
+  // Wide: a colliding label drops to a second row (two "last extent drawn" trackers, one per row).
   const TICK = 12;
   let lastLabelR = -Infinity;
   const rowR = [-Infinity, -Infinity];
@@ -305,18 +298,21 @@ export function renderDay(result, p, ctx, opts = {}){
     const w = measure(c.to, '10px ' + SANS);
     const overflows = cx + 3 + w > width - 2;
     const labelL = overflows ? cx - 3 - w : cx + 3;
+    const put = (xx, end, yy) => parts.push(txt(xx, yy, c.to, 10, colors.accent, end ? {anchor: 'end'} : {}));
+    const crossed = (l, r) => flat.changeovers.some(o => o !== c && x(o.h) > l - 3 && x(o.h) < r + 3);
+    let ly = M.t + 10;
     if(isNarrow){
+      const l = [cx + 3, cx + 2, cx - 3 - w].find(l => l >= 2 && l + w <= width - 2 && !crossed(l, l + w) && l >= lastLabelR + 6);
+      if(l !== undefined){ lastLabelR = l + w; put(l < cx ? cx - 3 : l, l < cx, ly); continue; }
       if(labelL < lastLabelR + 6) continue;
       lastLabelR = labelL + w;
-      if(overflows) parts.push(txt(cx - 3, M.t + 10, c.to, 10, colors.accent, {anchor: 'end'}));
-      else parts.push(txt(cx + 3, M.t + 10, c.to, 10, colors.accent));
-      continue;
+      if(crossed(labelL, labelL + w)) ly += 12;
+    } else {
+      const row = labelL >= rowR[0] + 6 ? 0 : 1;
+      rowR[row] = labelL + w;
+      ly += row * 12;
     }
-    const row = labelL >= rowR[0] + 6 ? 0 : 1;
-    rowR[row] = labelL + w;
-    const ly = M.t + 10 + row * 12;
-    if(overflows) parts.push(txt(cx - 3, ly, c.to, 10, colors.accent, {anchor: 'end'}));
-    else parts.push(txt(cx + 3, ly, c.to, 10, colors.accent));
+    put(overflows ? cx - 3 : cx + 3, overflows, ly);
   }
 
   // storage strip: charge below the strip midline, discharge above; abandoned
