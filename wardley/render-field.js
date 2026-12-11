@@ -11,10 +11,8 @@ import {resolveVerdict} from '../assets/verdict-core.js';
 import {diffItems} from '../assets/diff-items.js';
 import {STAGES, stageOf} from './parse.js';
 import {layoutMap} from './layout.js';
+import {SANS, SERIF, FIG, useFace} from './face.js';
 
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
-const SERIF = "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif";
-const SANS_SQATTR = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 export const GEOM = {w:1200, pad:56};
 export const NARROW = 520;
 
@@ -342,7 +340,7 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
   const readTop = fieldTop + fieldH + (presentation?14:10);
   const read = ['<line x1="' + pad + '" y1="' + readTop + '" x2="' + (w-pad) + '" y2="' + readTop + '" stroke="' + c.border + '"/>'];
   const verdict = svgVerdict({x:pad, y:readTop+(presentation?26:24), width:w-pad*2, line:readout.verdict, fig:readout.fig,
-    ink:c.ink, muted:c.muted, brandText:c.ink, font:SANS_SQATTR, measure, size:presentation?24:20,
+    ink:c.ink, muted:c.muted, brandText:c.ink, font:SANS, measure, size:presentation?24:20,
     scale:presentation?1.1:1, edit:opts.edit&&!presentation ? {raw:model.verdict ?? ''} : undefined});
   read.push(verdict.svg);
   let readY = readTop + (presentation?26:24) + verdict.height - 4;
@@ -359,7 +357,7 @@ function presentationRefusal(model, ctx, reason){
   const body = ['<rect width="1920" height="1080" fill="' + c.bg + '"/>','<text x="84" y="70" font-size="12" font-weight="700" letter-spacing="1.8" fill="' + c.muted + '">WARDLEY MAP · SLIDE NOT POSSIBLE</text>'];
   shown.forEach((line,i) => body.push('<text x="84" y="' + (132+i*44) + '" font-family="' + SERIF + '" font-size="38" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'));
   body.push('<line x1="84" y1="360" x2="1836" y2="360" stroke="' + c.border + '"/>','<text x="84" y="420" font-size="24" font-weight="700" fill="' + c.ink + '">COPY PNG IS NOT AVAILABLE</text>','<text x="84" y="464" font-size="18" fill="' + c.muted + '">The full map does not fit on the slide at a readable text size.</text>','<text x="84" y="502" font-size="18" fill="' + c.muted + '">Download the SVG to get every component, dependency and warning.</text>','<text x="84" y="930" font-size="14" font-weight="700" letter-spacing="1.4" fill="' + c.err + '">' + esc(reason) + '</text>','<text x="84" y="1010" font-size="12" fill="' + c.muted + '">' + count(model.components.size, 'COMPONENT') + ' · ' + count(model.edges.length, 'DEPENDENCY', 'DEPENDENCIES') + (hidden ? ' · THE TITLE CONTINUES IN THE SVG' : '') + '</text>');
-  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation-refusal="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '">' + body.join('') + '</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation-refusal="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"' + FIG + '>' + body.join('') + '</svg>';
 }
 
 function renderPresentation(model, ctx, opts){
@@ -372,7 +370,7 @@ function renderPresentation(model, ctx, opts){
   if(field.title.length > 2) return presentationRefusal(model, ctx, 'THE TITLE IS TOO LONG FOR THE SLIDE');
   if(field.naturalHeight > 986) return presentationRefusal(model, ctx, 'THE MAP IS TOO LARGE FOR THE SLIDE');
   const c=ctx.colors;
-  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"><rect width="1920" height="1080" fill="' + c.bg + '"/>' + field.body + '<line x1="72" y1="1022" x2="1848" y2="1022" stroke="' + c.border + '"/><text x="72" y="1054" font-size="12" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">WARDLEY STRATEGIC FIELD · COMPLETE CURRENT CLAIM · ' + esc(ctx.today || '') + '</text></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"' + FIG + '><rect width="1920" height="1080" fill="' + c.bg + '"/>' + field.body + '<line x1="72" y1="1022" x2="1848" y2="1022" stroke="' + c.border + '"/><text x="72" y="1054" font-size="12" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">WARDLEY STRATEGIC FIELD · COMPLETE CURRENT CLAIM · ' + esc(ctx.today || '') + '</text></svg>';
 }
 
 function ledgerRow(node, relations, c, measure, W, pad, y, opts){
@@ -396,8 +394,8 @@ function renderNarrow(model, layout, ctx, opts){
   const receipt=comparisonReceipt(diff,pad,y,W-pad*2,c,measure,11);parts.push(receipt.svg);y+=receipt.height;parts.push('<g data-strategic-ledger="">');
   for(const node of [...layout.nodes].sort(sourceOrder)){const row=ledgerRow(node,relations,c,measure,W,pad,y,opts);parts.push(row.svg);y+=row.h+8;}parts.push('</g>');
   if(opts.edit){parts.push('<g data-edit="additem" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component"><rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="none" stroke="'+c.border+'" stroke-dasharray="3 4"/><text x="'+(W/2)+'" y="'+(y+27)+'" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.1" fill="'+c.muted+'" pointer-events="none">ADD COMPONENT</text><rect data-hit="" x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/></g>');y+=60;}
-  const read=mapReadout(model,layout,{narrow:true});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS_SQATTR,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'11px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="11" fill="'+c.err+'">'+esc(line)+'</text>');}
-  const H=Math.ceil(y+24);return '<svg xmlns="http://www.w3.org/2000/svg" data-narrow="" data-strategic-ledger="" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"><rect width="'+W+'" height="'+H+'" fill="'+c.bg+'"/>'+parts.join('')+'</svg>';
+  const read=mapReadout(model,layout,{narrow:true});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'11px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="11" fill="'+c.err+'">'+esc(line)+'</text>');}
+  const H=Math.ceil(y+24);return '<svg xmlns="http://www.w3.org/2000/svg" data-narrow="" data-strategic-ledger="" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+c.bg+'"/>'+parts.join('')+'</svg>';
 }
 
 export function toMarkdown(model, layout, href, compare = null){
@@ -438,8 +436,9 @@ export function toMarkdown(model, layout, href, compare = null){
 
 export function renderMap(model, layout, ctx, opts = {}){
   const intent=opts.intent||ctx.intent||(ctx.width&&ctx.width<NARROW?'live-narrow':'native');
+  useFace(intent);
   if(intent==='presentation') return renderPresentation(model,ctx,opts);
   if(intent==='live-narrow'||ctx.width&&ctx.width<NARROW) return renderNarrow(model,layout,ctx,opts);
   const field=fieldWide(model,layout,ctx,opts,false);
-  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-strategic-field="" width="'+layout.w+'" height="'+field.naturalHeight+'" viewBox="0 0 '+layout.w+' '+field.naturalHeight+'" font-family="'+SANS+'"><rect width="'+layout.w+'" height="'+field.naturalHeight+'" fill="'+ctx.colors.bg+'"/>'+field.body+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-strategic-field="" width="'+layout.w+'" height="'+field.naturalHeight+'" viewBox="0 0 '+layout.w+' '+field.naturalHeight+'" font-family="'+SANS+'"'+FIG+'><rect width="'+layout.w+'" height="'+field.naturalHeight+'" fill="'+ctx.colors.bg+'"/>'+field.body+'</svg>';
 }

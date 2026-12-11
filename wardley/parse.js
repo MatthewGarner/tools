@@ -13,7 +13,7 @@ export function stageOf(x){
 }
 
 export function parse(text){
-  const model = {title: '', palette: 'ocean', accent: null, verdict: null,
+  const model = {title: '', palette: '', accent: null, verdict: null,
     anchors: [], components: new Map(), edges: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const key = s => s.toLowerCase();

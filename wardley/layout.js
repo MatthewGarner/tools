@@ -1,11 +1,11 @@
 /* Pure Wardley layout. Authored evolution x is immutable: density changes
    card treatment and vertical allocation only. */
 import {wrapText} from '../assets/svg.js';
+import {SANS, useFace} from './face.js';
 
 const ROW_GAP = 92;
 const CARD_GAP = 12;
 const AXIS_CLEAR = 74;
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 const fallbackMeasure = text => String(text).length * 7;
 
 function optionsOf(options){
@@ -41,6 +41,7 @@ function labelWrap(text, font, width, measure){
 }
 
 export function layoutMap(model, options = {}){
+  useFace({intent: optionsOf(options).intent});
   const {measure,intent,geom}=optionsOf(options),w=geom.w||1200,pad=geom.pad??56,rowGap=geom.rowGap||ROW_GAP;
   const px=x=>pad+x*(w-2*pad);
   const names=new Map(),anchorKeys=new Set(model.anchors.map(a=>a.name.toLowerCase()));

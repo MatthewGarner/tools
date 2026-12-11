@@ -14,6 +14,9 @@ import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadable
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
+import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
+import './face-house.js';
+import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
@@ -202,14 +205,17 @@ provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({
 
 
 
+/* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
+   to export (the live picture does not wait: it uses the page's own font). */
 function nativeSvgString(){
-  if(!hasContent() || !ro) return null;
-  return activeRender('native');
+  if(!hasContent() || !ro || !houseFontReady()) return null;
+  return embedHouseFont(activeRender('native'));
 }
 function presentationSvgString(){
-  if(!hasContent() || !ro) return null;
-  return renderMapPresentation(model, resolved, ro,
+  if(!hasContent() || !ro || !houseFontReady()) return null;
+  const svg = renderMapPresentation(model, resolved, ro,
     {colors: themeColors(), measure, dark: isDark(), intent: 'presentation'}, currentDiff());
+  return svg ? embedHouseFont(svg) : svg;
 }
 function slug(){
   return slugify(model.title || model.preset, 'map');
@@ -374,6 +380,15 @@ $('togauge').addEventListener('click', async () => {
 
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }
 onThemeChange(rerender);
+const fontsLoaded = loadHouseFont();
+fontsLoaded.then(() => {
+  useHouseLive();
+  if(lastSvg) rerender();
+  setActionsEnabled(!!lastSvg);
+}, () => {
+  const line = $('exportstatus');
+  if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
+});
 
 (async function(){
   const hash = await readHashState();
@@ -383,6 +398,7 @@ onThemeChange(rerender);
   if(!text){
     try{ text = localStorage.getItem('map-src') || ''; }catch(e){}
   }
+  await houseFontOrTimeout(300);
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();

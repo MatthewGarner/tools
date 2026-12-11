@@ -107,7 +107,7 @@ test('palette and accent validate like the house DSLs', () => {
   assert.equal(ok.palette, 'ocean');
   assert.equal(ok.accent, '#C05621');
   const bad = parse('palette: nope\naccent: red\nanchor: A\nB @ custom\nA -> B');
-  assert.equal(bad.palette, 'ocean');            // default kept
+  assert.equal(bad.palette, '');                 // default kept: no palette, so the site accent
   assert.equal(bad.accent, null);
   assert.equal(bad.warnings.filter(w => w.includes('line 1') || w.includes('line 2')).length, 2);
 });

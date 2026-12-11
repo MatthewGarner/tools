@@ -1,5 +1,6 @@
 /* Causal Tree: a rooted, measured continuation of the production OST geometry. */
 import {esc, btnAttrs} from '../assets/svg.js';
+import {SANS, FIG, useFace} from './face.js';
 import {causalColours, wrapCausal} from './causal-shared.js';
 
 const STATE = {
@@ -42,17 +43,17 @@ function measureEntry(entry, model, diff, measure, widthOverride = null){
   const width = entry.w;
   const spec = type(entry);
   const stateReserve = state(entry.node) ? 94 : 20;
-  entry.lines = wrapCausal(entry.node.label, spec.weight + ' ' + spec.size + 'px sans-serif', width - stateReserve, measure);
+  entry.lines = wrapCausal(entry.node.label, spec.weight + ' ' + spec.size + 'px ' + SANS, width - stateReserve, measure);
   entry.note = state(entry.node); entry.badge = badge(entry, diff);
   entry.warning = nodeWarning(model, entry.node); entry.warningText = nodeWarningText(model, entry.node);
-  entry.warningLines = entry.warning ? wrapCausal('SOURCE WARNING · ' + entry.warning, '400 10px sans-serif', width - 20, measure) : [];
+  entry.warningLines = entry.warning ? wrapCausal('SOURCE WARNING · ' + entry.warning, '400 10px ' + SANS, width - 20, measure) : [];
   entry.menuH = Math.max(44, 12 + entry.lines.length * spec.leading + (entry.badge ? 13 : 0));
   entry.assumptions.forEach(assumption => {
     assumption.w = width - 20;
-    assumption.lines = wrapCausal(assumption.node.label, '600 11px sans-serif', assumption.w - 72, measure);
+    assumption.lines = wrapCausal(assumption.node.label, '600 11px ' + SANS, assumption.w - 72, measure);
     assumption.note = state(assumption.node); assumption.badge = badge(assumption, diff);
     assumption.warning = nodeWarning(model, assumption.node); assumption.warningText = nodeWarningText(model, assumption.node);
-    assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 10px sans-serif', assumption.w - 12, measure) : [];
+    assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 10px ' + SANS, assumption.w - 12, measure) : [];
     assumption.h = Math.max(44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + (assumption.warning ? 4 : 0) + 8);
   });
   const assumptions = entry.assumptions.length ? 19 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) + 8 : 0;
@@ -62,6 +63,7 @@ function measureEntry(entry, model, diff, measure, widthOverride = null){
 /* The layout model is immutable: connectors only ever cross their reserved gutter,
    while a deeply or malformed nested source receives new physical tree depth. */
 export function layoutCausalTree(model, ctx, diff = null){
+  useFace(ctx);
   const measure = ctx.measure || measureFallback, tree = roots(model), cards = [], links = [];
   let cursor = 0, maxDepth = 0;
   const prep = entry => { maxDepth = Math.max(maxDepth, entry.depth); measureEntry(entry, model, diff, measure); entry.children.forEach(prep); };
@@ -153,12 +155,12 @@ function drawCard(out, entry, c, edit){
 }
 function wide(model, ctx, diff, c){
   const layout = layoutCausalTree(model, ctx, diff), measure = ctx.measure || measureFallback;
-  const title = ctx.bare ? [] : wrapCausal(model.title || 'Untitled discovery', '700 27px sans-serif', Math.max(360, layout.width - 150), measure);
-  const narrative = !ctx.bare && diff ? wrapCausal(diff.narrative, '600 11px sans-serif', Math.max(360, layout.width - 88), measure) : [];
+  const title = ctx.bare ? [] : wrapCausal(model.title || 'Untitled discovery', '700 27px ' + SANS, Math.max(360, layout.width - 150), measure);
+  const narrative = !ctx.bare && diff ? wrapCausal(diff.narrative, '600 11px ' + SANS, Math.max(360, layout.width - 88), measure) : [];
   const header = ctx.bare ? 16 : 74 + title.length * 31 + narrative.length * 15;
-  const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 10px sans-serif', Math.max(360, layout.width - 88), measure) : [];
+  const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 10px ' + SANS, Math.max(360, layout.width - 88), measure) : [];
   const W = Math.ceil(layout.width), H = Math.ceil(header + layout.height + (dropped.length ? 14 + dropped.length * 14 : 0) + 18);
-  const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="tree" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Causal Tree" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"><rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>'];
+  const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="tree" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Causal Tree" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>'];
   if(!ctx.bare){ let y = 48; title.forEach(line => { out.push('<text x="44" y="' + y + '" font-size="27" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'); y += 31; }); out.push('<text x="' + (W - 44) + '" y="48" text-anchor="end" font-size="11" letter-spacing="1" fill="' + c.muted + '">' + esc(String(ctx.today || '')) + '</text><text x="44" y="' + (y + 4) + '" font-size="10" font-weight="700" letter-spacing="1.35" fill="' + c.muted + '">CAUSAL TREE</text>'); narrative.forEach((line, index) => out.push('<text data-causal-narrative-line="' + index + '" x="44" y="' + (y + 25 + index * 15) + '" font-size="11" font-weight="600" fill="' + c.muted + '">' + esc(line) + '</text>')); }
   layout.links.forEach(({parent, child}) => { const x1 = parent.x + parent.w, y1 = header + parent.y + parent.h / 2, x2 = child.x, y2 = header + child.y + child.h / 2, mid = (x1 + x2) / 2; out.push('<path data-causal-link="' + parent.node.srcLine + ':' + child.node.srcLine + '" d="M' + x1 + ' ' + y1 + ' C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + c.border + '" stroke-width="1.25" aria-hidden="true"/>'); });
   layout.cards.sort((a, b) => a.depth - b.depth || a.y - b.y || a.node.srcLine - b.node.srcLine).forEach(entry => drawCard(out, {...entry, y:entry.y + header}, c, ctx.edit));
@@ -182,7 +184,7 @@ function narrow(model, ctx, diff, c){
     /* Canvas sans-serif metrics understate the inherited system face plus
        .25px tracking. Keep a measured 54px end reserve: a deep card's long
        ancestry then wraps before, never through, its right border. */
-    entry.pathLines = entry.path ? wrapCausal(entry.path, '600 9px sans-serif', entry.w - 54, measure) : [];
+    entry.pathLines = entry.path ? wrapCausal(entry.path, '600 9px ' + SANS, entry.w - 54, measure) : [];
     /* One measured context line carries both stage and full ancestry. It keeps
        the direct state plane below—not under—a wrapped context or label on a
        coarse phone without repeating a PATH label and a separate stage label. */
@@ -196,8 +198,8 @@ function narrow(model, ctx, diff, c){
     rows.push(entry); entry.children.forEach(prep);
   };
   tree.forEach(prep); let y = 30;
-  const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="outline" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Causal Tree, source-order outline" width="' + W + '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"><rect width="' + W + '" height="HEIGHT" fill="' + c.bg + '"/>'];
-  wrapCausal(model.title || 'Untitled discovery', '700 22px sans-serif', W - pad * 2, measure).forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-size="22" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'); y += 27; });
+  const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="outline" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Causal Tree, source-order outline" width="' + W + '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="HEIGHT" fill="' + c.bg + '"/>'];
+  wrapCausal(model.title || 'Untitled discovery', '700 22px ' + SANS, W - pad * 2, measure).forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-size="22" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'); y += 27; });
   out.push('<text x="' + pad + '" y="' + y + '" font-size="10" font-weight="700" letter-spacing="1.25" fill="' + c.muted + '">CAUSAL TREE · SOURCE ORDER</text>'); y += 30;
   for(const entry of rows){
     entry.y = y; const spec = type(entry), alert = broken(entry.node), menuW = entry.note ? entry.w - 96 : entry.w;
@@ -212,12 +214,13 @@ function narrow(model, ctx, diff, c){
     drawNote(out, entry, c, ctx.edit, entry.x + 10, entry.y + entry.h, 12, entry.w - 14);
     out.push('</g>'); y += entry.h + 13;
   }
-  const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 10px sans-serif', W - pad * 2, measure) : [];
+  const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 10px ' + SANS, W - pad * 2, measure) : [];
   if(dropped.length){ y += 6; dropped.forEach(line => { out.push('<text data-causal-dropped="" x="' + pad + '" y="' + y + '" font-size="10" font-weight="600" fill="' + c.muted + '" text-decoration="line-through">' + esc(line) + '</text>'); y += 14; }); }
   return out.join('').replaceAll('HEIGHT', String(Math.ceil(y + 18))) + '</svg>';
 }
 
 export function renderCausalTree(model, projection, ctx, diff = null){
+  useFace(ctx);
   const colours = causalColours(model, ctx);
   return ctx.width && ctx.width < 520 ? narrow(model, ctx, diff, colours) : wide(model, ctx, diff, colours);
 }

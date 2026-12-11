@@ -46,7 +46,7 @@ export function findStatusTag(line){
 const KIND_LABEL = {opportunity: /^opportunity\s*:\s*/i, solution: /^solution\s*:\s*/i, assumption: /^assumption\s*:\s*/i};
 
 export function parse(text){
-  const model = {title: '', palette: 'ocean', accent: null, outcomes: [], warnings: []};
+  const model = {title: '', palette: '', accent: null, outcomes: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}
   const seen = new Map();   // parent node (null for outcomes) -> folded label -> first line
