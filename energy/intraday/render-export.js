@@ -1,7 +1,7 @@
 /* Pure composite export for Intraday. The screen has two useful views — the
    day's shape and the selected hour's book — so the portable artefact keeps
    both on one artboard instead of silently choosing one. */
-import {esc, wrapText} from '../../assets/svg.js';
+import {esc} from '../../assets/svg.js';
 import {SANS as DAY_SANS, FIG, txt, useFace} from './face.js';
 import {hourStack, dayLabel} from './day.js';
 import {renderDay, buildDayVerdictParts} from './render-day.js';
@@ -56,9 +56,7 @@ export function renderDayStackExport(snapshot){
     {...childCtx}, {forExport: true, labelCollide: 'drop', legendStorageNote: false});
   const price = rootDimensions(priceSvg), stack = rootDimensions(stackSvg);
   const verdict = buildDayVerdictParts(result, params).line;
-  const verdictLines = wrapText(verdict, '12px ' + SANS, WIDTH - 200, measure);
-  const footer = 60 + (verdictLines.length - 1) * 18;   // the card's border is 16 below the stack; the line starts clear of it
-  const L = exportLayout(price, stack, WIDTH, footer);
+  const L = exportLayout(price, stack, WIDTH, 0);   // the result sentence stays under its chart; the stack panel carries its own foot padding
   const scenario = `${dayLabel(params)} · ${params.fleetGW > 0 ? `${params.fleetGW} GW fleet` : 'no storage fleet'} · illustrative`;
   const hourLabel = String(hour).padStart(2, '0') + ':00';
   const metrics = `24 hours · spread £${Math.round(result.raw.spread)} · selected hour ${hourLabel} · net demand ${Math.round(demand * 10) / 10} GW`;
@@ -71,13 +69,8 @@ export function renderDayStackExport(snapshot){
   if(date) parts.push(txt(L.width - 40, 34, `Exported ${date}`, 11, C.muted, {anchor: 'end'}));   // the file's date, never the modelled day's
   parts.push(txt(L.width - 40, 72, `SELECTED HOUR · ${hourLabel}`, 11.5, C.accent, {weight: 700, tracking: '.08em', anchor: 'end'}));
   parts.push(txt(L.width - 40, 98, metrics, 11, C.muted, {anchor: 'end'}));
-  parts.push(`<rect x="${L.price.x - 16}" y="${L.price.y - 16}" width="${L.price.width + 32}" height="${L.price.height + 32}" fill="${C.card}" stroke="${C.border || C.grid || C.card}"/>`);
-  parts.push(`<rect x="${L.stack.x - 16}" y="${L.stack.y - 16}" width="${L.stack.width + 32}" height="${L.stack.height + 32}" fill="${C.card}" stroke="${C.border || C.grid || C.card}"/>`);
   parts.push(`<svg x="${L.price.x}" y="${L.price.y}" width="${L.price.width}" height="${L.price.height}" viewBox="0 0 ${price.width} ${price.height}" preserveAspectRatio="xMinYMin meet">${childBody(priceSvg)}</svg>`);
   parts.push(`<svg x="${L.stack.x}" y="${L.stack.y}" width="${L.stack.width}" height="${L.stack.height}" viewBox="0 0 ${stack.width} ${stack.height}" preserveAspectRatio="xMinYMin meet">${childBody(stackSvg)}</svg>`);
-  const footerY = L.stack.y + L.stack.height + 40;
-  parts.push(txt(40, footerY, 'RESULT', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
-  verdictLines.forEach((line, i) => parts.push(txt(160, footerY + i * 18, line, 12, C.ink)));
   parts.push('</svg>');
   return parts.join('');
 }

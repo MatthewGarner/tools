@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DAY_DEFAULTS, runDay} from '../day.js';
+import {buildDayVerdictParts} from '../render-day.js';
 import {renderDayStackExport, exportLayout} from '../render-export.js';
 import {GB_TODAY} from '../../merit-order/model.js';
 import {MERIT_PALETTE} from '../../merit-order/diagram.js';
@@ -22,7 +23,7 @@ test('composite export is deterministic and carries both complete day and select
   assert.match(a, /data-cursor='18'/);
   assert.match(a, /MARGINAL · sets the price/);
   assert.match(a, /E5 · INTRADAY/);
-  assert.match(a, /RESULT/);
+  assert.doesNotMatch(a, />RESULT</, 'the result sentence stays with its chart; there is no second RESULT row');
   assert.match(a, /flattens the day(?:&#39;|’)s spread|leaves the day(?:&#39;|’)s spread/);
   assert.equal((a.match(/<svg(?:\s|>)/g) || []).length, 3, 'composite has root plus two panel roots');
   assert.doesNotMatch(a, /undefined|null/);
@@ -80,12 +81,27 @@ test('composite export refuses an incomplete snapshot before rendering a mixed a
   assert.throws(() => renderDayStackExport({...good, measure: null}), /complete day snapshot/);
 });
 
-test('the RESULT line sits below the stack card, clear of its bottom border', () => {
-  const svg = renderDayStackExport(snap(DAY_DEFAULTS, 14));
-  const cards = [...svg.matchAll(/<rect x="24" y="([\d.]+)" width="[\d.]+" height="([\d.]+)" fill="#ffffff"/g)].map(m => +m[1] + +m[2]);
-  assert.equal(cards.length, 2, 'two cards: the day and the stack');
-  const y = +/y="([\d.]+)"[^>]*>RESULT</.exec(svg)[1];
-  assert.ok(y - 12 >= cards[1] + 6, `the 12px line (baseline ${y}) must start below the card's bottom edge (${cards[1]})`);
-  const H = +/<svg[^>]* height="(\d+)"/.exec(svg)[1];
-  assert.ok(H - y >= 16, 'and the canvas leaves room under it');
+test('the result sentence prints once, two surfaces only (page, plot) and the panel ends a normal padding under its last line', () => {
+  for(const params of [DAY_DEFAULTS, {...DAY_DEFAULTS, fleetGW: 6}]) for(const hour of [0, 14, 18]){
+    const svg = renderDayStackExport(snap(params, hour));
+    const sentence = buildDayVerdictParts(runDay(params), params).line.replace(/'/g, '&#39;');
+    assert.equal(svg.split('>' + sentence.slice(0, 30)).length - 1, 1, 'the sentence appears once');
+    assert.doesNotMatch(svg, />RESULT</);
+    /* surfaces: every rect filled with the card colour, in root coordinates (nested roots are offset by their x/y) */
+    const surfaces = [];
+    for(const m of svg.matchAll(/<svg x="(\d+)" y="(\d+)"[^>]*>([\s\S]*?)<\/svg>/g))
+      for(const r of m[3].matchAll(/<rect x='([\d.-]+)' y='([\d.-]+)' width='([\d.]+)' height='([\d.]+)'[^>]*fill='#ffffff'/g))
+        surfaces.push({x: +m[1] + +r[1], y: +m[2] + +r[2], w: +r[3], h: +r[4]});
+    for(const r of svg.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" fill="#ffffff"/g)) surfaces.push({x: +r[1], y: +r[2], w: +r[3], h: +r[4]});
+    assert.equal(surfaces.length, 2, 'the two plot areas, no frame around them');
+    for(const a of surfaces) for(const b of surfaces) if(a !== b)
+      assert.ok(!(a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h), 'a surface nests inside another');
+    /* the last line of the stack panel (its TRADE note) is a normal padding above the artboard's foot */
+    const H = +/<svg[^>]* height="(\d+)"/.exec(svg)[1];
+    const stack = /<svg x="40" y="([\d.]+)" width="1120" height="([\d.]+)"[^>]*>([\s\S]*?)<\/svg>/g;
+    const panels = [...svg.matchAll(stack)];
+    const last = panels[panels.length - 1], ys = [...last[3].matchAll(/<text [^>]*y="([\d.]+)"/g)].map(m => +m[1]);
+    const gap = H - (+last[1] + Math.max(...ys));
+    assert.ok(gap >= 16 && gap <= 36, 'last text baseline sits ' + gap + 'px above the foot');
+  }
 });

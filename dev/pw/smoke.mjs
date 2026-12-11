@@ -571,6 +571,15 @@ for(const theme of FLOW_THEMES){
     await page.locator('svg g[data-storage]').count() >= 1);
   check('merit-order(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#chartwrap svg'));
   check('merit-order(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
+  {
+    await page.locator('details.action-disclosure > summary').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
+    const chunks = []; for await(const chunk of await download.createReadStream()) chunks.push(chunk);
+    const firstTexts = await page.evaluate(svg => [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].slice(0, 4).map(t => t.textContent), Buffer.concat(chunks).toString('utf8'));
+    check('merit-order(' + theme + '): the export opens with the kicker, the title, one sub-line and the export date (' + firstTexts.join(' | ') + ')',
+      firstTexts[0] === 'E4 · MERIT ORDER' && firstTexts[1] === 'Merit order' && /^Stack the fleet/.test(firstTexts[2]) && /^Exported \d/.test(firstTexts[3]));
+    await page.locator('details.action-disclosure > summary').click();
+  }
   // slider drag: nudge carbon; the SVG must re-render without error
   await page.locator('#carbon').evaluate(el => {
     el.value = '90'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true}));
@@ -1281,6 +1290,55 @@ if(scope.wants("rank")){
   check('rank paste: the long message wraps inside a 375px screen (no sideways scroll)', box.right <= box.vw + 0.5 && box.sw <= box.vw + 1);
   check('rank paste: no console errors', errors.length === 0);
   await page.close();
+}
+
+/* print: only the artefact reaches the sheet. In print media at A4 landscape and portrait, the working controls are not displayed,
+   and nothing (an element box, a clipped line, the glyphs of a text) reaches past the body's content box. */
+const printAudit = async (page, hidden, shown) => page.evaluate(([hide, show]) => {
+  const shownNow = el => el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+  const body = getComputedStyle(document.body), box = document.body.getBoundingClientRect();
+  const right = box.right - (parseFloat(body.paddingRight) || 0);
+  const all = [...document.body.querySelectorAll('*')].filter(shownNow);
+  const reach = all.filter(e => !e.closest('svg') && e.getBoundingClientRect().right > right + .5).map(e => e.tagName + '.' + e.className);
+  const clipped = all.filter(e => e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX)).map(e => e.className + ': ' + e.textContent.trim().slice(0, 24));
+  const glyphs = all.filter(e => !e.closest('svg') && e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => { const r = document.createRange(); r.selectNodeContents(n); return {t: n.textContent.trim().slice(0, 24), r: r.getBoundingClientRect().right}; })).filter(o => o.r > right - 1.5).map(o => o.t + ' @' + Math.round(o.r) + ' of ' + Math.round(right));
+  return {still: hide.filter(sel => [...document.querySelectorAll(sel)].some(shownNow)), missing: show.filter(sel => !shownNow(document.querySelector(sel))), reach, clipped, glyphs};
+}, [hidden, shown]);
+if(scope.wants("duel") || scope.wants("rank")) for(const [label, vw, vh] of [['A4 landscape', 1123, 794], ['A4 portrait', 794, 1123]]){
+  for(const tool of ['duel', 'rank-scores', 'rank-units']){
+    if(!scope.wants(tool.split('-')[0])) continue;
+    const page = await browser.newPage({viewport: {width: vw, height: vh}, reducedMotion: 'reduce'});
+    await page.goto(BASE + '/' + tool.split('-')[0] + '/', {waitUntil: 'networkidle'});
+    let hidden, shown;
+    if(tool === 'duel'){
+      await page.locator('#examples button').first().click(); await page.locator('#start').click(); await page.waitForTimeout(300);
+      hidden = ['.pickcard', '#undo', '#restart', '#copydoc', '.about', '#setupcard', '.mg-masthead', '[data-tool-header]', '.duelcards', '.progress'];
+      shown = ['.framing', '#verdict', '.orderlist', '.method'];
+    }else{
+      await page.locator('#mode-' + tool.split('-')[1]).click(); await page.waitForTimeout(500);
+      hidden = ['.about', '[data-tool-header]', '#results .actions', '#uresults .actions', '.mg-masthead'];
+      shown = [tool === 'rank-scores' ? '#resultcard' : '#uresultcard', '.kpick input'];
+    }
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({media: 'print'}); await page.waitForTimeout(300);
+    const a = await printAudit(page, hidden, shown);
+    check(tool + ' print, ' + label + ': the working controls are not displayed and the artefact is (' + JSON.stringify([a.still, a.missing]) + ')', a.still.length === 0 && a.missing.length === 0);
+    check(tool + ' print, ' + label + ': nothing reaches past the content box (' + JSON.stringify([a.reach, a.clipped, a.glyphs].map(x => x.slice(0, 4))) + ')', a.reach.length === 0 && a.clipped.length === 0 && a.glyphs.length === 0);
+    if(tool !== 'duel'){
+      /* the capacity figure reads as one phrase, "top 3 make the cut": the space around the number (the gaps either side
+         and the input's own room beyond its digits) stays near two word spaces (2026-12-11: it printed ~30px) */
+      const space = await page.evaluate(() => {
+        const label = document.querySelector('.kpick'), input = label.querySelector('input'), [before, after] = [...label.childNodes].filter(n => n.nodeType === 3);
+        const range = n => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].filter(x => x.width > 0); };
+        const ctx = document.createElement('canvas').getContext('2d'); ctx.font = getComputedStyle(input).font;
+        const box = input.getBoundingClientRect(), digits = ctx.measureText(input.value).width;
+        const topEnd = Math.max(...range(before).map(x => x.right)), makeStart = Math.min(...range(after).map(x => x.left));
+        return Math.round((box.left - topEnd) + (box.width - digits) + (makeStart - box.right));
+      });
+      check(tool + ' print, ' + label + ': the capacity figure sits in its phrase (' + space + 'px of space around the number, at most 16)', space <= 16);
+    }
+    await page.close();
+  }
 }
 
 /* rank scores paste: a header maps columns by name, and an empty cell in a markdown row keeps its column */

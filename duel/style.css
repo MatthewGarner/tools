@@ -98,3 +98,13 @@ main{display:flex;flex-direction:column;gap:20px}
 @media (max-width:640px){
   .card{margin-inline:-16px;border-inline:none;border-radius:0;padding-inline:12px}
 }
+
+/* Print: the artefact alone (the question, the verdict, the order and its legend line), laid out like Rank's print */
+@media print{
+  @page{margin:12mm}
+  html,body{background:#fff!important;color:#000}
+  .mg-masthead,.mg-footer,.mg-skip,[data-tool-header],.about,#setupcard,#duelcard .actions,.duelcards,.progress,.ptrack,#readoutcard .actions button,.tagbtn,.reduel{display:none!important}
+  .wrap{max-width:none;padding:0;margin:0}
+  .card{border:0;box-shadow:none;padding:0 4px;background:none}
+  .orderlist li,.verdict-block{break-inside:avoid}
+}
