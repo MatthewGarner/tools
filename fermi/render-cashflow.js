@@ -88,10 +88,16 @@ export function renderCashflow(r, spec, ctx){
   useFace(ctx);
   const c = ctx.colors;
   const nw = ctx.width && ctx.width < 640;   // a phone: drawn at its width, never panned
-  const W = nw ? Math.max(320, ctx.width) : 860, PAD = nw ? 16 : 26;
+  const W = nw ? Math.max(320, ctx.width) : 860, PAD = nw ? 16 : 36;   // 36: the distribution export's outer padding
   const measure = ctx.measure || (str => str.length * 6.2);   // the live page passes none on a wide stage
   const s = [];
-  let y = PAD - 16;
+  const TOP = ctx.title ? 32 : 0;   // room for the model's title above the kicker, as the other exports show it
+  let y = PAD - 16 + TOP;
+  if(ctx.title){
+    let shown = ctx.title;
+    while(shown.length > 1 && measure(shown, '600 17px ' + SANS) > W - PAD * 2) shown = shown.slice(0, -2).trimEnd() + '…';
+    s.push(txt(PAD, PAD + 8, shown, 17, c.ink, {weight: 600}));
+  }
   /* one line at the wide width; broken to the stage's width on a phone, `lh` a line and `tail` after the last */
   const para = (text, size, fill, lh, tail, o) => {
     for(const ln of nw ? wrapText(text, (o?.weight || 400) + ' ' + size + 'px ' + SANS, W - PAD * 2, measure) : [text]){ s.push(txt(PAD, y, ln, size, fill, o)); y += lh; }

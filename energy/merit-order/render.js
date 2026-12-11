@@ -173,6 +173,7 @@ export function renderStack(state, ctx, opts = {}){
   const isNarrow = !!(ctx.width && ctx.width < NARROW);
   const W = ctx.width ?? 1200;
   const x0 = isNarrow ? 44 : 116, x1 = W - 32;
+  const tx = opts.textEdge ?? x0;   // text blocks (title, legend, trade note) start here; the plot stays at x0. An export sets it to the page's own text edge.
   const y0 = 64, chartH = 320, y1 = y0 + chartH;
 
   const costs = result.sorted.map(g => g.cost);
@@ -264,8 +265,8 @@ export function renderStack(state, ctx, opts = {}){
   const verdictTopBase = (showLegend ? legendY : tickY) + 34;
   const showVerdict = !!opts.forExport;
   const verdictText = buildVerdict(result, state);
-  const vLines = wrapText(verdictText, '15px ' + SANS, x1 - x0, ctx.measure);
-  const vBlockH = 28 + vLines.length * 22 + 16;
+  const vLines = wrapText(verdictText, '15px ' + SANS, x1 - tx, ctx.measure);
+  const vBlockH = vLines.length * 22 - 6;   // the block ends on the last line's baseline; 24 of foot follow
   const H = Math.round((showVerdict ? verdictTopBase + vBlockH : verdictTopBase) + 24);
 
   P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}"${FIG}>`);
@@ -278,7 +279,7 @@ export function renderStack(state, ctx, opts = {}){
     `<path d='M0 0 L7 7 M7 0 L0 7' stroke='${C.card}' stroke-width='1' opacity='0.5'/></pattern>` +
     `</defs>`);
   P.push(`<rect width='${W}' height='${H}' fill='${C.bg}'/>`);
-  P.push(txt(x0, 34, isNarrow ? 'MERIT ORDER: £/MWh' : 'MERIT ORDER: £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
+  P.push(txt(tx, 34, isNarrow ? 'MERIT ORDER: £/MWh' : 'MERIT ORDER: £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
 
   // chart card
   /* narrow: the frame's left edge stands left of the widest £ label */
@@ -367,8 +368,8 @@ export function renderStack(state, ctx, opts = {}){
   // describes a block that can't exist there. Absent/true ⇒ today's text,
   // byte-identical (golden-pinned). Narrow already omits the clause.
   if(showLegend){
-    P.push(`<rect x='${x0}' y='${legendY - 11}' width='14' height='14' fill='${tint(C.accent)}' stroke='${C.accent}'/>`);
-    P.push(txt(x0 + 20, legendY, (isNarrow || opts.legendStorageNote === false)
+    P.push(`<rect x='${tx}' y='${legendY - 11}' width='14' height='14' fill='${tint(C.accent)}' stroke='${C.accent}'/>`);
+    P.push(txt(tx + 20, legendY, (isNarrow || opts.legendStorageNote === false)
       ? 'shaded = earns above running cost'
       : 'shaded = earns above running cost (storage: the arbitrage spread)', 11.5, C.muted));
   }
@@ -381,9 +382,9 @@ export function renderStack(state, ctx, opts = {}){
   // verdict — export-only (HTML #verdict carries it on screen)
   if(showVerdict){
     const vy = (showLegend ? legendY : tickY) + 30;
-    P.push(`<rect x='${x0 - 16}' y='${r2(vy)}' width='4' height='${vLines.length * 22 + 8}' fill='${C.accent}'/>`);
-    P.push(txt(x0, vy - 4, 'TRADE', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
-    vLines.forEach((l, i) => P.push(txt(x0, vy + 20 + i * 22, l, 15, C.ink)));
+    P.push(`<rect x='${tx - 16}' y='${r2(vy)}' width='4' height='${vLines.length * 22 + 8}' fill='${C.accent}'/>`);
+    P.push(txt(tx, vy - 4, 'TRADE', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
+    vLines.forEach((l, i) => P.push(txt(tx, vy + 20 + i * 22, l, 15, C.ink)));
   }
 
   P.push('</svg>');

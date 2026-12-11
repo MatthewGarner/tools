@@ -115,3 +115,22 @@ test('verdict names the net-zero scarcity when hydrogen/CCS is marginal', () => 
   assert.equal(r.marginalName, 'Hydrogen');
   assert.ok(/wind has dropped|net-zero|scarce/i.test(buildVerdict(r, {demand: p.demand})));
 });
+
+test('export text edge: title, legend and the trade note share one left edge when the export asks for it, and the plot keeps its place', () => {
+  const state = stateFor(DEFAULT_PARAMS);
+  const lefts = svg => ['MERIT ORDER: £/MWh vs cumulative GW offered', 'TRADE'].map(t => +svg.match(new RegExp('<text x="([\\d.]+)" y="[\\d.]+"[^>]*>' + t + '</text>'))[1]);
+  const legend = svg => +svg.match(/<text x="([\d.]+)"[^>]*>shaded = earns/)[1] - 20;
+  const plain = renderStack(state, ctx, {forExport: true}), flush = renderStack(state, ctx, {forExport: true, textEdge: 40});
+  assert.deepEqual([...lefts(plain), legend(plain)], [116, 116, 116], 'unchanged without the option');
+  assert.deepEqual([...lefts(flush), legend(flush)], [40, 40, 40]);
+  assert.equal(plain.match(/class='zero-line' x1='([\d.]+)'/)[1], flush.match(/class='zero-line' x1='([\d.]+)'/)[1], 'the plot does not move');
+});
+
+test('export foot: the stack ends 24px under the trade note\'s last line', () => {
+  for(const p of [DEFAULT_PARAMS, paramsFor('gbToday', 'negative')]){
+    const svg = renderStack(stateFor(p), ctx, {forExport: true, textEdge: 40});
+    const H = +svg.match(/<svg[^>]* height="(\d+)"/)[1];
+    const last = Math.max(...[...svg.matchAll(/<text x="[\d.]+" y="([\d.]+)" font-size="15"/g)].map(m => +m[1]));
+    assert.equal(H - last, 24);
+  }
+});

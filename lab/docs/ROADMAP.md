@@ -2,6 +2,10 @@
 
 Updated 3 October 2026. This is the working plan for improving the suite, incorporating Matthew’s portfolio review and the subsequent cutting decisions. Update it as implementation and feedback change the plan; earlier delivery records describe what shipped at the time.
 
+## House face (built, not published)
+
+The Lab interface uses the tool pages' DM Sans and control shapes on every route, the gallery and About; Newsreader is kept for the lede, Guide, Method and long-form reading, About and the gallery's intro and card descriptions. Built on branch `worktree-lab-brand`; exports and article embeds are unchanged and listed in the delivery notes as still carrying their own typefaces.
+
 ## Workplace models
 
 Matthew approved shipping six new models and two Teams extensions on 3 October, starting from the latest main. Implementation and evidence are tracked in [Workplace models](WORKPLACE-MODELS.md). This authorisation supersedes the earlier pause on new experiments. The release includes the current article-view standard and personal saved-work integration.

@@ -9,7 +9,7 @@ import {topDrivers, treeHeadline} from './words.js';
 import {normalizeReceipt, receiptChipLabel, receiptLabel} from './state.js';
 
 const OP = {'*': '×', '/': '÷', '+': '+', '-': '−', '^': '^', neg: '−'};
-const PAD = 28, ROW_H = 72, COL_W = 128, CAP_H = 58, OP_R = 13, OUT_W = 236, OUT_H = 96, HEAD_H = 64;
+const PAD = 36, ROW_H = 72, COL_W = 128, CAP_H = 58, OP_R = 13, OUT_W = 236, OUT_H = 96, HEAD_H = 64;
 
 const f1 = n => (Math.round(n * 100) / 100).toString();
 

@@ -1,4 +1,5 @@
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
+import {withHeader, exportDate} from '../../assets/energy-header.js';
 import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.js';
 // energy/merit-order/app.js
 /* DOM shell: sliders/chips/drag/edit → buildStack → dispatch() → SVG stack +
@@ -437,7 +438,7 @@ async function boot(){
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
     /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-    getSvg: () => houseFontReady() ? embedHouseFont(withReceipt(renderStack(currentState(), {colors: themeColors(), measure, palette: palette(), intent: 'native'}, {forExport: true, labelCollide: 'drop'}), {font: '13px ' + GENERIC, lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure})) : null,
+    getSvg: () => houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderStack(currentState(), {colors: themeColors(), measure, palette: palette(), intent: 'native'}, {forExport: true, labelCollide: 'drop', textEdge: 40}), {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: 'Stack the fleet from cheapest to dearest. Move demand to see which plant sets the price.', date: exportDate(), colors: themeColors()}), {font: '13px ' + GENERIC, lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure})) : null,
     getMarkdown: () => { const cs = currentState(); return toMarkdown(cs, dispatch(cs.generators, cs.demand)) + '\n\n' + receiptLines().join('\n') + '\n\n[Open this model](' + shareLink() + ')'; },
     slug: () => 'merit-order',
   });

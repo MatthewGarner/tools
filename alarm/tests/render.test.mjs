@@ -50,3 +50,24 @@ test('complete export preserves the base-rate argument and all 1,000 cases', asy
   assert.match(svg, /run uses a fixed seed/);
   wellFormed(svg);
 });
+
+test('export layout: three small groups share row one, the quiet group is a full-width band under them and the drawing ends close to its lowest dot', async () => {
+  const {population, classify, derived, verdicts} = await import('../engine.js');
+  const p = {baseRate: .02, dprime: 2, t: 1.2}, {counts} = classify(population(), p);
+  const svg = renderArtefact(p, counts, verdicts(counts, p), derived(p), ctx.colors, 'https://example.com/#model');
+  const H = +svg.match(/<svg[^>]* height="(\d+)"/)[1];
+  const dots = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)].map(m => ({x: +m[1], y: +m[2]}));
+  const label = t => +svg.match(new RegExp('<text x="[\\d.]+" y="([\\d.]+)"[^>]*>' + t + '</text>'))[1];
+  const x = t => +svg.match(new RegExp('<text x="([\\d.]+)" y="[\\d.]+"[^>]*>' + t + '</text>'))[1];
+  assert.equal(dots.length, 1000);
+  assert.equal(label('true alarms'), label('false alarms'));
+  assert.equal(label('false alarms'), label('missed real cases'));
+  assert.ok(label('correctly quiet') > label('true alarms'), 'the quiet group sits under row one');
+  assert.equal(x('correctly quiet'), x('true alarms'));
+  const widest = Math.max(...dots.filter(d => d.y > label('correctly quiet')).map(d => d.x));
+  assert.ok(widest > 900 - 32 - 40, 'the quiet band spans the content width, reaching x ' + widest);
+  const lowest = Math.max(...dots.map(d => d.y));
+  const footer = +svg.match(/<text x="32" y="([\d.]+)"[^>]*>This run uses/)[1];
+  assert.ok(footer - lowest < 40, 'the footer starts ' + (footer - lowest) + 'px under the lowest dot');
+  assert.ok(H < 850, 'export height ' + H);
+});

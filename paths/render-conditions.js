@@ -318,6 +318,7 @@ export function renderConditions(overview, ctx = {}){
       txt(atlasX + 14, y + 37, 'No roadmap work yet', 11, C.muted, {weight:600});
     y += 64;
   }
+  if(rowIndex) body += line(atlasX, y, atlasX + atlasWidth, y, C.border, 1);   // closes the table the way every row boundary is drawn
   body += line(atlasX + atlasWidth, headers.height + head.height + 14, atlasX + atlasWidth, y, C.border, 1) + '</g>';
   const health = modelHealthBlock(overview.modelHealth, atlasX, y + 20, atlasWidth, C, measure);
   y += 20 + health.height;

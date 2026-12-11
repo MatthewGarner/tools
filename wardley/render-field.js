@@ -123,7 +123,8 @@ export function mapReadout(model, layout, opts = {}){
   /* Parser warnings are factual source diagnostics. Keep their line identity
      intact in native, phone, markdown and the complete presentation plate;
      a generic ghost count is not an honest substitute for a bad declaration. */
-  for(const warning of model.warnings) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
+  /* an export leaves out the one warning that is an edit instruction ("has no position ... add @ custom or drag it"): the node carries its own UNPLACED label. Every other diagnostic stays, as above. */
+  for(const warning of model.warnings) if(!(opts.exported && /has no position\./.test(warning))) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
   for(const edge of layout.droppedEdges)
     flags.push('DEPENDENCY LOOP · ' + edge.from + ' → ' + edge.to + ' stays in the source. The vertical layout does not use it.');
   const authored = resolveVerdict(model.verdict, {line:derived, fig});
@@ -335,8 +336,8 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
     layout = {...layout, fieldControlBottom:bottom+28};
   }
   plane.push(ruler(layout, c), '</g>');
-  const fieldH = Math.max(layout.h+36, layout.fieldControlBottom || 0, layout.axisY+46);
-  const readout = mapReadout(model, layout);
+  const fieldH = Math.max(opts.edit ? layout.h+36 : 0, layout.fieldControlBottom || 0, layout.axisY+46);   // the room under the axis is for the live add row; an export ends a normal gap under the labels
+  const readout = mapReadout(model, layout, {exported: !opts.edit});
   const readTop = fieldTop + fieldH + (presentation?14:10);
   const read = ['<line x1="' + pad + '" y1="' + readTop + '" x2="' + (w-pad) + '" y2="' + readTop + '" stroke="' + c.border + '"/>'];
   const verdict = svgVerdict({x:pad, y:readTop+(presentation?26:24), width:w-pad*2, line:readout.verdict, fig:readout.fig,
@@ -394,7 +395,7 @@ function renderNarrow(model, layout, ctx, opts){
   const receipt=comparisonReceipt(diff,pad,y,W-pad*2,c,measure,11);parts.push(receipt.svg);y+=receipt.height;parts.push('<g data-strategic-ledger="">');
   for(const node of [...layout.nodes].sort(sourceOrder)){const row=ledgerRow(node,relations,c,measure,W,pad,y,opts);parts.push(row.svg);y+=row.h+8;}parts.push('</g>');
   if(opts.edit){parts.push('<g data-edit="additem" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component"><rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="none" stroke="'+c.border+'" stroke-dasharray="3 4"/><text x="'+(W/2)+'" y="'+(y+27)+'" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.1" fill="'+c.muted+'" pointer-events="none">ADD COMPONENT</text><rect data-hit="" x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/></g>');y+=60;}
-  const read=mapReadout(model,layout,{narrow:true});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'11px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="11" fill="'+c.err+'">'+esc(line)+'</text>');}
+  const read=mapReadout(model,layout,{narrow:true,exported:!opts.edit});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'11px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="11" fill="'+c.err+'">'+esc(line)+'</text>');}
   const H=Math.ceil(y+24);return '<svg xmlns="http://www.w3.org/2000/svg" data-narrow="" data-strategic-ledger="" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+c.bg+'"/>'+parts.join('')+'</svg>';
 }
 
