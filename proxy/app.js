@@ -29,7 +29,7 @@ import {STARTER} from './starter.js';
 const $ = id => document.getElementById(id);
 wireCopyVerdict($('verdict'));
 
-let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null;
+let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null, up;
 const preview = $('preview');
 const CAUSAL_LIMIT = 'The mechanism is a hypothesis. It does not prove a causal effect.';
 const CONFIG_RE = /^(title|date|outcome|proxy|action|mode|optimisation-pressure|trade-off|decision-rule|verdict|palette|accent)\s*:/i;
@@ -68,7 +68,7 @@ function modelLinkState(){
   Object.assign(state, ws.railHash());
   return state;
 }
-function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
+function writeHash(){ if(up && shouldPersist()) writeHashState(modelLinkState()); }
 function scheduleHash(delay = 400){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, delay); }
 
 function renderChrome(){
@@ -132,7 +132,7 @@ function doRefresh(){
   const text = editor.getText();
   model = parse(text);
   const projected = project(model, selectedTheoryId);
-  const renderable = Boolean(model.outcome || model.proxy || model.action || model.failureTheories.length);
+  const renderable = !!(model.outcome || model.proxy || model.action || model.failureTheories.length);
   if(!renderable){
     hunt = null; selectedTheoryId = null; lastSvg = '';
     preview.innerHTML = `<p class="placeholder">${text.trim()
@@ -149,7 +149,7 @@ function doRefresh(){
   renderChrome();
   renderWarningList($('warns'), model.warnings || []);
   const ready = houseFontReady();
-  setActionsEnabled(Boolean(lastSvg) && ready);
+  setActionsEnabled(!!lastSvg && ready);
   $('receiptpng').disabled = $('receiptsvg').disabled = !hunt?.selectedReceipt || !ready;
   rememberSource('proxy-src', text);
   scheduleHash();
@@ -263,6 +263,7 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   if(hash) ws.restoreRail(hash.e);
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
+  up = 1;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
 })();
