@@ -571,6 +571,15 @@ for(const theme of FLOW_THEMES){
     await page.locator('svg g[data-storage]').count() >= 1);
   check('merit-order(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#chartwrap svg'));
   check('merit-order(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
+  {
+    await page.locator('details.action-disclosure > summary').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
+    const chunks = []; for await(const chunk of await download.createReadStream()) chunks.push(chunk);
+    const firstTexts = await page.evaluate(svg => [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].slice(0, 4).map(t => t.textContent), Buffer.concat(chunks).toString('utf8'));
+    check('merit-order(' + theme + '): the export opens with the kicker, the title, one sub-line and the export date (' + firstTexts.join(' | ') + ')',
+      firstTexts[0] === 'E4 · MERIT ORDER' && firstTexts[1] === 'Merit order' && /^Stack the fleet/.test(firstTexts[2]) && /^Exported \d/.test(firstTexts[3]));
+    await page.locator('details.action-disclosure > summary').click();
+  }
   // slider drag: nudge carbon; the SVG must re-render without error
   await page.locator('#carbon').evaluate(el => {
     el.value = '90'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true}));

@@ -95,6 +95,9 @@ async function downloadSvg(page){
     }), exportFile.svg);
     check('frequency export: SVG download names the trace artefact', exportFile.name === 'frequency-inertia.svg');
     check('frequency export: XML decodes and carries the live scene labels', !exportState.parseError && exportState.labels);
+    const firstTexts = await page.evaluate(svg => [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].slice(0, 4).map(t => t.textContent), exportFile.svg);
+    check('frequency export: it opens with the kicker, the title, one sub-line and the export date (' + firstTexts.join(' | ') + ')',
+      firstTexts[0] === 'E3 · FREQUENCY' && firstTexts[1] === 'Frequency & inertia' && /^Trip a generator\./.test(firstTexts[2]) && /^Exported \d/.test(firstTexts[3]));
     check('frequency live: screen-reader summary remains in the RoCoF, nadir and shedding tiles',
       /Hz\/s/.test(exportState.tiles[0]) && /Hz/.test(exportState.tiles[1]) && exportState.tiles[2].length > 0);
     check('frequency live: no console errors', errors.length === 0);
