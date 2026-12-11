@@ -20,16 +20,30 @@ function readableOn(col,surfaces,min=4.6){
   for(let t=.02;t<=1;t+=.02){const adjusted=mix(col,to,t);if(worst(adjusted)>=min)return adjusted;}
   return to;
 }
+/* SPIKE (not for merge): a palette is a whole scheme, paper + ink + accent, in a light and a dark form.
+   A lone accent derives its own paper; paper: and ink: override any role. */
+export const SCHEMES={
+  house:{light:['#FAF8F2','#1D1A22','#594278'],dark:['#24212C','#F3F0E8','#D6EC79']},
+  sage:{light:['#F4F3EC','#171914','#2F5D4A'],dark:['#161A17','#F1F2EA','#8FC7A8']},
+  ocean:{light:['#F3F6FA','#131A2A','#1F4FD8'],dark:['#10141F','#EEF2FA','#7C97FF']},
+  slate:{light:['#F4F4F6','#1A1B26','#5B5E9E'],dark:['#17181F','#EEEFF5','#8489D6']},
+  ember:{light:['#FBF4EC','#24160F','#B04E1E'],dark:['#1C1512','#F7EEE6','#E06A2E']},
+  plum:{light:['#FAF3F6','#24121D','#9D3E78'],dark:['#1D141A','#F7ECF2','#C06BA0']},
+  tide:{light:['#F1F6F4','#0F1F1D','#0F766E'],dark:['#0F1917','#E8F3F0','#5EC4B6']},
+  plain:{light:['#FFFFFF','#141414','#141414'],dark:['#0E0E0E','#F5F5F5','#F5F5F5']},
+};
+const isHex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 export function chapterColors(model,ctx={}){
-  const dark=!!ctx.dark;
-  const accent=/^#[0-9a-f]{6}$/i.test(model.accent||'') ? model.accent : (PALETTES[model.palette] || PALETTES.ocean)[dark?'dark':'light'];
-  const bg=dark?'#171A18':'#F6F3ED',ink=dark?'#F6F3ED':'#171914';
-  const rail=accent,railInk=chapterContrast('#ffffff',rail)>=4.5?'#ffffff':'#111111';
+  const S=(SCHEMES[model.palette]||SCHEMES.ocean)[ctx.dark?'dark':'light'];
+  const own=isHex(model.accent),accent=own?model.accent:S[2];
+  const bg=isHex(model.paper)?model.paper:own?mix(ctx.dark?'#17171A':'#FAF9F6',accent,ctx.dark?.08:.045):S[0];
+  const dark=luminance(bg)<.18;
+  const ink=readable(isHex(model.ink)?model.ink:(own||isHex(model.paper))?mix(dark?'#F5F4F0':'#16161A',accent,dark?.04:.12):S[1],bg);
+  const rail=model.rail==='deep'&&dark?mix(bg,accent,.3):accent,railInk=chapterContrast('#ffffff',rail)>=4.5?'#ffffff':'#111111';
   const status=dark?{doing:'#93A8FF',risk:'#D2AE5B',blocked:'#EE9B94',done:'#80BD94'}:{doing:'#1A44C2',risk:'#8E6200',blocked:'#B3403A',done:'#1C753C'};
   const tint=mix(bg,accent,dark?.14:.055),band=mix(bg,accent,dark?.18:.075);
   const ink2=(col)=>dark?readable(col,bg):readableOn(readable(col,bg),[bg,tint,band]);
-  /* railMuted: a dropped rail title, at 4.5:1. lit: a tag a preview makes live (dark accents are dim) */
-  return {bg,ink,muted:ink2(dark?'#B8BDB8':'#686B65'),accent:ink2(accent),lit:dark?ink:ink2(accent),rail,spine:rail,railInk,railMuted:readable(mix(rail,railInk,.72),rail),
+  return {bg,ink,muted:ink2(mix(ink,bg,dark?.3:.4)),accent:ink2(accent),lit:dark?ink:ink2(accent),rail,spine:rail,railInk,railMuted:readable(mix(rail,railInk,.72),rail),
     border:mix(bg,ink,.2),tint,band,
     status:Object.fromEntries(Object.entries(status).map(([k,v])=>[k,ink2(v)])),
     railStatus:Object.fromEntries(Object.entries(status).map(([k,v])=>[k,readable(v,rail)]))};

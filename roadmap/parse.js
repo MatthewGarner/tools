@@ -12,7 +12,7 @@ export const QUIET_STATUS = new Set(['on track', 'on-track', 'not started', 'not
 const statusKey = tag => String(tag).trim().toLowerCase().replace(/\s+/g, ' ');
 export const isStatusWord = tag => !!STATUS_ALIASES[statusKey(tag)] || QUIET_STATUS.has(statusKey(tag));
 export const STATUS_LABEL = {done:'Done', doing:'In progress', risk:'At risk', blocked:'Blocked'};
-export const PALETTE_NAMES = ['ocean', 'slate', 'ember', 'plum'];
+export const PALETTE_NAMES = ['house', 'sage', 'ocean', 'slate', 'ember', 'plum', 'tide', 'plain'];
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -520,7 +520,7 @@ export function parse(text, opts = {}){
 
     /* links: is a setting only above the first header (or below it with an address as its value), so a lane
        that happens to be called "Links" keeps working */
-    let config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
+    let config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|rail|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
     if(!config){
       const lk = line.match(/^(links)\s*:\s*(.*)$/i);
       if(lk && (currentH < 0 || /^https?:\/\//i.test(lk[2].trim()))) config = lk;
@@ -577,6 +577,11 @@ export function parse(text, opts = {}){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else model.warnings.push('line ' + (ln+1) + ': unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
+      }
+      else if(key === 'rail') model.rail = val.toLowerCase();
+      else if(key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else model.warnings.push('line ' + (ln+1) + ': ' + key + ' wants a 6-digit hex like #FAF8F2');
       }
       else if(key === 'accent'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
