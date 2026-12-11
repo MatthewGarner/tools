@@ -1,5 +1,7 @@
 /* Roadmap DSL → model. No DOM. */
 import {parseProjectionBasis} from '../assets/projection-basis.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
+export {PALETTE_NAMES};
 export const DEFAULT_HORIZONS = ['Now', 'Next', 'Later'];
 export const STATUS_ALIASES = {
   'done':'done', 'shipped':'done', 'complete':'done', 'completed':'done',
@@ -12,7 +14,6 @@ export const QUIET_STATUS = new Set(['on track', 'on-track', 'not started', 'not
 const statusKey = tag => String(tag).trim().toLowerCase().replace(/\s+/g, ' ');
 export const isStatusWord = tag => !!STATUS_ALIASES[statusKey(tag)] || QUIET_STATUS.has(statusKey(tag));
 export const STATUS_LABEL = {done:'Done', doing:'In progress', risk:'At risk', blocked:'Blocked'};
-export const PALETTE_NAMES = ['ocean', 'slate', 'ember', 'plum'];
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -508,7 +509,7 @@ export function roadmapVerdict(model){
    presenting a partial world as the plan's basis. */
 export function parse(text, opts = {}){
   const model = {title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
-    lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'ocean', accent:null, font:'Chapter',
+    lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'house', accent:null, paper:null, ink:null, font:'Chapter',
     style:null, focus:undefined, timeAxis:false, datedCount:DEFAULT_HORIZONS.length, bets:{}, verdict:null, group:'lane', basis:null, linksBase:null};
   let currentH = -1;
   let basisSeen = false, basisInvalid = false, basisWarning = false;
@@ -520,7 +521,7 @@ export function parse(text, opts = {}){
 
     /* links: is a setting only above the first header (or below it with an address as its value), so a lane
        that happens to be called "Links" keeps working */
-    let config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
+    let config = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis)\s*:\s*(.*)$/i);
     if(!config){
       const lk = line.match(/^(links)\s*:\s*(.*)$/i);
       if(lk && (currentH < 0 || /^https?:\/\//i.test(lk[2].trim()))) config = lk;
@@ -578,9 +579,9 @@ export function parse(text, opts = {}){
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else model.warnings.push('line ' + (ln+1) + ': unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
-      else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else model.warnings.push('line ' + (ln+1) + ': accent wants a 6-digit hex like #C05621');
+      else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else model.warnings.push('line ' + (ln+1) + ': ' + key + ' wants a 6-digit hex like ' + {accent:'#C05621', paper:'#FAF8F2', ink:'#1D1A22'}[key]);
       }
       else if(key === 'wip'){
         if(/^off$/i.test(val)) model.wip = 0;
@@ -638,7 +639,7 @@ export function parse(text, opts = {}){
 
     /* item line */
     if(currentH < 0){
-      const ck = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s+\S/i);
+      const ck = line.match(/^(title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis)\s+\S/i);
       if(ck) model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + ' has a missing colon. Write "' + ck[1].toLowerCase() + ':" instead. The tool skips the line');
       else preHeader.push(ln + 1);
       continue;

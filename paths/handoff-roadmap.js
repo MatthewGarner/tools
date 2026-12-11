@@ -9,13 +9,14 @@ import {evaluate} from './evaluate.js';
 import {isValidDate} from './parse.js';
 import {enumeratePlans} from './plans.js';
 import {nameMap, cloneNames} from './names.js';
+import {SCHEME_NAMES} from '../assets/palette-names.js';
 
 const ROADMAP_CONFIG_KEYS = [
   'title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette',
-  'accent', 'style', 'focus', 'verdict', 'group', 'basis',
+  'accent', 'paper', 'ink', 'style', 'focus', 'verdict', 'group', 'basis',
 ];
 const ROADMAP_CONFIG = new Set(ROADMAP_CONFIG_KEYS);
-const ROADMAP_PALETTES = new Set(['ocean', 'slate', 'ember', 'plum']);
+const ROADMAP_PALETTES = new Set(SCHEME_NAMES);
 const STATUSES = new Set(['done', 'doing', 'risk', 'blocked']);
 const DIRECTIONS = new Set(['yes', 'no']);
 const MAX_BASIS_SOURCE = 80;

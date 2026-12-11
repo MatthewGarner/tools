@@ -33,7 +33,7 @@ function pickScope(options,room,measure,small){
 // The projection's provenance in words, for the picture's own description.
 const basisSummary=basis=>basis?['Delivery projection from Paths: '+basis.source,...['answered','assumed'].filter(k=>(basis[k]||[]).length).map(k=>(k==='answered'?'Known: ':'Assumed: ')+basis[k].map(x=>`${x.key} = ${x.direction} (${x.date})`).join('; '))].join('. '):'';
 export function renderChapter(model,ctx={}){
-  const layout=ctx.layout || layoutChapter(model,ctx),C=chapterColors(model,ctx);
+  const layout=ctx.layout || layoutChapter(model,ctx),C=(ctx.paint||chapterColors)(model,ctx);
   const {width:W,height:H,margin:M}=layout;
   const slide=!!ctx.slide,scale=slide?4/3:1;
   const s=[`<svg xmlns="http://www.w3.org/2000/svg"${attrs({width:n(W*scale),height:n(H*scale),viewBox:`0 0 ${W} ${H}`,'font-family':layout.type.body,'data-chapter-layout':layout.style,'data-words-break':layout.wordsBreak?'':null,'data-min-readable-scale':layout.phone?1:.7,'data-board-layout':layout.style==='board'?(layout.phone?'phone':'wide'):null,'data-register-layout':layout.style==='register'?(layout.phone?'phone':'wide'):null,'data-focus-layout':layout.style==='focus'?(layout.phone?'phone':'wide'):null,
