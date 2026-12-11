@@ -48,13 +48,12 @@ test('every scheme, in both forms, keeps text above 4.5:1 on every surface it si
   for(const palette of NAMES) for(const dark of [false, true]) floors(schemeColors({palette}, {dark}), palette + (dark ? ' dark' : ' light'));
 });
 
-test('dark side panels take the deep tone: the background mixed 30% towards the accent', () => {
+test('dark side panels take the bright tone: the accent itself, as in light', () => {
   for(const palette of NAMES){
-    const C = schemeColors({palette}, {dark: true}), roles = schemeRoles({palette}, true);
-    const mixed = [1, 3, 5].map(i => Math.round(parseInt(C.bg.slice(i, i + 2), 16) + (parseInt(roles.accent.slice(i, i + 2), 16) - parseInt(C.bg.slice(i, i + 2), 16)) * .3).toString(16).padStart(2, '0')).join('');
-    assert.equal(C.rail, '#' + mixed, palette);
+    const roles = schemeRoles({palette}, true);
+    assert.equal(schemeColors({palette}, {dark: true}).rail.toLowerCase(), roles.accent.toLowerCase(), palette);
   }
-  assert.match(text('../../assets/chapter-schemes.js').split('\n').slice(0, 12).join('\n'), /const DARK_RAIL\s*=\s*'deep'/, 'one named constant near the top');
+  assert.match(text('../../assets/chapter-schemes.js').split('\n').slice(0, 12).join('\n'), /const DARK_RAIL\s*=\s*'bright'/, 'one named constant near the top');
 });
 
 test('a lone accent derives its own paper, in both forms', () => {

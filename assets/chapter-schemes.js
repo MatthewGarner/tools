@@ -2,7 +2,7 @@
 import {mix} from './series.js';
 import {SCHEME_NAMES} from './palette-names.js';
 import {chapterPalette,chapterContrast as cc,luminance} from './chapter-colors.js';
-const DARK_RAIL='deep'; // a dark side panel: 'deep' the paper 30% towards the accent, 'bright' the accent itself
+const DARK_RAIL='bright'; // a dark side panel: 'deep' the paper 30% towards the accent, 'bright' the accent itself
 const TABLE=[
   ['FAF8F2 1D1A22 594278','24212C F3F0E8 D6EC79'],['F4F3EC 171914 2F5D4A','161A17 F1F2EA 8FC7A8'],
   ['F3F6FA 131A2A 1F4FD8','10141F EEF2FA 7C97FF'],['F4F4F6 1A1B26 5B5E9E','17181F EEEFF5 8489D6'],
