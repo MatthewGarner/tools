@@ -1,7 +1,7 @@
 // stresses: baseline - the tool's own default example (first entry in roadmap/app.js EXAMPLES), unchanged
 title: Lantern / Product roadmap
 style: focus
-accent: #254C3D
+palette: sage
 headline: Make reading a daily habit.
 horizons: Now, Next, Later
 

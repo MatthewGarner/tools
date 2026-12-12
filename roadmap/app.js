@@ -49,7 +49,7 @@ const EXAMPLES = [
   {name:'Reading app roadmap', src:
 `title: Lantern / Product roadmap
 style: focus
-accent: #254C3D
+palette: sage
 headline: Make reading a daily habit.
 horizons: Now, Next, Later
 
