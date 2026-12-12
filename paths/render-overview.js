@@ -5,6 +5,7 @@ import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
+import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const PAGE_PAD = 36;
@@ -88,24 +89,19 @@ function rootRole(ctx){
     : 'role="img" aria-labelledby="paths-overview-name paths-overview-description"';
 }
 
-function header(overview, width, C, measure, narrow = false, padW = null){
-  const pad = padW ?? (narrow ? NARROW_PAD : PAD);
-  const size = narrow ? 22 : 25;
+function narrowHeader(overview, width, C, measure){
+  const pad = NARROW_PAD, size = 22;
   const font = `700 ${size}px ${SERIF}`;
-  const titles = wrapped(titleOf(overview), width - pad * 2 - (narrow ? 0 : 160), measure, font);
   let y = pad + size, svg = '<g data-kind="artifact-header">';
-  for(const title of titles){
+  for(const title of wrapped(titleOf(overview), width - pad * 2, measure, font)){
     svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF +
       '" font-size="' + size + '" font-weight="700" fill="' + C.ink + '">' + esc(title) + '</text>';
     y += size + 5;
   }
-  if(overview.date){
-    if(narrow){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 17; }
-    else svg += txt(width - pad, pad + 17, String(overview.date), 10, C.muted, {anchor:'end'});
-  }
+  if(overview.date){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 17; }
   y += 6;
   svg += line(pad, y, width - pad, y, C.border, 1) + '</g>';
-  return {svg, height:y + (narrow ? 14 : 18)};
+  return {svg, height:y + 14};
 }
 
 function verdictBlock(overview, x, y, width, C, measure, narrow = false){
@@ -383,10 +379,9 @@ export function renderOverview(overview, ctx = {}){
   const PAD = fitted ? fitted.pad : PAGE_PAD;
   const gridNatural = LANE_COLUMN + (overview.periods?.length || 0) * PERIOD_W;
   const width = fitted ? fitted.width : Math.max(1100, Math.ceil(Number(ctx.width) || 1160), PAD * 2 + gridNatural);
-  const head = header(overview, width, C, measure, false, fitted ? PAD : null);
+  const head = artefactHead({kicker:'Brief', title:titleOf(overview), date:overview.date, verdict:overview.verdict,
+    width, pad:PAD, C, measure});
   let y = head.height;
-  const readout = verdictBlock(overview, PAD, y, Math.min(900, width - PAD * 2), C, measure);
-  y += readout.height;
   const stage = decisionStage(overview, selected, PAD, y, width - PAD * 2, C, measure, ctx);
   y += stage.height + 24;
   const health = modelHealth(overview, PAD, y, Math.min(900, width - PAD * 2), C, measure);
@@ -401,8 +396,8 @@ export function renderOverview(overview, ctx = {}){
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
     '" data-min-readable-scale="' + MIN_READABLE_SCALE + '" font-family="' + SANS + '"' + FIG + ' ' +
     rootRole(ctx) + '>' + accessibleHead(overview, selected) +
-    rect(0, 0, width, height, C.bg) + head.svg + readout.svg + stage.svg + health.svg +
-    preface.svg + grid.svg + '</svg>';
+    rect(0, 0, width, height, C.bg) + head.svg + '<g data-print-unit="">' + stage.svg + '</g><g data-print-unit="">' + health.svg +
+    preface.svg + grid.svg + '</g></svg>';
 }
 
 function narrowDecisions(overview, selected, x, y, width, C, measure, ctx){
@@ -459,7 +454,7 @@ export function renderOverviewNarrow(overview, ctx = {}){
   const selected = selectedDecision(overview, ctx);
   const width = Math.max(280, Math.min(520, Number(ctx.width) || 360));
   const inner = width - NARROW_PAD * 2;
-  const head = header(overview, width, C, measure, true);
+  const head = narrowHeader(overview, width, C, measure);
   let y = head.height;
   const readout = verdictBlock(overview, NARROW_PAD, y, inner, C, measure, true);
   y += readout.height;

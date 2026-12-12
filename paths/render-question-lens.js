@@ -8,6 +8,7 @@ import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {clipQuoted} from '../assets/input-clip.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
+import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const PAD = 36;
@@ -59,35 +60,24 @@ function accessibleHead(overview, decision, impact){
     '<desc id="paths-question-lens-description">' + esc(description) + '</desc>';
 }
 
-function header(overview, width, C, measure, narrow){
-  const pad = narrow ? NARROW_PAD : PAD;
-  const titleSize = narrow ? 22 : 25;
-  const titleWidth = width - pad * 2 - (!narrow && overview.date ? 180 : 0);
-  const titles = wrapped(titleOf(overview), titleWidth, measure, `700 ${titleSize}px ${SERIF}`);
-  let y = pad + titleSize;
-  let svg = '<g data-kind="question-lens-header">';
-  for(const title of titles){
-    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' +
-      titleSize + '" font-weight="700" fill="' + C.ink + '">' + esc(title) + '</text>';
-    y += titleSize + 5;
+function narrowHeader(overview, width, C, measure){
+  const pad = NARROW_PAD;
+  let y = pad + 22, svg = '<g data-kind="question-lens-header">';
+  for(const title of wrapped(titleOf(overview), width - pad * 2, measure, `700 22px ${SERIF}`)){
+    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="22" font-weight="700" fill="' +
+      C.ink + '">' + esc(title) + '</text>';
+    y += 27;
   }
-  if(overview.date){
-    if(narrow){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
-    else svg += txt(width - pad, pad + 17, String(overview.date), 10, C.muted, {anchor:'end'});
-  }
+  if(overview.date){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
   svg += txt(pad, y + 3, 'QUESTION LENS', 9, C.accentInk, {weight:700, tracking:0.9});
   y += 23;
   const verdict = typeof overview.verdict === 'string' ? overview.verdict : overview.verdict?.line;
   if(verdict){
-    const verdictLines = wrapped(verdict, width - pad * 2, measure, `700 ${narrow ? 14 : 17}px ${SANS}`);
-    for(const value of verdictLines){
-      svg += txt(pad, y, value, narrow ? 14 : 17, C.ink, {weight:700});
-      y += narrow ? 19 : 22;
-    }
+    for(const value of wrapped(verdict, width - pad * 2, measure, `700 14px ${SANS}`)){ svg += txt(pad, y, value, 14, C.ink, {weight:700}); y += 19; }
     y += 5;
   }
   svg += line(pad, y, width - pad, y, C.border, 1) + '</g>';
-  return {svg, height:y + (narrow ? 15 : 20)};
+  return {svg, height:y + 15};
 }
 
 function receiptFacts(decision){
@@ -473,7 +463,8 @@ export function renderQuestionLens(overview, ctx = {}){
   const width = Math.max(1120, Math.ceil(Number(ctx.width) || 1160));
   const decision = selectedDecision(overview, ctx);
   const impact = selectedImpact(decision, ctx);
-  const head = header(overview, width, C, measure, false);
+  const head = artefactHead({kicker:'Question lens', title:titleOf(overview), date:overview.date,
+    verdict:overview.verdict, width, pad:PAD, C, measure});
   let y = head.height, trail = 0;
   let body = '';
   if(!decision){
@@ -523,7 +514,7 @@ export function renderQuestionLensNarrow(overview, ctx = {}){
   const inner = width - NARROW_PAD * 2;
   const decision = selectedDecision(overview, ctx);
   const impact = selectedImpact(decision, ctx);
-  const head = header(overview, width, C, measure, true);
+  const head = narrowHeader(overview, width, C, measure);
   let y = head.height;
   let body = '';
   if(!decision){

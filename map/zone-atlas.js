@@ -114,54 +114,54 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
   let cy=y;
   const text=(value,size=11,fill=C.ink,weight='',tracking='')=>out.push('<text x="'+n(x)+'" y="'+n(cy)+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+(tracking?' letter-spacing="'+tracking+'"':'')+' fill="'+fill+'">'+esc(value)+'</text>');
   out.push('<line x1="'+n(x-14)+'" y1="'+n(y-2)+'" x2="'+n(x-14)+'" y2="'+n(y+34)+'" stroke="'+C.ink+'" stroke-width="2"/>');
-  text('NEXT ACTION',9.5,C.muted,'600','1.25'); cy+=25;
+  text('NEXT ACTION',11,C.muted,'600','1.25'); cy+=25;
   const action=priority(ro);
   if(action){
     text(upper(action.zone.name)+' · '+action.items.length,13,zoneInk(action.zone,C),'650','.85'); cy+=18;
-    for(const line of lines(action.advice||'This zone has no action rule.','400 10px '+SANS,w,measure).slice(0,4)){ text(line,10,C.muted); cy+=13; }
+    for(const line of lines(action.advice||'This zone has no action rule.','400 11px '+SANS,w,measure).slice(0,4)){ text(line,11,C.muted); cy+=14; }
     cy+=12;
   }
   if(ro.flagged.length){
     cy+=5;
-    for(const flag of ro.flagged){ for(const line of lines(flag.item.label+': '+flag.msg,'400 10px '+SANS,w,measure).slice(0,3)){text(line,10,C.err);cy+=13;} cy+=4; }
+    for(const flag of ro.flagged){ for(const line of lines(flag.item.label+': '+flag.msg,'400 11px '+SANS,w,measure).slice(0,3)){text(line,11,C.err);cy+=14;} cy+=4; }
     cy+=7;
   }
   if(plan.mode==='keyed'){
-    text('FIELD INDEX · SOURCE ORDER',9.5,C.muted,'600','1.25'); cy+=18;
+    text('FIELD INDEX · SOURCE ORDER',11,C.muted,'600','1.25'); cy+=18;
     for(const record of plan.records){
-      const item=record.item,label=lines(item.label,'600 10.5px '+SANS,w-34,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine),rowH=Math.max(44,label.length*13+14);
+      const item=record.item,label=lines(item.label,'600 11px '+SANS,w-34,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine),rowH=Math.max(44,label.length*14+14);
       out.push(cardOpen(item,edit).replace('>', ' data-display-id="'+record.id+'">'));
       if(edit) out.push('<rect data-hit="" x="'+n(x-4)+'" y="'+n(cy-16)+'" width="'+n(w+4)+'" height="'+rowH+'" fill="'+C.card+'" fill-opacity="0"/>');
-      out.push('<text pointer-events="none" x="'+n(x)+'" y="'+n(cy)+'" font-size="9.5" font-weight="650" letter-spacing=".5" fill="'+(bad?C.err:C.muted)+'">'+record.id+'</text>');
-      label.forEach((line,index)=>out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+32)+'" y="'+n(cy+index*13)+'" font-size="10.5" font-weight="600" fill="'+(bad?C.err:C.ink)+'"'+(edit?(index?' pointer-events="none"':btnAttrs('Rename: '+item.label)):'')+'>'+esc(line)+'</text>'));
+      out.push('<text pointer-events="none" x="'+n(x)+'" y="'+n(cy)+'" font-size="11" font-weight="650" letter-spacing=".5" fill="'+(bad?C.err:C.muted)+'">'+record.id+'</text>');
+      label.forEach((line,index)=>out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+32)+'" y="'+n(cy+index*14)+'" font-size="11" font-weight="600" fill="'+(bad?C.err:C.ink)+'"'+(edit?(index?' pointer-events="none"':btnAttrs('Rename: '+item.label)):'')+'>'+esc(line)+'</text>'));
       out.push('</g>'); cy+=rowH;
     }
     cy+=10;
   }
   if(ro.unplaced.length){
-    text('UNPLACED · '+ro.unplaced.length,9.5,C.muted,'600','1.25'); cy+=18;
+    text('UNPLACED · '+ro.unplaced.length,11,C.muted,'600','1.25'); cy+=18;
     for(const item of ro.unplaced){
-      const label=lines(item.label,'600 10.5px '+SANS,w-16,measure),firstField=item.fields[0],rowH=Math.max(edit?44:22,label.length*13+9);
+      const label=lines(item.label,'600 11px '+SANS,w-16,measure),firstField=item.fields[0],rowH=Math.max(edit?44:22,label.length*14+9);
       out.push('<g data-line="'+item.srcLine+'" data-tray="1"'+(edit?' data-edit="cardmenu"'+btnAttrs('More options: '+item.label)+(firstField?' data-field-raw="'+esc(firstField.val)+'" data-key="'+esc(firstField.key)+'"':'')+' data-menu=""':'')+'>');
       if(edit) out.push('<rect data-hit="" x="'+n(x-4)+'" y="'+n(cy-13)+'" width="'+n(w+4)+'" height="'+rowH+'" fill="'+C.card+'" fill-opacity="0"/>');
       out.push('<line x1="'+n(x)+'" y1="'+n(cy-8)+'" x2="'+n(x+8)+'" y2="'+n(cy-8)+'" stroke="'+C.muted+'"/>');
-      out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+14)+'" y="'+n(cy)+'" font-size="10.5" font-weight="600" fill="'+C.ink+'"'+(edit?btnAttrs('Rename: '+item.label):'')+'>'+esc(label[0])+'</text>');
-      label.slice(1).forEach((line,index)=>out.push('<text pointer-events="none" x="'+n(x+14)+'" y="'+n(cy+(index+1)*13)+'" font-size="10.5" font-weight="600" fill="'+C.ink+'">'+esc(line)+'</text>'));
+      out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+14)+'" y="'+n(cy)+'" font-size="11" font-weight="600" fill="'+C.ink+'"'+(edit?btnAttrs('Rename: '+item.label):'')+'>'+esc(label[0])+'</text>');
+      label.slice(1).forEach((line,index)=>out.push('<text pointer-events="none" x="'+n(x+14)+'" y="'+n(cy+(index+1)*14)+'" font-size="11" font-weight="600" fill="'+C.ink+'">'+esc(line)+'</text>'));
       out.push('</g>'); cy+=rowH;
     }
     cy+=8;
   }
   if(diff){
-    text(diff.sinceLine,9.5,C.muted,'600','1.25');cy+=17;
-    if(diff.dropped.length){ text('DROPPED SINCE '+upper(diff.since),9.5,C.muted,'600','1.1');cy+=15; }
+    text(diff.sinceLine,11,C.muted,'600','1.25');cy+=17;
+    if(diff.dropped.length){ text('DROPPED SINCE '+upper(diff.since),11,C.muted,'600','1.1');cy+=15; }
     for(const dropped of diff.dropped){
-      out.push('<text x="'+n(x)+'" y="'+n(cy)+'" font-size="10" fill="'+C.muted+'" text-decoration="line-through">WAS · '+esc(dropped)+'</text>');
-      cy+=13;
+      out.push('<text x="'+n(x)+'" y="'+n(cy)+'" font-size="11" fill="'+C.muted+'" text-decoration="line-through">WAS · '+esc(dropped)+'</text>');
+      cy+=14;
     }
     cy+=7;
   }
   if(edit){
-    out.push(editTarget('<text class="quiet-add" x="'+n(x)+'" y="'+n(cy+12)+'" font-size="10.5" font-weight="600" fill="'+C.muted+'">＋ Add item</text>', {x:x-8,y:cy-12,w:112,h:44,bg:C.bg}, {kind:'additem',line:-1,raw:'',label:'Add item'}));
+    out.push(editTarget('<text class="quiet-add" x="'+n(x)+'" y="'+n(cy+12)+'" font-size="11" font-weight="600" fill="'+C.muted+'">＋ Add item</text>', {x:x-8,y:cy-12,w:112,h:44,bg:C.bg}, {kind:'additem',line:-1,raw:'',label:'Add item'}));
     cy+=38;
   }
   return cy;

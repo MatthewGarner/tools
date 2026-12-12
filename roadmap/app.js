@@ -949,7 +949,7 @@ function plainStyleSvg({dark = isDark()} = {}){
   if(!model || !model.items.length || !chapterFontsReady()) return null;
   return embedChapterFonts(renderChapter(model,{measure,diff:makeDiff(model),dark,today:todayISO()}));
 }
-wirePrintArtefact({getSvg: () => plainStyleSvg({dark: false})});   // R1: print is the light artefact alone
+wirePrintArtefact({getSvg: () => plainStyleSvg({dark: false}), shrinkLimit: .85});   // R1: print is the light artefact alone
 
 /* A compact source stays a single, style-faithful 16:9 slide. A genuinely dense
    roadmap earns a complete slide set, available through the exact export preview. */

@@ -47,8 +47,7 @@ function fullSvg(){
   return embedHouseFont(renderHunt(fullHuntProjection(model),
     {colors:themeColors(), dark:isDark(), measure, interactive:false, intent:'native'}));
 }
-/* Print is the full hunt on the light theme, whatever the page is showing: the colours are read from the
-   light tokens in the same turn (no frame is painted between), then the page's own theme is put back. */
+/* Print: the full hunt in light colours, read in one turn (no frame painted), then the page's theme put back. */
 function printSvg(){
   if(!model || !hunt || !houseFontReady()) return '';
   const root = document.documentElement, was = root.dataset.theme;
@@ -56,8 +55,13 @@ function printSvg(){
   const colors = themeColors();
   if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
   // The live drawing owns the title and description ids; a second copy must not repeat them.
-  return renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
-    .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, '');
+  return printBlocks(renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
+    .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, ''));
+}
+/* One print block per failure theory: a card never splits across pages. */
+function printBlocks(svg){
+  const [, w, h] = svg.match(/viewBox="0 0 (\S+) ([^"]+)"/), c = [0, ...[...svg.matchAll(/"failure-theory"[^]*?<rect[^>]* y="([^"]+)"/g)].map((m, i) => m[1] - (i ? 5 : 28)), h];
+  return c.slice(1).map((e, i) => '<div class="print-block">' + svg.replace(/<svg[^>]*>/, t => t.replace(/ (width|height)="[^"]*"/g, '').replace(/viewBox="[^"]*"/, `viewBox="0 ${c[i]} ${w} ${e - c[i]}"`)) + '</div>').join('');
 }
 function receiptSvg(){
   if(!hunt?.selectedReceipt || !houseFontReady()) return null;
@@ -90,8 +94,7 @@ function renderChrome(){
   $('viewreceipt').disabled = !hunt.selectedReceipt;
 }
 
-/* The page shows two verdict blocks, so each one keeps a visible label that says where its line comes from.
-   paintVerdict clears the block on a change, so the label is added again when it is missing. */
+/* Two verdict blocks, each labelled with where its line comes from; re-added after paintVerdict clears it. */
 function labelVerdict(el, text){
   if(el.hidden || el.querySelector('.vsource')) return;
   const label = document.createElement('div');

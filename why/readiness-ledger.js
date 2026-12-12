@@ -54,7 +54,7 @@ export function renderReadinessLedger(model, projection, ctx, diff = null){
   ].filter(item => item.entry && !noWhy.has(item.entry.node));
   const integrity = projection.noWhy.map(item => ({entry:byNode.get(item.node), column:'no-why', audit:projection.audits.get(item.node) || []})).filter(item => item.entry);
   const narrow = !!(ctx.width && ctx.width < 520), W = narrow ? ctx.width : 1216, pad = narrow ? 22 : 44;
-  const starts = narrow ? [pad] : [44, 392, 740], colW = narrow ? W - pad * 2 : 300;
+  const starts = narrow ? [pad] : [44, 436, 828], colW = narrow ? W - pad * 2 : 344;
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-readiness-ledger="why" data-readiness-layout="' +
     (narrow ? 'stack' : 'ledger') + '" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Delivery Lens, derived discovery readiness" width="' + W +
     '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="HEIGHT" fill="' + colours.bg + '"/>'];

@@ -263,15 +263,17 @@ export function treeLayout(projection, {width = 1200, measure = text => String(t
 
   const streams = new Map(visible.map(question => [question.key, questionStreams(question, measure, G)]));
   const collapsedStreams = new Map(collapsed.map(crumb => [crumb.key, questionStreams(crumb, measure, G)]));
-  let armRadius = 0;
-  for(const question of visible){
-    const stream = streams.get(question.key);
-    armRadius = Math.max(armRadius, streamHeight(stream.yes, G.armGap), streamHeight(stream.no, G.armGap));
-  }
-  for(const crumb of collapsed){
-    const stream = collapsedStreams.get(crumb.key);
-    armRadius = Math.max(armRadius, streamHeight(stream.yes, G.armGap), streamHeight(stream.no, G.armGap));
-  }
+  /* each side reaches only as far as its own arms go: a decision with arms above and none below leaves no empty band below.
+     (A question's two streams are still balanced against each other when both exist; see placeBalancedStreams.) */
+  let armUp = 0, armDown = 0;
+  const reach = stream => {
+    const yesHeight = streamHeight(stream.yes, G.armGap), noHeight = streamHeight(stream.no, G.armGap);
+    const horizon = Math.max(yesHeight, noHeight);
+    armUp = Math.max(armUp, stream.yes.length ? horizon : 0);
+    armDown = Math.max(armDown, stream.no.length ? horizon : 0);
+  };
+  for(const question of visible) reach(streams.get(question.key));
+  for(const crumb of collapsed) reach(collapsedStreams.get(crumb.key));
   const spineHalf = Math.max(G.todayH / 2,
     ...projection.spine.map(item => itemHeight(item, G.spineW, measure) / 2),
     ...projection.questions.flatMap(question => question.continuation || [])
@@ -283,7 +285,7 @@ export function treeLayout(projection, {width = 1200, measure = text => String(t
   /* an "If so" label sits just above the decision; it must clear the region header printed at the top (baseline 17) */
   const labelClear = (visible.length || collapsed.some(hasBranchOutput)) ? G.labelClear + branchNodeHalf : 0;
   const axisY = Math.max(labelClear, G.marginY + Math.max(spineHalf,
-    branchNodeHalf + (armRadius ? G.branchGap + armRadius : 0)));
+    branchNodeHalf + (armUp ? G.branchGap + armUp : 0)));
 
   let x = G.marginX;
   const today = {x, y:axisY - G.todayH / 2, w:G.todayW, h:G.todayH};
@@ -374,7 +376,7 @@ export function treeLayout(projection, {width = 1200, measure = text => String(t
     lastBreadcrumb ? lastBreadcrumb.x + lastBreadcrumb.w / 2 : today.x + today.w;
   const spineRun = {x1:today.x + today.w, x2:terminal?.x ?? lastCenter, y:axisY, items:spine};
   const treeBottom = axisY + Math.max(spineHalf,
-    branchNodeHalf + (armRadius ? G.branchGap + armRadius : 0));
+    branchNodeHalf + (armDown ? G.branchGap + armDown : 0));
   const unplacedTop = treeBottom + (projection.unplaced.length ? 62 : 0);   // clear of the "If not" label under a decision
   const loose = placeUnplaced(projection.unplaced, unplacedTop, canvasWidth, measure, G);
   const height = Math.ceil((projection.unplaced.length ? loose.bottom : treeBottom) + G.marginY);

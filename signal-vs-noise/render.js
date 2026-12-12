@@ -136,6 +136,9 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
   for(const line of wrap('Each ring marks one of your investigations.',
     descWrap)){ parts.push(txt(PAD, y, line, descFont, c.muted)); y += 17; }
   y += 6;
+  // axis words are the page's own (the play grid's heading: QUARTER n OF 8 · FEATURES SHIPPED)
+  parts.push(txt(PAD, y + 8, 'FEATURES SHIPPED', 11, c.muted, {weight: 600, tracking: 0.8}));
+  y += 16;
 
   // the shared collapse chart
   const chTop = y, chH = narrow ? 140 : (width != null && w > 760) ? Math.max(180, Math.min(260, Math.round(W * 0.24))) : 180, chL = PAD, chW = W - PAD * 2;
@@ -162,7 +165,10 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
   if(s.signalPerson != null)
     parts.push(txt(f1(chL + chW), f1(yMap(s.shown[s.signalPerson][s.quarters - 1], chTop, chH, lo, hi) + 15),
       s.names[s.signalPerson] + ': the decline is a signal', 10, c.err, {weight: 700, anchor: 'end'}));
-  y = chTop + chH + 26;
+  for(let q = 0; q < s.quarters; q++)
+    parts.push(txt(f1(xq(q)), chTop + chH + 15, 'Q' + (q + 1), 11, c.muted, {anchor: q === 0 ? 'start' : q === s.quarters - 1 ? 'end' : 'middle'}));
+  parts.push(txt(f1(chL + chW / 2), chTop + chH + 29, 'QUARTER', 11, c.muted, {weight: 600, tracking: 0.8, anchor: 'middle'}));
+  y = chTop + chH + 52;
 
   for(const line of wrap(v.coinFlip + ' investigations used a single point. ' + v.correctHolds +
     ' readings of random variation were left alone. If you move the target to each quarter’s number, the gap has about twice the variance (Deming’s funnel).', statWrap)){

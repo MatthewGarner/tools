@@ -273,7 +273,7 @@ export function overviewProjection(projected){
   };
   const selectionCandidates = decisions.filter(decision => decision.availability === 'active')
     .sort(initialSelectionOrder);
-  return {title:projected.title, date:projected.dateStr && projected.dateStr !== 'off' ? projected.dateStr : null,
+  return {title:projected.title, date:projected.dateStr === 'off' ? null : projected.dateStr || projected.today || null,
     today:projected.today, verdict:verdict(projected), periods, lanes, cells, items, decisions, attention, groups,
     selectionCandidates,
     modelHealth:[...(projected.warnings || [])],

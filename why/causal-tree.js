@@ -38,7 +38,8 @@ function makeEntry(node, parent, outcome, trail, depth){
 }
 function roots(model){ return (model.outcomes || []).map(node => makeEntry(node, null, node, [], 0)); }
 
-function measureEntry(entry, model, diff, measure, widthOverride = null){
+/* `compact` (a picture, which has no tap targets) sizes a card to its text; the page keeps its 44px rows for fingers */
+function measureEntry(entry, model, diff, measure, widthOverride = null, compact = false){
   entry.w = widthOverride || type(entry).width;
   const width = entry.w;
   const spec = type(entry);
@@ -47,17 +48,18 @@ function measureEntry(entry, model, diff, measure, widthOverride = null){
   entry.note = state(entry.node); entry.badge = badge(entry, diff);
   entry.warning = nodeWarning(model, entry.node); entry.warningText = nodeWarningText(model, entry.node);
   entry.warningLines = entry.warning ? wrapCausal('SOURCE WARNING · ' + entry.warning, '400 10px ' + SANS, width - 20, measure) : [];
-  entry.menuH = Math.max(44, 12 + entry.lines.length * spec.leading + (entry.badge ? 13 : 0));
+  entry.menuH = Math.max(compact ? (entry.note ? 36 : 0) : 44, 12 + entry.lines.length * spec.leading + (entry.badge ? 13 : 0));
   entry.assumptions.forEach(assumption => {
     assumption.w = width - 20;
     assumption.lines = wrapCausal(assumption.node.label, '600 11px ' + SANS, assumption.w - 72, measure);
     assumption.note = state(assumption.node); assumption.badge = badge(assumption, diff);
     assumption.warning = nodeWarning(model, assumption.node); assumption.warningText = nodeWarningText(model, assumption.node);
     assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 10px ' + SANS, assumption.w - 12, measure) : [];
-    assumption.h = Math.max(44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + (assumption.warning ? 4 : 0) + 8);
+    assumption.h = Math.max(compact ? 32 : 44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + (assumption.warning ? 4 : 0) + (compact ? 2 : 8));
   });
-  const assumptions = entry.assumptions.length ? 19 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) + 8 : 0;
-  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + (entry.warning && !entry.assumptions.length ? 8 : 0) + 10;
+  const assumptions = entry.assumptions.length ? 19 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) : 0;
+  /* the last assumption row already ends under its text: a card that closes on one needs no further pad */
+  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + (entry.warning && !entry.assumptions.length ? 8 : 0) + (assumptions && !entry.warning ? 0 : 10);
 }
 
 /* The layout model is immutable: connectors only ever cross their reserved gutter,
@@ -66,7 +68,7 @@ export function layoutCausalTree(model, ctx, diff = null){
   useFace(ctx);
   const measure = ctx.measure || measureFallback, tree = roots(model), cards = [], links = [];
   let cursor = 0, maxDepth = 0;
-  const prep = entry => { maxDepth = Math.max(maxDepth, entry.depth); measureEntry(entry, model, diff, measure); entry.children.forEach(prep); };
+  const prep = entry => { maxDepth = Math.max(maxDepth, entry.depth); measureEntry(entry, model, diff, measure, null, !ctx.edit); entry.children.forEach(prep); };
   const place = entry => {
     if(entry.children.length){
       entry.children.forEach(place);
@@ -132,7 +134,7 @@ function drawAssumptions(out, entry, c, edit, y){
     drawNote(out, assumption, c, edit, entry.x + 10, y + assumption.h, 11, assumption.w - 14);
     out.push('</g>'); y += assumption.h;
   }
-  return y + 8;
+  return y;
 }
 function drawCard(out, entry, c, edit){
   const spec = type(entry), alert = broken(entry.node), border = entry.kind === 'outcome' ? c.ink : c.border;

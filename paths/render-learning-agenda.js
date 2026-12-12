@@ -5,6 +5,7 @@ import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, FIG, useFace} from './face.js';
+import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const MIN_READABLE_SCALE = 0.9;
@@ -358,15 +359,23 @@ function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, i
 }
 
 function dossierHeader(agenda, x, y, width, C, measure, narrow){
-  const titleSize = narrow ? 24 : 29;
-  const title = {lines:wrapped(agenda.title || UNTITLED, width - (!narrow && agenda.date ? 180 : 0), measure, `700 ${titleSize}px ${SANS}`)};
+  const notes = (ty, svg) => {
+    svg += txt(x, ty, 'Moves run in parallel. They are not a sequence.', 10, C.muted, {weight:600}); ty += 17;
+    for(const value of wrapped(RESULT_BASIS, width, measure, `600 9px ${SANS}`)){ svg += txt(x, ty, value, 9, C.muted, {weight:600}); ty += 13; }
+    return {svg:svg + line(x, ty, x + width, ty, C.border, 1) + '</g>', height:ty - y + 18};
+  };
+  const evaluated = agenda.today && agenda.today !== agenda.date;
+  if(!narrow){
+    const head = artefactHead({kicker:'Learning agenda', title:agenda.title || UNTITLED, date:agenda.date || agenda.today,
+      extra:evaluated && agenda.date ? `EVALUATED ${agenda.today}` : '', verdict:agenda.verdict, width:width + x * 2, pad:x, C, measure, rule:false});
+    return notes(head.ruleY + 6, '<g data-kind="agenda-header">' + head.svg);
+  }
+  const titleSize = 24;
+  const title = {lines:wrapped(agenda.title || UNTITLED, width, measure, `700 ${titleSize}px ${SANS}`)};
   const verdict = verdictOf(agenda), verdictLines = verdict ? dossierBlock(verdict, width, measure, false, true) : null;
   let svg = `<g data-kind="agenda-header">` + txt(x, y + 9, 'LEARNING AGENDA', 9, C.accentInk, {weight:800, tracking:1.2});
-  /* the plan date and the evaluation day are one line when they are the same day, two when they differ;
-     on a phone the second sits above the title, so the title starts below it */
-  const evaluated = agenda.today && agenda.today !== agenda.date;
-  let ty = y + (narrow && agenda.date && evaluated ? 52 : 40);
-  for(const value of title.lines){ svg += txt(x, ty, value, narrow ? 24 : 29, C.ink, {weight:700}); ty += narrow ? 29 : 34; }
+  let ty = y + (agenda.date && evaluated ? 52 : 40);
+  for(const value of title.lines){ svg += txt(x, ty, value, titleSize, C.ink, {weight:700}); ty += 29; }
   if(agenda.date) svg += txt(x + width, y + 9, agenda.date, 9, C.muted, {weight:700, tracking:0.7, anchor:'end'});
   if(evaluated || (agenda.today && !agenda.date)) svg += txt(x + width, y + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 8, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
@@ -374,12 +383,7 @@ function dossierHeader(agenda, x, y, width, C, measure, narrow){
     ty += 11;
     for(const value of verdictLines.lines){ svg += txt(x, ty, value, 12, C.ink, {weight:600}); ty += 15; }
   }
-  ty += 12;
-  svg += txt(x, ty, 'Moves run in parallel. They are not a sequence.', 10, C.muted, {weight:600}); ty += 17;
-  const basisLines = wrapped(RESULT_BASIS, width, measure, `600 9px ${SANS}`);
-  for(const value of basisLines){ svg += txt(x, ty, value, 9, C.muted, {weight:600}); ty += 13; }
-  svg += line(x, ty, x + width, ty, C.border, 1) + '</g>';
-  return {svg, height:ty - y + 18};
+  return notes(ty + 12, svg);
 }
 
 function renderDossierAgenda(agenda, ctx, narrow){
