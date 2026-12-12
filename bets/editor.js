@@ -1,5 +1,5 @@
 /* Bets DSL language on the shared editor core. Tokens: config keys
-   (title:/unit:/palette:/accent:, indent 0), group headings (indent 0,
+   (title:/unit:/palette:/accent:/paper:/ink:, indent 0), group headings (indent 0,
    plain text — no special token, they're just a name), attribute keywords
    (stake/odds/payoff, anywhere after a bet's `:`), `kill:` (indent 4) and
    `// comments`. Mirrors wardley/editor.js's shape (no dynamic state here,
@@ -7,7 +7,7 @@
    reconfiguration is only needed for horizons, which bets has none of). */
 import {makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
 
-const CONFIG = /^(title|unit|palette|accent)\s*:/i;
+const CONFIG = /^(title|unit|palette|accent|paper|ink)\s*:/i;
 const ATTR = /^(stake|odds|payoff)\b/i;
 
 const lang = StreamLanguage.define({
