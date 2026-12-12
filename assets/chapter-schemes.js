@@ -1,4 +1,4 @@
-/* Roadmap's chapter in the palettes of schemes.js. Timeline and Case keep chapter-colors.js. */
+/* The Chapter surfaces (Roadmap, Timeline, Case) in the palettes of schemes.js. Timeline and Case use chapter-colors.js when no colour is chosen. */
 import {mix} from './series.js';
 import {SCHEMES,schemeRoles,guard,luminance,contrast as cc} from './schemes.js';
 import {chapterPalette} from './chapter-colors.js';

@@ -4,10 +4,10 @@
    URLs are allowlisted to the suite's own tools (relative /tool/ paths or the
    two full origins, http(s) only): anything else still renders, as a dead
    (ghost) exhibit, never a live link. */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 const STATUSES = ['open', 'decided', 'parked'];
-export const CONFIG_KEYS = ['title', 'question', 'status', 'verdict', 'palette', 'accent', 'headline', 'decision', 'unresolved', 'owner', 'date', 'review-by', 'reconsider', 'constraints', 'view', 'font', 'theme'];
+export const CONFIG_KEYS = ['title', 'question', 'status', 'verdict', 'palette', 'accent', 'headline', 'decision', 'unresolved', 'owner', 'date', 'review-by', 'reconsider', 'constraints', 'view', 'font', 'theme', 'paper', 'ink'];
 export const BLOCK_FIELDS = {
   option: ['value', 'requires', 'downside', 'reconsider'],
   claim: ['basis', 'detail', 'qualification', 'assumptions', 'url'],
@@ -138,7 +138,7 @@ export function continuation(lines, from, base = indentOf(lines[from])){
 
 export function parse(text){
   const model = {title: '', question: '', status: 'open', verdict: null,
-    palette: null, accent: null, headline: '', decision: '', unresolved: '', owner: '', date: '', reviewBy: '', reconsider: '', constraints: '', view: 'brief', font: 'chapter', theme: 'system', options: [], claims: [], reviews: [], exhibits: [], lanes: [], warnings: [], srcLines: {}};
+    palette: null, accent: null, paper: null, ink: null, headline: '', decision: '', unresolved: '', owner: '', date: '', reviewBy: '', reconsider: '', constraints: '', view: 'brief', font: 'chapter', theme: 'system', options: [], claims: [], reviews: [], exhibits: [], lanes: [], warnings: [], srcLines: {}};
   const lines = String(text ?? '').split(/\r?\n/);
   const notes = [];
   const warn = (ln, msg, prefix = 'line ' + (ln + 1) + ': ') => notes.push({ln, msg: prefix + msg});
@@ -221,9 +221,9 @@ export function parse(text){
       }else if(key === 'palette'){
         if(PALETTE_NAMES.includes(val.toLowerCase())) model.palette = val.toLowerCase();
         else warn(ln, 'unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
-      }else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn(ln, 'accent "' + val + '" is not a colour. Use a 6-digit hex like #C05621.');
+      }else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else warn(ln, key + ' "' + val + '" is not a colour. Use a 6-digit hex like ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key] + '.');
       }else if((key === 'date' || key === 'review-by') && ISO_SHAPED.test(val) && !validDate(val)) warn(ln, key + ' "' + val + '" is not a real calendar date. Use YYYY-MM-DD, or plain words such as "end of March".');
       else model[property] = val;
       model.srcLines[key] = ln;

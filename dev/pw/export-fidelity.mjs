@@ -14,7 +14,10 @@ import {checkGeometry, measureSvgInPage, checkSelfContained, checkPicture, check
 import {parse as parseRoadmap} from '../../roadmap/parse.js';
 import {schemeColors} from '../../assets/chapter-schemes.js';
 /* the paper a document's own palette gives in a theme; Timeline keeps the fixed house paper */
-const paperOf = (tool, source, dark) => tool === 'roadmap' ? schemeColors(parseRoadmap(source), {dark}).bg.toUpperCase() : dark ? '#171A18' : '#F6F3ED';
+/* the paper the document draws: its palette, or Timeline's Chapter paper when it chooses no colour */
+const paperOf = (tool, source, dark) => (tool === 'roadmap' ? schemeColors(parseRoadmap(source), {dark}) : observatoryColors(parseTimeline(source), {dark})).bg.toUpperCase();
+import {parse as parseTimeline} from '../../timeline/parse.js';
+import {observatoryColors} from '../../timeline/observatory.js';
 import {roadmapToMarkdown} from '../../roadmap/markdown.js';
 import {markdownToRoadmapDsl} from '../../roadmap/import.js';
 

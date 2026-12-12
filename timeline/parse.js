@@ -1,7 +1,7 @@
 /* /timeline DSL → model. No DOM. Dates live as integer days since the epoch
    (UTC), so the renderer and the slip differ do plain arithmetic. Soft
    line-numbered warnings, never hard errors; srcLine on every item. */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {parseTakes, parseBefore, deriveNodes} from './derive.js';
 import {localDay} from './clock.js';
 
@@ -65,7 +65,7 @@ export function parseLead(s){
 }
 
 export function parse(text, {today: clock, cache = true} = {}){
-  const model = {title: '', palette: 'ocean', accent: null, font: 'Chapter', style: 'field', today: null, verdict: null,
+  const model = {title: '', palette: '', accent: null, paper: null, ink: null, font: 'Chapter', style: 'field', today: null, verdict: null,
     lanes: [], items: [], warnings: []};
   const nodes = [];                                        // every milestone line that can be linked: dated, derived, or unplaceable
   const lines = String(text).split(/\r?\n/);
@@ -85,7 +85,7 @@ export function parse(text, {today: clock, cache = true} = {}){
        phantom milestone in a lane called "verdict", losing the verdict entirely
        (found in review, 2026-07-31). */
     const DATE_EXEMPT = /^(today|verdict)$/i;
-    const config = line.match(/^(title|palette|accent|font|style|today|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|palette|accent|paper|ink|font|style|today|verdict)\s*:\s*(.*)$/i);
     if(config && !(DATE_RE.test(config[2]) && !DATE_EXEMPT.test(config[1]))){
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
@@ -101,9 +101,9 @@ export function parse(text, {today: clock, cache = true} = {}){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
-      } else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent wants a 6-digit hex like #C05621');
+      } else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else warn(key + ' wants a 6-digit hex like ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       } else {
         const d = parseDate(val);
         if(d === null) warn('today wants a date like 2026-07-06');

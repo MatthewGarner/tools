@@ -2,7 +2,7 @@
 import {parse, parseDate, parseLead, parseStarted, STATUSES, STYLES, FONTS} from './parse.js';
 import {parseTakes, parseBefore} from './derive.js';
 
-const CONFIG_LINE = /^(title|palette|accent|font|style|today|verdict)\s*:/i;
+const CONFIG_LINE = /^(title|palette|accent|paper|ink|font|style|today|verdict)\s*:/i;
 const DATE_RE = /\d{4}-\d{2}(?:-\d{2})?/;
 
 export const validators = {
@@ -269,7 +269,7 @@ export function editStarted(line, value){
    so an earlier setting cannot reappear later; dated lane names are items. */
 export function setConfig(text, key, value){
   key = String(key).toLowerCase();
-  if(!/^(title|palette|accent|font|style|today|verdict)$/.test(key)) return text;
+  if(!/^(title|palette|accent|paper|ink|font|style|today|verdict)$/.test(key)) return text;
   let raw = String(value ?? '').trim();
   if(/[\r\n]/.test(raw)) return text;
   if(raw && key === 'style'){

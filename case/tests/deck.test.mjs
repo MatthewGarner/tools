@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildCaseDeck} from '../deck-svg.js';
+import {reviewColors} from '../render.js';
+import {luminance} from '../../assets/schemes.js';
 import {exportCasePages,wrapCaseText,CASE_SLIDE} from '../export-pages.js';
 
 const measure=(text,font)=>Array.from(text).length*(+font.match(/([\d.]+)px/)[1])*.62;
@@ -60,7 +62,8 @@ test('font, theme and accent are respected, SVG markup is escaped, unsafe links 
   const deck=buildCaseDeck({...base,font:'dm-sans',theme:'dark',accent:'#A34456',claims:[{label:'<script>',detail:'A & B',url:'javascript:alert(1)'}]},{...ctx,fontCSS:'@font-face{font-family:"DM Sans";}'});
   const svg=deck.pages.map(p=>p.svg).join('');
   assert.ok(!svg.includes('font-family="Instrument Serif"'));
-  assert.match(svg,/fill="#171A18"/);assert.match(svg,/data-chapter-fonts="embedded"/);
+  const paper=reviewColors({accent:'#A34456'},{dark:true}).bg;   // a lone accent tints a dark paper of its own (schemes.js)
+  assert.ok(svg.includes('fill="'+paper+'"')&&luminance(paper)<.05,paper);assert.match(svg,/data-chapter-fonts="embedded"/);
   assert.match(svg,/&lt;script&gt;/);assert.match(svg,/A &amp; B/);
   assert.ok(!svg.includes('href="javascript:'));
 });

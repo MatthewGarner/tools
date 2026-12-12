@@ -1,6 +1,8 @@
 /* Measured Chapter reading surfaces. Selection is a lens; edits belong to source. */
 import {esc, wrapText} from '../assets/svg.js';
 import {chapterColors} from '../assets/chapter-colors.js';
+import {schemeColors} from '../assets/chapter-schemes.js';
+import {chosen} from '../assets/schemes.js';
 import {project} from './review-model.js';
 import {TYPOGRAPHIES} from '../assets/chapter-fonts.js';
 
@@ -9,7 +11,8 @@ const fallback=(s,f)=>String(s).length*(Number(f.match(/([\d.]+)px/)?.[1])||16)*
 /* The review is typeset in the registered Chapter faces, so it imports the registry that names them: the embed bundle then
    carries the fonts because this module reaches them, not because a string in it happens to match. */
 export function reviewTypography(model){const dm=/^(dm-sans|DM Sans)$/.test(model.font);return {body:TYPOGRAPHIES.Chapter.body,display:dm?TYPOGRAPHIES['DM Sans'].display:TYPOGRAPHIES.Chapter.display,weight:dm?600:400};}
-export function reviewColors(model,ctx={}){return chapterColors({...model,accent:model.accent||(!model.palette?'#526F65':null)},ctx);}
+/* palette:, paper:, ink: or accent: draw the whole scheme (schemes.js); with none, the Chapter colours on Case's sage */
+export function reviewColors(model,ctx={}){return chosen(model)?schemeColors(model,ctx):chapterColors({...model,accent:'#526F65'},ctx);}
 export function renderReview(input,ctx={},opts={}){
   const m=project(input),W=Math.max(280,ctx.width||960),phone=W<600,P=phone?16:28,I=W-P*2;
   const c=reviewColors(m,ctx),t=reviewTypography(m),measure=ctx.measure||fallback,parts=[];
