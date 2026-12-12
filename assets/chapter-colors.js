@@ -1,10 +1,7 @@
 /* Shared Chapter palette contract for Roadmap and Timeline. */
 import {PALETTES, mix} from './series.js';
-export function luminance(hex){
-  const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
-  return .2126*c[0]+.7152*c[1]+.0722*c[2];
-}
-export const chapterContrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+import {luminance, contrast as chapterContrast} from './schemes.js';
+export {luminance, chapterContrast};
 function readable(col,bg,pole='#111111'){
   if(chapterContrast(col,bg)>=4.5)return col;
   const to=chapterContrast(pole,bg)>chapterContrast('#ffffff',bg)?pole:'#ffffff';

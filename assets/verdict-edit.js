@@ -9,12 +9,14 @@
    back). Insertion lands in the config block: after any leading config lines
    (`configRe`, the tool's own key set), before the first content line. */
 
-export function setVerdictText(text, value, configRe){
+export const setVerdictText = (text, value, configRe) => setConfigLine(text, 'verdict', value, configRe);
+/* Any one-line setting, by the rules above; the Appearance menu writes palette:, paper:, ink: and accent: through it */
+export function setConfigLine(text, key, value, configRe){
   const v = value == null ? '' : String(value).replace(/[\r\n]+/g, ' ').trim();
-  const line = 'verdict: ' + v;
+  const line = key + ': ' + v;
   if(!String(text).trim()) return v ? line : text;
   const lines = String(text).split(/\r?\n/);
-  const re = /^verdict\s*:/i;
+  const re = new RegExp('^' + key + '\\s*:', 'i');
   const hits = [];
   for(let i = 0; i < lines.length; i++)
     if(re.test(lines[i].trim())) hits.push(i);

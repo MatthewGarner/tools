@@ -331,3 +331,22 @@ test('removeEdge whole-flow on the house example: mid-chain split, siblings unto
   assert.ok(m.edges.some(e => e.from === 'recommendations' && e.to === 'analytics pipeline'));
   assert.equal(m.components.size, parse(LANTERN).components.size);   // nobody became a ghost casualty
 });
+
+/* 2026-12-12: the verdict menu wrote verdict: after anchor:, where the parser ignores config with a warning. Settings the
+   page writes (verdict, palette, paper, ink, accent) land before the first anchor, and the parser reads them. */
+test('a setting the page writes lands before the first anchor, where the parser reads it', async () => {
+  const {setConfigLine} = await import('../../assets/verdict-edit.js');
+  const {CONFIG_LINE} = await import('../edit-targets.js');
+  for(const [key, value] of [['verdict', 'Ship the library first'], ['palette', 'sage'], ['paper', '#0F1B2D'], ['ink', '#F3F0E8'], ['accent', '#C05621']]){
+    const m = parse(setConfigLine(DOC, key, value, CONFIG_LINE));
+    assert.equal(m[key], value, key);
+    assert.ok(!m.warnings.some(w => /config keys/.test(w)), key);
+  }
+});
+
+test('the page writes the verdict and the palette menu with that anchor-free key set', async () => {
+  const {readFileSync} = await import('node:fs');
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.equal((app.match(/configRe: CONFIG_LINE\b/g) || []).length, 2, 'the verdict commit and the Appearance menu');
+  assert.doesNotMatch(app, /configRe:\s*\/\^\(/, 'no hand-written key set that might include anchor');
+});

@@ -36,7 +36,7 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Roadmap's Needs… checklist and the needs/fixed tag writers load when those card-menu rows are used.
 // Roadmap's palette menu loads when Appearance first opens, and its snapshot differ when a baseline is first chosen.
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'roadmap/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js']);
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -667,7 +667,7 @@ test('the Roadmap card-menu editors (Needs… checklist, tag writers) stay a sma
 });
 
 test('the Roadmap Appearance menu stays a small lazy chunk', () => {
-  const chunk = [...moduleGraph('roadmap/appearance-menu.js')].filter(f => !pageLoad('roadmap/index.html').has(f));
+  const chunk = [...moduleGraph('assets/appearance-menu.js')].filter(f => !pageLoad('roadmap/index.html').has(f));
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
   /* 2026-12-11: the palette swatches, the three custom colours and the guard note, fetched when Appearance first opens (roadmap/app.js). Actual 4.7k. */
   assert.ok(bytes <= 6_000, 'Roadmap Appearance chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');

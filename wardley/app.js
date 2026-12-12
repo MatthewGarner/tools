@@ -7,9 +7,11 @@ import {layoutMap} from './layout.js';
 import {comparisonSafety, renderMap, toMarkdown, GEOM, NARROW} from './render.js';
 import {createEditor} from './editor.js';
 import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
-  addComponent, addedComponentTarget, removeComponent, addEdge, removeEdge} from './edit-targets.js';
+  addComponent, addedComponentTarget, removeComponent, addEdge, removeEdge, CONFIG_LINE} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {chartAccent} from '../assets/accent.js';
+import {chartColors} from '../assets/accent.js';
+import {chosen} from '../assets/schemes.js';
+import {wireAppearance} from '../assets/palette-wiring.js';
 import {applyLineOps} from '../assets/editor-common.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
@@ -32,6 +34,9 @@ import {STARTER} from './starter.js';
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
 const todayISO = () => new Date().toISOString().slice(0, 10);
+/* a palette, paper, ink or accent repaints the whole map; with none, the map keeps the page's own colours */
+const colorsFor = (m, dark, base = themeColors()) => chosen(m) ? chartColors(m, {dark, colors: base}) : base;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 
 const EXAMPLES = [
   {name: 'Lantern platform', src:
@@ -87,12 +92,11 @@ function inspectComponent(line, origin){
 }
 
 function ctx(){
-  const dark = isDark(), base = themeColors();
-  /* Palette/accent survives every projection as the ONE inspection/diff ink.
+  const dark = isDark();
+  /* The accent survives every projection as the ONE inspection/diff ink.
      It never becomes a four-stage categorical ramp: evolution is ruler
      geometry plus exact text, leaving red exclusively for diagnostics. */
-  const accent = chartAccent(model, {dark, colors: base});
-  return {colors:{...base, accent}, measure, dark, today: todayISO()};
+  return {colors: colorsFor(model, dark), measure, dark, today: todayISO()};
 }
 function currentCompare(){
   const cur = snaps && snaps.current();
@@ -128,6 +132,7 @@ function doRefresh(){
   clearInspection();
   const text = editor.getText();
   model = parse(text);
+  syncAppearance(model);
   const pv = $('preview');
   /* An empty or anchor-only source is still a coherent strategic field: it is
      where an editor starts, and SVG export must never silently disappear. */
@@ -225,7 +230,7 @@ const eip = attachEditInPlace($('preview'), {
   onCommit(kind, lineNo, oldRaw, newValue, el){
     if(handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|palette|accent|anchor|verdict)\s*:/i,
+      configRe: CONFIG_LINE,
       getLine: () => (model && layout) ? mapReadout(model, layout).verdict : '',
     })) return;
     if(kind === 'additem'){
@@ -463,7 +468,9 @@ fontsLoaded.then(() => {
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'verdict']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'verdict']);
+
+syncAppearance = wireAppearance({editor, refresh, colors: colorsFor, configRe: CONFIG_LINE, getModel: () => model});
 
 mountModelLink({getState: () => ({t:editor.getText(),e:ws.collapsed()?0:1})});
 mountAssistantItems({tool: 'wardley', editor, unreadWarnings: source => parse(source).warnings});

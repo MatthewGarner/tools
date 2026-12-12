@@ -1,0 +1,32 @@
+/* The eight palettes (paper, ink and accent, light and dark) and how palette:, paper:, ink: and accent: become those three.
+   Roadmap's chapter, every chart and the Appearance menu read this one table. */
+import {mix} from './series.js';
+import {SCHEME_NAMES} from './palette-names.js';
+export function luminance(hex){
+  const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return .2126*c[0]+.7152*c[1]+.0722*c[2];
+}
+export const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+const TABLE=[
+  ['FAF8F2 1D1A22 594278','24212C F3F0E8 D6EC79'],['F4F3EC 171914 2F5D4A','161A17 F1F2EA 8FC7A8'],
+  ['F3F6FA 131A2A 1F4FD8','10141F EEF2FA 7C97FF'],['F4F4F6 1A1B26 5B5E9E','17181F EEEFF5 8489D6'],
+  ['FBF4EC 24160F B04E1E','1C1512 F7EEE6 E06A2E'],['FAF3F6 24121D 9D3E78','1D141A F7ECF2 C06BA0'],
+  ['F1F6F4 0F1F1D 0F766E','0F1917 E8F3F0 5EC4B6'],['FFFFFF 141414 141414','0E0E0E F5F5F5 F5F5F5']];
+export const SCHEMES=Object.fromEntries(SCHEME_NAMES.map((n,i)=>[n,TABLE[i].map(f=>f.split(' ').map(h=>'#'+h))]));
+export const hex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+/* true when the document chose any colour: otherwise a tool keeps its own */
+export const chosen=m=>!!m&&(!!SCHEMES[m.palette]||hex(m.paper)||hex(m.ink)||hex(m.accent));
+/* A lone accent tints its own paper; a custom paper picks the light or dark form by its darkness */
+export function schemeRoles(model,dark){
+  const own=hex(model.accent),S=(SCHEMES[model.palette]||SCHEMES.house)[hex(model.paper)?+(luminance(model.paper)<.18):+!!dark];
+  const accent=own?model.accent:S[2],paper=hex(model.paper)?model.paper:own?mix(dark?'#17171A':'#FAF9F6',accent,dark?.08:.045):S[0],night=luminance(paper)<.18;
+  return {paper,accent,ink:hex(model.ink)?model.ink:own?mix(night?'#F5F4F0':'#16161A',accent,night?.04:.12):S[1]};
+}
+/* moved towards black or white until it reaches min on every surface */
+export function guard(col,S,min=4.55){
+  const worst=c=>Math.min(...S.map(b=>contrast(c,b)));
+  if(worst(col)>=min)return col;
+  const to=worst('#000000')>worst('#ffffff')?'#000000':'#ffffff';
+  for(let t=.02;t<=1;t+=.02){const c=mix(col,to,t);if(worst(c)>=min)return c;}
+  return to;
+}

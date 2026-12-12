@@ -1,5 +1,5 @@
 /* /wardley DSL → map model. No DOM. Edges mean "A needs B" (B sits below A). */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 export const STAGES = [
   {name: 'genesis',   lo: 0,    hi: 0.25, mid: 0.125},
@@ -13,7 +13,7 @@ export function stageOf(x){
 }
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, verdict: null,
+  const model = {title: '', palette: '', accent: null, paper: null, ink: null, verdict: null,
     anchors: [], components: new Map(), edges: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const key = s => s.toLowerCase();
@@ -35,7 +35,7 @@ export function parse(text){
     if(!line) continue;
     const warn = msg => model.warnings.push('line ' + (ln + 1) + ': ' + msg);
 
-    const config = line.match(/^(title|palette|accent|anchor|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|palette|accent|paper|ink|anchor|verdict)\s*:\s*(.*)$/i);
     if(config){
       const k = config[1].toLowerCase(), val = config[2].trim();
       if(k === 'anchor'){
@@ -55,9 +55,9 @@ export function parse(text){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
-      } else if(k === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent needs a 6-digit hex value, for example #C05621');
+      } else if(k === 'accent' || k === 'paper' || k === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[k] = val;
+        else warn(k + ' needs a 6-digit hex value, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[k]);
       }
       continue;
     }
