@@ -108,11 +108,13 @@
           <dt><code data-try="">fade: off</code></dt>
           <dd>Accepted in older documents. It has no effect. Text always has full contrast.</dd>
           <dt><code data-try="">palette: ember</code></dt>
-          <dd>The colour scheme: accent, background and card tint. Values: <code>ocean</code> (default), <code>slate</code>, <code>ember</code>, <code>plum</code>.</dd>
+          <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code> (default), <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>.</dd>
           <dt><code data-try="">font: DM Sans</code></dt>
           <dd>The typeface for the chart and exports. <code>Chapter</code> has editorial headings. <code>DM Sans</code> is used for all text. Fonts load locally.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool makes a matching scheme. It replaces <code>palette:</code>.</dd>
+          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dt><code data-try="">paper: #0F1B2D</code></dt>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
           <dt><code data-try="">style: focus</code></dt>
           <dd>Sets the view and every export. The view picker changes this setting. Values: <code>board</code> (Horizons), <code>focus</code> (Spotlight), <code>register</code> (Register), <code>grid</code> (Time grid).</dd>
           <dt><code data-try="">group: outcome</code></dt>
@@ -178,8 +180,8 @@
           <button data-style="register" data-capability="views.register" aria-pressed="false">Register</button>
         </div>
         <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu">
+        <div id="palettemenu"></div>
         <label class="chapter-setting">Typography <select class="ctl" id="fontchoice" aria-label="Typography"><option>Chapter</option><option>DM Sans</option></select></label>
-        <label class="chapter-setting">Accent <input id="accentchoice" type="color" aria-label="Accent colour" value="#254C3D"></label>
         </div></details>
         <button class="btn chapter-export" id="exportdeck" type="button">Export deck</button>
         <p class="narrow-composition-note" id="narrowcomposition" aria-live="polite" hidden></p>
@@ -259,7 +261,7 @@
     <p>A roadmap goes out of date when changes are hard to make. With plain text, a change is one line and the tool does the layout. Text also compares well. Paste two versions into git or a document to see what moved between planning cycles.</p>
     <p>The default form is now/next/later, not a date-based Gantt chart. People read dates on a roadmap as commitments, and they negotiate them. Horizons show sequence and intent, and they show the uncertainty. If your organisation plans in calendar time, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
     <p>A snapshot saves the roadmap before a planning cycle. A comparison shows new, moved and dropped items, and exports as a slide. The most useful record is what changed since the last cycle.</p>
-    <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
+    <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code>, <code>paper:</code>, <code>ink:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
     <p>The four layouts share typography and colour settings. Horizons arranges work by sequence. Spotlight shows one horizon large. Register is a review table. Time grid shows occupancy and overlap.</p>
     <p>You can edit each view in place. On a phone, Time grid stacks the time and Horizons shows one horizon at a time. Spotlight is a vertical view. Register is a review log.</p>
     <p>A span (<code>x3</code>) means an item runs for that many columns without a break. It is full occupancy, not an estimate of a landing date. <a href="/timeline/">Timeline</a> shows when work lands, as P50 and P90 ranges. A span says the work is committed for its whole length.</p>

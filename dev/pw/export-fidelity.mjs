@@ -12,6 +12,9 @@ import {deflateRawSync} from 'node:zlib';
 import {report, tally} from './_harness.mjs';
 import {checkGeometry, measureSvgInPage, checkSelfContained, checkPicture, checkSlideSet, checkTimelineAxis, checkPngScale, printProbe, checkPrintSheets} from './export-checks.mjs';
 import {parse as parseRoadmap} from '../../roadmap/parse.js';
+import {schemeColors} from '../../assets/chapter-schemes.js';
+/* the paper a document's own palette gives in a theme; Timeline keeps the fixed house paper */
+const paperOf = (tool, source, dark) => tool === 'roadmap' ? schemeColors(parseRoadmap(source), {dark}).bg.toUpperCase() : dark ? '#171A18' : '#F6F3ED';
 import {roadmapToMarkdown} from '../../roadmap/markdown.js';
 import {markdownToRoadmapDsl} from '../../roadmap/import.js';
 
@@ -119,7 +122,7 @@ async function checkDoc(page, tool, doc, theme){
       ...checkSelfContained(svg, geo).filter(c => ['self-contained:external-refs', 'self-contained:generic-fallback', 'self-contained:font-families'].includes(c.check)),
       ...(tool === 'roadmap' ? checkPicture(geo, {style: view.split('+')[0]}) : checkTimelineAxis(svg))];
     ok(`${tag}/${view}: the picture meets E2/E3/E4/P1/P2/G1/A1-A5`, fails(bad).length === 0, fails(bad).map(c => `${c.check} ${JSON.stringify(c.values).slice(0, 160)}`).join(' | '));
-    ok(`${tag}/${view}: one theme, matching the page (${theme}) (E4)`, (/<rect x="0" y="0"[^>]*fill="(#[0-9A-Fa-f]{6})"/.exec(svg)?.[1] || '').toUpperCase() === (theme === 'light' ? '#F6F3ED' : '#171A18'));
+    ok(`${tag}/${view}: one theme, matching the page (${theme}) (E4)`, (/<rect x="0" y="0"[^>]*fill="(#[0-9A-Fa-f]{6})"/.exec(svg)?.[1] || '').toUpperCase() === paperOf(tool, source, theme === 'dark'));
     /* ---- the slide set: S1-S7 */
     const slides = await slideSet(page, tool);
     ok(`${tag}/${view}: slides are made, 16:9 and complete`, slides.length > 0 && slides.every(s => s && /width="1920"[^>]*height="1080"/.test(s)), `${slides.length} slides`);
@@ -203,10 +206,11 @@ try{
     const page = await ctx.newPage();
     for(const [tool, doc] of Object.keys(TOOLS).flatMap(t => [[t, 'dense'], [t, 'long-text']])){
       const label = doc === 'dense' ? tool : `${tool} ${doc}`;
-      await openDoc(page, tool, load(tool, doc));
+      const printed = load(tool, doc);
+      await openDoc(page, tool, printed);
       await page.emulateMedia({media: 'print'});
       await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
-      const info = await page.evaluate(() => {
+      const info = await page.evaluate(paper => {
         const sheets = [...document.querySelectorAll('#print-artefact .print-page')];
         const cut = [], rowsPer = [];
         sheets.forEach((sheet, i) => {
@@ -225,9 +229,9 @@ try{
         const ratios = [...document.querySelectorAll('#print-artefact .print-page > svg')].map(s => s.getBoundingClientRect().height / s.getBoundingClientRect().width);
         const widths = [...document.querySelectorAll('#print-artefact .print-page > svg')].map(s => s.getBoundingClientRect().width / sheets[0].getBoundingClientRect().width);
         return {pages: sheets.length, shown: [...document.body.children].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id || e.tagName),
-          light: /<rect x="0" y="0"[^>]*fill="#F6F3ED"/i.test(document.querySelector('#print-artefact svg')?.outerHTML || ''), cut, rowsPer,
+          light: (/<rect x="0" y="0"[^>]*fill="(#[0-9A-Fa-f]{6})"/.exec(document.querySelector('#print-artefact svg')?.outerHTML || '')?.[1] || '').toUpperCase() === paper, cut, rowsPer,
           tall: ratios.some(r => r > .68 + .001), narrowest: Math.min(...widths)};
-      });
+      }, paperOf(tool, printed, false));
       ok(`${label}: print shows the artefact alone, in the light theme, in sheets that fit (R1)`, info.pages >= 1 && info.shown.join() === 'print-artefact' && info.light && !info.tall, JSON.stringify(info));
       const probed = await page.evaluate(printProbe);
       if(process.env.PRINT_DEBUG) console.log('PRINTDEBUG', label, JSON.stringify(probed.map(s => ({body: s.body, rows: [...new Set(s.rows.map(r => r.join('-')))]}))));

@@ -59,8 +59,8 @@ function itemMetadata(it){
 export function roadmapToMarkdown(model, {href = '', includeStory = false} = {}){
   const lines = [];
   if(model.title) lines.push('## ' + model.title, '');
-  for(const key of ['font', 'palette', 'accent', 'style', 'focus', 'group']){
-    if(model[key] && model[key] !== ({font:'Chapter',palette:'ocean',group:'lane'})[key]) lines.push('`' + key + ': ' + model[key] + '`', '');
+  for(const key of ['font', 'palette', 'paper', 'ink', 'accent', 'style', 'focus', 'group']){
+    if(model[key] && model[key] !== ({font:'Chapter',palette:'house',group:'lane'})[key]) lines.push('`' + key + ': ' + model[key] + '`', '');
   }
   if(model.linksBase) lines.push('`links: ' + model.linksBase + '`', '');
   if(model.dateStr) lines.push('`date: ' + model.dateStr + '`', '');

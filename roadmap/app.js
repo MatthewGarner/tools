@@ -5,21 +5,20 @@ import {onThemeChange, measure, isDark, themeColors, slugify, download, pngRaste
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports, flashButton, announceExport} from '../assets/exports.js';
 import {createSlideZip} from '../assets/export-zip.js';
-import {renderChapter, renderChapterPages} from './chapter-svg.js';
-import {chapterHero as focusHeroIndex, chapterNativeWidth, layoutChapter} from './chapter-layout.js';
+import {renderChapter, renderChapterPages} from './chapter-paint.js';
+import {chapterNativeWidth, layoutChapter} from './chapter-layout.js';
 import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
-import {parse, STATUS_LABEL, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} from './parse.js';
+import {parse, KEYS, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} from './parse.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {roadmapDiff} from './diff.js';
 import {createEditor} from './editor.js';
 import {moveItem} from './edit.js';
-import {readHashState, writeHashState, PALETTES} from '../assets/series.js';
+import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
@@ -50,7 +49,7 @@ const EXAMPLES = [
   {name:'Reading app roadmap', src:
 `title: Lantern / Product roadmap
 style: focus
-accent: #254C3D
+palette: sage
 headline: Make reading a daily habit.
 horizons: Now, Next, Later
 
@@ -108,10 +107,15 @@ API rate-limit tiers`},
 
 /* ---------- snapshots + diff (shared core in assets/snapshots.js) ---------- */
 let snaps = null;   // wired below, after the editor exists
+/* The differ is fetched when a baseline is first chosen (most visits never compare); boot waits for it when a link
+   opens on one, so the first paint already shows the comparison. */
+let differ = null, differLoad = null;
+const loadDiffer = () => (differLoad ||= import('./diff.js').then(m => { differ = m.roadmapDiff; }, e => { differLoad = null; throw e; }));
 function makeDiff(model){
   const cur = snaps && snaps.current();
   if(!cur) return null;
-  return roadmapDiff(cur.model, model, cur.label);
+  if(!differ){ loadDiffer().then(() => { lastSvg = ''; paint.reset(); refresh(); }, () => {}); return null; }
+  return differ(cur.model, model, cur.label);
 }
 
 /* ---------- refresh loop ---------- */
@@ -561,7 +565,7 @@ function doRefresh(){
   syncBoardWindow(model);
   syncHeadline(model);
   if(document.activeElement !== $('fontchoice')) $('fontchoice').value=model.font;
-  if(document.activeElement !== $('accentchoice')) $('accentchoice').value=model.accent || (PALETTES[model.palette] || PALETTES.ocean)[isDark()?'dark':'light'];
+  syncAppearance(model);
   syncWhatIfChip(model);
   syncConditionalityHealth(model);
   renderInspection(projected);
@@ -637,6 +641,7 @@ function doRefresh(){
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
+let syncAppearance = () => {}, appearanceLoad = null;   // the palette menu's hooks, set when Appearance first opens
 const refresh = rafBatched(doRefresh);
 
 const typed = debounced(refresh, 120);
@@ -916,7 +921,7 @@ attachEditInPlace($('verdict').parentElement, {
   onCommit(kind, lineNo, oldRaw, newValue){
     handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis|links)\s*:/i,
+      configRe: new RegExp('^(' + KEYS + '|links)\\s*:', 'i'),
       getLine: () => (model ? (roadmapVerdict(model) || {}).line : '') || '',
     });
   },
@@ -1072,7 +1077,12 @@ $('slidepreviewdialog').addEventListener('keydown', event => {
    step, URL-coherent) — the doc stays the only source of truth, the normal
    refresh loop re-syncs the active chip */
 $('fontchoice').addEventListener('change',()=>{editor.setText(setConfigKey(editor.getText(),'font',$('fontchoice').value));refresh();});
-$('accentchoice').addEventListener('change',()=>{editor.setText(setConfigKey(editor.getText(),'accent',$('accentchoice').value));refresh();});
+/* the palette controls load the first time Appearance opens; once there, every refresh keeps them in step with the source */
+$('appearance').addEventListener('toggle',()=>{
+  if($('appearance').open && !appearanceLoad) appearanceLoad = import('./appearance-menu.js').then(({mountAppearance}) => {
+    syncAppearance = mountAppearance($('palettemenu'), {editor, refresh, isDark}); syncAppearance(model);
+  }).catch(() => { appearanceLoad = null; });
+});
 $('exportdeck').addEventListener('click',()=>openSlidePreview());
 $('exportdetail').addEventListener('change',()=>{ deckCache=null; syncDeckActions(); if($('slidepreviewdialog').open) openSlidePreview(); });
 $('stylepicker').addEventListener('click', e => {
@@ -1596,6 +1606,7 @@ prepareTypography();
     try{ text = localStorage.getItem('roadmap-src') || ''; }catch(e){}
   }
   snaps.refresh();
+  if(snaps.current()) await loadDiffer().catch(() => {});
   sourceReady = true;
   if(!linked) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
@@ -1604,4 +1615,4 @@ prepareTypography();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'date', 'headline', 'story', 'horizons', 'wip', 'fade', 'palette', 'accent', 'font', 'style', 'focus', 'verdict', 'group', 'basis', 'links']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, [...KEYS.split('|'), 'links']);

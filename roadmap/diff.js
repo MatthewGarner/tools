@@ -36,8 +36,6 @@ const changedWhat = (before, item, canon) => {
   return (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + ' changed';
 };
 
-const byTitle = model => new Map(model.items.map(item => [diffItems.norm(item.title), item]));
-
 /* Who is who across the two snapshots. The same [key:] (unique on each side) is the same item whatever its title; then
    the same title (unique on each side); then a removed and an added item in one lane that differ in nothing but the
    title, when each has exactly one such partner. Everything else is removed or new. */

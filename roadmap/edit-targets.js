@@ -1,5 +1,5 @@
 /* Pure line rewrites for edit-in-place on the roadmap diagram. No DOM. */
-import {parse, STATUS_ALIASES, isStatusWord} from './parse.js';
+import {parse, KEYS, STATUS_ALIASES, isStatusWord} from './parse.js';
 import {moveItem} from './edit.js';
 
 export const STATUSES = ['done', 'doing', 'risk', 'blocked'];
@@ -68,21 +68,6 @@ export function addItemLine(text, lane, horizonName){
     if(t.toLowerCase() === String(horizonName).toLowerCase()) return {afterLine: i};
   }
   return {afterLine: lines.length - 1};
-}
-
-/* The native editor needs the same insertion primitive as the web Add row. Keep
-   source placement in addItemLine, then return the inserted source line so both
-   surfaces can retain selection without inventing a DOM-only identity. */
-export function insertItem(text, lane, horizonName, title = 'New work', note = 'Describe the outcome'){
-  const {afterLine} = addItemLine(text, lane, horizonName);
-  const lines = text.split(/\r?\n/);
-  const safeTitle = String(title).trim() || 'New work';
-  const safeNote = String(note).trim();
-  const prefix = String(lane).trim();
-  const line = (prefix ? prefix + ': ' : '') + safeTitle + (safeNote ? ' -- ' + safeNote : '');
-  const srcLine = afterLine + 1;
-  lines.splice(srcLine, 0, line);
-  return {text: lines.join('\n'), srcLine};
 }
 
 /* Only lines that parse as items may be removed. */
@@ -247,7 +232,7 @@ export function setSpanStart(text, srcLine, newH, model){
 
 /* Exported so a later validator (the register "lane" cell edit) can reuse the
    same config-key collision list rather than a second, driftable copy. */
-export const CONFIG_KEYS = /^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)$/i;
+export const CONFIG_KEYS = new RegExp('^(' + KEYS + ')$', 'i');
 
 /* peel the head of a line — the part before ` -- note` / ` -> url` — the same cut
    setSpan uses, so an inserted token/prefix lands in the right place. */

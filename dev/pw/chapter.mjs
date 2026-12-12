@@ -8,6 +8,8 @@ import {evidenceDirectory} from './session.mjs';
 import {join} from 'node:path';
 import {encodeHash} from '../../assets/series.js';
 import {waitChapterSource} from './chapter-state.mjs';
+import {parse as parseChapter} from '../../roadmap/parse.js';
+import {schemeColors} from '../../assets/chapter-schemes.js';
 import {watchTrouble,troubleReport} from './_harness.mjs';
 const base=process.env.BASE || 'http://localhost:8087';
 // CI runs on Linux; evidence must use the host's writable temporary directory.
@@ -60,7 +62,7 @@ try{
   }
   await waitChapterSource(page,source);
   await page.waitForFunction(style=>document.querySelector('#preview svg')?.getAttribute('data-chapter-layout')===style,style);
-  await page.waitForFunction(theme=>document.querySelector('#preview svg > rect')?.getAttribute('fill')===(theme==='dark'?'#171A18':'#F6F3ED'),theme);
+  await page.waitForFunction(paper=>document.querySelector('#preview svg > rect')?.getAttribute('fill')?.toUpperCase()===paper,schemeColors(parseChapter(source),{dark:theme==='dark'}).bg.toUpperCase());
   assert.equal(await page.locator('#stylepicker [aria-pressed="true"]').getAttribute('data-style'),style,key+' DSL and picker agree');
   if(!await page.locator('.workspace').evaluate(el=>el.classList.contains('collapsed')))await page.locator('#railtab').click();
   assert.equal(await page.locator('#verdict').isVisible(),false,key+' automatic diagnosis belongs in the editing view');

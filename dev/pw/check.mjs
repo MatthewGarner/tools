@@ -157,6 +157,21 @@ await page.keyboard.press('Escape');
 check('Escape closes Change preflight and restores its trigger focus', await page.locator('#slidepreviewdialog').evaluate(d => !d.open) &&
   await page.locator('#changepreview').evaluate(el => document.activeElement === el));
 
+/* a baseline link opens on the comparison. The differ is fetched on demand (2026-12-11), so the first painted roadmap
+   must already carry it: no frame without the New badge, then one with it */
+const baselineToken = await page.evaluate(async () => (await import('/assets/work-reference.js')).workToken(JSON.parse(localStorage.getItem('roadmap-snaps'))[0]));
+await page.addInitScript(() => {
+  if(!location.search.includes('baseline=')) return;
+  new MutationObserver((_, obs) => {
+    const svg = document.querySelector('#preview svg');
+    if(svg && svg.querySelector('[data-item-title]')){ window.__firstPaintNew = svg.innerHTML.includes('>New<'); obs.disconnect(); }
+  }).observe(document, {childList: true, subtree: true});
+});
+await page.goto(BASE + '?baseline=' + encodeURIComponent(baselineToken));
+await until(() => page.evaluate(() => typeof window.__firstPaintNew === 'boolean'));
+check('a baseline link paints the comparison on its first frame', await page.evaluate(() => window.__firstPaintNew === true));
+check('the baseline link selects that baseline', await page.locator('#snapsel').evaluate(s => s.value === '0'));
+
 // wip warning: load a 7-item NOW doc via URL hash (a plain now/next/later doc
 // renders the chart — board-live is opt-in via an explicit style: line)
 const wipDoc = 'NOW\n' + Array.from({length:7}, (_, i) => 'Item number ' + i).join('\n') + '\nNEXT\nx';
@@ -265,13 +280,17 @@ check('URL round-trips into second tab', (await page2.locator('#preview svg').co
   (await page2.locator('#preview svg').innerHTML()).includes('Brand new initiative'));
 
 // dark theme renders
-await page2.emulateMedia({colorScheme: 'dark'});
 /* the light artefact is on screen until onThemeChange repaints, so "a dark scheme
    base is in the markup" is precisely false-then-true across this repaint */
-await until(() => page2.locator('#preview svg').innerHTML()
-  .then(h => h.includes('#171A18')));
-/* ocean scheme dark surfaces (derived in render.scheme) */
-check('dark theme re-renders svg', (await page2.locator('#preview svg').innerHTML()).includes('#171A18'));   /* Chapter dark paper */
+/* the paper is the artefact's first rect; any palette's dark paper is under 0.18 relative luminance */
+const paperLum = () => page2.locator('#preview svg rect').first().evaluate(r => {
+  const h = r.getAttribute('fill') || '', c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return /^#[0-9a-f]{6}$/i.test(h) ? .2126 * c[0] + .7152 * c[1] + .0722 * c[2] : 1;
+});
+check('the light paper reads as light before the switch', (await paperLum()) > .5);
+await page2.emulateMedia({colorScheme: 'dark'});
+await until(async () => (await paperLum()) < .18);
+check('dark theme re-renders svg', (await paperLum()) < .18);
 
 // markdown import round trip
 if(await page2.locator('#workspace').evaluate(el => el.classList.contains('collapsed')))

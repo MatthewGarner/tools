@@ -1,7 +1,8 @@
 /* Roadmap DSL language on the shared editor core. Horizons are dynamic, so the
    language lives in a Compartment and setHorizons reconfigures it. */
 import {createEditorCore, StreamLanguage, Compartment, tags as t} from '../assets/editor-common.js';
-import {classifyTag, DEFAULT_HORIZONS} from './parse.js';
+import {classifyTag, DEFAULT_HORIZONS, KEYS} from './parse.js';
+const SETTING = new RegExp('^(' + KEYS + '|links)\\s*:', 'i');
 
 function makeLang(horizons){
   const hset = new Set(horizons.map(h => h.toLowerCase()));
@@ -10,7 +11,7 @@ function makeLang(horizons){
       if(stream.sol()){
         const line = stream.string.trim();
         if(line.startsWith('//')){ stream.skipToEnd(); return 'comment'; }
-        if(/^(title|date|headline|story|focus|horizons|wip|fade|palette|accent|font|style|verdict|group|basis|links)\s*:/i.test(line)){
+        if(SETTING.test(line)){
           stream.match(/^\s*[a-z]+\s*:/i); return 'keyword';
         }
         if(hset.has(line.replace(/:$/, '').toLowerCase())){ stream.skipToEnd(); return 'heading'; }

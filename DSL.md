@@ -36,7 +36,8 @@ The grammars share conventions, with tool-specific details in each section:
   document, naming how many lines and which.
 - **Numbers** are a point (`120`) or a range (`30-50`, or `30–50` with an en-dash); some
   fields take a trailing `%`.
-- **`palette:`** is one of `ocean`, `slate`, `ember`, `plum`. **`accent:`** is a 6-digit hex
+- **`palette:`** is one of `ocean`, `slate`, `ember`, `plum` (`roadmap` also has `house`, its default, `sage`, `tide` and `plain`, and
+  takes `paper:` and `ink:` too; see `roadmap`). **`accent:`** is a 6-digit hex
   like `#C05621` (it tints one accent role; the palette drives the rest). On `tree`, `paths`, `proxy`, `map`, `wardley`,
   `why`, `gauge`, `energy/cycles` and `energy/risk`, a source with neither `palette:` nor `accent:` uses the site accent.
 - **`title:`** is free text on every tool.
@@ -322,7 +323,10 @@ swimlanes, WIP limits, and a deck export.
 - `wip:` a number (default 6) or `off` — the per-column work-in-progress limit; a breach is
   an editor warning, not a slide.
 - `fade:` retained for older documents. Chapter preserves full text contrast in every horizon.
-- `palette:` / `accent:` — as above.
+- `palette:` a whole colour scheme, paper and ink and accent in a light and a dark form: `house` (default), `sage`,
+  `ocean`, `slate`, `ember`, `plum`, `tide` or `plain`. `accent:`, `paper:` and `ink:` (each a 6-digit hex) replace that
+  colour of the palette. A lone `accent:` gets a paper tinted to suit it. Text is kept readable on any paper: a colour
+  that would not be is darkened or lightened, never rejected. The Appearance menu writes these keys.
 - `style:` live and export composition: `board` (Horizons), `focus` (Spotlight),
   `register` (Register), or `grid` (Time grid). Omission selects Time grid.
   The view picker edits this same DSL setting as one undoable change, removing
@@ -413,7 +417,7 @@ always outranks the fork: a finished item never ghosts or drops, though it warns
 itself *conditioned* on a bet that's still unresolved, lost, or never ran — the past can't be
 conditional.
 
-**What it warns about:** unknown font / unknown palette / bad accent / bad `wip` / unknown `style`; a config
+**What it warns about:** unknown font / unknown palette / bad accent, paper or ink / bad `wip` / unknown `style`; a config
 line placed after the first header (read as a lane item); header typos; items before any
 header (skipped); an unknown `[status]`; a span used without a time axis; a bet name that
 isn't letters/digits/hyphens; a reserved bet name (`won`/`lost`); a duplicate `[bet: x]`
@@ -440,6 +444,8 @@ title: Team roadmap
 headline: We are betting the quarter on retention
 story: We chose depth over breadth after the pilot
 palette: ocean
+paper: #F3F6FA
+ink: #131A2A
 links: https://tracker.example.com/browse/
 horizons: quarterly from Q1 2027 x4, Later
 wip: 6

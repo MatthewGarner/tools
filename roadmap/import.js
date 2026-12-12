@@ -2,12 +2,12 @@
    spreadsheet paste — and write Roadmap source. Pure text in, text out. Every line that does not become a card is
    named in the report, so nothing disappears silently; every guess is a note. The tool's own Markdown export is
    one of the shapes it reads (see roadmapToMarkdown), so the round trip stays whole. */
-import {parse, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES, parseFixedDate} from './parse.js';
+import {parse, KEYS, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES, parseFixedDate} from './parse.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-const CONFIG = /^`?(links|horizons|basis|font|palette|accent|style|focus|group|date|verdict):\s*(.*?)`?$/i;
-const DSL_KEY = /^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)$/i;
+const CONFIG = /^`?(links|horizons|basis|font|palette|paper|ink|accent|style|focus|group|date|verdict):\s*(.*?)`?$/i;
+const DSL_KEY = new RegExp('^(' + KEYS + ')$', 'i'), KEY_COLON = new RegExp('^(' + KEYS + ')\\s*:\\s*', 'i');
 const BULLET = /^(\s*)([-*+•]|\d+[.)])\s+(\S.*)$/;
 const words = list => list.split(',').map(s => s.trim());
 
@@ -557,7 +557,7 @@ function buildHorizons(names){
 function finalTitle(it){
   let t = tidy(defang(it.title, !it.table)).replace(/\[|\]/g, '');
   if(!it.lane){
-    t = t.replace(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*/i, '$1 – ');
+    t = t.replace(KEY_COLON, '$1 – ');
     for(let m; (m = t.match(/^([^[\]]+?)\s*:\s+/)); ) t = m[1] + ' – ' + t.slice(m[0].length);
   }
   return t.replace(/\s+\[needs:[^\]]*\]/gi, '').trim();
@@ -576,7 +576,7 @@ function render(it, columns){
     (it.needTitles || []).map(t => ' [needs: ' + t + ']').join('') + (it.fixedIso ? ' [fixed: ' + it.fixedIso + ']' : '') + (note ? ' -- ' + note : '') + (it.url ? ' -> ' + it.url : '');
   if(!lane){
     // with no lane, any "word: " before the first bracket would be read as one
-    line = line.replace(/^(title|date|headline|story|horizons|wip|fade|palette|accent|font|style|focus|verdict|group|basis)\s*:\s*/i, '$1 – ');
+    line = line.replace(KEY_COLON, '$1 – ');
     for(let m; (m = line.match(/^([^[\]]+?)\s*:\s+/)); ) line = m[1] + ' – ' + line.slice(m[0].length);
     if(columns.has(line.toLowerCase())) line += '.';   // a line that is a column name is a header
   }
