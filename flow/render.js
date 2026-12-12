@@ -41,6 +41,8 @@ export function renderReadout(result, sweep, knee, params, ctx){
   const C = ctx.colors;
   const s = [];
   let y = PAD + 6;
+  s.push(txt(PAD, y + 4, 'FLOW', 10, C.muted, {weight: 600, tracking: 1}));   // the model's title, as the other Flow exports carry theirs
+  y += 24;
 
   /* ---- verdict (Swiss 6b anatomy: VERDICT kicker + one display line whose
      single brand-coloured figure is the average item's calendar time). The
