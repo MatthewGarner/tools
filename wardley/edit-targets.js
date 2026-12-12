@@ -79,7 +79,7 @@ export function dragRewrite(text, srcLine, newX){
   return setPosition(text, srcLine, String(r));
 }
 
-const CONFIG_LINE = /^(title|palette|accent|verdict)\s*:/i;   // anchor: is a declaration, not config
+export const CONFIG_LINE = /^(title|palette|accent|paper|ink|verdict)\s*:/i;   // anchor: is a declaration, not config: settings go before it
 
 /* new components land after the last declaration BEFORE the edge block —
    edge-auto-created ghosts carry the EDGE's srcLine and never count */

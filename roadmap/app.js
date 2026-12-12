@@ -28,6 +28,7 @@ import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, renameKeepingNeeds, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
 import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
+import {schemeColors} from '../assets/chapter-schemes.js';
 import {parseFixedDate, keyOk, ownerOk} from './parse.js';
 const validateKey = v => !v.trim() || keyOk(v.trim());
 const validateOwner = v => !v.trim() || (ownerOk(v.trim()) && !/[[\]]/.test(v));
@@ -1079,8 +1080,8 @@ $('slidepreviewdialog').addEventListener('keydown', event => {
 $('fontchoice').addEventListener('change',()=>{editor.setText(setConfigKey(editor.getText(),'font',$('fontchoice').value));refresh();});
 /* the palette controls load the first time Appearance opens; once there, every refresh keeps them in step with the source */
 $('appearance').addEventListener('toggle',()=>{
-  if($('appearance').open && !appearanceLoad) appearanceLoad = import('./appearance-menu.js').then(({mountAppearance}) => {
-    syncAppearance = mountAppearance($('palettemenu'), {editor, refresh, isDark}); syncAppearance(model);
+  if($('appearance').open && !appearanceLoad) appearanceLoad = import('../assets/appearance-menu.js').then(({mountAppearance}) => {
+    syncAppearance = mountAppearance($('palettemenu'), {editor, refresh, isDark, setKey: setConfigKey, colors: (m, dark) => schemeColors(m, {dark})}); syncAppearance(model);
   }).catch(() => { appearanceLoad = null; });
 });
 $('exportdeck').addEventListener('click',()=>openSlidePreview());

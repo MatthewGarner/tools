@@ -128,8 +128,7 @@ export async function writeHashState(obj, maxLen = 6000){
 
 /* ---- shared palette schemes (moved from roadmap/render.js) ---- */
 
-/* Named palettes — every accent hex validated (dataviz validate_palette.js) against
-   its derived background surface in both themes: lightness band, chroma floor, ≥3:1. */
+/* The four older accent pairs: Case and Timeline chapters (chapter-colors.js) and Bets lanes. Charts read schemes.js. */
 export const PALETTES = {
   ocean: {light:'#1F4FD8', dark:'#7C97FF'},
   slate: {light:'#5B5E9E', dark:'#8489D6'},
@@ -142,22 +141,6 @@ export function mix(hexA, hexB, t){
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const a = p(hexA), b = p(hexB);
   return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
-}
-
-/* A palette is a whole diagram scheme: wash the background, tint cards and borders
-   toward the accent hue. Derived, so custom accents get a coherent scheme too. */
-export function scheme(accentHex, dark){
-  return dark ? {
-    accent: accentHex,
-    bg:     mix('#121212', accentHex, 0.06),
-    card:   mix('#1A1A19', accentHex, 0.06),
-    border: mix('#2E2E2C', accentHex, 0.14),
-  } : {
-    accent: accentHex,
-    bg:     mix('#FBFBFA', accentHex, 0.05),
-    card:   mix('#F4F4F1', accentHex, 0.02),
-    border: mix('#D9D9D5', accentHex, 0.16),
-  };
 }
 
 /* Nice axis ticks: ≤~6 steps of 1/2/5×10^k spanning [min, max]. Byte-identical

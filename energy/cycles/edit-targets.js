@@ -107,7 +107,7 @@ export function addKeyLine(text, key){
     if(src != null && r > bestRank){ bestRank = r; afterLine = src; }
   }
   if(afterLine < 0){                                  // no predecessor: after the config block
-    for(const k of ['title', 'accent', 'palette']) if(model.srcLines[k] != null) afterLine = Math.max(afterLine, model.srcLines[k]);
+    for(const k of ['title', 'accent', 'palette', 'paper', 'ink']) if(model.srcLines[k] != null) afterLine = Math.max(afterLine, model.srcLines[k]);
   }
   return {afterLine, newLine};
 }

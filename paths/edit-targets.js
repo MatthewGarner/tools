@@ -16,7 +16,7 @@ import {BASIS_KINDS, CARRY_FORWARD_KINDS, CLOSE_OUT_FIELDS,
 const FIELD_ORDER = new Map(DECISION_FIELDS.map((field, index) => [field, index]));
 const SPACED_FIELD = /^([a-z][a-z _-]*?)\s*:\s*(.*)$/i;
 const LOOSE_FIELD = /^([a-z][a-z _-]*?)\s+[-=]\s+(\S.*)$/i;
-const CONFIG = /^(title|date|today|style|verdict|palette|accent)\s*:/i;
+const CONFIG = /^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:/i;
 const DIRECTIONS = new Set(['yes', 'no']);
 const CLOSE_OUT_ORDER = new Map(CLOSE_OUT_FIELDS.map((field, index) => [field, index]));
 const CLOSE_OUT_BASIS = new Set(BASIS_KINDS);

@@ -1,10 +1,10 @@
 /* /gauge DSL → session model. No DOM. */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 export const MAX_QUESTIONS = 20;
 
 export function parse(text){
-  const model = {title: '', names: false, palette: '', accent: null, questions: [], warnings: [], verdict: null};
+  const model = {title: '', names: false, palette: '', accent: null, paper: null, ink: null, questions: [], warnings: [], verdict: null};
   const lines = text.split(/\r?\n/);
   const firstOf = new Map();   // folded question text -> the line it was first written on
   for(let ln = 0; ln < lines.length; ln++){
@@ -12,7 +12,7 @@ export function parse(text){
     if(!line || line.startsWith('//')) continue;
     const warn = msg => model.warnings.push('line ' + (ln + 1) + ': ' + msg);
 
-    const config = line.match(/^(title|names|palette|accent|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|names|palette|accent|paper|ink|verdict)\s*:\s*(.*)$/i);
     if(config){
       if(model.questions.length){ warn('config keys go before the first question. This key is ignored'); continue; }
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
@@ -28,9 +28,9 @@ export function parse(text){
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
-      else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent must be a 6-digit hex value, for example #C05621');
+      else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else warn(key + ' must be a 6-digit hex value, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       }
       continue;
     }

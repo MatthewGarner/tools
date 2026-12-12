@@ -36,10 +36,12 @@ The grammars share conventions, with tool-specific details in each section:
   document, naming how many lines and which.
 - **Numbers** are a point (`120`) or a range (`30-50`, or `30–50` with an en-dash); some
   fields take a trailing `%`.
-- **`palette:`** is one of `ocean`, `slate`, `ember`, `plum` (`roadmap` also has `house`, its default, `sage`, `tide` and `plain`, and
-  takes `paper:` and `ink:` too; see `roadmap`). **`accent:`** is a 6-digit hex
-  like `#C05621` (it tints one accent role; the palette drives the rest). On `tree`, `paths`, `proxy`, `map`, `wardley`,
-  `why`, `gauge`, `energy/cycles` and `energy/risk`, a source with neither `palette:` nor `accent:` uses the site accent.
+- **`palette:`** is a whole colour scheme (paper, ink and accent, in a light and a dark form): `house`, `sage`, `ocean`,
+  `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
+  replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
+  This holds on `roadmap`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge`, `energy/cycles` and `energy/risk`, whose
+  Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`).
+  `timeline` and `case` take `ocean`, `slate`, `ember` or `plum`, and `accent:` tints one accent role.
 - **`title:`** is free text on every tool.
 - **`verdict:`** decides whose words lead the artefact, on the seven tools whose verdict
   is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`,

@@ -9,36 +9,8 @@
    back). Insertion lands in the config block: after any leading config lines
    (`configRe`, the tool's own key set), before the first content line. */
 
-export function setVerdictText(text, value, configRe){
-  const v = value == null ? '' : String(value).replace(/[\r\n]+/g, ' ').trim();
-  const line = 'verdict: ' + v;
-  if(!String(text).trim()) return v ? line : text;
-  const lines = String(text).split(/\r?\n/);
-  const re = /^verdict\s*:/i;
-  const hits = [];
-  for(let i = 0; i < lines.length; i++)
-    if(re.test(lines[i].trim())) hits.push(i);
-  if(hits.length){
-    if(!v){ for(let i = hits.length - 1; i >= 0; i--) lines.splice(hits[i], 1); }
-    else {
-      /* preserve a trailing comment — the value is the author's, the aside too */
-      const old = lines[hits[hits.length - 1]];
-      const cm = old.match(/(\s\/\/.*)$/);
-      lines[hits[hits.length - 1]] = line + (cm ? cm[1] : '');
-    }
-    return lines.join('\n');
-  }
-  if(!v) return text;
-  let at = lines.length;
-  for(let i = 0; i < lines.length; i++){
-    const t = lines[i].trim();
-    if(!t || t.startsWith('//')) continue;
-    if(configRe && configRe.test(t)) continue;
-    at = i; break;
-  }
-  lines.splice(at, 0, line);
-  return lines.join('\n');
-}
+import {setConfigLine} from './config-line.js';
+export const setVerdictText = (text, value, configRe) => setConfigLine(text, 'verdict', value, configRe);
 
 /* The menu the verdict target opens (Matt 2026-08-02: menu-first everywhere).
    `authoredRaw` is the parser's raw model.verdict — null/undefined when the key

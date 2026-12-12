@@ -160,8 +160,8 @@ test('palette shifts the paper for both projections while readiness stays semant
   const doc = 'palette: ember\noutcome: O\n  Need\n    Fix [delivering]';
   const field = run(renderOst, doc);
   const ledger = run(renderMap, doc);
-  assert.ok(field.includes('fill="#f7f2ef"'));
-  assert.ok(ledger.includes('fill="#f7f2ef"'));
+  assert.ok(field.includes('fill="#FBF4EC"'));
+  assert.ok(ledger.includes('fill="#FBF4EC"'));
   assert.doesNotMatch(field, /#B04E1E/);
   assert.doesNotMatch(ledger, /#B04E1E/);
 });

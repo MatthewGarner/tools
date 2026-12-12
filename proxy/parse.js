@@ -2,7 +2,7 @@
    Measurements live only on the hunt/report pattern. Theory blocks contain
    authored mechanisms and outcomes, never the proxy or its readings. */
 
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 export const MODES = ['optimise', 'monitor'];
 export const BASES = ['reasoned-mechanism', 'speculative-concern'];
@@ -25,6 +25,8 @@ const TOP_FIELDS = new Map([
   ['verdict', 'verdict'],
   ['palette', 'palette'],
   ['accent', 'accent'],
+  ['paper', 'paper'],
+  ['ink', 'ink'],
 ]);
 
 const THEORY_FIELDS = new Map([
@@ -73,7 +75,7 @@ function emptyModel(){
   return {
     title: '', date: '', outcome: '', proxy: '', action: '', mode: 'optimise',
     optimisationPressure: '', tradeOff: '', decisionRule: '', verdict: null,
-    palette: '', accent: null,
+    palette: '', accent: null, paper: null, ink: null,
     intendedTheory: null, protectedOutcomes: [], failureTheories: [],
     reportedPattern: null, warnings: [], srcLines: {}, rejected: false,
   };
@@ -162,9 +164,9 @@ export function parse(input){
       else warn(ln, `unknown palette "${value}". Options: ${PALETTE_NAMES.join(', ')}.`);
       return;
     }
-    if(targetKey === 'accent'){
-      if(/^#[0-9a-f]{6}$/i.test(value)) model.accent = value;
-      else warn(ln, 'accent needs a 6-digit hex colour, such as #C05621');
+    if(targetKey === 'accent' || targetKey === 'paper' || targetKey === 'ink'){
+      if(/^#[0-9a-f]{6}$/i.test(value)) model[targetKey] = value;
+      else warn(ln, targetKey + ' needs a 6-digit hex colour, such as ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[targetKey]);
       return;
     }
     if(targetKey === 'date' && value && !isIsoDate(value))

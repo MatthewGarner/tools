@@ -92,10 +92,12 @@
         <dd>Choose the view: the brief (default), the outcome of one decision, the full decision-to-work logic, or the evidence work queue. <code>overview</code> and <code>dependencies</code> are older names. They still work.</dd>
         <dt><code data-try="">verdict: off</code></dt>
         <dd>Hide the verdict. Other text replaces the generated line.</dd>
-        <dt><code data-try="">palette: ocean</code></dt>
-        <dd>Choose <code>ocean</code>, <code>slate</code>, <code>ember</code> or <code>plum</code>.</dd>
+        <dt><code data-try="">palette: sage</code></dt>
+        <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the chart uses the page’s own colours.</dd>
         <dt><code data-try="">accent: #C05621</code></dt>
-        <dd>Use a hex colour in place of the named palette. Without <code>palette:</code> or <code>accent:</code>, the chart uses the colour of this site.</dd>
+        <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+        <dt><code data-try="">paper: #0F1B2D</code></dt>
+        <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
       </dl>
       <h4>Decisions</h4>
       <dl>
@@ -217,6 +219,7 @@
           </button>
         </div>
       </details>
+      <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
       <span class="method" id="view-method">The phone view groups work by period. Each export is the full plan.</span>
     </div>
     <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
