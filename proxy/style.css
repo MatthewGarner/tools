@@ -49,6 +49,7 @@
   body>*{display:none!important}
   body>#printview{display:block!important}
   #printview svg{display:block;width:100%;height:auto}
+  .print-block{break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 

@@ -54,11 +54,11 @@ export function cutPoints(boxes, total, pageHeight, headerH = 0, minRows = 2, he
   return cuts;
 }
 
-export function plan(vw, vh, boxes, band, headings = []){
+export function plan(vw, vh, boxes, band, headings = [], shrinkLimit = SHRINK_LIMIT){
   const pageH = vw * PAGE_RATIO;
   if(vh <= pageH + .5) return {mode: 'one', scale: 1, slices: [[0, vh]]};
   const fit = pageH / vh;
-  if(fit >= SHRINK_LIMIT) return {mode: 'one', scale: fit, slices: [[0, vh]]};
+  if(fit >= shrinkLimit) return {mode: 'one', scale: fit, slices: [[0, vh]]};
   const headerH = band ? band[1] - band[0] : 0;
   const cuts = cutPoints(boxes, vh, pageH, headerH, 2, headings);
   const starts = [0, ...cuts];
@@ -75,7 +75,7 @@ export function lightTheme(fn){
 }
 
 /* `fitOne` (a value or a function of the moment): a diagram (a tree, a plan) is one picture, not rows: it is shrunk onto one sheet, however tall, never cut. */
-export function printPages(svgText, doc = document, {fitOne = false} = {}){
+export function printPages(svgText, doc = document, {fitOne = false, shrinkLimit} = {}){
   const holder = doc.createElement('div');
   holder.style.cssText = 'position:absolute;left:-99999px;top:0;width:1000px';
   // print CSS hides other body children and a hidden SVG measures zero: keep this holder displayed
@@ -86,7 +86,7 @@ export function printPages(svgText, doc = document, {fitOne = false} = {}){
   const [, , vw, vh] = root.getAttribute('viewBox').split(/\s+/).map(Number);
   const band = (root.getAttribute('data-header-band') || '').split(/\s+/).map(Number);
   const hasBand = band.length === 2 && band.every(Number.isFinite);
-  const boxes = [...root.querySelectorAll('[data-key],[data-field-item]')].map(g => { const b = g.getBBox(); return {top: b.y, bottom: b.y + b.height}; });
+  const boxes = [...root.querySelectorAll('[data-key],[data-field-item],[data-print-unit]')].map(g => { const b = g.getBBox(); return {top: b.y, bottom: b.y + b.height}; });
   // a heading above its rows is tied to the first; one beside them (left rail) only marks the lane's start
   const headings = [...root.querySelectorAll('[data-lane-heading]')].map(h => {
     const b = h.getBBox(), laneTop = parseFloat(h.getAttribute('data-lane-top'));
@@ -97,7 +97,7 @@ export function printPages(svgText, doc = document, {fitOne = false} = {}){
     if(next) boxes.push({top: h.top, bottom: next.bottom});
   }
   const layout = fitOne ? {mode: 'one', scale: Math.min(1, vw * PAGE_RATIO / vh), slices: [[0, vh]]}
-    : plan(vw, vh, boxes, hasBand ? band : null, headings);
+    : plan(vw, vh, boxes, hasBand ? band : null, headings, shrinkLimit);
   const body = root.innerHTML, ns = 'http://www.w3.org/2000/svg';
   const pages = layout.slices.map(([y0, y1], i) => {
     const page = root.cloneNode(true);
@@ -141,7 +141,8 @@ export function printPages(svgText, doc = document, {fitOne = false} = {}){
   return pages;
 }
 
-export function wirePrintArtefact({getSvg, fitOne = false}){
+/* `shrinkLimit`: how much of its size an artefact may lose to fit one sheet before it is cut between rows at full width instead. */
+export function wirePrintArtefact({getSvg, fitOne = false, shrinkLimit}){
   let holder = null;
   addEventListener('beforeprint', () => {
     holder?.remove(); holder = null;   // a second beforeprint (some browsers send two) must not print the artefact twice
@@ -150,7 +151,7 @@ export function wirePrintArtefact({getSvg, fitOne = false}){
     holder = document.createElement('div');
     holder.id = 'print-artefact';
     // the page's own CSS already carries the faces; a data: font inside the page would be refused by its CSP
-    for(const page of printPages(stripEmbeddedFonts(svg), document, {fitOne: typeof fitOne === 'function' ? fitOne() : fitOne})){
+    for(const page of printPages(stripEmbeddedFonts(svg), document, {fitOne: typeof fitOne === 'function' ? fitOne() : fitOne, shrinkLimit})){
       const sheet = document.createElement('div');
       sheet.className = 'print-page';
       sheet.appendChild(page);

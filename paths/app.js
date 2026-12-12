@@ -1749,8 +1749,8 @@ wireExports({
 });
 
 /* Print is the current view's artefact alone, light, whatever theme the page is in, shrunk onto one sheet (a plan is one
-   picture, not rows) */
-wirePrintArtefact({getSvg:() => lightTheme(exportSvg), fitOne:true});
+   picture, not rows); the Brief alone is cut between its decisions and its roadmap */
+wirePrintArtefact({getSvg:() => lightTheme(exportSvg), fitOne:() => canonicalRoadmapStyle() !== 'brief'});   // the Brief is cut between its two blocks, at full width
 const fontsLoaded = loadHouseFont();
 fontsLoaded.then(() => {
   useHouseLive();

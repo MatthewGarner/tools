@@ -396,8 +396,8 @@ export function renderOverview(overview, ctx = {}){
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
     '" data-min-readable-scale="' + MIN_READABLE_SCALE + '" font-family="' + SANS + '"' + FIG + ' ' +
     rootRole(ctx) + '>' + accessibleHead(overview, selected) +
-    rect(0, 0, width, height, C.bg) + head.svg + stage.svg + health.svg +
-    preface.svg + grid.svg + '</svg>';
+    rect(0, 0, width, height, C.bg) + head.svg + '<g data-print-unit="">' + stage.svg + '</g><g data-print-unit="">' + health.svg +
+    preface.svg + grid.svg + '</g></svg>';
 }
 
 function narrowDecisions(overview, selected, x, y, width, C, measure, ctx){
