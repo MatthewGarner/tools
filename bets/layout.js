@@ -108,7 +108,7 @@ export function boardPlan(model, sim, {measure, nameWidth = 230, killWidth = 245
     const nameLines = measuredLines(record.b.name, '600 13px sans-serif', nameWidth, m);
     const killText = record.b.kill && ('fold if ' + record.b.kill.text +
       (record.b.kill.by ? ', by ' + record.b.kill.by : ''));
-    const killLines = killText ? measuredLines(killText, '10.5px sans-serif', killWidth, m) : [];
+    const killLines = killText ? measuredLines(killText, '11px sans-serif', killWidth, m) : [];
     const nameTop = mode === 'ledger' ? 24 : 22;
     const contentHeight = nameTop + (nameLines.length - 1) * 16 +
       (killLines.length ? 7 + killLines.length * 14 : 0) + 10;

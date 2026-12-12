@@ -53,9 +53,9 @@ function conditionCards(readings, x0, y0, width, c, narrow){
   const gap = narrow ? 10 : 18, receiptW = (width - gap) / 2;
   const out = [];
   /* the whole condition is printed: a sentence cut short can be finished the wrong way */
-  const copyOf = item => measuredLines(item.condition, (narrow ? '8.5px ' : '8.8px ') + SANS, receiptW - (narrow ? 0 : 10) - 4,
-    s => String(s).length * (narrow ? 4.3 : 4.5));
-  const h = narrow ? 92 : 58 + 10 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4;
+  const copyOf = item => measuredLines(item.condition, (narrow ? '8.5px ' : '11px ') + SANS, receiptW - (narrow ? 0 : 10) - 4,
+    s => String(s).length * (narrow ? 4.3 : 5.6));
+  const h = narrow ? 92 : 58 + 14 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4;
   [readings.baseline, readings.stress].forEach((item, i) => {
     const x = x0 + i * (receiptW + gap), pf = item.result;
     const tone = lossIsHigh(pf) ? c.err : c.accentInk;
@@ -67,9 +67,9 @@ function conditionCards(readings, x0, y0, width, c, narrow){
       {weight: 700, tracking: narrow ? '0.035em' : '0.07em'}));
     out.push(mc(txt(x + px, y0 + (narrow ? 35 : 37), !pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf),
       narrow ? 13 : 15, tone, {weight: 700, mono: true})));
-    out.push(mc(txt(x + px, y0 + (narrow ? 53 : 55), outcomeText(pf), narrow ? 8.6 : 9.2, c.ink, {weight: 600, mono: true})));
+    out.push(mc(txt(x + px, y0 + (narrow ? 53 : 55), outcomeText(pf), narrow ? 8.6 : 11, c.ink, {weight: 600, mono: true})));
     copyOf(item).forEach((line, li) => out.push(txt(x + px,
-      y0 + (narrow ? 71 : 68) + li * (narrow ? 11 : 10), line, narrow ? 8.5 : 8.8, c.muted)));
+      y0 + (narrow ? 71 : 70) + li * (narrow ? 11 : 14), line, narrow ? 8.5 : 11, c.muted)));
     out.push('</g>');
   });
   return {parts: out, height: h};
@@ -112,7 +112,7 @@ function killedByGroup(compare){
 
 /* Audits remain urgent through wording and one semantic colour—not badges. */
 function stampRow(parts, audits, xRight, cy, c){
-  audits.forEach((audit, i) => parts.push(mc(txt(xRight, cy + i * 14, audit, 8.5, c.err,
+  audits.forEach((audit, i) => parts.push(mc(txt(xRight, cy + i * 14, audit, 11, c.err,
     {weight: 700, anchor: 'end', tracking: '0.045em'}))));
 }
 
@@ -150,12 +150,12 @@ function renderWide(model, sim, ctx){
 
   /* Header title owns a measured left rail. The condition receipt remains a
      separate right reading, so neither truncates authored source. */
-  const titleLines = measuredLines(model.title || 'Bets board', '600 24px ' + SANS, 540, measure);
+  const titleLines = measuredLines(model.title || 'Bets board', '600 24px ' + SANS, 500, measure);
   titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="40" y="' + (48 + i * 26) +
     '" font-family="' + SANS + '" font-size="24" font-weight="600" fill="' + c.ink + '">' + esc(line) + '</text>'));
   const strapY = Math.max(70, 48 + (titleLines.length - 1) * 26 + 22);
   parts.push(txt(40, strapY, 'TOTAL STAKE ' + amount(totalStake) + ' · ' + flagged + ' FLAGGED', 10, c.muted, {mono: true, tracking: '0.05em'}));
-  const receipt = conditionCards(conditions, 610, 16, C.right - 610, c, false);
+  const receipt = conditionCards(conditions, 560, 16, C.right - 560, c, false);
   parts.push(...receipt.parts);
   let panelTop = strapY + 42;
   if(compare){
@@ -266,7 +266,7 @@ function renderWide(model, sim, ctx){
       // sub-line: kill "fold if" on the left (editable), moved values on the right
       if(b.kill){
         const killY = nameY + row.nameLines.length * 16 + 5;
-        const inner = row.killLines.map((line, i) => txt(C.name, killY + i * 14, line, 10.5, c.muted)).join('');
+        const inner = row.killLines.map((line, i) => txt(C.name, killY + i * 14, line, 11, c.muted)).join('');
         if(edit) body.push(editTarget(inner, {x: C.name - 4, y: r2(killY - 12), w: C.nameEnd - C.name + 6,
           h: row.killLines.length * 14 + 7, bg: c.bg},
           {kind: 'kill', line: b.kill.srcLine, raw: b.kill.text + (b.kill.by ? ' by ' + b.kill.by : '')}));
@@ -278,7 +278,7 @@ function renderWide(model, sim, ctx){
         if(mv.odds) body.push(txt(C.odds, wy, 'was ' + oddsText(mv.odds), 9, c.muted, {mono: true, anchor: 'end'}));
         if(mv.payoff) body.push(txt(C.payoff, wy, 'was ' + rangeText(mv.payoff), 9, c.muted, {mono: true, anchor: 'end'}));
       }
-      if(rec.scoreable !== false) stampRow(body, rec.audits, C.audit1 - 52, y + 17, c);
+      if(rec.scoreable !== false) stampRow(body, rec.audits, C.audit1 - 12, y + 17, c);
       if(edit) body.push('<g data-edit="cardmenu" data-line="' + b.srcLine + '" data-menu=""' + menuFacts(b) + btnAttrs('More options: ' + b.name) + '>' +
         '<rect data-hit="" x="' + (C.right - 44) + '" y="' + y + '" width="44" height="44" fill="transparent"/>' +
         txt(C.right - 14, y + 27, '⋯', 14, c.muted, {weight: 700, anchor: 'middle'}) + '</g>');
@@ -407,9 +407,9 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
   let bottom = ry + 34 + (labels.rows - 1) * 12;
   if(stress){
     const sy = bottom + 6;
-    body.push(mc(txt(x0, sy + 6, 'SHARED-OUTCOME STRESS', 8, lossIsHigh(stress) ? c.err : c.accentInk,
+    body.push(mc(txt(x0, sy + 8, 'SHARED-OUTCOME STRESS', 11, lossIsHigh(stress) ? c.err : c.accentInk,
       {weight: 700, tracking: '0.05em'})));
-    body.push(mc(txt(x1, sy + 6, lossText(stress) + ' BELOW ZERO · MEDIAN ' + p50Text(stress), 8,
+    body.push(mc(txt(x1, sy + 8, lossText(stress) + ' BELOW ZERO · MEDIAN ' + p50Text(stress), 11,
       lossIsHigh(stress) ? c.err : c.muted, {weight: 700, anchor: 'end'})));
     const s0 = rx(stress.p10), s1 = rx(stress.p90);
     body.push('<rect data-mc="" x="' + r2(Math.min(s0, s1)) + '" y="' + (sy + 12) + '" width="' +
@@ -423,7 +423,7 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
      memoised in app.js (never here; see the file header). */
   if(prevPf){
     const gy = bottom + 6;
-    body.push(txt(x0, gy + 6, 'SNAPSHOT P10–P90', 8, c.muted, {weight: 600, tracking: '0.05em'}));
+    body.push(txt(x0, gy + 6, 'SNAPSHOT P10–P90', 11, c.muted, {weight: 600, tracking: '0.05em'}));
     const g0 = rx(prevPf.p10), g1 = rx(prevPf.p90);
     body.push('<rect x="' + r2(Math.min(g0, g1)) + '" y="' + (gy + 11) + '" width="' +
       r2(Math.max(1, Math.abs(g1 - g0))) + '" height="6" rx="0" fill="' + c.muted +
