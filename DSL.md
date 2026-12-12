@@ -39,7 +39,7 @@ The grammars share conventions, with tool-specific details in each section:
 - **`palette:`** is a whole colour scheme (paper, ink and accent, in a light and a dark form): `house`, `sage`, `ocean`,
   `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
   replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
-  This holds on `roadmap`, `timeline`, `case`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge`, `energy/cycles` and `energy/risk`, whose
+  This holds on `roadmap`, `timeline`, `case`, `bets`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge`, `energy/cycles` and `energy/risk`, whose
   Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`;
   `timeline` and `case`: their Chapter colours).
 - **`title:`** is free text on every tool.
@@ -65,7 +65,7 @@ The grammars share conventions, with tool-specific details in each section:
 | [proxy](#proxy) | ✓ | ✓ | ✓ | `date` `outcome` `proxy` `action` `mode` | intended theory, protected outcomes and up to three failure theories |
 | [roadmap](#roadmap) | ✓ | ✓ | ✓ | `date` `headline` `story` `horizons` `wip` `fade` `style` `font` `focus` `verdict` `group` `basis` | `HORIZON` header, then `Lane: Item [status] [bet:/if/unless] xN -- note -> url` |
 | [wardley](#wardley) | ✓ | ✓ | ✓ | `anchor` `verdict` | `Name @ stage` and `A -> B -> C` edges |
-| [bets](#bets) | ✓ | ✓\* | ✓\* | `unit` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
+| [bets](#bets) | ✓ | ✓ | ✓ | `unit` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
 | [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note`, or `Label [after: Label] [takes: 6w..8w]` |
 | [map](#map) | ✓ | ✓ | ✓ | `preset` `x` `y` `zones` `verdict` | `Label @ x,y :: field: value`, plus `zone …:` directives |
 | [tree](#tree) | ✓ | ✓ | ✓ | `currency` `verdict` | indented tree; `Label (p=…) : value` |
@@ -74,8 +74,6 @@ The grammars share conventions, with tool-specific details in each section:
 | [energy/cycles](#energycycles) | ✓ | ✓ | ✓ | `battery` `spread` `charge` `drift` `rte` `fade` `calendar` `cycles` `second` `augment` `discount` `verdict` | numeric `key: value` sheet only |
 | [energy/risk](#energyrisk) | ✓ | ✓ | ✓ | `unit` `verdict` | `merchant: LO..HI`, then `floor` / `toll` / `insure` structures |
 | [case](#case) | ✓ | ✓ | ✓ | `question` `status` `decision` `unresolved` `view` `font` `review-by` | `option`, `claim` and `review` blocks with indented fields |
-
-\* Accepted but not validated: `bets` stores `palette`/`accent` without using them yet.
 
 ---
 
@@ -505,7 +503,7 @@ User need -> Storefront -> Payments
 payoff and an optional kill criterion, and drives a Monte-Carlo "P(loses money)" view.
 
 **Config keys** (before the first group): `title:`, `unit:` (the money-unit label, e.g. `£k`),
-`palette:`, `accent:`. `palette`/`accent` are accepted but not yet used.
+`palette:`, `accent:`, `paper:`, `ink:` (the shared palettes; the quadrant's groups take the palette's accent first).
 
 **Node syntax** (2-space indentation is the structure):
 - **Indent 0** — a **group heading** (any line that isn't a known config key; a trailing `:`
