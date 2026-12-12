@@ -90,7 +90,9 @@ for(const [name, url] of SOURCE_SAVERS){
   await same.waitForTimeout(700);
   await same.evaluate(() => { window.__stayed = true; });
   await same.goto(url + link, {waitUntil: 'commit'});
-  await same.waitForFunction(async () => { const m = await import('/assets/vendor/codemirror.js'); return !!document.querySelector('.cm-editor') && (m.EditorView.findFromDOM(document.querySelector('.cm-editor'))?.state.doc.toString() ?? '').endsWith('// from a link'); }, null, {timeout: 8000}).catch(() => {});
+  /* the hash-only link makes the page reload itself; a wait inside the page dies with that reload, so poll from here (2026-12-12: CI failed
+     this step when the reload landed mid-wait and the swallowed error let the check read a half-loaded page) */
+  for(const end = Date.now() + 8000; Date.now() < end && !((await docOf(same).catch(() => null)) ?? '').endsWith(LINKED);) await new Promise(r => setTimeout(r, 100));
   ok((await docOf(same) ?? '').endsWith(LINKED), `${name}: a link opened in a tab that already shows the tool is shown`);
   await same.waitForTimeout(700);
   ok(await storedSource(same, name) === draft, `${name}: and is not saved just for being opened there`);
@@ -114,6 +116,18 @@ for(const [name, url] of SOURCE_SAVERS){
   await other.keyboard.type('y');
   await other.waitForTimeout(1100);
   ok((await storedSource(other, name) ?? '').endsWith(LINKED + 'y'), `${name}: the first change to the link's document is saved`);
+  /* Phase B (2026-12-12): that first save would replace the reader's earlier draft, so the draft is kept first as a copy in Your work */
+  const copies = await other.evaluate(t => Object.keys(localStorage).filter(k => k.startsWith('mg:recent:v1:')).map(k => JSON.parse(localStorage.getItem(k))).filter(r => r.tool === t), name);
+  const kept = copies.find(r => { try{ return JSON.parse(decodeURIComponent(escape(atob(r.hash)))).t === draft; }catch(e){ return false; } });
+  ok(copies.length === 1 && !!kept, `${name}: and the earlier draft is kept first as one saved copy in Your work (${copies.length} copies)`);
+  ok(/Your earlier draft is kept in Your work as/.test(await noteOf(other)), `${name}: and the page says so (${JSON.stringify(await noteOf(other))})`);
+  if(kept){
+    const back = await c.newPage();
+    await back.goto(url + '#' + kept.hash, {waitUntil: 'networkidle'});
+    await back.waitForTimeout(800);
+    ok(await docOf(back) === draft, `${name}: and that copy opens as the earlier draft`);
+    await back.close();
+  }
   await c.close();
   /* (5) a link that cannot be read */
   for(const [kind, hash] of [['damaged', '#z:AAAA!!'], ['cut short', link.slice(0, Math.floor(link.length / 2))]]){

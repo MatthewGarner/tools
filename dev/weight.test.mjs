@@ -36,7 +36,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Roadmap's Needs… checklist and the needs/fixed tag writers load when those card-menu rows are used.
 // Roadmap's palette menu loads when Appearance first opens, and its snapshot differ when a baseline is first chosen.
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
-const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js']);
+// And the link-safety keeper (assets/keep-draft.js), fetched only when a document arrives through a link.
+const LAZY = new Set(['assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -679,6 +680,17 @@ test('the Appearance menu stays a small lazy chunk on every page that has it', (
     const bytes = chunk.reduce((a, f) => a + size(f), 0);
     /* 2026-12-11: the palette swatches, the three custom colours and the guard note, fetched when Appearance first opens. Actual 4.7k. */
     assert.ok(bytes <= 6_000, page + ' Appearance chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+  }
+});
+
+test('the link-safety keeper stays a small lazy chunk on every text tool', () => {
+  const pages = Object.keys(PAGES).filter(page => pageLoad(page).has('assets/mobile.js'));
+  assert.ok(pages.length >= 13, pages.join(', '));
+  for(const page of pages){
+    const chunk = [...moduleGraph('assets/keep-draft.js')].filter(f => !pageLoad(page).has(f));
+    const bytes = chunk.reduce((a, f) => a + size(f), 0);
+    /* 2026-12-12: keeps the earlier draft as a copy in Your work on a linked document's first edit, with the copy store where a page lacks it. */
+    assert.ok(bytes <= 5_000, page + ' keeper chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
   }
 });
 

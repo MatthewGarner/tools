@@ -191,3 +191,106 @@ test('rememberSource saves a changed document and says once, through the status 
   assert.equal(notes.length, 2);                          // failing again after it had worked: said again
   delete globalThis.document;
 });
+
+/* Link safety Phase B (2026-12-12): the first edit of a linked document would replace the reader's earlier draft. */
+function phaseB(){
+  const row = {shellOffers: [], dispatchEvent(){}};
+  globalThis.document = {querySelector: sel => sel === '[data-shell-row]' ? row : null, documentElement: {dataset: {mgSection: 'tools'}}};
+  const stored = {};
+  const storage = {getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = String(v); }, removeItem: k => { delete stored[k]; },
+    get length(){ return Object.keys(stored).length; }, key: i => Object.keys(stored)[i] ?? null};
+  const copies = () => Object.keys(stored).filter(k => k.startsWith('mg:recent:v1:tools:')).map(k => JSON.parse(stored[k]));
+  return {notes: row.shellOffers, stored, storage, copies};
+}
+const tick = () => new Promise(r => setTimeout(r, 30));   // the copy store is a lazy chunk, fetched when a link arrives
+const decode = hash => JSON.parse(decodeURIComponent(escape(atob(hash))));
+
+test('Phase B: the first edit of a linked document keeps the earlier draft as a saved copy in Your work, and says so once', async () => {
+  const {mod} = await load(), {notes, stored, storage, copies} = phaseB();
+  stored['why-src'] = 'title: My own plan\nA -> B';
+  mod.adoptExample(() => 'THEIR LINK', ['EXAMPLE'], true);
+  await tick();
+  assert.equal(mod.rememberSource('why-src', 'THEIR LINK', storage), false);   // looking changes nothing
+  assert.equal(copies().length, 0);
+  assert.equal(mod.rememberSource('why-src', 'THEIR LINK!', storage), true);
+  assert.equal(stored['why-src'], 'THEIR LINK!');
+  const [copy] = copies();
+  assert.equal(copy.tool, 'why');
+  assert.equal(copy.name, 'My own plan');
+  assert.deepEqual(decode(copy.hash), {t: 'title: My own plan\nA -> B'});   // opens as the earlier draft
+  assert.equal(notes.length, 1);
+  assert.match(notes[0].note, /earlier draft is kept in Your work as “My own plan”/);
+  mod.rememberSource('why-src', 'THEIR LINK!!', storage);
+  assert.equal(copies().length, 1);                                         // once, not on every keystroke
+  assert.equal(notes.length, 1);
+  delete globalThis.document;
+});
+
+test('Phase B: nothing is copied when there is no earlier draft, it is the link itself, or it is an example', async () => {
+  for(const earlier of [null, 'THEIR LINK', 'EXAMPLE']){
+    const {mod} = await load(), {notes, stored, storage, copies} = phaseB();
+    if(earlier !== null) stored['map-src'] = earlier;
+    mod.adoptExample(() => 'THEIR LINK', ['EXAMPLE'], true);
+  await tick();
+    mod.rememberSource('map-src', 'THEIR LINK!', storage);
+    assert.equal(stored['map-src'], 'THEIR LINK!');
+    assert.equal(copies().length, 0, String(earlier));
+    assert.equal(notes.length, 0, String(earlier));
+    delete globalThis.document;
+  }
+});
+
+test('Phase B: a draft the reader opened without a link is saved over as before (no copy)', async () => {
+  const {mod} = await load(), {stored, storage, copies} = phaseB();
+  stored['tree-src'] = 'OLD';
+  mod.adoptExample(() => 'OLD', ['EXAMPLE'], false);
+  mod.rememberSource('tree-src', 'OLD!', storage);
+  assert.equal(stored['tree-src'], 'OLD!');
+  assert.equal(copies().length, 0);
+  delete globalThis.document;
+});
+
+test('Phase B: when Your work is full the earlier draft stays saved and the linked document is kept only in its link', async () => {
+  const {mod} = await load(), {notes, stored, storage, copies} = phaseB();
+  for(let i = 0; i < 20; i++) stored['mg:recent:v1:tools:c' + i] = JSON.stringify({v: 1, scope: 'tools', id: 'c' + i, tool: 'why', name: 'Copy ' + i, hash: 'e30=', savedAt: 1 + i});
+  stored['why-src'] = 'MY DRAFT';
+  mod.adoptExample(() => 'THEIR LINK', ['EXAMPLE'], true);
+  await tick();
+  assert.equal(mod.rememberSource('why-src', 'THEIR LINK!', storage), false);
+  assert.equal(mod.rememberSource('why-src', 'THEIR LINK!!', storage), false);
+  assert.equal(stored['why-src'], 'MY DRAFT');
+  assert.equal(copies().length, 20);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0].note, /earlier draft stays saved here\. Your work holds 20 saved copies\..*kept only in its link/);
+  delete globalThis.document;
+});
+
+test('Phase B: an earlier draft already kept as the same copy is not copied twice', async () => {
+  const first = await load(), {stored, storage, copies} = phaseB();
+  stored['why-src'] = 'MY DRAFT';
+  first.mod.adoptExample(() => 'LINK ONE', [], true);
+  await tick();
+  await tick();
+  first.mod.rememberSource('why-src', 'LINK ONE!', storage);
+  stored['why-src'] = 'MY DRAFT';                                           // back to the same draft, then another link
+  const second = await load();
+  second.mod.adoptExample(() => 'LINK TWO', [], true);
+  await tick();
+  await tick();
+  second.mod.rememberSource('why-src', 'LINK TWO!', storage);
+  assert.equal(copies().length, 1);
+  delete globalThis.document;
+});
+
+test('Phase B: an edit made before the copy store has loaded is saved once it loads, after the earlier draft is kept', async () => {
+  const {mod} = await load(), {stored, storage, copies} = phaseB();
+  stored['why-src'] = 'MY DRAFT';
+  mod.adoptExample(() => 'THEIR LINK', [], true);
+  assert.equal(mod.rememberSource('why-src', 'THEIR LINK!', storage), false);
+  assert.equal(mod.rememberSource('why-src', 'THEIR LINK!!', storage), false);
+  assert.equal(stored['why-src'], 'MY DRAFT');                                // not replaced before the copy exists
+  await tick();
+  assert.equal(copies().length, 1);
+  assert.equal(stored['why-src'], 'THEIR LINK!!');                            // the latest edit, saved
+  delete globalThis.document;
+});
