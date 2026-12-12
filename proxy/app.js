@@ -47,8 +47,7 @@ function fullSvg(){
   return embedHouseFont(renderHunt(fullHuntProjection(model),
     {colors:themeColors(), dark:isDark(), measure, interactive:false, intent:'native'}));
 }
-/* Print is the full hunt on the light theme, whatever the page is showing: the colours are read from the
-   light tokens in the same turn (no frame is painted between), then the page's own theme is put back. */
+/* Print: the full hunt in light colours, read in one turn (no frame painted), then the page's theme put back. */
 function printSvg(){
   if(!model || !hunt || !houseFontReady()) return '';
   const root = document.documentElement, was = root.dataset.theme;
@@ -59,12 +58,10 @@ function printSvg(){
   return printBlocks(renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
     .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, ''));
 }
-/* Print blocks, one per failure theory, so no card splits across pages. */
+/* One print block per failure theory: a card never splits across pages. */
 function printBlocks(svg){
-  const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, [, , w, h] = root.getAttribute('viewBox').split(' ').map(Number);
-  const cuts = [0, ...[...root.querySelectorAll('[data-kind="failure-theory"]')].map((c, i) => c.querySelector('rect').getAttribute('y') - (i ? 5 : 28)), h];
-  root.removeAttribute('width'); root.removeAttribute('height');
-  return cuts.slice(1).map((b, i) => (root.setAttribute('viewBox', '0 ' + cuts[i] + ' ' + w + ' ' + (b - cuts[i])), '<div class="print-block">' + new XMLSerializer().serializeToString(root) + '</div>')).join('');
+  const [, w, h] = svg.match(/viewBox="0 0 (\S+) ([^"]+)"/), c = [0, ...[...svg.matchAll(/"failure-theory"[^]*?<rect[^>]* y="([^"]+)"/g)].map((m, i) => m[1] - (i ? 5 : 28)), h];
+  return c.slice(1).map((e, i) => '<div class="print-block">' + svg.replace(/<svg[^>]*>/, t => t.replace(/ (width|height)="[^"]*"/g, '').replace(/viewBox="[^"]*"/, `viewBox="0 ${c[i]} ${w} ${e - c[i]}"`)) + '</div>').join('');
 }
 function receiptSvg(){
   if(!hunt?.selectedReceipt || !houseFontReady()) return null;
@@ -97,8 +94,7 @@ function renderChrome(){
   $('viewreceipt').disabled = !hunt.selectedReceipt;
 }
 
-/* The page shows two verdict blocks, so each one keeps a visible label that says where its line comes from.
-   paintVerdict clears the block on a change, so the label is added again when it is missing. */
+/* Two verdict blocks, each labelled with where its line comes from; re-added after paintVerdict clears it. */
 function labelVerdict(el, text){
   if(el.hidden || el.querySelector('.vsource')) return;
   const label = document.createElement('div');

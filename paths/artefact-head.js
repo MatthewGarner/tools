@@ -1,4 +1,4 @@
-/* The header of every wide /paths artefact: kicker, title, date, verdict, rule. `extra` is a second line under the date. */
+/* Each wide /paths artefact header; extra: a line under the date */
 
 import {esc, txt} from '../assets/svg.js';
 import {line} from '../assets/svg-shapes.js';
