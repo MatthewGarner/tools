@@ -7,6 +7,7 @@ import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
 import {legibleMuted} from '../assets/artefact-parts.js';
 import {verdict} from './verdict.js';
+import {artefactHead} from './artefact-head.js';
 
 /* fonts are read at call time (a face is chosen per render), so they are objects that stringify on use */
 const TITLE_FONT = {toString: () => '600 13px ' + SANS};
@@ -105,28 +106,6 @@ function accessibleHead(data, kind){
   const name = data.title + (kind === 'outline' ? ' — outline' : ' — decision tree');
   return '<title id="paths-tree-name">' + esc(name) + '</title>' +
     '<desc id="paths-tree-description">' + esc(accessibleText(data)) + '</desc>';
-}
-
-function wideFrame(data, width, C, measure){
-  const sameLine = width >= 520;
-  const titleWidth = Math.max(80, width - FRAME_PAD * 2 - (sameLine && data.date ? 180 : 0));
-  const titleLines = wrapped(data.title, titleWidth, 4, measure, '700 24px ' + SERIF);
-  let y = 38;
-  const parts = ['<g data-kind="artifact-header">'];
-  for(const titleLine of titleLines){
-    parts.push('<text x="' + FRAME_PAD + '" y="' + y + '" font-family="' + SERIF +
-      '" font-size="24" font-weight="700" fill="' + C.ink + '">' + esc(titleLine) + '</text>');
-    y += 28;
-  }
-  if(data.date){
-    const dateY = sameLine ? 38 : y;
-    parts.push('<text data-kind="artifact-date" x="' + (width - FRAME_PAD) + '" y="' + dateY +
-      '" text-anchor="end" font-size="11" fill="' + C.muted + '">' + esc(data.date) + '</text>');
-    if(!sameLine) y += 18;
-  }
-  const height = y + 4;
-  parts.push(line(FRAME_PAD, height - 1, width - FRAME_PAD, height - 1, C.border, 1), '</g>');
-  return {svg:parts.join(''), height};
 }
 
 function wideRegions(layout, C){
@@ -538,15 +517,9 @@ export function renderTree(projection, layout, ctx){
   const width = Math.max(1, Math.ceil(layout.contentWidth || layout.width || 1));
   const bodyHeight = Math.max(1, Math.ceil(layout.totalHeight || layout.height || 1));
   const data = artifactData(projection, ctx);
-  const frame = wideFrame(data, width, C, measure);
+  const frame = artefactHead({kicker:'Tree', title:data.title, date:data.date, verdict:data.readout, width, pad:FRAME_PAD, C, measure});
   const bodyY = frame.height;
-  const readoutY = bodyY + bodyHeight + 28;
-  const readoutLine = boundedTokens(data.readout.line, Math.min(width - FRAME_PAD * 2, 820),
-    measure, '700 22px ' + SANS);
-  const readout = svgVerdict({x:FRAME_PAD, y:readoutY, width:width - FRAME_PAD * 2,
-    line:readoutLine, fig:data.readout.fig, ink:C.ink, muted:C.muted,
-    brandText:C.brandText, font:SANS, measure, size:22});
-  const height = Math.max(1, Math.ceil(readoutY + readout.height + (readout.height ? 4 : 0)));
+  const height = Math.max(1, Math.ceil(bodyY + bodyHeight + 24));
   const decisions = decisionMap(projection);
   let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
@@ -621,7 +594,6 @@ export function renderTree(projection, layout, ctx){
   svg += renderTerminal(layout.terminal, C);
   for(const box of layout.unplaced || []) svg += renderItem(box, decisions, C, measure);
   svg += '</g>';
-  if(readout.svg) svg += '<g data-kind="artifact-verdict">' + readout.svg + '</g>';
   return svg + '</svg>';
 }
 

@@ -7,6 +7,7 @@ import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
 import {legibleMuted} from '../assets/artefact-parts.js';
 import {verdict} from './verdict.js';
+import {artefactHead} from './artefact-head.js';
 
 const PAD = 36;
 const NARROW_PAD = 14;
@@ -113,21 +114,6 @@ function accessibleHead(data){
       (data.readout?.line ? ` Verdict: ${data.readout.line}` : '');
   return '<title id="paths-plans-name">' + esc(data.title + ': possible plans') + '</title>' +
     '<desc id="paths-plans-description">' + esc(description) + '</desc>';
-}
-
-function wideHeader(data, width, C, measure){
-  const titleWidth = width - PAD * 2 - (data.date ? 190 : 0);
-  const titles = titleLines(data.title, Math.max(120, titleWidth), measure);
-  let y = 38, svg = '<g data-kind="artifact-header">';
-  for(const title of titles){
-    svg += '<text x="' + PAD + '" y="' + y + '" font-family="' + SERIF +
-      '" font-size="24" font-weight="700" fill="' + C.ink + '">' + esc(title) + '</text>';
-    y += 28;
-  }
-  if(data.date) svg += txt(width - PAD, 38, data.date, 11, C.muted, {anchor:'end'});
-  const bottom = y + 4;
-  svg += line(PAD, bottom - 1, width - PAD, bottom - 1, C.border, 1) + '</g>';
-  return {svg, height:bottom};
 }
 
 function statusOf(item){
@@ -343,7 +329,7 @@ export function renderPlans(projection, ctx){
   const planCount = Math.max(1, data.plans.length);
   const matrixNatural = 260 + planCount * 205;
   const width = Math.max(760, Math.ceil(ctx.width || 1160), PAD * 2 + matrixNatural);
-  const header = wideHeader(data, width, C, measure);
+  const header = artefactHead({kicker:'Plans', title:data.title, date:data.date, verdict:data.readout, width, pad:PAD, C, measure});
   let y = header.height + 22, content = '';
   if(data.worlds.refused){
     const block = refusal(data, PAD, y, width - PAD * 2, C, measure);
@@ -354,13 +340,7 @@ export function renderPlans(projection, ctx){
     const matrix = wideMatrix(data, projection, PAD, y, width - PAD * 2, C, measure);
     content += matrix.svg; y += matrix.height + 24;
   }
-  const readoutLine = data.readout ? boundedTokens(data.readout.line,
-    Math.min(width - PAD * 2, 820), measure, '700 22px ' + SANS) : '';
-  const readout = data.readout ? svgVerdict({x:PAD, y, width:width - PAD * 2,
-    line:readoutLine, fig:data.readout.fig, ink:C.ink, muted:C.muted,
-    brandText:C.brandText, font:SANS, measure, size:22}) : {svg:'', height:0};
-  if(readout.svg){ content += '<g data-kind="artifact-verdict">' + readout.svg + '</g>'; y += readout.height + 4; }
-  const height = Math.ceil(y + (readout.svg ? 0 : -16));   // a house margin below the last ink, as above it
+  const height = Math.ceil(y - 16);   // a house margin below the last ink, as above it
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
     '" viewBox="0 0 ' + width + ' ' + height + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +
     '" font-family="' + SANS + '"' + FIG + ' role="img" aria-labelledby="paths-plans-name paths-plans-description">' +

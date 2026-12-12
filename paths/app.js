@@ -1683,6 +1683,12 @@ const startFrom = example => editor.setText(typeof example.src === 'function' ? 
 provide({blank: () => startFrom({src: starterFor(todayString)}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
 
+/* The Tree is drawn with small labels for a screen that can zoom; a picture cannot, so it is enlarged until its smallest text is 11px. */
+function legibleExport(svg){
+  const k = 11 / Math.min(...[...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]));
+  return k > 1 && isFinite(k) ? svg.replace(/^(<svg[^>]*?) width="([\d.]+)" height="([\d.]+)"/, (_, a, w, h) =>
+    `${a} width="${Math.round(w * k)}" height="${Math.round(h * k)}"`) : svg;
+}
 /* Everything that leaves the page is drawn in the house face and carries it embedded, and shows the view as it is on the page,
    selection included; until the face has loaded there is nothing to export. */
 function wideSvg(){
@@ -1697,7 +1703,7 @@ function wideSvg(){
   if(style === 'agenda') return renderLearningAgenda(overview, context(model, overviewSelection));
   if(!topology) return null;
   const layout = treeLayout(topology, {width:1160, measure});
-  return renderTree(topology, layout, context(model, {intent:'native', selectedKey:selectedDecision?.key || null}));
+  return legibleExport(renderTree(topology, layout, context(model, {intent:'native', selectedKey:selectedDecision?.key || null})));
 }
 const embedded = svg => svg && houseFontReady() ? embedHouseFont(svg) : null;
 const exportSvg = () => embedded(wideSvg());

@@ -6,6 +6,7 @@ import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
+import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const PAD = 36;
@@ -98,30 +99,21 @@ function accessibleHead(overview, ctx){
     '<desc id="paths-conditions-description">' + esc(description) + '</desc>';
 }
 
-function artifactHeader(overview, width, C, measure, narrow = false){
-  const pad = narrow ? NARROW_PAD : PAD;
-  const titleSize = narrow ? 22 : 25;
-  const titleLines = wrapped(overview.title || UNTITLED, width - pad * 2 - (narrow ? 0 : 160), measure,
-    `700 ${titleSize}px ${SERIF}`);
-  let y = pad + titleSize;
-  let svg = '<g data-kind="conditions-header">';
-  for(const value of titleLines){
-    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' +
-      titleSize + '" font-weight="700" fill="' + C.ink + '">' + esc(value) + '</text>';
-    y += titleSize + 5;
+function narrowHeader(overview, width, C, measure){
+  const pad = NARROW_PAD;
+  let y = pad + 22, svg = '<g data-kind="conditions-header">';
+  for(const value of wrapped(overview.title || UNTITLED, width - pad * 2, measure, `700 22px ${SERIF}`)){
+    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="22" font-weight="700" fill="' + C.ink +
+      '">' + esc(value) + '</text>';
+    y += 27;
   }
-  if(overview.date && !narrow) svg += txt(width - pad, pad + 17, String(overview.date), 10, C.muted,
-    {anchor:'end'});
-  if(overview.date && narrow){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
+  if(overview.date){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
   svg += txt(pad, y + 4, 'CONDITIONS ATLAS', 9, C.accentInk, {weight:700, tracking:0.9});
   y += 22;
-  const verdict = String(typeof overview?.verdict === 'string'
-    ? overview.verdict : overview?.verdict?.line || '');
+  const verdict = String(typeof overview?.verdict === 'string' ? overview.verdict : overview?.verdict?.line || '');
   if(verdict){
     y += 3;
-    for(const value of wrapped(verdict, width - pad * 2, measure, `700 ${narrow ? 12 : 13}px ${SANS}`)){
-      svg += txt(pad, y, value, narrow ? 12 : 13, C.ink, {weight:700}); y += narrow ? 16 : 17;
-    }
+    for(const value of wrapped(verdict, width - pad * 2, measure, '700 12px ' + SANS)){ svg += txt(pad, y, value, 12, C.ink, {weight:700}); y += 16; }
     y += 4;
   }
   y += 8;
@@ -283,7 +275,8 @@ export function renderConditions(overview, ctx = {}){
   const decisions = overview.decisions || [];
   const naturalWidth = PAD * 2 + WORK_W + decisions.length * DECISION_W;
   const width = Math.max(1120, Math.ceil(Number(ctx.width) || 1160), naturalWidth);
-  const head = artifactHeader(overview, width, C, measure);
+  const head = artefactHead({kicker:'Conditions atlas', title:overview.title || UNTITLED, date:overview.date,
+    verdict:overview.verdict, width, pad:PAD, C, measure});
   const atlasX = PAD;
   const workWidth = decisions.length ? WORK_W : width - PAD * 2;
   const decisionWidth = decisions.length ? (width - PAD * 2 - workWidth) / decisions.length : 0;
@@ -417,7 +410,7 @@ export function renderConditionsNarrow(overview, ctx = {}){
   const selectedKey = String(ctx.selectedKey || '').toLowerCase();
   const width = Math.max(280, Math.min(520, Number(ctx.width) || 360));
   const inner = width - NARROW_PAD * 2;
-  const head = artifactHeader(overview, width, C, measure, true);
+  const head = narrowHeader(overview, width, C, measure);
   let y = head.height;
   const decisions = narrowDecisionList(overview, NARROW_PAD, y, inner, C, measure, selectedKey, ctx);
   y += decisions.height + 6;

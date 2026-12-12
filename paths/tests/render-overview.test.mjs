@@ -31,7 +31,7 @@ test('wide overview renders the canonical period by lane grid and each item exac
 
   assert.match(svg, /data-kind="roadmap-grid"/);
   assert.match(svg, /<title id="paths-overview-name">Lantern parallel roadmap<\/title>/);
-  assert.match(svg, /data-kind="overview-verdict"/);
+  assert.match(svg, /data-kind="artifact-verdict"/);
   assert.match(svg, /Keep both routes open/);
   assert.match(svg, />2026-08-09<\/text>/);
   assert.match(svg, /data-kind="roadmap-cell" data-period="NOW" data-lane="Core"/);
