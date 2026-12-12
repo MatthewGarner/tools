@@ -15,10 +15,10 @@ await page.locator('#preview svg').waitFor();
 const pageVerdict=()=>page.locator('#verdict .vline').innerText();
 const visible=svg=>svg.replace(/<title[\s\S]*?<\/title>|<desc[\s\S]*?<\/desc>/g,'').replace(/<[^>]+>/g,'\n').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ');
 async function fullSvg(){
-  await page.locator('.action-disclosure summary').click();
+  await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();
   const download=page.waitForEvent('download');await page.locator('#dlsvg').click();
   const text=await readFile(await (await download).path(),'utf8');
-  await page.locator('.action-disclosure summary').click();return text;
+  await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();return text;
 }
 // X1: one verdict.
 const first=await pageVerdict();
@@ -32,11 +32,11 @@ for(let i=0;i<n;i++){await cards.nth(i).click();await page.waitForTimeout(120);s
 check('selecting a theory does not change the verdict ('+seen.size+' distinct)',seen.size===1);
 const afterSelect=await fullSvg();
 check('a full export after selecting a card is unchanged',visible(afterSelect)===visible(exported));
-await page.locator('.action-disclosure summary').click();
+await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();
 const rdl=page.waitForEvent('download');await page.locator('#receiptsvg').click();
 const receipt=await readFile(await (await rdl).path(),'utf8');
 check('a receipt export says it is a receipt for that theory',/RECEIPT FOR FAILURE THEORY/.test(receipt));
-await page.locator('.action-disclosure summary').click();
+await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();
 // X8: replacing a document replaces its author verdict.
 const type=async text=>{
   if(!await page.locator('.cm-content').isVisible())await page.locator('#railtab').click();
