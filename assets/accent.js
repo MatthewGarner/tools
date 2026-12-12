@@ -14,5 +14,5 @@ export function chartColors(m, c){
   const R = schemeRoles(m, !!c.dark), bg = R.paper, dark = luminance(bg) < .18, card = mix(bg, R.accent, dark ? .09 : .05), S = [bg, card];
   const ink = guard(R.ink, S), on = v => X.test(w(v)) ? guard(w(v), S) : v, each = o => o && Object.fromEntries(Object.entries(o).map(([n, v]) => [n, on(v)]));
   return {...k, bg, card, ink, border: mix(bg, ink, dark ? .3 : .2), track: mix(bg, ink, dark ? .14 : .08), muted: guard(mix(ink, bg, dark ? .3 : .4), S),
-    accent: guard(R.accent, S, 3), accentInk: guard(R.accent, S), err: on(k.err), status: each(k.status), statusInk: each(k.statusInk)};
+    accent: guard(R.accent, S, 3), accentInk: guard(R.accent, S), brand: guard(R.accent, S, 3), brandText: guard(R.accent, S), err: on(k.err), status: each(k.status), statusInk: each(k.statusInk)};
 }

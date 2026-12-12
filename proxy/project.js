@@ -147,6 +147,8 @@ export function project(model, selectedTheoryId = null){
     date: model?.date || '',
     palette: model?.palette || '',
     accent: model?.accent || null,
+    paper: model?.paper || null,
+    ink: model?.ink || null,
     status,
     selectedTheoryId: selected?.id || null,
     target: {

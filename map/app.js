@@ -37,6 +37,7 @@ const paint = mountMotion($("preview"));
 import {EXAMPLES} from './examples.js';
 
 let model = null, resolved = null, ro = null;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 let lastSvg = '', hashTimer = null;
 let inspected = null;
 function clearInspection({restore=false} = {}){
@@ -92,6 +93,7 @@ function doRefresh(){
   disarmPlace();
   const text = editor.getText();
   model = parse(text);
+  syncAppearance(model);
   resolved = resolve(model);
   const pv = $('preview');
   if(!hasContent()){
@@ -162,7 +164,7 @@ attachEditInPlace($('preview'), {
   onCommit(kind, lineNo, oldRaw, newValue, el){
     if(handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(preset|title|palette|accent|x|y|zones|verdict)\s*:|^zone\s+[^:]+:/i,
+      configRe: /^(preset|title|palette|accent|paper|ink|x|y|zones|verdict)\s*:|^zone\s+[^:]+:/i,
       getLine: () => ro ? ro.verdict : '',
     })) return;
     if(newValue === '✖Inspect…'){ inspectItem(lineNo, el); return; }
@@ -408,7 +410,13 @@ fontsLoaded.then(() => {
 })();
 
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['preset', 'title', 'palette', 'accent', 'x', 'y', 'zones', 'verdict']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['preset', 'title', 'palette', 'accent', 'paper', 'ink', 'x', 'y', 'zones', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'map', editor, unreadLines: source => unreadLines(parse(source))});
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance} from '../assets/palette-wiring.js';
+import {chartColors as paletteColors} from '../assets/accent.js';
+syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
+  configRe: /^(preset|title|palette|accent|paper|ink|x|y|zones|verdict)\s*:|^zone\s+[^:]+:/i, getModel: () => model});

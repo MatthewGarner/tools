@@ -76,6 +76,7 @@ Approach
 
 /* ---------- refresh loop ---------- */
 let model = null, results = null, lastSvg = '', hashTimer = null;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 function renderWarnings(error = ''){
   renderWarningList($('warns'), [...(model ? model.warnings : []), ...(results ? results.warnings : []),
     ...(error ? ['The tool could not evaluate this tree (' + error + '). The figures are from the last evaluation that worked.'] : [])]);
@@ -150,6 +151,7 @@ function paintModel(){
 function doRefresh(){
   lastText = editor.getText();
   model = parse(lastText);
+  syncAppearance(model);
   simError = '';
   paintModel();
   rememberSource('tree-src', lastText);
@@ -657,7 +659,7 @@ const treeEip = attachEditInPlace(preview, {
 function commitEdit(kind, lineNo, oldRaw, newValue, el){
     if(handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|currency|palette|accent|verdict)\s*:/i,
+      configRe: /^(title|currency|palette|accent|paper|ink|verdict)\s*:/i,
       getLine: () => (model && results) ? treeVerdictParts(model, results).line : '',
     })) return;
     if(kind === 'explore'){ engageSlider({kind: newValue, line: lineNo}); return; }
@@ -778,7 +780,13 @@ onThemeChange(rerender);
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'palette', 'accent', 'verdict']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'tree', editor, unreadWarnings: source => parse(source).warnings});
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance} from '../assets/palette-wiring.js';
+import {chartColors as paletteColors} from '../assets/accent.js';
+syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
+  configRe: /^(title|currency|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});

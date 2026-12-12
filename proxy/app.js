@@ -30,9 +30,10 @@ const $ = id => document.getElementById(id);
 wireCopyVerdict($('verdict'));
 
 let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null, up;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 const preview = $('preview');
 const CAUSAL_LIMIT = 'The mechanism is a hypothesis. It does not prove a causal effect.';
-const CONFIG_RE = /^(title|date|outcome|proxy|action|mode|optimisation-pressure|trade-off|decision-rule|verdict|palette|accent)\s*:/i;
+const CONFIG_RE = /^(title|date|outcome|proxy|action|mode|optimisation-pressure|trade-off|decision-rule|verdict|palette|accent|paper|ink)\s*:/i;
 
 function liveSvg(){
   if(!hunt) return '';
@@ -131,6 +132,7 @@ function paintAuthorVerdict(){
 function doRefresh(){
   const text = editor.getText();
   model = parse(text);
+  syncAppearance(model);
   const projected = project(model, selectedTheoryId);
   const renderable = !!(model.outcome || model.proxy || model.action || model.failureTheories.length);
   if(!renderable){
@@ -252,7 +254,7 @@ $('receiptpng').addEventListener('click', () => {
 
 wireSyntaxTry(document.querySelector('details.syntax'), editor,
   ['title', 'date', 'outcome', 'proxy', 'action', 'mode', 'optimisation-pressure', 'trade-off', 'decision-rule',
-    'verdict', 'palette', 'accent']);
+    'verdict', 'palette', 'accent', 'paper', 'ink']);
 
 (async function boot(){
   await houseFontOrTimeout(300);
@@ -270,3 +272,9 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'proxy', editor, reset: () => { selectedTheoryId = null; }});
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance} from '../assets/palette-wiring.js';
+import {chartColors as paletteColors} from '../assets/accent.js';
+syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
+  configRe: CONFIG_RE, getModel: () => model});

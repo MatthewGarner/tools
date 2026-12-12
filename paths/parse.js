@@ -9,7 +9,7 @@ import {
 import {nameMap} from './names.js';
 import {clipQuoted} from '../assets/input-clip.js';
 
-export const CONFIG_KEYS = ['title', 'date', 'today', 'style', 'verdict', 'palette', 'accent'];
+export const CONFIG_KEYS = ['title', 'date', 'today', 'style', 'verdict', 'palette', 'accent', 'paper', 'ink'];
 export const DECISION_FIELDS = [
   'question', 'signal', 'reading', 'learn', 'enough', 'owner', 'answer-by', 'when', 'assume', 'answer',
 ];
@@ -469,7 +469,7 @@ function itemFollows(lines, index){
     if(/^[ \t]/.test(line)) return true;
     const content = line.trim();
     if(/^(?:[-*+]|\d+[.)])\s+\S/.test(content)) return true;
-    if(/^(title|date|today|style|verdict|palette|accent)\s*:/i.test(content)) continue;
+    if(/^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:/i.test(content)) continue;
     return /^[^:]+:\s+\S/.test(content) && !/^decision\b/i.test(content);
   }
   return false;
@@ -477,7 +477,7 @@ function itemFollows(lines, index){
 
 export function parse(text){
   const model = {title:'', dateStr:null, today:null, style:'brief', verdict:null,
-    palette:'', accent:null, decisions:[], decisionByName:nameMap(), periods:[], items:[], warnings:[]};
+    palette:'', accent:null, paper:null, ink:null, decisions:[], decisionByName:nameMap(), periods:[], items:[], warnings:[]};
   const add = warningSink(model);
   const lines = String(text ?? '').replace(/\r/g, '').split('\n');
   SPACED_NAMES.set(model, spacedNames(lines));
@@ -541,7 +541,7 @@ export function parse(text){
     if(!content) continue;
     if(!firstContent) firstContent = lineNo;
 
-    const config = /^(title|date|today|style|verdict|palette|accent)\s*:\s*(.*)$/i.exec(content);
+    const config = /^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:\s*(.*)$/i.exec(content);
     if(config && (indent === 0 || block?.type === 'period')){
       const key = config[1].toLowerCase(), value = config[2].trim();
       if(block?.type === 'period'){
@@ -570,10 +570,10 @@ export function parse(text){
       }
       else if(key === 'verdict') model.verdict = value;
       else if(key === 'palette') model.palette = value;
-      else if(key === 'accent'){
-        if(/^#[0-9a-f]{6}$/i.test(value)) model.accent = value;
-        else add('parse', 'invalid-accent', lineNo, 'accent',
-          `line ${lineNo}: accent ${quote(value)} is not a valid 6-digit hex colour. The accent is ignored.`);
+      else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-f]{6}$/i.test(value)) model[key] = value;
+        else add('parse', 'invalid-' + key, lineNo, key,
+          `line ${lineNo}: ${key} ${quote(value)} is not a valid 6-digit hex colour. The ${key} is ignored.`);
       }
       continue;
     }

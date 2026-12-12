@@ -1,5 +1,5 @@
 /* /why DSL → model. No DOM. Spec §1. */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 /* Canonical status vocabularies — the single source. edit-targets.js re-exports
    these (ASSUMPTION_STATUSES as ASSUMPTION_CYCLE, the cycle order = the list). */
@@ -46,7 +46,7 @@ export function findStatusTag(line){
 const KIND_LABEL = {opportunity: /^opportunity\s*:\s*/i, solution: /^solution\s*:\s*/i, assumption: /^assumption\s*:\s*/i};
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, outcomes: [], warnings: []};
+  const model = {title: '', palette: '', accent: null, paper: null, ink: null, outcomes: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}
   const seen = new Map();   // parent node (null for outcomes) -> folded label -> first line
@@ -57,7 +57,7 @@ export function parse(text){
     if(!line || line.startsWith('//')) continue;
     const warn = msg => model.warnings.push('line ' + (ln+1) + ': ' + msg);
 
-    const config = line.match(/^(title|palette|accent)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|palette|accent|paper|ink)\s*:\s*(.*)$/i);
     if(config && stack.length === 0 && model.outcomes.length === 0){
       const key = config[1].toLowerCase(), val = config[2].trim();
       if(key === 'title') model.title = val;
@@ -66,9 +66,9 @@ export function parse(text){
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
-      else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent needs a 6-digit hex value, for example #C05621');
+      else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else warn(key + ' needs a 6-digit hex value, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       }
       continue;
     }

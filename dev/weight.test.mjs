@@ -639,7 +639,12 @@ test('per-page load stays under budget', () => {
     // 2026-12-10 brand base: identity-tools.css declares DM Sans (dm-sans-latin.woff2 36,980 + dm-sans-latin-ext.woff2 18,192 = 55,172 bytes).
     // The allowance is for a page that did not already count those two files through the chapter-font loader; they are never counted twice.
     const dmSans = files.has('assets/identity-tools.css') && !files.has('assets/chapter-font-loader.js') ? 56_000 : 0;
-    const limit =budget + (files.has('assets/identity/identity.css') ? 180_000 : 0) + recent + personal + shell + dmSans;
+    // 2026-12-12 palettes (Matt agreed one 6,000-byte allowance): a page that loads assets/schemes.js has the eight palettes and
+    // custom colours. Measured on full tool pages: ~4.0k shared (schemes.js, palette-names.js, palette-wiring.js, config-line.js and
+    // the palette branch of accent.js) plus 1.5-2k of the tool's own (the Appearance button, its syntax entries, parser keys, wiring).
+    // The menu itself is LAZY (assets/appearance-menu.js), capped separately below.
+    const palettes = files.has('assets/schemes.js') ? 6_000 : 0;
+    const limit =budget + (files.has('assets/identity/identity.css') ? 180_000 : 0) + recent + personal + shell + dmSans + palettes;
     assert.ok(bytes <= limit, page + ': ' + bytes + ' bytes > budget ' + limit);
   }
 });
@@ -666,11 +671,15 @@ test('the Roadmap card-menu editors (Needs… checklist, tag writers) stay a sma
   assert.ok(bytes <= 12_000, 'Roadmap editors chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
-test('the Roadmap Appearance menu stays a small lazy chunk', () => {
-  const chunk = [...moduleGraph('assets/appearance-menu.js')].filter(f => !pageLoad('roadmap/index.html').has(f));
-  const bytes = chunk.reduce((a, f) => a + size(f), 0);
-  /* 2026-12-11: the palette swatches, the three custom colours and the guard note, fetched when Appearance first opens (roadmap/app.js). Actual 4.7k. */
-  assert.ok(bytes <= 6_000, 'Roadmap Appearance chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+test('the Appearance menu stays a small lazy chunk on every page that has it', () => {
+  const pages = ['roadmap/index.html', ...Object.keys(PAGES).filter(page => pageLoad(page).has('assets/palette-wiring.js'))];
+  assert.ok(pages.length >= 6, 'Roadmap and the chart tools: ' + pages.join(', '));
+  for(const page of pages){
+    const chunk = [...moduleGraph('assets/appearance-menu.js')].filter(f => !pageLoad(page).has(f));
+    const bytes = chunk.reduce((a, f) => a + size(f), 0);
+    /* 2026-12-11: the palette swatches, the three custom colours and the guard note, fetched when Appearance first opens. Actual 4.7k. */
+    assert.ok(bytes <= 6_000, page + ' Appearance chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+  }
 });
 
 test('the Timeline Comes after… checklist stays a small lazy chunk', () => {

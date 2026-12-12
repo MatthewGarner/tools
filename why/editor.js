@@ -7,7 +7,7 @@ const lang = StreamLanguage.define({
     if(stream.sol()){
       const line = stream.string.trim();
       if(line.startsWith('//')){ stream.skipToEnd(); return 'comment'; }
-      if(/^(title|palette|accent)\s*:/i.test(line)){
+      if(/^(title|palette|accent|paper|ink)\s*:/i.test(line)){
         stream.match(/^\s*[a-z]+\s*:/i); return 'keyword';
       }
       if(/^outcome\s*:/i.test(line)){ stream.match(/^\s*outcome\s*:/i); return 'heading'; }

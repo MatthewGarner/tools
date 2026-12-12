@@ -39,7 +39,7 @@ function effectiveConfigLine(text, key){
   const lines = String(text).split(/\r?\n/);
   let treeStarted = false, found = -1;
   const config = new RegExp('^\\s*' + key + '\\s*:', 'i');
-  const anyConfig = /^\s*(title|currency|palette|accent|verdict)\s*:/i;
+  const anyConfig = /^\s*(title|currency|palette|accent|paper|ink|verdict)\s*:/i;
   for(let index = 0; index < lines.length; index++){
     const trimmed = lines[index].trim();
     if(!trimmed || trimmed.startsWith('//')) continue;

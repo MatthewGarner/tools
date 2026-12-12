@@ -64,7 +64,7 @@ const lang = StreamLanguage.define({
     if(stream.sol()){
       const line = stream.string.trim();
       if(line.startsWith('//')){ stream.skipToEnd(); return 'comment'; }
-      if(/^(title|date|today|style|verdict|palette|accent)\s*:/i.test(line)){
+      if(/^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:/i.test(line)){
         stream.match(/^\s*[a-z]+\s*:/i); return 'keyword';
       }
       if(/^decision\s+[a-z0-9-]+\s*:/i.test(line)){
@@ -155,6 +155,7 @@ const LANTERN_AUTHORED_ON = '2026-08-10';
 const lanternToday = () => shiftDates(LANTERN, LANTERN_AUTHORED_ON, todayString);
 const EXAMPLES = [{name:'Lantern', src:lanternToday}];
 let model = null, projection = null, topology = null, overview = null, overviewImpact = null;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 let lastSvg = '', hashTimer = null, inboundHandoff = null;
 let urlStateOversized = false, hashAttempt = 0;
 let selectedDecision = null;
@@ -1091,6 +1092,7 @@ async function writeHash(){
 function doRefresh(){
   const text = editor.getText();
   model = parse(text);
+  syncAppearance(model);
   const style = canonicalRoadmapStyle(model.style);
   projection = project(model, todayString);
   const plansView = model.style === 'plans';
@@ -1821,3 +1823,9 @@ function modelLinkState(){ return targetHashState(
     {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'paths', editor, unreadLines: source => unreadLines(parse(source))});
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance} from '../assets/palette-wiring.js';
+import {chartColors as paletteColors} from '../assets/accent.js';
+syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
+  configRe: /^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:/i, getModel: () => model});

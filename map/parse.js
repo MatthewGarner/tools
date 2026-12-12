@@ -1,5 +1,5 @@
 /* /map DSL → model. No DOM. */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {PRESET_NAMES} from './zones.js';
 
 export const MAX_ITEMS = 40;
@@ -25,7 +25,7 @@ export function parseRules(src){
 }
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, preset: null, verdict: null,
+  const model = {title: '', palette: '', accent: null, paper: null, ink: null, preset: null, verdict: null,
     axes: {x: null, y: null}, grid: null, cellNames: [], ruleZones: [],
     items: [], warnings: []};
   const lines = text.split(/\r?\n/);
@@ -51,7 +51,7 @@ export function parse(text){
       continue;
     }
 
-    const config = line.match(/^(preset|title|palette|accent|x|y|zones|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(/^(preset|title|palette|accent|paper|ink|x|y|zones|verdict)\s*:\s*(.*)$/i);
     if(config){
       const key = config[1].toLowerCase(), val = config[2].replace(/\s\/\/.*$/, '').trim();
       if(key === 'title') model.title = val;
@@ -61,9 +61,9 @@ export function parse(text){
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else warn('unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
-      else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else warn('accent needs a 6-digit hex value, for example #C05621');
+      else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else warn(key + ' needs a 6-digit hex value, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       }
       else if(key === 'preset'){
         const p = val.toLowerCase();

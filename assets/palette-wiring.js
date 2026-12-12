@@ -1,7 +1,7 @@
 /* A tool's Appearance button: the palette menu loads the first time it opens, then follows every refresh.
    colors(model, dark) is what the tool paints with; configRe is its own set of setting keys. */
 import {isDark} from './app-common.js';
-import {setConfigLine} from './verdict-edit.js';
+import {setConfigLine} from './config-line.js';
 export function wireAppearance({editor, refresh, colors, configRe, getModel}){
   const box = document.getElementById('appearance');
   let sync = () => {}, load = null;

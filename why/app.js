@@ -71,6 +71,7 @@ outcome: Grow referral revenue
 
 /* ---------- refresh loop ---------- */
 let model = null, projection = null, view = 'ost';
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 let lastSvg = '', hashTimer = null;
 let inspected = null;
 function findNode(line, nodes = model ? model.outcomes : [], trail = []){
@@ -118,6 +119,7 @@ function doRefresh(){
   clearInspection();
   const text = editor.getText();
   model = parse(text);
+  syncAppearance(model);
   const pv = $('preview');
   if(!model.outcomes.length){
     projection = null;
@@ -328,7 +330,13 @@ previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink']);
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'why', editor, unreadWarnings: source => parse(source).warnings});
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance} from '../assets/palette-wiring.js';
+import {chartColors as paletteColors} from '../assets/accent.js';
+syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
+  configRe: /^(title|palette|accent|paper|ink)\s*:/i, getModel: () => model});

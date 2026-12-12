@@ -335,7 +335,7 @@ test('removeEdge whole-flow on the house example: mid-chain split, siblings unto
 /* 2026-12-12: the verdict menu wrote verdict: after anchor:, where the parser ignores config with a warning. Settings the
    page writes (verdict, palette, paper, ink, accent) land before the first anchor, and the parser reads them. */
 test('a setting the page writes lands before the first anchor, where the parser reads it', async () => {
-  const {setConfigLine} = await import('../../assets/verdict-edit.js');
+  const {setConfigLine} = await import('../../assets/config-line.js');
   const {CONFIG_LINE} = await import('../edit-targets.js');
   for(const [key, value] of [['verdict', 'Ship the library first'], ['palette', 'sage'], ['paper', '#0F1B2D'], ['ink', '#F3F0E8'], ['accent', '#C05621']]){
     const m = parse(setConfigLine(DOC, key, value, CONFIG_LINE));

@@ -274,6 +274,7 @@ function projectionText(model, candidate){
     `palette: ${model.palette || 'ocean'}`,
   ];
   if(model.accent) lines.push(`accent: ${model.accent}`);
+  for(const key of ['paper', 'ink']) if(/^#[0-9a-f]{6}$/i.test(model[key] || '')) lines.push(key + ': ' + model[key]);
   lines.push('');
 
   /* Roadmap horizons are the board's spatial order. Emit even empty horizons

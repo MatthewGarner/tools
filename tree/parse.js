@@ -1,5 +1,5 @@
 /* Decision-tree DSL → model. No DOM. Spec: docs/superpowers/specs/2026-07-04-decision-tree-design.md §1 */
-import {PALETTE_NAMES} from '../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
@@ -75,7 +75,7 @@ export const wideRangeSentence = (label, raw) =>
 export const isWideRange = v => !!v && v.lo > 0 && v.hi / v.lo > WIDE_RATIO;
 
 export function parse(text){
-  const model = {title: '', currency: '£', palette: '', accent: null, verdict: null,
+  const model = {title: '', currency: '£', palette: '', accent: null, paper: null, ink: null, verdict: null,
     root: null, warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}
@@ -86,7 +86,7 @@ export function parse(text){
     const line = raw.trim();
     if(!line || line.startsWith('//')) continue;
 
-    const config = line.match(/^(title|currency|palette|accent|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|currency|palette|accent|paper|ink|verdict)\s*:\s*(.*)$/i);
     if(config && stack.length === 0 && tops.length === 0){
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
@@ -100,9 +100,9 @@ export function parse(text){
         if(PALETTE_NAMES.includes(p)) model.palette = p;
         else model.warnings.push('line ' + (ln+1) + ': unknown palette "' + val + '". Options: ' + PALETTE_NAMES.join(', '));
       }
-      else if(key === 'accent'){
-        if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-        else model.warnings.push('line ' + (ln+1) + ': accent needs a 6-digit hex value, for example #C05621');
+      else if(key === 'accent' || key === 'paper' || key === 'ink'){
+        if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+        else model.warnings.push('line ' + (ln+1) + ': ' + key + ' needs a 6-digit hex value, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       }
       continue;
     }
