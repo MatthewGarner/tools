@@ -113,8 +113,8 @@ function killedByGroup(compare){
 }
 
 /* Audits remain urgent through wording and one semantic colour—not badges. */
-function stampRow(parts, audits, xRight, cy, c){
-  audits.forEach((audit, i) => parts.push(mc(txt(xRight, cy + i * 14, audit, 11, c.err,
+function stampRow(parts, audits, xRight, cy, c, size = 11){
+  audits.forEach((audit, i) => parts.push(mc(txt(xRight, cy + i * 14, audit, size, c.err,
     {weight: 700, anchor: 'end', tracking: '0.045em'}))));
 }
 
@@ -409,9 +409,9 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
   let bottom = ry + 34 + (labels.rows - 1) * 12;
   if(stress){
     const sy = bottom + 6;
-    body.push(mc(txt(x0, sy + 8, 'SHARED-OUTCOME STRESS', 11, lossIsHigh(stress) ? c.err : c.accentInk,
+    body.push(mc(txt(x0, sy + (narrow ? 6 : 7), 'SHARED-OUTCOME STRESS', narrow ? 8 : 9, lossIsHigh(stress) ? c.err : c.accentInk,
       {weight: 700, tracking: '0.05em'})));
-    body.push(mc(txt(x1, sy + 8, lossText(stress) + ' BELOW ZERO · MEDIAN ' + p50Text(stress), 11,
+    body.push(mc(txt(x1, sy + (narrow ? 6 : 7), lossText(stress) + ' BELOW ZERO · MEDIAN ' + p50Text(stress), narrow ? 8 : 9,
       lossIsHigh(stress) ? c.err : c.muted, {weight: 700, anchor: 'end'})));
     const s0 = rx(stress.p10), s1 = rx(stress.p90);
     body.push('<rect data-mc="" x="' + r2(Math.min(s0, s1)) + '" y="' + (sy + 12) + '" width="' +
@@ -425,7 +425,7 @@ function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = 
      memoised in app.js (never here; see the file header). */
   if(prevPf){
     const gy = bottom + 6;
-    body.push(txt(x0, gy + 6, 'SNAPSHOT P10–P90', 11, c.muted, {weight: 600, tracking: '0.05em'}));
+    body.push(txt(x0, gy + 6, 'SNAPSHOT P10–P90', narrow ? 8 : 9, c.muted, {weight: 600, tracking: '0.05em'}));
     const g0 = rx(prevPf.p10), g1 = rx(prevPf.p90);
     body.push('<rect x="' + r2(Math.min(g0, g1)) + '" y="' + (gy + 11) + '" width="' +
       r2(Math.max(1, Math.abs(g1 - g0))) + '" height="6" rx="0" fill="' + c.muted +
@@ -571,7 +571,7 @@ function renderNarrow(model, sim, ctx){
         else card.push(kinner);
         y += killLines.length * 14 + 2;
       }
-      if(rec.scoreable !== false && rec.audits.length){ y += 12; stampRow(card, rec.audits, W - pad - 8, y, c); y += rec.audits.length * 14; }
+      if(rec.scoreable !== false && rec.audits.length){ y += 12; stampRow(card, rec.audits, W - pad - 8, y, c, 8.5); y += rec.audits.length * 14; }
       y += 6;
       const cardH = y - top;
       parts.push('<g data-row="bet">');
