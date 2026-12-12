@@ -54,6 +54,7 @@ toll: 47 "Fixed-price PPA"`},
 ];
 
 let model = null, sim = null, lastSvg = '', focusIdx = null;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 let rafId = 0, debTimer = null, hashTimer = null, booted = false;
 
 const stageEl = $('preview');
@@ -72,6 +73,7 @@ function doRefresh(){
   if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
   const text = editor.getText();
   model = parse(text);
+  syncAppearance(model);
   sim = simulate(model);
   const pv = $('preview');
   if(!sim){
@@ -179,7 +181,7 @@ attachEditInPlace($('verdict').parentElement, {
   onCommit(kind, lineNo, oldRaw, newValue){
     handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|palette|accent|unit|verdict)\s*:/i,
+      configRe: /^(title|palette|accent|paper|ink|unit|verdict)\s*:/i,
       getLine: riskVerdictLine,
     });
   },
@@ -286,7 +288,7 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 function svgString(slide){
   doRefresh();
   /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-  return sim && houseFontReady() ? embedHouseFont(withReceipt(activeRender(slide, false, true, 'native'), {font: '13px ' + GENERIC, lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure})) : null;   // forExport: width undefined => canonical 1200/1280
+  return sim && houseFontReady() ? embedHouseFont(withReceipt(activeRender(slide, false, true, 'native'), {font: '13px ' + GENERIC, lines: editor.getText().split('\n').filter(line => line.trim()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: chartPaint(model, isDark(), true), measure})) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'risk');
@@ -349,4 +351,8 @@ watchNarrowBucket(stageEl, rerender);
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'unit', 'verdict', 'merchant']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'unit', 'verdict', 'merchant']);
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance, chartPaint} from '../../assets/palette-wiring.js';
+syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|palette|accent|paper|ink|unit|verdict)\s*:/i, getModel: () => model});

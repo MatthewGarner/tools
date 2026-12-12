@@ -104,7 +104,7 @@ export function addLegLine(text, kind){
     const lines = text.split(/\r?\n/); afterLine = -1;
     for(let i = 0; i < lines.length; i++){
       const t = lines[i].trim();
-      if(t && !t.startsWith('//') && /^(title|palette|accent|unit)\s*:/i.test(t)) afterLine = i;
+      if(t && !t.startsWith('//') && /^(title|palette|accent|paper|ink|unit)\s*:/i.test(t)) afterLine = i;
     }
   }
   return {afterLine, newLine};

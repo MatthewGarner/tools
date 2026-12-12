@@ -3,7 +3,9 @@
    (numbers and escaped strings only inside them). */
 import {esc, tint, wrapText, editTarget, btnAttrs} from '../../assets/svg.js';
 import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
-import {niceTicks, PALETTES, scheme} from '../../assets/series.js';
+import {niceTicks} from '../../assets/series.js';
+import {chartColors} from '../../assets/accent.js';
+import {chosen} from '../../assets/schemes.js';
 import {fmtUnit, verdict, tradeFigure, bindChip, LEAVES_OUT, RANGE_KEY} from './engine.js';
 import {resolveVerdict} from '../../assets/verdict-core.js';
 import {plainNum} from '../../assets/energy-number-form.js';
@@ -51,10 +53,9 @@ export function riskVerdict(sim, model, focus = null){
 export function render(model, sim, ctx, {edit = false, focus = null} = {}){
   useFace(ctx);
   if(!sim) return '';
-  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
-  const pal = PALETTES[model.palette];
-  const C = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
-  const accent = model.accent || C.accent;
+  /* palette:, paper:, ink: or accent: repaint every role (assets/accent.js); with none, the chart keeps the page's own */
+  const C = chosen(model) ? chartColors(model, ctx) : ctx.colors;
+  const accent = C.accent;
   const NARROW = 520;
   const isNarrow = !!(ctx.width && ctx.width < NARROW);
   const W = ctx.width ?? (ctx.slide ? 1280 : 1200);

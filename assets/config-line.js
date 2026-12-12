@@ -21,13 +21,14 @@ export function setConfigLine(text, key, value, configRe){
     return lines.join('\n');
   }
   if(!v) return text;
-  let at = lines.length;
+  let at = lines.length, last = -1;   // straight after the last leading setting, else before the first content line
   for(let i = 0; i < lines.length; i++){
     const t = lines[i].trim();
     if(!t || t.startsWith('//')) continue;
-    if(configRe && configRe.test(t)) continue;
+    if(configRe && configRe.test(t)){ last = i; continue; }
     at = i; break;
   }
+  if(last >= 0) at = last + 1;
   lines.splice(at, 0, line);
   return lines.join('\n');
 }

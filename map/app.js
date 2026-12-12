@@ -417,6 +417,4 @@ mountAssistantItems({tool: 'map', editor, unreadLines: source => unreadLines(par
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
-import {chartColors as paletteColors} from '../assets/accent.js';
-syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
-  configRe: /^(preset|title|palette|accent|paper|ink|x|y|zones|verdict)\s*:|^zone\s+[^:]+:/i, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, configRe: /^(preset|title|palette|accent|paper|ink|x|y|zones|verdict)\s*:|^zone\s+[^:]+:/i, getModel: () => model});

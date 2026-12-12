@@ -23,6 +23,7 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
+import {wireAppearance} from '../assets/palette-wiring.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {loadSaved, storeSaved} from '../assets/saved-items.js';
 import {renderSavedDisclosure, savedSelectionAfterDelete} from '../assets/handoff-ui.js';
@@ -108,6 +109,7 @@ async function initCompose(hash){
   const inbound = gaugeImport(hash);
   let transient = !!inbound, activeSaved = null;
   let model = null, view = 'reveal', lastOut = '', hashTimer = null;
+  let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 
   /* participants never see the editor — only compose mode pays for CodeMirror */
   const {createEditor} = await import('./editor.js');
@@ -118,7 +120,7 @@ async function initCompose(hash){
   });
   mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
   /* try-it specimens: wired here because gauge's editor is composer-lazy */
-  wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'names', 'palette', 'accent', 'verdict']);
+  wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'names', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 
   /* Phone-first question authoring: every edit affordance on the compose form
      preview is an undoable TEXT rewrite (gauge/edit-targets.js) dispatched
@@ -228,7 +230,7 @@ async function initCompose(hash){
     onCommit(kind, line, raw, value, el){
       if(handleVerdictCommit(kind, value, {
         getText: () => editor.getText(), setText: t => editor.setText(t),
-        configRe: /^(title|names|palette|accent|verdict)\s*:/i,
+        configRe: /^(title|names|palette|accent|paper|ink|verdict)\s*:/i,
         getLine: () => model ? resolveVerdict(model.verdict,
           {line: verdict(sessionStats(model, sampleResponses(model))), fig: ''}).line : '',
       })) return;
@@ -320,6 +322,7 @@ async function initCompose(hash){
     if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
     const text = editor.getText();
     model = parse(text);
+    syncAppearance(model);
     const pv = $('preview');
     let out;
     if(!model.questions.length){
@@ -351,6 +354,8 @@ async function initCompose(hash){
     hashTimer = setTimeout(writeHash, 400);
   }
   const refresh = rafBatched(doRefresh);
+  /* Appearance: the eight palettes and custom colours, written into the source; with none, the page's own colours */
+  syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|names|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});
 
   /* view toggle */
   function setView(v){

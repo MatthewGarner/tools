@@ -2,7 +2,9 @@
 import {esc, tint, wrapText} from '../assets/svg.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
 import {clipLines} from '../assets/clip-lines.js';
-import {fmt, PALETTES, scheme} from '../assets/series.js';
+import {fmt} from '../assets/series.js';
+import {chartColors} from '../assets/accent.js';
+import {chosen} from '../assets/schemes.js';
 import {verdictOf, delphiVerdictOf, ordinal} from './engine.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
@@ -349,9 +351,8 @@ function rankPanel(q, s, cw, c, measure, narrow){
 
 export function renderOverlay(model, stats, ctx, opts = {}){
   useFace(ctx);
-  /* palette: names the chart's colours and accent: its accent role; with neither, the chart keeps the page's own */
-  const pal = PALETTES[model.palette], k = pal ? {...ctx.colors, ...scheme(pal[ctx.dark ? 'dark' : 'light'], !!ctx.dark)} : ctx.colors;
-  const c = model.accent ? {...k, accent: model.accent} : k, measure = ctx.measure;
+  /* palette:, paper:, ink: or accent: repaint every role (assets/accent.js); with none, the chart keeps the page's own */
+  const c = chosen(model) ? chartColors(model, ctx) : ctx.colors, measure = ctx.measure;
   const delphi = opts.delphi || null, round1 = opts.round1 || null, sample = opts.sample === true;
   /* width-aware: exports and desktop never pass opts.width (960, byte-stable);
      the phone preview passes its container width and re-lays-out below 520 */

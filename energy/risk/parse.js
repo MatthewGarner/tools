@@ -1,11 +1,11 @@
 /* /risk DSL → model. No DOM. Soft line-numbered warnings, never hard errors;
    srcLine on every node. Values are one representative year in `unit`. */
-import {PALETTE_NAMES} from '../../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../../assets/palette-names.js';
 import {oddNumber, notReadSaid, say} from '../../assets/energy-number-form.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
 /* every key a line may start with: the config keys, then the four structure kinds (the source editor's highlighter is bound to this list by energy/tests/editor-keys.test.mjs) */
-export const KEYS = ['title', 'palette', 'accent', 'unit', 'verdict', 'merchant', 'floor', 'toll', 'insure'];
+export const KEYS = ['title', 'palette', 'accent', 'paper', 'ink', 'unit', 'verdict', 'merchant', 'floor', 'toll', 'insure'];
 const PARAM_KEYS = {floor: ['share', 'fee'], toll: ['fee'], insure: ['premium', 'attach', 'limit']};
 
 export function defaultLabel(kind, p){
@@ -18,7 +18,7 @@ export function defaultLabel(kind, p){
 const unitKey = u => String(u).replace(/\s+/g, '').toLowerCase();
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, unit: '£k/MW/yr', verdict: null,
+  const model = {title: '', palette: '', accent: null, paper: null, ink: null, unit: '£k/MW/yr', verdict: null,
     merchant: null, merchantLine: null, structures: [], warnings: []};
   const lines = String(text).split(/\r?\n/);
   /* unit: may come after merchant:, so read it first (the last non-empty one wins, as below) */
@@ -34,7 +34,7 @@ export function parse(text){
     line = line.replace(/(^|\s)\/\/.*$/, '').trim();   // boundary-only: never split a URL's //
     if(!line) continue;
 
-    const config = line.match(/^(title|palette|accent|unit|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|palette|accent|paper|ink|unit|verdict)\s*:\s*(.*)$/i);
     if(config){
       const key = config[1].toLowerCase(), val = config[2].trim();
       if(key === 'title') model.title = val;
@@ -43,8 +43,8 @@ export function parse(text){
       else if(key === 'palette'){
         if(PALETTE_NAMES.includes(val.toLowerCase())) model.palette = val.toLowerCase();
         else warn('unknown palette "' + val + '". The options are: ' + PALETTE_NAMES.join(', '));
-      } else if(/^#[0-9a-fA-F]{6}$/.test(val)) model.accent = val;
-      else warn('accent must be a 6-digit hex colour, for example #C05621');
+      } else if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
+      else warn(key + ' must be a 6-digit hex colour, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       continue;
     }
 

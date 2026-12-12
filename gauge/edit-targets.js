@@ -27,7 +27,7 @@ export function addQuestionLine(text, type = 'prob'){
   const lines = text.split(/\r?\n/);
   let lastConfig = -1;
   for(let i = 0; i < lines.length; i++){
-    if(/^(title|names|palette|accent)\s*:/i.test(lines[i].trim())) lastConfig = i;
+    if(/^(title|names|palette|accent|paper|ink)\s*:/i.test(lines[i].trim())) lastConfig = i;
   }
   return {afterLine: lastConfig >= 0 ? lastConfig : lines.length - 1, newLine};
 }
@@ -67,7 +67,7 @@ function validText(text){
   if(!t) return false;
   if(t.includes('::')) return false;
   if(t.startsWith('//')) return false;
-  if(/^(title|names|palette|accent|verdict)\s*:/i.test(t)) return false;
+  if(/^(title|names|palette|accent|paper|ink|verdict)\s*:/i.test(t)) return false;
   return true;
 }
 

@@ -55,3 +55,10 @@ test('custom colours: paper, ink and accent win role by role; unreadable ink is 
   const e = chartColors({ink: '#eeeeee'}, {dark: false, colors: PAGE.light});
   assert.ok(contrast(e.ink, e.bg) >= 4.5 && e.ink !== '#eeeeee', 'a pale ink on pale paper is darkened');
 });
+
+test('a new setting joins the settings already at the top, not the content after a blank line', async () => {
+  const {setConfigLine} = await import('../assets/config-line.js');
+  const re = /^(title|names|palette|accent|paper|ink|verdict)\s*:/i;
+  assert.equal(setConfigLine('title: Q3\nnames: off\n\nWe ship :: prob', 'palette', 'sage', re), 'title: Q3\nnames: off\npalette: sage\n\nWe ship :: prob');
+  assert.equal(setConfigLine('\nWe ship :: prob', 'palette', 'sage', re), '\npalette: sage\nWe ship :: prob', 'no settings yet: before the first content line');
+});

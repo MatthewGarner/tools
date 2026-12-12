@@ -470,7 +470,7 @@ fontsLoaded.then(() => {
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 
-syncAppearance = wireAppearance({editor, refresh, colors: colorsFor, configRe: CONFIG_LINE, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: CONFIG_LINE, getModel: () => model});
 
 mountModelLink({getState: () => ({t:editor.getText(),e:ws.collapsed()?0:1})});
 mountAssistantItems({tool: 'wardley', editor, unreadWarnings: source => parse(source).warnings});

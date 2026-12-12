@@ -87,8 +87,14 @@
         <dl>
           <dt><code>title:</code> <code>names: on|off</code></dt>
           <dd>The session title. <code>names: on</code> collects a display name with each answer. The default is off, and an off session never collects names.</dd>
-          <dt><code>palette:</code> <code>accent:</code> <code>//</code></dt>
-          <dd>The same as in the other tools. Without <code>palette:</code> or <code>accent:</code>, the chart uses the site accent.</dd>
+          <dt><code data-try="">palette: sage</code></dt>
+          <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the chart uses the page’s own colours.</dd>
+          <dt><code data-try="">accent: #C05621</code></dt>
+          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dt><code data-try="">paper: #0F1B2D</code></dt>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dt><code>//</code></dt>
+          <dd>A comment, on any line.</dd>
           <dt><code data-try="">verdict: off</code></dt>
           <dd>No verdict line. Any other text replaces the verdict line. Without this key, the tool writes the line.</dd>
         </dl>
@@ -139,6 +145,7 @@
             <button class="btn" id="dlsvg" data-capability="presentationExports.sample-svg">Download SVG</button>
           </div>
         </details>
+        <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
         <span class="method">The sample responses use a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>

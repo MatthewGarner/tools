@@ -71,6 +71,7 @@ augment: 120..180 £/kWh`},
 ];
 
 let model = null, out = null, lastSvg = '', lastText = '', booted = false;
+let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 /* Memoisation: doRefresh re-parses on every keystroke/theme-flip/resize, but
    simulate() only needs to re-run when the sim-relevant fields actually
    change (simKey excludes title/accent/palette/battery.mw/etc). lastKey
@@ -311,6 +312,7 @@ function doRefresh(){
   const text = editor.getText();
   lastText = text;
   const parsed = parse(text);
+  syncAppearance(parsed);
   persistAndScheduleHash(text);                 // the existing localStorage + writeHash timer, always
   /* a REFUSED model (0 MWh, a horizon under a year ...) keeps the last good picture and shows only the
      new warnings — while the user types through such a state the page does not blank (audit CYC-4) */
@@ -483,7 +485,7 @@ function svgString(slide){
   if(editor.getText() !== lastText) doRefresh();
   if(previewRevision.blocked) return null;
   /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-  return out && !held && houseFontReady() ? embedHouseFont(withReceipt(activeRender(slide, false, true, 'native'), {font: '13px ' + GENERIC, lines: receiptLines(model, editor.getText()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: themeColors(), measure})) : null;   // forExport: width undefined => canonical 1200/1280
+  return out && !held && houseFontReady() ? embedHouseFont(withReceipt(activeRender(slide, false, true, 'native'), {font: '13px ' + GENERIC, lines: receiptLines(model, editor.getText()), limitation: 'The ranges are illustrative, not a forecast. The result depends on your ranges and the model assumptions.', link: shareLink(), colors: chartPaint(model, isDark(), true), measure})) : null;   // forExport: width undefined => canonical 1200/1280
 }
 function slug(){
   return slugify(model && model.title, 'cycles');
@@ -546,4 +548,8 @@ watchNarrowBucket(stageEl, rerender);
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'verdict', 'battery', 'spread', 'charge', 'second', 'drift', 'rte', 'fade', 'calendar', 'cycles', 'augment', 'discount']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'verdict', 'battery', 'spread', 'charge', 'second', 'drift', 'rte', 'fade', 'calendar', 'cycles', 'augment', 'discount']);
+
+/* Appearance: the eight palettes and custom colours, written into the source */
+import {wireAppearance, chartPaint} from '../../assets/palette-wiring.js';
+syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|verdict|accent|palette|paper|ink)\s*:/i, getModel: () => model});

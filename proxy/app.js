@@ -275,6 +275,4 @@ mountAssistantItems({tool: 'proxy', editor, reset: () => { selectedTheoryId = nu
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
-import {chartColors as paletteColors} from '../assets/accent.js';
-syncAppearance = wireAppearance({editor, refresh, colors: (m, dark) => paletteColors(m, {dark, colors: themeColors()}),
-  configRe: CONFIG_RE, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, configRe: CONFIG_RE, getModel: () => model});

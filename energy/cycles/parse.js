@@ -1,7 +1,7 @@
 /* /cycles DSL → model. No DOM. Soft line-numbered warnings, never hard errors;
    srcLines per key. Units normalised here and only here: % → fraction,
    augment £/kWh → £/MWh, spreads stay £/MWh. */
-import {PALETTE_NAMES} from '../../assets/series.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../../assets/palette-names.js';
 import {oddNumber, notReadSaid, say} from '../../assets/energy-number-form.js';
 
 const NUM = '-?\\d+(?:\\.\\d+)?';
@@ -30,7 +30,7 @@ const CHARGE_FORM = /^%\s*of\s+(?:the\s+)?(?:median\s+)?spread$/i;
 const PER_DAY = new RegExp('^(' + NUM + ')\\s*(?:cycles?\\s*)?(?:\\/|per\\s+|a\\s+)\\s*day(?:\\s+over\\s+(' + NUM + ')\\s*(?:years?|yrs?))?$', 'i');
 const FADE_FORM = new RegExp('^%\\s*(over|at)\\s+(' + NUM + ')\\s*(?:full\\s+)?cycles?$', 'i');
 export const REQUIRED = ['battery', 'spread', 'rte', 'fade', 'calendar', 'cycles'];
-export const KEYS = ['title', 'verdict', 'accent', 'palette', 'battery', 'spread', 'charge', 'second',
+export const KEYS = ['title', 'verdict', 'accent', 'palette', 'paper', 'ink', 'battery', 'spread', 'charge', 'second',
   'drift', 'rte', 'fade', 'calendar', 'cycles', 'warranty', 'augment', 'discount'];
 
 /* refused: inputs the engine cannot solve (0 MWh, a horizon under 1 year ...). A refused model is
@@ -39,7 +39,7 @@ const numPct = v => say(v);
 export const complete = m => m.missing.length === 0 && (m.unreadable || []).length === 0 && (m.refused || []).length === 0;
 
 export function parse(text){
-  const m = {title: '', verdict: null, accent: null, palette: '', battery: null, spread: null,
+  const m = {title: '', verdict: null, accent: null, palette: '', paper: null, ink: null, battery: null, spread: null,
     charge: null, chargeForm: null, chargeDefaulted: false, second: null, drift: null, rte: null,
     fade: null, fadeForm: null, calendar: null, cycles: null, augment: null,
     discount: {lo: 0.08, hi: 0.08}, srcLines: {}, missing: [], unreadable: [], refused: [], warnings: []};
@@ -74,16 +74,16 @@ export function parse(text){
     const refuse = msg => { warn(msg + '. The tool cannot calculate until you fix this. The picture stays as it was'); m.refused.push(msg); };
 
     const head = line.match(/^([a-z]+)\s*:\s*(.*)$/i);
-    if(!head){ warn('The tool does not read this line. A line must be key: value (' + KEYS.slice(4).join('/') + ')'); continue; }
+    if(!head){ warn('The tool does not read this line. A line must be key: value (' + KEYS.slice(6).join('/') + ')'); continue; }
     const key = head[1].toLowerCase(), body = head[2].trim();
-    if(!KEYS.includes(key)){ warn('The tool does not read the key "' + key + '". The keys are ' + KEYS.slice(4).join('/')); continue; }
+    if(!KEYS.includes(key)){ warn('The tool does not read the key "' + key + '". The keys are ' + KEYS.slice(6).join('/')); continue; }
     m.srcLines[key] = ln;
 
     if(key === 'title'){ m.title = body; continue; }
     if(key === 'verdict'){ m.verdict = body; continue; }   // raw; assets/verdict.js owns what off/empty mean
-    if(key === 'accent'){
-      if(/^#[0-9a-fA-F]{6}$/.test(body)) m.accent = body;
-      else warn('accent wants a 6-digit hex');
+    if(key === 'accent' || key === 'paper' || key === 'ink'){
+      if(/^#[0-9a-fA-F]{6}$/.test(body)) m[key] = body;
+      else warn(key + ' wants a 6-digit hex');
       continue;
     }
     if(key === 'palette'){

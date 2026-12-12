@@ -296,7 +296,7 @@ test('all Why projections inherit the document palette without turning semantic 
   const field = renderOst(model, projection, ctx());
   const lens = renderMap(model, projection, ctx());
   const plate = renderMap(model, projection, ctx({intent:'presentation'}));
-  for(const svg of [field, lens, plate]) assert.match(svg, /fill="#f7f2ef"/, 'the document paper follows the selected palette');
+  for(const svg of [field, lens, plate]) assert.match(svg, /fill="#FBF4EC"/, 'the document paper is the palette paper');
   assert.doesNotMatch(lens, /#B04E1E/, 'the accent is not promoted into readiness decoration');
 });
 
