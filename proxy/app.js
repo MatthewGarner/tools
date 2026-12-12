@@ -59,21 +59,12 @@ function printSvg(){
   return printBlocks(renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
     .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, ''));
 }
-/* A drawing cannot be told where not to break, so it is printed in blocks (the top, each failure theory, the reported pattern),
-   each the same drawing cropped by its viewBox and kept whole on a page. */
+/* Print blocks, one per failure theory, so no card splits across pages. */
 function printBlocks(svg){
-  const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-  const [, , width, total] = root.getAttribute('viewBox').split(' ').map(Number), cuts = [0];
-  let end = 0;
-  for(const card of root.querySelectorAll('[data-kind="failure-theory"]')){
-    const box = card.querySelector('rect');
-    cuts.push(+box.getAttribute('y') - (cuts.length > 1 ? 5 : 28));   // the first card keeps its heading end = +box.getAttribute('y') + +box.getAttribute('height') + 5;
-  }
-  if(end) cuts.push(end);
+  const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, [, , w, h] = root.getAttribute('viewBox').split(' ').map(Number);
+  const cuts = [0, ...[...root.querySelectorAll('[data-kind="failure-theory"]')].map((c, i) => c.querySelector('rect').getAttribute('y') - (i ? 5 : 28)), h];
   root.removeAttribute('width'); root.removeAttribute('height');
-  return cuts.map((top, i) => [top, cuts[i + 1] ?? total]).filter(([a, b]) => b - a > 1)
-    .map(([a, b]) => { root.setAttribute('viewBox', `0 ${a} ${width} ${b - a}`);
-      return '<div class="print-block">' + new XMLSerializer().serializeToString(root) + '</div>'; }).join('');
+  return cuts.slice(1).map((b, i) => (root.setAttribute('viewBox', '0 ' + cuts[i] + ' ' + w + ' ' + (b - cuts[i])), '<div class="print-block">' + new XMLSerializer().serializeToString(root) + '</div>')).join('');
 }
 function receiptSvg(){
   if(!hunt?.selectedReceipt || !houseFontReady()) return null;

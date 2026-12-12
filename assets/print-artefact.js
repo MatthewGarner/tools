@@ -141,7 +141,7 @@ export function printPages(svgText, doc = document, {fitOne = false, shrinkLimit
   return pages;
 }
 
-/* `shrinkLimit`: how much of its size an artefact may lose to fit one sheet before it is cut between rows at full width instead. */
+/* `shrinkLimit`: the least scale that still prints as one sheet; below it, cut between rows at full width. */
 export function wirePrintArtefact({getSvg, fitOne = false, shrinkLimit}){
   let holder = null;
   addEventListener('beforeprint', () => {
