@@ -3,6 +3,7 @@
 import {esc, tint, editTarget, btnAttrs} from '../assets/svg.js';
 import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';
+import {paintCtx} from './paint.js';
 import {betKey, comparisonHeadline, sameUnit} from './diff.js';
 import {boardPlan, conditionReadings, measuredLines} from './layout.js';
 import {NSIM_TEXT, outcomeText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, oddsOf,
@@ -76,6 +77,7 @@ function conditionCards(readings, x0, y0, width, c, narrow){
 }
 
 export function renderBoard(model, sim, ctx = {}){
+  ctx = paintCtx(model, ctx);
   useFace(ctx);
   return (!!ctx.width && ctx.width < 520) ? renderNarrow(model, sim, ctx) : renderWide(model, sim, ctx);
 }

@@ -4,6 +4,8 @@
 import {esc} from '../assets/svg.js';
 import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';
+import {paintCtx, schemeLanes} from './paint.js';
+import {chosen} from '../assets/schemes.js';
 import {conditionReadings, measuredLines, quadrantDensity, sourceBets} from './layout.js';
 import {NSIM_TEXT, outcomeText, sgn, pv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
 
@@ -48,14 +50,16 @@ function conditionReceipt(readings, x0, y0, width, c, narrow, measure){
    `dark` defaults false (bets/app.js doesn't thread a theme flag into the
    board renderer either; the future toggle-wiring task can pass ctx.dark). */
 const LANE_HUES = Object.values(PALETTES);
-/* no palette:/accent: -> page accent, ember, ocean, plum; otherwise (and in an embed) the named ramp */
+/* a chosen colour: the palette's lanes (paint.js); none: page accent, ember, ocean, plum; in an embed, the named ramp */
 export function laneRamp(model, ctx){
-  if(ctx.embed || model.palette || model.accent || !ctx.colors || !ctx.colors.accent) return LANE_HUES;
+  if(chosen(model) && ctx.colors && ctx.colors.bg) return schemeLanes(model, ctx.colors);
+  if(ctx.embed || !ctx.colors || !ctx.colors.accent) return LANE_HUES;
   return [{light: ctx.colors.accent, dark: ctx.colors.accent}, PALETTES.ember, PALETTES.ocean, PALETTES.plum];
 }
 const laneHue = (i, dark, ramp = LANE_HUES) => ramp[i % ramp.length][dark ? 'dark' : 'light'];
 
 export function renderQuadrant(model, sim, ctx = {}){
+  ctx = paintCtx(model, ctx);
   useFace(ctx);
   return (!!ctx.width && ctx.width < 520) ? renderNarrow(model, sim, ctx) : renderWide(model, sim, ctx);
 }

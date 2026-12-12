@@ -1,5 +1,6 @@
+import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 /* Bets DSL → model. Grammar (2-space indents, `//` comments):
-     title:/unit:/palette:/accent:   config, before the first group
+     title:/unit:/palette:/accent:/paper:/ink:   config, before the first group
      Group name                       indent 0 (not a config key)
        Bet name: stake N, odds N-N%, payoff N-N    indent 2
          kill: free text [by YYYY-MM-DD]           indent 4
@@ -12,7 +13,7 @@
 
 import {fmtBig as fmt} from '../assets/big-number.js';
 
-const CONFIG = new Set(['title', 'unit', 'palette', 'accent']);
+const CONFIG = new Set(['title', 'unit', 'palette', 'accent', 'paper', 'ink']);
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented
 /* One number reader for stake, payoff and odds. The loose pattern only finds
    the shape ("30-50", "30–50%", "120", "1,000-2,500"); readNumber then insists
@@ -54,7 +55,7 @@ function splitAttrs(text){
 }
 
 export function parse(text){
-  const model = {title: '', unit: '', palette: '', accent: '', groups: [], warnings: []};
+  const model = {title: '', unit: '', palette: '', accent: '', paper: '', ink: '', groups: [], warnings: []};
   const warn = (line, msg) => model.warnings.push({line, msg});
   const lines = String(text ?? '').split('\n');
   let seenGroup = false, curGroup = null, curBet = null;
@@ -104,7 +105,11 @@ export function parse(text){
     const cfg = body.match(/^([A-Za-z][\w-]*)\s*:\s*(.*)$/);
     if(cfg && CONFIG.has(cfg[1].toLowerCase())){
       if(seenGroup){ warn(srcLine, 'Config key after the first group is ignored. Put `' + cfg[1] + ':` at the top.'); return; }
-      model[cfg[1].toLowerCase()] = cfg[2].trim();
+      const key = cfg[1].toLowerCase(), val = cfg[2].trim();
+      /* a palette is one of the eight schemes; a colour is a 6-digit hex (assets/schemes.js reads them) */
+      if(key === 'palette' && val && !PALETTE_NAMES.includes(val.toLowerCase())) warn(srcLine, 'Unknown palette `' + val + '`. Options: ' + PALETTE_NAMES.join(', ') + '.');
+      else if(['accent', 'paper', 'ink'].includes(key) && val && !/^#[0-9a-f]{6}$/i.test(val)) warn(srcLine, '`' + key + ':` wants a 6-digit hex like ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key] + '.');
+      else model[key] = key === 'palette' ? val.toLowerCase() : val;
       return;
     }
     if(cfg && !seenGroup){                              // known-shape config line, unknown key

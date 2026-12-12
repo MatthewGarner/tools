@@ -77,7 +77,7 @@ Bets
 ];
 
 /* ---------- refresh loop ---------- */
-let model = null, sim = null, lastSvg = '', hashTimer = null;
+let model = null, sim = null, lastSvg = '', hashTimer = null, syncAppearance = () => {};
 let snaps = null;   // wired below, after the editor exists
 let view = 'board';   // 'board' | 'quadrant'; persisted with the source URL state
 let flipMode;         // 'none' to suppress the quadrant FLIP on a resize/view-flip re-render
@@ -197,6 +197,7 @@ function paintModel(){
 function doRefresh(){
   lastText = editor.getText();
   model = parse(lastText);
+  syncAppearance(model);
   simError = '';
   paintModel();
   rememberSource('bets-src', lastText);
@@ -479,7 +480,10 @@ wireCopyVerdict($('verdict'));
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'unit']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'unit', 'palette', 'accent', 'paper', 'ink']);
+/* Appearance: the eight palettes and custom colours, written into the source; with none, the page's own colours */
+import {wireAppearance} from '../assets/palette-wiring.js';
+syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|unit|palette|accent|paper|ink)\s*:/i, getModel: () => model});
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'bets', editor, unreadLines: source => unreadLines(parse(source))});
