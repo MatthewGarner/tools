@@ -695,7 +695,8 @@ for(const {path} of TOOLS){
       if(await tab.isVisible()) await tab.click(); else if(open) await page.locator('#editsource:visible').first().click();
       await page.waitForTimeout(1100);
     };
-    const probe = () => page.evaluate(() => {
+    /* a rail toggle re-renders the preview: wait for its picture rather than read an empty pane (CI crashed here once, 2026-12-12) */
+    const probe = async () => (await page.waitForSelector('#preview svg', {timeout: 10000}), page.evaluate(() => {
       const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
       const adv = document.querySelector('.fit-readability-advisory');
       const natural = parseFloat(svg.getAttribute('width')) || svg.viewBox.baseVal.width;
@@ -703,7 +704,7 @@ for(const {path} of TOOLS){
       const scale = svg.getBoundingClientRect().width / natural;
       return {shown: !!adv && !adv.hidden, pans: pv.scrollWidth - pv.clientWidth > 1, scale, floor: Math.max(0.7, declared),
         fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
-    });
+    }));
     await rail(true);
     const open = await probe();
     const tag = path + ' at ' + vw + ', rail open';
