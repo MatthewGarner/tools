@@ -83,12 +83,16 @@
         <summary>Syntax reference</summary>
         <h4>Config</h4>
         <dl>
-          <dt><code>palette:</code> / <code>accent:</code></dt>
-          <dd>Reserved config keys. The tool accepts them but does not use them yet. The board colour is the site accent.</dd>
           <dt><code data-try="">title: Q3 portfolio</code></dt>
           <dd>The title. It is optional.</dd>
           <dt><code data-try="">unit: £k</code></dt>
           <dd>The money unit shown on every figure.</dd>
+          <dt><code data-try="">palette: sage</code></dt>
+          <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. The quadrant’s groups take the palette’s accent first. Without a palette or colour, the board uses the page’s own colours.</dd>
+          <dt><code data-try="">accent: #C05621</code></dt>
+          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dt><code data-try="">paper: #0F1B2D</code></dt>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
         </dl>
         <h4>Bets</h4>
         <dl>
@@ -132,6 +136,7 @@
             <button class="btn" id="snapdel" style="display:none">Delete snapshot</button>
           </div>
         </details>
+        <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
         <details class="method"><summary>Method</summary><p>The tool makes <span data-runs>40,000</span> paired runs with a fixed seed. The independent baseline resolves each bet separately. The shared-outcome stress links only the realised outcomes. The tool samples parameter ranges independently.</p></details>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>

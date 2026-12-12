@@ -3,6 +3,7 @@
 import {esc} from '../assets/svg.js';
 import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';
+import {paintCtx} from './paint.js';
 import {conditionReadings, measuredLines} from './layout.js'
 import {omittedMaterialExceptions, presentationSelection} from './presentation-selection.js';
 import {NSIM_TEXT, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
@@ -224,6 +225,7 @@ function portfolioExposureRails(readings, x0, x1, y0, c, measure){
 const exRound = value => Math.round(value * 100) / 100;
 
 export function renderBetsPresentation(model, sim, ctx = {}){
+  ctx = paintCtx(model, ctx);
   useFace({...ctx, intent: 'presentation'});
   const c = ctx.colors, measure = ctx.measure || (s => String(s).length * 14);
   const authoredTitle = model.title || 'Bets board';
