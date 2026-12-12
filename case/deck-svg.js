@@ -1,7 +1,7 @@
 /* Pure paint of the Case export plan. App code may embed the suite's local fonts
    before rasterisation or saving; no screenshot/DOM export path is involved. */
 import {esc} from '../assets/svg.js';
-import {chapterColors} from '../assets/chapter-colors.js';
+import {reviewColors} from './render.js';
 import {embedFontCSS} from '../assets/chapter-fonts.js';
 import {exportCasePages} from './export-pages.js';
 import {classifyReference} from './parse.js';
@@ -9,7 +9,7 @@ const e=value=>esc(String(value??''));
 // Relative suite URLs must still navigate when the SVG is opened from disk.
 const safeHref=value=>classifyReference(value).safe ? (value.startsWith('/')?'https://tools.matthewgarner.me'+value:value) : null;
 export function renderCaseDeckPage(page,model,ctx={}) {
-  const C=chapterColors({...model,...(!model.palette&&!model.accent?{accent:'#526F65'}:{})},{...ctx,dark:ctx.dark??model.theme==='dark'});
+  const C=reviewColors(model,{...ctx,dark:ctx.dark??model.theme==='dark'});
   const out=[`<svg xmlns="http://www.w3.org/2000/svg" width="${page.width}" height="${page.height}" viewBox="0 0 ${page.width} ${page.height}" data-case-deck="" data-page="${page.index+1}" role="img">`,
     `<title>${e(model.title||'Case')}: ${e(page.section)}${page.continued?' (continued)':''}</title>`,
     `<rect width="${page.width}" height="${page.height}" fill="${C.bg}"/>`,

@@ -3,6 +3,8 @@
 import {esc, wrapText, btnAttrs} from '../assets/svg.js';
 import {mix} from '../assets/series.js';
 import {chapterColors} from '../assets/chapter-colors.js';
+import {schemeColors} from '../assets/chapter-schemes.js';
+import {chosen} from '../assets/schemes.js';
 import {resolveTypography,fontStack} from '../assets/chapter-fonts.js';
 import {fmtDay, fmtItemDay, dayToISO} from './parse.js';
 import {timingFacts} from './timing.js';
@@ -20,7 +22,8 @@ const circle=(x,y,r,fill,extra={})=>`<circle${attrs({...extra,cx:n(x),cy:n(y),r,
 const key=it=>it.identity||it.key||(it.lane+'|'+it.label).toLowerCase().replace(/\s+/g,' ').trim();
 const font=(family,size,weight=400)=>`${weight} ${size}px "${family}"`;
 const fallback=(s,f)=>String(s).length*(Number(f.match(/([\d.]+)px/)?.[1])||16)*.55;
-export const observatoryColors=(model,ctx={})=>{const c=chapterColors(model,ctx);return {...c,err:c.status.blocked,card:c.bg};};
+/* palette:, paper:, ink: or accent: draw the whole scheme (schemes.js); with none, the Chapter colours */
+export const observatoryColors=(model,ctx={})=>{const c=(chosen(model)?schemeColors:chapterColors)(model,ctx);return {...c,err:c.status.blocked,card:c.bg};};
 const text=(x,y,value,size,fill,extra={})=>`<text${attrs({x:n(x),y:n(y),'font-size':size,fill,...extra})}>${e(value)}</text>`;
 const date=(it,end='p50')=>it.unplaced?(end==='p50'?'not placed':''):it.startBy?(end==='p50'?'No forecast':''):fmtItemDay(it,end);
 const finish=it=>it.unplaced?'not placed':it.status==='fixed'?`${date(it)} · Fixed`:it.status==='done'?`${date(it)} · Done`:it.single?`${date(it)} · Range needed`:date(it)===date(it,'p90')?`Finish ${date(it)}`:`Finish ${date(it)} – ${date(it,'p90')}`;
@@ -295,7 +298,7 @@ function editTarget(kind,it,x,y,raw,label){return `<rect${attrs({'data-edit':kin
 function addRoute(lane,L,C,y){return `<g data-add-control="" data-edit="additem" data-line="-1" data-raw="" data-lane="${e(lane)}"${btnAttrs(lane?'Add milestone into '+lane:'Add unlaned milestone')}>${rect(L.W-L.M-48,y,44,44,'transparent',{'data-hit':''})}${text(L.W-L.M-26,y+28,'+',22,C.muted,{'text-anchor':'middle'})}</g>`;}
 function paint(model,L,ctx,diff,page){
   const C=observatoryColors(model,ctx),s=[];
-  const root={'data-field':'timeline','data-direction':L.style,'data-header-band':L.slide?null:`${n(L.rulerY-L.meta-2)} ${n(L.top)}`,'data-body-top':L.slide?n(L.top):null,'data-body-bottom':L.slide?n(L.bodyLimit):null,'data-content-bottom':L.slide?n(L.bodyEnd):null,'data-scale':L.slide?n(L.scale):null,'data-intent':L.slide?'presentation':L.phone?'live-narrow':ctx.intent||'live-wide','data-field-palette':model.palette,'data-field-accent':model.accent,'data-font':model.font||'Chapter','data-font-floor':L.slide?22:14,'data-min-readable-scale':1,'data-narrow':L.phone?'':null,'data-native':ctx.intent==='native'?'':null,'data-copy-field':L.slide?'complete':null,'data-plot':`${n(L.plotX)} ${n(L.plotW)}`,'data-domain-lo':L.domain.lo,'data-domain-hi':L.domain.hi};
+  const root={'data-field':'timeline','data-direction':L.style,'data-header-band':L.slide?null:`${n(L.rulerY-L.meta-2)} ${n(L.top)}`,'data-body-top':L.slide?n(L.top):null,'data-body-bottom':L.slide?n(L.bodyLimit):null,'data-content-bottom':L.slide?n(L.bodyEnd):null,'data-scale':L.slide?n(L.scale):null,'data-intent':L.slide?'presentation':L.phone?'live-narrow':ctx.intent||'live-wide','data-field-palette':model.palette||null,'data-field-accent':model.accent,'data-font':model.font||'Chapter','data-font-floor':L.slide?22:14,'data-min-readable-scale':1,'data-narrow':L.phone?'':null,'data-native':ctx.intent==='native'?'':null,'data-copy-field':L.slide?'complete':null,'data-plot':`${n(L.plotX)} ${n(L.plotW)}`,'data-domain-lo':L.domain.lo,'data-domain-hi':L.domain.hi};
   s.push(`<svg xmlns="http://www.w3.org/2000/svg"${attrs({...root,width:L.W,height:L.H,viewBox:`0 0 ${L.W} ${L.H}`,'font-family':L.type.body})}><title>${e(model.title||'Timeline')}</title><desc>${e(model.verdict&&model.verdict.toLowerCase()!=='off'?model.verdict:model.title||'Timeline')}</desc>`,rect(0,0,L.W,L.H,C.bg));
   s.push(text(L.M,L.M+4,'Timeline / '+L.style[0].toUpperCase()+L.style.slice(1),L.metaBase,C.muted));
   for(const b of L.header)s.push(paintBlock(b,b.x,b.y,b.kind==='title'?C.ink:C.muted));

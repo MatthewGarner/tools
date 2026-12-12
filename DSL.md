@@ -39,9 +39,9 @@ The grammars share conventions, with tool-specific details in each section:
 - **`palette:`** is a whole colour scheme (paper, ink and accent, in a light and a dark form): `house`, `sage`, `ocean`,
   `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
   replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
-  This holds on `roadmap`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge`, `energy/cycles` and `energy/risk`, whose
-  Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`).
-  `timeline` and `case` take `ocean`, `slate`, `ember` or `plum`, and `accent:` tints one accent role.
+  This holds on `roadmap`, `timeline`, `case`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge`, `energy/cycles` and `energy/risk`, whose
+  Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`;
+  `timeline` and `case`: their Chapter colours).
 - **`title:`** is free text on every tool.
 - **`verdict:`** decides whose words lead the artefact, on the seven tools whose verdict
   is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`,

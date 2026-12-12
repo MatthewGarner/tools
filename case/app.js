@@ -9,6 +9,7 @@ import {renderReview, reviewColors, reviewTypography} from './render.js';
 import {buildCaseDeck} from './deck-svg.js';
 import {caseMarkdown} from './markdown.js';
 import {createEditor} from './editor.js';
+import {wireAppearance} from '../assets/palette-wiring.js';
 import {setConfig, setBlockField, appendBlock, editLabel, editNote} from './edit-targets.js';
 import {EXAMPLES, DEFAULT_TEXT} from './examples.js';
 import {STARTER} from './starter.js';
@@ -25,6 +26,7 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {esc} from '../assets/svg.js';
 
 const $=id=>document.getElementById(id),e=v=>esc(String(v??''));
+let syncAppearance=()=>{};
 let model=null,selected='',revision=0,hashTimer,ready=false,editing=null,replacement=null,deck=null,deckSource='',deckSlug='case',pageIndex=0,oversize=false;
 const status=message=>$('appstatus').textContent=message;
 const dark=()=>model?.theme==='dark'||(model?.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -58,7 +60,8 @@ function appearance(){
     for(const [name,value] of Object.entries({bg:c.bg,ink:c.ink,muted:c.muted,card:c.bg,border:c.border,accent:c.accent,'accent-ink':c.accent}))surface.style.setProperty('--'+name,value);
     surface.style.colorScheme=dark()?'dark':'light';
   }
-  $('font').value=model.font||'chapter';$('theme').value=model.theme||'system';$('palette').value=model.palette||'';$('accent').value=model.accent||c.rail;
+  $('font').value=model.font||'chapter';$('theme').value=model.theme||'system';
+  syncAppearance(model);
 }
 function paint(){
   if(!model||!ready)return;
@@ -118,9 +121,10 @@ $('editsource').setAttribute('aria-expanded',String(!ws.collapsed()));$('editsou
 $('railtab').addEventListener('click',()=>requestAnimationFrame(()=>{if(ws.collapsed())$('editsource').focus({preventScroll:true});}));
 $('editdecision').addEventListener('click',()=>openEdit('config',model));
 $('addentry').addEventListener('click',()=>openEdit(model.view==='compare'?'option':model.view==='review'?'review':'claim',null));
-for(const id of ['font','theme','accent'])$(id).addEventListener('change',()=>editor.setText(setConfig(editor.getText(),id,$(id).value)));
-$('palette').addEventListener('change',()=>editor.setText(setConfig(setConfig(editor.getText(),'accent',''),'palette',$('palette').value)));
-$('resetaccent').addEventListener('click',()=>editor.setText(setConfig(editor.getText(),'accent','')));
+for(const id of ['font','theme'])$(id).addEventListener('change',()=>editor.setText(setConfig(editor.getText(),id,$(id).value)));
+/* the palette menu (assets/appearance-menu.js) loads when Appearance first opens; Chapter is Case's own sage colours.
+   The editor's own change handler repaints, as for the font and theme. */
+syncAppearance=wireAppearance({editor,refresh:()=>{},getModel:()=>model,pageDefault:'Chapter',dark,setKey:setConfig,colors:(m,d)=>reviewColors(m,{dark:d})});
 const fieldNames={config:['title','headline','verdict','question','status','decision','unresolved','owner','date','review-by','reconsider','constraints'],claim:['label','basis','detail','qualification','assumptions','url'],option:['label','value','requires','downside','reconsider'],review:['label','date','change','implication','decision','previous','url']};
 const labels={'review-by':'Review by',decision:'Authorisation / decision scope',unresolved:'Still unresolved',url:'Reference URL',previous:'Previous captured reference URL',requires:'What must be true',reconsider:'What changes the choice',basis:'Basis stated by the author',value:'Expected value / outcome'};
 function openEdit(kind,item){

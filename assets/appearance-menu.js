@@ -1,8 +1,7 @@
-/* The palette half of a tool's Appearance menu: eight swatches, three custom colours, and a line that says when the contrast
-   guard moved a custom ink or accent. Fetched the first time the menu opens. Every choice is a source edit (setText, then
-   refresh), so undo and the share link treat it like any other setting.
-   The tool passes setKey (its own way to write one setting line) and colors (the colours it actually paints with).
-   pageDefault: with no colour chosen the tool keeps its page's own colours, shown as House; choosing House returns there. */
+/* The palette half of a tool's Appearance menu: eight swatches, three custom colours, and a note when the contrast guard
+   moved a custom colour. Fetched when the menu first opens. Each choice is a source edit (setText, then refresh).
+   setKey writes one setting line; colors(model, dark) is what the tool paints with. pageDefault true: unset shows as House,
+   and House clears the colours. A name instead (Timeline, Case: 'Chapter') is a first swatch for the tool's own colours. */
 import {SCHEME_NAMES} from './palette-names.js';
 import {SCHEMES, luminance, chosen, schemeRoles} from './schemes.js';
 
@@ -12,7 +11,7 @@ const CSS = `
 .pal-set{display:grid;gap:8px}
 .pal-label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 0 6px;margin:2px 0 5px;border-bottom:1px solid var(--border)}
 .pal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.pal-swatch{position:relative;display:block}
+.pal-grid>.pal-swatch{position:relative;display:block;margin:0}
 .pal-face{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--border);font:500 14px/1.2 var(--ui);cursor:pointer;box-sizing:border-box}
 .pal-dot{flex:none;width:12px;height:12px}
 .pal-swatch input:checked~.pal-face{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -38,12 +37,13 @@ export function mountAppearance(root, {editor, refresh, isDark, setKey, colors, 
   const getText = () => editor.getText(), write = text => { editor.setText(text); refresh(); };
   const clear = (text, keys) => keys.reduce((t, key) => setKey(t, key, ''), text);
   if(!document.getElementById('palette-menu-css')) document.head.append(el('style', {id: 'palette-menu-css'}, CSS));
-  const swatches = SCHEME_NAMES.map(name => {
+  const own = typeof pageDefault == 'string' && pageDefault;
+  const swatches = (own ? ['', ...SCHEME_NAMES] : SCHEME_NAMES).map(name => {
     const input = el('input', {type: 'radio', name: 'tool-palette', value: name, class: 'sr-only'});
-    const face = el('span', {class: 'pal-face'}, el('i', {class: 'pal-dot'}), title(name));
+    const face = el('span', {class: 'pal-face'}, el('i', {class: 'pal-dot'}), name ? title(name) : own);
     input.addEventListener('change', () => {
       const text = clear(getText(), CUSTOM.map(([key]) => key));
-      write(pageDefault && name === 'house' ? setKey(text, 'palette', '') : setKey(text, 'palette', name));
+      write(setKey(text, 'palette', pageDefault === true && name === 'house' ? '' : name));
     });
     return {name, input, face, label: el('label', {class: 'pal-swatch'}, input, face)};
   });
@@ -65,9 +65,9 @@ export function mountAppearance(root, {editor, refresh, isDark, setKey, colors, 
     ? name + (luminance(now) < luminance(was) ? ' darkened' : ' lightened') : '';
   return function sync(model){
     const dark = isDark(), form = dark ? 1 : 0, custom = CUSTOM.some(([key]) => model[key]);
-    const current = SCHEMES[model.palette] ? model.palette : pageDefault ? 'house' : '';
+    const current = !chosen(model) ? (pageDefault === true ? 'house' : '') : SCHEMES[model.palette] ? model.palette : null, mine = own && colors({}, dark);
     for(const {name, input, face} of swatches){
-      const [paper, ink, accent] = SCHEMES[name][form];
+      const [paper, ink, accent] = name ? SCHEMES[name][form] : [mine.bg, mine.ink, mine.accent];
       input.checked = !custom && current === name;
       face.style.background = paper; face.style.color = ink;
       face.firstChild.style.background = accent;

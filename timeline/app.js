@@ -19,6 +19,7 @@ import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput}
 import {measure, isDark, themeColors, onThemeChange, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {observatoryPages, observatoryColors} from './observatory.js';
+import {wireAppearance} from '../assets/palette-wiring.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
@@ -44,7 +45,7 @@ const todayISO = () => localISO();
 const effToday = () => model && model.today != null ? model.today : todayDay();
 
 
-let model = null, lastSvg = '', hashTimer = null;
+let model = null, lastSvg = '', hashTimer = null, syncAppearance = () => {};
 let snaps = null;
 let selectedKey = null, selectedLine = null, inspectorEditing = false, selectionOrigin = null;
 let deckCache = null;
@@ -218,7 +219,7 @@ const eip = attachEditInPlace($('preview'), {
 function commitEdit(kind, lineNo, oldRaw, newValue, el){
     if(handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|palette|accent|today|verdict|style|font)\s*:/i,
+      configRe: /^(title|palette|accent|paper|ink|today|verdict|style|font)\s*:/i,
       getLine: () => model ? timelineVerdict(model, effToday()).line : '',
     })) return;
     if(kind === 'additem'){
@@ -411,13 +412,16 @@ new ResizeObserver(()=>{
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'today', 'verdict', 'style', 'font']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'today', 'verdict', 'style', 'font']);
 
-/* Presentation controls write the same source the renderer and URL consume. */
+/* Presentation controls write the same source the renderer and URL consume. The palette menu (assets/appearance-menu.js)
+   loads when Appearance first opens; with no colour chosen the timeline keeps its Chapter colours. */
+syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|palette|accent|paper|ink|today|verdict|style|font)\s*:/i, getModel: () => model, pageDefault: 'Chapter',
+  colors: (m, dark) => observatoryColors(m, {dark})});
 function syncSettings(){
   for(const button of $('stylepicker').querySelectorAll('[data-style]')) button.setAttribute('aria-pressed',String(button.dataset.style===model.style));
   if(document.activeElement!==$('fontchoice')) $('fontchoice').value=model.font || 'Chapter';
-  if(/^#[0-9a-f]{6}$/i.test(model.accent || '') && document.activeElement!==$('accentchoice')) $('accentchoice').value=model.accent;
+  syncAppearance(model);
   const colors=observatoryColors(model,{dark:isDark()});
   // Authored palette and typography style the Field, never the shared page shell.
   for(const surface of [$('workspace'),$('slidepreviewdialog')]){
@@ -437,7 +441,7 @@ $('stylepicker').addEventListener('click',event=>{
   motionOverride='fade';
   editor.setText(setConfig(editor.getText(),'style',button.dataset.style));refreshNow();
 });
-for(const [id,key] of [['fontchoice','font'],['accentchoice','accent']]) $(id).addEventListener('change',()=>{
+for(const [id,key] of [['fontchoice','font']]) $(id).addEventListener('change',()=>{
   editor.setText(setConfig(editor.getText(),key,$(id).value));refresh();
 });
 $('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())editor.view.focus();});   // the rail is visible from the first frame of the open, so focus lands

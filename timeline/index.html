@@ -87,7 +87,7 @@
         <summary>Syntax reference</summary>
         <h4>Config</h4>
         <dl>
-          <dt><code>title:</code> <code>palette:</code> <code>accent:</code> <code>today:</code></dt>
+          <dt><code>title:</code> <code>today:</code></dt>
           <dd>Config keys. <code>today:</code> sets the date of the today line. The default is the current date.</dd>
           <dt><code data-try="">verdict: off</code></dt>
           <dd>Hides the verdict. Any other text replaces the verdict with <em>your</em> line. Without the key, the tool writes the verdict.</dd>
@@ -96,7 +96,9 @@
         <dl>
           <dt><code data-try="">style: field</code></dt><dd>Values: Field, Review, Decisions, Register. The view picker changes this setting for the screen and exports. Review needs a saved comparison.</dd>
           <dt><code data-try="">font: DM Sans</code></dt><dd>Chapter uses editorial headings with DM Sans text. DM Sans is used for all text. Standalone exports include the fonts.</dd>
-          <dt><code data-try="">accent: #326752</code></dt><dd>The chart accent colour. <code>palette:</code> selects the shared colour palette. Both stay in the source.</dd>
+          <dt><code data-try="">palette: sage</code></dt><dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the timeline uses its Chapter colours.</dd>
+          <dt><code data-try="">accent: #C05621</code></dt><dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dt><code data-try="">paper: #0F1B2D</code></dt><dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
         </dl>
         <h4>Milestones</h4>
         <dl>
@@ -132,10 +134,10 @@
           <button class="ctl" data-style="field" aria-pressed="true">Field</button><button class="ctl" data-style="review" aria-pressed="false">Review</button><button class="ctl" data-style="decisions" aria-pressed="false">Decisions</button><button class="ctl" data-style="register" aria-pressed="false">Register</button>
         </div>
         <p class="review-hint" id="reviewhint" hidden><span>No snapshot to compare yet</span> <button class="btn" id="reviewsnap" type="button">Save baseline</button></p>
-        <details class="appearance action-disclosure"><summary class="btn">Appearance</summary><div class="action-menu">
+        <details class="appearance action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu">
           <label>Page theme <select class="ctl" id="themechoice" data-mg-theme-choice><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
           <label>Typography <select class="ctl" id="fontchoice"><option>Chapter</option><option>DM Sans</option></select></label>
-          <label>Accent <input id="accentchoice" type="color" value="#326752"></label>
+          <div id="palettemenu"></div>
         </div></details>
       </div>
       <p id="fontstatus" role="status" hidden><span id="fontmessage">Loading typography…</span> <button class="btn" id="retryfonts" type="button">Retry</button></p>
