@@ -279,6 +279,23 @@ if(scope.wants("roadmap")){
   await page.close();
   await ctx.close();
 }
+if(scope.wants('roadmap')){
+  const context=await browser.newContext({...devices['iPhone 13'],reducedMotion:'reduce',colorScheme:'dark'});
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  try{
+    await page.goto(T+'/roadmap/');
+    await page.locator('#preview svg').first().waitFor();
+    await page.locator('#planner').tap();
+    await page.locator('[data-do=audience]').tap();
+    await page.locator('[data-do="aud:3"]').tap();
+    await page.locator('#chapter [data-chapter-layout=register]').waitFor();
+    await page.locator('[data-do=leave]').tap();
+    await page.locator('#preview [data-chapter-layout=register]').first().waitFor();
+    ok(!errors.length,'roadmap (webkit): planner audience changes settle and return to the editor '+errors.join(', '));
+  }catch(error){ok(false,'roadmap (webkit): planner audience change '+error.message.split('\n')[0]);}
+  finally{await context.close();}
+}
 /* A long colour-matrix run can leave WebKit slow to accept a new navigation.
    Reader-first flows need a fresh engine so this suite proves the product
    interaction rather than inheriting that test-runner lifetime cost. */

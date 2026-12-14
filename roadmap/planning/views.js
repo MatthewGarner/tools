@@ -117,6 +117,12 @@ export function observeChapter(scope,s,m,r){
   };
   loadChapterFonts().then(()=>{
     if(!el.isConnected)return;
-    observer=new ResizeObserver(paint);observer.observe(el);
+    paint();
+    // Replacing the slide changes the observed height. Schedule width-driven
+    // redraws outside ResizeObserver delivery so WebKit can settle layout.
+    observer=new ResizeObserver(()=>{
+      if(el.clientWidth!==paintedWidth)requestAnimationFrame(paint);
+    });
+    observer.observe(el);
   }).catch(e=>{el.textContent=e.message;});
 }
