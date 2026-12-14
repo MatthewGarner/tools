@@ -96,7 +96,7 @@ function inspect(s,m,i){
   const f=s.p.facts[i.key],locked=frozen(i),pinned=s.p.pins.includes(i.key);
   const deps=requires(m,i),waiting=related(m,[i.key],true).filter(j=>i!==j);
   const lines=(keys)=>keys.map(k=>btn('inspect:'+k,name(m,k),'link')).join(', ')||'None';
-  return `<div class="split">${smallTitle(i.lane||'Work')}${s.last?ib('resume','close','Back to scenario'):ib('source','code','Edit roadmap source')}</div>
+  return `<div class="split">${smallTitle(i.lane||'Work')}${s.last?ib('resume','close','Back to scenario'):''}</div>
     <h2>${esc(i.title)}</h2><p class="muted">${esc(i.owner||'No owner')} · ${esc(m.horizons[i.h])}${i.span>1?' – '+esc(m.horizons[i.h+i.span-1]):''}${i.fixed?' · Fixed '+esc(i.fixed.label):''}</p>
     <p>${esc(f.why||i.note||'No purpose recorded.')}</p><p class="muted">${esc(f.evidence||'No evidence recorded.')}</p>
     <div class="fact"><b>Requires</b> ${lines(deps)}</div><div class="fact"><b>Downstream</b> ${lines(waiting.map(j=>j.key))}</div>
@@ -134,7 +134,7 @@ export function planning(s,m,r){
       <div class="tools split">
         <div class="flow">${icon('board',20)}<h3>${esc(m.horizons[0])} – ${esc(m.horizons.at(-1))}</h3></div>
         <div class="flow">${preview?`<div class="toggle">${btn('base','Current','',`aria-pressed="${s.base}"`)}${btn('preview','Preview','',`aria-pressed="${!s.base}"`)}</div>`:''}
-        ${ib('source','code','Edit source')}${ib('add','plus','Add initiative','outline')}</div>
+        ${btn('add',icon('plus')+' Add initiative','outline')}</div>
       </div>
       ${board(s,m,r)}
       ${warnings.length?message(esc(warnings.join(' ')),true):''}

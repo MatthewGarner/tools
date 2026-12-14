@@ -2,8 +2,8 @@ import {encodeHash,decodeHash} from '../../assets/series.js';
 import {stripEmbeddedFonts} from '../../assets/chapter-fonts.js';
 import {download} from '../../assets/app-common.js';
 import {begin,resume,packetFor} from './session.js';
-import {cleanPlan,identify,audienceModel,authoredSource,reconnect,parse,revise,itemBy,stamp,read,frozen} from './model.js';
-import {scenario,planning,modes} from './plan.js';
+import {cleanPlan,identify,historyKeys,audienceModel,authoredSource,reconnect,parse,revise,itemBy,stamp,read,frozen} from './model.js';
+import {scenario,planning} from './plan.js';
 import {btn,ib,esc,icon} from './ui.js';
 import {formFor,dialog} from './dialogs.js';
 import {proposalsPage,historyPage,insights,present,report} from './review.js';
@@ -13,7 +13,7 @@ import {loadDraft,lastLocalDraft,saveDraft,library,copies,storeCopy,loadCopy,rem
 import {selectedNeeds} from './forms.js';
 import {wireChapterDrag} from './chapter-drag.js';
 import {coast} from './coast.js';
-import {toolbar,chapter,observeChapter,comparison} from './views.js';
+import {chapter,observeChapter,comparison} from './views.js';
 import {values,configure,axisSpec,reframe,sameRevision,audienceViews,layouts,editItem} from './settings.js';
 import {ensureHorizonHeader} from '../edit-targets.js';
 import {schemeColors} from '../../assets/chapter-schemes.js';
@@ -23,24 +23,23 @@ import {roadmapToMarkdown} from '../markdown.js';
 const panel=document.getElementById('planning');
 const scope=panel.firstElementChild.attachShadow({mode:'open'});
 scope.innerHTML=`<div class="studio">
-  <a class="mg-skip" href="#main">Skip to plan</a>
-  <header id="top"></header>
-  <main id="main"></main>
+  <dialog id="screen" aria-label="Present roadmap"></dialog>
+  <div id="main"></div>
   <dialog id="modal" aria-labelledby="modal-title"></dialog>
   <div role="status" id="notice"></div>
 </div>`;
-const $=id=>scope.getElementById(id),modal=$('modal'),studio=scope.querySelector('.studio');
+const $=id=>scope.getElementById(id),modal=$('modal'),screen=$('screen');
 const undo=[],redo=[];
-let bridge,s,m,r,timer,fromLink=false,images=[],page=0,css,writing=Promise.resolve();
+let bridge,s,m,r,timer,fromLink=false,images=[],page=0,css;
 function state(data){
   const items=read(data.p.text).items;
   const first=items.find(i=>!frozen(i,data.p.pins))||items[0];
-  return {planner:true,views:[],cover:'none',titles:false,lensWorld:{},...data,
+  return {planner:true,lens:'',views:[],cover:'none',titles:false,lensWorld:{},...data,
     order:items.map(i=>i.key),tab:'Plan',mode:'inspect',key:first.key,h:first.h,choice:-1,base:false,goals:[items.at(-1).key],
     baseline:Math.max(0,data.history.length-2),present:false,slide:0,world:{},slip:0};
 }
-const persistent=()=>({p:s.p,history:s.history,proposals:s.proposals,rebased:s.rebased,
-  planner:s.planner,views:s.views,cover:s.cover,image:s.image,titles:s.titles});
+const persistent=(data=s)=>({p:data.p,history:data.history,proposals:data.proposals,rebased:data.rebased,
+  planner:data.planner,views:data.views,cover:data.cover,image:data.image,titles:data.titles});
 let storageIssue='';
 const flash=t=>{clearTimeout(timer);if(storageIssue){$('notice').textContent=storageIssue;return;}$('notice').textContent=t;timer=setTimeout(()=>$('notice').textContent='',3800);};
 const item=()=>itemBy(m,s.key);
@@ -58,64 +57,117 @@ function loadStyle(){
 }
 function syncTheme(){
   scope.host.dataset.theme=isDark()?'dark':'light';
-  if(panel.open)render();
+  if(s&&!invalid)render();
 }
 onThemeChange(syncTheme);
-function leave(nativeAction){
+function leave(){
   if(modal.open)modal.close();
-  panel.close();
-  bridge.leave();
-  if(nativeAction)document.querySelector('[data-act="'+nativeAction+'"]').click();
-  else document.getElementById('planner').focus({preventScroll:true});
+  s.lens='';s.planner=false;s.tab='Plan';s.present=false;s.mode='inspect';
+  render();
 }
-panel.addEventListener('cancel',e=>{e.preventDefault();leave();});
+screen.addEventListener('cancel',e=>{e.preventDefault();action({dataset:{do:'exit'}});});
 
-export async function openPlanning(host){
+// The editor owns the document. Only keep a private revision while it
+// matches that document. Never replay planning Undo across native edits.
+let synced,invalid,protectedSource;
+const recent=new Map();
+function rememberRevision(data=s){
+  recent.set(synced,structuredClone(persistent(data)));
+  if(recent.size>12)recent.delete(recent.keys().next().value);
+}
+function syncSource(text){
+  if(fromLink)return;
+  if(text===synced){
+    if(invalid){invalid=null;bridge.status('');render();}
+    return;
+  }
+  try{
+    const current=persistent();
+    const restored=recent.get(text);
+    const data=restored?structuredClone(restored):resume(text,current,{editing:true});
+    let next;
+    // Palette, typeface and layout edits leave a pending scenario in place.
+    const appearanceOnly=sameRevision(data.p,current.p);
+    if(appearanceOnly)next={...s,p:data.p};
+    else{
+      if(!restored&&data.history.length>2&&data.history.at(-2).reason==='Edited in Roadmap')
+        data.history.splice(-2,1);
+      next=state(data);
+      if(next.order.includes(s.key))next.key=s.key;
+      next.planner=s.planner;next.lens=s.lens;next.tab=s.tab;
+    }
+    rememberRevision();
+    if(modal.open)modal.close();
+    undo.length=redo.length=0;
+    s=next;synced=text;invalid=null;
+    bridge.status('');
+    render();
+    if(restored||data.history.length>1||appearanceOnly)savePrivate(text);
+  }catch(error){
+    // Intermediate source (including an empty editor) is always editable.
+    invalid=error;
+    // Clear old action targets while the draft cannot be projected.
+    $('main').replaceChildren();
+    bridge.status(error.message);
+    bridge.display({tab:'Plan',view:parse(text).style||'grid'});
+  }
+}
+function run(op,line){
+  syncSource(bridge.source());
+  if(invalid){
+    return bridge.status(invalid.message);
+  }
+  if(op==='item'){
+    const i=m.items.find(i=>i.srcLine===line);
+    if(i)showScenario('inspect',i.key);
+    return;
+  }
+  if(op!=='shared')return action({dataset:{do:op}}).catch(failure);
+}
+
+export async function openPlanning(host,op,line){
   await loadStyle();
-  await writing;
   const text=host.source();
-  const previous=s&&!fromLink?persistent():null;
-  storageIssue='';
   let next;
   if(host.link){
     const packet=packetFor(host.link);
     if(authoredSource(packet.p)!==text)throw Error('This planner link does not match its roadmap.');
     next=state({...begin(packet.p,'Opened shared plan'),planner:packet.planner,titles:packet.titles,start:host.link.start});
     if(packet.request){next.proposals.push(packet.request);next.tab='Proposals';}
-  }else if(previous&&authoredSource(previous.p)===text){
-    next=s;
   }else{
-    let saved;
-    try{saved=await loadDraft(text);}
-    catch{storageIssue='Private planning storage unavailable. Download a backup to keep notes.';}
-    const prior=saved?null:previous&&!host.linked?previous:await lastLocalDraft(text);
+    let saved,prior;
+    // A newly opened source-only URL must not pick up notes from an
+    // identical local draft. Reloading this tab may resume the local draft.
+    let localReload=false;
+    try{
+      localReload=performance.getEntriesByType('navigation')[0]?.type==='reload'&&localStorage.getItem('roadmap-src')===text;
+    }catch{} // The editor still works without local storage.
+    if(host.linked&&!localReload){
+      // The rolling draft store is indexed by source. Saving a pin on
+      // an identical incoming URL must not overwrite private local work.
+      try{if(await loadDraft(text))protectedSource=text;}
+      catch{protectedSource=text;}
+    }else{
+      try{
+        saved=await loadDraft(text);
+        if(!saved)prior=await lastLocalDraft(text);
+      }catch{storageIssue='Private planning storage unavailable. Download a backup to keep notes.';}
+    }
     next=state(saved||resume(text,prior));
+    next.planner=false;
   }
   if(host.source()!==text)throw Error('The roadmap changed. Reopen Planner.');
-  if(next!==s){undo.length=redo.length=0;}
-  bridge=host;s=next;fromLink=!!host.link;
-  s.tab=next.tab==='Proposals'&&fromLink?'Proposals':'Plan';
-  if(!fromLink)s.planner=true;
-  s.present=false;
+  bridge=host;s=next;synced=text;fromLink=!!host.link;
   syncTheme();
-  render();
-  panel.showModal();
-  studio.scrollTo(0,0);
-  scope.querySelector('[data-do="tab:'+s.tab+'"]')?.focus({preventScroll:true});
   flash(fromLink?'Independent copy. Share or archive your changes to keep them.':'');
+  await run(op,line);
+  return {run,syncSource};
 }
 
 function shell(){
-  const nav=['Plan','Proposals','History','Review'].map(tab=>btn('tab:'+tab,tab+
-    (tab==='Proposals'&&s.proposals.length?`<span class="badge">${s.proposals.length}</span>`:''),'',`aria-pressed="${s.tab===tab}"`)).join('');
-  const title=m.title||'Untitled plan';
-  $('top').hidden=s.present;
-  $('top').innerHTML=`<div class="topline">${btn('leave',icon('back')+' Roadmap','brand','aria-label="Back to Roadmap"')}<nav>${nav}</nav><div class="actions">
-      ${ib('undo','undo','Undo','',undo.length?'':'disabled')}${ib('redo','redo','Redo','',redo.length?'':'disabled')}
-      ${ib('theme','theme','Toggle theme')}${ib('file','menu','Plan options')}
-      ${btn('share',icon('share')+'<span>Share</span>','outline share','aria-label="Share"')}
-      ${btn('present',icon('present')+' Present','solid')}
-    </div></div>`;
+  bridge.display({tab:s.tab,view:s.planner?'plan':m.style||'grid',preview:!!s.lens||fromLink,
+    shared:fromLink,count:s.proposals.length,undo:undo.length,redo:redo.length});
+  const title=m.title||'Untitled roadmap';
   const art=s.cover==='coast'?coast:s.cover==='image'&&s.image?`<img alt="" src="${esc(s.image)}">`:'';
   if(s.tab==='Plan'&&!s.planner)return '';
   const bets=Object.keys(m.bets).filter(k=>!m.bets[k].outcome).length;
@@ -138,14 +190,25 @@ function render(){
   s.h=Math.min(s.h,m.horizons.length-1);
   s.baseline=Math.min(s.baseline,s.history.length-1);
   const banner=shell();
-  r=s.tab==='Plan'&&!s.present?scenario(s,m):null;
+  const native=s.tab==='Plan'&&!s.planner&&!s.lens&&!fromLink;
+  r=!native&&s.tab==='Plan'&&!s.present?scenario(s,m):null;
+  if(s.present&&!screen.open){
+    screen.append(top);screen.showModal();
+  }else if(!s.present&&screen.open){
+    screen.close();screen.after(top);
+  }
   const colors=schemeColors(m,{dark:isDark()});
   top.style.setProperty('--chosen',colors.accent);
   top.style.setProperty('--chosen-bg',colors.bg);
   top.dataset.type=m.font;
   let body;
   if(s.present)body=present(s,m);
-  else body=banner+({Plan:()=>toolbar(s,m)+(s.planner?planning(s,m,r):chapter(s,m)),Proposals:()=>proposalsPage(s,m),History:()=>historyPage(s,m),Review:()=>insights(s,m)})[s.tab]();
+  else if(native)body='';
+  else{
+    const context=fromLink?`<div class="context">Independent copy ${btn('library','Save a copy','outline')}</div>`
+      :s.lens&&s.tab==='Plan'?`<div class="context">${esc(s.lens)} ${btn('leave','Done','outline')}</div>`:'';
+    body=context+banner+({Plan:()=>s.planner?planning(s,m,r):chapter(s,m),Proposals:()=>proposalsPage(s,m),History:()=>historyPage(s,m,fromLink?[]:bridge.baselines()),Review:()=>insights(s,m)})[s.tab]();
+  }
   top.innerHTML=body;
   observeChapter(scope,s,m,r);
   if(oldBars.size&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -161,10 +224,25 @@ function render(){
 function persist(){
   if(fromLink)return;
   const text=authoredSource(s.p);
+  if(synced!==text){
+    // CodeMirror may undo this source commit independently of planning Undo.
+    const previous=undo.at(-1);
+    if(previous&&authoredSource(previous.p)===synced){
+      rememberRevision(previous);
+    }
+  }
+  synced=text;
   bridge.change(text);
+  return savePrivate(text);
+}
+function savePrivate(text){
+  if(text===protectedSource){
+    flash('This copy matches a local draft. Save planning changes in File → Planning archives.');
+    return;
+  }
   // Never block the ordinary source save on a private archive write.
   const data=persistent();
-  return writing=saveDraft(text,data).then(()=>{
+  return saveDraft(text,data).then(()=>{
     if(storageIssue){storageIssue='';$('notice').textContent='';}
   },()=>{
     storageIssue='Planning data could not be saved. Download a backup from Plan options.';
@@ -189,7 +267,7 @@ function record(reason){
   }
   if(!s.compare)s.baseline=Math.max(0,s.history.length-2);
 }
-function commit(plan,reason,keepScenario=false){
+function commit(plan,reason,keepScenario=false,updates={}){
   const next=cleanPlan(plan),future=parse(next.text);
   checkpoint();
   const changedAxis=future.horizons.join()!==m.horizons.join();
@@ -202,7 +280,7 @@ function commit(plan,reason,keepScenario=false){
   s.order=s.order.filter(k=>existing.has(k));
   const retained=new Set(s.order);
   for(const k of existing)if(!retained.has(k))s.order.push(k);
-  s.p=next;record(reason);
+  s.p=next;Object.assign(s,updates);record(reason);
   // Changing protections is part of the negotiation. Re-solve the same request in place.
   if(!keepScenario){s.mode='inspect';s.last=null;}
   if(changedAxis)s.start=undefined;
@@ -225,6 +303,10 @@ modal.addEventListener('close',()=>{if(!modal.open)clearEditor();});
 function open(html){
   clearEditor();modal.classList.remove('showDraft');
   modal.innerHTML=html;
+  for(const [name,stack] of [['undo',undo],['redo',redo]]){
+    const button=modal.querySelector('[data-do='+name+']');
+    if(button)button.disabled=!stack.length;
+  }
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
   if(modal.querySelector('.sourceStage'))sourceEditor=mountSource(modal,modal.querySelector('[data-form=source]')?s.p:{});
@@ -236,12 +318,14 @@ function failure(error){
 }
 function showScenario(mode,key=s.key,h){
   if(modal.open)modal.close();
-  s.present=false;s.tab='Plan';s.planner=true;s.mode=mode;s.key=key;s.choice=-1;s.base=false;
+  s.present=false;s.tab='Plan';s.planner=true;s.lens='';s.mode=mode;s.key=key;s.choice=-1;s.base=false;
   if(h!=null)s.h=h;
   else if(mode==='back')s.h=Math.max(0,item().h+item().span-2);
   else if(mode==='move')s.h=item().h?item().h-1:1;
   render();
-  if(matchMedia('(max-width:980px)').matches)$('inspector').scrollIntoView({block:'start'});
+  const inspector=$('inspector');
+  if(inspector.offsetTop>scope.querySelector('.calendar').offsetTop+100)
+    inspector.scrollIntoView({block:'start'});
 }
 const origin=()=>location.origin+location.pathname;
 export async function unpack(url){
@@ -285,10 +369,13 @@ async function compose(settings,updates={}){
   render();
 }
 function chooseView(view){
-  // Preserve the draft while an audience reads the committed roadmap.
   const planner=view==='plan';
-  const base=planner?false:s.planner||s.base;
-  compose(planner?{}:{style:view},{planner,base,start:undefined,scale:'fit',lensWorld:{}});
+  const lens=planner?'':s.mode!=='inspect'?'Scenario preview':s.lens;
+  const updates={planner,lens,tab:'Plan',base:!planner&&(s.planner||s.base),start:undefined,scale:'fit',lensWorld:{}};
+  if(planner||view===(m.style||'grid')){
+    Object.assign(s,updates);render();return;
+  }
+  return compose({style:view},updates);
 }
 function readImage(file){
   if(file.size>2*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type))
@@ -313,7 +400,8 @@ async function switchPlan(next,message){
     fromLink=false;
     bridge.leave();
   }
-  s=state(next);
+  recent.clear();protectedSource=undefined;s=state(next);
+  if(!s.planner)s.lens='Current view';
   return finish(message);
 }
 async function submit(form){
@@ -342,7 +430,7 @@ async function submit(form){
   if(kind==='source'){
     const source=String(d.get('text'));
     if(source===authoredSource(s.p))return modal.close();
-    const updated=reconnect(source,s.p);
+    const updated=reconnect(source,s.p,historyKeys(s.history));
     const changedStyle=parse(updated.text).style!==m.style;
     await commit(updated,'Edited the roadmap source');
     if(changedStyle){s.planner=false;await persist();render();}
@@ -377,8 +465,7 @@ async function submit(form){
     if(axisChanged)next=reframe(next,parse(next),get('horizons'));
     const nextModel=read(next);
     if(m.wip!==nextModel.wip||axisChanged){
-      await commit({...s.p,text:next},'Changed horizons or work limit');
-      Object.assign(s,{image,cover:get('cover')});persist();render();
+      await commit({...s.p,text:next},'Changed horizons or work limit',false,{image,cover:get('cover')});
     }else await compose(settings,{image,cover:get('cover')});
     return;
   }
@@ -387,7 +474,7 @@ async function submit(form){
     checkpoint();record(get('reason'));return finish('Snapshot saved.');
   }
   if(kind==='protect')return commit({...s.p,pins:d.getAll('pin')},'Updated protections',true);
-  if(kind==='accept'&&r.valid){
+  if(kind==='accept'&&r?.valid){
     if(!get('reason'))throw Error('Describe the decision.');
     return commit({...s.p,text:revise(text,r)},get('reason'));
   }
@@ -406,7 +493,7 @@ async function submit(form){
     const lines=ensureHorizonHeader(text,m,Number(get('start'))).split(/\r?\n/);
     const line=lines.findIndex(l=>l.trim().replace(/:$/,'').toLowerCase()===h.toLowerCase());
     lines.splice(line+1,0,(get('lane')?get('lane')+': ':'')+get('title')+(get('key')?' [key: '+get('key')+']':'')+(owner?' [owner: '+owner+']':''));
-    const extended=identify({...s.p,text:lines.join('\n')},s.order);
+    const extended=identify({...s.p,text:lines.join('\n')},[...s.order,...historyKeys(s.history)]);
     if(read(extended.text).items.length!==m.items.length+1)throw Error('Choose a distinct title and workstream that do not match the column names.');
     return commit(extended,'Added '+get('title'));
   }
@@ -464,9 +551,10 @@ async function action(b){
   const [a,id,extra]=b.dataset.do.split(':');
   switch(a){
     case 'leave':return leave();
-    case 'native':return leave(id);
+    case 'previewView':
+      modal.close();s.planner=false;s.lens='Current view';s.tab='Plan';s.base=true;break;
     case 'close':modal.close();return;
-    case 'tab':s.tab=id;studio.scrollTo(0,0);break;
+    case 'tab':s.tab=id;break;
     case 'library':return open(library(await copies(),fromLink));
     case 'duplicate':case 'template':{
       const template=a==='template';
@@ -507,7 +595,7 @@ async function action(b){
       const v=audienceViews(m,s)[Number(id)];
       const settings={...v.settings};
       if(settings.focus&&!m.horizons.some(h=>h.toLowerCase()===settings.focus.toLowerCase()))settings.focus='';
-      return compose(settings,{planner:false,base:true,titles:v.titles,tab:'Plan',start:undefined,scale:'fit',lensWorld:{}});
+      return compose(settings,{planner:false,lens:v.name,base:true,titles:v.titles,tab:'Plan',start:undefined,scale:'fit',lensWorld:{}});
     }
     case 'forget':checkpoint();s.views.splice(Number(id),1);persist();open(formFor('audience',null,s,m,r,fromLink));return;
     case 'range':s.start=Number(id);break;
@@ -537,7 +625,7 @@ async function action(b){
       const group=reconcile(m,s.proposals,s.p.pins).bundles[Number(id)];
       s.targets=group.targets;s.authors=group.authors;
       showScenario('bundle',Object.keys(s.targets)[0]);
-      if(!matchMedia('(max-width:980px)').matches)studio.scrollTo(0,0);return;
+      return;
     }
     case 'delete':checkpoint();s.proposals.splice(Number(id),1);return finish('Proposal removed. Undo to restore.');
     case 'share':case 'send':return share(id);
@@ -551,8 +639,8 @@ async function action(b){
     case 'report':
       download('decisions.md',new Blob([report(s,m)],{type:'text/markdown'}));return;
     case 'present':
-      s.presentKey=s.key;s.present=true;s.slide=0;s.slip=Math.min(item().h+1,m.horizons.length-1);s.world={};studio.scrollTo(0,0);break;
-    case 'slide':s.slide=Number(id);studio.scrollTo(0,0);break;
+      modal.close();s.presentKey=s.key;s.present=true;s.slide=0;s.slip=Math.min(item().h+1,m.horizons.length-1);s.world={};screen.scrollTo(0,0);break;
+    case 'slide':s.slide=Number(id);screen.scrollTo(0,0);break;
     case 'exit':s.present=false;s.key=s.presentKey;break;
     case 'meetingChange':{
       s.present=false;s.tab='Plan';s.key=s.presentKey;s.planner=true;
@@ -627,10 +715,14 @@ modal.addEventListener('input',e=>{
 modal.addEventListener('change',e=>{
   if(e.target.name==='includeNotes'){
     const box=e.target;
+    const previous=$('link').value;
     box.disabled=true;
     $('link').value='';
     modal.querySelector('[data-do=copy]').disabled=true;
     share(box.dataset.index||undefined,box.checked).catch(e=>{
+      if(!box.isConnected)return;
+      $('link').value=previous;
+      modal.querySelector('[data-do=copy]').disabled=false;
       box.checked=!box.checked;box.disabled=false;failure(e);
     });
   }
@@ -646,6 +738,9 @@ modal.addEventListener('submit',e=>{
 });
 $('main').addEventListener('change',e=>{
   const {name,value}=e.target;
+  if(name==='savedBaseline'&&value!==''){
+    leave();bridge.compare(value);return;
+  }
   if(name==='view')return chooseView(value);
   if(name==='lens')return compose({focus:value});
   if(name==='group')return compose({group:value});
@@ -703,4 +798,3 @@ grid.addEventListener('drop',e=>{
   if(!drag)return;
   e.preventDefault();const h=dragMonth(e),k=drag;drag=null;if(h>=0)showScenario('move',k,h);
 });
-scope.querySelector('.mg-skip').addEventListener('click',e=>{e.preventDefault();$('main').tabIndex=-1;$('main').focus();});

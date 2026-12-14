@@ -38,7 +38,7 @@ export function proposalsPage(s,m){
     </aside></div>`;
 }
 
-export function historyPage(s,m){
+export function historyPage(s,m,baselines=[]){
   const h=s.history,old=h[s.baseline],list=changes(parse(old.text),m);
   const byKind=k=>list.filter(x=>x.kind===k).length;
   const repeated=postponements(h);
@@ -53,6 +53,7 @@ export function historyPage(s,m){
       <p class="muted">${shipped} of ${m.items.length} current initiatives marked done. Select an initiative to see its history across every snapshot.</p>
       ${slips.length?smallTitle('Repeated delays')+slips.map(i=>row(i.key,i.title,'Moved later '+repeated.get(i.key)+' times across the saved plans','View history','trail')).join(''):''}
       ${btn('report','Download review '+icon('download'),'outline')}
+      ${baselines.length?`<hr>${select('savedBaseline','Compare in the roadmap',option('','Choose a saved baseline…','')+baselines.map((name,i)=>option(i,name,'')).join(''))}`:''}
     </section>
     <aside class="paper panel">${smallTitle('Decision log')}
       ${h.map((v,j)=>`<button class="logEntry" data-do="compare:${j}" aria-pressed="${s.baseline===j}"><small>${dateLabel(v.at)} · Revision ${j+1}</small>${esc(v.reason)}</button>`).reverse().join('')}

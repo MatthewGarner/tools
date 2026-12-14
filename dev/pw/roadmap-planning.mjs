@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {checkRecovery,loadMeeting} from './planning-recovery.mjs';
+import {checkRecovery,loadMeeting,planningClick,previewCurrent} from './planning-recovery.mjs';
 import {encodeHash,decodeHash} from '../../assets/series.js';
 import {preserveWork} from './planning-upgrade.mjs';
 import {trackErrors} from './_harness.mjs';
@@ -12,7 +12,7 @@ try{
   const errors=trackErrors(p);
   p.setDefaultTimeout(12000);
   const plan=p.locator('#planning');
-  const click=async a=>plan.locator(`${await plan.locator('#modal[open]').count()?'#modal ':''}[data-do="${a}"]:visible`).first().click();
+  const click=planningClick(p);
   const field=(name,value)=>plan.locator('#'+name).selectOption(String(value));
   const submit=async()=>{
     await plan.locator('#modal button[type=submit]').click();
@@ -33,7 +33,7 @@ try{
   await click('tab:History');
   assert.match(await plan.locator('.logEntry').first().textContent(),/Protect the pilot dates/);
   assert.equal(await plan.locator('.summary b').first().textContent(),'3');
-  await click('trail:LIB');assert.match(await plan.locator('dialog').innerText(),/Library access/);await click('close');
+  await click('trail:LIB');assert.match(await plan.locator('#modal').innerText(),/Library access/);await click('close');
   await click('undo');await click('base');assert.equal(await plan.locator('[data-drag=LIB]').getAttribute('aria-label').then(s=>s.includes('Mar')),true);
   await click('preview');
   await click('protect');await plan.locator('[name=pin][value=READ]').check();await submit();
@@ -102,7 +102,7 @@ try{
     await p.setViewportSize({width:w,height:900});
     for(const name of ['Plan','Proposals','History','Review']){
       await click('tab:'+name);
-      assert(await p.evaluate(()=>document.querySelector("#planning>div").shadowRoot.querySelector(".studio").scrollWidth<=innerWidth),name+' page overflows at '+w);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector("#planning>div").shadowRoot.querySelector(".studio").scrollWidth<=innerWidth),name+' page overflows at '+w);
     }
   }
   await click('tab:Plan');await click('add');
@@ -124,7 +124,10 @@ try{
   await plan.locator('.coast').waitFor();
   await click('custom');await field('cover','none');await submit();
   await plan.locator('.coast').waitFor({state:'detached'});
-  await click('view:grid');await layout('grid');
+  await click('view:grid');
+  await p.locator('#preview [data-chapter-layout=grid]').waitFor();
+  assert.equal(await p.locator('dialog[open]').count(),0,'switching workspace layouts never opens a modal');
+  await previewCurrent(p);await layout('grid');
   const gift=plan.locator('#chapter [data-initiative=GIFT]');
   const line=await gift.getAttribute('data-line');
   const handle=plan.locator('#chapter [data-span-edge=r][data-line="'+line+'"]');
@@ -180,9 +183,9 @@ try{
   for(const w of [1024,768,390,320]){
     await p.setViewportSize({width:w,height:845});
     for(const name of ['grid','board','focus','register']){
-      if(w<=760)await field('view',name);else await click('view:'+name);
+      await click('view:'+name);
       await layout(name);
-      assert(await p.evaluate(()=>document.querySelector("#planning>div").shadowRoot.querySelector(".studio").scrollWidth<=innerWidth),name+' layout overflows at '+w);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector("#planning>div").shadowRoot.querySelector(".studio").scrollWidth<=innerWidth),name+' layout overflows at '+w);
     }
   }
   await desktop();

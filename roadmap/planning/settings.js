@@ -41,11 +41,12 @@ export function reframe(text,m,spec){
   if(m.items.some(i=>i.h>=next.horizons.length || (i.span>1 && (!next.timeAxis||i.h+i.span>next.datedCount))))
     throw Error('This would leave work outside the plan. Move those items or shorten their spans first.');
   // Map from the original section names in one pass, including overlapping ranges.
-  const lines=text.split(/\r?\n/).map(l=>{
+  const configured=setConfigKey(text,'horizons',spec);
+  const lines=configured.split(/\r?\n/).map(l=>{
     const h=labels.indexOf(l.trim().replace(/:$/,'').toLowerCase());
     return h<0?l:next.horizons[h]||'';
   });
-  let out=setConfigKey(lines.join('\n'),'horizons',spec);
+  let out=lines.join('\n');
   if(m.focus)out=setConfigKey(out,'focus',next.horizons[labels.indexOf(m.focus.toLowerCase())]||'');
   const changed=read(out);
   if(changed.items.length!==m.items.length||changed.items.some((i,j)=>i.key!==m.items[j].key||i.h!==m.items[j].h||i.title!==m.items[j].title))
@@ -72,7 +73,7 @@ export function editItem(text,m,i,get,needs=i.needRefs){
   if(title!==i.title){
     const raw=text.split(/\r?\n/)[n],start=raw.indexOf(i.title,i.lane?raw.indexOf(':')+1:0);
     if(start<0)throw Error('Use Edit source to rename this initiative.');
-    text=renameKeepingNeeds(text,m,n,raw.slice(0,start)+title+raw.slice(start+i.title.length),title);
+    text=renameKeepingNeeds(text,parse(text),n,raw.slice(0,start)+title+raw.slice(start+i.title.length),title);
   }
   if(lane!==(i.lane||''))text=setLane(text,n,lane);
   if(note!==(i.note||'')){

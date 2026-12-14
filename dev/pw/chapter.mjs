@@ -125,6 +125,8 @@ try{
   }
   if(fixture==='sparse')assert.equal(diagnostics.pages,1,key+' sparse plan should be a single composed slide');
   await page.locator('#exportdeck').click();
+  // A closed dialog can still contain SVG from a previous fixture.
+  await page.locator('#slidepreviewdialog[open]').waitFor();
   assert.equal(await page.locator('#slidecanvas svg').getAttribute('width'),'1920');
   assert.equal(await page.locator('#slidecanvas svg').getAttribute('data-chapter-layout'),style,key+' export and selected view agree');
   await page.locator('#slidecanvas svg').screenshot({path:out+'/'+key+'-slide.png'});
