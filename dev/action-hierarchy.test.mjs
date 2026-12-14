@@ -62,16 +62,19 @@ test('instrument export rows keep Copy PNG immediate and disclose secondary form
   for(const [path, ids] of special) assertExportDisclosure(read(path), path, ids);
 });
 
-test('snapshot controls live together in a native History disclosure', () => {
+test('snapshot controls live together in a named native disclosure', () => {
   for(const path of ['bets/index.html', 'map/index.html', 'roadmap/index.html',
     'timeline/index.html', 'wardley/index.html', 'why/index.html']){
     const html = read(path);
-    const summaryAt = html.indexOf('<summary class="btn">History</summary>');
+    // Roadmap uses History for the decision log. Its source comparisons
+    // keep the same native disclosure and controls under Baselines.
+    const label = path === 'roadmap/index.html' ? 'Baselines' : 'History';
+    const summaryAt = html.indexOf(`<summary class="btn">${label}</summary>`);
     const endAt = html.indexOf('</details>', summaryAt);
-    assert.ok(summaryAt >= 0 && endAt > summaryAt, `${path}: missing History disclosure`);
+    assert.ok(summaryAt >= 0 && endAt > summaryAt, `${path}: missing ${label} disclosure`);
     for(const id of ['snap', 'snapsel', 'snapdel']){
       const at = html.indexOf(`id="${id}"`, summaryAt);
-      assert.ok(at > summaryAt && at < endAt, `${path}: ${id} is not inside History`);
+      assert.ok(at > summaryAt && at < endAt, `${path}: ${id} is not inside ${label}`);
     }
   }
 });
