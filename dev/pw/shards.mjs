@@ -23,6 +23,7 @@ export const ALL_SUITES = [
   'pwa-upgrade.mjs',
   'recent-work.mjs',
   'chapter-interactions.mjs',
+  'roadmap-planning.mjs',
   'export-fidelity.mjs',
   'design-bar.mjs',
   'tool-shell-pages-2.mjs',
@@ -73,6 +74,7 @@ export const CI_SECONDS = {
   'standard-embeds.mjs': 34,
   'tool-shell-pages-2.mjs': 34,
   'chapter-interactions.mjs': 34,
+  'roadmap-planning.mjs': 50, // Initial estimate until the first full CI run.
   'suite.mjs': 31,
   'front-door.mjs': 29,
   'timeline.mjs': 24,
@@ -131,7 +133,7 @@ export const SUITE_SECONDS = {
   // Initial ordering hints for the design-bar regressions; refine from the complete gate.
   'identity.mjs': 12, 'design-bar.mjs': 10, 'energy-design-bar.mjs': 12, 'workshop-design.mjs': 25, 'first-screen.mjs': 50, 'tool-shell.mjs': 110, 'tool-shell-pages-1.mjs': 70, 'tool-shell-pages-2.mjs': 70, 'tool-shell-pages-3.mjs': 70, 'tool-shell-pages-4.mjs': 90,
   // Initial ordering hints for Chapter; update from the first complete gate run.
-  'chapter.mjs': 45, 'chapter-interactions.mjs': 20, 'timeline.mjs': 20, 'export-fidelity.mjs': 50,
+  'chapter.mjs': 45, 'chapter-interactions.mjs': 20, 'roadmap-planning.mjs': 25, 'timeline.mjs': 20, 'export-fidelity.mjs': 50,
   'smoke.mjs': 147, 'check-eip.mjs': 208, 'paths-budget.mjs': 28, 'mobile.mjs': 170, 'motion.mjs': 56,
   'layout.mjs': 103, 'webkit.mjs': 56, 'gauge.mjs': 27, 'check.mjs': 30,
   'pwa.mjs': 15, 'pwa-upgrade.mjs': 4, 'signal.mjs': 4, 'map.mjs': 5, 'case.mjs': 3, 'proxy.mjs': 6, 'assistant-roundtrip.mjs': 60, 'untouched.mjs': 200, 'links.mjs': 134,
