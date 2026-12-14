@@ -38,7 +38,7 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
 // And the link-safety keeper (assets/keep-draft.js), fetched only when a document arrives through a link.
 // Planner loads only on explicit entry or when reading a shared planning session.
-const LAZY = new Set(['roadmap/planning/app.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js']);
+const LAZY = new Set(['roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);

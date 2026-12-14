@@ -71,7 +71,7 @@ export async function verifyRegularWork(browser,base,out){
   await page.getByRole('button',{name:'New',exact:true}).click();await page.locator('#problem').fill('A third problem');await page.reload();
   assert.equal(await page.locator('#problem').inputValue(),'A third problem','consumed pointer cannot override later work');
   // A baseline opens as a comparison against the current draft, without replacing it.
-  await page.goto(base+'/roadmap/');await page.getByText('History',{exact:true}).click();await page.getByRole('button',{name:'Save baseline',exact:true}).click();
+  await page.goto(base+'/roadmap/');await page.getByText('Baselines',{exact:true}).click();await page.getByRole('button',{name:'Save baseline',exact:true}).click();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('roadmap-snaps'))[0]);
   const currentSource=saved.src.replace(/^title:.*$/m,'title: Revised plan after baseline');
   // Seed only after leaving the autosaving tool, so pagehide cannot overwrite it.

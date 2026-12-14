@@ -5,7 +5,6 @@ import {mountModelLink} from '../assets/model-link.js';
 import {onThemeChange, measure, isDark, themeColors, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports, flashButton, announceExport} from '../assets/exports.js';
-import {wireSlideDelivery} from '../assets/slide-delivery.js';
 import {renderChapter, renderChapterPages} from './chapter-paint.js';
 import {chapterNativeWidth, layoutChapter} from './chapter-layout.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
@@ -447,7 +446,9 @@ function inspectItem(srcLine){
 function selectedStyle(m){ return m.style || 'grid'; }
 function selectedModel(m){ return m.style ? m : {...m, style:'grid'}; }
 function syncStylePicker(m){
-  const active = selectedStyle(m);
+  const active = $('workspace').dataset.planning === 'plan' ? 'plan' : selectedStyle(m);
+  $('planner').classList.toggle('on',active==='plan');
+  $('planner').setAttribute('aria-pressed',String(active==='plan'));
   for(const b of $('stylepicker').querySelectorAll('[data-style]')){
     const on = b.dataset.style === active;
     b.classList.toggle('on', on);
@@ -554,6 +555,7 @@ function doRefresh(){
      to whichever item now occupies the old line. */
   if(inspectedIdentity && inspectionSource !== text) clearInspection();
   model = parse(text);
+  planning?.syncSource(text);
   pruneWhatIf(model);   // survives ordinary typing; drops on resolve/rename/gone (spec §3)
   /* the SAME projected model feeds every live view, the verdict, the metrics
      and the WIP breach check — "no '3 dropped' cards under a verdict still
@@ -564,8 +566,16 @@ function doRefresh(){
   const projected = whatIfNames().length ? applyWorld(model, whatIf) : model;
   editor.setHorizons(model.horizons);
   renderWarnings(projected);
-  syncStylePicker(model);
+  if(!showingPlan())syncStylePicker(model);
   syncGroupPicker(model);
+  if(showingPlan()){
+    // A visible source rail still owns the draft, even without the SVG.
+    if(!$('workspace').hasAttribute('data-shared-plan'))saveSource(text);
+    syncAppearance(model);
+    $('fontchoice').value=model.font;
+    setActionsEnabled(!!model.items.length);
+    return;
+  }
   const liveWidth = renderWidth();
   const narrow = !!liveWidth && liveWidth < 520;
   syncBoardWindow(model);
@@ -643,6 +653,9 @@ function doRefresh(){
   $('verdict').parentElement.dataset.raw = model.verdict == null ? '' : String(model.verdict);
   syncDeckActions();
   setActionsEnabled(!!lastSvg);
+  saveSource(text);
+}
+function saveSource(text){
   rememberSource('roadmap-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
@@ -690,14 +703,60 @@ function loadEditor(){
   return loading;
 }
 if(!linkedText || initialLink.e === 1) await loadEditor();
-async function enterPlanner(){
-  if(!sourceReady || $('planner').disabled) return;
+// One workspace. Ordinary layouts always use the existing editor, card menus
+// and renderer. Only a scenario or audience preview needs its own projection.
+let planning,opening;
+const nav=$('roadnav'),wideNav=matchMedia('(min-width:1000px)');
+function placeNavigation(){
+  const anchor=wideNav.matches?document.querySelector('[data-shell-file]'):$('workspace');
+  anchor.before(nav);
+}
+wideNav.addEventListener('change',placeNavigation);
+placeNavigation();
+function displayPlan({tab,view,preview,shared,count,undo,redo}){
+  const area=$('workspace'), old=area.dataset.planning;
+  const mode=tab!=='Plan' ? 'review' : view==='plan' ? 'plan' : preview ? 'preview' : '';
+  if(mode)area.dataset.planning=mode;
+  else delete area.dataset.planning;
+  area.toggleAttribute('data-shared-plan',shared);
+  for(const b of $('roadnav').querySelectorAll('nav button'))
+    b.setAttribute('aria-pressed',String(b.dataset.do==='tab:'+tab));
+  $('proposalcount').textContent=count?' '+count:'';
+  $('roadnav').querySelector('[data-do=undo]').disabled=!undo;
+  $('roadnav').querySelector('[data-do=redo]').disabled=!redo;
+  $('returnview').textContent='← '+$('stylepicker').querySelector('[data-do="view:'+view+'"]').textContent;
+  syncStylePicker({style:view});
+  if(old&&!mode)refresh();
+}
+async function enterPlanner(action='view:plan',line){
+  if(planning)return planning.run(action,line);
+  if(!sourceReady)return;
+  // A second click while the lazy module loads belongs to the same workspace.
+  if(opening){
+    await opening;
+    return planning?.run(action,line);
+  }
+  try{await (opening=loadPlanning(action,line));}
+  finally{opening=null;}
+}
+async function loadPlanning(action,line){
   $('planner').disabled = true;
   $('plannerstatus').hidden = true;
   try{
     const {openPlanning} = await import('./planning/app.js');
-    if(!planningLink) await loadEditor();
-    await openPlanning({
+    await loadEditor();
+    planning=await openPlanning({
+      display:displayPlan,
+      baselines:()=>Array.from($('snapsel').options,o=>o.textContent).slice(1),
+      compare(index){
+        const sel=$('snapsel');
+        sel.value=index;sel.dispatchEvent(new Event('change'));
+        refreshNow();
+      },
+      status:message=>{
+        $('plannerstatus').textContent=message;
+        $('plannerstatus').hidden=!message;
+      },
       source: editor.getText, link: planningLink, linked: !!linkedText && editor.getText() === linkedText,
       change(text){
         if(text === editor.getText()) return;
@@ -712,13 +771,42 @@ async function enterPlanner(){
       leave(){
         if(planningLink){ planningLink = null; writeHash(); }
       },
-    });
+    },action,line);
   }catch(error){
     $('plannerstatus').textContent = error.message || 'Could not open Planner. Try again.';
     $('plannerstatus').hidden = false;
   }finally{ $('planner').disabled = false; }
 }
-$('planner').addEventListener('click', enterPlanner);
+$('roadnav').addEventListener('click',e=>{
+  const op=e.target.closest('button')?.dataset.do;
+  if(op && !(op==='tab:Plan'&&!planning))enterPlanner(op);
+});
+$('returnview').onclick=()=>enterPlanner('tab:Plan');
+$('customise').onclick=()=>{ $('appearance').open=false;enterPlanner('custom'); };
+const showingPlan=()=>$('workspace').hasAttribute('data-planning');
+$('stylepicker').addEventListener('click',e=>{
+  const op=e.target.closest('[data-do]')?.dataset.do;
+  if(op && (op==='view:plan'||showingPlan())){
+    e.stopImmediatePropagation();
+    enterPlanner(op);
+  }
+});
+document.querySelector('[data-act=share]').addEventListener('click',e=>{
+  if(showingPlan()){e.stopPropagation();enterPlanner('share');}
+});
+// The original File menu and palette write to the local document. A
+// shared session has its own copy until explicitly saved by the reader.
+for(const [selector,op] of [['[data-shell-file] summary','file'],['#appearance summary','custom']]){
+  document.querySelector(selector).addEventListener('click',e=>{
+    if(!$('workspace').hasAttribute('data-shared-plan'))return;
+    e.preventDefault();enterPlanner(op);
+  });
+}
+$('railtab').addEventListener('click',e=>{
+  if(showingPlan()&&$('workspace').hasAttribute('data-shared-plan')){
+    e.stopImmediatePropagation();enterPlanner('source');
+  }
+},true);
 mountTouchUndo($('zoomctl').closest('.actions'), editor);
 let readingPosition;
 const ws = initWorkspace({
@@ -863,6 +951,7 @@ function itemMenu(m, srcLine, whatIfMap){
     rows.push({label: 'Lane…', opens: 'lane'});
   rows.push({label: 'Move to…', submenu: moveRows});
   if(untilRows.length > 1) rows.push({label: 'Runs until…', submenu: untilRows});
+  rows.push({label: 'Plan this item', commit: {kind: 'plan-item', line: srcLine, oldRaw: '', value: ''}});
   rows.push({label: 'Inspect item', commit: {kind: 'inspect', line: srcLine, oldRaw: '', value: ''}});
   rows.push({label: 'Remove item', action: true, danger: true});
   return rows;
@@ -895,6 +984,7 @@ const eip = attachEditInPlace($('preview'), {
   },
 });
 function commitEdit(kind, lineNo, oldRaw, newValue, el){
+    if(kind === 'plan-item'){ enterPlanner('item',lineNo); return; }
     if(kind === 'inspect'){ inspectItem(lineNo); return; }
     if(kind === 'headline'){ editor.setText(setHeadline(editor.getText(), newValue)); return; }
     if(kind === 'story'){ editor.setText(setStory(editor.getText(), newValue)); return; }
@@ -1018,7 +1108,7 @@ mountAssistantItems({tool: 'roadmap', editor, pasteHost: $('cmhost'), loadEditor
 provide({
   blank: () => { editor.setText(STARTER); ws.setCollapsed(true); },
   examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),
-  items: {'import-markdown': () => {
+  items: {'planning-archives':()=>enterPlanner('library'),'import-markdown': () => {
     ws.setCollapsed(false);
     $('importbox').classList.toggle('open');
     $('importreport').hidden = true;
@@ -1064,8 +1154,15 @@ wireExports({
 });
 
 /* ---------- multi-page 16:9 export ---------- */
-const slides = wireSlideDelivery();
-function openSlidePreview(change = false){
+let slides;
+async function openSlidePreview(change = false){
+  try{
+    const {wireSlideDelivery}=await import('../assets/slide-delivery.js');
+    slides ??= wireSlideDelivery();
+  }catch{
+    announceExport('Could not load slide export. Please try again.');
+    return;
+  }
   const pages = deckSet()?.pages;
   $('slidezoom').hidden = !pages?.length;
   $('slidepreviewtitle').textContent = change ? 'Change deck preview' : 'Roadmap slide set';
@@ -1086,7 +1183,7 @@ $('appearance').addEventListener('toggle',()=>{
     syncAppearance = mountAppearance($('palettemenu'), {editor, refresh, isDark, setKey: setConfigKey, colors: (m, dark) => schemeColors(m, {dark})}); syncAppearance(model);
   }).catch(() => { appearanceLoad = null; });
 });
-$('exportdeck').addEventListener('click',()=>openSlidePreview());
+$('exportdeck').addEventListener('click',()=>showingPlan()?enterPlanner('export'):openSlidePreview());
 function zoomSlide(zoom){
   $('slidezoom').setAttribute('aria-pressed', String(zoom));
   $('slidezoom').textContent = zoom ? 'Fit slide' : 'Zoom in';
@@ -1622,6 +1719,6 @@ prepareTypography();
     if(!linkedText) editor.setText(text);
     adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked);
     refreshNow();
-    if(planningLink) enterPlanner();
+    if(planningLink) enterPlanner('shared');
   }else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();

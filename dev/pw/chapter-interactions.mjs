@@ -181,6 +181,9 @@ try{
   if(!process.env.CHAPTER_UNDO_ONLY)await source('title: Export recovery\nheadline: '+('Very long framing '.repeat(1000))+'\nNOW\nKeep this item -- Keep this commentary');
   if(!process.env.CHAPTER_UNDO_ONLY){
   await page.locator('#exportdeck').tap();
+  // Slide delivery is fetched on demand. Assert the completed dialog, not
+  // the gap between the touch event and the module arriving.
+  await page.locator('#slidepreviewdialog[open]').waitFor();
   assert.ok(await page.locator('#slideerror').isVisible());
   assert.match(await page.locator('#slideerror').textContent(),/Shorten the headline/);
   assert.equal(await page.locator('#slidedownload').isVisible(),false);

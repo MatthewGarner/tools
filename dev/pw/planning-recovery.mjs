@@ -4,6 +4,29 @@ import assert from 'node:assert/strict';
 import {trackErrors} from './_harness.mjs';
 import {example,history,proposals} from '../../roadmap/tests/fixtures/planning-example.js';
 
+// Section and layout controls belong to the workspace. During presentation
+// the dialog owns its own controls and the workspace is inert.
+export const planningClick=page=>async op=>{
+  const dialog=page.locator('#planning #modal[open]');
+  const screen=page.locator('#planning #screen[open]');
+  const selector=`[data-do="${op}"]:visible`;
+  if(await dialog.count())return dialog.locator(selector).first().click();
+  if(await screen.count())return screen.locator(selector).first().click();
+  if(op==='share')return page.locator('[data-act=share]').click();
+  if(op==='custom')await page.locator('#appearance summary').click();
+  if(op==='source'||op==='audience'&&!await page.locator(selector).count()){
+    await page.locator('#roadnav [data-do=file]').click();
+    return dialog.locator(selector).first().click();
+  }
+  return page.locator(selector).first().click();
+};
+
+export async function previewCurrent(page){
+  const click=planningClick(page);
+  await click('audience');await click('previewView');
+  await page.locator('#planning #chapter svg').first().waitFor();
+}
+
 // Restore an existing planning backup through the UI. Production ships no
 // example proposals, evidence or synthetic decision history.
 export async function loadMeeting(page,url){
@@ -23,7 +46,7 @@ export async function checkRecovery(browser,url){
   p.setDefaultTimeout(12000);
   const errors=trackErrors(p);
   const plan=p.locator('#planning'),dialog=plan.locator('#modal[open]');
-  const click=async op=>(await dialog.count()?dialog:plan).locator(`[data-do="${op}"]:visible`).first().click();
+  const click=planningClick(p);
   const submit=()=>dialog.locator('button[type=submit]').click();
   const file=async op=>{await click('file');await click(op);};
   const save=async op=>{
@@ -42,7 +65,7 @@ export async function checkRecovery(browser,url){
     await submit();await dialog.waitFor({state:'hidden'});
   };
   await loadMeeting(p,url);
-  await click('view:register');
+  await previewCurrent(p);await click('view:register');
   const editBet=()=>plan.locator('[data-initiative=READ]').click();
   await plan.locator('[data-initiative=GIFT]').click();
   await dialog.locator('details summary').click();
@@ -92,7 +115,7 @@ export async function checkRecovery(browser,url){
   await input('backup').setInputFiles({name:'work.json',mimeType:'application/json',buffer:backup});
   await submit();await dialog.waitFor({state:'hidden'});
   await click('tab:History');assert.equal(await plan.locator('.logEntry').count(),3);
-  await click('tab:Plan');
+  await click('tab:Plan');await previewCurrent(p);
   console.log('PASS Native typing, bet resolution, templates, snapshots, local copies, private backup and restore');
   await click('export');await dialog.locator('.preview svg').waitFor();
   await input('record').check();await click('close');await click('export');
@@ -102,7 +125,7 @@ export async function checkRecovery(browser,url){
   await click('export');await dialog.locator('.callout.bad').waitFor();
   const svg=await save('image:svg');assert(svg.toString().includes('Accessible reading'));
   await click('close');await file('library');
-  await openCopy(/Example.*Previous draft/);
+  await openCopy(/Example.*Previous draft/);await previewCurrent(p);
   await click('view:register');
   await plan.locator('#chapter').getByText('Robin',{exact:false}).first().waitFor();
   const shared=await encodeHash({t:'title: Shared\nNow\nTry it'});
@@ -110,7 +133,7 @@ export async function checkRecovery(browser,url){
   await p.getByText('Independent copy.',{exact:false}).waitFor();
   await file('library');await click('duplicate');await input('name').fill('Kept from link');await submit();
   await dialog.getByText('Kept from link',{exact:false}).first().waitFor();await click('close');
-  await file('returnLocal');await plan.waitFor({state:'hidden'});await p.locator('#planner').click();await click('view:register');
+  await file('returnLocal');await p.locator('#preview svg').first().waitFor();await previewCurrent(p);await click('view:register');
   await plan.locator('#chapter').getByText('Robin',{exact:false}).first().waitFor();
   assert.deepEqual(errors,[]);await p.close();
   console.log('PASS Recovery after plan switch, shared-copy isolation, ZIP privacy reset and oversized-deck SVG fallback');

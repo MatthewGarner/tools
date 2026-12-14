@@ -2,27 +2,25 @@ import {renderChapter} from '../chapter-paint.js';
 import {chapterHero,layoutChapter} from '../chapter-layout.js';
 import {boardCapacityFor,resolveBoardWindow} from '../board-window.js';
 import {roadmapDiff} from '../diff.js';
-import {roadmapVerdict,parse} from '../parse.js';
+import {roadmapVerdict} from '../parse.js';
 import {measure,isDark} from '../../assets/app-common.js';
 import {loadChapterFonts} from '../../assets/chapter-font-loader.js';
 import {schemeColors} from '../../assets/chapter-schemes.js';
-import {audienceModel,stamp,revise,applyWorld,frozen} from './model.js';
+import {audienceModel,parse,stamp,revise,applyWorld,frozen} from './model.js';
 import {btn,ib,icon,esc,option,select} from './ui.js';
 import {layouts,groups} from './settings.js';
 
 const chosen=(id,label,options,active)=>select(id,label,Object.entries(options).map(([k,v])=>option(k,v,active)).join(''),'plain');
-const symbols={plan:'branch',grid:'grid',board:'board',focus:'spot',register:'list'};
+const symbols={grid:'grid',board:'board',focus:'spot',register:'list'};
 const previewing=s=>!s.present&&s.mode!=='inspect'&&!s.base;
-const mode=(s,m)=>s.planner&&!s.present?'plan':m.style||'grid';
 export function toolbar(s,m){
-  const current=mode(s,m),views=s.present?layouts:{plan:'Planner',...layouts};
+  const current=m.style||'grid',views=layouts;
   const controls=Object.entries(views).map(([key,label])=>btn('view:'+key,icon(symbols[key],17)+label,'',`aria-pressed="${key===current}"`)).join('');
   return `<div class="compose split">
     <div class="views" aria-label="Roadmap view" role="group">${controls}</div>
     <div class="compactView">${chosen('view','Roadmap view',views,current)}</div>
     <div class="flow options">
       ${btn('audience',icon('users')+'<span>Audience</span>','', 'aria-label="Audience" title="Audience"')}
-      ${s.present?'':btn('custom',icon('tune')+'<span>Customise</span>','','aria-label="Customise" title="Customise"')}
       ${btn('export',icon('download')+' Export','outline')}
     </div></div>`;
 }
@@ -41,7 +39,7 @@ export function chapter(s,m){
   const visible=s.present?'':`<div class="flow">
     ${s.mode!=='inspect'?`<div class="toggle">${btn('base','Current','',`aria-pressed="${s.base}"`)}${btn('preview','Preview','',`aria-pressed="${!s.base}"`)}</div>`:''}
     ${s.history.length>1?select('comparison','Compare with snapshot',comparisonOptions,'plain'):''}
-    ${ib('source','code','Edit source')}${ib('add','plus','Add initiative','outline')}</div>`;
+    ${ib('add','plus','Add initiative','outline')}</div>`;
   return `<section class="paper calendar printArea">
     <div class="sheetTools split">
       <div class="flow">${window}${group}${lens}

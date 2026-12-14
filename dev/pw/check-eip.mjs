@@ -1119,7 +1119,7 @@ if(scope.wants("roadmap")){
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   await tapCard("Resume shield");
-  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Condition…|Move to…|Inspect item|Remove item')));
+  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Condition…|Move to…|Plan this item|Inspect item|Remove item')));
 
   await p.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('roadmap: menu Rename opens the title input prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === 'Resume shield')));
@@ -1754,7 +1754,7 @@ if(scope.wants("roadmap")){
   // for coarse pointers that reroute in-card field taps ----
   await tapCard('Rename target');
   check('register: the card menu offers a Lane… row', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') ===
-      'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Lane…|Move to…|Runs until…|Inspect item|Remove item')));
+      'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Lane…|Move to…|Runs until…|Plan this item|Inspect item|Remove item')));
   await p.locator('.eip-pop button', {hasText: 'Lane…'}).click();
   check('register: Lane… opens the lane input prefilled with the current lane', await until(async () => (await p.locator('.eip-input').inputValue() === 'Core')));
   await p.locator('.eip-input').fill('Ops');
@@ -2071,7 +2071,7 @@ if(scope.wants("roadmap")){
   const line = await p.locator('#preview svg g[data-edit="cardmenu"]')
     .filter({hasText: 'Ship it'}).first().getAttribute('data-line');
   await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
-  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Move to…|Inspect item|Remove item')));
+  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Move to…|Plan this item|Inspect item|Remove item')));
 
   check('roadmap: no console/page errors (chart Lane… absence)', errs.length === 0);
   await p.close();

@@ -17,7 +17,7 @@ export function formFor(type,arg,s,m,r,fromLink){
   const i=itemBy(m,arg);
   switch(type){
     case 'custom':return dialog('Customise roadmap',settingsForm(s,m),'Apply settings','custom');
-    case 'audience':return dialog('Audience views',audiences(s,m),s.present?'':'Save view','audience');
+    case 'audience':return dialog('Audience views',(s.present?'':btn('previewView','Preview current view','outline'))+audiences(s,m),s.present?'':'Save view','audience');
     case 'newPlan':case 'source':{
       const fresh=type==='newPlan';
       return dialog(fresh?'Start your own':'Edit source',`<p>${fresh?'Use this outline or paste a roadmap. This starts a new history. You can undo the switch.':'Preview updates as you type. Apply saves one undoable revision.'}</p>
@@ -95,14 +95,14 @@ Core: Alternative [unless trial]</pre>
     case 'openPlan':return dialog('Open a shared copy','<p>Paste a Roadmap link to open an independent copy. Share your changes before closing.</p>'+notes('Plan link or code','url','','required'),'Open plan','openPlan').replace('maxlength="500"','maxlength="32000"');
     case 'import':return dialog('Import proposal',notes('Paste a proposal link from this version of the plan','url','','required'),'Import','import').replace('maxlength="500"','maxlength="32000"');
     case 'snapshot':return dialog('Take a snapshot',notes('What should we remember?','reason','','required'),'Save snapshot','snapshot');
-    case 'file':return dialog('Plan options',`<div class="mobileOnly">${btn('undo','Undo','outline')}${btn('redo','Redo','outline')}${btn('theme','Theme','outline')}</div><div class="menu">
+    case 'file':return dialog('Plan options',`<div class="menu">
+      <div class="compactActions">${btn('undo',icon('undo')+' Undo')}${btn('redo',icon('redo')+' Redo')}</div>
+      <div class="narrowActions">${btn('present',icon('present')+' Present')}</div>
       ${fromLink?btn('returnLocal',icon('back')+' Return to local plan'):''}
-      ${btn('native:work',icon('book')+' Your work')}
-      ${fromLink?'':btn('native:save',icon('copy')+' Save Roadmap copy')+btn('native:template',icon('plus')+' Save Roadmap template')}
       ${btn('library',icon('history')+' Planning archives')}
       ${btn('newPlan',icon('plus')+' Start your own')}${btn('openPlan',icon('share')+' Open shared plan')}
       ${btn('custom',icon('tune')+' Customise roadmap')}${btn('audience',icon('users')+' Audience views')}
-      ${btn('source',icon('code')+' Edit source')}${btn('saveSource',icon('download')+' Download Roadmap source')}${btn('protect',icon('pin')+' Protect work')}${btn('snapshot',icon('history')+' Take a snapshot')}
+      ${btn('source',icon('code')+' Edit with preview')}${btn('saveSource',icon('download')+' Download Roadmap source')}${btn('protect',icon('pin')+' Protect work')}${btn('snapshot',icon('history')+' Take a snapshot')}
       ${btn('export',icon('present')+' Export slide deck')}${btn('report',icon('download')+' Download decision record')}${btn('backup',icon('download')+' Download backup')}
       ${btn('restore',icon('book')+' Restore backup')}</div>
       <p>${fromLink?'You’re editing a separate copy. Share before leaving to keep changes.':'Roadmap copies and templates contain the source. Use Planning archives or Download backup to keep private notes, views, proposals and history.'}</p>

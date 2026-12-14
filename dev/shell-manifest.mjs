@@ -65,7 +65,7 @@ const page = (name, anchor, {new: fresh, examples, templates, share, items = [],
 export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   fermi: {...page('Fermi', '#results', {new: true, examples: true, templates: true, share: true}), shell: true},
   rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true, items: COPY_ONLY}), shell: true},
-  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
+  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
   why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},

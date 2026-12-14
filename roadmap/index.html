@@ -63,6 +63,7 @@
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
+          <button type="button" data-act="item" data-item="planning-archives" disabled>Planning archives…</button>
           <button type="button" data-act="item" data-item="import-markdown" disabled>Import markdown</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
@@ -77,6 +78,21 @@
 </div>
 
 <main id="main" tabindex="-1">
+<div id="roadnav">
+  <nav aria-label="Roadmap sections">
+    <button data-do="tab:Plan" aria-pressed="true">Plan</button>
+    <button data-do="tab:Proposals" aria-pressed="false">Proposals<span id="proposalcount"></span></button>
+    <button data-do="tab:History" aria-pressed="false">History</button>
+    <button data-do="tab:Review" aria-pressed="false">Review</button>
+  </nav>
+  <div class="road-actions">
+    <button data-do="undo" aria-label="Undo planning change" title="Undo planning change" disabled>↶</button>
+    <button data-do="redo" aria-label="Redo planning change" title="Redo planning change" disabled>↷</button>
+    <button data-do="audience" aria-haspopup="dialog" title="Audience" aria-label="Audience"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 4a4 4 0 0 1 0 7m1 3q5 1 5 7"/></svg><span>Audience</span></button>
+    <button data-do="present" aria-haspopup="dialog" title="Present" aria-label="Present"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4h16v13H4zM12 17v4M8 21h8M10 8l5 2.5L10 13z"/></svg><span>Present</span></button>
+    <button data-do="file" title="Plan options" aria-label="Plan options" aria-haspopup="dialog">•••</button>
+  </div>
+</div>
 <div class="workspace collapsed" id="workspace" data-workspace-view="collapsed">
     <aside class="rail">
       <div id="cmhost" aria-label="Roadmap source editor"></div>
@@ -172,19 +188,21 @@
       <div class="stage-head">
       <div class="metrics" id="metrics" hidden></div>
       <div class="composition-bar" aria-label="Roadmap composition">
+        <button type="button" id="returnview">Back to plan</button>
         <span class="composition-label" id="stylelbl">View</span>
         <div class="stylepick segmented" id="stylepicker" role="group" aria-labelledby="stylelbl">
-          <button data-style="grid" data-capabilities="views.grid editing.grid-interactions" aria-pressed="false">Time grid</button>
-          <button data-style="board" data-capability="views.board" aria-pressed="false">Horizons</button>
-          <button data-style="focus" data-capability="views.focus" aria-pressed="false">Spotlight</button>
-          <button data-style="register" data-capability="views.register" aria-pressed="false">Register</button>
+          <button id="planner" data-do="view:plan" disabled aria-pressed="false" title="Explore scenarios and dependencies">Planner</button>
+          <button data-do="view:grid" data-style="grid" data-capabilities="views.grid editing.grid-interactions" aria-pressed="false">Time grid</button>
+          <button data-do="view:board" data-style="board" data-capability="views.board" aria-pressed="false">Horizons</button>
+          <button data-do="view:focus" data-style="focus" data-capability="views.focus" aria-pressed="false">Spotlight</button>
+          <button data-do="view:register" data-style="register" data-capability="views.register" aria-pressed="false">Register</button>
         </div>
-        <button class="btn" type="button" id="planner" disabled title="Explore changes, compare proposals and present your plan" aria-haspopup="dialog">Planner</button>
         <details class="action-disclosure" id="appearance"><summary class="btn" aria-label="Appearance"><span>Appearance</span></summary><div class="action-menu">
+        <button class="btn" id="customise" data-do="custom">Customise roadmap…</button>
         <div id="palettemenu"></div>
         <label class="chapter-setting">Typography <select class="ctl" id="fontchoice" aria-label="Typography"><option>Chapter</option><option>DM Sans</option></select></label>
         </div></details>
-        <button class="btn chapter-export" id="exportdeck" type="button" aria-label="Export deck">Export<span> deck</span></button>
+        <button class="btn chapter-export" id="exportdeck" data-do="export" type="button" aria-label="Export deck">Export<span>deck</span></button>
         <p class="narrow-composition-note" id="narrowcomposition" aria-live="polite" hidden></p>
         <div class="stylepick segmented" id="grouppicker" role="group" aria-label="Register grouping" hidden>
           <button data-group="lane" aria-pressed="true">By lane</button>
@@ -194,6 +212,8 @@
         </div>
       </div>
       </div>
+      <p class="fit-note" id="plannerstatus" role="alert" hidden></p>
+      <section id="planning" aria-label="Planning"><div></div></section>
       <div class="actions board-window" id="boardwindow" hidden aria-label="Board horizon window">
         <span class="method" id="boardwindowlabel">Horizon</span>
         <button class="btn board-step" id="boardprev" type="button" aria-label="Previous Board horizons" title="Previous Board horizons">‹</button>
@@ -202,7 +222,6 @@
         <select class="ctl" id="boardjump" aria-label="Jump Board window to horizon"></select>
         <button class="btn board-step" id="boardnext" type="button" aria-label="Next Board horizons" title="Next Board horizons">›</button>
       </div>
-      <p class="fit-note" id="plannerstatus" role="alert" hidden></p>
       <p class="fit-note" id="fitnote" role="status" hidden></p>
       <p id="fontstatus" role="status" hidden><span id="fontmessage">Loading roadmap typography…</span> <button class="btn" id="retryfonts" type="button">Retry fonts</button></p>
       <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
@@ -240,7 +259,7 @@
             </div>
           </details>
           <details class="action-disclosure history">
-            <summary class="btn">History</summary>
+            <summary class="btn">Baselines</summary>
             <div class="action-menu">
               <button class="btn" id="snap">Snapshot</button>
               <select class="ctl" id="snapsel" data-capability="history.snapshot-compare" aria-label="Compare with snapshot"><option value="">Compare with…</option></select>
@@ -263,7 +282,7 @@
     <p>A roadmap goes out of date when changes are hard to make. With plain text, a change is one line and the tool does the layout. Text also compares well. Paste two versions into git or a document to see what moved between planning cycles.</p>
     <p>The default form is now/next/later, not a date-based Gantt chart. People read dates on a roadmap as commitments, and they negotiate them. Horizons show sequence and intent, and they show the uncertainty. If your organisation plans in calendar time, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
     <p>Open <strong>Planner</strong> to try moving work, plan backwards from a deadline or see what depends on a cut. Review the changes before applying them. The editor treats an accepted scenario as one undoable change.</p>
-    <p>In Planner, use <strong>Audience</strong> to save different views of the same work. <strong>Plan options → Download backup</strong> keeps the decision history, proposals, evidence and artwork together. Ordinary Roadmap links, saved copies and templates only carry the source and view settings.</p>
+    <p>Use <strong>Audience</strong> to save different views of the same work. <strong>Plan options → Download backup</strong> keeps the decision history, proposals, evidence and artwork together. Ordinary Roadmap links, saved copies and templates only carry the source and view settings.</p>
     <p>A snapshot saves the roadmap before a planning cycle. A comparison shows new, moved and dropped items, and exports as a slide. The most useful record is what changed since the last cycle.</p>
     <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code>, <code>paper:</code>, <code>ink:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
     <p>The four layouts share typography and colour settings. Horizons arranges work by sequence. Spotlight shows one horizon large. Register is a review table. Time grid shows occupancy and overlap.</p>
@@ -309,6 +328,5 @@
 <!-- identity:footer:start -->
 <div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->
-<dialog id="planning" aria-label="Roadmap planner"><div></div></dialog>
 </body>
 </html>

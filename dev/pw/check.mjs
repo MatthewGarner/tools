@@ -126,15 +126,15 @@ const undone = await page.evaluate(() => localStorage.getItem('roadmap-src'));
 check('Cmd+Z undoes', undone === before);
 
 // snapshot + compare shows badges
-await page.getByText('History', {exact: true}).click();
+await page.getByText('Baselines', {exact: true}).click();
 await page.getByRole('button', {name: 'Save baseline'}).click();
 await focusRoadmapSource(page);
 await page.keyboard.press('ControlOrMeta+End');
 await page.keyboard.press('Enter');
 await page.keyboard.type('Core: Brand new initiative');
 await until(() => roadmapSrc(page).then(s => (s || '').includes('Brand new initiative')));
-/* focusing the editor was a press elsewhere, which closed the History menu: open it again to pick the baseline */
-if(!(await page.locator('#snapsel').isVisible())) await page.getByText('History', {exact: true}).click();
+/* focusing the editor was a press elsewhere, which closed the Baselines menu: open it again to pick the baseline */
+if(!(await page.locator('#snapsel').isVisible())) await page.getByText('Baselines', {exact: true}).click();
 await page.locator('#snapsel').selectOption({index: 1});
 await until(() => page.locator('#preview svg').innerHTML().then(h => h.includes('>New<')));
 check('compare shows New badge', (await page.locator('#preview svg').innerHTML()).includes('>New<'));

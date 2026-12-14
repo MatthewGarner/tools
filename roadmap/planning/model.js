@@ -84,32 +84,54 @@ export function withKeys(text,reserved=[],automatic=new Set()){
   return lines.join('\n');
 }
 
-// Reconnect ordinary editor changes by explicit key or unique workstream/title.
-// Never attach a private note to a new task just because it occupies the same row.
-export function reconnect(text,prior){
+// Removed identities still participate in revision comparisons.
+export function historyKeys(history){
+  const keys=new Set();
+  for(const {text} of history)
+    for(const hit of text.matchAll(/\[\s*key\s*:\s*(RM-\d+)\s*\]/gi))keys.add(hit[1]);
+  return [...keys];
+}
+
+function unique(items,identity){
+  const map=new Map();
+  for(const i of items){
+    const id=identity(i);
+    map.set(id,map.has(id)?null:i);
+  }
+  return map;
+}
+
+// Match unique identities before considering moves or a single rename.
+// An unrelated replacement on the same line is insufficient evidence.
+export function reconnect(text,prior,reserved=[]){
   const before=parse(prior.text),after=parse(text);
-  const identity=i=>JSON.stringify([i.lane,i.title]);
-  const index=items=>{
-    const map=new Map();
-    for(const i of items){
-      const id=identity(i);
-      map.set(id,map.has(id)?null:i);
-    }
-    return map;
-  };
-  const prev=index(before.items),next=index(after.items);
   const auto=new Set(prior.automatic);
   const used=new Set(after.items.flatMap(i=>[i.key||'',...i.needRefs]).map(k=>k.toLowerCase()));
-  const lines=text.split(/\r?\n/),retained=[];
-  for(const i of after.items){
-    const id=identity(i),old=prev.get(id);
-    if(i.key||!next.get(id)||!old||!auto.has(old.key)||used.has(old.key.toLowerCase()))continue;
-    lines[i.srcLine]=insertIdentity(lines[i.srcLine],old.key);
-    retained.push(old.key);
+  const old=new Set(before.items.filter(i=>auto.has(i.key)&&!used.has(i.key.toLowerCase())));
+  const fresh=new Set(after.items.filter(i=>!i.key));
+  const lines=text.split(/\r?\n/),retained=new Set();
+  function retain(i,previous){
+    lines[i.srcLine]=insertIdentity(lines[i.srcLine],previous.key);
+    retained.add(previous.key);
+    fresh.delete(i);old.delete(previous);
   }
-  const keep=key=>!auto.has(key)||retained.includes(key);
+  for(const identity of [i=>JSON.stringify([i.lane,i.title]),i=>i.title]){
+    const prev=unique(old,identity);
+    for(const [id,i] of unique(fresh,identity)){
+      const previous=prev.get(id);
+      if(i&&previous)retain(i,previous);
+    }
+  }
+  if(old.size===1&&fresh.size===1){
+    const [a]=old,[b]=fresh;
+    const sameContext=a.lane===b.lane&&a.h===b.h&&a.owner===b.owner&&a.note===b.note;
+    const related=a.title.includes(b.title)||b.title.includes(a.title)||a.note||a.owner;
+    if(sameContext&&related)retain(b,a);
+  }
+  const keep=key=>!auto.has(key)||retained.has(key);
   const facts=Object.fromEntries(Object.entries(prior.facts).filter(([k])=>keep(k)));
-  return cleanPlan(identify({text:lines.join('\n'),automatic:retained,facts,pins:prior.pins.filter(keep)},before.items.map(i=>i.key)));
+  return cleanPlan(identify({text:lines.join('\n'),automatic:[...retained],facts,pins:prior.pins.filter(keep)},
+    [...reserved,...before.items.map(i=>i.key)]));
 }
 
 export function read(text){
@@ -136,7 +158,17 @@ export function cleanPlan({text,facts={},pins=[],automatic=[]}){
   }
   const generated=new Set(automatic);
   const retained=m.items.filter(i=>generated.has(i.key)&&/^RM-[0-9]+$/.test(i.key)).map(i=>i.key);
-  return {text,facts:safe,pins:m.items.filter(i=>pins.includes(i.key)).map(i=>i.key),automatic:retained};
+  const plan={text,facts:safe,pins:m.items.filter(i=>pins.includes(i.key)).map(i=>i.key),automatic:retained};
+  if(retained.length){
+    // A private key can make a reserved heading such as "Next" parse as a
+    // task. The public document must still describe the same initiatives.
+    const external=parse(authoredSource(plan));
+    if(external.items.length!==m.items.length||external.items.some((i,n)=>{
+      const j=m.items[n];
+      return i.h!==j.h||i.srcLine!==j.srcLine||i.title!==j.title||i.lane!==j.lane||i.span!==j.span;
+    }))throw Error('This name changes the roadmap when saved. Choose another title or add a tracker key.');
+  }
+  return plan;
 }
 
 // Each source move invalidates line numbers. Resolve keys against the next parsed revision.
