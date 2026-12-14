@@ -706,13 +706,6 @@ if(!linkedText || initialLink.e === 1) await loadEditor();
 // One workspace. Ordinary layouts always use the existing editor, card menus
 // and renderer. Only a scenario or audience preview needs its own projection.
 let planning,opening;
-const nav=$('roadnav'),wideNav=matchMedia('(min-width:1000px)');
-function placeNavigation(){
-  const anchor=wideNav.matches?document.querySelector('[data-shell-file]'):$('workspace');
-  anchor.before(nav);
-}
-wideNav.addEventListener('change',placeNavigation);
-placeNavigation();
 function displayPlan({tab,view,preview,shared,count,undo,redo}){
   const area=$('workspace'), old=area.dataset.planning;
   const mode=tab!=='Plan' ? 'review' : view==='plan' ? 'plan' : preview ? 'preview' : '';
@@ -1156,12 +1149,16 @@ wireExports({
 /* ---------- multi-page 16:9 export ---------- */
 let slides;
 async function openSlidePreview(change = false){
-  try{
-    const {wireSlideDelivery}=await import('../assets/slide-delivery.js');
-    slides ??= wireSlideDelivery();
-  }catch{
-    announceExport('Could not load slide export. Please try again.');
-    return;
+  // After the first load, replace the previous slide in this same click.
+  // Yielding before each open can expose the last deck to a second action.
+  if(!slides){
+    try{
+      const {wireSlideDelivery}=await import('../assets/slide-delivery.js');
+      slides ??= wireSlideDelivery();
+    }catch{
+      announceExport('Could not load slide export. Please try again.');
+      return;
+    }
   }
   const pages = deckSet()?.pages;
   $('slidezoom').hidden = !pages?.length;
