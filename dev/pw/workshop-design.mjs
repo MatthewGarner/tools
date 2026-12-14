@@ -17,7 +17,13 @@ try{
     await p.goto(BASE+'/flow/');
     await p.locator('[data-preset="overloaded"]').click();
     await p.locator('#demand').focus(); await p.keyboard.press('ArrowLeft');
-    await p.waitForFunction(()=>document.querySelector('#demandout').textContent==='5.5/week');
+    assert.equal(await p.locator('#demandout').textContent(), '5.5/week');
+    await p.waitForFunction(()=>document.querySelector('#verdictwrap svg')?.textContent.includes('demand 5.5/week'));
+    if(width===390){
+      const summary = p.locator('#quick-result');
+      assert.ok(await summary.evaluate(e => e.getBoundingClientRect().bottom <= innerHeight));
+      assert.ok((await p.locator('#verdictwrap svg').getAttribute('aria-label')).startsWith(await summary.textContent()));
+    }
     assert.match((await p.locator('#verdictwrap').innerText()).replace(/\s+/g,' '),/Demand exceeds capacity/);
     assert.match(await p.locator('#core-transfer').innerText(),/lower intake/);
     if(width===390) assert.ok(await p.locator('#verdictwrap').evaluate(e=>e.scrollWidth<=e.clientWidth+1));

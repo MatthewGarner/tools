@@ -29,10 +29,29 @@ try {
     const columns=await page.locator('.explore-list').first().evaluate(list=>getComputedStyle(list).gridTemplateColumns.split(' ').length);
     assert.equal(columns,phone?1:3);
     if(out)await page.screenshot({path:`${out}/${phone?'phone':'desktop'}-${colorScheme}.png`});
-    const targets=await page.locator('.explore-filters button, .explore-filters input, .explore-filters select, .mg-nav a').evaluateAll(els=>els.filter(e=>{const r=e.getBoundingClientRect();return r.height<44 || r.width<44}).map(e=>({text:e.textContent,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
+    if(phone){
+      const top = (await page.locator('[data-catalog-id]:visible').first().boundingBox()).y;
+      assert.ok(top < 420, 'The first tool starts in the top half of the phone at '+top);
+      await page.getByRole('button',{name:'Filters',exact:true}).tap();
+    }
+    const targets=await page.locator('.explore-filters button:visible, .explore-filters input, .explore-filters select, .mg-nav a').evaluateAll(els=>els.filter(e=>{const r=e.getBoundingClientRect();return r.height<44 || r.width<44}).map(e=>({text:e.textContent,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
     assert.deepEqual(targets,[]);
     const overlaps=await page.locator('.explore-filters button, .explore-filters input, .explore-filters select').evaluateAll(els=>{const boxes=els.map(e=>({name:e.getAttribute('name')||e.textContent,rect:e.getBoundingClientRect()}));return boxes.flatMap((a,i)=>boxes.slice(i+1).filter(b=>Math.min(a.rect.right,b.rect.right)-Math.max(a.rect.left,b.rect.left)>1&&Math.min(a.rect.bottom,b.rect.bottom)-Math.max(a.rect.top,b.rect.top)>1).map(b=>[a.name,b.name]))});
     assert.deepEqual(overlaps,[]);
+    if(phone) {
+      const filters=page.locator('.explore-toggle');
+      await page.getByLabel('Domain',{exact:true}).selectOption('energy');
+      await page.getByLabel('Type',{exact:true}).selectOption('model');
+      await filters.tap();
+      assert.equal(await filters.textContent(),'Filters (2) · Energy · Models');
+      assert.equal(await page.locator('#explore-domain').isVisible(),false);
+      await page.goBack();
+      assert.equal(await filters.textContent(),'Filters (1) · Energy');
+      await page.locator('[data-clear-filters]').tap();
+      assert.equal(await filters.textContent(),'Filters');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'explore-query');
+      assert.equal(await page.locator('[data-result-count]').textContent(),currentCount+' tools');
+    }
     if(!phone && colorScheme==='light') {
       await page.locator('[data-explore-form]').getByRole('searchbox').fill('BÁTTÉRY');
       assert.equal(await page.locator('[data-catalog-id]:visible').count(),6);

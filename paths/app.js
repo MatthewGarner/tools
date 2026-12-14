@@ -441,7 +441,6 @@ function renderWarnings(){
   }
   if(urlStateOversized) warnings.push(oversizedUrlWarning());
   renderWarningList($('warns'), warnings.map(warning => warning.message || String(warning)));
-  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
 }
 
 function node(tag, className, text){
@@ -1118,6 +1117,7 @@ function doRefresh(){
   if(overviewMode === 'closeout' && !closeOutEligible(overviewImpact?.decision)) overviewMode = 'overview';
   if(!roadmapView) overviewMode = 'overview';
   renderWarnings();
+  updateUnread(text, model);
   const readout = verdict(projection);
   const counts = `${projection.decisions.length} ${projection.decisions.length === 1 ? 'question' : 'questions'}, ` +
     `${projection.items.length} ${projection.items.length === 1 ? 'item' : 'items'}`;
@@ -1828,7 +1828,7 @@ export {LANTERN};
 function modelLinkState(){ return targetHashState(
     {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'paths', editor, unreadLines: source => unreadLines(parse(source))});
+const updateUnread = mountAssistantItems({tool: 'paths', editor, parse, unreadLines});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';

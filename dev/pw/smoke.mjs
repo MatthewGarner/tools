@@ -165,7 +165,7 @@ if(!scope.focused){
   const {page, errors} = await freshPage('/product/');
   check('landing: /product/ lands on the front door', new URL(page.url()).pathname === '/' && await page.getByRole('heading', {level: 1, name: 'Tools'}).count() === 1);
   const instruments = TOOL_DIRS.filter(d => !BINDERS.includes(d));
-  check('landing: seven pictured tools in three jobs, eight more in a list, one row of links', await page.locator('.tools-group').count() === 3 && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-card svg.sketch').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && await page.locator('.tools-links a').count() === 4);
+  check('landing: seven pictured tools in three jobs, eight more in a list, three collections and Search', await page.locator('.tools-group').count() === 3 && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-card svg.sketch').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && await page.locator('.tools-links a').count() === 3 && await page.locator('.tools-search').count() === 1);
   check('landing: the tools the page names are all Product tools', (await page.locator('.tools-card, .tools-more-list a').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
   const models = await freshPage('/models/');
   await models.page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
@@ -1758,23 +1758,57 @@ for(const theme of FLOW_THEMES){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("flow")) continue;
   const {page, errors} = await freshPage('/flow/', theme);
+  check('flow: the first paint leaves the three inactive lenses empty',
+    !await page.locator('#batchwrap svg, #expeditewrap svg, #dicewrap svg').count());
+  const feedback = await page.locator('#demand').evaluate(input => {
+    const before = input.style.getPropertyValue('--fill');
+    const start = performance.now();
+    input.value = '7';
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+    return {label: document.querySelector('#demandout').textContent,
+      moved: input.style.getPropertyValue('--fill') !== before, elapsed: performance.now() - start};
+  });
+  console.log('Flow input handler (ms)', feedback.elapsed);
+  check('flow: demand and its track update in the input event', feedback.label === '7/week' && feedback.moved);
+  await page.locator('.readcard summary').click();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async text => { window.flowCopy = text; }}});
+    const input = document.getElementById('demand');
+    const change = value => { input.value = value; input.dispatchEvent(new Event('input', {bubbles:true})); };
+    change('3.5');
+    document.getElementById('copydoc').click();
+    change('4');
+  });
+  await page.waitForFunction(() => window.flowCopy);
+  const copied = await page.evaluate(async () => {
+    delete navigator.clipboard;
+    const {decodeHash} = await import('/assets/series.js');
+    const md = window.flowCopy;
+    return {md, state: await decodeHash(md.match(/#(z:[\w-]+)/)?.[1] || '')};
+  });
+  check('flow: immediate export includes the click-time demand, all analyses and its own model link',
+    copied.state?.d === 3.5 && ['demand 3.5/week', 'Economic batch', 'Queue triage', 'Expedite lane', 'Dependent dice'].every(s => copied.md.includes(s)));
   await page.getByRole('button', {name: 'Overloaded team'}).click();
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => document.querySelector('#verdictwrap svg')?.textContent.includes('demand 6/week'));
   check('flow(' + theme + '): readout SVG renders', await page.locator('#verdictwrap svg').count() === 1);
   const svg = await page.locator('#verdictwrap svg').innerHTML();
   check('flow(' + theme + '): verdict present', /average item takes/i.test(svg));
   check('flow(' + theme + '): overload honesty line', /demand exceeds capacity/i.test(svg));
   check('flow(' + theme + '): histogram bars', (svg.match(/<rect/g) || []).length > 5);
+  const lens = async name => {
+    await page.locator('#lens-' + name).click();
+    await page.locator('#' + name + 'wrap svg').waitFor({state:'visible'});
+  };
+  await lens('batch');
   check('flow(' + theme + '): batch U-curve renders', await page.locator('#batchwrap svg').count() === 1);
   const batchSvg = await page.locator('#batchwrap svg').innerHTML();
   check('flow(' + theme + '): batch verdict names the economic batch', /Economic batch/.test(batchSvg));
   /* the optional lessons are one-at-a-time tabpanels, so a control only exists
      to the user once its lens is chosen — drive the tab, then the control */
-  const lens = async name => { await page.locator('#lens-' + name).click(); await page.waitForTimeout(120); };
   check('flow(' + theme + '): triage renders with a pile', await (async () => {
     await lens('triage');
     await page.locator('#backlog').fill('20');
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.querySelector('#triagewrap svg')?.textContent.includes('backlog of 20 items'));
     const t = await page.locator('#triagewrap svg').innerHTML();
     return /QUEUE TRIAGE/.test(t) && (t.match(/data-bar/g) || []).length === 4;
   })());
@@ -1783,19 +1817,19 @@ for(const theme of FLOW_THEMES){
   check('flow(' + theme + '): expedite card names the waiting trade', await (async () => {
     await lens('expedite');
     await page.locator('#expedite').fill('1');
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.querySelector('#expeditewrap svg')?.textContent.includes('same people and WIP'));
     const e = await page.locator('#expeditewrap svg').innerHTML();
     return /EXPEDITE LANE/.test(e) && /same people and WIP/i.test(e) && /STANDARD/.test(e);
   })());
+  await lens('dice');
   check('flow(' + theme + '): dependent dice keeps local capacity distinct from flow', await (async () => {
     const d = await page.locator('#dicewrap svg').innerHTML();
     return /DEPENDENT DICE/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
   })());
   check('flow(' + theme + '): dependent dice can be re-rolled without losing its artifact', await (async () => {
     const before = await page.locator('#dicewrap svg').innerHTML();
-    await lens('dice');
     await page.getByRole('button', {name: 'Roll again'}).click();
-    await page.waitForTimeout(250);
+    await page.waitForFunction(old => document.querySelector('#dicewrap svg').innerHTML !== old, before);
     const after = await page.locator('#dicewrap svg').innerHTML();
     return after !== before && /DEPENDENT DICE/.test(after);
   })());

@@ -3,6 +3,7 @@
    what counts as saved work) so that suite keeps its running time. */
 import {chromium, devices} from 'playwright';
 import {deflateRawSync} from 'node:zlib';
+import {until, untilValue} from './_harness.mjs';
 import {scopeFor} from './_scope.mjs';
 const scope = scopeFor('links.mjs');
 const T = process.env.BASE || 'http://localhost:8087';
@@ -16,6 +17,8 @@ const srcKeys = page => page.evaluate(() => Object.keys(localStorage).filter(k =
 const SEEN = {desktop: {viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'}};
 /* focus the source editor, opening the rail first if it is closed; false when this width has no source rail */
 async function openSource(page){
+  // Guarded workspaces can fold on their first drawing, moving the focused editor.
+  await page.locator('.workspace.reading-pending').waitFor({state:'detached', timeout:6000});
   const cm = page.locator('.cm-content').first();
   if(!(await cm.isVisible())){
     const opener = page.locator('#railtab:visible, #editsource:visible').first();
@@ -41,64 +44,73 @@ const docOf = page => page.evaluate(async () => { const m = await import('/asset
 const noteOf = page => page.evaluate(() => document.querySelector('[data-shell-row] [role=status]')?.textContent.trim() ?? '');
 const storedSource = (page, name) => page.evaluate(n => localStorage.getItem(n + '-src'), name);
 const metaOf = page => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mg:work-meta:')).sort().map(k => k + '=' + localStorage.getItem(k)).join('\n'));
+// A same-tab link and Back can replace the execution context during a read.
+// Poll across navigations, always requiring the actual document, never an empty rail.
+const waitDoc = (page, expected) => untilValue(() => docOf(page),
+  doc => expected == null ? !!doc : doc === expected, {timeout: 8000});
+const waitSave = (page, name, expected) => untilValue(() => storedSource(page, name), t => t === expected);
+const waitNote = (page, pattern) => until(async () => pattern.test(await noteOf(page)));
 const LINKED = '\n// from a link';
 for(const [name, url] of SOURCE_SAVERS){
   if(!scope.wants(name)) continue;
   const c = await browser.newContext(SEEN.desktop);
   const mine = await c.newPage();
-  await mine.goto(url, {waitUntil: 'networkidle'});
-  await mine.waitForTimeout(700);
+  await mine.goto(url, {waitUntil: 'load'});
+  await waitDoc(mine);
   if(!await openSource(mine)){ console.log(`SKIP ${name}: no source rail at this width`); await c.close(); continue; }
   /* the document a page loads is not an edit: undo straight after load leaves it alone (it used to empty the editor, and typing
      within half a second of a load joined the load's undo step, so one undo took the whole document) */
   const loaded = await docOf(mine);
   await mine.keyboard.press('ControlOrMeta+z');
-  await mine.waitForTimeout(200);
+  // Undo dispatches synchronously. An empty document here is a failure.
   ok(!!loaded && await docOf(mine) === loaded, `${name}: undo straight after load keeps the loaded document`);
   await mine.keyboard.type('x');
-  await mine.waitForTimeout(800);
-  const draft = await storedSource(mine, name), draftText = await docOf(mine);
+  const draftText = await docOf(mine);
+  const draft = await waitSave(mine, name, draftText);
   ok(!!draft && draft === draftText, `${name}: a draft of the reader's own is saved to start from`);
   const metaBefore = await metaOf(mine);
-  const link = zlink({t: draftText + LINKED});
+  // Ask Roadmap for its source rail explicitly. The cold, folded reading path
+  // is covered in chapter.mjs, where no editor is loaded until an edit.
+  const sourceLink = t => zlink(name === 'roadmap' ? {t, e: 1} : {t});
+  const link = sourceLink(draftText + LINKED);
   /* (1) another tab opens the link */
   const other = await c.newPage();
-  await other.goto(url + link, {waitUntil: 'networkidle'});
+  await other.goto(url + link, {waitUntil: 'load'});
+  await waitDoc(other, draftText + LINKED);
+  // Absence matters through the render/save window, including the lazy keep-draft import.
   await other.waitForTimeout(800);
   ok((await docOf(other)).endsWith(LINKED), `${name}: a link opened in another tab is shown`);
   ok(await storedSource(other, name) === draft, `${name}: opening a link and changing nothing leaves the reader's own draft saved`);
   ok(await metaOf(other) === metaBefore, `${name}: and writes no new work dates`);
   /* (4) a reload of the link's address still shows the link; the first change is saved */
-  await other.reload({waitUntil: 'networkidle'});
-  await other.waitForTimeout(900);
+  await other.reload({waitUntil: 'load'});
+  await waitDoc(other, draftText + LINKED);
+  await other.waitForTimeout(900); // same no-write window after reload
   ok((await docOf(other)).endsWith(LINKED) && await storedSource(other, name) === draft, `${name}: reloading the link shows the link and still saves nothing`);
   /* the bare address still shows the reader's draft */
   const bare = await c.newPage();
-  await bare.goto(url, {waitUntil: 'networkidle'});
-  await bare.waitForTimeout(500);
+  await bare.goto(url, {waitUntil: 'load'});
+  await waitDoc(bare, draft);
   ok(await docOf(bare) === draft, `${name}: after looking at a link, the bare address still shows the reader's draft`);
   await bare.close();
   /* (2) a link of the reader's own saved text changes nothing */
   const own = await c.newPage();
-  await own.goto(url + zlink({t: draft}), {waitUntil: 'networkidle'});
-  await own.waitForTimeout(800);
+  await own.goto(url + sourceLink(draft), {waitUntil: 'load'});
+  await waitDoc(own, draft);
+  await own.waitForTimeout(800); // an identical link must not schedule a later save
   ok(await storedSource(own, name) === draft && await docOf(own) === draft, `${name}: a link made of the reader's own saved text shows it and changes nothing`);
   await own.close();
   /* (3) a link opened in the tab that already shows the tool */
   const same = await c.newPage();
-  await same.goto(url, {waitUntil: 'networkidle'});
-  await same.waitForTimeout(700);
+  await same.goto(url, {waitUntil: 'load'});
+  await waitDoc(same, draft);
   await same.evaluate(() => { window.__stayed = true; });
   await same.goto(url + link, {waitUntil: 'commit'});
-  /* the hash-only link makes the page reload itself; a wait inside the page dies with that reload, so poll from here (2026-12-12: CI failed
-     this step when the reload landed mid-wait and the swallowed error let the check read a half-loaded page) */
-  for(const end = Date.now() + 8000; Date.now() < end && !((await docOf(same).catch(() => null)) ?? '').endsWith(LINKED);) await new Promise(r => setTimeout(r, 100));
-  ok((await docOf(same) ?? '').endsWith(LINKED), `${name}: a link opened in a tab that already shows the tool is shown`);
-  await same.waitForTimeout(700);
+  ok(await waitDoc(same, draftText + LINKED) === draftText + LINKED, `${name}: a link opened in a tab that already shows the tool is shown`);
+  await same.waitForTimeout(700); // no delayed write on a same-tab link
   ok(await storedSource(same, name) === draft, `${name}: and is not saved just for being opened there`);
   await same.goBack();
-  await same.waitForTimeout(1000);
-  ok(!((await docOf(same)) ?? '').endsWith(LINKED), `${name}: Back returns to the document before the link`);
+  ok(await waitDoc(same, draft) === draft, `${name}: Back returns to the document before the link`);
   /* typing must not reload the page, and the undo history must survive the URL writes that follow it */
   await openSource(same);
   await same.keyboard.press('ControlOrMeta+End');
@@ -108,23 +120,28 @@ for(const [name, url] of SOURCE_SAVERS){
   await same.waitForTimeout(1000);   // KEPT SETTLE: the URL write is debounced ~400ms after a render; a reload would show here
   ok(await same.evaluate(() => window.__stayed === true), `${name}: typing, and the URL write after it, does not reload the page`);
   await same.keyboard.press('ControlOrMeta+z');
-  await same.waitForTimeout(300);
-  ok(await docOf(same) === before, `${name}: and the undo history is kept`);
+  await waitSave(same, name, before);
+  ok(await waitDoc(same, before) === before && await storedSource(same, name) === draft, `${name}: and the undo history is kept`);
   /* (4) the first change to the link's document is the reader's, and is saved */
   await openSource(other);
   await other.keyboard.press('ControlOrMeta+End');
   await other.keyboard.type('y');
-  await other.waitForTimeout(1100);
+  await waitSave(other, name, draftText + LINKED + 'y');
   ok((await storedSource(other, name) ?? '').endsWith(LINKED + 'y'), `${name}: the first change to the link's document is saved`);
   /* Phase B (2026-12-12): that first save would replace the reader's earlier draft, so the draft is kept first as a copy in Your work */
   const copies = await other.evaluate(t => Object.keys(localStorage).filter(k => k.startsWith('mg:recent:v1:')).map(k => JSON.parse(localStorage.getItem(k))).filter(r => r.tool === t), name);
   const kept = copies.find(r => { try{ return JSON.parse(decodeURIComponent(escape(atob(r.hash)))).t === draft; }catch(e){ return false; } });
   ok(copies.length === 1 && !!kept, `${name}: and the earlier draft is kept first as one saved copy in Your work (${copies.length} copies)`);
+  await waitNote(other, /Your earlier draft is kept in Your work as/);
   ok(/Your earlier draft is kept in Your work as/.test(await noteOf(other)), `${name}: and the page says so (${JSON.stringify(await noteOf(other))})`);
   if(kept){
     const back = await c.newPage();
-    await back.goto(url + '#' + kept.hash, {waitUntil: 'networkidle'});
-    await back.waitForTimeout(800);
+    await back.goto(url + '#' + kept.hash, {waitUntil: 'load'});
+    if(name === 'roadmap'){
+      await back.locator('#preview svg').first().waitFor();
+      await openSource(back);
+    }
+    await waitDoc(back, draft);
     ok(await docOf(back) === draft, `${name}: and that copy opens as the earlier draft`);
     await back.close();
   }
@@ -133,25 +150,28 @@ for(const [name, url] of SOURCE_SAVERS){
   for(const [kind, hash] of [['damaged', '#z:AAAA!!'], ['cut short', link.slice(0, Math.floor(link.length / 2))]]){
     const cn = await browser.newContext(SEEN.desktop);
     const none = await cn.newPage();
-    await none.goto(url + hash, {waitUntil: 'networkidle'});
-    await none.waitForTimeout(700);
+    await none.goto(url + hash, {waitUntil: 'load'});
+    await waitNote(none, /cannot read this link, so it shows an example/);
+    await none.waitForTimeout(700); // a fallback example must never be persisted
     ok(/cannot read this link, so it shows an example/.test(await noteOf(none)), `${name}: a ${kind} link says so, and that an example is shown (${JSON.stringify(await noteOf(none))})`);
     ok((await srcKeys(none)).length === 0, `${name}: and saves nothing`);
     await cn.close();
   }
   const cd = await browser.newContext(SEEN.desktop);
   const withDraft = await cd.newPage();
-  await withDraft.goto(url, {waitUntil: 'networkidle'});
+  await withDraft.goto(url, {waitUntil: 'load'});
   await withDraft.evaluate(([key, value]) => localStorage.setItem(key, value), [name + '-src', draft]);
-  await withDraft.goto(url + '#z:AAAA!!', {waitUntil: 'networkidle'});
-  await withDraft.waitForTimeout(700);
+  await withDraft.goto(url + '#z:AAAA!!', {waitUntil: 'load'});
+  await waitNote(withDraft, /cannot read this link, so it shows your saved draft/);
+  await waitDoc(withDraft, draft);
   ok(/cannot read this link, so it shows your saved draft/.test(await noteOf(withDraft)) && await docOf(withDraft) === draft, `${name}: an unreadable link shows the reader's saved draft and says so`);
   await cd.close();
   /* (6) storage that will not take a write */
   const cq = await browser.newContext(SEEN.desktop);
   await cq.addInitScript(() => {
+    window.__attempts = 0;
     const set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(k, v){ if(window.__full && /-src$/.test(k)) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+    Storage.prototype.setItem = function(k, v){ if(window.__full && /-src$/.test(k)){ window.__attempts++; throw new DOMException('full', 'QuotaExceededError'); } return set.call(this, k, v); };
     addEventListener('DOMContentLoaded', () => {
       window.__said = [];
       const status = document.querySelector('[data-shell-row] [role=status]');
@@ -159,17 +179,27 @@ for(const [name, url] of SOURCE_SAVERS){
     });
   });
   const full = await cq.newPage();
-  await full.goto(url, {waitUntil: 'networkidle'});
-  await full.waitForTimeout(700);
+  await full.goto(url, {waitUntil: 'load'});
+  await waitDoc(full);
   await openSource(full);
   await full.evaluate(() => { window.__full = true; });
-  for(const ch of ['a', 'b', 'c']){ await full.keyboard.type(ch); await full.waitForTimeout(350); }
+  async function failSave(ch){
+    const before = await full.evaluate(() => window.__attempts);
+    await full.locator('.cm-content').first().press(ch);
+    if(!await until(async () => await full.evaluate(n => window.__attempts > n, before))){
+      throw Error(name + ': failed save was not attempted after ' + ch + ' ' + JSON.stringify(await full.evaluate(() => ({
+        focused: document.activeElement.className, attempts: window.__attempts, messages: window.__said
+      }))));
+    }
+  }
+  for(const ch of ['a', 'b', 'c']) await failSave(ch);
   const said = () => full.evaluate(() => window.__said.filter(t => /This browser cannot keep the draft/.test(t)).length);
   ok(await said() === 1, `${name}: a draft the browser will not keep is said so, once, however often it fails (said ${await said()})`);
   await full.evaluate(() => { window.__full = false; });
-  await full.keyboard.type('d'); await full.waitForTimeout(350);
+  await full.locator('.cm-content').first().press('d');
+  await waitSave(full, name, await docOf(full));
   await full.evaluate(() => { window.__full = true; });
-  await full.keyboard.type('e'); await full.waitForTimeout(350);
+  await failSave('e');
   ok(await said() === 2, `${name}: and again when saving fails after it had worked (said ${await said()})`);
   await cq.close();
 }
@@ -191,8 +221,8 @@ if(scope.wants('duel')){
     const page = await c.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(base + zlink(state), {waitUntil: 'networkidle'});
-    await page.waitForTimeout(500);
+    await page.goto(base + zlink(state), {waitUntil: 'load'});
+    await waitNote(page, /cannot read this link, so it shows an example/);
     ok(errors.length === 0, `duel: a link with ${what} throws nothing${errors.length ? ' — ' + errors[0] : ''}`);
     ok(await page.locator('#setupcard').isVisible() && /^Alpha|Resume position/.test(await page.locator('#items').inputValue()), `duel: and shows the setup form with the example, not a broken duel`);
     ok(/cannot read this link, so it shows an example/.test(await noteOf(page)), `duel: and says so (${JSON.stringify(await noteOf(page))})`);
@@ -200,8 +230,8 @@ if(scope.wants('duel')){
   }
   const c = await browser.newContext(SEEN.desktop);
   const page = await c.newPage();
-  await page.goto(base + zlink(good), {waitUntil: 'networkidle'});
-  await page.waitForTimeout(500);
+  await page.goto(base + zlink(good), {waitUntil: 'load'});
+await page.locator('#duelcard').waitFor({state: 'visible'});
   ok(await page.locator('#duelcard').isVisible() && await noteOf(page) === '', 'duel: a link the page made itself still opens its duel, with nothing said');
   await c.close();
 }
@@ -212,8 +242,8 @@ if(scope.wants('rank')){
   const c = await browser.newContext(SEEN.desktop);
   for(const [what, state] of Object.entries({'no criteria': link({c: []}), 'an unnamed effort': link({e: []})})){
     const page = await c.newPage();
-    await page.goto(base + zlink(state), {waitUntil: 'networkidle'});
-    await page.waitForTimeout(500);
+    await page.goto(base + zlink(state), {waitUntil: 'load'});
+    await waitNote(page, /cannot read this link, so it shows an example/);
     ok(/cannot read this link, so it shows an example/.test(await noteOf(page)) && !/undefined/.test(await page.locator('#snote').innerText()), `rank: a link with ${what} says so and shows the example (${JSON.stringify(await noteOf(page))})`);
     await page.close();
   }

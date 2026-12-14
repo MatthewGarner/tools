@@ -64,9 +64,10 @@ let _failed = false;
 /* The save every text tool shares: unchanged examples and links are refused; a failed save is said once, and again only if it fails after working. */
 export function rememberSource(key, text, storage){
   if(_held || !shouldSaveSource(text)) return false;
-  storage = storage || localStorage;
-  if(_link !== null && !keepEarlierDraft(key, storage, text)) return false;
   try{
+    // Privacy settings can deny the getter before any storage method runs.
+    storage = storage || localStorage;
+    if(_link !== null && !keepEarlierDraft(key, storage, text)) return false;
     saveTrackedWork(storage, key, text);
     _failed = false;
     return true;

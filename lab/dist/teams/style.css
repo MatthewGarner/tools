@@ -44,3 +44,28 @@
 .teams-lab .card-move select{min-width:0}
 /* the row-header disclosure sits in a 145px column on phones: narrower inner padding keeps "Membership" whole */
 @media(max-width:700px){.arrangement-table-wrap th summary{padding-inline:8px}}
+
+/* The active workload and comparison actions stay beside the board. */
+.teams-lab .arrangement-starters>span{flex-basis:100%}
+@media(max-width:700px){
+  .teams-lab{padding-top:14px}
+  .teams-lab .page-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin-bottom:12px}
+  .teams-lab .page-heading>div{display:contents}
+  .teams-lab .page-heading h1{margin:0;font-size:30px;align-self:center}
+  .teams-lab .page-heading p{grid-column:1/-1;grid-row:2}
+  .teams-lab .workbench-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .teams-lab .scenario-field{flex-wrap:nowrap;gap:8px}
+  .teams-lab .scenario-field label{flex:none;margin:0;font-size:16px}
+  .teams-lab .scenario-field select{min-width:0;max-width:none}
+  .teams-lab .layout-actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;width:100%}
+  :root main.teams-lab .layout-actions .button{padding-inline:8px;white-space:normal}
+  :root main.teams-lab #setup-toggle[aria-expanded=true]{background:var(--ink);color:var(--paper)}
+  .teams-lab .arrangement-starters{display:grid;grid-template-columns:minmax(0,1fr);padding-block:10px}
+  .teams-lab .map-instruction{margin-block:12px}
+  .teams-lab .map-instruction p{line-height:1.4}
+  :root main.teams-lab .card-move select{font-size:16px}
+}
+/* At 320px the shared 200px menu and its label cannot sit side by side. */
+@media(max-width:360px){
+  .teams-lab .scenario-field{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+}

@@ -1,6 +1,10 @@
 # Thinking Lab roadmap
 
-Updated 3 October 2026. This is the working plan for improving the suite, incorporating Matthew’s portfolio review and the subsequent cutting decisions. Update it as implementation and feedback change the plan; earlier delivery records describe what shipped at the time.
+Updated 14 December 2026. This is the working plan for improving the suite, incorporating Matthew’s portfolio review and the subsequent cutting decisions. Update it as implementation and feedback change the plan; earlier delivery records describe what shipped at the time.
+
+## Teams on phones
+
+Implemented 14 December 2026, awaiting publication. The first capability can be moved without scrolling past setup. [Delivery evidence](ROADMAP-DELIVERY.md#teams-on-phones)
 
 ## House face (built, not published)
 

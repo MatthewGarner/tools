@@ -12,6 +12,9 @@ test('documentation is a path allowlist, not a Markdown extension exemption', ()
   assert.equal(planChanges(['docs/agent/TESTING.md','README.md']).mode,'docs');
   assert.equal(planChanges(['rank/README.md','energy/README.md']).mode,'docs');
   assert.equal(planChanges(['rank/example.md']).mode,'affected');
+  const dsl = planChanges(['DSL.md']);
+  assert.equal(dsl.mode, 'full', 'both offline workers pin the assistant brief');
+  assert.ok(dsl.suites.includes('assistant-roundtrip.mjs') && dsl.suites.includes('pwa.mjs'));
   assert.equal(planChanges(['unknown.md']).mode,'full');
 });
 test('isolated calculator selects browser witnesses without unrelated editing journeys', () => {

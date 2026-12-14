@@ -58,7 +58,7 @@ export function toolId(value){
   return name;
 }
 export function owner(path){ return TOOL_ROOTS.find(t => path.startsWith(t + '/')); }
-const DOCS = new Set(['AGENTS.md','CLAUDE.md','README.md','ARCHITECTURE.md','DSL.md','CONSOLIDATION.md','energy/README.md']);
+const DOCS = new Set(['AGENTS.md','CLAUDE.md','README.md','ARCHITECTURE.md','CONSOLIDATION.md','energy/README.md']);
 export const isDocumentation = path => DOCS.has(path) || /^docs\/.*\.md$/.test(path) ||
   /^lab\/docs\/.*\.md$/.test(path) || (owner(path) && /\/(README|CONTEXT)\.md$/.test(path));
 

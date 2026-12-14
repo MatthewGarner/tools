@@ -1,3 +1,4 @@
+import {copyMarkdown} from '../assets/markdown-copy.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
@@ -16,14 +17,13 @@ import {validators, editLabel, editDates, setStatus, setLane, editNote,
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
-import {measure, isDark, themeColors, onThemeChange, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {observatoryPages, observatoryColors} from './observatory.js';
 import {wireAppearance} from '../assets/palette-wiring.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
-import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
-import {createSlideZip} from '../assets/export-zip.js';
+import {wireSlideDelivery} from '../assets/slide-delivery.js';
 import {inspectorHTML} from './inspector.js';
 import {mountActionIcons} from '../assets/action-icons.js';
 import {wireExports, flashButton, announceExport} from '../assets/exports.js';
@@ -51,10 +51,10 @@ let selectedKey = null, selectedLine = null, inspectorEditing = false, selection
 let deckCache = null;
 let lastWidth = 0, pendingFocus = null;   // lastWidth: the width the artefact was last drawn at; pendingFocus: what to focus once the next render lands
 
-function currentDiff(){
+function currentDiff(doc = model){
   const cur = snaps && snaps.current();
-  if(!cur || !model || !model.items.length) return null;
-  return timelineDiffView(timelineDiff(cur.model, model), cur.label);
+  if(!cur || !doc || !doc.items.length) return null;
+  return timelineDiffView(timelineDiff(cur.model, doc), cur.label);
 }
 function ctx(intent){
   return {colors: themeColors(), measure, intent, dark: isDark(), today: todayDay(), selectedKey};
@@ -277,66 +277,9 @@ wireExports({
   getSvg: () => svgString('native'),
   slug,
 });
-let slidePageIndex = 0;
-function renderSlidePage(index){
-  const set=deckSet(); if(!set) return;
-  slidePageIndex=Math.max(0,Math.min(index,set.pages.length-1));
-  $('slidecanvas').innerHTML=stripEmbeddedFonts(set.pages[slidePageIndex]);
-  $('slideposition').textContent=`Slide ${slidePageIndex+1} of ${set.pages.length}`;
-  $('slideprev').disabled=slidePageIndex===0;
-  $('slidenext').disabled=slidePageIndex===set.pages.length-1;
-  $('slidedownload').textContent=set.pages.length===1?'Download slide PNG':`Download ${set.pages.length}-slide ZIP`;
-}
-function openSlidePreview(){
-  const available=!!deckSet();
-  $('slideerror').hidden=available;
-  for(const id of ['slidecanvas','slideposition','slideprev','slidenext','slidecopyimage','slidedownload']) $(id).hidden=!available;
-  slideStatus('');
-  if(available)renderSlidePage(0);
-  $('slidepreviewdialog').showModal();
-}
-function pngFromSvg(svg){
-  return new Promise((resolve,reject)=>{
-    const plan=pngRasterPlan(svg);if(!plan.ok)return reject(new Error(plan.detail));
-    svgToCanvas(svg,canvas=>{try{canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG encoding failed')),'image/png');}catch(error){reject(error);}},error=>reject(new Error(error.detail)));
-  });
-}
-$('exportdeck').addEventListener('click',openSlidePreview);
-$('slideclose').addEventListener('click',()=>$('slidepreviewdialog').close());
-$('slideprev').addEventListener('click',()=>renderSlidePage(slidePageIndex-1));
-$('slidenext').addEventListener('click',()=>renderSlidePage(slidePageIndex+1));
-const slideStatus=text=>{const line=$('slidestatus');line.textContent=text||'';line.hidden=!text;};
-$('slidecopyimage').addEventListener('click',()=>{
-  const svg=deckSet()?.pages[slidePageIndex],button=$('slidecopyimage');
-  slideStatus('');
-  if(!svg)return;
-  if(!navigator.clipboard||!window.ClipboardItem){button.textContent='Use Download on this browser';slideStatus('This browser cannot copy images. Use Download.');return;}
-  try{navigator.clipboard.write([new ClipboardItem({'image/png':pngFromSvg(svg)})])
-    .then(()=>{button.textContent='Copied. Paste into your deck.';})
-    .catch(()=>{button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');})
-    .finally(()=>setTimeout(()=>{button.textContent='Copy slide PNG';},1800));
-  }catch(_){button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');}
-});
-$('slidedownload').addEventListener('click',async()=>{
-  const set=deckSet();if(!set)return;
-  slideStatus('');
-  const button=$('slidedownload'),label=button.textContent;
-  button.disabled=true;
-  try{
-    const files=[];
-    for(let i=0;i<set.pages.length;i++){
-      button.textContent=`Preparing ${i+1} of ${set.pages.length}`;
-      files.push({name:`${slug()}-slide-${String(i+1).padStart(2,'0')}.png`,bytes:new Uint8Array(await (await pngFromSvg(set.pages[i])).arrayBuffer())});
-    }
-    if(files.length===1)download(files[0].name,new Blob([files[0].bytes],{type:'image/png'}));
-    else download(`${slug()}-slides.zip`,createSlideZip(files));
-    button.textContent='Downloaded';
-  }catch(error){button.textContent='Could not prepare slides. Use SVG.';slideStatus('Could not prepare the slides: '+(error?.message||'the browser could not make the PNG')+' Nothing was downloaded. Use Download SVG on the page instead.');}
-  finally{setTimeout(()=>{button.textContent=label;button.disabled=false;},1800);}
-});
-/* copymd keeps its inline handler: on clipboard failure it falls back to a
-   prompt() with the markdown so it's still copyable — wireExports has no
-   equivalent fallback, so migrating would lose that behaviour. */
+const slides = wireSlideDelivery();
+$('exportdeck').addEventListener('click', () => slides.open({pages: deckSet()?.pages, slug: slug()}));
+
 $('topremortem').addEventListener('click', async () => {
   const returnTo = await handoffReturnHref('/timeline/',
     {t:editor.getText(), ...ws.railHash()});
@@ -351,11 +294,10 @@ $('topremortem').addEventListener('click', async () => {
   if(link) location.href = '/premortem/' + link;
   else $('handoffstatus').textContent = 'This plan is too large to open in Premortem. Shorten the title, then try again.';
 });
-$('copymd').addEventListener('click', async () => {
-  if(!model) return;
-  const md = toMarkdown(model, currentDiff(), location.href, effToday());
-  try{ await navigator.clipboard.writeText(md); flashButton($('copymd'), 'Copied', 1500); announceExport('Markdown copied. Paste it into your document.'); }
-  catch(e){ announceExport('Copy blocked. Copy it from the box.'); prompt('Copy this:', md); }
+$('copymd').addEventListener('click', () => {
+  const state = modelLinkState(), doc = parse(state.t), diff = currentDiff(doc), today = doc.today ?? todayDay();
+  copyMarkdown({state, render: href => toMarkdown(doc, diff, href, today),
+    say: announceExport, copied: () => flashButton($('copymd'), 'Copied', 1500)});
 });
 /* fingers open at 100% zoom — pan so the first upcoming milestone lands ~30% in
    (TODAY stays in view when it's close), not the empty left board. Falls back to
@@ -550,12 +492,6 @@ $('inspector').addEventListener('keydown',event=>{
   const first=controls[0],last=controls.at(-1);
   if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
-});
-$('slidepreviewdialog').addEventListener('keydown',event=>{
-  if(event.key!=='Tab')return;
-  const controls=[...$('slidepreviewdialog').querySelectorAll('button')].filter(el=>!el.disabled&&!el.hidden),first=controls[0],last=controls.at(-1);
-  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
 
 mountModelLink({getState: modelLinkState});

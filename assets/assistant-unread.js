@@ -7,10 +7,10 @@
 import {mostlyUnread, UNREAD, UNREAD_NOTE, unreadMeasure} from './unread-source.js';
 import {assistantTarget} from './assistant-target.js';
 
-export function syncUnreadNote({tool, warns, getText, unreadLines, unreadWarnings}){
+export function syncUnreadNote({tool, warns, source, unreadLines, unreadWarnings}){
   let note = warns.previousElementSibling?.matches('[data-unread-note]') ? warns.previousElementSibling : null;
   const warnings = [...warns.children].map(li => li.textContent), measure = unreadMeasure(tool, unreadLines, unreadWarnings) ?? UNREAD[tool];
-  const unread = measure && (warnings.length || unreadLines || unreadWarnings) && mostlyUnread(getText(), warnings, measure);
+  const unread = measure && (warnings.length || unreadLines || unreadWarnings) && mostlyUnread(source, warnings, measure);
   const mirrors = [...document.querySelectorAll('[data-warnings-mirror]')];
   if(!unread){ note?.remove(); mirrors.forEach(m => m.querySelector('[data-unread-mirror]')?.remove()); return; }
   const words = UNREAD_NOTE(assistantTarget(tool)?.name ?? '');

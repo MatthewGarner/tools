@@ -69,7 +69,6 @@ function renderWarnings(){
     if(!safety.safe) warnings.push('line ' + (safety.line + 1) + ': ' + safety.warning);
   }
   renderWarningList($('warns'), warnings);
-  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
 }
 function hasContent(){
   return model && (model.items.length || model.preset || model.grid || model.ruleZones.length);
@@ -108,6 +107,7 @@ function doRefresh(){
     paint(svg, REVEAL); lastSvg = svg;
   }
   renderWarnings();
+  updateUnread(text, model);
   setActionsEnabled(!!lastSvg);
   $('togauge').hidden = !gaugeHandoff(model, ro);
   rememberSource('map-src', text);
@@ -413,7 +413,7 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['preset', 'title', 'palette', 'accent', 'paper', 'ink', 'x', 'y', 'zones', 'verdict']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'map', editor, unreadLines: source => unreadLines(parse(source))});
+const updateUnread = mountAssistantItems({tool: 'map', editor, parse, unreadLines});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';

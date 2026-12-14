@@ -12,6 +12,7 @@ try{
     let release = 'A';
     let broken = null;
     const pagePath = prefix === 'tools' ? '/roadmap/' : '/risk/';
+    const downloads = [];
     const files = version => new Map([
       ['/', `<script src="/register.js"></script><script type="module" src="/app.js"></script><p>Fixture</p>`],
       [pagePath, `<script src="/register.js"></script><script type="module" src="/app.js"></script><p>Fixture</p>`],
@@ -28,6 +29,8 @@ try{
           worker.addEventListener('statechange', settled);
           settled();
         }));`],
+      ['/repair.js', 'export const saved = true;'],
+      ['/missing.js', 'export const saved = false;'],
       ['/app.js', `window.release = '${version}'; window.lazy = () => import('/lazy.js').then(m => m.release);`],
       ['/lazy.js', `export const release = '${version}';`],
     ]);
@@ -35,6 +38,7 @@ try{
     const cacheName = version => worker(version).match(/const CACHE = '([^']+)'/)[1];
     const server = createServer((req, res) => {
       const path = new URL(req.url, 'http://localhost').pathname;
+      if(req.headers['x-vercel-skip-toolbar'] === '1') downloads.push(path);
       res.setHeader('Cache-Control', 'no-store');
       if(path === '/sw.js'){
         res.setHeader('Content-Type', 'text/javascript');
@@ -98,7 +102,17 @@ try{
         passed++;
       }
       broken = null;
+      await page.evaluate(async name => {
+        const cache = await caches.open(name);
+        await cache.put('/repair.js', new Response('incorrect bytes'));
+        await cache.delete('/missing.js');
+      }, cacheName('A'));
+      downloads.length = 0;
       assert.equal(await update(), 'installed');
+      assert.deepEqual(downloads.sort(), ['/app.js', '/lazy.js', '/missing.js', '/repair.js'],
+        'reuse only verified bytes, fetch changes and repair missing or corrupt entries');
+      assert.equal(await page.evaluate(async name => (await (await caches.open(name)).match('/repair.js')).text(),
+        cacheName('B')), files('B').get('/repair.js'));
       assert.equal(await page.evaluate(() => window.lazy()), 'A',
         'old document lazy import remains on its original release after deployment');
       assert.equal(await page.evaluate(() => fetch('/api/room').then(r => r.text())), 'B', 'relay bypasses release cache');

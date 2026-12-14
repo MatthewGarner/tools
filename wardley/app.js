@@ -1,3 +1,4 @@
+import {copyMarkdown} from '../assets/markdown-copy.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
@@ -423,14 +424,12 @@ wireExports({
   },
   slug,
 });
-/* copymd keeps its inline handler: on clipboard failure it falls back to a
-   prompt() with the markdown so it's still copyable — wireExports has no
-   equivalent fallback, so migrating would lose that behaviour. */
-$('copymd').addEventListener('click', async () => {
-  if(!model) return;
-  const md = toMarkdown(model, layoutMap(model, {measure, intent: 'native', geom: GEOM}), location.href);
-  try{ await navigator.clipboard.writeText(md); flash('copymd', 'Copied', 1500); announceExport('Markdown copied.'); }
-  catch(e){ announceExport('Copy blocked. Copy the text from the box.'); prompt('Copy this text:', md); }
+const modelLinkState = () => ({t: editor.getText(), e: ws.collapsed() ? 0 : 1});
+$('copymd').addEventListener('click', () => {
+  const state = modelLinkState(), doc = parse(state.t);
+  const layout = layoutMap(doc, {measure, intent: 'native', geom: GEOM});
+  copyMarkdown({state, render: href => toMarkdown(doc, layout, href),
+    say: announceExport, copied: () => flash('copymd', 'Copied', 1500)});
 });
 function flash(id, msg, ms){
   const b = $(id), was = b.textContent;
@@ -472,5 +471,5 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palet
 
 syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: CONFIG_LINE, getModel: () => model});
 
-mountModelLink({getState: () => ({t:editor.getText(),e:ws.collapsed()?0:1})});
+mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'wardley', editor, unreadWarnings: source => parse(source).warnings});

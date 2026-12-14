@@ -13,6 +13,17 @@ import {relationshipMarkup,relationshipMarkdown} from './relationships-ui.js';
 
 mountShell({ active: 'teams', label: 'MODEL 02', title: 'Team boundaries' });
 const $ = selector => document.querySelector(selector);
+const setupToggle = $('#setup-toggle'), setup = $('#team-setup');
+const compact = matchMedia('(max-width: 700px)');
+function showSetup(open) {
+  setupToggle.hidden = !compact.matches;
+  setup.hidden = compact.matches && !open;
+  setupToggle.setAttribute('aria-expanded', String(!setup.hidden));
+}
+setupToggle.addEventListener('click', () => showSetup(setup.hidden));
+compact.addEventListener('change', () => showSetup(setup.contains(document.activeElement)));
+showSetup(false);
+
 const KEY = 'thinking-lab:teams:v1';
 const palette = { a: { color: 'var(--accent)', wash: 'var(--card)', line: 'var(--accent-soft)' }, b: { color: 'var(--muted)', wash: 'var(--card)', line: 'var(--surface)' }, c: { color: 'var(--warn)', wash: 'var(--card)', line: 'var(--warn-soft)' } };
 const capById = Object.fromEntries(CAPABILITIES.map(cap => [cap.id, cap]));
@@ -59,9 +70,12 @@ function mutate(change, text) {
   change(); compute(); renderAll(); save(); status(text);
   if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
 }
-function moveCapability(capability, team) {
+function moveCapability(capability, team, control = 'move') {
   if (!capById[capability] || !TEAM_IDS.includes(team) || session.layout[capability] === team) return;
   mutate(() => { session.layout[capability] = team; }, `${capById[capability].name} moved to ${session.names[team]}. The same workload ran again. You are still at day ${dayText(session.day)}.`);
+  const target = document.getElementById(control + '-' + capability);
+  target.focus({preventScroll: true});
+  target.closest('.capability-card').scrollIntoView({block:'nearest'});
 }
 function renderMap() {
   $('#team-columns').innerHTML = TEAM_IDS.map(id => {
@@ -296,7 +310,7 @@ $('#team-map').addEventListener('change', event => {
   }
 });
 $('#team-map').addEventListener('focusin', event => { if (event.target.matches('select,input')) pause(); });
-attachCardDrag({ root: $('#team-map'), onDrop: ({ itemId, dropId }) => { moveCapability(itemId, dropId); document.getElementById(`handle-${itemId}`)?.focus({ preventScroll: true }); } });
+attachCardDrag({ root: $('#team-map'), onDrop: ({ itemId, dropId }) => moveCapability(itemId, dropId, 'handle') });
 $('#scenario').addEventListener('change', event => mutate(() => { session.scenario = event.target.value; session.trace = null; }, 'Workload changed for every arrangement. Team membership is unchanged.'));
 $('#pin').addEventListener('click', () => mutate(() => { session.baseline = { layout: { ...session.layout }, names: { ...session.names },relationships:structuredClone(session.relationships) }; }, 'Baseline pinned. Move a capability to compare layouts on the same work.'));
 $('#reset').addEventListener('click', () => mutate(() => { session.layout = { ...DEFAULT_LAYOUT }; session.names = { ...TEAM_NAMES }; }, 'Original team layout restored. Workload, assumptions and pinned baseline are kept.'));

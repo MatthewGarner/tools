@@ -1,5 +1,9 @@
 # Roadmap delivery
 
+## Teams on phones
+
+14 December 2026. At 390 × 844, the first “Move Product to team” selector started 1,106px down the page. Workload editing, arrangement presets and reset now open from Setup. The workload, Pin and Undo remain visible. The [phone journey](../../dev/pw/lab-phone.mjs) verifies the selector fits on the opening screen, follows the moved card with focus, and supports Undo. All 376 phone checks passed, including menu containment at 320px.
+
 ## Retirement and Predictions
 
 Published 2 October 2026 at 13:49 UK. Source `7addab729fcfde7ee7a9e01a6fbff2bd3a90d36a`; private deployment succeeded. The active gallery now has 22 experiments and an explicit two-prototype archive. Local Wins and Exploration retain their routes, interfaces and storage. Archived pages explain their status, and navigation separates them from active tools.

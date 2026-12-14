@@ -28,6 +28,37 @@ const CONTEXTS = [
 
 const browser = await chromium.launch();
 
+// Count real parser calls through the next saved URL, including any observer
+// microtasks and worker redraws. Direct typing has no separate paste preview.
+for(const [tool, clean] of [
+  ['map', 'title: Landmarks\nOne @ 10,20\nTwo @ 20,40\nThree @ 30,60'],
+  ['bets', 'title: Launch\nG\n  One: stake 10, odds 40-60%, payoff 20-30\n  Two: stake 15, odds 30-40%, payoff 20-60'],
+]){
+  const page = await browser.newPage({serviceWorkers:'block', reducedMotion:'reduce'});
+  await page.route('**/'+tool+'/parse.js', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('export function parse(text){',
+      'export function parse(text){ (globalThis.parsed ??= []).push(text);');
+    await route.fulfill({response, body});
+  });
+  await page.goto(BASE+'/'+tool+'/', {waitUntil:'networkidle'});
+  await openEditor(page, false);
+  for(const text of [clean, 'invalid: option.\nunknown: setting.\nAnother sentence.\n- Last line.']){
+    // Select the entire virtual document, including off-screen lines.
+    await page.locator('.cm-content').press('ControlOrMeta+a');
+    await page.keyboard.insertText(text);
+    // Opening Map's rail can publish the URL at 100 ms, before the 120 ms
+    // typing debounce. Its draft save proves the new revision was drawn.
+    const saved = await until(() => page.evaluate(async ([key, expected]) =>
+      localStorage.getItem(key) === expected &&
+      (await (await import('/assets/series.js')).readHashState())?.t === expected, [tool + '-src', text]));
+    const count = await page.evaluate(expected => window.parsed.filter(s => s === expected).length, text);
+    console.log(tool, text === clean ? 'clean' : 'prose', 'parses', count);
+    ok(tool + ' draws and checks the same revision with one parse (' + count + ')', saved && count === 1);
+  }
+  await page.close();
+}
+
 for(const [view, options, phone] of CONTEXTS){
   const context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
   for(const tool of TOOLS){

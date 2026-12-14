@@ -59,6 +59,10 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 }
 @media (max-width:900px){
   .board{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:24px}
+  .frequency-main .energy-outcome{display:grid;grid-template-columns:auto auto;gap:2px 8px;padding:8px 4px;font-variant-numeric:tabular-nums}
+  .energy-outcome span{white-space:nowrap}
+  .energy-outcome span:nth-child(2){text-align:right}
+  .energy-outcome span:last-child{grid-column:1/-1;color:var(--muted)}
   .controls-card{padding-right:0;border-right:0}
   .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   .hero-card{border-top:1px solid var(--border);padding-top:24px}

@@ -261,18 +261,21 @@ try {
     await c.close();
   }
 
-  /* ---- `/` (Tools): three jobs, seven pictured tools, a list of eight and one row of links, all static ---- */
+  /* ---- `/` (Tools): three jobs, seven pictured tools, a list of eight, collections and Search, all static ---- */
   for(const [label, vp, opts] of [['laptop', LAPTOP, {}], ['phone', PHONE, {hasTouch: true, isMobile: true}]]){
     const c = await context({viewport: vp, ...opts}), page = await c.newPage(), errors = trackErrors(page);
     await page.goto(T + '/'); await settle(page); await stripReady(page);
-    ok(`${label}: the page is Tools, with three jobs, seven pictured tools, eight more and one row of four links`, await page.locator('h1').textContent() === 'Tools' && JSON.stringify(await page.locator('.tools-group h2').allTextContents()) === JSON.stringify(['Decide what to build', 'Explain the plan', 'Agree as a group']) && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && JSON.stringify(await page.locator('.tools-links a').allTextContents()) === JSON.stringify(['Models', 'Energy', 'Workbenches', 'Search']));
+    ok(`${label}: the page is Tools, with three jobs, seven pictured tools, eight more and three collection links`, await page.locator('h1').textContent() === 'Tools' && JSON.stringify(await page.locator('.tools-group h2').allTextContents()) === JSON.stringify(['Decide what to build', 'Explain the plan', 'Agree as a group']) && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && JSON.stringify(await page.locator('.tools-links a').allTextContents()) === JSON.stringify(['Models', 'Energy', 'Workbenches']));
     ok(`${label}: the plain page has no device, no class row and no JavaScript-built chrome`, await page.locator('.door-rooms, .door-classes, .door-nav, [role=tablist]').count() === 0);
+    const search = await page.getByRole('link', {name:'Search', exact:true}).boundingBox();
+    ok(`${label}: Search sits beside Tools on the first screen`, search.width >= 44 && search.height >= 44 && search.y + search.height <= (await page.locator('.tools-card').first().boundingBox()).y, JSON.stringify(search));
     const firstCard = await page.locator('.tools-card').first().evaluate(a => { const r = a.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, height: r.height}; });
     ok(`${label}: the first job and its first card are on the first screen`, firstCard.top >= 0 && firstCard.bottom <= vp.height, JSON.stringify(firstCard));
     const small = await page.evaluate(() => [...document.querySelectorAll('.tools-card, .tools-more-list a, .tools-links a')].map(e => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 0 && (b.width < 44 || b.height < 44)).map(([e, b]) => (e.className || e.textContent) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
     ok(`${label}: every card and link is at least 44x44`, small.length === 0, small.join('; '));
-    const order = await page.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return [y('.tools-group'), y('.tools-more'), y('.tools-links')]; });
-    ok(`${label}: the groups come first, then More tools, then the links`, order[0] < order[1] && order[1] < order[2], JSON.stringify(order));
+    const collections = await page.locator('.tools-links').boundingBox();
+    const second = await page.locator('.tools-group').nth(1).boundingBox();
+    ok(label + ': collections fit beside or just below the first pair', collections.y + collections.height <= second.y + 1 && (label === 'phone' ? collections.y >= firstCard.bottom : Math.abs(collections.y - firstCard.top) <= 1), JSON.stringify(collections));
     const paint = await critterPaint(page.locator('.tools-card').first());
     ok(`${label}: the card's critter protagonist and ground line use the identity accent and ink`, !!paint.accent && paint.accent === paint.wantAccent && paint.ink === paint.wantInk, JSON.stringify(paint));
     ok(`${label}: Instruments for judgement is retired from the page`, !(await page.locator('body').innerText()).toLowerCase().includes('instruments for judgement'));
@@ -284,7 +287,7 @@ try {
     /* the links on the page go where their labels say, and a tap on a card opens its tool */
     const c = await context({viewport: LAPTOP}), page = await c.newPage();
     await page.goto(T + '/'); await stripReady(page);
-    ok('links: Models, Energy, Workbenches and Search point at /models/, /models/#energy, the scaffold filter and /explore/', JSON.stringify(await page.locator('.tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/models/', '/models/#energy', '/explore/?type=scaffold', '/explore/']));
+    ok('links: Models, Energy, Workbenches and Search point at /models/, /models/#energy, the scaffold filter and /explore/', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/models/', '/models/#energy', '/explore/?type=scaffold']));
     await page.locator('.tools-card').first().click(); await page.waitForURL(u => u.pathname === '/rank/');
     ok('cards: the first card opens Rank', new URL(page.url()).pathname === '/rank/');
     await page.goto(T + '/'); await page.getByRole('link', {name: 'Energy', exact: true}).click(); await ready(page);
@@ -308,7 +311,7 @@ try {
     await c.close();
     const t = await context({viewport: LAPTOP, javaScriptEnabled: false}), tp = await t.newPage();
     await tp.goto(T + '/');
-    ok('no JS: `/` shows all seven cards, eight links and four row links', await tp.locator('.tools-card:visible').count() === 7 && await tp.locator('.tools-more-list a:visible').count() === 8 && await tp.locator('.tools-links a:visible').count() === 4);
+    ok('no JS: `/` shows all seven cards, eight links, Search and three collections', await tp.locator('.tools-card:visible').count() === 7 && await tp.locator('.tools-more-list a:visible').count() === 8 && await tp.locator('.tools-links a:visible').count() === 3 && await tp.locator('.tools-search:visible').count() === 1);
     await t.close();
   }
 

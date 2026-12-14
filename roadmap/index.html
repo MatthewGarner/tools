@@ -179,7 +179,7 @@
           <button data-style="focus" data-capability="views.focus" aria-pressed="false">Spotlight</button>
           <button data-style="register" data-capability="views.register" aria-pressed="false">Register</button>
         </div>
-        <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu">
+        <details class="action-disclosure" id="appearance"><summary class="btn" aria-label="Appearance"><span>Appearance</span></summary><div class="action-menu">
         <div id="palettemenu"></div>
         <label class="chapter-setting">Typography <select class="ctl" id="fontchoice" aria-label="Typography"><option>Chapter</option><option>DM Sans</option></select></label>
         </div></details>
@@ -289,6 +289,7 @@
   <p class="slide-set-copy" id="slidestatus" role="status" aria-live="polite" hidden></p>
   <p id="slideerror" role="alert" hidden>The plan does not fit readable slides. Shorten the headline or story, or move detail into item notes, which continue across slides. You can still download the full SVG from Export.</p>
   <div class="slide-set-art" id="slidecanvas" aria-live="polite" aria-atomic="true"></div>
+  <button type="button" id="slidezoom" class="btn" aria-controls="slidecanvas" aria-pressed="false">Zoom in</button>
   <div class="slide-set-actions">
     <button class="btn" id="slideprev" type="button">Previous</button>
     <span class="method" id="slideposition" aria-live="polite"></span>

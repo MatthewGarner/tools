@@ -17,7 +17,18 @@ favouritesOnly.type = 'button';
 favouritesOnly.className = 'explore-favourites-filter';
 favouritesOnly.dataset.favouritesOnly = '';
 favouritesOnly.textContent = 'Favourites only';
-clear.before(favouritesOnly);
+const toggle = form.querySelector('.explore-toggle');
+const choices = form.querySelector('.explore-filter-row');
+choices.append(favouritesOnly);
+const phone = matchMedia('(max-width: 760px)');
+function showChoices(open) {
+  toggle.hidden = !phone.matches;
+  choices.hidden = phone.matches && !open;
+  toggle.setAttribute('aria-expanded', String(!choices.hidden));
+}
+toggle.addEventListener('click', () => showChoices(choices.hidden));
+phone.addEventListener('change', () => showChoices(choices.contains(document.activeElement)));
+showChoices(false);
 const favouriteStatus = document.createElement('p');
 favouriteStatus.className = 'explore-favourite-status';
 favouriteStatus.dataset.favouriteStatus = '';
@@ -95,6 +106,9 @@ function render() {
   empty.hidden = matches.length !== 0;
   clear.disabled = Object.keys(DEFAULT_FILTERS).every(key => !filters[key]);
   favouritesOnly.setAttribute('aria-pressed', String(Boolean(filters.favourites)));
+  const selected = [domain, type, maturity].filter(select => select.value).map(select => select.selectedOptions[0].text);
+  if (filters.favourites) selected.push('Favourites');
+  toggle.textContent = selected.length ? 'Filters (' + selected.length + ') · ' + selected.join(' · ') : 'Filters';
   const noFavourites = filters.favourites && favourites.size === 0;
   empty.querySelector('p').textContent = noFavourites
     ? readFailed ? 'No favourites are available in this tab.' : 'No favourites yet. Use the star beside a tool to keep it here.'
@@ -103,7 +117,8 @@ function render() {
   if (focusedRow?.hidden) {
     const index = rows.indexOf(focusedRow);
     const neighbour = rows.slice(index + 1).find(row => !row.hidden) || rows.slice(0, index).reverse().find(row => !row.hidden);
-    (neighbour?.querySelector('[data-favourite-toggle]') || favouritesOnly).focus({ preventScroll: true });
+    const next = neighbour?.querySelector('[data-favourite-toggle]') || (choices.hidden ? toggle : favouritesOnly);
+    next.focus();
   }
 }
 
@@ -137,8 +152,10 @@ for (const select of [domain, type, maturity]) select.addEventListener('change',
 });
 function reset() {
   editingSearch = false;
-  update({ ...DEFAULT_FILTERS });
+  filters = { ...DEFAULT_FILTERS };
   restoreControls();
+  showChoices(false);
+  update(filters);
   search.focus();
 }
 clear.addEventListener('click', reset);

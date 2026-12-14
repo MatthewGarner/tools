@@ -78,7 +78,10 @@ function init(row){
   };
   row.addEventListener('shell-offer', absorb); absorb();
   /* a link opened in this tab changes only the fragment; the page's own replaceState writes never fire this */
-  addEventListener('hashchange', () => { if(linkFragment()) location.reload(); });
+  addEventListener('hashchange', event => {
+    // Back can return to a bare draft before its first debounced URL write.
+    if(linkFragment() || (!location.hash && linkFragment(new URL(event.oldURL).hash))) location.reload();
+  });
 
   /* ---- File menu ---- */
   const POPOVER = ':is(details.action-disclosure, details[data-shell-popover])';

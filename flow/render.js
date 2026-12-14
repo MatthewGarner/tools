@@ -381,7 +381,7 @@ export function renderTriage(triage, params, initialBacklog, ctx){
     '<rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
 
-export function markdownSummary(result, sweep, knee, params, extras){
+export function markdownSummary(result, sweep, knee, params, extras, href){
   const lines = [];
   lines.push('**Flow:** demand ' + params.demandPerWeek + '/week · item ~' + params.itemDays +
     ' days · team ' + params.team + ' · WIP limit ' + params.wipLimit);
@@ -436,7 +436,6 @@ export function markdownSummary(result, sweep, knee, params, extras){
       f1(d.delivered / d.days) + '/day and left ' + d.finalWip + ' items waiting between steps. It shows dependency. It is not a forecast for a team.');
   }
   lines.push('');
-  lines.push('_Fixed-seed queue model. [Open the live model](' +
-    (typeof location !== 'undefined' ? location.href : 'https://tools.matthewgarner.me/flow/') + ')_');
+  lines.push('_Fixed-seed queue model.' + (href ? ' [Open the live model](' + href + ')' : '') + '_');
   return lines.join('\n');
 }

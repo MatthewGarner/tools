@@ -24,6 +24,48 @@ page.on('pageerror',e=>errors.push(e.message));
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
 const report=[];
 try{
+ // Separate the resources needed to read a cold link from the offline install.
+ const cold = await browser.newPage({serviceWorkers:'block', reducedMotion:'reduce'});
+ const sample='title: Reading review\nstyle: focus\nNOW\nRead the next chapter';
+ const bundle='**/assets/vendor/codemirror.js';
+ let requested=0;
+ cold.on('request',req=>{ if(req.url().endsWith('/assets/vendor/codemirror.js')) requested++; });
+ const linkedURL=base+'/roadmap/#'+await encodeHash({t:sample,e:0});
+ const start=Date.now();
+ await cold.goto(linkedURL);
+ await cold.locator('#preview svg').first().waitFor();
+ const read=Date.now();
+ const beforeEdit=requested;
+ await cold.locator('#railtab').click();
+ await cold.waitForFunction(()=>document.activeElement.matches('.cm-content'));
+ console.log('Cold linked read',read-start,'ms, first edit focus',Date.now()-read,'ms, bundle requests before edit',beforeEdit);
+ assert.equal(beforeEdit,0,'a folded linked roadmap can be read without CodeMirror');
+ assert.equal(requested,1);
+ await cold.keyboard.press('ControlOrMeta+End');
+ await cold.keyboard.insertText(' together');
+ await waitChapterSource(cold,sample+' together');
+ await cold.keyboard.press('ControlOrMeta+z');
+ await waitChapterSource(cold,sample);
+ await cold.close();
+
+ // Force two edits while the module is in flight. They must survive as
+ // separate undoable transactions on the loaded document.
+ const slow=await browser.newPage({serviceWorkers:'block', reducedMotion:'reduce'});
+ let release;
+ const barrier = new Promise(resolve => { release=resolve; });
+ await slow.route(bundle,async route=>{await barrier; await route.continue();});
+ await slow.goto(linkedURL);
+ await slow.locator('#preview svg').first().waitFor();
+ await slow.locator('[data-style=board]').click();
+ await slow.locator('[data-style=register]').click();
+ release();
+ await slow.locator('.cm-editor').waitFor({state:'attached'});
+ await waitChapterSource(slow,sample.replace('style: focus','style: register'));
+ await slow.keyboard.press('ControlOrMeta+z');
+ await waitChapterSource(slow,sample.replace('style: focus','style: board'));
+ await slow.keyboard.press('ControlOrMeta+z');
+ await waitChapterSource(slow,sample);
+ await slow.close();
  await page.goto(base+'/roadmap/');
  await page.waitForFunction(()=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg'));
  const duplicateStyle='style: board\nNOW\nCore: Read together\nstyle: focus';
@@ -54,7 +96,7 @@ try{
    // after a phone scroll can replace only a document slice. Use the real URL
    // handoff for this export fixture and still assert the complete editor state.
    // A distinct query forces a document load; a hash-only navigation does not rerun boot.
-   await page.goto(base+'/roadmap/?export-test='+encodeURIComponent(key)+'#'+await encodeHash({t:source,e:0}));
+   await page.goto(base+'/roadmap/?export-test='+encodeURIComponent(key)+'#'+await encodeHash({t:source,e:1}));
    await page.waitForFunction(()=>document.querySelector('#fontstatus').hidden && document.querySelector('#preview svg'));
   }else{
    if(await page.locator('.workspace').evaluate(el=>el.classList.contains('collapsed')))await page.locator('#railtab').click();

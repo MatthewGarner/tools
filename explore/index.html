@@ -45,12 +45,13 @@
     <label class="explore-search" for="explore-query">Find a tool
       <input type="search" id="explore-query" name="q" maxlength="200" placeholder="Try uncertainty, battery or ideas" autocomplete="off" spellcheck="false">
     </label>
-    <div class="explore-filter-row">
+    <button type="button" class="explore-toggle" aria-expanded="false" aria-controls="explore-choices" hidden>Filters</button>
+    <div class="explore-filter-row" id="explore-choices">
       <div class="explore-select"><label for="explore-domain">Domain</label><select id="explore-domain" name="domain"><option value="">All domains</option><option value="product">Product</option><option value="energy">Energy</option><option value="teams">Teams &amp; organisations</option><option value="systems">Systems</option><option value="ideas">Ideas</option></select></div>
       <div class="explore-select"><label for="explore-type">Type</label><select id="explore-type" name="type"><option value="">All types</option><option value="artefact">Artefacts</option><option value="calculator">Calculators</option><option value="model">Models</option><option value="workshop">Workshops</option><option value="scaffold">Scaffolds</option><option value="binder">Binders</option></select></div>
       <div class="explore-select"><label for="explore-maturity">Maturity</label><select id="explore-maturity" name="maturity"><option value="">All current</option><option value="established">Established</option><option value="experimental">Experimental</option><option value="archived">Archived &amp; merged</option></select></div>
-      <button class="explore-clear" type="button" data-clear-filters disabled>Clear filters</button>
     </div>
+    <button class="explore-clear" type="button" data-clear-filters disabled>Clear filters</button>
   </form>
   <p class="explore-result-count" role="status" aria-live="polite" aria-atomic="true" data-result-count>46 tools</p>
   <div class="explore-empty" data-empty-results hidden><p>No tools match these filters.</p><button type="button" class="explore-clear" data-empty-clear>Clear filters</button></div>

@@ -39,7 +39,12 @@ async function boot(){
 
   const shareLink = () => { const v=controls(); return modelLink('frequency', {i:v.inertia,tr:v.trip,dr:v.dr,dm:v.dm,dc:v.dc,g:v.gfm}); };
   wireModelLink(shareLink);
-  const outcome = document.createElement('p'); outcome.className='energy-outcome'; outcome.setAttribute('aria-live','polite');
+  const outcome = document.createElement('p');
+  outcome.className = 'energy-outcome';
+  outcome.setAttribute('aria-live', 'polite');
+  outcome.setAttribute('aria-atomic', 'true');
+  const nadir = document.createElement('span'), rate = document.createElement('span'), shedding = document.createElement('span');
+  outcome.append(nadir, ' ', rate, ' ', shedding);
   document.querySelector('.controls-card').prepend(outcome);
   function syncOutputs(v){
     $('inertiaout').textContent = v.inertia + ' GVA·s';
@@ -73,7 +78,9 @@ async function boot(){
     $('t-settle').textContent = fmtHz(result.settle) + ' Hz';
     $('t-shed').textContent = result.shedOccurred ? Math.round(result.shedTotal * 100) + '%' : 'none';
     const verdictCopy = verdict(result, p);
-    outcome.textContent = `Nadir ${fmtHz(result.nadir.f)} Hz · ${result.shedOccurred ? 'load shedding' : 'no load shedding'} · RoCoF ${fmtHz(result.rocof)} Hz/s`;
+    nadir.textContent = 'Nadir ' + $('t-nadir').textContent;
+    rate.textContent = 'RoCoF ' + $('t-rocof').textContent;
+    shedding.textContent = result.shedOccurred ? 'Load shedding' : 'No load shedding';
     paintVerdict($('verdict'), verdictCopy, verdictFigure(result));
     /* no metrics strip: the sliders and their readouts already show the trip, the inertia and the response */
     paintMetrics($('metrics'), '', []);
