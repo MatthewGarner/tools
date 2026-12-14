@@ -1,13 +1,15 @@
 import {mountRecentSave} from '../assets/recent-work.js';
 /* DOM shell: sliders → sim → readout + canvas strip. Engine and readout are pure. */
-import {simulate, wipSweep, kneeWip, leverTriage, WEEK} from './engine.js';
+import {simulate, WEEK} from './engine.js';
+import {createAnalysis} from './analysis.js';
 import {batchEconomics} from './economics.js';
 import {expediteSensitivity} from './expedite.js';
 import {diceGame} from './dice.js';
 import {renderReadout, renderBatch, renderTriage, renderExpedite, renderDice, markdownSummary, readoutVerdictParts} from './render.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {measure, themeColors, onThemeChange} from '../assets/app-common.js';
-import {wireExports} from '../assets/exports.js';
+import {wireExports, announceExport, flashButton} from '../assets/exports.js';
+import {copyMarkdown} from '../assets/markdown-copy.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../assets/schedule.js';
@@ -28,6 +30,7 @@ let activeLens = 'triage';
 
 function selectLens(next, focus = false){
   activeLens = next;
+  refresh();
   for(const tab of lensTabs){
     const selected = tab.dataset.flowLens === next;
     tab.setAttribute('aria-selected', String(selected));
@@ -55,10 +58,31 @@ const PRESETS = {
 };
 
 let variability = 'high';
-let lastResult = null, lastSweep = null, lastKnee = 1, lastParams = null;
-let booted = false, sweepKey = '', debTimer = null, rafId = 0, hashTimer = null;
-let lastBatchSvg = '', lastEcon = null, lastTriageSvg = '', lastTriage = null, triageKey = '';
-let lastExpediteSvg = '', lastExpedite = null, lastDiceSvg = '', lastDice = null, diceSeed = 0xD1CE;
+let booted = false, hashTimer = null, diceSeed = 0xD1CE;
+let lastResult = null;
+const refresh = rafBatched(doRefresh);
+const analysis = createAnalysis({
+  refresh,
+  spawn({message, failure}){
+    const worker = new Worker(new URL('./sim-worker.js', import.meta.url), {type: 'module'});
+    worker.onmessage = ({data}) => message(data);
+    worker.onerror = worker.onmessageerror = failure;
+    return worker;
+  },
+});
+
+// One entry per calculation. Resizing, changing palette or adjusting a
+// different lens must not replay the queue or run an unchanged simulation.
+function memo(fn){
+  let key, value;
+  return (...inputs) => {
+    const next = JSON.stringify(inputs);
+    if(key !== next){ value = fn(...inputs); key = next; }
+    return value;
+  };
+}
+const queue = memo(simulate), batch = memo(batchEconomics);
+const priority = memo(expediteSensitivity), dice = memo(diceGame);
 
 function params(){
   const wipPos = +$('wip').value;
@@ -110,60 +134,73 @@ function syncOutputs(){
   }
 }
 
-function doRefresh(){
-  if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
+function snapshot(lens, inline = false){
   const p = params();
-  syncOutputs();
-  const result = simulate(p, {trace: !reducedMotion.matches});
-  const key = JSON.stringify({...p, wipLimit: 0});
-  if(key !== sweepKey){ lastSweep = wipSweep(p); sweepKey = key; }
-  lastKnee = kneeWip(lastSweep);
-  lastResult = result;
-  lastParams = p;
+  const data = {p, result: queue(p, {trace: !reducedMotion.matches})};
+  const all = lens === 'all';
+  if(all || !inline || lens === 'core' || lens === 'triage'){
+    data.initialBacklog = all || lens === 'triage' ? +$('backlog').value : null;
+    Object.assign(data, analysis(p, data.initialBacklog, inline));
+  }
+  if(all || lens === 'batch'){
+    data.costs = econParams();
+    data.econ = batch(data.costs);
+  }
+  if(all || lens === 'expedite') data.expedite = priority(p, {expeditePerWeek: +$('expedite').value});
+  if(all || lens === 'dice') data.dice = dice({days: +$('diceDays').value, seed: diceSeed});
+  return data;
+}
+
+function available(id, value, failed){
+  const wrap = $(id + 'wrap'), status = $(id + '-status');
+  wrap.inert = !value;  // reserve the chart's height, hide old figures and stop stale copies
+  wrap.setAttribute('aria-busy', String(!value && !failed));
+  const text = value ? '' : failed ? 'Calculation failed. Change an input to try again.' : 'Calculating…';
+  if(status.textContent !== text) status.textContent = text;
+  return !!value;
+}
+
+const charts = new Map();
+function paintLens(svg){
+  if(charts.get(activeLens) === svg) return;
+  $(activeLens + 'wrap').innerHTML = svg;
+  charts.set(activeLens, svg);
+}
+
+function doRefresh(){
+  if(!booted) return;
+  const {p, result, sweep, knee: lastKnee, triage, initialBacklog, failed, costs, econ, expedite, dice} = snapshot(activeLens);
+  if(result !== lastResult){
+    lastResult = result;
+    const {fig, line} = readoutVerdictParts(result);
+    const figure = document.createElement('strong');
+    figure.textContent = fig;
+    const at = line.indexOf(fig);
+    $('quick-result').replaceChildren(line.slice(0, at), figure, line.slice(at + fig.length));
+    restartAnim(result);
+  }
   const ctx = {colors: themeColors(), measure};
-  /* the LIVE paint carries the tap-to-copy mark; exports are drawn afresh without it */
-  readoutPaint(renderReadout(result, lastSweep, lastKnee, p, {...ctx, copyTap: true, width: Math.min(860, $('verdictwrap').clientWidth || 860)}), REVEAL);
-  $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
-  lastEcon = batchEconomics(econParams());
-  const batchSvg = renderBatch(lastEcon, econParams(), ctx);
-  if(batchSvg !== lastBatchSvg){ $('batchwrap').innerHTML = batchSvg; lastBatchSvg = batchSvg; }
-
-  const backlogNow = +$('backlog').value;
-  const tKey = JSON.stringify({...p, q: backlogNow, k: lastKnee});
-  if(tKey !== triageKey){ lastTriage = leverTriage(p, {initialBacklog: backlogNow, knee: lastKnee}); triageKey = tKey; }
-  const triageSvg = renderTriage(lastTriage, p, backlogNow, {...ctx, width: $('verdictwrap').clientWidth});   // always shown, so its width is the phone's
-  if(triageSvg !== lastTriageSvg){ $('triagewrap').innerHTML = triageSvg; lastTriageSvg = triageSvg; }
-
-  lastExpedite = expediteSensitivity(p, {expeditePerWeek: +$('expedite').value});
-  const expediteSvg = renderExpedite(lastExpedite, ctx);
-  if(expediteSvg !== lastExpediteSvg){ $('expeditewrap').innerHTML = expediteSvg; lastExpediteSvg = expediteSvg; }
-  lastDice = diceGame({days: +$('diceDays').value, seed: diceSeed});
-  const diceSvg = renderDice(lastDice, ctx);
-  if(diceSvg !== lastDiceSvg){ $('dicewrap').innerHTML = diceSvg; lastDiceSvg = diceSvg; }
-
-  restartAnim(result);
-  clearTimeout(hashTimer);
-  hashTimer = setTimeout(writeFlowHash, 400);
+  const width = Math.min(860, $('verdictwrap').clientWidth || 860);
+  if(available('verdict', sweep, failed)){
+    const svg = renderReadout(result, sweep, lastKnee, p, {...ctx, copyTap: true, width});
+    if(readoutPaint(svg, REVEAL)) $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
+  }
+  if(activeLens === 'triage' && available('triage', triage, failed))
+    paintLens(renderTriage(triage, p, initialBacklog, {...ctx, width}));
+  if(econ) paintLens(renderBatch(econ, costs, ctx));
+  if(expedite) paintLens(renderExpedite(expedite, ctx));
+  if(dice) paintLens(renderDice(dice, ctx));
 }
 function liveFlowState(){
   return flowHashState(params(), {wip: $('wip').value, transactionCost: $('tcost').value,
     holdCost: $('hcost').value, batch: $('batch').value, backlog: $('backlog').value,
     expedite: $('expedite').value, diceDays: $('diceDays').value, diceSeed});
 }
-function writeFlowHash(){ hashTimer = null; return writeHashState(liveFlowState()); }
-function refresh(){
-  cancelAnimationFrame(rafId);
-  rafId = requestAnimationFrame(() => { rafId = 0; doRefresh(); });
-}
 function schedule(){
-  clearTimeout(debTimer);
-  debTimer = setTimeout(() => { debTimer = null; refresh(); }, 120);
-}
-function ensureFresh(){
-  if(!debTimer && !rafId) return;
-  clearTimeout(debTimer); debTimer = null;
-  cancelAnimationFrame(rafId); rafId = 0;
-  doRefresh();
+  syncOutputs();
+  refresh();
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => writeHashState(liveFlowState()), 400);
 }
 
 /* ---------- controls ---------- */
@@ -344,46 +381,50 @@ function drawFrame(state, tau){
 }
 
 /* ---------- exports (shared wiring; one call per card) ---------- */
-const slug = () => 'flow-' + (lastParams ? lastParams.demandPerWeek + 'w' + lastParams.wipLimit : 'x');
-/* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing to export. */
-const out = draw => () => {
-  ensureFresh();
-  return lastResult && houseFontReady() ? embedHouseFont(draw({colors: themeColors(), measure, intent: 'native'})) : null;
-};
-wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
-  getSvg: out(c => renderReadout(lastResult, lastSweep, lastKnee, lastParams, c)), slug});
-wireExports({buttons: {dlsvg: $('dlbatchsvg'), dlpng: $('dlbatchpng'), copypng: $('copybatchpng')},
-  getSvg: out(c => renderBatch(lastEcon, econParams(), c)), slug: () => 'flow-batch-' + (lastEcon ? lastEcon.optimum : 'x')});
-wireExports({buttons: {dlsvg: $('dltriagesvg'), dlpng: $('dltriagepng'), copypng: $('copytriagepng')},
-  getSvg: out(c => renderTriage(lastTriage, lastParams, +$('backlog').value, c)), slug: () => 'flow-triage-' + $('backlog').value});
-wireExports({buttons: {dlsvg: $('dlexpeditesvg'), dlpng: $('dlexpeditepng'), copypng: $('copyexpeditepng')},
-  getSvg: out(c => renderExpedite(lastExpedite, c)), slug: () => 'flow-expedite-' + $('expedite').value});
-wireExports({buttons: {dlsvg: $('dldicesvg'), dlpng: $('dldicepng'), copypng: $('copydicepng')},
-  getSvg: out(c => renderDice(lastDice, c)), slug: () => 'flow-dice-' + $('diceDays').value});
+// Read the controls in the export gesture, even before the next animation
+// frame. Only an uncached analysis required by this particular export blocks.
+function ensureFresh(lens){
+  if(!booted) return null;
+  try{ return snapshot(lens, true); }
+  catch{ announceExport('Calculation failed. Change an input and try again.'); return null; }
+}
+
+function wireCard(lens, draw, slug){
+  const suffix = lens === 'core' ? '' : lens;
+  let name;
+  wireExports({
+    buttons: {dlsvg: $('dl' + suffix + 'svg'), dlpng: $('dl' + suffix + 'png'), copypng: $('copy' + suffix + 'png')},
+    getSvg(){
+      if(!houseFontReady()) return null;
+      const data = ensureFresh(lens);
+      if(!data) return null;
+      name = 'flow-' + slug(data);
+      return embedHouseFont(draw(data, {colors: themeColors(), measure, intent: 'native'}));
+    },
+    slug: () => name,
+  });
+}
+wireCard('core', (d, c) => renderReadout(d.result, d.sweep, d.knee, d.p, c), d => d.p.demandPerWeek + 'w' + d.p.wipLimit);
+wireCard('batch', (d, c) => renderBatch(d.econ, d.costs, c), d => 'batch-' + d.econ.optimum);
+wireCard('triage', (d, c) => renderTriage(d.triage, d.p, d.initialBacklog, c), d => 'triage-' + d.initialBacklog);
+wireCard('expedite', (d, c) => renderExpedite(d.expedite, c), d => 'expedite-' + d.expedite.requestedPerWeek);
+wireCard('dice', (d, c) => renderDice(d.dice, c), d => 'dice-' + d.dice.days);
+
 loadHouseFont().then(() => {
   useHouseLive();
-  if(booted){ lastBatchSvg = lastTriageSvg = lastExpediteSvg = lastDiceSvg = ''; doRefresh(); }
+  if(booted) refresh();
 }, () => {
   const line = $('exportstatus');
   line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
 });
-$('rolldice').addEventListener('click', () => { diceSeed = (diceSeed + 0x9E3779B9) >>> 0; lastDiceSvg = ''; refresh(); });
-$('copydoc').addEventListener('click', async () => {
-  ensureFresh();
-  if(!lastResult) return;
-  clearTimeout(hashTimer);
-  await writeFlowHash();
-  const md = markdownSummary(lastResult, lastSweep, lastKnee, lastParams,
-    {econ: lastEcon, triage: lastTriage, initialBacklog: +$('backlog').value,
-      expedite: lastExpedite, dice: lastDice});
-  try{ await navigator.clipboard.writeText(md); flash('copydoc', 'Copied'); }
-  catch(e){ prompt('Copy this text:', md); }
+$('rolldice').addEventListener('click', () => { diceSeed = (diceSeed + 0x9E3779B9) >>> 0; schedule(); });
+$('copydoc').addEventListener('click', () => {
+  const d = ensureFresh('all');
+  if(!d) return;
+  copyMarkdown({state: liveFlowState(), say: announceExport,
+    copied: () => flashButton($('copydoc'), 'Copied'),
+    render: href => markdownSummary(d.result, d.sweep, d.knee, d.p, d, href)});
 });
-function flash(id, msg){
-  const b = $(id), was = b.textContent;
-  b.textContent = msg;
-  setTimeout(() => { b.textContent = was; }, 1500);
-}
 
 /* ---------- boot ---------- */
 (async function boot(){
@@ -401,13 +442,14 @@ function flash(id, msg){
     if(isFinite(+h.dd)) $('diceDays').value = +h.dd;
     if(isFinite(+h.ds)) diceSeed = +h.ds;
   }
-  onThemeChange(() => { lastBatchSvg = ''; lastTriageSvg = ''; lastExpediteSvg = ''; lastDiceSvg = ''; refresh(); });
+  onThemeChange(() => { refresh(); drawFrame(animState, animState?.t1 || 0); });
   reducedMotion.addEventListener('change', refresh);
+  syncOutputs();
   await houseFontOrTimeout(300);
   booted = true;
   // a resize fires many events per drag of the browser edge; coalesce to one redraw/frame
   addEventListener('resize', rafBatched(() => { if(lastResult){ refresh(); drawFrame(animState, animState ? animState.t1 : 0); } }));
-  refresh();
+  schedule();
 })();
 
 mountRecentSave({getState:liveFlowState,note:'Saves the model settings. Animations restart when opened.'});

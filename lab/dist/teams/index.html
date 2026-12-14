@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-mg-section="lab">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Move capabilities across team boundaries and watch the same work find a different route."><script src="../shared/appearance.js?v=0.21.0"></script><title>Team boundaries — Matthew Garner</title><link rel="stylesheet" href="../shared/base.css?v=face3"><link rel="stylesheet" href="./style.css?v=face3"><script type="module" src="./app.js?v=face3"></script><link rel="stylesheet" href="../shared/design.css?v=face3"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Move capabilities across team boundaries and watch the same work find a different route."><script src="../shared/appearance.js?v=0.21.0"></script><title>Team boundaries — Matthew Garner</title><link rel="stylesheet" href="../shared/base.css?v=face3"><link rel="stylesheet" href="./style.css?v=20261214"><script type="module" src="./app.js?v=20261214"></script><link rel="stylesheet" href="../shared/design.css?v=face3"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#24212c">
 <!-- identity:head:start -->
 <script src="/assets/identity/theme-init.js"></script>
@@ -22,9 +22,24 @@
 <main id="main" tabindex="-1" class="teams-lab">
   <header class="page-heading"><div><h1>Team boundaries</h1><p>Move the capabilities. Keep the work. See what the boundaries change.</p></div><button id="export" class="button quiet" type="button">Export&nbsp;↗</button></header>
   <section class="workbench" aria-label="Team arrangement experiment">
-    <div class="workbench-toolbar"><div class="scenario-field"><label for="scenario">Workload</label><select id="scenario"><option value="rush">Product release rush</option><option value="quiet">A steadier product flow</option><option value="battery">Battery commissioning</option></select><button id="edit-workload" class="button quiet" type="button">Edit workload</button></div><div class="layout-actions"><button id="pin" class="button primary" type="button">Pin baseline</button><button id="undo" class="button quiet" type="button" disabled>Undo</button><button id="reset" class="button quiet" type="button">Reset layout</button></div></div>
-    <div class="canvas-meta"><p id="workload-description"></p><span id="baseline-status">No baseline pinned</span></div>
-    <div class="arrangement-starters"><label for="layout-preset">Starting arrangement</label><select id="layout-preset"></select><span>Six specialists. Every layout has the same headcount.</span></div><div class="map-instruction"><span aria-hidden="true">↔</span><p><strong>Drag a handle or use “Move to”.</strong> Every move runs the same work again from day 0.</p></div>
+    <div class="workbench-toolbar">
+      <div class="scenario-field"><label for="scenario">Workload</label><select id="scenario"><option value="rush">Product release rush</option><option value="quiet">A steadier product flow</option><option value="battery">Battery commissioning</option></select></div>
+      <div class="layout-actions">
+        <button id="pin" class="button primary" type="button">Pin baseline</button>
+        <button id="undo" class="button quiet" type="button" disabled>Undo</button>
+        <button id="setup-toggle" class="button quiet" type="button" aria-controls="team-setup" aria-expanded="true" hidden>Setup</button>
+      </div>
+    </div>
+    <div id="team-setup">
+      <div class="canvas-meta"><p id="workload-description"></p><span id="baseline-status">No baseline pinned</span></div>
+      <div class="arrangement-starters">
+        <button id="edit-workload" class="button quiet" type="button">Edit workload</button>
+        <label for="layout-preset">Starting arrangement</label><select id="layout-preset"></select>
+        <button id="reset" class="button quiet" type="button">Reset layout</button>
+        <span>Six specialists. Every layout has the same headcount.</span>
+      </div>
+    </div>
+    <div class="map-instruction"><span aria-hidden="true">↔</span><p><strong>Drag a handle or use “Move to”.</strong> Every move runs the same work again from day 0.</p></div>
     <div id="team-map" class="team-map" aria-label="Capabilities grouped into three teams"><svg id="route-overlay" class="route-overlay" aria-hidden="true"></svg><div id="team-columns" class="team-columns"></div></div>
     <div class="playback"><div class="playback-buttons"><button id="play" class="button primary" type="button"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-label">Play work</span></button><button id="step" class="button quiet" type="button">+1 day</button></div><label class="day-control" for="day"><span>Day <output id="day-value" for="day">10</output><span class="muted"> / 30</span></span><input type="range" id="day" min="0" max="30" step="0.25" value="10"></label><span id="playback-state" class="playback-state">Paused</span></div>
     <div id="status" class="status" role="status" aria-live="polite">Move Test into Build. This removes one product handoff and makes one team wider.</div>

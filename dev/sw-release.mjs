@@ -7,20 +7,51 @@ export function integrity(bytes){
 }
 
 function registerRelease(){
+  // CacheStorage is writable by pages. Prove the bytes against the NEW
+  // manifest before staging them, even if their URL has never changed.
+  async function reuse(previous, staging, url){
+    let response;
+    try{
+      response = await previous.match(url);
+      if(!response?.ok || response.status === 206) return false;
+      const bytes = await response.clone().arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      if('sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) !== INTEGRITY[url]) return false;
+    }catch{ return false; }
+    await staging.put(url, response);
+    return true;
+  }
   self.addEventListener('install', event => {
     event.waitUntil((async () => {
+      const names = await caches.keys();
+      const existing = names.includes(CACHE);
+      const prior = names.findLast(name => name.startsWith(PREFIX + '-') && name !== CACHE);
       const cache = await caches.open(CACHE);
       try{
-        // addAll commits atomically. Integrity rejects a stale CDN response or a
-        // deployment changing midway through installation, even with HTTP 200.
-        await cache.addAll(PRECACHE.map(url => new Request(url, {
+        const downloads = [];
+        if(prior && !existing){
+          const previous = await caches.open(prior);
+          // Bound concurrent reads and settle every put before deleting a failed stage.
+          const batch = 16;
+          for(let i = 0; i < PRECACHE.length; i += batch){
+            const urls = PRECACHE.slice(i, i + batch);
+            const results = await Promise.allSettled(urls.map(url => reuse(previous, cache, url)));
+            results.forEach((result, index) => {
+              if(result.status === 'rejected') throw result.reason;
+              if(!result.value) downloads.push(urls[index]);
+            });
+          }
+        }else downloads.push(...PRECACHE);
+        // A rollback may target an existing active cache. Replace it only
+        // through an atomic addAll and never delete that cache on failure.
+        if(downloads.length) await cache.addAll(downloads.map(url => new Request(url, {
           cache: 'reload', integrity: INTEGRITY[url],
           // Vercel previews inject toolbar HTML, changing the release's bytes.
           // https://vercel.com/docs/vercel-toolbar/managing-toolbar
           headers: {'x-vercel-skip-toolbar': '1'},
         })));
       }catch(error){
-        await caches.delete(CACHE);
+        if(!existing) await caches.delete(CACHE);
         throw error;
       }
     })());

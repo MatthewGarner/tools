@@ -336,7 +336,8 @@ if(scope.wants("roadmap")){
   const {page, errors} = await open(spotlightHash, {viewport: {width: 390, height: 844}});
   await page.waitForSelector('#preview svg[data-focus-layout="phone"] [data-zone-rule]', {state: 'attached'});
   check('spotlight what-if: the groups carry a label hit rect', await $count(page, labels) === 2);
-  await page.locator(labels).first().scrollIntoViewIfNeeded();   // the click must not be what scrolls the page
+  // Leave room for the chip. whatif-float covers the intentional scroll when the chip would cover the label.
+  await page.locator(labels).first().evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
   const before = await spotlightState(page);
   check('spotlight what-if: both rules start open, and nothing animates at rest', before.rules.length === 2 && before.rules.every(r => r.endsWith('=open')) && await settled(page));
   await page.locator(labels).first().click();

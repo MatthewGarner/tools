@@ -28,7 +28,7 @@ export const TOOLS_DOOR = {
     ['product:map', 'Put items on two axes.'], ['product:wardley', 'Map a value chain to decide what to build or buy.'],
     ['product:paths', 'Show the open questions in a plan.'], ['product:proxy', 'Test if a metric can harm its goal.'],
   ],
-  links: [['Models', '/models/'], ['Energy', '/models/#energy'], ['Workbenches', '/explore/?type=scaffold'], ['Search', '/explore/']],
+  links: [['Models', '/models/'], ['Energy', '/models/#energy'], ['Workbenches', '/explore/?type=scaffold']],
 };
 const jobOf = Object.fromEntries(Object.entries(JOBS).flatMap(([job, { order }]) => order.map(id => [id, job])));
 const FEATURED = { 'product:fermi': 1, 'product:rank': 2, 'product:roadmap': 3, 'product:premortem': 4, 'product:case': 5, 'product:flow': 1, 'product:alarm': 2 };

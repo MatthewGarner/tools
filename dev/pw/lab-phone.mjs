@@ -79,6 +79,25 @@ const summary = ({bad}) => bad.slice(0, 4).map(b => `${b.what} ${b.w}x${b.h}`).j
 
 const table = [];
 try {
+  {
+    const c = await context({viewport:{width:390,height:844}}), page = await c.newPage();
+    await open(page, 'teams');
+    const move = page.getByLabel('Move Product to team', {exact:true});
+    const onScreen = el => { const r = el.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight; };
+    ok('Teams shows the first labelled move on the opening screen', await move.evaluate(onScreen), JSON.stringify(await move.boundingBox()));
+    const setup = page.getByRole('button',{name:'Setup', exact:true});
+    ok('Teams keeps the selected workload visible and tucks the editor away', await page.locator('#scenario').evaluate(onScreen) && !await page.locator('#edit-workload').isVisible());
+    await setup.tap();
+    ok('Setup reveals workload editing, the arrangement picker and reset', await page.locator('#edit-workload:visible, #layout-preset:visible, #reset:visible').count() === 3);
+    await setup.tap();
+    const previous = await move.inputValue();
+    await move.focus();
+    await move.selectOption('c');
+    ok('Teams follows the moved capability, retaining keyboard focus', await move.evaluate(onScreen) && await move.evaluate(el => el === document.activeElement));
+    await page.locator('#undo').tap();
+    ok('Teams Undo returns the moved capability', await move.inputValue() === previous);
+    await c.close();
+  }
   /* ---- tap targets, default state, then after one cheap interaction round ---- */
   for(const route of ROUTES){
     const c = await context(), page = await c.newPage(), errors = trackErrors(page);

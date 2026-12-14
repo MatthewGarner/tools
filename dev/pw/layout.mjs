@@ -477,11 +477,14 @@ if(scope.wants('/paths/')){
    what the tab PAINTS (its label text rects, or a 12 by 22px glyph box (a 22px Arial chevron is about 9px wide) at the centre of
    an icon-only tab), not its padded 44px hit box, against every visible text rect
    elsewhere on the page. Both rail states, at 1280. */
-for(const {path} of TOOLS){
+for(const {path, reader} of TOOLS){
   if(!scope.wants(path)) continue;
   const page = await browser.newPage({viewport:{width:1280, height:900}, reducedMotion:'reduce'});
   await page.goto(BASE + path, {waitUntil:'networkidle'});
-  await page.waitForTimeout(900);
+  // Toggling while the first worker result is pending overrides the initial reader decision.
+  if(reader) await page.locator('#workspace:not(.reading-pending) #preview svg').first().waitFor({state:'visible'});
+  else await page.waitForTimeout(900);
+  await page.evaluate(() => document.fonts.ready);
   const probe = () => page.evaluate(() => {
     const tab = document.getElementById('railtab');
     const shown = el => !!el && el.checkVisibility?.() !== false && getComputedStyle(el).visibility !== 'hidden';

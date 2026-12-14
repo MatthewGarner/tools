@@ -74,6 +74,10 @@
   #batchwrap svg,#triagewrap svg,#expeditewrap svg,#dicewrap svg{display:block;width:100%;height:auto;margin-top:6px}
   #strip{display:block;width:100%;height:112px}
   .striplegend{display:flex;gap:18px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+  .quick-result{display:none}
+  .queue-status{font:500 13px/1.4 var(--ui);color:var(--muted)}
+  .queue-status:not(:empty){margin-left:8px}
+  #verdictwrap[inert],#triagewrap[inert],#verdictwrap[inert]+.core-transfer{visibility:hidden}
   .striplegend b{color:var(--ink);font-variant-numeric:tabular-nums}
   .readcard, .batchcard, .triagecard, .expeditecard, .dicecard{overflow:hidden}
   .pan-note{display:none}
@@ -88,6 +92,11 @@
      through the 640→max-width tablet band too); ≤640 cards full-bleed as native
      sheets (side borders + radius dropped, top/bottom hairlines kept). */
   @media (max-width:640px){
+    .quick-result{display:block;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--border);font:500 16px/1.35 var(--mg-display);font-variant-numeric:tabular-nums;min-height:3.5em}
+    .quick-result strong{color:var(--accent-ink);white-space:nowrap}
+    .controls{gap:10px}
+    .ctl label{margin-bottom:2px}
+    .ctl input[type=range]{display:block;height:44px;margin:0;background-size:100% 6px;background-position:center;background-repeat:no-repeat}
     .card{margin-inline:-16px;border-inline:none;border-radius:0;padding-inline:12px}
   }
 </style>
@@ -125,6 +134,7 @@
       <button class="chip" data-preset="nolimit">No WIP limit</button>
       <button class="chip" data-preset="healthy">Healthy pull</button>
     </div>
+    <p class="quick-result" id="quick-result" aria-live="polite"></p>
     <div class="controls">
       <div class="ctl"><label>Demand <output id="demandout"></output></label>
         <input type="range" id="demand" min="0.5" max="10" step="0.5" value="4.5" aria-label="Demand, items per week"></div>
@@ -153,7 +163,7 @@
   </div>
 
   <div class="card readcard">
-    <h2>Result</h2>
+    <h2>Result <span class="queue-status" id="verdict-status" role="status"></span></h2>
     <div id="verdictwrap"></div>
     <p id="core-transfer" class="core-transfer" aria-live="polite"></p>
     <div class="actions">
@@ -211,7 +221,7 @@
   </section>
 
   <section class="card triagecard lesson-card" id="triagecard" data-flow-lesson="optional" role="tabpanel" aria-labelledby="lens-triage triage-heading">
-    <h2 id="triage-heading">Backlog triage</h2>
+    <h2 id="triage-heading">Backlog triage <span class="queue-status" id="triage-status" role="status"></span></h2>
     <p class="cardintro">This ranks 4 levers for your queue: more people, less intake, smaller items and a WIP limit. The sliders above set the queue. Items waiting today is the one extra input.</p>
     <div class="controls">
       <div class="ctl"><label>Items waiting today <output id="backlogout"></output></label>

@@ -1,3 +1,4 @@
+import {copyMarkdown} from '../assets/markdown-copy.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountModelLink} from '../assets/model-link.js';
@@ -194,12 +195,14 @@ function paintModel(){
   asked = missing;
   seqr.request(missing.map(m => simMemo.key(m)).join('|'), {models: missing});
 }
-function doRefresh(){
+function doRefresh({initial = false} = {}){
   lastText = editor.getText();
   model = parse(lastText);
   syncAppearance(model);
   simError = '';
-  paintModel();
+  inlineNow = initial && isSmall(model);
+  try{ paintModel(); }finally{ inlineNow = false; }
+  updateUnread(lastText, model);
   rememberSource('bets-src', lastText);
   clearTimeout(hashTimer);
   // Suppressed autoload never gets a deferred URL write.
@@ -233,7 +236,6 @@ function drawPicture(){
   }
   if(simError) warnings.push('The runs could not solve these numbers (' + simError + '). The figures show the last solution that worked');
   renderWarningList($('warns'), warnings.map(warningText));
-  $('warns').dispatchEvent(new Event('warnings-rendered'));   // assistant-items.js: the "not read" line may need to show with no warning
   setActionsEnabled(!!lastSvg);
 }
 const refresh = rafBatched(doRefresh);
@@ -432,14 +434,25 @@ function slug(){
 }
 /* Copy PNG and Download PNG are the picture of the view on the page; "Copy slide" is the 16:9 summary */
 const exportButtons = {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copyslide: $('copyslide'), copymd: $('copymd')};
-holdWhilePending(Object.values(exportButtons), pending, {say: text => { const line = $('exportstatus'); if(line){ line.textContent = text; line.hidden = !text; } }});
+function announceExport(text){
+  const line = $('exportstatus');
+  line.textContent = text;
+  line.hidden = !text;
+}
+holdWhilePending(Object.values(exportButtons), pending, {say: announceExport});
+$('copymd').addEventListener('click', () => {
+  const state = modelLinkState();
+  if(state.t !== lastText || !hasBets(model) || !sim || !pending.isFinal() || simError){
+    announceExport('Wait for the latest results before copying.');
+    return;
+  }
+  const doc = model, results = sim, comparison = currentCompare();
+  copyMarkdown({state, render: href => markdown(doc, results, href, {comparison}), say: announceExport});
+});
 wireExports({
-  buttons: exportButtons,
+  buttons: {...exportButtons, copymd: null},
   getSvg: nativeSvgString,
   getSlide: slideSvgString,
-  getMarkdown: () => (hasBets(model) && sim && pending.isFinal() && !simError)
-    ? markdown(model, sim, location.href, {comparison: currentCompare()})
-    : null,
   slug,
 });
 /* Print is the current view's artefact alone, light, whatever theme the page is in; the quadrant is one picture, shrunk onto the sheet */
@@ -471,7 +484,7 @@ wireCopyVerdict($('verdict'));
   syncViewToggle();
   await houseFontOrTimeout(300);
   /* the first artefact is drawn in this task, from the source that is already known: one render, nothing after it moves */
-  const first = () => { typed.cancel(); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
+  const first = () => { typed.cancel(); doRefresh({initial:true}); };
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
@@ -486,4 +499,4 @@ import {wireAppearance} from '../assets/palette-wiring.js';
 syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|unit|palette|accent|paper|ink)\s*:/i, getModel: () => model});
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'bets', editor, unreadLines: source => unreadLines(parse(source))});
+const updateUnread = mountAssistantItems({tool: 'bets', editor, parse, unreadLines});

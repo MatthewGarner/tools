@@ -70,6 +70,15 @@ test('both workers describe the current file contents and lifecycle', () => {
   }
 });
 
+test('the assistant syntax shipped on both origins pins the current DSL', () => {
+  const expected = integrity(readFileSync(join(ROOT, 'DSL.md')));
+  for(const {file} of workers()){
+    const source = readFileSync(join(ROOT, file), 'utf8');
+    const manifest = JSON.parse(source.match(/const INTEGRITY = (\{[\s\S]*?\});/)[1]);
+    assert.equal(manifest['/DSL.md'], expected, file + ' has stale assistant syntax');
+  }
+});
+
 test('release identity changes when bytes at an existing URL change', () => {
   const release = text => generateWorker('tools', [{url: '/app.js', integrity: integrity(text)}]);
   const cache = text => release(text).match(/const CACHE = '([^']+)'/)[1];

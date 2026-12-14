@@ -44,6 +44,36 @@ async function note(value, target=card()){
 try{
   await page.goto(base+'/roadmap/');
   await checkModelLink(page);
+  await page.locator('#preview svg').first().waitFor();
+  await page.locator('#railtab').tap();
+  const visibleReturn = await page.getByRole('button',{name:'Read roadmap', exact:true}).evaluate(b => {
+    const r = b.getBoundingClientRect();
+    return Number.parseFloat(getComputedStyle(b).fontSize) >= 14 && r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight;
+  });
+  assert.ok(visibleReturn, 'Read roadmap has visible text and a reachable touch target');
+  await page.waitForFunction(() => {
+    const el = document.activeElement;
+    if(!el.matches('.cm-content')) return false;
+    const r = getSelection().getRangeAt(0).getBoundingClientRect();
+    return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+  });
+  await page.locator('.cm-content').fill('title: Immediate copy\nNOW\nKeep this revision');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText:async text => {window.markdownCopy=text;}}});
+    document.querySelector('#copymd').click();
+  });
+  await page.waitForFunction(() => window.markdownCopy);
+  const copied = await page.evaluate(async () => {
+    const {decodeHash} = await import('/assets/series.js');
+    return {text: window.markdownCopy, state: await decodeHash(window.markdownCopy.match(/#(z:[\w-]+)/)?.[1] || '')};
+  });
+  assert.match(copied.text, /Keep this revision/);
+  assert.equal(copied.state.t, 'title: Immediate copy\nNOW\nKeep this revision');
+  await page.evaluate(() => {delete navigator.clipboard;});
+  await page.locator('#railtab').tap();
+  await page.getByRole('button',{name:'Edit source',exact:true}).waitFor();
+  assert.equal(await page.locator('#preview svg').first().evaluate(el=>el.getBoundingClientRect().top < innerHeight),true);
+
   await checkAssistantBrief(page, {tap: true});
   await page.locator('[data-shell-file] summary').tap();
   await page.locator('[data-shell-file] [data-act=examples]').tap();
@@ -101,8 +131,12 @@ try{
     await note('Pick up on any device.');await saved(src.replace('Original commentary','Pick up on any device.'));
     await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(src);
     await note('Ready for the deck.');const revised=src.replace('Original commentary','Ready for the deck.');await saved(revised);
-    await page.reload();await saved(revised);
+    // The folded link is readable without an editor. Check the entire URL
+    // revision and painted note, then add directly on the cold reading view.
+    await page.reload();
+    assert.equal(await page.evaluate(async () => (await (await import('/assets/series.js')).readHashState()).t), revised);
     await page.waitForFunction(()=>document.querySelector('[data-item-title="Resume your reading"]')?.dataset.noteRaw==='Ready for the deck.');
+    assert.equal(await page.locator('.cm-editor').count(), 0, 'the folded view still has no editor');
     const add=page.getByRole('button',{name:'Add item to Now',exact:true});
     // Reload may expose restored item text before the responsive paint installs
     // its Add target, and that paint can replace the button between waitFor and the
@@ -153,4 +187,4 @@ try{
   console.log('oversized framing has an actionable export error');
   }
   assert.deepEqual(errors,[]);
-}catch(error){console.error('Editor at failure:',await page.evaluate(async()=>{const {EditorView}=await import('/assets/vendor/codemirror.js');return EditorView.findFromDOM(document.querySelector('.cm-editor')).state.doc.toString();}));throw error;}finally{await browser.close();}
+}finally{ await browser.close(); }

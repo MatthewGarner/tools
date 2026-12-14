@@ -86,7 +86,7 @@ export function roadmapToMarkdown(model, {href = '', includeStory = false} = {})
     }
     lines.push('');
   });
-  lines.push('_[Live roadmap](' + href + ')_');
+  if(href) lines.push('_[Live roadmap](' + href + ')_');
   return lines.join('\n');
 }
 

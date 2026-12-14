@@ -29,6 +29,18 @@ try{
    await page.locator('.mo-callout').waitFor(); await page.keyboard.press('Escape');
   }
   if(tool==='frequency'){
+   const staysTogether=await page.locator('.energy-outcome').evaluate(line=>{
+    const node=document.createTreeWalker(line,NodeFilter.SHOW_TEXT);
+    while(node.nextNode()){
+     const m=/[−-]?[\d.]+ Hz\/s/.exec(node.currentNode.data);
+     if(!m) continue;
+     const range=document.createRange();
+     range.setStart(node.currentNode,m.index); range.setEnd(node.currentNode,m.index+m[0].length);
+     return range.getClientRects().length===1;
+    }
+    return false;
+   });
+   assert.ok(staysTogether, 'Frequency rate and unit stay on the same line');
    await page.locator('[data-preset="stack"]').click();
    await page.waitForFunction(()=>document.querySelector('#effinertia').textContent.includes('= 100'));
   }

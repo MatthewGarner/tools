@@ -112,6 +112,16 @@ export async function decodeHash(str){
     return JSON.parse(decodeURIComponent(escape(atob(str))));   // the legacy wire format, byte-for-byte
   }catch(e){ return null; }
 }
+export async function modelURL({getState, getHash, maxLength = 6000}){
+  const state = getState ? getState() : null;
+  const encoded = getHash ? await getHash(state) : await encodeHash(state);
+  const hash = typeof encoded === 'string' ? encoded.replace(/^.*#/, '') : '';
+  if(!hash || hash.length >= maxLength) return null;
+  const url = new URL(location.pathname, location.origin);
+  url.hash = hash;
+  return url;
+}
+
 export async function readHashState(){
   if(!location.hash || location.hash.length < 2) return null;
   return decodeHash(location.hash.slice(1));

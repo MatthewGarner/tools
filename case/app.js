@@ -1,3 +1,4 @@
+import {copyMarkdown} from '../assets/markdown-copy.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide} from '../assets/recent-ui.js';
@@ -14,20 +15,21 @@ import {setConfig, setBlockField, appendBlock, editLabel, editNote} from './edit
 import {EXAMPLES, DEFAULT_TEXT} from './examples.js';
 import {STARTER} from './starter.js';
 import {readHashState, writeHashState, decodeHash} from '../assets/series.js';
-import {measure, download, svgToCanvas, pngRasterPlan, slugify} from '../assets/app-common.js';
+import {measure, download, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {debounced} from '../assets/schedule.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {loadChapterFonts, embedChapterFonts} from '../assets/chapter-font-loader.js';
-import {createSlideZip} from '../assets/export-zip.js';
+import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
+import {wireSlideDelivery, copySlide} from '../assets/slide-delivery.js';
 import {mountActionIcons, actionIcon} from '../assets/action-icons.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {esc} from '../assets/svg.js';
 
 const $=id=>document.getElementById(id),e=v=>esc(String(v??''));
 let syncAppearance=()=>{};
-let model=null,selected='',revision=0,hashTimer,ready=false,editing=null,replacement=null,deck=null,deckSource='',deckSlug='case',pageIndex=0,oversize=false;
+let model=null,selected='',revision=0,hashTimer,ready=false,editing=null,replacement=null,oversize=false;
 const status=message=>$('appstatus').textContent=message;
 const dark=()=>model?.theme==='dark'||(model?.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
 const ctx=()=>({dark:dark(),measure,width:$('preview').clientWidth||960});
@@ -172,23 +174,51 @@ provide({shareMax: SHARE_MAX, blank: () => editor.setText(STARTER), examples: EX
 mountAssistantItems({tool: 'case', editor, reset: () => { selected = ''; }});
 $('savesource').addEventListener('click',()=>download(slug()+'.case.txt',new Blob([editor.getText()],{type:'text/plain;charset=utf-8'})));
 $('opensource').addEventListener('change',async()=>{const file=$('opensource').files[0];if(!file)return;if(file.size>1000000){status('Source files can be up to 1 MB.');return;}editor.setText(await file.text());$('opensource').value='';status('Source opened.');});
-const markdown=()=>caseMarkdown(project(model),{href:location.href});
-$('copymd').addEventListener('click',async()=>{const md=markdown();try{await navigator.clipboard.writeText(md);status('Review copied as Markdown.');}catch{download(slug()+'.md',new Blob([md],{type:'text/markdown'}));status('Clipboard unavailable; Markdown downloaded.');}});
-function png(svg){return new Promise((resolve,reject)=>{const plan=pngRasterPlan(svg);if(!plan.ok)return reject(new Error(plan.detail));svgToCanvas(svg,canvas=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG encoding failed')),'image/png'),error=>reject(new Error(error.detail)));});}
-async function makeDeck(){const source=editor.getText(),snapshot=await inspectReview(parse(source));const result=buildCaseDeck(snapshot,{dark:snapshot.theme==='dark'||(snapshot.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches),measure});deckSource=source;deckSlug=slugify(snapshot.title||'case');if(!result.complete)throw new Error('Some content cannot fit safely. Save source before exporting.');return result.pages.map(p=>({...p,svg:embedChapterFonts(p.svg)}));}
-function showPage(index){pageIndex=Math.max(0,Math.min(index,deck.length-1));$('deckcanvas').innerHTML=deck[pageIndex].svg.replace(/<style\b[^>]*data-chapter-fonts="embedded"[^>]*>[\s\S]*?<\/style>/g,'');$('deckposition').textContent=`${pageIndex+1} / ${deck.length} · ${deck[pageIndex].title}`;$('deckprev').disabled=pageIndex===0;$('decknext').disabled=pageIndex===deck.length-1;}
-$('exportdeck').addEventListener('click',async()=>{try{deck=await makeDeck();showPage(0);$('deckerror').textContent='';$('deckdialog').showModal();}catch(error){status(error.message);}});
-$('deckprev').addEventListener('click',()=>showPage(pageIndex-1));$('decknext').addEventListener('click',()=>showPage(pageIndex+1));
-async function exportDeck(format){
-  const button=$(format==='png'?'deckpng':'decksvg'),label=button.textContent;button.disabled=true;
-  try{const files=[];for(let i=0;i<deck.length;i++){button.textContent=`Preparing ${i+1} / ${deck.length}`;files.push({name:`${deckSlug}-${String(i+1).padStart(2,'0')}.${format}`,bytes:format==='png'?new Uint8Array(await(await png(deck[i].svg)).arrayBuffer()):new TextEncoder().encode(deck[i].svg)});}files.push({name:'case-source.txt',bytes:new TextEncoder().encode(deckSource)});download(deckSlug+'-'+format+'-slides.zip',createSlideZip(files));$('deckerror').textContent='Slide set downloaded with the portable source.';}catch(error){$('deckerror').textContent=error.message;}finally{button.disabled=false;button.textContent=label;}
+const modelLinkState = () => ({t: editor.getText(), ...ws.railHash()});
+$('copymd').addEventListener('click', () => {
+  const state = modelLinkState(), review = inspectReview(parse(state.t));
+  copyMarkdown({state, maxLength: SHARE_MAX, say: status,
+    render: async href => caseMarkdown(await review, {href}),
+    fallback(md, omitted){
+      download(slugify(parse(state.t).title || 'case')+'.md', new Blob([md], {type:'text/markdown'}));
+      status('Clipboard unavailable. Markdown downloaded.' + omitted);
+    }});
+});
+const slides = wireSlideDelivery({
+  dialog: $('deckdialog'), canvas: $('deckcanvas'), position: $('deckposition'),
+  prev: $('deckprev'), next: $('decknext'), png: $('deckpng'), svg: $('decksvg'), status: $('deckerror'),
+});
+async function makeDeck(){
+  const text = editor.getText();
+  const snapshot = await inspectReview(parse(text));
+  const dark = snapshot.theme === 'dark' || (snapshot.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const result = buildCaseDeck(snapshot, {dark, measure});
+  if(!result.complete || !result.pages.length) throw new Error('Some content cannot fit safely. Save source before exporting.');
+  return {
+    slug: slugify(snapshot.title, 'case'),
+    pages: result.pages.map(page => ({title: page.title, svg: embedChapterFonts(page.svg)})),
+    source: {name: 'case-source.txt', text},
+  };
 }
-$('deckpng').addEventListener('click',()=>exportDeck('png'));$('decksvg').addEventListener('click',()=>exportDeck('svg'));
-addEventListener('afterprint',()=>document.body.classList.remove('print-deck'));
-$('deckprint').addEventListener('click',()=>{$('printpages').innerHTML=deck.map(p=>'<section>'+p.svg.replace(/<style\b[^>]*data-chapter-fonts="embedded"[^>]*>[\s\S]*?<\/style>/g,'')+'</section>').join('');$('deckdialog').close();document.body.classList.add('print-deck');window.print();});
-$('copypng').addEventListener('click',async()=>{try{const first=(await makeDeck())[0];await navigator.clipboard.write([new ClipboardItem({'image/png':await png(first.svg)})]);status('Decision slide copied. Export deck includes the complete review.');}catch(error){status('Could not copy the slide. Use Export deck to download PNG pages.');}});
+$('exportdeck').addEventListener('click', async () => {
+  try{ slides.open(await makeDeck()); }
+  catch(error){ status(error.message); }
+});
+addEventListener('afterprint', () => document.body.classList.remove('print-deck'));
+$('deckprint').addEventListener('click', () => {
+  $('printpages').innerHTML = slides.pages.map(page => '<section>' + stripEmbeddedFonts(page.svg) + '</section>').join('');
+  $('deckdialog').close();
+  document.body.classList.add('print-deck');
+  window.print();
+});
+$('copypng').addEventListener('click', async () => {
+  try{
+    await copySlide(async () => (await makeDeck()).pages[0].svg);
+    status('Decision slide copied. Export deck includes the complete review.');
+  }catch(error){ status(error.message); }
+});
 new ResizeObserver(debounced(paint,100)).observe($('preview'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
 (async()=>{try{await loadChapterFonts();ready=true;const hash=await readHashState();let source=typeof hash?.t==='string'?hash.t:'';if(hash?.t)ws.restoreRail(hash.e===0?0:1);const linked=source!=='';if(!source)try{source=localStorage.getItem('case-src')||'';}catch{}if(!(hash&&typeof hash.t==='string'))unreadableLink(!!source);if(source){editor.setText(source);adoptExample(()=>editor.getText(),EXAMPLES.map(ex=>ex.text),linked);}else if(!autoloadExample(()=>editor.setText(DEFAULT_TEXT),()=>editor.getText(),EXAMPLES.map(ex=>ex.text)))refresh();}catch(error){status(error.message);}})();
 
-mountRecentSave({getState:()=>({t:editor.getText(),...ws.railHash()})});
+mountRecentSave({getState: modelLinkState});

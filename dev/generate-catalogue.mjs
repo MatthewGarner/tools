@@ -53,7 +53,7 @@ ${SUITE_CATALOG.filter(t => t.maturity === 'archived').map(row).join('\n')}
   </details>
 <!-- suite-catalog:end -->`;
 
-// The front door (home/index.html, served at `/`) is "Tools": seven pictured tools in three jobs, a plain list and a row of links
+// The front door (home/index.html, served at `/`) is "Tools": seven pictured tools in three jobs, a plain list and three collection links
 // (TOOLS_DOOR in assets/suite-catalog.js). The character-select device now lives on /models/ (models/index.html) with two classes.
 const current = SUITE_CATALOG.filter(t => t.maturity !== 'archived');
 const byId = new Map(SUITE_CATALOG.map(t => [t.id, t]));
@@ -64,6 +64,7 @@ const toolCard = (id, line) => {
   return `      <li><a class="tools-card" href="${escape(toolHref(tool))}"><span class="tools-art" aria-hidden="true">${sketch(tool.route)}</span><span class="tools-text"><span class="tools-name">${escape(tool.title)}</span><span class="tools-line">${escape(line)}</span></span></a></li>`;
 };
 const moreItem = ([id, line]) => { const tool = byId.get(id); return `    <li><a href="${escape(toolHref(tool))}">${escape(tool.title)}</a><span>${escape(line)}</span></li>`; };
+const collections = `<nav class="tools-links" aria-label="More ways in">${TOOLS_DOOR.links.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</nav>`;
 const toolsMarkup = `<!-- front-door:start -->
 <div class="tools-body">
 ${TOOLS_DOOR.groups.map((g, n) => `<section class="tools-group" aria-labelledby="tools-g${n}">
@@ -71,14 +72,13 @@ ${TOOLS_DOOR.groups.map((g, n) => `<section class="tools-group" aria-labelledby=
   <ul class="tools-cards">
 ${g.tools.map(([id, line]) => toolCard(id, line)).join('\n')}
   </ul>
-</section>`).join('\n')}
+</section>` + (n === 0 ? '\n' + collections : '')).join('\n')}
 <section class="tools-more" aria-labelledby="tools-more-h">
   <h2 id="tools-more-h">More tools</h2>
   <ul class="tools-more-list">
 ${TOOLS_DOOR.more.map(moreItem).join('\n')}
   </ul>
 </section>
-<nav class="tools-links" aria-label="More ways in">${TOOLS_DOOR.links.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</nav>
 </div>
 <script type="application/json" id="door-catalog">${JSON.stringify(Object.fromEntries(current.map(t => [t.id, [t.title, toolHref(t)]]))).replace(/</g, '\\u003c')}</script>
 <!-- front-door:end -->`;

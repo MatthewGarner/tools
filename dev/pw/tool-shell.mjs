@@ -43,13 +43,24 @@ const menuNames = e => [
   'Backup and restore',
 ];
 
+// A folded shared Roadmap renders before the editor is requested. Ask
+// for source explicitly, then read the whole document even on a long plan.
+async function roadmapSource(page){
+  const source = page.locator('.cm-content');
+  if(!await source.count()){
+    await page.getByRole('button', {name:'Edit source', exact:true}).click();
+    await source.waitFor({state:'visible'});
+  }
+  return docOf(page);
+}
+
 /* Per page: make the model distinctly "one" or "two", and read which it is. */
 const MODEL = {
   roadmap: {
     exampleFor: {1: 'Quarterly view', 2: 'Simple (no lanes)', 3: 'Reading app roadmap'},
-    isBlank: async p => (await p.locator('.cm-content').textContent()).includes('title: Your roadmap'),
+    isBlank: async p => (await roadmapSource(p)).includes('title: Your roadmap'),
     async edit(p, n){ await fileItem(p, 'Examples'); await p.getByRole('button', {name: n === 1 ? 'Quarterly view' : n === 2 ? 'Simple (no lanes)' : 'Reading app roadmap', exact: true}).click(); },
-    read: async p => { const t = await p.locator('.cm-content').textContent(); return t.includes('Platform Delivery Plan') ? 'one' : t.includes('Team roadmap') ? 'two' : t.includes('Lantern / Product roadmap') ? 'three' : /title: (legacy-\w+)/.exec(t)?.[1] ?? 'other'; },
+    read: async p => { const t = await roadmapSource(p); return t.includes('Platform Delivery Plan') ? 'one' : t.includes('Team roadmap') ? 'two' : t.includes('Lantern / Product roadmap') ? 'three' : /title: (legacy-\w+)/.exec(t)?.[1] ?? 'other'; },
   },
   fermi: {
     async edit(p, n){

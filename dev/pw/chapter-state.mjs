@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 export async function waitChapterSource(page,expected){
   // Playwright's injected polling must receive a synchronous predicate; resolve the
   // async URL codec in Node and compare it alongside the live CodeMirror document.
+  // A first inline edit can request the editor while committing.
+  await page.locator('.cm-editor').waitFor({state:'attached', timeout:5000});
   const deadline=Date.now()+5000;
   let actual;
   do{

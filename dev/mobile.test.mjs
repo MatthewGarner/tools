@@ -202,6 +202,21 @@ function phaseB(){
   const copies = () => Object.keys(stored).filter(k => k.startsWith('mg:recent:v1:tools:')).map(k => JSON.parse(stored[k]));
   return {notes: row.shellOffers, stored, storage, copies};
 }
+test('blocked storage acquisition leaves refresh running and warns once until recovery', async t => {
+  const {mod} = await load(), {notes, storage, stored} = phaseB();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {configurable: true, get(){ throw new DOMException('Blocked', 'SecurityError'); }});
+  t.after(() => original ? Object.defineProperty(globalThis, 'localStorage', original) : delete globalThis.localStorage);
+  t.after(() => { delete globalThis.document; });
+  assert.equal(mod.rememberSource('x-src', 'A'), false);
+  assert.equal(mod.rememberSource('x-src', 'B'), false);
+  assert.equal(notes.length, 1);
+  assert.equal(mod.rememberSource('x-src', 'C', storage), true);
+  assert.equal(stored['x-src'], 'C');
+  assert.equal(mod.rememberSource('x-src', 'D'), false);
+  assert.equal(notes.length, 2);
+});
+
 const tick = () => new Promise(r => setTimeout(r, 30));   // the copy store is a lazy chunk, fetched when a link arrives
 const decode = hash => JSON.parse(decodeURIComponent(escape(atob(hash))));
 

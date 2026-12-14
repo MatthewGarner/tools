@@ -1,13 +1,13 @@
+import {copyMarkdown} from '../assets/markdown-copy.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, snapshots, saved roadmaps, import, exports, drag, boot. */
-import {onThemeChange, measure, isDark, themeColors, slugify, download, pngRasterPlan, svgToCanvas} from '../assets/app-common.js';
+import {onThemeChange, measure, isDark, themeColors, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports, flashButton, announceExport} from '../assets/exports.js';
-import {createSlideZip} from '../assets/export-zip.js';
+import {wireSlideDelivery} from '../assets/slide-delivery.js';
 import {renderChapter, renderChapterPages} from './chapter-paint.js';
 import {chapterNativeWidth, layoutChapter} from './chapter-layout.js';
-import {stripEmbeddedFonts} from '../assets/chapter-fonts.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
@@ -16,7 +16,7 @@ import {parse, KEYS, wipBreaches, roadmapVerdict, roadmapMetrics, applyWorld} fr
 import {paintMetrics, paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
-import {createEditor} from './editor.js';
+import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {moveItem} from './edit.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
@@ -41,6 +41,7 @@ import {resolveBoardWindow, boardCapacityFor} from './board-window.js';
 import {inspectionFacts, inspectionIdentity} from './inspect-item.js';
 import {STARTER} from './starter.js';
 
+const initialLink = await readHashState();
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
 wireCopyVerdict($('verdict'));
@@ -648,21 +649,68 @@ const refresh = rafBatched(doRefresh);
 const typed = debounced(refresh, 120);
 /* a discrete edit (a commit, a menu pick, a drop, a view) paints at once; the debounce is for typing in the source only */
 function refreshNow(){ typed.cancel(); refresh(); }
-const editor = createEditor({
-  parent: $('cmhost'),
-  doc: '',
-  onChange: typed,
-});
-mountTouchUndo($('zoomctl').closest('.actions'), editor);   // phones have no ⌘Z (Rule 2)
+// A folded shared document only needs the original source. On the first
+// authoring action, install that document as the history baseline. Keep each
+// control change made in flight as its own transaction, in input order.
+const linkedText = typeof initialLink?.t === 'string' ? initialLink.t : '';
+const queued = [];
+let loading, live;
+const editor = {
+  get view(){ return live?.view; },
+  getText: () => live ? live.getText() : queued.at(-1) ?? linkedText,
+  setHorizons(names){ live?.setHorizons(names); },
+  setText(text){
+    if(live) return live.setText(text);
+    queued.push(text);
+    loadEditor().catch(showEditorError);
+  },
+  undo(){
+    if(live) return live.undo();
+    if(!queued.length) return false;
+    queued.pop();
+    refreshNow();
+    return true;
+  },
+};
+function showEditorError(){
+  announceExport('The source editor could not load. Open Edit source to retry.');
+}
+function loadEditor(){
+  if(!loading) loading = import('./editor.js').then(({createEditor}) => {
+    live = createEditor({parent: $('cmhost'), doc: linkedText, onChange: typed});
+    if(model) live.setHorizons(model.horizons);
+    wireSyntaxTry(document.querySelector('details.syntax'), live, [...KEYS.split('|'), 'links']);
+    for(const text of queued.splice(0)) live.setText(text);
+    return live;
+  }, error => { loading = null; throw error; });
+  return loading;
+}
+if(!linkedText || initialLink.e === 1) await loadEditor();
+mountTouchUndo($('zoomctl').closest('.actions'), editor);
+let readingPosition;
 const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'), autoFold: true, initialCollapsed: true,
-  focusEditor: () => editor.view.focus(),
+  async focusEditor(){
+    if(matchMedia('(max-width: 900px)').matches) $('workspace').scrollIntoView({block:'start'});
+    const origin = document.activeElement;
+    try{
+      const {view} = await loadEditor();
+      if(ws.collapsed() || document.activeElement !== origin) return;
+      view.focus();
+      view.dispatch({scrollIntoView:true});
+    }catch{ showEditorError(); }
+  },
   fitToFold: false, // Chapter reflows source previews; preserve type size and scroll vertically.
   collapsedLabel: 'Edit source',
   collapsedAriaLabel: 'Edit source',
   expandedLabel: 'Read roadmap',
   onCollapseChange(_collapsed, {auto = false} = {}){
+    if(!_collapsed && !live) loadEditor().catch(showEditorError);
+    if(!auto && matchMedia('(max-width: 900px)').matches){
+      if(!_collapsed) readingPosition = scrollY;
+      else if(readingPosition != null) scrollTo(0, readingPosition);
+    }
     // A phone collapse leaves the preview unchanged; keep its live edit targets. A reader's own toggle draws in this
     // task (no frame shows the old drawing at the new width); the automatic fold happens inside a render, so it waits a frame.
     if(auto) refresh(); else doRefresh();
@@ -805,7 +853,10 @@ const eip = attachEditInPlace($('preview'), {
     headline: {validate: v => !v.trim().startsWith('//')},
     story: {validate: v => !v.trim().startsWith('//')},
   },
-  onCommit(kind, lineNo, oldRaw, newValue, el){
+  async onCommit(kind, lineNo, oldRaw, newValue, el){
+    if(!live && kind !== 'inspect' && kind !== 'whatif'){
+      try{ await loadEditor(); }catch{ showEditorError(); return; }
+    }
     commitEdit(kind, lineNo, oldRaw, newValue, el);
     if(kind !== 'inspect') refreshNow();   // opening the review changes no source: nothing to repaint, and a repaint would rebuild the receipt that is taking focus
   },
@@ -884,7 +935,7 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
       return;
     }
     if(newValue === '✖Remove item'){
-      if(removeItemLine(editor.getText(), lineNo)) editor.removeLine(lineNo);
+      if(removeItemLine(editor.getText(), lineNo)) live.removeLine(lineNo);
       return;
     }
     if(kind === 'lane'){
@@ -902,13 +953,13 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
       if(next !== editor.getText()) editor.setText(next);
       return;
     }
-    const line = editor.getLine(lineNo);
+    const line = live.getLine(lineNo);
     const newLine = eipApplies[kind](line, oldRaw, newValue);
     if(kind === 'title' && newLine !== line && model){
       editor.setText(renameKeepingNeeds(editor.getText(), model, lineNo, newLine, newValue));   // dependents follow, one undo step
       return;
     }
-    if(newLine !== line) editor.replaceLine(lineNo, newLine);
+    if(newLine !== line) live.replaceLine(lineNo, newLine);
 }
 
 /* Keep the verdict handler on its own sibling root: a stage-wide handler also
@@ -930,7 +981,7 @@ attachEditInPlace($('verdict').parentElement, {
 
 /* ---------- example + import chips ---------- */
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'roadmap', editor});   // Copy syntax for an assistant, Paste source, the unread-source line
+mountAssistantItems({tool: 'roadmap', editor, pasteHost: $('cmhost'), loadEditor});   // Copy syntax for an assistant, Paste source, the unread-source line
 provide({
   blank: () => { editor.setText(STARTER); ws.setCollapsed(true); },
   examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),
@@ -980,100 +1031,18 @@ wireExports({
 });
 
 /* ---------- multi-page 16:9 export ---------- */
-let slidePageIndex = 0, slidePreviewChange = false;
-function renderSlidePage(index){
-  const set = deckSet();
-  if(!set || !set.pages.length) return;
-  slidePageIndex = Math.max(0, Math.min(index, set.pages.length - 1));
-  // The document CSP allows local fonts; embedded data fonts belong only in detached files.
-  $('slidecanvas').innerHTML = stripEmbeddedFonts(set.pages[slidePageIndex]);
-  $('slideposition').textContent = 'Slide ' + (slidePageIndex + 1) + ' of ' + set.pages.length;
-  $('slideprev').disabled = slidePageIndex === 0;
-  $('slidenext').disabled = slidePageIndex === set.pages.length - 1;
-  $('slidedownload').textContent = set.pages.length === 1
-    ? 'Download slide PNG'
-    : 'Download ' + set.pages.length + '-slide ZIP';
-}
+const slides = wireSlideDelivery();
 function openSlidePreview(change = false){
-  const available=!!deckSet();
-  $('slideerror').hidden=available;
-  $('slidecanvas').hidden=!available;
-  for(const id of ['slideprev','slidenext','slidecopyimage','slidedownload'])$(id).hidden=!available;
-  $('slideposition').hidden=!available;
-  slidePreviewChange = change;
+  const pages = deckSet()?.pages;
+  $('slidezoom').hidden = !pages?.length;
   $('slidepreviewtitle').textContent = change ? 'Change deck preview' : 'Roadmap slide set';
-  $('slidecopy').textContent = change
-    ? 'The comparison slide set shows current work, change markers, dropped work and the story.'
-    : ($('exportdetail').value === 'titles' ? 'Every item is included. Commentary is not included.' : 'Every horizon, item and commentary is included.');
-  slideStatus('');
-  if(available)renderSlidePage(0);
-  else $('slidecopy').textContent='Your roadmap is preserved. Adjust the framing and try again.';
-  const dialog = $('slidepreviewdialog');
-  if(!dialog.open) dialog.showModal();
-}
-function pngFromSvg(svg){
-  return new Promise((resolve, reject) => {
-    const plan = pngRasterPlan(svg);
-    if(!plan.ok){ reject(new Error(plan.detail)); return; }
-    svgToCanvas(svg, canvas => {
-      try { canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding returned no data.')), 'image/png'); }
-      catch(error){ reject(error); }
-    }, error => reject(new Error(error.detail)));
-  });
-}
-const slideStatus = text => { const line = $('slidestatus'); line.textContent = text || ''; line.hidden = !text; };
-async function downloadSlideSet(){
-  slideStatus('');
-  const set = deckSet();
-  if(!set) return;
-  const button = $('slidedownload');
-  const original = button.textContent;
-  button.disabled = true;
-  try{
-    const files=[];
-    for(let i = 0; i < set.pages.length; i++){
-      button.textContent = 'Preparing ' + (i + 1) + ' of ' + set.pages.length;
-      files.push({name:slug() + '-slide-' + String(i + 1).padStart(2, '0') + '.png',bytes:new Uint8Array(await (await pngFromSvg(set.pages[i])).arrayBuffer())});
-    }
-    if(files.length===1)download(files[0].name,new Blob([files[0].bytes],{type:'image/png'}));
-    else download(slug()+'-slides.zip',createSlideZip(files));
-    button.textContent = files.length===1 ? 'Downloaded PNG' : 'Downloaded '+files.length+' slides';
-  }catch(error){
-    button.textContent = 'Could not prepare slides';
-    slideStatus('Could not prepare the slides: ' + (error?.message || 'the browser could not make the PNG') + ' Nothing was downloaded.');
-  }finally{
-    setTimeout(() => { button.textContent = original; button.disabled = false; }, 1800);
-  }
+  $('slidecopy').textContent = !pages?.length ? 'Your roadmap is preserved. Adjust the framing and try again.'
+    : change ? 'The comparison slide set shows current work, change markers, dropped work and the story.'
+    : $('exportdetail').value === 'titles' ? 'Every item is included. Commentary is not included.'
+    : 'Every horizon, item and commentary is included.';
+  slides.open({pages, slug: slug()});
 }
 $('changepreview').addEventListener('click', () => openSlidePreview(true));
-$('slideclose').addEventListener('click', () => $('slidepreviewdialog').close());
-$('slideprev').addEventListener('click', () => renderSlidePage(slidePageIndex - 1));
-$('slidenext').addEventListener('click', () => renderSlidePage(slidePageIndex + 1));
-$('slidedownload').addEventListener('click', downloadSlideSet);
-$('slidecopyimage').addEventListener('click',()=>{
-  const svg=deckSet()?.pages[slidePageIndex],button=$('slidecopyimage');
-  slideStatus('');
-  if(!svg)return;
-  if(!navigator.clipboard || !window.ClipboardItem){button.textContent='Use Download on this browser';slideStatus('This browser cannot copy images. Use Download.');return;}
-  try{navigator.clipboard.write([new ClipboardItem({'image/png':pngFromSvg(svg)})])
-    .then(()=>{button.textContent='Copied. Paste into your deck.';})
-    .catch(()=>{button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');})
-    .finally(()=>setTimeout(()=>{button.textContent='Copy slide PNG';},1800));
-  }catch(_){button.textContent='Copy blocked. Use Download.';slideStatus('The browser blocked copying this slide. Use Download.');}
-});
-/* Native modal focus handling is not consistent across every embedded browser
-   surface. Keep the small export dialog self-contained: a backwards Tab from
-   Close lands on the last enabled action, and a forward Tab returns to Close. */
-$('slidepreviewdialog').addEventListener('keydown', event => {
-  if(event.key !== 'Tab') return;
-  const dialog = $('slidepreviewdialog');
-  const controls = [...dialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-    .filter(control => !control.hidden && control.getClientRects().length);
-  if(!controls.length) return;
-  const first = controls[0], last = controls.at(-1), active = document.activeElement;
-  if(event.shiftKey && active === first){ event.preventDefault(); last.focus(); }
-  else if(!event.shiftKey && active === last){ event.preventDefault(); first.focus(); }
-});
 /* clicking a chip COMMITS style: as a text edit (one transaction, one undo
    step, URL-coherent) — the doc stays the only source of truth, the normal
    refresh loop re-syncs the active chip */
@@ -1085,6 +1054,14 @@ $('appearance').addEventListener('toggle',()=>{
   }).catch(() => { appearanceLoad = null; });
 });
 $('exportdeck').addEventListener('click',()=>openSlidePreview());
+function zoomSlide(zoom){
+  $('slidezoom').setAttribute('aria-pressed', String(zoom));
+  $('slidezoom').textContent = zoom ? 'Fit slide' : 'Zoom in';
+  $('slidecanvas').classList.toggle('zoomed', zoom);
+  $('slidecanvas').tabIndex = zoom ? 0 : -1;
+}
+$('slidezoom').addEventListener('click', () => zoomSlide(!$('slidecanvas').classList.contains('zoomed')));
+$('slidepreviewdialog').addEventListener('close', () => zoomSlide(false));
 $('exportdetail').addEventListener('change',()=>{ deckCache=null; syncDeckActions(); if($('slidepreviewdialog').open) openSlidePreview(); });
 $('stylepicker').addEventListener('click', e => {
   const b = e.target.closest('[data-style]');
@@ -1128,15 +1105,12 @@ $('headline').addEventListener('keydown', e => { if(e.key === 'Enter') commitHea
 $('roadmapreceipt').addEventListener('click', event => {
   if(event.target.closest?.('[data-close-roadmap-receipt]')) clearInspection({restoreFocus:true});
 });
-/* copymd keeps its own handler: its flash copy differs from wireExports'. */
-$('copymd').addEventListener('click', async () => {
-  if(!model || !model.items.length) return;
-  const markdown = roadmapToMarkdown(model, {href: location.href, includeStory: !!makeDiff(model)});
-  try{
-    await navigator.clipboard.writeText(markdown);
-    flashButton($('copymd'), 'Copied', 1500);
-    announceExport('Markdown copied. Paste it into your document.');
-  }catch(e){ announceExport('Copy blocked. Copy it from the box.'); prompt('Copy this:', markdown); }
+$('copymd').addEventListener('click', () => {
+  const state = modelLinkState(), doc = parse(state.t);
+  if(!doc.items.length) return;
+  const includeStory = !!makeDiff(doc);
+  copyMarkdown({state, render: href => roadmapToMarkdown(doc, {href, includeStory}),
+    say: announceExport, copied: () => flashButton($('copymd'), 'Copied', 1500)});
 });
 
 /* ---------- snapshot wiring (shared) ---------- */
@@ -1587,7 +1561,7 @@ $('retryfonts').addEventListener('click',prepareTypography);
 prepareTypography();
 (async function(){
   let text = '';
-  const state = await readHashState();
+  const state = initialLink;
   if(state && typeof state.t === 'string'){
     text = state.t;
     inboundHandoff = validHandoffMeta(state.x, {from:'paths', kind:'delivery-projection'});
@@ -1610,10 +1584,9 @@ prepareTypography();
   if(snaps.current()) await loadDiffer().catch(() => {});
   sourceReady = true;
   if(!linked) unreadableLink(!!text);
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
+  if(text){
+    if(!linkedText) editor.setText(text);
+    adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked);
+    refreshNow();
+  }else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();
-
-/* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
-import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, [...KEYS.split('|'), 'links']);

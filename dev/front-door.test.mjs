@@ -1,5 +1,5 @@
 /* The front door is two pages generated from the catalogue: `/` (Tools: seven pictured tools in three jobs,
-   a list of eight more, one row of links) and `/models/` (the character-select device with two classes,
+   a list of eight more, collection links and Search) and `/models/` (the character-select device with two classes,
    Models and Energy). The contract worth pinning is data and routing, not markup: every entry has a room,
    the featured set is capped, a catalogue title is the page's own name, every current tool is reachable
    from one of the two pages, and the routes that make `/` the front door, `/models/` a real directory and
@@ -74,7 +74,7 @@ const linksOf = html => [...html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(m =
 const hrefs = linksOf(page), modelHrefs = linksOf(models);
 const section = (html, re) => (html.match(re) || [''])[0];
 
-test('`/` has three groups with seven cards, a "More tools" list of eight and one row of links, written from TOOLS_DOOR', () => {
+test('`/` has three groups with seven cards, a "More tools" list of eight and three collections, written from TOOLS_DOOR', () => {
   const groups = [...page.matchAll(/<section class="tools-group"[\s\S]*?<\/section>/g)].map(m => m[0]);
   assert.deepEqual(groups.map(g => g.match(/<h2[^>]*>([^<]+)<\/h2>/)[1]), TOOLS_DOOR.groups.map(g => g.title));
   assert.deepEqual(groups.map(g => [...g.matchAll(/<li><a class="tools-card" href="([^"]+)"/g)].length), [2, 3, 2]);
@@ -87,9 +87,11 @@ test('`/` has three groups with seven cards, a "More tools" list of eight and on
   assert.deepEqual(moreLinks.map(m => m[1]), TOOLS_DOOR.more.map(([id]) => toolHref(SUITE_CATALOG.find(t => t.id === id))));
   assert.equal(moreLinks.length, 8);
   const rows = [...page.matchAll(/<nav class="tools-links"[^>]*>([\s\S]*?)<\/nav>/g)];
-  assert.equal(rows.length, 1, 'one row of links');
+  assert.equal(rows.length, 1, 'one collection navigation');
   assert.deepEqual([...rows[0][1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[2], m[1]]), TOOLS_DOOR.links.map(([label, href]) => [label, href]));
-  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/models/', '/models/#energy', '/explore/?type=scaffold', '/explore/']);
+  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/models/', '/models/#energy', '/explore/?type=scaffold']);
+  assert.equal(hrefs.filter(href => href === '/explore/').length, 1, 'Search has one destination');
+  assert.match(page, /<h1>Tools<\/h1>\s*<a class="tools-search" href="\/explore\/">/);
   assert.ok(!page.includes('door-class') && !page.includes('data-door-rooms'), 'the character-select device lives on /models/ only');
 });
 

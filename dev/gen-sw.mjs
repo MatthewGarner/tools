@@ -28,11 +28,14 @@ export function workers(){
     /* DSL.md is served at the root of both origins: File > Copy syntax for an assistant works offline */
     const urls = [...new Set(['/', '/manifest.webmanifest', '/DSL.md', ...dirs.flatMap(d => walk(d))
       .map(map).filter(u => u !== null && u !== '/sw.js')])];
+    let bytes = 0;
     const entries = urls.map(url => {
       const path = repo(url);
-      return {url, integrity: integrity(readFileSync(join(ROOT, path.endsWith('/') ? path + 'index.html' : path)))};
+      const content = readFileSync(join(ROOT, path.endsWith('/') ? path + 'index.html' : path));
+      bytes += content.byteLength;
+      return {url, integrity: integrity(content)};
     });
-    return {file, source: generateWorker(prefix, entries), count: urls.length};
+    return {file, source: generateWorker(prefix, entries), count: urls.length, bytes};
   });
 }
 
