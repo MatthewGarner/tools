@@ -131,8 +131,12 @@ try{
     await note('Pick up on any device.');await saved(src.replace('Original commentary','Pick up on any device.'));
     await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(src);
     await note('Ready for the deck.');const revised=src.replace('Original commentary','Ready for the deck.');await saved(revised);
-    await page.reload();await saved(revised);
+    // The folded link is readable without an editor. Check the entire URL
+    // revision and painted note, then add directly on the cold reading view.
+    await page.reload();
+    assert.equal(await page.evaluate(async () => (await (await import('/assets/series.js')).readHashState()).t), revised);
     await page.waitForFunction(()=>document.querySelector('[data-item-title="Resume your reading"]')?.dataset.noteRaw==='Ready for the deck.');
+    assert.equal(await page.locator('.cm-editor').count(), 0, 'the folded view still has no editor');
     const add=page.getByRole('button',{name:'Add item to Now',exact:true});
     // Reload may expose restored item text before the responsive paint installs
     // its Add target, and that paint can replace the button between waitFor and the
@@ -183,4 +187,4 @@ try{
   console.log('oversized framing has an actionable export error');
   }
   assert.deepEqual(errors,[]);
-}catch(error){console.error('Editor at failure:',await page.evaluate(async()=>{const {EditorView}=await import('/assets/vendor/codemirror.js');return EditorView.findFromDOM(document.querySelector('.cm-editor')).state.doc.toString();}));throw error;}finally{await browser.close();}
+}finally{ await browser.close(); }

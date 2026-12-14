@@ -29,7 +29,7 @@ import {STARTER} from './starter.js';
 const $ = id => document.getElementById(id);
 wireCopyVerdict($('verdict'));
 
-let model = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null, up;
+let model = null, renderedSource = null, hunt = null, selectedTheoryId = null, lastSvg = '', hashTimer = null, up;
 let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 const preview = $('preview');
 const CAUSAL_LIMIT = 'The mechanism is a hypothesis. It does not prove a causal effect.';
@@ -69,7 +69,10 @@ function receiptSvg(){
 }
 function modelLinkState(){
   const state = {t:editor.getText()};
-  if(selectedTheoryId) state.s = selectedTheoryId;
+  // Save and Share can run before the debounced preview catches up with the editor.
+  const selected = state.t === renderedSource && selectedTheoryId === hunt?.selectedTheoryId
+    ? selectedTheoryId : project(parse(state.t), selectedTheoryId).selectedTheoryId;
+  if(selected) state.s = selected;
   Object.assign(state, ws.railHash());
   return state;
 }
@@ -135,6 +138,7 @@ function paintAuthorVerdict(){
 function doRefresh(){
   const text = editor.getText();
   model = parse(text);
+  renderedSource = text;
   syncAppearance(model);
   const projected = project(model, selectedTheoryId);
   const renderable = !!(model.outcome || model.proxy || model.action || model.failureTheories.length);
@@ -271,9 +275,9 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   up = 1;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
+  mountModelLink({getState: modelLinkState});
 })();
 
-mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'proxy', editor, reset: () => { selectedTheoryId = null; }});
 
 /* Appearance: the eight palettes and custom colours, written into the source */

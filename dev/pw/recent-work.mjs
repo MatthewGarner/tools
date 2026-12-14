@@ -3,12 +3,16 @@ import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {TOOL_DIRS,ENERGY_TOOL_DIRS} from '../tool-dirs.mjs';
 import {decodeHash,encodeHash} from '../../assets/series.js';
-import {recentReady,openSaveCopy} from './_harness.mjs';
+import {recentReady,openSaveCopy,openExamples} from './_harness.mjs';
 const base=process.env.BASE||'http://localhost:8087', energy=process.env.EBASE||process.env.ENERGY_BASE||'http://localhost:'+(process.env.EPORT||8089);
 const browser=await chromium.launch();
 const records=page=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mg:recent:v1:')).map(k=>JSON.parse(localStorage.getItem(k))).sort((a,b)=>a.savedAt-b.savedAt));
 async function save(page,name){
- await openSaveCopy(page);const dialog=page.locator('.recent-dialog');await dialog.waitFor();
+ await openSaveCopy(page);
+ return finishSave(page,name);
+}
+async function finishSave(page,name){
+ const dialog=page.locator('.recent-dialog');await dialog.waitFor();
  await dialog.getByLabel('Copy name').fill(name);await dialog.getByRole('button',{name:'Save copy',exact:true}).click();await dialog.waitFor({state:'detached'});
  return (await records(page)).at(-1);
 }
@@ -30,6 +34,17 @@ try{
   if(tool==='premortem'){assert.equal(restored.title,state.title);assert.equal(restored.entries.length,state.entries.length);assert.notEqual(restored.id,state.id);assert.ok(await page.locator('#importstrip').isVisible());}
   else assert.deepEqual(restored,state,tool+' reopened snapshot round trip');
   assert.equal((await records(page))[0].name,tool+' original',tool+' save never mutates an earlier snapshot');
+  if(tool==='proxy'){
+   // Pick and capture in one task. The previous theory must not leak through the editor debounce.
+   await openExamples(page);
+   await page.getByRole('button',{name:'Trade-off pending',exact:true}).evaluate(button=>{
+    button.click();
+    document.querySelector('[data-shell-file] [data-act=save]').click();
+   });
+   const picked=await decodeHash((await finishSave(page,'New theory')).hash);
+   assert.match(picked.t,/failure-theory fatigue:/);
+   assert.equal(picked.s,'fatigue','save uses the selected theory of the new source before paint');
+  }
   assert.deepEqual(errors,[],tool);console.log('PASS Recent work capture and reopen: '+tool);await ctx.close();
  }
  const ctx=await browser.newContext(contextOptions),page=await ctx.newPage();
