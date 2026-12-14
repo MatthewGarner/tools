@@ -538,7 +538,11 @@ function modelLinkState(){
   if(Number.isInteger(boardWindowStart)) state.b = boardWindowStart;
   return targetHashState(state, inboundHandoff);
 }
+// A shared planning session is independent. Ordinary links continue to carry
+// just the authored document, even when private planning notes exist locally.
+let planningLink = initialLink?.planning && typeof initialLink.t === 'string' ? initialLink.planning : null;
 function writeHash(){
+  if(planningLink && editor.getText() === initialLink.t) return;
   if(sourceReady && shouldPersist()) writeHashState(modelLinkState());
 }
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -686,6 +690,35 @@ function loadEditor(){
   return loading;
 }
 if(!linkedText || initialLink.e === 1) await loadEditor();
+async function enterPlanner(){
+  if(!sourceReady || $('planner').disabled) return;
+  $('planner').disabled = true;
+  $('plannerstatus').hidden = true;
+  try{
+    const {openPlanning} = await import('./planning/app.js');
+    if(!planningLink) await loadEditor();
+    await openPlanning({
+      source: editor.getText, link: planningLink, linked: !!linkedText && editor.getText() === linkedText,
+      change(text){
+        if(text === editor.getText()) return;
+        editor.setText(text);
+        // A commit is discrete. A reload during the typing debounce must
+        // not prefer a stale URL over the just-accepted local revision.
+        if(rememberSource('roadmap-src',text) && location.hash)
+          history.replaceState(null,'',location.pathname + location.search);
+        writeHash();
+        refreshNow();
+      },
+      leave(){
+        if(planningLink){ planningLink = null; writeHash(); }
+      },
+    });
+  }catch(error){
+    $('plannerstatus').textContent = error.message || 'Could not open Planner. Try again.';
+    $('plannerstatus').hidden = false;
+  }finally{ $('planner').disabled = false; }
+}
+$('planner').addEventListener('click', enterPlanner);
 mountTouchUndo($('zoomctl').closest('.actions'), editor);
 let readingPosition;
 const ws = initWorkspace({
@@ -1583,10 +1616,12 @@ prepareTypography();
   snaps.refresh();
   if(snaps.current()) await loadDiffer().catch(() => {});
   sourceReady = true;
+  $('planner').disabled = false;
   if(!linked) unreadableLink(!!text);
   if(text){
     if(!linkedText) editor.setText(text);
     adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked);
     refreshNow();
+    if(planningLink) enterPlanner();
   }else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
 })();

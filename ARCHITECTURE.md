@@ -35,6 +35,12 @@ a shared link imports a separate register rather than joining a live document.
 Gauge keeps questions in the URL and numbers in a temporary relay; disclosed
 receipts belong to the frozen question set described in `gauge/CONTEXT.md`.
 
+Roadmap Planner commits accepted changes through the same source editor. Generated
+item IDs are internal. IndexedDB holds private revisions and named planning archives
+separately from the ordinary draft, copies, templates and baselines. A planning link
+includes protections and an optional proposal. Evidence is opt-in. The Planner backup
+includes private history and artwork, which the suite's localStorage backup cannot see.
+
 ## Chapter composition and exports
 
 Roadmap uses one pure measured layout for live SVG and export composition. Font
