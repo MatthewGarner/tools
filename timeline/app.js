@@ -347,7 +347,8 @@ function deckSet(){
   const set = observatoryPages(model,{...ctx('presentation'), selectedKey:null},currentDiff());
   if(!set?.complete || !set.pages?.length) return null;
   const pages=set.pages.map(page => embedChapterFonts(typeof page === 'string' ? page : page.svg));
-  const summary=forecast.cover(measure);
+  const summary=forecast.cover(measure),more=forecast.scopePage(measure);
+  if(more)pages.unshift(embedChapterFonts(more));
   if(summary)pages.unshift(embedChapterFonts(summary));
   deckCache={...set,pages};
   return deckCache;

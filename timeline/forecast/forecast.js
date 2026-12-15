@@ -9,6 +9,15 @@ export {parse,dayToISO,parseDate,fmtDay,lateProb,pc};
 export const short=day=>fmtDay(day).slice(0,-5);
 export const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 export const byId=(doc,id)=>doc.model.items.find(i=>i.srcLine===Number(id));
+// A milestone's name as a reader can tell it apart: its workstream when the name repeats,
+// and its occurrence within that workstream when it repeats there too.
+const laneOf=i=>String(i.lane||'').toLowerCase().replace(/\s+/g,' ').trim();
+export function label(doc,i){
+  const same=doc.model.items.filter(v=>v.label===i.label);
+  if(same.length<2)return i.label;
+  const lane=same.filter(v=>laneOf(v)===laneOf(i)),n=lane.findIndex(v=>v.srcLine===i.srcLine)+1;
+  return i.label+(i.lane?' · '+i.lane:'')+(lane.length>1?' ('+n+')':'');
+}
 export const movable=i=>!!i&&!i.startBy&&i.status!=='done'&&i.status!=='fixed'&&
   i.month.p50===i.month.p90&&!i.single;
 export const monthly=i=>!i.derived&&i.month.p50&&i.month.p90;
@@ -32,6 +41,8 @@ export function forecast(text,clock=localDay()){
   return {text,model,today,stats,valid,fixed,clocks};
 }
 export const chance=(f,day)=>f.valid&&day>=f.today?jointAt(f.stats.lanes,day,f.today):null;
+// Each modelled workstream's own chance of finishing by the date: the factors of chance().
+export const laneChances=(f,day)=>f.valid&&day>=f.today?f.stats.lanes.map(l=>({name:l.name,p:lateProb(l,day,f.today)})):[];
 export function dateAt(f,level){
   if(!f.valid||!(0<level&&level<100))return null;
   let lo=f.today,hi=lo+30;
@@ -46,18 +57,30 @@ export function dateAt(f,level){
 export function initialTarget(f){
   return f.fixed?.day??dateAt(f,50)??Math.max(f.today+30,...f.model.items.map(i=>i.p90));
 }
+// What the combined chance counts and what it leaves out: one summary for the
+// workspace, the method panel, notes and every export cover.
+export function scope(f){
+  const {lanes,excluded=[],covered=[]}=f.stats,n=lanes.length,total=n+excluded.length+covered.length;
+  const startBy=f.model.items.filter(i=>i.startBy),unplaced=f.model.unplaced||[];
+  const ws=k=>k+' workstream'+(k===1?'':'s');
+  const left=[
+    ...excluded.map(x=>`${x.name}: ${x.label} is a single date (${fmtDay(x.day)}), so it has no range to model`),
+    ...startBy.map(i=>`${i.label}: a start-by estimate with no finish forecast`),
+    ...unplaced.map(i=>`${i.label}: unplaced, see Register`)];
+  const through=covered.map(v=>`${v.name} counts through ${v.through.join(', ')}`);
+  const line=(total>n?`${n} of ${ws(total)} modelled`:`${ws(n)} modelled`)+(covered.length?` · ${covered.length} counted through a dependency`:'')+
+    (left.length?` · ${left.length} left out`:'');
+  return {modelled:n,total,line,left,through,names:[...excluded.map(x=>x.name),...startBy.map(i=>i.label),...unplaced.map(i=>i.label)]};
+}
 export function limitations(f){
-  const {lanes,sharedWork,stale,covered,excludedSingle}=f.stats;
-  const missing=f.model.unplaced?.length||0,back=f.model.items.filter(i=>i.startBy).length;
+  const {lanes,sharedWork,stale}=f.stats,sc=scope(f);
   const notes=[];
   if(!f.valid)notes.push(lanes.length?'All middle dates have passed. Refresh the estimates to calculate a new forecast.':'Add an open finish range to estimate a probability.');
+  if(sc.left.length)notes.push('Left out of the combined chance: '+sc.left.join('. ')+'.');
   if(f.fixed?.bareMonth||lanes.some(l=>l.bareMonth))notes.push('Whole months are modelled at mid-month. Day-level results are approximate.');
   if(stale)notes.push('Some open work is past its P90. Check those estimates before relying on this result.');
   if(sharedWork)notes.push('Workstreams share a dependency. Treat the combined chance as a lower bound.');
-  if(excludedSingle)notes.push(`${excludedSingle} workstream(s) end on a single date and are excluded.`);
-  if(back)notes.push(`${back} start-by estimate(s) have no finish forecast and are excluded.`);
-  if(missing)notes.push(`${missing} unplaced milestone(s) are excluded. See Register.`);
-  if(covered.length)notes.push(covered.map(v=>v.name+' counts through '+v.through.join(', ')).join('. ')+'.');
+  if(sc.through.length)notes.push(sc.through.join('. ')+'.');
   return notes;
 }
 export function bounds(f,i){
@@ -125,7 +148,9 @@ export function rankChanges(base,changes,target,level){
     const at=n=>trial(base,{...changes,[id]:offset+n},target);
     const step=increment(i);
     const early=offset-step>=min?at(-step):null,late=offset+step<=max?at(step):null;
-    rows.push({id,step,early,late,gain:delta(early,original),loss:delta(late,original)});
+    // The recovery search ranks by the largest earlier move the estimate allows, up to one step.
+    const reach=Math.min(step,offset-min),best=reach>0?(reach===step?early:at(-reach)):null;
+    rows.push({id,step,early,late,gain:delta(early,original),loss:delta(late,original),reach,reachGain:best==null?null:best-original});
   }
   return rows.sort((a,b)=>(b.gain??-Infinity)-(a.gain??-Infinity)||(a.loss??0)-(b.loss??0));
 }
@@ -134,7 +159,7 @@ export function rankChanges(base,changes,target,level){
 // Returns a possible sequence, not a claim of feasibility or optimality.
 export function recovery(base,changes,target,level,ranked,excluded=[]){
   const moves={...changes},steps=[];
-  const candidates=ranked.filter(r=>r.gain>0&&!excluded.includes(r.id)).slice(0,8);
+  const candidates=ranked.filter(r=>r.reachGain>0&&!excluded.includes(r.id)).sort((a,b)=>b.reachGain-a.reachGain).slice(0,8);
   let score=chance(project(base,moves),target);
   for(let n=0;n<4&&score<level/100;n++){
     let best;

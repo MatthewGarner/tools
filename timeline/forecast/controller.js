@@ -1,31 +1,59 @@
-import {forecast,project,byId,movable,initialTarget,monthly,increment,dayToISO,parseDate,fmtDay,short,chance,dateAt,limitations,differences,lateProb} from './forecast.js';
+import {forecast,project,byId,movable,initialTarget,increment,parseDate,fmtDay,dateAt,scope} from './forecast.js';
 import {setConfig,editDates,editTakes,setStatus,editNote,setLane,renameMilestone,removeItemLine} from '../edit-targets.js';
-import {windowFor,pct,score,range,brief} from './chart.js';
-import {esc,button,ib,row,form,field,icon,option} from './ui.js';
+import {windowFor,brief,scopePage} from './chart.js';
+import {row,form} from './ui.js';
 import {$,display,impact,scrub,filterRows,statusText} from './workspace.js';
-import {readCases,saveCase,removeCase} from './library.js';
+import {localDay} from '../clock.js';
 
 export function mountForecast({editor,refresh,onPreview,showSource,announce}){
 const modal=$('#fcDialog');
-let worker,timer,nextPlan=null,generation=0,submitted=null,recoverable=null;
+let worker,timer,nextPlan=null,generation=0,submitted=null,recoverable=null,refocus=null;
 const s={base:null,doc:null,view:null,level:80,changes:{},search:'',later:false,all:false,cases:[]};
 const dirty=()=>s.base!==s.doc;
 const active=()=>s.view==='forecast';
-const state=()=>({text:s.base.text,changes:s.changes,target:s.target,level:s.level,excluded:s.excluded});
+// asOf: the day a saved scenario was calculated on, kept so it reads the same after midnight.
+const state=()=>({text:s.base.text,changes:s.changes,target:s.target,level:s.level,excluded:s.excluded,
+  ...(s.base.model.today==null?{asOf:s.base.today}:{})});
+// A saved scenario from an earlier day opens as it was calculated, until the reader recalculates it.
+const historic=o=>Number.isInteger(o.asOf)&&o.asOf!==localDay()&&forecast(o.text).model.today==null;
 function restore(o){
-  const base=forecast(o.text),changes=o.changes||{};
+  const asOf=historic(o)?o.asOf:null;
+  const base=asOf==null?forecast(o.text):forecast(o.text,asOf),changes=o.changes||{};
   const doc=project(base,changes);
   const target=Number.isInteger(o.target)&&o.target>=base.today&&o.target<=parseDate('9999-12-31')?o.target:initialTarget(base);
   const level=[50,60,70,75,80,85,90,95].includes(o.level)?o.level:80;
-  const selected=(base.model.items.findLast(movable)||base.model.items[0])?.srcLine;
-  Object.assign(s,{base,doc,level,target,selected,changes,excluded:o.excluded||[],search:'',all:false,draftName:o.name||'',span:windowFor(base,target,doc)});
+  const selected=byId(base,o.selected)&&o.selected||(base.model.items.findLast(movable)||base.model.items[0])?.srcLine;
+  Object.assign(s,{base,doc,level,target,selected,changes,asOf,excluded:o.excluded||[],search:'',all:false,draftName:o.name||'',span:windowFor(base,target,doc)});
 }
-function commit(text){
+/* Undo and Redo return the editor to a text this view has already shown: reopen the
+   question asked of it, and the test that Apply replaced. Bounded, newest last. */
+const seen=new Map();
+function remember(text,plan){
+  seen.delete(text);seen.set(text,plan);
+  while(seen.size>24)seen.delete(seen.keys().next().value);
+}
+function commit(text,applied=false){
   if(text===s.base.text&&editor.getText()===text){close();return;}
   if(s.base.text!==editor.getText())throw Error('The source changed. Reopen this edit on the latest version.');
-  nextPlan={text,target:s.target,level:s.level};
+  const before={...state(),selected:s.selected,name:s.draftName};
+  delete before.asOf;
+  remember(s.base.text,applied?before:{text:s.base.text,target:s.target,level:s.level,excluded:s.excluded,selected:s.selected});
+  nextPlan={text,target:s.target,level:s.level,excluded:applied?s.excluded:[],selected:s.selected};
+  remember(text,nextPlan);
   editor.setText(text,'timeline.change');
   close();refresh();
+}
+/* An edit that leaves every milestone line and the forecast date alone (a view, font or
+   palette change) keeps the question and any test, remapped to the moved lines. */
+function carried(text){
+  if(!s.base)return null;
+  const next=forecast(text),lines=text.split('\n'),old=s.base.text.split('\n');
+  const a=s.base.model.items,b=next.model.items;
+  if(next.today!==s.base.today||a.length!==b.length||a.some((i,k)=>i.identity!==b[k].identity||old[i.srcLine]!==lines[b[k].srcLine]))return null;
+  const to=new Map(a.map((i,k)=>[i.srcLine,b[k].srcLine]));
+  return {text,target:s.target,level:s.level,name:s.draftName,selected:to.get(s.selected),
+    changes:Object.fromEntries(Object.entries(s.changes).map(([k,v])=>[to.get(+k),v])),
+    excluded:s.excluded.map(k=>to.get(k)).filter(k=>k!=null)};
 }
 function stop(){
   clearTimeout(timer);worker?.terminate();worker=null;generation++;
@@ -38,7 +66,8 @@ function analyse(){
     if(run!==generation)return;
     s.results=data;
     if($('#impact'))$('#impact').innerHTML=impact(s);
-    if(s.reopen){s.reopen=false;if(data.route&&!modal.open)route();}
+    if(refocus&&document.activeElement===document.body&&focusAction(refocus))refocus=null;
+    if(s.reopen){s.reopen=false;if(data.route&&!modal.open)show('route');}
   };
   timer=setTimeout(()=>{
     const fail=()=>show({error:'Could not calculate sensitivities. Test an estimate above.'});
@@ -49,6 +78,27 @@ function analyse(){
       worker.postMessage({...state(),day:s.base.today});
     }catch{fail();}
   },120);
+}
+/* A redraw replaces the rail's controls. Keep keyboard focus on the control that was used,
+   or on the slider once a step reaches its limit; a suggestion waits for its list. */
+function focusAction(action){
+  const next=document.querySelector(`#forecast [data-action="${CSS.escape(action)}"]`);
+  if(!next||next.disabled)return false;
+  next.focus({preventScroll:true});return true;
+}
+function keep(fn){
+  const el=document.activeElement,action=el?.closest?.('#forecast')?el.dataset?.action:null;
+  fn();
+  if(!action||el.isConnected||modal.open)return;
+  refocus=null;
+  const said=()=>$('#shiftValue')?.textContent+'. '+($('#test-score')?.textContent||'')+'.';
+  const tell=t=>{$('#fcLive').textContent=t;};
+  if(focusAction(action)){if(/^(step|zero)\b/.test(action))tell(said());return;}
+  if(/^(step|zero)\b/.test(action)&&$('#shift')){
+    $('#shift').focus({preventScroll:true});
+    tell('Limit reached. '+said());return;
+  }
+  refocus=action;
 }
 function redraw(sliding=false){
   analyse();display(s,sliding);onPreview();
@@ -85,50 +135,11 @@ function open(name,title,body,submit){
   modal.querySelector('h2').setAttribute('tabindex','-1');
   modal.querySelector('h2').focus({preventScroll:true});
 }
-function settings(){
-  const m=s.base.model;
-  open('config','Timeline settings',field('title','Title',m.title)+field('today','Forecast as of',m.today==null?'':dayToISO(m.today),'type="date"')+
-    '<p>Leave the date empty to use your local calendar.</p>'+field('verdict','Presentation headline',m.verdict,'placeholder="Automatic"'),'Update timeline');
-}
-function cases(){
-  const at=s.target;
-  function entry(doc,name,detail,cmd){
-    const end=dateAt(doc,s.level),mass=chance(doc,at);
-    const data=`<span>${esc(name)}<small>${esc(detail)}</small><i class="meter" style="width:${100*(mass??0)}%"></i></span>
-      <strong>${esc(score(doc,at))}</strong><span>${end==null?'—':fmtDay(end)}</span>`;
-    return cmd?button(cmd,data,'compare'):`<div class="compare">${data}</div>`;
-  }
-  open('library','Scenarios',`<p>Compare each option against the same finish date. Select a saved scenario to reopen it with its own target.</p>
-    <div class="compare key"><span>Scenario</span><span>${short(at)}</span><span>${s.level}% by</span></div>
-    ${entry(s.base,'Original plan','')}
-    ${s.doc!==s.base?entry(s.doc,s.draftName||'Current test','Preview'):''}
-    ${s.cases.map((a,k)=>{
-      let doc;
-      try{doc=project(forecast(a.text),a.changes);}catch{
-        return `<div class="split">${row('inspect:'+k,a.name,'Check estimates before reopening')}${ib('remove:cases:'+k,'close','Remove '+a.name)}</div>`;
-      }
-      const n=Object.values(a.changes).filter(Boolean).length;
-      const info=[a.text!==s.base.text?'Different plan':'',n===1?'1 change':n+' changes',a.target!==at?'Saved for '+short(a.target):''].filter(Boolean).join(' · ');
-      return `<div class="split">${entry(doc,a.name,info,'load:'+k)}${ib('remove:cases:'+k,'close','Remove '+a.name)}</div>`;
-    }).join('')}
-    ${row('save','Save this scenario','Only on this device','plus')}`);
-}
-function item(id,lane){
-  const i=byId(s.base,id);
-  if(!i){
-    open('add','Add a milestone',field('label','Name','','required')+field('lane','Workstream',lane)+
-      field('estimate','Dates or dependency',dayToISO(s.doc.today+14)+' .. '+dayToISO(s.doc.today+28),'required')+
-      '<p>Give a P50 and P90 date, a single date with [fixed], or use [after: Name] [takes: 1w..2w].</p>'+field('note','Note',''),'Add milestone');
-    return;
-  }
-  const links=s.base.model.items.filter(a=>a.after?.some(v=>v.srcLine===i.srcLine));
-  open('edit','Edit milestone',`<input type="hidden" name="id" value="${id}">${field('label','Name',i.label,'required')}${field('lane','Workstream',i.lane)}
-    ${i.derived?`<p>After ${esc(i.afterRefs.join(', '))}</p>`:''}
-    ${field('estimate',i.derived?'Duration range':'Date or P50 .. P90 range',i.rawDates,'required')}
-    <label>Status<select name="status">${[['','Open'],['risk','At risk'],...i.derived?[]:[['done','Done'],['fixed','Fixed']]].map(([k,v])=>option(k,v,i.status||'')).join('')}</select></label>
-    ${field('note','Note',i.note)}
-    ${links.length?`<p>Feeds ${esc(links.map(v=>v.label).join(', '))}</p>`:''}
-    <div class="split">${button('source',icon('code')+'Edit dependencies in source','link')}${button('delete:'+id,'Remove','danger')}</div>`,'Save milestone');
+// Dialogs load on first use: they are not needed to read the forecast.
+let lazy;
+const dialogs=()=>lazy||=import('./dialogs.js');
+function show(name,...args){
+  return dialogs().then(d=>open(...d[name](...(['unavailable','another','editing','remove'].includes(name)?[]:[s]),...args))).catch(error);
 }
 function changeItem(v){
   const i=byId(s.base,v.id);
@@ -157,46 +168,25 @@ function changeItem(v){
     throw Error(next.model.warnings.at(-1)||'Check the name and estimate, or use Edit source for advanced changes.');
   commit(text);
 }
-function datePanel(){
-  open('date','Test a finish date',`<p>Moving this date leaves fixed milestones and individual deadlines in place.</p>
-    ${field('target','Finish by',dayToISO(s.target),`type="date" required min="${dayToISO(s.doc.today)}"`)}
-    ${s.doc.model.items.filter(i=>i.status==='fixed'&&i.p50>=s.doc.today).map(i=>row('dateAt:'+i.p50,i.label,fmtDay(i.p50))).join('')}
-    ${[50,80,90,95].map(l=>{const d=dateAt(s.doc,l);return d!=null?row('dateAt:'+d,l+'% confidence',fmtDay(d)):'';}).join('')}`,'Use this date');
+function recalc(){
+  const now={...state(),asOf:undefined,selected:s.selected,name:s.draftName};
+  try{restore(now);}catch{unavailable(now,'This test no longer fits the dates available today.');return;}
+  close();redraw();announce('Recalculated for '+fmtDay(s.base.today)+'.');
 }
-function method(){
-  const {doc,target}=s;
-  open('','How the forecast works',`<p>The shaded area is the chance that all modelled workstreams finish by ${fmtDay(target)}. Scrub the date or use the arrow keys. The height shows when a finish is most likely.</p>
-  <p>P50 is the middle estimate. P90 is the date with a 90% chance of completion. Timeline fits a normal curve to each range, conditional on open work still being unfinished on ${fmtDay(doc.today)}.</p>
-  <p>Within each workstream the least likely open range governs each date. Separate streams are multiplied as independent. Fixed events set reference dates. Check individual deadline buffers in Decisions.</p>
-  ${limitations(doc).map(n=>`<p><strong>${esc(n)}</strong></p>`).join('')}
-  ${doc.stats.lanes.map(l=>`<div class="split line"><span>${esc(l.name||'Unassigned')}</span><strong>${pct(1-lateProb(l,target,doc.today))}</strong></div>`).join('')}`);
+function unavailable(a,why){
+  submitted={...a,changes:{},asOf:undefined,name:''};
+  show('unavailable',a,why);
 }
-function route(){
-  const a=s.results.route;
-  open('',a.meets?'A path to '+s.level+'%':'Best path tested',`<p>${score(s.doc,s.target)} → ${pct(a.score)} by ${fmtDay(s.target)}. ${a.meets?'':'The search fell short of '+s.level+'%.'}</p>
-  ${a.steps.map(({id,amount,score},k)=>{
-    const i=byId(s.doc,id);
-    return `<div class="split line"><span>${k+1}. ${esc(i.label)}<small>${amount} ${monthly(i)?'month':'day'}${amount===1?'':'s'} ${i.derived?'shorter':'earlier'}</small></span><strong>${pct(score)}</strong></div>`;
-  }).join('')}
-  <p>${s.doc.model.items.some(i=>i.deadline)?'This tests the combined finish date. Check individual deadlines in Decisions. ':''}Each step recalculates dependencies and the combined chance. This tests up to four moves across the eight strongest eligible gains. Each moves at most one week, or one calendar month for monthly estimates. It cannot assess cost, staffing or feasibility.</p>
-  ${row('constraints','Choose what can move',s.excluded.length?s.excluded.length+' excluded':'All editable estimates allowed','lock')}
-  ${a.steps.length?button('try','Try these changes','solid wide'):button('jump','See the confidence date','outline wide')}`);
-}
-function apply(){
-  open('apply','Review changes',`<p>${statusText(s.base,s.target)} → ${statusText(s.doc,s.target)}. Applying will update the source. Undo restores the original estimates.</p>
-    ${differences(s.base,s.doc).map(({item,before,type})=>`<div class="line">${esc(item.label)} · ${type}<small>${esc(before?range(before)+' → ':'')}${esc(range(item))}</small></div>`).join('')}
-    ${s.doc.model.warnings.map(w=>`<p>${esc(w)}</p>`).join('')}`,'Apply to plan');
-}
-
-
 function library(){
-  s.cases=readCases();cases();
-  if(recoverable)modal.querySelector('form').insertAdjacentHTML('beforeend',row('recover','Reopen previous test','The source changed during a test.'));
+  return dialogs().then(d=>{
+    s.cases=d.readCases();open(...d.cases(s,historic));
+    if(recoverable)modal.querySelector('form').insertAdjacentHTML('beforeend',row('recover','Reopen previous test','The source changed during a test.'));
+  }).catch(error);
 }
 function load(a,confirmed=false){
   if(!confirmed&&(dirty()||a.text!==editor.getText())){
     submitted=a;
-    open('','Open another scenario?',`<p>${dirty()?'This will replace the active test. Save it first if you need it later. ':''}${a.text!==editor.getText()?'This scenario uses another plan. Opening it replaces the editor text in one undoable edit.':''}</p>${row('restore','Open '+a.name)}`);return;
+    show('another',a,dirty(),a.text!==editor.getText());return;
   }
   const changed=a.text!==editor.getText();
   restore(a);s.view='forecast';
@@ -206,55 +196,50 @@ function load(a,confirmed=false){
 function act(action){
   const [cmd,k,n]=action.split(':'),id=Number(k);
   if(dirty()&&['edit','add','settings','delete','drop'].includes(cmd)){
-    open('','Editing a scenario',`<p>Apply or reset the changes to edit your plan. You can save this test and return to it later.</p>
-      ${row('apply','Review & apply')}${row('save','Save scenario')}${row('reset','Reset changes')}`);return;
+    show('editing');return;
   }
   switch(cmd){
     case 'close':close();break;
-    case 'settings':settings();break;
+    case 'settings':show('settings');break;
     case 'source':close();showSource();break;
     case 'cases':library();break;
     case 'load':load(s.cases[id]);break;
     case 'restore':load(submitted,true);break;
     case 'recover':load(recoverable);break;
-    case 'inspect':open('','Estimate unavailable','<p>This test no longer fits the available dates. Your saved copy is unchanged.</p>');break;
-    case 'save':{
-      const list=readCases();
-      open('save','Save scenario',`<p>${statusText(s.doc,s.target)} · Only in this browser and its backups.</p>${field('name','Name','Scenario '+(list.length+1),'required maxlength="100"')}`,'Save');
-      modal.querySelector('input').select();break;
-    }
-    case 'remove':submitted=s.cases[Number(n)];open('','Remove saved scenario?',row('confirm','Remove '+submitted.name,'From this device','close'));break;
-    case 'confirm':removeCase(submitted);library();break;
+    case 'inspect':unavailable(s.cases[id],'This test no longer fits the available dates.');break;
+    case 'recalc':recalc();break;
+    case 'save':dialogs().then(d=>{open(...d.save(s,d.readCases().length));modal.querySelector('input').select();}).catch(error);break;
+    case 'remove':submitted=s.cases[Number(n)];show('remove',submitted);break;
+    case 'confirm':dialogs().then(d=>{d.removeCase(submitted);return library();}).catch(error);break;
     case 'search':{
       const next=$('#fcSearch');next.hidden=!next.hidden;
       if(!next.hidden)next.focus();else{next.value=s.search='';filterRows('');}break;
     }
     case 'select':pick(id);break;
     case 'what':$('#fcTools').scrollIntoView();break;
-    case 'edit':item(id);break;
-    case 'add':item(undefined,'');break;
-    case 'delete':open('','Remove milestone?',`<p>Dependent milestones may become unplaced. Undo can restore the current plan.</p>${row('drop:'+id,'Remove '+byId(s.base,id).label)}`);break;
+    case 'edit':show('item',id);break;
+    case 'add':show('item',undefined,'');break;
+    case 'delete':show('drop',id);break;
     case 'drop':{
       // removeItemLine validates the row. The caller removes precisely that source line.
       if(!removeItemLine(s.base.text,id))throw Error('Milestone not found.');
       const lines=s.base.text.split('\n');lines.splice(id,1);commit(lines.join('\n'));break;
     }
-    case 'date':datePanel();break;
+    case 'date':show('date');break;
     case 'dateAt':target(id);break;
     case 'jump':target(dateAt(s.doc,s.level));break;
     case 'fixed':target(s.doc.fixed.day);break;
-    case 'method':method();break;
+    case 'method':show('method');break;
     case 'step':test({...s.changes,[s.selected]:(s.changes[s.selected]||0)+id});break;
     case 'zero':test({...s.changes,[s.selected]:0});break;
     case 'reset':close();test({});break;
     case 'direction':s.later=!s.later;$('#impact').innerHTML=impact(s);break;
     case 'expand':s.all=!s.all;$('#impact').innerHTML=impact(s);break;
     case 'impact':s.selected=id;test({...s.changes,[id]:(s.changes[id]||0)+(s.later?1:-1)*increment(byId(s.base,id))});break;
-    case 'route':route();break;
-    case 'constraints':open('constraints','What can move?',`<p>Uncheck estimates to hold their inputs steady during the search. A linked finish can still move with its predecessors.</p>
-      ${s.base.model.items.filter(movable).map(i=>`<label class="constraint"><input type="checkbox" name="change" value="${i.srcLine}" ${s.excluded.includes(i.srcLine)?'':'checked'}>${esc(i.label)}</label>`).join('')}`,'Recalculate path');break;
+    case 'route':show('route');break;
+    case 'constraints':show('constraints');break;
     case 'try':close();test(s.results.route.moves);$('#fcBanner').scrollIntoView({block:'start'});break;
-    case 'apply':apply();break;
+    case 'apply':show('apply');break;
 
   }
 }
@@ -262,7 +247,7 @@ function submit(el){
   const v=Object.fromEntries(new FormData(el));
   for(const key in v)v[key]=v[key].trim();
   switch(el.dataset.form){
-    case 'apply':commit(active()?s.doc.text:setConfig(s.doc.text,'style',s.view));break;
+    case 'apply':commit(active()?s.doc.text:setConfig(s.doc.text,'style',s.view),true);break;
     case 'date':target(parseDate(v.target));break;
     case 'config':{
       let text=s.base.text;
@@ -270,7 +255,7 @@ function submit(el){
       commit(text);break;
     }
     case 'edit':case 'add':changeItem(v);break;
-    case 'save':saveCase({...state(),name:v.name});close();announce('Scenario saved in this browser.');break;
+    case 'save':dialogs().then(d=>{d.saveCase({...state(),name:v.name});close();announce('Scenario saved in this browser.');}).catch(error);break;
     case 'constraints':{
       const allowed=new Set(new FormData(el).getAll('change').map(Number));
       s.excluded=s.base.model.items.filter(i=>movable(i)&&!allowed.has(i.srcLine)).map(i=>i.srcLine);
@@ -283,10 +268,10 @@ modal.addEventListener('submit',e=>{e.preventDefault();try{submit(e.target);}cat
 for(const root of document.querySelectorAll('.forecast-ui'))root.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');
   if(!b)return;
-  try{act(b.dataset.action);}catch(err){error(err);}
+  try{keep(()=>act(b.dataset.action));}catch(err){error(err);}
 });
-$('#scenarioList').addEventListener('click',()=>{try{library();}catch(e){error(e);}});
-$('#fcInfo').addEventListener('click',method);
+$('#scenarioList').addEventListener('click',library);
+$('#fcInfo').addEventListener('click',()=>show('method'));
 $('#forecast').addEventListener('input',({target:el})=>{
   try{
     if(el.id==='fcSearch'){s.search=el.value;filterRows(s.search);}
@@ -330,13 +315,14 @@ return {
   sync(text,colors){
     s.c=colors;
     if(s.base?.text!==text){
-      if(dirty()&&!nextPlan){
+      const plan=nextPlan?.text===text?nextPlan:seen.get(text)||carried(text);
+      if(dirty()&&!plan){
         recoverable={...state(),name:'Previous test'};
         announce('Source changed. Reopen the previous test in Scenarios.');
       }
-      const plan=nextPlan?.text===text?nextPlan:{text};
-      restore(plan);nextPlan=null;
-      if(!active())s.view=null;
+      try{restore(plan||{text});}catch{restore({text});}
+      nextPlan=null;
+      if(!active()&&!dirty())s.view=null;
     }
     if(active())analyse();
     for(const area of document.querySelectorAll('.forecast-ui'))area.dataset.font=s.doc.model.font;
@@ -351,10 +337,18 @@ return {
     return active()?s.doc.text:setConfig(s.doc.text,'style',s.view);
   },
   link(){return active()&&s.doc?{view:'forecast',target:s.target,level:s.level}:{};},
-  notes(){return active()&&s.doc?statusText(s.doc,s.target)+' · '+s.level+'% confidence by '+(dateAt(s.doc,s.level)==null?'—':fmtDay(dateAt(s.doc,s.level)))+'\n\n':'';},
+  notes(){
+    if(!active()||!s.doc)return '';
+    const sc=scope(s.doc);
+    return statusText(s.doc,s.target)+' · '+s.level+'% confidence by '+(dateAt(s.doc,s.level)==null?'—':fmtDay(dateAt(s.doc,s.level)))+' · '+sc.line+'\n\n'+
+      [...sc.left.map(t=>'- Left out: '+t),...sc.through.map(t=>'- '+t)].map(t=>t+'\n').join('')+(sc.left.length||sc.through.length?'\n':'');
+  },
   cover(measure,colors=s.c){
     if(active()&&s.doc?.valid)return brief(s.doc,s.base,s.span,s.target,s.level,colors,measure);
     return null;
+  },
+  scopePage(measure,colors=s.c){
+    return active()&&s.doc?.valid?scopePage(s.doc,colors,measure):null;
   }
 };
 }

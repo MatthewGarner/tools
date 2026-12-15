@@ -2,7 +2,7 @@ import {fmtDay, fmtItemDay} from './parse.js';
 import {duration, takesText} from './duration.js';
 import {timingFacts} from './timing.js';
 import {decisionLead, leadDuration} from './lrm.js';
-import {gapPhrase, chanceText, againstDeadline, startGone} from './deadline.js';
+import {gapPhrase, chanceText, writtenText, againstDeadline, startGone} from './deadline.js';
 import {actionIcon} from '../assets/action-icons.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = day => fmtDay(day, {month:false});
@@ -56,7 +56,7 @@ export function inspectorHTML(item, today, editing = false){
   if(item.deadline){
     const d = item.deadline;
     html += group(fact('Deadline', date(d.day) + (d.passed ? ' (has passed)' : '')) + fact('Formed as', gapPhrase(d) + ' (' + date(d.targetDay) + ')') +
-      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : d.passed ? '' : fact('Chance of finishing by it', chanceText(item))));
+      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : d.passed ? '' : fact('Chance of finishing by it', chanceText(item)) + (writtenText(item) ? fact('Original deadline estimate', writtenText(item).replace(/^Original estimate /, '')) : '')));
     if(!item.startBy && !d.passed) html += `<p class="inspector-note">${esc(againstDeadline(item))}.</p>`;
   }
   const lead = decisionLead(item,today);

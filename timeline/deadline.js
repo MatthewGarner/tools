@@ -21,6 +21,11 @@ const finishPhrase = d => d.gapDays ? 'finish ' + duration(d.gapDays) + ' before
 const short = (day, ref) => fmtDay(day).replace(/ \d{4}$/, '') + (new Date(day * 86400000).getUTCFullYear() === new Date(ref * 86400000).getUTCFullYear() ? '' : fmtDay(day).slice(-5));
 
 export const chanceText = it => it.deadline && it.deadline.p != null && !it.deadline.passed ? approx(pc(it.deadline.p)) : '';
+/* The range as written, before allowing that the work is still open today: shown only where it reads differently. */
+export const writtenText = it => {
+  const d = it.deadline;
+  return d && d.written != null && !d.passed && !it.startBy && approx(pc(d.written)) !== chanceText(it) ? 'Original estimate ' + approx(pc(d.written)) + ', counting days before today' : '';
+};
 
 /* a start-by date that is already behind today (strictly: on the day itself there is still the day) */
 export const startGone = (it, today) => !!it.startBy && today != null && it.startBy.p90Day < today;
@@ -35,7 +40,7 @@ export function dueLines(it, today){
   if(startGone(it, today)) return ['Start by ' + fmtDay(it.startBy.p90Day) + ' has passed', 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [oddsGone(it, today)
     ? 'even-odds date ' + short(it.startBy.p50Day, it.startBy.p90Day) + ' has passed too' : short(it.startBy.p50Day, it.startBy.p90Day) + ' still gives even odds'])];
   if(it.startBy) return ['Start by ' + fmtDay(it.startBy.p90Day), 'to ' + finishPhrase(d), ...(it.startBy.single ? [] : [short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds'])];
-  return [chanceText(it) + ' to finish by ' + fmtDay(d.day), gapPhrase(d)];
+  return [chanceText(it) + ' to finish by ' + fmtDay(d.day), gapPhrase(d), ...(writtenText(it) ? [writtenText(it)] : [])];
 }
 
 /* one sentence for the Deadlines list (and the verdict), worst first */
@@ -47,7 +52,7 @@ export function deadlineSentence(it, today){
     return it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' has passed (to ' + finishPhrase(d) + odds + ').';
   }
   if(it.startBy) return it.label + ': start by ' + fmtDay(it.startBy.p90Day) + ' to ' + finishPhrase(d) + (it.startBy.single ? '' : ' (' + short(it.startBy.p50Day, it.startBy.p90Day) + ' gives even odds)') + '.';
-  return it.label + ': ' + chanceText(it) + ' to finish by ' + fmtDay(d.day) + ' (' + gapPhrase(d) + ').';
+  return it.label + ': ' + chanceText(it) + ' to finish by ' + fmtDay(d.day) + ' (' + gapPhrase(d) + (writtenText(it) ? '; ' + writtenText(it).replace(/^O/, 'o') : '') + ').';
 }
 export const deadlineItems = model => model.items.filter(it => it.deadline);
 /* Worst first, one ranking for the list and the verdict: what has gone (a deadline or a start-by behind today) in source
