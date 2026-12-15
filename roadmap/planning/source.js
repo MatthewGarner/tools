@@ -73,5 +73,6 @@ export function mountSource(host,plan){
     toggle.hidden=false;display(host.getRootNode().activeElement===field);draw();
   }).catch(()=>{if(alive)field.hidden=false;});
   draw();
-  return {set,destroy(){alive=false;clearTimeout(timer);observer.disconnect();cm?.view.destroy();}};
+  // A closed dialog keeps its markup: take the preview with it, so no second copy of the plan stays in the page.
+  return {set,destroy(){alive=false;clearTimeout(timer);observer.disconnect();cm?.view.destroy();pane.replaceChildren();}};
 }
