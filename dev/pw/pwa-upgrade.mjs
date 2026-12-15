@@ -122,9 +122,16 @@ try{
       assert.equal(await page.evaluate(() => window.lazy()), 'A',
         'old document lazy import remains on its original release after deployment');
       await page.locator('#mg-update').waitFor();
+      await page.waitForFunction(() => document.querySelector('#mg-update p')?.textContent, null, {timeout: 2000}).catch(() => {});   // the words follow the region by a frame
       assert.match(await page.locator('#mg-update').innerText(), /loads once every tab of this site is closed and opened again/,
         'an open page says how a release that installs during use takes over');
       assert.equal(await page.evaluate(() => window.release), 'A', 'and does not reload itself');
+      assert.ok(await page.evaluate(() => parseFloat(document.body.style.paddingBottom) >= document.getElementById('mg-update').offsetHeight),
+        'the page makes room for the notice, so it never covers the end of the page');
+      assert.ok(await page.locator('#mg-update button').evaluate(b => b.offsetHeight >= 44), 'Dismiss is a full-size tap target');
+      await page.getByRole('button', {name: 'Dismiss'}).click();
+      assert.equal(await page.locator('#mg-update').count(), 0);
+      assert.equal(await page.evaluate(() => document.body.style.paddingBottom), '', 'and gives the room back when dismissed');
       assert.equal(await page.evaluate(() => fetch('/api/room').then(r => r.text())), 'B', 'relay bypasses release cache');
       assert.equal(await page.evaluate(() => fetch('/live').then(r => r.text())), 'B', 'unlisted resource stays network-only');
       assert.equal(await page.evaluate(() => caches.match('/live').then(Boolean)), false);

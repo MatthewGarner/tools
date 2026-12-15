@@ -1,5 +1,6 @@
 /* Observatory: source-backed presentation, actual starts, inspection and complete decks. */
 import {installClipboard} from './assistant-roundtrip-helpers.mjs';
+import {openExamples} from './_harness.mjs';
 import {decodeHash} from '../../assets/series.js';
 import {readFile} from 'node:fs/promises';
 import {chromium,devices} from 'playwright';
@@ -273,6 +274,13 @@ try{
   /* Undo returns the original estimates and the editable test that Apply replaced */
   await click('Undo');await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%'&&document.querySelector('.fc-draft'));
   assert.equal(await at('.fc-draft').innerText(),tested);
+  /* a font change undone keeps the test in hand, not the older test remembered for that source */
+  await at('#fcBanner [data-action=reset]').click();await click('−1 week');await at('.fc-draft').waitFor();
+  const inHand=await at('.fc-draft').innerText();assert.notEqual(inHand,tested);
+  await at('#appearance summary').click();await at('#fontchoice').selectOption('DM Sans');
+  await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');await at('#appearance summary').click();
+  await click('Undo');await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font!=='DM Sans');
+  assert.equal(await at('.fc-draft').innerText(),inHand,'Undo keeps the test in hand');
   await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
   await click('Scenarios');await at('[data-action="load:0"]').click();
   await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%');
@@ -324,6 +332,20 @@ try{
   await p.setViewportSize({width:1300,height:900});await p.waitForTimeout(150);
   assert.equal(await p.evaluate(()=>document.activeElement.textContent),'−1 week','a width redraw keeps focus');
   await p.setViewportSize({width:1366,height:900});
+  // an example starts clean, even when it is the plan already open
+  await openExamples(p);await p.locator('[data-shell-examples-list] button',{hasText:'East Wing reopening'}).click();
+  await p.waitForFunction(()=>!document.querySelector('.fc-draft')&&/^#z:/.test(location.hash),null,{timeout:4000}).catch(()=>{});
+  assert.equal(await at('.fc-draft').count(),0,'an example opens without a test');
+  assert.equal(await at('#by').innerText(),'12 Mar 2027');
+  await click('−1 week');await at('.fc-draft').waitFor();   // the same example again, so the source does not change
+  await openExamples(p);await p.locator('[data-shell-examples-list] button',{hasText:'East Wing reopening'}).click();
+  await p.waitForFunction(()=>!document.querySelector('.fc-draft'),null,{timeout:4000}).catch(()=>{});
+  assert.equal(await at('.fc-draft').count(),0,'the open plan\'s own example also opens without a test');
+  // a reset from the keyboard leaves focus on the workspace, not on the page
+  await click('−1 week');await at('.fc-draft').waitFor();
+  await at('#fcBanner [data-action=reset]').focus();await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('.fc-draft'));
+  assert.match(await p.evaluate(()=>document.activeElement.id),/^(scrub|shift)$/,'focus lands on the workspace');
   // 4. work left out of the combined chance is named in the workspace and on the cover
   await p.goto(link('title: Spring release\ntoday: 2027-01-01\nProduct: Checks 2027-03-01 .. 2027-03-02\nEvent: Launch 2027-03-04 [fixed]\nOperations: Deployment 2027-05-01'));
   await at('#prob').waitFor();

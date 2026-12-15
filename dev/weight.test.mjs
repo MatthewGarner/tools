@@ -229,6 +229,13 @@ test('the Timeline Comes after… checklist stays a small lazy chunk', () => {
   assert.ok(bytes <= 6_500, 'Timeline Comes after chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
+test('the Forecast continuation page stays a small lazy chunk', () => {
+  const chunk = [...moduleGraph('timeline/forecast/pages.js')].filter(f => !pageLoad('timeline/index.html').has(f));
+  const bytes = chunk.reduce((a, f) => a + size(f), 0);
+  /* 2026-12-15: fetched only when a plan leaves out more names than the export cover holds. Actual 2.0k. */
+  assert.ok(bytes <= 3_000, 'Forecast continuation page chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
 test('the Timeline Due before… panel stays a small lazy chunk', () => {
   const chunk = [...moduleGraph('timeline/before-menu.js')].filter(f => !pageLoad('timeline/index.html').has(f));
   const bytes = chunk.reduce((a, f) => a + size(f), 0);

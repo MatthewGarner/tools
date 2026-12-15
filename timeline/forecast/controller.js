@@ -326,7 +326,7 @@ return {
   },
   sync(text,colors){
     s.c=colors;
-    if(s.base?.text!==text){
+    if(s.base?.text!==text||fresh){
       // Apply's edit, a carried edit, then Undo/Redo memory; any other open test is offered back.
       const own=nextPlan?.text===text?nextPlan:null,kept=own||fresh?null:carried(text);
       const plan=own||kept||(fresh?null:seen.get(text))||null;
