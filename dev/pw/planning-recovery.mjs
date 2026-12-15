@@ -62,7 +62,10 @@ export async function checkRecovery(browser,url){
   const importSource=async source=>{
     await file('newPlan');
     await dialog.locator('[data-source-mode]').click();await input('text').fill(source);
+    // Submit after the preview has drawn the pasted plan, as a slower machine does: the closed dialog must not keep a copy of it.
+    await dialog.locator('.srcPreview [data-item-title]').filter({hasText:source.split('\n').at(-1).split(' [')[0]}).first().waitFor({state:'attached'});
     await submit();await dialog.waitFor({state:'hidden'});
+    await plan.locator('#modal .srcPreview [data-item-title]').first().waitFor({state:'detached',timeout:2000});
   };
   await loadMeeting(p,url);
   await previewCurrent(p);await click('view:register');
@@ -98,7 +101,7 @@ export async function checkRecovery(browser,url){
   await plan.locator('#chapter [data-item-title=Discovery]').waitFor();
   assert.equal(await plan.locator('#chapter [data-item-title=Discovery] a').count(),0);
   assert.equal(await plan.locator('#chapter [data-item-title=Build] a').count(),1);
-  await plan.locator('[data-item-title=Launch]').click();
+  await plan.locator('#chapter [data-item-title=Launch]').click();
   await input('owner').fill('Robin');await submit();
   await plan.locator('#chapter').getByText('Robin',{exact:false}).first().waitFor();
   await click('file');const saved=(await save('saveSource')).toString();
