@@ -15,7 +15,9 @@ function heading(s){
   const warnings=doc.model.warnings.length;
   const notes=limitations(doc);
   $('#fcMessage').hidden=s.view!=='forecast'||!(warnings||notes.length);
-  $('#fcMessage').innerHTML=button(warnings?'source':'method',icon('info')+esc(warnings?plur(warnings,'source warning')+' · Review source':notes[0])+(notes.length>1&&!warnings?' +'+(notes.length-1):''));
+  // A source warning does not hide what the forecast leaves out: show both.
+  $('#fcMessage').innerHTML=(warnings?button('source',icon('info')+esc(plur(warnings,'source warning')+' · Review source')):'')+
+    (notes.length?button('method',(warnings?'':icon('info'))+esc(notes[0])+(notes.length>1?' +'+(notes.length-1):'')):'');
 }
 function forecastView(s){
   const {doc,base,level,span,target,selected}=s;

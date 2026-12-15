@@ -62,7 +62,7 @@ function analyse(){
   stop();s.results=null;
   if(!s.doc.valid||!active())return;
   const run=generation;
-  const show=data=>{
+  const ready=data=>{
     if(run!==generation)return;
     s.results=data;
     if($('#impact'))$('#impact').innerHTML=impact(s);
@@ -70,10 +70,10 @@ function analyse(){
     if(s.reopen){s.reopen=false;if(data.route&&!modal.open)show('route');}
   };
   timer=setTimeout(()=>{
-    const fail=()=>show({error:'Could not calculate sensitivities. Test an estimate above.'});
+    const fail=()=>ready({error:'Could not calculate sensitivities. Test an estimate above.'});
     try{
       worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
-      worker.onmessage=e=>show(e.data);
+      worker.onmessage=e=>ready(e.data);
       worker.onerror=fail;
       worker.postMessage({...state(),day:s.base.today});
     }catch{fail();}

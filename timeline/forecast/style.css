@@ -62,6 +62,7 @@ input[type=range]:disabled{cursor:default}
 #fcTitle{min-width:0;justify-content:flex-start;text-align:left;font:400 clamp(42px,4.2cqi,64px)/1.06 var(--display);letter-spacing:-.029em;padding:3px 0;gap:14px;overflow-wrap:anywhere}
 #fcTitle .icon{color:var(--muted)}
 #fcTitle:hover{color:var(--accent);background:none}
+#fcMessage:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 20px}
 #fcMessage button{text-align:left;color:var(--err);padding:0}
 .fc-draft{background:var(--tint);padding:8px 12px;margin-top:12px;gap:8px;flex-wrap:wrap;font-weight:570}
 .fc-draft span{overflow-wrap:anywhere}
