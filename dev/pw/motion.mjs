@@ -1,3 +1,5 @@
+import {EXAMPLES as timelineExamples} from '../../timeline/examples.js';
+const fieldLink='/timeline/#'+Buffer.from(JSON.stringify({t:timelineExamples[0].src})).toString('base64');
 /* Signature-motion behavioral suite — motion ON (the screenshot/edit suites force
    reduced-motion). Proves: meaningful content is readable immediately, the brief
    trace plays when seen, doesn't re-fire on theme, FLIP glides + settles, and
@@ -103,7 +105,7 @@ if(scope.wants("merit-order")){
 
 /* ---- timeline: immediate first paint + NO re-reveal on theme toggle ---- */
 if(scope.wants("timeline")){
-  const {page, errors} = await open('/timeline/', {viewport: {width: 1200, height: 820}});
+  const {page, errors} = await open(fieldLink, {viewport: {width: 1200, height: 820}});
   await reveal(page, '#preview');
   await page.waitForTimeout(1300);
   await page.evaluate(() => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; });
@@ -227,7 +229,7 @@ if(!scope.focused) check(`anti-stranding: the visible-on-load check actually ran
    facts must be there immediately. Unlike the retired chart, Field has no decorative
    verdict figure to animate: its semantic root and every item are the contract. */
 if(scope.wants("timeline")){
-  const {page, errors} = await open('/timeline/', {viewport: {width: 1440, height: 900}});
+  const {page, errors} = await open(fieldLink, {viewport: {width: 1440, height: 900}});
   const field = page.locator('#preview svg[data-field="timeline"]');
   await field.waitFor({state: 'visible', timeout: 8000});
   await settle(page, '#preview');

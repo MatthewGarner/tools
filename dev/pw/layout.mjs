@@ -829,6 +829,13 @@ for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '
     const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
     await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    // Forecast fetches the editor on first use. Exercise the same folded
+    // view after opening source once, with the real editor as the input.
+    if(path==='/timeline/'){
+      await page.locator('#editsource').click();
+      await page.locator('.cm-content').first().waitFor({state:'visible'});
+      await page.locator('#editsource').click();
+    }
     await page.locator('.cm-content').first().waitFor({state: 'attached'});
     await page.evaluate(async ({title, line}) => {
       const cm = await import('/assets/vendor/codemirror.js');

@@ -1,4 +1,7 @@
 /* Observatory: source-backed presentation, actual starts, inspection and complete decks. */
+import {installClipboard} from './assistant-roundtrip-helpers.mjs';
+import {decodeHash} from '../../assets/series.js';
+import {readFile} from 'node:fs/promises';
 import {chromium,devices} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -205,6 +208,96 @@ try{
   await p.waitForFunction(()=>document.activeElement.id==='editsource',null,{timeout:3000}).catch(()=>{});
   assert.equal(await focus(),'editsource','closing the rail from its tab returns focus to Edit source');
   await c.close();evidence.push({railFocus:true});
+ }
+ /* The forecast is a projection. A share is the visible plan, a private
+    baseline is never in the link, and only Apply changes the editor. */
+ {
+  const c=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+  const p=await c.newPage();p.setDefaultTimeout(7000);
+  p.on('pageerror',e=>errors.push(e.message));
+  const requests=[];p.on('request',r=>requests.push(r.url()));
+  const button=name=>p.getByRole('button',{name,exact:true});
+  const click=name=>button(name).click();
+  const at=s=>p.locator(s);
+  await p.goto(BASE+'/timeline/');
+  await at('#impact .impact').first().waitFor();
+  assert.equal(await at('#prob').innerText(),'55%');
+  assert.ok(!requests.some(u=>u.includes('codemirror.js')),'initial forecast is independent of the source editor');
+  const day=at('#scrub');
+  await day.press('ArrowRight');assert.equal(await at('#by').innerText(),'13 Mar 2027');
+  await day.press('ArrowLeft');assert.equal(await at('#by').innerText(),'12 Mar 2027');
+  await at('#shift').press('ArrowRight');await at('#shift').press('ArrowRight');
+  assert.equal(await at('#shiftValue').innerText(),'+2 days');
+  await at('#fcBanner [data-action=reset]').click();
+  await click('Explore a path to 80%');
+  await at('[data-action=constraints]').click();
+  await p.getByRole('checkbox',{name:'Safety inspection'}).uncheck();
+  await click('Recalculate path');await at('#fcHeading:text("Best path tested")').waitFor();
+  await at('[data-action=constraints]').click();
+  await p.getByRole('checkbox',{name:'Safety inspection'}).check();
+  await click('Recalculate path');await at('#fcHeading:text("A path to 80%")').waitFor();
+  await click('Try these changes');assert.equal(await at('#prob').innerText(),'80%');
+  await click('Save scenario');await at('#fcDialog [name=name]').fill('Recovery');await click('Save');
+  await click('Decisions');await at('#field [data-field-item]').first().waitFor();
+  assert.equal(await at('#field [data-edit]').count(),0,'a proposed plan cannot edit the original');
+  await click('Forecast');await at('#scrub').waitFor();assert.equal(await at('#prob').innerText(),'80%');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('timeline-src')),null);
+  await installClipboard(p,{});
+  await click('Share');
+  await p.waitForFunction(()=>window.clip?.written?.includes('#'));
+  const link=await p.evaluate(()=>window.clip.written);
+  const state=await decodeHash(new URL(link).hash.slice(1));
+  assert.equal(state.view,'forecast');assert.ok(!('changes' in state));
+  assert.match(state.t,/Safety inspection 2027-02-17/);assert.doesNotMatch(state.t,/Recovery/);
+  const copy=await c.newPage();
+  await copy.goto(link);await copy.locator('#prob').waitFor({timeout:8000});
+  assert.equal(await copy.locator('#prob').innerText(),'80%');
+  assert.equal(await copy.locator('.fc-draft').count(),0);
+  await copy.close();
+  await click('Present');await at('#slidecanvas svg').waitFor();
+  assert.match(await at('#slidecanvas').innerText(),/80%/);
+  await p.keyboard.press('ArrowRight');await at('#slidecanvas [data-field-item]').first().waitFor();
+  await p.keyboard.press('Escape');
+  await p.getByText('Export',{exact:true}).click();
+  const [dl]=await Promise.all([p.waitForEvent('download'),at('#dlsvg').click()]);
+  const art=await readFile(await dl.path(),'utf8');
+  assert.match(art,/80%/);assert.match(art,/Opening night/);
+  assert.ok(await p.evaluate(xml=>{
+    const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
+    return !doc.querySelector('parsererror')&&doc.querySelectorAll('[data-field-item]').length===8;
+  },art),'the full export includes the forecast and every milestone');
+  await click('Review & apply');assert.match(await at('#fcDialog').innerText(),/Downstream/);
+  await click('Apply to plan');
+  await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('Safety inspection 2027-02-17'));
+  await click('Undo');await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
+  await click('Scenarios');await at('[data-action="load:0"]').click();
+  await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%');
+  await at('#fcBanner [data-action=reset]').click();
+  await click('Edit Lighting installed');await at('#fcDialog [name=label]').fill('Spotlights');
+  await click('Save milestone');
+  await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('[after: Spotlights]'));
+  await click('Add');await at('#fcDialog [name=label]').fill('Temporary task');await click('Add milestone');
+  await click('Edit Temporary task');await click('Remove');await at('[data-action^="drop:"]').click();
+  await p.waitForFunction(()=>document.querySelectorAll('#fcRows .item').length===8);
+  await click('Undo');await p.waitForFunction(()=>document.querySelectorAll('#fcRows .item').length===9);
+  await c.close();evidence.push({forecast:true});
+ }
+ {
+  const c=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark',serviceWorkers:'block'});
+  const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(BASE+'/timeline/');await p.locator('#scrub').waitFor();
+  await p.getByRole('button',{name:'Test a change',exact:true}).click();
+  await p.getByRole('button',{name:'+1 week',exact:true}).click();
+  await p.locator('.fc-draft').waitFor();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const many='today: 2026-12-15\n'+Array.from({length:120},(_,k)=>'Track '+k+': Milestone '+k+' 2027-02-11 .. 2027-03-12').join('\n');
+  await p.goto(BASE+'/timeline/?many#'+Buffer.from(JSON.stringify({t:many,view:'forecast'})).toString('base64'));
+  await p.locator('#fcRows .item').last().waitFor();assert.equal(await p.locator('#fcRows .item').count(),120);
+  await p.getByRole('button',{name:'Filter milestones'}).click();await p.locator('#fcSearch').fill('Milestone 119');
+  assert.equal(await p.locator('#fcRows .item:visible').count(),1);
+  await p.locator('.item-body:visible').click();
+  assert.equal(await p.locator('#choice option:checked').innerText(),'Milestone 119');
+  await c.close();evidence.push({phoneForecast:true});
  }
  assert.deepEqual(errors,[]);writeFileSync(`${out}/report.json`,JSON.stringify({passed:true,evidence,errors},null,2));console.log('PASS Timeline Observatory: themes, phone, four views, source controls, starts, undo, complete PNG and ZIP exports.');
 }finally{await browser.close();}

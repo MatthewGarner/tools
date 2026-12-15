@@ -165,7 +165,16 @@ Object.assign(MODEL, {why: dsl, tree: dsl, map: dsl, wardley: dsl, bets: dsl, pa
 /* The empty panel has two true wordings: a source tool that has already kept its draft (Roadmap writes one shortly
    after loading) says so, the rest say nothing is saved. Which one a fresh page shows depends on timing. */
 const EMPTY_PANEL = /Nothing saved for|No saved copies of/;
-const ready = p => p.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached', timeout: 15000});
+const ready = async p => {
+  await p.locator('[data-tool-header][data-shell-ready]').waitFor({state:'attached',timeout:15000});
+  // This suite reads and dispatches real CodeMirror transactions. Ask the
+  // folded forecast for its editor before accessing the document.
+  if(new URL(p.url()).pathname==='/timeline/'&&!await p.locator('.cm-content').count()){
+    await p.locator('#editsource').click();
+    await p.locator('.cm-content').waitFor({state:'attached'});
+    await p.locator('#editsource').click();
+  }
+};
 const copies = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mg:recent:v1:')).map(k => JSON.parse(localStorage.getItem(k))));
 const templates = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mg:template:v1:')).map(k => JSON.parse(localStorage.getItem(k))));
 const status = p => p.locator('[data-tool-header] [role=status]');

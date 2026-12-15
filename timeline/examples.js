@@ -1,3 +1,18 @@
+export const gallery = `title: East Wing reopening
+today: 2026-12-15
+palette: tide
+font: Chapter
+style: field
+
+Exhibition: Lighting installed 2027-01-19 .. 2027-02-05 [started: 2026-12-07] // Two rooms still need rewiring
+Exhibition: Gallery installation [after: Lighting installed] [takes: 4w..6w] [before: Opening night by 3d] // Hang the collection and sign off lighting
+Collections: Loan agreements 2027-01-29 .. 2027-02-12
+Collections: Art in transit [after: Loan agreements] [takes: 3w..5w] [before: Opening night by 5d]
+Visitor services: Ticketing live 2027-02-15 .. 2027-03-01
+Visitor services: Staff training [after: Ticketing live] [takes: 1w..3w] [before: Opening night]
+Building: Safety inspection 2027-03-03 .. 2027-03-19 [before: Opening night] // External assessor has yet to confirm
+Opening night 2027-03-12 [fixed] [lead: 4w]`;
+
 /* The File > Examples list. Pure data, so the browser suites read the names from here. */
 export const EXAMPLES = [
   {name: 'App launch programme', src:
@@ -44,5 +59,6 @@ Engineering: Offline reading [after: Sync engine] [takes: 6w..8w]
 Engineering: QA [after: Offline reading] [takes: 3w]
 App: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference] // took three weeks last time
 App: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]
-Publisher conference 2027-07-10 [fixed] [lead: 2w]`}
+Publisher conference 2027-07-10 [fixed] [lead: 2w]`},
+  {name:'East Wing reopening',src:gallery}
 ];

@@ -53,11 +53,11 @@ test('export reads only actual suite work keys and preserves damaged raw recover
 });
 
 test('exact allowlist covers current Lab and original Tools saves, rejecting namespace lookalikes', () => {
-  for(const key of ['fermi-models', 'case-src', 'cycles-src', 'risk-src', 'paths-saved', 'gauge-saved', 'wardley-snaps',
+  for(const key of ['fermi-models', 'case-src', 'cycles-src', 'risk-src', 'paths-saved', 'gauge-saved', 'wardley-snaps', 'timeline-scenarios',
     'thinking-lab:answers:v1', 'thinking-lab:family:v1', 'thinking-lab:territory:v1', 'thinking-lab:disagreement:v1',
     'premortem:01234567-89ab-cdef-0123-456789abcdef', 'premortem:d1720000000000', 'premortem:imp1720000000000abcd']) assert.ok(isOwnedKey(key), key);
   for(const key of ['__proto__', 'constructor', 'prototype', 'premortem:__proto__', 'mg:recent:v1:tools:__proto__',
-    'thinking-lab:reframe:v2', 'thinking-lab:reframe:v1:token', 'gauge-pid-123', 'fermi-models-extra', 'mg:recent:v1:unknown:123']) assert.equal(isOwnedKey(key), false, key);
+    'thinking-lab:reframe:v2', 'thinking-lab:reframe:v1:token', 'gauge-pid-123', 'fermi-models-extra', 'timeline-scenarios-copy', 'mg:recent:v1:unknown:123']) assert.equal(isOwnedKey(key), false, key);
 });
 
 test('malformed envelope, prototype keys, duplicate items and non-string values fail before writes', () => {

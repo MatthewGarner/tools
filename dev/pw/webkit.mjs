@@ -306,6 +306,8 @@ for(const theme of ['light','dark']){
   const page=await ctx.newPage();
   try{
     await page.goto(T+'/timeline/',{waitUntil:'networkidle'});
+    await page.locator('#plot svg').waitFor();
+    await page.locator('#stylepicker [data-style=field]').click();
     await page.locator('#preview [data-inspect]').first().click();
     await page.locator('#inspector').waitFor({state:'visible'});
     ok(await page.locator('#inspector').getAttribute('role')==='dialog', 'timeline (webkit '+theme+'): item focus opens a phone dialog');
@@ -404,6 +406,8 @@ for(const theme of ['light','dark']){
   const page=await ctx.newPage();
   try{
     await page.goto(T+'/timeline/',{waitUntil:'networkidle'});
+    await page.locator('#plot svg').waitFor();
+    await page.locator('#stylepicker [data-style=field]').click();
     await page.locator('#preview [data-inspect]').first().click();
     await page.locator('#inspector').waitFor({state:'visible'});
     ok(await page.locator('#inspector').getAttribute('role')==='dialog', 'timeline (webkit '+theme+'): item focus opens a phone dialog');

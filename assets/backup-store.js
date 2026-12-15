@@ -13,7 +13,7 @@ import {RECENT_TOOLS} from './recent-store.js';
 const templateInfo=key=>{const info=templateKeyInfo(key);return info&&Object.hasOwn(info.scope==='lab'?lab:RECENT_TOOLS[info.scope]||{},info.tool)?info:null;};
 const exact = new Set([
   ...sources.map(tool => `${tool}-src`), ...saved.map(tool => `${tool}-saved`),
-  ...snapshots.map(tool => `${tool}-snaps`), 'fermi-models', 'premortem:index', 'premortem:trash',
+  ...snapshots.map(tool => `${tool}-snaps`), 'timeline-scenarios', 'fermi-models', 'premortem:index', 'premortem:trash',
   ...Object.keys(lab).map(tool => `thinking-lab:${tool}:v1`), 'thinking-lab:predictions:v2',
 ]);
 // Only generated register IDs, and the shipped example ID. Never treat a broad
@@ -129,7 +129,7 @@ export function keyLabel(key, raw) {
     return `${key.includes(':energy:') ? 'Energy' : 'Product'} snapshot · ${name || key.split(':').at(-1)}`;
   }
   const [tool, kind] = key.split('-');
-  return `${tool[0].toUpperCase() + tool.slice(1)} · ${{src:'current draft', saved:'saved versions', snaps:'comparison snapshots', models:'saved models'}[kind]}`;
+  return `${tool[0].toUpperCase() + tool.slice(1)} · ${{src:'current draft', saved:'saved versions', scenarios:'saved scenarios', snaps:'comparison snapshots', models:'saved models'}[kind]}`;
 }
 const same = (first, second) => first.length === second.length && first.every((entry, index) => entry.key === second[index].key && entry.value === second[index].value);
 const premortem = entries => entries.filter(entry => entry.key.startsWith('premortem:')).sort((a, b) => a.key.localeCompare(b.key));

@@ -214,6 +214,7 @@ if(scope.wants("timeline")){
   const dense = 'title: Dense Field\n' + Array.from({length:40}, (_, i) =>
     `Lane ${i % 4}: A deliberately descriptive forecast ${i} 202${6 + Math.floor(i / 12)}-0${i % 8 + 1} .. 202${6 + Math.floor(i / 12)}-1${i % 2 + 1} // a note that must remain present in export`).join('\n');
   const {page, errors} = await freshPage('/timeline/');
+  await page.locator('#stylepicker [data-style=field]').click();
   await showSourceIfReading(page);
   const editor = page.locator('.cm-content');
   await editor.click();
@@ -1953,6 +1954,9 @@ for(const theme of FLOW_THEMES){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("timeline")) continue;
   const {page, errors} = await freshPage('/timeline/', theme);
+  await page.locator('#plot svg').waitFor();
+  check('timeline(' + theme + '): first forecast shows a usable probability', /%/.test(await page.locator('#prob').innerText()));
+  await page.locator('#stylepicker [data-style=field]').click();
   await showSourceIfReading(page);
   await page.waitForTimeout(500);
   check('timeline(' + theme + '): opens alive (hash-safe autoload)', await page.locator('#preview svg').count() === 1);
@@ -2020,6 +2024,7 @@ for(const theme of FLOW_THEMES){
    a pure renderer, because a placeholder would otherwise bypass both paths. */
 if(scope.wants("timeline")){
   const {page, errors} = await freshPage('/timeline/');
+  await page.locator('#stylepicker [data-style=field]').click();
   await showSourceIfReading(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('ControlOrMeta+A');
