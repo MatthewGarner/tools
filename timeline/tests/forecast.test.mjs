@@ -99,7 +99,7 @@ test('the cover names work left out of the combined chance',async()=>{
   const f=forecast('title: Spring release\ntoday: 2027-01-01\nProduct: Checks 2027-03-01 .. 2027-03-02\nEvent: Launch 2027-03-04 [fixed]\nOperations: Deployment 2027-05-01');
   const sc=scope(f),day=parseDate('2027-03-04');
   assert.equal(sc.line,'1 of 2 workstreams modelled · 1 left out');
-  assert.match(sc.left[0],/^Operations: Deployment is a single date \(1 May 2027\)/);
+  assert.equal(sc.left[0],'Operations (Deployment is a single date, 1 May 2027)');
   assert.match(limitations(f)[0],/^Left out of the combined chance: Operations/);
   const svg=brief(f,f,windowFor(f,day),day,80,c,measure);
   assert.match(svg,/1 of 2 workstreams modelled/);assert.match(svg,/Left out: Operations/);
@@ -112,5 +112,5 @@ test('the cover names work left out of the combined chance',async()=>{
   const long=brief(many,many,windowFor(many,day),day,80,c,measure);
   assert.match(long,/1 of 31 workstreams modelled · 30 left out/);assert.match(long,/…/);
   const page=scopePage(many,c,measure);
-  assert.match(page,/What the forecast leaves out/);assert.match(page,/Site 0: Readiness review 0/);assert.match(page,/and 8 more/);
+  assert.match(page,/What the forecast leaves out/);assert.match(page,/Site 0 \(Readiness review 0 is a single date/);assert.match(page,/and 8 more/);
 });

@@ -64,9 +64,9 @@ export function scope(f){
   const startBy=f.model.items.filter(i=>i.startBy),unplaced=f.model.unplaced||[];
   const ws=k=>k+' workstream'+(k===1?'':'s');
   const left=[
-    ...excluded.map(x=>`${x.name}: ${x.label} is a single date (${fmtDay(x.day)}), so it has no range to model`),
-    ...startBy.map(i=>`${i.label}: a start-by estimate with no finish forecast`),
-    ...unplaced.map(i=>`${i.label}: unplaced, see Register`)];
+    ...excluded.map(x=>`${x.name} (${x.label} is a single date, ${fmtDay(x.day)})`),
+    ...startBy.map(i=>`${i.label} (a start-by estimate with no finish forecast)`),
+    ...unplaced.map(i=>`${i.label} (unplaced; see Register)`)];
   const through=covered.map(v=>`${v.name} counts through ${v.through.join(', ')}`);
   const line=(total>n?`${n} of ${ws(total)} modelled`:`${ws(n)} modelled`)+(covered.length?` · ${covered.length} counted through a dependency`:'')+
     (left.length?` · ${left.length} left out`:'');

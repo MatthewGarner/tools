@@ -77,6 +77,14 @@ has not started cannot start before today. Its median start is an expected
 start, drawn differently from an actual start. The sum of two late cases is not
 the late case of the sum, and the tool must not print it as one.
 
+**Deadline chance**:
+The chance an item with `[before:]` finishes by its deadline day. Open work has
+not finished by today, so the chance is conditional on that, as a lane's is: it
+answers the same question as the Forecast for that item alone, apart from the
+deadline counting to the end of its day. Where a range runs behind today the
+unconditional figure reads higher; it is shown beside the current one as the
+**original estimate**, labelled as counting days before today, never instead of it.
+
 **Lane**:
 One workstream: it is finished when every open ranged item in it is, so its
 chance of being done by a date is the smallest of its items' chances, and its

@@ -2,6 +2,11 @@
 
 Based on [PR #82](https://github.com/MatthewGarner/tools/pull/82), release `e86ad0ef`. These are proposed fixes. The screenshots show the release before any corrections. All examples are fictional.
 
+**Status, 15 December 2026.** All nine issues are resolved on `worktree-timeline-quality`, each with a check that fails without its fix. These choices depart from the proposals:
+- **Issue 2.** The current conditional chance is the one deadline figure everywhere. The original estimate appears beside it, labelled, only where a range runs behind today; ranges ahead of today read exactly as before.
+- **Issue 4.** Source warnings no longer hide the forecast's own notes.
+- **Weight.** The Forecast dialogs now load on first use (`timeline/forecast/dialogs.js`), so the fixes fit Timeline's existing weight allowance.
+
 **Release priority.** Fix the interpretation of probabilities and the recovery search before relying on Timeline for commitments. Then protect scenario work across views and dates. Finish with keyboard and upgrade behaviour. Keep the [Timeline model contract](../../../timeline/CONTEXT.md), existing saved plans, templates, snapshots and links compatible.
 
 ## First · Make the forecast trustworthy

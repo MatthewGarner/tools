@@ -127,7 +127,8 @@ the same reference resolves correctly on both the served origin and in node.
 Each service worker caches one complete release identified by file contents and
 worker behavior. Installation checks every response's integrity and fails atomically
 if any asset is missing or belongs to another release. Open pages keep their active
-worker; a waiting release takes over after those pages close. Static requests then
+worker; a waiting release takes over after those pages close, and an open page says
+so without reloading. Static requests then
 read that release's cache, while APIs and unlisted URLs stay on the network. This
 keeps lazy imports and offline navigation on the same version as their document.
 Regenerate workers after changing shipped bytes; the gate rejects stale workers.
