@@ -320,6 +320,10 @@ try{
   assert.equal(await at('#shiftValue').innerText(),'−14 days');
   assert.equal(await p.evaluate(()=>document.activeElement.textContent),'−1 week','focus stays on the control');
   assert.match(await at('#fcLive').textContent(),/^−14 days\./);
+  // a redraw for a new width (a scrollbar appearing, a window resized) keeps the focused control
+  await p.setViewportSize({width:1300,height:900});await p.waitForTimeout(150);
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),'−1 week','a width redraw keeps focus');
+  await p.setViewportSize({width:1366,height:900});
   // 4. work left out of the combined chance is named in the workspace and on the cover
   await p.goto(link('title: Spring release\ntoday: 2027-01-01\nProduct: Checks 2027-03-01 .. 2027-03-02\nEvent: Launch 2027-03-04 [fixed]\nOperations: Deployment 2027-05-01'));
   await at('#prob').waitFor();

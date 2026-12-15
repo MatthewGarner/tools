@@ -142,7 +142,19 @@ function rail(s){
   return `<section id="fcTest">${test(s)}</section>
     ${doc.valid?`<section id="impact">${impact(s)}</section>`:''}${clocks(s)}`;
 }
+// The control that had focus, found again after a redraw by its id or its action.
+function focused(){
+  const el=document.activeElement;
+  if(!el||!$('#forecast')?.contains(el))return null;
+  return el.id?'#'+CSS.escape(el.id):el.dataset.action?`[data-action="${CSS.escape(el.dataset.action)}"]`:null;
+}
 export function display(s,keepSlider=false){
+  const was=document.activeElement,key=focused();
+  paint(s,keepSlider);
+  // A redraw (a new width, a sync, a test) never drops keyboard focus to the page.
+  if(key&&!was.isConnected){const next=$('#forecast').querySelector(key);if(next&&!next.disabled)next.focus({preventScroll:true});}
+}
+function paint(s,keepSlider){
   const {view,doc}=s;
   heading(s);
   if(view!=='forecast')return;
