@@ -557,7 +557,9 @@ if(scope.wants("timeline")){
   const ectx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce', acceptDownloads: true});
   const page = await ectx.newPage();
   await page.goto(T + '/timeline/', {waitUntil: 'networkidle'}).catch(()=>{});
-  await page.waitForTimeout(700);
+  await page.locator('#plot svg').waitFor();
+  await page.locator('#stylepicker [data-style=field]').click();
+  await page.locator('#preview svg[data-narrow]').waitFor();
   ok(await page.evaluate(() => !!document.querySelector('#preview svg[data-narrow]')),
     'timeline: the phone PREVIEW is the narrow relayout (precondition for the export check)');
   await page.getByText('Export', {exact: true}).click();

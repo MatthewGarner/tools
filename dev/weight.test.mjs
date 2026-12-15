@@ -38,7 +38,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
 // And the link-safety keeper (assets/keep-draft.js), fetched only when a document arrives through a link.
 // Planner loads only on explicit entry or when reading a shared planning session.
-const LAZY = new Set(['roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js']);
+// Timeline's first forecast does not need CodeMirror until editing or opening an authoring view.
+const LAZY = new Set(['timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -139,6 +140,15 @@ test('per-page load stays under budget', () => {
     if(bytes > limit) over.push(page + ': ' + bytes + ' bytes > budget ' + limit);
   }
   assert.deepEqual(over, []);
+});
+
+test('Timeline loads the source editor separately and bounds the authoring path',()=>{
+  const page='timeline/index.html',cold=pageLoad(page);
+  assert.ok(!cold.has('assets/vendor/codemirror.js'));
+  const full=pageLoad(page,new Set([...LAZY].filter(f=>f!=='timeline/editor.js')));
+  const {bytes,limit}=measurePage(page,full,'timeline (with editor)');
+  // Decision chart, scenario controls and background search add about 70k uncompressed.
+  assert.ok(bytes<=limit+76000,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {

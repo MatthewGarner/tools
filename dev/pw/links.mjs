@@ -40,7 +40,14 @@ async function openSource(page){
    (5) a link that cannot be read says so once, in the status note, shows the draft (or an example) and saves nothing;
    (6) a browser that will not keep the draft says so once, and again only if saving fails after it had worked. */
 const zlink = state => '#z:' + deflateRawSync(Buffer.from(JSON.stringify(state))).toString('base64url');
-const docOf = page => page.evaluate(async () => { const m = await import('/assets/vendor/codemirror.js'); return m.EditorView.findFromDOM(document.querySelector('.cm-editor'))?.state.doc.toString() ?? null; });
+const docOf = async page => {
+  // The first forecast is usable before CodeMirror has been requested.
+  if(new URL(page.url()).pathname==='/timeline/'&&!await page.locator('.cm-editor').count()){
+    await page.locator('#forecast:not([hidden]) #plot, .cm-editor').first().waitFor({state:'attached'});
+    if(!await page.locator('.cm-editor').count())await openSource(page);
+  }
+  return page.evaluate(async () => { const m = await import('/assets/vendor/codemirror.js'); return m.EditorView.findFromDOM(document.querySelector('.cm-editor'))?.state.doc.toString() ?? null; });
+};
 const noteOf = page => page.evaluate(() => document.querySelector('[data-shell-row] [role=status]')?.textContent.trim() ?? '');
 const storedSource = (page, name) => page.evaluate(n => localStorage.getItem(n + '-src'), name);
 const metaOf = page => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mg:work-meta:')).sort().map(k => k + '=' + localStorage.getItem(k)).join('\n'));

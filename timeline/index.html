@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timeline — Matthew Garner</title>
-<meta name="description" content="Write a programme timeline as plain text. Each milestone has a P50 to P90 range. The tool compares snapshots and exports the slip as a slide.">
+<meta name="description" content="Forecast when a programme could finish. Explore delays, compare recovery plans and present milestones with their uncertainty.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗓️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/assets/about.css">
 <link rel="stylesheet" href="/assets/motion.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="forecast/style.css">
 <link rel="stylesheet" href="../assets/mobile.css">
 <link rel="stylesheet" href="/assets/print-artefact.css" media="print">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -76,6 +77,7 @@
 
 <main id="main" tabindex="-1">
 <div class="wrap"><div class="tool-stage-row">
+  <button class="btn" id="present" type="button" disabled>Present</button>
   <button class="btn" id="exportdeck" type="button" data-icon="download">Export deck</button>
   <button class="btn" id="editsource" type="button" data-icon="edit">Edit source</button>
 </div></div>
@@ -129,23 +131,40 @@
     </aside>
     <button class="railtab" id="railtab" aria-label="Edit source" title="Edit source" aria-expanded="false" aria-controls="cmhost">Edit source</button>
     <section class="stage">
+      <div class="forecast-ui" id="fcHeader" hidden>
+        <button id="fcTitle" data-action="settings" type="button"></button>
+        <button id="fcToday" data-action="settings" type="button"></button>
+      </div>
       <div class="observatory-settings">
         <div class="stylepick segmented" id="stylepicker" role="group" aria-label="Timeline view">
-          <button class="ctl" data-style="field" aria-pressed="true">Field</button><button class="ctl" data-style="review" aria-pressed="false">Review</button><button class="ctl" data-style="decisions" aria-pressed="false">Decisions</button><button class="ctl" data-style="register" aria-pressed="false">Register</button>
+          <button class="ctl" type="button" id="forecastTab" aria-pressed="false">Forecast</button><button class="ctl" data-style="field" aria-pressed="true">Field</button><button class="ctl" data-style="review" aria-pressed="false">Review</button><button class="ctl" data-style="decisions" aria-pressed="false">Decisions</button><button class="ctl" data-style="register" aria-pressed="false">Register</button>
         </div>
         <p class="review-hint" id="reviewhint" hidden><span>No snapshot to compare yet</span> <button class="btn" id="reviewsnap" type="button">Save baseline</button></p>
-        <details class="appearance action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu">
+        <button type="button" class="btn" id="scenarioList">Scenarios</button>
+        <details class="appearance action-disclosure"  id="appearance"><summary class="btn">Appearance</summary><div class="action-menu">
           <label>Page theme <select class="ctl" id="themechoice" data-mg-theme-choice><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
           <label>Typography <select class="ctl" id="fontchoice"><option>Chapter</option><option>DM Sans</option></select></label>
           <div id="palettemenu"></div>
         </div></details>
       </div>
       <p id="fontstatus" role="status" hidden><span id="fontmessage">Loading typography…</span> <button class="btn" id="retryfonts" type="button">Retry</button></p>
+      <div class="forecast-ui" id="fcBanner"></div>
+      <dialog class="forecast-ui" id="fcDialog" aria-labelledby="fcHeading"></dialog>
+      <div class="forecast-ui" id="fcMessage" role="status" hidden></div>
       <div class="observatory-body" id="observatorybody">
-        <div class="preview" id="preview" data-capability="views.field"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
+        <div id="preview">
+          <div class="forecast-ui" id="forecast" hidden>
+            <div id="fcSpace">
+              <section id="fcSurface" aria-label="Finish forecast"></section>
+              <aside id="fcTools" aria-label="What if"></aside>
+            </div>
+          </div>
+          <div class="preview" id="field" data-capability="views.field"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
+        </div>
         <aside class="milestone-inspector" id="inspector" aria-labelledby="inspecttitle" hidden></aside>
       </div>
       <div class="actions">
+        <button class="btn" id="fcInfo" type="button" hidden>How the forecast works</button>
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
         <button class="btn primary" id="copypng" data-capability="presentationExports.png">Copy PNG</button>
         <button class="btn" id="topremortem" data-handoff-contract="timeline-to-premortem" hidden>Premortem this date</button>
@@ -155,7 +174,8 @@
           <div class="action-menu">
             <button class="btn" id="dlpng" data-capability="presentationExports.png">Download PNG</button>
             <button class="btn" id="dlsvg" data-capability="presentationExports.svg">Download SVG</button>
-            <button class="btn" id="copymd" data-capability="presentationExports.markdown">Copy as Markdown</button>
+            <button class="btn" id="fcSource" type="button">Download source</button>
+            <button class="btn" id="copymd"  data-capability="presentationExports.markdown">Copy as Markdown</button>
           </div>
         </details>
         <details class="action-disclosure history">
@@ -178,6 +198,7 @@
     <p><strong>Timing forecast · P50 and P90 ranges.</strong> Map milestones with P50 to P90 ranges and dependencies. Compare how the plan has moved.</p>
     <p>Timeline forecasts when milestones can finish. It does not decide which conditional work belongs in the plan. Use <a href="/paths/">Paths</a> and <a href="/roadmap/">Roadmap</a> for those decisions.</p>
     <p>A finish range shows uncertainty. P50 is the median forecast. P90 allows more time. A recorded start shows the calendar span. It is not a progress estimate. Fixed events and actual finishes keep their own marks.</p>
+    <p>Use Forecast to try a date or move an estimate. Each change recalculates linked milestones. Scenarios stay in this browser and are included in Backup and restore. Share and export use the visible estimates. Review and apply updates the editable plan.</p>
     <p>Merge risk treats the lanes as independent. Each lane is a normal curve through its P50 and P90, given that the lane has not finished by today.</p>
     <p>Save a snapshot before a review. Select it in History to compare forecasts. Snapshots stay in this browser.</p>
   </details>

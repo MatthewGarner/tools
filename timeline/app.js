@@ -4,14 +4,18 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, snapshot slip-compare, edit-in-place, exports, boot. */
 import {parse, STATUSES} from './parse.js';
-import {EXAMPLES} from './examples.js';
+import {mountForecast} from './forecast/controller.js';
+import {icon} from './forecast/ui.js';
+import {download} from '../assets/app-common.js';
+import {EXAMPLES,gallery} from './examples.js';
 import {ROW} from './menu-labels.js';
 import {render, toMarkdown, timelineVerdict, timelineReadout, timelineDeadlines} from './render.js';
 import {deadlineSummary} from './deadline.js';
 import {timelineDiff, timelineDiffView} from './diff.js';
 import {premortemHandoff} from './handoff.js';
 import {toLink as premortemLink} from '../premortem/links.js';
-import {createEditor} from './editor.js';
+// Defer the source editor on the read-only forecast. Its first document is
+// the history baseline, including when the first action is Apply scenario.
 import {validators, editLabel, editDates, setStatus, setLane, editNote,
   addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter, setBefore, beforeGapOk, renameMilestone} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
@@ -72,35 +76,52 @@ function restorePending(){
 function renderWarnings(){
   renderWarningList($('warns'), model ? model.warnings : []);
 }
+let authored=null,documentReady=false;
+function refreshFacts(){
+  $('readout').textContent = timelineReadout(model, effToday());
+  const due = timelineDeadlines(model, effToday());
+  $('deadlines').hidden = !due.length;
+  document.querySelector('.forecast-analysis summary').textContent = deadlineSummary(model, effToday());
+  $('deadlinelist').replaceChildren(...due.map(t=>Object.assign(document.createElement('li'),{textContent:t})));
+  $('topremortem').hidden = !(model.items.length && premortemHandoff(model, effToday()));
+}
 function doRefresh(){
+  // Restoring an open rail can synchronously repaint. A linked document
+  // must already be protected by adoptExample before any save can run.
+  if(!documentReady)return;
   const text = editor.getText();
-  model = parse(text);
-  const pv = $('preview');
+  authored = model = parse(text);
+  const pv = $('field');
   /* Empty is a first-class Field: it carries the keyboard add route and the
      same native/presentation export boundary as a populated forecast. */
   if(!chapterFontsReady()) return;
+  const exploring=forecast.active();
+  if(!exploring&&!live){loadEditor().then(refreshNow,showEditorError);return;}
+  $('forecast').hidden=$('fcHeader').hidden=$('fcInfo').hidden=!exploring;
+  $('field').hidden=$('zoomctl').hidden=exploring;
+  if(!exploring)$('fcMessage').hidden=true;
+  forecast.sync(text,observatoryColors(authored,{dark:isDark()}));
+  model=forecast.model(authored);
+  if(exploring){
+    if(pv.querySelector('svg')){paint.reset();pv.replaceChildren();}
+  }else{
   const measured=Math.round(pv.getBoundingClientRect().width),width=Math.max(280, measured),intent=width<600?'live-narrow':'live-wide';
   lastWidth=measured;   // drawn at this width: the resize observer below must not draw it again
-  const svg = activeRender(intent,true,width);
+  const svg = activeRender(intent,!forecast.dirty(),width);
   /* no FLIP: only the P50 circles and the today line carried a data-mskey, so edits and view switches moved a few marks
      while the rest cut. A view switch cross-fades; everything else repaints in place. */
   paint(svg, REVEAL, {scale: ws.scale, onSwap: ws.applyZoom, mode: motionOverride});
   lastSvg = svg;
+  }
   motionOverride = undefined;
   renderWarnings();
   deckCache = null;
   syncSettings();
   syncInspector();
   restorePending();
-  $('readout').textContent = timelineReadout(model, effToday());
-  const due = timelineDeadlines(model, effToday());                    // its own group, one per line, worst first
-  $('deadlines').hidden = !due.length;
-  document.querySelector('.forecast-analysis summary').textContent = deadlineSummary(model, effToday());
-  $('deadlinelist').replaceChildren(...due.map(t => Object.assign(document.createElement('li'), {textContent: t})));
-  setActionsEnabled(!!lastSvg);
-  $('exportdeck').disabled = !model.items.length;
-  /* #93: the hop appears only when there is a merge to premortem (never a dead link) */
-  $('topremortem').hidden = !(model && model.items.length && premortemHandoff(model, effToday()));
+  refreshFacts();
+  setActionsEnabled(exploring || !!lastSvg);
+  $('present').disabled=$('exportdeck').disabled = !model.items.length;
   rememberSource('timeline-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
@@ -109,22 +130,65 @@ const refresh = rafBatched(doRefresh);
 const typed = debounced(refresh, 120);
 /* a discrete edit (a commit, a menu pick, a view) paints at once; the debounce is for typing in the source only */
 function refreshNow(){ typed.cancel(); refresh(); }
-const editor = createEditor({
-  parent: $('cmhost'),
-  doc: '',
-  onChange: typed,
-});
+let live,loading,initialText='';
+const pending=[];
+const editor={
+  get view(){return live?.view;},
+  getText:()=>live?live.getText():pending.at(-1)?.text??initialText,
+  setText(text,event){
+    if(live)return live.setText(text,event);
+    pending.push({text,event});
+    loadEditor().catch(showEditorError);
+  },
+  undo(){
+    if(live)return live.undo();
+    if(!pending.length)return false;
+    pending.pop();refreshNow();return true;
+  },
+  getLine:n=>live.getLine(n),
+  replaceLine:(...args)=>live.replaceLine(...args),
+  insertLinesAfter:(...args)=>live.insertLinesAfter(...args),
+  removeLine:n=>live.removeLine(n),
+};
+function showEditorError(){
+  document.querySelector('.tool-status').textContent='Could not load the editor. Choose Edit source to retry.';
+}
+function loadEditor(){
+  if(!loading)loading=import('./editor.js').then(({createEditor})=>{
+    live=createEditor({parent:$('cmhost'),doc:initialText,onChange:typed});
+    for(const {text,event} of pending.splice(0))live.setText(text,event);
+    return live;
+  },e=>{loading=null;throw e;});
+  return loading;
+}
+function focusSource(){
+  loadEditor().then(({view})=>{if(!ws.collapsed())view.focus();},showEditorError);
+}
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
-function modelLinkState(){
-  const state = {t: editor.getText()};
+const forecast=mountForecast({
+  editor,refresh:refreshNow,announce:announceExport,
+  showSource(){ws.setCollapsed(false);focusSource();$('cmhost').scrollIntoView({block:'nearest'});},
+  onPreview(){
+    if(!authored)return;
+    const next=forecast.model(authored);
+    const changed=next!==model;
+    model=next;
+    deckCache=null;
+    if(changed)refreshFacts();
+    clearTimeout(hashTimer);hashTimer=setTimeout(writeHash,400);
+  },
+});
+function modelLinkState({preview=true}={}){
+  const text=editor.getText();
+  const state = {t:preview?forecast.source(text):text,...forecast.link()};
   Object.assign(state, ws.railHash());
   return state;
 }
-function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
+function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState({preview:false})); }
 snaps = wireSnapshots({
   store: snapStore('timeline-snaps'),
   parse,
-  getSrc: () => editor.getText(),
+  getSrc: () => forecast.source(editor.getText()),
   makeLabel: () => todayISO() + (model && model.title ? ' — ' + model.title.slice(0, 30) : ''),
   els: {snap: $('snap'), sel: $('snapsel'), del: $('snapdel')},
   canSnap: () => model && model.items.length,
@@ -134,12 +198,12 @@ snaps = wireSnapshots({
 let ws;
 ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
-  preview: $('preview'), zoomHost: $('zoomctl'),
+  preview: $('field'), zoomHost: $('zoomctl'),
   initialCollapsed: true,
-  focusEditor: () => editor.view.focus(),
-  onCollapseChange(){ if(!ws)return; $('editsource').setAttribute('aria-expanded', String(!ws.collapsed())); doRefresh(); clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); },
+  focusEditor: focusSource,
+  onCollapseChange(){ if(!ws)return; if(!ws.collapsed())loadEditor().catch(showEditorError); $('editsource').setAttribute('aria-expanded', String(!ws.collapsed())); doRefresh(); clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); },
 });
-const paint = mountMotion($('preview'));   // reveal on load, zoom-scaled FLIP on edit
+const paint = mountMotion($('field'));   // reveal on load, zoom-scaled FLIP on edit
 let motionOverride;                         // 'none' for theme/relayout re-renders
 
 /* the phone card menu ("the card is the control"): Rename/Dates open the inline
@@ -191,7 +255,7 @@ function milestoneMenu(m, srcLine){
   ];
 }
 
-const eip = attachEditInPlace($('preview'), {
+const eip = attachEditInPlace($('field'), {
   kinds: {
     label: {validate: validators.label, hint: 'enter a name without a date or tag.'},
     dates: {validate: validators.dates, hint: 'use a date like 2026-10-21, or a P50 .. P90 range.'},
@@ -255,12 +319,25 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
 }
 
 /* ---------- examples and the blank start: File menu ---------- */
-const startFrom = ex => editor.setText(ex.src);
+const startFrom = ex => {
+  forecast.select(ex.src===gallery?'forecast':null);
+  editor.setText(ex.src);refreshNow();
+};
 provide({blank: () => startFrom({src: starterFor(todayDay())}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
 /* ---------- exports ---------- */
 function svgString(intent, dark){
-  return model && chapterFontsReady() ? embedChapterFonts(activeRender(intent, false, undefined, dark)) : null;
+  if(!model||!chapterFontsReady())return null;
+  const svg=activeRender(intent,false,undefined,dark);
+  const cover=forecast.cover(measure,observatoryColors(model,{dark:dark??isDark()}));
+  if(!cover)return embedChapterFonts(svg);
+  // Keep the exhaustive layout at native size below the decision summary.
+  const root=svg.slice(0,svg.indexOf('>'));
+  const width=Number(root.match(/\bwidth="([\d.]+)"/)?.[1]),height=Number(root.match(/\bheight="([\d.]+)"/)?.[1]);
+  if(!width||!height)return embedChapterFonts(svg);
+  const top=width*9/16;
+  const summary=cover.replace('width="1920" height="1080"',`width="${width}" height="${top}"`);
+  return embedChapterFonts(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height+top}" viewBox="0 0 ${width} ${height+top}">${summary}<g transform="translate(0 ${top})">${svg}</g></svg>`);
 }
 wirePrintArtefact({getSvg: () => model?.items.length ? svgString('native', false) : null});   // R1: print is the light artefact alone
 function slug(){ return slugify(model.title, 'timeline'); }
@@ -269,7 +346,10 @@ function deckSet(){
   if(deckCache) return deckCache;
   const set = observatoryPages(model,{...ctx('presentation'), selectedKey:null},currentDiff());
   if(!set?.complete || !set.pages?.length) return null;
-  deckCache = {...set,pages:set.pages.map(page => embedChapterFonts(typeof page === 'string' ? page : page.svg))};
+  const pages=set.pages.map(page => embedChapterFonts(typeof page === 'string' ? page : page.svg));
+  const summary=forecast.cover(measure);
+  if(summary)pages.unshift(embedChapterFonts(summary));
+  deckCache={...set,pages};
   return deckCache;
 }
 wireExports({
@@ -277,12 +357,24 @@ wireExports({
   getSvg: () => svgString('native'),
   slug,
 });
+$('present').insertAdjacentHTML('afterbegin',icon('play'));
 const slides = wireSlideDelivery();
+$('present').addEventListener('click',()=>{
+  $('slidepreviewdialog').classList.add('presenting');
+  slides.open({pages:deckSet()?.pages,slug:slug()});
+});
+$('slidepreviewdialog').addEventListener('close',()=>$('slidepreviewdialog').classList.remove('presenting'));
+$('slidepreviewdialog').addEventListener('keydown',event=>{
+  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+    event.preventDefault();$(event.key==='ArrowRight'?'slidenext':'slideprev').click();
+  }
+});
 $('exportdeck').addEventListener('click', () => slides.open({pages: deckSet()?.pages, slug: slug()}));
 
+$('fcSource').addEventListener('click',()=>download(slug()+'.txt',new Blob([forecast.source(editor.getText())],{type:'text/plain;charset=utf-8'})));
 $('topremortem').addEventListener('click', async () => {
   const returnTo = await handoffReturnHref('/timeline/',
-    {t:editor.getText(), ...ws.railHash()});
+    modelLinkState());
   if(!returnTo){
     $('handoffstatus').textContent = 'This plan is too large to send with a safe return link. Shorten it, then try again.';
     return;
@@ -296,7 +388,8 @@ $('topremortem').addEventListener('click', async () => {
 });
 $('copymd').addEventListener('click', () => {
   const state = modelLinkState(), doc = parse(state.t), diff = currentDiff(doc), today = doc.today ?? todayDay();
-  copyMarkdown({state, render: href => toMarkdown(doc, diff, href, today),
+  const summary=forecast.notes();
+  copyMarkdown({state, render: href => summary+toMarkdown(doc, diff, href, today),
     say: announceExport, copied: () => flashButton($('copymd'), 'Copied', 1500)});
 });
 /* fingers open at 100% zoom — pan so the first upcoming milestone lands ~30% in
@@ -305,7 +398,7 @@ $('copymd').addEventListener('click', () => {
 let panned = false;
 function panToToday(){
   if(panned || !matchMedia('(pointer: coarse)').matches) return;
-  const pv = $('preview');
+  const pv = $('field');
   const next = pv.querySelector('[data-next]');
   if(next){
     /* Field P50 points are circles; fixed events remain vertical facts. Accept
@@ -323,7 +416,7 @@ function panToToday(){
     panned = true;
   }
 }
-new MutationObserver(panToToday).observe($('preview'), {childList: true});
+new MutationObserver(panToToday).observe($('field'), {childList: true});
 
 /* ---------- theme and available-width reflow ---------- */
 function rerender(){ motionOverride = 'none'; paint.reset(); lastSvg = ''; deckCache=null; refresh(); }
@@ -331,25 +424,30 @@ onThemeChange(rerender);
 /* A change of width that the page itself caused (rail, inspector) is drawn by that change's own render and recorded in
    lastWidth, so this only answers a width nothing has drawn yet: a window resize, coalesced to its final width. */
 new ResizeObserver(()=>{
-  const width=Math.round($('preview').getBoundingClientRect().width);
+  const width=Math.round($('field').getBoundingClientRect().width);
   if(!width) return;
   if(!lastWidth){lastWidth=width;return;}
   if(Math.abs(width-lastWidth)>2) rerender();
-}).observe($('preview'));
+}).observe($('field'));
 
 /* ---------- boot ---------- */
 (async function(){
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';
-  if(hash && hash.e === 1) ws.restoreRail(1);
+
   await prepareTypography();
   if(!text){
     try{ text = localStorage.getItem('timeline-src') || ''; }catch(e){}
   }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
-  else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
+  forecast.start(hash,!text);
+  initialText=text||gallery;
+  if(text){ adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
+  else autoloadExample(()=>{},()=>editor.getText(),EXAMPLES.map(ex=>ex.src));
+  documentReady=true;
+  if(hash?.e===1)ws.restoreRail(1);
+  refreshNow();
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
@@ -361,23 +459,30 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palet
 syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|palette|accent|paper|ink|today|verdict|style|font)\s*:/i, getModel: () => model, pageDefault: 'Chapter',
   colors: (m, dark) => observatoryColors(m, {dark})});
 function syncSettings(){
-  for(const button of $('stylepicker').querySelectorAll('[data-style]')) button.setAttribute('aria-pressed',String(button.dataset.style===model.style));
+  $('forecastTab').setAttribute('aria-pressed',String(forecast.active()));
+  for(const button of $('stylepicker').querySelectorAll('[data-style]')) button.setAttribute('aria-pressed',String(!forecast.active()&&button.dataset.style===model.style));
   if(document.activeElement!==$('fontchoice')) $('fontchoice').value=model.font || 'Chapter';
   syncAppearance(model);
   const colors=observatoryColors(model,{dark:isDark()});
   // Authored palette and typography style the Field, never the shared page shell.
   for(const surface of [$('workspace'),$('slidepreviewdialog')]){
-    for(const name of ['bg','card','ink','muted','border','accent']) surface.style.setProperty('--'+name,colors[name]);
+    for(const name of ['bg','card','ink','muted','border','accent','err','tint']) surface.style.setProperty('--'+name,colors[name]);
     surface.style.setProperty('--accent-ink',colors.accent);
     surface.style.setProperty('--observatory-display',model.font==='DM Sans'?"'DM Sans'":"'Instrument Serif'");
   }
-  $('preview').dataset.capability=`views.${model.style || 'field'}`;
+  $('field').dataset.capability=`views.${model.style || 'field'}`;
   /* Review with nothing to compare says so beside the view tabs and offers the action; the chart itself does not move */
-  $('reviewhint').hidden=!(model.style==='review' && !currentDiff());
+  $('reviewhint').hidden=forecast.active()||!(model.style==='review' && !currentDiff());
   $('reviewsnap').disabled=!model.items.length;
 }
+for(const [id,symbol] of Object.entries({forecastTab:'wave',scenarioList:'branch'}))$(id).insertAdjacentHTML('afterbegin',icon(symbol));
+for(const b of $('stylepicker').querySelectorAll('[data-style]'))b.insertAdjacentHTML('afterbegin',icon(({field:'field',review:'history',decisions:'flag',register:'list'})[b.dataset.style]));
 $('stylepicker').addEventListener('click',event=>{
-  const button=event.target.closest('[data-style]');if(!button)return;
+  const button=event.target.closest('button');if(!button||!model)return;
+  if(!($('inspector').hidden))closeInspector();
+  const exploring=button===$('forecastTab');
+  forecast.select(exploring?'forecast':button.dataset.style);
+  if(exploring||forecast.dirty()||model.style===button.dataset.style){refreshNow();return;}
   button.focus({preventScroll:true});   // Safari does not focus a button on click
   for(const b of $('stylepicker').querySelectorAll('[data-style]')) b.setAttribute('aria-pressed',String(b===button));   // pressed with the press, not a frame behind the view
   motionOverride='fade';
@@ -386,7 +491,7 @@ $('stylepicker').addEventListener('click',event=>{
 for(const [id,key] of [['fontchoice','font']]) $(id).addEventListener('change',()=>{
   editor.setText(setConfig(editor.getText(),key,$(id).value));refresh();
 });
-$('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())editor.view.focus();});   // the rail is visible from the first frame of the open, so focus lands
+$('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())focusSource();});   // the rail is visible from the first frame of the open, so focus lands
 /* closing the rail from its own tab would leave focus on nothing (document.body): hand it to Edit source, but only when the
    reader closed the rail from the tab, never on a plain page load or when the tab opened the rail */
 $('railtab').addEventListener('click',()=>requestAnimationFrame(()=>{if(ws.collapsed())$('editsource').focus({preventScroll:true});}));
@@ -406,12 +511,12 @@ $('reviewsnap').addEventListener('click',()=>$('snap').click());
 
 /* A milestone's field targets are 1px anchors (they place the inline input). When one takes keyboard focus the visible ring
    goes on the row it edits, so no Tab stop is invisible. */
-$('preview').addEventListener('focusin',event=>{
+$('field').addEventListener('focusin',event=>{
   const t=event.target;
   if(!t.dataset?.edit || t.dataset.edit==='cardmenu' || !t.matches(':focus-visible') || t.getBoundingClientRect().width>=4) return;
-  $('preview').querySelector(`[data-inspect][data-line="${Number(t.dataset.line)}"]`)?.setAttribute('data-kbd-ring','');
+  $('field').querySelector(`[data-inspect][data-line="${Number(t.dataset.line)}"]`)?.setAttribute('data-kbd-ring','');
 });
-$('preview').addEventListener('focusout',()=>$('preview').querySelector('[data-kbd-ring]')?.removeAttribute('data-kbd-ring'));
+$('field').addEventListener('focusout',()=>$('field').querySelector('[data-kbd-ring]')?.removeAttribute('data-kbd-ring'));
 
 /* Selection is a transient reading state. All authored changes remain one
    undoable text transaction and exports always retain the complete timeline. */
@@ -438,16 +543,16 @@ function closeInspector(){
   const origin=selectionOrigin;
   selectedKey=null;selectedLine=null;inspectorEditing=false;$('inspector').hidden=true;
   pendingFocus=()=>{
-    const rows=[...$('preview').querySelectorAll('[data-inspect]')];
+    const rows=[...$('field').querySelectorAll('[data-inspect]')];
     return rows.find(el=>el.dataset.inspect===origin?.key) || rows.find(el=>Number(el.dataset.line)===origin?.line);
   };
   doRefresh();
 }
-$('preview').addEventListener('click',event=>{
+$('field').addEventListener('click',event=>{
   if(event.target.closest('[data-edit]'))return;
   const row=event.target.closest('[data-inspect]');if(row)inspectRow(row);
 });
-$('preview').addEventListener('keydown',event=>{
+$('field').addEventListener('keydown',event=>{
   if(event.key!=='Enter' && event.key!==' ')return;
   if(event.target.closest('[data-edit]'))return;
   const row=event.target.closest('[data-inspect]');if(!row)return;
@@ -484,7 +589,7 @@ $('inspector').addEventListener('submit',event=>{
   refresh();
 });
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape' && !$('inspector').hidden && !$('slidepreviewdialog').open){event.preventDefault();closeInspector();}
+  if(event.key==='Escape' && !$('fcDialog').open && !$('inspector').hidden && !$('slidepreviewdialog').open){event.preventDefault();closeInspector();}
 });
 $('inspector').addEventListener('keydown',event=>{
   if(event.key!=='Tab' || innerWidth>900)return;
@@ -495,7 +600,7 @@ $('inspector').addEventListener('keydown',event=>{
 });
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'timeline', editor});
+mountAssistantItems({tool: 'timeline', editor, pasteHost: $('cmhost'), loadEditor});
 
 /* On a phone the shared status note is fixed to the foot of the screen, where the milestone sheet also sits. Tell the
    sheet how much room the note takes, so its last controls rest above the note rather than under it. */
