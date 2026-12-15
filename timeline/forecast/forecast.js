@@ -9,14 +9,14 @@ export {parse,dayToISO,parseDate,fmtDay,lateProb,pc};
 export const short=day=>fmtDay(day).slice(0,-5);
 export const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 export const byId=(doc,id)=>doc.model.items.find(i=>i.srcLine===Number(id));
-// A milestone's name as a reader can tell it apart: its workstream when the name repeats,
-// and its occurrence within that workstream when it repeats there too.
+// A repeated name gains its workstream, then its place in source order.
 const laneOf=i=>String(i.lane||'').toLowerCase().replace(/\s+/g,' ').trim();
 export function label(doc,i){
-  const same=doc.model.items.filter(v=>v.label===i.label);
+  const all=[...doc.model.items,...doc.model.unplaced||[]].sort((a,b)=>a.srcLine-b.srcLine),same=all.filter(v=>v.label===i.label),at=v=>v.srcLine===i.srcLine;
   if(same.length<2)return i.label;
-  const lane=same.filter(v=>laneOf(v)===laneOf(i)),n=lane.findIndex(v=>v.srcLine===i.srcLine)+1;
-  return i.label+(i.lane?' · '+i.lane:'')+(lane.length>1?' ('+n+')':'');
+  const lane=same.filter(v=>laneOf(v)===laneOf(i)),named=i.label+(i.lane?' · '+i.lane:'');
+  if(all.some(v=>!at(v)&&v.label===named))return named+' ('+(same.findIndex(at)+1)+')';
+  return named+(lane.length>1?' ('+(lane.findIndex(at)+1)+')':'');
 }
 export const movable=i=>!!i&&!i.startBy&&i.status!=='done'&&i.status!=='fixed'&&
   i.month.p50===i.month.p90&&!i.single;
@@ -41,7 +41,6 @@ export function forecast(text,clock=localDay()){
   return {text,model,today,stats,valid,fixed,clocks};
 }
 export const chance=(f,day)=>f.valid&&day>=f.today?jointAt(f.stats.lanes,day,f.today):null;
-// Each modelled workstream's own chance of finishing by the date: the factors of chance().
 export const laneChances=(f,day)=>f.valid&&day>=f.today?f.stats.lanes.map(l=>({name:l.name,p:lateProb(l,day,f.today)})):[];
 export function dateAt(f,level){
   if(!f.valid||!(0<level&&level<100))return null;
@@ -57,26 +56,28 @@ export function dateAt(f,level){
 export function initialTarget(f){
   return f.fixed?.day??dateAt(f,50)??Math.max(f.today+30,...f.model.items.map(i=>i.p90));
 }
-// What the combined chance counts and what it leaves out: one summary for the
-// workspace, the method panel, notes and every export cover.
+// What the combined chance counts and leaves out, for every surface.
 export function scope(f){
   const {lanes,excluded=[],covered=[]}=f.stats,n=lanes.length,total=n+excluded.length+covered.length;
   const startBy=f.model.items.filter(i=>i.startBy),unplaced=f.model.unplaced||[];
   const ws=k=>k+' workstream'+(k===1?'':'s');
-  const left=[
-    ...excluded.map(x=>`${x.name} (${x.label} is a single date, ${fmtDay(x.day)})`),
-    ...startBy.map(i=>`${i.label} (a start-by estimate with no finish forecast)`),
-    ...unplaced.map(i=>`${i.label} (unplaced; see Register)`)];
+  const groups=[
+    {reason:'A single date, so no range to model',items:excluded.map(x=>x.named?`${x.name} (${x.label}, ${fmtDay(x.day)})`:x.label+', '+fmtDay(x.day))},
+    {reason:'A start-by estimate, with no finish forecast',items:startBy.map(i=>label(f,i))},
+    {reason:'Not placed on the timeline',items:unplaced.map(i=>label(f,i))}].filter(g=>g.items.length);
+  const left=groups.map(g=>g.reason+': '+g.items.join('; '));
   const through=covered.map(v=>`${v.name} counts through ${v.through.join(', ')}`);
+  const loose=startBy.length+unplaced.length;
   const line=(total>n?`${n} of ${ws(total)} modelled`:`${ws(n)} modelled`)+(covered.length?` · ${covered.length} counted through a dependency`:'')+
-    (left.length?` · ${left.length} left out`:'');
-  return {modelled:n,total,line,left,through,names:[...excluded.map(x=>x.name),...startBy.map(i=>i.label),...unplaced.map(i=>i.label)]};
+    (loose?` · ${loose} milestone${loose===1?'':'s'} left out`:'');
+  return {modelled:n,total,line,groups,left,through,names:[...excluded.map(x=>x.name),...startBy.map(i=>label(f,i)),...unplaced.map(i=>label(f,i))]};
 }
+export const few=(names,k=3)=>names.length>k+1?names.slice(0,k).join(', ')+' and '+(names.length-k)+' more':names.join(', ');
 export function limitations(f){
   const {lanes,sharedWork,stale}=f.stats,sc=scope(f);
   const notes=[];
   if(!f.valid)notes.push(lanes.length?'All middle dates have passed. Refresh the estimates to calculate a new forecast.':'Add an open finish range to estimate a probability.');
-  if(sc.left.length)notes.push('Left out of the combined chance: '+sc.left.join('. ')+'.');
+  if(sc.names.length)notes.push('Left out of the combined chance: '+few(sc.names)+'.');
   if(f.fixed?.bareMonth||lanes.some(l=>l.bareMonth))notes.push('Whole months are modelled at mid-month. Day-level results are approximate.');
   if(stale)notes.push('Some open work is past its P90. Check those estimates before relying on this result.');
   if(sharedWork)notes.push('Workstreams share a dependency. Treat the combined chance as a lower bound.');
@@ -148,7 +149,7 @@ export function rankChanges(base,changes,target,level){
     const at=n=>trial(base,{...changes,[id]:offset+n},target);
     const step=increment(i);
     const early=offset-step>=min?at(-step):null,late=offset+step<=max?at(step):null;
-    // The recovery search ranks by the largest earlier move the estimate allows, up to one step.
+    // Recovery ranks by the largest earlier move allowed, up to one step.
     const reach=Math.min(step,offset-min),best=reach>0?(reach===step?early:at(-reach)):null;
     rows.push({id,step,early,late,gain:delta(early,original),loss:delta(late,original),reach,reachGain:best==null?null:best-original});
   }

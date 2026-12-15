@@ -63,7 +63,7 @@ input[type=range]:disabled{cursor:default}
 #fcTitle .icon{color:var(--muted)}
 #fcTitle:hover{color:var(--accent);background:none}
 #fcMessage:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 20px}
-#fcMessage button{text-align:left;color:var(--err);padding:0}
+#fcMessage button{justify-content:flex-start;text-align:start;color:var(--err);padding:0}
 .fc-draft{background:var(--tint);padding:8px 12px;margin-top:12px;gap:8px;flex-wrap:wrap;font-weight:570}
 .fc-draft span{overflow-wrap:anywhere}
 #fcSpace{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25cqi,390px);margin-top:30px;align-items:start}
@@ -283,3 +283,6 @@ form[data-form=library] .compare:not(button){padding-right:44px}
   .forecast-ui #fcSpace{margin-top:18px}
   .forecast-ui #fcTools>section+section{margin-top:15px}
 }
+.line.key{font-size:12px;color:var(--muted);padding-block:8px;overflow-wrap:normal}
+.split.line.key>span:last-child{text-align:right}
+.split.line.total{font-weight:600}

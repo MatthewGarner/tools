@@ -136,7 +136,7 @@ try{
  /* deadlines: at 1280 no deadline, After or Takes line breaks mid-phrase in Field or the Register, the Deadlines group is its own list, and the panels open under their row */
  {
   const REVIEW=`title: Offline launch\ntoday: 2027-02-01\nProduct: Spec signed off 2027-01-20 [done]\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nEngineering: QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w] // marketing need the build two weeks before\nApp: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference]\nApp: Beta with 200 readers [after: QA] [takes: 2w] [before: Publisher conference by 2w]\nMarketing: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]\nMarketing: Landing page 2027-05-01 .. 2027-06-20 [before: Publisher conf by 10d]\nPublisher conference 2027-07-10 [fixed] [lead: 2w]`;
-  const WHOLE=['≈ 86% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
+  const WHOLE=['≈ 85% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
   for(const dark of [false,true])for(const style of ['field','register']){
    const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
    await p.goto(BASE+'/timeline/#'+enc(REVIEW+'\nstyle: '+style),{waitUntil:'networkidle'});await ready(p,9);
@@ -297,7 +297,7 @@ try{
   // 1. each workstream's figure is its chance of finishing by the date
   await click('Forecast assumptions');await at('#fcHeading:text("How the forecast works")').waitFor();
   const method=await at('#fcDialog').innerText();
-  assert.match(method,/Chance of finishing by 12 Mar 2027/);assert.match(method,/Building\s+76%/);assert.match(method,/Exhibition\s+92%/);
+  assert.match(method,/Workstream\s+By 12 Mar 2027/);assert.match(method,/Building\s+76%/);assert.match(method,/Exhibition\s+92%/);
   await at('#fcDialog [data-action=close]').first().click();
   // 5. a view round trip, with and without a test, and a typography change keep the chosen date
   for(let k=0;k<8;k++)await at('#scrub').press('ArrowRight');
@@ -338,7 +338,7 @@ try{
   // 2. a deadline states its current chance and, labelled, the range as written
   await p.goto(link('title: Handover\ntoday: 2027-01-01\nSign-off 2027-01-02 .. 2027-01-10 [before: Handover]\nHandover 2027-01-02 [fixed]',null));
   await at('#preview [data-field-item]').first().waitFor();
-  assert.match(await at('#preview').innerText(),/≈ 12% to finish by 2 Jan 2027[^]*Original estimate ≈ 53%, counting days before today/);
+  assert.match(await at('#preview').innerText(),/≈ 11% to finish by 2 Jan 2027\s+As written ≈ 50%, including days already past\s+the day of Handover/);
   await c.close();evidence.push({qualityDesktop:true});
  }
  /* 6. a saved scenario reads as it was calculated after midnight, and says when it no longer fits */
@@ -355,9 +355,9 @@ try{
   await click('Scenarios');await at('#fcDialog [data-action="load:0"]').waitFor();
   assert.match(await at('#fcDialog [data-action="load:0"]').innerText(),/As of 1 Jan/);
   await at('#fcDialog [data-action="load:0"]').click();
-  await p.waitForFunction(()=>/Calculated as of 1 Jan 2027/.test(document.querySelector('.fc-draft')?.textContent));
+  await p.waitForFunction(()=>/Figures as of 1 Jan 2027/.test(document.querySelector('.fc-draft')?.textContent));
   assert.equal(await at('#prob').innerText(),saved,'the saved scenario reads as it was calculated');
-  await click('Recalculate for today');await at('#fcHeading:text("Estimate unavailable")').waitFor();
+  await click('Recalculate for 2 Jan');await at('#fcHeading:text("Cannot recalculate for today")').waitFor();
   assert.match(await at('#fcDialog').innerText(),/Cutover\s*7 days earlier/);
   await at('#fcDialog [data-action=restore]').click();await p.waitForFunction(()=>!document.querySelector('.fc-draft'));
   await c.close();evidence.push({datedScenario:true});
@@ -374,7 +374,7 @@ try{
   await p.getByRole('button',{name:'−1 week',exact:true}).click();await at('.fc-draft').waitFor();
   await at('#fcBanner [data-action=apply]').click();await at('#fcHeading:text("Review changes")').waitFor();
   const review=await at('#fcDialog').innerText();
-  assert.match(review,/Readiness review · Site 1 · Changed/);assert.doesNotMatch(review,/Site 12|Site 23/,'only that site changes');
+  assert.match(review,/Readiness review · Site 1\s+Changed: 5 Mar – 25 Mar → 26 Feb – 18 Mar/);assert.doesNotMatch(review,/Site 12|Site 23/,'only that site changes');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await c.close();evidence.push({repeatedNames:true});
  }

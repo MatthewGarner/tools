@@ -9,7 +9,7 @@
      predecessors' finishes and today; the finish is T = S + D, with S and D independent;
    - predecessors are independent of each other, except that one a later predecessor
      already comes after is left out of the maximum. */
-import {normCdf, logSurvival, Z_P90} from './mergebias.js';
+import {normCdf, lateProb, Z_P90} from './mergebias.js';
 
 const DAY_TOL = 1e-9;                                   // a quantile is the first day whose CDF reaches q, give or take float noise
 export const MAX_TAKES_DAYS = 3650;
@@ -331,25 +331,15 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     item.drivers = need.map(w => nodes[w].srcLine);       // the predecessors its arithmetic is actually built on
     placed[v] = true;
   }
-  /* a deadline on a milestone that has a forecast: the chance its finish distribution reaches the deadline day.
-     Open work has not finished by today, so `p` is conditional on that, as the Forecast is: no finish today or
-     earlier, and a range partly behind today reads lower than the range as written. `written` keeps the
-     unconditional figure, which counts days before today; the two differ only when that mass is material. */
+  /* a deadline's chance: open ranged work asks the Forecast's own question through its curve, so one milestone has
+     one chance everywhere; `written` drops today's condition. Other work keeps its own distribution. */
   nodes.forEach((n, v) => {
     if(n.beforeTarget == null || !placed[v] || !n.item) return;
-    const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays, it = n.item, written = cdfAt(dist[v], day);
-    let p = written;
-    if(it.status !== 'done' && it.status !== 'fixed' && !it.single){
-      if(day <= today) p = 0;
-      else if(n.kind === 'dated'){
-        const sigma = (it.p90 - it.p50) / Z_P90, logS = d => logSurvival((d + 0.5 - it.p50) / sigma);
-        p = Math.min(1, Math.max(0, -Math.expm1(logS(day) - logS(today))));
-      }else{
-        const c0 = cdfAt(dist[v], today);
-        if(c0 < 1 - 1e-12) p = Math.min(1, Math.max(0, (written - c0) / (1 - c0)));
-      }
-    }
-    it.deadline = {...deadlineOf(n, day), p, written};
+    const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays, it = n.item;
+    if(it.status !== 'done' && it.status !== 'fixed' && !it.single && it.p90 > it.p50){
+      const fit = {p50: it.p50, sigma: (it.p90 - it.p50) / Z_P90};
+      it.deadline = {...deadlineOf(n, day), p: lateProb(fit, day, today), written: lateProb(fit, day), dueToday: day === today};
+    }else it.deadline = {...deadlineOf(n, day), p: cdfAt(dist[v], day)};
   });
   /* links as plain data (no object cycles): who this comes after, and who waits on it */
   const droppedSet = new Set(dropped);

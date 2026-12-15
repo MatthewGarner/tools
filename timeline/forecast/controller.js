@@ -1,20 +1,18 @@
-import {forecast,project,byId,movable,initialTarget,increment,parseDate,fmtDay,dateAt,scope} from './forecast.js';
+import {forecast,project,byId,movable,initialTarget,increment,parseDate,fmtDay,dateAt,dayToISO,scope} from './forecast.js';
 import {setConfig,editDates,editTakes,setStatus,editNote,setLane,renameMilestone,removeItemLine} from '../edit-targets.js';
-import {windowFor,brief,scopePage} from './chart.js';
+import {windowFor,brief,leftLine} from './chart.js';
 import {row,form} from './ui.js';
 import {$,display,impact,scrub,filterRows,statusText} from './workspace.js';
 import {localDay} from '../clock.js';
 
 export function mountForecast({editor,refresh,onPreview,showSource,announce}){
 const modal=$('#fcDialog');
-let worker,timer,nextPlan=null,generation=0,submitted=null,recoverable=null,refocus=null;
+let worker,timer,nextPlan=null,generation=0,submitted=null,recoverable=null,refocus=null,fresh=false,pages,paging;
 const s={base:null,doc:null,view:null,level:80,changes:{},search:'',later:false,all:false,cases:[]};
 const dirty=()=>s.base!==s.doc;
 const active=()=>s.view==='forecast';
-// asOf: the day a saved scenario was calculated on, kept so it reads the same after midnight.
 const state=()=>({text:s.base.text,changes:s.changes,target:s.target,level:s.level,excluded:s.excluded,
   ...(s.base.model.today==null?{asOf:s.base.today}:{})});
-// A saved scenario from an earlier day opens as it was calculated, until the reader recalculates it.
 const historic=o=>Number.isInteger(o.asOf)&&o.asOf!==localDay()&&forecast(o.text).model.today==null;
 function restore(o){
   const asOf=historic(o)?o.asOf:null;
@@ -25,33 +23,31 @@ function restore(o){
   const selected=byId(base,o.selected)&&o.selected||(base.model.items.findLast(movable)||base.model.items[0])?.srcLine;
   Object.assign(s,{base,doc,level,target,selected,changes,asOf,excluded:o.excluded||[],search:'',all:false,draftName:o.name||'',span:windowFor(base,target,doc)});
 }
-/* Undo and Redo return the editor to a text this view has already shown: reopen the
-   question asked of it, and the test that Apply replaced. Bounded, newest last. */
+// Undo and Redo reopen the question and test a text last had.
 const seen=new Map();
 function remember(text,plan){
+  if(s.base.model.today==null&&plan.asOf==null)plan={...plan,asOf:s.base.today};
   seen.delete(text);seen.set(text,plan);
   while(seen.size>24)seen.delete(seen.keys().next().value);
 }
 function commit(text,applied=false){
   if(text===s.base.text&&editor.getText()===text){close();return;}
   if(s.base.text!==editor.getText())throw Error('The source changed. Reopen this edit on the latest version.');
-  const before={...state(),selected:s.selected,name:s.draftName};
-  delete before.asOf;
+  const before={...state(),selected:s.selected,name:s.draftName,asOf:s.asOf??undefined};
   remember(s.base.text,applied?before:{text:s.base.text,target:s.target,level:s.level,excluded:s.excluded,selected:s.selected});
   nextPlan={text,target:s.target,level:s.level,excluded:applied?s.excluded:[],selected:s.selected};
   remember(text,nextPlan);
   editor.setText(text,'timeline.change');
   close();refresh();
 }
-/* An edit that leaves every milestone line and the forecast date alone (a view, font or
-   palette change) keeps the question and any test, remapped to the moved lines. */
+// A view, font or palette edit keeps the question and test, remapped to moved lines.
 function carried(text){
   if(!s.base)return null;
-  const next=forecast(text),lines=text.split('\n'),old=s.base.text.split('\n');
+  const next=s.asOf==null?forecast(text):forecast(text,s.asOf),lines=text.split('\n'),old=s.base.text.split('\n');
   const a=s.base.model.items,b=next.model.items;
   if(next.today!==s.base.today||a.length!==b.length||a.some((i,k)=>i.identity!==b[k].identity||old[i.srcLine]!==lines[b[k].srcLine]))return null;
   const to=new Map(a.map((i,k)=>[i.srcLine,b[k].srcLine]));
-  return {text,target:s.target,level:s.level,name:s.draftName,selected:to.get(s.selected),
+  return {text,target:s.target,level:s.level,name:s.draftName,selected:to.get(s.selected),asOf:s.asOf??undefined,
     changes:Object.fromEntries(Object.entries(s.changes).map(([k,v])=>[to.get(+k),v])),
     excluded:s.excluded.map(k=>to.get(k)).filter(k=>k!=null)};
 }
@@ -66,7 +62,8 @@ function analyse(){
     if(run!==generation)return;
     s.results=data;
     if($('#impact'))$('#impact').innerHTML=impact(s);
-    if(refocus&&document.activeElement===document.body&&focusAction(refocus))refocus=null;
+    if(refocus&&document.activeElement===document.body)focusAction(refocus);
+    refocus=null;
     if(s.reopen){s.reopen=false;if(data.route&&!modal.open)show('route');}
   };
   timer=setTimeout(()=>{
@@ -79,27 +76,35 @@ function analyse(){
     }catch{fail();}
   },120);
 }
-/* A redraw replaces the rail's controls. Keep keyboard focus on the control that was used,
-   or on the slider once a step reaches its limit; a suggestion waits for its list. */
-function focusAction(action){
-  const next=document.querySelector(`#forecast [data-action="${CSS.escape(action)}"]`);
+// Keep keyboard focus on the control used, or on the slider at a limit.
+const matches=action=>[...document.querySelectorAll(`#forecast [data-action="${CSS.escape(action)}"]`)];
+function focusAction(action,at=0){
+  const all=matches(action),next=all[Math.min(at,all.length-1)];
   if(!next||next.disabled)return false;
   next.focus({preventScroll:true});return true;
 }
+// Where focus lands when the control used has gone.
+function land(){
+  if(refocus||modal.open||(document.activeElement&&document.activeElement!==document.body))return;
+  ($('#fcBanner button')||$('#scrub')||$('#shift'))?.focus({preventScroll:true});
+}
 function keep(fn){
-  const el=document.activeElement,action=el?.closest?.('#forecast')?el.dataset?.action:null;
+  const el=document.activeElement,action=el?.closest?.('#forecast')?el.dataset?.action:null,at=action?matches(action).indexOf(el):0;
+  const away=el?.closest?.('#fcBanner,#fcDialog');
   fn();
+  if(away&&!el.isConnected){queueMicrotask(land);return;}
   if(!action||el.isConnected||modal.open)return;
   refocus=null;
   const said=()=>$('#shiftValue')?.textContent+'. '+($('#test-score')?.textContent||'')+'.';
   const tell=t=>{$('#fcLive').textContent=t;};
-  if(focusAction(action)){if(/^(step|zero)\b/.test(action))tell(said());return;}
+  if(focusAction(action,at)){if(/^(step|zero)\b/.test(action))tell(said());return;}
   if(/^(step|zero)\b/.test(action)&&$('#shift')){
     $('#shift').focus({preventScroll:true});
-    tell('Limit reached. '+said());return;
+    tell((action==='zero'?'Reset. ':'Limit reached. ')+said());return;
   }
   refocus=action;
 }
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{refocus=null;},true);
 function redraw(sliding=false){
   analyse();display(s,sliding);onPreview();
   if(!active())refresh();
@@ -123,7 +128,7 @@ function pick(id){
     $('#fcTools').scrollIntoView({block:'start'});
 }
 
-function close(){if(modal.open)modal.close();}
+function close(){if(modal.open){modal.close();queueMicrotask(land);}}
 function error(e){
   if(modal.open)modal.querySelector('.fcError').textContent=e.message;
   else announce(e.message);
@@ -135,11 +140,18 @@ function open(name,title,body,submit){
   modal.querySelector('h2').setAttribute('tabindex','-1');
   modal.querySelector('h2').focus({preventScroll:true});
 }
-// Dialogs load on first use: they are not needed to read the forecast.
-let lazy;
-const dialogs=()=>lazy||=import('./dialogs.js');
+const fetchPages=()=>paging||=import('./pages.js').then(m=>{pages=m;refresh();},()=>{paging=null;});
+let lazy,tries=0;
+const dialogs=()=>lazy||=import('./dialogs.js'+(tries?'?retry='+tries:'')).catch(e=>{
+  lazy=null;tries++;   // a failed load is cached by URL
+  throw Error('Could not load this panel. Check the connection and try again.');
+});
 function show(name,...args){
-  return dialogs().then(d=>open(...d[name](...(['unavailable','another','editing','remove'].includes(name)?[]:[s]),...args))).catch(error);
+  const view=s.view,text=s.base?.text;
+  return dialogs().then(d=>{
+    if(s.view!==view||s.base?.text!==text)return;
+    open(...d[name](...(['unavailable','another','editing','remove'].includes(name)?[]:[s]),...args));
+  }).catch(error);
 }
 function changeItem(v){
   const i=byId(s.base,v.id);
@@ -170,12 +182,12 @@ function changeItem(v){
 }
 function recalc(){
   const now={...state(),asOf:undefined,selected:s.selected,name:s.draftName};
-  try{restore(now);}catch{unavailable(now,'This test no longer fits the dates available today.');return;}
+  try{restore(now);}catch{unavailable(now,'Some saved changes move an estimate further than today allows.','Cannot recalculate for today');return;}
   close();redraw();announce('Recalculated for '+fmtDay(s.base.today)+'.');
 }
-function unavailable(a,why){
+function unavailable(a,why,title){
   submitted={...a,changes:{},asOf:undefined,name:''};
-  show('unavailable',a,why);
+  show('unavailable',a,why,title);
 }
 function library(){
   return dialogs().then(d=>{
@@ -206,7 +218,7 @@ function act(action){
     case 'load':load(s.cases[id]);break;
     case 'restore':load(submitted,true);break;
     case 'recover':load(recoverable);break;
-    case 'inspect':unavailable(s.cases[id],'This test no longer fits the available dates.');break;
+    case 'inspect':unavailable(s.cases[id],'Some saved changes no longer fit the dates in this plan.');break;
     case 'recalc':recalc();break;
     case 'save':dialogs().then(d=>{open(...d.save(s,d.readCases().length));modal.querySelector('input').select();}).catch(error);break;
     case 'remove':submitted=s.cases[Number(n)];show('remove',submitted);break;
@@ -315,16 +327,20 @@ return {
   sync(text,colors){
     s.c=colors;
     if(s.base?.text!==text){
-      const plan=nextPlan?.text===text?nextPlan:seen.get(text)||carried(text);
-      if(dirty()&&!plan){
-        recoverable={...state(),name:'Previous test'};
-        announce('Source changed. Reopen the previous test in Scenarios.');
+      // Apply's edit, a carried edit, then Undo/Redo memory; any other open test is offered back.
+      const own=nextPlan?.text===text?nextPlan:null,kept=own||fresh?null:carried(text);
+      const plan=own||kept||(fresh?null:seen.get(text))||null;
+      const lose=()=>{recoverable={...state(),name:'Previous test'};announce('Source changed. Reopen the previous test in Scenarios.');};
+      if(dirty()&&!own&&!kept)lose();
+      const ask=fresh||!s.base?{text}:{text,target:s.target,level:s.level};
+      try{restore(plan||ask);}catch{
+        if(plan&&!own){recoverable={...plan,name:plan.name||'Previous test'};announce('That test no longer fits today. Reopen it in Scenarios.');}
+        restore(ask);
       }
-      try{restore(plan||{text});}catch{restore({text});}
-      nextPlan=null;
+      nextPlan=null;fresh=false;
       if(!active()&&!dirty())s.view=null;
     }
-    if(active())analyse();
+    if(active()){analyse();if(s.doc.valid&&scope(s.doc).names.length>2)fetchPages();}
     for(const area of document.querySelectorAll('.forecast-ui'))area.dataset.font=s.doc.model.font;
     if(active()||dirty())display(s);
     else $('#fcBanner').replaceChildren();
@@ -333,9 +349,13 @@ return {
     return dirty()?{...s.doc.model,style:active()?original.style:s.view||original.style}:original;
   },
   source(text){
-    if(s.base?.text!==text||!dirty())return text;
-    return active()?s.doc.text:setConfig(s.doc.text,'style',s.view);
+    if(s.base?.text!==text||!dirty()&&s.asOf==null)return text;
+    const out=dirty()?active()?s.doc.text:setConfig(s.doc.text,'style',s.view):text;
+    // Shared as of the day it reads as of.
+    return s.asOf==null?out:setConfig(out,'today',dayToISO(s.asOf));
   },
+  // A new plan or example: nothing carries over.
+  forget(){seen.clear();nextPlan=null;recoverable=null;fresh=true;},
   link(){return active()&&s.doc?{view:'forecast',target:s.target,level:s.level}:{};},
   notes(){
     if(!active()||!s.doc)return '';
@@ -347,8 +367,12 @@ return {
     if(active()&&s.doc?.valid)return brief(s.doc,s.base,s.span,s.target,s.level,colors,measure);
     return null;
   },
+  // undefined: a page is needed and still loading.
   scopePage(measure,colors=s.c){
-    return active()&&s.doc?.valid?scopePage(s.doc,colors,measure):null;
+    const whole=active()&&s.doc?.valid?leftLine(scope(s.doc)):'';
+    if(!whole||measure(whole,'28px DM Sans')<=1736)return null;
+    if(pages)return pages.scopePage(s.doc,colors,measure);
+    fetchPages();
   }
 };
 }

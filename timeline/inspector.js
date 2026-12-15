@@ -56,7 +56,7 @@ export function inspectorHTML(item, today, editing = false){
   if(item.deadline){
     const d = item.deadline;
     html += group(fact('Deadline', date(d.day) + (d.passed ? ' (has passed)' : '')) + fact('Formed as', gapPhrase(d) + ' (' + date(d.targetDay) + ')') +
-      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : d.passed ? '' : fact('Chance of finishing by it', chanceText(item)) + (writtenText(item) ? fact('Original deadline estimate', writtenText(item).replace(/^Original estimate /, '')) : '')));
+      (item.startBy ? fact('Finish forecast', 'None: there is nothing to start from. It must start by the date above.') : d.passed ? '' : fact('Chance of finishing by it', d.dueToday ? 'Due today and still open' : chanceText(item)) + (writtenText(item) ? fact('As written', writtenText(item).replace(/^As written /, '')) : '')));
     if(!item.startBy && !d.passed) html += `<p class="inspector-note">${esc(againstDeadline(item))}.</p>`;
   }
   const lead = decisionLead(item,today);

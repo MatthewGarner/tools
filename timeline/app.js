@@ -320,6 +320,7 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
 
 /* ---------- examples and the blank start: File menu ---------- */
 const startFrom = ex => {
+  forecast.forget();
   forecast.select(ex.src===gallery?'forecast':null);
   editor.setText(ex.src);refreshNow();
 };
@@ -335,8 +336,11 @@ function svgString(intent, dark){
   const root=svg.slice(0,svg.indexOf('>'));
   const width=Number(root.match(/\bwidth="([\d.]+)"/)?.[1]),height=Number(root.match(/\bheight="([\d.]+)"/)?.[1]);
   if(!width||!height)return embedChapterFonts(svg);
-  const top=width*9/16;
-  const summary=cover.replace('width="1920" height="1080"',`width="${width}" height="${top}"`);
+  const colors=observatoryColors(model,{dark:dark??isDark()}),more=forecast.scopePage(measure,colors);
+  if(more===undefined)return null;
+  const pages=[cover,more].filter(Boolean);
+  const page=width*9/16,top=page*pages.length;
+  const summary=pages.map((p,k)=>`<g transform="translate(0 ${k*page})">${p.replace('width="1920" height="1080"',`width="${width}" height="${page}"`)}</g>`).join('');
   return embedChapterFonts(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height+top}" viewBox="0 0 ${width} ${height+top}">${summary}<g transform="translate(0 ${top})">${svg}</g></svg>`);
 }
 wirePrintArtefact({getSvg: () => model?.items.length ? svgString('native', false) : null});   // R1: print is the light artefact alone
@@ -348,6 +352,7 @@ function deckSet(){
   if(!set?.complete || !set.pages?.length) return null;
   const pages=set.pages.map(page => embedChapterFonts(typeof page === 'string' ? page : page.svg));
   const summary=forecast.cover(measure),more=forecast.scopePage(measure);
+  if(more===undefined)return null;
   if(more)pages.unshift(embedChapterFonts(more));
   if(summary)pages.unshift(embedChapterFonts(summary));
   deckCache={...set,pages};

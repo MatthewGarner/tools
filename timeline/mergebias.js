@@ -123,7 +123,7 @@ export function laneFits(model, today = 0){
       // Strict: p90 === today is "due today", not past.
       if(ranged.some(it => it.p90 < today)) stale++;
     }
-    else { excludedSingle++; excluded.push({name: g.name || latest.label, label: latest.label, day: latest.p50}); }   // single-date or same-day range: no distribution to fit
+    else { excludedSingle++; excluded.push({name: g.name || latest.label, named: !!g.name, label: latest.label, day: latest.p50}); }   // single-date or same-day range: no distribution to fit
   }
   /* two counted lanes with an item each that comes after the same open work */
   let sharedWork = false;

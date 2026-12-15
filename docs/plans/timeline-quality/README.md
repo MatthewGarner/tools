@@ -3,7 +3,7 @@
 Based on [PR #82](https://github.com/MatthewGarner/tools/pull/82), release `e86ad0ef`. These are proposed fixes. The screenshots show the release before any corrections. All examples are fictional.
 
 **Status, 15 December 2026.** All nine issues are resolved on `worktree-timeline-quality`, each with a check that fails without its fix. These choices depart from the proposals:
-- **Issue 2.** The current conditional chance is the one deadline figure everywhere. The original estimate appears beside it, labelled, only where a range runs behind today; ranges ahead of today read exactly as before.
+- **Issue 2.** A deadline on open ranged work now uses the Forecast's own curve and function for its milestone, so the two agree exactly. Linked milestones are included, and figures elsewhere move by a point at most (the mobile-app example's Store review goes from 87% to 86%). The figure as written appears beside it, labelled as including days already past, only where some of the range lies behind today. A deadline of today on open work reads "due today".
 - **Issue 4.** Source warnings no longer hide the forecast's own notes.
 - **Weight.** The Forecast dialogs now load on first use (`timeline/forecast/dialogs.js`), so the fixes fit Timeline's existing weight allowance.
 

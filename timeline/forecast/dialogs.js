@@ -1,6 +1,6 @@
 /* The Forecast's dialogs, fetched when the first one opens (timeline/forecast/controller.js).
    Each builder returns open()'s arguments: [form name, title, body, submit label]. Pure HTML; no DOM. */
-import {forecast,project,byId,label,movable,monthly,dayToISO,fmtDay,short,chance,dateAt,limitations,differences,laneChances} from './forecast.js';
+import {forecast,project,byId,label,movable,monthly,dayToISO,fmtDay,short,chance,dateAt,limitations,differences,laneChances,scope} from './forecast.js';
 import {pct,score,range} from './chart.js';
 import {esc,button,ib,row,field,icon,option} from './ui.js';
 import {statusText} from './workspace.js';
@@ -57,10 +57,13 @@ export function method(s){
   const {doc,target}=s;
   return ['','How the forecast works',`<p>The shaded area is the chance that all modelled workstreams finish by ${fmtDay(target)}. Scrub the date or use the arrow keys. The height shows when a finish is most likely.</p>
   <p>P50 is the middle estimate. P90 is the date with a 90% chance of completion. Timeline fits a normal curve to each range, conditional on open work still being unfinished on ${fmtDay(doc.today)}.</p>
-  <p>Within each workstream the least likely open range governs each date. Separate streams are multiplied as independent. Fixed events set reference dates. Individual deadlines count to the end of their day, so they can read slightly higher than this curve on the same date. Check them in Decisions.</p>
-  ${limitations(doc).map(n=>`<p><strong>${esc(n)}</strong></p>`).join('')}
-  <div class="split line key"><span>Workstream</span><span>Chance of finishing by ${fmtDay(target)}</span></div>
-  ${laneChances(doc,target).map(l=>`<div class="split line"><span>${esc(l.name||'Unassigned')}</span><strong>${pct(l.p)}</strong></div>`).join('')}`];
+  <p>Within each workstream the least likely open range governs each date. Separate streams are multiplied as independent. Fixed events set reference dates. An individual deadline in Decisions uses the same curve for its own milestone; where its range began before today, the figure as written, including days already past, is shown beside it.</p>
+  ${limitations(doc).filter(n=>!n.startsWith('Left out')).map(n=>`<p><strong>${esc(n)}</strong></p>`).join('')}
+  <div class="split line key"><span>Workstream</span><span>By ${fmtDay(target)}</span></div>
+  ${laneChances(doc,target).map(l=>`<div class="split line"><span>${esc(l.name)}</span><strong>${pct(l.p)}</strong></div>`).join('')}
+  ${doc.valid?`<div class="split line total"><span>All modelled together</span><strong>${esc(score(doc,target))}</strong></div>`:''}
+  ${(doc.stats.excluded||[]).map(x=>`<div class="split line"><span>${esc(x.name)}<small>${esc(x.label)} is a single date, ${esc(fmtDay(x.day))}</small></span><span>Not modelled</span></div>`).join('')}
+  ${scope(doc).groups.filter(g=>!g.reason.startsWith('A single date')).map(g=>`<p><strong>Left out: ${esc(g.reason.toLowerCase())}</strong></p>${g.items.map(t=>`<div class="line">${esc(t)}</div>`).join('')}`).join('')}`];
 }
 export function route(s){
   const a=s.results.route;
@@ -69,26 +72,26 @@ export function route(s){
     const i=byId(s.doc,id);
     return `<div class="split line"><span>${k+1}. ${esc(label(s.doc,i))}<small>${days(amount,i)} ${i.derived?'shorter':'earlier'}</small></span><strong>${pct(score)}</strong></div>`;
   }).join('')}
-  <p>${s.doc.model.items.some(i=>i.deadline)?'This tests the combined finish date. Check individual deadlines in Decisions. ':''}Each step recalculates dependencies and the combined chance. This tests up to four moves across the eight strongest eligible gains. Each moves at most one week, or one calendar month for monthly estimates, and less where an estimate cannot move that far. It cannot assess cost, staffing or feasibility.</p>
+  <p>${s.doc.model.items.some(i=>i.deadline)?'This tests the combined finish date. Check individual deadlines in Decisions. ':''}Each step recalculates dependencies and the combined chance. The search tries up to four moves among the eight estimates that gain most. A move is at most one week (one calendar month for a monthly estimate), or less where an estimate cannot move that far. It cannot assess cost, staffing or feasibility.</p>
   ${row('constraints','Choose what can move',s.excluded.length?s.excluded.length+' excluded':'All editable estimates allowed','lock')}
   ${a.steps.length?button('try','Try these changes','solid wide'):button('jump','See the confidence date','outline wide')}`];
 }
 export const constraints=s=>['constraints','What can move?',`<p>Uncheck estimates to hold their inputs steady during the search. A linked finish can still move with its predecessors.</p>
       ${s.base.model.items.filter(movable).map(i=>`<label class="constraint"><input type="checkbox" name="change" value="${i.srcLine}" ${s.excluded.includes(i.srcLine)?'':'checked'}>${esc(label(s.base,i))}</label>`).join('')}`,'Recalculate path'];
 /* A saved test that no longer fits: its own source is untouched, so list what it changed. */
-export function unavailable(a,why){
+export function unavailable(a,why,title='Cannot open this scenario'){
   const f=forecast(a.text);
   const list=Object.entries(a.changes).filter(([,n])=>n).map(([k,n])=>{
     const i=byId(f,k);
     return `<div class="line">${esc(i?label(f,i):'Line '+(+k+1))}<small>${days(n,i)} ${n<0?(i?.derived?'shorter':'earlier'):(i?.derived?'longer':'later')}</small></div>`;
   }).join('');
-  return ['','Estimate unavailable',`<p>${why} Your saved copy is unchanged.</p><p>Saved changes:</p>${list}
-    ${row('restore','Open the plan without these changes','Then repeat the changes that still fit')}`];
+  return ['',title,`<p>${why} Your saved scenario is unchanged.</p><div class="line key">Saved changes</div>${list}
+    ${row('restore','Open the plan for today without these changes','Your saved scenario stays as it was')}`];
 }
 export function apply(s){
-  if(s.asOf!=null)return ['','Recalculate first',`<p>This scenario was calculated as of ${fmtDay(s.asOf)}. Recalculate it for today before applying it.</p>${row('recalc','Recalculate for today')}`];
+  if(s.asOf!=null)return ['','Recalculate first',`<p>The figures in this test are as of ${fmtDay(s.asOf)}. Recalculate it for today before applying it.</p>${row('recalc','Recalculate for today')}`];
   return ['apply','Review changes',`<p>${statusText(s.base,s.target)} → ${statusText(s.doc,s.target)}. Applying will update the source. Undo restores the original estimates and this test.</p>
-    ${differences(s.base,s.doc).map(({item,before,type})=>`<div class="line">${esc(label(s.doc.model.items.includes(item)?s.doc:s.base,item))} · ${type}<small>${esc(before?range(before)+' → ':'')}${esc(range(item))}</small></div>`).join('')}
+    ${differences(s.base,s.doc).map(({item,before,type})=>`<div class="line">${esc(label(s.doc.model.items.includes(item)?s.doc:s.base,item))}<small>${esc(type)}: ${esc(before?range(before)+' → ':'')}${esc(range(item))}</small></div>`).join('')}
     ${s.doc.model.warnings.map(w=>`<p>${esc(w)}</p>`).join('')}`,'Apply to plan'];
 }
 export const another=(a,dirty,other)=>['','Open another scenario?',`<p>${dirty?'This will replace the active test. Save it first if you need it later. ':''}${other?'This scenario uses another plan. Opening it replaces the editor text in one undoable edit.':''}</p>${row('restore','Open '+a.name)}`];

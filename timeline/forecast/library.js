@@ -9,7 +9,7 @@ function valid(a){
     Number.isInteger(a.target)&&a.target>=parseDate('1000-01-01')&&a.target<=parseDate('9999-12-31')&&
     plain(a.changes)&&Object.entries(a.changes).every(([id,n])=>/^(0|[1-9]\d*)$/.test(id)&&Number.isInteger(n)&&Math.abs(n)<=28)&&
     Array.isArray(a.excluded)&&a.excluded.every(Number.isInteger)&&
-    (a.asOf===undefined||Number.isInteger(a.asOf)&&a.asOf>=parseDate('1000-01-01')&&a.asOf<=parseDate('9999-12-31'));
+    (a.asOf==null||Number.isInteger(a.asOf)&&a.asOf>=parseDate('1000-01-01')&&a.asOf<=parseDate('9999-12-31'));
 }
 export function readCases(){
   const raw=localStorage.getItem(key);

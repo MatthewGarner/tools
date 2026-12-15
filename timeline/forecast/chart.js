@@ -107,10 +107,10 @@ export function rows(base,doc,span,selected){
 
 export function brief(f,base,span,target,level,c,measure){
   const w=930,{svg}=density(f,base,span,w,c);
-  const fit=(s,max,size)=>{let a=s;while(a.length>1&&measure(a+'…',size+'px DM Sans')>max)a=a.slice(0,-1);return esc(a===s?s:a+'…');};
-  const day=dateAt(f,level),sc=scope(f);
-  // Name what is left out on the cover itself; a long list keeps its count here and continues on scopePage().
-  const left=sc.names.length?'Left out: '+sc.names.join(', '):'';
+  const fit=(s,max,size)=>{if(measure(s,size+'px DM Sans')<=max)return esc(s);let a=s;while(a.length>1&&measure(a+'…',size+'px DM Sans')>max)a=a.slice(0,-1);return esc(a+'…');};
+  const day=dateAt(f,level),sc=scope(f),whole=leftLine(sc);
+  const left=!whole?'':measure(whole,'28px DM Sans')<=1736?whole:'Left out: '+leftCount(f,sc)+', listed after this summary';
+  const whose=sc.modelled*2<sc.total?'chance modelled work finishes':'chance of finishing';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
   <rect width="1920" height="1080" fill="${c.bg}"/>
   <g font-family="DM Sans,sans-serif" fill="${c.ink}">
@@ -118,27 +118,18 @@ export function brief(f,base,span,target,level,c,measure){
     <text x="1828" y="105" text-anchor="end" font-size="30">Forecast as of ${fmtDay(f.today)}</text>
     <path d="M92 153H1828 M92 815H1828" stroke="${c.border}" stroke-width="2"/>
     <text x="88" y="442" font-size="${f.stats.sharedWork?122:158}" fill="${c.accent}" letter-spacing="-6">${esc(score(f,target))}</text>
-    <text x="92" y="534" font-size="39">chance of finishing</text>
+    <text x="92" y="534" font-size="39">${whose}</text>
     <text x="92" y="601" font-size="49" font-weight="600">by ${fmtDay(target)}</text>
     <g transform="translate(686 325) scale(1.22)">${svg.replaceAll('"mass"','"slide-mass"').replaceAll('#mass)','#slide-mass)').replaceAll('"fade"','"slide-fade"').replaceAll('#fade)','#slide-fade)').replace('id="filled" height','height').replace('width="0"',`width="${w*ratio(span,target)}"`)}${cursor(span,target,w,c)}</g>
-    <text x="92" y="912" font-size="44">${level}% confidence by ${day!=null?fmtDay(day):'—'}${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
-    <text x="92" y="987" font-size="28" fill="${c.muted}">${esc(sc.line)} · ${f.stats.sharedWork?'Lower bound with shared work':'Assumes independent workstreams'} · Individual deadlines assessed separately</text>
-    ${left?`<text x="92" y="1035" font-size="28" fill="${c.ink}">${fit(left,1736,28)}</text>`:''}
+    <text x="92" y="896" font-size="44">${level}% confidence by ${day!=null?fmtDay(day):'—'}${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
+    <text x="92" y="958" font-size="28" fill="${c.muted}">${esc(sc.line)} · ${f.stats.sharedWork?'Lower bound with shared work':'Assumes independent workstreams'} · Individual deadlines assessed separately</text>
+    ${left?`<text x="92" y="1002" font-size="28" fill="${c.ink}">${fit(left,1736,28)}</text>`:''}
   </g></svg>`;
 }
 
-// The cover names left-out work; when the names do not fit, the whole list continues here.
-export function scopePage(f,c,measure){
-  const sc=scope(f),items=[...sc.left,...sc.through];
-  if(!sc.names.length||measure('Left out: '+sc.names.join(', '),'28px DM Sans')<=1736)return null;
-  const lines=items.slice(0,22),more=items.length-lines.length;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
-  <rect width="1920" height="1080" fill="${c.bg}"/>
-  <g font-family="DM Sans,sans-serif" fill="${c.ink}">
-    <text x="92" y="105" font-size="31" font-weight="600">What the forecast leaves out</text>
-    <text x="1828" y="105" text-anchor="end" font-size="30">${esc(sc.line)}</text>
-    <path d="M92 153H1828" stroke="${c.border}" stroke-width="2"/>
-    ${lines.map((t,k)=>{let a=t;while(a.length>1&&measure(a+'…','28px DM Sans')>1736)a=a.slice(0,-1);return `<text x="92" y="${222+k*38}" font-size="28">${esc(a===t?t:a+'…')}</text>`;}).join('')}
-    ${more?`<text x="92" y="${222+lines.length*38}" font-size="28" fill="${c.muted}">and ${more} more. See Register.</text>`:''}
-  </g></svg>`;
-}
+export const leftLine=sc=>sc.names.length?'Left out: '+sc.names.join(', '):'';
+export const leftCount=(f,sc)=>{
+  const k=f.stats.excluded?.length||0,m=sc.names.length-k,n=(v,w)=>v+' '+w+(v===1?'':'s');
+  return [k?n(k,'workstream'):'',m?n(m,'milestone'):''].filter(Boolean).join(' and ');
+};
+

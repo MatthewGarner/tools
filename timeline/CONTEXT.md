@@ -78,12 +78,13 @@ start, drawn differently from an actual start. The sum of two late cases is not
 the late case of the sum, and the tool must not print it as one.
 
 **Deadline chance**:
-The chance an item with `[before:]` finishes by its deadline day. Open work has
-not finished by today, so the chance is conditional on that, as a lane's is: it
-answers the same question as the Forecast for that item alone, apart from the
-deadline counting to the end of its day. Where a range runs behind today the
+The chance an item with `[before:]` finishes by its deadline day. Open ranged work
+is asked exactly what the Forecast asks of it, through the same curve and function:
+the chance it is done by that day, given it is not done by today. So one milestone
+has one chance on every surface. Where some of the range lies behind today the
 unconditional figure reads higher; it is shown beside the current one as the
-**original estimate**, labelled as counting days before today, never instead of it.
+figure **as written**, labelled as including days already past, never instead of it.
+A deadline of today on open work reads **due today**, not as a chance.
 
 **Lane**:
 One workstream: it is finished when every open ranged item in it is, so its

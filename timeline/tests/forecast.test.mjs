@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mergeBias} from '../mergebias.js';
 import {EXAMPLES} from '../examples.js';
 import {gallery} from '../examples.js';
-import {forecast,rankChanges,recovery,project,chance,laneChances,scope,dateAt,initialTarget,parseDate,byId,movable,limitations,differences} from '../forecast/forecast.js';
+import {forecast,rankChanges,recovery,project,chance,laneChances,scope,label,dateAt,initialTarget,parseDate,byId,movable,limitations,differences} from '../forecast/forecast.js';
 import {range} from '../forecast/chart.js';
 
 const base=forecast(gallery),target=initialTarget(base);
@@ -89,17 +89,18 @@ test('recovery considers moves shorter than a week when that is all the estimate
     const g=forecast(`today: 2027-01-01\nTest ${['2027-01-0'+(2+k)]} .. 2027-01-20\nRelease 2027-01-25 [fixed]`);
     const d=parseDate('2027-01-20'),r=rankChanges(g,{},d,99),path=recovery(g,{},d,99,r);
     assert.equal(r[0].reach,k);
-    assert.ok(path.steps.length&&path.steps.every(s=>s.amount<=k),'never beyond the permitted range');
+    assert.ok(path.steps.length&&path.steps.every(s=>s.amount<=k),'no step beyond the permitted range');
+    assert.ok(Object.values(path.moves).every(v=>v>=-k),'nor the moves together');
     assert.equal(path.score,chance(project(g,path.moves),d));
   }
 });
 test('the cover names work left out of the combined chance',async()=>{
-  const {brief,scopePage,windowFor}=await import('../forecast/chart.js');
+  const {brief,windowFor}=await import('../forecast/chart.js'),{scopePage}=await import('../forecast/pages.js');
   const c={bg:'#fff',ink:'#000',muted:'#666',border:'#ccc',accent:'#235'},measure=(t,font)=>t.length*parseFloat(font)*.5;
   const f=forecast('title: Spring release\ntoday: 2027-01-01\nProduct: Checks 2027-03-01 .. 2027-03-02\nEvent: Launch 2027-03-04 [fixed]\nOperations: Deployment 2027-05-01');
   const sc=scope(f),day=parseDate('2027-03-04');
-  assert.equal(sc.line,'1 of 2 workstreams modelled · 1 left out');
-  assert.equal(sc.left[0],'Operations (Deployment is a single date, 1 May 2027)');
+  assert.equal(sc.line,'1 of 2 workstreams modelled');
+  assert.equal(sc.left[0],'A single date, so no range to model: Operations (Deployment, 1 May 2027)');
   assert.match(limitations(f)[0],/^Left out of the combined chance: Operations/);
   const svg=brief(f,f,windowFor(f,day),day,80,c,measure);
   assert.match(svg,/1 of 2 workstreams modelled/);assert.match(svg,/Left out: Operations/);
@@ -108,9 +109,26 @@ test('the cover names work left out of the combined chance',async()=>{
   assert.equal(scope(covered).line,'1 of 2 workstreams modelled · 1 counted through a dependency');
   const odd=forecast('today: 2026-12-15\nA: Real 2027-01-12 .. 2027-01-25\nB: Waiting [after: Nowhere] [takes: 1w]\nC: Prep [before: Gate by 1w] [takes: 1w]\nGate 2027-03-01 [fixed]');
   assert.deepEqual(scope(odd).names.sort(),['Prep','Waiting']);
+  assert.equal(scope(odd).line,'1 workstream modelled · 2 milestones left out','milestones are not counted as workstreams');
+  const unnamed=forecast('today: 2027-01-01\nA: Build 2027-02-01 .. 2027-03-01\nDeploy 2027-05-01');
+  assert.deepEqual(scope(unnamed).left,['A single date, so no range to model: Deploy, 1 May 2027']);
+  // a list that fits exactly stays whole on the cover, with no continuation page
+  const edge=forecast('today: 2027-01-01\nA: Build 2027-02-01 .. 2027-03-01\n'+'Operations'.repeat(11)+'abcd: Deploy 2027-05-01');
+  const whole=brief(edge,edge,windowFor(edge,day),day,80,c,measure);
+  assert.equal(measure('Left out: '+scope(edge).names[0],'28px'),1736);
+  assert.match(whole,new RegExp('Left out: '+'Operations'.repeat(11)+'abcd<'));assert.equal(scopePage(edge,c,measure),null);
   const many=forecast('today: 2027-01-01\nMain: Build 2027-02-01 .. 2027-03-01\n'+Array.from({length:30},(_,k)=>`Site ${k}: Readiness review ${k} 2027-04-0${1+k%9}`).join('\n'));
   const long=brief(many,many,windowFor(many,day),day,80,c,measure);
-  assert.match(long,/1 of 31 workstreams modelled · 30 left out/);assert.match(long,/…/);
+  assert.match(long,/1 of 31 workstreams modelled/);assert.match(long,/Left out: 30 workstreams, listed after this summary</);
   const page=scopePage(many,c,measure);
-  assert.match(page,/What the forecast leaves out/);assert.match(page,/Site 0 \(Readiness review 0 is a single date/);assert.match(page,/and 8 more/);
+  assert.match(page,/What the forecast leaves out/);assert.match(page,/A single date, so no range to model/);assert.match(page,/Site 0 \(Readiness review 0, 1 Apr 2027\)/);
+  assert.match(page,/Site 29 \(/,'every name is listed');assert.doesNotMatch(page,/more|Register/);
+  const huge=forecast('today: 2027-01-01\nMain: Build 2027-02-01 .. 2027-03-01\n'+Array.from({length:60},(_,k)=>`Site ${k}: Review ${k} 2027-04-0${1+k%9}`).join('\n'));
+  assert.match(scopePage(huge,c,measure),/and 22 more</);
+});
+test('every repeated name reads apart, unplaced milestones included',()=>{
+  const f=forecast('today: 2027-01-01\nA: Build 2027-02-01 .. 2027-03-01\nB: Review [after: Missing] [takes: 1w]\nC: Review [after: Nope] [takes: 1w]\nReview · A 2027-02-01 .. 2027-02-10\nA: Review 2027-02-01 .. 2027-02-10\nB: Review 2027-02-01 .. 2027-02-10');
+  const names=[...f.model.items,...f.model.unplaced].map(i=>label(f,i));
+  assert.equal(new Set(names).size,names.length,names.join(' | '));
+  assert.deepEqual(scope(f).names,['Review · B (1)','Review · C']);
 });

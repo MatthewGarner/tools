@@ -122,7 +122,7 @@ try{
       assert.equal(await page.evaluate(() => window.lazy()), 'A',
         'old document lazy import remains on its original release after deployment');
       await page.locator('#mg-update').waitFor();
-      assert.match(await page.locator('#mg-update').innerText(), /close every tab of this site, then reopen it/,
+      assert.match(await page.locator('#mg-update').innerText(), /loads once every tab of this site is closed and opened again/,
         'an open page says how a release that installs during use takes over');
       assert.equal(await page.evaluate(() => window.release), 'A', 'and does not reload itself');
       assert.equal(await page.evaluate(() => fetch('/api/room').then(r => r.text())), 'B', 'relay bypasses release cache');

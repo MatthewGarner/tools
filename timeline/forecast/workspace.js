@@ -2,6 +2,7 @@ import {button,ib,row,icon,esc,option} from './ui.js';
 import {dateAt,fmtDay,short,byId,label,bounds,movable,monthly,increment,signed,limitations,scope} from './forecast.js';
 import {density,cursor,rows,gap,score,pct,pos,range} from './chart.js';
 import {writtenText} from '../deadline.js';
+import {localDay} from '../clock.js';
 
 export const $=selector=>document.querySelector(selector);
 const plur=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -11,13 +12,12 @@ function heading(s){
   $('#fcTitle').innerHTML=`<span>${esc(doc.model.title||'Untitled timeline')}</span>${icon('down',23)}`;
   $('#fcToday').innerHTML=icon('calendar',15)+'As of '+fmtDay(doc.today);
   const asOf=s.asOf!=null;
-  $('#fcBanner').innerHTML=doc===base&&!asOf?'':`<div class="fc-draft">${icon('branch')}<span>${esc(s.draftName||'Test scenario')} · ${plur(Object.values(s.changes).filter(Boolean).length,'change')} · ${statusText(doc,target)}${doc===base?'':` (${gap(base,doc,target)||'unavailable'})`}${asOf?' · Calculated as of '+esc(fmtDay(s.asOf)):''} · Share and export include changes</span> <div class="push"></div>${asOf?button('recalc','Recalculate for today','solid'):''}${doc===base?'':button('reset','Reset')}${button('save','Save scenario')}${asOf?'':button('apply','Review &amp; apply','solid')}</div>`;
+  $('#fcBanner').innerHTML=doc===base&&!asOf?'':`<div class="fc-draft">${icon('branch')}<span>${esc(s.draftName||'Test scenario')}&nbsp;· ${plur(Object.values(s.changes).filter(Boolean).length,'change')}&nbsp;· ${statusText(doc,target)}${doc===base?'':` (${gap(base,doc,target)||'unavailable'})`}${asOf?'&nbsp;· Figures as of '+esc(fmtDay(s.asOf)):''}&nbsp;· Share and export include changes</span> <div class="push"></div>${asOf?button('recalc','Recalculate for '+short(localDay()),'solid'):''}${doc===base?'':button('reset','Reset')}${button('save','Save scenario')}${asOf?'':button('apply','Review &amp; apply','solid')}</div>`;
   const warnings=doc.model.warnings.length;
-  const notes=limitations(doc);
+  const notes=limitations(doc).slice(doc.valid?0:1);
   $('#fcMessage').hidden=s.view!=='forecast'||!(warnings||notes.length);
-  // A source warning does not hide what the forecast leaves out: show both.
   $('#fcMessage').innerHTML=(warnings?button('source',icon('info')+esc(plur(warnings,'source warning')+' · Review source')):'')+
-    (notes.length?button('method',(warnings?'':icon('info'))+esc(notes[0])+(notes.length>1?' +'+(notes.length-1):'')):'');
+    (notes.length?button('method',icon('info')+esc(notes[0])+(notes.length>1?' · '+plur(notes.length-1,'more note'):'')):'');
 }
 function forecastView(s){
   const {doc,base,level,span,target,selected}=s;
@@ -106,7 +106,7 @@ export function impact(s){
       const i=byId(doc,r.id);
       const name=label(doc,i);
       return button('impact:'+r.id,`<span>${esc(name)}</span> <strong>${signed(r[key])}</strong><i style="width:${100*Math.abs(r[key])/max}%"></i>`,'impact '+(later?'loss':''),`title="Test ${esc(name)} a ${r.step===1?'month':'week'} ${later?'later':'earlier'}"`);
-    }).join('')||'<p>No range can shift that far in this direction.</p>'}
+    }).join('')||`<p>No estimate can move a full ${mixed?'step':'week'} ${later?'later':'earlier'}.${later||targetMet?'':' Explore a path to try shorter moves.'}</p>`}
     ${more?button('expand',s.all?'Show fewer':'All '+list.length+' estimates '+icon('down',14),'link'):''}
     `;
 }
@@ -127,7 +127,7 @@ function test(s){
       ${button('edit:'+selected,esc(range(i))+icon('edit',15),'link')}
       ${i.after?.length?`<p>After ${esc(i.after.map(a=>a.label).join(', '))} · ${esc(i.rawDates)}</p>`:''}
       ${feeds.length?`<p>Feeds ${esc(feeds.map(v=>v.label).join(', '))}</p>`:''}
-      ${due?`<p>${due.passed?'Deadline passed':pct(due.p)+' by end of'} ${short(due.day)} · ${esc(due.targetLabel)}${due.gapDays?' less '+due.gapDays+'d':''}${writtenText(i)?`<small>${esc(writtenText(i))}</small>`:''}</p>`:''}
+      ${due?`<p>${due.passed?'Deadline passed':due.dueToday?'Due today,':pct(due.p)+' by'} ${short(due.day)} · ${esc(due.targetLabel)}${due.gapDays?' less '+due.gapDays+'d':''}${writtenText(i)?`<small>${esc(writtenText(i))}</small>`:''}</p>`:''}
       ${i.note?`<p class="note">${esc(i.note)}</p>`:''}
       <strong id="test-score">${statusText(doc,s.target)}${doc!==base?' · '+gap(base,doc,s.target):''}</strong>
     </div>`;
@@ -142,17 +142,20 @@ function rail(s){
   return `<section id="fcTest">${test(s)}</section>
     ${doc.valid?`<section id="impact">${impact(s)}</section>`:''}${clocks(s)}`;
 }
-// The control that had focus, found again after a redraw by its id or its action.
+// Focus and caret survive a redraw.
 function focused(){
   const el=document.activeElement;
   if(!el||!$('#forecast')?.contains(el))return null;
-  return el.id?'#'+CSS.escape(el.id):el.dataset.action?`[data-action="${CSS.escape(el.dataset.action)}"]`:null;
+  const key=el.id?'#'+CSS.escape(el.id):el.dataset.action?`[data-action="${CSS.escape(el.dataset.action)}"]`:null;
+  return key&&{el,key,at:[...$('#forecast').querySelectorAll(key)].indexOf(el),caret:el.selectionStart!=null?[el.selectionStart,el.selectionEnd]:null};
 }
 export function display(s,keepSlider=false){
-  const was=document.activeElement,key=focused();
+  const was=focused();
   paint(s,keepSlider);
-  // A redraw (a new width, a sync, a test) never drops keyboard focus to the page.
-  if(key&&!was.isConnected){const next=$('#forecast').querySelector(key);if(next&&!next.disabled)next.focus({preventScroll:true});}
+  if(was&&!was.el.isConnected){
+    const all=$('#forecast').querySelectorAll(was.key),next=all[Math.min(was.at,all.length-1)];
+    if(next&&!next.disabled){next.focus({preventScroll:true});if(was.caret&&next.setSelectionRange)next.setSelectionRange(...was.caret);}
+  }
 }
 function paint(s,keepSlider){
   const {view,doc}=s;
