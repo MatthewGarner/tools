@@ -1,5 +1,5 @@
 import {fmtItemDay} from '../parse.js';
-import {monthIndex,chance,dateAt,short,fmtDay,pc,delta,signed} from './forecast.js';
+import {monthIndex,chance,dateAt,short,fmtDay,pc,delta,signed,scope,label} from './forecast.js';
 import {esc,icon,button} from './ui.js';
 
 export function windowFor(base,target,doc=base){
@@ -100,15 +100,17 @@ export function rows(base,doc,span,selected){
     return `<div class="item ${i.srcLine===selected?'selected':''}" data-match="${esc((i.label+' '+meta+' '+(i.note??'')).toLowerCase())}">
       ${button('select:'+i.srcLine,`<span class="item-label"><strong>${esc(i.label)}${i.derived?icon('branch',14):''}</strong><small>${esc(meta)}</small></span>
         <span class="track" aria-hidden="true">${moved?bar(old,span,true):''}${bar(i,span)}${moved?`<em style="left:${pos(span,i.p50)}">${i.month.p50?signed(monthIndex(i.p50)-monthIndex(old.p50))+'mo':signed(i.p50-old.p50)+'d'}</em>`:''}</span>`,'item-body',`title="${esc(tooltip)}"`)}
-      ${button('edit:'+i.srcLine,icon('edit',16),'edit',`aria-label="Edit ${esc(i.label)}"`)}
+      ${button('edit:'+i.srcLine,icon('edit',16),'edit',`aria-label="Edit ${esc(label(doc,i))}"`)}
     </div>`;
   }).join('');
 }
 
 export function brief(f,base,span,target,level,c,measure){
   const w=930,{svg}=density(f,base,span,w,c);
-  const fit=(s,max,size)=>{let a=s;while(a.length>1&&measure(a+'…',size+'px DM Sans')>max)a=a.slice(0,-1);return esc(a===s?s:a+'…');};
-  const day=dateAt(f,level),n=f.stats.lanes.length;
+  const fit=(s,max,size)=>{if(measure(s,size+'px DM Sans')<=max)return esc(s);let a=s;while(a.length>1&&measure(a+'…',size+'px DM Sans')>max)a=a.slice(0,-1);return esc(a+'…');};
+  const day=dateAt(f,level),sc=scope(f),whole=leftLine(sc);
+  const left=!whole?'':measure(whole,'28px DM Sans')<=1736?whole:'Left out: '+leftCount(f,sc)+', listed after this summary';
+  const whose=sc.modelled*2<sc.total?'chance modelled work finishes':'chance of finishing';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
   <rect width="1920" height="1080" fill="${c.bg}"/>
   <g font-family="DM Sans,sans-serif" fill="${c.ink}">
@@ -116,10 +118,18 @@ export function brief(f,base,span,target,level,c,measure){
     <text x="1828" y="105" text-anchor="end" font-size="30">Forecast as of ${fmtDay(f.today)}</text>
     <path d="M92 153H1828 M92 815H1828" stroke="${c.border}" stroke-width="2"/>
     <text x="88" y="442" font-size="${f.stats.sharedWork?122:158}" fill="${c.accent}" letter-spacing="-6">${esc(score(f,target))}</text>
-    <text x="92" y="534" font-size="39">chance of finishing</text>
+    <text x="92" y="534" font-size="39">${whose}</text>
     <text x="92" y="601" font-size="49" font-weight="600">by ${fmtDay(target)}</text>
     <g transform="translate(686 325) scale(1.22)">${svg.replaceAll('"mass"','"slide-mass"').replaceAll('#mass)','#slide-mass)').replaceAll('"fade"','"slide-fade"').replaceAll('#fade)','#slide-fade)').replace('id="filled" height','height').replace('width="0"',`width="${w*ratio(span,target)}"`)}${cursor(span,target,w,c)}</g>
-    <text x="92" y="912" font-size="44">${level}% confidence by ${day!=null?fmtDay(day):'—'}${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
-    <text x="92" y="987" font-size="28" fill="${c.muted}">${n} modelled workstream${n===1?'':'s'} · ${f.stats.sharedWork?'Lower bound with shared work':'Assumes independent workstreams'} · Individual deadlines assessed separately</text>
+    <text x="92" y="896" font-size="44">${level}% confidence by ${day!=null?fmtDay(day):'—'}${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
+    <text x="92" y="958" font-size="28" fill="${c.muted}">${esc(sc.line)} · ${f.stats.sharedWork?'Lower bound with shared work':'Assumes independent workstreams'} · Individual deadlines assessed separately</text>
+    ${left?`<text x="92" y="1002" font-size="28" fill="${c.ink}">${fit(left,1736,28)}</text>`:''}
   </g></svg>`;
 }
+
+export const leftLine=sc=>sc.names.length?'Left out: '+sc.names.join(', '):'';
+export const leftCount=(f,sc)=>{
+  const k=f.stats.excluded?.length||0,m=sc.names.length-k,n=(v,w)=>v+' '+w+(v===1?'':'s');
+  return [k?n(k,'workstream'):'',m?n(m,'milestone'):''].filter(Boolean).join(' and ');
+};
+

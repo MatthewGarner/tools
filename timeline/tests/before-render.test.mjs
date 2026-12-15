@@ -41,7 +41,7 @@ test('every style carries the deadline lines whole, and the marks; the legend on
   for(const style of ['field', 'review', 'decisions', 'register']){
     const svg = render(parse(REVIEW + '\nstyle: ' + style), ctx);
     const t = texts(svg);
-    for(const line of ['≈ 86% to finish by 26 Jun 2027', '2 weeks before Publisher conference', 'Start by 12 Jun 2027', 'to finish 1 week before Publisher conference', '19 Jun gives even odds', 'the day of Publisher conference'])
+    for(const line of ['≈ 85% to finish by 26 Jun 2027', '2 weeks before Publisher conference', 'Start by 12 Jun 2027', 'to finish 1 week before Publisher conference', '19 Jun gives even odds', 'the day of Publisher conference'])
       assert.ok(t.includes(line), style + ': one whole line "' + line + '"');
     assert.equal(count(svg, /data-ms="deadline"/g), 5, style);
     assert.equal(count(svg, /data-ms="start-by"/g), 1, style);

@@ -4,6 +4,10 @@ import {createServer} from 'node:http';
 import {chromium} from 'playwright';
 import {generateWorker, integrity} from '../sw-release.mjs';
 import {report} from './_harness.mjs';
+import {readFileSync} from 'node:fs';
+
+// The real registration and its update notice, served at their own paths in both releases.
+const shared = ['/assets/pwa.js', '/assets/update-notice.js'].map(url => [url, readFileSync(new URL('../..' + url, import.meta.url), 'utf8')]);
 
 const browser = await chromium.launch();
 let passed = 0;
@@ -14,8 +18,9 @@ try{
     const pagePath = prefix === 'tools' ? '/roadmap/' : '/risk/';
     const downloads = [];
     const files = version => new Map([
-      ['/', `<script src="/register.js"></script><script type="module" src="/app.js"></script><p>Fixture</p>`],
-      [pagePath, `<script src="/register.js"></script><script type="module" src="/app.js"></script><p>Fixture</p>`],
+      ['/', `<script src="/register.js"></script><script src="/assets/pwa.js"></script><script type="module" src="/app.js"></script><p>Fixture</p>`],
+      [pagePath, `<script src="/register.js"></script><script src="/assets/pwa.js"></script><script type="module" src="/app.js"></script><p>Fixture</p>`],
+      ...shared,
       ['/register.js', `window.installState = navigator.serviceWorker.register('/sw.js').then(registration =>
         new Promise((resolve, reject) => {
           const worker = registration.installing || registration.waiting || registration.active;
@@ -102,6 +107,7 @@ try{
         passed++;
       }
       broken = null;
+      assert.equal(await page.locator('#mg-update').count(), 0, 'a failed release announces nothing');
       await page.evaluate(async name => {
         const cache = await caches.open(name);
         await cache.put('/repair.js', new Response('incorrect bytes'));
@@ -115,12 +121,24 @@ try{
         cacheName('B')), files('B').get('/repair.js'));
       assert.equal(await page.evaluate(() => window.lazy()), 'A',
         'old document lazy import remains on its original release after deployment');
+      await page.locator('#mg-update').waitFor();
+      await page.waitForFunction(() => document.querySelector('#mg-update p')?.textContent, null, {timeout: 2000}).catch(() => {});   // the words follow the region by a frame
+      assert.match(await page.locator('#mg-update').innerText(), /loads once every tab of this site is closed and opened again/,
+        'an open page says how a release that installs during use takes over');
+      assert.equal(await page.evaluate(() => window.release), 'A', 'and does not reload itself');
+      assert.ok(await page.evaluate(() => parseFloat(document.body.style.paddingBottom) >= document.getElementById('mg-update').offsetHeight),
+        'the page makes room for the notice, so it never covers the end of the page');
+      assert.ok(await page.locator('#mg-update button').evaluate(b => b.offsetHeight >= 44), 'Dismiss is a full-size tap target');
+      await page.getByRole('button', {name: 'Dismiss'}).click();
+      assert.equal(await page.locator('#mg-update').count(), 0);
+      assert.equal(await page.evaluate(() => document.body.style.paddingBottom), '', 'and gives the room back when dismissed');
       assert.equal(await page.evaluate(() => fetch('/api/room').then(r => r.text())), 'B', 'relay bypasses release cache');
       assert.equal(await page.evaluate(() => fetch('/live').then(r => r.text())), 'B', 'unlisted resource stays network-only');
       assert.equal(await page.evaluate(() => caches.match('/live').then(Boolean)), false);
       const second = await ctx.newPage();
       await second.goto(base + pagePath + '?example=one#state');
       await second.waitForFunction(() => window.release === 'A');
+      await second.locator('#mg-update').waitFor();   // a page opened while a release waits says so too
       const waiting = ctx.serviceWorkers().find(w => w !== ctx.serviceWorkers()[0]);
       assert.ok(waiting, 'second generation exists');
       // Keep no controlled clients alive: natural activation is the release boundary.
@@ -135,6 +153,8 @@ try{
       await fresh.goto(base + pagePath + '?example=two#saved-state');
       await fresh.waitForFunction(() => window.release === 'B');
       assert.equal(await fresh.evaluate(() => window.lazy()), 'B');
+      await fresh.evaluate(() => navigator.serviceWorker.getRegistration().then(r => new Promise(requestAnimationFrame)));
+      assert.equal(await fresh.locator('#mg-update').count(), 0, 'once the release has taken over there is nothing to announce');
       assert.deepEqual((await fresh.evaluate(() => caches.keys())).sort(), [cacheName('B'), 'unrelated-cache'].sort(),
         'activation removes only obsolete caches owned by this worker');
       await ctx.setOffline(true);

@@ -1,5 +1,6 @@
 /* Observatory: source-backed presentation, actual starts, inspection and complete decks. */
 import {installClipboard} from './assistant-roundtrip-helpers.mjs';
+import {openExamples} from './_harness.mjs';
 import {decodeHash} from '../../assets/series.js';
 import {readFile} from 'node:fs/promises';
 import {chromium,devices} from 'playwright';
@@ -136,7 +137,7 @@ try{
  /* deadlines: at 1280 no deadline, After or Takes line breaks mid-phrase in Field or the Register, the Deadlines group is its own list, and the panels open under their row */
  {
   const REVIEW=`title: Offline launch\ntoday: 2027-02-01\nProduct: Spec signed off 2027-01-20 [done]\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nEngineering: QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w] // marketing need the build two weeks before\nApp: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference]\nApp: Beta with 200 readers [after: QA] [takes: 2w] [before: Publisher conference by 2w]\nMarketing: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]\nMarketing: Landing page 2027-05-01 .. 2027-06-20 [before: Publisher conf by 10d]\nPublisher conference 2027-07-10 [fixed] [lead: 2w]`;
-  const WHOLE=['≈ 86% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
+  const WHOLE=['≈ 85% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
   for(const dark of [false,true])for(const style of ['field','register']){
    const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
    await p.goto(BASE+'/timeline/#'+enc(REVIEW+'\nstyle: '+style),{waitUntil:'networkidle'});await ready(p,9);
@@ -266,10 +267,21 @@ try{
     const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
     return !doc.querySelector('parsererror')&&doc.querySelectorAll('[data-field-item]').length===8;
   },art),'the full export includes the forecast and every milestone');
+  const tested=await at('.fc-draft').innerText();
   await click('Review & apply');assert.match(await at('#fcDialog').innerText(),/Downstream/);
   await click('Apply to plan');
   await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('Safety inspection 2027-02-17'));
-  await click('Undo');await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
+  /* Undo returns the original estimates and the editable test that Apply replaced */
+  await click('Undo');await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%'&&document.querySelector('.fc-draft'));
+  assert.equal(await at('.fc-draft').innerText(),tested);
+  /* a font change undone keeps the test in hand, not the older test remembered for that source */
+  await at('#fcBanner [data-action=reset]').click();await click('−1 week');await at('.fc-draft').waitFor();
+  const inHand=await at('.fc-draft').innerText();assert.notEqual(inHand,tested);
+  await at('#appearance summary').click();await at('#fontchoice').selectOption('DM Sans');
+  await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');await at('#appearance summary').click();
+  await click('Undo');await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font!=='DM Sans');
+  assert.equal(await at('.fc-draft').innerText(),inHand,'Undo keeps the test in hand');
+  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
   await click('Scenarios');await at('[data-action="load:0"]').click();
   await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%');
   await at('#fcBanner [data-action=reset]').click();
@@ -281,6 +293,112 @@ try{
   await p.waitForFunction(()=>document.querySelectorAll('#fcRows .item').length===8);
   await click('Undo');await p.waitForFunction(()=>document.querySelectorAll('#fcRows .item').length===9);
   await c.close();evidence.push({forecast:true});
+ }
+ /* Timeline quality plan (docs/plans/timeline-quality): the questions a reader asks of the forecast keep
+    their meaning across views, keyboard use, scope, repeated names and days. */
+ {
+  const c=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+  const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));
+  const at=s=>p.locator(s),click=name=>p.getByRole('button',{name,exact:true}).click();
+  const link=(t,view='forecast')=>BASE+'/timeline/?q#'+Buffer.from(JSON.stringify({t,...view?{view}:{}})).toString('base64');
+  await p.goto(BASE+'/timeline/');await at('#impact .impact').first().waitFor();
+  // 1. each workstream's figure is its chance of finishing by the date
+  await click('Forecast assumptions');await at('#fcHeading:text("How the forecast works")').waitFor();
+  const method=await at('#fcDialog').innerText();
+  assert.match(method,/Workstream\s+By 12 Mar 2027/);assert.match(method,/Building\s+76%/);assert.match(method,/Exhibition\s+92%/);
+  await at('#fcDialog [data-action=close]').first().click();
+  // 5. a view round trip, with and without a test, and a typography change keep the chosen date
+  for(let k=0;k<8;k++)await at('#scrub').press('ArrowRight');
+  assert.equal(await at('#by').innerText(),'20 Mar 2027');const at20=await at('#prob').innerText();
+  await click('Decisions');await at('#field [data-field-item]').first().waitFor();
+  await click('Forecast');await at('#scrub').waitFor();
+  assert.equal(await at('#by').innerText(),'20 Mar 2027','the question survives a view change');assert.equal(await at('#prob').innerText(),at20);
+  await at('#shift').press('ArrowLeft');await at('.fc-draft').waitFor();
+  await click('Decisions');await at('#field [data-field-item]').first().waitFor();await click('Forecast');await at('#scrub').waitFor();
+  assert.equal(await at('#by').innerText(),'20 Mar 2027');assert.equal(await at('.fc-draft').count(),1,'and so does the test');
+  await at('#appearance summary').click();await at('#fontchoice').selectOption('DM Sans');
+  await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');
+  assert.equal(await at('#by').innerText(),'20 Mar 2027');assert.equal(await at('.fc-draft').count(),1,'a typography change keeps both');
+  await at('#appearance summary').click();
+  // 8. two Enter presses make two adjustments without refocusing
+  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>!document.querySelector('.fc-draft'));
+  await at('#shift').focus();await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),'−1 week');
+  await p.keyboard.press('Enter');await p.keyboard.press('Enter');
+  assert.equal(await at('#shiftValue').innerText(),'−14 days');
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),'−1 week','focus stays on the control');
+  assert.match(await at('#fcLive').textContent(),/^−14 days\./);
+  // a redraw for a new width (a scrollbar appearing, a window resized) keeps the focused control
+  await p.setViewportSize({width:1300,height:900});await p.waitForTimeout(150);
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),'−1 week','a width redraw keeps focus');
+  await p.setViewportSize({width:1366,height:900});
+  // an example starts clean, even when it is the plan already open
+  await openExamples(p);await p.locator('[data-shell-examples-list] button',{hasText:'East Wing reopening'}).click();
+  await p.waitForFunction(()=>!document.querySelector('.fc-draft')&&/^#z:/.test(location.hash),null,{timeout:4000}).catch(()=>{});
+  assert.equal(await at('.fc-draft').count(),0,'an example opens without a test');
+  assert.equal(await at('#by').innerText(),'12 Mar 2027');
+  await click('−1 week');await at('.fc-draft').waitFor();   // the same example again, so the source does not change
+  await openExamples(p);await p.locator('[data-shell-examples-list] button',{hasText:'East Wing reopening'}).click();
+  await p.waitForFunction(()=>!document.querySelector('.fc-draft'),null,{timeout:4000}).catch(()=>{});
+  assert.equal(await at('.fc-draft').count(),0,'the open plan\'s own example also opens without a test');
+  // a reset from the keyboard leaves focus on the workspace, not on the page
+  await click('−1 week');await at('.fc-draft').waitFor();
+  await at('#fcBanner [data-action=reset]').focus();await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('.fc-draft'));
+  assert.match(await p.evaluate(()=>document.activeElement.id),/^(scrub|shift)$/,'focus lands on the workspace');
+  // 4. work left out of the combined chance is named in the workspace and on the cover
+  await p.goto(link('title: Spring release\ntoday: 2027-01-01\nProduct: Checks 2027-03-01 .. 2027-03-02\nEvent: Launch 2027-03-04 [fixed]\nOperations: Deployment 2027-05-01'));
+  await at('#prob').waitFor();
+  assert.match(await at('#fcMessage').innerText(),/Left out of the combined chance: Operations/);
+  await p.getByRole('button',{name:/1 of 2 workstreams modelled/}).waitFor();
+  await click('Present');await at('#slidecanvas svg').first().waitFor();
+  assert.match(await at('#slidecanvas').innerText(),/Left out: Operations/);await p.keyboard.press('Escape');
+  // 3. the recovery search finds a move shorter than a week
+  await p.goto(link('title: Five-day launch\ntoday: 2027-01-01\nTest 2027-01-05 .. 2027-01-08\nRelease 2027-01-05 [fixed]'));
+  await at('#impact .solid').waitFor();await click('Explore a path to 80%');
+  await at('#fcHeading:text("A path to 80%")').waitFor();assert.match(await at('#fcDialog').innerText(),/3 days earlier/);
+  // 2. a deadline states its current chance and, labelled, the range as written
+  await p.goto(link('title: Handover\ntoday: 2027-01-01\nSign-off 2027-01-02 .. 2027-01-10 [before: Handover]\nHandover 2027-01-02 [fixed]',null));
+  await at('#preview [data-field-item]').first().waitFor();
+  assert.match(await at('#preview').innerText(),/≈ 11% to finish by 2 Jan 2027\s+As written ≈ 50%, including days already past\s+the day of Handover/);
+  await c.close();evidence.push({qualityDesktop:true});
+ }
+ /* 6. a saved scenario reads as it was calculated after midnight, and says when it no longer fits */
+ {
+  const c=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+  const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));
+  const at=s=>p.locator(s),click=name=>p.getByRole('button',{name,exact:true}).click();
+  await p.clock.setFixedTime(new Date('2027-01-01T10:00:00'));
+  await p.goto(BASE+'/timeline/?q#'+Buffer.from(JSON.stringify({t:'title: Cutover\nCutover 2027-01-09 .. 2027-01-12\nLaunch 2027-01-09 [fixed]',view:'forecast'})).toString('base64'));
+  await at('#shift').waitFor();await click('−1 week');await at('.fc-draft').waitFor();
+  const saved=await at('#prob').innerText();
+  await click('Save scenario');await at('#fcDialog [name=name]').fill('Week earlier');await click('Save');
+  await p.clock.setFixedTime(new Date('2027-01-02T10:00:00'));await p.reload();await at('#scrub').waitFor();
+  await click('Scenarios');await at('#fcDialog [data-action="load:0"]').waitFor();
+  assert.match(await at('#fcDialog [data-action="load:0"]').innerText(),/As of 1 Jan/);
+  await at('#fcDialog [data-action="load:0"]').click();
+  await p.waitForFunction(()=>/Figures as of 1 Jan 2027/.test(document.querySelector('.fc-draft')?.textContent));
+  assert.equal(await at('#prob').innerText(),saved,'the saved scenario reads as it was calculated');
+  await click('Recalculate for 2 Jan');await at('#fcHeading:text("Cannot recalculate for today")').waitFor();
+  assert.match(await at('#fcDialog').innerText(),/Cutover\s*7 days earlier/);
+  await at('#fcDialog [data-action=restore]').click();await p.waitForFunction(()=>!document.querySelector('.fc-draft'));
+  await c.close();evidence.push({datedScenario:true});
+ }
+ /* 7. on a phone, a repeated milestone name carries its workstream through selection and review */
+ {
+  const c=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:'dark',serviceWorkers:'block'});
+  const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));
+  const at=s=>p.locator(s);
+  const sites='today: 2026-12-15\n'+Array.from({length:24},(_,k)=>`Site ${k+1}: Readiness review ${[1,12,23].includes(k+1)?'2027-03-05 .. 2027-03-25':'2027-02-0'+(1+k%9)+' .. 2027-02-2'+(k%9)}`).join('\n');
+  await p.goto(BASE+'/timeline/?q#'+Buffer.from(JSON.stringify({t:sites,view:'forecast'})).toString('base64'));
+  await at('#choice').waitFor({state:'attached'});
+  await at('#choice').selectOption({label:'Readiness review · Site 1'});
+  await p.getByRole('button',{name:'−1 week',exact:true}).click();await at('.fc-draft').waitFor();
+  await at('#fcBanner [data-action=apply]').click();await at('#fcHeading:text("Review changes")').waitFor();
+  const review=await at('#fcDialog').innerText();
+  assert.match(review,/Readiness review · Site 1\s+Changed: 5 Mar – 25 Mar → 26 Feb – 18 Mar/);assert.doesNotMatch(review,/Site 12|Site 23/,'only that site changes');
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await c.close();evidence.push({repeatedNames:true});
  }
  {
   const c=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark',serviceWorkers:'block'});

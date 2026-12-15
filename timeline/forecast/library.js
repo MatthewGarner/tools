@@ -1,5 +1,6 @@
 // Private named alternatives are independent of drafts, templates and baselines.
 // The suite backup stores this exact key. Never replace unrecognised data.
+// asOf (optional, newer records): the day the scenario was calculated on.
 import {parseDate} from './forecast.js';
 const key='timeline-scenarios';
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -7,7 +8,8 @@ function valid(a){
   return plain(a)&&typeof a.name==='string'&&typeof a.text==='string'&&
     Number.isInteger(a.target)&&a.target>=parseDate('1000-01-01')&&a.target<=parseDate('9999-12-31')&&
     plain(a.changes)&&Object.entries(a.changes).every(([id,n])=>/^(0|[1-9]\d*)$/.test(id)&&Number.isInteger(n)&&Math.abs(n)<=28)&&
-    Array.isArray(a.excluded)&&a.excluded.every(Number.isInteger);
+    Array.isArray(a.excluded)&&a.excluded.every(Number.isInteger)&&
+    (a.asOf==null||Number.isInteger(a.asOf)&&a.asOf>=parseDate('1000-01-01')&&a.asOf<=parseDate('9999-12-31'));
 }
 export function readCases(){
   const raw=localStorage.getItem(key);

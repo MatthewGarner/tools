@@ -37,9 +37,11 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Roadmap's palette menu loads when Appearance first opens, and its snapshot differ when a baseline is first chosen.
 // And Rank's pounds-and-weeks mode (rank/units-app.js and what only it imports), fetched when the mode is first opened.
 // And the link-safety keeper (assets/keep-draft.js), fetched only when a document arrives through a link.
+// And the update notice (assets/update-notice.js), fetched only when a new release is waiting,
+// and Timeline's Forecast dialogs (timeline/forecast/dialogs.js), fetched when the first one opens.
 // Planner loads only on explicit entry or when reading a shared planning session.
 // Timeline's first forecast does not need CodeMirror until editing or opening an authoring view.
-const LAZY = new Set(['timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js']);
+const LAZY = new Set(['timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -207,11 +209,31 @@ test('the link-safety keeper stays a small lazy chunk on every text tool', () =>
   }
 });
 
+test('the Forecast dialogs and the update notice stay small lazy chunks', () => {
+  const dialogs = [...moduleGraph('timeline/forecast/dialogs.js')].filter(f => !pageLoad('timeline/index.html').has(f));
+  /* 2026-12-15: every Forecast dialog, from Scenarios to Review changes. Actual 11.4k with the scenario library. */
+  assert.ok(dialogs.reduce((a, f) => a + size(f), 0) <= 13_000, dialogs.join(', '));
+  const withWorker = Object.keys(PAGES).filter(page => pageLoad(page).has('assets/pwa.js'));
+  assert.ok(withWorker.length >= 20, withWorker.join(', '));
+  for(const page of withWorker){
+    const chunk = [...moduleGraph('assets/update-notice.js')].filter(f => !pageLoad(page).has(f));
+    /* 2026-12-15: says a waiting release takes over once every page of the site is closed. Actual 1.4k. */
+    assert.ok(chunk.reduce((a, f) => a + size(f), 0) <= 2_600, page + ': ' + chunk.join(', '));
+  }
+});
+
 test('the Timeline Comes after… checklist stays a small lazy chunk', () => {
   const chunk = [...moduleGraph('timeline/after-menu.js')].filter(f => !pageLoad('timeline/index.html').has(f));
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
   /* 2026-12-06: fetched when the card menu's Comes after… row opens (timeline/app.js imports it on demand). Actual 5.1k. */
   assert.ok(bytes <= 6_500, 'Timeline Comes after chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('the Forecast continuation page stays a small lazy chunk', () => {
+  const chunk = [...moduleGraph('timeline/forecast/pages.js')].filter(f => !pageLoad('timeline/index.html').has(f));
+  const bytes = chunk.reduce((a, f) => a + size(f), 0);
+  /* 2026-12-15: fetched only when a plan leaves out more names than the export cover holds. Actual 2.0k. */
+  assert.ok(bytes <= 3_000, 'Forecast continuation page chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('the Timeline Due before… panel stays a small lazy chunk', () => {

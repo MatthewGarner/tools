@@ -9,7 +9,7 @@
      predecessors' finishes and today; the finish is T = S + D, with S and D independent;
    - predecessors are independent of each other, except that one a later predecessor
      already comes after is left out of the maximum. */
-import {normCdf, Z_P90} from './mergebias.js';
+import {normCdf, lateProb, Z_P90} from './mergebias.js';
 
 const DAY_TOL = 1e-9;                                   // a quantile is the first day whose CDF reaches q, give or take float noise
 export const MAX_TAKES_DAYS = 3650;
@@ -331,11 +331,15 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     item.drivers = need.map(w => nodes[w].srcLine);       // the predecessors its arithmetic is actually built on
     placed[v] = true;
   }
-  /* a deadline on a milestone that has a forecast: the chance its finish distribution reaches the deadline day */
+  /* a deadline's chance: open ranged work asks the Forecast's own question through its curve, so one milestone has
+     one chance everywhere; `written` drops today's condition. Other work keeps its own distribution. */
   nodes.forEach((n, v) => {
     if(n.beforeTarget == null || !placed[v] || !n.item) return;
-    const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays;
-    n.item.deadline = {...deadlineOf(n, day), p: cdfAt(dist[v], day)};
+    const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays, it = n.item;
+    if(it.status !== 'done' && it.status !== 'fixed' && !it.single && it.p90 > it.p50){
+      const fit = {p50: it.p50, sigma: (it.p90 - it.p50) / Z_P90};
+      it.deadline = {...deadlineOf(n, day), p: lateProb(fit, day, today), written: lateProb(fit, day), dueToday: day === today};
+    }else it.deadline = {...deadlineOf(n, day), p: cdfAt(dist[v], day)};
   });
   /* links as plain data (no object cycles): who this comes after, and who waits on it */
   const droppedSet = new Set(dropped);

@@ -232,7 +232,7 @@ export function toMarkdown(model, diff, url, today){
         : fmtItemDay(it, 'p90')) + ' | ' +
       (showAfter ? cell((it.after || []).map(a => a.label).join(', ')) + ' | ' : '') +
       (showTakes ? (it.derived ? takesText(it.takes) : '') + ' | ' : '') +
-      (showDue ? cell(dueLines(it, today).join('; ')) + ' | ' : '') +
+      (showDue ? cell(dueLines(it, today).map((t, k) => k ? t.replace(/^As written/, 'as written') : t).join('; ')) + ' | ' : '') +
       ((it.status || '') + (clock ? ' · decide by ' + fmtDay(clock.day) + ' (' + leadDuration(clock.leadDays) + ' lead)' : '')) + ' | ' +
       cell(it.note) + ' |');
   }

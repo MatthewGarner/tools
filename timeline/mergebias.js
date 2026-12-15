@@ -105,7 +105,7 @@ export function laneFits(model, today = 0){
     if(!g){ g = {name: it.lane, open: [], covered: []}; byLane.set(k, g); }
     (through.has(it.srcLine) ? g.covered : g.open).push(it);
   }
-  const lanes = [], covered = []; let excludedSingle = 0, stale = 0;
+  const lanes = [], covered = [], excluded = []; let excludedSingle = 0, stale = 0;
   for(const g of byLane.values()){
     if(!g.open.length){
       const by = [...new Set(g.covered.flatMap(it => through.get(it.srcLine)).map(l => l.lane || l.label))].filter(n => n !== (g.name || g.covered[0].label));
@@ -123,7 +123,7 @@ export function laneFits(model, today = 0){
       // Strict: p90 === today is "due today", not past.
       if(ranged.some(it => it.p90 < today)) stale++;
     }
-    else excludedSingle++;                               // single-date or same-day range: no distribution to fit
+    else { excludedSingle++; excluded.push({name: g.name || latest.label, named: !!g.name, label: latest.label, day: latest.p50}); }   // single-date or same-day range: no distribution to fit
   }
   /* two counted lanes with an item each that comes after the same open work */
   let sharedWork = false;
@@ -136,7 +136,7 @@ export function laneFits(model, today = 0){
       else if(!owner.has(s)) owner.set(s, li);
     } });
   }
-  return {lanes: lanes.map(({open, ...l}) => l), excludedSingle, stale, covered, sharedWork};
+  return {lanes: lanes.map(({open, ...l}) => l), excludedSingle, excluded, stale, covered, sharedWork};
 }
 
 /* The date the plan answers to: the LATEST fixed milestone not yet passed (today counts:
