@@ -1,4 +1,4 @@
-/* The marginal plant's badge ("MARGINAL · sets the price", or the plant's name on a phone) must stay clear of the dotted
+/* The marginal plant's label ("<plant> sets the price", or the plant's name on a phone) must stay clear of the
    demand line, the demand and clearing-price labels and the chart card's edge, at every hour of every preset, at desktop and
    phone widths. The boxes are re-derived from the SVG renderStack drew. */
 import {test} from 'node:test';
@@ -27,7 +27,7 @@ for(const [name, p] of DAYS) for(const width of [1200, 900, 720, 390, 358]){
         {labelCollide: 'drop', legendStorageNote: false});
       const dl = svg.match(/<line class='demand-line'[^>]*>/)[0];
       const dx = +attr(dl, 'x1');
-      const group = (svg.match(/<g data-plant=[^>]*>[\s\S]*?<\/g>/g) || []).filter(g => /<text /.test(g));
+      const group = svg.match(/<g class='marginal-label'>[\s\S]*?<\/g>/g) || [];
       assert.equal(group.length, 1, name + ' h' + hour + ': one badge');
       const badge = boxOf(group[0].match(/<text [^>]*>[^<]*<\/text>/)[0]);
       const where = name + ' h' + hour + ' "' + badge.s + '" ' + badge.x0.toFixed(0) + '..' + badge.x1.toFixed(0) + ' demand line ' + dx.toFixed(0);

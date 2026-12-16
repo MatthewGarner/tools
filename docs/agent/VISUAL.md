@@ -12,6 +12,29 @@ changed tool, compare the desktop and phone contact sheets against a shipped sib
 with `dev/pw/bar.mjs`; exports remain based on the wide artefact. Capture goldens only
 for intentional visual changes, then use the normal gate before review.
 
+## Suite principles
+
+Drawn from what Timeline, Roadmap's Spotlight, Case file and Frequency do well (December 2026).
+A tool may break one only with a stated reason.
+
+1. **One surface.** The picture sits on the paper. Use at most one tinted plane, and
+   never put a card inside a card or a framed chart inside a tinted panel.
+2. **One answer, said once.** Each view has a single headline: one large figure or one
+   sentence, in the reading serif. Supporting facts are quieter and smaller, and no
+   paragraph is set in bold. If a fact is already in the picture, it does not appear
+   again underneath.
+3. **Controls sit beside what they move.** Use a ruled rail on desktop. On a phone the
+   picture comes first and the controls follow directly. Labels are 16px and in
+   sentence case. Section heads use the display face, not tracked capitals.
+4. **Colour carries meaning.** The subject's main actor gets the strongest colour and
+   context stays quiet. The accent marks the answer. Run every chart palette through
+   the dataviz validator against the real paper, in both themes.
+5. **Legible at rest.** Live chart text is at least 12px. Labels sit in place, not in
+   legends, and the axes say what they measure.
+6. **Motion shows change.** When an input changes the answer, the change moves once,
+   along the path it really takes. There is no ambient motion. Under reduced motion
+   the final state appears at once and a frame is never left empty.
+
 ## Instrumental editorial systems
 
 When a tool needs a presentation-quality visual family, begin with the reading job of

@@ -4,7 +4,7 @@
      intraday passes `net demand X GW` when its storage fleet is charging or
      discharging at the shown hour, so the label stops asserting a raw-demand
      number the fleet has already netted down.
-   - opts.legendStorageNote: false drops the "(storage: the arbitrage spread)"
+   - opts.legendStorageNote: false drops the "(for storage, the arbitrage spread)"
      clause from the rent legend — impossible on intraday's storage-less stack.
    Both default to today's output (absent ⇒ byte-identical; goldens pin it). */
 import {test} from 'node:test';
@@ -21,7 +21,7 @@ const state = () => ({generators: hourStack(DAY_DEFAULTS, 18), demand: demandAt(
 test('flags absent: default demand label + storage legend clause (byte-pinned by goldens)', () => {
   const svg = renderStack(state(), ctx);
   assert.ok(svg.includes('>demand 32 GW<'), 'default demand label draws');
-  assert.ok(svg.includes('(storage: the arbitrage spread)'), 'legend keeps the storage clause');
+  assert.ok(svg.includes('(for storage, the arbitrage spread)'), 'legend keeps the storage clause');
   assert.equal(svg, renderStack(state(), ctx, {}), 'empty opts identical to absent opts');
 });
 
@@ -33,7 +33,7 @@ test('demandLabel replaces the demand annotation verbatim', () => {
 
 test('legendStorageNote:false drops only the storage clause', () => {
   const svg = renderStack(state(), ctx, {legendStorageNote: false});
-  assert.ok(svg.includes('>shaded = earns above running cost<'), 'legend line still drawn');
+  assert.ok(svg.includes('>What each plant earns above running cost<'), 'legend line still drawn');
   assert.ok(!svg.includes('arbitrage spread'), 'storage clause suppressed');
 });
 

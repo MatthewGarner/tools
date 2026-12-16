@@ -7,7 +7,7 @@ import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.
    State is {condition, params, adv}: params drive buildStack; adv is per-block
    hand-edits ({name:[cap,cost]}); condition names the active Conditions preset. */
 import {dispatch} from './engine.js';
-import {renderStack, toMarkdown, buildVerdict, buildVerdictParts, outcomeLine, importLine, receiptLines as makeReceiptLines, calloutMath, isPriced, MERIT_PALETTE} from './render.js';
+import {renderStack, toMarkdown, buildVerdict, buildVerdictParts, verdictSentences, outcomeLine, importLine, receiptLines as makeReceiptLines, calloutMath, isPriced, priceDomain, fmtMoney, MERIT_PALETTE} from './render.js';
 import {buildStack, applyAdv, editAdv, importsOffer} from './stack.js';
 import {DEFAULT_PARAMS, CONDITIONS, paramsFor, conditionNote, WORLDS} from './scenarios.js';
 import {encodeStateV2, decodeStateV2} from './state.js';
@@ -16,7 +16,7 @@ import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.j
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
 import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
-import {mountMotion} from '../../assets/motion.js';
+import {mountMotion, motionStill} from '../../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
 import {rafBatched} from '../../assets/schedule.js';
 import {trapPopoverFocus} from '../../assets/popover-focus.js';
@@ -52,7 +52,9 @@ async function boot(){
 
   /* ---- narrow-render width: measure #chartwrap, mirroring cycles/risk-transfer ---- */
   const NARROW = 520;   // also used below for the drag-hit x0/x1 geometry
-  function renderWidth(){ return narrowWidth(chartwrap); }
+  /* the stack is drawn at the pane's own width, so its 12px text is 12px on screen; a narrow pane gets the narrow layout */
+  function renderWidth(){ return Math.round(chartwrap.clientWidth) || narrowWidth(chartwrap); }
+  const plotHeight = w => w && w < NARROW ? 340 : Math.round(Math.max(320, Math.min(460, (w || 1200) * 0.42)));
 
   /* ---- chart geometry the drag math needs (demand ceiling is world-dependent) ---- */
   function chartDomainMax(){
@@ -68,14 +70,16 @@ async function boot(){
   function positionHitRect(){
     const line = chartwrap.querySelector('.demand-line');
     if(!line) return;
+    const tag = chartwrap.querySelector('.demand-tag');
     const wrapRect = chartwrap.getBoundingClientRect();
-    const lineRect = line.getBoundingClientRect();
-    const HIT_W = 44;
+    const lineRect = line.getBoundingClientRect(), tagRect = tag ? tag.getBoundingClientRect() : lineRect;
+    const top = Math.min(lineRect.top, tagRect.top), bottom = Math.max(lineRect.bottom, tagRect.bottom);
     const cx = lineRect.left + lineRect.width / 2 - wrapRect.left + chartwrap.scrollLeft;
+    const HIT_W = Math.max(44, tag ? tagRect.width : 0);
     hitRect.style.left = (cx - HIT_W / 2) + 'px';
-    hitRect.style.top = (lineRect.top - wrapRect.top + chartwrap.scrollTop) + 'px';
+    hitRect.style.top = (top - wrapRect.top + chartwrap.scrollTop) + 'px';
     hitRect.style.width = HIT_W + 'px';
-    hitRect.style.height = lineRect.height + 'px';
+    hitRect.style.height = (bottom - top) + 'px';
   }
 
   function clientXToGW(clientX){
@@ -86,9 +90,9 @@ async function boot(){
     const pt = svgEl.createSVGPoint();
     pt.x = clientX; pt.y = 0;
     const p = pt.matrixTransform(ctm.inverse());
-    // width-aware bounds: must match render.js's x0/x1 (isNarrow ? 44 : 116, W - 32)
+    // width-aware bounds: must match render.js's x0/x1 (isNarrow ? 44 : 116, W - 14 or 32)
     const w = svgEl.viewBox.baseVal.width || 1200;
-    const x0 = w < NARROW ? 44 : 116, x1 = w - 32;
+    const x0 = w < NARROW ? 44 : 116, x1 = w - (w < NARROW ? 14 : 32);
     const gw = ((p.x - x0) / (x1 - x0)) * chartDomainMax();
     return clamp(gw, 0, demandMax());
   }
@@ -387,12 +391,75 @@ async function boot(){
   const shareLink = () => modelLink('merit-order', encodeStateV2(state));
   wireModelLink(shareLink);
   const outcome = document.createElement('p'); outcome.className='energy-outcome'; outcome.setAttribute('aria-live','polite');
-  document.querySelector('.controls').parentElement.prepend(outcome);
-  const updatePlants = mountTargetPicker(chartwrap.parentElement, {label:'Inspect plant',
+  $('controls').prepend(outcome);   // sticky on narrow screens: the price stays in view while the controls scroll
+  const updatePlants = mountTargetPicker($('actions'), {label:'Inspect plant',
     getTargets: () => currentState().generators.map(g => ({name:g.name})),
     open: ({name}, button) => openCallout(name, plantEl(name) || button),
   });
   const receiptLines = () => makeReceiptLines(currentState(), {worldLabel: (WORLDS[state.world] || WORLDS.gbToday).label, gas: state.params.gas, carbon: state.params.carbon, importsInstalled: importsOffer(state.params, catalogue())?.installed, adv: state.adv});
+  /* ---- motion: blocks glide to their new size, the price level and demand line slide to their new place ----
+     A local FLIP: the shared one only translates, and a block whose price changes must grow, not slide. */
+  const flipKey = el => el.dataset.plant != null ? 'p:' + el.dataset.plant : 'f:' + el.dataset.flip;
+  function captureBoxes(){
+    const m = new Map();
+    for(const el of chartwrap.querySelectorAll('[data-plant],[data-flip]')) m.set(flipKey(el), el.getBoundingClientRect());
+    return m;
+  }
+  function glide(old){
+    if(!old || motionStill()) return;
+    const svg = chartwrap.querySelector('svg'), box = svg && svg.getBoundingClientRect();
+    if(!box || !box.width) return;
+    const k = svg.viewBox.baseVal.width / box.width, moves = [];
+    for(const el of chartwrap.querySelectorAll('[data-plant],[data-flip]')){   // reads
+      const prev = old.get(flipKey(el)), now = el.getBoundingClientRect();
+      if(!prev || !now.width || !now.height) continue;
+      const slide = el.dataset.flip === 'price' || el.dataset.flip === 'demand';
+      const dx = el.dataset.flip === 'price' ? 0 : (slide ? (prev.left + prev.width / 2) - (now.left + now.width / 2) : prev.left - now.left) * k;
+      const dy = (el.dataset.flip === 'demand' ? 0 : prev.top - now.top) * k;
+      const sx = slide ? 1 : prev.width / now.width, sy = slide ? 1 : prev.height / now.height;
+      if(Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue;
+      moves.push([el, `translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`]);
+    }
+    for(const [el, t] of moves){                                               // writes
+      el.classList.add('mo-flip');
+      Object.assign(el.style, {transition: 'none', transformBox: 'fill-box', transformOrigin: '0 0', transform: t});
+    }
+    if(moves.length) requestAnimationFrame(() => requestAnimationFrame(() => {
+      for(const [el] of moves){ el.style.transition = ''; el.style.transform = ''; }
+    }));
+  }
+  /* the first view: the stack builds from the £0 floor, cheapest first; reduced motion shows it standing */
+  let built = false;
+  function build(){
+    built = true;
+    if(motionStill()) return;
+    const stack = chartwrap.querySelector('.stack');
+    const plants = [...chartwrap.querySelectorAll('.stack > g')];
+    if(!stack || !plants.length) return;
+    chartwrap.style.setProperty('--mo-zero', stack.dataset.zero + 'px');
+    plants.forEach((g, i) => g.style.setProperty('--mo-i', i));
+    chartwrap.style.setProperty('--mo-after', (plants.length * 26 + 260) + 'ms');
+    chartwrap.classList.add('mo-build');
+    setTimeout(() => chartwrap.classList.remove('mo-build'), plants.length * 26 + 900);
+  }
+  /* while a slider or the demand tag moves, the price axis may grow but never shrinks; it fits again on release */
+  let heldTop;
+
+  const notesEl = $('notes');
+  function paintNotes(lines){
+    notesEl.replaceChildren(...lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  }
+  const fmtHourly = v => v >= 1000 ? `£${(v / 1000).toFixed(1)}m an hour` : v > 0 && v < 0.5 ? 'under £1k an hour' : `£${Math.round(v)}k an hour`;
+  function paintTiles(result){
+    const running = result.sorted.filter(g => result.perPlant[g.name].dispatchedMW > 0);
+    const gw = running.reduce((t, g) => t + result.perPlant[g.name].dispatchedMW, 0);
+    const offered = result.sorted.reduce((t, g) => t + g.capacity, 0);
+    const avg = gw > 0 ? running.reduce((t, g) => t + g.cost * result.perPlant[g.name].dispatchedMW, 0) / gw : null;
+    $('t-avg').textContent = avg == null ? '—' : `${fmtMoney(avg)}/MWh`;
+    $('t-rent').textContent = !isPriced(result) ? 'No price clears' : fmtHourly(result.totalRent);
+    $('t-idle').textContent = `${fmtGW(Math.max(0, offered - gw))} of ${fmtGW(offered)} GW`;
+  }
+
   /* ---- the refresh loop ---- */
   function render(settle, motionMode){
     if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
@@ -404,30 +471,37 @@ async function boot(){
     outcome.textContent = outcomeLine(result, cs) + (note ? `. ${note}` : '') + ' · ' + importLine(cs.generators, importsOffer(state.params, catalogue())?.installed, state.adv);
     updatePlants();
     const rw = renderWidth();
-    const svg = renderStack(cs, {colors: themeColors(), measure, palette: palette(), width: rw}, {labelCollide: 'drop'});
-    const changed = paint(svg, REVEAL, {flipAttr: 'data-plant', mode});   // owns memo + reveal/FLIP
+    const top = priceDomain(result, settle ? undefined : heldTop).top;
+    heldTop = top;
+    const svg = renderStack(cs, {colors: themeColors(), measure, palette: palette(), width: rw},
+      {labelCollide: 'stagger', handle: true, plotHeight: plotHeight(rw), priceTop: top});
+    const before = (mode === undefined && built) ? captureBoxes() : null;   // settle after the first view: glide
+    const changed = paint(svg, REVEAL, {mode: 'none'});   // owns memo + reveal; the glide is local (below)
     if(changed){   // a real swap — reparent the hit-rect + drop the pan floor when narrow
-      chartwrap.classList.toggle('mo-narrow', rw !== undefined);
+      chartwrap.classList.toggle('mo-narrow', !!rw && rw < NARROW);
       chartwrap.appendChild(hitRect);
       positionHitRect();
+      if(!built) build(); else glide(before);
     }
     reanchorCallout();   // paint replaced every plant node; preserve identity, anchor and focus
 
     syncOutputs();
     syncChips();
-    const v = buildVerdictParts(result, cs);
-    paintVerdict($('verdict'), v.line, v.fig);
+    const v = buildVerdictParts(result, cs), said = verdictSentences(result, cs);
+    paintVerdict($('verdict'), said[0], v.fig);   // the lead; the remaining sentences are quieter notes
+    paintNotes(said.slice(1));
+    paintTiles(result);
     /* no metrics strip: the chips and sliders already show the world, the demand and the prices */
     paintMetrics($('metrics'), '', []);
 
-    if(settle && !reducedMotion.matches && lastMarginalName !== undefined && result.marginalName !== lastMarginalName){
-      flashEl(chartwrap.querySelector('g[data-plant="' + result.marginalName + '"]'));
+    if(!settle && !reducedMotion.matches && lastMarginalName !== undefined && result.marginalName !== lastMarginalName){
+      chartwrap.querySelector('.price')?.classList.add('tick');   // live: the market answers a new plant
     }
     if(!settle && !reducedMotion.matches && !wasNegative && result.clearingPrice < 0){
       flashEl(chartwrap.querySelector('.negative-band'));
     }
     wasNegative = result.clearingPrice < 0;
-    if(settle) lastMarginalName = result.marginalName;
+    lastMarginalName = result.marginalName;
 
     clearTimeout(hashTimer);
     const saved = encodeStateV2(state);
@@ -438,7 +512,7 @@ async function boot(){
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
     /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-    getSvg: () => houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderStack(currentState(), {colors: themeColors(), measure, palette: palette(), intent: 'native'}, {forExport: true, labelCollide: 'drop', textEdge: 40}), {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: 'Stack the fleet from cheapest to dearest. Move demand to see which plant sets the price.', date: exportDate(), colors: themeColors()}), {font: '13px ' + GENERIC, lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure})) : null,
+    getSvg: () => houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderStack(currentState(), {colors: themeColors(), measure, palette: palette(), intent: 'native'}, {forExport: true, labelCollide: 'stagger', textEdge: 40, handle: true, plotHeight: 440}), {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: 'Stack the fleet from cheapest to dearest. Move demand to see which plant sets the price.', date: exportDate(), colors: themeColors()}), {font: '13px ' + GENERIC, lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure})) : null,
     getMarkdown: () => { const cs = currentState(); return toMarkdown(cs, dispatch(cs.generators, cs.demand)) + '\n\n' + receiptLines().join('\n') + '\n\n[Open this model](' + shareLink() + ')'; },
     slug: () => 'merit-order',
   });
@@ -452,6 +526,14 @@ async function boot(){
 
   /* ---- narrow-bucket resize: re-render (chart + hit-rect) only when the bucket flips ---- */
   watchNarrowBucket(chartwrap, () => render(true, 'none'));   // relayout: no reveal/FLIP (positions changed for viewport reasons)
+  /* the stack follows the pane's width too (it is drawn at 1:1): redraw when it settles at a new width */
+  let lastW = 0, widthTimer = null;
+  new ResizeObserver(() => {
+    const w = Math.round(chartwrap.clientWidth);
+    if(!w || Math.abs(w - lastW) < 4) return;
+    lastW = w; clearTimeout(widthTimer);
+    widthTimer = setTimeout(() => render(true, 'none'), 120);
+  }).observe(chartwrap);
 
   /* ---- boot: URL state (v2), else GB-today defaults ---- */
   const restored = decodeStateV2(await readHashState());

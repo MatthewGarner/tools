@@ -13,7 +13,6 @@
    = err tint below £0 + worded label. */
 import {esc, tint, wrapText} from '../../assets/svg.js';
 import {SANS, FIG, txt, useFace} from './face.js';
-import {clearOfLine} from '../../assets/label-geometry.js';
 import {dispatch} from './engine.js';
 import {storageBid} from './stack.js';
 
@@ -77,24 +76,25 @@ export function calloutMath(gen, pp, installed, priced = true){
     `${fmtGW(pp.dispatchedMW)} GW dispatched, ${fmtGW(pp.strandedMW)} GW not dispatched, ${priced ? `rent ${fmtRent(pp.rent)}` : 'no price clears'}`;
 }
 
-/* Fuel-family palette — validated with the dataviz validate_palette.js against the
-   card surface both themes (light #FFFFFF worst-adjacent ΔE 12.9; dark #1B242C ΔE
-   11.4, floor band — legitimate given in-place labels + 2px gaps + storage hatch).
-   `thermal` is a 5-step tonal ramp (cheap→dirty) for the gas efficiency staircase. */
-/* thermal ramp: 5 gas efficiency steps (cheap→dirty) + 2 Phase-2 net-zero blocks —
-   gas-CCS (index 5, a greyed "abated" red) and hydrogen (index 6, a deep distinct
-   red). CCS/H₂ colour is by TYPE (THERMAL_ORDER index), not cost, and their dot/
-   cross-hatch textures + own labels carry the real distinction (≤8 chart hues). */
+/* Fuel palette (redesign, 2026-12): colour by carbon. Fuels without combustion emissions keep a hue; the gas
+   fleet is smoke, a grey ramp from the efficient band (light) to the dirty peakers (dark), and ember is left for
+   money alone (the price line and the rent wash). Hydro and waste/CHP share a warm neutral. Validated with the
+   dataviz validate_palette.js on the house paper, in stack adjacency order (wind, solar, nuclear, storage,
+   biomass, imports): light #faf8f2 worst adjacent ΔE 15+ normal, CVD pass, solar and hydrogen under 3:1 and
+   carried by in-place labels; dark #24212c all checks pass. */
+/* thermal ramp: 5 gas efficiency steps (cheap→dirty), then gas-CCS (index 5, a warm grey under a dot texture)
+   and hydrogen (index 6, its own clean hue under a cross-hatch). CCS/H₂ colour is by TYPE (THERMAL_ORDER
+   index), not cost; their textures and labels carry the distinction. */
 export const MERIT_PALETTE = {
   light: {
-    wind:'#2a78d6', solar:'#eda100', nuclear:'#4a3aa7', biomass:'#008300',
-    storage:'#1baf7a', imports:'#e87ba4', other:'#eb6834',
-    thermal:['#f4a3a2', '#ec7675', '#e34948', '#bf3636', '#932a2d', '#b5766a', '#722a4e'],
+    wind:'#3a6db0', solar:'#d49a0e', nuclear:'#6a4a9c', biomass:'#85941f',
+    storage:'#00909a', imports:'#c0679f', other:'#a08f78',
+    thermal:['#aaa3b2', '#918a9a', '#787181', '#605a69', '#4a4453', '#a39e94', '#2ba4c8'],
   },
   dark: {
-    wind:'#3987e5', solar:'#c98500', nuclear:'#9085e9', biomass:'#008300',
-    storage:'#199e70', imports:'#d55181', other:'#d95926',
-    thermal:['#f2a6a6', '#ec8585', '#e66767', '#d24f4f', '#b93c3c', '#cf9a8c', '#c46a8e'],
+    wind:'#6a98e0', solar:'#c38f22', nuclear:'#9a7fd8', biomass:'#9a9a32',
+    storage:'#1fb0a8', imports:'#d47cb6', other:'#8a7b66',
+    thermal:['#7a7386', '#8f889b', '#a49eb0', '#bab4c5', '#d0cbd9', '#8e897d', '#3fb0d6'],
   },
 };
 export const THERMAL_ORDER = ['CCGT 60%', 'CCGT 54%', 'CCGT 49%', 'OCGT 42%', 'OCGT 36%', 'Gas-CCS', 'Hydrogen'];
@@ -119,7 +119,11 @@ export function buildVerdictParts(result, state){
     fig: result.marginalName && !isShort(result) ? `${fmtMoney(result.clearingPrice)}/MWh` : ''};
 }
 
-export function buildVerdict(result, state){
+export function buildVerdict(result, state){ return verdictSentences(result, state).join(' '); }
+
+/* The live page sets the first sentence group as the lead and the rest as quieter notes; exports and Markdown keep
+   the joined paragraph (buildVerdict), so the two never drift. */
+export function verdictSentences(result, state){
   const cp = result.clearingPrice;
   const parts = [];
   if(result.marginalName && isShort(result)){
@@ -159,7 +163,21 @@ export function buildVerdict(result, state){
   if(priced && result.totalRent > 0){
     parts.push('Shaded plants earn above running cost on every MW they dispatch. The merit order redistributes this rent, not the price itself.');
   }
-  return parts.join(' ');
+  return parts;
+}
+
+/* The price axis fits the offers: the top is the next round step above the dearest offer (and above the clearing
+   price, which an edit can push past it), the foot is £0 unless an offer bids below zero. The app holds a top
+   during a live drag (opts.priceTop) so the axis can grow mid-gesture but never shrinks under the pointer. */
+export function priceStep(span){ return span <= 120 ? 20 : span <= 300 ? 50 : span <= 600 ? 100 : 200; }
+export function priceDomain(result, priceTop){
+  const offers = result.sorted.filter(g => g.capacity > 0).map(g => g.cost);
+  const hi = Math.max(60, result.clearingPrice, ...offers) * 1.04;
+  const lo = Math.min(0, result.clearingPrice, ...offers);
+  const fine = priceStep(hi - lo) / 2;   // the ceiling rounds to half a grid step, so a £312 peaker gets £350, not £400
+  const top = Math.max(Math.ceil(hi / fine) * fine, priceTop || 0);
+  const foot = lo < 0 ? -Math.ceil((-lo * 1.12) / fine) * fine : 0;
+  return {top, foot, step: priceStep(top - foot)};
 }
 
 export function renderStack(state, ctx, opts = {}){
@@ -168,84 +186,60 @@ export function renderStack(state, ctx, opts = {}){
   const P8 = ctx.palette;
   const result = dispatch(state.generators, state.demand);
   const cp = result.clearingPrice;
+  const short = isShort(result);
 
   const NARROW = 520;
   const isNarrow = !!(ctx.width && ctx.width < NARROW);
   const W = ctx.width ?? 1200;
-  const x0 = isNarrow ? 44 : 116, x1 = W - 32;
-  const tx = opts.textEdge ?? x0;   // text blocks (title, legend, trade note) start here; the plot stays at x0. An export sets it to the page's own text edge.
-  const y0 = 64, chartH = 320, y1 = y0 + chartH;
+  const x0 = isNarrow ? 44 : 116, x1 = W - (isNarrow ? 14 : 32);   // x0 is shared with Intraday's price-shape plot
+  const tx = opts.textEdge ?? x0;   // text blocks (legend, verdict) start here; the plot stays at x0. An export sets it to the page's own text edge.
+  const handle = !!opts.handle;     // Merit order's own demand tag (the drag handle); Intraday labels demand instead
+  const y0 = handle ? 52 : 40, chartH = opts.plotHeight ?? 320, y1 = y0 + chartH;
 
-  const costs = result.sorted.map(g => g.cost);
-  const pMin = Math.min(-50, ...costs);
-  const pMax = Math.max(300, ...costs);
+  const {top: pMax, foot: pMin, step} = priceDomain(result, opts.priceTop);
   const totalOffered = result.sorted.reduce((s, g) => s + g.capacity, 0);
   const maxX = Math.max(totalOffered, state.demand, 1) * 1.04;
 
   const sx = gw => x0 + (Math.max(0, gw) / maxX) * (x1 - x0);
   const sy = price => y1 - ((price - pMin) / (pMax - pMin)) * (y1 - y0);
+  const zeroY = sy(0), demandX = sx(state.demand);
+  const priced = !!result.marginalName && !short;
+  const darkPaper = /^#[0-9a-f]{6}$/i.test(C.bg) && parseInt(C.bg.slice(1, 3), 16) < 128;
+  /* the wash is the accent at low opacity, in any colour format (a palette may hand over #08c); weaker on dark paper,
+     where ember at the light strength turns brown */
+  const washFill = `fill='${C.accent}' fill-opacity='${darkPaper ? 0.13 : 0.18}'`;
 
-  const P = [];
-
-  // --- plant stack ---
-  const stackRows = [];
-  const runs = [];   // {family, name, x0gw, x1gw} contiguous same-family runs, for labels
-  let before = 0, negEndX = x0;   // negEndX: right edge of the last bar that hangs below £0
+  // --- plant blocks, the rent wash and the axis-label runs ---
+  const blocks = [], rent = [], runs = [];
+  let before = 0, marginalBox = null;
   for(const g of result.sorted){
     const pp = result.perPlant[g.name];
-    const xA = sx(before), xB = sx(before + pp.dispatchedMW), xC = sx(before + g.capacity);
-    if(g.cost < 0) negEndX = Math.max(negEndX, xC);
-    const yTop = Math.min(sy(g.cost), sy(0)), yBot = Math.max(sy(g.cost), sy(0));
-    const h = Math.max(0, yBot - yTop);
-    const isMarginal = result.marginalName === g.name;
-    const fill = famColour(g, P8);
-
     if(g.capacity > 0){
-      // texture marks the non-plain-fuel blocks: storage hatch, CCS dots, hydrogen cross-hatch
+      const xA = sx(before), xB = sx(before + pp.dispatchedMW), xC = sx(before + g.capacity);
+      const inset = xC - xA > 4 ? 0.75 : 0;   // a hairline of paper between neighbouring blocks
+      const flat = Math.abs(sy(g.cost) - zeroY) < 3;   // a £0 offer is flat: a 3px strip on the floor keeps its colour visible
+      const yTop = flat ? zeroY - 3 : Math.min(sy(g.cost), zeroY), h = flat ? 3 : Math.abs(sy(g.cost) - zeroY);
+      const fill = famColour(g, P8);
       const texId = g.storage ? 'mo-hatch' : g.family === 'ccs' ? 'mo-dots' : g.family === 'hydrogen' ? 'mo-cross' : null;
       const texAttr = g.storage ? " data-storage='1'" : g.family === 'ccs' ? " data-tex='ccs'" : g.family === 'hydrogen' ? " data-tex='h2'" : '';
-      const plantLabel = `${g.name}: ${fmtMoney(g.cost)}/MWh, ${fmtGW(pp.dispatchedMW)} GW dispatched`;
-      const rows = [`<g data-plant='${esc(g.name)}'${texAttr} tabindex='0' role='button' aria-label='${esc(plantLabel)}'>`];
+      const label = `${g.name}: ${fmtMoney(g.cost)}/MWh, ${fmtGW(pp.dispatchedMW)} GW dispatched`;
+      const row = [`<g data-plant='${esc(g.name)}'${texAttr} tabindex='0' role='button' aria-label='${esc(label)}'>`];
       if(pp.dispatchedMW > 0){
-        rows.push(`<rect x='${r2(xA)}' y='${r2(yTop)}' width='${r2(xB - xA)}' height='${r2(h)}' fill='${fill}'` +
-          (isMarginal ? ` stroke='${C.accent}' stroke-width='2'` : '') + `/>`);
-        if(texId){   // pattern overlay: not a plain fuelled plant
-          rows.push(`<rect x='${r2(xA)}' y='${r2(yTop)}' width='${r2(xB - xA)}' height='${r2(h)}' fill='url(#${texId})'/>`);
-        }
+        const a = xA + inset, b = pp.strandedMW > 0 ? xB : xC - inset;
+        row.push(`<rect x='${r2(a)}' y='${r2(yTop)}' width='${r2(Math.max(0.5, b - a))}' height='${r2(h)}' fill='${fill}'/>`);
+        if(texId) row.push(`<rect x='${r2(a)}' y='${r2(yTop)}' width='${r2(Math.max(0.5, b - a))}' height='${r2(h)}' fill='url(#${texId})'/>`);
+        if(result.marginalName === g.name && b - a > 3)   // the price-setter: an inset ember edge
+          row.push(`<rect class='marginal' x='${r2(a + 1)}' y='${r2(yTop + 1)}' width='${r2(b - a - 2)}' height='${r2(Math.max(0.5, h - 2))}' fill='none' stroke='${cp < 0 && !short ? C.err : C.accent}' stroke-width='2'/>`);
+        if(result.marginalName === g.name) marginalBox = {a, b, yTop, h, name: g.name};
       }
-      if(pp.strandedMW > 0){
-        rows.push(`<rect x='${r2(xB)}' y='${r2(yTop)}' width='${r2(xC - xB)}' height='${r2(h)}' fill='${fill}' opacity='0.3'/>`);
+      if(pp.strandedMW > 0){   // offered, not needed: an outline, so the paid stack reads solid against it
+        const a = pp.dispatchedMW > 0 ? xB : xA + inset, b = xC - inset;
+        row.push(`<rect class='idle' x='${r2(a + 0.5)}' y='${r2(yTop + 0.5)}' width='${r2(Math.max(0.5, b - a - 1))}' height='${r2(Math.max(0.5, h - 1))}' ` +
+          `fill='${fill}' fill-opacity='0.14' stroke='${fill}' stroke-opacity='0.75' stroke-width='1'/>`);
       }
-      if(!isShort(result) && pp.dispatchedMW > 0 && g.cost < cp){
-        const ryA = sy(cp), ryB = sy(g.cost);
-        rows.push(`<rect class='rent' x='${r2(xA)}' y='${r2(Math.min(ryA, ryB))}' width='${r2(xB - xA)}' ` +
-          `height='${r2(Math.abs(ryB - ryA))}' fill='${tint(C.accent)}'/>`);
-      }
-      if(isMarginal){
-        const midX = (xA + xB) / 2;
-        // the marginal block's top sits ON the clearing line, so lift the badge clear of the
-        // clearing-price label (which rides just above that line) to avoid a top-right collision
-        const labelY = (yTop - 26 >= y0) ? yTop - 26 : yTop + 14;
-        if(isNarrow){
-          // narrow drops the per-run axis labels, so name the marginal plant here (it follows the
-          // demand drag); x-clamp to the plot so a left-edge marginal (e.g. negative-price wind)
-          // can't clip off-canvas
-          const halfW = ctx.measure(g.name, '700 11px ' + SANS) / 2;
-          const lx = clearOfLine(Math.max(x0 + halfW, Math.min(x1 - halfW, midX)), halfW * 2, sx(state.demand), x0, x1);   // and off the dotted demand line
-          rows.push(txt(lx, labelY, g.name, 11, C.accent, {weight: 700, anchor: 'middle'}));
-        } else {
-          // when demand is unmet no price clears, so the last plant is the last offer, not the price-setter
-          const badge = isShort(result) ? 'LAST OFFER' : 'MARGINAL · sets the price';
-          const bx = clearOfLine(midX, ctx.measure(badge, '700 11px ' + SANS), sx(state.demand), x0, x1);   // off the dotted demand line
-          rows.push(txt(bx, labelY, badge, 11, C.accent, {weight: 700, anchor: 'middle', halo: C.card}));
-        }
-      }
-      rows.push('</g>');
-      stackRows.push(rows.join(''));
-    }
-
-    // group into runs for the axis labels (skip zero-width blocks)
-    if(g.capacity > 0){
+      row.push('</g>');
+      blocks.push(row.join(''));
+      if(priced && pp.dispatchedMW > 0) rent.push({xA, xB, y: g.cost >= cp ? sy(cp) : g.cost >= 0 ? yTop : cp >= 0 ? zeroY : sy(g.cost)});   // down to the block's drawn top
       const last = runs[runs.length - 1];
       if(last && last.family === g.family){ last.x1gw = before + g.capacity; last.count++; last.name = g.name; }
       else runs.push({family: g.family, name: g.name, x0gw: before, x1gw: before + g.capacity, count: 1});
@@ -254,130 +248,151 @@ export function renderStack(state, ctx, opts = {}){
   }
 
   /* narrow: the caption row drops to clear rotated fuel labels that could reach it */
-  const cw = t => ctx.measure(t, '11px ' + SANS) + 6, cw1 = cw(`${fmtGW(totalOffered)} GW offered`), cw0 = cw('0 GW');
+  const cw = t => ctx.measure(t, '12px ' + SANS) + 6, cw1 = cw(`${fmtGW(totalOffered)} GW offered`), cw0 = cw('0 GW');
+  const runLabel = run => run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name;
   const reach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
-    const lw = ctx.measure(run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name, '600 10.5px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
+    const lw = ctx.measure(runLabel(run), '600 11px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
     return mid - lw * 0.82 < x0 + cw0 || mid > x1 - cw1 ? lw * 0.57 + 40 : 0;
   })) : 0;
-  const tickY = y1 + Math.max(44, reach);
-  const showLegend = !isShort(result) && result.totalRent > 0;
-  const legendY = tickY + 26;
-  const verdictTopBase = (showLegend ? legendY : tickY) + 34;
+  const tickY = y1 + Math.max(isNarrow ? 46 : (opts.labelCollide === 'stagger' ? 62 : 48), reach);
+  const showLegend = priced && result.totalRent > 0;
+  const legendY = tickY + 30;
   const showVerdict = !!opts.forExport;
   const verdictText = buildVerdict(result, state);
-  const vLines = wrapText(verdictText, '15px ' + SANS, x1 - tx, ctx.measure);
+  const vLines = wrapText(verdictText, '15px ' + SANS, Math.min(x1, W - 32) - tx, ctx.measure);   // text keeps the old 32px margin; only the plot widened
   const vBlockH = vLines.length * 22 - 6;   // the block ends on the last line's baseline; 24 of foot follow
+  const verdictTopBase = (showLegend ? legendY : tickY) + 34;
   const H = Math.round((showVerdict ? verdictTopBase + vBlockH : verdictTopBase) + 24);
 
+  const P = [];
   P.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}"${FIG}>`);
   P.push(`<defs>` +
     `<pattern id='mo-hatch' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>` +
-    `<line x1='0' y1='0' x2='0' y2='6' stroke='${C.card}' stroke-width='1.6' opacity='0.55'/></pattern>` +
+    `<line x1='0' y1='0' x2='0' y2='6' stroke='${C.bg}' stroke-width='1.6' opacity='0.55'/></pattern>` +
     `<pattern id='mo-dots' width='6' height='6' patternUnits='userSpaceOnUse'>` +
-    `<circle cx='3' cy='3' r='1.15' fill='${C.card}' opacity='0.6'/></pattern>` +
+    `<circle cx='3' cy='3' r='1.15' fill='${C.bg}' opacity='0.6'/></pattern>` +
     `<pattern id='mo-cross' width='7' height='7' patternUnits='userSpaceOnUse'>` +
-    `<path d='M0 0 L7 7 M7 0 L0 7' stroke='${C.card}' stroke-width='1' opacity='0.5'/></pattern>` +
+    `<path d='M0 0 L7 7 M7 0 L0 7' stroke='${C.bg}' stroke-width='1' opacity='0.5'/></pattern>` +
     `</defs>`);
   P.push(`<rect width='${W}' height='${H}' fill='${C.bg}'/>`);
-  P.push(txt(tx, 34, isNarrow ? 'MERIT ORDER: £/MWh' : 'MERIT ORDER: £/MWh vs cumulative GW offered', 11.5, C.muted, {weight: 700, tracking: '.08em'}));
 
-  // chart card
-  /* narrow: the frame's left edge stands left of the widest £ label */
-  const yEnd = isNarrow ? x0 - 4 : x0 - 10;
-  const fx = isNarrow ? Math.max(3, Math.min(x0 - 16, yEnd - 5 - Math.max(ctx.measure('£0', '12px ' + SANS), ctx.measure(fmtMoney(pMax), '11px ' + SANS), ctx.measure(fmtMoney(pMin), '11px ' + SANS)))) : x0 - 16;
-  P.push(`<rect x='${fx}' y='${y0 - 16}' width='${isNarrow ? x1 + 16 - fx : x1 - x0 + 32}' height='${chartH + 32}' rx='0' fill='${C.card}' stroke='${C.border}'/>`);
-
-  // negative-price warning band: backdrop, before the bars
-  if(cp < 0){
-    P.push(`<rect class='negative-band' x='${r2(x0)}' y='${r2(sy(0))}' width='${r2(x1 - x0)}' height='${r2(y1 - sy(0))}' fill='${tint(C.err)}'/>`);
+  // price grid: recessive hairlines at round steps, labelled at the left; the unit heads the axis
+  const yEnd = x0 - 10;
+  P.push(isNarrow ? txt(2, y0 - (handle ? 32 : 18), '£/MWh', 12, C.muted) : txt(yEnd, y0 - (handle ? 32 : 18), '£/MWh', 12, C.muted, {anchor: 'end'}));
+  for(let v = pMin; v <= pMax + 1e-9; v += step){
+    const y = sy(v);
+    if(Math.abs(v) > 1e-9) P.push(`<line x1='${r2(x0)}' y1='${r2(y)}' x2='${r2(x1)}' y2='${r2(y)}' stroke='${C.border}' stroke-width='1' opacity='0.6'/>`);
+    if(!priced || Math.abs(y - sy(cp)) > 16) P.push(txt(yEnd, y + 4, fmtMoney(v), 12, C.muted, {anchor: 'end'}));   // the price tag covers its neighbour
   }
 
-  P.push(...stackRows);
+  // negative-price warning band: backdrop, before the bars
+  if(cp < 0 && !short){
+    P.push(`<rect class='negative-band' x='${r2(x0)}' y='${r2(zeroY)}' width='${r2(x1 - x0)}' height='${r2(y1 - zeroY)}' fill='${tint(C.err)}'/>`);
+  }
 
-  // £0 line
-  P.push(`<line class='zero-line' x1='${r2(x0)}' y1='${r2(sy(0))}' x2='${r2(x1)}' y2='${r2(sy(0))}' stroke='${C.border}' stroke-width='1.5'/>`);
-  P.push(txt(yEnd, sy(0) + 4, '£0', 12, C.muted, {anchor: 'end'}));
-  P.push(txt(yEnd, y0 + 4, `${fmtMoney(pMax)}`, 11, C.muted, {anchor: 'end'}));
-  P.push(txt(yEnd, y1 + 4, `${fmtMoney(pMin)}`, 11, C.muted, {anchor: 'end'}));
+  P.push(`<g class='stack' data-zero='${r2(zeroY)}' data-plot='${r2(x0)} ${r2(y0)} ${r2(x1)} ${r2(y1)}'>`, ...blocks, '</g>');   // the plot box, for geometry checks
+  /* the wash is one shape: down from the price level to each running block's top, so it reads as one pool, not a fence */
+  if(rent.length && rent.some(r => Math.abs(r.y - sy(cp)) > 0.5)){
+    const py = r2(sy(cp)), pts = [`M${r2(rent[0].xA)} ${py}`, `L${r2(rent[rent.length - 1].xB)} ${py}`];
+    for(let i = rent.length - 1; i >= 0; i--) pts.push(`L${r2(rent[i].xB)} ${r2(rent[i].y)}`, `L${r2(rent[i].xA)} ${r2(rent[i].y)}`);
+    P.push(`<g class='rent-wash' data-flip='rent'><path class='rent' d='${pts.join(' ')} Z' ${washFill}/></g>`);
+  }
 
-  // family-run labels under the axis (in-place identity — never colour-only)
-  // opts.labelCollide === 'drop' (opt-in; intraday's stack) suppresses colliding desktop labels,
-  // keeping the wider run's; absent, every run is labelled (merit-order's own fixtures stay pinned).
-  let labelRuns = runs;
-  if(!isNarrow && opts.labelCollide === 'drop'){
+  // £0: the floor of the stack
+  P.push(`<line class='zero-line' x1='${r2(x0)}' y1='${r2(zeroY)}' x2='${r2(x1)}' y2='${r2(zeroY)}' stroke='${C.muted}' stroke-width='1'/>`);
+  if(pMin < 0 && (!priced || Math.abs(zeroY - sy(cp)) > 16)) P.push(txt(yEnd, zeroY + 4, '£0', 12, C.muted, {anchor: 'end'}));
+
+  // fuel runs under the floor (in-place identity — never colour-only)
+  // opts.labelCollide === 'drop' (opt-in) suppresses colliding desktop labels, keeping the wider run's
+  let labelRuns = runs.map(run => ({...run, row: 0}));
+  if(!isNarrow && opts.labelCollide === 'stagger'){   // a colliding label drops to a second row before it is dropped
+    const rows = [[], []]; labelRuns = [];
+    for(const run of runs){
+      const midX = (sx(run.x0gw) + sx(run.x1gw)) / 2, half = ctx.measure(runLabel(run), '600 12px ' + SANS) / 2;
+      const box = {left: midX - half, right: midX + half};
+      const row = rows.findIndex(r => !r.length || box.left > r[r.length - 1].right + 8);
+      if(row < 0) continue;
+      rows[row].push(box); labelRuns.push({...run, row});
+    }
+  } else if(!isNarrow && opts.labelCollide === 'drop'){
     const kept = [];
     for(const run of runs){
-      const label = run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name;
       const midX = (sx(run.x0gw) + sx(run.x1gw)) / 2;
-      const halfLabelW = ctx.measure(label, '600 12px ' + SANS) / 2;
+      const halfLabelW = ctx.measure(runLabel(run), '600 12px ' + SANS) / 2;
       const cand = {run, runW: sx(run.x1gw) - sx(run.x0gw), left: midX - halfLabelW, right: midX + halfLabelW};
       const prev = kept[kept.length - 1];
       if(prev && cand.left < prev.right + 7){
-        if(cand.runW > prev.runW) kept[kept.length - 1] = cand;   // wider run keeps its label
-        continue;   // the narrower of the colliding pair is dropped either way
+        if(cand.runW > prev.runW) kept[kept.length - 1] = cand;
+        continue;
       }
       kept.push(cand);
     }
-    labelRuns = kept.map(k => k.run);
+    labelRuns = kept.map(k => ({...k.run, row: 0}));
   }
+  const floorY = Math.max(zeroY, y1);
   for(const run of labelRuns){
-    const label = run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name;
+    const label = runLabel(run);
     const midX = (sx(run.x0gw) + sx(run.x1gw)) / 2;
     if(isNarrow){   // rotate so fuel labels don't overlap in a narrow stack
-      const runW = sx(run.x1gw) - sx(run.x0gw);
-      if(runW < 22){ continue; }   // drop the thin sliver labels (they collide even rotated); keep the wide ones — the marginal is named above its bar, tap any block to identify it
-      P.push(`<g transform='rotate(-35 ${r2(midX)} ${y1 + 26})'>` +
-        txt(midX, y1 + 26, label, 10.5, C.muted, {anchor: 'end', weight: 600}) + '</g>');
+      if(sx(run.x1gw) - sx(run.x0gw) < 22) continue;   // thin slivers: tap a block to name it
+      P.push(`<g transform='rotate(-35 ${r2(midX)} ${r2(floorY + 26)})'>` +
+        txt(midX, floorY + 26, label, 11, C.muted, {anchor: 'end', weight: 600}) + '</g>');
     } else
-      P.push(txt(midX, y1 + 22, label, 12, C.muted, {anchor: 'middle', weight: 600}));
+      P.push(txt(midX, floorY + 22 + run.row * 16, label, 12, C.muted, {anchor: 'middle', weight: 600}));
   }
 
-  // clearing-price line
-  const clearCol = cp < 0 ? C.err : C.accent;
-  P.push(`<line class='clearing-line' x1='${r2(x0)}' y1='${r2(sy(cp))}' x2='${r2(x1)}' y2='${r2(sy(cp))}' ` +
-    `stroke='${clearCol}' stroke-width='2' stroke-dasharray='6 4'/>`);
-  const clearLabel = isShort(result)
-    ? (isNarrow ? `last offer ${fmtMoney(cp)}/MWh` : `no price clears: last offer ${fmtMoney(cp)}/MWh`)
-    : isNarrow
-    ? `${fmtMoney(cp)}/MWh` + (cp < 0 ? ', paying' : '')
-    : (cp < 0 ? `paying to generate: ${fmtMoney(cp)}/MWh clears` : `clears at ${fmtMoney(cp)}/MWh`);
-  /* narrow, negative price: the line sits inside the bars that hang below £0, so the label starts at the left only when
-     those bars leave room; otherwise it ends at the right edge, past them (shortened if it still would not fit) */
-  let clearX = isNarrow ? x0 : x1, clearAnchor = isNarrow ? 'start' : 'end', clearText = clearLabel;
-  if(isNarrow && cp < 0 && !isShort(result)){
-    const w = t => ctx.measure(t, '700 12.5px ' + SANS);
-    clearX = x1; clearAnchor = 'end';
-    if(x1 - w(clearText) < negEndX + 6) clearText = `${fmtMoney(cp)}/MWh`;
+  // the clearing price: a level drawn from the axis to the demand line, and no further — only running plant is paid it
+  if(result.marginalName){
+    const py = sy(cp), col = cp < 0 && !short ? C.err : C.accent;
+    const tagText = fmtMoney(cp), tagFont = '700 14px ' + SANS;
+    const tagW = Math.ceil(ctx.measure(tagText, tagFont)) + 14, tagX = x0 - tagW - 2;
+    const lineEnd = Math.max(x0 + 1, demandX);
+    P.push(`<g class='price' data-flip='price'>` +
+      `<line class='clearing-line' x1='${r2(x0)}' y1='${r2(py)}' x2='${r2(lineEnd)}' y2='${r2(py)}' stroke='${col}' stroke-width='2.5'` +
+      (short ? ` stroke-dasharray='6 4'` : '') + `/>` +
+      `<rect class='price-tag' x='${r2(tagX)}' y='${r2(py - 12)}' width='${tagW}' height='24' fill='${col}'/>` +
+      txt(tagX + tagW / 2, py + 5, tagText, 14, C.bg, {anchor: 'middle', weight: 700}) +
+      `</g>`);
+
+    /* one label on the level, naming the plant and the state: above the line, ending at the demand line; below it
+       when the price is negative (the negative band is clear there, the block above it is not) */
+    const name = marginalBox ? marginalBox.name : result.marginalName;
+    const say = short ? (isNarrow ? 'last offer' : `${name}: last offer, no price clears`)
+      : cp < 0 ? (isNarrow ? `${name}, paying` : `${name} sets the price: paying to generate`)
+      : (isNarrow ? name : `${name} sets the price`);
+    const w = ctx.measure(say, '700 12px ' + SANS);
+    const y = cp < 0 && !short ? py + 19 : py - 9;
+    const right = demandX - 8, fitsLeft = right - w >= x0 + 8;
+    P.push(`<g class='marginal-label'>` + txt(fitsLeft ? right : Math.min(demandX + 8, x1 - w), y, say, 12, col, {anchor: fitsLeft ? 'end' : 'start', weight: 700, halo: C.bg}) + '</g>');
   }
-  P.push(txt(clearX, sy(cp) - 8, clearText, 12.5, clearCol, {anchor: clearAnchor, weight: 700}));
 
-  // demand line — opts.demandLabel (opt-in, intraday) replaces the annotation
-  // verbatim: its storage fleet nets demand through charge/discharge, so the
-  // default `demand X GW` would quote a number the sliders no longer show.
-  // Absent ⇒ today's label, byte-identical (golden-pinned).
-  P.push(`<line class='demand-line' x1='${r2(sx(state.demand))}' y1='${r2(y0)}' x2='${r2(sx(state.demand))}' y2='${r2(y1)}' ` +
-    `stroke='${C.ink}' stroke-width='1.5' stroke-dasharray='4 3'/>`);
-  P.push(txt(sx(state.demand), y0 - 4, opts.demandLabel ?? `demand ${fmtGW(state.demand)} GW`, 12, C.ink, {anchor: 'middle', weight: 600}));
+  // demand: a line from the top of the plot to the floor, with Merit order's own tag as its handle
+  const dTop = handle ? y0 - 8 : y0;
+  P.push(`<g class='demand' data-flip='demand'>` +
+    `<line class='demand-line' x1='${r2(demandX)}' y1='${r2(dTop)}' x2='${r2(demandX)}' y2='${r2(floorY)}' stroke='${C.ink}' stroke-width='1.5'/>`);
+  if(handle){
+    const t = `${fmtGW(state.demand)} GW`, tw = Math.ceil(ctx.measure(t, '700 13px ' + SANS)) + 40;
+    const hx = Math.max(2, Math.min(W - tw - 2, demandX - tw / 2)), hy = y0 - 36;
+    const chev = (cx, d) => `<path d='M${r2(cx + 2.5 * d)} ${hy + 8} L${r2(cx - 2.5 * d)} ${hy + 14} L${r2(cx + 2.5 * d)} ${hy + 20}' fill='none' stroke='${C.bg}' stroke-width='1.6'/>`;
+    P.push(`<rect class='demand-tag' x='${r2(hx)}' y='${hy}' width='${tw}' height='28' fill='${C.ink}'/>` +
+      chev(hx + 11, 1) + chev(hx + tw - 11, -1) +
+      txt(hx + tw / 2, hy + 19, t, 13, C.bg, {anchor: 'middle', weight: 700}));
+  } else {
+    P.push(txt(demandX, y0 - 8, opts.demandLabel ?? `demand ${fmtGW(state.demand)} GW`, 12, C.ink, {anchor: 'middle', weight: 600}));
+  }
+  P.push('</g>');
 
-  // capacity axis ticks
-  P.push(txt(x0, tickY, '0 GW', 11, C.muted));
-  P.push(txt(x1, tickY, `${fmtGW(totalOffered)} GW offered`, 11, C.muted, {anchor: 'end'}));
+  // capacity axis ends
+  P.push(txt(x0, tickY, '0 GW', 12, C.muted));
+  P.push(txt(x1, tickY, `${fmtGW(totalOffered)} GW offered`, 12, C.muted, {anchor: 'end'}));
 
-  // rent legend — opts.legendStorageNote:false (opt-in, intraday) drops the
-  // storage clause: its hourStack excludes every storage row, so the clause
-  // describes a block that can't exist there. Absent/true ⇒ today's text,
-  // byte-identical (golden-pinned). Narrow already omits the clause.
   if(showLegend){
-    P.push(`<rect x='${tx}' y='${legendY - 11}' width='14' height='14' fill='${tint(C.accent)}' stroke='${C.accent}'/>`);
-    P.push(txt(tx + 20, legendY, (isNarrow || opts.legendStorageNote === false)
-      ? 'shaded = earns above running cost'
-      : 'shaded = earns above running cost (storage: the arbitrage spread)', 11.5, C.muted));
+    P.push(`<rect x='${tx}' y='${legendY - 11}' width='14' height='14' ${washFill}/>`);
+    P.push(txt(tx + 22, legendY, isNarrow ? 'Earned above running cost'   // the tile's name; the long form overflows a 320 phone
+      : opts.legendStorageNote === false ? 'What each plant earns above running cost'
+      : 'What each plant earns above running cost (for storage, the arbitrage spread)', 12, C.muted));
   }
-
-  // narrow drops the thin sliver labels — point at the tap callout for identifying them
-  if(isNarrow){
-    P.push(txt(x0, (showLegend ? legendY : tickY) + 22, 'Tap a band to name it.', 11, C.muted));
-  }
+  if(isNarrow && !opts.forExport) P.push(txt(x0, (showLegend ? legendY : tickY) + 22, 'Tap a block to name it.', 12, C.muted));   // a picture cannot be tapped
 
   // verdict — export-only (HTML #verdict carries it on screen)
   if(showVerdict){

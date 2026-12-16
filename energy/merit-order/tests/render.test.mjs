@@ -89,7 +89,7 @@ test('narrow: demand=0 has no marginal but the stack is still labelled (not full
   const r = dispatch(buildStack(p), 0);
   assert.equal(r.marginalName, null, 'demand=0 → no marginal plant');
   const svg = renderStack(stateFor(p), {...ctx, width: 360});
-  assert.ok(!/MARGINAL/.test(svg), 'no marginal badge drawn when nothing is marginal');
+  assert.ok(!/class='marginal-label'|class='marginal'/.test(svg), 'no price-setter label or edge drawn when nothing is marginal');
   assert.ok(svg.includes('Gas'), 'wide run label still identifies the stack at demand=0');
 });
 
@@ -116,13 +116,13 @@ test('verdict names the net-zero scarcity when hydrogen/CCS is marginal', () => 
   assert.ok(/wind has dropped|net-zero|scarce/i.test(buildVerdict(r, {demand: p.demand})));
 });
 
-test('export text edge: title, legend and the trade note share one left edge when the export asks for it, and the plot keeps its place', () => {
+test('export text edge: the legend and the trade note share one left edge when the export asks for it, and the plot keeps its place', () => {
   const state = stateFor(DEFAULT_PARAMS);
-  const lefts = svg => ['MERIT ORDER: £/MWh vs cumulative GW offered', 'TRADE'].map(t => +svg.match(new RegExp('<text x="([\\d.]+)" y="[\\d.]+"[^>]*>' + t + '</text>'))[1]);
-  const legend = svg => +svg.match(/<text x="([\d.]+)"[^>]*>shaded = earns/)[1] - 20;
+  const lefts = svg => ['TRADE'].map(t => +svg.match(new RegExp('<text x="([\\d.]+)" y="[\\d.]+"[^>]*>' + t + '</text>'))[1]);
+  const legend = svg => +svg.match(/<text x="([\d.]+)"[^>]*>What each plant earns/)[1] - 22;
   const plain = renderStack(state, ctx, {forExport: true}), flush = renderStack(state, ctx, {forExport: true, textEdge: 40});
-  assert.deepEqual([...lefts(plain), legend(plain)], [116, 116, 116], 'unchanged without the option');
-  assert.deepEqual([...lefts(flush), legend(flush)], [40, 40, 40]);
+  assert.deepEqual([...lefts(plain), legend(plain)], [116, 116], 'unchanged without the option');
+  assert.deepEqual([...lefts(flush), legend(flush)], [40, 40]);
   assert.equal(plain.match(/class='zero-line' x1='([\d.]+)'/)[1], flush.match(/class='zero-line' x1='([\d.]+)'/)[1], 'the plot does not move');
 });
 
