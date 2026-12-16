@@ -127,23 +127,22 @@ try{
  }finally{await browser3.close();}
 }
 
-/* Merit order on a phone: the space inside the first card (above its first line, below its last) and the gap to the next
-   card are one rhythm. The picker's own 12px margin and the metrics' 18px top margin used to make them 35, 41 and 24. */
+/* Merit order on a phone: the chart section and the controls are unboxed, split by one rule; the space from the last line
+   above the rule to the rule, and from the rule to the first line below it, are one rhythm. (Before the 2026-12 redesign
+   these were two padded cards, whose inner and outer spacing had drifted to 35, 41 and 24.) */
 {
  const browser4=await chromium.launch();
  try{
   const context=await browser4.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const page=await context.newPage(); await page.goto(route('merit-order')); await page.locator('#verdict:not([hidden])').waitFor();
   const m=await page.evaluate(()=>{
-   const [a,b]=document.querySelectorAll('.board > .card'); const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
-   const first=[...a.children].find(e=>e.getBoundingClientRect().height>0).getBoundingClientRect(), last=[...a.children].reverse().find(e=>e.getBoundingClientRect().height>0).getBoundingClientRect();
-   const lastStyle=getComputedStyle([...a.children].reverse().find(e=>e.getBoundingClientRect().height>0));
-   const firstB=[...b.children].find(e=>e.getBoundingClientRect().height>0).getBoundingClientRect();
-   return {top:first.top-ra.top-1, bottom:ra.bottom-last.bottom-1-0, gap:rb.top-ra.bottom, nextTop:firstB.top-rb.top-1};
+   const [a,b]=document.querySelectorAll('.board > .card'), rb=b.getBoundingClientRect();
+   const shown=el=>[...el.children].filter(e=>e.getBoundingClientRect().height>0);
+   const last=shown(a).at(-1).getBoundingClientRect(), firstB=shown(b)[0].getBoundingClientRect();
+   return {above:rb.top-last.bottom, below:firstB.top-rb.top-1, rule:getComputedStyle(b).borderTopWidth};
   });
-  const spread=Math.max(m.top,m.bottom,m.gap,m.nextTop)-Math.min(m.top,m.bottom,m.gap,m.nextTop);
-  assert.ok(spread<=3,`merit-order (phone): card spacing is one rhythm, found ${JSON.stringify(m)}`);
-  console.log('PASS Energy merit-order (phone): the inset above, below and between the first two cards is one rhythm');
+  assert.ok(m.rule==='1px'&&m.above>=16&&Math.abs(m.above-m.below)<=3,`merit-order (phone): the rule between chart and controls sits in one rhythm, found ${JSON.stringify(m)}`);
+  console.log('PASS Energy merit-order (phone): the rule between chart and controls sits in one rhythm');
   await context.close();
  }finally{await browser4.close();}
 }

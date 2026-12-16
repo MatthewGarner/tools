@@ -252,7 +252,7 @@ export function renderStack(state, ctx, opts = {}){
   const runLabel = run => run.count > 1 ? (FAM_LABEL[run.family] || run.name) : run.name;
   const reach = isNarrow ? Math.max(0, ...runs.filter(run => sx(run.x1gw) - sx(run.x0gw) >= 22).map(run => {
     const lw = ctx.measure(runLabel(run), '600 11px ' + SANS), mid = (sx(run.x0gw) + sx(run.x1gw)) / 2;
-    return mid - lw * 0.82 < x0 + cw0 || mid > x1 - cw1 ? lw * 0.57 + 40 : 0;
+    return mid - lw * 0.82 - 8 < x0 + cw0 || mid + 8 > x1 - cw1 ? lw * 0.57 + 40 : 0;   // 8px: a rotated glyph's top leans past its end
   })) : 0;
   const tickY = y1 + Math.max(isNarrow ? 46 : (opts.labelCollide === 'stagger' ? 62 : 48), reach);
   const showLegend = priced && result.totalRent > 0;
