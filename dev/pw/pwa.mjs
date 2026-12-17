@@ -208,9 +208,9 @@ async function installAndWait(page){
   let ok4 = false;
   try{
     await p5.goto(EBASE + '/merit-order/', {waitUntil: 'domcontentloaded', timeout: 8000});
-    await p5.getByRole('button', {name: 'GB today'}).click();
+    await p5.getByRole('button', {name: '2022 gas crisis'}).click();
     await p5.waitForTimeout(1200);
-    ok4 = await p5.locator('#chartwrap svg').count() === 1 && (await p5.locator('#verdict').innerText()).trim().length > 0;
+    ok4 = await p5.locator('#cv').evaluate(c => c.width > 200) && /^£\d/.test((await p5.locator('#earn').innerText()).trim());
   }catch(e){ ok4 = false; }
   check('energy: /merit-order/ cold offline fully works', ok4);
   await p5.close();

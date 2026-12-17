@@ -54,14 +54,14 @@ try {
     }
     if(!phone && colorScheme==='light') {
       await page.locator('[data-explore-form]').getByRole('searchbox').fill('BÁTTÉRY');
-      assert.equal(await page.locator('[data-catalog-id]:visible').count(),6);
+      assert.equal(await page.locator('[data-catalog-id]:visible').count(),7);   // 7 since Merit order became a battery's day (2026-12-17)
       const typedURL=page.url();
       await page.getByLabel('Maturity',{exact:true}).selectOption('experimental');
       assert.equal(await page.locator('[data-catalog-id]:visible').count(),2);
-      await page.goBack();assert.equal(page.url(),typedURL);assert.equal(await page.locator('[data-catalog-id]:visible').count(),6);
+      await page.goBack();assert.equal(page.url(),typedURL);assert.equal(await page.locator('[data-catalog-id]:visible').count(),7);
       await page.goBack();assert.equal(await page.locator('[data-result-count]').textContent(),currentCount+' tools');
       await page.goForward();assert.equal(await page.locator('[data-explore-form]').getByRole('searchbox').inputValue(),'BÁTTÉRY');
-      await page.reload();assert.equal(await page.locator('[data-catalog-id]:visible').count(),6);
+      await page.reload();assert.equal(await page.locator('[data-catalog-id]:visible').count(),7);
       await page.getByRole('button',{name:'Clear filters',exact:true}).first().click();
       await page.getByLabel('Maturity',{exact:true}).selectOption('archived');
       assert.equal(await page.locator('[data-catalog-id]:visible').count(),7);

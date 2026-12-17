@@ -57,7 +57,6 @@ test('motion browser rollout covers every mountMotion app or explicitly deep-tes
   const allowed = {
     alarm: 'The draw-showcase block above ROLLOUT exercises alarm reveal and cleanup.',
     flow: 'The draw-showcase and below-fold blocks above ROLLOUT deeply exercise flow.',
-    'merit-order': 'The dedicated merit-order block exercises reveal plus FLIP settle.',
     timeline: 'The dedicated timeline block exercises reveal and no replay on theme change.',
     paths: 'mountMotion carries only the view cross-fade (an empty reveal spec, no trace, no FLIP); dev/feel-audit paths view.transition drives it.',
   };

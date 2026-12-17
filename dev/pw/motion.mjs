@@ -85,22 +85,26 @@ if(scope.wants("flow")){
   await page.close();
 }
 
-/* ---- merit-order: immediate first paint + FLIP glide on a stack change ---- */
+/* ---- merit-order: a change glides once to its answer; under reduced motion it lands at once ---- */
 if(scope.wants("merit-order")){
-  const {page, errors} = await open('/energy/merit-order/', {viewport: {width: 1100, height: 820}});
-  await reveal(page, '#chartwrap');
-  check('merit-order: first paint settles immediately (.mo-go)', await hasGo(page, '#chartwrap'));
-  await page.waitForTimeout(1300);
-  const chip = await page.$('#conditions .chip:not(.on)') || await page.$('#worlds .chip:not(.on)') || await page.$('#presets .chip:not(.on)');
-  await chip.click();
-  await page.waitForTimeout(10);
-  check('merit-order: bars FLIP on a stack change (.mo-flip present)', await $count(page, '#chartwrap g[data-plant].mo-flip') >= 1);
-  await page.waitForTimeout(400);
-  const settled = await page.evaluate(() => [...document.querySelectorAll('#chartwrap g[data-plant]')]
-    .every(g => { const t = getComputedStyle(g).transform; return !t || t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)'; }));
-  check('merit-order: FLIP settles to identity', settled);
-  check('merit-order: no console errors', errors.length === 0);
-  await page.close();
+  for(const reducedMotion of ['no-preference', 'reduce']){
+    const {page, errors} = await open('/energy/merit-order/', {viewport: {width: 1100, height: 820}, reducedMotion});
+    await page.waitForFunction(() => document.getElementById('earn').textContent === '£3,405');
+    const seen = await page.evaluate(async () => {
+      const out = new Set(), end = performance.now() + 1500;
+      [...document.querySelectorAll('#scenes .chip')].find(c => c.textContent === '2022 gas crisis').click();
+      out.add(document.getElementById('earn').textContent);
+      while(performance.now() < end){ await new Promise(r => requestAnimationFrame(r)); out.add(document.getElementById('earn').textContent); }
+      return [...out];
+    });
+    const last = seen.at(-1), pounds = t => Number(t.replace(/[^\d]/g, ''));
+    if(reducedMotion === 'reduce')
+      check('merit-order (reduced motion): the answer lands at once (' + seen.join(', ') + ')', seen.filter(v => v !== '£3,405').length === 1 && pounds(last) > 15000);
+    else
+      check('merit-order: the headline glides through the change and settles (' + seen.length + ' values, ends ' + last + ')', seen.length >= 4 && pounds(last) > 15000);
+    check('merit-order (' + reducedMotion + '): no console errors', errors.length === 0);
+    await page.close();
+  }
 }
 
 /* ---- timeline: immediate first paint + NO re-reveal on theme toggle ---- */

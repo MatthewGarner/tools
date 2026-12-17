@@ -562,55 +562,41 @@ for(const theme of FLOW_THEMES){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("merit-order")) continue;
   const {page, errors} = await freshPage('/energy/merit-order/', theme);
-  await page.getByRole('button', {name: 'Gas spike'}).click();
-  await page.waitForTimeout(1200);
-  check('merit-order(' + theme + '): diagram renders', await page.locator('#chartwrap svg').count() === 1);
-  const verdict = (await page.locator('#verdict').innerText()).trim();
-  check('merit-order(' + theme + '): verdict non-empty', verdict.length > 20);
-  check('merit-order(' + theme + '): gas-spike condition prices high (3-digit £)', /£[12]\d\d/.test(verdict));
-  check('merit-order(' + theme + '): storage rendered below gas (data-storage marker)',
-    await page.locator('svg g[data-storage]').count() >= 1);
-  check('merit-order(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#chartwrap svg'));
+  const earn = () => page.locator('#earn').innerText();
+  const pounds = t => Number(String(t).replace(/[^\d-]/g, ''));
+  check('merit-order(' + theme + '): the instrument paints a canvas', await page.locator('#cv').evaluate(c => c.width > 200 && c.height > 100));
+  check('merit-order(' + theme + '): the headline is your battery\'s day (£3,405 on the January day)', await earn() === '£3,405');
+  await page.getByRole('button', {name: '2022 gas crisis'}).click();
+  await page.waitForFunction(() => document.getElementById('earn').textContent !== '£3,405');
+  check('merit-order(' + theme + '): the gas crisis day earns more than £15,000', pounds(await earn()) > 15000);
+  const live = (await page.locator('#live').textContent()).trim();
+  check('merit-order(' + theme + '): the hour is said in words (' + live.slice(0, 50) + ')', /^At \d\d:00 .+ sets the price at .?£[\d,]+\/MWh/.test(live));
+  const before = await earn();
+  await page.locator('#tab-day').click();
+  await page.locator('#k-carbon').evaluate(el => { el.value = '150'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); });
+  await page.waitForFunction(b => document.getElementById('earn').textContent !== b, before);
+  check('merit-order(' + theme + '): a carbon price change reprices the day', await earn() !== before);
+  /* the hour moves with the keyboard */
+  await page.locator('#cv').focus(); await page.keyboard.press('Home');
+  await page.waitForFunction(() => /^At 00:00/.test(document.getElementById('live').textContent));
+  check('merit-order(' + theme + '): Home takes the hour to midnight', true);
   check('merit-order(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   {
     await page.locator('details.action-disclosure > summary').click();
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
     const chunks = []; for await(const chunk of await download.createReadStream()) chunks.push(chunk);
-    const firstTexts = await page.evaluate(svg => [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].slice(0, 4).map(t => t.textContent), Buffer.concat(chunks).toString('utf8'));
-    check('merit-order(' + theme + '): the export opens with the kicker, the title, one sub-line and the export date (' + firstTexts.join(' | ') + ')',
-      firstTexts[0] === 'E4 · MERIT ORDER' && firstTexts[1] === 'Merit order' && /^Stack the fleet/.test(firstTexts[2]) && /^Exported \d/.test(firstTexts[3]));
+    const svg = Buffer.concat(chunks).toString('utf8');
+    const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
+    check('merit-order(' + theme + '): the SVG export parses as XML', !decoded.err);
+    check('merit-order(' + theme + '): the export opens with the kicker, the title, the hour\'s sentence and the export date (' + decoded.texts.join(' | ') + ')',
+      decoded.texts[0] === 'E4 · MERIT ORDER' && decoded.texts[1] === 'Merit order' && /^At 00:00/.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+    check('merit-order(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
     await page.locator('details.action-disclosure > summary').click();
   }
-  // slider drag: nudge carbon; the SVG must re-render without error
-  await page.locator('#carbon').evaluate(el => {
-    el.value = '90'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true}));
-  });
-  await page.waitForTimeout(300);
-  check('merit-order(' + theme + '): carbon slider re-renders', await page.locator('#chartwrap svg').count() === 1);
-  // tap the BESS block → callout reframes its bid as charging/opportunity cost
-  await page.locator('svg g[data-plant="BESS"]').click();
-  await page.waitForTimeout(150);
-  const calloutTxt = await page.locator('.mo-callout').count() ? await page.locator('.mo-callout').innerText() : '';
-  check('merit-order(' + theme + '): BESS callout reframes charging cost', /charging cost/i.test(calloutTxt));
-  await page.locator('#demand').evaluate(el => {
-    el.value = String(+el.value + 1); el.dispatchEvent(new Event('input', {bubbles: true}));
-  });
-  await page.waitForTimeout(150);
-  check('merit-order(' + theme + '): callout stays attached through a chart repaint',
-    await page.locator('.mo-callout').count() === 1);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(50);
-  check('merit-order(' + theme + '): closing a repainted callout returns focus to its fresh plant',
-    await page.evaluate(() => document.activeElement?.dataset?.plant === 'BESS'));
-  // Phase 2: an FES world + cold peak → hydrogen (not cheap gas) sets the price
-  await page.getByRole('button', {name: 'Hydrogen Evolution'}).click();
-  await page.getByRole('button', {name: 'Still cold peak'}).click();
-  await page.waitForTimeout(400);
-  const feVerdict = (await page.locator('#verdict').innerText()).trim();
-  check('merit-order(' + theme + '): FES cold peak priced by hydrogen (£200)', /£200/.test(feVerdict) && /hydrogen/i.test(feVerdict));
-  check('merit-order(' + theme + '): CCS + hydrogen blocks with textures',
-    await page.locator("svg g[data-plant='Hydrogen']").count() === 1 && await page.locator('svg g[data-tex]').count() >= 2);
-  check('merit-order(' + theme + '): world demand max grows (>64)',
-    Number(await page.locator('#demand').getAttribute('max')) > 64);
+  /* a 2035 day: hydrogen and CCS are on the stack, and the day is a different shape */
+  await page.getByRole('button', {name: '2035, net zero'}).click();
+  await page.waitForFunction(() => document.querySelector('#scenes .chip.on')?.textContent === '2035, net zero');
+  check('merit-order(' + theme + '): a 2035 day reprices', await earn() !== before);
   check('merit-order(' + theme + '): the strip marks this page and lists All energy tools and the five instruments',
     await page.locator('[data-tool-header] .series a[aria-current=page][href$="/merit-order/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 6);
   check('merit-order(' + theme + '): no console errors', errors.length === 0);

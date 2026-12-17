@@ -212,6 +212,10 @@ for(const [name, url] of AUTOLOAD){
     const painted = await page.waitForFunction(() => {
       const svgs = [...document.querySelectorAll('svg')].filter(s =>
         s.getBoundingClientRect().width > 100 && s.children.length >= 5);
+      /* a canvas chart (Merit order) is painted when it holds ink: some of its pixels are opaque */
+      const canvases = [...document.querySelectorAll('canvas')].filter(c => c.getBoundingClientRect().width > 100);
+      const inked = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for(let i = 3; i < d.length; i += 64) if(d[i] > 200) n++; return n > 200; };
+      if(canvases.length && !svgs.length) return canvases.every(inked) ? 'painted' : false;
       if(!svgs.length) return null;
       return svgs.every(s => {
         const kids = [...s.children];

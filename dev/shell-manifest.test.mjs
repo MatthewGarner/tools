@@ -75,7 +75,7 @@ const PINNED = {
   cycles: {new: true, examples: true, templates: true, share: true, workspaces: null, ownLink: false, longName: false},
   risk: {new: true, examples: true, templates: true, share: true, workspaces: null, ownLink: false, longName: false},
   frequency: {new: false, examples: false, templates: false, share: true, workspaces: null, ownLink: false, longName: true},
-  "merit-order": {new: false, examples: false, templates: true, share: true, workspaces: null, ownLink: false, longName: false},
+  "merit-order": {new: false, examples: true, templates: true, share: true, workspaces: null, ownLink: false, longName: false},
   intraday: {new: false, examples: false, templates: true, share: true, workspaces: null, ownLink: false, longName: true},
 };
 test('each page\'s capability flags are pinned in this literal table', () => {

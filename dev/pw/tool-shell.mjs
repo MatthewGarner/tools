@@ -10,6 +10,7 @@ import {SOURCE_TOOLS} from '../../assets/saved-work-keys.js';
 import {scopeFor} from './_scope.mjs';
 import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
 import {EXAMPLES as TIMELINE_EXAMPLES} from '../../timeline/examples.js';
+import {SCENES as MERIT_SCENES} from '../../energy/merit-order/day.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -111,6 +112,7 @@ const EXAMPLE_NAMES = {
   proxy: ['Monitor a measure', 'Trade-off pending', 'Two theories'], rank: ['Classic product backlog', 'Lantern feature backlog', 'Ops & infra backlog'],
   roadmap: ['Reading app roadmap', 'Quarterly view', 'Simple (no lanes)'],
   timeline: TIMELINE_EXAMPLES.map(ex => ex.name),
+  'merit-order': MERIT_SCENES.map(sc => sc.label),
   cycles: ['Wexcombe base case', 'Tight warranty', 'Optimistic OEM'], risk: ['Route to market', 'Optimiser fees', 'Wind PPA floor'],
   case: ['Morrow · paid tier', 'Lantern · invitations', 'Fieldnote · search', 'Morrow · decision review'],
   gauge: ['Q3 commitment review', 'App launch readiness', 'Confidence auction', 'What does “likely” mean?'],
@@ -132,7 +134,7 @@ const rangeModel = (selector, values) => ({
 });
 Object.assign(MODEL, {
   cycles: dsl, risk: dsl, frequency: rangeModel('#inertia', ['', '100', '150', '200']),
-  'merit-order': rangeModel('#demand', ['', '20', '30', '50']), intraday: rangeModel('#trough', ['', '20', '25', '30']),
+  'merit-order': rangeModel('#k-gas', ['', '150', '200', '250']), intraday: rangeModel('#trough', ['', '20', '25', '30']),
   timeline: dsl, case: dsl,
   /* Gauge's New is "Ask your own": the product's own BLANK constant, one untitled question and
      nothing else. The edit form shows exactly that one question (no picture yet), no example or

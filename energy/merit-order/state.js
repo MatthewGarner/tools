@@ -1,4 +1,4 @@
-import {WORLDS, CONDITIONS} from './scenarios.js';
+import {WORLDS, CONDITIONS, DEFAULT_PARAMS} from './scenarios.js';
 /* URL state codec for the GB merit-order tool (v2). State's source of truth is
    {condition, params, adv}: params drive buildStack(); adv is per-block hand-edits
    ({name:[cap,cost]}); condition names the active Conditions preset. A legacy v1
@@ -47,4 +47,51 @@ export function decodeStateV2(obj){
     if(c !== null || k !== null) adv[name] = [c, k];
   }
   return {world, condition: obj.c ?? null, params, adv};
+}
+
+/* v3: the day instrument. {v:3, s:sceneKey, p:{only what differs from that scene}, h:hour}.
+   Older links still open: a v2 snapshot becomes the nearest day (its fleet, fuel prices,
+   weather and demand carried across as well as one picture of one instant can say), at 18:00. */
+import {SCENES, DEFAULTS, RANGES as DAY_RANGES, normalise, sceneOf} from './day.js';
+import {FES_EE, FES_HE} from './technologies.js';
+
+const round = (v, step) => { const d = Math.max(0, -Math.floor(Math.log10(step))); return Number((Math.round(v / step) * step).toFixed(d)); };
+export function encodeStateV3({scene, p, hour}){
+  const base = sceneOf(scene).p, diff = {};
+  for(const k of Object.keys(DEFAULTS)){ const v = round(p[k], DAY_RANGES[k][2]); if(v !== base[k]) diff[k] = v; }
+  const out = {v: 3, s: sceneOf(scene).key};
+  if(Object.keys(diff).length) out.p = diff;
+  const h = Math.round(hour);
+  if(h !== 18) out.h = h;
+  return out;
+}
+
+function fromV2(old){
+  const {world, params: q} = old;
+  const sceneKey = world === 'ht' || world === 'ee' || world === 'he' ? 'ht' : world === 'fb' ? 'fb' : 'jan';
+  const p = {...sceneOf(sceneKey).p};
+  const fleetFrom = cat => { const by = k => cat.find(t => t.key === k)?.installed ?? 0;
+    return {windCap: by('wind'), solarCap: by('solar'), nuclear: by('nuclear'), biomass: by('biomass'), ccgt: by('gasCCGT'), ocgt: by('gasOCGT'), ccs: by('gasCCS'), h2: by('hydrogen'), fleet: by('bess')}; };
+  if(world === 'ee') Object.assign(p, fleetFrom(FES_EE));
+  if(world === 'he') Object.assign(p, fleetFrom(FES_HE));
+  const typical = WORLDS[world].params.demand;
+  if(q.gas != null) p.gas = q.gas;
+  if(q.carbon != null) p.carbon = q.carbon;
+  if(q.wind != null) p.wind = q.wind / DEFAULT_PARAMS.wind;
+  if(q.solar != null) p.sun = q.solar / DEFAULT_PARAMS.solar;
+  p.dem = (q.demand ?? typical) / DEFAULT_PARAMS.demand;
+  if(q.imports != null) p.imp = q.imports;
+  if(q.mustRunOn) p.windBid = -(q.mustRunDepth ?? DEFAULT_PARAMS.mustRunDepth);
+  return {scene: sceneKey, p: normalise(p), hour: 18, upgraded: true};
+}
+
+/* Any link this page has ever written → {scene, p, hour} (upgraded: true for an older link), or null. */
+export function decodeState(obj){
+  if(obj && typeof obj === 'object' && obj.v === 2){ const old = decodeStateV2(obj); return old ? fromV2(old) : null; }
+  if(!obj || typeof obj !== 'object' || obj.v !== 3) return null;
+  if(obj.s != null && !(typeof obj.s === 'string' && SCENES.some(s => s.key === obj.s))) return null;
+  if(obj.p != null && (typeof obj.p !== 'object' || Array.isArray(obj.p))) return null;
+  const scene = sceneOf(obj.s).key;
+  const hour = Number.isInteger(obj.h) && obj.h >= 0 && obj.h <= 23 ? obj.h : 18;
+  return {scene, p: normalise(obj.p ?? {}, sceneOf(scene).p), hour};
 }

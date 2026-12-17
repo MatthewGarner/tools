@@ -37,3 +37,35 @@ test('v2 codec carries the world key; a Phase-1 hash (no w) → gbToday', () => 
   assert.equal(encodeStateV2({world:'gbToday', condition:null, params:DEFAULT_PARAMS, adv:{}}).w, undefined);
   assert.equal(decodeStateV2({v:2, c:null, params:DEFAULT_PARAMS}).world, 'gbToday');
 });
+
+import {encodeStateV3, decodeState} from '../state.js';
+import {SCENES, DEFAULTS} from '../day.js';
+import {WORLDS} from '../scenarios.js';
+
+test('v3 round-trips a scene, its edits and the hour, and writes only what changed', () => {
+  const p = {...SCENES[1].p, gas: 180, fleet: 12.5};
+  const enc = encodeStateV3({scene: 'windy', p, hour: 7});
+  assert.deepEqual(enc, {v: 3, s: 'windy', p: {gas: 180, fleet: 12.5}, h: 7});
+  assert.deepEqual(decodeState(enc), {scene: 'windy', p, hour: 7});
+  assert.deepEqual(encodeStateV3({scene: 'jan', p: SCENES[0].p, hour: 18}), {v: 3, s: 'jan'});
+});
+
+test('a hostile v3 link is unreadable or clamped, never trusted', () => {
+  assert.equal(decodeState({v: 3, s: '__proto__'}), null);
+  assert.equal(decodeState({v: 3, s: 'jan', p: [1, 2]}), null);
+  const r = decodeState({v: 3, s: 'jan', p: {wind: 1e9, gas: 'x', constructor: 3}, h: 99});
+  assert.equal(r.p.wind, 7); assert.equal(r.p.gas, DEFAULTS.gas); assert.equal(r.hour, 18);
+});
+
+test('every earlier Merit order link opens the nearest day', () => {
+  for(const w of Object.keys(WORLDS)){
+    const r = decodeState({v: 2, w, c: null, params: {...WORLDS[w].params, gas: 150}});
+    assert.ok(r && r.upgraded, w);
+    assert.equal(r.p.gas, 150, w);
+    assert.equal(r.scene, w === 'gbToday' ? 'jan' : w === 'fb' ? 'fb' : 'ht', w);
+  }
+  const plain = decodeState({v: 2, c: null, params: {demand: 40, gas: 100, carbon: 50, wind: .28, solar: .2}});
+  assert.deepEqual({...plain.p}, {...SCENES[0].p}, 'the old default opens as the default day');
+  assert.equal(decodeState({v: 2, c: null, params: {mustRunOn: true, mustRunDepth: 30}}).p.windBid, -30);
+  assert.equal(decodeState({v: 1, p: {}, d: 40}), null);
+});
