@@ -169,8 +169,8 @@ if(!scope.focused){
   check('landing: the tools the page names are all Product tools', (await page.locator('.tools-card, .tools-more-list a').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
   const models = await freshPage('/models/');
   await models.page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
-  check('landing: every model is a card with its sketch and an Open link (24)', await models.page.locator('.door-card').count() === 24 && await models.page.locator('.door-card svg.sketch').count() === 24 && await models.page.locator('.door-card a.door-open').count() === 24);
-  check('landing: /models/ has two classes, Models (19) and Energy (5)', JSON.stringify(await models.page.locator('[role=tab] .door-tab-name').allTextContents()) === JSON.stringify(['Models', 'Energy']) && await models.page.locator('[data-class="models"] .door-card').count() === 19 && await models.page.locator('[data-class="energy"] .door-card').count() === 5);
+  check('landing: every model is a card with its sketch and an Open link (23)', await models.page.locator('.door-card').count() === 23 && await models.page.locator('.door-card svg.sketch').count() === 23 && await models.page.locator('.door-card a.door-open').count() === 23);
+  check('landing: /models/ has two classes, Models (19) and Energy (4)', JSON.stringify(await models.page.locator('[role=tab] .door-tab-name').allTextContents()) === JSON.stringify(['Models', 'Energy']) && await models.page.locator('[data-class="models"] .door-card').count() === 19 && await models.page.locator('[data-class="energy"] .door-card').count() === 4);
   check('landing: /models/ logged no console errors', models.errors.length === 0);
   await models.page.close();
   const hrefs = await page.locator('main a[href^="/"]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')))]);
@@ -202,8 +202,8 @@ for(const theme of FLOW_THEMES){
   check('risk(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('TRADE'));
   check('risk(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
   check('risk(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
-  check('risk(' + theme + '): the strip marks this page and lists All energy tools and the five instruments',
-    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/risk/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 6);
+  check('risk(' + theme + '): the strip marks this page and lists All energy tools and the four instruments',
+    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/risk/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 5);
   check('risk(' + theme + '): no console errors', errors.length === 0);
   await page.close();
 }
@@ -553,8 +553,8 @@ for(const theme of FLOW_THEMES){
   check('frequency(' + theme + '): trace canvas exists', await page.locator('#trace').count() === 1);
   const verdict = (await page.locator('#verdict').innerText()).trim();
   check('frequency(' + theme + '): verdict non-empty', verdict.length > 20);
-  check('frequency(' + theme + '): the strip marks this page and lists All energy tools and the five instruments',
-    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/frequency/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 6);
+  check('frequency(' + theme + '): the strip marks this page and lists All energy tools and the four instruments',
+    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/frequency/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 5);
   check('frequency(' + theme + '): no console errors', errors.length === 0);
   await page.close();
 }
