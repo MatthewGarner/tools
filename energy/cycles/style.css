@@ -1,45 +1,17 @@
-/* /cycles page styles — tokens only; layout comes from the shared sheets. */
+/* /cycles: what the shared instrument sheet (assets/energy-instrument.css) does not. The life needs a
+   little more height than a day; the hero carries four figures, so a phone keeps the first two. */
+:root{--cv-h:470px;--cv-phone-h:330px}
+.cy-best{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:2px 0 6px;padding:8px 12px;
+  border:1px solid var(--border);border-radius:8px;background:none;color:var(--ink);font:400 14px/1.35 var(--ui);text-align:left;cursor:pointer}
+.cy-best b{font-weight:600;color:var(--accent-ink);white-space:nowrap}
+.cy-best:disabled{cursor:default;color:var(--muted);border-style:dashed}
+@media(hover:hover){.cy-best:not(:disabled):hover{border-color:var(--ink)}}
+.cy-best:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-#cmhost .cm-editor{min-height:440px}
-.stage .preview{--reserve-ar: 1200 / 912}   /* load-grace: default example's viewBox — see workspace.css */
-.method{color:var(--muted);font-size:12.5px}
-@media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
-/* Load-grace, phone: the Monte-Carlo lands ~0.5s AFTER first paint (worker-gated),
-   so unlike the other tools the swap is CLS-visible (measured 0.34–0.50). The
-   narrow artefact is far taller than any phone fold (~1500px at 304px panes), so
-   reserve past the fold: nothing below the preview is visible at first paint,
-   and the landing can only move off-screen content. 80vh clears the tallest
-   phone fold (Pixel 7 needs ≥672px) and stays well under the landed height, so
-   the reservation never strands whitespace. Scoped to the narrow-relayout bucket
-   (<520px viewports ⇒ <520px containers here) — wider stacked layouts get the
-   wide artefact, which the --reserve-ar above already sizes exactly. */
-/* aspect-ratio:auto is load-bearing — with a definite min-height, the wide
-   aspect would transfer INTO width (531px tall ⇒ 699px wide in a 304px pane)
-   and push the centred hint text off-pane. max-height:none: the shared fold
-   cap must not fight this taller-than-fold reservation. */
-@media (max-width:520px){
-  .stage .preview .placeholder{min-height: 80vh; max-height: none; aspect-ratio: auto}
+@media(max-width:900px) and (orientation:portrait){
+  .cy-earned,.cy-life{display:none}
+  #verdict span{white-space:nowrap}
 }
-
-/* "recomputing…" hint: the Monte-Carlo runs ~0.7s off-thread, so a keystroke
-   leaves the (stale) artefact on screen with no acknowledgement. app.js toggles
-   .recomputing on .stage while a worker sim is in flight (audit 2026-07-16). */
-.stage{position: relative}
-.stage.recomputing::after{
-  content: 'The tool calculates the result.'; position: absolute; top: 14px; right: 14px; z-index: 3;
-  font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--muted);
-  background: var(--card); border: 1px solid var(--border); border-radius:0;
-  padding: 3px 11px; box-shadow: var(--shadow); pointer-events: none;
+@media(orientation:landscape) and (max-height:520px){
+  .cy-life{display:none}
 }
-/* held: the text cannot be simulated, so the picture, metrics and verdict are the last good model's: dimmed (the way Rank dims a stale result) and said so */
-.held-note{margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:14px;line-height:1.4}
-.stage.held .preview,.stage.held .metrics,.stage.held .vwrap{opacity:.4;transition:opacity var(--dur-base) var(--ease-out)}
-@media (prefers-reduced-motion:reduce){.stage.held .preview,.stage.held .metrics,.stage.held .vwrap{transition:none}}
-/* long unbroken warning tokens (the key list in "don't know …") wrap instead of clipping at the rail edge */
-#warns li{overflow-wrap:anywhere}
-/* a long title wraps inside the row (four lines at most) instead of widening the page; a word over 40 characters is cut with an ellipsis in app.js */
-.metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4}
-/* Large text (system text size 200%): the target picker's select would otherwise take the whole row and push "Edit assumption" off the screen. At normal size it is the same row. */
-#assumptionrow .energy-target-picker{flex:1 1 100%;min-width:0;max-width:100%}
-#assumptionrow .energy-target-picker select{flex:1 1 8rem;box-sizing:border-box;max-width:100%}
-.export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

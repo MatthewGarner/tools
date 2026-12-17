@@ -50,7 +50,7 @@ test('rank: a scores link renders the score view, a pounds-and-weeks link render
  const noUnits=structuredClone(s);delete noUnits.u;validateState(d,noUnits);   // an older scores link has no u
 });
 test('bad domain inputs fail explicitly instead of switching to another example',()=>{
- const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.t=s.t.replace('15yr','300yr'),'energy-merit-order':s=>s.p.fleet=12000,'energy-intraday':s=>s.p.fleet=-1,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
+ const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.p.years=300,'energy-merit-order':s=>s.p.fleet=12000,'energy-intraday':s=>s.p.fleet=-1,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
  for(const [id,change]of Object.entries(mutations)){const d=definitions[id],s=structuredClone(d.initialState);change(s);assert.throws(()=>validateState(d,s),id);}
 });
 test('Duel choices and undo are real pairwise actions on independent state',()=>{
@@ -71,7 +71,9 @@ test('Gauge discloses sample data and question-only handoff',async()=>{
  const d=definitions.gauge,r=await d.views.sample.render(d.initialState,context());
  assert.match(r.svg,/SAMPLE DATA/);assert.match(d.fullTool.description,/questions.*sample responses/s);
 });
-test('Cycles projection supports an off-thread structured-clone boundary',()=>{
- const d=definitions['energy-cycles'];assert.equal(d.worker,true);const state=structuredClone(d.initialState),p=d.project(state);
- assert.deepEqual(d.views.model.render(state,context(),p),d.views.model.render(state,context(),structuredClone(p)));
+test('Cycles opens an article written by the earlier tool at the middle of each range',()=>{
+ const d=definitions['energy-cycles'],src='battery: 100MW / 200MWh\nspread: 35..85\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr';
+ const s=d.upgrade({t:src,e:0});validateState(d,s);assert.equal(s.p.lo,35);assert.equal(s.p.rte,88);assert.equal(s.y,0);
+ assert.match(d.views.life.render(s,context()).summary,/^In year 1 a cycle's price is £\d+\/MWh/);
+ assert.deepEqual(d.upgrade(d.initialState),d.initialState);
 });

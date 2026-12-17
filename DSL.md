@@ -11,7 +11,7 @@ text syntax for them. The sections below cover every tool with a DSL parser;
 
 Jump to a tool: [proxy](#proxy) · [paths](#paths) · [roadmap](#roadmap) · [wardley](#wardley) · [bets](#bets) ·
 [timeline](#timeline) · [map](#map) · [tree](#tree) · [why](#why) · [gauge](#gauge) ·
-[energy/cycles](#energycycles) · [energy/risk](#energyrisk) · [case](#case)
+[energy/risk](#energyrisk) · [case](#case)
 
 ---
 
@@ -21,8 +21,8 @@ The grammars share conventions, with tool-specific details in each section:
 
 - **Config is `key: value`, one per line.** Most tools want config lines *before* the first
   content line — `roadmap`, `wardley`, `bets`, `gauge`, `tree` and `why` warn (or re-read
-  the line as content) if a config key appears after content. `timeline`, `map`,
-  `energy/cycles` and `energy/risk` are order-free.
+  the line as content) if a config key appears after content. `timeline`, `map`
+  and `energy/risk` are order-free.
 - **`//` starts a comment** — a whole line, or a trailing comment after content. Roadmap's
   atomic `basis:` provenance is the exception: `//` there invalidates the datum rather
   than being stripped.
@@ -39,13 +39,13 @@ The grammars share conventions, with tool-specific details in each section:
 - **`palette:`** is a whole colour scheme (paper, ink and accent, in a light and a dark form): `house`, `sage`, `ocean`,
   `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
   replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
-  This holds on `roadmap`, `timeline`, `case`, `bets`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge`, `energy/cycles` and `energy/risk`, whose
+  This holds on `roadmap`, `timeline`, `case`, `bets`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge` and `energy/risk`, whose
   Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`;
   `timeline` and `case`: their Chapter colours).
 - **`title:`** is free text on every tool.
-- **`verdict:`** decides whose words lead the artefact, on the seven tools whose verdict
+- **`verdict:`** decides whose words lead the artefact, on the six tools whose verdict
   is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`,
-  `energy/cycles`, `energy/risk`). Leave it out and the tool writes the line, as it
+  `energy/risk`). Leave it out and the tool writes the line, as it
   always has. `verdict: off` removes it entirely — from the artefact, the export and the
   page. Anything else is *your* line, in the tool's slot: the first number in it is
   marked as the key figure, and a line with no number carries no colour. The rule is that
@@ -71,7 +71,6 @@ The grammars share conventions, with tool-specific details in each section:
 | [tree](#tree) | ✓ | ✓ | ✓ | `currency` `verdict` | indented tree; `Label (p=…) : value` |
 | [why](#why) | ✓ | ✓ | ✓ | — | indented tree; `outcome:` / `? assumption` / `Solution [status]` |
 | [gauge](#gauge) | ✓ | ✓ | ✓ | `names` `verdict` | `Question :: prob` / `:: range unit` / `:: chips A \| B` |
-| [energy/cycles](#energycycles) | ✓ | ✓ | ✓ | `battery` `spread` `charge` `drift` `rte` `fade` `calendar` `cycles` `second` `augment` `discount` `verdict` | numeric `key: value` sheet only |
 | [energy/risk](#energyrisk) | ✓ | ✓ | ✓ | `unit` `verdict` | `merchant: LO..HI`, then `floor` / `toll` / `insure` structures |
 | [case](#case) | ✓ | ✓ | ✓ | `question` `status` `decision` `unresolved` `view` `font` `review-by` | `option`, `claim` and `review` blocks with indented fields |
 
@@ -794,61 +793,6 @@ Biggest risk :: chips Scope | Staffing | Tech debt
 What first? :: rank Scope | Staffing | Tech debt
 ```
 
-## energy/cycles
-
-**`/energy/cycles`** — battery-storage cycle-budget economics: an order-free sheet of numeric
-parameters fed to a Monte-Carlo engine. There is no node structure — every line is
-`key: value`. Uses the fictional "Wexcombe" BESS as the house example.
-
-**Config keys** (order-free; six are required):
-- Required: `battery: 100MW / 200MWh`; `spread:` (day-ahead £/MWh spread, point or range);
-  `rte:` round-trip efficiency %; `fade:` degradation per cycle; `calendar:` calendar fade
-  %/yr; `cycles: 6000 over 15yr` (throughput warranty).
-- Recommended (each auto-warns if omitted): `charge:` charging cost, and `drift:` the
-  year-on-year spread drift %.
-- `verdict:` — `off` carries no verdict at all; any other text becomes *your* line
-  (it governs the threshold band, cycles' one display verdict).
-- Optional: `second:` second-cycle capture %, `augment:` augmentation cost (£/kWh),
-  `discount:` discount rate % (default 8), plus `title:`, `palette:`, `accent:`.
-- Values are a number or a `lo..hi` range; `%` fields are read as percentages.
-- Accepted spellings: `battery: 0.05GW / 0.1GWh` (GW and GWh are converted); `spread: £30..£110`
-  (a `£` on the numbers; spread cannot be below 0); `cycles: 6000 over 15 years` (`yr`, `yrs`,
-  `year` and `years` all work); `fade: 20% over 6000 cycles` (per-cycle fade 20/6000 percent) and
-  `fade: 80% at 6000 cycles` (capacity *retained*, so per-cycle fade (100−80)/6000 percent), also
-  as ranges on the percent (`78..82% at 6000 cycles`). The line prints back as written.
-- Ranges read `lo..hi`, `lo-hi`, `lo–hi`, `lo—hi` and `lo to hi`, spaced or not; a minus that starts a
-  number is its sign (`-4-0` is -4 to 0, `-4--1` is -4 to -1). `charge: 45% of spread` is that share
-  of the *median* spread (a constant £/MWh, exactly what the omitted-`charge:` default does at 45%);
-  `cycles: 1.5/day over 20 years` (also `1.5 per day`, `1.5 a day`) is 1.5 × 365 × years. A datasheet
-  that gives the rate and the warranty apart reads the same way: `cycles: 1.5/day` with
-  `warranty: 20 years` is 10,950 cycles over 20 years, and the export receipt says how it was read. A per-day
-  rate with no term (and no `warranty:` line) is refused with what it would come to; a `warranty:` line
-  with no cycles line is flagged, and one beside a full `cycles: N over Y` line is not used.
-- A line with a unit the tool does not know (`spread: 0.03k..0.11k`) is not used: the warning says
-  so, and a required key refused this way counts as missing. Each key reads only its own units:
-  `drift` and `calendar` are per year (`%`, `%/yr`), `fade` per cycle (`%`, `%/cycle`), `rte`,
-  `second` and `discount` a plain `%`, `battery` MW/GW with MWh/GWh, `cycles` years or `/day`.
-
-**What it warns about:** an unreadable line or unknown key; a bad `battery` / `cycles` format;
-a range that wants a number (or an inverted one, swapped); a horizon over 30 years;
-`fade: 0`; a missing `charge:` (assumes ≈45% of spread) or `drift:` line; a spread below 0; an
-unusual duration (MWh ÷ MW above 8 hours or below 0.5 hours: power does not change the result);
-fade × the cycle budget above 100% of capacity; drift that compounds the spread past 10× or
-below a tenth over the horizon.
-
-```dsl tool=energy/cycles
-title: Wexcombe cycle budget
-verdict: The warranty binds before the wear does
-battery: 100MW / 200MWh
-spread: 35..85
-charge: 15..45
-drift: -4..0
-rte: 86..90
-fade: 0.006..0.012
-calendar: 1.0..1.8
-cycles: 6000 over 15yr
-```
-
 ## energy/risk
 
 **`/energy/risk`** — route-to-market comparison: a merchant revenue distribution plus
@@ -865,7 +809,7 @@ optional trailing `"label"`):
   (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
   `45k..130k` is read as `45..130` with one warning when `unit:` is already thousands (the default
   `£k/MW/yr`), and refused when it is not.
-- Numbers are written in plain digits, here and on `/cycles`: scientific notation (`1e3`), a thousands or decimal comma (`5,000`, `1,5`), a doubled sign (`--5`) or percent (`50%%`) and a figure of more than 15 digits are not read. The line is not used, and the warning says what was written and what to write (`1e3 is not read; write 1000`). A `merchant:` line that cannot be read is reported as unreadable, not as missing.
+- Numbers are written in plain digits: scientific notation (`1e3`), a thousands or decimal comma (`5,000`, `1,5`), a doubled sign (`--5`) or percent (`50%%`) and a figure of more than 15 digits are not read. The line is not used, and the warning says what was written and what to write (`1e3 is not read; write 1000`). A `merchant:` line that cannot be read is reported as unreadable, not as missing.
 - `floor: LEVEL [share N%] [fee N]` — a revenue floor.
 - `toll: FIXED [fee N]` — a fixed tolling payment.
 - `insure: premium P attach A [limit L]` — an insurance structure.

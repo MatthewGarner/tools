@@ -81,7 +81,7 @@ export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   case: {...page('Case file', '#preview', {new: true, examples: true, templates: false, share: true, items: ASSISTANT}), shell: true},
   paths: {...page('Paths', '#preview', {new: true, examples: true, templates: false, share: true, items: ASSISTANT}), shell: true},
   proxy: {...page('Proxy Hunt', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
-  cycles: {...page('Cycle budget', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  cycles: {...page('Cycle budget', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
   risk: {...page('Risk transfer', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   frequency: {...page('Frequency & inertia', '#trace', {new: false, examples: false, templates: false, share: true, longName: true}), shell: true},
   'merit-order': {...page('Merit order', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},

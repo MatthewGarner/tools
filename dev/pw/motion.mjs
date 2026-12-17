@@ -107,6 +107,28 @@ if(scope.wants("merit-order")){
   }
 }
 
+/* ---- cycles: a change glides once to its answer; under reduced motion it lands at once ---- */
+if(scope.wants("cycles")){
+  for(const reducedMotion of ['no-preference', 'reduce']){
+    const {page, errors} = await open('/energy/cycles/', {viewport: {width: 1100, height: 820}, reducedMotion});
+    await page.waitForFunction(() => document.getElementById('price').textContent === '£26');
+    const seen = await page.evaluate(async () => {
+      const out = new Set(), end = performance.now() + 1500;
+      [...document.querySelectorAll('#scenes .chip')].find(c => c.textContent === 'One cycle a day').click();
+      out.add(document.getElementById('price').textContent);
+      while(performance.now() < end){ await new Promise(r => requestAnimationFrame(r)); out.add(document.getElementById('price').textContent); }
+      return [...out];
+    });
+    const last = seen.at(-1);
+    if(reducedMotion === 'reduce')
+      check('cycles (reduced motion): the answer lands at once (' + seen.join(', ') + ')', seen.filter(v => v !== '£26').length === 1 && last === '£5');
+    else
+      check('cycles: the price glides through the change and settles (' + seen.length + ' values, ends ' + last + ')', seen.length >= 4 && last === '£5');
+    check('cycles (' + reducedMotion + '): no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
 /* ---- timeline: immediate first paint + NO re-reveal on theme toggle ---- */
 if(scope.wants("timeline")){
   const {page, errors} = await open(fieldLink, {viewport: {width: 1200, height: 820}});
@@ -136,7 +158,6 @@ const ROLLOUT = [
   ['roadmap', '/roadmap/', '#preview', false], ['map', '/map/', '#preview', false],
   ['bets', '/bets/', '#preview', false], ['gauge', '/gauge/', '#preview', false],
   ['wardley', '/wardley/', '#preview', false], ['risk', '/energy/risk/', '#preview', false],
-  ['cycles', '/energy/cycles/', '#preview', false],
 ];
 
 /* ---- rollout: every tool settles to its authored state ----
@@ -191,8 +212,7 @@ const onScreen = (page, sel) => page.$eval(sel, el => {
    opacity assertion below catches it. A fixed wait races the stagger under load. */
 const settle = (page, sel) => page.waitForFunction(
   s => !document.querySelector(`${s} .mo-draw`), sel, {timeout: 4000}).catch(() => {});
-/* the off-thread tools (cycles) paint from a worker, so the pane can still be a
-   placeholder when we look — wait for a diagram to exist before judging it */
+/* a pane can still be a placeholder when we look — wait for a diagram to exist before judging it */
 const drawn = (page, sel) => page.waitForSelector(`${sel} svg`, {timeout: 8000}).catch(() => {});
 
 let onLoadChecks = 0;

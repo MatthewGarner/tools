@@ -4,13 +4,15 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const BASE=process.env.BASE || 'http://localhost:8087';
 const route=tool=>`${BASE}/energy/${tool}/`;
+/* the two instruments: on a phone their controls are a sheet that a tab opens, and their headline sticks to the top */
+const SHEET={'merit-order':'#tab-day',cycles:'#tab-market'}, HEADLINE={'merit-order':'earn',cycles:'price'};
 const browser=await chromium.launch();
 try{
  for(const tool of ['cycles','risk','frequency','merit-order']){
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage(), errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
-  if(['cycles','risk'].includes(tool)){
+  if(tool==='risk'){
    await page.locator('#preview:not([inert]) svg').waitFor();
    assert.equal(await page.locator('#assumptionrow').getByRole('button',{name:'Edit assumption',exact:true}).count(),1,'Edit assumption sits in the row at the top of main');
    await page.getByRole('button',{name:'Edit assumption',exact:true}).click();
@@ -18,16 +20,16 @@ try{
    assert.doesNotMatch((await page.locator('[role=status]').allTextContents()).join(' '),/can.t be edited/);
    await page.keyboard.press('Escape');
   }else{
-   if(tool==='merit-order') await page.locator('#tab-day').click();   // the phone's controls are a sheet; a tab opens it
+   if(SHEET[tool]) await page.locator(SHEET[tool]).click();   // the phone's controls are a sheet; a tab opens it
    const range=page.locator('input[type=range]').first();
    assert.ok((await range.boundingBox()).height>=44,'full slider lane must be hittable');
-   if(tool==='merit-order'){
+   if(SHEET[tool]){
     /* no separate outcome line: the headline sticks to the top, above the open sheet, and moves with the slider */
-    const was=await page.locator('#earn').textContent();
+    const id=HEADLINE[tool], was=await page.locator('#'+id).textContent();
     await range.focus(); await page.keyboard.press('End');
-    await page.waitForFunction(w=>document.getElementById('earn').textContent!==w,was);
-    const seen=await page.evaluate(()=>{const e=document.getElementById('earn').getBoundingClientRect(),k=document.getElementById('knobs').getBoundingClientRect();return e.top>=0&&e.bottom<=k.top});
-    assert.ok(seen,'merit-order: the headline stays in view above the open controls');
+    await page.waitForFunction(([i,w])=>document.getElementById(i).textContent!==w,[id,was]);
+    const seen=await page.evaluate(i=>{const e=document.getElementById(i).getBoundingClientRect(),k=document.getElementById('knobs').getBoundingClientRect();return e.top>=0&&e.bottom<=k.top},id);
+    assert.ok(seen,tool+': the headline stays in view above the open controls');
     await page.locator('#close').click();
    }else{
     await range.focus(); await page.keyboard.press('ArrowRight');
@@ -57,7 +59,11 @@ try{
   const recipient=await context.newPage(); await recipient.goto(route(tool)+new URL(link).hash); await recipient.locator('#verdict:not([hidden])').waitFor();
   await recipient.waitForFunction(expected=>document.querySelector('#verdict').textContent===expected,expectedVerdict);
   await recipient.close();
-  await page.getByText('Export',{exact:true}).click();
+  /* an instrument's headline and chart stick to the top on a phone: a reader scrolls Export to just below them (a click's own
+     scroll centres it, which on a phone is under the stuck instrument) */
+  const below=async sel=>{ if(SHEET[tool]) await page.locator(sel).evaluate(e=>{const t=document.getElementById('top');scrollBy(0,e.getBoundingClientRect().top-(parseFloat(getComputedStyle(t).top)||0)-t.offsetHeight-16);}); };
+  await below('#actions'); await page.getByText('Export',{exact:true}).click();
+  await below('#dlsvg');
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#dlsvg').click()]);
   const stream=await download.createReadStream();let svg='';for await(const chunk of stream) svg+=chunk;
   if(tool==='frequency'){ assert.match(svg,/80 GVA·s synchronous/); assert.match(svg,/= 100 GVA·s effective inertia/); }
@@ -76,7 +82,7 @@ try{
   const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
   const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05)};
   const rgb=s=>s.match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0,3).map(Number);
-  for(const tool of ['merit-order','frequency']) for(const scheme of ['light','dark']) for(const width of [1280,390]){
+  for(const tool of ['merit-order','cycles','frequency']) for(const scheme of ['light','dark']) for(const width of [1280,390]){
    const context=await browser2.newContext({viewport:{width,height:844},colorScheme:scheme,reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
    const {track,surface}=await page.locator('input[type=range]').first().evaluate(el=>{
@@ -90,7 +96,7 @@ try{
    assert.ok(r>=3,`${tool} ${scheme} ${width}px: slider track ${track} on ${surface} is ${r.toFixed(2)}:1, needs 3:1`);
    await context.close();
   }
-  console.log('PASS Energy merit-order and frequency: slider tracks reach 3:1 in light and dark, desktop and phone');
+  console.log('PASS Energy merit-order, cycles and frequency: slider tracks reach 3:1 in light and dark, desktop and phone');
  }finally{await browser2.close();}
 }
 
@@ -112,13 +118,13 @@ try{
    await page.goBack();
    assert.equal(page.url(),'about:blank',`${tool} (${seen}): one Back press leaves the page`);
    await page.goForward(); await page.locator('#verdict:not([hidden])').waitFor();
-   if(['cycles','risk'].includes(tool)){
+   if(tool==='risk'){
     if(seen==='phone'){await context.close();continue;}   // the phone edits through the card menu; the desktop editor is enough to prove the first change writes
     if(!(await page.locator('.cm-content').first().isVisible())) await page.locator('#railtab').click();   // the source rail opens collapsed on a first visit
     await page.locator('.cm-content').first().click(); await page.keyboard.press('ControlOrMeta+End'); await page.keyboard.type(' ');
     await page.keyboard.type('# note');
    }else{
-    if(tool==='merit-order'&&seen==='phone') await page.locator('#tab-day').click();   // a closed sheet is inert; a reader opens it first
+    if(SHEET[tool]&&seen==='phone') await page.locator(SHEET[tool]).click();   // a closed sheet is inert; a reader opens it first
     const range=page.locator('input[type=range]').first();
     await range.focus(); await page.keyboard.press('ArrowRight');
    }
@@ -135,24 +141,24 @@ try{
  }finally{await browser3.close();}
 }
 
-/* Merit order on a phone: the instrument sticks to the top and the controls are a bottom sheet. Closed, the sheet leaves
+/* Merit order and Cycles on a phone: the instrument sticks to the top and the controls are a bottom sheet. Closed, the sheet leaves
    the whole chart in view once the instrument is stuck at the top; open, it stops at the instrument's lower edge, so a slider and what it moves are seen together. */
 {
  const browser4=await chromium.launch();
  try{
-  for(const viewport of [{width:390,height:844},{width:375,height:667}]){
+  for(const tool of ['merit-order','cycles']) for(const viewport of [{width:390,height:844},{width:375,height:667}]){
    const context=await browser4.newContext({viewport,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-   const page=await context.newPage(); await page.goto(route('merit-order')); await page.locator('#verdict:not([hidden])').waitFor();
+   const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
    const box=()=>page.evaluate(()=>({cv:document.getElementById('cv').getBoundingClientRect().bottom,top:document.getElementById('top').getBoundingClientRect().bottom,sheet:document.getElementById('knobs').getBoundingClientRect().top}));
-   await page.evaluate(()=>scrollTo(0,document.querySelector('.mo-grid').getBoundingClientRect().top+scrollY)); await page.waitForTimeout(100);   // the instrument stuck at the top, as when reading it
+   await page.evaluate(()=>scrollTo(0,document.querySelector('.ins-grid').getBoundingClientRect().top+scrollY)); await page.waitForTimeout(100);   // the instrument stuck at the top, as when reading it
    const closed=await box();
-   assert.ok(closed.sheet>=closed.cv-1,`merit-order (phone ${viewport.width}×${viewport.height}): the closed sheet covers the chart, ${JSON.stringify(closed)}`);
-   await page.locator('#tab-day').click(); await page.waitForTimeout(100);
+   assert.ok(closed.sheet>=closed.cv-1,`${tool} (phone ${viewport.width}×${viewport.height}): the closed sheet covers the chart, ${JSON.stringify(closed)}`);
+   await page.locator(SHEET[tool]).click(); await page.waitForTimeout(100);
    const open=await box();
-   assert.ok(open.sheet>=open.top-1,`merit-order (phone ${viewport.width}×${viewport.height}): the open sheet covers the instrument, ${JSON.stringify(open)}`);
+   assert.ok(open.sheet>=open.top-1,`${tool} (phone ${viewport.width}×${viewport.height}): the open sheet covers the instrument, ${JSON.stringify(open)}`);
    await context.close();
   }
-  console.log('PASS Energy merit-order (phone): the controls sheet never covers the instrument, closed or open');
+  console.log('PASS Energy merit-order and cycles (phone): the controls sheet never covers the instrument, closed or open');
  }finally{await browser4.close();}
 }
 
@@ -166,7 +172,7 @@ try{
   const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
   const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05)};
   const rgb=s=>s.match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0,3).map(Number);
-  for(const [tool,chip] of [['merit-order','#scenes .chip']]) for(const scheme of ['light','dark']){
+  for(const [tool,chip] of [['merit-order','#scenes .chip'],['cycles','#scenes .chip']]) for(const scheme of ['light','dark']){
    const context=await browser7.newContext({viewport:{width:1280,height:800},colorScheme:scheme,reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
    const target=page.locator(chip).nth(1); await target.click(); await target.hover();
@@ -177,12 +183,11 @@ try{
    assert.ok(r>=4.5,`${tool} ${scheme}: a chosen chip under the pointer is ${color} on ${bg}, ${r.toFixed(2)}:1, needs 4.5:1`);
    await context.close();
   }
-  console.log('PASS Energy merit-order: a chosen chip under the pointer stays legible in light and dark');
+  console.log('PASS Energy merit-order and cycles: a chosen chip under the pointer stays legible in light and dark');
  }finally{await browser7.close();}
 }
 
-/* Cycles and Risk, robustness round (2026-12): a refused model is marked as the last good one and nothing is exported from it;
-   a long title wraps inside the page and the artefact; Copy says whether it worked; the target picker holds at large text. */
+/* Risk, robustness round (2026-12; Cycles was in it until it became an instrument): a long title wraps inside the page and the artefact; Copy says whether it worked; the target picker holds at large text. */
 {
  const browser8=await chromium.launch();
  try{
@@ -191,28 +196,8 @@ try{
    await page.click('.cm-content'); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.insertText(text);
   };
   const getSource=page=>page.evaluate(()=>[...document.querySelectorAll('.cm-content .cm-line')].map(l=>l.textContent).join('\n'));
-  /* 1. Cycles: a refused model keeps the last good picture, marked as such, with exports and edits off */
-  {
-   const context=await browser8.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
-   const page=await context.newPage(); await page.goto(route('cycles')); await page.locator('#preview:not([inert]) svg').waitFor();
-   const src=await getSource(page);
-   await setSource(page,src.replace(/^battery:.*$/m,'battery: 0MW / 0MWh'));
-   await page.waitForFunction(()=>document.querySelector('.stage').classList.contains('held'));
-   const s=await page.evaluate(()=>({note:document.getElementById('heldnote').hidden?'':document.getElementById('heldnote').textContent,
-    dim:[getComputedStyle(document.getElementById('preview')).opacity,getComputedStyle(document.querySelector('.vwrap')).opacity].map(Number),
-    off:['copypng','copymd','dlpng','dlsvg'].map(id=>document.getElementById(id).disabled),
-    inert:[document.getElementById('preview').hasAttribute('inert'),document.querySelector('.vwrap').hasAttribute('inert')]}));
-   assert.match(s.note,/last model that the tool calculated/,'cycles: a refused model says the picture is the last good one');
-   assert.ok(s.dim.every(o=>o<1),`cycles: the picture and verdict are dimmed (${s.dim})`);
-   assert.deepEqual(s.off,[true,true,true,true],'cycles: Copy PNG, Copy as Markdown and both downloads are off while the picture is held');
-   assert.deepEqual(s.inert,[true,true],'cycles: the held picture and verdict cannot be edited');
-   await setSource(page,src);
-   await page.waitForFunction(()=>!document.querySelector('.stage').classList.contains('held')&&!document.getElementById('copypng').disabled);
-   console.log('PASS Energy cycles: a refused model is marked as the last good one, exports and edits off, and it clears when the text is fixed');
-   await context.close();
-  }
   /* 2. a long title wraps (or is cut with an ellipsis) inside the page and the artefact, on a phone and a desktop */
-  for(const tool of ['cycles','risk']) for(const [vw,vh] of [[390,844],[1280,800]]) for(const [name,title] of [['words','Wexcombe long title '.repeat(60)],['one word','W'.repeat(300)]]){
+  for(const tool of ['risk']) for(const [vw,vh] of [[390,844],[1280,800]]) for(const [name,title] of [['words','Wexcombe long title '.repeat(60)],['one word','W'.repeat(300)]]){
    const context=await browser8.newContext({viewport:{width:vw,height:vh},reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#preview:not([inert]) svg').waitFor();
    const src=await getSource(page); await setSource(page,src.replace(/^title:.*$/m,'title: '+title));
@@ -228,9 +213,9 @@ try{
    assert.ok(m.modelRight<=m.iw,`${tool} ${vw} (${name}): the metrics-row title runs past the viewport`);
    await context.close();
   }
-  console.log('PASS Energy cycles and risk: a long title wraps inside the page and the artefact at 390 and 1280; one long word is cut with an ellipsis');
+  console.log('PASS Energy risk: a long title wraps inside the page and the artefact at 390 and 1280; one long word is cut with an ellipsis');
   /* 3. Copy PNG and Copy as Markdown say whether they worked, refused or allowed */
-  for(const tool of ['cycles','risk']) for(const mode of ['denied','allowed']){
+  for(const tool of ['risk']) for(const mode of ['denied','allowed']){
    const context=await browser8.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce',permissions:mode==='allowed'?['clipboard-read','clipboard-write']:[]});
    if(mode==='denied') await context.addInitScript(()=>{const no=()=>Promise.reject(new DOMException('denied','NotAllowedError'));navigator.clipboard.writeText=no;navigator.clipboard.write=no;});
    const page=await context.newPage(); page.on('dialog',d=>d.dismiss());
@@ -243,9 +228,9 @@ try{
    }
    await context.close();
   }
-  console.log('PASS Energy cycles and risk: Copy PNG and Copy as Markdown say so when the clipboard works and when it is refused');
+  console.log('PASS Energy risk: Copy PNG and Copy as Markdown say so when the clipboard works and when it is refused');
   /* 4. at 200% text the Edit assumption row stays inside the screen */
-  for(const tool of ['cycles','risk']){
+  for(const tool of ['risk']){
    const context=await browser8.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#preview:not([inert]) svg').waitFor();
    await page.addStyleTag({content:'html{font-size:200% !important}'}); await page.evaluate(()=>document.documentElement.style.setProperty('-webkit-text-size-adjust','200%'));
@@ -254,6 +239,6 @@ try{
    assert.ok(r.btn<=r.cw&&r.sel<=r.cw,`${tool}: at 200% text the Edit assumption row runs to ${Math.round(Math.max(r.btn,r.sel))} of ${r.cw}`);
    await context.close();
   }
-  console.log('PASS Energy cycles and risk: at 200% text the Edit assumption row stays inside the screen');
+  console.log('PASS Energy risk: at 200% text the Edit assumption row stays inside the screen');
  }finally{await browser8.close();}
 }

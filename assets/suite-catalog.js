@@ -59,7 +59,7 @@ const product = [
 });
 
 const energy = [
-  ['cycles', 'Cycle budget', 'Price a battery cycle against its warranty budget at three horizons.', 'calculator', 'battery bess degradation storage warranty'],
+  ['cycles', 'Cycle budget', "A battery's life: what one cycle costs each year, and whether wear or the warranty sets that price.", 'calculator', 'battery bess degradation storage warranty cycle augmentation'],
   ['risk', 'Risk transfer', 'Compare merchant, floor, toll and insure as payoffs on the same uncertain year.', 'model', 'battery bess revenue contract route market'],
   ['frequency', 'Frequency & inertia', 'Trip a generator. See the effect of inertia, RoCoF and battery response.', 'model', 'battery bess grid rocof response'],
   ['merit-order', 'Merit order', 'A day of power prices: which plant sets each hour, and what a battery earns buying cheap and selling dear.', 'model', 'electricity market dispatch supply battery storage price'],

@@ -86,15 +86,6 @@ const TOOLS = {
     keys: ['title', 'unit'],
     doc: ['title: T', 'unit: £k', 'Book', '  A: stake 40, odds 30-45%, payoff 200-400'].join('\n'),
   },
-  'energy/cycles': {
-    keys: ['title', 'palette', 'accent', 'verdict', 'battery', 'spread', 'charge', 'second',
-      'drift', 'rte', 'fade', 'calendar', 'cycles', 'augment', 'discount'],
-    doc: ['title: T', 'palette: ember', 'accent: #B04E1E', 'verdict: The warranty binds',
-      'battery: 100MW / 200MWh', 'spread: 35..85', 'charge: 15..45', 'second: 35..60%',
-      'drift: -4..0 %/yr', 'rte: 86..90%', 'fade: 0.006..0.012 %/cycle',
-      'calendar: 1.0..1.8 %/yr', 'cycles: 6000 over 15yr', 'augment: 120..180 £/kWh',
-      'discount: 7..10%'].join('\n'),
-  },
   'energy/risk': {
     keys: ['title', 'palette', 'accent', 'unit', 'verdict'],
     doc: ['title: T', 'palette: ember', 'accent: #B04E1E', 'unit: £k/MW/yr',

@@ -1,4 +1,4 @@
-/* Shared geometry for the pure label placers (energy/frequency/labels.js, energy/cycles/labels.js).
+/* Shared geometry for the pure label placers (energy/frequency/labels.js).
    A label box is {x0, x1, y0, y1} around a text baseline; `pad` is the clearance kept around it. */
 export const boxOf = (x, y, w, size) => ({x0: x, x1: x + w, y0: y - size * 0.8, y1: y + size * 0.2});
 export const hit = (a, b, pad = 3) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;

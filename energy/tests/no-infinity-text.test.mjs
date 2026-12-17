@@ -1,10 +1,11 @@
 // Over the audit's hostile number set, nothing Cycles or Risk shows (warnings, SVG text, verdict,
 // markdown) prints Infinity, NaN or an exponent the author did not write; no SVG coordinate is NaN.
+// Cycles reads source text only from links the earlier tool wrote: those are the hostile inputs here.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parse as cparse} from '../cycles/parse.js';
-import {simulate as csim, verdict as cverdict} from '../cycles/engine.js';
-import {render as crender, toMarkdown as cmd} from '../cycles/render.js';
+import {fromSource} from '../cycles/state.js';
+import {runLife} from '../cycles/life.js';
+import {scene, restingView, toSVG, summary, markdown, palette} from '../cycles/instrument.js';
 import {parse as rparse} from '../risk/parse.js';
 import {simulate as rsim} from '../risk/engine.js';
 import {render as rrender, toMarkdown as rmd, riskVerdict} from '../risk/render.js';
@@ -34,14 +35,16 @@ function check(label, src, parts, bad){
     if(what === 'svg' && /NaN|Infinity/.test(attrsOf(s))) bad.push(label + ' [svg attribute] ' + attrsOf(s).match(/.{0,40}(?:NaN|Infinity).{0,30}/)?.[0]);
   }
 }
-test('Cycles: no warning, label, verdict or SVG text prints Infinity, NaN or an exponent over the hostile set', () => {
+test('Cycles: no label, sentence or SVG text from an earlier link prints Infinity, NaN or an exponent over the hostile set', () => {
   const bad = [];
   for(const t of HOSTILE) for(const [key, tpl] of CYC){
     const lines = {...CBASE}; if(key) delete lines[key];
     const src = Object.values(lines).join('\n') + '\n' + tpl.replace('{T}', t);
-    const m = cparse(src); const o = (m.refused.length || m.missing.length || m.unreadable.length) ? null : csim(m, {seed: 1, n: 300});
-    const parts = {warnings: m.warnings.join('\n')};
-    if(o){ parts.svg = crender(m, o, ctx); parts.md = cmd(m, o); parts.verdict = ['threshold', 'augment'].map(b => { try{ return cverdict(b, o) || ''; }catch{ return ''; } }).join('\n'); }
+    const o = fromSource(src), parts = {};
+    if(o){
+      const R = runLife(o.p), k = ctx.colors, C = {ink: k.ink, muted: k.muted, bg: k.bg, line: k.border, hair: k.track, accent: k.accent, accentInk: k.accent};
+      parts.svg = toSVG(scene(R, restingView(R, 0), {width: 800, height: 460, C, P: palette(false), measure: ctx.measure})); parts.md = markdown(R, 0, 'x'); parts.verdict = summary(R, 0);
+    }
     check('cycles ' + tpl.replace('\n', ' ') + ' ' + t, src, parts, bad);
   }
   assert.deepEqual(bad, []);

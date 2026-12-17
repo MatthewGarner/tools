@@ -15,7 +15,6 @@ const SPECS = [
   // rollout: draw tools (selector must hit non-dashed strokes in the golden)
   {tool: 'tree', spec: '../tree/motion-spec.js', goldens: ['tree-bid']},
   {tool: 'why', spec: '../why/motion-spec.js', goldens: ['why-ost']},
-  {tool: 'cycles', spec: '../energy/cycles/motion-spec.js', goldens: ['cycles-full']},
   {tool: 'gauge', spec: '../gauge/motion-spec.js', goldens: ['gauge-overlay']},
   {tool: 'wardley', spec: '../wardley/motion-spec.js', goldens: ['wardley-map']},
   // rollout: fade-only tools (draw:'' → the string check + early return)

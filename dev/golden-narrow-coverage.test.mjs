@@ -23,7 +23,6 @@ const COVERED = {
   'bets/render-quadrant.js': ['bets-quadrant-narrow'],
   'bets/render.js': ['bets-narrow'],
   'case/render.js': ['case-narrow'],
-  'energy/cycles/render.js': ['cycles-full-narrow'],
   'energy/risk/render.js': ['risk-routes-narrow'],
   'gauge/render-overlay.js': ['gauge-overlay-narrow'],
   'map/render.js': ['map-dense-narrow'],
