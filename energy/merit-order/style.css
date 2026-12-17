@@ -1,89 +1,115 @@
-/* /merit-order page styles — tokens only; layout comes from the shared sheets. */
+/* /merit-order: Frequency's frame (a ruled control rail beside one stage on the paper), the stack as the one
+   picture. The stage comes first in the document so a phone reads the answer before the controls. */
+:root{--page-max:1424px}
 
-/* chart card, then controls card — a single stacked column */
-.board{display:flex;flex-direction:column;gap:24px;margin:28px auto 0}
+.board{display:grid;grid-template-columns:320px minmax(0,1fr);gap:32px;align-items:start;margin:32px auto 0}
+.card{min-width:0;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;color:var(--ink)}
+.hero-card{grid-column:2;grid-row:1}
+.controls-card{grid-column:1;grid-row:1;padding-right:28px;border-right:1px solid var(--border)}
 
-.card{background:var(--card);border:1px solid var(--border);border-radius:0;
-  box-shadow:var(--shadow);padding:22px}
+.ctl-head{font-family:var(--mg-display);font-size:24px;font-weight:600;line-height:1.25;color:var(--ink);margin:0 0 12px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 28px}
+.chips .span,.chips-cap{grid-column:1/-1}
+.chips-cap{margin:6px 0 0;font-size:14px;line-height:1.35;color:var(--muted)}
+.merit-main .chip,.merit-main .btn{min-height:44px;justify-content:center}
+.chip.on{border-color:var(--accent);color:var(--accent-ink)}
+@media(hover:hover){.chip.on:hover{color:var(--bg)}}
+.ctl-group + .ctl-group,.chips + .ctl-group{border-top:1px solid var(--border);padding-top:22px;margin-top:22px}
+.ctl-note{font-size:14px;line-height:1.45;color:var(--muted);margin:4px 0 0}
+.controls{display:flex;flex-direction:column;gap:12px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;
+  font-size:16px;line-height:1.4;color:var(--ink)}
+.ctl output{margin-left:auto;font-size:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl .seg{margin-top:8px}
+/* The whole 44px lane is interactive; the painted track stays thin. */
+input[type=range]{width:100%;accent-color:var(--accent);
+  -webkit-appearance:none;appearance:none;height:44px;border-radius:0;margin:0;
+  background:linear-gradient(var(--muted),var(--muted)) center/100% 4px no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
+  width:22px;height:22px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:none}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* the supply-stack SVG pans on narrow/coarse viewports rather than shrinking
-   past legibility (fixed 1200-wide viewBox from render.js) */
+/* the stack: on the paper, near 1:1 so its 12px text stays 12px; a narrow render fits the pane instead */
 #chartwrap{overflow-x:auto;position:relative}
-/* the 1200-unit viewBox must render near 1:1 so in-chart text stays legible;
-   on narrow screens the chart PANS (overflow-x above) rather than shrinking. */
-#chartwrap svg{display:block;width:100%;height:auto;min-width:1160px}
-/* narrow render (app toggles .mo-narrow): the SVG is already sized to the pane, so drop the
-   pan floor and let it fit instead of stretching back to 1160px */
+#chartwrap svg{display:block;width:100%;height:auto}
 #chartwrap.mo-narrow svg{min-width:0}
-
-/* demand-drag hit-rect (app.js): a plain HTML overlay, not part of the SVG,
-   so its pointerdown listener survives the innerHTML swap every live render
-   does — positioned/sized in real CSS px each render, always >=44px wide
-   regardless of the chart's current scale. Screen-reader users get the
-   fully-accessible #demand slider instead; this is a pointer/touch-only
-   convenience, so it's hidden from the a11y tree. */
+/* the drag lane over the demand line and its tag: an HTML overlay (it survives every repaint), at least 44px wide */
 .demand-hit{position:absolute;cursor:ew-resize;background:transparent;touch-action:pan-y}
+[data-plant]{cursor:pointer}
+[data-plant]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
-/* per-plant edit callout (tap a bar): fixed-position popover, same visual
-   language as assets/workspace.css's .eip-pop but its own class — this tool
-   has no text-buffer model for attachEditInPlace to rewrite, so the callout
-   commits straight into the generator object instead. */
-.mo-callout{position:fixed;z-index:20;background:var(--card);border:1px solid var(--border);
-  border-radius:0;box-shadow:var(--shadow);padding:14px 16px;min-width:220px;max-width:280px;
-  font-size:13.5px}
+.hero-card .verdict-block{margin:20px 0 0}
+.hero-card .verdict-block .vline{font-family:var(--mg-serif);font-size:25px;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--ink);max-width:40em}
+.notes{max-width:70ch;margin:10px 0 0;color:var(--muted);font-size:16px;line-height:1.5}
+.notes p{margin:0 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;margin:22px 0 0;
+  padding:20px 0;border-block:1px solid var(--border);font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tiles>span{min-width:0}
+.tiles b{display:block;margin:5px 0 0;color:var(--ink);font-size:24px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.hero-card .actions{gap:10px;margin-top:24px;align-items:flex-start;flex-wrap:wrap}
+.hero-card .actions .energy-target-picker{margin:0 0 0 auto}
+.hero-card .action-menu .btn{white-space:normal}
+.merit-main .about{margin-top:48px}
+
+/* per-plant callout (tap a block): fixed popover; it commits straight into the stack, not into a text source */
+.mo-callout{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--ink);
+  border-radius:0;box-shadow:none;padding:14px 16px;min-width:220px;max-width:300px;font-size:15px}
 .mo-callout-name{font-weight:700;margin-bottom:6px}
-.mo-callout-math{color:var(--muted);font-size:12.5px;line-height:1.45;margin-bottom:10px}
-.mo-callout-note{color:var(--accent-ink);font-size:12.5px;line-height:1.4;margin-bottom:10px}
+.mo-callout-math{color:var(--muted);font-size:14px;line-height:1.45;margin-bottom:10px}
+.mo-callout-note{color:var(--ink);font-size:14px;line-height:1.45;margin-bottom:10px}
 .mo-stepper{display:flex;align-items:center;gap:8px;margin:10px 0}
-.mo-stepper-label{flex:1;font-size:12px;color:var(--muted)}
-.mo-stepper-out{min-width:70px;text-align:center;font-size:13px}
-.mo-step-btn{width:28px;height:28px;flex:none;border-radius:0;border:1px solid var(--border);
+.mo-stepper-label{flex:1;font-size:14px;color:var(--muted)}
+.mo-stepper-out{min-width:70px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.mo-step-btn{width:36px;height:36px;flex:none;border-radius:0;border:1px solid var(--border);
   background:none;color:var(--ink);cursor:pointer;font-size:16px;line-height:1;font-family:inherit}
 .mo-step-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
 .mo-callout .btn{margin-top:4px}
-@media (pointer: coarse){
-  .mo-step-btn{width:44px;height:44px}
+@media (pointer: coarse){.mo-step-btn{width:44px;height:44px}}
+
+/* Motion. The first view builds the stack from the £0 floor, cheapest first (the merit order itself); the price
+   level and its wash arrive once the stack stands. Later changes glide (app.js flips the blocks and the level).
+   A demand drag is live and does not tween; the tag ticks when the marginal plant changes. */
+@media (prefers-reduced-motion:no-preference){
+  #chartwrap.mo-build .stack > g{transform-box:view-box;transform-origin:0 var(--mo-zero,0);
+    animation:mo-rise 460ms cubic-bezier(.2,.75,.25,1) backwards;animation-delay:calc(var(--mo-i,0) * 26ms)}
+  #chartwrap.mo-build :is(.rent-wash,.price){animation:mo-arrive 320ms ease-out backwards;animation-delay:var(--mo-after,300ms)}
+  #chartwrap .price.tick .price-tag{animation:mo-tick 260ms ease-out}
 }
-
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
-.chip.on{border-color:var(--accent);color:var(--accent-ink)}
-/* under the pointer the shared .chip:hover fills with ink: the chosen chip's text follows it (accent on ink is 2.5:1) */
-@media(hover:hover){.chip.on:hover{color:var(--bg)}}
-
-.controls{display:flex;flex-direction:column;gap:18px}
-.ctl label{display:flex;justify-content:space-between;align-items:baseline;
-  font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-.ctl output{font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0}
-input[type=range]{width:100%;accent-color:var(--accent);
-  -webkit-appearance:none;appearance:none;border-radius:0}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
-  width:22px;height:22px;border-radius:50%;background:var(--accent);
-  border:2px solid var(--card);box-shadow:var(--shadow)}
-input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
-  background:var(--accent);border:2px solid var(--card)}
-input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-
-
-/* Task 5 drives these on preset/dial changes: plant bars re-flow (transform),
-   a value can flash to draw the eye. Both reduced-motion-guarded. */
-[data-plant]{cursor:pointer}   /* FLIP glide now via .mo-flip (assets/motion.css) */
+@keyframes mo-rise{from{transform:scaleY(0)}}
+@keyframes mo-arrive{from{opacity:0}}
+@keyframes mo-tick{from{opacity:.35}}
 .flash{animation:merit-flash 480ms ease-out}
 @keyframes merit-flash{from{opacity:.35}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){
   [data-plant],.flash{transition:none!important;animation:none!important}
 }
 
-/* Phone edge system — "16px prose / 10px surface": the 16px prose gutter comes
-   from workspace.css's Camp A block (--page-gutter, this page links it); the
-   cards full-bleed back to the viewport edge as native sheets (side borders +
-   radius dropped, top/bottom hairlines kept). */
-@media (max-width:640px){
-  .card{margin-inline:-16px;border-inline:none;border-radius:0;padding-inline:12px}
-  /* one rhythm: the first and last line of a card sit 22px in, as the gap between cards does (the metrics' and picker's own margins made 40 and 34) */
-  .card > :first-child{margin-top:0}
-  .card > :last-child{margin-bottom:0}
+@media (max-width:1100px){
+  .board{grid-template-columns:300px minmax(0,1fr);gap:24px}
+  .controls-card{padding-right:24px}
 }
-
-/* The whole 44px lane is interactive; the visible track remains 4px. It is --muted, not --track:
-   the track must reach 3:1 against the card in both themes (--track was 1.04:1 and 1.08:1). */
-input[type=range]{height:44px;background:linear-gradient(var(--muted),var(--muted)) center/100% 4px no-repeat;margin:0}
+@media (max-width:900px){
+  .board{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:24px}
+  .hero-card,.controls-card{grid-column:1;grid-row:auto}
+  .controls-card{padding-right:0;border-right:0;border-top:1px solid var(--border);padding-top:28px}   /* the gap above the rule, again below it */
+  .chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .chips .span,.chips-cap{grid-column:1/-1}
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:24px}
+  .merit-main .chip{padding-inline:7px}
+  .ctl-head{font-size:23px}
+  .ctl-group + .ctl-group,.chips + .ctl-group{padding-top:20px;margin-top:20px}
+  .tiles{grid-template-columns:minmax(0,1fr);gap:14px}
+  .tiles>span{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .tiles b{margin:0;font-size:20px;text-align:right}
+  .hero-card .verdict-block .vline{font-size:23px}
+  .hero-card .actions>.btn{flex:1 1 140px}
+  .hero-card .actions .energy-target-picker{margin:0;flex:1 1 100%}
+  .hero-card .action-menu{left:0;right:auto;max-width:calc(100vw - 32px)}
+  .merit-main .about{margin-top:36px}
+}
+/* the copy-the-verdict chip appears on hover; on a fine pointer it should not hold a 44px gap under the lead */
+@media (pointer: fine){.merit-main .vcopy{min-height:30px;margin:2px 0 0}}

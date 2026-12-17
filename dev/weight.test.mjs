@@ -97,8 +97,8 @@ const PAGES = {
   'energy/risk/index.html': 548_300,
   'energy/cycles/index.html': 598_800,
   'energy/frequency/index.html': 144_100,
-  'energy/merit-order/index.html': 189_800,
-  'energy/intraday/index.html': 207_700,
+  'energy/merit-order/index.html': 199_000, // 2026-12 redesign: build-and-glide motion, tiles, fitted axis
+  'energy/intraday/index.html': 208_800,
   'paths/index.html': 1_058_200,
   'proxy/index.html': 535_000,
 };

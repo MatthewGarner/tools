@@ -64,7 +64,7 @@ test('M2: negative money prints as −£30, never £-30, in the verdict, labels,
   assert.equal(R.buildVerdictParts(result, s).fig, '−£30/MWh');
   const svg = R.renderStack(s, CTX, {forExport: true});
   assert.ok(svg.includes('−£50'), 'the axis foot is −£50');
-  assert.ok(svg.includes('−£30/MWh clears'), 'the clearing label');
+  assert.ok(svg.includes('>−£30<'), 'the price tag on the axis');
   const all = [v, svg, R.toMarkdown(s, result), R.outcomeLine(result, s),
     ...R.receiptLines(s, {worldLabel: 'GB today', gas: params.gas, carbon: params.carbon, importsInstalled: 10.3, adv: {}}),
     R.calloutMath(s.generators[0], result.perPlant[s.generators[0].name], null)];

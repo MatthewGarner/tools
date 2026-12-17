@@ -18,8 +18,10 @@ test('stack axis: fuel names keep 6px between them at every hour of every preset
   const bad = [];
   for(const p of days) for(const width of [560, 760, 900, 1100]) for(let h = 0; h < 24; h++){
     const svg = renderStack({generators: hourStack(p, h), demand: demandAt(h, p)}, {width, colors, measure, palette}, {labelCollide: 'drop', legendStorageNote: false});
-    const labels = svgTexts(svg, wMeasure).filter(t => t.size === 12 && !/demand|MARGINAL|clears|LAST/.test(t.text) && !/^[£−-]/.test(t.text));
-    labels.sort((a, b) => a.x0 - b.x0);
+    /* the fuel names are the 600-weight 12px row under the floor; names on another row cannot meet them */
+    const names = svgTexts(svg, wMeasure).filter(t => t.size === 12 && !/demand|sets the price|last offer|paying|GW/.test(t.text) && !/^[£−-]/.test(t.text));
+    const rowY = Math.min(...names.map(t => t.y0));
+    const labels = names.filter(t => Math.abs(t.y0 - rowY) < 1).sort((a, b) => a.x0 - b.x0);
     for(let i = 1; i < labels.length; i++){
       const gap = labels[i].x0 - labels[i - 1].x1;
       if(gap < 6) bad.push(`${width}px hour ${h}: "${labels[i - 1].text}" and "${labels[i].text}" ${gap.toFixed(1)}px apart`);

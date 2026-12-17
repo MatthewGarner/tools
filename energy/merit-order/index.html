@@ -77,13 +77,19 @@
   </header>
 </div>
 
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1" class="merit-main">
 <div class="wrap board">
-  <section class="card">
+  <section class="card hero-card" aria-label="The supply stack">
     <div class="metrics" id="metrics" hidden></div>
     <div id="chartwrap"></div>
     <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
-    <div class="actions">
+    <div class="notes" id="notes"></div>
+    <div class="tiles" id="tiles" aria-live="polite" aria-atomic="true">
+      <span>Average running cost <b id="t-avg">—</b></span>
+      <span>Earned above running cost <b id="t-rent">—</b></span>
+      <span>Not needed <b id="t-idle">—</b></span>
+    </div>
+    <div class="actions" id="actions">
       <button class="btn primary" id="copypng">Copy PNG</button>
       <details class="action-disclosure">
         <summary class="btn">Export</summary>
@@ -97,36 +103,58 @@
     <p class="ctl-note" id="exportstatus" role="status" aria-live="polite" hidden></p>
   </section>
 
-  <section class="card">
-    <div class="chips" id="worlds"><span class="lead">World:</span>
-      <button class="chip" data-world="gbToday">GB today</button>
+  <section class="card controls-card" id="controls" aria-label="Model controls">
+    <h2 class="ctl-head" id="world-heading">World</h2>
+    <div class="chips worlds" id="worlds" role="group" aria-labelledby="world-heading">
+      <button class="chip span" data-world="gbToday">GB today</button>
+      <p class="chips-cap">2035, from the NESO Future Energy Scenarios</p>
       <button class="chip" data-world="ht">Holistic Transition</button>
       <button class="chip" data-world="ee">Electric Engagement</button>
       <button class="chip" data-world="he">Hydrogen Evolution</button>
       <button class="chip" data-world="fb">Falling Behind</button>
     </div>
-    <div class="chips" id="presets"><span class="lead">Conditions:</span>
+    <h2 class="ctl-head" id="try-heading">Try</h2>
+    <div class="chips" id="presets" role="group" aria-labelledby="try-heading">
       <button class="chip" data-preset="windy">Windy</button>
       <button class="chip" data-preset="coldPeak">Still cold peak</button>
       <button class="chip" data-preset="gasSpike">Gas spike</button>
       <button class="chip" data-preset="negative">Negative prices</button>
     </div>
-    <div class="controls">
-      <div class="ctl"><label>Demand <output id="demandout"></output></label>
-        <input type="range" id="demand" min="0" max="64" step="1" value="40" aria-label="Demand, GW"></div>
-      <div class="ctl"><label>Gas price <output id="gasout"></output></label>
-        <input type="range" id="gas" min="20" max="300" step="5" value="100" aria-label="Gas price, pence per therm"></div>
-      <div class="ctl"><label>Carbon price <output id="carbonout"></output></label>
-        <input type="range" id="carbon" min="20" max="100" step="5" value="50" aria-label="Carbon price, pounds per tonne of CO2"></div>
-      <div class="ctl"><label>Wind availability <output id="windout"></output></label>
-        <input type="range" id="wind" min="0" max="100" step="5" value="28" aria-label="Wind availability, percent of installed"></div>
-      <div class="ctl"><label>Solar availability <output id="solarout"></output></label>
-        <input type="range" id="solar" min="0" max="100" step="5" value="20" aria-label="Solar availability, percent of installed"></div>
-      <div class="ctl"><label>Must-run renewables <output id="mustrunout"></output></label>
-        <div class="seg segmented" id="mustrunseg" role="radiogroup" aria-label="Must-run renewables">
-          <button data-mustrun="off" class="on">Off</button><button data-mustrun="on">On</button></div></div>
-      <div class="ctl" id="depthctl" hidden><label>How negative <output id="depthout"></output></label>
-        <input type="range" id="depth" min="0" max="50" step="5" value="30" aria-label="Must-run negative bid depth, pounds per MWh"></div>
+    <div class="ctl-group">
+      <h2 class="ctl-head">Demand</h2>
+      <div class="controls">
+        <div class="ctl"><label for="demand">Demand <output id="demandout" for="demand"></output></label>
+          <input type="range" id="demand" min="0" max="64" step="1" value="40" aria-label="Demand, GW"></div>
+      </div>
+      <p class="ctl-note">Or drag the demand tag on the chart.</p>
+    </div>
+    <div class="ctl-group">
+      <h2 class="ctl-head">Fuel prices</h2>
+      <div class="controls">
+        <div class="ctl"><label for="gas">Gas <output id="gasout" for="gas"></output></label>
+          <input type="range" id="gas" min="20" max="300" step="5" value="100" aria-label="Gas price, pence per therm"></div>
+        <div class="ctl"><label for="carbon">Carbon <output id="carbonout" for="carbon"></output></label>
+          <input type="range" id="carbon" min="20" max="100" step="5" value="50" aria-label="Carbon price, pounds per tonne of CO2"></div>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <h2 class="ctl-head">Weather</h2>
+      <div class="controls">
+        <div class="ctl"><label for="wind">Wind available <output id="windout" for="wind"></output></label>
+          <input type="range" id="wind" min="0" max="100" step="5" value="28" aria-label="Wind availability, percent of installed"></div>
+        <div class="ctl"><label for="solar">Solar available <output id="solarout" for="solar"></output></label>
+          <input type="range" id="solar" min="0" max="100" step="5" value="20" aria-label="Solar availability, percent of installed"></div>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <h2 class="ctl-head">Subsidised renewables</h2>
+      <div class="controls">
+        <div class="ctl"><label>Bid below zero to keep running <output id="mustrunout"></output></label>
+          <div class="seg segmented" id="mustrunseg" role="radiogroup" aria-label="Must-run renewables">
+            <button data-mustrun="off" class="on">Off</button><button data-mustrun="on">On</button></div></div>
+        <div class="ctl" id="depthctl" hidden><label for="depth">How negative <output id="depthout" for="depth"></output></label>
+          <input type="range" id="depth" min="0" max="50" step="5" value="30" aria-label="Must-run negative bid depth, pounds per MWh"></div>
+      </div>
     </div>
   </section>
 </div>

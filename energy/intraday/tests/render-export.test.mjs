@@ -21,7 +21,7 @@ test('composite export is deterministic and carries both complete day and select
   assert.match(a, /Exported 20 Aug 2026/);
   assert.match(a, /aria-label="Intraday day and merit-order stack at 18:00\. Summer weekday · 6 GW fleet · illustrative\./);
   assert.match(a, /data-cursor='18'/);
-  assert.match(a, /MARGINAL · sets the price/);
+  assert.match(a, /class=.marginal-label.>[^]*? sets the price</);
   assert.match(a, /E5 · INTRADAY/);
   assert.doesNotMatch(a, />RESULT</, 'the result sentence stays with its chart; there is no second RESULT row');
   assert.match(a, /flattens the day(?:&#39;|’)s spread|leaves the day(?:&#39;|’)s spread/);
@@ -38,7 +38,7 @@ test('raw and fleet snapshots preserve each selected hour across day and stack',
     const hourLabel = String(hour).padStart(2, '0') + ':00';
     assert.match(svg, new RegExp(`SELECTED HOUR · ${hourLabel}`), `${kind} h${hour} header`);
     assert.match(svg, new RegExp(`data-cursor='${hour}'`), `${kind} h${hour} day cursor`);
-    assert.match(svg, /MARGINAL · sets the price/, `${kind} h${hour} selected stack`);
+    assert.match(svg, /class=.marginal-label.>[^]*?<\/g>/, `${kind} h${hour} selected stack`);
     assert.match(svg, kind === 'raw' ? /no storage fleet/ : /6 GW fleet/, `${kind} h${hour} scenario`);
   }
 });
@@ -81,7 +81,7 @@ test('composite export refuses an incomplete snapshot before rendering a mixed a
   assert.throws(() => renderDayStackExport({...good, measure: null}), /complete day snapshot/);
 });
 
-test('the result sentence prints once, two surfaces only (page, plot) and the panel ends a normal padding under its last line', () => {
+test('the result sentence prints once, two surfaces only (page, the day plot) and the panel ends a normal padding under its last line', () => {
   for(const params of [DAY_DEFAULTS, {...DAY_DEFAULTS, fleetGW: 6}]) for(const hour of [0, 14, 18]){
     const svg = renderDayStackExport(snap(params, hour));
     const sentence = buildDayVerdictParts(runDay(params), params).line.replace(/'/g, '&#39;');
@@ -93,7 +93,7 @@ test('the result sentence prints once, two surfaces only (page, plot) and the pa
       for(const r of m[3].matchAll(/<rect x='([\d.-]+)' y='([\d.-]+)' width='([\d.]+)' height='([\d.]+)'[^>]*fill='#ffffff'/g))
         surfaces.push({x: +m[1] + +r[1], y: +m[2] + +r[2], w: +r[3], h: +r[4]});
     for(const r of svg.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" fill="#ffffff"/g)) surfaces.push({x: +r[1], y: +r[2], w: +r[3], h: +r[4]});
-    assert.equal(surfaces.length, 2, 'the two plot areas, no frame around them');
+    assert.equal(surfaces.length, 1, "the day's plot area is the only card: the stack draws on the page, no frame around either");
     for(const a of surfaces) for(const b of surfaces) if(a !== b)
       assert.ok(!(a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h), 'a surface nests inside another');
     /* the last line of the stack panel (its TRADE note) is a normal padding above the artboard's foot */
