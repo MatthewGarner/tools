@@ -341,13 +341,20 @@ test('risk renderer + markdown escape hostile titles and structure labels', asyn
   assertClean(render(m, simulate(m), ctx, {edit: true}), 'risk');
 });
 
-test('cycles renderer escapes a hostile title', async () => {
-  const {parse} = await import('../energy/cycles/parse.js');
-  const {simulate} = await import('../energy/cycles/engine.js');
-  const {render} = await import('../energy/cycles/render.js');
+test('cycles: an earlier link carrying a hostile title draws none of it', async () => {
+  const {decodeState} = await import('../energy/cycles/state.js');
+  const {runLife} = await import('../energy/cycles/life.js');
+  const {scene, restingView, toSVG, palette, markdown} = await import('../energy/cycles/instrument.js');
   const doc = 'title: ' + EVIL[0] + '\nbattery: 100MW / 200MWh\nspread: 35..85\ncharge: 20\ndrift: 0\nrte: 88%\nfade: 0.01 %/cycle\ncalendar: 1.5 %/yr\ncycles: 6000 over 15yr';
-  const m = parse(doc);
-  assertClean(render(m, simulate(m, {seed: 1, n: 500}), ctx, {edit: true}), 'cycles');
+  const d = decodeState({t: doc, e: 0});
+  assert.ok(d, 'the link opens');
+  const R = runLife(d.p), C = {ink: '#111', muted: '#666', bg: '#fff', line: '#999', hair: '#eee', accent: '#b04e1e', accentInk: '#a34413'};
+  const svg = toSVG(scene(R, restingView(R, 0), {width: 800, height: 460, C, P: palette(false), measure: t => t.length * 7}), {title: 'Cycles'});
+  assert.ok(svg.length > 1000, 'the picture is drawn');
+  /* the earlier tool printed (escaped) titles; this one draws only its own words, so the title is simply absent */
+  for(const e of EVIL) assert.ok(!svg.includes(e), 'cycles: the hostile title is not drawn');
+  assert.doesNotMatch(svg, /<script|onerror|javascript:/i, 'cycles');
+  assert.ok(!markdown(R, 0, 'x').includes('<'), 'cycles markdown');
 });
 
 test('frequency renderer stays clean (no parser — result is numeric, guards future changes)', async () => {
@@ -529,14 +536,7 @@ test('every tool accepting verdict: escapes a hostile authored line', async () =
   const gresp = [{values: gm.questions.map(() => 40)}, {values: gm.questions.map(() => 70)}];
   assertClean(renderOverlay(gm, sessionStats(gm, gresp), ctx), 'gauge verdict:');
 
-  const {parse: cparse} = await import('../energy/cycles/parse.js');
-  const {simulate: csimulate} = await import('../energy/cycles/engine.js');
-  const {render: crender} = await import('../energy/cycles/render.js');
-  /* `calendar:` is REQUIRED (energy/cycles/parse.js) — without it the model is
-     incomplete, the engine returns null and render.js returns ''. This fixture omitted
-     it, so the assertion below ran against an empty string and proved nothing. */
-  const cm = cparse(v + 'battery: 100MW / 200MWh\nspread: 40..90\ncycles: 5000 over 15yr\nfade: 2..3\nrte: 85..88\ncalendar: 1.0..1.8');
-  assertClean(crender(cm, csimulate(cm), ctx), 'cycles verdict:');
+  /* Cycles has no verdict line since December 2026: it writes its own sentences. */
 
   const {parse: rparse} = await import('../energy/risk/parse.js');
   const {simulate: rsimulate} = await import('../energy/risk/engine.js');

@@ -23,7 +23,6 @@ test('the page row cuts only words over the limit', () => {
    runs wider (CI, 2026-12-07: "the artefact title runs to 365 of 370"). */
 const COLORS = {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', accent: '#C05621', bg: '#f7f8f6', err: '#b33', track: '#edf0ee', status: {}};
 for(const [tool, doc] of [
-  ['cycles', 'battery: 100MW / 200MWh\nspread: 35..85\ncharge: 15..45\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr'],
   ['risk', 'merchant: 60..180\nfloor: 70 share 60% fee 5\ntoll: 95'],
 ]) for(const width of [370, 1200]) test(`${tool} at ${width}: the artefact title is measured at the weight it is drawn`, async () => {
   const {parse} = await import(`../${tool}/parse.js`), {simulate} = await import(`../${tool}/engine.js`), {render} = await import(`../${tool}/render.js`);

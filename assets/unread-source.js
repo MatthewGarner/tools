@@ -13,7 +13,6 @@ export const UNREAD = {
   roadmap: /The tool skips (?:it|them)\.$/,
   timeline: /^(?:no date on this line|unknown config|couldn’t read the date)/,
   gauge: /^not a question/,
-  'energy/cycles': /^The tool does not read (?:this line|the key)/,
   'energy/risk': /^The tool does not read this line/,
   case: /^not recognised\./,
 };

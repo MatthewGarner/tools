@@ -84,12 +84,6 @@ const FLOORS = {
      plus verdict and verdictedit from verdict EIP (2026-08-02) — six; the
      Needs… behaviour is gated in dev/pw/check-eip.mjs. */
   wardley:   {kinds: 6, menu: false},
-  /* cycles (mobile-input tail, 2026-07-17): the num pills stay directly editable
-     AND each band gains a top-right ⋯ card menu (data-menu cardmenu) exposing the
-     optional-key structure — add/remove charge/second/drift/discount/augment. The
-     DOC below is the all-keys example (no ghost band), so the addkey capsule kind
-     only shows when an optional band is absent — the floor is num + cardmenu = 2. */
-  'energy/cycles': {kinds: 2, menu: true},
   /* risk (mobile-input tail, 2026-07-17): num pills + a per-structure ⋯ card menu
      (data-menu cardmenu: Rename / insure limit add-remove / Remove) + the title
      Rename `label` target + the ＋ Add structure `addleg` picker = 4 distinct
@@ -143,7 +137,6 @@ const DOCS = {
   paths: 'title: Lantern paths\ndecision groups:\n  question: Will groups retain?\n  signal: week-four retention\n  reading: 18%\n  owner: Growth\n  answer-by: 2026-09-10\n  assume: yes 2026-09-11\n  answer: yes 2026-09-08 -- cohort G-42\nNOW\n  Growth: Invite prompt [doing] [if groups]\n  Growth: Manual fallback [blocked] [unless groups]',
   proxy: 'title: Lantern invite pressure\noutcome: Groups retain after week one\nproxy: Invitation rate\naction: Prompt active members\nmode: optimise\nverdict: Keep this hunt paired with its guardrail',
   wardley: 'title: Lantern platform\nanchor: Reading\n\nLibrary @ product\nRecommendations @ custom\nCatalogue DB @ commodity\n\nReading -> Library -> Recommendations -> Catalogue DB',
-  'energy/cycles': 'title: Cycle budget — Wexcombe 100MW/2h\nbattery: 100MW / 200MWh\nspread: 35..85\ncharge: 15..45\nsecond: 35..60%\ndrift: -4..0 %/yr\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr\naugment: 120..180 £/kWh\ndiscount: 7..10%',
   'energy/risk': 'title: Route to market — Wexcombe 100MW/2h\nmerchant: 60..180\n\nfloor: 70 share 60% fee 5\ntoll: 95\ninsure: premium 6 attach 65 limit 30',
 };
 
@@ -213,13 +206,6 @@ const DRIVERS = {
     const m = parse(doc);
     return renderMap(m, layoutMap(m),
       {...ctx, palette: ['#4C8DAE', '#5E9E6F', '#B5885A', '#8B7BB8'], width: W}, {edit: true});
-  },
-  async 'energy/cycles'(doc){
-    const {parse} = await import('../energy/cycles/parse.js');
-    const {simulate} = await import('../energy/cycles/engine.js');
-    const {render} = await import('../energy/cycles/render.js');
-    const m = parse(doc);
-    return render(m, simulate(m, {seed: 1, n: 500}), {...ctx, width: W}, {edit: true});
   },
   async 'energy/risk'(doc){
     const {parse} = await import('../energy/risk/parse.js');

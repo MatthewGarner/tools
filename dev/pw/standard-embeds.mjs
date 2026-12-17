@@ -71,22 +71,6 @@ try{
     await page.evaluate(async({route,markup})=>{const {mount}=await import('/embed/runtime/mount.js');const {definition}=await import(route);const copy={...definition,views:{...definition.views,[definition.defaultView]:{...definition.views[definition.defaultView],render:()=>({html:markup,summary:'Unsafe output'})}}};await mount(copy);},{route:'/embed/definitions/flow.js',markup});
     await page.locator('[role="alert"]:visible').waitFor();assert.equal(await page.locator('#embed').getAttribute('data-embed-state'),'error');
   }
-  // Returning to cached state must cancel obsolete work, not merely hide its result.
-  const workerContext=await browser.newContext({serviceWorkers:'block'});
-  await workerContext.addInitScript(()=>{window.workersStarted=0;window.workersStopped=0;const NativeWorker=Worker;window.Worker=class extends NativeWorker{constructor(...args){super(...args);window.workersStarted++;}terminate(){window.workersStopped++;super.terminate();}};});
-  const workerPage=await workerContext.newPage(),cycles=latest.find(entry=>entry.id==='energy-cycles');
-  await workerPage.goto(base+cycles.route);await workerPage.locator('#embed[data-embed-state=ready]').waitFor();
-  assert.equal(await workerPage.evaluate(()=>window.workersStarted),1);
-  const original=await workerPage.locator('.embed-footer a').getAttribute('href');
-  await workerPage.locator('.embed-source summary').click();const source=workerPage.locator('textarea');await source.fill((await source.inputValue())+'\n');await workerPage.getByRole('button',{name:'Apply changes',exact:true}).click();
-  await workerPage.locator('.embed-stage[aria-busy=true]').waitFor();
-  // One animation frame starts the new projection; waiting on its missing link alone is earlier.
-  await workerPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await workerPage.getByRole('button',{name:'Reset example',exact:true}).click();
-  await workerPage.waitForFunction(url=>document.querySelector('.embed-footer a')?.getAttribute('href')===url,original);
-  assert.equal(await workerPage.evaluate(()=>window.workersStopped),1,'cached reset cancels the obsolete calculation');
-  await workerPage.reload();await workerPage.locator('#embed[data-embed-state=ready]').waitFor();
-  await workerContext.close();
   // An installed offline cache answers app paths (/rank/engine.js) from old bytes, so an embed may request nothing outside /embed/.
   for(const id of ['rank','lab-knowledge','energy-risk','energy-cycles','roadmap']){
     const entry=latest.find(item=>item.id===id),seen=[],requestContext=await browser.newContext({serviceWorkers:'block'});
@@ -97,8 +81,6 @@ try{
     assert.ok(seen.some(pathname=>pathname.startsWith('/embed/src/')),id+' loads through the alias');
     await requestContext.close();
   }
-  const blockedContext=await browser.newContext();await blockedContext.route('**/project-worker.js',route=>route.abort());
-  const blockedPage=await blockedContext.newPage();await blockedPage.goto(base+cycles.route);await blockedPage.locator('[role="alert"]:visible').waitFor();assert.equal(await blockedPage.locator('#embed').getAttribute('data-embed-state'),'error');await blockedContext.close();
   fs.writeFileSync(path.join(evidence,'timings.json'),JSON.stringify(timings,null,2));
   console.log('PASS '+latest.length+' live tools: desktop/light, phone/dark, isolated memory-only state, reader controls, reset, current-state links, malformed states, invalid edits and unsafe output. Evidence '+evidence);
   await context.close();

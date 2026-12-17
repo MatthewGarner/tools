@@ -187,10 +187,9 @@ async function installAndWait(page){
   let ok2 = false;
   try{
     await p3.goto(EBASE + '/cycles/', {waitUntil: 'domcontentloaded', timeout: 8000});
-    await showSourceIfReading(p3);
-    await openExamples(p3); await p3.getByRole('button', {name: 'Wexcombe base case'}).click();
-    await p3.waitForTimeout(1000);
-    ok2 = await p3.locator('#preview svg').count() === 1;
+    await p3.getByRole('button', {name: 'One cycle a day'}).click();
+    await p3.waitForTimeout(1200);
+    ok2 = await p3.locator('#cv').evaluate(c => c.width > 200) && (await p3.locator('#price').innerText()).trim() === '£5';
   }catch(e){ ok2 = false; }
   check('energy: /cycles/ cold offline fully works', ok2);
   await p3.close();

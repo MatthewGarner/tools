@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../../assets/workspace.css">
 <link rel="stylesheet" href="../../assets/about.css">
 <link rel="stylesheet" href="../../assets/motion.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../assets/energy-instrument.css">
 <link rel="stylesheet" href="../../assets/energy-interaction.css">
 <link rel="stylesheet" href="../../assets/mobile.css">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -78,24 +78,24 @@
   </header>
 </div>
 
-<main id="main" tabindex="-1" class="merit-main">
-<div class="wrap mo">
-  <p class="mo-lede">Britain's power price, hour by hour. The dearest plant needed sets it. A battery buys cheap and sells dear. Change anything.</p>
-  <div class="mo-scenes" id="scenes" role="group" aria-label="Starting day"></div>
-  <p class="mo-note" id="note" role="status" hidden></p>
+<main id="main" tabindex="-1" class="ins-main">
+<div class="wrap ins">
+  <p class="ins-lede">Britain's power price, hour by hour. The dearest plant needed sets it. A battery buys cheap and sells dear. Change anything.</p>
+  <div class="ins-scenes" id="scenes" role="group" aria-label="Starting day"></div>
+  <p class="ins-note" id="note" role="status" hidden></p>
   <div class="metrics" id="metrics" hidden></div>
-  <div class="mo-grid">
-    <section class="mo-top" id="top" aria-label="The day's prices and your battery">
+  <div class="ins-grid">
+    <section class="ins-top" id="top" aria-label="The day's prices and your battery">
       <div class="verdict-block" id="verdict">
-        <div class="mo-earn"><svg xmlns="http://www.w3.org/2000/svg" id="batt" viewBox="0 0 46 24" aria-hidden="true"><rect x="1" y="2" width="39" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="41" y="8" width="4" height="8" rx="1.5" fill="currentColor"/><rect id="bfill" x="4" y="5" width="0" height="14" rx="2"/></svg>
-          <div><b id="earn">£0</b><span><span class="mo-long">Your battery </span>today <em id="delta"></em></span></div></div>
-        <div class="mo-stat"><b id="permw">£0</b><span>per MW</span></div>
-        <button class="mo-play" id="play" type="button" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" aria-hidden="true"><path id="playicon" d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span id="playtxt">Play the day</span></button>
+        <div class="ins-earn"><svg xmlns="http://www.w3.org/2000/svg" id="batt" viewBox="0 0 46 24" aria-hidden="true"><rect x="1" y="2" width="39" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="41" y="8" width="4" height="8" rx="1.5" fill="currentColor"/><rect id="bfill" x="4" y="5" width="0" height="14" rx="2"/></svg>
+          <div><b id="earn">£0</b><span><span class="ins-long">Your battery </span>today <em id="delta"></em></span></div></div>
+        <div class="ins-stat"><b id="permw">£0</b><span>per MW</span></div>
+        <button class="ins-play" id="play" type="button" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" aria-hidden="true"><path id="playicon" d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span id="playtxt">Play the day</span></button>
       </div>
       <div id="chartwrap"><canvas id="cv" tabindex="0" role="img" aria-label="Left: every offer this hour, cheapest first, with demand. Right: each hour's price. Use the arrow keys to move through the day."></canvas></div>
       <p class="sr-only" id="live" aria-live="polite"></p>
     </section>
-    <div class="actions mo-actions" id="actions">
+    <div class="actions ins-actions" id="actions">
       <button class="btn primary" id="copypng">Copy PNG</button>
       <details class="action-disclosure">
         <summary class="btn">Export</summary>
@@ -107,11 +107,11 @@
       </details>
       <p class="ctl-note" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </div>
-    <aside class="mo-knobs" id="knobs" aria-label="Controls">
-      <div class="mo-tabs" id="tabbar"><div role="tablist" id="tabs" aria-label="Controls"></div><button class="mo-close" id="close" type="button" aria-label="Close controls"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <aside class="ins-knobs" id="knobs" aria-label="Controls">
+      <div class="ins-tabs" id="tabbar"><div role="tablist" id="tabs" aria-label="Controls"></div><button class="ins-close" id="close" type="button" aria-label="Close controls"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div id="panes"></div>
     </aside>
-    <section class="mo-tries" aria-labelledby="tries-head"><h2 id="tries-head">Try to get</h2><ol id="tries"></ol></section>
+    <section class="ins-tries" aria-labelledby="tries-head"><h2 id="tries-head">Try to get</h2><ol id="tries"></ol></section>
   </div>
 </div>
 

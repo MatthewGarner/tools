@@ -89,9 +89,9 @@ async function boot(){
   $('scenes').innerHTML = SCENES.map(s => `<button class="chip" type="button" data-s="${s.key}" aria-pressed="false">${s.label}</button>`).join('');
   $('tabs').innerHTML = TABS.map(t => `<button type="button" role="tab" id="tab-${t.k}" aria-controls="pane-${t.k}" data-t="${t.k}">${t.n}<sup></sup></button>`).join('');
   const range = k => `min="${RANGES[k][0]}" max="${RANGES[k][1]}" step="${RANGES[k][2]}"`;
-  $('panes').innerHTML = TABS.map(t => `<div class="mo-pane" role="tabpanel" id="pane-${t.k}" aria-labelledby="tab-${t.k}">${t.rows.map(r => r.h ? `<p class="mo-sub">${r.h}</p>` : Array.isArray(r.k)
+  $('panes').innerHTML = TABS.map(t => `<div class="ins-pane" role="tabpanel" id="pane-${t.k}" aria-labelledby="tab-${t.k}">${t.rows.map(r => r.h ? `<p class="ins-sub">${r.h}</p>` : Array.isArray(r.k)
     ? `<div class="knob" id="row-${r.k[0]}"><div class="lbl"><span>${r.n}</span><output id="o-${r.k[0]}"></output></div><div class="dual">${r.k.map((k, i) => `<input type="range" id="k-${k}" ${range(k)} aria-label="${r.n}, ${i ? 'high' : 'low'}">`).join('')}</div></div>`
-    : `<div class="knob" id="row-${r.k}"><label for="k-${r.k}">${r.n}<output id="o-${r.k}" for="k-${r.k}"></output></label><input type="range" id="k-${r.k}" ${range(r.k)}></div>`).join('')}<button class="btn mo-reset" type="button" data-reset>Reset to this day</button></div>`).join('');
+    : `<div class="knob" id="row-${r.k}"><label for="k-${r.k}">${r.n}<output id="o-${r.k}" for="k-${r.k}"></output></label><input type="range" id="k-${r.k}" ${range(r.k)}></div>`).join('')}<button class="btn ins-reset" type="button" data-reset>Reset to this day</button></div>`).join('');
   $('tries').innerHTML = TRIES.map((t, i) => `<li id="try${i}">${t.n}<small>${t.w}</small></li>`).join('');
   const sceneP = () => sceneOf(S.scene).p;
   function showTab(k){

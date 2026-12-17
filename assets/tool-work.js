@@ -7,7 +7,7 @@ import {decorateWork, workId, itemId, saveTrackedWork} from './work-metadata.js'
 import {mountWorkActions} from './work-actions.js';
 import {RECENT_TOOLS, recentRoute} from './recent-store.js';
 import {templateStore} from './template-store.js';
-import {SOURCE_TOOLS} from './saved-work-keys.js';
+import {SOURCE_TOOLS, RETIRED_SOURCE_TOOLS} from './saved-work-keys.js';
 import {encodeHash} from './series.js';
 
 const when = r => r.savedAt ? new Date(r.savedAt).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) : 'Date unavailable';
@@ -116,7 +116,7 @@ export function openWork({name, caps, opener, status, section: wanted, workspace
 
     const notes = [...problems].map(p => el('p', p, 'recent-note'));
     if(!sections.length && !problems.size)
-      notes.push(el('p', SOURCE_TOOLS.includes(tool) && draft ? `No saved copies of ${name} yet. Your draft is kept in this browser as you work.`
+      notes.push(el('p', SOURCE_TOOLS.includes(tool) && !RETIRED_SOURCE_TOOLS.includes(tool) && draft ? `No saved copies of ${name} yet. Your draft is kept in this browser as you work.`
         : `Nothing saved for ${name} yet. Save a copy from the File menu to keep this model.`, 'recent-note'));
     const all = document.querySelector('.mg-footer a[href$="#recent-work"]'), more = el('a', 'See all your work', 'tool-work-all');
     more.href = all?.getAttribute('href') || '/explore/#recent-work';

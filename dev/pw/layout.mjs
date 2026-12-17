@@ -66,7 +66,6 @@ const TOOLS = [
      row behind the Field. */
   {path: '/bets/', chip: 'Lantern portfolio', source: 'Edit source', narrowTab: false, reader: 'auto'},   /* lands in the reading view at 1280px (feel pass: decided before first paint), like the energy tools */
   {path: '/energy/risk/', chip: 'Route to market', source: 'Edit source', narrowTab: false, reader: true},
-  {path: '/energy/cycles/', chip: 'Wexcombe base case', source: 'Edit source', narrowTab: false, reader: true},
   /* Added 2026-08-16. All three import assets/workspace.js and have done since they
      shipped; this list had never caught up, so the rail/collapse/zoom behaviour of
      three tools — paths the largest page in the suite — was never exercised.

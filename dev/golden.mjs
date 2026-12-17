@@ -486,29 +486,21 @@ if(selected('risk')){
   const rRow = rs.rows[rFi];
 }
 
-/* /cycles fixtures (seeded engine → deterministic; n reduced for capture speed) */
+/* /cycles fixtures: the life instrument's export picture (pure: life.js + instrument.js, deterministic) */
 if(selected('cycles')){
-  const {parse: cparse} = await import('../energy/cycles/parse.js');
-  const {simulate: csim, verdict: cVerdict, fmtUnit: cFmtUnit} = await import('../energy/cycles/engine.js');
-  const {render: crender} = await import('../energy/cycles/render.js');
-  const cdoc = 'title: Cycle budget — Wexcombe 100MW/2h\nbattery: 100MW / 200MWh\nspread: 35..85\ncharge: 15..45\nsecond: 35..60%\ndrift: -4..0 %/yr\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr\naugment: 120..180 £/kWh\ndiscount: 7..10%';
-  const cm = cparse(cdoc);
-  const co = csim(cm, {seed: 1, n: 2000});
-  variants['cycles-full'] = crender(cm, co, {...ctxBase});
-  variants['cycles-full-slide'] = crender(cm, co, {...ctxBase, slide: true});
-  variants['cycles-full-narrow'] = crender(cm, co, {...ctxBase, width: 360});
-  const cmOff = cparse('verdict: off\n' + cdoc);
-  variants['cycles-verdict-off'] = crender(cmOff, csim(cmOff, {seed: 1, n: 2000}), {...ctxBase});
-  const cmAuth = cparse('verdict: Cycle harder, the spread pays\n' + cdoc);
-  variants['cycles-verdict-authored'] = crender(cmAuth, csim(cmAuth, {seed: 1, n: 2000}), {...ctxBase});
-  const cg = cparse(cdoc.replace('second: 35..60%\n', '').replace('augment: 120..180 £/kWh\n', ''));
-  /* the datasheet wording for fade and a per-day warranty, pinned wide and narrow so the pill row cannot overlap again */
-  const cf = cparse(cdoc.replace('fade: 0.006..0.012 %/cycle', 'fade: 78..82% at 6000 cycles').replace('cycles: 6000 over 15yr', 'cycles: 1.5/day over 15 years').replace('charge: 15..45', 'charge: 40..50% of spread'));
-  const cfo = csim(cf, {seed: 1, n: 2000});
-  variants['cycles-fade-form'] = crender(cf, cfo, {...ctxBase});
-  variants['cycles-fade-form-narrow'] = crender(cf, cfo, {...ctxBase, width: 360});
-  variants['cycles-ghosts'] = crender(cg, csim(cg, {seed: 1, n: 2000}), {...ctxBase}, {edit: true});
-
+  const {runLife, sceneOf, DEFAULTS} = await import('../energy/cycles/life.js');
+  const {scene, restingView, palette, toSVG} = await import('../energy/cycles/instrument.js');
+  const C = {ink: '#1d1b22', muted: '#5f5a66', bg: '#ffffff', line: '#9a95a3', hair: '#e6e3ea', accent: '#b04e1e', accentInk: '#a34413'};
+  const measure = (t, font) => String(t).length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]) * 0.56;
+  const life = (p, year, width = 1200, height = 540) => {
+    const R = runLife(p);
+    return toSVG(scene(R, restingView(R, year), {width, height, C, P: palette(false), measure, font: 'sans-serif'}), {title: 'Cycle budget', bg: C.bg});
+  };
+  variants['cycles-life'] = life(sceneOf('typ').p, 0);
+  variants['cycles-life-narrow'] = life(sceneOf('typ').p, 0, 360, 330);
+  variants['cycles-one-cycle-y10'] = life(sceneOf('one').p, 9);
+  variants['cycles-top-up-y8'] = life(sceneOf('cheap').p, 7);
+  variants['cycles-25-years'] = life({...DEFAULTS, years: 25, budget: 9000, lo: 20, hi: 180}, 24);
 }
 
 /* /frequency fixtures (pure ODE, no seed needed — deterministic by construction) */

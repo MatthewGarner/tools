@@ -290,259 +290,72 @@ if(scope.wants("proxy")){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("cycles")) continue;
   const {page, errors} = await freshPage('/energy/cycles/', theme);
-  await showSourceIfReading(page);
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
-  await page.waitForTimeout(1000);
-  check('cycles(' + theme + '): three bands render', (await page.locator('#preview svg').innerHTML()).includes('ASSET LIFE'));
-  check('cycles(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('A cycle is worth'));
-  check('cycles(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
-  /* 2026-12 energy audit C10: with a model the assumption select is shown */
-  check('cycles(' + theme + '): the assumption select is visible once there are targets', await page.locator('.energy-target-picker select').isVisible());
+  const price = () => page.locator('#price').innerText();
+  const live = () => page.locator('#live').textContent();
+  check('cycles(' + theme + '): the instrument paints a canvas', await page.locator('#cv').evaluate(c => c.width > 200 && c.height > 100));
+  check('cycles(' + theme + '): the headline is a cycle\'s price (£26 for today\'s 2-hour battery)', await price() === '£26');
+  check('cycles(' + theme + '): the year is said in words (' + (await live()).slice(0, 60) + ')', /^In year 1 a cycle's price is £26\/MWh, set by the warranty/.test(await live()));
+  /* one cycle a day: wear, not the warranty, sets the price */
+  await page.getByRole('button', {name: 'One cycle a day'}).click();
+  await page.waitForFunction(() => document.getElementById('price').textContent === '£5');
+  check('cycles(' + theme + '): one cycle a day is priced by wear', /set by wear/.test(await live()));
+  /* a slider reprices: open Warranty, halve the cycles allowed */
+  await page.getByRole('button', {name: 'A 2-hour battery today'}).click();
+  await page.waitForFunction(() => document.getElementById('price').textContent === '£26');
+  await page.locator('#tab-warranty').click();
+  await page.locator('#k-budget').evaluate(el => { el.value = '3000'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); });
+  await page.waitForFunction(() => document.getElementById('price').textContent !== '£26');
+  check('cycles(' + theme + '): a tighter warranty raises the price (' + await price() + ')', Number((await price()).replace(/[^\d]/g, '')) > 26);
+  check('cycles(' + theme + '): the changed tab counts its change', (await page.locator('#tab-warranty sup').textContent()) === '1');
+  /* the year moves with the keyboard */
+  await page.locator('#cv').focus(); await page.keyboard.press('End');
+  await page.waitForFunction(() => /^In year 15 /.test(document.getElementById('live').textContent));
+  check('cycles(' + theme + '): End takes the year to the last of the warranty', true);
   check('cycles(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
+  {
+    await page.locator('details.action-disclosure > summary').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
+    const chunks = []; for await(const chunk of await download.createReadStream()) chunks.push(chunk);
+    const svg = Buffer.concat(chunks).toString('utf8');
+    const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
+    check('cycles(' + theme + '): the SVG export parses as XML', !decoded.err);
+    check('cycles(' + theme + '): the export opens with the kicker, the title, the year\'s sentence and the export date (' + decoded.texts.join(' | ') + ')',
+      decoded.texts[0] === 'E1 · CYCLES' && decoded.texts[1] === 'Cycle budget' && /^In year 15 /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+    check('cycles(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
+    await page.locator('details.action-disclosure > summary').click();
+  }
+  check('cycles(' + theme + '): the strip marks this page and lists All energy tools and the four instruments',
+    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/cycles/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 5);
   check('cycles(' + theme + '): no console errors', errors.length === 0);
   await page.close();
 }
 
-/* cycles: 2026-12 energy audit C10 — with no model the empty assumption select is hidden, and a long
-   unbroken warning wraps inside the editor column instead of clipping at its edge. */
+/* cycles: what the earlier tool left behind still opens. A link carries its source text ({t, e}) and opens at the middle
+   of each range, with a note; a draft kept in this browser opens once, moves into Your work, and a reload keeps it. */
 if(scope.wants("cycles")){
+  const OLD = 'title: Cycle budget — Draft test\nbattery: 100MW / 200MWh\nspread: 35..85\ncharge: 15..45\nsecond: 35..65%\ndrift: -4..0 %/yr\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr\naugment: 120..180 £/kWh\ndiscount: 7..10%';
   const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('merchant: 60..180');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('toll: 95');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('floor: 70');
-  await page.waitForTimeout(1200);
-  check('cycles: no model, the empty assumption select is hidden', !(await page.locator('.energy-target-picker select').isVisible()));
-  check('cycles: no model, the Edit assumption button stays (disabled)', await page.locator('.energy-target-picker .btn').isDisabled());
-  const fits = await page.evaluate(() => [...document.querySelectorAll('#warns li')].map(li => li.scrollWidth <= li.clientWidth + 1));
-  check('cycles: ' + fits.length + ' long warnings wrap inside their column', fits.length >= 2 && fits.every(Boolean));
-  check('cycles: no console errors for the empty-model check', errors.length === 0);
-  await page.close();
-}
-
-/* cycles: E-R1 (round 2) — the fade pill in the datasheet forms is measured with its suffix: no two text runs in a
-   pill row overlap, and each ends inside its own pill, at 1280 and at 375. */
-if(scope.wants("cycles")){
-  const SHEET = fade => 'title: Harrow Fields 2-hour battery\nbattery: 50 MW / 100 MWh\nspread: £30..£110 /MWh\ncharge: £20..£50/MWh\nrte: 85..88%\nfade: ' + fade +
-    '\ncalendar: 1..1.5 %/yr\ncycles: 7300 over 20 years\ndrift: -3..1 %/yr\nsecond: 35..55%';
-  const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  for(const fade of ['80% at 7300 cycles', '20% over 6000 cycles', '78..82% at 6000 cycles']){
-    for(const width of [1280, 375]){
-      await page.setViewportSize({width, height: 900});
-      await page.locator('.cm-content').click();
-      await page.keyboard.press('ControlOrMeta+a');
-      await page.keyboard.insertText(SHEET(fade));
-      await page.waitForTimeout(1800);
-      const bad = await page.evaluate(() => {
-        const svg = document.querySelector('#preview svg'); if(!svg) return ['no svg'];
-        const rects = [...svg.querySelectorAll('rect[height="22"]')];
-        const out = [];
-        const rows = new Map();
-        for(const r of rects){ const y = r.getAttribute('y'); (rows.get(y) || rows.set(y, []).get(y)).push(r); }
-        for(const [y, rs] of rows){
-          const texts = [...svg.querySelectorAll('text')].filter(t => Math.abs(+t.getAttribute('y') - (+y + 15)) < 0.6)
-            .map(t => ({t: t.textContent, b: t.getBoundingClientRect()})).sort((a, b) => a.b.left - b.b.left);
-          const boxes = rs.map(r => r.getBoundingClientRect()).sort((a, b) => a.left - b.left);
-          texts.forEach((x, i) => {
-            if(i + 1 < texts.length && x.b.right > texts[i + 1].b.left + 1.5) out.push('"' + x.t + '" runs into "' + texts[i + 1].t + '"');
-            const box = boxes.find(b => x.b.left >= b.left - 1 && x.b.left < b.right);
-            if(box && x.b.right > box.right + 1.5) out.push('"' + x.t + '" ends outside its pill');
-          });
-          for(let i = 0; i + 1 < boxes.length; i++) if(boxes[i].right > boxes[i + 1].left + 1) out.push('pill rectangles overlap');
-        }
-        return out;
-      });
-      check('cycles: no pill overlaps another with fade: ' + fade + ' at ' + width + 'px' + (bad.length ? ' (' + bad.slice(0, 3).join('; ') + ')' : ''), bad.length === 0);
-    }
-  }
-  check('cycles: no console errors for the pill-overlap check', errors.length === 0);
-  await page.close();
-}
-
-/* cycles: sim memoisation (perf fix Task 1 — theme/rotation/no-op edits
-   must NOT re-run the ~472ms Monte Carlo; only a sim-input edit should). */
-if(scope.wants("cycles")){
-  const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
-  await page.waitForTimeout(1200);
-  const simCount = () => page.evaluate(() => window.__cyclesSimCount);
-
-  check('cycles memo: fresh boot settles to exactly 1 sim (double-trigger memoises)', await simCount() === 1);
-
-  const svgBefore = await page.locator('#preview svg').innerHTML();
-  await page.emulateMedia({colorScheme: 'dark'});
-  await page.waitForTimeout(600);
-  const svgAfterTheme = await page.locator('#preview svg').innerHTML();
-  check('cycles memo: theme toggle re-renders (colours flip)', svgAfterTheme !== svgBefore);
-  check('cycles memo: theme toggle does not re-simulate', await simCount() === 1);
-
-  await page.setViewportSize({width: 460, height: 900});
-  await page.waitForTimeout(700);
-  check('cycles memo: narrow-bucket resize does not re-simulate', await simCount() === 1);
-
-  await page.setViewportSize({width: 1400, height: 950});
-  await page.waitForTimeout(700);
-
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('ControlOrMeta+End');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('spread: 40..95');
-  await page.waitForTimeout(600);
-  check('cycles memo: sim-input edit re-simulates (+1)', await simCount() === 2);
-
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('// a note, not a sim input');
-  await page.waitForTimeout(600);
-  check('cycles memo: comment-only edit does not re-simulate', await simCount() === 2);
-
-  check('cycles memo: no console errors', errors.length === 0);
-  await page.close();
-}
-
-/* cycles: rev-3 async state machine (perf fix Task 2 — the Monte Carlo now
-   runs in a module Worker; a real sim takes ~450-500ms for the heaviest
-   example (dual policy + augment resim), which is the window these tests
-   race against). */
-if(scope.wants("cycles")){
-  const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  const simCount = () => page.evaluate(() => window.__cyclesSimCount);
-
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
-  await page.waitForTimeout(1200);
-  check('cycles worker: boot settles to exactly 1 dispatch', await simCount() === 1);
-  check('cycles worker: actions enabled once settled', await page.locator('#dlsvg').isEnabled());
-
-  /* exports gated: a fresh dispatch (different example → different simKey)
-     must disable actions while it's pending, and re-enable on commit. */
-  await openExamples(page); await page.getByRole('button', {name: 'Tight warranty'}).click();
-  await page.waitForTimeout(300);   // dispatch has fired (debounce 120ms + rAF); the sim is still in flight
-  check('cycles worker: actions disabled while a fresh sim is pending', await page.locator('#dlsvg').isDisabled());
-  await page.waitForTimeout(1200);  // well past the ~500ms sim time
-  check('cycles worker: actions enabled again after commit', await page.locator('#dlsvg').isEnabled());
-  check('cycles worker: dispatch counted (+1)', await simCount() === 2);
-  check('cycles worker: no console errors', errors.length === 0);
-
-  await page.close();
-}
-
-/* revert-during-in-flight — the rev-3 Critical: reverting to a completed
-   model while a different edit's sim is still in flight must NOT let the
-   abandoned sim's late response clobber the reverted diagram, corrupt the
-   committed key, or leave actions stuck disabled. abandonInFlight() (bump
-   seq + terminate/respawn the worker) on the revert path is what makes this
-   structurally impossible — this test is where that's proven. */
-if(scope.wants("cycles")){
-  const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  const simCount = () => page.evaluate(() => window.__cyclesSimCount);
-
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
-  await page.waitForTimeout(1200);
-  check('cycles revert: boot settles to 1 dispatch', await simCount() === 1);
-  const baselineSvg = await page.locator('#preview svg').innerHTML();
-  const baselineVerdict = (await page.locator('#verdict').innerText()).trim();
-
-  await openExamples(page); await page.getByRole('button', {name: 'Tight warranty'}).click();
-  await page.waitForTimeout(300);    // a different-key dispatch is now in flight (~500ms to resolve)
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();   // revert to the completed model BEFORE the in-flight sim resolves
-  await page.waitForTimeout(1500);   // well past the abandoned sim's real-world time — a late response would have arrived by now if not truly killed
-
-  const finalSvg = await page.locator('#preview svg').innerHTML();
-  const finalVerdict = (await page.locator('#verdict').innerText()).trim();
-  check('cycles revert: settled diagram matches the reverted model exactly (no stale-response clobber)', finalSvg === baselineSvg);
-  check('cycles revert: verdict matches the reverted model exactly', finalVerdict === baselineVerdict);
-  check('cycles revert: actions enabled after settling (not stuck disabled)', await page.locator('#dlsvg').isEnabled());
-  check('cycles revert: sim count sane (boot + abandoned edit, no phantom extra)', await simCount() === 2);
-  check('cycles revert: no console errors', errors.length === 0);
-  await page.close();
-}
-
-/* leaked-failsafe-timer guard — the review Critical: abandonInFlight() must
-   cancel the abandoned dispatch's 5s failsafe timer. If it doesn't, that timer
-   later markWorkerDead()s whatever worker is CURRENT (a healthy one serving a
-   later edit), nulls it with no respawn, and forces every subsequent edit onto
-   the main-thread runSync path for the session. We shrink SIM_TIMEOUT_MS to
-   500ms (globalThis.__cyclesSimTimeoutMs), fire an edit→revert abandon, then
-   wait PAST the shrunk window with no activity: with the leak the timer fires
-   and kills the (healthy, respawned) worker; with the fix nothing fires. */
-if(scope.wants("cycles")){
-  const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  const simCount = () => page.evaluate(() => window.__cyclesSimCount);
-  const workerAlive = () => page.evaluate(() => window.__cyclesWorkerAlive && window.__cyclesWorkerAlive());
-
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
-  await page.waitForTimeout(1200);
-  check('cycles leak: boot settles, worker alive', await simCount() === 1 && await workerAlive() === true);
-
-  await page.evaluate(() => { window.__cyclesSimTimeoutMs = 500; });   // shrink the failsafe window
-  await openExamples(page); await page.getByRole('button', {name: 'Tight warranty'}).click();   // dispatch K1 → arms a 500ms failsafe timer
-  await page.waitForTimeout(200);                                     // K1 still in flight (real sim ~500ms)
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();  // revert (=== lastKey) → abandonInFlight must CANCEL K1's timer
-  await page.waitForTimeout(1400);   // > the abandoned timer's would-be fire time (dispatch+500ms) + margin, no activity
-
-  check('cycles leak: worker still alive after the abandoned failsafe window (timer was cancelled, not leaked)', await workerAlive() === true);
-
-  await page.evaluate(() => { window.__cyclesSimTimeoutMs = 5000; });  // restore before the next edit so its own timer can't race the real sim
-  const countBefore = await simCount();
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('ControlOrMeta+End');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('spread: 42..97');
-  await page.waitForTimeout(1400);
-  check('cycles leak: a later sim-input edit still ran (count +1)', await simCount() === countBefore + 1);
-  check('cycles leak: a later edit still took the WORKER path (not the self-killed sync fallback)', await workerAlive() === true);
-  check('cycles leak: no console errors', errors.length === 0);
-  await page.close();
-}
-
-/* failsafe-timeout fallback path — a worker that never answers must fall back
-   to a synchronous inline sim (renders, actions on) and mark the worker dead
-   for the session, WITHOUT corrupting the memo. We force it by shrinking the
-   window to 10ms so it always fires before the ~500ms real response; the
-   fallback routes through dispatch (bumps seq) so a post-terminate late message
-   can't commit lastKey=null. */
-if(scope.wants("cycles")){
-  const {page, errors} = await freshPage('/energy/cycles/', 'light');
-  await showSourceIfReading(page);
-  const simCount = () => page.evaluate(() => window.__cyclesSimCount);
-  const workerAlive = () => page.evaluate(() => window.__cyclesWorkerAlive && window.__cyclesWorkerAlive());
-
-  await openExamples(page); await page.getByRole('button', {name: 'Wexcombe base case'}).click();
-  await page.waitForTimeout(1200);
-  check('cycles timeout: boot settles, worker alive', await simCount() === 1 && await workerAlive() === true);
-
-  await page.evaluate(() => { window.__cyclesSimTimeoutMs = 10; });    // failsafe fires almost immediately, before any worker response
-  const countBefore = await simCount();
-  await openExamples(page); await page.getByRole('button', {name: 'Tight warranty'}).click();    // dispatch K1 → 10ms timer wins the race → sync fallback
-  await page.waitForTimeout(900);
-
-  check('cycles timeout: fallback rendered a diagram', (await page.locator('#preview svg').innerHTML()).includes('ASSET LIFE'));
-  check('cycles timeout: fallback verdict present', (await page.locator('#verdict').innerText()).trim().length > 20);
-  check('cycles timeout: actions enabled after the fallback commit', await page.locator('#dlsvg').isEnabled());
-  /* +2: the worker dispatch counts one real simulate (the abandoned off-thread
-     run), then the failsafe fallback routes through dispatch→runSync for a
-     second — both are genuine simulate() invocations. */
-  check('cycles timeout: worker dispatch + fallback both counted (+2)', await simCount() === countBefore + 2);
-  check('cycles timeout: worker marked dead for the session', await workerAlive() === false);
-  /* memo intact: a theme toggle forces a doRefresh on the same model; it must
-     hit the memoised key===lastKey path and NOT re-sim. If a post-terminate
-     late message had corrupted lastKey to null, key(non-null)!==lastKey(null)
-     would re-dispatch → count++. Count unchanged ⇒ lastKey was set correctly. */
-  await page.evaluate(() => { window.__cyclesSimTimeoutMs = 5000; });
-  const countAfterFallback = await simCount();
-  await page.emulateMedia({colorScheme: 'dark'});
-  await page.waitForTimeout(700);
-  check('cycles timeout: theme toggle is memoised (lastKey uncorrupted, no re-sim)', await simCount() === countAfterFallback);
-  check('cycles timeout: no console errors', errors.length === 0);
-  await page.close();
+  const hash = await page.evaluate(async t => (await import('/assets/series.js')).encodeHash({t, e: 0}), OLD);
+  await page.goto(BASE + '/energy/cycles/#' + hash, {waitUntil: 'networkidle'});
+  await page.waitForFunction(() => /earlier Cycle budget/.test(document.getElementById('note')?.textContent || ''));
+  check('cycles: an earlier link opens with a note that says so', /middle of each range/.test(await page.locator('#note').textContent()));
+  await page.locator('#tab-market').click();
+  check('cycles: an earlier link opens at the middle of its spread (£35 to £85)', /£35–85\/MWh/.test(await page.locator('#pane-market').textContent()));
+  const ctx = await browser.newContext({reducedMotion: 'reduce'});
+  const draft = await ctx.newPage(), derrs = trackErrors(draft);
+  await draft.goto(BASE + '/energy/cycles/', {waitUntil: 'networkidle'});
+  await draft.evaluate(t => localStorage.setItem('cycles-src', t), OLD);
+  await draft.reload({waitUntil: 'networkidle'});
+  await draft.waitForFunction(() => /Your work/.test(document.getElementById('note')?.textContent || ''));
+  const kept = await draft.evaluate(() => ({src: localStorage.getItem('cycles-src'), saved: Object.keys(localStorage).some(k => /Draft test/.test(localStorage.getItem(k))), hash: location.hash.length}));
+  check('cycles: a kept draft moves into Your work and leaves its old key', kept.src === null && kept.saved);
+  check('cycles: the adopted draft is written to the URL, so a reload keeps it', kept.hash > 10);
+  const was = await draft.locator('#price').textContent();
+  await draft.reload({waitUntil: 'networkidle'});
+  await draft.waitForFunction(w => document.getElementById('price').textContent === w, was);
+  check('cycles: after a reload the draft is still open and the note is gone', !/Your work/.test(await draft.locator('#note').textContent()));
+  check('cycles: no console errors for earlier links and drafts', errors.length === 0 && derrs.length === 0);
+  await ctx.close(); await page.close();
 }
 
 for(const theme of FLOW_THEMES){
@@ -2226,7 +2039,7 @@ for(const [tool, marker] of [['/roadmap/', 'Your roadmap'], ['/timeline/', 'Your
     ['/wardley/', 'Your landscape'], ['/map/', 'Your assumptions'], ['/why/', 'Your outcome'],
     ['/tree/', 'Your decision'], ['/bets/', 'Your bets'], ['/paths/', 'Your plan'],
     ['/proxy/', 'Your hunt'], ['/gauge/', 'Your question'], ['/case/', 'Your decision'],
-    ['/energy/cycles/', 'Your cycle budget'], ['/energy/risk/', 'Your route to market']]){
+    ['/energy/risk/', 'Your route to market']]){
   if(!scope.wants(tool)) continue;
   const {page, errors} = await freshPage(tool);
   await page.waitForTimeout(500);

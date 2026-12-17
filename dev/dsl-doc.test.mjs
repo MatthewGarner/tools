@@ -17,6 +17,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 /* A parse.js that isn't a user-facing DSL section would go here, with a reason. */
 const ALLOW = new Set([
   // 'some/tool' — reason required before adding
+  'energy/cycles',   // reads only links and drafts from the tool before it became an instrument (2026-12); no one writes it now
 ]);
 
 const isDir = rel => existsSync(join(ROOT, rel)) && statSync(join(ROOT, rel)).isDirectory();

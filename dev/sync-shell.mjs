@@ -8,7 +8,7 @@ import {resolve, join, dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {SHELL_MANIFEST} from './shell-manifest.mjs';
 import {TOOL_DIRS} from './tool-dirs.mjs';
-import {SOURCE_TOOLS} from '../assets/saved-work-keys.js';
+import {SOURCE_TOOLS, RETIRED_SOURCE_TOOLS} from '../assets/saved-work-keys.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
@@ -22,7 +22,7 @@ const button = (act, label, extra = '') => `<button type="button" data-act="${ac
 export function shellRegion(dir, entry){
   const items = [
     '<p class="tool-stalled">This page did not finish loading. Reload to save or share.</p>',
-    ...(SOURCE_TOOLS.includes(dir) ? ['<p class="tool-note">Draft saved in this browser</p>'] : []),
+    ...(SOURCE_TOOLS.includes(dir) && !RETIRED_SOURCE_TOOLS.includes(dir) ? ['<p class="tool-note">Draft saved in this browser</p>'] : []),
     ...(entry.new ? [button('new', 'New')] : entry.templates ? [button('new-template', 'New from template…')] : []),
     ...(entry.examples ? [button('examples', 'Examples', ' aria-expanded="false"'), '<div class="tool-examples" data-shell-examples-list hidden></div>'] : []),
     button('work', 'Your work…'),

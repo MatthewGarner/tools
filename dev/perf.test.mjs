@@ -123,18 +123,12 @@ test('risk: 10k samples × 4 structures × 2 fits under 400ms', async () => {
   await timed(400, () => simulate(m));
 });
 
-/* 800->900 2026-08-02: no engine change — at 800 the budget sat so close to the
-   warm-run x4 that ANY sibling process (review agents, a browser suite) tipped
-   it over even on a serial run; 850ms flakes reproduced twice. 900 still fails
-   loud on a real regression (those double, they don't add 8%). */
-test('cycles: full simulate (dual policy + augment re-sim) under 900ms', async () => {
-  const {parse} = await import('../energy/cycles/parse.js');
-  const {simulate} = await import('../energy/cycles/engine.js');
-  const m = parse('battery: 100MW / 200MWh\nspread: 35..85\ncharge: 15..45\nsecond: 35..60%\ndrift: -4..0 %/yr\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr\naugment: 120..180 £/kWh\ndiscount: 7..10%');
-  await timed(900, () => simulate(m, {seed: 1, n: 5000}));
-  /* the spec's N-drops-first rule: 5k must agree with 10k on the quoted digits */
-  const a = simulate(m, {seed: 1, n: 5000}), b = simulate(m, {seed: 1, n: 10000});
-  assert.equal(Math.round(a.threshold.p50), Math.round(b.threshold.p50), 'fidelity guard');
+/* The life instrument re-solves on every slider step: one life per year to find the best top-up year, each a
+   damped fixed point. Measured about 1ms in the browser (2026-12-17); 60 leaves room for a busy machine and
+   still fails loud on a real regression. */
+test('cycles: a full life with every top-up year tried, under 60ms', async () => {
+  const {runLife, DEFAULTS} = await import('../energy/cycles/life.js');
+  await timed(60, () => runLife({...DEFAULTS, years: 25, augAt: 12}));
 });
 
 test('tree: a 3,000-line document with 333 options, 10k-sim rollback + flip search + head-to-head, under 12s', async () => {

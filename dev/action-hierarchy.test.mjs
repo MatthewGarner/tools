@@ -9,7 +9,7 @@ const STANDARD = {
   'alarm/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'bets/index.html': ['copypng', 'copymd', 'copyslide', 'dlpng', 'dlsvg'],
 
-  'energy/cycles/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],
+  'energy/cycles/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'energy/frequency/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'energy/merit-order/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'energy/risk/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],

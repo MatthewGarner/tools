@@ -157,11 +157,11 @@ for(const [view, options, phone] of CONTEXTS){
 }
 
 /* ---- Part C: a foreign document gets the line that points at Copy syntax (in the warnings list's own place, size and
-   ink), and the status says so; its own source does not. The seven tools whose parsers can say "not read". ---- */
+   ink), and the status says so; its own source does not. The six tools whose parsers can say "not read". ---- */
 {
   const SEVEN = [
     ['proxy', BASE + '/proxy/', 'Proxy Hunt'], ['roadmap', BASE + '/roadmap/', 'Roadmap'], ['timeline', BASE + '/timeline/', 'Timeline'],
-    ['gauge', BASE + '/gauge/', 'Gauge'], ['energy/cycles', EBASE + '/cycles/', 'Cycle budget'], ['energy/risk', EBASE + '/risk/', 'Risk transfer'],
+    ['gauge', BASE + '/gauge/', 'Gauge'], ['energy/risk', EBASE + '/risk/', 'Risk transfer'],
     ['case', BASE + '/case/', 'Case file'],
   ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;
@@ -356,7 +356,7 @@ for(const [view, options, phone] of CONTEXTS){
   const ALL = [
     ['proxy', BASE + '/proxy/', true], ['paths', BASE + '/paths/', false], ['roadmap', BASE + '/roadmap/', true], ['wardley', BASE + '/wardley/', true],
     ['bets', BASE + '/bets/', true], ['timeline', BASE + '/timeline/', true], ['map', BASE + '/map/', true], ['tree', BASE + '/tree/', true],
-    ['why', BASE + '/why/', true], ['gauge', BASE + '/gauge/', true], ['energy/cycles', EBASE + '/cycles/', true], ['energy/risk', EBASE + '/risk/', true],
+    ['why', BASE + '/why/', true], ['gauge', BASE + '/gauge/', true], ['energy/risk', EBASE + '/risk/', true],
     ['case', BASE + '/case/', true],
   ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;

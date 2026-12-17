@@ -191,7 +191,7 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
           close();
           commitAndRestore(row.commit.kind, row.commit.line, row.commit.oldRaw || '', row.commit.value, activeEl);
         } else if(row.opens){
-          /* HTML-hosted targets (cycles/risk verdict blocks) have no svg ancestor —
+          /* HTML-hosted targets (risk verdict blocks) have no svg ancestor —
              fall back to the attach container so opens works on both renditions */
           const root = activeEl.closest('svg') || preview;
           const t = root.querySelector('[data-line="' + activeEl.dataset.line + '"][data-edit="' + row.opens + '"]' + (row.sel || ''));
