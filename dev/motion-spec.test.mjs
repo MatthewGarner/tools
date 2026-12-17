@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const SPECS = [
-  {tool: 'merit-order', spec: '../energy/merit-order/motion-spec.js', goldens: ['merit-order-typical']},
   {tool: 'timeline', spec: '../timeline/motion-spec.js', goldens: ['timeline-default']},
   {tool: 'alarm', spec: '../alarm/motion-spec.js', goldens: ['alarm-dist']},
   {tool: 'flow', spec: '../flow/motion-spec.js', goldens: ['flow-default', 'flow-overloaded']},
@@ -24,7 +23,6 @@ const SPECS = [
   {tool: 'map', spec: '../map/motion-spec.js', goldens: ['map-assumptions']},
   {tool: 'risk', spec: '../energy/risk/motion-spec.js', goldens: ['risk-routes']},
   {tool: 'bets', spec: '../bets/motion-spec.js', goldens: ['bets-board']},
-  {tool: 'intraday', spec: '../energy/intraday/motion-spec.js', goldens: ['intraday-fleet']},
 ];
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -201,7 +201,7 @@ for(const [name, url] of AUTOLOAD){
 // autoload tools + the motion-mounted chart pages not in AUTOLOAD.
 {
   const PAINTED = [...AUTOLOAD, ...ALL.filter(([n]) =>
-    ['intraday', 'merit-order', 'alarm', 'flow'].includes(n))];
+    ['merit-order', 'alarm', 'flow'].includes(n))];
   const mctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'no-preference'});
   for(const [name, url] of PAINTED){
     if(!scope.wants(name)) continue;
@@ -212,6 +212,10 @@ for(const [name, url] of AUTOLOAD){
     const painted = await page.waitForFunction(() => {
       const svgs = [...document.querySelectorAll('svg')].filter(s =>
         s.getBoundingClientRect().width > 100 && s.children.length >= 5);
+      /* a canvas chart (Merit order) is painted when it holds ink: some of its pixels are opaque */
+      const canvases = [...document.querySelectorAll('canvas')].filter(c => c.getBoundingClientRect().width > 100);
+      const inked = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for(let i = 3; i < d.length; i += 64) if(d[i] > 200) n++; return n > 200; };
+      if(canvases.length && !svgs.length) return canvases.every(inked) ? 'painted' : false;
       if(!svgs.length) return null;
       return svgs.every(s => {
         const kids = [...s.children];
@@ -304,7 +308,7 @@ const PREMODULE = [
   ['fermi', T + '/fermi/'], ['duel', T + '/duel/'],
   ['signal-vs-noise', T + '/signal-vs-noise/'], ['rank', T + '/rank/'],
   ['alarm', T + '/alarm/'], ['flow', T + '/flow/'],
-  ['intraday', E + '/intraday/'], ['premortem', T + '/premortem/'],
+  ['premortem', T + '/premortem/'],
 ];
 scope.unscoped();
 for(const [n] of PREMODULE) ok(ALL_NAMES.has(n), `PREMODULE metadata "${n}" is a known tool`);
@@ -343,7 +347,6 @@ const CONTAINERS = [
   ['risk', E + '/risk/', ['#preview']],
   ['merit-order', E + '/merit-order/', ['#chartwrap']],
   ['rank', T + '/rank/', ['.tblwrap']],
-  ['intraday', E + '/intraday/', ['#stackwrap', '#pricewrap']],
   ['wardley', T + '/wardley/', ['#preview']],
   ['case', T + '/case/', ['#preview']],   // binder cover: <520 stacks pill-above-label
   ['bets', T + '/bets/', ['#preview']],

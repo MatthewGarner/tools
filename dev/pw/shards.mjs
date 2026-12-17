@@ -40,7 +40,6 @@ export const ALL_SUITES = [
   'tool-shell.mjs',
   'layout.mjs',
   'signal.mjs',
-  'intraday-export.mjs',
   'frequency.mjs',
   'case.mjs',
   'proxy.mjs',
@@ -89,7 +88,6 @@ export const CI_SECONDS = {
   'frequency.mjs': 11,
   'case.mjs': 10,
   'identity.mjs': 9,
-  'intraday-export.mjs': 9,
   'signal.mjs': 4,
   'proxy.mjs': 4,
   'lab-article-origin.mjs': 3,
@@ -137,5 +135,5 @@ export const SUITE_SECONDS = {
   'smoke.mjs': 147, 'check-eip.mjs': 208, 'paths-budget.mjs': 28, 'mobile.mjs': 170, 'motion.mjs': 56,
   'layout.mjs': 103, 'webkit.mjs': 56, 'gauge.mjs': 27, 'check.mjs': 30,
   'pwa.mjs': 15, 'pwa-upgrade.mjs': 4, 'signal.mjs': 4, 'map.mjs': 5, 'case.mjs': 3, 'proxy.mjs': 6, 'assistant-roundtrip.mjs': 60, 'untouched.mjs': 200, 'links.mjs': 134,
-  'intraday-export.mjs': 24, 'frequency.mjs': 10,
+'frequency.mjs': 10,
 };

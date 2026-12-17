@@ -62,8 +62,7 @@ const energy = [
   ['cycles', 'Cycle budget', 'Price a battery cycle against its warranty budget at three horizons.', 'calculator', 'battery bess degradation storage warranty'],
   ['risk', 'Risk transfer', 'Compare merchant, floor, toll and insure as payoffs on the same uncertain year.', 'model', 'battery bess revenue contract route market'],
   ['frequency', 'Frequency & inertia', 'Trip a generator. See the effect of inertia, RoCoF and battery response.', 'model', 'battery bess grid rocof response'],
-  ['merit-order', 'Merit order', 'Stack generators by cost. Move demand to see which plant sets the clearing price.', 'model', 'electricity market dispatch supply'],
-  ['intraday', 'A day through the stack', 'Play 24 hours through the merit order. See how storage changes the price shape.', 'model', 'battery bess electricity market storage dispatch'],
+  ['merit-order', 'Merit order', 'A day of power prices: which plant sets each hour, and what a battery earns buying cheap and selling dear.', 'model', 'electricity market dispatch supply battery storage price'],
 ].map(([route, title, description, type, keywords]) => ({ id: `energy:${route}`, route, title, description, type, keywords, domains: ['energy'], maturity: 'established', status: 'active', source: 'energy', room: 'model' }));
 
 // lab-catalogue:start

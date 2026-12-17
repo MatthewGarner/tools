@@ -51,5 +51,4 @@ export const STATS = {
   'energy:risk': { leaveWith: 'Contract payoffs for one year', time: 2, players: 2 },
   'energy:frequency': { leaveWith: 'Inertia and a generator trip', time: 1, players: 1 },
   'energy:merit-order': { leaveWith: 'Which plant sets the price', time: 1, players: 1 },
-  'energy:intraday': { leaveWith: 'The price shape with storage', time: 1, players: 1 },
 };

@@ -54,7 +54,7 @@ try {
     }
     if(!phone && colorScheme==='light') {
       await page.locator('[data-explore-form]').getByRole('searchbox').fill('BÁTTÉRY');
-      assert.equal(await page.locator('[data-catalog-id]:visible').count(),6);
+      assert.equal(await page.locator('[data-catalog-id]:visible').count(),6);   // 7 when Merit order became a battery's day, 6 once Intraday folded into it (2026-12-17)
       const typedURL=page.url();
       await page.getByLabel('Maturity',{exact:true}).selectOption('experimental');
       assert.equal(await page.locator('[data-catalog-id]:visible').count(),2);
@@ -138,7 +138,7 @@ try {
   await rp.goto(base+'/explore/');await rp.locator('[data-explore-form]').waitFor({state:'visible'});
   await rp.getByLabel('Domain',{exact:true}).selectOption('energy');
   assert.equal(new URL(rp.url()).search,'?domain=energy');
-  assert.equal(await rp.locator('[data-catalog-id]:visible').count(),7);
+  assert.equal(await rp.locator('[data-catalog-id]:visible').count(),6);
   await rp.getByLabel('Domain',{exact:true}).selectOption('teams');
   assert.ok(await rp.locator('[data-catalog-id="lab:knowledge"]').isVisible());
   assert.equal(await rp.locator('[data-catalog-id="lab:flexibility"]').isVisible(),false);

@@ -10,6 +10,7 @@ import {SOURCE_TOOLS} from '../../assets/saved-work-keys.js';
 import {scopeFor} from './_scope.mjs';
 import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
 import {EXAMPLES as TIMELINE_EXAMPLES} from '../../timeline/examples.js';
+import {SCENES as MERIT_SCENES} from '../../energy/merit-order/day.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -20,7 +21,7 @@ const GROUPS = {
   'pages-1': ['why', 'tree', 'map', 'wardley', 'bets'],
   'pages-2': ['paths', 'proxy', 'rank', 'duel', 'flow'],
   'pages-3': ['timeline', 'case', 'premortem', 'gauge', 'signal-vs-noise'],
-  'pages-4': ['cycles', 'risk', 'frequency', 'merit-order', 'intraday'],
+  'pages-4': ['cycles', 'risk', 'frequency', 'merit-order'],
 };
 const scope = scopeFor(MODE === 'core' ? 'tool-shell.mjs' : `tool-shell-${MODE}.mjs`);
 const T = process.env.BASE || 'http://localhost:8087';
@@ -111,6 +112,7 @@ const EXAMPLE_NAMES = {
   proxy: ['Monitor a measure', 'Trade-off pending', 'Two theories'], rank: ['Classic product backlog', 'Lantern feature backlog', 'Ops & infra backlog'],
   roadmap: ['Reading app roadmap', 'Quarterly view', 'Simple (no lanes)'],
   timeline: TIMELINE_EXAMPLES.map(ex => ex.name),
+  'merit-order': MERIT_SCENES.map(sc => sc.label),
   cycles: ['Wexcombe base case', 'Tight warranty', 'Optimistic OEM'], risk: ['Route to market', 'Optimiser fees', 'Wind PPA floor'],
   case: ['Morrow · paid tier', 'Lantern · invitations', 'Fieldnote · search', 'Morrow · decision review'],
   gauge: ['Q3 commitment review', 'App launch readiness', 'Confidence auction', 'What does “likely” mean?'],
@@ -132,7 +134,7 @@ const rangeModel = (selector, values) => ({
 });
 Object.assign(MODEL, {
   cycles: dsl, risk: dsl, frequency: rangeModel('#inertia', ['', '100', '150', '200']),
-  'merit-order': rangeModel('#demand', ['', '20', '30', '50']), intraday: rangeModel('#trough', ['', '20', '25', '30']),
+  'merit-order': rangeModel('#k-gas', ['', '150', '200', '250']),
   timeline: dsl, case: dsl,
   /* Gauge's New is "Ask your own": the product's own BLANK constant, one untitled question and
      nothing else. The edit form shows exactly that one question (no picture yet), no example or
@@ -555,21 +557,16 @@ for(const dir of SHELLS){
       }
       await big.context.close();
     }
-    /* a reader who has scrolled the E1-E5 strip by hand is not re-centred by a resize */
-    if(dir === 'intraday'){
-      const sc = await browser.newContext({viewport: {width: 375, height: 812}, reducedMotion: 'reduce', serviceWorkers: 'block'}), sp = await sc.newPage();
-      await sp.goto(E + '/intraday/', {waitUntil: 'networkidle'}); await ready(sp);
-      const left = () => sp.evaluate(() => document.querySelector('[data-tool-header] .series').scrollLeft);
-      const centred = await left();
-      await sp.locator('[data-tool-header] .series').hover();
-      await sp.mouse.wheel(-600, 0);
-      await sp.waitForTimeout(400);
-      const scrolled = await left();
-      await sp.setViewportSize({width: 380, height: 812});
-      await sp.waitForTimeout(400);
-      const after = await left();
-      ok(centred > 0 && scrolled < centred && Math.abs(after - scrolled) <= 2, `${dir}: after the reader scrolls the strip by hand a resize does not re-centre it (centred ${centred}, scrolled to ${scrolled}, after resize ${after})`);
-      await sc.close();
+    /* an Intraday link (December 2026: Intraday folded into Merit order) lands here, as the nearest day, and says so */
+    if(dir === 'merit-order'){
+      const {encodeHash} = await import('../../assets/series.js');
+      const hash = await encodeHash({v: 2, c: 'bigFleet', p: {trough: 24, peak: 40, solarPeak: 9, sunrise: 5, sunset: 21, gas: 180, fleetGW: 10, fleetH: 3}});
+      const ic = await browser.newContext({reducedMotion: 'reduce', serviceWorkers: 'block'}), ip = await ic.newPage();
+      await ip.goto(E + '/intraday/#' + hash, {waitUntil: 'networkidle'}); await ready(ip);
+      ok(new URL(ip.url()).pathname === '/merit-order/' && new URL(ip.url()).hash === '#' + hash, `an Intraday link is redirected to /merit-order/ with its hash (got ${ip.url()})`);
+      ok(/This link is from Intraday/.test(await ip.locator('#note').innerText()), 'an Intraday link says it now opens in Merit order');
+      ok(/May/.test(await ip.locator('#scenes .chip.on').innerText()), 'a long-daylight Intraday day opens as the May day');
+      await ic.close();
     }
     /* the Your work module must open offline from energy/sw.js's own precache (once: every Energy page shares the worker) */
     if(dir === 'frequency'){

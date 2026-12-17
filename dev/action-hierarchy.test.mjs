@@ -11,7 +11,6 @@ const STANDARD = {
 
   'energy/cycles/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],
   'energy/frequency/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
-  'energy/intraday/index.html': ['copypng', 'dlpng', 'dlsvg'],
   'energy/merit-order/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'energy/risk/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],
   'flow/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],

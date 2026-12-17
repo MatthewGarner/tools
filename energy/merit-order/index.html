@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Merit order — Matthew Garner</title>
-<meta name="description" content="Stack the 2026 Great Britain fleet from cheapest to dearest. Move demand to see which plant sets the clearing price for all plant.">
+<meta name="description" content="Britain's power price hour by hour: the offers stacked cheapest first, the plant that sets each hour's price, and what a battery earns from the gap. Change the weather, fuel prices, plants and batteries.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
 <link rel="stylesheet" href="../../assets/tokens.css">
 <link rel="stylesheet" href="../../assets/page.css">
@@ -54,7 +54,6 @@
       <a href="../risk/"><span class="enum">E2</span>Risk</a>
       <a href="../frequency/"><span class="enum">E3</span>Frequency</a>
       <a href="../merit-order/" aria-current="page"><span class="enum">E4</span>Merit order</a>
-      <a href="../intraday/"><span class="enum">E5</span>Intraday</a>
     </nav>
     <!-- shell:start -->
     <div class="tool-titlerow" data-shell-row>
@@ -64,6 +63,8 @@
         <div class="tool-menu">
           <p class="tool-stalled">This page did not finish loading. Reload to save or share.</p>
           <button type="button" data-act="new-template" disabled>New from template…</button>
+          <button type="button" data-act="examples" aria-expanded="false" disabled>Examples</button>
+          <div class="tool-examples" data-shell-examples-list hidden></div>
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
@@ -78,18 +79,23 @@
 </div>
 
 <main id="main" tabindex="-1" class="merit-main">
-<div class="wrap board">
-  <section class="card hero-card" aria-label="The supply stack">
-    <div class="metrics" id="metrics" hidden></div>
-    <div id="chartwrap"></div>
-    <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
-    <div class="notes" id="notes"></div>
-    <div class="tiles" id="tiles" aria-live="polite" aria-atomic="true">
-      <span>Average running cost <b id="t-avg">—</b></span>
-      <span>Earned above running cost <b id="t-rent">—</b></span>
-      <span>Not needed <b id="t-idle">—</b></span>
-    </div>
-    <div class="actions" id="actions">
+<div class="wrap mo">
+  <p class="mo-lede">Britain's power price, hour by hour. The dearest plant needed sets it. A battery buys cheap and sells dear. Change anything.</p>
+  <div class="mo-scenes" id="scenes" role="group" aria-label="Starting day"></div>
+  <p class="mo-note" id="note" role="status" hidden></p>
+  <div class="metrics" id="metrics" hidden></div>
+  <div class="mo-grid">
+    <section class="mo-top" id="top" aria-label="The day's prices and your battery">
+      <div class="verdict-block" id="verdict">
+        <div class="mo-earn"><svg xmlns="http://www.w3.org/2000/svg" id="batt" viewBox="0 0 46 24" aria-hidden="true"><rect x="1" y="2" width="39" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="41" y="8" width="4" height="8" rx="1.5" fill="currentColor"/><rect id="bfill" x="4" y="5" width="0" height="14" rx="2"/></svg>
+          <div><b id="earn">£0</b><span><span class="mo-long">Your battery </span>today <em id="delta"></em></span></div></div>
+        <div class="mo-stat"><b id="permw">£0</b><span>per MW</span></div>
+        <button class="mo-play" id="play" type="button" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" aria-hidden="true"><path id="playicon" d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span id="playtxt">Play the day</span></button>
+      </div>
+      <div id="chartwrap"><canvas id="cv" tabindex="0" role="img" aria-label="Left: every offer this hour, cheapest first, with demand. Right: each hour's price. Use the arrow keys to move through the day."></canvas></div>
+      <p class="sr-only" id="live" aria-live="polite"></p>
+    </section>
+    <div class="actions mo-actions" id="actions">
       <button class="btn primary" id="copypng">Copy PNG</button>
       <details class="action-disclosure">
         <summary class="btn">Export</summary>
@@ -99,84 +105,28 @@
           <button class="btn" id="dlsvg">Download SVG</button>
         </div>
       </details>
+      <p class="ctl-note" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </div>
-    <p class="ctl-note" id="exportstatus" role="status" aria-live="polite" hidden></p>
-  </section>
-
-  <section class="card controls-card" id="controls" aria-label="Model controls">
-    <h2 class="ctl-head" id="world-heading">World</h2>
-    <div class="chips worlds" id="worlds" role="group" aria-labelledby="world-heading">
-      <button class="chip span" data-world="gbToday">GB today</button>
-      <p class="chips-cap">2035, from the NESO Future Energy Scenarios</p>
-      <button class="chip" data-world="ht">Holistic Transition</button>
-      <button class="chip" data-world="ee">Electric Engagement</button>
-      <button class="chip" data-world="he">Hydrogen Evolution</button>
-      <button class="chip" data-world="fb">Falling Behind</button>
-    </div>
-    <h2 class="ctl-head" id="try-heading">Try</h2>
-    <div class="chips" id="presets" role="group" aria-labelledby="try-heading">
-      <button class="chip" data-preset="windy">Windy</button>
-      <button class="chip" data-preset="coldPeak">Still cold peak</button>
-      <button class="chip" data-preset="gasSpike">Gas spike</button>
-      <button class="chip" data-preset="negative">Negative prices</button>
-    </div>
-    <div class="ctl-group">
-      <h2 class="ctl-head">Demand</h2>
-      <div class="controls">
-        <div class="ctl"><label for="demand">Demand <output id="demandout" for="demand"></output></label>
-          <input type="range" id="demand" min="0" max="64" step="1" value="40" aria-label="Demand, GW"></div>
-      </div>
-      <p class="ctl-note">Or drag the demand tag on the chart.</p>
-    </div>
-    <div class="ctl-group">
-      <h2 class="ctl-head">Fuel prices</h2>
-      <div class="controls">
-        <div class="ctl"><label for="gas">Gas <output id="gasout" for="gas"></output></label>
-          <input type="range" id="gas" min="20" max="300" step="5" value="100" aria-label="Gas price, pence per therm"></div>
-        <div class="ctl"><label for="carbon">Carbon <output id="carbonout" for="carbon"></output></label>
-          <input type="range" id="carbon" min="20" max="100" step="5" value="50" aria-label="Carbon price, pounds per tonne of CO2"></div>
-      </div>
-    </div>
-    <div class="ctl-group">
-      <h2 class="ctl-head">Weather</h2>
-      <div class="controls">
-        <div class="ctl"><label for="wind">Wind available <output id="windout" for="wind"></output></label>
-          <input type="range" id="wind" min="0" max="100" step="5" value="28" aria-label="Wind availability, percent of installed"></div>
-        <div class="ctl"><label for="solar">Solar available <output id="solarout" for="solar"></output></label>
-          <input type="range" id="solar" min="0" max="100" step="5" value="20" aria-label="Solar availability, percent of installed"></div>
-      </div>
-    </div>
-    <div class="ctl-group">
-      <h2 class="ctl-head">Subsidised renewables</h2>
-      <div class="controls">
-        <div class="ctl"><label>Bid below zero to keep running <output id="mustrunout"></output></label>
-          <div class="seg segmented" id="mustrunseg" role="radiogroup" aria-label="Must-run renewables">
-            <button data-mustrun="off" class="on">Off</button><button data-mustrun="on">On</button></div></div>
-        <div class="ctl" id="depthctl" hidden><label for="depth">How negative <output id="depthout" for="depth"></output></label>
-          <input type="range" id="depth" min="0" max="50" step="5" value="30" aria-label="Must-run negative bid depth, pounds per MWh"></div>
-      </div>
-    </div>
-  </section>
+    <aside class="mo-knobs" id="knobs" aria-label="Controls">
+      <div class="mo-tabs" id="tabbar"><div role="tablist" id="tabs" aria-label="Controls"></div><button class="mo-close" id="close" type="button" aria-label="Close controls"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div id="panes"></div>
+    </aside>
+    <section class="mo-tries" aria-labelledby="tries-head"><h2 id="tries-head">Try to get</h2><ol id="tries"></ol></section>
+  </div>
 </div>
 
 <div class="wrap">
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>The tool stacks the 2026 Great Britain fleet from cheapest to dearest. It also has four 2035 net-zero worlds from the NESO Future Energy Scenarios. Move demand to see which plant sets the price: gas today, or hydrogen when the wind drops in a decarbonised grid.</p>
-    <p>Each plant <b>offers</b> power at a price. The grid takes the cheapest offers first. For thermal plant the offer is about the fuel cost plus the carbon cost. The offer is near zero for wind, solar and nuclear, and higher for gas.</p>
-    <p>The demand line lands on one plant: the <b>marginal unit</b>. In a <b>pay-as-clear</b> market every dispatched plant gets the price of that one plant. The cheaper plants keep the difference (their inframarginal rent). A typical day is priced by gas when the last megawatt comes from a CCGT.</p>
-    <p>The gas fleet has a <b>range of efficiencies</b>. The cost of each band is fuel ÷ efficiency, plus carbon. The most efficient CCGT sets a lower price than the oldest. A gas price spike spreads the whole staircase apart. The marginal gas unit sets the price.</p>
-    <p><b>Batteries and pumped storage offer their charging cost</b>: the price paid to fill, divided by round-trip efficiency. This is below the gas price, so the model dispatches storage <i>ahead</i> of gas and pushes gas out of the stack. The shaded rent on a battery is the <b>arbitrage spread</b> that it earns from the gas-set price. It is not a fuel margin.</p>
-    <p>The page shows storage discharge only. It does not show the charging leg or the energy limit over a day. A fleet of about 1.8 hours cannot hold full power for long. A long, still, cold evening empties the fleet, and the oldest gas sets the price. The Intraday tool shows the full cycle.</p>
-    <p>Wind and solar offers use the capacity that is <b>available</b> now (the "GW offered"), not the installed capacity. A still night offers little wind, whatever the nameplate. Raise availability and lower demand with must-run on, and the marginal unit offers <b>below zero</b>. Subsidised renewables prefer to pay to keep generating than to lose their support for each MWh. The clearing price becomes negative. This is a signal to switch off, not a fault.</p>
-    <p>Change <b>World</b> to a 2035 NESO Future Energy Scenario, and the stack changes. Two new blocks appear. <b>Gas-CCS</b> captures about 90% of its emissions at an efficiency penalty, plus capture and CO₂ transport-and-storage costs. It costs more than efficient gas today. It <i>undercuts</i> the fleet as carbon rises: raise the carbon price to see it move down the gas staircase.</p>
-    <p><b>Hydrogen-fired</b> plant is a fixed zero-carbon backstop at about £200/MWh. On a still, cold evening in a net-zero world, the wind has gone and little gas is left, so hydrogen sets the price. A net-zero grid can run <i>short</i> of firm capacity on the stillest evenings. This is why it builds hydrogen and storage.</p>
+    <p>Each hour, every plant <b>offers</b> power at a price. The grid takes the cheapest offers first until demand is met. The last offer it needs sets the price for every megawatt-hour in that hour: a <b>uniform</b>, pay-as-clear price.</p>
+    <p>Gas plants offer at their fuel cost plus their carbon cost, divided by their efficiency, plus running costs. Plants of one type are not identical, so each type spans a range of offers: an old CCGT offers more than a new one. Wind and solar offer at about zero, or below zero when a subsidy pays them to keep running.</p>
+    <p>The day is one illustrative January weekday: a demand shape, a wind shape and a little winter sun. The sliders scale them. <b>Evening peak</b> stretches the gap between the night and the evening; <b>Daylight</b> stretches the sun across a longer day, with its middle nearer 13:00 once the clocks go forward. Between hours the picture blends one hour into the next.</p>
+    <p><b>Grid batteries</b> charge in the cheapest hours and discharge in the dearest. They act only through demand: charging adds to what plants must meet, discharging takes from it. They stop when the gap between hours no longer covers their 15% round-trip loss and a little wear. Many batteries flatten the gap they earn from. The dashed line is the day without them.</p>
+    <p><b>Your battery</b> is too small to move the price. It trades one cycle a day against the prices the grid leaves: it buys in its cheapest hours and sells in its dearest, keeping each pair that pays after its own loss. Days repeat, so it can sell in the morning what it bought the afternoon before.</p>
     <h3>Limits</h3>
-    <p>The structural figures are illustrative. Installed capacities come from DUKES and NESO. Gas and carbon prices are representative teaching values.</p>
-    <p>The tool uses <b>no live data</b>. The FES worlds are NESO's <b>illustrative 2035 pathways</b>. NESO revises them each year. They are <b>not forecasts</b>, and people contest them.</p>
-    <p>The model is one snapshot with a uniform price, in the style of day-ahead. It is not the real-time balancing mechanism of GB. Offers are flat marginal offers, with no unit-commitment or start-up costs.</p>
-    <p>There is no strategic bidding. Imports use an assumed neighbour price, which can undercut the most efficient gas. There are no network constraints. Marginal carbon is not average carbon.</p>
+    <p>A teaching model, not a forecast. It uses <b>no live data</b>. There are no network constraints, start-up costs, reserve, balancing actions or strategic bidding, and perfect foresight of the day. When demand outruns every offer, the model shows a shortage at £1,000/MWh; that cap is the model's, not the market's.</p>
+    <p>Today's fleet uses representative installed capacities. The 2035 days use NESO's Future Energy Scenarios: illustrative pathways that NESO revises each year, not forecasts. Hydrogen and demand-response offers are illustrative ranges.</p>
     <h3>References</h3>
     <ul>
       <li>NESO, Future Energy Scenarios</li>
@@ -194,7 +144,6 @@
       <a class="famcell" href="../risk/"><span class="famname">Risk</span></a>
       <a class="famcell" href="../frequency/"><span class="famname">Frequency</span></a>
       <a class="famcell" href="../merit-order/" aria-current="page"><span class="famname">Merit order</span></a>
-      <a class="famcell" href="../intraday/"><span class="famname">Intraday</span></a>
     </div>
   </section>
 

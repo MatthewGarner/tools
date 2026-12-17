@@ -6,7 +6,7 @@ import {definitionMetadata} from '../core/definition.js';
 import {fullToolURL} from '../core/codec.js';
 import {decodeHash} from '../../assets/series.js';
 import {fromLink as importRegister} from '../../premortem/links.js';
-const ids=[...TOOL_DIRS,...ENERGY_TOOL_DIRS.map(id=>'energy-'+id)];
+const ids=[...TOOL_DIRS,...ENERGY_TOOL_DIRS.map(id=>'energy-'+id),'energy-intraday'];
 const definitions=Object.fromEntries(await Promise.all(ids.map(async id=>[id,(await import('../definitions/'+id+'.js')).definition])));
 const colors={card:'#fff',border:'#ddd',ink:'#222',muted:'#667',accent:'#08c',bg:'#f7f8f6',err:'#b33',track:'#eee',grid:'#ddd',status:{done:'#1D7A3E',doing:'#1F4FD8',risk:'#9A6A00',blocked:'#B3403A'},statusInk:{done:'#1C753C',doing:'#1A44C2',risk:'#8E6200',blocked:'#B3403A'},accentInk:'#0A6C94',brand:'#E2231A',brandText:'#D62015'};
 const context=(dark=false,width=390)=>({width,dark,theme:dark?'dark':'light',today:'2026-10-03',colors:{...colors,...dark?{card:'#1a1a19',bg:'#121212',ink:'#f1f1ee',muted:'#aaa',border:'#333'}:{}},measure:t=>String(t).length*7});
@@ -50,7 +50,7 @@ test('rank: a scores link renders the score view, a pounds-and-weeks link render
  const noUnits=structuredClone(s);delete noUnits.u;validateState(d,noUnits);   // an older scores link has no u
 });
 test('bad domain inputs fail explicitly instead of switching to another example',()=>{
- const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.t=s.t.replace('15yr','300yr'),'energy-intraday':s=>s.p.fleetGW=12000,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
+ const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.t=s.t.replace('15yr','300yr'),'energy-merit-order':s=>s.p.fleet=12000,'energy-intraday':s=>s.p.fleet=-1,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
  for(const [id,change]of Object.entries(mutations)){const d=definitions[id],s=structuredClone(d.initialState);change(s);assert.throws(()=>validateState(d,s),id);}
 });
 test('Duel choices and undo are real pairwise actions on independent state',()=>{

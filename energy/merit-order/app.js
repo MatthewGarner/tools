@@ -1,556 +1,308 @@
+/* /merit-order (E4): the browser shell around the day instrument. day.js and instrument.js are
+   pure; this module owns the DOM, the canvas, motion, the controls sheet, the URL and exports.
+   Motion: the hour is continuous, so playing the day is one sweep in which the weather, the
+   offers and the price glide; every displayed value eases toward its target, and the price
+   axis is fixed for the day so nothing rescales mid-sweep. Reduced motion snaps. */
+import {SCENES, sceneOf, RANGES, runDay, windAt, sunAt, demandAt, solarNoon} from './day.js';
+import {scales, frameAt, restingView, scene, paintCanvas, toSVG, summary, palette, geometry, hourAtX, gbp, gw, hr, SAMPLES, markdown, receipt} from './instrument.js';
+import {encodeStateV3, decodeState} from './state.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {withHeader, exportDate} from '../../assets/energy-header.js';
-import {wireModelLink, mountTargetPicker} from '../../assets/energy-interaction.js';
-// energy/merit-order/app.js
-/* DOM shell: sliders/chips/drag/edit → buildStack → dispatch() → SVG stack +
-   verdict + exports. Engine/stack/scenarios/render are pure; the DOM lives here.
-   State is {condition, params, adv}: params drive buildStack; adv is per-block
-   hand-edits ({name:[cap,cost]}); condition names the active Conditions preset. */
-import {dispatch} from './engine.js';
-import {renderStack, toMarkdown, buildVerdict, buildVerdictParts, verdictSentences, outcomeLine, importLine, receiptLines as makeReceiptLines, calloutMath, isPriced, priceDomain, fmtMoney, MERIT_PALETTE} from './render.js';
-import {buildStack, applyAdv, editAdv, importsOffer} from './stack.js';
-import {DEFAULT_PARAMS, CONDITIONS, paramsFor, conditionNote, WORLDS} from './scenarios.js';
-import {encodeStateV2, decodeStateV2} from './state.js';
+import {wireModelLink} from '../../assets/energy-interaction.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
 import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
-import {narrowWidth, watchNarrowBucket} from '../../assets/narrow-width.js';
-import {mountMotion, motionStill} from '../../assets/motion.js';
-import {REVEAL} from './motion-spec.js';
-import {rafBatched} from '../../assets/schedule.js';
-import {trapPopoverFocus} from '../../assets/popover-focus.js';
-import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
-import {createPointerDrag, calloutPosition} from './interactions.js';
 import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import {offer as provide} from '../../assets/recent-ui.js';
+import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
-import {useHouseLive, GENERIC} from './face.js';
+import {useHouseLive, SANS, GENERIC} from './face.js';
 
-if (typeof document !== 'undefined') boot();
+const HOURS = Array.from({length: 24}, (_, h) => h);
+const fmt = (v, d = 0) => (+v).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
+/* The controls, by tab. Each row names a parameter of day.js; its range comes from RANGES. */
+const TABS = [
+  {k: 'day', n: 'Day', rows: [
+    {k: 'wind', n: 'Wind', v: p => gw(windAt(18, p)) + ' at 18:00'},
+    {k: 'sun', n: 'Sun', v: p => gw(Math.max(...HOURS.map(h => sunAt(h, p)))) + ' at most'},
+    {k: 'light', n: 'Daylight', v: p => hr(solarNoon(p.light) - p.light / 2) + ' to ' + hr(solarNoon(p.light) + p.light / 2)},
+    {k: 'dem', n: 'Demand', v: p => gw(demandAt(18, p)) + ' at 18:00'},
+    {k: 'swing', n: 'Evening peak', v: p => gw(demandAt(18, p) - Math.min(...HOURS.map(h => demandAt(h, p)))) + ' above the night'},
+    {k: 'gas', n: 'Gas price', v: p => fmt(p.gas) + 'p/therm'},
+    {k: 'carbon', n: 'Carbon price', v: p => '£' + fmt(p.carbon) + '/t'},
+    {k: 'windBid', n: "Wind's offer", v: p => gbp(p.windBid) + '/MWh'},
+  ]},
+  {k: 'plants', n: 'Plants', rows: [
+    {h: 'Weather-driven'},
+    {k: 'windCap', n: 'Wind fleet', v: p => gw(p.windCap)},
+    {k: 'solarCap', n: 'Solar fleet', v: p => gw(p.solarCap)},
+    {h: 'Firm'},
+    {k: 'nuclear', n: 'Nuclear', v: p => gw(p.nuclear)},
+    {k: 'biomass', n: 'Biomass', v: p => gw(p.biomass)},
+    {k: 'imp', n: 'Imports', v: p => gw(p.imp)},
+    {k: ['impLo', 'impHi'], n: 'Import offers', v: p => `£${fmt(p.impLo)}–${fmt(p.impHi)}`},
+    {h: 'Gas'},
+    {k: 'ccgt', n: 'CCGT', v: p => gw(p.ccgt)},
+    {k: ['ccLo', 'ccHi'], n: 'CCGT efficiency', v: p => `${p.ccLo}–${p.ccHi}%`},
+    {k: 'ocgt', n: 'OCGT peakers', v: p => gw(p.ocgt)},
+    {k: ['ocLo', 'ocHi'], n: 'OCGT efficiency', v: p => `${p.ocLo}–${p.ocHi}%`},
+    {h: 'Low-carbon backup'},
+    {k: 'ccs', n: 'Gas with CCS', v: p => gw(p.ccs)},
+    {k: 'h2', n: 'Hydrogen', v: p => gw(p.h2)},
+    {k: 'dsr', n: 'Demand response', v: p => gw(p.dsr)},
+  ]},
+  {k: 'bat', n: 'Batteries', rows: [
+    {h: 'On the grid'},
+    {k: 'fleet', n: 'Power', v: p => gw(p.fleet)},
+    {k: 'fleetH', n: 'Duration', v: p => p.fleetH + ' h'},
+    {h: 'Yours'},
+    {k: 'myMW', n: 'Power', v: p => fmt(p.myMW) + ' MW'},
+    {k: 'myH', n: 'Duration', v: p => p.myH + ' h'},
+    {k: 'myRTE', n: 'Round-trip efficiency', v: p => p.myRTE + '%'},
+  ]},
+];
+const ROWS = TABS.flatMap(t => t.rows.filter(r => r.k));
+const keysOf = r => Array.isArray(r.k) ? r.k : [r.k];
+const BASELINE = runDay(SCENES[0].p);
+const TRIES = [
+  {n: '18:00 under £50', ok: d => d.prices[18] < 50, w: 'Wind or batteries push gas out of the evening.'},
+  {n: 'Your battery earns nothing', ok: d => d.you.earn < 1, w: 'No gap between hours, no money.'},
+  {n: "Double the day's spread", ok: d => d.spread >= 2 * BASELINE.spread, w: 'Wide gaps pay: dear evenings, cheap nights.'},
+  {n: 'Gas never sets the price', ok: d => d.set.every(o => !/CGT|CCS|Shortage/.test(o.name)), w: 'Then the gas price stops mattering.'},
+  {n: 'A negative price', ok: d => d.prices.some(v => v < 0), w: 'Subsidised wind pays to keep running. Your battery is paid to charge.'},
+  {n: 'Britain runs short', ok: d => d.set.some(o => o.name === 'Shortage'), w: 'Batteries and demand response are what fill this gap.'},
+];
+const PLAY_MS = 9000;
+
+if(typeof document !== 'undefined') boot();
 
 async function boot(){
   const $ = id => document.getElementById(id);
-  const chartwrap = $('chartwrap');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const paint = mountMotion(chartwrap);   // owns the memoized swap + reveal/FLIP
-  const fmtGW = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '');
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const catalogue = () => WORLDS[state.world].catalogue;
-  const installedOf = name => { const t = catalogue().find(x => x.label === name); return t ? t.installed : null; };
-  const demandMax = () => WORLDS[state.world].params.demandMax;
-
-  /* ---- state ---- */
-  let state = {world: 'gbToday', condition: null, params: {...WORLDS.gbToday.params}, adv: {}};
-  let hashTimer = null, booted = false;
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let S = {scene: 'jan', p: {...SCENES[0].p}, t: 18, tT: 18, tab: 'day'};
+  let day = runDay(S.p), base = day, booted = false, playing = false, dragging = false, resumeAt = null;   // resumeAt: where a paused sweep picks up
   const urlDirty = stateChangedFromBoot();
-  let wasNegative = false, lastMarginalName;
-  let note = '';   // one-sentence explanation after a Conditions chip that changed nothing; cleared by the next edit
 
-  const currentStack = () => applyAdv(buildStack(state.params, catalogue()), state.adv);
-  const currentState = () => ({generators: currentStack(), demand: state.params.demand, wind: state.params.wind});
-  const palette = () => MERIT_PALETTE[isDark() ? 'dark' : 'light'];
+  /* ---- controls ---- */
+  $('scenes').innerHTML = SCENES.map(s => `<button class="chip" type="button" data-s="${s.key}" aria-pressed="false">${s.label}</button>`).join('');
+  $('tabs').innerHTML = TABS.map(t => `<button type="button" role="tab" id="tab-${t.k}" aria-controls="pane-${t.k}" data-t="${t.k}">${t.n}<sup></sup></button>`).join('');
+  const range = k => `min="${RANGES[k][0]}" max="${RANGES[k][1]}" step="${RANGES[k][2]}"`;
+  $('panes').innerHTML = TABS.map(t => `<div class="mo-pane" role="tabpanel" id="pane-${t.k}" aria-labelledby="tab-${t.k}">${t.rows.map(r => r.h ? `<p class="mo-sub">${r.h}</p>` : Array.isArray(r.k)
+    ? `<div class="knob" id="row-${r.k[0]}"><div class="lbl"><span>${r.n}</span><output id="o-${r.k[0]}"></output></div><div class="dual">${r.k.map((k, i) => `<input type="range" id="k-${k}" ${range(k)} aria-label="${r.n}, ${i ? 'high' : 'low'}">`).join('')}</div></div>`
+    : `<div class="knob" id="row-${r.k}"><label for="k-${r.k}">${r.n}<output id="o-${r.k}" for="k-${r.k}"></output></label><input type="range" id="k-${r.k}" ${range(r.k)}></div>`).join('')}<button class="btn mo-reset" type="button" data-reset>Reset to this day</button></div>`).join('');
+  $('tries').innerHTML = TRIES.map((t, i) => `<li id="try${i}">${t.n}<small>${t.w}</small></li>`).join('');
+  const sceneP = () => sceneOf(S.scene).p;
+  function showTab(k){
+    S.tab = k;
+    for(const t of TABS){ const b = $('tab-' + t.k); b.setAttribute('aria-selected', t.k === k); b.tabIndex = t.k === k ? 0 : -1; $('pane-' + t.k).hidden = t.k !== k; }
+  }
+  function syncKnobs(){
+    for(const r of ROWS) for(const k of keysOf(r)) $('k-' + k).value = S.p[k];
+    for(const c of document.querySelectorAll('#scenes .chip')){ const on = c.dataset.s === S.scene; c.setAttribute('aria-pressed', on); c.classList.toggle('on', on); }
+  }
+  function useScene(k){ stopPlay(); S.scene = sceneOf(k).key; S.p = {...sceneOf(k).p}; base = runDay(sceneP()); $('note').hidden = true; syncKnobs(); update(); }
 
-  /* ---- narrow-render width: measure #chartwrap, mirroring cycles/risk-transfer ---- */
-  const NARROW = 520;   // also used below for the drag-hit x0/x1 geometry
-  /* the stack is drawn at the pane's own width, so its 12px text is 12px on screen; a narrow pane gets the narrow layout */
-  function renderWidth(){ return Math.round(chartwrap.clientWidth) || narrowWidth(chartwrap); }
-  const plotHeight = w => w && w < NARROW ? 340 : Math.round(Math.max(320, Math.min(460, (w || 1200) * 0.42)));
-
-  /* ---- chart geometry the drag math needs (demand ceiling is world-dependent) ---- */
-  function chartDomainMax(){
-    const totalOffered = currentStack().reduce((s, g) => s + g.capacity, 0);
-    return Math.max(totalOffered, state.params.demand, 1) * 1.04;
+  /* ---- the model ---- */
+  let sc = scales(day);
+  function update(){
+    day = runDay(S.p); sc = scales(day);
+    for(const r of ROWS){ const ks = keysOf(r); $('o-' + ks[0]).textContent = r.v(S.p); $('row-' + ks[0]).classList.toggle('changed', ks.some(k => S.p[k] !== sceneP()[k])); }
+    for(const t of TABS){ const n = t.rows.filter(r => r.k && keysOf(r).some(k => S.p[k] !== sceneP()[k])).length; $('tab-' + t.k).querySelector('sup').textContent = n || ''; }
+    const d = Math.round(day.you.earn - base.you.earn);
+    $('delta').textContent = Math.abs(d) >= 1 ? `${d > 0 ? '+' : '−'}£${fmt(Math.abs(d))} vs start` : '';
+    $('permw').textContent = gbp(day.you.perMW);
+    TRIES.forEach((t, i) => $('try' + i).classList.toggle('done', t.ok(day)));
+    const changed = Object.keys(S.p).filter(k => S.p[k] !== sceneP()[k]).length;
+    paintMetrics($('metrics'), sceneOf(S.scene).label, [changed ? `${changed} ${changed === 1 ? 'change' : 'changes'}` : '', `Your battery ${fmt(S.p.myMW)} MW, ${S.p.myH} h`]);
+    lastLive = ''; kick(); save();
   }
 
-  /* ---- demand-drag hit-rect: one persistent node, re-parented after each swap ---- */
-  const hitRect = document.createElement('div');
-  hitRect.className = 'demand-hit';
-  hitRect.setAttribute('aria-hidden', 'true');
-
-  function positionHitRect(){
-    const line = chartwrap.querySelector('.demand-line');
-    if(!line) return;
-    const tag = chartwrap.querySelector('.demand-tag');
-    const wrapRect = chartwrap.getBoundingClientRect();
-    const lineRect = line.getBoundingClientRect(), tagRect = tag ? tag.getBoundingClientRect() : lineRect;
-    const top = Math.min(lineRect.top, tagRect.top), bottom = Math.max(lineRect.bottom, tagRect.bottom);
-    const cx = lineRect.left + lineRect.width / 2 - wrapRect.left + chartwrap.scrollLeft;
-    const HIT_W = Math.max(44, tag ? tagRect.width : 0);
-    hitRect.style.left = (cx - HIT_W / 2) + 'px';
-    hitRect.style.top = (top - wrapRect.top + chartwrap.scrollTop) + 'px';
-    hitRect.style.width = HIT_W + 'px';
-    hitRect.style.height = (bottom - top) + 'px';
+  /* ---- display values glide toward their targets ---- */
+  const disp = {hi: 0, lo: 0, xm: 0, curve: new Float64Array(SAMPLES), bars: new Float64Array(24), ghost: new Float64Array(24), earn: 0, init: false};
+  let frame = null;
+  function glide(k){
+    let moving = false;
+    const m = (a, b) => { const d = b - a; if(Math.abs(d) > 1e-3 * (Math.abs(b) + 1)) moving = true; return a + d * k; };
+    const rest = restingView(day, S.t);
+    if(!disp.init){ Object.assign(disp, {hi: sc.hi, lo: sc.lo, xm: sc.xm, earn: day.you.earn, init: true}); disp.bars.set(rest.bars); disp.ghost.set(rest.ghost); }
+    disp.hi = m(disp.hi, sc.hi); disp.lo = m(disp.lo, sc.lo); disp.xm = m(disp.xm, sc.xm); disp.earn = m(disp.earn, day.you.earn);
+    for(let h = 0; h < 24; h++){ disp.bars[h] = m(disp.bars[h], rest.bars[h]); disp.ghost[h] = m(disp.ghost[h], rest.ghost[h]); }
+    frame = frameAt(day, S.t, disp.xm);
+    for(let j = 0; j < SAMPLES; j++){ const v = frame.curve[j]; disp.curve[j] = Number.isNaN(v) || Number.isNaN(disp.curve[j]) ? v : m(disp.curve[j], v); }
+    return moving;
   }
 
-  function clientXToGW(clientX){
-    const svgEl = chartwrap.querySelector('svg');
-    if(!svgEl || !svgEl.createSVGPoint) return state.params.demand;
-    const ctm = svgEl.getScreenCTM();
-    if(!ctm) return state.params.demand;
-    const pt = svgEl.createSVGPoint();
-    pt.x = clientX; pt.y = 0;
-    const p = pt.matrixTransform(ctm.inverse());
-    // width-aware bounds: must match render.js's x0/x1 (isNarrow ? 44 : 116, W - 14 or 32)
-    const w = svgEl.viewBox.baseVal.width || 1200;
-    const x0 = w < NARROW ? 44 : 116, x1 = w - (w < NARROW ? 14 : 32);
-    const gw = ((p.x - x0) / (x1 - x0)) * chartDomainMax();
-    return clamp(gw, 0, demandMax());
+  /* ---- painting ---- */
+  let C = {}, P = {}, W = 0, H = 0, dpr = 1;
+  const hex = s => /^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)) : null;
+  const mixHex = (a, b, t) => { const x = hex(a), y = hex(b); return x && y ? '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') : a; };
+  function colours(){
+    const c = themeColors();
+    C = {ink: c.ink, muted: c.muted, bg: c.bg, line: c.border, hair: mixHex(c.border, c.bg, .55), accent: c.accent, accentInk: c.accentInk};
+    P = palette(isDark());
+  }
+  function size(){
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw();
+  }
+  const view = () => ({hi: disp.hi, lo: disp.lo, xm: disp.xm, t: S.t, curve: disp.curve, bars: disp.bars, ghost: disp.ghost, frame});
+  function draw(){
+    if(!W || !frame) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintCanvas(ctx, scene(day, view(), {width: W, height: H, C, P, measure, font: String(SANS)}));
+  }
+  let lastLive = '';
+  function readouts(){
+    $('earn').textContent = gbp(disp.earn);
+    /* the battery icon: energy stored at this moment of a repeating day */
+    const act = new Array(24).fill(0); day.you.buy.forEach(h => act[h] = 1); day.you.sell.forEach(h => act[h] = -1);
+    let s = 0, low = 0; const level = act.map(a => { s += a; low = Math.min(low, s); return s; });
+    const h0 = Math.max(0, Math.min(23, Math.floor(S.t))), f = Math.min(1, S.t - h0), prev = (h0 ? level[h0 - 1] : 0);
+    const now = prev + act[h0] * f - low, full = Math.max(1, S.p.myH);
+    $('bfill').setAttribute('width', (33 * Math.max(0, Math.min(1, now / full))).toFixed(1));
+    const h = Math.round(S.tT), key = h + '|' + day.prices[h] + '|' + day.you.earn;
+    if(key !== lastLive && !playing && booted){ lastLive = key; $('live').textContent = summary(day, h); }
   }
 
-  /* snap to the exact cumulative-capacity boundary (marginal-flip point) within 0.5 GW */
-  function snapDemand(gw){
-    const result = dispatch(currentStack(), state.params.demand);
-    let running = 0; const bounds = [0];
-    for(const g of result.sorted){ running += g.capacity; bounds.push(running); }
-    let snapped = null, best = 0.5;
-    for(const b of bounds){ const d = Math.abs(gw - b); if(d <= best){ snapped = b; best = d; } }
-    return snapped !== null ? snapped : Math.round(gw * 10) / 10;
+  /* ---- the motion loop ---- */
+  let raf = 0, last = 0, snapTimer = 0;
+  function kick(){
+    if(!booted) return;
+    if(!raf){ last = performance.now(); raf = requestAnimationFrame(tick); }
+    /* a throttled or hidden page still ends on the true picture */
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => { if(!playing){ S.t = S.tT; glide(1); draw(); readouts(); } }, 500);
+  }
+  function tick(now){
+    raf = 0; const dt = Math.min(64, now - last); last = now;
+    if(playing){ S.t = Math.min(23, S.t + dt / PLAY_MS * 23); S.tT = S.t; if(S.t >= 23){ stopPlay(); resumeAt = null; } }
+    else if(!dragging){ S.t += (S.tT - S.t) * (still.matches ? 1 : 1 - Math.exp(-dt / 90)); if(Math.abs(S.tT - S.t) < .003) S.t = S.tT; }
+    const moving = glide(still.matches ? 1 : 1 - Math.exp(-dt / 110));
+    draw(); readouts();
+    if(moving || playing || S.t !== S.tT) raf = requestAnimationFrame(tick);
   }
 
-  const dragMove = rafBatched((clientX, pointerId) => {
-    if(demandDrag.activePointerId !== pointerId) return;   // pointer may have ended before this frame
-    state.params.demand = Math.min(demandMax(), snapDemand(clientXToGW(clientX)));
-    markCustom();
-    render(false);
+  /* ---- interaction: the day scrubs, arrows step ---- */
+  const tAt = e => hourAtX(geometry(W, H), e.clientX - cv.getBoundingClientRect().left);
+  cv.addEventListener('pointerdown', e => {
+    const g = geometry(W, H), x = e.clientX - cv.getBoundingClientRect().left;
+    if(x < g.dx0 - g.gap / 2) return;
+    stopPlay(); dragging = true; S.t = S.tT = tAt(e); kick();
   });
-  const demandDrag = createPointerDrag({
-    capture(pointerId){ chartwrap.setPointerCapture(pointerId); },
-    release(pointerId){ if(chartwrap.hasPointerCapture(pointerId)) chartwrap.releasePointerCapture(pointerId); },
-    onMove: dragMove,
-    onSettle(){ render(true); },
+  addEventListener('pointermove', e => { if(dragging){ S.t = S.tT = tAt(e); kick(); } });
+  const endDrag = () => { if(!dragging) return; dragging = false; S.tT = Math.round(S.t); kick(); save(); };
+  addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+  cv.addEventListener('keydown', e => {
+    const step = {ArrowLeft: -1, ArrowRight: 1, Home: -24, End: 24}[e.key];
+    if(!step) return;
+    e.preventDefault(); stopPlay(); S.tT = Math.max(0, Math.min(23, Math.round(S.tT) + step)); kick(); save();
   });
-  hitRect.addEventListener('pointerdown', e => {
-    if(demandDrag.start(e.pointerId) && e.pointerType === 'mouse') e.preventDefault();
+  for(const r of ROWS){
+    const ks = keysOf(r);
+    for(const k of ks) $('k-' + k).addEventListener('input', e => {
+      let v = +e.target.value;
+      if(ks.length === 2){ const [lo, hi] = ks; if(k === lo && v > S.p[hi]) v = S.p[hi]; if(k === hi && v < S.p[lo]) v = S.p[lo]; e.target.value = v; }
+      S.p[k] = v; update();
+    });
+  }
+  $('scenes').addEventListener('click', e => { const b = e.target.closest('.chip'); if(b) useScene(b.dataset.s); });
+  $('panes').addEventListener('click', e => { if(e.target.closest('[data-reset]')) useScene(S.scene); });
+  function setPlayUI(){
+    $('play').setAttribute('aria-pressed', playing);
+    $('playicon').setAttribute('d', playing ? 'M3 1.5h3v11H3zM8 1.5h3v11H8z' : 'M3 1.5v11l9-5.5z');
+    $('playtxt').textContent = playing ? 'Pause' : 'Play the day';
+    $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play the day');
+  }
+  function stopPlay(){ resumeAt = null; if(playing){ playing = false; S.tT = Math.round(S.t); setPlayUI(); kick(); save(); } }
+  $('play').addEventListener('click', () => {
+    if(playing){ const at = S.t; stopPlay(); resumeAt = at; return; }
+    /* a fresh press plays the whole day from midnight; after a pause it carries on */
+    S.t = resumeAt ?? 0; resumeAt = null;
+    S.tT = S.t; playing = true; setPlayUI(); kick();
   });
-  chartwrap.addEventListener('pointermove', e => demandDrag.move(e.pointerId, e.clientX));
-  chartwrap.addEventListener('pointerup', e => demandDrag.finish(e.pointerId));
-  chartwrap.addEventListener('pointercancel', e => demandDrag.cancel(e.pointerId));
-  chartwrap.addEventListener('lostpointercapture', e => demandDrag.lost(e.pointerId));
 
-  /* ---- hot-path DOM queries: both chip groups are static markup (fixed
-     World/Conditions buttons, see index.html) — cache once like mustrunButtons
-     below, instead of re-querying on every click/render (batch 7). ---- */
-  const worldChips = [...document.querySelectorAll('#worlds .chip[data-world]')];
-  const presetChips = [...document.querySelectorAll('#presets .chip[data-preset]')];
-
-  /* ---- must-run segmented toggle ---- */
-  const mustrunButtons = [...document.querySelectorAll('#mustrunseg button[data-mustrun]')];
-  mustrunButtons.forEach(b => b.setAttribute('role', 'radio'));
-  function syncMustRunSeg(on){
-    for(const b of mustrunButtons){
-      const active = (b.dataset.mustrun === 'on') === on;
-      b.classList.toggle('on', active);
-      b.setAttribute('aria-checked', String(active));
+  /* ---- phone held upright: the controls are a bottom sheet under the sticky instrument ---- */
+  const sheetMQ = matchMedia('(max-width:900px) and (orientation:portrait)');
+  let open = false;
+  const setTop = () => document.documentElement.style.setProperty('--toph', $('top').offsetHeight + 'px');
+  function setSheet(o){
+    open = !!o && sheetMQ.matches;
+    if(open){
+      setTop();
+      const g = $('top').parentElement.getBoundingClientRect().top + scrollY;
+      if(scrollY < g - 1) scrollTo({top: g, behavior: still.matches ? 'auto' : 'smooth'});
     }
+    $('knobs').classList.toggle('open', open);
+    $('panes').inert = sheetMQ.matches && !open;
+    for(const t of TABS) $('tab-' + t.k).setAttribute('aria-expanded', sheetMQ.matches ? String(open && S.tab === t.k) : 'true');
   }
-  mustrunButtons.forEach(b => b.addEventListener('click', () => {
-    const on = b.dataset.mustrun === 'on';
-    state.params.mustRunOn = on;
-    syncMustRunSeg(on);
-    $('depthctl').hidden = !on;
-    markCustom();
-    closeCallout();
-    render(true);
-  }));
-
-  /* ---- sliders: input = live cut, change = settle ---- */
-  const markCustom = () => { state.condition = 'custom'; note = ''; };   // any manual edit leaves the active preset
-  function wireDial(id, apply){
-    const el = $(id);
-    el.addEventListener('input', () => { apply(+el.value); markCustom(); render(false); });
-    el.addEventListener('change', () => { apply(+el.value); markCustom(); render(true); });
-  }
-  wireDial('demand', v => { state.params.demand = v; });
-  wireDial('gas',    v => { state.params.gas = v; });
-  wireDial('carbon', v => { state.params.carbon = v; });
-  wireDial('wind',   v => { state.params.wind = v / 100; });
-  wireDial('solar',  v => { state.params.solar = v / 100; });
-  wireDial('depth',  v => { state.params.mustRunDepth = v; });
-
-  /* ---- Worlds (full stack) + Conditions (overlay on the current world) ---- */
-  function applyWorld(key){
-    closeCallout();
-    note = '';
-    state = {world: key, condition: null, params: {...WORLDS[key].params}, adv: {}};
-    syncControls();
-    render(true);
-  }
-  function applyCondition(key){
-    closeCallout();
-    state = {world: state.world, condition: key || null, params: paramsFor(state.world, key || null), adv: {}};
-    note = key ? conditionNote(state.world, key) : '';
-    syncControls();
-    render(true);
-  }
-  for(const btn of worldChips){
-    btn.addEventListener('click', () => applyWorld(btn.dataset.world));
-  }
-  for(const btn of presetChips){
-    btn.addEventListener('click', () => applyCondition(btn.dataset.preset));
-  }
-
-  /* ---- per-block edit callout ---- */
-  let activeCallout = null;
-  const plantEl = name => [...chartwrap.querySelectorAll('g[data-plant]')].find(el => el.dataset.plant === name);
-  function positionCallout(pop, el){
-    const pos = calloutPosition(el.getBoundingClientRect(), pop.getBoundingClientRect(),
-      {width: innerWidth, height: innerHeight});
-    pop.style.left = pos.left + 'px';
-    pop.style.top = pos.top + 'px';
-  }
-  function reanchorCallout(){
-    if(!activeCallout) return;
-    const el = plantEl(activeCallout.name);
-    if(!el){ closeCallout(); return; }
-    activeCallout.el = el;
-    positionCallout(activeCallout.pop, el);
-  }
-  function closeCallout(){
-    if(!activeCallout) return;
-    const {pop, away, el} = activeCallout;
-    activeCallout = null;
-    document.removeEventListener('pointerdown', away, true);
-    pop.remove();
-    /* restore focus to the plant block that opened this — it's tabindex="0"
-       (render.js) so a keyboard/AT user lands back where they started.
-       Deferred + guarded: this same closeCallout() runs from the capturing
-       "away" pointerdown listener whenever the user clicks a DIFFERENT
-       control (a world/condition chip) to dismiss the callout — calling
-       .focus() synchronously (or unconditionally even deferred) steals that
-       in-flight click gesture (confirmed empirically: the chip's own click
-       handler never ran, so applyWorld() never fired). A macrotask runs
-       after the browser finishes that click, and by then activeElement is
-       <body> ONLY if nothing else claimed focus meanwhile — that's the one
-       case (Escape) that actually needs restoring. */
-    const returnTo = el && el.isConnected ? el : $('demand');
-    if(returnTo && typeof returnTo.focus === 'function') setTimeout(() => {
-      if(!activeCallout && document.activeElement === document.body) returnTo.focus();
-    }, 0);
-  }
-  function openCallout(name, el){
-    closeCallout();
-    const pop = document.createElement('div');
-    pop.className = 'mo-callout';
-    renderCalloutView(pop, name);
-    document.body.appendChild(pop);
-    const away = e => { if(!pop.contains(e.target)) closeCallout(); };
-    document.addEventListener('pointerdown', away, true);
-    activeCallout = {pop, away, el, name};
-    positionCallout(pop, el);
-    trapPopoverFocus(pop, closeCallout);
-  }
-  function renderCalloutView(pop, name){
-    pop.textContent = '';
-    const gen = currentStack().find(g => g.name === name);
-    if(!gen) return;
-    const res = dispatch(currentStack(), state.params.demand), pp = res.perPlant[name];
-
-    const title = document.createElement('div');
-    title.className = 'mo-callout-name';
-    title.textContent = name;
-    pop.appendChild(title);
-
-    const installed = installedOf(name);
-    const math = document.createElement('div');
-    math.className = 'mo-callout-math';
-    math.textContent = calloutMath(gen, pp, installed, isPriced(res));
-    pop.appendChild(math);
-
-    if(gen.storage){
-      const note = document.createElement('div');
-      note.className = 'mo-callout-note';
-      note.textContent = 'The offer is the charging cost: the price paid to fill ÷ round-trip efficiency. The model dispatches the plant before gas. The shaded rent is the arbitrage spread, not a fuel margin.';
-      pop.appendChild(note);
-    }
-
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button'; editBtn.className = 'btn';
-    editBtn.textContent = 'Edit →';
-    editBtn.addEventListener('click', () => renderCalloutEdit(pop, name));
-    pop.appendChild(editBtn);
-  }
-  function stepperRow(label, read, unit, onStep){
-    const row = document.createElement('div');
-    row.className = 'mo-stepper';
-    const lab = document.createElement('span');
-    lab.className = 'mo-stepper-label'; lab.textContent = label;
-    const minus = document.createElement('button');
-    minus.type = 'button'; minus.className = 'mo-step-btn'; minus.textContent = '−';
-    minus.setAttribute('aria-label', 'Decrease ' + label);
-    const out = document.createElement('output');
-    out.className = 'mo-stepper-out'; out.textContent = read() + unit;
-    const plus = document.createElement('button');
-    plus.type = 'button'; plus.className = 'mo-step-btn'; plus.textContent = '+';
-    plus.setAttribute('aria-label', 'Increase ' + label);
-    minus.addEventListener('click', () => { onStep(-1); out.textContent = read() + unit; });
-    plus.addEventListener('click', () => { onStep(1); out.textContent = read() + unit; });
-    row.append(lab, minus, out, plus);
-    return row;
-  }
-  /* edits commit into state.adv[name] = [cap, cost] (applied after buildStack) */
-  function advOf(name){
-    const g = currentStack().find(x => x.name === name);
-    return [g.capacity, g.cost];   // effective values: pinned fields as typed, the rest as the sliders set them
-  }
-  function renderCalloutEdit(pop, name){
-    pop.textContent = '';
-    const title = document.createElement('div');
-    title.className = 'mo-callout-name';
-    title.textContent = 'Edit ' + name;
-    pop.appendChild(title);
-
-    const CAP_STEP = 1, COST_STEP = 5;
-    pop.appendChild(stepperRow('Capacity', () => Math.round(advOf(name)[0]), ' GW', dir => {
-      const [cap] = advOf(name);
-      state.adv = editAdv(state.adv, name, 'capacity', clamp(cap + dir * CAP_STEP, 0, 90));
-      markCustom();
-      render(true);
-    }));
-    pop.appendChild(stepperRow('Bid', () => Math.round(advOf(name)[1]), ' £/MWh', dir => {
-      const [, cost] = advOf(name);
-      state.adv = editAdv(state.adv, name, 'cost', clamp(cost + dir * COST_STEP, -200, 400));
-      markCustom();
-      render(true);
-    }));
-
-    const done = document.createElement('button');
-    done.type = 'button'; done.className = 'btn';
-    done.textContent = 'Done';
-    done.addEventListener('click', closeCallout);
-    pop.appendChild(done);
-    /* the view swapped in place (same popover, new buttons) — trapPopoverFocus's
-       Escape/Tab-wrap already covers this pop; just move focus onto the new
-       content so it doesn't fall back to the page behind the "Edit →" button
-       that was just removed */
-    const first = pop.querySelector('button');
-    if(first) first.focus();
-    if(activeCallout) positionCallout(pop, activeCallout.el);
-  }
-  chartwrap.addEventListener('click', e => {
-    const g = e.target.closest && e.target.closest('g[data-plant]');
-    if(g) openCallout(g.dataset.plant, g);
+  sheetMQ.addEventListener('change', () => setSheet(false));
+  $('close').addEventListener('click', () => setSheet(false));
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[role=tab]'); if(!b) return;
+    if(sheetMQ.matches && open && S.tab === b.dataset.t) return setSheet(false);
+    showTab(b.dataset.t); setSheet(true);
   });
-  /* keyboard equivalent: every g[data-plant] carries tabindex="0" (render.js) */
-  chartwrap.addEventListener('keydown', e => {
-    if(e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    const g = e.target.closest && e.target.closest('g[data-plant]');
-    if(g){ e.preventDefault(); openCallout(g.dataset.plant, g); }
+  $('tabs').addEventListener('keydown', e => {
+    if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const i = TABS.findIndex(t => t.k === S.tab), n = TABS[(i + (e.key === 'ArrowLeft' ? TABS.length - 1 : 1)) % TABS.length].k;
+    showTab(n); $('tab-' + n).focus();
   });
-  chartwrap.addEventListener('scroll', reanchorCallout, {passive: true});
-  addEventListener('resize', reanchorCallout);
+  new ResizeObserver(() => { size(); setTop(); }).observe(cv);
+  new ResizeObserver(setTop).observe($('top'));
 
-  /* ---- FLIP + flash: settle-only, reduced-motion gated ---- */
-  function flashEl(el){
-    if(!el) return;
-    el.classList.remove('flash');
-    void el.getBoundingClientRect();
-    el.classList.add('flash');
-  }
-
-  /* ---- outputs / control sync ---- */
-  function syncOutputs(){
-    const p = state.params;
-    $('demandout').textContent = fmtGW(p.demand) + ' GW';
-    $('gasout').textContent = Math.round(p.gas) + 'p/therm';
-    $('carbonout').textContent = '£' + Math.round(p.carbon) + '/t';
-    $('windout').textContent = Math.round(p.wind * 100) + '%';
-    $('solarout').textContent = Math.round(p.solar * 100) + '%';
-    $('mustrunout').textContent = p.mustRunOn ? 'On' : 'Off';
-    if(p.mustRunOn) $('depthout').textContent = '−£' + Math.round(p.mustRunDepth) + '/MWh';
-  }
-  function syncChips(){   // highlight the active Conditions chip (none highlighted when 'custom'/null)
-    for(const b of presetChips){
-      const on = (b.dataset.preset || null) === (state.condition || null);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-  }
-  function syncWorldChips(){   // highlight the active World chip
-    for(const b of worldChips){
-      const on = b.dataset.world === state.world;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-  }
-  function syncControls(){   // push params → slider positions + toggles (after a preset/boot)
-    const p = state.params;
-    $('demand').max = demandMax();   // demand ceiling follows the world
-    $('demand').value = p.demand;
-    $('gas').value = p.gas;
-    $('carbon').value = p.carbon;
-    $('wind').value = Math.round(p.wind * 100);
-    $('solar').value = Math.round(p.solar * 100);
-    $('depth').value = p.mustRunDepth;
-    syncMustRunSeg(p.mustRunOn);
-    $('depthctl').hidden = !p.mustRunOn;
-    syncOutputs();
-    syncChips();
-    syncWorldChips();
-  }
-
-  const shareLink = () => modelLink('merit-order', encodeStateV2(state));
-  wireModelLink(shareLink);
-  const outcome = document.createElement('p'); outcome.className='energy-outcome'; outcome.setAttribute('aria-live','polite');
-  $('controls').prepend(outcome);   // sticky on narrow screens: the price stays in view while the controls scroll
-  const updatePlants = mountTargetPicker($('actions'), {label:'Inspect plant',
-    getTargets: () => currentState().generators.map(g => ({name:g.name})),
-    open: ({name}, button) => openCallout(name, plantEl(name) || button),
-  });
-  const receiptLines = () => makeReceiptLines(currentState(), {worldLabel: (WORLDS[state.world] || WORLDS.gbToday).label, gas: state.params.gas, carbon: state.params.carbon, importsInstalled: importsOffer(state.params, catalogue())?.installed, adv: state.adv});
-  /* ---- motion: blocks glide to their new size, the price level and demand line slide to their new place ----
-     A local FLIP: the shared one only translates, and a block whose price changes must grow, not slide. */
-  const flipKey = el => el.dataset.plant != null ? 'p:' + el.dataset.plant : 'f:' + el.dataset.flip;
-  function captureBoxes(){
-    const m = new Map();
-    for(const el of chartwrap.querySelectorAll('[data-plant],[data-flip]')) m.set(flipKey(el), el.getBoundingClientRect());
-    return m;
-  }
-  function glide(old){
-    if(!old || motionStill()) return;
-    const svg = chartwrap.querySelector('svg'), box = svg && svg.getBoundingClientRect();
-    if(!box || !box.width) return;
-    const k = svg.viewBox.baseVal.width / box.width, moves = [];
-    for(const el of chartwrap.querySelectorAll('[data-plant],[data-flip]')){   // reads
-      const prev = old.get(flipKey(el)), now = el.getBoundingClientRect();
-      if(!prev || !now.width || !now.height) continue;
-      const slide = el.dataset.flip === 'price' || el.dataset.flip === 'demand';
-      const dx = el.dataset.flip === 'price' ? 0 : (slide ? (prev.left + prev.width / 2) - (now.left + now.width / 2) : prev.left - now.left) * k;
-      const dy = (el.dataset.flip === 'demand' ? 0 : prev.top - now.top) * k;
-      const sx = slide ? 1 : prev.width / now.width, sy = slide ? 1 : prev.height / now.height;
-      if(Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue;
-      moves.push([el, `translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`]);
-    }
-    for(const [el, t] of moves){                                               // writes
-      el.classList.add('mo-flip');
-      Object.assign(el.style, {transition: 'none', transformBox: 'fill-box', transformOrigin: '0 0', transform: t});
-    }
-    if(moves.length) requestAnimationFrame(() => requestAnimationFrame(() => {
-      for(const [el] of moves){ el.style.transition = ''; el.style.transform = ''; }
-    }));
-  }
-  /* the first view: the stack builds from the £0 floor, cheapest first; reduced motion shows it standing */
-  let built = false;
-  function build(){
-    built = true;
-    if(motionStill()) return;
-    const stack = chartwrap.querySelector('.stack');
-    const plants = [...chartwrap.querySelectorAll('.stack > g')];
-    if(!stack || !plants.length) return;
-    chartwrap.style.setProperty('--mo-zero', stack.dataset.zero + 'px');
-    plants.forEach((g, i) => g.style.setProperty('--mo-i', i));
-    chartwrap.style.setProperty('--mo-after', (plants.length * 26 + 260) + 'ms');
-    chartwrap.classList.add('mo-build');
-    setTimeout(() => chartwrap.classList.remove('mo-build'), plants.length * 26 + 900);
-  }
-  /* while a slider or the demand tag moves, the price axis may grow but never shrinks; it fits again on release */
-  let heldTop;
-
-  const notesEl = $('notes');
-  function paintNotes(lines){
-    notesEl.replaceChildren(...lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
-  }
-  const fmtHourly = v => v >= 1000 ? `£${(v / 1000).toFixed(1)}m an hour` : v > 0 && v < 0.5 ? 'under £1k an hour' : `£${Math.round(v)}k an hour`;
-  function paintTiles(result){
-    const running = result.sorted.filter(g => result.perPlant[g.name].dispatchedMW > 0);
-    const gw = running.reduce((t, g) => t + result.perPlant[g.name].dispatchedMW, 0);
-    const offered = result.sorted.reduce((t, g) => t + g.capacity, 0);
-    const avg = gw > 0 ? running.reduce((t, g) => t + g.cost * result.perPlant[g.name].dispatchedMW, 0) / gw : null;
-    $('t-avg').textContent = avg == null ? '—' : `${fmtMoney(avg)}/MWh`;
-    $('t-rent').textContent = !isPriced(result) ? 'No price clears' : fmtHourly(result.totalRent);
-    $('t-idle').textContent = `${fmtGW(Math.max(0, offered - gw))} of ${fmtGW(offered)} GW`;
-  }
-
-  /* ---- the refresh loop ---- */
-  function render(settle, motionMode){
-    if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
-    // settle=false (mid-drag) → no motion; settle=true → reveal (first) then FLIP.
-    // motionMode forces 'none' for theme/relayout re-renders.
-    const mode = motionMode !== undefined ? motionMode : (settle ? undefined : 'none');
-    const cs = currentState();
-    const result = dispatch(cs.generators, cs.demand);
-    outcome.textContent = outcomeLine(result, cs) + (note ? `. ${note}` : '') + ' · ' + importLine(cs.generators, importsOffer(state.params, catalogue())?.installed, state.adv);
-    updatePlants();
-    const rw = renderWidth();
-    const top = priceDomain(result, settle ? undefined : heldTop).top;
-    heldTop = top;
-    const svg = renderStack(cs, {colors: themeColors(), measure, palette: palette(), width: rw},
-      {labelCollide: 'stagger', handle: true, plotHeight: plotHeight(rw), priceTop: top});
-    const before = (mode === undefined && built) ? captureBoxes() : null;   // settle after the first view: glide
-    const changed = paint(svg, REVEAL, {mode: 'none'});   // owns memo + reveal; the glide is local (below)
-    if(changed){   // a real swap — reparent the hit-rect + drop the pan floor when narrow
-      chartwrap.classList.toggle('mo-narrow', !!rw && rw < NARROW);
-      chartwrap.appendChild(hitRect);
-      positionHitRect();
-      if(!built) build(); else glide(before);
-    }
-    reanchorCallout();   // paint replaced every plant node; preserve identity, anchor and focus
-
-    syncOutputs();
-    syncChips();
-    const v = buildVerdictParts(result, cs), said = verdictSentences(result, cs);
-    paintVerdict($('verdict'), said[0], v.fig);   // the lead; the remaining sentences are quieter notes
-    paintNotes(said.slice(1));
-    paintTiles(result);
-    /* no metrics strip: the chips and sliders already show the world, the demand and the prices */
-    paintMetrics($('metrics'), '', []);
-
-    if(!settle && !reducedMotion.matches && lastMarginalName !== undefined && result.marginalName !== lastMarginalName){
-      chartwrap.querySelector('.price')?.classList.add('tick');   // live: the market answers a new plant
-    }
-    if(!settle && !reducedMotion.matches && !wasNegative && result.clearingPrice < 0){
-      flashEl(chartwrap.querySelector('.negative-band'));
-    }
-    wasNegative = result.clearingPrice < 0;
-    lastMarginalName = result.marginalName;
-
+  /* ---- URL, share, save, examples ---- */
+  let hashTimer = 0;
+  const state = () => encodeStateV3({scene: S.scene, p: S.p, hour: S.tT});
+  function save(){
+    if(!booted || playing || dragging) return;
     clearTimeout(hashTimer);
-    const saved = encodeStateV2(state);
+    const saved = state();
     if(urlDirty(saved)) hashTimer = setTimeout(() => writeHashState(saved), 400);   // an untouched page leaves its URL clean
   }
+  const shareLink = () => modelLink('merit-order', state());
+  wireModelLink(shareLink);
+  provide({examples: SCENES.map(s => ({name: s.label, pick: () => useScene(s.key)}))});
 
-  /* ---- exports ---- */
+  /* ---- exports: the resting picture, drawn in the house face ---- */
+  const exportSvg = () => {
+    if(!houseFontReady()) return null;
+    const c = themeColors(), h = Math.round(S.tT), label = sceneOf(S.scene).label;
+    const svg = toSVG(scene(day, restingView(day, h), {width: 1200, height: 520, C, P, measure, font: String(SANS)}), {title: 'Merit order: ' + summary(day, h), bg: c.bg});
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: summary(day, h), date: exportDate(), colors: c}),
+      {font: '13px ' + GENERIC, lines: receipt(day, label), limitation: 'A teaching model: one illustrative day, a uniform price, perfect foresight, no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: c, measure}));
+  };
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
-    /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-    getSvg: () => houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderStack(currentState(), {colors: themeColors(), measure, palette: palette(), intent: 'native'}, {forExport: true, labelCollide: 'stagger', textEdge: 40, handle: true, plotHeight: 440}), {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: 'Stack the fleet from cheapest to dearest. Move demand to see which plant sets the price.', date: exportDate(), colors: themeColors()}), {font: '13px ' + GENERIC, lines: receiptLines(), limitation: 'The dispatch is illustrative and uses a uniform price. The model has no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: themeColors(), measure})) : null,
-    getMarkdown: () => { const cs = currentState(); return toMarkdown(cs, dispatch(cs.generators, cs.demand)) + '\n\n' + receiptLines().join('\n') + '\n\n[Open this model](' + shareLink() + ')'; },
+    getSvg: exportSvg,
+    getMarkdown: () => markdown(day, Math.round(S.tT), sceneOf(S.scene).label) + '\n\n[Open this model](' + shareLink() + ')',
     slug: () => 'merit-order',
   });
 
-  /* ---- theme ---- */
-  onThemeChange(() => render(false));
-  loadHouseFont().then(() => { useHouseLive(); render(true, 'none'); }, () => {
+  /* ---- theme and font ---- */
+  onThemeChange(() => { colours(); draw(); });
+  loadHouseFont().then(() => { useHouseLive(); draw(); }, () => {
     const line = $('exportstatus');
     line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
   });
 
-  /* ---- narrow-bucket resize: re-render (chart + hit-rect) only when the bucket flips ---- */
-  watchNarrowBucket(chartwrap, () => render(true, 'none'));   // relayout: no reveal/FLIP (positions changed for viewport reasons)
-  /* the stack follows the pane's width too (it is drawn at 1:1): redraw when it settles at a new width */
-  let lastW = 0, widthTimer = null;
-  new ResizeObserver(() => {
-    const w = Math.round(chartwrap.clientWidth);
-    if(!w || Math.abs(w - lastW) < 4) return;
-    lastW = w; clearTimeout(widthTimer);
-    widthTimer = setTimeout(() => render(true, 'none'), 120);
-  }).observe(chartwrap);
-
-  /* ---- boot: URL state (v2), else GB-today defaults ---- */
-  const restored = decodeStateV2(await readHashState());
+  /* ---- boot: a link's state, else the still January day ---- */
+  const restored = decodeState(await readHashState());
   noteUnreadableLink(restored);
   if(restored){
-    const world = restored.world;   // decodeStateV2 has already checked it against WORLDS
-    state = {world, condition: restored.condition,
-             params: {...WORLDS[world].params, ...restored.params},
-             adv: restored.adv || {}};
+    S = {...S, scene: restored.scene, p: restored.p, t: restored.hour, tT: restored.hour};
+    if(restored.upgraded){
+      $('note').textContent = restored.upgraded === 'intraday'
+        ? 'This link is from Intraday, which is now part of Merit order. It opens as the nearest day.'
+        : 'This link is from the earlier Merit order, which showed one moment. It opens as the nearest day.';
+      $('note').hidden = false;
+    }
   }
-  /* masthead: static page furniture, painted once (Swiss 6c) */
-  const mh = $('mhdate');
-  if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-wireCopyVerdict($('verdict'));
-
+  base = runDay(sceneP());
   await houseFontOrTimeout(300);
+  colours(); showTab(S.tab); syncKnobs(); setSheet(false);
   booted = true;
-  syncControls();
-  render(true);
+  update(); size();
 }

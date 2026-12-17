@@ -13,7 +13,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ENERGY_HOST, toRepoPath, toToolsPath, toOriginUrl, vercelRewrites,
-  vercelRedirects, legacyRedirects, energyRedirectSources, toolRedirectSources, EMBED_ROUTES, embedSrcPath, EMBED_SRC_REWRITE} from './origins.mjs';
+  vercelRedirects, legacyRedirects, energyRedirectSources, toolRedirectSources, EMBED_ROUTES, embedSrcPath, EMBED_SRC_REWRITE, retiredRedirects, retiredTarget} from './origins.mjs';
 import {matchingHeaderRows} from './response-headers.mjs';
 import {TOOL_DIRS} from './tool-dirs.mjs';
 import {LAB_ROUTES} from './suite-pages.mjs';
@@ -55,9 +55,9 @@ test('tools origin redirects /energy/* (including every trailing-slash page URL)
 });
 
 test('energy tool paths redirect bare → trailing-slash (no-slash asset-404 bug)', () => {
-  // /risk, /cycles, /frequency, /merit-order, /intraday — but NOT /icons (asset dir) or the exact rows
-  assert.deepEqual(energyRedirectSources().slice().sort(), ['/cycles', '/frequency', '/intraday', '/merit-order', '/risk']);
-  const expected = vercelRedirects().filter(r => r.has);
+  // /risk, /cycles, /frequency, /merit-order — but NOT /icons (asset dir) or the exact rows
+  assert.deepEqual(energyRedirectSources().slice().sort(), ['/cycles', '/frequency', '/merit-order', '/risk']);
+  const expected = vercelRedirects().filter(r => r.has && energyRedirectSources().includes(r.source));
   const inVercel = (vercel.redirects || []).filter(r => energyRedirectSources().includes(r.source));
   assert.deepEqual(inVercel, expected);
   for(const r of expected){
@@ -132,4 +132,15 @@ test('/embed/src/ aliases live static module files only, after the energy rows, 
   assert.equal(rows.filter(r => r.source.startsWith('/embed/')).length, 1, 'no other rewrite touches /embed/');
   assert.ok(matchingHeaderRows('/embed/src/rank/engine.js').some(r => r.source === '/embed/(.*)'));
   assert.ok(!matchingHeaderRows('/embed/src/rank/engine.js').some(r => r.source === '/((?!embed/).*)'));
+});
+
+/* Intraday folded into Merit order (December 2026): every spelling of its route goes there, on the energy origin. */
+test('a folded energy tool redirects every spelling of its route to the tool that replaced it', () => {
+  const rows = retiredRedirects();
+  assert.deepEqual(rows.map(r => r.source), ['/intraday', '/intraday/', '/intraday/:path*']);
+  for(const r of rows) assert.deepEqual(r, {source: r.source, has: [{type: 'host', value: ENERGY_HOST}], destination: '/merit-order/', permanent: false});
+  assert.deepEqual((vercel.redirects || []).filter(r => r.source.startsWith('/intraday')), rows);
+  assert.ok(!(vercel.rewrites || []).some(r => r.source.startsWith('/intraday')), 'no rewrite still serves the old page');
+  assert.equal(retiredTarget('/intraday/'), '/merit-order/'); assert.equal(retiredTarget('/intraday/app.js'), '/merit-order/');
+  assert.equal(retiredTarget('/intradayx/'), null); assert.equal(retiredTarget('/merit-order/'), null);
 });

@@ -8,7 +8,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {toRepoPath, toToolsPath, embedSrcPath, energyRedirectSources, toolRedirectSources, legacyRedirects} from './origins.mjs';
+import {toRepoPath, toToolsPath, embedSrcPath, energyRedirectSources, toolRedirectSources, legacyRedirects, retiredTarget} from './origins.mjs';
 import {responseHeaders} from './response-headers.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -35,6 +35,11 @@ const server = createServer(async (req, res) => {
   const HEADERS = responseHeaders(p, {local:true});
   if(ORIGIN_ENERGY && ENERGY_REDIR.has(p)){   /* emulate vercel.json's no-slash redirect */
     res.writeHead(308, {Location: p + '/' + requestURL.search, ...HEADERS});
+    res.end();
+    return;
+  }
+  if(ORIGIN_ENERGY && retiredTarget(p)){   /* emulate vercel.json's redirect for a folded energy tool */
+    res.writeHead(307, {Location: retiredTarget(p), ...HEADERS});
     res.end();
     return;
   }

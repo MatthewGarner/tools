@@ -1,7 +1,7 @@
 {
   "name": "Energy tools",
   "short_name": "Energy tools",
-  "description": "Five tools for battery storage and the GB power market: cycle value, risk transfer, frequency response, merit order and intraday price.",
+  "description": "Four tools for battery storage and the GB power market: cycle value, risk transfer, frequency response, and a day of prices through the merit order.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

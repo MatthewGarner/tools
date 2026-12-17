@@ -84,6 +84,5 @@ export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   cycles: {...page('Cycle budget', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   risk: {...page('Risk transfer', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   frequency: {...page('Frequency & inertia', '#trace', {new: false, examples: false, templates: false, share: true, longName: true}), shell: true},
-  'merit-order': {...page('Merit order', '#chartwrap', {new: false, examples: false, templates: true, share: true}), shell: true},
-  intraday: {...page('A day through the stack', '#stackwrap', {new: false, examples: false, templates: true, share: true, longName: true}), shell: true},
+  'merit-order': {...page('Merit order', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
 }).map(([dir, entry]) => [dir, Object.freeze(entry)])));

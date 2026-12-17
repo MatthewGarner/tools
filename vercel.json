@@ -115,26 +115,6 @@
       "destination": "/energy/merit-order/:path*"
     },
     {
-      "source": "/intraday/",
-      "has": [
-        {
-          "type": "host",
-          "value": "energy.matthewgarner.me"
-        }
-      ],
-      "destination": "/energy/intraday/"
-    },
-    {
-      "source": "/intraday/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "energy.matthewgarner.me"
-        }
-      ],
-      "destination": "/energy/intraday/:path*"
-    },
-    {
       "source": "/icons/",
       "has": [
         {
@@ -397,17 +377,6 @@
       "permanent": false
     },
     {
-      "source": "/energy/intraday/",
-      "has": [
-        {
-          "type": "host",
-          "value": "tools.matthewgarner.me"
-        }
-      ],
-      "destination": "https://energy.matthewgarner.me/intraday/",
-      "permanent": false
-    },
-    {
       "source": "/energy/:path*",
       "has": [
         {
@@ -475,7 +444,29 @@
           "value": "energy.matthewgarner.me"
         }
       ],
-      "destination": "/intraday/",
+      "destination": "/merit-order/",
+      "permanent": false
+    },
+    {
+      "source": "/intraday/",
+      "has": [
+        {
+          "type": "host",
+          "value": "energy.matthewgarner.me"
+        }
+      ],
+      "destination": "/merit-order/",
+      "permanent": false
+    },
+    {
+      "source": "/intraday/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "energy.matthewgarner.me"
+        }
+      ],
+      "destination": "/merit-order/",
       "permanent": false
     },
     {

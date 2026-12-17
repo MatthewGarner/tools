@@ -10,6 +10,8 @@ import {sha256} from './embed-graph.mjs';
 export const STANDARD_REGISTRY=Object.freeze([
  ...TOOL_DIRS.map(id=>({id,status:'active',file:'embed/definitions/'+id+'.js'})),
  ...ENERGY_TOOL_DIRS.map(route=>({id:'energy-'+route,status:'active',file:'embed/definitions/energy-'+route+'.js'})),
+ /* Retired tools whose article states must keep opening: each draws with the tool it merged into. */
+ {id:'energy-intraday',status:'merged',file:'embed/definitions/energy-intraday.js'},
  ...experiments.map(tool=>({id:'lab-'+tool.route,status:tool.status??'active',file:'embed/definitions/lab-'+tool.route+'.js'})),
 ].map(Object.freeze));
 export async function validateRegistry(root,registry=STANDARD_REGISTRY){

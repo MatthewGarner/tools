@@ -39,7 +39,6 @@ export const ENERGY_ROUTES = [
   {from: '/cycles/', to: '/energy/cycles/'},
   {from: '/frequency/', to: '/energy/frequency/'},
   {from: '/merit-order/', to: '/energy/merit-order/'},
-  {from: '/intraday/', to: '/energy/intraday/'},
   {from: '/icons/', to: '/energy/icons/'},
   {from: '/', to: '/energy/', exact: true},
   {from: '/sw.js', to: '/energy/sw.js', exact: true},
@@ -133,6 +132,21 @@ export function legacyRedirects(){
   return ['/product', '/product/'].map(source => ({source, destination: PRODUCT_REDIRECT_TARGET, permanent: false}));
 }
 
+/* Energy tools folded into another: every spelling of the old route goes to the tool that replaced it.
+   The browser keeps a link's #fragment across the redirect, so an old shared model arrives with it and the
+   new page upgrades it (merit-order/state.js fromIntraday). */
+export const RETIRED_ENERGY_ROUTES = [{from: '/intraday', to: '/merit-order/'}];
+export function retiredRedirects(){
+  return RETIRED_ENERGY_ROUTES.flatMap(({from, to}) => [from, from + '/', from + '/:path*'].map(source => ({
+    source, has: [{type: 'host', value: ENERGY_HOST}], destination: to, permanent: false,
+  })));
+}
+/* the retired route a request path falls under, or null (serve.mjs emulates the redirect) */
+export function retiredTarget(p){
+  const r = RETIRED_ENERGY_ROUTES.find(({from}) => p === from || p.startsWith(from + '/'));
+  return r ? r.to : null;
+}
+
 export function vercelRedirects(){
   const energy = energyRedirectSources().map(source => ({
     source,
@@ -145,5 +159,5 @@ export function vercelRedirects(){
     destination: source + '/',
     permanent: false,
   }));
-  return [...energy, ...tools, ...legacyRedirects()];
+  return [...energy, ...retiredRedirects(), ...tools, ...legacyRedirects()];
 }

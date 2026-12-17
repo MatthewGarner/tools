@@ -5,7 +5,7 @@
    suites. The measured table prints on every run.
 
    Every page is stamped now, so every page is held to its budget with no exceptions:
-   Product pages 215 / 180, Energy pages 259 / 224 (the Product budget plus the 44px E1-E5 row).
+   Product pages 215 / 180, Energy pages 259 / 224 (the Product budget plus the 44px E1-E4 row).
 
    Checks per page and viewport:
      header       <main> top is within the page's budget (Product or Energy)
@@ -33,7 +33,7 @@
                   matches the title row's, a start-aligned row's first control starts at
                   that left edge and an end-aligned row's last control ends at the right
                   one (within 1px); Case's row is one line at 375            (shell)
-     strip        Energy only: the E1-E5 strip is the header's first row, 44px, one
+     strip        Energy only: the E1-E4 strip is the header's first row, 44px, one
                   line, five 44px links, one aria-current naming this page and on
                   screen at 375 and 320, no page overflow or scroll, an edge fade when
                   it scrolls, visible keyboard focus, and no kicker line
@@ -81,7 +81,7 @@ function installProbe(){
     const main = document.querySelector('main');   // a page without <main> has no main top and fails its budget
     const target = anchor ? document.querySelector(anchor) : null;
     const box = target ? target.getBoundingClientRect() : null;
-    /* Header controls are buttons, summaries and inputs; navigation links (Energy's E1-E5 strip) are not. Those visible at rest are what the
+    /* Header controls are buttons, summaries and inputs; navigation links (Energy's E1-E4 strip) are not. Those visible at rest are what the
        gate counts; every one must sit inside the stamped region. */
     const kids = header ? [...header.childNodes] : [];
     const at = text => kids.findIndex(n => n.nodeType === 8 && n.data.trim() === text);
@@ -114,7 +114,7 @@ function installProbe(){
   document.addEventListener('DOMContentLoaded', () => { window.__shellAtDcl = window.__shellProbe(null); });
 }
 
-/* Energy's E1-E5 strip, measured in the page and judged as a pure function so fixtures can prove it fails. */
+/* Energy's E1-E4 strip, measured in the page and judged as a pure function so fixtures can prove it fails. */
 const probeStrip = () => {
   const header = document.querySelector('[data-tool-header]'), strip = header?.querySelector(':scope > .series');
   if(!strip) return null;
@@ -127,11 +127,11 @@ const probeStrip = () => {
   };
 };
 function stripProblems(dir, m){
-  if(!m) return ['the header has no E1-E5 strip'];
+  if(!m) return ['the header has no E1-E4 strip'];
   const problems = [], current = m.links.filter(l => l.current);
   if(!m.first) problems.push('the strip is not the header\'s first row');
   if(m.stripH !== STRIP_HEIGHT) problems.push(`the strip is ${m.stripH}px tall, not ${STRIP_HEIGHT}`);
-  if(m.links.length !== 6) problems.push(`${m.links.length} links, not 6 (All energy tools, then E1-E5)`);
+  if(m.links.length !== 5) problems.push(`${m.links.length} links, not 5 (All energy tools, then E1-E4)`);
   else if(m.links[0].href !== '../' || m.links[0].label !== 'All energy tools') problems.push('the first strip item is not the All energy tools link');
   if(new Set(m.links.map(l => l.top)).size > 1) problems.push('the strip wraps onto more than one line');
   const short = m.links.filter(l => l.h < 44);
@@ -306,7 +306,7 @@ for(const [dir] of PAGES){
       }
       if(isEnergy(dir)){
         const strip = stripProblems(dir, m.strip);
-        ok(!strip.length, `${where}: E1-E5 strip${strip.length ? ' — ' + strip.join('; ') : ' — one 44px row, current item on screen'}`);
+        ok(!strip.length, `${where}: E1-E4 strip${strip.length ? ' — ' + strip.join('; ') : ' — one 44px row, current item on screen'}`);
       }
     }
   }
@@ -342,7 +342,7 @@ for(const [dir, url] of PAGES){
     if(isEnergy(dir) && width === 320 && scheme === 'light'){
       await page.waitForTimeout(400);
       const narrow = stripProblems(dir, await page.evaluate(probeStrip)).filter(p => !/keyboard focus/.test(p));
-      ok(!narrow.length, `${dir} @320x568: E1-E5 strip${narrow.length ? ' — ' + narrow.join('; ') : ' — one row, current item on screen, no page overflow'}`);
+      ok(!narrow.length, `${dir} @320x568: E1-E4 strip${narrow.length ? ' — ' + narrow.join('; ') : ' — one row, current item on screen, no page overflow'}`);
     }
     ok(!problems.length, `${dir} @${width}x${height} ${scheme}: header ${headerHeight(dir)}px, <main> flush below it${problems.length ? ' — ' + problems.join('; ') : ''}`);
     await context.close();
@@ -462,12 +462,12 @@ if(!scope.focused){
   ok(rows.flush.some(p => /row box is 0-375px/.test(p)) && rows.flush.some(p => /last control ends at 375px/.test(p)), 'fixture: an action row at the viewport edge fails the row check');
   /* the strip: a wrapped one and one whose current item is off screen must fail, and a good one must pass */
   const link = (n, current) => `<a href="/x/${n}/" style="flex:none;display:block;box-sizing:border-box;width:100px;height:44px"${current ? ' aria-current="page"' : ''}>E${n}</a>`;
-  const stripPage = (css, current) => `<!doctype html><meta charset=utf-8><body style="margin:0"><header data-tool-header><nav class="series" style="display:flex;box-sizing:border-box;width:343px;margin:0 16px;${css}"><a href="../" aria-label="All energy tools" style="flex:none;display:block;box-sizing:border-box;width:60px;height:44px">All</a>${[1, 2, 3, 4, 5].map(n => link(n, n === current)).join('')}</nav><p class="kicker" style="display:none"></p></header><main>m</main>`;
+  const stripPage = (css, current) => `<!doctype html><meta charset=utf-8><body style="margin:0"><header data-tool-header><nav class="series" style="display:flex;box-sizing:border-box;width:343px;margin:0 16px;${css}"><a href="../" aria-label="All energy tools" style="flex:none;display:block;box-sizing:border-box;width:60px;height:44px">All</a>${[1, 2, 3, 4].map(n => link(n, n === current)).join('')}</nav><p class="kicker" style="display:none"></p></header><main>m</main>`;
   const strips = {};
   for(const [name, html] of Object.entries({
     good: stripPage('flex-wrap:nowrap;overflow-x:auto;height:44px', 1),
     wrapped: stripPage('flex-wrap:wrap;height:auto', 1),
-    offscreen: stripPage('flex-wrap:nowrap;overflow-x:auto;height:44px', 5),
+    offscreen: stripPage('flex-wrap:nowrap;overflow-x:auto;height:44px', 4),
   })){
     const context = await browser.newContext({viewport: VIEWPORTS.phone, serviceWorkers: 'block'});
     await context.route('http://fixture.test/**', route => route.fulfill({contentType: 'text/html', body: html}));

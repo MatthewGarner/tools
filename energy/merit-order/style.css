@@ -1,115 +1,121 @@
-/* /merit-order: Frequency's frame (a ruled control rail beside one stage on the paper), the stack as the one
-   picture. The stage comes first in the document so a phone reads the answer before the controls. */
+/* /merit-order: one instrument (the hour's offers beside the day's prices on one price axis) with
+   the controls in a ruled rail. On a phone the instrument sticks to the top and the controls are a
+   bottom sheet; a phone held sideways gets the desk layout, compacted. */
 :root{--page-max:1424px}
 
-.board{display:grid;grid-template-columns:320px minmax(0,1fr);gap:32px;align-items:start;margin:32px auto 0}
-.card{min-width:0;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;color:var(--ink)}
-.hero-card{grid-column:2;grid-row:1}
-.controls-card{grid-column:1;grid-row:1;padding-right:28px;border-right:1px solid var(--border)}
-
-.ctl-head{font-family:var(--mg-display);font-size:24px;font-weight:600;line-height:1.25;color:var(--ink);margin:0 0 12px}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 28px}
-.chips .span,.chips-cap{grid-column:1/-1}
-.chips-cap{margin:6px 0 0;font-size:14px;line-height:1.35;color:var(--muted)}
+.mo{margin-top:20px}
+.mo-lede{max-width:62ch;margin:0 0 14px;color:var(--muted);font-size:16px;line-height:1.45}
+.mo-scenes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .merit-main .chip,.merit-main .btn{min-height:44px;justify-content:center}
-.chip.on{border-color:var(--accent);color:var(--accent-ink)}
+.merit-main .chip{font-size:14px;white-space:nowrap}
+.chip.on{border-color:var(--accent);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent)}
 @media(hover:hover){.chip.on:hover{color:var(--bg)}}
-.ctl-group + .ctl-group,.chips + .ctl-group{border-top:1px solid var(--border);padding-top:22px;margin-top:22px}
-.ctl-note{font-size:14px;line-height:1.45;color:var(--muted);margin:4px 0 0}
-.controls{display:flex;flex-direction:column;gap:12px}
-.ctl label{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;
-  font-size:16px;line-height:1.4;color:var(--ink)}
-.ctl output{margin-left:auto;font-size:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.ctl .seg{margin-top:8px}
-/* The whole 44px lane is interactive; the painted track stays thin. */
+.mo-note{margin:-8px 0 14px;font-size:14px;color:var(--muted)}
+
+.mo-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"top knobs" "acts knobs" "tries knobs";gap:22px 36px;align-items:start}
+.mo-top{grid-area:top;min-width:0}
+.mo-tries{grid-area:tries}
+.mo-actions{grid-area:acts;margin-top:-8px}
+
+.mo .metrics{margin:0 0 18px}
+.mo #verdict{display:flex;align-items:flex-end;gap:10px 26px;flex-wrap:wrap;margin:0 0 4px}
+.mo-earn{display:flex;align-items:flex-end;gap:12px}
+#verdict b{display:block;font-family:var(--mg-display,var(--ui));font-weight:500;font-size:30px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#verdict .mo-earn b{font-size:60px;color:var(--accent-ink)}
+#verdict span{font-size:14px;color:var(--muted)}
+#verdict em{font-style:normal;font-weight:600;color:var(--ink)}
+#batt{width:46px;height:24px;flex:none;margin-bottom:8px;overflow:visible;color:var(--ink)}
+#bfill{fill:var(--accent)}
+.mo-play{margin-left:auto;flex:none;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:22px;font:500 15px/1 var(--ui);display:flex;align-items:center;gap:8px;cursor:pointer}
+.mo-play svg{width:14px;height:14px}
+@media(hover:hover){.mo-play:hover{border-color:var(--ink)}}
+.mo-play:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+#chartwrap{position:relative}
+#cv{display:block;width:100%;height:440px;touch-action:pan-y;cursor:crosshair}
+#cv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mo-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+
+.mo-knobs{grid-area:knobs;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;border-left:1px solid var(--border);padding-left:28px;background:var(--bg)}
+.mo-tabs{display:flex;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--border);z-index:1}
+#tabs{display:contents}
+.mo-tabs [role=tab]{flex:1;min-height:46px;border:0;background:none;font:500 15px/1 var(--ui);color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.mo-tabs [role=tab][aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+.mo-tabs [role=tab]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mo-tabs sup{color:var(--accent-ink);font-weight:600;font-size:12px;margin-left:3px}
+.mo-close{display:none}
+.mo-pane{padding:4px 0}
+.knob{padding:8px 0 2px;border-bottom:1px solid var(--border)}
+.knob:last-of-type{border-bottom:0}
+.knob label,.knob .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;line-height:1.35;color:var(--ink)}
+.knob output{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.knob.changed output{color:var(--accent-ink);font-weight:600}
+.mo-sub{font-size:13px;color:var(--muted);margin:16px 0 0;font-weight:600}
+.mo-reset{display:block;width:100%;margin:12px 0 16px}
+
+/* The whole lane is interactive; the painted track stays thin. */
 input[type=range]{width:100%;accent-color:var(--accent);
-  -webkit-appearance:none;appearance:none;height:44px;border-radius:0;margin:0;
+  -webkit-appearance:none;appearance:none;height:40px;border-radius:0;margin:0;touch-action:pan-y;display:block;
   background:linear-gradient(var(--muted),var(--muted)) center/100% 4px no-repeat}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
   width:22px;height:22px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:none}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
 input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(pointer:coarse){input[type=range]{height:44px}}
+/* a range of offers: two thumbs on one track */
+.dual{position:relative;height:40px}
+@media(pointer:coarse){.dual{height:44px}}
+.dual input{position:absolute;inset:0;height:100%;pointer-events:none}
+.dual input+input{background:none}
+.dual input::-webkit-slider-thumb{pointer-events:auto}
+.dual input::-moz-range-thumb{pointer-events:auto}
 
-/* the stack: on the paper, near 1:1 so its 12px text stays 12px; a narrow render fits the pane instead */
-#chartwrap{overflow-x:auto;position:relative}
-#chartwrap svg{display:block;width:100%;height:auto}
-#chartwrap.mo-narrow svg{min-width:0}
-/* the drag lane over the demand line and its tag: an HTML overlay (it survives every repaint), at least 44px wide */
-.demand-hit{position:absolute;cursor:ew-resize;background:transparent;touch-action:pan-y}
-[data-plant]{cursor:pointer}
-[data-plant]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mo-tries h2{font-size:16px;margin:0 0 4px}
+.mo-tries ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 24px}
+.mo-tries li{padding:9px 0 9px 28px;border-bottom:1px solid var(--border);position:relative;font-size:15px}
+.mo-tries li::before{content:"";position:absolute;left:0;top:12px;width:16px;height:16px;border:1.5px solid var(--border);border-radius:50%}
+.mo-tries li.done::before{background:var(--accent);border-color:var(--accent)}
+.mo-tries li.done::after{content:"";position:absolute;left:5.5px;top:15px;width:4px;height:8px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.mo-tries small{display:none;color:var(--muted);font-size:14px;line-height:1.35;margin-top:2px}
+.mo-tries li.done small{display:block}
+@media(prefers-reduced-motion:no-preference){.mo-tries li::before{transition:background-color var(--dur-base) var(--ease-out),border-color var(--dur-base) var(--ease-out)}}
 
-.hero-card .verdict-block{margin:20px 0 0}
-.hero-card .verdict-block .vline{font-family:var(--mg-serif);font-size:25px;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--ink);max-width:40em}
-.notes{max-width:70ch;margin:10px 0 0;color:var(--muted);font-size:16px;line-height:1.5}
-.notes p{margin:0 0 6px}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;margin:22px 0 0;
-  padding:20px 0;border-block:1px solid var(--border);font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
-.tiles>span{min-width:0}
-.tiles b{display:block;margin:5px 0 0;color:var(--ink);font-size:24px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.hero-card .actions{gap:10px;margin-top:24px;align-items:flex-start;flex-wrap:wrap}
-.hero-card .actions .energy-target-picker{margin:0 0 0 auto}
-.hero-card .action-menu .btn{white-space:normal}
-.merit-main .about{margin-top:48px}
-
-/* per-plant callout (tap a block): fixed popover; it commits straight into the stack, not into a text source */
-.mo-callout{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--ink);
-  border-radius:0;box-shadow:none;padding:14px 16px;min-width:220px;max-width:300px;font-size:15px}
-.mo-callout-name{font-weight:700;margin-bottom:6px}
-.mo-callout-math{color:var(--muted);font-size:14px;line-height:1.45;margin-bottom:10px}
-.mo-callout-note{color:var(--ink);font-size:14px;line-height:1.45;margin-bottom:10px}
-.mo-stepper{display:flex;align-items:center;gap:8px;margin:10px 0}
-.mo-stepper-label{flex:1;font-size:14px;color:var(--muted)}
-.mo-stepper-out{min-width:70px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
-.mo-step-btn{width:36px;height:36px;flex:none;border-radius:0;border:1px solid var(--border);
-  background:none;color:var(--ink);cursor:pointer;font-size:16px;line-height:1;font-family:inherit}
-.mo-step-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
-.mo-callout .btn{margin-top:4px}
-@media (pointer: coarse){.mo-step-btn{width:44px;height:44px}}
-
-/* Motion. The first view builds the stack from the £0 floor, cheapest first (the merit order itself); the price
-   level and its wash arrive once the stack stands. Later changes glide (app.js flips the blocks and the level).
-   A demand drag is live and does not tween; the tag ticks when the marginal plant changes. */
-@media (prefers-reduced-motion:no-preference){
-  #chartwrap.mo-build .stack > g{transform-box:view-box;transform-origin:0 var(--mo-zero,0);
-    animation:mo-rise 460ms cubic-bezier(.2,.75,.25,1) backwards;animation-delay:calc(var(--mo-i,0) * 26ms)}
-  #chartwrap.mo-build :is(.rent-wash,.price){animation:mo-arrive 320ms ease-out backwards;animation-delay:var(--mo-after,300ms)}
-  #chartwrap .price.tick .price-tag{animation:mo-tick 260ms ease-out}
+/* Phone held upright: the instrument sticks to the top, the controls are a bottom sheet. */
+@media(max-width:900px) and (orientation:portrait){
+  .mo-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "acts" "tries";gap:18px}
+  .mo-top{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 calc(-1 * var(--gutter,16px));padding:6px 6px 0 10px;border-bottom:1px solid var(--border)}
+  .mo #verdict{gap:4px 16px;padding-left:4px;flex-wrap:nowrap}
+  #verdict .mo-earn b{font-size:38px}#verdict .mo-stat b{font-size:22px}
+  .mo-long{display:none}#verdict em{display:block;white-space:nowrap}
+  #batt{width:36px;height:19px;margin-bottom:6px}.mo-earn{gap:8px}
+  .mo-play{padding:0 12px}.mo-play span{display:none}
+  #cv{height:280px}
+  .mo .metrics{display:none}
+  .mo-scenes{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(-1 * var(--gutter,16px)) 12px;padding:0 var(--gutter,16px) 4px;scrollbar-width:none}
+  .mo-knobs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;overflow:visible;border:0;border-top:1px solid var(--border);padding:0 0 env(safe-area-inset-bottom);
+    border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgb(0 0 0/.14);display:flex;flex-direction:column;
+    max-height:calc(100vh - var(--toph,300px) - 6px);max-height:calc(100dvh - var(--toph,300px) - 6px);
+    transform:translateY(calc(100% - 52px - env(safe-area-inset-bottom)))}
+  .mo-knobs.open{transform:none}
+  .mo-tabs{position:static;border-radius:16px 16px 0 0;flex:none}
+  .mo-tabs [role=tab]{min-height:50px}
+  .mo-knobs.open .mo-close{display:flex}
+  .mo-close{flex:0 0 52px;align-items:center;justify-content:center;border:0;background:none;color:var(--ink);cursor:pointer}
+  #panes{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 18px}
+  .merit-main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 }
-@keyframes mo-rise{from{transform:scaleY(0)}}
-@keyframes mo-arrive{from{opacity:0}}
-@keyframes mo-tick{from{opacity:.35}}
-.flash{animation:merit-flash 480ms ease-out}
-@keyframes merit-flash{from{opacity:.35}to{opacity:1}}
-@media (prefers-reduced-motion: reduce){
-  [data-plant],.flash{transition:none!important;animation:none!important}
+@media(max-width:900px) and (orientation:portrait) and (prefers-reduced-motion:no-preference){.mo-knobs{transition:transform var(--dur-slow) var(--ease-out)}}
+/* Phone held sideways: the desk layout, compacted to the short screen. */
+@media(orientation:landscape) and (max-height:520px){
+  html{scroll-snap-type:y proximity}.mo-grid{scroll-snap-align:start}
+  .mo{margin-top:6px}.mo-lede{display:none}.mo .metrics{display:none}
+  .mo-scenes{flex-wrap:nowrap;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
+  .mo-grid{grid-template-columns:minmax(0,1fr) 290px;gap:12px 18px}
+  .mo-knobs{top:0;max-height:100vh;max-height:100dvh;padding-left:14px}
+  .mo-tabs [role=tab]{min-height:44px}
+  #verdict .mo-earn b{font-size:34px}#verdict .mo-stat b{font-size:22px}
+  #cv{height:calc(100vh - 92px);height:calc(100dvh - 92px);min-height:210px}
+  .knob{padding:4px 0 0}.mo-sub{margin-top:8px}
+  .mo #verdict{flex-wrap:nowrap}.mo-long{display:none}.mo-play span{display:none}.mo-play{padding:0 12px}
 }
-
-@media (max-width:1100px){
-  .board{grid-template-columns:300px minmax(0,1fr);gap:24px}
-  .controls-card{padding-right:24px}
-}
-@media (max-width:900px){
-  .board{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:24px}
-  .hero-card,.controls-card{grid-column:1;grid-row:auto}
-  .controls-card{padding-right:0;border-right:0;border-top:1px solid var(--border);padding-top:28px}   /* the gap above the rule, again below it */
-  .chips{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .chips .span,.chips-cap{grid-column:1/-1}
-  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media (max-width:640px){
-  .chips{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:24px}
-  .merit-main .chip{padding-inline:7px}
-  .ctl-head{font-size:23px}
-  .ctl-group + .ctl-group,.chips + .ctl-group{padding-top:20px;margin-top:20px}
-  .tiles{grid-template-columns:minmax(0,1fr);gap:14px}
-  .tiles>span{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-  .tiles b{margin:0;font-size:20px;text-align:right}
-  .hero-card .verdict-block .vline{font-size:23px}
-  .hero-card .actions>.btn{flex:1 1 140px}
-  .hero-card .actions .energy-target-picker{margin:0;flex:1 1 100%}
-  .hero-card .action-menu{left:0;right:auto;max-width:calc(100vw - 32px)}
-  .merit-main .about{margin-top:36px}
-}
-/* the copy-the-verdict chip appears on hover; on a fine pointer it should not hold a 44px gap under the lead */
-@media (pointer: fine){.merit-main .vcopy{min-height:30px;margin:2px 0 0}}
+@media(max-width:1100px) and (min-width:901px){.mo-grid{grid-template-columns:minmax(0,1fr) 300px;gap:22px 24px}}

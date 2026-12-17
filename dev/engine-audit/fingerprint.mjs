@@ -1,7 +1,6 @@
-// Bit-identity fingerprint for the three Energy engines (Merit Order, Intraday, Frequency).
+// Bit-identity fingerprint for the Energy engines (Merit order's day, Frequency).
 // Run against two checkouts and diff:  node dev/engine-audit/fingerprint.mjs <repo-root>
-// Hashes full-precision JSON of every figure over a wide sweep. Verdict TEXT is hashed separately
-// (with the allowed Intraday wording change folded back) so a copy edit cannot hide a figure change.
+// Hashes full-precision JSON of every figure over a wide sweep.
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
@@ -11,39 +10,14 @@ const load = rel => import(pathToFileURL(resolve(root, rel)).href);
 const sha = v => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 const out = {};
 
-{ // Merit Order: every world x condition x whole-GW demand
-  const {dispatch} = await load('energy/merit-order/engine.js');
-  const {buildStack} = await load('energy/merit-order/stack.js');
-  const {WORLDS, paramsFor} = await load('energy/merit-order/scenarios.js');
-  const R = await load('energy/merit-order/render.js');
-  const figs = [], texts = [];
-  for(const wk of Object.keys(WORLDS)) for(const ck of [null, 'windy', 'coldPeak', 'gasSpike', 'negative']){
-    const p = paramsFor(wk, ck), gens = buildStack(p, WORLDS[wk].catalogue);
-    figs.push([wk, ck, gens]);
-    for(let d = 0; d <= WORLDS[wk].params.demandMax; d++){
-      const r = dispatch(gens, d);
-      figs.push([wk, ck, d, r.clearingPrice, r.marginalName, r.unmet, r.totalRent, r.perPlant]);
-      texts.push(R.buildVerdict(r, {demand: d, wind: p.wind}), R.outcomeLine(r, {demand: d}), R.toMarkdown({generators: gens, demand: d}, r));
-    }
+{ // Merit order: every starting day, and the grid's batteries swept 0..60 GW for each
+  const {runDay, SCENES} = await load('energy/merit-order/day.js');
+  const figs = [];
+  for(const sc of SCENES) for(let fleet = 0; fleet <= 60; fleet += 5){
+    const d = runDay({...sc.p, fleet});
+    figs.push([sc.key, fleet, d.prices, d.charge, d.discharge, d.you.earn, d.you.buy, d.you.sell]);
   }
   out['merit-order figures'] = sha(figs);
-  out['merit-order verdict/outcome/markdown text'] = sha(texts);
-}
-
-{ // Intraday: the EARLIER default day (trough 22, peak 44, solar 6 GW) held by name, fleets 0..12 x durations
-  const D = await load('energy/intraday/day.js');
-  const OLD_DAY = {...D.DAY_DEFAULTS, trough: 22, peak: 44, solarPeak: 6};
-  const V = await load('energy/intraday/render-day.js');
-  const figs = [], texts = [];
-  for(const fleetH of [1, 2, 4, 6]) for(let g = 0; g <= 12; g += 0.5){
-    const p = {...OLD_DAY, fleetGW: g, fleetH}, r = D.runDay(p);
-    figs.push([g, fleetH, r.raw.prices, r.flat.prices, r.sched, r.plannedMargin, r.achievedMargin, r.dischargedGWh, r.droppedGWh, r.book]);
-    const parts = V.buildDayVerdictParts(r, p);
-    figs.push(parts.fig);
-    texts.push(parts.line.replace(' and one cycle a day it keeps', ' it keeps'));
-  }
-  out['intraday figures'] = sha(figs);
-  out['intraday verdict text (one-cycle wording folded back)'] = sha(texts);
 }
 
 { // Frequency: full traces over a control grid

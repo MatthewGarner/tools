@@ -39,9 +39,9 @@ test('rooms hold the right entries: 15 instruments, the 7 current scaffolds as w
   assert.ok(by('instrument').every(t => t.source === 'product'));
   assert.deepEqual(by('workbench').map(t => t.id).sort(), SUITE_CATALOG.filter(t => t.type === 'scaffold' && t.maturity !== 'archived').map(t => t.id).sort());
   assert.equal(by('workbench').length, 7);
-  assert.equal(by('model').length, 24, '19 models plus the 5 Energy tools');
+  assert.equal(by('model').length, 23, '19 models plus the 4 Energy tools');
   assert.ok(['product:alarm', 'product:flow', 'product:signal-vs-noise'].every(id => by('model').some(t => t.id === id)));
-  assert.equal(by('model').filter(t => t.source === 'energy').length, 5);
+  assert.equal(by('model').filter(t => t.source === 'energy').length, 4);
 });
 
 test('featured is exactly 5 instruments and 6 models, each numbered once, one flagship per job', () => {
@@ -62,7 +62,7 @@ test('featured is exactly 5 instruments and 6 models, each numbered once, one fl
 
 test('a catalogue title is that page\'s own name in the shell manifest', () => {
   const nonLab = SUITE_CATALOG.filter(t => t.source !== 'lab');
-  assert.equal(nonLab.length, 23);
+  assert.equal(nonLab.length, 22);
   for (const tool of nonLab) {
     assert.ok(SHELL_MANIFEST[tool.route], `${tool.id} has a manifest entry`);
     assert.equal(tool.title, SHELL_MANIFEST[tool.route].name, `${tool.id} title vs header name`);
@@ -102,7 +102,7 @@ test('every instrument is on `/` exactly once; every model and Energy tool is on
   assert.deepEqual([...TOOLS_DOOR.groups.flatMap(g => g.tools), ...TOOLS_DOOR.more].map(([id]) => id).sort(), instruments.map(t => t.id).sort(), 'the groups and the list hold exactly the 15 instruments');
   assert.equal(hrefs.filter(h => /^\/(lab|energy)\//.test(h)).length, 0, 'no model is linked from /');
   const mods = current.filter(t => t.room === 'model');
-  assert.equal(mods.length, 24);
+  assert.equal(mods.length, 23);
   for (const tool of mods) {
     const href = toolHref(tool);
     assert.equal(modelHrefs.filter(h => h === href).length, 2, `${tool.id}: its art link and its Open link, and nothing else, point at ${href}`);
@@ -113,13 +113,13 @@ test('every instrument is on `/` exactly once; every model and Energy tool is on
   assert.ok(hrefs.includes('/explore/?type=scaffold'), 'the seven workbenches are reached through the Workbenches link');
 });
 
-test('`/models/` has two classes, Models (19) and Energy (5), in the catalogue\'s order with the flagship models first', () => {
+test('`/models/` has two classes, Models (19) and Energy (4), in the catalogue\'s order with the flagship models first', () => {
   const sections = Object.fromEntries([...models.matchAll(/<section class="door-class" id="(\w+)"[\s\S]*?<\/section>/g)].map(m => [m[1], [...m[0].matchAll(/<li class="door-card" data-id="([^"]+)"/g)].map(x => x[1])]));
   assert.deepEqual(Object.keys(sections), ['models', 'energy']);
-  assert.deepEqual(Object.values(sections).map(l => l.length), [19, 5]);
+  assert.deepEqual(Object.values(sections).map(l => l.length), [19, 4]);
   assert.deepEqual(sections.models.slice(0, 6), ['product:flow', 'product:alarm', 'lab:context', 'lab:commitment', 'lab:teams', 'lab:delay'].sort((a, b) => current.find(t => t.id === a).featured - current.find(t => t.id === b).featured));
   assert.deepEqual(new Set(sections.energy), new Set(current.filter(t => t.source === 'energy').map(t => t.id)));
-  assert.equal(new Set(Object.values(sections).flat()).size, 24, 'every model exactly once');
+  assert.equal(new Set(Object.values(sections).flat()).size, 23, 'every model exactly once');
   assert.equal([...models.matchAll(/<section class="door-class"[^>]*data-line=/g)].length, 0, 'the classes carry no tagline');
   assert.ok(!models.includes('door-kicker') && !models.includes('door-stats'), 'a card is art, name, line and Open only');
 });
@@ -214,7 +214,7 @@ test('the drawings are 160x100 critters painted with the seven page tokens only,
     assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|font-family/i.test(art), `${tool.route} carries no literal colour or font`);
   }
   assert.equal([...page.matchAll(/<svg class="sketch"[^>]*viewBox="0 0 160 100"/g)].length, 7, 'each of the seven cards on / carries a 160x100 drawing');
-  assert.equal([...models.matchAll(/<svg class="sketch"[^>]*viewBox="0 0 160 100"/g)].length, 24, 'each of the 24 cards on /models/ carries a 160x100 drawing');
+  assert.equal([...models.matchAll(/<svg class="sketch"[^>]*viewBox="0 0 160 100"/g)].length, 23, 'each of the 23 cards on /models/ carries a 160x100 drawing');
   assert.ok(!/viewBox="0 0 120 44"/.test(page + models), 'no thin-line diagram is left');
 });
 

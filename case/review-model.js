@@ -28,7 +28,7 @@ export async function inspectReference(value, {decode = decodeHash} = {}){
   try{ state = await decode(hash); }catch{ reference.capture = 'invalid'; return reference; }
   // Text instruments require source; calculators carry named inputs. A teaching
   // seed, empty object or array must never earn a captured-model label.
-  const textTool = !['fermi', 'rank', 'gauge', 'alarm', 'duel', 'signal-vs-noise', 'cycles', 'risk', 'frequency', 'merit-order', 'intraday'].includes(reference.tool);
+  const textTool = !['fermi', 'rank', 'gauge', 'alarm', 'duel', 'signal-vs-noise', 'cycles', 'risk', 'frequency', 'merit-order'].includes(reference.tool);
   const validObject = state && typeof state === 'object' && !Array.isArray(state);
   const meaningful = validObject && (textTool
     ? typeof state.t === 'string' && state.t.trim().length > 0
