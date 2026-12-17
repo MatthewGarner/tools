@@ -48,7 +48,7 @@ export function paramsFor(worldKey, conditionKey){
    today that is Gas spike in the net-zero worlds, where gas is not what sets the price. '' otherwise. */
 import {buildStack} from './stack.js';
 import {dispatch} from './engine.js';
-import {fmtMoney} from './render.js';
+const fmtMoney = v => { const x = Math.round(v); return (x < 0 ? '−' : '') + '£' + Math.abs(x); };
 export function conditionNote(worldKey, conditionKey){
   if(!CONDITIONS[conditionKey]) return '';
   const w = WORLDS[worldKey] ?? WORLDS.gbToday;

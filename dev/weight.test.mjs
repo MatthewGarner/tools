@@ -97,10 +97,9 @@ const PAGES = {
   'energy/risk/index.html': 548_300,
   'energy/cycles/index.html': 598_800,
   'energy/frequency/index.html': 144_100,
-  'energy/merit-order/index.html': 199_000, // 2026-12 redesign: build-and-glide motion, tiles, fitted axis
-  'energy/intraday/index.html': 208_800,
+  'energy/merit-order/index.html': 202_000, // 2026-12: the day instrument, plus Intraday's daylight and evening peak
   'paths/index.html': 1_058_200,
-  'proxy/index.html': 535_000,
+  'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
 const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:209000,bets:198500,tree:171500};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);

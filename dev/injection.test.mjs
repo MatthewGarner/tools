@@ -358,40 +358,6 @@ test('frequency renderer stays clean (no parser — result is numeric, guards fu
   assertClean(renderTrace(result, {trip: 1.8, eSync: 90}, ctx), 'frequency');
 });
 
-test('merit-order renderer stays clean (hostile catalogue labels/family reach data-plant + captions)', async () => {
-  const {renderStack, MERIT_PALETTE} = await import('../energy/merit-order/render.js');
-  const {buildStack} = await import('../energy/merit-order/stack.js');
-  const {DEFAULT_PARAMS} = await import('../energy/merit-order/scenarios.js');
-  const evilCat = EVIL.map((e, i) => ({key: 'k' + i, label: e + ' ' + i, family: e, installed: 5, bid: {kind: 'fixed', cost: 10 + i}}));
-  // exercise the Phase-2 branches too: a hostile gas-CCS + hydrogen block (thermal-hued, textured)
-  evilCat.push({key: 'ccs', label: EVIL[0] + ' ccs', family: 'ccs', installed: 5, bid: {kind: 'ccs'}, thermalHue: true});
-  evilCat.push({key: 'h2', label: EVIL[1] + ' h2', family: 'hydrogen', installed: 5, bid: {kind: 'fixed', cost: 200}, thermalHue: true});
-  const state = {generators: buildStack(DEFAULT_PARAMS, evilCat), demand: 12};
-  assertClean(renderStack(state, {...ctx, palette: MERIT_PALETTE.light}), 'merit-order');
-});
-
-test('intraday renderer stays clean (hostile catalogue labels reach changeovers + verdict)', async () => {
-  const {runDay, DAY_DEFAULTS} = await import('../energy/intraday/day.js');
-  const {renderDay} = await import('../energy/intraday/render-day.js');
-  const {renderDayStackExport} = await import('../energy/intraday/render-export.js');
-  const {MERIT_PALETTE} = await import('../energy/merit-order/render.js');
-  const hostileCat = [
-    {key: 'a', label: EVIL[0], family: 'other', installed: 30, bid: {kind: 'fixed', cost: 5}},
-    {key: 'b', label: '<img src=x onerror=alert(1)>', family: 'thermal', installed: 40, bid: {kind: 'fixed', cost: 90}},
-  ];
-  const p = {...DAY_DEFAULTS, fleetGW: 4};
-  const svg = renderDay(runDay(p, hostileCat), p,
-    {width: 900, height: 420, palette: MERIT_PALETTE.light,
-     colors: {ink: '#000000', muted: '#666666', accent: '#C05621', grid: '#eeeeee', card: '#ffffff'}},
-    {forExport: true});
-  assertClean(svg, 'intraday');
-  assertClean(renderDayStackExport({
-    result: runDay(p, hostileCat), params: p, hour: 12, catalogue: hostileCat,
-    date: '20 Aug 2026', palette: MERIT_PALETTE.light, measure: ctx.measure,
-    colors: {bg: '#f7f8f6', card: '#ffffff', border: '#dddddd', ink: '#000000', muted: '#666666', accent: '#C05621', grid: '#eeeeee'},
-  }), 'intraday-export');
-});
-
 test('case renderer escapes hostile titles/labels/notes/lanes', async () => {
   const {parse} = await import('../case/parse.js');
   const {render} = await import('../case/render.js');

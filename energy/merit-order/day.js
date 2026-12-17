@@ -21,14 +21,14 @@ export const FLEET_RTE = 0.85;        // the grid battery fleet's round trip
 const PIECE = 0.5;                    // GW: one plant within a type's range of costs
 
 export const DEFAULTS = {
-  wind: 1, sun: 1, dem: 1, gas: 100, carbon: 50, windBid: 0,
+  wind: 1, sun: 1, light: 8, dem: 1, swing: 1, gas: 100, carbon: 50, windBid: 0,
   windCap: 32, solarCap: 22, nuclear: 6, biomass: 4, imp: 3, impLo: 40, impHi: 90,
   ccgt: 31, ccLo: 47, ccHi: 60, ocgt: 2.5, ocLo: 34, ocHi: 42, ccs: 0, h2: 0, dsr: 0,
   fleet: 5, fleetH: 2, myMW: 50, myH: 2, myRTE: 85,
 };
 /* Each control's range and step: the sliders, the link decoder and the embed schema all read this. */
 export const RANGES = {
-  wind: [0, 7, .05], sun: [0, 8, .1], dem: [.6, 1.8, .01], gas: [20, 400, 5], carbon: [0, 200, 5], windBid: [-80, 0, 5],
+  wind: [0, 7, .05], sun: [0, 8, .1], light: [7, 17, .5], dem: [.6, 1.8, .01], swing: [0, 2, .05], gas: [20, 400, 5], carbon: [0, 200, 5], windBid: [-80, 0, 5],
   windCap: [0, 150, 1], solarCap: [0, 100, 1], nuclear: [0, 15, .1], biomass: [0, 10, .1], imp: [0, 20, .5],
   impLo: [0, 150, 5], impHi: [0, 150, 5], ccgt: [0, 50, .5], ccLo: [30, 62, 1], ccHi: [30, 62, 1],
   ocgt: [0, 20, .5], ocLo: [25, 45, 1], ocHi: [25, 45, 1], ccs: [0, 20, .5], h2: [0, 15, .5], dsr: [0, 10, .5],
@@ -43,7 +43,7 @@ export const SCENES = [
   {key: 'jan', label: 'Still January day', p: {}},
   {key: 'windy', label: 'Windy night', p: {wind: 2.6, windBid: -30}},
   {key: 'crisis', label: '2022 gas crisis', p: {gas: 350, carbon: 80, fleet: 2}},
-  {key: 'may', label: 'Sunny May Sunday', p: {wind: 1.3, sun: 7, dem: .74}},
+  {key: 'may', label: 'Sunny May Sunday', p: {wind: 1.3, sun: 6, light: 15.5, dem: .7, swing: .9, windBid: -10}},
   {key: 'ht', label: '2035, net zero', p: {windCap: 124, solarCap: 62, nuclear: 5, biomass: 3.7, imp: 8, ccgt: 11.5, ocgt: 3.2, ccs: 8.1, h2: 2.6, fleet: 40, dem: 1.25, carbon: 100}},
   {key: 'fb', label: '2035, falling behind', p: {windCap: 87, solarCap: 41, nuclear: 4.6, biomass: 5.1, imp: 8, ccgt: 33.1, ocgt: 14.9, ccs: 3.2, fleet: 26, dem: 1.75}},
 ].map(s => ({...s, p: {...DEFAULTS, ...s.p}}));
@@ -83,7 +83,17 @@ export function firmOffers(p){
 }
 
 export const windAt = (h, p) => p.windCap * Math.min(1, WIND_CF[h] * p.wind);
-export const sunAt = (h, p) => p.solarCap * Math.min(1, SUN_CF[h] * p.sun);
+/* The sun: January's bell stretched in time to the day's hours of daylight (8 in January). In a long
+   day the clocks have gone forward, so the bell's middle moves from 12:00 towards 13:00. */
+export const solarNoon = light => 12 + (light - 8) / 8;
+function sunShape(h, light){
+  const u = 12 + (h + .5 - solarNoon(light)) / (light / 8) - .5, i = Math.floor(u), f = u - i, at = k => SUN_CF[k] ?? 0;
+  return at(i) * (1 - f) + at(i + 1) * f;
+}
+export const sunAt = (h, p) => p.solarCap * Math.min(1, sunShape(h, p.light) * p.sun);
+/* Demand: the January shape scaled by `dem`; `swing` stretches the evening peak away from the night trough. */
+const DEMAND_MEAN = DEMAND.reduce((a, b) => a + b) / 24;
+export const demandAt = (h, p) => p.dem * (DEMAND_MEAN + p.swing * (DEMAND[h] - DEMAND_MEAN));
 const lerp = (a, b, f) => a + (b - a) * f;
 /* The weather at a continuous time t in [0, 23]: between hours it blends one into the next. */
 export function weatherAt(t, p){
@@ -159,7 +169,7 @@ export function runDay(input){
   const p = normalise(input);
   const firm = firmOffers(p);
   const stacks = DEMAND.map((_, h) => stackWith(windAt(h, p), sunAt(h, p), p, firm));
-  const raw = DEMAND.map(d => d * p.dem);
+  const raw = DEMAND.map((_, h) => demandAt(h, p));
   const rawSet = raw.map((d, h) => setter(stacks[h], d));
   const {net, charge, discharge} = settleFleet(raw, stacks, p.fleet, p.fleetH);
   const set = net.map((d, h) => setter(stacks[h], d)), prices = set.map(o => o.cost);

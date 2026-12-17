@@ -28,8 +28,8 @@ export const FILTER_TOOLS = {
   'tool-shell-pages-1.mjs': ['why','tree','map','wardley','bets'],
   'tool-shell-pages-2.mjs': ['paths','proxy','rank','duel','flow'],
   'tool-shell-pages-3.mjs': ['timeline','case','premortem','gauge','signal-vs-noise'],
-  'tool-shell-pages-4.mjs': ['energy/cycles','energy/risk','energy/frequency','energy/merit-order','energy/intraday'],
-  'motion.mjs': ['alarm','flow','energy/merit-order','timeline','tree','why','roadmap','map','bets','gauge','wardley','energy/risk','energy/cycles','energy/intraday'],
+  'tool-shell-pages-4.mjs': ['energy/cycles','energy/risk','energy/frequency','energy/merit-order'],
+  'motion.mjs': ['alarm','flow','energy/merit-order','timeline','tree','why','roadmap','map','bets','gauge','wardley','energy/risk','energy/cycles'],
 };
 const all = TOOL_ROOTS;
 export const SUITE_TOOLS = {
@@ -41,7 +41,7 @@ export const SUITE_TOOLS = {
   'design-bar.mjs': all,
   'energy-design-bar.mjs': ENERGY_TOOL_DIRS.map(t => 'energy/' + t),
   'workshop-design.mjs': ['flow','alarm','duel','premortem','gauge'],
-  'intraday-export.mjs': ['energy/intraday'], 'frequency.mjs': ['energy/frequency'],
+  'frequency.mjs': ['energy/frequency'],
   'check.mjs': ['roadmap'], 'chapter.mjs': ['roadmap','case'],
   'chapter-interactions.mjs': ['roadmap'], 'roadmap-planning.mjs': ['roadmap'], 'timeline.mjs': ['timeline'], 'export-fidelity.mjs': ['roadmap','timeline'],
   'paths-budget.mjs': ['paths'], 'map.mjs': ['map','gauge'], 'case.mjs': ['case'], 'proxy.mjs': ['proxy'],

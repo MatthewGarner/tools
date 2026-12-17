@@ -60,7 +60,7 @@ export function classifyReference(value){
    drift when a tool ships. */
 export const SUITE_TOOLS = ['fermi', 'rank', 'roadmap', 'why', 'tree', 'map', 'gauge', 'flow',
   'timeline', 'wardley', 'alarm', 'duel', 'premortem', 'bets', 'signal-vs-noise', 'case', 'paths', 'proxy'];
-export const ENERGY_TOOLS = ['cycles', 'risk', 'frequency', 'merit-order', 'intraday'];
+export const ENERGY_TOOLS = ['cycles', 'risk', 'frequency', 'merit-order'];
 
 /* → {tool, live} — tool is the pill name ('' when nothing derivable) */
 export function classifyUrl(url){

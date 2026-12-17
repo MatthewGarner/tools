@@ -137,11 +137,6 @@ test('cycles: full simulate (dual policy + augment re-sim) under 900ms', async (
   assert.equal(Math.round(a.threshold.p50), Math.round(b.threshold.p50), 'fidelity guard');
 });
 
-test('intraday: full runDay (raw + iterative back-off, ≤ pairs+2 clearings of 24 dispatches) under 150ms', async () => {
-  const {runDay, DAY_DEFAULTS} = await import('../energy/intraday/day.js');
-  await timed(150, () => runDay({...DAY_DEFAULTS, fleetGW: 6}));
-});
-
 test('tree: a 3,000-line document with 333 options, 10k-sim rollback + flip search + head-to-head, under 12s', async () => {
   const {parse} = await import('../tree/parse.js');
   const {evaluate} = await import('../tree/engine.js');

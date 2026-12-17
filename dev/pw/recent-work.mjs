@@ -108,7 +108,7 @@ try{
    if(process.env.RECENT_SCREENSHOTS)await vp.screenshot({path:process.env.RECENT_SCREENSHOTS+'/'+label+'-'+width+'-'+theme+'-saved.png'});
    await summary.click();
   }
-  const boxes=await vp.locator('.recent-open,.recent-manage summary').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.width,r.height,r.left,r.right];}));assert.ok(boxes.every(([w,h,l,r])=>w>=44&&h>=44&&l>=0&&r<=width));assert.equal(await vp.locator(label==='tools'?'.explore-list[aria-label="Current tools"] .explore-row':'.catalogue-row').count(),label==='tools'?46:5);
+  const boxes=await vp.locator('.recent-open,.recent-manage summary').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.width,r.height,r.left,r.right];}));assert.ok(boxes.every(([w,h,l,r])=>w>=44&&h>=44&&l>=0&&r<=width));assert.equal(await vp.locator(label==='tools'?'.explore-list[aria-label="Current tools"] .explore-row':'.catalogue-row').count(),label==='tools'?45:4);
   await visual.close();
  }
  console.log('PASS Recent work/catalogues: complete inventory, phone targets and both themes');

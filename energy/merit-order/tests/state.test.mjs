@@ -69,3 +69,24 @@ test('every earlier Merit order link opens the nearest day', () => {
   assert.equal(decodeState({v: 2, c: null, params: {mustRunOn: true, mustRunDepth: 30}}).p.windBid, -30);
   assert.equal(decodeState({v: 1, p: {}, d: 40}), null);
 });
+
+/* Intraday folded into this page (December 2026): its links open as the nearest day. */
+test('an Intraday link opens as the nearest day, with its demand, sun, fuel and fleet carried across', async () => {
+  const {demandAt, sunAt, runDay} = await import('../day.js');
+  const r = decodeState({v: 2, c: 'bigFleet', p: {trough: 24, peak: 40, solarPeak: 9, sunrise: 5, sunset: 21, gas: 180, fleetGW: 10, fleetH: 3}});
+  assert.equal(r.upgraded, 'intraday');
+  assert.equal(r.scene, 'may', 'a 16-hour day opens as the May day');
+  const d = Array.from({length: 24}, (_, h) => demandAt(h, r.p));
+  assert.ok(Math.abs(Math.min(...d) - 24) < .6 && Math.abs(Math.max(...d) - 40) < .6, 'trough and peak carried: ' + Math.min(...d).toFixed(1) + '–' + Math.max(...d).toFixed(1));
+  assert.ok(Math.abs(Math.max(...d.map((_, h) => sunAt(h, r.p))) - 9) < .6, 'solar peak carried');
+  assert.equal(r.p.gas, 180); assert.equal(r.p.fleet, 10); assert.equal(r.p.fleetH, 3); assert.equal(r.p.light, 16);
+  assert.ok(Number.isFinite(runDay(r.p).you.earn));
+  /* its oldest links were read against older defaults: a v1 with no differences is a 22–44 GW winter-ish day */
+  const v1 = decodeState({v: 1, c: null, p: {}});
+  const d1 = Array.from({length: 24}, (_, h) => demandAt(h, v1.p));
+  assert.ok(Math.abs(Math.min(...d1) - 22) < .6 && Math.abs(Math.max(...d1) - 44) < .6);
+  assert.equal(decodeState({v: 2, c: 'toString', p: {}}), null, 'an unknown preset is unreadable');
+  assert.equal(decodeState({v: 1, p: {Renewables: [15, 0, 0]}, d: 40}), null, "Merit order's own v1 is still unreadable");
+  const hostile = decodeState({v: 2, c: null, p: {fleetGW: 5000, trough: 'x', peak: -9, __proto__: {gas: 1}}});
+  assert.ok(hostile && hostile.p.fleet <= 12 && Number.isFinite(hostile.p.dem));
+});

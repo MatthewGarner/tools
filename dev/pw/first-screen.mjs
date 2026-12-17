@@ -131,7 +131,7 @@ function stripProblems(dir, m){
   const problems = [], current = m.links.filter(l => l.current);
   if(!m.first) problems.push('the strip is not the header\'s first row');
   if(m.stripH !== STRIP_HEIGHT) problems.push(`the strip is ${m.stripH}px tall, not ${STRIP_HEIGHT}`);
-  if(m.links.length !== 6) problems.push(`${m.links.length} links, not 6 (All energy tools, then E1-E5)`);
+  if(m.links.length !== 5) problems.push(`${m.links.length} links, not 5 (All energy tools, then E1-E4)`);
   else if(m.links[0].href !== '../' || m.links[0].label !== 'All energy tools') problems.push('the first strip item is not the All energy tools link');
   if(new Set(m.links.map(l => l.top)).size > 1) problems.push('the strip wraps onto more than one line');
   const short = m.links.filter(l => l.h < 44);

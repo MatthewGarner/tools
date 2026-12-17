@@ -6,7 +6,7 @@ const BASE=process.env.BASE || 'http://localhost:8087';
 const route=tool=>`${BASE}/energy/${tool}/`;
 const browser=await chromium.launch();
 try{
- for(const tool of ['cycles','risk','frequency','merit-order','intraday']){
+ for(const tool of ['cycles','risk','frequency','merit-order']){
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage(), errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
@@ -34,10 +34,6 @@ try{
     await page.waitForFunction(()=>document.querySelector('.energy-outcome').textContent.length>20);
     assert.equal(await page.locator('.energy-outcome').isVisible(),true);
    }
-  }
-  if(tool==='intraday'){
-   await page.getByRole('button',{name:'Inspect plant',exact:true}).click();
-   await page.locator('.mo-callout').waitFor(); await page.keyboard.press('Escape');
   }
   if(tool==='frequency'){
    const staysTogether=await page.locator('.energy-outcome').evaluate(line=>{
@@ -104,7 +100,7 @@ try{
 {
  const browser3=await chromium.launch();
  try{
-  for(const tool of ['cycles','risk','frequency','merit-order','intraday']) for(const [seen,viewport] of [['desktop',{width:1280,height:800}],['phone',{width:390,height:844}]]){
+  for(const tool of ['cycles','risk','frequency','merit-order']) for(const [seen,viewport] of [['desktop',{width:1280,height:800}],['phone',{width:390,height:844}]]){
    const context=await browser3.newContext({viewport,reducedMotion:'reduce'});
    const page=await context.newPage();
    await page.goto('about:blank');
@@ -160,34 +156,17 @@ try{
  }finally{await browser4.close();}
 }
 
-/* Intraday's three sections are separate cards (each has its own border and shadow), so they sit the family's 24px apart,
-   as Merit order's do. They had gap 0: the cards were stacked by .wrap's flex gap until the shared shell moved them into <main>. */
-{
- const browser5=await chromium.launch();
- try{
-  for(const [seen,viewport] of [['desktop',{width:1280,height:800}],['phone',{width:390,height:844}]]){
-   const context=await browser5.newContext({viewport,reducedMotion:'reduce'});
-   const page=await context.newPage(); await page.goto(route('intraday')); await page.locator('#verdict:not([hidden])').waitFor();
-   const gaps=await page.evaluate(()=>{const c=[...document.querySelectorAll('main > .card')].map(e=>e.getBoundingClientRect());return c.slice(1).map((r,i)=>Math.round(r.top-c[i].bottom))});
-   assert.equal(gaps.length,2,'intraday has three cards');
-   for(const g of gaps) assert.ok(Math.abs(g-24)<=2,`intraday (${seen}): cards sit 24px apart, found ${gaps}`);
-   await context.close();
-  }
-  console.log('PASS Energy intraday: its three cards sit the family gap apart on desktop and phone');
- }finally{await browser5.close();}
-}
-
 /* Merit order's chart labels are painted on a canvas; energy/merit-order/tests/instrument.test.mjs holds them apart. */
 
 /* A chosen chip that the pointer is over keeps legible text: the shared .chip:hover inverts to an ink fill, and the page's
-   own .chip.on kept its accent text, which on that fill is 2.4:1 to 2.6:1. Intraday and Merit order, light and dark. */
+   own .chip.on kept its accent text, which on that fill is 2.4:1 to 2.6:1. Merit order, light and dark. */
 {
  const browser7=await chromium.launch();
  try{
   const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
   const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05)};
   const rgb=s=>s.match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0,3).map(Number);
-  for(const [tool,chip] of [['intraday','#presets .chip'],['merit-order','#scenes .chip']]) for(const scheme of ['light','dark']){
+  for(const [tool,chip] of [['merit-order','#scenes .chip']]) for(const scheme of ['light','dark']){
    const context=await browser7.newContext({viewport:{width:1280,height:800},colorScheme:scheme,reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
    const target=page.locator(chip).nth(1); await target.click(); await target.hover();
@@ -198,7 +177,7 @@ try{
    assert.ok(r>=4.5,`${tool} ${scheme}: a chosen chip under the pointer is ${color} on ${bg}, ${r.toFixed(2)}:1, needs 4.5:1`);
    await context.close();
   }
-  console.log('PASS Energy intraday and merit-order: a chosen chip under the pointer stays legible in light and dark');
+  console.log('PASS Energy merit-order: a chosen chip under the pointer stays legible in light and dark');
  }finally{await browser7.close();}
 }
 

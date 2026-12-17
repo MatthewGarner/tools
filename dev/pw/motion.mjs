@@ -136,7 +136,7 @@ const ROLLOUT = [
   ['roadmap', '/roadmap/', '#preview', false], ['map', '/map/', '#preview', false],
   ['bets', '/bets/', '#preview', false], ['gauge', '/gauge/', '#preview', false],
   ['wardley', '/wardley/', '#preview', false], ['risk', '/energy/risk/', '#preview', false],
-  ['cycles', '/energy/cycles/', '#preview', false], ['intraday', '/energy/intraday/', '#pricewrap', false],
+  ['cycles', '/energy/cycles/', '#preview', false],
 ];
 
 /* ---- rollout: every tool settles to its authored state ----

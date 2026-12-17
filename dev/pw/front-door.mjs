@@ -153,7 +153,7 @@ try {
     await page.getByRole('tab', {name: /Energy/}).focus(); await page.keyboard.press('ArrowLeft');
     ok('wide: the arrow key on the class row moves back to Models (first model, 1 / 19)', JSON.stringify(await where(page)) === at('Models', names[0], '1 / 19'), JSON.stringify(await where(page)));
     await page.getByRole('tab', {name: /Energy/}).click();
-    ok('wide: Energy has five cards', (await where(page)).count === '1 / 5');
+    ok('wide: Energy has four cards', (await where(page)).count === '1 / 4');
     ok('wide: Open is a real link to the tool, and the art does not navigate on a click', await visible(page).locator('a.door-open').evaluate(a => a.getAttribute('href').startsWith('/energy/')) && await visible(page).locator('.door-art').evaluate(a => getComputedStyle(a).pointerEvents === 'none'));
     /* the swap animates (known positive), then reduced motion removes it */
     await page.getByRole('button', {name: 'Next tool'}).click();
@@ -173,7 +173,7 @@ try {
     await page.locator('.door-roster:not([hidden]) .door-thumb').nth(3).click();
     const chosen = await where(page);
     await page.reload(); await ready(page);
-    ok(`remember: the class and tool survive a reload (${chosen.cls} / ${chosen.name})`, JSON.stringify(await where(page)) === JSON.stringify(chosen) && chosen.cls === 'Energy' && chosen.count === '4 / 5', JSON.stringify(await where(page)));
+    ok(`remember: the class and tool survive a reload (${chosen.cls} / ${chosen.name})`, JSON.stringify(await where(page)) === JSON.stringify(chosen) && chosen.cls === 'Energy' && chosen.count === '4 / 4', JSON.stringify(await where(page)));
     await page.evaluate(() => localStorage.setItem('tools:door:v2', JSON.stringify({c: 'nope', t: '<img src=x onerror=alert(1)>'})));
     await page.reload(); await ready(page);
     ok('remember: a corrupt stored value falls back to Models / the first model', (await where(page)).cls === 'Models' && (await where(page)).count === '1 / 19' && await page.locator('img[src=x]').count() === 0);
@@ -240,7 +240,7 @@ try {
     await page.mouse.move(strip.x + 4, strip.y + 22); await page.mouse.down(); await page.mouse.move(strip.x + strip.width - 4, strip.y + 22, {steps: 10}); await page.mouse.up();
     ok('scrubber: across the 19 models it reaches 19 / 19', await until(async () => (await where(page)).count === '19 / 19'), JSON.stringify(await where(page)));
     await page.getByRole('tab', {name: /Energy/}).tap();
-    ok('class: the segmented control switches to Energy (1 / 5)', (await where(page)).cls === 'Energy' && (await where(page)).count === '1 / 5', JSON.stringify(await where(page)));
+    ok('class: the segmented control switches to Energy (1 / 4)', (await where(page)).cls === 'Energy' && (await where(page)).count === '1 / 4', JSON.stringify(await where(page)));
     /* thumbnails replace ticks where they fit */
     ok('scrubber: Energy (5) shows thumbnails, Models (19) shows ticks', await page.locator('.door-roster:not([hidden]) .door-thumb svg').first().isVisible() && await (async () => { await page.getByRole('tab', {name: /Models/}).tap(); return !(await page.locator('.door-roster:not([hidden]) .door-thumb svg').first().isVisible()); })());
     /* a tap on the art opens the tool */
@@ -302,7 +302,7 @@ try {
     const c = await context({viewport: LAPTOP, javaScriptEnabled: false}), page = await c.newPage();
     await page.goto(M);
     const links = await page.locator('.door-card a.door-open').evaluateAll(as => as.map(a => { const r = a.getBoundingClientRect(); return {href: a.getAttribute('href'), seen: r.width > 0 && r.height > 0 && getComputedStyle(a).visibility === 'visible'}; }));
-    ok(`no JS: all 24 models are visible "Open" links (${links.length})`, links.length === 24 && links.every(l => l.seen), links.filter(l => !l.seen).map(l => l.href).join(' '));
+    ok(`no JS: all 23 models are visible "Open" links (${links.length})`, links.length === 23 && links.every(l => l.seen), links.filter(l => !l.seen).map(l => l.href).join(' '));
     await page.setViewportSize({width: 320, height: 800});
     ok('no JS: no horizontal scroll at 320', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await page.setViewportSize(LAPTOP);
@@ -434,7 +434,7 @@ try {
     ok(`weight on ${label}: gallery.js is not requested`, !urls.some(p => p.endsWith('gallery.js')));
     ok(`weight on ${label}: no Lab page asset is requested`, !urls.some(p => /^\/lab\//.test(p)) && LAB_ROUTES.length > 0);
     ok(`weight on ${label}: no template editor, work library or Your work module`, !urls.some(p => /\/assets\/(template-ui|template-store|work-library|work-actions|your-work|recent-work|tool-work|explore)\.js$/.test(p)), urls.join(' '));
-    ok(`weight on ${label}: the sketches are inline SVG, not image requests`, urls.every(p => !/\.(svg|png)$/.test(p) || p.startsWith('/assets/icons/') || p.includes('/fonts/')) && await page.locator(cards).count() === (url === M ? 24 : 7));
+    ok(`weight on ${label}: the sketches are inline SVG, not image requests`, urls.every(p => !/\.(svg|png)$/.test(p) || p.startsWith('/assets/icons/') || p.includes('/fonts/')) && await page.locator(cards).count() === (url === M ? 23 : 7));
     if(url === M) ok('weight on /models/: the returning strip code is not loaded (it lives on /)', !urls.includes('/assets/front-door.js'));
     else ok('weight on /: the device script is not loaded (it lives on /models/)', !urls.includes('/assets/front-door-device.js'));
     await c.close();
@@ -444,7 +444,7 @@ try {
   {
     const colours = {};
     for(const scheme of ['light', 'dark']){
-      for(const [label, url, cards, count] of [['/', T + '/', '.tools-card', 7], ['/models/', M, '.is-current', 24]]){
+      for(const [label, url, cards, count] of [['/', T + '/', '.tools-card', 7], ['/models/', M, '.is-current', 23]]){
         const c = await context({viewport: LAPTOP, colorScheme: scheme}), page = await c.newPage(), errors = trackErrors(page);
         await page.goto(url, {waitUntil: 'networkidle'}); await settle(page); if(url !== M) await stripReady(page);
         colours[scheme] = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -477,9 +477,9 @@ try {
       ok('offline: `/` renders its seven cards, styled from the cache (the card is a grid)', await until(() => page.locator('.tools-card').count().then(n => n === 7), {timeout: 8000}) && await page.locator('.tools-card').first().evaluate(el => getComputedStyle(el).display === 'grid') && await page.locator('.tools-card svg.sketch').count() === 7);
       ok('offline: the returning strip works from the cached modules', await until(() => page.locator('[data-door-work] li a').first().textContent().then(t => t.includes('Offline fixture')), {timeout: 8000}));
       await page.goto(M, {waitUntil: 'domcontentloaded'});
-      ok('offline: /models/ renders the device (24 cards, two classes)', await until(() => page.locator('.door-rooms.door-ready .door-card').count().then(n => n === 24), {timeout: 8000}) && await page.locator('[role=tab]').count() === 2);
+      ok('offline: /models/ renders the device (23 cards, two classes)', await until(() => page.locator('.door-rooms.door-ready .door-card').count().then(n => n === 23), {timeout: 8000}) && await page.locator('[role=tab]').count() === 2);
       ok('offline: /models/ is styled from the cache (the class row is a grid)', await until(() => page.locator('.door-classes').evaluate(el => getComputedStyle(el).display === 'grid'), {timeout: 8000}));
-      ok('offline: all 24 sketches are in the page', await page.locator('.door-card svg.sketch').count() === 24);
+      ok('offline: all 23 sketches are in the page', await page.locator('.door-card svg.sketch').count() === 23);
     }
     await c.close();
   }

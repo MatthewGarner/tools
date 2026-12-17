@@ -3,7 +3,7 @@
    Motion: the hour is continuous, so playing the day is one sweep in which the weather, the
    offers and the price glide; every displayed value eases toward its target, and the price
    axis is fixed for the day so nothing rescales mid-sweep. Reduced motion snaps. */
-import {SCENES, sceneOf, RANGES, runDay, windAt, sunAt} from './day.js';
+import {SCENES, sceneOf, RANGES, runDay, windAt, sunAt, demandAt, solarNoon} from './day.js';
 import {scales, frameAt, restingView, scene, paintCanvas, toSVG, summary, palette, geometry, hourAtX, gbp, gw, hr, SAMPLES, markdown, receipt} from './instrument.js';
 import {encodeStateV3, decodeState} from './state.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
@@ -19,13 +19,16 @@ import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
 import {useHouseLive, SANS, GENERIC} from './face.js';
 
+const HOURS = Array.from({length: 24}, (_, h) => h);
 const fmt = (v, d = 0) => (+v).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
 /* The controls, by tab. Each row names a parameter of day.js; its range comes from RANGES. */
 const TABS = [
   {k: 'day', n: 'Day', rows: [
     {k: 'wind', n: 'Wind', v: p => gw(windAt(18, p)) + ' at 18:00'},
-    {k: 'sun', n: 'Sun', v: p => gw(sunAt(12, p)) + ' at 12:00'},
-    {k: 'dem', n: 'Demand', v: p => gw(42 * p.dem) + ' at 18:00'},
+    {k: 'sun', n: 'Sun', v: p => gw(Math.max(...HOURS.map(h => sunAt(h, p)))) + ' at most'},
+    {k: 'light', n: 'Daylight', v: p => hr(solarNoon(p.light) - p.light / 2) + ' to ' + hr(solarNoon(p.light) + p.light / 2)},
+    {k: 'dem', n: 'Demand', v: p => gw(demandAt(18, p)) + ' at 18:00'},
+    {k: 'swing', n: 'Evening peak', v: p => gw(demandAt(18, p) - Math.min(...HOURS.map(h => demandAt(h, p)))) + ' above the night'},
     {k: 'gas', n: 'Gas price', v: p => fmt(p.gas) + 'p/therm'},
     {k: 'carbon', n: 'Carbon price', v: p => '£' + fmt(p.carbon) + '/t'},
     {k: 'windBid', n: "Wind's offer", v: p => gbp(p.windBid) + '/MWh'},
@@ -290,7 +293,12 @@ async function boot(){
   noteUnreadableLink(restored);
   if(restored){
     S = {...S, scene: restored.scene, p: restored.p, t: restored.hour, tT: restored.hour};
-    if(restored.upgraded){ $('note').textContent = 'This link is from the earlier Merit order, which showed one moment. It opens as the nearest day.'; $('note').hidden = false; }
+    if(restored.upgraded){
+      $('note').textContent = restored.upgraded === 'intraday'
+        ? 'This link is from Intraday, which is now part of Merit order. It opens as the nearest day.'
+        : 'This link is from the earlier Merit order, which showed one moment. It opens as the nearest day.';
+      $('note').hidden = false;
+    }
   }
   base = runDay(sceneP());
   await houseFontOrTimeout(300);

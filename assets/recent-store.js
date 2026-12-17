@@ -2,8 +2,9 @@
    Storage is origin-local, with separate scopes for the combined preview origin. */
 export const RECENT_TOOLS = {
   tools: {fermi:'Fermi',rank:'Rank',roadmap:'Roadmap',why:'Why',tree:'Tree',map:'Map',gauge:'Gauge',flow:'Flow',timeline:'Timeline',wardley:'Wardley',alarm:'Alarm',duel:'Duel',premortem:'Premortem',bets:'Bets','signal-vs-noise':'Signal vs noise',case:'Case',paths:'Paths',proxy:'Proxy'},
-  energy: {cycles:'Cycles',risk:'Risk',frequency:'Frequency','merit-order':'Merit order',intraday:'Intraday'},
+  energy: {cycles:'Cycles',risk:'Risk',frequency:'Frequency','merit-order':'Merit order'},
 };
+const MOVED = {intraday: 'merit-order'};
 export const RECENT_LIMIT = 20;
 export const HASH_LIMIT = 100000;
 const PREFIX = 'mg:recent:v1:';
@@ -32,6 +33,7 @@ export function recentStore(storage, scope, where = 'from the catalogue'){
     const raw = storage.getItem(key(id));
     if(!raw) return null;
     let r;try{r=JSON.parse(raw);}catch{return null;}
+    if(MOVED[r?.tool]) r = {...r, tool: MOVED[r.tool]};
     return validRecord(r,scope) && r.id === id ? r : null;
   };
   const list = () => {

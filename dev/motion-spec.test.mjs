@@ -23,7 +23,6 @@ const SPECS = [
   {tool: 'map', spec: '../map/motion-spec.js', goldens: ['map-assumptions']},
   {tool: 'risk', spec: '../energy/risk/motion-spec.js', goldens: ['risk-routes']},
   {tool: 'bets', spec: '../bets/motion-spec.js', goldens: ['bets-board']},
-  {tool: 'intraday', spec: '../energy/intraday/motion-spec.js', goldens: ['intraday-fleet']},
 ];
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

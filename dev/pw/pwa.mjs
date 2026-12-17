@@ -149,7 +149,7 @@ async function installAndWait(page){
   await page.reload({waitUntil: 'domcontentloaded'});
   check('Pixel 7: the front door opens offline after install, with its seven tools', await until(() => page.locator('.tools-card').count().then(n => n === 7), {timeout: 8000}));
   await page.goto(BASE + '/models/', {waitUntil: 'domcontentloaded'});
-  check('Pixel 7: /models/ opens offline after install, as the device', await until(() => page.locator('.door-rooms.door-ready .door-card').count().then(n => n === 24), {timeout: 8000}));
+  check('Pixel 7: /models/ opens offline after install, as the device', await until(() => page.locator('.door-rooms.door-ready .door-card').count().then(n => n === 23), {timeout: 8000}));
   const p2 = await ctx.newPage();
   await p2.goto(BASE + '/gauge/', {waitUntil: 'domcontentloaded'});
   await shown(p2, '#preview svg'); // gauge autoloads the first example onto the sample reveal
@@ -214,16 +214,6 @@ async function installAndWait(page){
   }catch(e){ ok4 = false; }
   check('energy: /merit-order/ cold offline fully works', ok4);
   await p5.close();
-  const p6 = await ctx.newPage();
-  let ok5 = false;
-  try{
-    await p6.goto(EBASE + '/intraday/', {waitUntil: 'domcontentloaded', timeout: 8000});
-    await p6.waitForTimeout(800);   // no example button to click — the page boots alive
-    ok5 = await p6.locator('#pricewrap svg').count() === 1 && await p6.locator('#stackwrap svg').count() === 1 &&
-      (await p6.locator('#verdict').innerText()).trim().length > 0;
-  }catch(e){ ok5 = false; }
-  check('energy: /intraday/ cold offline fully works', ok5);
-  await p6.close();
   await ctx.close();
 }
 

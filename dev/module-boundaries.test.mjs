@@ -8,7 +8,6 @@ const root = new URL('../', import.meta.url);
 const tools = [...TOOL_DIRS, ...ENERGY_TOOL_DIRS.map(dir => 'energy/' + dir)];
 const owner = path => tools.find(dir => path.startsWith(dir + '/')) || path.split('/')[0];
 const contracts = new Map([
-  ['energy/intraday', new Set(['energy/merit-order/model.js', 'energy/merit-order/diagram.js'])],
   ['timeline', new Set(['premortem/links.js'])],
 ]);
 

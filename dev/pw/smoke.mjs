@@ -597,36 +597,9 @@ for(const theme of FLOW_THEMES){
   await page.getByRole('button', {name: '2035, net zero'}).click();
   await page.waitForFunction(() => document.querySelector('#scenes .chip.on')?.textContent === '2035, net zero');
   check('merit-order(' + theme + '): a 2035 day reprices', await earn() !== before);
-  check('merit-order(' + theme + '): the strip marks this page and lists All energy tools and the five instruments',
-    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/merit-order/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 6);
+  check('merit-order(' + theme + '): the strip marks this page and lists All energy tools and the four instruments',
+    await page.locator('[data-tool-header] .series a[aria-current=page][href$="/merit-order/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 5);
   check('merit-order(' + theme + '): no console errors', errors.length === 0);
-  await page.close();
-}
-
-for(const theme of FLOW_THEMES){
-  if(!scope.wants("intraday")) continue;
-  const {page, errors} = await freshPage('/energy/intraday/', theme);
-  check('intraday(' + theme + '): stack renders', await page.locator('#stackwrap svg').count() === 1);
-  check('intraday(' + theme + '): price shape renders', await page.locator('#pricewrap svg').count() === 1);
-  const v0 = await page.locator('#verdict').innerText();
-  check('intraday(' + theme + '): verdict quotes the spread', /spread/i.test(v0) && /£\d+/.test(v0));
-  await page.locator('#fleetGW').fill('6');
-  await page.locator('#fleetGW').dispatchEvent('input');
-  await page.waitForTimeout(150);
-  const v6 = await page.locator('#verdict').innerText();
-  // the verdict may append " — the day it made only paid for N% of the tank" after
-  // the flattened figure; the raw→flat pair always appears before that clause, so
-  // the substring match tolerates it without anchoring the end of the string.
-  /* On the summer-weekday default the wide £20 and £80 plateaus survive the fleet, so the verdict reads
-  // "leaves the day's spread at £60"; a day that does flatten reads "flattens … £a → £b". Either quotes the spread. */
-  check('intraday(' + theme + '): fleet verdict quotes the spread (flattened or left)', /(flattens the day's spread from £\d+ to £\d+|leaves the day's spread at £\d+)/.test(v6));
-  check('intraday(' + theme + '): verdict names the cannibalised energy capacity', /pay for only \d+% of its energy capacity/.test(v6));
-  check('intraday(' + theme + '): ghost raw shape appears', await page.locator('[data-raw-shape]').count() === 1);
-  await page.locator('#scrub').fill('3');
-  await page.locator('#scrub').dispatchEvent('input');
-  check('intraday(' + theme + '): scrub moves the cursor', await page.locator("[data-cursor='3']").count() === 1);
-  check('intraday(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#pricewrap svg'));
-  check('intraday(' + theme + '): no console errors', errors.length === 0);
   await page.close();
 }
 

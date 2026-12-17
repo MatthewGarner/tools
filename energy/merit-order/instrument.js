@@ -4,7 +4,13 @@
    (paintCanvas); exports and article views serialise the same scene to SVG (toSVG), so
    live and exported pictures cannot drift apart. */
 import {SHORTAGE, weatherAt, stackWith, setter, label} from './day.js';
-import {MERIT_PALETTE} from './render.js';
+/* The family hues (carried over from the earlier stack chart, validated in both themes); thermal is the gas ramp, then CCS and hydrogen. */
+const MERIT_PALETTE = {
+  light: {wind: '#3a6db0', solar: '#d49a0e', nuclear: '#6a4a9c', biomass: '#85941f', storage: '#00909a', imports: '#c0679f', other: '#a08f78',
+    thermal: ['#aaa3b2', '#918a9a', '#787181', '#605a69', '#4a4453', '#a39e94', '#2ba4c8']},
+  dark: {wind: '#6a98e0', solar: '#c38f22', nuclear: '#9a7fd8', biomass: '#9a9a32', storage: '#1fb0a8', imports: '#d47cb6', other: '#8a7b66',
+    thermal: ['#7a7386', '#8f889b', '#a49eb0', '#bab4c5', '#d0cbd9', '#8e897d', '#3fb0d6']},
+};
 
 export const SAMPLES = 180;                       // columns the offer curve is drawn with
 const fmt = (v, d = 0) => (+v).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
@@ -231,7 +237,7 @@ export function receipt(day, sceneLabel){
   const firm = [['nuclear', 'nuclear'], ['biomass', 'biomass'], ['ccs', 'gas with CCS'], ['h2', 'hydrogen'], ['dsr', 'demand response']]
     .filter(([k]) => p[k] > 0).map(([k, n]) => `${n} ${g(p[k])} GW`);
   return [
-    `${sceneLabel}: demand ×${fmt(p.dem, 2)}, wind ×${fmt(p.wind, 2)}, sun ×${fmt(p.sun, 1)}; gas ${fmt(p.gas)}p/therm, carbon £${fmt(p.carbon)}/t; wind offers at ${gbp(p.windBid)}/MWh.`,
+    `${sceneLabel}: demand ×${fmt(p.dem, 2)} with the evening peak ×${fmt(p.swing, 2)}, wind ×${fmt(p.wind, 2)}, sun ×${fmt(p.sun, 1)} over ${fmt(p.light, 1)} hours of daylight; gas ${fmt(p.gas)}p/therm, carbon £${fmt(p.carbon)}/t; wind offers at ${gbp(p.windBid)}/MWh.`,
     `Plants: wind ${g(p.windCap)} GW, solar ${g(p.solarCap)} GW, ${firm.join(', ')}${firm.length ? ', ' : ''}imports ${g(p.imp)} GW at £${p.impLo}–${p.impHi}, CCGT ${g(p.ccgt)} GW at ${p.ccLo}–${p.ccHi}%, OCGT ${g(p.ocgt)} GW at ${p.ocLo}–${p.ocHi}%.`,
     `Grid batteries ${g(p.fleet)} GW for ${p.fleetH} h. Your battery ${fmt(p.myMW)} MW for ${p.myH} h at ${p.myRTE}% round trip.`,
   ];

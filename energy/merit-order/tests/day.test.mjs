@@ -26,7 +26,9 @@ test('each starting day tells its story', () => {
   assert.ok(r.windy.you.buyAt < 0, 'and your battery is paid to charge');
   assert.ok(r.crisis.prices[18] > 250, 'the gas crisis evening is dear');
   assert.ok(r.crisis.you.earn > 3 * r.jan.you.earn, 'and a battery earns far more from the gap');
-  assert.ok(Math.min(...r.may.prices) <= 0, 'a sunny Sunday afternoon is near free');
+  assert.ok(r.may.prices[13] <= 10, 'a sunny Sunday afternoon is near free');
+  assert.ok(r.may.raw.some((d, h) => sunAt(h, r.may.p) > 0 && h < 7), 'and in May the sun is up before 07:00');
+  assert.ok(!r.jan.raw.some((d, h) => sunAt(h, r.jan.p) > 0 && (h < 8 || h > 15)), 'in January it is up 08:00 to 16:00 only');
   assert.ok(!/CCGT|OCGT/.test(label(r.ht.set[18])), 'in a net-zero 2035 gas does not set the evening price');
   assert.ok(r.fb.set.some(o => /CCGT|Gas with CCS/.test(o.name)), 'falling behind, gas still sets prices');
 });

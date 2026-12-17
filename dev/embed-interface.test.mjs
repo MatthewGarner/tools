@@ -25,7 +25,7 @@ function fixture(t,ids=['alpha','beta']){
  return {dir,registry:ids.map(id=>({id,status:'active',file:'embed/definitions/'+id+'.js'}))};
 }
 
-const expected=TOOL_DIRS.length+ENERGY_TOOL_DIRS.length+experiments.length;
+const expected=TOOL_DIRS.length+ENERGY_TOOL_DIRS.length+experiments.length+1;   // +1: energy-intraday, merged into Merit order, keeps its article states readable
 const loaded=await loadDefinitions(root);
 const corpus=readCorpus(root);
 test('every registered classic, Energy and preserved Lab route has one definition and a pure graph',()=>{

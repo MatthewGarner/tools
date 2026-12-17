@@ -521,46 +521,21 @@ if(selected('frequency')){
   variants['frequency-2030'] = frender(fsim(fShed), fShed, {...ctxBase});
 }
 
-/* /merit-order fixtures (pure engine, no seed needed — deterministic by construction) */
+/* /merit-order fixtures: the day instrument's export picture (pure: day.js + instrument.js, deterministic) */
 if(selected('merit-order')){
-  const {renderStack, MERIT_PALETTE} = await import('../energy/merit-order/render.js');
-  const {buildStack} = await import('../energy/merit-order/stack.js');
-  const {DEFAULT_PARAMS, paramsFor, WORLDS} = await import('../energy/merit-order/scenarios.js');
-  const mctx = {...ctxBase, palette: MERIT_PALETTE.light};
-  const mk = p => ({generators: buildStack(p), demand: p.demand, wind: p.wind});
-  const mkw = (w, p) => ({generators: buildStack(p, WORLDS[w].catalogue), demand: p.demand, wind: p.wind});
-  // labelCollide:'drop' matches the live page (app.js) — merit-order opted in 2026-07-11
-  const mopts = {forExport: true, labelCollide: 'drop'};
-  variants['merit-order-typical'] = renderStack(mk(DEFAULT_PARAMS), mctx, mopts);
-  variants['merit-order-typical-narrow'] = renderStack(mk(DEFAULT_PARAMS), {...mctx, width: 360}, mopts);
-  variants['merit-order-negative'] = renderStack(mk(paramsFor('gbToday', 'negative')), mctx, mopts);
-  variants['merit-order-fes-ht'] = renderStack(mkw('ht', paramsFor('ht', null)), mctx, mopts);
-  variants['merit-order-fes-he-coldpeak'] = renderStack(mkw('he', paramsFor('he', 'coldPeak')), mctx, mopts);
-
-  const {buildVerdict: moVerdict} = await import('../energy/merit-order/render.js');
-  const {dispatch: moDispatch} = await import('../energy/merit-order/engine.js');
-  const moState = mk(DEFAULT_PARAMS);
-  const moResult = moDispatch(moState.generators, moState.demand);
-}
-
-/* /intraday fixtures (deterministic by construction) */
-if(selected('intraday')){
-  const {runDay, DAY_DEFAULTS} = await import('../energy/intraday/day.js');
-  const {renderDay} = await import('../energy/intraday/render-day.js');
-  const {renderDayStackExport} = await import('../energy/intraday/render-export.js');
-  const {MERIT_PALETTE} = await import('../energy/merit-order/render.js');
-  const {GB_TODAY} = await import('../energy/merit-order/technologies.js');
-  const ictx = {width: 900, height: 420, palette: MERIT_PALETTE.light,
-    colors: {ink: '#1b2733', muted: '#66727e', accent: '#C05621', grid: '#e3e7ea', card: '#ffffff'}};
-  const exportCtx = {...ictx, colors: {...ictx.colors, bg: '#f5f2ed'}, measure: t => t.length * 7};
-  const pFleet = {...DAY_DEFAULTS, fleetGW: 6};
-  variants['intraday-raw'] = renderDay(runDay(DAY_DEFAULTS), DAY_DEFAULTS, ictx, {forExport: true});
-  variants['intraday-fleet'] = renderDay(runDay(pFleet), pFleet, ictx, {forExport: true});
-  variants['intraday-fleet-narrow'] = renderDay(runDay(pFleet), pFleet, {...ictx, width: 360}, {forExport: true});
-  for(const [kind, params] of [['raw', DAY_DEFAULTS], ['fleet', pFleet]]) for(const hour of [0, 12, 23])
-    variants[`intraday-day-stack-${kind}-h${hour}`] = renderDayStackExport({
-      result: runDay(params), params, hour, catalogue: GB_TODAY, date: '20 Aug 2026', ...exportCtx,
-    });
+  const {runDay, sceneOf} = await import('../energy/merit-order/day.js');
+  const {scene, restingView, palette, toSVG} = await import('../energy/merit-order/instrument.js');
+  const C = {ink: '#1d1b22', muted: '#5f5a66', bg: '#ffffff', line: '#9a95a3', hair: '#e6e3ea', accent: '#b04e1e', accentInk: '#a34413'};
+  const measure = (t, font) => String(t).length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]) * 0.56;
+  const day = (key, hour, width = 1200, height = 520) => {
+    const d = runDay(sceneOf(key).p);
+    return toSVG(scene(d, restingView(d, hour), {width, height, C, P: palette(false), measure, font: 'sans-serif'}), {title: 'Merit order', bg: C.bg});
+  };
+  variants['merit-order-day'] = day('jan', 18);
+  variants['merit-order-day-narrow'] = day('jan', 18, 360, 300);
+  variants['merit-order-windy-04'] = day('windy', 4);
+  variants['merit-order-may-13'] = day('may', 13);
+  variants['merit-order-2035-ht'] = day('ht', 18);
 }
 
 /* /case fixtures (typographic cover → deterministic) */

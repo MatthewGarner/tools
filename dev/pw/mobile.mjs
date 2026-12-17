@@ -201,7 +201,7 @@ for(const [name, url] of AUTOLOAD){
 // autoload tools + the motion-mounted chart pages not in AUTOLOAD.
 {
   const PAINTED = [...AUTOLOAD, ...ALL.filter(([n]) =>
-    ['intraday', 'merit-order', 'alarm', 'flow'].includes(n))];
+    ['merit-order', 'alarm', 'flow'].includes(n))];
   const mctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'no-preference'});
   for(const [name, url] of PAINTED){
     if(!scope.wants(name)) continue;
@@ -308,7 +308,7 @@ const PREMODULE = [
   ['fermi', T + '/fermi/'], ['duel', T + '/duel/'],
   ['signal-vs-noise', T + '/signal-vs-noise/'], ['rank', T + '/rank/'],
   ['alarm', T + '/alarm/'], ['flow', T + '/flow/'],
-  ['intraday', E + '/intraday/'], ['premortem', T + '/premortem/'],
+  ['premortem', T + '/premortem/'],
 ];
 scope.unscoped();
 for(const [n] of PREMODULE) ok(ALL_NAMES.has(n), `PREMODULE metadata "${n}" is a known tool`);
@@ -347,7 +347,6 @@ const CONTAINERS = [
   ['risk', E + '/risk/', ['#preview']],
   ['merit-order', E + '/merit-order/', ['#chartwrap']],
   ['rank', T + '/rank/', ['.tblwrap']],
-  ['intraday', E + '/intraday/', ['#stackwrap', '#pricewrap']],
   ['wardley', T + '/wardley/', ['#preview']],
   ['case', T + '/case/', ['#preview']],   // binder cover: <520 stacks pill-above-label
   ['bets', T + '/bets/', ['#preview']],
