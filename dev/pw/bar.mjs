@@ -29,7 +29,8 @@ async function shot(path, theme, phone){
   /* desktop compares the rendered artefact; PHONE always captures the full
      page — page chrome (scaffold, actions row, about band) must face review
      too, or an unstyled page hides behind a pretty SVG (the wardley lesson) */
-  const el = page.locator('#preview svg, .stage svg, #chartwrap svg, main svg').first();
+  // The first SVG on a canvas instrument is the 14px replay icon. Capture the reading surface.
+  const el = page.locator('.ins-top:has(#cv), #preview svg, .stage svg, #chartwrap svg, main svg').first();
   const buf = (!phone && await el.count())
     ? await el.screenshot().catch(() => page.screenshot({fullPage: true}))
     : await page.screenshot({fullPage: true});

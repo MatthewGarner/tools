@@ -1,6 +1,6 @@
-/* Frequency's live canvas is intentionally not a miniature SVG export. This
-   browser path checks its time-based reveal, reduced/hidden completion rules,
-   and the actual downloadable SVG's shared semantic teaching set. */
+/* Frequency's instrument in a real browser: the replay (slow motion, pause and resume), the moment
+   resting on the lowest point until the reader moves it, scrubbing, reduced motion, a page whose
+   animation frames never come, and the controls sheet on a phone held upright. */
 import {chromium} from 'playwright';
 import {trackErrors, report, tally} from './_harness.mjs';
 
@@ -9,186 +9,120 @@ const browser = await chromium.launch();
 const results = [];
 const check = (name, ok) => results.push((ok ? 'PASS ' : 'FAIL ') + name);
 
-async function open(opts = {}){
-  const page = await browser.newPage(opts);
+async function open(opts = {}, init = null){
+  const ctx = await browser.newContext(opts), page = await ctx.newPage();
   const errors = trackErrors(page);
-  await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    window.__frequencyPaint = {paints: 0, frames: [], labels: []};
-    HTMLCanvasElement.prototype.getContext = function(...args){
-      const context = getContext.apply(this, args);
-      if(this.id !== 'trace' || !context || context.__frequencyPainted) return context;
-      context.__frequencyPainted = true;
-      const clear = context.clearRect.bind(context), text = context.fillText.bind(context);
-      context.clearRect = (...a) => {
-        const paint = window.__frequencyPaint;
-        paint.paints++; paint.frames.push([]);
-        return clear(...a);
-      };
-      context.fillText = (...a) => {
-        const paint = window.__frequencyPaint, label = String(a[0]);
-        paint.labels.push(label); paint.frames.at(-1)?.push(label);
-        return text(...a);
-      };
-      return context;
-    };
-  });
+  if(init) await page.addInitScript(init);
   await page.goto(BASE + '/energy/frequency/', {waitUntil: 'networkidle'});
-  return {page, errors};
+  await page.waitForFunction(() => document.getElementById('fnow').textContent === '48.80');
+  return {ctx, page, errors};
 }
-
-async function downloadSvg(page){
-  await page.locator('details.action-disclosure > summary').click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
-  const stream = await download.createReadStream();
-  const chunks = [];
-  for await(const chunk of stream) chunks.push(chunk);
-  return {name: download.suggestedFilename(), svg: Buffer.concat(chunks).toString('utf8')};
-}
+const text = (page, id) => page.locator('#' + id).textContent();
+const secs = async page => parseFloat((await text(page, 'tnow')).replace('at ', ''));
+const slide = (page, id, v) => page.locator('#k-' + id).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }, v);
 
 {
-  const {page, errors} = await open({viewport: {width: 1200, height: 860}, reducedMotion: 'no-preference'});
+  const {ctx, page, errors} = await open({viewport: {width: 1280, height: 900}, reducedMotion: 'no-preference'});
   try{
-    /* open() waits for network, not the page-load rAF trace. Its final frame
-       can otherwise arrive after this reset and masquerade as the click's
-       opening frame. Wait for that trace to stop painting before clearing the
-       probe. The nadir appears before the trace's last frame. */
-    await page.waitForFunction(() => window.__frequencyPaint.labels.some(label => label.startsWith('nadir ')), null, {timeout: 5000});
-    await page.evaluate(async () => {
-      let idleFrames = 0;
-      let paints = window.__frequencyPaint.paints;
-      while(idleFrames < 3){
-        await new Promise(requestAnimationFrame);
-        const next = window.__frequencyPaint.paints;
-        if(next === paints) idleFrames += 1;
-        else { paints = next; idleFrames = 0; }
-      }
-    });
-    await page.evaluate(() => { window.__frequencyPaint = {paints: 0, frames: [], labels: []}; });
-    await page.locator('#tripbtn').click();
-    await page.waitForFunction(() => window.__frequencyPaint.labels.includes('48.8 Hz: load shed'));
-    const initial = await page.locator('#trace').evaluate(canvas => canvas.toDataURL());
-    const first = await page.evaluate(() => window.__frequencyPaint);
-    check('frequency live: initial frame paints static nominal and load-shed teaching labels',
-      first.paints > 0 && first.labels.includes('50 Hz') && first.labels.includes('48.8 Hz: load shed'));
-    check('frequency live: initial frame withholds the progressive nadir marker',
-      !first.frames.find(frame => frame.includes('48.8 Hz: load shed'))?.some(label => label.startsWith('nadir ')));
+    check('frequency: the page opens at the lowest point and leaves its URL clean', await text(page, 'tag') === 'the lowest point' && await page.evaluate(() => location.hash.length < 2));
+    /* replay: from the trip, slowly at first */
+    await page.locator('#play').click();
+    await page.waitForTimeout(1200);
+    const early = await secs(page);
+    check('frequency replay: starts from the trip and is in slow motion (' + early + ' s after 1.2 s)', early > 0 && early < 1.2);
+    check('frequency replay: the button turns to Pause', await page.locator('#play').getAttribute('aria-pressed') === 'true' && await text(page, 'playtxt') === 'Pause');
+    check('frequency replay: before the lowest point the frequency is falling', await text(page, 'tag') === 'falling');
+    await page.locator('#play').click();
+    const held = await secs(page); await page.waitForTimeout(500);
+    check('frequency replay: Pause holds the moment and offers Resume', await secs(page) === held && await text(page, 'playtxt') === 'Resume');
+    await page.locator('#play').click();
+    await page.waitForFunction(() => document.getElementById('play').getAttribute('aria-pressed') === 'false', null, {timeout: 15000});
+    check('frequency replay: Resume carries on from the pause to the end (' + await text(page, 'tnow') + ')', await text(page, 'tnow') === 'at 30 s');
+    await page.waitForFunction(async () => (await (await import('/assets/series.js')).readHashState())?.at === 3000);
+    check('frequency replay: where it stopped is written to the URL', true);
+    /* a fresh press after the end replays from the start */
+    await page.locator('#play').click(); await page.waitForTimeout(300);
+    check('frequency replay: a fresh press after the end starts again', await secs(page) < 1);
+    await page.locator('#play').click();
 
-    await page.waitForFunction(() => window.__frequencyPaint.paints >= 20);
-    const middle = await page.locator('#trace').evaluate(canvas => canvas.toDataURL());
-    check('frequency live: mid-animation trace differs from its opening frame', initial !== middle);
+    /* a moment the reader chose stays where it is when the grid changes */
+    await page.locator('#cv').focus(); await page.keyboard.press('Home');
+    await page.waitForFunction(() => document.getElementById('cv').getAttribute('aria-valuenow') === '0');
+    await slide(page, 'sync', '150');
+    await page.waitForFunction(() => document.getElementById('rocof').textContent === '0.30');
+    check('frequency: a chosen moment stays put when a slider moves', await text(page, 'tnow') === 'at 0.0 s');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => Number(document.getElementById('cv').getAttribute('aria-valuenow')) > 0);
+    check('frequency: ArrowRight moves off the first instant', true);
+    /* a new grid puts the moment back on its lowest point */
+    await page.getByRole('button', {name: '2030 with batteries'}).click();
+    // Both rounded labels arrive a frame or two before the cursor reaches the actual minimum.
+    await page.waitForFunction(() => document.getElementById('cv').getAttribute('aria-valuenow') === '1.66' && document.getElementById('fnow').textContent === '49.65', null, {timeout: 3000});
+    check('frequency: a starting grid rests the moment on its lowest point again', await text(page, 'tag') === 'the lowest point');
 
-    await page.waitForFunction(() => window.__frequencyPaint.labels.some(label => label.startsWith('nadir ')), null, {timeout: 5000});
-    const completed = await page.evaluate(() => window.__frequencyPaint);
-    check('frequency live: completed animation reveals the nadir marker', completed.labels.some(label => label.startsWith('nadir ')));
-
-    await page.locator('button', {hasText: 'Battery stack'}).click();
-    await page.waitForFunction(() => window.__frequencyPaint.labels.includes('same grid, no battery'));
-    const stack = await page.evaluate(() => window.__frequencyPaint.labels);
-    check('frequency live: a service-enabled scene draws its static counterfactual immediately',
-      stack.includes('same grid, no battery'));
-    const exportFile = await downloadSvg(page);
-    const exportState = await page.evaluate(svg => ({
-      parseError: new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') !== null,
-      labels: ['50 Hz', '49.2 Hz: FRCR limit', '48.8 Hz: load shed', 'same grid, no battery'].every(label => svg.includes(label)),
-      tiles: [...document.querySelectorAll('#t-rocof, #t-nadir, #t-shed')].map(el => el.textContent.trim()),
-    }), exportFile.svg);
-    check('frequency export: SVG download names the trace artefact', exportFile.name === 'frequency-inertia.svg');
-    check('frequency export: XML decodes and carries the live scene labels', !exportState.parseError && exportState.labels);
-    const firstTexts = await page.evaluate(svg => [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].slice(0, 4).map(t => t.textContent), exportFile.svg);
-    check('frequency export: it opens with the kicker, the title, one sub-line and the export date (' + firstTexts.join(' | ') + ')',
-      firstTexts[0] === 'E3 · FREQUENCY' && firstTexts[1] === 'Frequency & inertia' && /^Trip a generator\./.test(firstTexts[2]) && /^Exported \d/.test(firstTexts[3]));
-    /* the chart sits a normal gap under the sub-line, as on Merit order and Intraday: the scene's own empty top is
-       tucked under the header (2026-12-11; it was ~95 units, nearly twice the others) */
-    const headerGap = await page.evaluate(svg => {
-      /* from the file's own coordinates (rendering it here would load its embedded font against the page's CSP):
-         the band's top in the scene plus the scene's offset, less the sub-line's baseline */
-      const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-      const sub = Number(root.querySelectorAll('text')[2].getAttribute('y'));
-      const group = root.querySelector('g[transform^="translate(0 "]'), dy = Number(group.getAttribute('transform').match(/translate\(0 ([\d.]+)\)/)[1]);
-      const band = [...group.querySelectorAll('rect')].find(r => r.getAttribute('opacity') === '0.06');
-      return Math.round(Number(band.getAttribute('y')) + dy - sub);
-    }, exportFile.svg);
-    check(`frequency export: the chart starts a normal gap under the sub-line (${headerGap} units, at most 64)`, headerGap > 16 && headerGap <= 64);
-    check('frequency live: screen-reader summary remains in the RoCoF, nadir and shedding tiles',
-      /Hz\/s/.test(exportState.tiles[0]) && /Hz/.test(exportState.tiles[1]) && exportState.tiles[2].length > 0);
-    check('frequency live: no console errors', errors.length === 0);
-  }catch(error){
-    check('frequency live: complete motion and export flow reports instead of crashing (' + error.message + ')', false);
-  }finally{ await page.close(); }
+    /* scrub across the stretched time: the middle of the plot is 7.5 s, not 15 */
+    const box = await page.locator('#cv').boundingBox();
+    const l = 56, w = box.width - 56 - 24;
+    await page.mouse.move(box.x + l + w * .5, box.y + 200); await page.mouse.down(); await page.mouse.up();
+    await page.waitForFunction(() => document.getElementById('tnow').textContent === 'at 7.5 s');
+    check('frequency scrub: the middle of the plot is 7.5 s (' + await text(page, 'tnow') + ')', Math.abs(await secs(page) - 7.5) <= .1);
+    check('frequency scrub: after the lowest point the hero names it', await text(page, 'tag') === 'lowest 49.65 Hz');
+    check('frequency: no console errors', errors.length === 0);
+  }catch(error){ check('frequency: the motion journey reports instead of crashing (' + error.message + ')', false); }
+  await ctx.close();
 }
 
+/* reduced motion: a change lands at once */
 {
-  const {page, errors} = await open({reducedMotion: 'reduce'});
+  const {ctx, page, errors} = await open({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
   try{
-    await page.locator('button', {hasText: 'Battery stack'}).click();
-    await page.waitForFunction(() => window.__frequencyPaint.labels.includes('same grid, no battery'));
-    const state = await page.evaluate(() => window.__frequencyPaint);
-    check('frequency reduced-motion: a service-enabled first paint is complete',
-      state.labels.some(label => label.startsWith('nadir ')) && state.labels.includes('same grid, no battery'));
-    check('frequency reduced-motion: no console errors', errors.length === 0);
-  }catch(error){
-    check('frequency reduced-motion: completed first frame reports instead of crashing (' + error.message + ')', false);
-  }finally{ await page.close(); }
+    await page.getByRole('button', {name: 'A 2010 grid'}).click();
+    const after = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(document.getElementById('fnow').textContent)))));
+    check('frequency reduced motion: a new grid lands within two frames (' + after + ')', after === '49.71');
+    check('frequency reduced motion: no console errors', errors.length === 0);
+  }catch(error){ check('frequency reduced motion: reports instead of crashing (' + error.message + ')', false); }
+  await ctx.close();
 }
 
+/* a page whose animation frames never come (hidden, throttled) still ends on the true picture */
 {
-  const {page, errors} = await open({reducedMotion: 'no-preference'});
+  const {ctx, page, errors} = await open({viewport: {width: 1280, height: 900}, reducedMotion: 'no-preference'},
+    () => { const raf = window.requestAnimationFrame.bind(window); window.__noFrames = false; window.requestAnimationFrame = cb => window.__noFrames ? 0 : raf(cb); });
   try{
-    await page.evaluate(() => { window.__frequencyPaint = {paints: 0, frames: [], labels: []}; });
-    await page.locator('button', {hasText: 'Battery stack'}).click();
-    await page.locator('#tripbtn').click();
-    await page.waitForFunction(() => window.__frequencyPaint.labels.includes('same grid, no battery'));
-    await page.evaluate(() => {
-      window.__frequencyHidden = true;
-      Object.defineProperty(document, 'hidden', {configurable: true, get: () => window.__frequencyHidden});
-      document.dispatchEvent(new Event('visibilitychange'));
-      window.__frequencyHidden = false;
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    const restored = await page.evaluate(() => window.__frequencyPaint);
-    check('frequency hidden-tab restore: paints the completed service scene immediately',
-      restored.labels.some(label => label.startsWith('nadir ')) && restored.labels.includes('same grid, no battery'));
-    check('frequency hidden-tab restore: no console errors', errors.length === 0);
-  }catch(error){
-    check('frequency hidden-tab restore: completed restore reports instead of crashing (' + error.message + ')', false);
-  }finally{ await page.close(); }
+    await page.evaluate(() => { window.__noFrames = true; });
+    await page.getByRole('button', {name: 'Three times the batteries'}).click();
+    /* polled on a timer: the default poll waits for animation frames, which this page never gets */
+    await page.waitForFunction(() => document.getElementById('fnow').textContent === '49.78', null, {timeout: 3000, polling: 100});
+    check('frequency without frames: the change still lands on the true picture', true);
+    check('frequency without frames: no console errors', errors.length === 0);
+  }catch(error){ check('frequency without frames: lands on the true picture (' + error.message + ')', false); }
+  await ctx.close();
 }
 
-/* Trip brings the trace into view: on a short desktop and on a phone the button is far from the trace, so
-   the run used to play out of sight. The button must stay on the page, and a trace already in view must not move. */
-for(const [name, viewport, reducedMotion] of [
-  ['desktop 1280x900', {width: 1280, height: 900}, 'no-preference'],
-  ['desktop 1280x900 reduced motion', {width: 1280, height: 900}, 'reduce'],
-  ['phone 375x812', {width: 375, height: 812}, 'no-preference'],
-]){
-  const {page, errors} = await open({viewport, reducedMotion});
+/* a phone held upright: the instrument stays on screen above the controls sheet */
+{
+  const {ctx, page, errors} = await open({viewport: {width: 375, height: 812}, isMobile: true, hasTouch: true, deviceScaleFactor: 2});
   try{
-    const view = () => page.evaluate(() => {
-      const t = document.getElementById('trace').getBoundingClientRect(), b = document.getElementById('tripbtn').getBoundingClientRect();
-      return {traceTop: t.top, traceBottom: t.bottom, btnTop: b.top, btnBottom: b.bottom, vh: innerHeight, scrollY};
+    check('frequency phone: nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= 375));
+    await page.locator('#tab-batt').click();
+    await page.waitForFunction(() => document.getElementById('knobs').classList.contains('open'));
+    await page.waitForFunction(() => {
+      const top = document.getElementById('top').getBoundingClientRect(), sheet = document.getElementById('knobs');
+      return top.top <= 1 && !sheet.getAnimations().length && sheet.getBoundingClientRect().top >= top.bottom - 1;
     });
-    await page.locator('#tripbtn').scrollIntoViewIfNeeded();
-    await page.locator('#tripbtn').click();
-    await page.waitForFunction(() => window.__frequencyPaint.labels.some(label => label.startsWith('nadir ')), null, {timeout: 5000});
-    await page.waitForTimeout(900);   // the smooth scroll settles within a second
-    const after = await view();
-    check(`frequency trip ${name}: the whole trace is in view after Trip`, after.traceTop >= 0 && after.traceBottom <= after.vh);
-    check(`frequency trip ${name}: the Trip button is still on the page, within reach of a scroll`, after.btnTop < after.vh + 200 && after.btnBottom > 0);
-    if(name.startsWith('desktop 1280x900') && !name.includes('reduced')){
-      await page.evaluate(() => scrollTo(0, 0));
-      const before = await view();
-      check('frequency trip desktop: a trace already in view does not move the page', before.traceTop >= 0 && before.traceBottom <= before.vh);
-      await page.locator('#tripbtn').evaluate(el => el.click());   // click without Playwright's own scrolling
-      await page.waitForTimeout(900);
-      check('frequency trip desktop: clicking Trip with the trace in view leaves the scroll position alone', (await view()).scrollY === 0);
-    }
-    check(`frequency trip ${name}: no console errors`, errors.length === 0);
-  }catch(error){
-    check(`frequency trip ${name}: reports instead of crashing (${error.message})`, false);
-  }finally{ await page.close(); }
+    const g = await page.evaluate(() => ({top: document.getElementById('top').getBoundingClientRect(), sheet: document.getElementById('knobs').getBoundingClientRect()}));
+    check('frequency phone: the open sheet sits under the instrument (' + Math.round(g.top.bottom) + ' / ' + Math.round(g.sheet.top) + ')', g.top.top >= -1 && g.sheet.top >= g.top.bottom - 1);
+    await slide(page, 'dc', '1.5');
+    await page.waitForFunction(() => document.getElementById('shed').textContent === '0%');
+    check('frequency phone: a slider in the sheet moves the picture above it', true);
+    await page.locator('#close').click();
+    await page.waitForFunction(() => !document.getElementById('knobs').classList.contains('open'));
+    check('frequency phone: the sheet closes', true);
+    check('frequency phone: no console errors', errors.length === 0);
+  }catch(error){ check('frequency phone: reports instead of crashing (' + error.message + ')', false); }
+  await ctx.close();
 }
 
 console.log(results.join('\n'));
 await browser.close();
-report('frequency', {...tally(results), min: 24});
+report('frequency', {...tally(results), min: 22});

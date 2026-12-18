@@ -3,24 +3,26 @@ import assert from 'node:assert/strict';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {withHeader} from '../../assets/energy-header.js';
 import {decodeHash} from '../../assets/series.js';
-import {assumptionLines, toMarkdown} from '../frequency/render.js';
-import {paramsFromControls, PRESETS} from '../frequency/state.js';
-import {simulate} from '../frequency/engine.js';
+import {runGrid, sceneOf} from '../frequency/grid.js';
+import {markdown, receipt} from '../frequency/instrument.js';
+import {encodeState} from '../frequency/state.js';
 
 test('exact Energy model link round-trips current unicode source, independent of browser URL debounce', async () => {
   const state={t:'title: Fictional café\nmerchant: 75..200',e:0};
   const link=modelLink('risk',state);
   assert.deepEqual(await decodeHash(link.split('#')[1]),state);
 });
-test('Frequency battery receipt distinguishes synchronous, requested and effective inertia and reproduces controls', async () => {
-  const v=PRESETS.stack, p=paramsFromControls(v), result=simulate(p);
-  const link=modelLink('frequency',{i:v.inertia,tr:v.trip,dr:v.dr,dm:v.dm,dc:v.dc,g:v.gfm});
-  const markdown=toMarkdown(result,p,link);
-  assert.match(markdown,/80 GVA·s synchronous \+ 20 GVA·s effective grid-forming = 100 GVA·s effective inertia/);
-  assert.match(markdown,/DR 0.5, DM 0.5, DC 1.5 GW/);
-  assert.equal((await decodeHash(markdown.match(/\[Open this model\]\([^#]+#([^)]*)\)/)[1])).g,20);
-  const capped=assumptionLines({...p,eGfm:100});
-  assert.match(capped[0],/50 GVA·s effective grid-forming = 130 GVA·s effective inertia \(100 requested\)/);
+test('Frequency receipt names spinning and grid-forming inertia, caps grid-forming, and its link reproduces the controls', async () => {
+  const st = sceneOf('stack'), R = runGrid(st.p), link = modelLink('frequency', encodeState({scene: st.key, p: st.p}));
+  const md = markdown(R, R.nadir.t, st.label) + '\n\n[Open this model](' + link + ')';
+  assert.match(md, /80 GVA·s of spinning inertia and 20 GVA·s grid-forming = 100 GVA·s effective inertia; 1\.80 GW lost/);
+  assert.match(md, /Containment 1\.5 GW, Moderation 0\.5 GW, Regulation 0\.5 GW/);
+  const back = await decodeHash(md.match(/\[Open this model\]\([^#]+#([^)]*)\)/)[1]);
+  assert.deepEqual([back.i, back.g, back.dc, back.s], [80, 20, 1.5, 'stack']);
+  /* grid-forming asked beyond what the services can carry is capped, and the receipt gives what is used */
+  const capped = receipt(runGrid({...st.p, dc: 0, dm: 0, dr: 0, gfm: 40}), 'x').join(' ');
+  assert.match(capped, /and 20 GVA·s grid-forming/);
+  assert.match(capped, /1 GW minimum. Requested 40 GVA·s, capped at 20/);
 });
 test('receipt extends outer artboard, escapes text, and preserves nested charts', () => {
   const svg='<svg width="1200" height="600" viewBox="0 0 1200 600"><svg width="100" height="100"><text>chart</text></svg></svg>';

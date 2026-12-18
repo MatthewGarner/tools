@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const BASE=process.env.BASE || 'http://localhost:8087';
 const route=tool=>`${BASE}/energy/${tool}/`;
-/* the three instruments: on a phone their controls are a sheet that a tab opens, and their headline sticks to the top */
-const SHEET={'merit-order':'#tab-day',cycles:'#tab-market',risk:'#tab-market'}, HEADLINE={'merit-order':'earn',cycles:'price',risk:'you'};
+/* the instruments: on a phone their controls are a sheet that a tab opens, and their headline sticks to the top */
+const SHEET={'merit-order':'#tab-day',cycles:'#tab-market',risk:'#tab-market',frequency:'#tab-grid'}, HEADLINE={'merit-order':'earn',cycles:'price',risk:'you',frequency:'fnow'};
 const browser=await chromium.launch();
 try{
  for(const tool of ['cycles','risk','frequency','merit-order']){
@@ -13,38 +13,23 @@ try{
   const page=await context.newPage(), errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
   {
-   if(SHEET[tool]) await page.locator(SHEET[tool]).click();   // the phone's controls are a sheet; a tab opens it
+   await page.locator(SHEET[tool]).click();   // the phone's controls are a sheet; a tab opens it
    const range=page.locator('input[type=range]:visible').first();
    assert.ok((await range.boundingBox()).height>=44,'full slider lane must be hittable');
-   if(SHEET[tool]){
-    /* no separate outcome line: the headline sticks to the top, above the open sheet, and moves with the slider */
-    const id=HEADLINE[tool], was=await page.locator('#'+id).textContent();
-    await range.focus(); await page.keyboard.press('End');
-    await page.waitForFunction(([i,w])=>document.getElementById(i).textContent!==w,[id,was]);
-    const seen=await page.evaluate(i=>{const e=document.getElementById(i).getBoundingClientRect(),k=document.getElementById('knobs').getBoundingClientRect();return e.top>=0&&e.bottom<=k.top},id);
-    assert.ok(seen,tool+': the headline stays in view above the open controls');
-    await page.locator('#close').click();
-   }else{
-    await range.focus(); await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(()=>document.querySelector('.energy-outcome').textContent.length>20);
-    assert.equal(await page.locator('.energy-outcome').isVisible(),true);
-   }
+   const id=HEADLINE[tool], was=await page.locator('#'+id).textContent();
+   await range.focus(); await page.keyboard.press('End');
+   await page.waitForFunction(([i,w])=>document.getElementById(i).textContent!==w,[id,was]);
+   const seen=await page.evaluate(i=>{const e=document.getElementById(i).getBoundingClientRect(),k=document.getElementById('knobs').getBoundingClientRect();return e.top>=0&&e.bottom<=k.top},id);
+   assert.ok(seen,tool+': the headline stays in view above the open controls');
+   await page.locator('#close').click();
   }
   if(tool==='frequency'){
-   const staysTogether=await page.locator('.energy-outcome').evaluate(line=>{
-    const node=document.createTreeWalker(line,NodeFilter.SHOW_TEXT);
-    while(node.nextNode()){
-     const m=/[−-]?[\d.]+ Hz\/s/.exec(node.currentNode.data);
-     if(!m) continue;
-     const range=document.createRange();
-     range.setStart(node.currentNode,m.index); range.setEnd(node.currentNode,m.index+m[0].length);
-     return range.getClientRects().length===1;
-    }
-    return false;
-   });
-   assert.ok(staysTogether, 'Frequency rate and unit stay on the same line');
-   await page.locator('[data-preset="stack"]').click();
-   await page.waitForFunction(()=>document.querySelector('#effinertia').textContent.includes('= 100'));
+   const rate=page.locator('.fq-rocof b');
+   assert.ok(await rate.isVisible(),'the initial fall is visible on a phone');
+   assert.ok(await rate.evaluate(el=>el.querySelector('small').getBoundingClientRect().top < el.querySelector('span').getBoundingClientRect().bottom),
+    'Frequency rate and unit stay on the same line');
+   await page.locator('#scenes [data-s="stack"]').click();
+   await page.waitForFunction(()=>document.getElementById('fnow').textContent==='49.65');
   }
   await page.locator('[data-act=share]').click(); await page.waitForFunction(()=>/Link copied/.test(document.querySelector('[data-tool-header] [role=status]').textContent));
   const link=await page.evaluate(()=>navigator.clipboard.readText()); assert.ok(new URL(link).hash.length>10);
@@ -54,12 +39,12 @@ try{
   await recipient.close();
   /* an instrument's headline and chart stick to the top on a phone: a reader scrolls Export to just below them (a click's own
      scroll centres it, which on a phone is under the stuck instrument) */
-  const below=async sel=>{ if(SHEET[tool]) await page.locator(sel).evaluate(e=>{const t=document.getElementById('top');scrollBy(0,e.getBoundingClientRect().top-(parseFloat(getComputedStyle(t).top)||0)-t.offsetHeight-16);}); };
+  const below=sel=>page.locator(sel).evaluate(e=>{const t=document.getElementById('top');scrollBy(0,e.getBoundingClientRect().top-(parseFloat(getComputedStyle(t).top)||0)-t.offsetHeight-16);});
   await below('#actions'); await page.getByText('Export',{exact:true}).click();
   await below('#dlsvg');
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#dlsvg').click()]);
   const stream=await download.createReadStream();let svg='';for await(const chunk of stream) svg+=chunk;
-  if(tool==='frequency'){ assert.match(svg,/80 GVA·s synchronous/); assert.match(svg,/= 100 GVA·s effective inertia/); }
+  if(tool==='frequency'){ assert.match(svg,/80 GVA·s of spinning inertia/); assert.match(svg,/= 100 GVA·s effective inertia/); }
   assert.match(svg,/data-receipt="true"/); assert.match(svg,/ILLUSTRATIVE MODEL/);
   assert.match(svg,/href="https:\/\/energy.matthewgarner.me\//);
   assert.deepEqual(errors,[]); console.log(`PASS Energy ${tool}: edit controls, phone feedback, recipient and complete SVG receipt`);
@@ -112,7 +97,7 @@ try{
    assert.equal(page.url(),'about:blank',`${tool} (${seen}): one Back press leaves the page`);
    await page.goForward(); await page.locator('#verdict:not([hidden])').waitFor();
    {
-    if(SHEET[tool]&&seen==='phone') await page.locator(SHEET[tool]).click();   // a closed sheet is inert; a reader opens it first
+    if(seen==='phone') await page.locator(SHEET[tool]).click();   // a closed sheet is inert; a reader opens it first
     const range=page.locator('input[type=range]:visible').first();
     await range.focus(); await page.keyboard.press('ArrowRight');
    }
@@ -129,12 +114,12 @@ try{
  }finally{await browser3.close();}
 }
 
-/* The three instruments on a phone: the instrument sticks to the top and the controls are a bottom sheet. Closed, the sheet leaves
+/* The instruments on a phone: the instrument sticks to the top and the controls are a bottom sheet. Closed, the sheet leaves
    the whole chart in view once the instrument is stuck at the top; open, it stops at the instrument's lower edge, so a slider and what it moves are seen together. */
 {
  const browser4=await chromium.launch();
  try{
-  for(const tool of ['merit-order','cycles','risk']) for(const viewport of [{width:390,height:844},{width:375,height:667}]){
+  for(const tool of Object.keys(SHEET)) for(const viewport of [{width:390,height:844},{width:375,height:667},...(tool==='frequency'?[{width:320,height:568}]:[])]){
    const context=await browser4.newContext({viewport,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
    const box=()=>page.evaluate(()=>({cv:document.getElementById('cv').getBoundingClientRect().bottom,top:document.getElementById('top').getBoundingClientRect().bottom,sheet:document.getElementById('knobs').getBoundingClientRect().top}));
@@ -143,6 +128,7 @@ try{
    assert.ok(closed.sheet>=closed.cv-1,`${tool} (phone ${viewport.width}×${viewport.height}): the closed sheet covers the chart, ${JSON.stringify(closed)}`);
    await page.locator(SHEET[tool]).click(); await page.waitForTimeout(100);
    const open=await box();
+   if(tool==='frequency') assert.ok(await page.locator('#panes').evaluate(e=>e.clientHeight>=100),'Frequency leaves room for a label and a slider in the open sheet');
    assert.ok(open.sheet>=open.top-1,`${tool} (phone ${viewport.width}×${viewport.height}): the open sheet covers the instrument, ${JSON.stringify(open)}`);
    await context.close();
   }
@@ -160,10 +146,10 @@ try{
   const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b};
   const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05)};
   const rgb=s=>s.match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0,3).map(Number);
-  for(const [tool,chip] of [['merit-order','#scenes .chip'],['cycles','#scenes .chip'],['risk','#scenes .chip']]) for(const scheme of ['light','dark']){
+  for(const tool of Object.keys(SHEET)) for(const scheme of ['light','dark']){
    const context=await browser7.newContext({viewport:{width:1280,height:800},colorScheme:scheme,reducedMotion:'reduce'});
    const page=await context.newPage(); await page.goto(route(tool)); await page.locator('#verdict:not([hidden])').waitFor();
-   const target=page.locator(chip).nth(1); await target.click(); await target.hover();
+   const chip='#scenes .chip', target=page.locator(chip).nth(1); await target.click(); await target.hover();
    await page.waitForFunction(sel=>{const e=document.querySelectorAll(sel)[1];return e.classList.contains('on')&&e.matches(':hover')},chip);
    await page.waitForTimeout(400);   // KEPT SETTLE: the chip's colour transition is ~150ms
    const {color,bg}=await target.evaluate(e=>({color:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor}));

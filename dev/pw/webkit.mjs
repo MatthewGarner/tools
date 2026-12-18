@@ -381,7 +381,7 @@ if(scope.wants("frequency")){
     await page.goto(E + '/frequency/', {waitUntil:'networkidle', timeout:20000});
     // These are the actual export controls; stable ids avoid a broad role
     // query accidentally waiting on an off-screen SVG label in Safari.
-    await page.locator('#presets [data-preset="stack"]').click();
+    await page.locator('#scenes [data-s="stack"]').click();
     await page.locator('details.action-disclosure > summary').click();
     await page.locator('#dlsvg').click();
     const svg = await page.evaluate(() => window.__frequencyExportBlob?.text());
@@ -389,7 +389,7 @@ if(scope.wants("frequency")){
       const image = new Image(); image.onload = () => resolve(true); image.onerror = () => resolve(false);
       image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source || '');
     }), svg);
-    ok(typeof svg === 'string' && svg.includes('50 Hz') && svg.includes('48.8 Hz: load shed') && svg.includes('same grid, no battery'),
+    ok(typeof svg === 'string' && svg.includes('49.65 Hz') && svg.includes('48.8 Hz: demand starts to be cut') && svg.includes('1.80 GW lost') && svg.includes('Containment'),
       'frequency (webkit): SVG action carries the live scene labels');
     ok(decoded, 'frequency (webkit): SVG action natively decodes for PNG export');
     ok(errs.length === 0, 'frequency (webkit): export action has no page errors' + (errs.length ? ' — ' + errs[0] : ''));

@@ -12,8 +12,8 @@
 <link rel="stylesheet" href="../../assets/controls.css">
 <link rel="stylesheet" href="../../assets/workspace.css">
 <link rel="stylesheet" href="../../assets/about.css">
+<link rel="stylesheet" href="../../assets/energy-instrument.css">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../../assets/energy-interaction.css">
 <link rel="stylesheet" href="../../assets/mobile.css">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -61,6 +61,8 @@
         <summary>File</summary>
         <div class="tool-menu">
           <p class="tool-stalled">This page did not finish loading. Reload to save or share.</p>
+          <button type="button" data-act="examples" aria-expanded="false" disabled>Examples</button>
+          <div class="tool-examples" data-shell-examples-list hidden></div>
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <a href="/backup/" data-act="backup">Backup and restore</a>
@@ -73,56 +75,24 @@
   </header>
 </div>
 
-<main id="main" tabindex="-1" class="frequency-main">
-<div class="wrap board">
-  <section class="card controls-card" aria-label="Model controls">
-    <!-- controls -->
-    <h2 class="ctl-head" id="scenario-heading">Scenarios</h2>
-    <div class="chips" id="presets" role="group" aria-labelledby="scenario-heading">
-      <button class="chip" data-preset="grid2010">2010 grid</button>
-      <button class="chip" data-preset="grid2030">2030 low-inertia</button>
-      <button class="chip" data-preset="stack">Battery stack</button>
-      <button class="chip" data-preset="procure3x">3× procurement</button>
-    </div>
-    <div class="ctl-group">
-      <h2 class="ctl-head">Grid</h2>
-      <div class="controls">
-        <div class="ctl"><label for="inertia">Synchronous inertia <output id="inertiaout" for="inertia"></output></label>
-          <input type="range" id="inertia" min="40" max="300" step="5" value="90" aria-label="Synchronous inertia, GVA·s"></div>
-        <div class="ctl"><label for="trip">Trip size <output id="tripout" for="trip"></output></label>
-          <input type="range" id="trip" min="0.2" max="1.8" step="0.1" value="1.8" aria-label="Generation lost, GW"></div>
+<main id="main" tabindex="-1" class="ins-main">
+<div class="wrap ins">
+  <p class="ins-lede">Trip a generator and watch the grid respond. Drag across either chart to see what covers the lost power at each moment. Add batteries and replay the trip.</p>
+  <div class="ins-scenes" id="scenes" role="group" aria-label="Starting grid"></div>
+  <div class="metrics" id="metrics" hidden></div>
+  <div class="ins-grid">
+    <section class="ins-top" id="top" aria-label="The frequency and what holds it up">
+      <div class="verdict-block" id="verdict">
+        <div class="ins-earn"><div><b><span id="fnow">50.00</span><small>Hz</small></b><span><span id="tnow" class="sr-only">at 0.0 s</span> <em id="tag"></em></span></div></div>
+        <div class="ins-stat fq-rocof"><b><span id="rocof">0.00</span><small>Hz/s</small></b><span>initial fall</span></div>
+        <div class="ins-stat"><b id="shed">0%</b><span>demand cut</span></div>
+        <button class="ins-play" id="play" type="button" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" aria-hidden="true"><path id="playicon" d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span id="playtxt">Replay the trip</span></button>
       </div>
-      <p class="ctl-note">Primary response ≈ <output id="govout"></output> from synchronous plant. It falls when synchronous inertia falls.</p>
-    </div>
-    <div class="ctl-group">
-      <h2 class="ctl-head">Battery (BESS)</h2>
-      <div class="controls">
-        <div class="ctl"><label for="dr">Dynamic Regulation <output id="drout" for="dr"></output></label>
-          <input type="range" id="dr" min="0" max="1.5" step="0.1" value="0" aria-label="Dynamic Regulation volume, GW"></div>
-        <div class="ctl"><label for="dm">Dynamic Moderation <output id="dmout" for="dm"></output></label>
-          <input type="range" id="dm" min="0" max="1.5" step="0.1" value="0" aria-label="Dynamic Moderation volume, GW"></div>
-        <div class="ctl"><label for="dc">Dynamic Containment <output id="dcout" for="dc"></output></label>
-          <input type="range" id="dc" min="0" max="4.5" step="0.1" value="0" aria-label="Dynamic Containment volume, GW"></div>
-        <div class="ctl"><label for="gfm">Grid-forming inertia <output id="gfmout" for="gfm"></output></label>
-          <input type="range" id="gfm" min="0" max="40" step="2" value="0" aria-label="Grid-forming synthetic inertia, GVA·s"></div>
-      </div>
-    </div>
-    <button class="btn trip-btn" id="tripbtn">⚡ Trip a generator</button>
-  </section>
-
-  <section class="card hero-card" aria-label="Frequency response">
-    <!-- the hero -->
-    <div class="metrics" id="metrics" hidden></div>
-    <canvas id="trace" aria-label="Frequency trace after the trip"></canvas>
-    <div class="effline">Effective inertia <b id="effinertia"></b></div>
-    <div class="tiles" aria-live="polite" aria-atomic="true">
-      <span>RoCoF <b id="t-rocof">—</b></span><span>Nadir <b id="t-nadir">—</b></span>
-      <span>Time to nadir <b id="t-tnadir">—</b></span><span>Settles <b id="t-settle">—</b></span>
-      <span>Load shed <b id="t-shed">—</b></span>
-    </div>
-    <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
-    <div id="deltas" class="deltas" aria-live="polite" aria-atomic="true"></div>
-    <div class="actions">
+      <div id="chartwrap"><canvas id="cv" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" aria-label="Seconds after the trip" aria-describedby="chart-help live"></canvas></div>
+      <p class="sr-only" id="chart-help">Above: the grid frequency over the 30 seconds after the trip. Below: what covers the lost power at each moment, and a key with each part at the moment shown. Use the arrow keys to move through the seconds.</p>
+      <p class="sr-only" id="live" aria-live="polite"></p>
+    </section>
+    <div class="actions ins-actions" id="actions">
       <button class="btn primary" id="copypng">Copy PNG</button>
       <details class="action-disclosure">
         <summary class="btn">Export</summary>
@@ -132,22 +102,25 @@
           <button class="btn" id="dlsvg">Download SVG</button>
         </div>
       </details>
+      <p class="ctl-note" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </div>
-    <p class="ctl-note" id="exportstatus" role="status" aria-live="polite" hidden></p>
-  </section>
+    <aside class="ins-knobs" id="knobs" aria-label="Controls">
+      <div class="ins-tabs" id="tabbar"><div role="tablist" id="tabs" aria-label="Controls"></div><button class="ins-close" id="close" type="button" aria-label="Close controls"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div id="panes"></div>
+    </aside>
+    <section class="ins-tries" aria-labelledby="tries-head"><h2 id="tries-head">Try to get</h2><ol id="tries"></ol></section>
+  </div>
 </div>
 
 <div class="wrap">
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>A generator trip makes the frequency fall. Inertia sets how fast it falls. The speed of battery response sets how far it falls.</p>
-    <p>Grid frequency is 50 Hz when generation and demand match. When the grid loses a large infeed, the frequency falls. In the first instant, the fall depends on <b>inertia</b>: the kinetic energy stored in spinning synchronous plant. The swing equation gives RoCoF ≈ loss ÷ inertia.</p>
+    <p>Grid frequency is 50 Hz when generation and demand match. When the grid loses a large infeed, the frequency falls. In the first instant, the fall depends on <b>inertia</b>: the kinetic energy stored in spinning synchronous plant. Here the initial rate of change of frequency (RoCoF) in Hz/s is 50 times the loss in GW divided by twice the effective inertia in GVA·s.</p>
     <p>Inverter-based wind, solar and batteries replace synchronous plant, so inertia falls. The same trip then falls faster and deeper. The GB minimum inertia requirement is 120 GVA·s. In May 2026 Ofgem approved a reduction to 102 GVA·s. The 49.2 Hz line is the lower bound in the Frequency Risk and Control Report 2025 policy, which Ofgem approved on 28 May 2026.</p>
-    <p><b>Dynamic Containment</b> is a post-fault service. It reaches full output at ±0.5 Hz within a second. It stops the fall and raises the nadir. <b>Grid-forming</b> units act as voltage sources and give an inertia-like response. This response reduces the initial slope, which fast frequency response cannot reach. The two products act at different moments of the fall.</p>
-    <p>The three NESO Dynamic services are in the model. <b>Dynamic Regulation</b> and <b>Dynamic Moderation</b> are pre-fault services. They reach full output by ±0.2 Hz: DR in 10 s and DM in 1 s. In a large fall they saturate early, and DR delivers little before the nadir.</p>
-    <p><b>Dynamic Containment</b> is the post-fault service. It alone keeps responding past ±0.2 Hz, to full output at ±0.5 Hz. A large volume of containment holds a deep event. Grid-forming is separate: it is synthetic inertia, not a frequency-response service.</p>
-    <p>NESO procures the Dynamic services for response. It procures inertia and stability separately, through the Long-Term 2029 tender, the successor to the Stability Pathfinders. GB codified grid-forming in the Grid Code (GC0137, a 2022 world-first). Grid-forming is growing, but it is still a minority of contracted inertia.</p>
+    <p>The model uses three NESO battery services. <b>Dynamic Moderation</b> (DM) and <b>Dynamic Regulation</b> (DR) both reach full response at a deviation of 0.2 Hz. DM acts within a second, while DR takes about ten seconds. The extra time matters when frequency is falling fast.</p>
+    <p><b>Dynamic Containment</b> (DC) responds most strongly after a fault. It reaches full output at a deviation of 0.5 Hz within a second. Grid-forming batteries also contribute inertia from the first instant, slowing the initial fall.</p>
+    <p>The lower panel splits the lost power at each moment. The swing equation says that whatever the responses do not cover comes out of the energy spinning in the grid, and that sets how fast the frequency falls. At first, <b>spinning inertia</b> and grid-forming batteries share the whole loss in proportion to their inertia. As other responses take over, that contribution shrinks. When frequency starts to recover it turns negative because the grid is spinning back up. A sudden cut in demand can take it straight from positive to negative. Time is drawn wider near the start, where the batteries act.</p>
     <h3>Limits</h3>
     <p>This is a single-bus teaching model with one system frequency and no locational effects. The parameters are illustrative. The model is not a validated study of any real grid.</p>
     <p>The frequency settles off nominal, at a droop offset. Restoration to 50 Hz is secondary response over minutes, and the model does not show it. Grid-forming inertia saturates at the current limit of the inverter, unlike true spinning mass. Load damping is in the model. It also falls as demand becomes power-electronic, like inertia.</p>
