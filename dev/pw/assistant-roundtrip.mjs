@@ -9,7 +9,6 @@ import {trackErrors, report, tally, until} from './_harness.mjs';
 import {installClipboard, editorText, openEditor, fileMenuItem, status, exampleOf} from './assistant-roundtrip-helpers.mjs';
 
 const BASE = process.env.BASE || 'http://localhost:8087';
-const EBASE = process.env.EBASE || process.env.ENERGY_BASE || 'http://localhost:' + (process.env.EPORT || 8089);
 const md = readFileSync(new URL('../../DSL.md', import.meta.url), 'utf8');
 const results = [];
 const line = name => `The tool did not read most of this as ${name} syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.`;
@@ -412,8 +411,8 @@ for(const [view, options, phone] of CONTEXTS){
   }
 }
 
-/* ---- offline: the reference is in the installed cache on both origins ---- */
-for(const tool of [TOOLS[0], TOOLS[3]]){
+/* ---- offline: the reference is in the installed cache (the tools origin; no Energy page offers it since Risk became an instrument) ---- */
+for(const tool of [TOOLS[0]]){
   const origin = new URL(tool.path).origin;
   const context = await browser.newContext({viewport: {width: 1280, height: 800}, serviceWorkers: 'allow'});
   const page = await context.newPage();
