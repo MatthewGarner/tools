@@ -65,7 +65,6 @@ const TOOLS = [
      zero-width CodeMirror otherwise rewraps into a many-thousand-pixel phantom
      row behind the Field. */
   {path: '/bets/', chip: 'Lantern portfolio', source: 'Edit source', narrowTab: false, reader: 'auto'},   /* lands in the reading view at 1280px (feel pass: decided before first paint), like the energy tools */
-  {path: '/energy/risk/', chip: 'Route to market', source: 'Edit source', narrowTab: false, reader: true},
   /* Added 2026-08-16. All three import assets/workspace.js and have done since they
      shipped; this list had never caught up, so the rail/collapse/zoom behaviour of
      three tools — paths the largest page in the suite — was never exercised.
@@ -760,7 +759,6 @@ for(const {path, label} of [
   {path: '/roadmap/', label: 'Roadmap'},
   {path: '/timeline/', label: 'Timeline'},
   {path: '/map/', label: 'Map'},
-  {path: '/energy/risk/', label: 'Energy risk'},
 ]){
   if(!scope.wants(path)) continue;
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});

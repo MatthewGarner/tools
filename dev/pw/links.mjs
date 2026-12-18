@@ -11,8 +11,8 @@ const E = process.env.EBASE || process.env.ENERGY_BASE || 'http://localhost:' + 
 let pass = 0, fail = 0;
 const ok = (c, m) => { scope.checked(); if(c){ pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const browser = await chromium.launch();
-const SOURCE_SAVERS = ['roadmap', 'tree', 'why', 'map', 'wardley', 'bets', 'risk', 'gauge', 'timeline', 'case', 'paths', 'proxy']
-  .map(n => [n, (n === 'risk' ? E : T) + '/' + n + '/']);
+const SOURCE_SAVERS = ['roadmap', 'tree', 'why', 'map', 'wardley', 'bets', 'gauge', 'timeline', 'case', 'paths', 'proxy']
+  .map(n => [n, T + '/' + n + '/']);
 const srcKeys = page => page.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('-src') || k.startsWith('mg:work-meta:')));
 const SEEN = {desktop: {viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'}};
 /* focus the source editor, opening the rail first if it is closed; false when this width has no source rail */

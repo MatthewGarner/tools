@@ -1,1 +1,1 @@
-{"view":"model","state":{"t":"title: Route to market\nmerchant: 60..180\nfloor: 70 share 60% fee 5\ntoll: 95\ninsure: premium 6 attach 65 limit 30","e":0},"controls":["source"],"published":false}
+{"view":"deal","state":{"v":2,"s":"floor","p":{"lo":60,"hi":180,"debt":70,"kind":"floor","F":80,"keep":80,"ffee":0,"T":95,"tfee":0,"A":75,"L":30,"prem":3},"r":10},"controls":["year","kind","debt"],"published":false}

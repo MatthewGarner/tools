@@ -12,7 +12,7 @@ const STANDARD = {
   'energy/cycles/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'energy/frequency/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'energy/merit-order/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
-  'energy/risk/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],
+  'energy/risk/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'flow/index.html': ['copypng', 'copydoc', 'dlpng', 'dlsvg'],
   'gauge/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],
   'map/index.html': ['copypng', 'copymd', 'dlpng', 'dlsvg'],

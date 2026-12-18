@@ -1,7 +1,7 @@
 // Native stores shared by the read-only work library and backup transport.
 export const SOURCE_TOOLS = ['bets', 'case', 'cycles', 'gauge', 'map', 'paths', 'proxy', 'risk', 'roadmap', 'timeline', 'tree', 'wardley', 'why'];
 // keep no draft now; an old one stays listed until the page adopts it
-export const RETIRED_SOURCE_TOOLS = ['cycles'];
+export const RETIRED_SOURCE_TOOLS = ['cycles', 'risk'];
 export const NAMED_TOOLS = ['bets', 'gauge', 'map', 'paths', 'proxy', 'roadmap', 'tree', 'why'];
 export const BASELINE_TOOLS = ['bets', 'map', 'roadmap', 'timeline', 'wardley', 'why'];
 export const LAB_TITLES = {

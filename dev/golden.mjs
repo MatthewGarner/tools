@@ -462,28 +462,21 @@ if(selected('timeline')){
 
 }
 
-/* /risk fixtures (seeded engine → deterministic) */
+/* /risk fixtures: the payoff instrument's export picture (pure: deal.js + instrument.js, deterministic) */
 if(selected('risk')){
-  const {parse: rparse} = await import('../energy/risk/parse.js');
-  const {simulate, fmtUnit: rFmtUnit} = await import('../energy/risk/engine.js');
-  const {render: rrender, riskVerdict, focusedIndex} = await import('../energy/risk/render.js');
-  const rdoc = 'title: Route to market — Wexcombe 100MW/2h\nmerchant: 60..180\n' +
-    'floor: 70 share 60% fee 5\ntoll: 95\ninsure: premium 6 attach 65 limit 30';
-  const rm = rparse(rdoc);
-  const rs = simulate(rm);
-  variants['risk-routes'] = rrender(rm, rs, {...ctxBase});
-  variants['risk-routes-slide'] = rrender(rm, rs, {...ctxBase, slide: true});
-  variants['risk-routes-narrow'] = rrender(rm, rs, {...ctxBase, width: 360});
-  variants['risk-routes-focus'] = rrender(rm, rs, {...ctxBase}, {edit: true, focus: 2});
-  /* `verdict:` (2026-07-31): off collapses the trade band (the svg height follows),
-     authored replaces the line and drops the row name from the kicker. */
-  const rmOff = rparse('verdict: off\n' + rdoc);
-  variants['risk-verdict-off'] = rrender(rmOff, simulate(rmOff), {...ctxBase});
-  const rmAuth = rparse('verdict: We take the floor and live with the cap\n' + rdoc);
-  variants['risk-verdict-authored'] = rrender(rmAuth, simulate(rmAuth), {...ctxBase});
-
-  const rFi = focusedIndex(rs.rows, null);
-  const rRow = rs.rows[rFi];
+  const {runDeal, sceneOf, DEFAULTS} = await import('../energy/risk/deal.js');
+  const {scene, restingView, palette, toSVG} = await import('../energy/risk/instrument.js');
+  const C = {ink: '#1d1b22', muted: '#5f5a66', bg: '#ffffff', line: '#9a95a3', hair: '#e6e3ea', accent: '#b04e1e', accentInk: '#a34413'};
+  const measure = (t, font) => String(t).length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]) * 0.56;
+  const deal = (p, rank, pin = null, width = 1200, height = 540) => {
+    const R = runDeal(p, pin);
+    return toSVG(scene(R, restingView(R, rank), {width, height, C, P: palette(false), measure, font: 'sans-serif'}), {title: 'Risk transfer', bg: C.bg});
+  };
+  variants['risk-floor'] = deal(sceneOf('floor').p, .1);
+  variants['risk-floor-narrow'] = deal(sceneOf('floor').p, .1, null, 360, 330);
+  variants['risk-toll-pinned'] = deal(sceneOf('toll').p, .7, {kind: 'floor', F: 80, keep: 80});
+  variants['risk-insure-typical'] = deal(sceneOf('insure').p, .5);
+  variants['risk-wild-no-debt'] = deal({...sceneOf('wild').p, debt: 0}, .03);
 }
 
 /* /cycles fixtures: the life instrument's export picture (pure: life.js + instrument.js, deterministic) */

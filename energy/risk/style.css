@@ -1,12 +1,26 @@
-/* /risk page styles — tokens only; layout comes from the shared sheets. */
+/* /risk: what the shared instrument sheet (assets/energy-instrument.css) does not. The hero carries
+   four figures, so a phone keeps the first and the average; the contract's kind is a segmented
+   switch; the fee sliders carry a mark at break-even. */
+:root{--cv-h:470px;--cv-phone-h:330px}
+.rk-kinds{display:flex;margin:12px 0 4px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.rk-kinds button{flex:1;min-height:44px;border:0;border-left:1px solid var(--border);background:none;color:var(--ink);font:500 15px/1 var(--ui);cursor:pointer}
+.rk-kinds button:first-child{border-left:0}
+.rk-kinds button[aria-checked=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.rk-kinds button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.rk-hint{font-size:14px;color:var(--muted);margin:6px 0 4px;line-height:1.4}
+.rk-slot{display:block;position:relative}
+.rk-tick{position:absolute;top:calc(50% + 7px);left:calc(11px + (100% - 22px) * var(--f,0));width:2px;height:9px;margin-left:-1px;background:var(--ink);border-radius:1px;pointer-events:none}
+.ins-reset[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#pin{margin-bottom:0}
 
-#cmhost .cm-editor{min-height:440px}
-.stage .preview{--reserve-ar: 1200 / 766}   /* load-grace: default example's viewBox — see workspace.css */
-.method{color:var(--muted);font-size:12.5px}
-@media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
-/* a long title wraps inside the row (four lines at most) instead of widening the page; a word over 40 characters is cut with an ellipsis in app.js */
-.metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4}
-/* Large text (system text size 200%): the target picker's select would otherwise take the whole row and push "Edit assumption" off the screen. At normal size it is the same row. */
-#assumptionrow .energy-target-picker{flex:1 1 100%;min-width:0;max-width:100%}
-#assumptionrow .energy-target-picker select{flex:1 1 8rem;box-sizing:border-box;max-width:100%}
-.export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}
+#verdict em span{font-size:inherit;color:inherit}.rk-s{display:none}
+@media(max-width:900px) and (orientation:portrait){
+  .rk-merch,.rk-short{display:none}
+  #verdict span{white-space:nowrap}
+  /* a phone names the year short, and lets the average's words take two lines, so the row fits 320px */
+  .rk-l{display:none}.rk-s{display:inline}
+  #verdict .ins-stat > span{white-space:normal;display:block;max-width:9em}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .rk-merch,.rk-short{display:none}
+}

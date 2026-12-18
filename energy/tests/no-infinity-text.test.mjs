@@ -1,14 +1,14 @@
 // Over the audit's hostile number set, nothing Cycles or Risk shows (warnings, SVG text, verdict,
 // markdown) prints Infinity, NaN or an exponent the author did not write; no SVG coordinate is NaN.
-// Cycles reads source text only from links the earlier tool wrote: those are the hostile inputs here.
+// Cycles and Risk read source text only from links the earlier tools wrote: those are the hostile inputs here.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fromSource} from '../cycles/state.js';
 import {runLife} from '../cycles/life.js';
 import {scene, restingView, toSVG, summary, markdown, palette} from '../cycles/instrument.js';
-import {parse as rparse} from '../risk/parse.js';
-import {simulate as rsim} from '../risk/engine.js';
-import {render as rrender, toMarkdown as rmd, riskVerdict} from '../risk/render.js';
+import {fromSource as rfrom} from '../risk/state.js';
+import {runDeal} from '../risk/deal.js';
+import * as RI from '../risk/instrument.js';
 
 const ctx = {colors: {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', accent: '#C05621', bg: '#f7f8f6', err: '#b33', track: '#edf0ee',
   status: {done: '#1D7A3E', doing: '#0C7FAE', risk: '#9A6A00', blocked: '#B3403A'}}, measure: t => t.length * 7};
@@ -30,9 +30,9 @@ function check(label, src, parts, bad){
   for(const [what, s] of Object.entries(parts)){
     if(typeof s !== 'string') continue;
     const authored = src.match(/\d+(?:\.\d+)?[eE][+-]?\d+/g) || [];   // an exponent the author typed may be quoted back
-    const t = authored.reduce((acc, a) => acc.split(a).join(' '), what === 'svg' ? textOf(s) : s);
+    const t = authored.reduce((acc, a) => acc.split(a).join(' '), what.startsWith('svg') ? textOf(s) : s);
     if(BAD_TEXT.test(t)) bad.push(label + ' [' + what + '] ' + (t.match(new RegExp('.{0,40}(?:' + BAD_TEXT.source + ').{0,30}'))?.[0] ?? ''));
-    if(what === 'svg' && /NaN|Infinity/.test(attrsOf(s))) bad.push(label + ' [svg attribute] ' + attrsOf(s).match(/.{0,40}(?:NaN|Infinity).{0,30}/)?.[0]);
+    if(what.startsWith('svg') && /NaN|Infinity/.test(attrsOf(s))) bad.push(label + ' [svg attribute] ' + attrsOf(s).match(/.{0,40}(?:NaN|Infinity).{0,30}/)?.[0]);
   }
 }
 test('Cycles: no label, sentence or SVG text from an earlier link prints Infinity, NaN or an exponent over the hostile set', () => {
@@ -49,12 +49,14 @@ test('Cycles: no label, sentence or SVG text from an earlier link prints Infinit
   }
   assert.deepEqual(bad, []);
 });
-test('Risk: no warning, label, verdict or SVG text prints Infinity, NaN or an exponent over the hostile set', () => {
+test('Risk: no label, sentence or SVG text from an earlier link prints Infinity, NaN or an exponent over the hostile set', () => {
   const bad = [];
   for(const t of HOSTILE) for(const tpl of RISK){
-    const src = tpl.replace('{T}', t); const m = rparse(src); const o = rsim(m);
-    const parts = {warnings: m.warnings.join('\n')};
-    if(o){ parts.svg = rrender(m, o, ctx); parts.md = rmd(m, o); parts.verdict = riskVerdict(o, m); }
+    const src = tpl.replace('{T}', t), o = rfrom(src), parts = {};
+    if(o){
+      const R = runDeal(o.p, o.pin), k = ctx.colors, C = {ink: k.ink, muted: k.muted, bg: k.bg, line: k.border, hair: k.track, accent: k.accent, accentInk: k.accent};
+      for(const r of [.01, .1, .5, .99]){ parts['svg' + r] = RI.toSVG(RI.scene(R, RI.restingView(R, r), {width: r < .5 ? 800 : 360, height: 400, C, P: RI.palette(false), measure: ctx.measure})); parts['md' + r] = RI.markdown(R, r, 'x'); }
+    }
     check('risk ' + tpl.replace('\n', ' ') + ' ' + t, src, parts, bad);
   }
   assert.deepEqual(bad, []);

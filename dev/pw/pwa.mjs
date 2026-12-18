@@ -176,10 +176,9 @@ async function installAndWait(page){
   let ok = false;
   try{
     await p2.goto(EBASE + '/risk/', {waitUntil: 'domcontentloaded', timeout: 8000});
-    await showSourceIfReading(p2);
-    await openExamples(p2); await p2.getByRole('button', {name: 'Route to market'}).click();
-    await p2.waitForTimeout(600);
-    ok = await p2.locator('#preview svg').count() === 1;
+    await p2.getByRole('button', {name: 'Fixed toll'}).click();
+    await p2.waitForTimeout(1200);
+    ok = await p2.locator('#cv').evaluate(c => c.width > 200) && (await p2.locator('#you').innerText()).trim() === '£95k';
   }catch(e){ ok = false; }
   check('energy: /risk/ cold offline fully works', ok);
   await p2.close();

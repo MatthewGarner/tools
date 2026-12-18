@@ -79,7 +79,7 @@ await test('Document example menus fit phones and keep every choice at least 44p
     const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:touch,hasTouch:touch,colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
     const p=await phone.newPage();
     for(const tool of ['timeline','map','why','wardley','paths','proxy','energy/cycles','energy/risk']){
-      await p.goto(base+'/'+tool+'/');await p.locator(tool==='timeline'?'#plot svg':tool==='energy/cycles'?'#cv':'#preview svg').waitFor();
+      await p.goto(base+'/'+tool+'/');await p.locator(tool==='timeline'?'#plot svg':/^energy\//.test(tool)?'#cv':'#preview svg').waitFor();
       await p.locator('[data-tool-header][data-shell-ready]').waitFor({state:'attached'});await openExamples(p);
       const geometry=await p.locator('[data-shell-file] .tool-menu').evaluate(menu=>{
         const box=menu.getBoundingClientRect(),viewport=document.documentElement.clientWidth;

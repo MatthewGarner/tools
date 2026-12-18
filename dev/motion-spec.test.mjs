@@ -20,7 +20,6 @@ const SPECS = [
   // rollout: fade-only tools (draw:'' → the string check + early return)
   {tool: 'roadmap', spec: '../roadmap/motion-spec.js', goldens: ['lanes']},
   {tool: 'map', spec: '../map/motion-spec.js', goldens: ['map-assumptions']},
-  {tool: 'risk', spec: '../energy/risk/motion-spec.js', goldens: ['risk-routes']},
   {tool: 'bets', spec: '../bets/motion-spec.js', goldens: ['bets-board']},
 ];
 
