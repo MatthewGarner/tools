@@ -10,7 +10,7 @@ import {TOOL_DIRS, ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
 
 /* text DSLs: the starter is a string, gated by parsing it through the tool's parse.js */
 const DSL_STARTERS = ['bets', 'case', 'gauge', 'map', 'paths', 'proxy', 'roadmap',
-  'timeline', 'tree', 'wardley', 'why', 'energy/risk'];
+  'timeline', 'tree', 'wardley', 'why'];
 
 /* rank has no text DSL — its model is a scored item grid, so the starter is that shape */
 const SHAPE_STARTERS = ['rank'];

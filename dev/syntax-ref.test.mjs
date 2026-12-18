@@ -86,11 +86,6 @@ const TOOLS = {
     keys: ['title', 'unit'],
     doc: ['title: T', 'unit: £k', 'Book', '  A: stake 40, odds 30-45%, payoff 200-400'].join('\n'),
   },
-  'energy/risk': {
-    keys: ['title', 'palette', 'accent', 'unit', 'verdict'],
-    doc: ['title: T', 'palette: ember', 'accent: #B04E1E', 'unit: £k/MW/yr',
-      'verdict: Take the floor', 'merchant: 60..180', 'floor: 70 share 60% fee 5'].join('\n'),
-  },
 };
 
 function syntaxBlock(html, tool){

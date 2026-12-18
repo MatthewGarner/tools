@@ -116,11 +116,11 @@ test('paths: cold six-question plan enumeration under 60ms', async () => {
     1, 'share fractions exhaust their denominator');
 });
 
-test('risk: 10k samples × 4 structures × 2 fits under 400ms', async () => {
-  const {parse} = await import('../energy/risk/parse.js');
-  const {simulate} = await import('../energy/risk/engine.js');
-  const m = parse('merchant: 60..180\nfloor: 70 share 60% fee 5\nfloor: 80 share 75%\ntoll: 95\ninsure: premium 6 attach 65 limit 30');
-  await timed(400, () => simulate(m));
+/* The payoff instrument re-solves on every slider step: one contract and a pinned one over a 4,000-point grid.
+   Measured well under 5ms (2026-12-18); 40 leaves room for a busy machine and still fails loud on a regression. */
+test('risk: a contract and a pinned one over the whole grid, under 40ms', async () => {
+  const {runDeal, DEFAULTS} = await import('../energy/risk/deal.js');
+  await timed(40, () => runDeal({...DEFAULTS, lo: 30, hi: 250}, {kind: 'toll', T: 95}));
 });
 
 /* The life instrument re-solves on every slider step: one life per year to find the best top-up year, each a

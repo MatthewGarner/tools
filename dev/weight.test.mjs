@@ -199,7 +199,7 @@ test('the Appearance menu stays a small lazy chunk on every page that has it', (
 
 test('the link-safety keeper stays a small lazy chunk on every text tool', () => {
   const pages = Object.keys(PAGES).filter(page => pageLoad(page).has('assets/mobile.js'));
-  assert.ok(pages.length >= 13, pages.join(', '));
+  assert.ok(pages.length >= 12, pages.join(', '));   // 12 since Risk became an instrument (2026-12)
   for(const page of pages){
     const chunk = [...moduleGraph('assets/keep-draft.js')].filter(f => !pageLoad(page).has(f));
     const bytes = chunk.reduce((a, f) => a + size(f), 0);

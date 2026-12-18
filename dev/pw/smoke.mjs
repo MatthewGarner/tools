@@ -195,17 +195,73 @@ if(!scope.focused){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("risk")) continue;
   const {page, errors} = await freshPage('/energy/risk/', theme);
-  await showSourceIfReading(page);
-  await openExamples(page); await page.getByRole('button', {name: 'Route to market'}).click();
-  await page.waitForTimeout(600);
-  check('risk(' + theme + '): diagram renders', await page.locator('#preview svg').count() === 1);
-  check('risk(' + theme + '): verdict present', (await page.locator('#preview svg').innerHTML()).includes('TRADE'));
-  check('risk(' + theme + '): SVG decodes as XML', await svgDecodes(page, '#preview svg'));
+  const you = () => page.locator('#you').innerText();
+  const live = () => page.locator('#live').textContent();
+  check('risk(' + theme + '): the instrument paints a canvas', await page.locator('#cv').evaluate(c => c.width > 200 && c.height > 100));
+  check('risk(' + theme + '): the headline is what the floor pays in a bad year (£80k)', await you() === '£80k');
+  check('risk(' + theme + '): the year is said in words (' + (await live()).slice(0, 60) + ')', /^In the 10th worst year in 100 the market pays £68k per MW and the floor pays £80k/.test(await live()));
+  /* a toll pays the same every year */
+  await page.getByRole('button', {name: 'Fixed toll'}).click();
+  await page.waitForFunction(() => document.getElementById('you').textContent === '£95k');
+  check('risk(' + theme + '): a toll pays its fixed amount', /the toll pays £95k/.test(await live()));
+  /* a slider reprices: back to the floor, raise it */
+  await page.getByRole('button', {name: 'Floor and share'}).click();
+  await page.waitForFunction(() => document.getElementById('you').textContent === '£80k');
+  await page.locator('#tab-deal').click();
+  await page.locator('#k-F').evaluate(el => { el.value = '90'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); });
+  await page.waitForFunction(() => document.getElementById('you').textContent === '£90k');
+  check('risk(' + theme + '): the changed tab counts its change', (await page.locator('#tab-deal sup').textContent()) === '1');
+  /* pin the deal, change it, and the pinned one stays to compare */
+  await page.locator('#pin').click();
+  check('risk(' + theme + '): Pin says it is pressed', await page.locator('#pin').getAttribute('aria-pressed') === 'true');
+  /* the year moves with the keyboard */
+  await page.locator('#cv').focus(); await page.keyboard.press('End');
+  await page.waitForFunction(() => /^In the best year in 100 /.test(document.getElementById('live').textContent));
+  check('risk(' + theme + '): End takes the year to the best in 100', true);
   check('risk(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
+  {
+    await page.locator('details.action-disclosure > summary').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
+    const chunks = []; for await(const chunk of await download.createReadStream()) chunks.push(chunk);
+    const svg = Buffer.concat(chunks).toString('utf8');
+    const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
+    check('risk(' + theme + '): the SVG export parses as XML', !decoded.err);
+    check('risk(' + theme + '): the export opens with the kicker, the title, the year\'s sentence and the export date (' + decoded.texts.join(' | ') + ')',
+      decoded.texts[0] === 'E2 · RISK' && decoded.texts[1] === 'Risk transfer' && /^In the best year in 100 /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+    check('risk(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
+    await page.locator('details.action-disclosure > summary').click();
+  }
   check('risk(' + theme + '): the strip marks this page and lists All energy tools and the four instruments',
     await page.locator('[data-tool-header] .series a[aria-current=page][href$="/risk/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 5);
   check('risk(' + theme + '): no console errors', errors.length === 0);
   await page.close();
+}
+
+/* risk: what the earlier tool left behind still opens. A link carries its source text ({t, e}): its first contract opens,
+   its second is pinned, with a note; a draft kept in this browser opens once, moves into Your work, and a reload keeps it. */
+if(scope.wants("risk")){
+  const OLD = 'title: Route to market — Draft test\nmerchant: 60..180\n\ntoll: 95\nfloor: 70 share 60% fee 5';
+  const {page, errors} = await freshPage('/energy/risk/', 'light');
+  const hash = await page.evaluate(async t => (await import('/assets/series.js')).encodeHash({t, e: 0}), OLD);
+  await page.goto(BASE + '/energy/risk/#' + hash, {waitUntil: 'networkidle'});
+  await page.waitForFunction(() => /earlier Risk transfer/.test(document.getElementById('note')?.textContent || ''));
+  check('risk: an earlier link opens with a note that says so', /second pinned to compare/.test(await page.locator('#note').textContent()));
+  check('risk: an earlier link opens at its first contract (a £95k toll)', await page.locator('#you').textContent() === '£95k');
+  check('risk: and pins its second', await page.locator('#pin').getAttribute('aria-pressed') === 'true');
+  const ctx = await browser.newContext({reducedMotion: 'reduce'});
+  const draft = await ctx.newPage(), derrs = trackErrors(draft);
+  await draft.goto(BASE + '/energy/risk/', {waitUntil: 'networkidle'});
+  await draft.evaluate(t => localStorage.setItem('risk-src', t), OLD);
+  await draft.reload({waitUntil: 'networkidle'});
+  await draft.waitForFunction(() => /Your work/.test(document.getElementById('note')?.textContent || ''));
+  const kept = await draft.evaluate(() => ({src: localStorage.getItem('risk-src'), saved: Object.keys(localStorage).some(k => /Draft test/.test(localStorage.getItem(k))), hash: location.hash.length}));
+  check('risk: a kept draft moves into Your work and leaves its old key', kept.src === null && kept.saved);
+  check('risk: the adopted draft is written to the URL, so a reload keeps it', kept.hash > 10);
+  await draft.reload({waitUntil: 'networkidle'});
+  await draft.waitForFunction(() => document.getElementById('you').textContent === '£95k');
+  check('risk: after a reload the draft is still open and the note is gone', !/Your work/.test(await draft.locator('#note').textContent()));
+  check('risk: no console errors for earlier links and drafts', errors.length === 0 && derrs.length === 0);
+  await ctx.close(); await page.close();
 }
 
 /* Copy PNG admits one complete 16:9 Field or clearly declines it. The native
@@ -2038,8 +2094,7 @@ if(scope.wants("flow")){
 for(const [tool, marker] of [['/roadmap/', 'Your roadmap'], ['/timeline/', 'Your programme'],
     ['/wardley/', 'Your landscape'], ['/map/', 'Your assumptions'], ['/why/', 'Your outcome'],
     ['/tree/', 'Your decision'], ['/bets/', 'Your bets'], ['/paths/', 'Your plan'],
-    ['/proxy/', 'Your hunt'], ['/gauge/', 'Your question'], ['/case/', 'Your decision'],
-    ['/energy/risk/', 'Your route to market']]){
+    ['/proxy/', 'Your hunt'], ['/gauge/', 'Your question'], ['/case/', 'Your decision']]){
   if(!scope.wants(tool)) continue;
   const {page, errors} = await freshPage(tool);
   await page.waitForTimeout(500);

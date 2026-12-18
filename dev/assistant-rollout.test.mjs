@@ -24,7 +24,7 @@ const example = tool => {
 };
 
 test('every tool with a section in DSL.md offers Copy syntax, and no other tool does; all but Rank also offer Paste source', () => {
-  assert.equal(sections.length, 13);
+  assert.equal(sections.length, 12);
   assert.deepEqual(offering, sections.map(manifestKey).sort());
   const pasting = Object.entries(SHELL_MANIFEST).filter(([, e]) => e.items.some(i => i.id === 'paste-source')).map(([dir]) => dir).sort();
   assert.deepEqual(pasting, sections.filter(s => !COPY_ONLY.includes(s)).map(manifestKey).sort(), 'Paste source on every section but the copy-only ones');

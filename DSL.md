@@ -11,7 +11,7 @@ text syntax for them. The sections below cover every tool with a DSL parser;
 
 Jump to a tool: [proxy](#proxy) · [paths](#paths) · [roadmap](#roadmap) · [wardley](#wardley) · [bets](#bets) ·
 [timeline](#timeline) · [map](#map) · [tree](#tree) · [why](#why) · [gauge](#gauge) ·
-[energy/risk](#energyrisk) · [case](#case)
+[case](#case)
 
 ---
 
@@ -21,8 +21,8 @@ The grammars share conventions, with tool-specific details in each section:
 
 - **Config is `key: value`, one per line.** Most tools want config lines *before* the first
   content line — `roadmap`, `wardley`, `bets`, `gauge`, `tree` and `why` warn (or re-read
-  the line as content) if a config key appears after content. `timeline`, `map`
-  and `energy/risk` are order-free.
+  the line as content) if a config key appears after content. `timeline` and `map`
+  are order-free.
 - **`//` starts a comment** — a whole line, or a trailing comment after content. Roadmap's
   atomic `basis:` provenance is the exception: `//` there invalidates the datum rather
   than being stripped.
@@ -39,13 +39,12 @@ The grammars share conventions, with tool-specific details in each section:
 - **`palette:`** is a whole colour scheme (paper, ink and accent, in a light and a dark form): `house`, `sage`, `ocean`,
   `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
   replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
-  This holds on `roadmap`, `timeline`, `case`, `bets`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why`, `gauge` and `energy/risk`, whose
+  This holds on `roadmap`, `timeline`, `case`, `bets`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why` and `gauge`, whose
   Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`;
   `timeline` and `case`: their Chapter colours).
 - **`title:`** is free text on every tool.
-- **`verdict:`** decides whose words lead the artefact, on the six tools whose verdict
-  is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`,
-  `energy/risk`). Leave it out and the tool writes the line, as it
+- **`verdict:`** decides whose words lead the artefact, on the five tools whose verdict
+  is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`). Leave it out and the tool writes the line, as it
   always has. `verdict: off` removes it entirely — from the artefact, the export and the
   page. Anything else is *your* line, in the tool's slot: the first number in it is
   marked as the key figure, and a line with no number carries no colour. The rule is that
@@ -71,7 +70,6 @@ The grammars share conventions, with tool-specific details in each section:
 | [tree](#tree) | ✓ | ✓ | ✓ | `currency` `verdict` | indented tree; `Label (p=…) : value` |
 | [why](#why) | ✓ | ✓ | ✓ | — | indented tree; `outcome:` / `? assumption` / `Solution [status]` |
 | [gauge](#gauge) | ✓ | ✓ | ✓ | `names` `verdict` | `Question :: prob` / `:: range unit` / `:: chips A \| B` |
-| [energy/risk](#energyrisk) | ✓ | ✓ | ✓ | `unit` `verdict` | `merchant: LO..HI`, then `floor` / `toll` / `insure` structures |
 | [case](#case) | ✓ | ✓ | ✓ | `question` `status` `decision` `unresolved` `view` `font` `review-by` | `option`, `claim` and `review` blocks with indented fields |
 
 ---
@@ -792,44 +790,6 @@ Weeks to migrate :: range weeks
 Biggest risk :: chips Scope | Staffing | Tech debt
 What first? :: rank Scope | Staffing | Tech debt
 ```
-
-## energy/risk
-
-**`/energy/risk`** — route-to-market comparison: a merchant revenue distribution plus
-floor / toll / insurance structures, each scored as a payoff transform.
-
-**Config keys** (order-free): `title:`, `unit:` (display label, default `£k/MW/yr`),
-`palette:`, `accent:`.
-- `verdict:` — `off` carries no verdict at all; any other text becomes *your* line in the tool's verdict slot. Omit it and the tool writes one, as it always has.
-
-**Node syntax** — a required merchant range, then any of three structures (each takes an
-optional trailing `"label"`):
-- `merchant: LO..HI` — the merchant revenue 90% range (one per model, required). Also read:
-  `£40..£110`, `40 to 110`, `40–110`, and a trailing unit that matches `unit:`
-  (`40..110 £k/MW/yr`). A unit that differs from `unit:` is a warning and the line is not used;
-  `45k..130k` is read as `45..130` with one warning when `unit:` is already thousands (the default
-  `£k/MW/yr`), and refused when it is not.
-- Numbers are written in plain digits: scientific notation (`1e3`), a thousands or decimal comma (`5,000`, `1,5`), a doubled sign (`--5`) or percent (`50%%`) and a figure of more than 15 digits are not read. The line is not used, and the warning says what was written and what to write (`1e3 is not read; write 1000`). A `merchant:` line that cannot be read is reported as unreadable, not as missing.
-- `floor: LEVEL [share N%] [fee N]` — a revenue floor.
-- `toll: FIXED [fee N]` — a fixed tolling payment.
-- `insure: premium P attach A [limit L]` — an insurance structure.
-
-**What it warns about:** unknown palette / accent; an unrecognised line kind; a bad or
-inverted merchant range; a second merchant line (ignored); a parameter not applicable to its
-structure; a unit it does not read on a number (`floor: 70 share 80 kg`: named, and the line is not used) or a word it does not read (`toll: 95 coffee 5`: named and ignored, the rest is drawn); a missing required parameter; honesty checks (a floor or a toll above P95 or at or
-below P5; an insurance attach above P95, or at the fitted median); a floor with `share 0%` (a
-fixed payment, i.e. a toll); an insurance `limit 0` (it can never pay).
-
-```dsl tool=energy/risk
-title: Route to market
-verdict: Take the floor and sleep
-unit: £k/MW/yr
-merchant: 60..180
-floor: 90 share 60% fee 5
-insure: premium 8 attach 40 limit 120
-```
-
----
 
 ## case
 

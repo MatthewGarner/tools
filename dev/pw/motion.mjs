@@ -129,6 +129,28 @@ if(scope.wants("cycles")){
   }
 }
 
+/* ---- risk: a change glides once to its answer; under reduced motion it lands at once ---- */
+if(scope.wants("risk")){
+  for(const reducedMotion of ['no-preference', 'reduce']){
+    const {page, errors} = await open('/energy/risk/', {viewport: {width: 1100, height: 820}, reducedMotion});
+    await page.waitForFunction(() => document.getElementById('you').textContent === '£80k');
+    const seen = await page.evaluate(async () => {
+      const out = new Set(), end = performance.now() + 1500;
+      [...document.querySelectorAll('#scenes .chip')].find(c => c.textContent === 'Fixed toll').click();
+      out.add(document.getElementById('you').textContent);
+      while(performance.now() < end){ await new Promise(r => requestAnimationFrame(r)); out.add(document.getElementById('you').textContent); }
+      return [...out];
+    });
+    const last = seen.at(-1);
+    if(reducedMotion === 'reduce')
+      check('risk (reduced motion): the answer lands at once (' + seen.join(', ') + ')', seen.filter(v => v !== '£80k').length === 1 && last === '£95k');
+    else
+      check('risk: what you get glides through the change and settles (' + seen.length + ' values, ends ' + last + ')', seen.length >= 4 && last === '£95k');
+    check('risk (' + reducedMotion + '): no console errors', errors.length === 0);
+    await page.close();
+  }
+}
+
 /* ---- timeline: immediate first paint + NO re-reveal on theme toggle ---- */
 if(scope.wants("timeline")){
   const {page, errors} = await open(fieldLink, {viewport: {width: 1200, height: 820}});
@@ -157,7 +179,7 @@ const ROLLOUT = [
   ['tree', '/tree/', '#preview', true], ['why', '/why/', '#preview', true],
   ['roadmap', '/roadmap/', '#preview', false], ['map', '/map/', '#preview', false],
   ['bets', '/bets/', '#preview', false], ['gauge', '/gauge/', '#preview', false],
-  ['wardley', '/wardley/', '#preview', false], ['risk', '/energy/risk/', '#preview', false],
+  ['wardley', '/wardley/', '#preview', false],
 ];
 
 /* ---- rollout: every tool settles to its authored state ----

@@ -325,7 +325,7 @@ browser = await webkit.launch();
 for(const theme of ['light', 'dark']){
   const ctx = await browser.newContext({viewport:{width:1440, height:900}, hasTouch:false, isMobile:false,
     colorScheme:theme, reducedMotion:'reduce'});
-  for(const [base, path, name] of [[E, '/risk/', 'risk'], [T, '/proxy/', 'proxy']]){
+  for(const [base, path, name] of [[T, '/proxy/', 'proxy']]){
     if(!scope.wants(name)) continue;
     const page = await ctx.newPage();
     const errs = [], csp = [];

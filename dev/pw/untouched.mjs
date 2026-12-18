@@ -16,8 +16,8 @@ const browser = await chromium.launch();
    and on a desktop (the tab is not there on every layout): nothing saved, and a rail that was collapsed stays collapsed;
    (b) a link whose text is the example (made by changing one character and undoing it): nothing saved;
    (c) one character changed, then a reload: saved. signal-vs-noise stores no source (first loop). */
-const SOURCE_SAVERS = ['roadmap', 'tree', 'why', 'map', 'wardley', 'bets', 'risk', 'gauge', 'timeline', 'case', 'paths', 'proxy']
-  .map(n => [n, (n === 'risk' ? E : T) + '/' + n + '/']);
+const SOURCE_SAVERS = ['roadmap', 'tree', 'why', 'map', 'wardley', 'bets', 'gauge', 'timeline', 'case', 'paths', 'proxy']
+  .map(n => [n, T + '/' + n + '/']);
 const srcKeys = page => page.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('-src') || k.startsWith('mg:work-meta:')));
 const railOpen = page => page.evaluate(() => document.getElementById('railtab')?.getAttribute('aria-expanded'));
 const SEEN = {desktop: {viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'}, phone: {...devices['iPhone 13'], reducedMotion: 'reduce'}};

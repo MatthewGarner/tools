@@ -331,14 +331,21 @@ test('bets board renderer escapes hostile bet names, kill text, title, lane', as
   assertClean(renderBoard(m, sim, {...compareCtx, edit: true, width: 390}), 'bets-compare-narrow');
 });
 
-test('risk renderer + markdown escape hostile titles and structure labels', async () => {
-  const {parse} = await import('../energy/risk/parse.js');
-  const {simulate} = await import('../energy/risk/engine.js');
-  const {render} = await import('../energy/risk/render.js');
+test('risk: an earlier link carrying hostile titles and labels draws none of them', async () => {
+  const {decodeState} = await import('../energy/risk/state.js');
+  const {runDeal} = await import('../energy/risk/deal.js');
+  const {scene, restingView, toSVG, palette, markdown} = await import('../energy/risk/instrument.js');
   const doc = 'title: ' + EVIL[0] + '\nmerchant: 60..180\n' +
     EVIL.map((e, i) => 'floor: ' + (65 + i) + ' share 60% "' + e.replace(/"/g, '') + ' item ' + i + '"').join('\n');
-  const m = parse(doc);
-  assertClean(render(m, simulate(m), ctx, {edit: true}), 'risk');
+  const d = decodeState({t: doc, e: 0});
+  assert.ok(d, 'the link opens');
+  const R = runDeal(d.p, d.pin), C = {ink: '#111', muted: '#666', bg: '#fff', line: '#999', hair: '#eee', accent: '#b04e1e', accentInk: '#a34413'};
+  const svg = toSVG(scene(R, restingView(R, .1), {width: 800, height: 460, C, P: palette(false), measure: t => t.length * 7}), {title: 'Risk'});
+  assert.ok(svg.length > 1000, 'the picture is drawn');
+  /* the earlier tool printed (escaped) titles and labels; this one draws only its own words */
+  for(const e of EVIL) assert.ok(!svg.includes(e), 'risk: the hostile text is not drawn');
+  assert.doesNotMatch(svg, /<script|onerror|javascript:/i, 'risk');
+  assert.ok(!markdown(R, .1, 'x').includes('<'), 'risk markdown');
 });
 
 test('cycles: an earlier link carrying a hostile title draws none of it', async () => {
@@ -538,11 +545,7 @@ test('every tool accepting verdict: escapes a hostile authored line', async () =
 
   /* Cycles has no verdict line since December 2026: it writes its own sentences. */
 
-  const {parse: rparse} = await import('../energy/risk/parse.js');
-  const {simulate: rsimulate} = await import('../energy/risk/engine.js');
-  const {render: rrender} = await import('../energy/risk/render.js');
-  const rm = rparse(v + 'merchant: 40..90\nfloor: 55');
-  assertClean(rrender(rm, rsimulate(rm), ctx), 'risk verdict:');
+  /* Nor has Risk: it writes its own sentences. */
 
   /* roadmap is deliberately absent from this block. Its authored `verdict:` never
      reaches an SVG renderer at all: render.js carries no verdict code, and the deck's

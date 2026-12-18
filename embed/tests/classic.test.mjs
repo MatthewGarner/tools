@@ -50,7 +50,7 @@ test('rank: a scores link renders the score view, a pounds-and-weeks link render
  const noUnits=structuredClone(s);delete noUnits.u;validateState(d,noUnits);   // an older scores link has no u
 });
 test('bad domain inputs fail explicitly instead of switching to another example',()=>{
- const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.p.years=300,'energy-merit-order':s=>s.p.fleet=12000,'energy-intraday':s=>s.p.fleet=-1,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
+ const mutations={flow:s=>s.d=100,tree:s=>s.t='',gauge:s=>s.t='title: Empty',fermi:s=>s.v.people=['20','10','auto'],'energy-cycles':s=>s.p.years=300,'energy-risk':s=>s.p.kind='swap','energy-merit-order':s=>s.p.fleet=12000,'energy-intraday':s=>s.p.fleet=-1,premortem:s=>s.entries[0].id='" onmouseover="alert(1)'};
  for(const [id,change]of Object.entries(mutations)){const d=definitions[id],s=structuredClone(d.initialState);change(s);assert.throws(()=>validateState(d,s),id);}
 });
 test('Duel choices and undo are real pairwise actions on independent state',()=>{
@@ -75,5 +75,11 @@ test('Cycles opens an article written by the earlier tool at the middle of each 
  const d=definitions['energy-cycles'],src='battery: 100MW / 200MWh\nspread: 35..85\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr';
  const s=d.upgrade({t:src,e:0});validateState(d,s);assert.equal(s.p.lo,35);assert.equal(s.p.rte,88);assert.equal(s.y,0);
  assert.match(d.views.life.render(s,context()).summary,/^In year 1 a cycle's price is £\d+\/MWh/);
+ assert.deepEqual(d.upgrade(d.initialState),d.initialState);
+});
+test('Risk opens an article written by the earlier tool with its range and first contract',()=>{
+ const d=definitions['energy-risk'],src='title: Route to market\nmerchant: 60..180\nfloor: 70 share 60% fee 5\ntoll: 95';
+ const s=d.upgrade({t:src,e:0});validateState(d,s);assert.equal(s.p.lo,60);assert.equal(s.p.F,70);assert.equal(s.p.keep,60);assert.equal(s.r,10);
+ assert.match(d.views.deal.render(s,context()).summary,/^In the 10th worst year in 100 the market pays £68k per MW and the floor pays £65k/);
  assert.deepEqual(d.upgrade(d.initialState),d.initialState);
 });

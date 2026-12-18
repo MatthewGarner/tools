@@ -23,7 +23,7 @@ const ALL_NAMES = new Set(ALL.map(([n]) => n));
 // the subset that renders a default SVG example on first-run (gets the extra
 // autoload check). NB canvas-output tools (fermi, frequency) also autoload but
 // draw to <canvas> — the SVG-presence check below can't see them, so they're out.
-const AUTOLOAD_NAMES = new Set(['roadmap', 'tree', 'why', 'map', 'wardley', 'bets', 'risk',
+const AUTOLOAD_NAMES = new Set(['roadmap', 'tree', 'why', 'map', 'wardley', 'bets',
   'gauge', 'timeline', 'signal-vs-noise', 'case', 'paths', 'proxy']);
 const AUTOLOAD = ALL.filter(([n]) => AUTOLOAD_NAMES.has(n));
 
@@ -138,7 +138,7 @@ for(const [name, url] of AUTOLOAD){
    because storage is shared within one. The positive control types into the
    editor and expects the source to be saved, proving the negative can be true. */
 // tools whose source rail opens through a visible tab at phone width (the rest stack or hide the editor differently)
-const POSITIVE_CONTROL = new Set(['roadmap', 'why', 'tree', 'map', 'timeline', 'bets', 'wardley', 'paths', 'proxy', 'risk']);
+const POSITIVE_CONTROL = new Set(['roadmap', 'why', 'tree', 'map', 'timeline', 'bets', 'wardley', 'paths', 'proxy']);
 for(const [name, url] of AUTOLOAD){
   if(!scope.wants(name)) continue;
   const c = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
@@ -201,7 +201,7 @@ for(const [name, url] of AUTOLOAD){
 // autoload tools + the motion-mounted chart pages not in AUTOLOAD.
 {
   const PAINTED = [...AUTOLOAD, ...ALL.filter(([n]) =>
-    ['merit-order', 'cycles', 'alarm', 'flow'].includes(n))];
+    ['merit-order', 'cycles', 'risk', 'alarm', 'flow'].includes(n))];
   const mctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'no-preference'});
   for(const [name, url] of PAINTED){
     if(!scope.wants(name)) continue;
@@ -344,7 +344,7 @@ const CONTAINERS = [
   ['paths', T + '/paths/', ['#preview']],   // <520 swaps the tree for the outline relayout
   ['proxy', T + '/proxy/', ['#preview']],
   ['cycles', E + '/cycles/', ['#chartwrap']],
-  ['risk', E + '/risk/', ['#preview']],
+  ['risk', E + '/risk/', ['#chartwrap']],
   ['merit-order', E + '/merit-order/', ['#chartwrap']],
   ['rank', T + '/rank/', ['.tblwrap']],
   ['wardley', T + '/wardley/', ['#preview']],

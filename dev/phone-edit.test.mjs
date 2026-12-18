@@ -84,11 +84,6 @@ const FLOORS = {
      plus verdict and verdictedit from verdict EIP (2026-08-02) — six; the
      Needs… behaviour is gated in dev/pw/check-eip.mjs. */
   wardley:   {kinds: 6, menu: false},
-  /* risk (mobile-input tail, 2026-07-17): num pills + a per-structure ⋯ card menu
-     (data-menu cardmenu: Rename / insure limit add-remove / Remove) + the title
-     Rename `label` target + the ＋ Add structure `addleg` picker = 4 distinct
-     kinds (addleg, cardmenu, label, num). Merchant stays a plain baseline row. */
-  'energy/risk':   {kinds: 4, menu: true},
   /* THE PILOT, LANDED: timeline's narrow relayout is now fully phone-editable —
      every milestone row is a data-menu cardmenu whose ＋ Add capsules + field/
      routing targets emit additem, cardmenu, dates, label, note, setlane and status,
@@ -137,7 +132,6 @@ const DOCS = {
   paths: 'title: Lantern paths\ndecision groups:\n  question: Will groups retain?\n  signal: week-four retention\n  reading: 18%\n  owner: Growth\n  answer-by: 2026-09-10\n  assume: yes 2026-09-11\n  answer: yes 2026-09-08 -- cohort G-42\nNOW\n  Growth: Invite prompt [doing] [if groups]\n  Growth: Manual fallback [blocked] [unless groups]',
   proxy: 'title: Lantern invite pressure\noutcome: Groups retain after week one\nproxy: Invitation rate\naction: Prompt active members\nmode: optimise\nverdict: Keep this hunt paired with its guardrail',
   wardley: 'title: Lantern platform\nanchor: Reading\n\nLibrary @ product\nRecommendations @ custom\nCatalogue DB @ commodity\n\nReading -> Library -> Recommendations -> Catalogue DB',
-  'energy/risk': 'title: Route to market — Wexcombe 100MW/2h\nmerchant: 60..180\n\nfloor: 70 share 60% fee 5\ntoll: 95\ninsure: premium 6 attach 65 limit 30',
 };
 
 /* ---- drivers: each mirrors ITS app's live-preview render call at phone width ---- */
@@ -206,13 +200,6 @@ const DRIVERS = {
     const m = parse(doc);
     return renderMap(m, layoutMap(m),
       {...ctx, palette: ['#4C8DAE', '#5E9E6F', '#B5885A', '#8B7BB8'], width: W}, {edit: true});
-  },
-  async 'energy/risk'(doc){
-    const {parse} = await import('../energy/risk/parse.js');
-    const {simulate} = await import('../energy/risk/engine.js');
-    const {render} = await import('../energy/risk/render.js');
-    const m = parse(doc);
-    return render(m, simulate(m), {...ctx, width: W}, {edit: true, focus: null});
   },
 };
 

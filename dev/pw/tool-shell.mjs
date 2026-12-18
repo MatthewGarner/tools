@@ -12,6 +12,7 @@ import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
 import {EXAMPLES as TIMELINE_EXAMPLES} from '../../timeline/examples.js';
 import {SCENES as MERIT_SCENES} from '../../energy/merit-order/day.js';
 import {SCENES as CYCLE_SCENES} from '../../energy/cycles/life.js';
+import {SCENES as RISK_SCENES} from '../../energy/risk/deal.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
    behaviour (dialog, focus, storage trouble, stalled state, offline, templates, popovers) once;
@@ -114,7 +115,7 @@ const EXAMPLE_NAMES = {
   roadmap: ['Reading app roadmap', 'Quarterly view', 'Simple (no lanes)'],
   timeline: TIMELINE_EXAMPLES.map(ex => ex.name),
   'merit-order': MERIT_SCENES.map(sc => sc.label),
-  cycles: CYCLE_SCENES.map(sc => sc.label), risk: ['Route to market', 'Optimiser fees', 'Wind PPA floor'],
+  cycles: CYCLE_SCENES.map(sc => sc.label), risk: RISK_SCENES.map(sc => sc.label),
   case: ['Morrow · paid tier', 'Lantern · invitations', 'Fieldnote · search', 'Morrow · decision review'],
   gauge: ['Q3 commitment review', 'App launch readiness', 'Confidence auction', 'What does “likely” mean?'],
 };
@@ -128,13 +129,13 @@ const LEGACY = {
 /* Premortem: the Frame step's first field is the effort's name; Signal vs noise: the noise slider (2, 4, 6) */
 const framed = '#phasepanel input';
 const noiseLevels = ['', '2', '4', '6'];
-/* Energy: risk is a DSL document; the other three are driven by one range input each */
+/* Energy: each page is driven by one range input */
 const rangeModel = (selector, values) => ({
   async edit(p, n){ await p.locator(selector).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }, values[n]); },
   read: async p => { const v = await p.locator(selector).inputValue(); const i = values.indexOf(v); return i > 0 ? ['', 'one', 'two', 'three'][i] : 'other'; },
 });
 Object.assign(MODEL, {
-  cycles: rangeModel('#k-budget', ['', '3000', '4000', '5000']), risk: dsl, frequency: rangeModel('#inertia', ['', '100', '150', '200']),
+  cycles: rangeModel('#k-budget', ['', '3000', '4000', '5000']), risk: rangeModel('#k-F', ['', '60', '90', '120']), frequency: rangeModel('#inertia', ['', '100', '150', '200']),
   'merit-order': rangeModel('#k-gas', ['', '150', '200', '250']),
   timeline: dsl, case: dsl,
   /* Gauge's New is "Ask your own": the product's own BLANK constant, one untitled question and
@@ -425,11 +426,6 @@ for(const dir of SHELLS){
         async set(p){ const was = await this.read(p); await p.locator('#railtab').click(); await p.waitForTimeout(500); const now = await this.read(p); return now !== was ? now : null; },
         read: p => p.evaluate(() => String(document.querySelector('#workspace').classList.contains('collapsed'))),
       },
-      risk: {
-        label: "Risk's focused route",
-        async set(p){ const was = await this.read(p); for(const i of [0, 1, 2, 3]){ await p.locator(`#preview [data-focus="${i}"]`).first().dispatchEvent('click'); await p.waitForTimeout(700); const now = await this.read(p); if(now && now !== was) return now; } return null; },
-        read: p => p.evaluate(() => document.querySelector('#verdict')?.textContent.trim() ?? ''),
-      },
     }[dir];
     if(PINS){
       const pin = await open(dir, laptopOpts), pinned = await PINS.set(pin.page);
@@ -538,8 +534,8 @@ for(const dir of SHELLS){
       ok(await ep.locator('.recent-open').filter({hasText: `${dir} energy copy`}).count() === 1, `${dir}: the Energy catalogue lists the copy`);
       await ec.context.close();
     }
-    /* Energy keeps the 24000-character link limit its old Copy link had: a ~6.3k-character source must share and reopen */
-    if(dir === 'risk'){
+    /* Energy kept a 24000-character link limit for its source documents; no energy page writes one now */
+    if(false){
       const big = await open(dir, laptopOpts);
       const marker = 'bigmodel-' + dir;
       await big.page.evaluate(m => {

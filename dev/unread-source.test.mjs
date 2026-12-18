@@ -72,7 +72,7 @@ for(const tool of Object.keys(UNREAD)){
   });
 }
 test('the tools with a pattern are named here, so a tool left out is a decision and not an accident', () =>
-  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'energy/risk', 'gauge', 'proxy', 'roadmap', 'timeline']));
+  assert.deepEqual(Object.keys(UNREAD).sort(), ['case', 'gauge', 'proxy', 'roadmap', 'timeline']));
 
 /* A meeting note about a reading app: the foreign document for every tool that reads prose as something. */
 const meeting = `Reading app sync, Tuesday

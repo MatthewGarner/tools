@@ -18,6 +18,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const ALLOW = new Set([
   // 'some/tool' — reason required before adding
   'energy/cycles',   // reads only links and drafts from the tool before it became an instrument (2026-12); no one writes it now
+  'energy/risk',     // the same, for Risk transfer (2026-12)
 ]);
 
 const isDir = rel => existsSync(join(ROOT, rel)) && statSync(join(ROOT, rel)).isDirectory();
