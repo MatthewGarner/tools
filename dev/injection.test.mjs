@@ -364,12 +364,17 @@ test('cycles: an earlier link carrying a hostile title draws none of it', async 
   assert.ok(!markdown(R, 0, 'x').includes('<'), 'cycles markdown');
 });
 
-test('frequency renderer stays clean (no parser — result is numeric, guards future changes)', async () => {
-  const {simulate} = await import('../energy/frequency/engine.js');
-  const {renderTrace} = await import('../energy/frequency/render.js');
-  const p = {trip: 1.8, eSync: 90, load: 30, dcMw: 1, battMW: 1, eGfm: 15};
-  const result = simulate(p);
-  assertClean(renderTrace(result, {trip: 1.8, eSync: 90}, ctx), 'frequency');
+test('frequency: a hostile link draws none of its text; the picture and the words are its own', async () => {
+  const {decodeState} = await import('../energy/frequency/state.js');
+  const {runGrid} = await import('../energy/frequency/grid.js');
+  const {scene, restingView, palette, toSVG, markdown, summary} = await import('../energy/frequency/instrument.js');
+  for(const e of EVIL) assert.equal(decodeState({i: e, tr: 1, dc: 0, g: 0}), null, 'frequency: a hostile value is unreadable');
+  assert.equal(decodeState({i: 80, tr: 1, dc: 0, g: 0, s: EVIL[0]}), null, 'frequency: a hostile grid name is unreadable');
+  const R = runGrid({sync: 80, trip: 1.8, dc: 1, dm: 0, dr: 0, gfm: 10, extra: EVIL[0]});
+  const svg = toSVG(scene(R, restingView(R), {width: 800, height: 560, C: {ink: '#111', muted: '#666', bg: '#fff', line: '#ccc', hair: '#eee', accent: '#b04e1e', accentInk: '#a34413'}, P: palette(false), measure: s => s.length * 7}), {title: summary(R)});
+  for(const e of EVIL) assert.ok(!svg.includes(e), 'frequency: the hostile text is not drawn');
+  assertClean(svg, 'frequency');
+  assert.ok(!markdown(R, 0, 'x').includes('<'), 'frequency markdown');
 });
 
 test('case renderer escapes hostile titles/labels/notes/lanes', async () => {

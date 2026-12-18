@@ -12,6 +12,7 @@ import {BLANK as GAUGE_BLANK} from '../../gauge/starter.js';
 import {EXAMPLES as TIMELINE_EXAMPLES} from '../../timeline/examples.js';
 import {SCENES as MERIT_SCENES} from '../../energy/merit-order/day.js';
 import {SCENES as CYCLE_SCENES} from '../../energy/cycles/life.js';
+import {SCENES as FREQUENCY_SCENES} from '../../energy/frequency/grid.js';
 import {SCENES as RISK_SCENES} from '../../energy/risk/deal.js';
 import {until, trackErrors, openFileMenu, fileItem} from './_harness.mjs';
 /* Two kinds of run, split so they shard: "core" drives the three pilot pages through every shared
@@ -116,6 +117,7 @@ const EXAMPLE_NAMES = {
   timeline: TIMELINE_EXAMPLES.map(ex => ex.name),
   'merit-order': MERIT_SCENES.map(sc => sc.label),
   cycles: CYCLE_SCENES.map(sc => sc.label), risk: RISK_SCENES.map(sc => sc.label),
+  frequency: FREQUENCY_SCENES.map(sc => sc.label),
   case: ['Morrow · paid tier', 'Lantern · invitations', 'Fieldnote · search', 'Morrow · decision review'],
   gauge: ['Q3 commitment review', 'App launch readiness', 'Confidence auction', 'What does “likely” mean?'],
 };
@@ -135,7 +137,7 @@ const rangeModel = (selector, values) => ({
   read: async p => { const v = await p.locator(selector).inputValue(); const i = values.indexOf(v); return i > 0 ? ['', 'one', 'two', 'three'][i] : 'other'; },
 });
 Object.assign(MODEL, {
-  cycles: rangeModel('#k-budget', ['', '3000', '4000', '5000']), risk: rangeModel('#k-F', ['', '60', '90', '120']), frequency: rangeModel('#inertia', ['', '100', '150', '200']),
+  cycles: rangeModel('#k-budget', ['', '3000', '4000', '5000']), risk: rangeModel('#k-F', ['', '60', '90', '120']), frequency: rangeModel('#k-sync', ['', '100', '150', '200']),
   'merit-order': rangeModel('#k-gas', ['', '150', '200', '250']),
   timeline: dsl, case: dsl,
   /* Gauge's New is "Ask your own": the product's own BLANK constant, one untitled question and

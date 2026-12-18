@@ -20,17 +20,14 @@ const out = {};
   out['merit-order figures'] = sha(figs);
 }
 
-{ // Frequency: full traces over a control grid
-  const {simulate, verdict} = await load('energy/frequency/engine.js');
-  const {paramsFromControls} = await load('energy/frequency/state.js');
-  const figs = [], texts = [];
+{ // Frequency: full traces over a control grid (the page's control mapping, inline so any checkout runs)
+  const {simulate} = await load('energy/frequency/engine.js');
+  const figs = [];
   for(const inertia of [40, 90, 150, 300]) for(const trip of [0.2, 0.9, 1.8]) for(const gfm of [0, 20, 40]) for(const dc of [0, 1.5, 4.5]){
-    const p = paramsFromControls({inertia, trip, dr: 0.5, dm: 0.5, dc, gfm}), r = simulate(p);
+    const p = {eSync: inertia, trip, drMw: 0.5, dmMw: 0.5, dcMw: dc, eGfm: gfm, battMW: Math.max(1, 1 + dc), load: 30}, r = simulate(p);
     figs.push([inertia, trip, gfm, dc, r.f, r.t, r.nadir, r.rocof, r.settle, r.shedTotal, r.shed]);
-    texts.push(verdict(r, p));
   }
   out['frequency figures'] = sha(figs);
-  out['frequency verdict text'] = sha(texts);
 }
 
 for(const [k, v] of Object.entries(out)) console.log(v, k);

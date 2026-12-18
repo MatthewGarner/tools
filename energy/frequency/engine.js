@@ -83,7 +83,10 @@ export function serviceResponse(df, mw, svc){
 
 /* Forward-Euler integration of the swing equation. dt=10 ms over 30 s.
    UFLS closes the loop: a breached stage disconnects load = a positive
-   power step that re-enters the balance and arrests the fall. */
+   power step that re-enters the balance and arrests the fall.
+   p.parts (optional): return the responses at each integration step as
+   `parts` (GW, Float64Arrays): gov, dr, dm, dc, ufls, damp, and the power the spinning mass gives
+   up (inertia = trip − the rest), so the parts always sum to the trip. */
 export function simulate(p){
   const dt = p.dt ?? 0.01, tEnd = p.tEnd ?? 30;
   const load = p.load ?? 30;
@@ -96,6 +99,7 @@ export function simulate(p){
   const t = [], f = [], shed = [];
   let nadir = {f: F0, t: 0};
   const steps = Math.round(tEnd / dt);
+  const parts = p.parts ? Object.fromEntries(['gov', 'dr', 'dm', 'dc', 'ufls', 'damp', 'inertia'].map(k => [k, new Float64Array(steps + 1)])) : null;
 
   for(let k = 0; k <= steps; k++){
     const time = k * dt;
@@ -122,6 +126,10 @@ export function simulate(p){
     const pDamp = -D * df;
 
     const pNet = -p.trip + pGov + pDR + pDM + pDC + pUfls + pDamp;
+    if(parts){
+      parts.gov[k] = pGov; parts.dr[k] = pDR; parts.dm[k] = pDM; parts.dc[k] = pDC; parts.ufls[k] = pUfls; parts.damp[k] = pDamp;
+      parts.inertia[k] = p.trip - (pGov + pDR + pDM + pDC + pUfls + pDamp);
+    }
     df += (pNet * F0 / (2 * eEff)) * dt;
   }
 
@@ -130,82 +138,10 @@ export function simulate(p){
     rocof: rocof(p.trip, eEff),   // analytic initial magnitude (matches identity)
     nadir, settle: F0 + df,
     shed, shedTotal, shedOccurred: shed.length > 0,
+    ...(parts ? {parts} : {}),
   };
 }
 
-/* THE formatter for every Hz and Hz/s figure the page prints (verdict, tiles, SVG label,
-   markdown). Rounds the decimal value half-up: 0.075 -> "0.08", where toFixed(2) said "0.07". */
+/* THE formatter for every Hz and Hz/s figure the page prints (the figures, the picture and
+   the exports). Rounds the decimal value half-up: 0.075 -> "0.08", where toFixed(2) said "0.07". */
 export const fmtHz = v => (Math.round(v * 100 + 1e-7) / 100).toFixed(2);
-const hz = fmtHz;
-
-/* Isolate each lever's effect against a baseline with every lever off
-   (drMw/dmMw/dcMw/eGfm all zero). */
-export function leverDeltas(p){
-  const off = {drMw: 0, dmMw: 0, dcMw: 0, eGfm: 0};
-  const base    = simulate({...p, ...off});
-  const withGfm = simulate({...p, drMw: 0, dmMw: 0, dcMw: 0});
-  const withDr  = simulate({...p, dmMw: 0, dcMw: 0, eGfm: 0});
-  const withDm  = simulate({...p, drMw: 0, dcMw: 0, eGfm: 0});
-  const withDc  = simulate({...p, drMw: 0, dmMw: 0, eGfm: 0});
-  const delta = r => ({rocof: r.rocof - base.rocof, nadir: r.nadir.f - base.nadir.f});
-  return {
-    gfm: delta(withGfm),
-    dr:  delta(withDr),
-    dm:  delta(withDm),
-    dc:  delta(withDc),
-  };
-}
-
-/* One quotable line. All figures come from the result, which obeys the
-   swing identity — never hand-write a RoCoF here. */
-/* The verdict's ONE key figure (Swiss 6c): the nadir — the number the whole
-   trace exists to produce. It is the first "NN.NN Hz" the sentence quotes
-   (the RoCoF ahead of it is Hz/s), so the first-occurrence split lands on it. */
-export function verdictFigure(r){
-  return r ? hz(r.nadir.f) + ' Hz' : '';
-}
-
-/* "a" or "an" as the number is spoken: an eight, eleven, eighteen, eighty, eight hundred; a hundred and
-   eighty, a one point eight. Only the integer part is read. */
-export function aOrAn(n){
-  const whole = String(Math.trunc(Math.abs(+n)));
-  return whole[0] === '8' || whole === '11' || whole === '18' ? 'an' : 'a';
-}
-const capitalised = s => s[0].toUpperCase() + s.slice(1);
-
-export function verdict(r, p){
-  const nadirHz = hz(r.nadir.f);
-  const shed = r.shedOccurred
-    ? ` Load shedding stops the fall. About ${Math.round(r.shedTotal * 100)}% of demand is disconnected.`
-    : r.nadir.f >= LIMIT_HZ
-      ? ` The nadir is inside the ${LIMIT_HZ} Hz limit that the GB system is secured to.`
-      : ` The nadir is above the ${UFLS_STAGES[0].f} Hz shedding line and below the ${LIMIT_HZ} Hz limit.`;
-  // judged on the printed figure, so "above 1 Hz/s" never sits beside "1.00 Hz/s"
-  const lom = +hz(r.rocof) > LOM_ROCOF
-    ? ` The RoCoF is above the ${LOM_ROCOF} Hz/s loss-of-mains setting. The model does not include the trips that this causes.` : '';
-  const gfm = Math.round(r.eEff - p.eSync);
-  const inertia = Math.round(gfm > 0 ? r.eEff : p.eSync);
-  const grid = gfm > 0 ? `${inertia} GVA·s grid (${Math.round(p.eSync)} synchronous + ${gfm} grid-forming)`
-    : `${inertia} GVA·s grid`;
-  return `${capitalised(aOrAn(p.trip))} ${p.trip} GW loss on ${aOrAn(inertia)} ${grid} falls at ` +
-    `${hz(r.rocof)} Hz/s to a nadir of ${nadirHz} Hz.${shed}${lom}`;
-}
-
-/* The lines under the verdict. Each lift is one lever alone against none (leverDeltas), so they overlap. */
-export function deltaText(p, d){
-  const services = [
-    {mw: p.dcMw, name: 'Dynamic Containment', delta: d.dc, suffix: ''},
-    {mw: p.dmMw, name: 'Dynamic Moderation', delta: d.dm, suffix: ''},
-    {mw: p.drMw, name: 'Dynamic Regulation', delta: d.dr, suffix: ' (slow: most of its effect comes after the nadir)'},
-  ].filter(s => s.mw > 0);
-  const gfm = p.eGfm > 0;
-  let text = '';
-  if(services.length){
-    text = (services.length > 1 ? 'Each service on its own: ' : 'On its own: ') + services.map((s, i) =>
-      (i === 0 ? `${s.name} raises the nadir by ` : `${s.name} `) + hz(s.delta.nadir) + ' Hz' + s.suffix
-    ).join(' · ') + '.';
-    if(services.length > 1 || gfm) text += ' They overlap, so they do not add up.';
-  }
-  if(gfm) text += (text ? ' ' : '') + `Grid-forming reduces the RoCoF by ${hz(Math.abs(d.gfm.rocof))} Hz/s.`;
-  return text;
-}

@@ -2,18 +2,19 @@
 // Units: GW, GVA·s (== GW·s of stored kinetic energy), Hz, s.
 // Swing identity used throughout: df/dt = F0 * dP / (2 * E)   (E in GVA·s, dP in GW)
 import {check, done, rng} from './lib.mjs';
-import {simulate, verdict, leverDeltas, effectiveInertia, UFLS_STAGES, fmtHz} from '../../../energy/frequency/engine.js';
-import {PRESETS, paramsFromControls} from '../../../energy/frequency/state.js';
-import {assumptionLines} from '../../../energy/frequency/render.js';
+import {simulate, effectiveInertia, UFLS_STAGES} from '../../../energy/frequency/engine.js';
+import {SCENES, runGrid, PARTS} from '../../../energy/frequency/grid.js';
 
 const F0 = 50;
 const R = rng(20261112);
 const pick = (lo, hi, step) => lo + Math.round(R() * Math.round((hi - lo) / step)) * step;
 const r1 = x => Math.round(x * 10) / 10;
-// random point on the real slider grid (index.html ranges/steps)
+// random point on the real slider grid (grid.js ranges/steps)
 const randControls = () => ({inertia: pick(40, 300, 5), trip: r1(pick(0.2, 1.8, 0.1)), dr: r1(pick(0, 1.5, 0.1)),
-  dm: r1(pick(0, 1.5, 0.1)), dc: r1(pick(0, 4.5, 0.1)), gfm: pick(0, 40, 2)});
-const P = c => paramsFromControls(c);
+  dm: r1(pick(0, 1.5, 0.1)), dc: r1(pick(0, 4.5, 0.1)), gfm: pick(0, 40, 1)});
+/* the page's controls → the engine's inputs, as grid.js maps them */
+const P = c => ({eSync: c.inertia, trip: c.trip, drMw: c.dr, dmMw: c.dm, dcMw: c.dc, eGfm: c.gfm, battMW: Math.max(1, c.dr + c.dm + c.dc), load: 30});
+const PRESETS = Object.fromEntries(SCENES.map(s => [{g2010: 'grid2010', g2030: 'grid2030', stack: 'stack', x3: 'procure3x'}[s.key], {inertia: s.p.sync, trip: s.p.trip, dr: s.p.dr, dm: s.p.dm, dc: s.p.dc, gfm: s.p.gfm}]));
 
 // ---------- A1. hand case: initial RoCoF with no response -------------------------------
 // df/dt(0) = -F0*trip/(2E).  1.8 GW on 90 GVA·s = 50*1.8/180 = 0.5 Hz/s (hand).
@@ -204,50 +205,30 @@ function refSim(c, dt){          // slow reference: RK4, fresh implementation of
   check('A8 "settle" (t=30 s) within 0.01 Hz of the t=300 s value', big === 0, `${big}/${n} differ by >0.01 Hz; worst ${worst.toFixed(3)} Hz at ${JSON.stringify(ex)}`);
 }
 
-// ---------- A9. what the page prints vs the engine --------------------------------------
+// ---------- A9. what the page draws vs the engine ---------------------------------------
 {
-  const hz = fmtHz;       // the one formatter, now shared by verdict, tiles, SVG, markdown
-  let mism = [], negZero = 0, negDelta = 0, ndeltas = 0, exNeg = null, clearLine = [], verdGrid = 0;
-  for(let ti = 0; ti <= 8; ti++) for(let ii = 40; ii <= 300; ii += 5){
-    const c = {inertia: ii, trip: r1(0.2 + 0.2 * ti), dr: 0, dm: 0, dc: 0, gfm: 0}, r = simulate(P(c));
-    verdGrid++;
-    const pp = P(c), vt = verdict(r, pp);
-    if(vt.match(/falls at ([\d.]+) Hz\/s/)[1] !== hz(r.rocof)) mism.push(['rocof', c, vt, hz(r.rocof)]);
-    if(vt.match(/bottoms at ([\d.]+) Hz/)[1] !== hz(r.nadir.f)) mism.push(['nadir', c, vt, hz(r.nadir.f)]);
-    if(!r.shedOccurred && hz(r.nadir.f) === '48.80') clearLine.push(c);
+  // the parts the lower panel stacks always cover exactly the power lost, and the frequency is the engine's
+  let worst = 0, ex = null, fOff = 0;
+  for(let i = 0; i < 200; i++){
+    const c = randControls(), g = runGrid({sync: c.inertia, trip: c.trip, dr: c.dr, dm: c.dm, dc: c.dc, gfm: c.gfm}), r = simulate(P(c));
+    for(let j = 0; j < g.n; j++){ const s = PARTS.reduce((a, k) => a + g.parts[k][j], 0), d = Math.abs(s - g.p.trip); if(d > worst){ worst = d; ex = c; } fOff = Math.max(fOff, Math.abs(g.f[j] - r.f[j])); }
   }
-  check('A9a verdict text and the shared tile formatter print the same digits (no-response grid)', mism.length === 0, `${mism.length}/${verdGrid * 2} differ`);
-  check('A9b "holds at X, clear of the 48.8 Hz line" never prints X = 48.80', clearLine.length === 0, `${clearLine.length} cases; first ${JSON.stringify(clearLine[0])}`);
-  // lever deltas: sign and the text "lifts the nadir X Hz"
-  let sign = 0, exs = null, exZ = null;
-  for(let i = 0; i < 400; i++){
-    const c = randControls(); if(!(c.dr + c.dm + c.dc + c.gfm > 0)) continue;
-    const p = P(c), d = leverDeltas(p); ndeltas++;
-    for(const k of ['dr', 'dm', 'dc']) if(p[{dr: 'drMw', dm: 'dmMw', dc: 'dcMw'}[k]] > 0 && d[k].nadir < -1e-9){ negDelta++; exs = exs || {c, k, v: d[k].nadir}; }
-    for(const k of ['dr', 'dm', 'dc']) if(d[k].nadir.toFixed(2) === '-0.00'){ negZero++; exZ = exZ || {c, k, v: d[k].nadir}; }
-  }
-  check('A9c lever delta text "lifts the nadir X Hz" never negative', negDelta === 0, `${negDelta} negative of ${ndeltas}; first ${JSON.stringify(exs)}`);
-  check('A9d lever delta never prints "-0.00 Hz"', negZero === 0, `${negZero} occurrences (gfm nadir delta is not printed; it was -7e-5 once, noise)`);
-  // verdict sentence quotes eSync as "grid" inertia while RoCoF uses eEff
-  const p = P({inertia: 80, trip: 1.8, dr: 0.5, dm: 0.5, dc: 1.5, gfm: 20}), r = simulate(p), v = verdict(r, p);
-  const quoted = 1.8 * 50 / (2 * +v.match(/on a (\d+) GVA·s grid/)[1]);
-  console.log('   info: stack preset verdict:', v, `| hand RoCoF from the quoted 80 GVA·s = ${quoted.toFixed(2)}`);
-  check('A9e verdict RoCoF is reproducible from the inertia the same sentence quotes', Math.abs(parseFloat(v.match(/falls at ([\d.]+) Hz\/s/)[1]) - quoted) < 0.005,
-    `sentence: ${v.slice(0, 90)}`);
+  check('A9a the stacked parts sum to the power lost at every moment', worst < 1e-9, `worst ${worst} at ${JSON.stringify(ex)}`);
+  check('A9b the drawn frequency is the engine\'s, sample for sample', fOff === 0, `max ${fOff}`);
 }
 
 // ---------- A10. edges the controls can reach / not reach -------------------------------
 {
   // phantom 1 GW battery: grid-forming inertia with NO contracted response
   const c = {inertia: 80, trip: 1.8, dr: 0, dm: 0, dc: 0, gfm: 40}, p = P(c), r = simulate(p);
-  check('A10a (ruling: model kept) the 1 GW grid-forming floor is labelled as a minimum, not as response capacity', r.eEff === 100 && /grid-forming basis: 1 GW minimum/.test(assumptionLines(p)[1]), `eEff=${r.eEff}; ${assumptionLines(p)[1]}`);
+  check('A10a (ruling: model kept) grid-forming with no response service is capped at the 1 GW basis', r.eEff === 100, `eEff=${r.eEff}`);
   // zero / negative / unreachable
   const z = simulate({eSync: 0.0001, trip: 1, load: 30});
   check('A10b tiny inertia stays finite (slider min is 40 so unreachable)', Number.isFinite(z.nadir.f));
   const zi = simulate({eSync: 0, trip: 1, load: 30});
   console.log(`   info: eSync=0 (unreachable): rocof=${zi.rocof} nadir=${zi.nadir.f} finite=${Number.isFinite(zi.nadir.f)}`);
   const neg = simulate({eSync: 90, trip: -1, load: 30});
-  console.log(`   info: trip=-1 (unreachable, slider min 0.2): nadir=${neg.nadir.f} settle=${neg.settle.toFixed(3)} (frequency rises, "nadir" stays 50, verdict says "bottoms at ${neg.nadir.f.toFixed(2)}")`);
+  console.log(`   info: trip=-1 (unreachable, slider min 0.2): nadir=${neg.nadir.f} settle=${neg.settle.toFixed(3)} (frequency rises, "nadir" stays 50)`);
   const big = simulate({eSync: 90, trip: 1e6, load: 30});
   console.log(`   info: trip=1e6: finite=${Number.isFinite(big.nadir.f)} nadir=${big.nadir.f.toFixed(1)} Hz shedTotal=${big.shedTotal}`);
   // overshoot above 50.2 after UFLS
@@ -255,5 +236,4 @@ function refSim(c, dt){          // slow reference: RK4, fresh implementation of
   for(let i = 0; i < 400; i++){ const c = randControls(), r = simulate(P(c)); const m = Math.max(...r.f); if(m > mx){ mx = m; ex = c; } }
   console.log(`   info: highest frequency over UI grid: ${mx.toFixed(3)} Hz at ${JSON.stringify(ex)}`);
 }
-check('A8 shed-load simplification (FREQ-Q1, ruled) is stated in the assumptions', assumptionLines(P({inertia: 90, trip: 1.8, dr: 0, dm: 0, dc: 1, gfm: 0})).includes('Load that is shed stays off for the 30 seconds shown, and damping uses demand as it was before shedding.'));
 done();

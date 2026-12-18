@@ -496,14 +496,21 @@ if(selected('cycles')){
   variants['cycles-25-years'] = life({...DEFAULTS, years: 25, budget: 9000, lo: 20, hi: 180}, 24);
 }
 
-/* /frequency fixtures (pure ODE, no seed needed — deterministic by construction) */
+/* /frequency fixtures: the trip instrument's export picture (pure: grid.js + instrument.js, deterministic) */
 if(selected('frequency')){
-  const {simulate: fsim} = await import('../energy/frequency/engine.js');
-  const {renderTrace: frender} = await import('../energy/frequency/render.js');
-  const fp = {trip: 1.8, eSync: 80, drMw: 0.5, dmMw: 0.5, dcMw: 1.5, battMW: 2.5, eGfm: 20, load: 30};
-  variants['frequency-rescue'] = frender(fsim(fp), fp, {...ctxBase});
-  const fShed = {trip: 1.8, eSync: 80, load: 30};
-  variants['frequency-2030'] = frender(fsim(fShed), fShed, {...ctxBase});
+  const {runGrid, sceneOf} = await import('../energy/frequency/grid.js');
+  const {scene, restingView, palette, toSVG} = await import('../energy/frequency/instrument.js');
+  const C = {ink: '#1d1b22', muted: '#5f5a66', bg: '#ffffff', line: '#9a95a3', hair: '#e6e3ea', accent: '#b04e1e', accentInk: '#a34413'};
+  const measure = (t, font) => String(t).length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]) * 0.56;
+  const trip = (p, t, width = 1200, height = 640) => {
+    const R = runGrid(p);
+    return toSVG(scene(R, restingView(R, t ?? R.nadir.t), {width, height, C, P: palette(false), measure, font: 'sans-serif'}), {title: 'Frequency & inertia', bg: C.bg});
+  };
+  variants['frequency-2030'] = trip(sceneOf('g2030').p);
+  variants['frequency-2030-narrow'] = trip(sceneOf('g2030').p, null, 360, 410);
+  variants['frequency-rescue'] = trip(sceneOf('stack').p);
+  variants['frequency-rescue-at-0.4s'] = trip(sceneOf('stack').p, .4);
+  variants['frequency-2010-at-20s'] = trip(sceneOf('g2010').p, 20);
 }
 
 /* /merit-order fixtures: the day instrument's export picture (pure: day.js + instrument.js, deterministic) */

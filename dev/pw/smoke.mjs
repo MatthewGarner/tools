@@ -417,14 +417,52 @@ if(scope.wants("cycles")){
 for(const theme of FLOW_THEMES){
   if(!scope.wants("frequency")) continue;
   const {page, errors} = await freshPage('/energy/frequency/', theme);
-  await page.getByRole('button', {name: 'Battery stack'}).click();
-  await page.waitForTimeout(2500);
-  check('frequency(' + theme + '): trace canvas exists', await page.locator('#trace').count() === 1);
-  const verdict = (await page.locator('#verdict').innerText()).trim();
-  check('frequency(' + theme + '): verdict non-empty', verdict.length > 20);
+  const now = () => page.locator('#fnow').innerText();
+  const live = () => page.locator('#live').textContent();
+  check('frequency(' + theme + '): the instrument paints a canvas', await page.locator('#cv').evaluate(c => c.width > 200 && c.height > 100));
+  check('frequency(' + theme + '): it opens on the 2030 grid at its lowest point, 48.80 Hz', await now() === '48.80' && await page.locator('#shed').textContent() === '5%');
+  check('frequency(' + theme + '): the moment is said in words (' + (await live()).slice(0, 60) + ')', /^At 5\.7 s the grid is at 48\.80 Hz, its lowest\. Of the 1\.80 GW lost: /.test(await live()));
+  /* batteries catch the fall: a scene, then a slider */
+  await page.getByRole('button', {name: '2030 with batteries'}).click();
+  await page.waitForFunction(() => document.getElementById('fnow').textContent === '49.65');
+  check('frequency(' + theme + '): batteries hold it at 49.65 Hz with no demand cut', await page.locator('#shed').textContent() === '0%');
+  await page.locator('#tab-batt').click();
+  await page.locator('#k-dc').evaluate(el => { el.value = '3'; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); });
+  await page.waitForFunction(() => +document.getElementById('fnow').textContent > 49.65);
+  check('frequency(' + theme + '): more Containment lifts the lowest point', true);
+  check('frequency(' + theme + '): the changed tab counts its change', (await page.locator('#tab-batt sup').textContent()) === '1');
+  /* the moment moves with the keyboard */
+  await page.locator('#cv').focus(); await page.keyboard.press('Home');
+  await page.waitForFunction(() => /^At 0\.0 s the grid is at 50\.00 Hz\. Of the 1\.80 GW lost: spinning inertia 1\.\d\d, grid-forming 0\.\d\d GW\.$/.test(document.getElementById('live').textContent));
+  check('frequency(' + theme + '): Home takes the moment to the trip, where inertia covers it all', true);
+  check('frequency(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
+  {
+    await page.locator('details.action-disclosure > summary').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlsvg').click()]);
+    check('frequency(' + theme + '): the SVG download is named for the tool', download.suggestedFilename() === 'frequency-inertia.svg');
+    const chunks = []; for await(const chunk of await download.createReadStream()) chunks.push(chunk);
+    const svg = Buffer.concat(chunks).toString('utf8');
+    const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
+    check('frequency(' + theme + '): the SVG export parses as XML', !decoded.err);
+    check('frequency(' + theme + '): the export opens with the kicker, the title, the outcome and the export date (' + decoded.texts.join(' | ') + ')',
+      decoded.texts[0] === 'E3 · FREQUENCY' && decoded.texts[1] === 'Frequency & inertia' && /^Losing 1\.80 GW, the grid falls at /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+    check('frequency(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
+    await page.locator('details.action-disclosure > summary').click();
+  }
   check('frequency(' + theme + '): the strip marks this page and lists All energy tools and the four instruments',
     await page.locator('[data-tool-header] .series a[aria-current=page][href$="/frequency/"]').count() === 1 && await page.locator('[data-tool-header] .series a').count() === 5);
   check('frequency(' + theme + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* frequency: every earlier link still opens, at its own settings and the lowest point */
+if(scope.wants("frequency")){
+  const {page, errors} = await freshPage('/energy/frequency/', 'light');
+  const hash = await page.evaluate(async () => (await import('/assets/series.js')).encodeHash({i: 80, tr: 1.8, dr: .5, dm: .5, dc: 1.5, g: 20}));
+  await page.goto(BASE + '/energy/frequency/#' + hash, {waitUntil: 'networkidle'});
+  await page.waitForFunction(() => document.getElementById('fnow').textContent === '49.65');
+  check('frequency: an earlier link opens at its settings, under the grid it matches', await page.locator('#scenes .chip.on').textContent() === '2030 with batteries');
+  check('frequency: no console errors for an earlier link', errors.length === 0);
   await page.close();
 }
 

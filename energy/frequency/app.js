@@ -1,206 +1,286 @@
+/* /frequency (E3): the browser shell around the frequency instrument. engine.js, grid.js and
+   instrument.js are pure; this module owns the DOM, the canvas, motion, the controls sheet, the URL
+   and exports.
+   Motion: the moment is continuous. It rests at the lowest point and follows it as the grid
+   changes, until the reader moves it. Replay runs the trip in slow motion, evenly in the stretched
+   time, so the first seconds take longest. Every displayed series eases toward its target; the
+   scales are fixed for an input set. Reduced motion snaps. */
+import {SCENES, START, sceneOf, RANGES, KEYS, runGrid, TRIES, gfmCap, PARTS, sample, T_END} from './grid.js';
+import {restingView, scene, paintCanvas, toSVG, summary, outcome, palette, at, atLowest, timeAtX, TU, UT, hz, sec, markdown, receipt, rateWarning, hueOf, shade} from './instrument.js';
+import {LOM_ROCOF} from './engine.js';
+import {encodeState, decodeState} from './state.js';
 import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {withHeader, exportDate} from '../../assets/energy-header.js';
 import {wireModelLink} from '../../assets/energy-interaction.js';
-// energy/frequency/app.js
-/* DOM shell: sliders → simulate() → animated canvas trace + readouts + verdict.
-   Engine and renderer are pure; the DOM lives only here. */
-import {simulate, verdict, verdictFigure, fmtHz, leverDeltas, deltaText, GFM_GVAS_PER_GW, HEADROOM_PER_GVAS} from './engine.js';
-import {renderTraceScene, toMarkdown, assumptionLines} from './render.js';
-import {buildTraceScene} from './scene.js';
-import {paintTraceScene} from './canvas.js';
-import {PRESETS, paramsFromControls, decodeFreqState} from './state.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
 import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
-import {measure, themeColors, onThemeChange} from '../../assets/app-common.js';
+import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
-import {paintMetrics, paintVerdict, wireCopyVerdict} from '../../assets/verdict.js';
-import {traceMotionMode} from './interaction.js';
 import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../../assets/house-font.js';
+import {offer as provide} from '../../assets/recent-ui.js';
+import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
-import {useHouseLive, GENERIC} from './face.js';
+import {useHouseLive, SANS, GENERIC} from './face.js';
 
-if (typeof document !== 'undefined') boot();
+const gwText = v => v ? v.toFixed(1) + ' GW' : 'None';
+/* The controls, by tab. Each row names an input of grid.js; its range comes from RANGES. */
+const TABS = [
+  {k: 'grid', n: 'Grid', rows: [
+    {k: 'sync', n: 'Spinning inertia', c: 'sync', v: p => p.sync + ' GVA·s'},
+    {h: 'The energy in spinning generators. Less of it, and the same loss falls faster.'},
+    {k: 'trip', n: 'Power lost', v: p => p.trip.toFixed(1) + ' GW'},
+    {h: 'A large generator or interconnector trips without warning.'},
+  ]},
+  {k: 'batt', n: 'Batteries', rows: [
+    {k: 'dc', n: 'Dynamic Containment', c: 'dc', v: p => gwText(p.dc)},
+    {h: 'Acts after a fault: full output by 0.5 Hz below 50, within a second.'},
+    {k: 'dm', n: 'Dynamic Moderation', c: 'dm', v: p => gwText(p.dm)},
+    {h: 'Fast: full output by 0.2 Hz below 50, within a second.'},
+    {k: 'dr', n: 'Dynamic Regulation', c: 'dr', v: p => gwText(p.dr)},
+    {h: 'Slow: full output in about ten seconds.'},
+    {k: 'gfm', n: 'Grid-forming inertia', c: 'gfm', v: p => !p.gfm ? 'None' : p.gfm > gfmCap(p) ? `${p.gfm} GVA·s (capped at ${gfmCap(p)})` : p.gfm + ' GVA·s'},
+    {h: 'Acts like spinning mass from the start. The cap is 20 GVA·s per GW of battery services, with a minimum allowance of 20 GVA·s.'},
+  ]},
+];
+const ROWS = TABS.flatMap(t => t.rows.filter(r => r.k));
+const PLAY_MS = 10000;
+
+if(typeof document !== 'undefined') boot();
 
 async function boot(){
   const $ = id => document.getElementById(id);
-  const IDS = ['inertia', 'trip', 'dr', 'dm', 'dc', 'gfm'];
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let S = {scene: START, p: {...sceneOf(START).p}, t: 0, tT: 0, tab: 'grid', follow: true};
+  let R = runGrid(S.p), booted = false, playing = false, paused = false, dragging = false;
   const urlDirty = stateChangedFromBoot();
-  let booted = false, rafId = 0, inputRaf = 0, hashTimer = null, resizeRaf = 0;
-  let lastResult = null, lastParams = null, lastScene = null, lastCopy = '';
 
-  // hot-path DOM queries: both node lists are static (fixed markup, no
-  // dynamically added/removed sliders or preset chips) — cache once at
-  // boot instead of re-querying on every input/render (batch 7).
-  const rangeInputs = [...document.querySelectorAll('input[type=range]')];
-  const presetChips = [...document.querySelectorAll('#presets .chip')];
-
-  const controls = () => Object.fromEntries(IDS.map(id => [id, +$(id).value]));
-
-  const shareLink = () => { const v=controls(); return modelLink('frequency', {i:v.inertia,tr:v.trip,dr:v.dr,dm:v.dm,dc:v.dc,g:v.gfm}); };
-  wireModelLink(shareLink);
-  const outcome = document.createElement('p');
-  outcome.className = 'energy-outcome';
-  outcome.setAttribute('aria-live', 'polite');
-  outcome.setAttribute('aria-atomic', 'true');
-  const nadir = document.createElement('span'), rate = document.createElement('span'), shedding = document.createElement('span');
-  outcome.append(nadir, ' ', rate, ' ', shedding);
-  document.querySelector('.controls-card').prepend(outcome);
-  function syncOutputs(v){
-    $('inertiaout').textContent = v.inertia + ' GVA·s';
-    $('tripout').textContent = v.trip.toFixed(1) + ' GW';
-    $('drout').textContent = v.dr === 0 ? 'none' : v.dr.toFixed(1) + ' GW';
-    $('dmout').textContent = v.dm === 0 ? 'none' : v.dm.toFixed(1) + ' GW';
-    $('dcout').textContent = v.dc === 0 ? 'none' : v.dc.toFixed(1) + ' GW';
-    const gfmCap = GFM_GVAS_PER_GW * Math.max(1, v.dr + v.dm + v.dc);
-    $('gfmout').textContent = v.gfm === 0 ? 'none'
-      : v.gfm > gfmCap ? gfmCap + ' GVA·s (capped)' : v.gfm + ' GVA·s';
-    $('govout').textContent = (HEADROOM_PER_GVAS * v.inertia).toFixed(2) + ' GW';
-    const gfmEff = Math.min(v.gfm, gfmCap);
-    const eff = v.inertia + gfmEff;
-    $('effinertia').textContent = `${v.inertia} synchronous + ${gfmEff} grid-forming = ${eff} GVA·s`;
-    for(const el of rangeInputs){
-      el.style.setProperty('--fill', (el.value - el.min) / (el.max - el.min) * 100 + '%');
+  /* ---- controls ---- */
+  let P = palette(isDark());
+  const swatch = k => `<i class="fq-sw" data-part="${k}"></i>`;
+  $('scenes').innerHTML = SCENES.map(s => `<button class="chip" type="button" data-s="${s.key}" aria-pressed="false">${s.label}</button>`).join('');
+  $('tabs').innerHTML = TABS.map(t => `<button type="button" role="tab" id="tab-${t.k}" aria-controls="pane-${t.k}" data-t="${t.k}">${t.n}<sup></sup></button>`).join('');
+  const range = k => `min="${RANGES[k][0]}" max="${RANGES[k][1]}" step="${RANGES[k][2]}"`;
+  $('panes').innerHTML = TABS.map(t => `<div class="ins-pane" role="tabpanel" id="pane-${t.k}" aria-labelledby="tab-${t.k}">${t.rows.map(r =>
+    r.h ? `<p class="fq-hint">${r.h}</p>`
+    : `<div class="knob" id="row-${r.k}"><label for="k-${r.k}"><span>${r.c ? swatch(r.c) : ''}${r.n}</span><output id="o-${r.k}" for="k-${r.k}"></output></label><input type="range" id="k-${r.k}" ${range(r.k)}></div>`).join('')}`
+    + '<button class="btn ins-reset" type="button" data-reset>Reset to this grid</button></div>').join('');
+  $('pane-grid').insertAdjacentHTML('afterbegin', '<p class="fq-hint" role="status" id="warning"></p>');
+  $('tries').innerHTML = TRIES.map((t, i) => `<li id="try${i}">${t.n}<small>${t.w}</small></li>`).join('');
+  function paintSwatches(){
+    for(const e of document.querySelectorAll('.fq-sw')){
+      e.style.background = hueOf(P, e.dataset.part);
+      e.style.opacity = shade(e.dataset.part);
     }
   }
+  const sceneP = () => sceneOf(S.scene).p;
+  const changed = k => S.p[k] !== sceneP()[k];
+  function showTab(k){
+    S.tab = k;
+    for(const t of TABS){ const b = $('tab-' + t.k); b.setAttribute('aria-selected', t.k === k); b.tabIndex = t.k === k ? 0 : -1; $('pane-' + t.k).hidden = t.k !== k; }
+  }
+  function syncKnobs(){
+    for(const r of ROWS) $('k-' + r.k).value = S.p[r.k];
+    for(const c of document.querySelectorAll('#scenes .chip')){ const on = c.dataset.s === S.scene; c.setAttribute('aria-pressed', on); c.classList.toggle('on', on); }
+  }
+  function useScene(k){ endPlay(); S.scene = sceneOf(k).key; S.p = {...sceneOf(k).p}; S.follow = true; syncKnobs(); update(); }
 
-  function refresh(animate = true){
-    if(!booted) return;   // nothing is drawn or saved before the start-up state is in place
-    const v = controls();
-    syncOutputs(v);
-    const p = paramsFromControls(v);
-    const result = simulate(p);
-    lastResult = result; lastParams = p; lastScene = buildTraceScene(result, p);
-    // readout tiles
-    $('t-rocof').textContent = fmtHz(result.rocof) + ' Hz/s';
-    $('t-nadir').textContent = fmtHz(result.nadir.f) + ' Hz';
-    $('t-tnadir').textContent = result.nadir.t.toFixed(1) + ' s';
-    $('t-settle').textContent = fmtHz(result.settle) + ' Hz';
-    $('t-shed').textContent = result.shedOccurred ? Math.round(result.shedTotal * 100) + '%' : 'none';
-    const verdictCopy = verdict(result, p);
-    nadir.textContent = 'Nadir ' + $('t-nadir').textContent;
-    rate.textContent = 'RoCoF ' + $('t-rocof').textContent;
-    shedding.textContent = result.shedOccurred ? 'Load shedding' : 'No load shedding';
-    paintVerdict($('verdict'), verdictCopy, verdictFigure(result));
-    /* no metrics strip: the sliders and their readouts already show the trip, the inertia and the response */
-    paintMetrics($('metrics'), '', []);
-    const hasBattery = p.drMw > 0 || p.dmMw > 0 || p.dcMw > 0 || p.eGfm > 0;
-    $('deltas').textContent = hasBattery ? deltaText(p, leverDeltas(p)) : '';
-    lastCopy = verdictCopy;
-    const still = traceMotionMode({reduced: reducedMotion.matches, hidden: document.hidden, animate}) === 'still';
-    drawCanvas(lastScene, still ? Infinity : 0, still);   // Infinity = draw fully at once
+  /* ---- the model ---- */
+  function update(){
+    R = runGrid(S.p);
+    for(const r of ROWS){
+      const value = r.v(S.p);
+      $('o-' + r.k).textContent = value;
+      $('k-' + r.k).setAttribute('aria-valuetext', value);
+      $('row-' + r.k).classList.toggle('changed', changed(r.k));
+    }
+    for(const t of TABS) $('tab-' + t.k).querySelector('sup').textContent = t.rows.filter(r => r.k && changed(r.k)).length || '';
+    $('warning').textContent = R.rocof > LOM_ROCOF ? rateWarning : '';
+    $('rocof').textContent = hz(R.rocof);
+    $('shed').textContent = Math.round(R.shed * 100) + '%';
+    TRIES.forEach((t, i) => $('try' + i).classList.toggle('done', t.ok(R)));
+    const n = KEYS.filter(changed).length;
+    paintMetrics($('metrics'), sceneOf(S.scene).label, [n ? `${n} ${n === 1 ? 'change' : 'changes'}` : '', `${R.E} GVA·s effective inertia, ${S.p.trip.toFixed(1)} GW lost`]);
+    if(S.follow){ S.tT = R.nadir.t; if(!disp.init) S.t = S.tT; }
+    lastLive = null; kick(); save();
+  }
+
+  /* ---- display values glide toward their targets ---- */
+  const disp = {init: false};
+  let rest = null, restFor = null;   // the target picture, once per input set
+  function glide(k){
+    let moving = false;
+    const m = (a, b) => { const d = b - a; if(Math.abs(d) > 1e-4 * (Math.abs(b) + 1)) moving = true; return a + d * k; };
+    if(restFor !== R){ rest = restingView(R, S.t); restFor = R; }
+    if(!disp.init){ Object.assign(disp, restingView(R, S.t), {init: true}); return false; }
+    if(disp.settled === R) return false;
+    for(const key of ['fhi', 'flo', 'phi', 'plo', 'trip']) disp[key] = m(disp[key], rest[key]);
+    for(let i = 0; i < R.n; i++){ disp.f[i] = m(disp.f[i], rest.f[i]); for(const q of PARTS) disp.parts[q][i] = m(disp.parts[q][i], rest.parts[q][i]); }
+    if(k === 1) disp.settled = R;
+    return moving && k !== 1;
+  }
+
+  /* ---- painting ---- */
+  let C = {}, W = 0, H = 0, dpr = 1;
+  const hex = s => /^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)) : null;
+  const mixHex = (a, b, t) => { const x = hex(a), y = hex(b); return x && y ? '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') : a; };
+  function colours(){
+    const c = themeColors();
+    C = {ink: c.ink, muted: c.muted, bg: c.bg, line: c.border, hair: mixHex(c.border, c.bg, .55), accent: c.accent, accentInk: c.accentInk};
+    P = palette(isDark()); paintSwatches();
+  }
+  function size(){
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw();
+  }
+  const view = () => ({fhi: disp.fhi, flo: disp.flo, phi: disp.phi, plo: disp.plo, trip: disp.trip, t: S.t, f: disp.f, parts: disp.parts});
+  function draw(){
+    if(!W || !disp.init) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, live: true, font: String(SANS)}));
+  }
+  let lastLive = null;
+  function readouts(){
+    if(!disp.init) return;
+    const t = R.t[sample(S.t)], low = atLowest(R, t);
+    $('fnow').textContent = hz(at(disp.f, t)); $('tnow').textContent = 'at ' + sec(t);
+    $('tag').textContent = low ? 'the lowest point' : t < R.nadir.t ? 'falling' : 'lowest ' + hz(R.nadir.f) + ' Hz';
+    cv.setAttribute('aria-valuenow', sample(t) / 100);
+    cv.setAttribute('aria-valuetext', `${sec(t)}, ${hz(at(disp.f, t))} Hz`);
+    const key = sample(S.tT);
+    if(key !== lastLive && !playing && booted){ lastLive = key; $('live').textContent = summary(R, S.tT); }
+  }
+
+  /* ---- the motion loop ---- */
+  let raf = 0, last = 0, snapTimer = 0;
+  function kick(){
+    if(!booted) return;
+    if(!raf){ last = performance.now(); raf = requestAnimationFrame(tick); }
+    /* a throttled or hidden page still ends on the true picture */
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => { if(!playing){ S.t = S.tT; glide(1); draw(); readouts(); } }, 600);
+  }
+  function tick(now){
+    raf = 0; const dt = Math.max(0, Math.min(64, now - last)); last = now;
+    if(playing){ const u = Math.min(1, TU(S.t) + dt / PLAY_MS); S.t = S.tT = UT(u); if(u >= 1){ endPlay(); } }
+    else if(!dragging){ S.t += (S.tT - S.t) * (still.matches ? 1 : 1 - Math.exp(-dt / 90)); if(Math.abs(S.tT - S.t) < .002) S.t = S.tT; }
+    const moving = glide(still.matches ? 1 : 1 - Math.exp(-dt / 110));
+    draw(); readouts();
+    if(moving || playing || S.t !== S.tT) raf = requestAnimationFrame(tick);
+  }
+
+  /* ---- interaction: either panel scrubs the moment, arrows step it in the drawn time ---- */
+  const tAt = e => timeAtX(W, e.clientX - cv.getBoundingClientRect().left);
+  const moveTo = t => { S.follow = false; S.t = S.tT = t; kick(); };
+  cv.addEventListener('pointerdown', e => { endPlay(); dragging = true; moveTo(tAt(e)); });
+  addEventListener('pointermove', e => { if(dragging) moveTo(tAt(e)); });
+  const endDrag = () => { if(!dragging) return; dragging = false; S.tT = Math.round(S.t * 100) / 100; kick(); save(); };
+  addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+  cv.addEventListener('keydown', e => {
+    const d = {ArrowLeft: -.01, ArrowRight: .01, ArrowDown: -.01, ArrowUp: .01, PageDown: -.1, PageUp: .1}[e.key];
+    let u = null;
+    if(d !== undefined) u = TU(S.tT) + (e.shiftKey ? d * 10 : d);
+    else if(e.key === 'Home') u = 0; else if(e.key === 'End') u = 1;
+    if(u === null) return;
+    e.preventDefault(); endPlay(); S.follow = false;
+    // Near zero a step in the stretched time can round back to the current hundredth.
+    const next = sample(UT(Math.max(0, Math.min(1, u))));
+    S.tT = R.t[next === sample(S.tT) && d ? Math.max(0, Math.min(R.n - 1, next + Math.sign(d))) : next];
+    kick(); save();
+  });
+  for(const r of ROWS) $('k-' + r.k).addEventListener('input', e => { S.p[r.k] = +e.target.value; update(); });
+  $('scenes').addEventListener('click', e => { const b = e.target.closest('.chip'); if(b) useScene(b.dataset.s); });
+  $('panes').addEventListener('click', e => { if(e.target.closest('[data-reset]')) useScene(S.scene); });
+  function setPlayUI(){
+    const label = playing ? 'Pause' : paused ? 'Resume' : 'Replay the trip';
+    $('play').setAttribute('aria-pressed', playing);
+    $('playicon').setAttribute('d', playing ? 'M3 1.5h3v11H3zM8 1.5h3v11H8z' : 'M3 1.5v11l9-5.5z');
+    $('playtxt').textContent = label; $('play').setAttribute('aria-label', label);
+  }
+  /* stop playing; a pause keeps its place for Resume, anything else forgets it */
+  function endPlay(keep = false){
+    paused = keep && playing;
+    if(playing){ playing = false; S.tT = Math.round(S.t * 100) / 100; kick(); save(); }
+    setPlayUI();
+  }
+  $('play').addEventListener('click', () => {
+    if(playing) return endPlay(true);
+    S.follow = false;
+    if(!paused || S.t >= T_END) S.t = 0;   // a fresh press replays the trip from its start
+    paused = false; S.tT = S.t; playing = true; setPlayUI(); kick();
+  });
+
+  /* ---- phone held upright: the controls are a bottom sheet under the sticky instrument ---- */
+  const sheetMQ = matchMedia('(max-width:900px) and (orientation:portrait)');
+  let open = false;
+  const setTop = () => document.documentElement.style.setProperty('--toph', $('top').offsetHeight + 'px');
+  function setSheet(o){
+    open = !!o && sheetMQ.matches;
+    if(open){
+      setTop();
+      const g = $('top').parentElement.getBoundingClientRect().top + scrollY;
+      if(scrollY < g - 1) scrollTo({top: g, behavior: still.matches ? 'auto' : 'smooth'});
+    }
+    $('knobs').classList.toggle('open', open);
+    $('panes').inert = sheetMQ.matches && !open;
+    for(const t of TABS) $('tab-' + t.k).setAttribute('aria-expanded', sheetMQ.matches ? String(open && S.tab === t.k) : String(S.tab === t.k));
+  }
+  sheetMQ.addEventListener('change', () => setSheet(false));
+  $('close').addEventListener('click', () => setSheet(false));
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[role=tab]'); if(!b) return;
+    if(sheetMQ.matches && open && S.tab === b.dataset.t) return setSheet(false);
+    showTab(b.dataset.t); setSheet(true);
+  });
+  $('tabs').addEventListener('keydown', e => {
+    if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const i = TABS.findIndex(t => t.k === S.tab), n = TABS[(i + (e.key === 'ArrowLeft' ? TABS.length - 1 : 1)) % TABS.length].k;
+    e.preventDefault(); showTab(n); setSheet(true); $('tab-' + n).focus();
+  });
+  new ResizeObserver(() => { size(); setTop(); }).observe(cv);
+  new ResizeObserver(setTop).observe($('top'));
+
+  /* ---- URL, share, examples ---- */
+  let hashTimer = 0;
+  const state = () => encodeState({scene: S.scene, p: S.p, at: S.follow ? null : S.tT});
+  function save(){
+    if(!booted || playing || dragging) return;
     clearTimeout(hashTimer);
-    const saved = {i: v.inertia, tr: v.trip, dr: v.dr, dm: v.dm, dc: v.dc, g: v.gfm};
+    const saved = state();
     if(urlDirty(saved)) hashTimer = setTimeout(() => writeHashState(saved), 400);   // an untouched page leaves its URL clean
   }
+  const shareLink = () => modelLink('frequency', state());
+  wireModelLink(shareLink);
+  provide({examples: SCENES.map(s => ({name: s.label, pick: () => useScene(s.key)}))});
 
-  /* Animate only the primary trace. Scene construction (including the one
-     counterfactual) happened in refresh; each frame merely maps that scene. */
-  function drawCanvas(scene, fromTime, immediate = false){
-    cancelAnimationFrame(rafId);
-    const cv = $('trace'), dpr = devicePixelRatio || 1;
-    const w = cv.clientWidth, h = cv.clientHeight;
-    if(w <= 64 || h <= 38) return;
-    cv.width = w * dpr; cv.height = h * dpr;
-    const g = cv.getContext('2d'); g.scale(dpr, dpr);
-    const start = performance.now();
-    const frame = now => {
-      const cursor = fromTime === Infinity ? scene.time.end : ((now - start) / 2200) * scene.time.end;
-      paintTraceScene(scene, g, w, h, cursor, themeColors());
-      if(cursor < scene.time.end) rafId = requestAnimationFrame(frame);
-    };
-    if(immediate) frame(performance.now());
-    else {
-      /* Establish the explanatory frame before relying on the next browser
-         tick. Under a busy tab, a delayed first rAF must not skip straight
-         from controls to an already-complete incident. */
-      paintTraceScene(scene, g, w, h, 0, themeColors());
-      rafId = requestAnimationFrame(frame);
-    }
-  }
-
-  // wiring
-  // sliders: rAF single-flight — a fast drag fires many `input` events per
-  // frame, each triggering up to 7 full 3000-step ODE integrations (simulate
-  // + leverDeltas's 5x + the ghost); coalesce N events/frame to one refresh.
-  // No delay (unlike the 120ms debounce elsewhere) — a slider wants immediacy.
-  const scheduleRefresh = () => {
-    for(const c of presetChips){ c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); }
-    if(inputRaf) return;
-    inputRaf = requestAnimationFrame(() => { inputRaf = 0; refresh(false); });
+  /* ---- exports: the resting picture, drawn in the house face ---- */
+  const exportSvg = () => {
+    if(!houseFontReady()) return null;
+    const c = themeColors(), t = S.tT, label = sceneOf(S.scene).label;
+    const svg = toSVG(scene(R, restingView(R, t), {width: 1200, height: 640, C, P, measure, font: String(SANS)}), {title: 'Frequency & inertia: ' + outcome(R), bg: c.bg});
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: outcome(R), date: exportDate(), colors: c}),
+      {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one grid with one frequency, illustrative constants, no network and no forecast.', link: shareLink(), colors: c, measure}));
   };
-  const ensureFresh = () => {
-    if(!inputRaf) return;
-    cancelAnimationFrame(inputRaf); inputRaf = 0;
-    refresh(false);
-  };
-  for(const id of IDS) $(id).addEventListener('input', scheduleRefresh);
-  // Trip sits far from the trace on short or narrow screens: scroll the trace fully into view, least scroll
-  const showTrace = () => {
-    const box = $('trace').getBoundingClientRect();
-    if(box.top >= 0 && box.bottom <= innerHeight) return;
-    $('trace').scrollIntoView({block: 'nearest', inline: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth'});
-  };
-  $('tripbtn').addEventListener('click', () => { refresh(true); showTrace(); });
-  for(const btn of presetChips){
-    btn.addEventListener('click', () => {
-      const preset = PRESETS[btn.dataset.preset];
-      for(const id of IDS) $(id).value = preset[id];
-      for(const c of presetChips){
-        const selected = c === btn;
-        c.classList.toggle('on', selected);
-        c.setAttribute('aria-pressed', String(selected));
-      }
-      refresh(true);
-    });
-  }
-  for(const c of presetChips) c.setAttribute('aria-pressed', String(c.classList.contains('on')));
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
-    /* everything that leaves the page is drawn in the house face and carries it embedded; until it has loaded there is nothing to export */
-    getSvg: () => { ensureFresh(); return lastScene && houseFontReady() ? embedHouseFont(withReceipt(withHeader(renderTraceScene(lastScene, {colors: themeColors(), measure, intent: 'native'}, {ariaLabel: lastCopy, footer: lastCopy}), {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: 'Trip a generator. See the effect of inertia, RoCoF and battery response.', date: exportDate(), colors: themeColors(), trim: 40}), {font: '13px ' + GENERIC, lines: assumptionLines(lastParams), limitation: 'The response is illustrative and has one area. The model has no network constraints and makes no forecast.', link: shareLink(), colors: themeColors(), measure})) : null; },
-    getMarkdown: () => { ensureFresh(); return toMarkdown(lastResult, lastParams, shareLink()); },
+    getSvg: exportSvg,
+    getMarkdown: () => markdown(R, S.tT, sceneOf(S.scene).label) + '\n\n[Open this model](' + shareLink() + ')',
     slug: () => 'frequency-inertia',
   });
-  onThemeChange(() => refresh(false));
-  loadHouseFont().then(() => { useHouseLive(); refresh(false); }, () => {
+
+  /* ---- theme and font ---- */
+  onThemeChange(() => { colours(); draw(); });
+  loadHouseFont().then(() => { useHouseLive(); draw(); }, () => {
     const line = $('exportstatus');
     line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;
   });
-  // resize fires many times per frame during a drag-resize — coalesce to one
-  // settled repaint per frame (cancel any pending, schedule one), same idiom
-  // as the slider's inputRaf single-flight above. reducedMotion's own 'change'
-  // is rarer and must win immediately over any resize still in flight: cancel
-  // whatever's pending and paint the final frame synchronously right there.
-  addEventListener('resize', () => {
-    if(!lastResult) return;
-    if(resizeRaf) cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; drawCanvas(lastScene, Infinity, true); });
-  });
-  reducedMotion.addEventListener('change', () => {
-    if(resizeRaf){ cancelAnimationFrame(resizeRaf); resizeRaf = 0; }
-    if(lastScene) drawCanvas(lastScene, Infinity, true);
-  });
-  document.addEventListener('visibilitychange', () => {
-    if(document.hidden) cancelAnimationFrame(rafId);
-    else { if(inputRaf){ cancelAnimationFrame(inputRaf); inputRaf = 0; } refresh(false); }
-  });
 
-  // restore state from the URL, else default (guard s.dr/s.dm for older links
-  // saved before those levers existed)
-  const s = decodeFreqState(await readHashState());
-  noteUnreadableLink(s);
-  if(s){
-    $('inertia').value = s.i; $('trip').value = s.tr;
-    $('dr').value = s.dr; $('dm').value = s.dm;
-    $('dc').value = s.dc; $('gfm').value = s.g;
-  }
-  /* masthead: static page furniture, painted once (Swiss 6c) */
-  const mh = $('mhdate');
-  if(mh) mh.textContent = new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-wireCopyVerdict($('verdict'));
-
+  /* ---- boot: a link's state, else the 2030 grid ---- */
+  const restored = decodeState(await readHashState());
+  noteUnreadableLink(restored);
+  if(restored) S = {...S, scene: restored.scene, p: restored.p, follow: restored.at == null, t: restored.at ?? 0, tT: restored.at ?? 0};
   await houseFontOrTimeout(300);
+  colours(); showTab(S.tab); syncKnobs(); setSheet(false); setPlayUI();
   booted = true;
-  refresh();
+  update(); glide(1); size(); readouts();
 }

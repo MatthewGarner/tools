@@ -96,7 +96,7 @@ const PAGES = {
   'energy/index.html': 40_000,
   'energy/risk/index.html': 548_300,
   'energy/cycles/index.html': 190_000, // 2026-12: the life instrument; no editor or worker (was 598_800)
-  'energy/frequency/index.html': 144_100,
+  'energy/frequency/index.html': 154_000, // 2026-12: the trip instrument, with the shared instrument sheet (was 144_100)
   'energy/merit-order/index.html': 202_000, // 2026-12: the day instrument, plus Intraday's daylight and evening peak
   'paths/index.html': 1_058_200,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
