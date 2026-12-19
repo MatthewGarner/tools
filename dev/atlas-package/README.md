@@ -4,6 +4,8 @@ This ESM package runs in Node and modern browsers. Install the tarball directly.
 
 Use `readBrand(figure)` to copy the authored palette, colours and type from one figure and `withBrand(another, profile)` to apply them elsewhere. The on-demand engine offers both methods. Omitted fields reset to defaults. For a single change, use `change(figure, 'display-font', 'Georgia')`. Reading layouts use these local font names and keep room for the bundled fallback. Render with `{article: true, width: 660}` for a note or `{article: true, width: 375}` for a phone.
 
+For a strategy document, use `withBriefBrand(figures, profile)` to apply a style to the full list and preserve the review state of its connections. When all figures use one explicit profile, the Atlas reader and exported HTML carry those settings through to the headings, contents and prose. Mixed collections keep the default document styling.
+
 ## Try the workshop review
 
 In an empty folder with Node 24 and Python 3, replace the tarball path below with your local copy.

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {example,lanternIds,specimen} from './catalog.js';
-import {connect,markdown,readDocument} from './api.js';
+import {connect,markdown,readDocument,withBriefBrand} from './api.js';
+import {briefAppearance} from './brief-style.js';
 import {readingPlan,contentsList,sectionNav} from './brief.js';
 import {noteFor,packNotes,previewNotes,locate} from './feedback.js';
 import {publish} from './portable.js';
@@ -11,6 +12,35 @@ function lantern(){
  const figures=[1,2,3].reduce((all,i)=>connect(all,i-1,i),lanternIds.map(specimen));
  return {brief:true,...example,figures};
 }
+
+test('only a long index with no outstanding dependencies can start folded',()=>{
+ const doc=lantern();
+ assert.doesNotMatch(contentsList(readingPlan(doc)),/<details>/);
+ doc.figures.push(specimen('case'));
+ assert.match(contentsList(readingPlan(doc)),/<details><summary><span>Contents <span>5 sections/);
+ doc.figures[0].source+='\n// Changed';
+ assert.doesNotMatch(contentsList(readingPlan(doc)),/<details>/);
+ doc.figures[1].from='unavailable';
+ assert.doesNotMatch(contentsList(readingPlan(doc)),/<details>/);
+});
+
+test('only a matching explicit profile colours the surrounding brief',async()=>{
+ const doc=lantern();
+ assert.equal(briefAppearance(doc.figures),'');
+ const figures=withBriefBrand(doc.figures,{'display-font':'Georgia','body-font':'Verdana',palette:'tide'});
+ const style=briefAppearance(figures);
+ assert.match(style,/--title-face:'Georgia'/);
+ assert.match(style,/--body-face:'Verdana'/);
+ assert.match(style,/--day-bg:#F1F6F4/);
+ assert.match(style,/--night-bg:#0F1917/);
+ const html=await publish({...doc,figures},{review:true},readFileSync);
+ assert.ok(html.includes('<body'+style+'>'));
+ const f={...figures[0]};
+ assert.equal(briefAppearance([{...f,source:f.source+'\nink: #111111'},...figures]),'');
+ for(const line of ['  Ink: 30','paper: red;position:fixed','// atlas.body-font: url(image)']){
+  assert.equal(briefAppearance([{source:line}]),'');
+ }
+});
 
 test('the brief index survives Markdown and reports real links after a reorder or missing source',async()=>{
  const doc=lantern(),{meta,figures}=await readDocument(markdown(doc));

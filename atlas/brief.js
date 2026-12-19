@@ -18,16 +18,21 @@ export function readingPlan(doc){
 
 export function contentsList(plan,feedback){
  const {sections,edges}=plan;
- return `<nav class="brief-index" id="contents" tabindex="-1" aria-label="In this brief">
- <div class="brief-line"><strong>In this brief</strong>${feedback?'<button type="button" data-notes hidden>Leave feedback</button>':''}</div>
- <ol>${sections.map(({label,tool},i)=>{
+ const notes=feedback?'<button type="button" data-notes hidden>Leave feedback</button>':'';
+ const list=`<ol>${sections.map(({label,tool},i)=>{
   const incoming=edges.filter(e=>e.to===i);
   const state=incoming.some(e=>e.status==='missing')?'Missing source':incoming.some(e=>e.status==='review')?'Source changed':'';
   const joined=incoming.some(e=>e.from===i-1);
   return `<li${joined?' class="joined"':''}><a href="#section${i}" data-jump="${i}">
    <span class="brief-num">${number(i)}</span><span>${esc(label)}${state?'<em>'+state+'</em>':''}</span>
    <span class="brief-tool">${esc(tool)}</span><span aria-hidden="true">↘</span></a></li>`;
- }).join('')}</ol></nav>`;
+ }).join('')}</ol>`;
+ // Long indexes must not bury the opening argument. Never hide a
+ // missing or stale connection behind a closed disclosure.
+ const fold=sections.length>4&&edges.every(e=>e.status==='reviewed');
+ return `<nav class="brief-index" id="contents" tabindex="-1" aria-label="In this brief">
+ ${fold?`<div class="brief-line">${notes}</div><details><summary><span>Contents <span>${sections.length} sections</span></span></summary>${list}</details>`:
+  `<div class="brief-line"><strong>In this brief</strong>${notes}</div>${list}`}</nav>`;
 }
 
 export function sectionNav(plan,i,feedback){

@@ -19,6 +19,10 @@ export function mountBrief(root,plan,state={author:'',notes:[]}){
   if(jump){
    event.preventDefault(); // Preserve the studio route in the URL fragment.
    const target=root.querySelector(jump.getAttribute('href'));
+   if(target.id==='contents'){
+    const list=target.querySelector('details');
+    if(list)list.open=true;
+   }
    target.focus({preventScroll:true});
    target.scrollIntoView({block:'start'});
   }

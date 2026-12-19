@@ -1,16 +1,57 @@
 /* Shared by the studio and a self-contained article. */
-body:has(>main>section[id^=section]){
+:where(body:has(>main>section[id^=section])){
  --ink:currentColor;--bg:#faf8f3;--accent:#814222;--muted:#685f64;
  --book:'Instrument Serif',serif;--ui:'DM Sans',Arial,sans-serif;
  --rule:color-mix(in srgb,currentColor 22%,transparent)
 }
 @media(prefers-color-scheme:dark){
- body:has(>main>section[id^=section]){--bg:#24212b;--accent:#ffb086;--muted:#c1b9c5}
+ :where(body:has(>main>section[id^=section])){--bg:#24212b;--accent:#ffb086;--muted:#c1b9c5}
+}
+/* The shared profile belongs to the document, leaving the studio shell
+   and mixed collections in the reader's usual theme. */
+[data-brief-style]{
+ --book:var(--title-face,'Instrument Serif',Georgia,serif);
+ --ui:var(--body-face,'DM Sans',Arial,sans-serif);
+ font-family:var(--ui)
+}
+[data-brief-style] :is(.bodytext,main>p,main>section>p,figcaption){font-family:var(--ui);letter-spacing:normal;text-wrap:pretty}
+[data-brief-style] :is(.h1,.h2,main>h1,main>section>h2){font-family:var(--book);letter-spacing:-.022em;line-height:1.12}
+[data-brief-style] :is(.kicker,main>small){color:var(--accent);text-wrap:balance}
+[data-brief-style=colour]{
+ --ink:var(--day-ink);--bg:var(--day-bg);--accent:var(--day-accent);--muted:var(--day-muted);
+ --rule:color-mix(in srgb,var(--ink) 21%,transparent);
+ --sheet:var(--bg);--border:var(--rule);--wash:color-mix(in srgb,var(--accent) 8%,var(--bg));
+ color-scheme:var(--day-scheme);background:var(--bg);color:var(--ink)
+}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme=light]) [data-brief-style=colour]{
+  --ink:var(--night-ink);--bg:var(--night-bg);--accent:var(--night-accent);--muted:var(--night-muted);color-scheme:var(--night-scheme)
+ }
+}
+:root[data-theme=dark] [data-brief-style=colour]{
+ --ink:var(--night-ink);--bg:var(--night-bg);--accent:var(--night-accent);--muted:var(--night-muted);color-scheme:var(--night-scheme)
+}
+.read .document[data-brief-style=colour]{
+ padding:clamp(18px,4vw,40px);max-width:922px
+}
+@media(max-width:640px){
+ .read .document[data-brief-style=colour]{margin-inline:calc(-1 * var(--pad));width:calc(100% + 2 * var(--pad));padding-inline:var(--pad)}
 }
 main>section[id^=section],main>h1{overflow-wrap:anywhere}
 main>section[id^=section],.document .piece{scroll-margin-top:20px}
 main>section[id^=section]{margin-top:36px}
 .brief-index{margin:32px 0 0;scroll-margin-top:20px;overflow-wrap:anywhere}
+.brief-index:has(>details){border-block:1px solid var(--rule);display:flow-root}
+.brief-index:has(>details)>.brief-line{float:right;margin-top:4px}
+.brief-index summary{display:flex;align-items:center;min-height:52px;gap:10px;cursor:pointer;color:var(--accent);font:600 15px/1.4 var(--ui)}
+.brief-index summary::-webkit-details-marker{display:none}
+.brief-index summary>span{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;min-width:0}
+.brief-index summary span span{font-size:14px;font-weight:400;color:var(--muted)}
+.brief-index summary:before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 2px}
+.brief-index details[open] summary:before{transform:rotate(45deg);margin-top:-4px}
+.brief-index details ol{clear:both}
+main>.brief-index:has(details:not([open]))+section[id^=section],
+.read .document .dochead:has(.brief-index details:not([open]))+.piece{margin-top:22px;border-top:0;padding-top:0}
 .brief-line,.brief-links,.brief-actions{display:flex;gap:8px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .brief-line>strong{font:500 22px/1.2 var(--book);letter-spacing:-.02em}
 .brief-index ol{list-style:none;padding:0;margin:8px 0 0}
@@ -70,6 +111,12 @@ main>section[id^=section]{margin-top:36px}
  .brief-links{column-gap:12px}
  .brief-actions{column-gap:16px}
  .brief-links :is(a,button){font-size:13px}
+}
+@media(max-width:380px){
+ .brief-index a{grid-template-columns:32px minmax(0,1fr) 18px;row-gap:3px}
+ .brief-index .brief-num,.brief-index a>span:last-child{grid-row:1/3}
+ .brief-index a>span:last-child{grid-column:3}
+ .brief-index a .brief-tool{grid-column:2}
 }
 @media print{
  .brief-index,.brief-links,.brief-actions,.brief-dialog,.feedback,.editor-notes{display:none!important}
