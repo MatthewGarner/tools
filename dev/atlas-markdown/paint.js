@@ -21,11 +21,23 @@ function acquireFonts(doc){
   style.textContent=fontCSS;
   doc.head.append(style);
   const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
-  entry={style,ready,count:0,cache:new Map()};
+  entry={style,ready,count:0,cache:new Map(),waiting:new Map(),resizing:new Map()};
   fonts.set(doc,entry);
  }
  entry.count++;
  return entry;
+}
+
+// One note can have many figures in the same pane. Reading a width after
+// writing the previous image forces the browser to lay the whole note out
+// again. Measure all the hosts first, then commit their independent draws.
+function schedule(batch,frame,paint,defer){
+ if(!batch.size)defer(()=>{
+  const jobs=Array.from(batch,([host,draw])=>[draw,host.clientWidth]);
+  batch.clear();
+  for(const [draw,w] of jobs)draw(w);
+ });
+ batch.set(frame,paint);
 }
 
 const css=`
@@ -120,12 +132,11 @@ export function paint(host,figure,render,interaction,fail){
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
  const system=win.matchMedia('(prefers-color-scheme: dark)');
  let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={},pathsModel;
- function draw(force=false){
+ function draw(force=false,w=frame.clientWidth){
   const classes=doc.body.classList;
   const night=classes.contains('theme-dark')||(!classes.contains('theme-light')&&system.matches);
   // Obsidian also mounts hidden editor buffers. ResizeObserver draws them
   // when they acquire a real width, without rendering a discarded 760px copy.
-  const w=frame.clientWidth;
   if(!w||!ready||disposed||(!force&&width===w&&dark===night))return;
   width=w;dark=night;
   frame.style.colorScheme=dark?'dark':'light';
@@ -203,24 +214,28 @@ export function paint(host,figure,render,interaction,fail){
   draw(true);
   if(isPaths)(open?panel.querySelector('[data-path="page:ripple"]'):toggle)?.focus({preventScroll:true});
  };
- // Let a split-pane drag settle on its final width for this frame.
- let pending;
- const resize=new win.ResizeObserver(()=>{
-  if(!pending&&frame.clientWidth!==width){
-   pending=win.requestAnimationFrame(()=>{pending=0;draw()});
-  }
+ // During a continuous drag the poster scales fluidly. Rebuild it when
+ // the pane settles, or sooner if it would shrink or grow by over 20%.
+ const resize=new win.ResizeObserver(([entry])=>{
+  const observed=Math.round(entry.contentRect.width);
+  if(!observed||!ready||observed===width)return;
+  schedule(face.resizing,frame,w=>{
+   // A fractional column can round differently at its two edges.
+   if(Math.abs(w-observed)<=1||!width||open||Math.abs(w-width)>width*.2)draw(false,w);
+  },run=>win.requestAnimationFrame(run));
  });
- const theme=new win.MutationObserver(()=>draw());
- const change=()=>draw();
+ const change=()=>schedule(face.waiting,frame,w=>draw(false,w),run=>win.queueMicrotask(run));
+ const theme=new win.MutationObserver(change);
  resize.observe(ruler);
  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
  system.addEventListener('change',change);
- face.ready.then(()=>{ready=true;draw()});
+ face.ready.then(()=>{if(!disposed){ready=true;change()}});
  return ()=>{
   if(disposed)return;
   disposed=true;
   resize.disconnect();
-  if(pending)win.cancelAnimationFrame(pending);
+  face.waiting.delete(frame);
+  face.resizing.delete(frame);
   theme.disconnect();
   system.removeEventListener('change',change);
   // The host often replaces every section in one synchronous edit.

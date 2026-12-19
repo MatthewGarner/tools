@@ -101,6 +101,24 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  }));
  assert.deepEqual(errors,[]);
  await page.evaluate(()=>children.pop().dispose());
+ // The shared pane should scale during a drag, then draw a crisp poster
+ // at the final width. Include fractional widths as in a split window.
+ const swaps=await page.locator('#map').evaluate(async host=>{
+  const root=host.firstElementChild.shadowRoot;
+  const posters=new Set(),next=()=>new Promise(done=>requestAnimationFrame(done));
+  for(let i=0;i<19;i++){
+   host.style.width=(780.25-i*4)+'px';
+   await next();
+   posters.add(root.querySelector('img'));
+  }
+  return posters.size;
+ });
+ assert.ok(swaps<=4,'replaced the figure during the drag '+swaps+' times');
+ await page.waitForFunction(()=>{
+  const el=document.querySelector('#map>div');
+  return el.shadowRoot.querySelector('img').naturalWidth===el.clientWidth;
+ });
+ await page.locator('#map').evaluate(el=>el.style.removeProperty('width'));
  await page.setViewportSize({width:660,height:840});
  await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).waitFor();
  await posters();
