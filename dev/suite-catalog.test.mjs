@@ -6,6 +6,17 @@ import { TOOL_DIRS, ENERGY_TOOL_DIRS } from './tool-dirs.mjs';
 import { experiments } from '../lab/dist/shared/catalog.js';
 import { SUITE_CATALOG, filterCatalog, filtersToSearch, normaliseText, parseFilters, toolHref } from '../assets/suite-catalog.js';
 
+test('Tools and Explore link to the Atlas library without a second catalogue entry or studio download', () => {
+  for (const page of ['home', 'explore']) {
+    const html = fs.readFileSync(new URL(`../${page}/index.html`, import.meta.url), 'utf8');
+    const links = [...html.matchAll(/<a\b[^>]*href="\/atlas\/"[^>]*>([\s\S]*?)<\/a>/g)];
+    assert.equal(links.length, 1);
+    assert.match(links[0][1].replace(/<[^>]+>/g, ''), /Atlas\s+Visual library/i);
+    assert.doesNotMatch(html, /(?:src|href)="\/atlas\/.+?\.js"/);
+  }
+  assert.ok(!SUITE_CATALOG.some(tool => toolHref(tool) === '/atlas/'));
+});
+
 test('catalogue represents every existing tool once, with stable routes and separate type and maturity', () => {
   assert.equal(new Set(SUITE_CATALOG.map(t => t.id)).size, SUITE_CATALOG.length);
   assert.equal(new Set(SUITE_CATALOG.map(t => toolHref(t))).size, SUITE_CATALOG.length);

@@ -59,27 +59,28 @@ export const VIEWPORTS = Object.freeze({
 const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id: 'paste-source', label: 'Paste source'}];
 /* Rank has a table to paste, not source: Copy syntax only (assets/assistant-target.js TABLE_TOOLS). */
 const COPY_ONLY = [ASSISTANT[0]];
+const FIGURE = [{id:'atlas', label:'Open in Atlas'}, ...ASSISTANT];
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});
 
 export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   fermi: {...page('Fermi', '#results', {new: true, examples: true, templates: true, share: true}), shell: true},
   rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true, items: COPY_ONLY}), shell: true},
-  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
-  why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
-  tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
-  map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [{id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...FIGURE]}), shell: true},
+  why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
+  tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
+  map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
   gauge: {...page('Gauge', '#preview', {new: true, examples: true, templates: true, share: false, workspaces: 'Question sets', ownLink: true, items: ASSISTANT}), shell: true},
   flow: {...page('Flow', '#strip', {new: false, examples: false, templates: false, share: true}), shell: true},
-  timeline: {...page('Timeline', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
-  wardley: {...page('Wardley', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  timeline: {...page('Timeline', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
+  wardley: {...page('Wardley', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
   alarm: {...page('Alarm', '#distwrap', {new: false, examples: false, templates: false, share: true}), shell: true},
   duel: {...page('Duel', '#setupcard', {new: false, examples: false, templates: true, share: true}), shell: true},
   premortem: {...page('Premortem', '#wizardview', {new: true, examples: false, templates: true, share: true, workspaces: 'Registers'}), shell: true},
-  bets: {...page('Bets', '#preview', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  bets: {...page('Bets', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
   'signal-vs-noise': {...page('Signal vs noise', '#stage', {new: false, examples: false, templates: false, share: true}), shell: true},
-  case: {...page('Case file', '#preview', {new: true, examples: true, templates: false, share: true, items: ASSISTANT}), shell: true},
-  paths: {...page('Paths', '#workbench-panel', {new: true, examples: true, templates: false, share: true, items: ASSISTANT}), shell: true},
+  case: {...page('Case file', '#preview', {new: true, examples: true, templates: false, share: true, items: FIGURE}), shell: true},
+  paths: {...page('Paths', '#workbench-panel', {new: true, examples: true, templates: false, share: true, items: FIGURE}), shell: true},
   proxy: {...page('Proxy Hunt', '#workbench-panel', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
   cycles: {...page('Cycle budget', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
   risk: {...page('Risk transfer', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},

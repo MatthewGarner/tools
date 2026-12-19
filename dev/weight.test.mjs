@@ -42,7 +42,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Planner loads only on explicit entry or when reading a shared planning session.
 // Timeline's first forecast does not need CodeMirror until editing or opening an authoring view.
 // Paths and Proxy Hunt fetch their editors on first edit or explicit source access.
-const LAZY = new Set(['paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
+// The Atlas bridge loads on File > Open in Atlas or an explicit return visit.
+const LAZY = new Set(['assets/atlas-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -218,6 +219,15 @@ test('the link-safety keeper stays a small lazy chunk on every text tool', () =>
     const bytes = chunk.reduce((a, f) => a + size(f), 0);
     /* 2026-12-12: keeps the earlier draft as a copy in Your work on a linked document's first edit, with the copy store where a page lacks it. */
     assert.ok(bytes <= 5_000, page + ' keeper chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+  }
+});
+
+test('native File actions defer the Atlas bridge and never load the studio',()=>{
+  for(const page of Object.keys(PAGES).filter(p=>read(p).includes('data-atlas-return'))){
+    const cold=pageLoad(page);
+    assert.ok(!cold.has('assets/atlas-link.js'));
+    const chunk=[...moduleGraph('assets/atlas-link.js')].filter(f=>!cold.has(f));
+    assert.ok(chunk.reduce((n,f)=>n+size(f),0)<=4_000,page+': '+chunk.join(', '));
   }
 });
 

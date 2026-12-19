@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { experiments } from '../lab/dist/shared/catalog.js';
 import { sketch } from './front-door-art.mjs';
 import { STATS } from './front-door-stats.mjs';
+import { symbol } from '../atlas/art.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const check = process.argv.includes('--check');
@@ -41,9 +42,17 @@ function row(tool) {
   const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], MATURITIES[tool.maturity]].join(' · ');
   return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.title)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a><button type="button" class="explore-favourite" data-favourite-toggle aria-label="Add ${escape(tool.title)} to favourites" aria-pressed="false" hidden><span aria-hidden="true">☆</span></button></li>`;
 }
+// Stamp the same native mark and link on both pages without loading the studio.
+const libraryLink = `<a class="catalogue-library" href="/atlas/">${symbol}<strong>Atlas</strong> <span>Visual library<span> for product thinking</span></span></a>`;
+const current = filterCatalog();
 const markup = `<!-- suite-catalog:start -->
+  <div class="explore-summary">
+    <p class="explore-result-count" role="status" aria-live="polite" aria-atomic="true" data-result-count>${current.length} tools</p>
+    ${libraryLink}
+  </div>
+  <div class="explore-empty" data-empty-results hidden><p>No tools match these filters.</p><button type="button" class="explore-clear" data-empty-clear>Clear filters</button></div>
   <ul class="explore-list" aria-label="Current tools">
-${SUITE_CATALOG.filter(t => t.maturity !== 'archived').map(row).join('\n')}
+${current.map(row).join('\n')}
   </ul>
   <details class="explore-archives" data-archive-list>
     <summary>Archived and merged experiments</summary>
@@ -55,7 +64,6 @@ ${SUITE_CATALOG.filter(t => t.maturity === 'archived').map(row).join('\n')}
 
 // The front door (home/index.html, served at `/`) is "Tools": seven pictured tools in three jobs, a plain list and three collection links
 // (TOOLS_DOOR in assets/suite-catalog.js). The character-select device now lives on /models/ (models/index.html) with two classes.
-const current = SUITE_CATALOG.filter(t => t.maturity !== 'archived');
 const byId = new Map(SUITE_CATALOG.map(t => [t.id, t]));
 const inRoom = room => current.filter(t => t.room === room);
 const featuredFirst = tools => [...tools.filter(t => t.featured !== undefined).sort((a, b) => a.featured - b.featured), ...tools.filter(t => t.featured === undefined)];
@@ -72,7 +80,7 @@ ${TOOLS_DOOR.groups.map((g, n) => `<section class="tools-group" aria-labelledby=
   <ul class="tools-cards">
 ${g.tools.map(([id, line]) => toolCard(id, line)).join('\n')}
   </ul>
-</section>` + (n === 0 ? '\n' + collections : '')).join('\n')}
+</section>` + (n === 0 ? '\n' + libraryLink + '\n' + collections : '')).join('\n')}
 <section class="tools-more" aria-labelledby="tools-more-h">
   <h2 id="tools-more-h">More tools</h2>
   <ul class="tools-more-list">
@@ -121,9 +129,7 @@ const modelsOriginal = fs.existsSync(modelsFile) ? fs.readFileSync(modelsFile, '
 const models = modelsOriginal.replace(/<!-- front-door:start -->[\s\S]*?<!-- front-door:end -->/, () => modelsMarkup);
 const pageFile = path.join(root, 'explore/index.html');
 const pageOriginal = fs.readFileSync(pageFile, 'utf8');
-const activeCount = SUITE_CATALOG.filter(t => t.maturity !== 'archived').length;
-const page = pageOriginal.replace(/<!-- suite-catalog:start -->[\s\S]*?<!-- suite-catalog:end -->/, markup)
-  .replace(/(data-result-count>)[^<]*/, `$1${activeCount} tools`);
+const page = pageOriginal.replace(/<!-- suite-catalog:start -->[\s\S]*?<!-- suite-catalog:end -->/, markup);
 let stale = false;
 for (const [file, previous, next] of [[moduleFile, original, moduleSource], [pageFile, pageOriginal, page], [doorFile, doorOriginal, door], [modelsFile, modelsOriginal, models]]) {
   if (previous === next) continue;
@@ -131,4 +137,4 @@ for (const [file, previous, next] of [[moduleFile, original, moduleSource], [pag
   else fs.writeFileSync(file, next);
 }
 if (stale) process.exitCode = 1;
-else console.log(`Catalogue ${check ? 'verified' : 'generated'}: ${activeCount} current, ${SUITE_CATALOG.length - activeCount} archived.`);
+else console.log(`Catalogue ${check ? 'verified' : 'generated'}: ${current.length} current, ${SUITE_CATALOG.length - current.length} archived.`);

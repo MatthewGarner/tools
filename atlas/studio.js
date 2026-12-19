@@ -1,4 +1,7 @@
 import {plan} from './ripple.js';
+import {visit,remember,consume,destination} from '../assets/atlas-link.js';
+import {nativeFigure,nativeEdit,sameModel,changedLines} from './transfer.js';
+import {advancedSettings} from './design.js';
 import {comparable} from './comparison.js';
 import {snapStore} from '../assets/snapshots.js';
 import {workToken} from '../assets/work-reference.js';
@@ -18,7 +21,7 @@ import {starterFor} from '/paths/starter.js';
 import {publish,embed} from './portable.js';
 import {icon as ic,symbol,illustration} from './art.js';
 import {catalog,ids,lanternIds,example,specimen,guide} from './catalog.js';
-import {inspect,views,trial,compare,setting,fence,today,markdown} from './library.js';
+import {fromState,inspect,views,trial,compare,setting,fence,today,markdown} from './library.js';
 import {SCHEMES} from '/assets/schemes.js';
 import {PRESET_NAMES} from '/map/zones.js';
 import {questions,flatten,reviseItem} from './controls.js';
@@ -63,7 +66,8 @@ function msg(text){
  notice=setTimeout(()=>toast.textContent='',3500);
 }
 function save(){
- try{sessionStorage.setItem(key,JSON.stringify(works))}catch{msg('Tab storage is full. Download this draft to keep your changes.')}
+ try{sessionStorage.setItem(key,JSON.stringify(works));return true}
+ catch{msg('Tab storage unavailable. Download this draft to keep your changes.');return false}
 }
 const current=()=>doc.figures[idx];
 const title=f=>f.source.match(/^title\s*:\s*(.+)$/im)?.[1]?.split(' //')[0]||catalog[f.tool].name;
@@ -80,7 +84,12 @@ function navigate(to,id=doc?.id){
  if(hash===location.hash)route();else location.hash=hash;
 }
 async function route(){
- const [to,id]=location.hash.slice(1).split('/');
+ const [to,id,hash,token]=location.hash.slice(1).split('/');
+ if(to==='from'){
+  history.replaceState(null,'',location.pathname+location.search);
+  try{return await receive(id,hash,token)}
+  catch{msg('Couldn’t open that figure. Import its source or model link.')}
+ }
  if(to==='lantern'||ids.includes(to)||to==='open'){
   history.replaceState(null,'',location.pathname+location.search);
   if(to==='lantern')return command('example');
@@ -97,13 +106,89 @@ async function route(){
  if(doc)idx=Math.min(idx,doc.figures.length-1);
  modal.close();display();window.scrollTo(0,0);
 }
+const applied=new WeakMap();
+let proposal;
+async function openNative(f,copy){
+ const trip=visit(doc,idx);
+ const hash=await encodeHash(toolState(nativeFigure(f)));
+ if(hash.length>24000)throw Error('This model is too large for a link. Copy the DSL instead.');
+ if(!destination(works,trip))throw Error('The figure changed. Open it again.');
+ const native='/'+f.tool+'/';
+ if(copy){
+  const link=document.createElement('a');link.target='_blank';link.rel='noopener';
+  link.href=native+'#'+hash;
+  return link.click();
+ }
+ if(!save())return;
+ try{remember(trip)}catch{throw Error('Tab storage unavailable. Open a separate copy instead.')}
+ location.assign(native+'?atlas='+trip.id+'#'+hash);
+}
+
+function lens(f){
+ const state=toolState(f);
+ if(f.tool==='timeline')return state.view==='forecast'?
+  ['Forecast',state.level&&state.level+'%',state.target!=null&&Math.abs(state.target)<=100000000&&new Date(state.target*86400000).toISOString().slice(0,10)].filter(Boolean).join(' · '):'Timeline';
+ return views[f.tool][state.v]||'';
+}
+function reviewNative(before,next){
+ const {line,removed,added}=changedLines(before.source,next.source);
+ const lines=(rows,tag,sign)=>rows.map(s=>`<${tag}>${sign} ${esc(s)}</${tag}>`).join('');
+ const message=doc.brief?'Only this figure will change. The rest of your brief stays as written.':'Review the changes before updating your figure.';
+ const diagnostics=check(next,{today:asOf}).warnings;
+ proposal={before,next};
+ openDialog('Changes from '+tools[next.tool],`<p>${message}</p>
+ ${lens(before)!==lens(next)?`<p class="lens">${esc(lens(before))} → <strong>${esc(lens(next))}</strong></p>`:''}
+ ${removed.length||added.length?`<small>Source · line ${line}</small><pre>${lines(removed,'del','−')}${lines(added,'ins','+')}</pre>`:''}
+ ${diagnostics.length?`<details class="alerts"><summary>Source warnings (${diagnostics.length})</summary>${diagnostics.map(d=>'<p>'+esc(d)+'</p>').join('')}</details>`:''}
+ ${row(b('Apply changes','applyNative','primary'),b('Keep original','close','outline'),b('Save as new figure','forkNative','link'))}`,'native-review');
+}
+
+function asNew(f){
+ newWork([{heading:'',caption:'',body:'',...separate(f)}]);
+}
+async function receive(tool,hash,id){
+ if(!ids.includes(tool)||!hash||hash.length>24000)throw Error('Invalid figure link.');
+ const incoming=fromState(tool,await decodeHash(hash));
+ const dest=destination(works,consume(id,tool));
+ if(!dest){
+  if(id)msg('The original is unavailable or changed. Opened a new figure.');
+  return asNew(incoming);
+ }
+ doc=dest.doc;idx=dest.index;mode='edit';tab='dsl';expanded=false;
+ history.replaceState(null,'',location.pathname+location.search+'#edit/'+doc.id);
+ display();focusFigure();
+ const next=nativeEdit(dest.figure,incoming);
+ if(!sameModel(next,dest.figure))reviewNative(dest.figure,next);
+}
+function setLens(f,next){
+ for(const key of ['view','target','level'])if(next[key]===undefined)delete f[key];else f[key]=next[key];
+}
+function applyNative(f){
+ if(proposal?.before!==f)return;
+ const {next}=proposal;
+ applied.set(f,{old:{...f},next});
+ modal.close();
+ setLens(f,next);write(f,next.source);save();update();
+ msg('Figure updated. Use Undo to restore the original.');
+}
+function undo(f){
+ const change=applied.get(f);
+ if(change&&sameModel(f,change.next)){
+  if(f.source!==change.old.source)editor(f).instance.undo();
+  setLens(f,change.old);applied.delete(f);save();
+ }else if(!editor(f).instance.undo())msg('No earlier source edit');
+ update();
+}
+
 const light=()=>document.documentElement.dataset.theme==='light';
+const appearance=$('.mg-appearance');
+const reset=$('[data-mg-theme-reset]');
 function header(){
  return `<div class="top">
  <a class="logo" href="#gallery">${symbol}Atlas</a>
  <nav aria-label="Library"><a href="#gallery" class="${mode==='gallery'?'active':''}">Gallery</a>
  <a href="#drafts" class="${mode==='drafts'?'active':''}">My work${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
- <div class="tools">${toolBtn('theme','theme','Switch theme')}
+ <div class="tools">
  ${doc?row(b(ic('code')+' <span>Export</span>','export','outline','aria-label="Export"'),mode==='edit'?b(ic('book')+' Read','read','primary'):b(ic('edit')+' Edit','edit','primary')):
  row(b(ic('code')+' DSL guide','guide','link guide'),b(ic('upload')+' Import','import','primary'))}</div>
  </div>`;
@@ -112,7 +197,7 @@ const groups={'All figures':ids,Explore:['why','map','wardley'],Decide:['paths',
 let group='All figures';
 function gallery(){
  return `<div class="atlas">
- <aside class="index"><div class="edition">${small('Field guide &nbsp; / &nbsp; Vol. 01')}</div>
+ <aside class="index"><div class="edition"><a href="/">${ic('back',16)} Tools</a>${small('Field guide &nbsp; / &nbsp; Vol. 01')}</div>
  <h1>Product <em>thinking.</em></h1><p>Choose a figure. Write in plain text. Explore the decisions behind the work.</p>
  ${b('Read a strategy brief '+ic('arrow'),'example','link mobile-example')}
  <div class="categories">${Object.entries(groups).map(([name,list])=>toggle(`<span>${list.length}</span> ${name} ${ic('out',15)}`,'filter:'+name,group===name)).join('')}</div>
@@ -123,7 +208,7 @@ function gallery(){
  </aside>
  <div class="tiles">${groups[group].map(k=>{const t=catalog[k],i=ids.indexOf(k);return b(`<div class="print ${k}">${spread(small('Fig. '+num(i)+' &nbsp; / &nbsp; '+t.label),'<span class="jump">'+ic('out',21)+'</span>')}${illustration(k)}</div>
  <div class="sampletext"><h2>${t.name}</h2><p>${t.question}</p></div>`,'start:'+k,'sample')}).join('')}</div></div>
- <div class="foot">${small('Atlas &nbsp; / &nbsp; 01')}${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
+ <div class="foot">${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
 }
 function drafts(){
  return `<div class="shelf">${small('Your workspace')}${spread('<h1>My work</h1>',b(ic('plus')+' New figure','gallery','primary'))}
@@ -261,7 +346,7 @@ function saveBaseline(f){
  selectBaseline(f,token);
 }
 function form(f){
- const {m,view,p}=inspect(f);
+ const inspection=inspect(nativeFigure(f)),{m,view,p}=inspection;
  let layout='';
  const isExtension=!lanternIds.includes(f.tool);
  if(f.tool==='map'){
@@ -281,13 +366,14 @@ function form(f){
  if(f.tool==='case')layout+=text('question','Question')+text('headline','Headline')+text('decision','Decision')+text('owner','Owner');
  if(f.tool==='tree')layout+=text('currency','Currency');
  if(f.tool==='bets')layout+=text('unit','Unit');
- if(['case','timeline'].includes(f.tool))layout+='<label>Typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font,'data-setting="font"')+'</label>';
+ if(['case','timeline'].includes(f.tool))layout+='<label>Typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font==='dm-sans'?'DM Sans':m.font==='chapter'?'Chapter':m.font,'data-setting="font"')+'</label>';
  const colors=Object.keys(SCHEMES);
  return `<div class="settings">
  ${text('title','Title')}${layout}${snapshotPanel(f)}
  ${f.tool==='roadmap'?text('headline','Headline')+'<label>Typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font,'data-setting="font"')+'</label>':''}
  ${f.tool==='paths'?text('today','Evaluate on · YYYY-MM-DD'):''}
  ${f.tool==='roadmap'?text('date','Date')+text('wip','Work in progress limit')+`<label>Register grouping${select({lane:'Lane',outcome:'Outcome',status:'Status',owner:'Owner'},m.group,'data-setting="group"')}</label>`:''}
+ ${advancedSettings(f,inspection)}
  <h4>Palette</h4><div class="palettes">${colors.map(n=>{
   const [paper,ink,accent]=SCHEMES[n][light()?0:1];
   return toggle(`<span style="background:${paper}"><i style="background:${accent}"></i><i style="background:${ink}"></i></span>${cap(n)}`,'palette:'+n,(m.palette||'house')===n)
@@ -306,7 +392,7 @@ function margin(){
  const f=current(),t=catalog[f.tool];
  return `<aside id="margin">
  ${b(ic("up")+" Back to figure","jump","mobile link")}
- ${spread(small('Figure '+num(idx)+' / '+t.toolName),row(toolBtn('undo','undo','Undo source edit'),toolBtn('expand','wide','Expand source')))}
+ ${spread(b('Edit in '+t.toolName+' '+ic('arrow',15),'tool','link native-edit','title="Review changes on return to Atlas"'),row(toolBtn('undo','undo','Undo source edit'),toolBtn('expand','wide','Expand source')))}
  <div class="switch">${toggle(ic('code')+' Source','tab:dsl',tab==='dsl')+toggle(ic('tune')+' Design','tab:design',tab==='design')+toggle(ic('list')+' Outline','tab:order',tab==='order')}</div>
  ${tab==='order'?outline():`<div id="editor" ${tab!=='dsl'?'hidden':''}></div>
  <div id="form">${tab==='design'?form(f):''}</div>
@@ -319,8 +405,8 @@ function margin(){
  ${b('Copy assistant brief','agent','outline')}
  </details>
  ${f.tool==='paths'?b(ic('plus')+' Start a new plan','ownPlan','link'):''}
- ${b('Open in '+t.toolName+' '+ic('out'),'tool','fulltool')}
- <p class="quiet">${f.tool==='paths'?'Your plan is editable here. The original tool opens a separate copy.' : f.tool==='map'?'Use the figure to edit points, axes and zones. Map opens a separate copy.':'For specialist controls, edit in '+t.toolName+'. Import its model link here to bring changes back.'}</p>`}
+ <p class="quiet">Choose Edit in ${t.toolName} for all its controls. Return with ← Atlas to review changes. Only source and figure settings travel.</p>
+ ${b('Open a separate copy '+ic('out',15),'toolCopy','link')}`}
  </aside>`;
 }
 function related(f,k){
@@ -423,6 +509,7 @@ function pathsFor(f,authoring=mode==='edit'){
  let entry=session.get(f);
  if(!entry||entry.source!==f.source){
   const initial=newState();
+  if(f.view!=='ripple')initial.page='figures';
   const before=entry?.author;
   const model=plan(f.source,asOf);
   if(before){
@@ -586,7 +673,13 @@ function draw(n){
  ${exploring?scenario(f,n):canvas(f,n)}`;
  if(!exploring)bindCards(target,f,n);
 }
-function update(){
+function refreshForm(){
+ const node=$('#form');
+ const open=new Set([...node.querySelectorAll('details[open] > summary')].map(s=>s.textContent));
+ node.innerHTML=form(current());
+ for(const s of node.querySelectorAll('details > summary'))if(open.has(s.textContent))s.parentElement.open=true;
+}
+function update(keepFields=false){
  if(!doc)return;
  draw(idx);
  if($('#status'))$('#status').innerHTML=status(current());
@@ -595,7 +688,7 @@ function update(){
   if(ref)ref.outerHTML=related(item,k);
  }
  if(tab==='order'&&$('#margin'))$('#margin').outerHTML=margin();
- if($('#form')&&tab==='design'&&!$('#form').contains(document.activeElement))$('#form').innerHTML=form(current());
+ if(!keepFields&&$('#form')&&tab==='design'&&!$('#form').contains(document.activeElement))refreshForm();
  if($('#crumb'))$('#crumb').textContent=docTitle(doc);
  if($('#name'+idx))$('#name'+idx).textContent=title(current());
  if($('#editor')&&current().tool==='roadmap')editor(current()).instance.setHorizons(inspect(current()).m.horizons);
@@ -657,6 +750,8 @@ function display(){
  document.body.dataset.mode=mode;
  document.title=(doc?docTitle(doc):mode==='drafts'?'My work':'Product figures')+' · Atlas';
  mast.innerHTML=header();
+ $('.tools').prepend(appearance);
+ $('.foot')?.prepend(reset);
  page.innerHTML=mode==='gallery'?gallery():mode==='drafts'?drafts():mode==='present'?present():
   toolbar()+`<div class="workspace ${mode} ${expanded&&mode==='edit'?'wide':''}">${paper()}${mode==='edit'?margin():''}</div>`;
  setup();redraw();
@@ -686,10 +781,10 @@ function activate(k,toSource=false,scroll=true){
 }
 function revise(key,value){
  const f=current();
- if(key==='layout'){
+ if (key==='layout'){
   const next=setView(f,value);
   if(f.tool==='paths')pathsFor(f).s.page='figures';
-  for(const k of ['view','level','target'])if(next[k]!==undefined)f[k]=next[k];else delete f[k];
+  setLens(f,next);
   write(f,next.source);save();
  }else if(key==='level'||key==='target'){
   if(value)f[key]=key==='target'?Date.parse(value)/86400000:Number(value);
@@ -697,8 +792,10 @@ function revise(key,value){
   save();
  }else write(f,setting(f.source,key,value,f.tool));
  diagrams.add(f);
- update();
- if(['palette','layout','level','target'].includes(key))$('#form').innerHTML=form(f);
+ // Blur fires change before the next field receives focus. Keep that field mounted.
+ clearTimeout(timer);
+ update(true);
+ if(['palette','layout','level','target','preset'].includes(key))refreshForm();
 }
 function editValue(el){
  const f=current();
@@ -770,11 +867,7 @@ async function command(code){
  const v=arg&&ids.includes(arg)&&f?.tool!==arg?specimen(arg):f;
  switch(cmd){
  case 'gallery':case 'drafts':case 'read':case 'edit':case 'present':return navigate(cmd);
- case 'theme':{
-  const theme=light()?'dark':'light';
-  document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;
-  display();return;
- }
+
  case 'close':return modal.close();
  case 'start':return newWork([specimen(arg)]);
  case 'filter':group=arg;display();$('.categories [aria-pressed=true]').focus({preventScroll:true});return;
@@ -821,7 +914,7 @@ async function command(code){
   display();return window.scrollTo(0,0);
  case 'tab':return panelTab(arg);
  case 'wide':expanded=!expanded;panelTab('dsl');$('.workspace').classList.toggle('wide',expanded);redraw();return;
- case 'undo':if(!editor(f).instance.undo())msg('No earlier source edit');update();return;
+ case 'undo':return undo(f);
  case 'baseline':return saveBaseline(f);
  case 'palette':return revise('palette',arg);
  case 'line':modal.close();return sourceLine(f,idx,k);
@@ -842,11 +935,10 @@ async function command(code){
   return copy(url,'Atlas link');
  }
  case 'copyMd':return copy(markdown(doc),'Markdown');
- case 'tool':{
-  const link=document.createElement('a');link.target='_blank';link.rel='noopener';
-  link.href='/'+f.tool+'/#'+await encodeHash(toolState(f));
-  return link.click();
- }
+ case 'tool':return openNative(f,false);
+ case 'toolCopy':return openNative(f,true);
+ case 'applyNative':return applyNative(f);
+ case 'forkNative':return asNew(proposal.next);
  case 'ownPlan':return newWork([{tool:'paths',source:starterFor(asOf),view:'ripple',heading:'',body:'',caption:''}]);
  case 'copyImage':{
   if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Clipboard images are unavailable. Use Save PNG.');
@@ -917,6 +1009,12 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')command('prev');
  if(e.key==='ArrowRight')command('next');
  if(e.key==='Escape')command('read');
+});
+new MutationObserver(()=>{redraw();if($('#form')&&tab==='design')refreshForm()})
+ .observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+// Back may restore an editor frozen before a later tab-local revision.
+window.addEventListener('pageshow',e=>{
+ if(e.persisted)try{if((sessionStorage.getItem(key)||'[]')!==JSON.stringify(works))location.reload()}catch{}
 });
 window.addEventListener('hashchange',route);
 let resizing;

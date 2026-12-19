@@ -1,6 +1,4 @@
-/* Shared tool header: title row 48px, 16px above and 12px below, so the header is 76px at any
-   width and never moves when fonts or scripts arrive. The Case file binder keeps a 20px kicker above
-   the row (96px); the Energy pages add the 44px strip (120px). */
+/* Fixed header = 48px title + 16/12 padding, plus Case kicker or Energy strip. */
 body.mg-site .wrap:has(> [data-tool-header][data-shell]){margin-top:0;gap:0}
 body.mg-site .wrap > [data-tool-header][data-shell] + * ~ *{margin-top:20px}
 /* main starts at the header's bottom edge, whether it sits in the header's .wrap or follows it:
@@ -15,14 +13,12 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 /* phones: the binder kicker steps down to 11px and drops its word for the eye; the word stays for screen readers. */
 @media(max-width:519px){
   body.mg-site [data-tool-header][data-shell] .kicker .kw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-.tool-file summary,.tool-share{box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--mg-ink);border-radius:0;background:transparent;color:var(--mg-ink);font:500 14px/1.2 var(--ui);letter-spacing:0;text-transform:none;cursor:pointer;list-style:none}
+.tool-file summary,.tool-share,[data-atlas-return]:not([hidden]){box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--mg-ink);border-radius:0;background:transparent;color:var(--mg-ink);font:500 14px/1.2 var(--ui);letter-spacing:0;text-transform:none;cursor:pointer;list-style:none}
 .tool-file summary::-webkit-details-marker{display:none}
 .tool-file summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 @media(hover:hover){.tool-file summary:hover,.tool-share:not(:disabled):hover{background:var(--mg-ink);color:var(--mg-paper)}}
-/* Controls ship disabled. For four seconds a not-yet-wired one looks enabled, so a normal load never
-   flashes dim; then --tool-late flips to 1, they dim, and the menu says why. The clock runs on the
-   always-rendered header (a closed menu's own animations would restart on open), in CSS only, so it
-   also holds if the script never loads. A ready header is settled: disabled means disabled. */
+/* Dim stalled controls after four seconds. Run the CSS timer on the
+   always-visible header so opening the menu never restarts it. */
 @property --tool-late{syntax:'<number>';inherits:true;initial-value:0}
 @keyframes tool-late{to{--tool-late:1}}
 [data-tool-header][data-shell]:not([data-shell-ready]){animation:tool-late 0s 4s forwards}
@@ -41,8 +37,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 .tool-examples[hidden]{display:none}
 .tool-status{position:absolute;right:0;top:calc(100% + 4px);z-index:70;box-sizing:border-box;max-width:min(320px,calc(100vw - 32px));margin:0;padding:8px 12px;border:1px solid var(--mg-line);background:var(--mg-paper);color:var(--mg-ink);font:400 13px/1.4 var(--ui);pointer-events:none;box-shadow:0 10px 28px rgb(0 0 0 / .14)}
 .tool-status:empty{display:none}
-/* Where the stage has a toolbar straight under the header (wide pages) the note stands in the title row, left of File and Share,
-   so it never covers a control the reader reaches for next. Narrower pages keep it under the row, where there is room. */
+/* Keep desktop notices beside File, clear of the workspace toolbar. */
 /* On a phone the note stands at the bottom of the screen, above the safe area, in full: it never covers the title or a control. */
 @media(max-width:899px){.tool-status{position:fixed;left:16px;right:16px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:none}}
 @media(min-width:900px){.tool-titlerow .tool-status{position:static;order:1;flex:0 1 auto;min-width:0;max-width:none;height:48px;margin:0 0 0 auto;padding:0 12px;display:flex;align-items:center;text-align:left;box-shadow:none}.tool-titlerow .tool-status:empty{display:none}.tool-titlerow:has(.tool-status:not(:empty):not(.is-dropped)) h1{flex:0 0 auto;margin-right:8px}.tool-titlerow .tool-status.is-dropped{position:absolute;top:calc(100% + 4px);right:0;left:auto;order:0;flex:none;width:max-content;max-width:min(560px,100%);height:auto;margin:0;padding:8px 12px;display:block;text-align:left;box-shadow:0 10px 28px rgb(0 0 0 / .14)}.tool-titlerow .tool-file{order:2}.tool-titlerow .tool-share{order:3}}
@@ -58,7 +53,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 .tool-templates li{display:flex;flex-direction:column;gap:.25rem;padding:.5rem 0;border-bottom:1px solid var(--mg-line)}
 .tool-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .tool-work-all{display:inline-flex;align-items:center;min-height:44px;padding:0 .75rem;color:var(--mg-ink)}
-@media print{.tool-titlerow .tool-file,.tool-share,.tool-status{display:none}}
+@media print{.tool-titlerow .tool-file,[data-atlas-return]:not([hidden]),.tool-share,.tool-status{display:none}}
 [data-shell-row][data-shell-off] :is(.tool-file,.tool-share){display:none}
 /* the row of document controls at the top of main (Edit source, Export deck, views…), 44px targets */
 .tool-stage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:0}
@@ -86,3 +81,8 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 @media(max-width:359px){body.mg-site .tool-titlerow[data-long-name] h1{font-size:20px;line-height:22px}}
 /* below 360px an ordinary title steps down to 22px so most names fit the 320px title row */
 @media(max-width:359px){body.mg-site [data-tool-header][data-shell] h1{font-size:22px}}
+
+[data-atlas-return]:not([hidden]){order:2;background:var(--mg-ink);color:var(--mg-paper);white-space:nowrap}
+@media(max-width:519px){
+ .tool-titlerow:has([data-atlas-return]:not([hidden])) :is(summary,.tool-share,[data-atlas-return]){padding:0 7px;font-size:13px}
+}

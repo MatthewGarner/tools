@@ -23,6 +23,13 @@ try {
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await page.locator('[data-result-count]').textContent(),currentCount+' tools');
     assert.equal(await page.locator('[data-catalog-id]:visible').count(),currentCount);
+    const library=page.getByRole('link',{name:/Atlas.*visual library/i});
+    const checkLibrary=async()=>{
+      const box=await library.boundingBox();
+      assert.ok(box&&box.width>=44&&box.height>=44&&box.y+box.height<=page.viewportSize().height,'Atlas is a first-screen tap target');
+      assert.equal(await library.getAttribute('href'),'/atlas/');
+    };
+    await checkLibrary();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(await page.locator('#recent-work .work-filters').count(),1);
     assert.equal(await page.locator('#recent-work').isVisible(),false,'empty work shelf stays out of the catalogue');
@@ -41,6 +48,7 @@ try {
     if(phone) {
       const filters=page.locator('.explore-toggle');
       await page.getByLabel('Domain',{exact:true}).selectOption('energy');
+      assert.equal(await library.isVisible(),false);
       await page.getByLabel('Type',{exact:true}).selectOption('model');
       await filters.tap();
       assert.equal(await filters.textContent(),'Filters (2) · Energy · Models');
@@ -73,6 +81,24 @@ try {
       await page.getByLabel('Type',{exact:true}).selectOption('calculator');
       assert.equal(await page.locator('[data-catalog-id]:visible').count(),3);
     }
+    const query=page.locator('[data-explore-form]').getByRole('searchbox');
+    await page.goto(base+'/explore/?q=atlas');
+    await query.waitFor();
+    assert.equal(await page.locator('[data-result-count]').textContent(),'1 library');
+    assert.equal(await page.locator('[data-empty-results]').isVisible(),false);
+    await checkLibrary();
+    for(const text of ['Átlas','visual library','DSL diagrams']){
+      await query.fill(text);
+      assert.ok(await library.isVisible());
+    }
+    await query.fill('battery');
+    assert.equal(await library.isVisible(),false);
+    await page.goto(base+'/');
+    await page.evaluate(()=>document.fonts.ready);
+    await checkLibrary();
+    if(phone)await library.tap();else await library.click();
+    await page.waitForURL(u=>u.pathname==='/atlas/');
+    await page.getByRole('navigation',{name:'Library'}).waitFor({timeout:5000});
     await context.close();
   }
   const tablet=await browser.newContext({viewport:{width:900,height:1000},colorScheme:'light',reducedMotion:'reduce',serviceWorkers:'block'});

@@ -282,6 +282,12 @@ short text. They retain pending or stale judgments and separate predictions from
 observations; they do not infer a decision or establish a causal result. The full
 workspace export remains the editable record.
 
+Atlas keeps briefs in tab storage. A visit to a specialist tool carries only the
+selected figure's source and supported view settings in the fragment. An opaque
+visit ID matches the returning figure to the original tab, draft, position and
+content. Reviewing the change is explicit. A missing or stale match creates a new
+figure. No trial answers, saved comparisons or other sections cross the boundary.
+
 Each catalogue also has an origin-local shelf of explicitly named copies. Visiting a
 tool, loading an example or editing never adds or updates a snapshot. Each save
 captures the current model through the tool’s state callback, not its debounced

@@ -2,6 +2,12 @@
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
+## Work with the original tools
+
+In a tool, choose **File → Open in Atlas** to start a figure with the current source. In Atlas, open **Source → Edit in …** for the full tool. Choose **← Atlas** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Atlas opens a new figure.
+
+Only the selected figure travels. Drafts stay in this tab. Download an Atlas file before closing it. **Open a separate copy** keeps the studio open in its own tab. Use **Import** to bring that copy back.
+
 ## Write in Markdown
 
 Use an Atlas fence with a tool name and optional attributes. An ID gives an agent a stable way to address a figure after you reorder a brief.
@@ -69,4 +75,4 @@ In **Outline**, choose a figure that the current argument builds on. A Why assum
 
 ## Sharing and storage
 
-Drafts stay in this tab. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Atlas files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure. The original tool opens a separate copy for its specialist workflows. Import its model link to bring an edit back.
+Drafts stay in this tab. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Atlas files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure.
