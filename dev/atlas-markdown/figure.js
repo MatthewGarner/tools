@@ -35,37 +35,43 @@ summary{cursor:pointer}
 @media print{.controls,.p-intro{display:none}.p-native{max-height:none;overflow:visible}}
 `;
 
-// The host supplies the Markdown info string (without backticks) and code
-// body separately. The caller owns the note and calls dispose on removal.
+function fallback(host,source,message){
+ const doc=host.ownerDocument;
+ const pre=doc.createElement('pre'),code=doc.createElement('code');
+ code.textContent=source;
+ pre.append(code);
+ host.replaceChildren(pre);
+ if(message){
+  const warning=doc.createElement('p');
+  warning.textContent=message;
+  warning.setAttribute('role','alert');
+  host.prepend(warning);
+ }
+ return ()=>{};
+}
+
+// Markdown processors supply the info string and code body separately.
 export function mount(host,info,source){
+ let meta;
+ try{meta=info.trim()==='atlas'?null:parseFence(info)}
+ catch(error){return fallback(host,source,error.message)}
+ if(!meta)return fallback(host,source,/^atlas\b/.test(info)?
+  'Name the diagram in the fence. Use “atlas-paths” if this preview hides the fence attributes.':'');
+ return mountFigure(host,{...meta,source});
+}
+
+// A document reader can pass the figure returned by blocks or readDocument.
+export function mountFigure(host,figure){
  const doc=host.ownerDocument,win=doc.defaultView;
  const element=(name,text)=>{
   const node=doc.createElement(name);
   if(text!==undefined)node.textContent=text;
   return node;
  };
- function fallback(message){
-  const pre=element('pre');
-  pre.append(element('code',source));
-  host.replaceChildren(pre);
-  if(message){
-   const warning=element('p',message);
-   warning.setAttribute('role','alert');
-   host.prepend(warning);
-  }
- }
- let meta;
- try{meta=info.trim()==='atlas'?null:parseFence(info)}
- catch(error){fallback(error.message);return ()=>{}}
- if(!meta){
-  fallback(/^atlas\b/.test(info)?'Name the diagram in the fence. Use “atlas-paths” if this preview hides the fence attributes.':'');
-  return ()=>{};
- }
-
- const figure={...meta,source},day=today(),face=acquireFonts(doc);
+ const {source}=figure,day=today(),face=acquireFonts(doc);
  const frame=element('div'),root=frame.attachShadow({mode:'open'});
  const panel=element('div'),notes=element('div'),toggle=element('button','Explore positions →');
- const isPaths=meta.tool==='paths',isMap=meta.tool==='map';
+ const isPaths=figure.tool==='paths',isMap=figure.tool==='map';
  const style=element('style',css+(isPaths?pathsCSS:isMap?mapCSS:''));
  root.append(style);
  if(isMap){
@@ -108,7 +114,7 @@ export function mount(host,info,source){
     for(const message of warnings)details.append(element('p',message.message||message));
     notes.append(details);
    }
-  }catch(error){fallback(error.message)}
+  }catch(error){fallback(host,source,error.message)}
  }
  toggle.onclick=()=>{
   mapOpen=!mapOpen;
