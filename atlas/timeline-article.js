@@ -139,10 +139,17 @@ export function timelineArticle(m,today,ctx,prediction){
   const range=when.join('   ·   ');
   const dateRows=measure(range,caption)>col-3?when:[range];
   const lane=[it.lane,it.status==='risk'?'At risk':''].filter(Boolean).join(' · ');
+  const due=dueLines(it,today);
+  // Attach the target to its date before the comparison with the original odds.
+  // Start-by rows already have their own "to finish by" clause.
+  if(it.deadline&&(!it.startBy||it.deadline.passed||it.deadline.dueToday)){
+   const target=due.pop();
+   due[0]+=' ('+target+')';
+  }
   const details=[...dateRows,issue?'Check start · '+fmtDay(it.started)+' · '+issue:
    it.started!=null?'Started '+fmtDay(it.started):it.derived&&it.startP50!=null?'Expected start '+fmtDay(it.startP50):'',
    it.takes?'Takes '+takesText(it.takes):'',it.after?.length?'After '+it.after.map(a=>a.label).join(', '):'',
-   ...dueLines(it,today),it.note].filter(Boolean);
+   ...due,it.note].filter(Boolean);
   if(lane)y=block(p,y,lane,col,{...caption,fill:accent,weight:650});
   y=block(p,y,it.label,col,{size:small?16:17,weight:600})+2;
   for(const d of details)y=block(p,y,d,col,caption);

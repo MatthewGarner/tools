@@ -14,6 +14,13 @@ function inline(f,width=320){
  return svg;
 }
 
+test('Timeline names the deadline before comparing the odds as written',()=>{
+ const svg=inline({tool:'timeline',source:`today: 2026-12-18
+Discovery 2026-12-16 .. 2026-12-29 [before: Review]
+Review 2027-01-08 [fixed]`},342);
+ assert.match(svg,/finish by 8 Jan 2027 \(the day of Review\).*As written/s);
+});
+
 test('an inline roadmap keeps spans, branch conditions and unambiguous editing targets',()=>{
  const f={tool:'roadmap',source:`title: Test & see
 horizons: monthly from Jan 2027 x3
