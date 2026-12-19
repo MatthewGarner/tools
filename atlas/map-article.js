@@ -5,6 +5,7 @@ import {zoneFor,labelAnchors,effectiveBoundaries} from '../map/zones.js';
 import {schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
 import {esc} from '../assets/svg.js';
+import {headlineLines} from './headlines.js';
 
 const sans="'DM Sans',Arial,sans-serif",serif="'Instrument Serif',Georgia,serif";
 const font=(size,weight=500,face=sans)=>weight+' '+size+'px '+face;
@@ -41,7 +42,9 @@ export function placeMapKeys(points,{w,h,measure,font,obstacles=[],x:p=0,y:top=0
   const key=first.id+(!extra?'':consecutive?'–'+last.id:' +'+extra);
   const tw=measure(key,font)+6;
   const x=Math.max(p+2,Math.min((g.left+g.right-tw)/2,p+w-tw-2));
-  const y=Math.max(top+2,Math.min((g.top+g.bottom)/2-9,top+h-20));
+  // The 18 px label box already includes breathing room around the ink.
+  // Keep the last band available beside a corner pin on a short phone field.
+  const y=Math.max(top,Math.min((g.top+g.bottom)/2-9,top+h-18));
   const candidates=[[g.right+12,y],[g.left-tw-12,y],[x,g.bottom+12],[x,g.top-30]]
    .map(([x,y])=>({x,y,w:tw,h:18})).filter(b=>b.x>=p&&b.x+tw<=p+w&&b.y>=top&&b.y+18<=top+h&&!occupied.some(a=>overlaps(a,b)));
   // An ID between two diamonds can read as belonging to the wrong one.
@@ -68,7 +71,7 @@ export function articleMap(model,zones,ro,{width,dark,measure}){
  const lines=(value,size,weight,face,max=span)=>measuredLines(value,font(size,weight,face),max-3,measure);
  let top=p;
  const title=model.title||'Map',display=small?30:38;
- for(const part of lines(title,display,400,serif)){
+ for(const part of headlineLines(title,font(display,400,serif),span-3,measure)){
   say(p,top+display*.84,part,display,ink,400,'start',serif);top+=display+3;
  }
  top+=small?14:19;

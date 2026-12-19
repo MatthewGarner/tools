@@ -123,16 +123,20 @@ try{
     await page.setViewportSize({width,height:850});
     pass++;
    }
-   if(tool==='case'&&width===390){
+   if(['case','paths','map'].includes(tool)&&width===390){
     const before=await saved();
     await press('export');
-    for(const layout of ['660','wide']){
+    for(const layout of ['375','660','wide']){
      await page.locator('#image-layout').selectOption(layout);
      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#modal [data-do="saveSvg:0"]').click()]);
      const svg=await readFile(await download.path(),'utf8');
-     if(layout==='660')assert.match(svg,/viewBox="0 0 660 [^"]+"[^>]+data-atlas-layout="article"/);
-     else assert.doesNotMatch(svg,/data-atlas-layout="article"/);
-     assert.match(svg,/Approve £12,000/);
+     if(layout==='wide')assert.doesNotMatch(svg,/data-(atlas|map)-layout="article"/);
+     else{
+      assert.ok(svg.includes('viewBox="0 0 '+layout+' '),tool+' at '+layout);
+      if(tool!=='paths')assert.match(svg,/data-(atlas|map)-layout="article"/);
+     }
+     if(tool==='case')assert.match(svg,/Approve £12,000/);
+     if(tool==='paths')assert.match(svg,/The pilot decision/);
     }
     await press('close');
     assert.deepEqual(await saved(),before);
@@ -167,6 +171,20 @@ try{
     assert.notEqual((await saved()).figures[0].source,original);
     await press('undo');
     assert.equal((await saved()).figures[0].source,original);
+    if(width===390){
+     await press('tab:dsl');
+     await page.locator('.cm-editor').evaluate(async el=>{
+      const {EditorView}=await import('/assets/vendor/codemirror.js');
+      const view=EditorView.findFromDOM(el);
+      view.dispatch({changes:{from:0,to:view.state.doc.length,insert:'Early @ 20,80\nLater @ 90,20\nAlso early @ 20,80'}});
+     });
+     const keys=page.locator('.mp-pin text');
+     await keys.filter({hasText:'M01 +1'}).waitFor();
+     assert.equal(await page.locator('.mp-pin').count(),3);
+     assert.match(await page.locator('.mp-audit').last().textContent(),/with M01/);
+     await page.locator('.mp-pin').last().press('ArrowRight');
+     assert.match((await saved()).figures[0].source,/Early @ 20,80\nLater @ 90,20\nAlso early @ 21,80/);
+    }
     pass++;
    }
    await page.locator('a.logo').click();

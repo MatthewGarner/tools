@@ -16,6 +16,13 @@ test('map keys share a baseline placement contract and avoid fixed zone labels',
  assert.ok(placeMapKeys(points,options).labels.get('M01').x>100);
 });
 
+test('a neighbour just above the corner leaves room for a grouped key',()=>{
+ const points=[1,2,3].map(sourceOrder=>({sourceOrder,id:'M0'+sourceOrder,cx:sourceOrder===3?152:212,cy:sourceOrder===3?243:270}));
+ const {labels}=placeMapKeys(points,{w:212,h:270,measure:t=>t.length*8,font:'600 13px sans-serif'});
+ assert.equal(labels.get('M01')?.key,'M01–M02');
+ assert.ok(labels.has('M03'));
+});
+
 const article=(f,width=320,dark=false)=>{
  const rendered=render(f,{width,dark,article:true});
  assert.equal(rendered.view,check(f).view);
