@@ -58,6 +58,7 @@ await test('Roadmap undo works after diagram editing without moving into source'
 await test('Document start and sharing actions are independent of source',async()=>{
   for(const tool of ['timeline','map','why','wardley','paths','proxy']){
     await page.goto(base+'/'+tool+'/');
+    if(tool==='paths'||tool==='proxy') await page.getByRole('button',{name:tool==='paths'?'Figures':'Report',exact:true}).click();
     await page.locator(tool==='timeline'?'#plot svg':'#preview svg').waitFor();
     // New, Examples and Share live in the header's File menu and Share button.
     await page.locator('[data-tool-header][data-shell-ready]').waitFor({state:'attached'});
@@ -79,7 +80,9 @@ await test('Document example menus fit phones and keep every choice at least 44p
     const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:touch,hasTouch:touch,colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'});
     const p=await phone.newPage();
     for(const tool of ['timeline','map','why','wardley','paths','proxy','energy/cycles','energy/risk']){
-      await p.goto(base+'/'+tool+'/');await p.locator(tool==='timeline'?'#plot svg':/^energy\//.test(tool)?'#cv':'#preview svg').waitFor();
+      await p.goto(base+'/'+tool+'/');
+      if(tool==='paths'||tool==='proxy')await p.getByRole('button',{name:tool==='paths'?'Figures':'Report',exact:true}).click();
+      await p.locator(tool==='timeline'?'#plot svg':/^energy\//.test(tool)?'#cv':'#preview svg').waitFor();
       await p.locator('[data-tool-header][data-shell-ready]').waitFor({state:'attached'});await openExamples(p);
       const geometry=await p.locator('[data-shell-file] .tool-menu').evaluate(menu=>{
         const box=menu.getBoundingClientRect(),viewport=document.documentElement.clientWidth;

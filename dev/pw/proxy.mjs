@@ -11,7 +11,9 @@ const page=await browser.newPage({viewport:{width:1400,height:1000},colorScheme:
 const errors=trackErrors(page),results=[];
 const check=(name,ok)=>results.push((ok?'PASS ':'FAIL ')+name);
 await page.goto(BASE+'/proxy/',{waitUntil:'networkidle'});
-await page.locator('#preview svg').waitFor();
+const switchView=name=>page.getByRole('button',{name,exact:true}).click();
+await page.getByRole('button',{name:'Edit the target',exact:true}).waitFor();
+await page.locator('#verdict .vline').waitFor();
 const pageVerdict=()=>page.locator('#verdict .vline').innerText();
 const visible=svg=>svg.replace(/<title[\s\S]*?<\/title>|<desc[\s\S]*?<\/desc>/g,'').replace(/<[^>]+>/g,'\n').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ');
 async function fullSvg(){
@@ -25,10 +27,31 @@ const first=await pageVerdict();
 const exported=await fullSvg();
 check('page and full export carry the same verdict, word for word',visible(exported).includes(first.replace(/\s+/g,' ')));
 check('the verdict is not bookkeeping',!/fully stated|scoped receipt/i.test(first));
+await switchView('Try guardrails');
+await switchView('Qualified group retention after seven days');
+check('guardrails mark the matching theory without rewriting the hunt',
+  await page.locator('#workbench-panel .number').innerText()==='1 of 2' &&
+  visible(await fullSvg())===visible(exported) && await page.evaluate(()=>!localStorage.getItem('proxy-src')));
+await switchView('Pressure test');
+await switchView('Edit outcomes');
+await page.getByLabel('Protected outcome 1').fill('Returning groups');
+await switchView('Apply edit');
+check('an outcome edit follows references in the failure theory and the reported pattern',
+  await page.locator('#workbench-panel .fact').filter({hasText:'Returning groups'}).count()===3);
+await switchView('Undo');
+check('one undo restores the original full hunt before opening the source editor',visible(await fullSvg())===visible(exported));
+await switchView('Report');
+await page.locator('#preview svg').waitFor();
 const cards=page.locator('[data-select-theory]');
 const n=await cards.count();
 const seen=new Set([first]);
-for(let i=0;i<n;i++){await cards.nth(i).click();await page.waitForTimeout(120);seen.add(await pageVerdict());}
+for(let i=0;i<n;i++){
+  await cards.nth(i).click();
+  await switchView('Pressure test');
+  seen.add(await pageVerdict());
+  if(i+1<n)await switchView('Report');
+}
+check('the report offers each failure theory',n===2);
 check('selecting a theory does not change the verdict ('+seen.size+' distinct)',seen.size===1);
 const afterSelect=await fullSvg();
 check('a full export after selecting a card is unchanged',visible(afterSelect)===visible(exported));
@@ -39,7 +62,7 @@ check('a receipt export says it is a receipt for that theory',/RECEIPT FOR FAILU
 await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();
 // X8: replacing a document replaces its author verdict.
 const type=async text=>{
-  if(!await page.locator('.cm-content').isVisible())await page.locator('#railtab').click();
+  if(!await page.locator('.cm-content').isVisible())await switchView('Edit source');
   await page.locator('.cm-content').waitFor({state:'visible'});await page.locator('.cm-content').click();
   await page.keyboard.press('ControlOrMeta+a');await page.keyboard.press('Delete');await page.keyboard.insertText(text);
   await page.waitForTimeout(500);   // KEPT SETTLE: the editor's 120ms change debounce plus one animation frame

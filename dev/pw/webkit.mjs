@@ -109,6 +109,10 @@ if(scope.wants("paths")){
   page.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   try{
     await page.goto(T + '/paths', {waitUntil: 'networkidle', timeout: 20000});
+    await page.getByRole('button',{name:'What if',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Figures',exact:true}).click();
+    await page.locator('#railtab').click();
+    await page.locator('#cmhost .cm-editor').waitFor();
     const state = await page.evaluate(() => ({
       canonical: location.pathname === '/paths/',
       editor: !!document.querySelector('#cmhost .cm-editor'),
@@ -338,15 +342,13 @@ for(const theme of ['light', 'dark']){
          it waits for the actual reader state and SVG rather than an unrelated
          connection to go quiet. */
       await page.goto(base + path, {waitUntil:'domcontentloaded', timeout:20000});
-      await page.waitForFunction(() => {
-        const ws = document.getElementById('workspace'), svg = document.querySelector('#preview svg');
-        return ws?.dataset.workspaceView === 'reading' && !!svg?.getBoundingClientRect().width;
-      }, {timeout:7000});
+      await page.getByRole('button',{name:'Report',exact:true}).click();
+      await page.locator('#preview svg').waitFor({timeout:7000});
       await page.waitForTimeout(350);
       const arrival = await page.evaluate(() => ({state:document.getElementById('workspace')?.dataset.workspaceView,
         rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0,
         label:document.getElementById('railtab')?.getAttribute('aria-label'), hash:location.hash}));
-      ok(arrival.state === 'reading' && arrival.rail <= 1 && arrival.label === 'Edit source' && !arrival.hash,
+      ok(arrival.state === 'collapsed' && arrival.rail <= 1 && arrival.label === 'Edit source' && !arrival.hash,
         `${name} (webkit ${theme}): arrives in the reader without a persisted collapse`);
       await page.getByRole('button', {name:'Edit source',exact:true}).click();
       await page.waitForTimeout(350);

@@ -3878,7 +3878,28 @@ if(scope.wants("paths")){
   const autoFoldHash = await decodeHash((await p.evaluate(() => location.hash)).slice(1));
   check('paths: automatic review folding never persists an editor preference in the URL',
     !autoFoldHash || !Object.hasOwn(autoFoldHash, 'e'));
-  check('paths: the unstyled document opens the parallel overview with a deterministic receipt',
+  check('paths: an unstyled plan offers rehearsal without changing the source',
+    await p.getByRole('button',{name:'Try yes',exact:true}).first().isVisible() &&
+    await p.getByRole('button',{name:'What if',exact:true,pressed:true}).isVisible());
+  const press = name => p.getByRole('button',{name,exact:true}).first().click();
+  await press('Try yes');
+  check('paths: rehearsing an answer shows affected work without saving it',
+    await p.locator('#workbench-panel .work.changed').count()>0 &&
+    await p.locator('#workbench-panel aside').getByText(/groups · Trying yes/).isVisible() &&
+    await p.evaluate(()=>!localStorage.getItem('paths-src')));
+  await press('Work backwards');
+  await press('Review for Roadmap');
+  check('paths: a matching plan selects its delivery outcome with both assumptions still unconfirmed',
+    await p.locator('input[name="roadmap-projection-world"]:checked').count()===1 &&
+    await p.locator('.projection-assumption input:not(:checked)').count()===2 &&
+    await p.locator('#createroadmap').isDisabled());
+  await press('What if');
+  await press('Clear rehearsal');
+  check('paths: clearing the rehearsal restores the authored plan',
+    await p.locator('#workbench-panel .work.changed').count()===0 &&
+    await p.evaluate(()=>!localStorage.getItem('paths-src')));
+  await press('Figures');
+  check('paths: Figures opens the parallel overview with a deterministic receipt',
     await p.locator('[data-kind="roadmap-grid"]').count() === 1 &&
     await p.locator('#overview-receipt[data-decision-key="pricing"]').isVisible() &&
     /changes directly with this answer/i.test(await p.locator('#overview-receipt').innerText()) &&

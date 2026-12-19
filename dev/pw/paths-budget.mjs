@@ -38,15 +38,16 @@ async function hrefFor(text){
 
 async function load(text, target = page){
   await target.goto(await hrefFor(text), {waitUntil:'networkidle'});
+  await target.getByRole('button',{name:'Figures',exact:true}).click();
   await target.waitForSelector('#preview svg');
 }
 
 async function appendItem(marker){
-  /* Paths opens in Review so the finished artefact is legible first. Budget
+  /* Paths opens with the plan visible and the source folded. Budget
    * edits are author work: enter that mode deliberately, as a real user does. */
   const workspace = page.locator('#workspace');
   if(await workspace.evaluate(element => element.classList.contains('collapsed'))){
-    await page.locator('#railtab').click();
+    await page.getByRole('button',{name:'Edit source',exact:true}).click();
   }
   const editor = page.locator('.cm-content');
   await editor.waitFor({state:'visible'});
@@ -103,6 +104,7 @@ async function exerciseBudgetCase(testCase){
   const firstNavigation = await sampleInteraction(SAMPLES, async () => {
     const started = Date.now();
     await page.goto(href, {waitUntil:'networkidle'});
+    await page.getByRole('button',{name:'Figures',exact:true}).click();
     await page.waitForSelector('#preview svg');
     return Date.now() - started;
   });
@@ -217,7 +219,8 @@ async function runLegibilityCase(name, contextOptions, screenshotPath){
   let captured = false;
   async function selectAndInspect(view, artefactPattern, key, question, capture = false){
     let sheetClosedForExport = false;
-    await qualityPage.getByRole('button', {name:view}).click();
+    if(view!=='Learning agenda') await qualityPage.getByRole('button',{name:'Figures',exact:true}).click();
+    await qualityPage.getByRole('button', {name:view==='Learning agenda'?'Learning':view,exact:true}).click();
     await qualityPage.waitForFunction(pattern => new RegExp(pattern).test(
       document.querySelector('#preview svg')?.innerHTML || ''), artefactPattern);
     const decision = qualityPage.locator(`#preview svg [data-select-decision][data-decision-key="${key}"]`).first();

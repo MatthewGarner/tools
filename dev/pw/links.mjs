@@ -41,7 +41,15 @@ async function openSource(page){
    (6) a browser that will not keep the draft says so once, and again only if saving fails after it had worked. */
 const zlink = state => '#z:' + deflateRawSync(Buffer.from(JSON.stringify(state))).toString('base64url');
 const docOf = async page => {
-  // The first forecast is usable before CodeMirror has been requested.
+  // On-demand editors are absent until the reader asks to edit the source.
+  if(['/paths/','/proxy/'].includes(new URL(page.url()).pathname)&&!await page.locator('.cm-editor').count()){
+    // Back can restore an open rail while its editor module is still loading.
+    // Wait for the document before deciding whether to open the rail.
+    await page.locator('#preview svg, .cm-editor').first().waitFor({state:'attached',timeout:3000});
+    const toggle=page.locator('#workbench-bar #railtab');
+    if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+    await page.locator('.cm-editor').waitFor({state:'attached',timeout:3000});
+  }
   if(new URL(page.url()).pathname==='/timeline/'&&!await page.locator('.cm-editor').count()){
     await page.locator('#forecast:not([hidden]) #plot, .cm-editor').first().waitFor({state:'attached'});
     if(!await page.locator('.cm-editor').count())await openSource(page);

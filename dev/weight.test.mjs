@@ -41,7 +41,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // and Timeline's Forecast dialogs (timeline/forecast/dialogs.js), fetched when the first one opens.
 // Planner loads only on explicit entry or when reading a shared planning session.
 // Timeline's first forecast does not need CodeMirror until editing or opening an authoring view.
-const LAZY = new Set(['timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
+// Paths and Proxy Hunt fetch their editors on first edit or explicit source access.
+const LAZY = new Set(['paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -141,6 +142,18 @@ test('per-page load stays under budget', () => {
     if(bytes > limit) over.push(page + ': ' + bytes + ' bytes > budget ' + limit);
   }
   assert.deepEqual(over, []);
+});
+
+test('Paths and Proxy Hunt defer the editor and bound the complete authoring load',()=>{
+  for(const [tool,extra] of [['paths',10000],['proxy',36000]]){
+    const page=tool+'/index.html';
+    const cold=pageLoad(page);
+    assert.ok(!cold.has('assets/vendor/codemirror.js'));
+    const full=pageLoad(page,new Set([...LAZY].filter(f=>f!==tool+'/editor.js')));
+    assert.ok(full.has('assets/vendor/codemirror.js'));
+    const {bytes,limit}=measurePage(page,full,tool+' (with editor)');
+    assert.ok(bytes<=limit+extra,tool+' with editor: '+bytes);
+  }
 });
 
 test('Timeline loads the source editor separately and bounds the authoring path',()=>{
