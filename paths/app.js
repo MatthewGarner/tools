@@ -1057,7 +1057,25 @@ async function writeHash(){
 }
 
 let workbench;
+// Resize and font loading can replace a focused question between Tab and
+// Enter. Remember its identity, never an element from the outgoing SVG.
+function focusedControl(){
+  const el = document.activeElement;
+  if(preview.contains(el)){
+    const {decisionKey, stateGroup} = el.dataset;
+    if(el.matches('[data-select-decision]')) return () => selectedOpener(decisionKey);
+    if(el.matches('[data-toggle-decision-group]')) return () => groupOpener(stateGroup);
+  }
+  const receipt = $('overview-receipt');
+  if(!receipt.contains(el)) return null;
+  const key = receipt.dataset.decisionKey;
+  const target = ['#overview-receipt-title', '[data-back-to-question]', '[data-open-focus]',
+    '[data-open-closeout]', '[data-receipt-close]'].find(selector => el.matches(selector));
+  return target && (() => receipt.dataset.decisionKey === key ? receipt.querySelector(target) : null);
+}
+
 function doRefresh(){
+  const restoreFocus = pendingFocus || focusedControl();
   const text = editor.getText();
   model = parse(text);
   syncAppearance(model);
@@ -1194,10 +1212,10 @@ function doRefresh(){
       : 'The brief shows the roadmap and the questions together. Each export is the full plan.';
 
   updateSelectedBar();
-  if(pendingFocus){
-    const want = pendingFocus; pendingFocus = null;
+  if(restoreFocus){
+    pendingFocus = null;
     const ae = document.activeElement;
-    if(!ae || ae === document.body || !ae.isConnected) want()?.focus({preventScroll:true});   // never from a reader who moved on
+    if(!ae || ae === document.body || !ae.isConnected) restoreFocus()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
   workbench?.();
@@ -1343,6 +1361,7 @@ attachEditInPlace($('focus-lens'), {
 });
 
 const selectedOpener = key => [...preview.querySelectorAll('[data-select-decision]')].find(e => e.dataset.decisionKey === key) || null;
+const groupOpener = key => [...preview.querySelectorAll('[data-toggle-decision-group]')].find(e => e.dataset.stateGroup === key);
 function chooseDecision(target, focusInspector = false){
   const choice = {key:target.dataset.decisionKey, srcLine:Number(target.dataset.line)};
   if(isRoadmapStyle()){
@@ -1379,7 +1398,7 @@ function toggleOverviewGroup(target){
   if(!key) return false;
   if(expandedOverviewGroups.has(key)) expandedOverviewGroups.delete(key);
   else expandedOverviewGroups.add(key);
-  pendingFocus = () => [...preview.querySelectorAll('[data-toggle-decision-group]')].find(e => e.dataset.stateGroup === key);
+  pendingFocus = () => groupOpener(key);
   lastSvg = '';
   refresh();
   return true;
