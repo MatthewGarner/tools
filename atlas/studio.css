@@ -247,9 +247,13 @@ dialog.full{width:96vw;padding:18px}
 .plot .figurebar .square{min-width:44px}
 .plot .reading-bar{padding-block:4px}
 .plot .reading-bar .square{margin-right:-8px}
+/* The figure can be much narrower than the viewport in a split workspace.
+   Wrap the whole action row before either button can split mid-word. */
+.plot .figurebar:has(.toggle){flex-wrap:wrap}
+.plot .figurebar>.row:has(.toggle){flex:1 0 max-content;justify-content:flex-end;white-space:nowrap}
 @media(max-width:380px){
- .plot .reading-bar:has(.toggle){flex-wrap:wrap}
- .plot .reading-bar:has(.toggle)>.row:last-child{flex:1;justify-content:space-between}
+ .plot .figurebar:has(.toggle){padding-top:10px;row-gap:6px}
+ .plot .figurebar>.row:has(.toggle){justify-content:space-between}
 }
 .loadfile{position:relative;margin:0;display:flex}
 .loadfile input{opacity:0;position:absolute;inset:0;cursor:pointer}

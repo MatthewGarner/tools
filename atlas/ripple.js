@@ -5,6 +5,8 @@ import {rehearse,needsRepair,solve} from '../paths/explore.js';
 import {projectLearningCloseOut} from '../paths/learning-closeout.js';
 import {SCHEMES,schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
+import {wrapText} from '../assets/svg.js';
+import {headlineLines} from './headlines.js';
 
 import {esc,number} from './text.js';
 export {esc,number};
@@ -77,34 +79,19 @@ export function itemNote(item){
 }
 export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=false,ledger=true,article=false}={}){
  const {p,m,d,active,index,arms}=r;
- const w=Math.max(280,Math.floor(width)),narrow=w<610,g=narrow?16:Math.round(w*.043),span=w-2*g;
+ const w=Math.max(260,Math.floor(width)),narrow=w<610,g=narrow?16:Math.round(w*.043),span=w-2*g;
  const {paper,text,accent,muted,rule,wash}=ink(m,dark);
  const sans="'DM Sans',Arial,sans-serif",serif=article?"'Instrument Serif',Georgia,serif":'Georgia,serif';
  const heading=article?(narrow?31:40):narrow?26:Math.max(30,Math.min(43,Math.round(w*.044)));
- const size=narrow?15:Math.min(21,Math.round(w*.023));
+ const size=narrow?15:Math.max(15,Math.min(21,Math.round(w*.023)));
  const parts=[];
  let height=g;
  // Portable output has no layout engine. Use conservative widths and split
  // unbroken identifiers too. Live figures measure the actual loaded faces.
- function wrap(t,max,px,family=sans,weight=500){
-  const lines=[];let line='';
-  const fits=v=>(measure?measure(v,weight+' '+px+'px '+family):Array.from(v).reduce((sum,c)=>sum+px*(/[MW@]/.test(c)?.96:/[^\x00-\xff]/.test(c)?1.04:/[A-Z]/.test(c)?.74:.59),0))<=max-3;
-  for(const token of String(t).trim().split(/\s+/)){
-   const trial=line?line+' '+token:token;
-   if(fits(trial)){line=trial;continue}
-   if(line)lines.push(line);
-   line='';
-   for(const ch of token){if(line&&!fits(line+ch)){lines.push(line);line=''}line+=ch}
-  }
-  if(line)lines.push(line);
-  if(article&&lines.length>1){
-   // Avoid leaving “up” or another short word alone at the end of a caption.
-   const last=lines.pop(),before=lines.pop(),cut=before.lastIndexOf(' ');
-   const together=before.slice(cut+1)+' '+last;
-   if(last.length<=5&&cut>0&&fits(together))lines.push(before.slice(0,cut),together);
-   else lines.push(before,last);
-  }
-  return lines;
+ function wrap(t,max,px,family=sans,weight=500,balance=false){
+  const fit=measure||((v)=>Array.from(v).reduce((sum,c)=>sum+px*(/[MW@]/.test(c)?.96:/[^\x00-\xff]/.test(c)?1.04:/[A-Z]/.test(c)?.74:.59),0));
+  const flow=balance||px===heading?headlineLines:wrapText;
+  return flow(String(t).trim(),weight+' '+px+'px '+family,max-3,fit);
  }
  const draw=(x,y,str,px,fill=text,weight=500,face=sans,extra='')=>`<text x="${x}" y="${y}" font-family="${face}" font-size="${px}" font-weight="${weight}" fill="${fill}" ${extra}>${esc(str)}</text>`;
  const block=(x,y,lines,px,fill=text,weight=500,face=sans,lh=px+6)=>lines.map((line,i)=>draw(x,y+i*lh,line,px,fill,weight,face)).join('');
@@ -124,17 +111,20 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
   height+=labels.length*(heading+6)+9;
   parts.push(target(edit?'rename:'+index:null,'Edit '+name(d),headline,g,topY,span,height-topY));
   const facts=[d.owner,d.answerBy&&'Due '+d.answerBy,questionState(d,active),d.when?.source&&'When '+d.when.source].filter(Boolean);
-  const info=wrap(facts.join('   ·   '),span,13);
+  const info=wrap(facts.join(' · '),span,13);
+  if(info.length>1&&d.owner&&d.answerBy){
+   info.splice(0,info.length,...wrap(d.owner,span,13),...wrap(facts.slice(1).join(' · '),span,13));
+  }
   parts.push(block(g,height+11,info,13,muted));height+=info.length*19+10;
   if(arms.length){
    const armX=narrow?g+65:Math.round(w*.48),rootX=narrow?g+6:g+9;
-   const forkX=narrow?rootX+13:Math.round(w*.265),endX=armX-15;
-   const content=arms.map(a=>a.lines.flatMap(t=>wrap(t,w-g-armX,size,sans,600)));
-   const lh=size+5;
-   const armHeights=content.map(lines=>Math.max(72,lines.length*lh+39));
+   const forkX=narrow?rootX+21:Math.round(w*.265),endX=armX-15;
+   const content=arms.map(a=>a.lines.map(t=>wrap(t,w-g-armX,size,sans,600)));
+   const lh=size+6,gap=12;
+   const armHeights=content.map(groups=>Math.max(72,groups.reduce((h,lines)=>h+lines.length*lh+gap,39-gap)));
    const testWidth=narrow?span:forkX-g-5;
    const test=article&&!narrow&&d.signal&&d.enough?
-    [d.signal,d.enough].flatMap(t=>wrap(t,testWidth,14)):
+    [d.signal,d.enough].flatMap(t=>wrap(t,testWidth,14,sans,500,true)):
     wrap([d.signal,d.enough].filter(Boolean).join(' · ')||d.learn||'Compare both answers',testWidth,14);
    if(narrow){parts.push(block(g,height+12,test,14));height+=test.length*20+10}
    const total=Math.max(armHeights[0]+armHeights[1]+10,narrow?0:armHeights[1]+test.length*20+54);
@@ -150,8 +140,14 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
     const color=on||!chosen&&!j?accent:muted;
     const bend=(forkX+endX)/2;
     const wire=`<path d="M${forkX} ${origin}C${bend} ${origin} ${bend} ${yMid} ${endX} ${yMid}" stroke="${color}" stroke-width="${on?3:2}" fill="none" ${j&&!on||dim?'stroke-dasharray="5 5"':''}/><circle cx="${endX}" cy="${yMid}" r="5" stroke="${color}" stroke-width="2" fill="${on?color:paper}"/>`;
-    const words=draw(armX,y+20,(on?'TRYING ':'IF ')+arm.value.toUpperCase(),12,color,700,sans,'letter-spacing="1"')+
-     block(armX,y+25+size,content[j],size,dim?muted:text,600,sans,lh);
+    let words=draw(armX,y+20,(on?'TRYING ':'IF ')+arm.value.toUpperCase(),12,color,700,sans,'letter-spacing="1"');
+    let cursor=y+25+size;
+    // A wrapped consequence and two distinct pieces of work must look different.
+    for(const [i,group] of content[j].entries()){
+     if(i)words+=`<path d="M${armX} ${cursor-size-9}h${Math.min(36,span/6)}" stroke="${rule}"/>`;
+     words+=`<g data-consequence="${i}">${block(armX,cursor,group,size,dim?muted:text,600,sans,lh)}</g>`;
+     cursor+=group.length*lh+gap;
+    }
     const emphasis=on?`<rect x="${endX+5}" y="${y}" width="${w-g-endX+3}" height="${armHeights[j]}" rx="5" fill="${wash}"/>`:'';
     parts.push(wire+emphasis+target('try:'+arm.value,'Try '+arm.value,words,endX-6,y,w-g-endX+12,armHeights[j],on));
    }
