@@ -110,14 +110,18 @@ try{
     await page.setViewportSize({width:320,height:660});
     // The toolbar itself can fit while a switch label breaks mid-word.
     for(const action of ['explore:0','figure:0']){
-     const bar=page.locator('#plot0 .figurebar');
-     // During a viewport change the outgoing panel is still attached at 0 × 0.
-     // Measure the visible toolbar after the responsive workspace switches.
-     await bar.waitFor({state:'visible'});
-     assert.ok(await bar.evaluate(b=>b.scrollWidth<=b.clientWidth&&[...b.querySelectorAll('.toggle button')].every(t=>{
-      const label=document.createRange();label.selectNodeContents(t.lastChild);
-      return label.getClientRects().length===1&&t.clientHeight>=44;
-     })));
+     // Resize can detach a visible locator between its resolution and
+     // evaluate(). Query and measure the live DOM in one browser task.
+     const metrics=await page.evaluate(()=>{
+      const bar=document.querySelector('#plot0 .figurebar');
+      return {width:bar.clientWidth,overflow:bar.scrollWidth-bar.clientWidth,
+       buttons:[...bar.querySelectorAll('.toggle button')].map(t=>{
+        const label=document.createRange();label.selectNodeContents(t.lastChild);
+        return {height:t.clientHeight,lines:label.getClientRects().length};
+       })};
+     });
+     assert.ok(metrics.width>0&&metrics.overflow<=0&&metrics.buttons.length===2&&
+      metrics.buttons.every(t=>t.lines===1&&t.height>=44),JSON.stringify(metrics));
      await press(action);
     }
     await page.setViewportSize({width,height:850});
