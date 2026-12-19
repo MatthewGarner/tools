@@ -1,43 +1,58 @@
-# Atlas package experiment
+# Atlas for product figures
 
-The local `@tools-lab/atlas` tarball is an ESM package for Node and browsers. Its root exports the same functions as `atlas/api.js`. The optional `@tools-lab/atlas/markdown` entry adds the browser readers and bundled fonts. Both entries share one copy of the native tools. No runtime dependencies or network access are required.
+This private ESM package runs in Node and modern browsers. The example reads a strategy document, changes two fields of one decision, and renders the result with the same Paths engine used in Atlas. No runtime dependencies, account, or external requests are required.
 
-## Use the tarball without a checkout
+## Try the workshop review
 
-In a new empty folder with Node and Python 3 installed, run
+In an empty folder with Node 24 and Python 3, replace the tarball path below with your local copy.
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-atlas-0.1.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-atlas-0.2.0.tgz
 cp node_modules/@tools-lab/atlas/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open [the workshop review](http://127.0.0.1:8080/). The example reads `strategy.md`, changes the owner of a named decision, checks the result and writes `review.md` and `decision.svg`. Try both outcomes in the browser. To change the model, edit `strategy.md` and run `node prepare.mjs` again.
+Open [Oak Lane](http://127.0.0.1:8080/). Compare Original and Revised, inspect the DSL and try both outcomes. Downloads reflect the chosen version. Experiments stay in the reader. The original file is `strategy.md`, and the script writes `review.md` and `decision.svg`.
+
+## Load a single family
 
 ```js
-import {blocks, change, check, fence, render} from '@tools-lab/atlas';
+import {load, blocks} from '@tools-lab/atlas/v1';
 
 const [figure] = blocks(markdownText);
-const revised = change(figure, 'decision.refill.owner', 'Front desk');
-const {diagnostics} = check(revised);
-const {svg} = render(revised, {width: 820});
-const sourceBlock = fence(revised);
+const api = await load(figure.tool);
+const {diagnostics} = api.check(figure);
+const {svg} = api.render(figure, {width: 820, prefix: 'pilot'});
 ```
 
-For a browser host, import `mountFigure` from `@tools-lab/atlas/markdown` and call `mountFigure(element, revised)`. A Markdown processor can instead call `mount(element, info, body)`. Both return a cleanup function. The example uses an import map, so a bundler is optional. `@tools-lab/atlas/schema` exports the Atlas document schema as JSON.
+The `/v1` entry has `apiVersion === 1`. It reads fences without loading a renderer. Each call to `load(tool)` resolves to a cached engine with synchronous `describe()`, `check(figure, options)`, `change(figure, key, value)` and `render(figure, options)` methods. Only pass figures of the requested type. Changes return a new figure. Diagnostics include a source line when available. An unknown language, unsupported edit or invalid configuration can throw. Supply `today` as YYYY-MM-DD for date-sensitive models. Headless text measurement is approximate. Pass `measure(text, font)` using loaded fonts where exact layout matters.
 
-## Build and test from Tools
+The v1 contract permits additional families and optional fields. Breaking changes require a new entry point. The `atlas/1` document schema is independent of the package version and available at `/schema`. The root import retains the synchronous all-tools API. Ship every generated JS file together so browsers can resolve on-demand imports. Use an import map or a bundler for bare specifiers. The example shows an import map.
+
+## Read figures in a Markdown host
+
+```js
+import {enhance, mount} from '@tools-lab/atlas/markdown';
+
+const restore = enhance(document.querySelector('article'));
+const dispose = mount(container, 'atlas paths view=ripple', source);
+```
+
+`enhance` finds rendered code blocks such as `<pre data-info="atlas paths view=ripple"><code>…</code></pre>`. Put the fence info on the pre or code element. A `language-atlas-map` class works when the host discards attributes. Ordinary code stays untouched. Call `restore()` to recover the original DOM. For one block, use `mount` or `mountFigure(host, figure)` and call the returned disposer before removing the host. Source stays visible while a figure loads and on failure.
+
+Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an existing document. The command lives at `node_modules/.bin/atlas` after a local install.
+
+## Build from the repository
 
 ```sh
-npm --prefix dev/atlas-markdown ci
+npm ci --prefix dev/atlas-markdown
+npm ci --prefix dev/pw
+npm --prefix dev/pw exec -- playwright install chromium webkit
 node dev/atlas-package/pack.mjs
-node --test dev/atlas-package/package.test.mjs
+node --test dev/atlas-package/*.test.mjs
+npm --prefix dev/atlas-markdown test
 ```
 
-The packer reuses the Markdown build dependency. It writes a private tarball to `dev/atlas-package/dist/` and reports compressed and uncompressed sizes. The test uses the repository’s Chromium harness to install a fresh tarball and run the review on a separate local origin.
-
-## Findings
-
-The first local build was about 303 kB packed. The core loaded about 579 kB of JavaScript (203 kB gzipped) and the optional Markdown reader added 147 kB (95 kB gzipped). Even a single figure loads all nine renderers. Node estimates text widths by default, so use the renderer’s `measure` option with loaded fonts when exact layout matters. This is a private experiment with no registry release or public compatibility guarantee.
+Only packaging uses esbuild. The packer produces a local tarball in `dev/atlas-package/dist/` and reports gzip sizes for the loader and each family. The browser tests use a clean installation and local origins. The Obsidian tests use an API stub.

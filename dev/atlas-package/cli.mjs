@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+import {readFileSync} from 'node:fs';
+import {describe,render,tools} from '../../atlas/api.js';
+import {checkMarkdown,editMarkdown} from './edit.js';
+
+const help=`atlas describe [tool]
+atlas check [--figure ID]
+atlas edit --figure ID --set key=value [--set key=value …]
+atlas svg --figure ID [--width N] [--dark]
+Check, edit and svg read Markdown on stdin and accept --today YYYY-MM-DD.`;
+
+function run([command,...args]){
+ if(command==='--help'){console.log(help);return}
+ if(command==='describe'&&args.length<=1){
+  console.log(JSON.stringify(args.length?describe(args[0]):tools.map(describe)));
+  return;
+ }
+ if(!['check','edit','svg'].includes(command))throw Error(help);
+ const options={},changes=[];
+ let id;
+ for(let i=0;i<args.length;i++){
+  const arg=args[i];
+  if(arg==='--figure'&&!id){
+   id=args[++i];
+   if(!id)throw Error('Provide a figure ID.');
+  }else if(arg==='--today'&&!options.today){
+   const day=args[++i];
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)throw Error('Use a calendar date as YYYY-MM-DD.');
+   options.today=day;
+  }else if(command==='edit'&&arg==='--set'){
+   const pair=/^([^=]+)=(.*)$/.exec(args[++i]||'');
+   if(!pair)throw Error('Use --set key=value.');
+   changes.push(pair.slice(1));
+  }else if(command==='svg'&&arg==='--width'&&!options.width){
+   options.width=Number(args[++i]);
+   if(!Number.isInteger(options.width)||options.width<240||options.width>8192)throw Error('Use a width from 240 to 8192.');
+  }else if(command==='svg'&&arg==='--dark')options.dark=true;
+  else throw Error(help);
+ }
+ if(!id&&command!=='check')throw Error('Select a figure with --figure ID.');
+ const text=readFileSync(0,'utf8');
+ const pending=links=>links.some(l=>l.status!=='reviewed');
+ if(command==='edit'){
+  const {markdown,report,connections}=editMarkdown(text,id,changes,options);
+  process.stdout.write(markdown);
+  if(report.warnings.length||pending(connections)){
+   console.error(JSON.stringify({id,report,connections}));
+   process.exitCode=1;
+  }
+  return;
+ }
+ const doc=checkMarkdown(text,options);
+ if(!doc.figures.length)throw Error('No Atlas figures found.');
+ const match=id&&doc.figures.find(f=>f.figure.id===id);
+ if(id&&!match)throw Error('Unknown figure “'+id+'”.');
+ if(command==='svg'){
+  process.stdout.write(render(match.figure,options).svg);
+  if(match.report.warnings.length)console.error(JSON.stringify(match.report));
+ }else console.log(JSON.stringify(match||doc));
+ if(match?match.report.warnings.length:doc.figures.some(f=>f.report.warnings.length)||pending(doc.connections))process.exitCode=1;
+}
+try{run(process.argv.slice(2))}
+catch(error){console.error(JSON.stringify({error:error.message}));process.exitCode=2}

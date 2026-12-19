@@ -31,6 +31,21 @@ NEXT
 
 The [DSL reference](../DSL.md) covers each language. Existing `dsl tool=paths` fences also work. Use [the Markdown adapter](../dev/atlas-markdown/README.md) for offline Obsidian or browser rendering. The studio accepts native tool links, raw DSL, Markdown and [Atlas JSON](./atlas-1.schema.json).
 
+## Load just the figure you need
+
+For a browser module on this site, import [v1.js](./v1.js). Inside a project with the private Atlas package installed, use `@tools-lab/atlas/v1`. Both expose the same contract.
+
+```js
+import {load, blocks} from './atlas/v1.js';
+
+const [figure] = blocks(markdownText);
+const renderer = await load(figure.tool);
+const {diagnostics} = renderer.check(figure);
+const {svg} = renderer.render(figure, {width: 720, prefix: 'plan'});
+```
+
+Loading is asynchronous and cached per family. The returned `describe`, `check`, `change` and `render` methods are synchronous. Use `renderer.describe()` to discover settings. For a Timeline forecast, set `view` to `forecast` before changing `level` or `target`. The edit takes a date as YYYY-MM-DD and stores it as an epoch day. Clear either field with an empty string.
+
 ## Use the JavaScript library
 
 Import the ES modules directly in a browser or Node. No editor, account or build step is required.
@@ -53,6 +68,17 @@ console.log(fence(after), diagnostics);
 - `publish(figureOrDocument, options, load)` from `atlas/portable.js` creates one HTML file with responsive figures, fonts, SVG fallbacks and local interactions. In Node pass `readFileSync` as `load`. In the browser it reads the site's own modules. `embed(html, title)` creates a sandboxed iframe for hosts that allow scripts in embedded HTML.
 
 ## Edit with an agent
+
+The private package includes a CLI for editing one named figure inside a larger Markdown file. It preserves the surrounding text, including comments, other figures and line endings. Use separate input and output paths. The `@tools-lab/atlas/agent` functions `checkMarkdown` and `editMarkdown` support the same workflow with an optional source guard.
+
+```sh
+atlas describe paths
+atlas check --figure pilot < strategy.md
+atlas edit --figure pilot --set decision.lift.owner=Research < strategy.md > review.md
+atlas svg --figure pilot < review.md > pilot.svg
+```
+
+For whole Atlas briefs, links and standalone HTML exports, use the repository command below.
 
 Start with `--describe`, inspect the source and target a stable decision or figure ID. Check the result before replacing a file. The CLI reads standard input. With no output flag it prints a JSON report. Exit code 1 indicates warnings or connections to review. Code 2 means invalid input or a failed operation. When emitting an artifact, diagnostics go to standard error.
 
