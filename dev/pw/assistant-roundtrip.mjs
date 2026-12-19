@@ -65,6 +65,8 @@ for(const [view, options, phone] of CONTEXTS){
     const errors = trackErrors(page);
     await page.goto(tool.path, {waitUntil: 'networkidle'});
     await page.locator('[data-tool-header][data-shell-ready]').waitFor({state: 'attached'});
+    const toolPath=new URL(page.url()).pathname;
+    if(['/paths/','/proxy/'].includes(toolPath)) await page.getByRole('button',{name:toolPath==='/paths/'?'Figures':'Report',exact:true}).click();
     await page.locator('#preview svg').first().waitFor();
     const example = exampleOf(md, tool.section), fenced = '```dsl\n' + example + '\n```';
     const press = target => phone ? target.tap() : target.click();

@@ -69,18 +69,11 @@ const TOOLS = [
      shipped; this list had never caught up, so the rail/collapse/zoom behaviour of
      three tools — paths the largest page in the suite — was never exercised.
 
-     proxy opens with the rail EXPANDED (their railtab reads "Hide
-     source"), so neither needs a source trigger. paths opens COLLAPSED and its railtab
-     is labelled "Edit source", so it takes the gauge shape: a source
-     trigger, but narrowTab:false, because at 800px its rail stacks visibly while the
-     tab itself is hidden.
-
-     Every one of those facts was measured against the running page. A first attempt
-     guessed the label; a second removed the trigger entirely on the strength of a
-     visibility probe that used offsetParent and reported the opposite of the truth. */
+     Paths and Proxy Hunt keep the same source control at every width.
+     Exercise the diagrams through their workspace tabs. */
   {path: '/case/', chip: 'Morrow · paid tier', source: 'Edit source', narrowTab: false, receiptColumn: true},
-  {path: '/paths/', chip: 'Lantern', source: 'Edit source', narrowTab: false, receiptColumn: true, deep: true},
-  {path: '/proxy/', chip: TWO_THEORIES.name, source: 'Edit source', narrowTab: false, reader: true},
+  {path: '/paths/', chip: 'Lantern', source: 'Edit source', view: '#workbench-bar [data-act=figures]', receiptColumn: true, deep: true},
+  {path: '/proxy/', chip: TWO_THEORIES.name, source: 'Edit source', view: '#workbench-bar [data-act=report]', reader: 'report'},
 ];
 
 /* Reader-first workspaces are a new, deliberately transient arrival state. The
@@ -111,10 +104,12 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
   if(reader === 'manual'){
     await page.getByRole('button', {name:'Open reading view'}).click();
   }
-  const ready = await until(() => page.evaluate(() => {
+  if(reader==='report') await page.getByRole('button',{name:'Report',exact:true}).click();
+  const initial=reader==='report'?'collapsed':'reading';
+  const ready = await until(() => page.evaluate(initial => {
     const ws = document.getElementById('workspace'), svg = document.querySelector('#preview svg');
-    return !!(ws?.dataset.workspaceView === 'reading' && svg?.getBoundingClientRect().width);
-  }));
+    return !!(ws?.dataset.workspaceView === initial && svg?.getBoundingClientRect().width);
+  },initial));
   await page.waitForTimeout(350);       // clears the intentional rail transition before measuring its final state
   const arrival = await page.evaluate(() => {
     const ws = document.getElementById('workspace');
@@ -133,15 +128,15 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
       transitions:window.__readerArrivalStates || []};
   });
   check(path + ' reader: waits for a complete guarded artefact', ready);
-  check(path + ' reader: opens on the artefact, not a collapsed rail', arrival.state === 'reading' && arrival.rail?.width <= 1);
+  check(path + ' reader: opens on the whole artefact with source tucked away', arrival.state === initial && arrival.rail?.width <= 1);
   check(path + ' reader: preserves the full SVG in a reader pane', !!arrival.svg && !!arrival.preview &&
     arrival.svg.width >= arrival.preview.right - arrival.preview.left - 1);
   check(path + ' reader: releases the hidden source from the layout row', !!arrival.stage &&
     arrival.stage.bottom - arrival.stage.lastChildBottom <= 24);
   check(path + ' reader: exposes Edit source without an advisory', arrival.tabLabel === 'Edit source' &&
     arrival.tabExpanded === 'false' && arrival.tabControls === 'cmhost' && !arrival.advisory);
-  check(path + ' reader: never persists a collapse or flashes one at arrival', arrival.hash === '' &&
-    !arrival.transitions.includes('collapsed'));
+  check(path + ' reader: no persisted preference or stray view at arrival', arrival.hash === '' &&
+    !arrival.transitions.includes(reader==='report'?'reading':'collapsed'));
   if(!ready){
     check(path + ' reader: exposes an operable source return', false);
     check(path + ' reader: no console/page errors' + (errors.length ? ' — ' + errors.slice(0, 2).join(' | ') : ''), errors.length === 0);
@@ -203,13 +198,14 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
 if(scope.wants("proxy")){
   const page = await browser.newPage({viewport:{width:1440, height:900}, reducedMotion:'reduce'});
   await page.goto(BASE + '/proxy/', {waitUntil:'networkidle'});
-  await until(() => page.evaluate(() => document.getElementById('workspace')?.dataset.workspaceView === 'reading'));
+  await page.locator('#railtab').click();
+  await page.locator('.cm-content').waitFor();
   await page.setViewportSize({width:800, height:900});
   await page.waitForTimeout(350);
   const stacked = await page.evaluate(() => ({state:document.getElementById('workspace')?.dataset.workspaceView,
     rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0,
     tab:document.getElementById('railtab') && getComputedStyle(document.getElementById('railtab')).display}));
-  check('reader fine-pointer resize: stacked layout restores the source rail', stacked.state === 'expanded' && stacked.rail > 0 && stacked.tab === 'none');
+  check('reader fine-pointer resize: stacked layout retains the open source rail and its control', stacked.state === 'expanded' && stacked.rail > 0 && stacked.tab !== 'none');
   await page.close();
 }
 
@@ -233,7 +229,11 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
   const page = await browser.newPage({viewport: {width: 1720, height: 1000}});
   const errors = trackErrors(page);
   await page.goto(BASE + path, {waitUntil: 'networkidle'});
-  if(source) await page.getByRole('button', {name: source}).click();
+  if(source){
+    await page.getByRole('button', {name: source}).click();
+    // Finish opening the editor before handing focus to the File menu.
+    await page.locator('.cm-content').first().waitFor();
+  }
   await openExamples(page);
   await page.getByRole('button', {name: chip}).click();
   await page.waitForTimeout(500);
@@ -394,7 +394,12 @@ if(scope.wants("tree")){
           sourceBelow:!!rail && !!pv && rail.getBoundingClientRect().top >= pv.getBoundingClientRect().bottom - 1,
           readerControlVisible:!!tab && getComputedStyle(tab).display !== 'none', noOverflow:de.scrollWidth <= innerWidth + 1};
       });
-      check(path + ' ' + device + ': remains source-below, not reader mode',
+      if(path==='/proxy/'){
+        check(path+' '+device+': the source is folded with a reachable toggle',
+          mobile.state==='collapsed' && !mobile.railVisible && mobile.readerControlVisible);
+        await page.locator('#railtab').tap();
+        await page.locator('.cm-content').waitFor({state:'visible'});
+      }else check(path + ' ' + device + ': remains source-below, not reader mode',
         mobile.state === 'expanded' && mobile.railVisible && mobile.sourceBelow && !mobile.readerControlVisible);
       check(path + ' ' + device + ': has no document horizontal overflow', mobile.noOverflow);
       await page.close();
@@ -423,7 +428,8 @@ for(const [label, viewport, minFill] of [
     const page = await browser.newPage({viewport});
     const errors = trackErrors(page);
     await page.goto(BASE + path, {waitUntil: 'networkidle'});
-    if(view) await page.locator(view).waitFor({timeout: 3000}).catch(() => {});
+    if(view?.startsWith('#workbench-bar')) await page.locator(view).click();
+    else if(view) await page.locator(view).waitFor({timeout: 3000}).catch(() => {});
     await page.waitForTimeout(400);
     const m = await page.evaluate(() => {
       const pv = document.querySelector('.preview'), svg = pv && pv.querySelector('svg');
@@ -453,6 +459,7 @@ if(scope.wants('/paths/')){
         const page = await browser.newPage({viewport:{width, height:900}, reducedMotion:'reduce'});
         const errors = trackErrors(page);
         await page.goto(BASE + '/paths/#' + await encodeHash({t:text, ...(sourceOpen ? {} : {e:0})}), {waitUntil:'networkidle'});
+        if(!await page.locator('#preview svg').isVisible())await page.getByRole('button',{name:'Figures',exact:true}).click();
         await page.waitForSelector('#preview svg');
         if(sourceOpen && await page.locator('#workspace').evaluate(el => el.classList.contains('collapsed')))
           await page.locator('#railtab').click();
@@ -480,6 +487,7 @@ for(const {path, reader} of TOOLS){
   const page = await browser.newPage({viewport:{width:1280, height:900}, reducedMotion:'reduce'});
   await page.goto(BASE + path, {waitUntil:'networkidle'});
   // Toggling while the first worker result is pending overrides the initial reader decision.
+  if(reader==='report')await page.getByRole('button',{name:'Report',exact:true}).click();
   if(reader) await page.locator('#workspace:not(.reading-pending) #preview svg').first().waitFor({state:'visible'});
   else await page.waitForTimeout(900);
   await page.evaluate(() => document.fonts.ready);
@@ -689,6 +697,7 @@ for(const {path} of TOOLS){
     const errors = trackErrors(page);
     await page.goto(BASE + path, {waitUntil: 'networkidle'});
     await page.waitForTimeout(900);
+    if(path==='/paths/'||path==='/proxy/')await page.getByRole('button',{name:path==='/paths/'?'Figures':'Report',exact:true}).click();
     const tab = page.locator('#railtab');
     const rail = async open => {
       const now = await tab.isVisible() ? await tab.getAttribute('aria-expanded') === 'true' : !(await page.locator('#workspace.collapsed').count());
@@ -826,6 +835,11 @@ for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '
     const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
     await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    if(path==='/paths/'||path==='/proxy/'){
+      await page.locator('#workbench-bar #railtab').click();
+      await page.locator('.cm-content').waitFor();
+      await page.locator('#workbench-bar #railtab').click();
+    }
     // Forecast fetches the editor on first use. Exercise the same folded
     // view after opening source once, with the real editor as the input.
     if(path==='/timeline/'){

@@ -290,6 +290,7 @@ for(const theme of FLOW_THEMES){
   if(!scope.wants("proxy")) continue;
   const {page, errors} = await freshPage('/proxy/', theme);
   await page.waitForTimeout(700);
+  await page.getByRole('button',{name:'Report',exact:true}).click();
   const theory = page.locator('[data-select-theory][data-theory-id]').first();
   await theory.focus();
   await theory.press('Enter');
@@ -309,6 +310,7 @@ for(const theme of FLOW_THEMES){
     /NON-CAUSAL CONTEXT/.test(await page.locator('[data-kind="receipt-reported-pattern"]').textContent() || ''));
   check('proxy(' + theme + '): scoped receipt export becomes available',
     await page.locator('#receiptsvg').isEnabled() && await page.locator('#receiptpng').isEnabled());
+  await page.getByRole('button',{name:'Pressure test',exact:true}).click();
   const derivedBeforeAuthorEdit = await page.locator('#verdict').innerText();
   await page.locator('#authorverdict').click();
   await page.locator('.eip-pop button', {hasText: 'Edit the line…'}).click();
@@ -330,6 +332,7 @@ if(scope.wants("proxy")){
     const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
     await page.goto(BASE + '/proxy/', {waitUntil: 'networkidle'});
+    await page.getByRole('button',{name:'Report',exact:true}).click();
     await page.waitForSelector('#preview svg text');
     const gaps = await page.evaluate(() => {
       const texts = [...document.querySelectorAll('#preview svg text')];

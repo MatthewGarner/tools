@@ -398,3 +398,5 @@ export function parse(input){
 
   return model;
 }
+
+export {loose as outcomeKey};

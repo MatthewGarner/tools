@@ -6,7 +6,7 @@ import {parse} from './parse.js';
 import {project} from './project.js';
 import {fullHuntProjection} from './export-projection.js';
 import {renderHunt, renderHuntNarrow, renderHuntReceipt} from './render-hunt.js';
-import {createEditor} from './editor.js';
+import {sourceEditor} from '../assets/source-editor.js';
 import {EXAMPLES} from './example.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {download, isDark, measure, pngRasterPlan, slugify, svgToCanvas, themeColors,
@@ -67,13 +67,14 @@ function receiptSvg(){
   if(!hunt?.selectedReceipt || !houseFontReady()) return null;
   return embedHouseFont(renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure, intent:'native'}));
 }
+let sourceAutoFolded = true;
 function modelLinkState(){
   const state = {t:editor.getText()};
   // Save and Share can run before the debounced preview catches up with the editor.
   const selected = state.t === renderedSource && selectedTheoryId === hunt?.selectedTheoryId
     ? selectedTheoryId : project(parse(state.t), selectedTheoryId).selectedTheoryId;
   if(selected) state.s = selected;
-  Object.assign(state, ws.railHash());
+  if(!sourceAutoFolded) Object.assign(state, ws.railHash());
   return state;
 }
 function writeHash(){ if(up && shouldPersist()) writeHashState(modelLinkState()); }
@@ -135,6 +136,7 @@ function paintAuthorVerdict(){
     : 'Add author-stated verdict';
 }
 
+let workbench;
 function doRefresh(){
   const text = editor.getText();
   model = parse(text);
@@ -156,6 +158,7 @@ function doRefresh(){
   }
   $('printview').innerHTML = printSvg();
   renderChrome();
+  workbench?.();
   renderWarningList($('warns'), model.warnings || []);
   const ready = houseFontReady();
   setActionsEnabled(!!lastSvg && ready);
@@ -164,13 +167,17 @@ function doRefresh(){
   scheduleHash();
 }
 const refresh = rafBatched(doRefresh);
-const editor = createEditor({parent:$('cmhost'), doc:'', onChange:debounced(refresh, 120)});
-mountTouchUndo(document.querySelector('.stage .actions'), editor);
+const editor = sourceEditor($('cmhost'), () => import('./editor.js'), debounced(refresh, 120));
+mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo:doRefresh});
 const ws = initWorkspace({
   workspace:$('workspace'), tab:$('railtab'), preview, zoomHost:$('zoomctl'),
-  initialReading:'when-guarded',
-  focusEditor:() => editor.view.focus(),
-  onCollapseChange(){ scheduleHash(100); },
+  initialCollapsed:true, expandedLabel:'Hide source',
+  focusEditor:editor.focus,
+  onCollapseChange(collapsed,{auto}){
+    sourceAutoFolded = auto && collapsed;
+    if(!collapsed) editor.prepare();
+    if(!auto) scheduleHash(100);
+  },
 });
 
 attachEditInPlace(document.querySelector('.stage'), {
@@ -203,6 +210,7 @@ function selectTheory(id, {focusReceiptAfter = false} = {}){
   preview.innerHTML = lastSvg;
   ws.applyZoom();
   renderChrome();
+  workbench?.();
   if(focusReceiptAfter) queueMicrotask(focusReceipt);
   scheduleHash(50);
 }
@@ -273,13 +281,21 @@ wireSyntaxTry(document.querySelector('details.syntax'), editor,
   if(!text){ try{ text = localStorage.getItem('proxy-src') || ''; }catch(_){ } }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   up = 1;
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
-  else autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
+  if(text){ editor.seed(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
+  else autoloadExample(() => editor.seed(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src));
   mountModelLink({getState: modelLinkState});
 })();
 
-mountAssistantItems({tool: 'proxy', editor, reset: () => { selectedTheoryId = null; }});
+mountAssistantItems({tool: 'proxy', editor, pasteHost:$('cmhost'), loadEditor:editor.load, reset: () => { selectedTheoryId = null; }});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
 syncAppearance = wireAppearance({editor, refresh, configRe: CONFIG_RE, getModel: () => model});
+
+import {mountWorkbench} from '../assets/workbench.js';
+import {huntViews} from './workbench.js';
+
+workbench = mountWorkbench({
+  editor, ws, model:()=>model, refresh:doRefresh,
+  selected:()=>selectedTheoryId, selectTheory, focusReceipt,
+}, huntViews);

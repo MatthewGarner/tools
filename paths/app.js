@@ -25,10 +25,8 @@ import {buildRoadmapProjection, deliveryAssignment, inspectRoadmapProjection,
   projectionAcceptance, roadmapProjectionChoices} from './handoff-roadmap.js';
 import {verdict} from './verdict.js';
 import {auditableAnswerDraft, decisionEditSurface, resolveSelectedDecision} from './inspector.js';
-import {clearAnswer, clearAnswerBy, clearWhen, kinds as inspectorKinds,
-  setAnswerBy, setAnswerRaw, setAssumptionRaw, setOwner, setQuestion, setReading,
-  setEnough, setLearn, setSignal, setWhen, closeOutKinds, setCloseOutField} from './edit-targets.js';
-import {applyLineOps, makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
+import {applyOps, clearAnswer, decisionOps, setStyle, kinds as inspectorKinds, closeOutKinds, setCloseOutField} from './edit-targets.js';
+import {sourceEditor} from '../assets/source-editor.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {wireExports} from '../assets/exports.js';
@@ -58,43 +56,6 @@ function localToday(){
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 const todayString = localToday();
-
-const lang = StreamLanguage.define({
-  token(stream){
-    if(stream.sol()){
-      const line = stream.string.trim();
-      if(line.startsWith('//')){ stream.skipToEnd(); return 'comment'; }
-      if(/^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:/i.test(line)){
-        stream.match(/^\s*[a-z]+\s*:/i); return 'keyword';
-      }
-      if(/^decision\s+[a-z0-9-]+\s*:/i.test(line)){
-        stream.match(/^\s*decision\s+[a-z0-9-]+\s*:/i); return 'heading';
-      }
-      if(/^\s+(close-out|review|retirement)\s*:/i.test(stream.string)){
-        stream.match(/^\s*(close-out|review|retirement)\s*:/i); return 'heading';
-      }
-      if(/^\s{2}(question|signal|reading|learn|enough|owner|answer-by|when|assume|answer)\s*:/i.test(stream.string)){
-        stream.match(/^\s*(question|signal|reading|learn|enough|owner|answer-by|when|assume|answer)\s*:/i);
-        return 'meta';
-      }
-      if(/^\s{4,}(basis-kind|carry-forward|decision-use|claim|scope|review-by|reconsider-if|next-check|prior-claim|prior-scope|new-observation|new-scope|relation|reviewed-on|reason|retired-on)\s*:/i.test(stream.string)){
-        stream.match(/^\s*(basis-kind|carry-forward|decision-use|claim|scope|review-by|reconsider-if|next-check|prior-claim|prior-scope|new-observation|new-scope|relation|reviewed-on|reason|retired-on)\s*:/i);
-        return 'meta';
-      }
-    }
-    if(stream.match(/^\[(?:done|doing|risk|blocked)\]/i)) return 'atom';
-    if(stream.match(/^\[(?:if|unless)\s+[^\]]+\]/i)) return 'meta';
-    if(stream.match(/^\/\/.*$/)) return 'comment';
-    stream.next();
-    return null;
-  },
-  languageData: {commentTokens: {line: '//'}},
-});
-const createEditor = makeEditor({lang, indentBar:true, highlights:[
-  {tag:t.heading, color:'var(--accent-ink)', fontWeight:'700'},
-  {tag:t.atom, color:'var(--st-doing)', fontWeight:'600'},
-  {tag:t.meta, color:'var(--muted)', fontWeight:'600'},
-]});
 
 const LANTERN = `title: Lantern
 
@@ -181,6 +142,14 @@ const overviewSheetBackground = new Map();
 let selectedProjectionKey = null, selectedProjectionAnswers = null, selectedProjectionFingerprint = null;
 let acceptedProjectionAssumptions = new Set(), projectionPanelMessage = '';
 
+function selectProjection(choice){
+  selectedProjectionKey = choice.key;
+  selectedProjectionAnswers = cloneNames(choice.answers);
+  selectedProjectionFingerprint = choice.inspected.fingerprint;
+  acceptedProjectionAssumptions = new Set();
+  projectionPanelMessage = '';
+}
+
 function resetProjectionChoice(){
   selectedProjectionKey = null;
   selectedProjectionAnswers = null;
@@ -236,7 +205,7 @@ function projectionLedger(title, entries, empty, renderEntry){
 
 function renderProjectionPanel(){
   const host = $('roadmap-projection');
-  if(model?.style !== 'plans'){ host.hidden = true; host.replaceChildren(); return; }
+  if($('workspace').dataset.surface !== 'delivery'){ host.hidden = true; host.replaceChildren(); return; }
   /* the panel is rebuilt wholesale: remember which control the reader was on (by identity) and put focus back on its
      replacement without moving the page */
   const held = host.contains(document.activeElement) ? document.activeElement : null;
@@ -268,7 +237,10 @@ function renderProjectionPanel(){
   choicesHost.appendChild(node('p', 'projection-scope', 'Select one ready outcome. Only decisions that affect delivery show here. Other questions stay in Paths.'));
   body.appendChild(choicesHost);
   const selected = choices.find(choice => choice.key === selectedProjectionKey && choice.inspected.ok && choice.inspected.fingerprint === selectedProjectionFingerprint);
-  if(!selected) body.classList.add('is-unselected');
+  if(!selected){
+    body.classList.add('is-unselected');
+    if(projectionPanelMessage) head.appendChild(node('p', 'projection-message', projectionPanelMessage));
+  }
   if(selected){
     const receipt = selected.inspected.receipt, confirmation = node('section', 'projection-confirmation');
     confirmation.setAttribute('aria-live', 'polite'); confirmation.appendChild(node('h3', '', 'Confirm this delivery basis'));
@@ -310,13 +282,9 @@ function canonicalRoadmapStyle(style = model?.style){
 }
 
 function setStyleInSource(style){
-  const text = editor.getText();
-  const next = String(style).toLowerCase();
-  const lines = text.split('\n');
-  const index = lines.findIndex(line => /^\s*style\s*:/i.test(line));
-  if(index >= 0) lines[index] = `style: ${next}`;
-  else lines.unshift(`style: ${next}`, '');
-  editor.setText(lines.join('\n'));
+  if(canonicalRoadmapStyle() === style) return;
+  const ops = setStyle(editor.getText(), style);
+  if(ops?.length) editor.apply(ops, applyOps);
   refreshNow();
 }
 
@@ -1088,6 +1056,7 @@ async function writeHash(){
   }
 }
 
+let workbench;
 function doRefresh(){
   const text = editor.getText();
   model = parse(text);
@@ -1231,6 +1200,7 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) want()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
+  workbench?.();
   rememberSource('paths-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
@@ -1291,17 +1261,11 @@ document.addEventListener('click', event => {
 let pendingFocus = null;            // what to focus once the next render lands (by identity): a selected question, a group toggle, a view button
 const paint = mountMotion(preview);
 
-const editor = createEditor({
-  parent:$('cmhost'),
-  doc:'',
-  onChange:typed,
-});
+const editor = sourceEditor($('cmhost'), () => import('./editor.js'), typed);
 
 $('paths-projection-jump').addEventListener('click', () => {
-  const panel = $('roadmap-projection');
-  panel.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-  /* an input first (querySelector with a list returns the heading, which comes first in the document and cannot take focus) */
-  (panel.querySelector('.projection-choice[data-available="true"] input') || $('roadmap-projection-title'))?.focus({preventScroll:true});
+  workbench.open('delivery');
+  $('roadmap-projection-title')?.focus({preventScroll:true});
 });
 
 $('roadmap-projection').addEventListener('change', event => {
@@ -1309,10 +1273,7 @@ $('roadmap-projection').addEventListener('change', event => {
   if(radio){
     const choice = projectionChoices().choices.find(choice => choice.key === radio.value && choice.inspected.ok);
     if(!choice) return;
-    selectedProjectionKey = choice.key;
-    selectedProjectionAnswers = cloneNames(choice.answers);
-    selectedProjectionFingerprint = choice.inspected.fingerprint;
-    acceptedProjectionAssumptions = new Set(); projectionPanelMessage = '';
+    selectProjection(choice);
     renderProjectionPanel();
     return;
   }
@@ -1352,21 +1313,6 @@ $('roadmap-projection').addEventListener('click', async event => {
   location.href = href;
 });
 
-function decisionOps(kind, line, value){
-  const text = editor.getText();
-  if(kind === 'question') return setQuestion(text, line, value);
-  if(kind === 'signal') return setSignal(text, line, value);
-  if(kind === 'reading') return setReading(text, line, value);
-  if(kind === 'learn') return setLearn(text, line, value);
-  if(kind === 'enough') return setEnough(text, line, value);
-  if(kind === 'owner') return setOwner(text, line, value);
-  if(kind === 'answer-by') return value ? setAnswerBy(text, line, value) : clearAnswerBy(text, line);
-  if(kind === 'assume') return setAssumptionRaw(text, line, value);
-  if(kind === 'when') return value ? setWhen(text, line, value) : clearWhen(text, line);
-  if(kind === 'answer') return setAnswerRaw(text, line, value);
-  return null;
-}
-
 function closeOutOps(kind, line, value){
   if(!kind.startsWith('closeout-')) return null;
   return setCloseOutField(editor.getText(), line, kind.slice('closeout-'.length), value);
@@ -1375,16 +1321,16 @@ function closeOutOps(kind, line, value){
 attachEditInPlace($('decision-inspector'), {
   kinds:inspectorKinds,
   onCommit(kind, line, _raw, value){
-    const ops = decisionOps(kind, line, value);
-    if(ops?.length){ applyLineOps(editor, ops); refreshNow(); }
+    const ops = decisionOps(editor.getText(), kind, line, value);
+    if(ops?.length){ editor.apply(ops, applyOps); refreshNow(); }
   },
 });
 
 attachEditInPlace($('overview-receipt'), {
   kinds:{...inspectorKinds, ...closeOutKinds},
   onCommit(kind, line, _raw, value){
-    const ops = kind.startsWith('closeout-') ? closeOutOps(kind, line, value) : decisionOps(kind, line, value);
-    if(ops?.length){ applyLineOps(editor, ops); refreshNow(); }
+    const ops = kind.startsWith('closeout-') ? closeOutOps(kind, line, value) : decisionOps(editor.getText(), kind, line, value);
+    if(ops?.length){ editor.apply(ops, applyOps); refreshNow(); }
   },
 });
 
@@ -1392,7 +1338,7 @@ attachEditInPlace($('focus-lens'), {
   kinds:closeOutKinds,
   onCommit(kind, line, _raw, value){
     const ops = closeOutOps(kind, line, value);
-    if(ops?.length){ applyLineOps(editor, ops); refreshNow(); }
+    if(ops?.length){ editor.apply(ops, applyOps); refreshNow(); }
   },
 });
 
@@ -1616,7 +1562,7 @@ $('decision-inspector').addEventListener('click', event => {
     return;
   }
   const ops = clearAnswer(editor.getText(), resolved.srcLine);
-  if(ops?.length){ applyLineOps(editor, ops); refreshNow(); }
+  if(ops?.length){ editor.apply(ops, applyOps); refreshNow(); }
 });
 
 function selectedTreeOpener(key = treeInspectorReturnKey){
@@ -1624,7 +1570,7 @@ function selectedTreeOpener(key = treeInspectorReturnKey){
     .find(element => element.dataset.decisionKey === key) || null;
 }
 
-function editDecisionSource(decision, {closeReceipt = false, closeInspector = false} = {}){
+async function editDecisionSource(decision, {closeReceipt = false, closeInspector = false} = {}){
   if(!decision || !ws) return;
   /* the page behind the editor stays where the reader had it unless the decision's line is out of sight (below) */
   const y = scrollY, hold = () => { if(Math.abs(scrollY - y) > 1) scrollTo(scrollX, y); };
@@ -1640,6 +1586,7 @@ function editDecisionSource(decision, {closeReceipt = false, closeInspector = fa
     refresh();
   }
   ws.setCollapsed(false);
+  if(!editor.view && !(await editor.load().catch(() => null))) return;
   /* This action begins from a real button activation. Claim the authoring
      control while that gesture is still live; deferred focus alone is ignored
      by Safari after a collapsing rail has repainted. */
@@ -1655,7 +1602,7 @@ function editDecisionSource(decision, {closeReceipt = false, closeInspector = fa
        focus until the reveal is usable: otherwise WebKit can keep focus on the
        vanished review control even though the source line was selected. */
     setTimeout(() => {
-editor.view.contentDOM.focus({preventScroll:true}); hold();
+      editor.view.contentDOM.focus({preventScroll:true}); hold();
       /* the rail has finished opening, so the line is where it will stay: the page moves only if the line is out of sight */
       const lineY = editor.view.documentTop + editor.view.lineBlockAt(line.from).top;
       if(lineY < 72 || lineY > innerHeight - 96) scrollPageTo(scrollY + lineY - innerHeight * 0.35);
@@ -1666,12 +1613,13 @@ editor.view.contentDOM.focus({preventScroll:true}); hold();
 mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: refreshNow});
 const ws = initWorkspace({
   workspace:$('workspace'), tab:$('railtab'), preview, zoomHost:$('zoomctl'),
-  autoFold:true,
-  focusEditor:() => editor.view.focus(),   // opening the rail moves focus into the editor
+  initialCollapsed:true, autoFold:true,
+  focusEditor:editor.focus,   // opening the rail moves focus into the editor
   collapsedLabel:'Edit source',
   collapsedAriaLabel:'Edit source',
   expandedLabel:'Hide source',
   onCollapseChange(_collapsed, {auto}){
+    if(!_collapsed) editor.prepare();
     sourceAutoFolded = !!(auto && _collapsed);
     if(auto) return;
     sourceAutoFolded = false;
@@ -1810,16 +1758,18 @@ onThemeChange(rerender);
     $('handoffreturn').href = inboundHandoff.returnTo;
     $('handoffstrip').hidden = false;
   }
-  if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('paths-src') || ''; }catch(_){ }
   }
   await houseFontOrTimeout(300);
+  // Restoring an expanded rail starts the editor and schedules a URL write.
+  // Seed its document in the same task, even when the font takes time.
+  if(hash) ws.restoreRail(hash.e);
   /* the first plan is drawn in this task, from the source that is already known: one render */
   /* a link or a save made on another day holds the example with that day's dates: it is still the example, and not the reader's work */
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), [lanternToday(), ...(isExampleOfAnotherDay(text, LANTERN) ? [text] : [])], linked); typed.cancel(); doRefresh(); }
-  else if(autoloadExample(() => editor.setText(lanternToday()), () => editor.getText(), [lanternToday()])){ typed.cancel(); doRefresh(); }
+  if(text){ editor.seed(text); adoptExample(() => editor.getText(), [lanternToday(), ...(isExampleOfAnotherDay(text, LANTERN) ? [text] : [])], linked); typed.cancel(); doRefresh(); }
+  else if(autoloadExample(() => editor.seed(lanternToday()), () => editor.getText(), [lanternToday()])){ typed.cancel(); doRefresh(); }
   else refresh();
 })();
 
@@ -1828,8 +1778,55 @@ export {LANTERN};
 function modelLinkState(){ return targetHashState(
     {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
-const updateUnread = mountAssistantItems({tool: 'paths', editor, parse, unreadLines});
+const updateUnread = mountAssistantItems({tool: 'paths', editor, pasteHost:$('cmhost'), loadEditor:editor.load, parse, unreadLines});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
 syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|date|today|style|verdict|palette|accent|paper|ink)\s*:/i, getModel: () => model});
+
+import {mountWorkbench} from '../assets/workbench.js';
+import {planViews} from './workbench.js';
+
+function inspectDelivery(selection){
+  const answers = deliveryAssignment(model, selection);
+  return answers && inspectRoadmapProjection(model, todayString, answers);
+}
+
+function enter(view, selection){
+  overviewMode = 'overview';
+  overviewReceiptSheetOpen = false;
+  overviewReceiptOverlayOpen = false;
+  if(view === 'delivery' && selection){
+    // A matched plan may contain answers irrelevant to delivery. Inspect the
+    // exact projected world again, leaving every assumption unconfirmed.
+    resetProjectionChoice();
+    const inspected = inspectDelivery(selection);
+    const choice = inspected?.ok && projectionChoices().choices.find(c =>
+      c.inspected.ok && c.inspected.fingerprint === inspected.fingerprint);
+    if(choice) selectProjection(choice);
+    else projectionPanelMessage = inspected?.reason || 'Choose a delivery outcome below.';
+  }
+  if(view === 'learning'){
+    setStyleInSource('agenda');
+    if(selection){
+      selectedOverviewDecision = {key:selection.key, srcLine:selection.srcLine};
+      selectedKey = selection.key;
+      selectedWords = selection.question || selection.name;
+      overviewReceiptSheetOpen = overviewReceiptOverlayOpen = true;
+      overviewReceiptReturnKey = selection.key;
+      focusOverviewReceiptAfterRender = true;
+    }
+  }
+  if(view === 'figures' && canonicalRoadmapStyle() === 'agenda') setStyleInSource('brief');
+}
+
+const figureNames = {brief:'brief',agenda:'learning agenda',conditions:'conditions',question:'question lens',tree:'tree',plans:'possible plans'};
+workbench = mountWorkbench({
+  editor, ws, model:()=>model, projected:()=>projection, today:todayString,
+  style:()=>/^style\s*:/im.test(editor.getText()) ? canonicalRoadmapStyle() : undefined, figure:()=>figureNames[canonicalRoadmapStyle()],
+  refresh:doRefresh, enter,
+  deliveryIssue(selection){
+    const inspected = inspectDelivery(selection);
+    return inspected?.ok ? '' : inspected?.reason || 'This combination has no exact delivery outcome.';
+  },
+}, planViews);

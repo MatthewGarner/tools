@@ -170,7 +170,7 @@ for(const [name, url] of AUTOLOAD){
   const afterReload = await second.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('-src') || k.startsWith('mg:work-meta:')));
   ok(afterReload.length === 0, `${name}: and a reload after it is still a first run, not saved work${afterReload.length ? ' — ' + afterReload.join(', ') : ''}`);
   await second.close();
-  if(hasEditor && POSITIVE_CONTROL.has(name)){
+  if((hasEditor||name==='proxy'||name==='paths') && POSITIVE_CONTROL.has(name)){
     await page.setViewportSize({width: 390, height: 844});
     await page.waitForTimeout(600);
     const cm = page.locator('.cm-content').first();
@@ -208,6 +208,13 @@ for(const [name, url] of AUTOLOAD){
     const page = await mctx.newPage();
     const loaded = await page.goto(url, {waitUntil: 'networkidle'}).then(() => true).catch(() => false);
     if(!loaded){ ok(false, name + ': painted-charts page loads'); await page.close(); continue; }
+    if(name==='paths'||name==='proxy'){
+      const heading=page.locator('#workbench-panel h2').first();
+      await heading.waitFor();
+      ok(await heading.isVisible() && await heading.evaluate(el=>el.getBoundingClientRect().top<innerHeight),
+        name+': the interactive heading is visible without scrolling');
+      await page.getByRole('button',{name:name==='paths'?'Figures':'Report',exact:true}).click();
+    }
     // wait out the liveness deadline (3s) + reveal animation; poll so a fast pass stays fast
     const painted = await page.waitForFunction(() => {
       const svgs = [...document.querySelectorAll('svg')].filter(s =>
@@ -380,6 +387,7 @@ for(const [name, url, selectors] of CONTAINERS){
   const page = await ctx.newPage();
   const loaded = await page.goto(url, {waitUntil: 'networkidle'}).then(() => true).catch(() => false);
   if(!loaded){ ok(false, name + ': page loads'); await page.close(); continue; }
+  if(name==='paths'||name==='proxy')await page.getByRole('button',{name:name==='paths'?'Figures':'Report',exact:true}).click();
   await page.waitForTimeout(1000);
   for(const sel of selectors){
     const found = await page.evaluate((s) => !!document.querySelector(s), sel);
@@ -1341,6 +1349,9 @@ if(scope.wants("why")){
     const page = await nctx.newPage();
     await page.goto(T + '/' + name + '/', {waitUntil:'networkidle'}).catch(()=>{});
     await page.waitForTimeout(650);
+    const controls=await page.locator('#workbench-bar button:visible, #workbench-panel button:visible').evaluateAll(buttons=>buttons.map(el=>el.getBoundingClientRect().height));
+    ok(controls.length>5 && controls.every(h=>h>=44),name+': workbench controls have at least 44px height');
+    await page.getByRole('button',{name:name==='paths'?'Figures':'Report',exact:true}).click();
     await openExamples(page);
     const targets = await page.evaluate(selectors => selectors.map(selector => {
       const els = [...document.querySelectorAll(selector)].filter(el => el.offsetParent !== null);
@@ -1403,6 +1414,7 @@ if(scope.wants('paths')){
     const pctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
     const page = await pctx.newPage();
     await page.goto(T + '/paths/#' + await encodeHash({t:text, e:0}), {waitUntil:'networkidle'});
+    if(!await page.locator('#preview svg').isVisible())await page.getByRole('button',{name:'Figures',exact:true}).click();
     await page.waitForSelector('#preview svg');
     await page.waitForTimeout(500);
     const overlaps = await page.evaluate(group => {

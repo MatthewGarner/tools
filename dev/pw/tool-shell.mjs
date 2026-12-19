@@ -175,6 +175,14 @@ const ready = async p => {
   await p.locator('[data-tool-header][data-shell-ready]').waitFor({state:'attached',timeout:15000});
   // This suite reads and dispatches real CodeMirror transactions. Ask the
   // folded forecast for its editor before accessing the document.
+  if(['/paths/','/proxy/'].includes(new URL(p.url()).pathname)&&!await p.locator('.cm-content').count()){
+    const tab=p.locator('#workbench-bar #railtab');
+    await tab.waitFor();
+    const folded=await tab.getAttribute('aria-expanded')==='false';
+    if(folded)await tab.click();
+    await p.locator('.cm-content').waitFor({state:'attached'});
+    if(folded)await tab.click();
+  }
   if(new URL(p.url()).pathname==='/timeline/'&&!await p.locator('.cm-content').count()){
     await p.locator('#editsource').click();
     await p.locator('.cm-content').waitFor({state:'attached'});
@@ -420,7 +428,7 @@ for(const dir of SHELLS){
     const PINS = {
       proxy: {
         label: "Proxy's selected theory",
-        async set(p){ const ids = await p.evaluate(() => [...document.querySelectorAll('#preview [data-kind="failure-theory"]')].map(g => g.dataset.theoryId)); const cur = await this.read(p); const pick = ids.find(id => id !== cur) ?? ids[0]; await p.locator(`#preview [data-kind="failure-theory"][data-theory-id="${pick}"]`).first().click(); await p.waitForTimeout(500); return this.read(p); },
+        async set(p){ await p.getByRole('button',{name:'Report',exact:true}).click(); const ids = await p.evaluate(() => [...document.querySelectorAll('#preview [data-kind="failure-theory"]')].map(g => g.dataset.theoryId)); const cur = await this.read(p); const pick = ids.find(id => id !== cur) ?? ids[0]; await p.locator(`#preview [data-kind="failure-theory"][data-theory-id="${pick}"]`).first().click(); await p.waitForTimeout(500); return this.read(p); },
         read: p => p.evaluate(() => document.querySelector('#preview [data-kind="selected-theory-receipt"]')?.dataset.theoryId ?? ''),
       },
       tree: {

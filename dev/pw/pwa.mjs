@@ -102,7 +102,7 @@ async function installAndWait(page){
     ['/alarm/', async p => { await until(() => p.locator('#gate').evaluate(c => c.width > 100)); return await p.locator('#distwrap svg').count() === 1 && await p.locator('#gate').evaluate(c => c.width > 100); }],
     ['/duel/', async p => { await p.locator('#start').click(); await shown(p, '#duelwrap [data-pick]'); return await p.locator('#duelwrap [data-pick]').count() === 2; }],
     ['/premortem/', async p => { await shown(p, '#phasepanel [data-field="title"]'); return await p.locator('#phasepanel [data-field="title"]').count() === 1; }],
-    ['/proxy/', async p => { await shown(p, '#preview svg'); return await p.locator('#preview svg').count() === 1; }],
+    ['/proxy/', async p => { await p.getByRole('button', {name: 'Report', exact: true}).click(); await shown(p, '#preview svg'); return await p.locator('#preview svg').count() === 1; }],
     /* Added 2026-08-16 — the sweep had covered 15 of 18 TOOL_DIRS since these three
        shipped, and paths is the largest page in the suite. The coverage assertion
        below is what stops it falling behind a fourth time. */
@@ -116,7 +116,7 @@ async function installAndWait(page){
        Playwright's full 30s timeout being told "element is not stable" / "not visible".
        Waiting for the element to be attached is not waiting for the layout to settle,
        and settled-ness is what this branch reads. The post-click wait below IS a poll. */
-    ['/paths/', async p => { const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern', exact: true}).click(); await persisted(p, 'paths-src', was); return await p.locator('#preview svg').count() === 1; }],
+    ['/paths/', async p => { await showSourceIfReading(p); const was = await docBefore(p); await openExamples(p); await p.getByRole('button', {name: 'Lantern', exact: true}).click(); await persisted(p, 'paths-src', was); return await p.locator('#preview svg').count() === 1; }],
   ];
   /* Coverage: the offline promise is "every tool works after one online open", so a
      tool missing from this list is an unkept promise, not a gap in a test. Derived

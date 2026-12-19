@@ -942,6 +942,10 @@ Growth: Shared foundations`;
   const sourceBefore = await p.evaluate(() => localStorage.getItem('roadmap-src'));
   await action.click();
   await p.waitForURL(/\/paths\/#z:/);
+  await p.locator('#preview svg').waitFor({state:'attached'});
+  const rail = p.locator('#workbench-bar #railtab');
+  if(await rail.getAttribute('aria-expanded')==='false') await rail.click();
+  await p.locator('.cm-editor').waitFor();
   /* the starter arrives as a link: Paths shows it and does not save it over a draft of the reader's until it changes */
   await until(() => p.evaluate(async () => !!(await import('/assets/vendor/codemirror.js')).EditorView.findFromDOM(document.querySelector('.cm-editor'))?.state.doc.length));
   const target = await p.evaluate(async () => (await import('/assets/vendor/codemirror.js')).EditorView.findFromDOM(document.querySelector('.cm-editor')).state.doc.toString());

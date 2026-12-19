@@ -1,5 +1,5 @@
 /* Pure decision-field rewrites for /paths edit-in-place. No DOM.
-   Every mutator returns CodeMirror-ready [{line, text}] operations:
+   Single-field mutators return CodeMirror-ready [{line, text}] operations:
    `line` is a zero-based source line, `text: null` deletes, and a `text`
    containing "\n" inserts without replacing the whole document. `null` means
    the request was unsafe (invalid value, stale line, or a heading that is not
@@ -9,7 +9,7 @@
    Decision identity is its parsed, zero-based heading srcLine. Field lines are
    never trusted as identity: a render can be stale after another edit, while
    the decision heading remains the one stable target the inspector owns. */
-import {DECISION_FIELDS, isValidDate, parse, parseCondition} from './parse.js';
+import {DECISION_FIELDS, CONFIG_KEYS, isValidDate, parse, parseCondition} from './parse.js';
 import {BASIS_KINDS, CARRY_FORWARD_KINDS, CLOSE_OUT_FIELDS,
   CLOSE_OUT_FIELD_PROPERTIES} from './learning-closeout.js';
 
@@ -64,7 +64,7 @@ function decisionBlock(text, srcLine){
   return {decision, fields, lines};
 }
 
-function applyOps(text, ops){
+export function applyOps(text, ops){
   const lines = String(text ?? '').replace(/\r/g, '').split('\n');
   for(const op of [...ops].sort((a, b) => b.line - a.line)){
     if(op.text === null) lines.splice(op.line, 1);
@@ -442,3 +442,116 @@ export const closeOutKinds = {
   'closeout-reconsider-if': {validate:validators['closeout-reconsider-if'], placeholder:'What weakens this statement'},
   'closeout-next-check': {validate:validators['closeout-next-check'], placeholder:'Next check before wider use'},
 };
+
+export function decisionOps(text, kind, line, value){
+  if(kind === 'question') return setQuestion(text, line, value);
+  if(kind === 'signal') return setSignal(text, line, value);
+  if(kind === 'reading') return setReading(text, line, value);
+  if(kind === 'learn') return setLearn(text, line, value);
+  if(kind === 'enough') return setEnough(text, line, value);
+  if(kind === 'owner') return setOwner(text, line, value);
+  if(kind === 'answer-by') return value ? setAnswerBy(text, line, value) : clearAnswerBy(text, line);
+  if(kind === 'assume') return setAssumptionRaw(text, line, value);
+  if(kind === 'when') return value ? setWhen(text, line, value) : clearWhen(text, line);
+  if(kind === 'answer') return setAnswerRaw(text, line, value);
+  return null;
+}
+
+
+// All fields in an edit belong to the same decision. Its heading stays put as
+// field lines move. Commit the entire result as one undoable editor change.
+export function reviseDecision(text, decision, fields){
+  const {srcLine, key}=decision;
+  if(findDecision(text,srcLine)?.key!==key)throw Error('Reopen this question to edit it.');
+  const prior={...decision, 'answer-by':decision.answerBy, when:decision.when?.source, assume:decision.assumption?.raw};
+  for(const [name,value] of Object.entries(fields)){
+    if(value.trim()===(prior[name]||''))continue;
+    const ops=decisionOps(text,name,srcLine,value);
+    if(!ops)throw Error('Check the '+name+' field or edit it in the source.');
+    text=applyOps(text,ops);
+  }
+  return text;
+}
+
+export function recordAnswer(text,decision,{direction,...details}){
+  if(decision.availability!=='active'||decision.cycle||findDecision(text,decision.srcLine)?.key!==decision.key)
+    throw Error('This question is not open in the authored plan.');
+  if(!direction||!details.date)throw Error('Choose an answer and enter its date.');
+  const ops=setAnswer(text,decision.srcLine,direction,details);
+  if(!ops)throw Error('Check the date and receipt. Target and actual must each be a single value without spaces.');
+  return applyOps(text,ops);
+}
+
+// Form edits return complete source to commit once. They use the same
+// round-trip checks as the single-field edits in the diagram inspectors.
+export function newDecision(text,{name,...fields}){
+  const before=parse(text),id=name.trim();
+  if(!/^[a-z0-9][a-z0-9-]*$/i.test(id)||before.decisionByName[id.toLowerCase()])
+    throw Error('Use a unique short name with letters, numbers or hyphens.');
+  if(!fields.question.trim())throw Error('Enter the question you want to answer.');
+  const next=text+(text?'\n\n':'')+'decision '+id+':';
+  return reviseDecision(next,parse(next).decisions.at(-1),fields);
+}
+
+export function planSettings(text,{title,today,date,verdict}){
+  const m=parse(text);
+  if(title.trim()!==m.title){
+    const ops=setTitle(text,title);
+    if(!ops)throw Error('Enter a single-line plan title.');
+    text=applyOps(text,ops);
+  }
+  for(const [name,value,old] of [['today',today.trim(),m.today],['date',date.trim(),m.dateStr],['verdict',verdict.trim(),m.verdict]]){
+    if(value===(old||''))continue;
+    if(cleanLine(value)===null||value&&name!=='verdict'&&!(name==='date'&&value==='off')&&!isValidDate(value))
+      throw Error('Check '+name+'. Dates use YYYY-MM-DD.');
+    const lines=text.split('\n');
+    const key=new RegExp('^'+name+'\\s*:','i');
+    const hits=lines.flatMap((line,i)=>key.test(line)?[i]:[]);
+    if(hits.length>1)throw Error('Resolve duplicate '+name+' lines in the source first.');
+    if(hits.length)lines[hits[0]]=value?rewriteLine(lines[hits[0]],value):splitComment(lines[hits[0]]).comment.trim();
+    else lines.unshift(name+': '+value);
+    text=lines.join('\n');
+    if((parse(text)[name==='date'?'dateStr':name]||'')!==value)throw Error('Check '+name+' in the source editor.');
+  }
+  return text;
+}
+
+export function reviseItem(text,item,fields){
+  const before=parse(text),lines=text.split('\n');
+  const input=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,cleanLine(v)]));
+  const {lane,title,status,condition,note,url}=input;
+  if(!lane||!title||Object.values(input).includes(null)||CONFIG_KEYS.includes(lane.toLowerCase()))
+    throw Error('Use a lane and a title. Keep each field on one line and avoid reserved lane names.');
+  const periodName=item?.period||input.period;
+  if(!periodName)throw Error('Choose a period.');
+  const lineText=lane+': '+title+(status?' ['+status+']':'')+(condition?' ['+condition+']':'')+
+    (note?' -- '+note:'')+(url?' -> '+url:'');
+  let line;
+  if(item){
+    line=item.srcLine;
+    const original=before.items.find(entry=>entry.srcLine===line);
+    if(!original||original.raw!==item.raw)throw Error('Reopen this work item to edit it.');
+    // Never discard unrecognised tags by normalising a partially parsed line.
+    if(before.warnings.some(w=>w.line===line+1&&['unknown-item-tag','duplicate-condition','duplicate-status'].includes(w.code)))
+      throw Error('Repair the extra tags in the source before editing this item.');
+    lines[line]=lines[line].match(/^\s*/)[0]+lineText+splitComment(lines[line]).comment;
+  }else{
+    const period=before.periods.find(p=>p.name.toLowerCase()===periodName.toLowerCase());
+    if(period){
+      line=(period.items.at(-1)?.srcLine??period.srcLine)+1;
+      lines.splice(line,0,'  '+lineText);
+    }else{
+      if(text)lines.push('');
+      lines.push(periodName,'  '+lineText);
+      line=lines.length-1;
+    }
+  }
+  const next=lines.join('\n'),after=parse(next),out=after.items.find(entry=>entry.srcLine===line);
+  if(!out||after.items.length!==before.items.length+Number(!item)||out.period.toLowerCase()!==periodName.toLowerCase()||
+     out.title!==title||out.lane!==lane||(out.status||'')!==status||out.note!==note||(out.url||'')!==url)
+    throw Error('Check the lane, title, period and link. Use the source for custom formatting.');
+  if((out.condition?.original||'')!==condition||out.condition?.valid===false||
+      out.condition?.terms.some(term=>!after.decisionByName[term.key]))
+    throw Error('Start the condition with “if” or “unless” and use existing question names.');
+  return next;
+}
