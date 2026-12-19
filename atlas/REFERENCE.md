@@ -1,0 +1,72 @@
+# Atlas
+
+[Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
+
+## Write in Markdown
+
+Use an Atlas fence with a tool name and optional attributes. An ID gives an agent a stable way to address a figure after you reorder a brief.
+
+````md
+```atlas paths id=pilot view=ripple
+title: The pilot decision
+decision lift:
+  question: Do readers return more often?
+  owner: Discovery
+  signal: Week-four retention
+  enough: An increase of five percentage points
+
+NOW
+  Core: Run a private pilot
+NEXT
+  Core: Expand circles [if lift]
+  Core: Improve recaps [unless lift]
+```
+````
+
+The [DSL reference](../DSL.md) covers each language. Existing `dsl tool=paths` fences also work. Use [the Markdown adapter](../dev/atlas-markdown/README.md) for offline Obsidian or browser rendering. The studio accepts native tool links, raw DSL, Markdown and [Atlas JSON](./atlas-1.schema.json).
+
+## Use the JavaScript library
+
+Import the ES modules directly in a browser or Node. No editor, account or build step is required.
+
+```js
+import {specimen, change, render, fence} from './atlas/api.js';
+
+const before = specimen('paths');
+const after = change(before, 'decision.lift.owner', 'Research');
+const {svg, diagnostics} = render(after, {
+  width: 840, today: '2027-01-05', prefix: 'pilot'
+});
+console.log(fence(after), diagnostics);
+```
+
+- `tools` and `describe(tool)` list supported languages, views, writable headers and item fields. `inspect(figure, day)` returns the native model and projection. `check(figure, options)` reports the effective view and diagnostics with source lines where available.
+- `readSource(text, tool)` reads one model. `readDocument(text, tool)` returns `{figures, meta}` for a file, link or brief. Both are asynchronous. `blocks(markdown)` extracts the figures synchronously. `markdown({...meta, figures})` writes the brief. Keep the original Markdown if it contains formatting outside the Atlas brief structure.
+- `change(figure, key, value)` returns a new figure. Use `decision.<name>.<field>` for Paths and `line.<number>.<field>` for Why, Map and Roadmap. Line numbers start at one in the DSL body. Read again after any edit that changes line positions. `view` changes a native style or selects an external lens. Forecast's optional `target` is an integer UTC epoch day and `level` a confidence percentage.
+- `render(figure, options)` returns `{svg, view, warnings, diagnostics}`. Set `prefix` per instance when inserting repeated SVGs. Set `dark` and `today` to pin a theme and clock. Pass `measure(text, font)` for exact metrics with loaded fonts. Node defaults to estimated widths. A supplied `baseline: {source, label}` enables comparisons in Why, Timeline, Roadmap, Wardley and the Bets board.
+- `publish(figureOrDocument, options, load)` from `atlas/portable.js` creates one HTML file with responsive figures, fonts, SVG fallbacks and local interactions. In Node pass `readFileSync` as `load`. In the browser it reads the site's own modules. `embed(html, title)` creates a sandboxed iframe for hosts that allow scripts in embedded HTML.
+
+## Edit with an agent
+
+Start with `--describe`, inspect the source and target a stable decision or figure ID. Check the result before replacing a file. The CLI reads standard input. With no output flag it prints a JSON report. Exit code 1 indicates warnings or connections to review. Code 2 means invalid input or a failed operation. When emitting an artifact, diagnostics go to standard error.
+
+```sh
+node atlas/atlas.mjs --describe
+node atlas/atlas.mjs paths < pilot.dsl
+node atlas/atlas.mjs paths --set decision.lift.owner=Research --source < pilot.dsl
+node atlas/atlas.mjs paths --set view=ripple --width 920 --svg < pilot.dsl > pilot.svg
+node atlas/atlas.mjs document --figure pilot --set palette=sage --markdown < strategy.md
+node atlas/atlas.mjs document --html < strategy.md > strategy.html
+```
+
+Other outputs include `--json` for an editable document and `--link` for an Atlas URL path. Use `--dark` and `--today YYYY-MM-DD` for the initial image. Interactive readers follow the reader's colour scheme. The JSON format is `atlas/1`. Keep that file for a lossless copy of the surrounding prose, captions and configuration.
+
+## Review connections
+
+In **Outline**, choose a figure that the current argument builds on. A Why assumption can supply a Map point label. A Map test can supply a Paths learning plan. In Paths, choose a delivery outcome and confirm its assumptions to make a separate Roadmap. The original plan remains editable.
+
+`connect(figures, fromIndex, toIndex)` returns a new array. `links(figures)` reports reviewed, changed or missing sources. Each `from` reference records a figure ID and a short revision marker of its DSL. Only mark a change reviewed after reading it. `choices` and `adopt` preview the available wording and produce the selected destination source. A missing source or a changed marker never triggers an edit. References survive reordering. Extracted figures are independent.
+
+## Sharing and storage
+
+Drafts stay in this tab. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Atlas files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure. The original tool opens a separate copy for its specialist workflows. Import its model link to bring an edit back.

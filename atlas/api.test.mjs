@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {encodeHash} from '../assets/series.js';
+import {example,lanternIds} from './catalog.js';
+import {readDocument,tools,specimen,check,render,format,describe,change,connect,adopt,links,blocks,parseFence,readBrief,readSource,markdown,fence,cleanDraft,toolState} from './api.js';
+
+const run=(input,...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('atlas.mjs',import.meta.url)),...args],{input,encoding:'utf8'});
+const lantern=()=>[1,2,3].reduce((figures,n)=>connect(figures,n-1,n),lanternIds.map(specimen));
+test('public schema, source and view contracts cover every gallery figure',async()=>{
+ const schema=JSON.parse(readFileSync(new URL('atlas-1.schema.json',import.meta.url)));
+ assert.deepEqual(schema.$defs.figure.properties.tool.enum,tools);
+ for(const tool of tools){
+  const f=specimen(tool);
+  assert.deepEqual(check(f).diagnostics,[]);
+  const attrs={id:'sample',tool,source:f.source,...f.view?{view:f.view}:{}};
+  assert.deepEqual(blocks(fence(attrs)),[attrs]);
+  const {svg}=render(f,{dark:true,width:380});
+  assert.match(svg,/<svg.*?viewBox/);
+  assert.doesNotMatch(svg,/NaN|Infinity|="undefined"/);
+  assert.ok(describe(tool).settings.includes('palette'));
+  assert.throws(()=>change(f,'title','Title\nanother node'));
+  assert.throws(()=>change(f,'toString','unsafe'));
+  const link='https://example.org/'+tool+'/#'+await encodeHash(toolState(f));
+  assert.equal((await readSource(link)).source,f.source);
+ }
+});
+test('forecast, external views and stable scoped SVG IDs survive a round trip',async()=>{
+ const f={tool:'timeline',source:specimen('timeline').source,view:'forecast',level:95,target:20874};
+ const link='https://example.org/timeline/#'+await encodeHash(toolState(f));
+ assert.deepEqual(await readSource(link),f);
+ assert.deepEqual(blocks(fence(f)),[f]);
+ const svg=render(f,{prefix:'first'}).svg;
+ assert.match(svg,/id="first-/);
+ assert.doesNotMatch(svg,/\bid="(?!first-)|url\(#(?!first-)/);
+ const board=change(specimen('bets'),'view','quadrant');
+ assert.equal(check(board).view,'quadrant');
+ assert.equal(check(change(f,'view','field')).view,'field');
+});
+test('legacy and Atlas Markdown support nested examples without treating them as figures',()=>{
+ const ticks=String.fromCharCode(96).repeat(3);
+ const old=ticks+'dsl tool=why view=map\noutcome: Retention\n'+ticks;
+ assert.equal(blocks(old)[0].view,'map');
+ assert.equal(blocks(ticks+'`md\n'+old+'\n'+ticks+'`').length,0);
+ assert.equal(parseFence('js'),null);
+ for(const info of ['atlas constructor','atlas why view=unknown','atlas paths id=foo id=bar','atlas why onload=oops','atlas paths level=90'])
+  assert.throws(()=>parseFence(info));
+ assert.throws(()=>blocks(ticks+'atlas paths\nsource'),/Close/);
+ const warn=check({tool:'paths',source:'style: unknown'}).diagnostics[0];
+ assert.equal(warn.line,1);assert.equal(warn.code,'invalid-style');
+});
+test('connected edits require explicit review, survive reordering and only change a selected field',()=>{
+ const figures=lantern(),raw=markdown({...example,figures,brief:true});
+ const {figures:again}=readBrief(raw);
+ assert.deepEqual(again,figures);
+ assert.ok(links([...again].reverse()).every(e=>e.status==='reviewed'));
+ assert.throws(()=>connect(figures,3,0),/same figure/);
+ assert.throws(()=>cleanDraft({format,brief:true,figures:[figures[0],figures[0]]}),/Duplicate/);
+ assert.equal(links(again.slice(1))[0].status,'missing');
+ again[0]=change(again[0],'line.5.label','Reading with friends');
+ assert.equal(links(again)[0].status,'review');
+ const next=adopt(again[0],again[1],0,0);
+ assert.equal(next,figures[1].source.replace('Readers want company','Reading with friends'));
+ assert.equal(adopt(again[1],again[2],0,0),figures[2].source.replace('Compare the pilot and solo cohorts','Offer a private pilot'));
+ assert.equal(links(connect(again,0,1))[0].status,'reviewed');
+});
+test('document CLI edits a named source and surfaces stale decisions without rewriting references',()=>{
+ const figures=lantern(),raw=markdown({...example,figures,brief:true});
+ const r=run(raw,'document','--figure','paths','--set','decision.lift.owner=Product','--markdown');
+ assert.equal(r.status,1,r.stderr);
+ assert.equal(JSON.parse(r.stderr).connections[2].status,'review');
+ assert.equal(r.stdout,raw.replace('owner: Discovery','owner: Product')+'\n');
+ assert.equal(run(raw,'document','--set','title=Wrong','--json').status,2);
+ const moved=change(figures[3],'line.7.title','Start with ten readers');
+ assert.match(moved.source,/Start with ten readers \[doing\] \[bet: circles\]/);
+});
+
+test('native comparisons use a supplied baseline without attaching it to the shared source',()=>{
+ for(const tool of ['why','roadmap','wardley','timeline','bets']){
+  let f=specimen(tool);
+  if(tool==='timeline')f=change(f,'view','review');
+  const before=fence(f),baseline={label:'January baseline',source:f.source};
+  const r=render(f,{baseline});
+  assert.deepEqual(r.warnings,[]);
+  assert.match(r.svg,/January baseline/i);
+  assert.doesNotMatch(render(f).svg,/January baseline/i);
+  assert.equal(fence(f),before);
+ }
+});
+
+test('a CLI link or file can be pasted back into the studio with the same lens and captions',async()=>{
+ const md=markdown({...example,brief:true,figures:lantern()});
+ const link=run(md,'document','--link');
+ assert.equal(link.status,0,link.stderr);
+ const {figures,meta}=await readDocument('https://example.org'+link.stdout);
+ assert.equal(markdown({...meta,figures}),md);
+ assert.deepEqual((await readDocument(link.stdout)).figures,figures);
+ assert.equal(run(link.stdout,'document','--markdown').stdout,md+'\n');
+});

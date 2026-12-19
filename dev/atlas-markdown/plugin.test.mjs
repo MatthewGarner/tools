@@ -1,0 +1,121 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {chromium,webkit} from '../pw/node_modules/playwright/index.mjs';
+import {blocks,fence,tools,specimen,render} from '../../atlas/api.js';
+
+const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+const plugin=read('dist/atlas-figures/main.js');
+const adapter=read('dist/browser/atlas-markdown.mjs');
+const figures=blocks(read('example.md'));
+const setup=()=>{
+ window.handlers={};
+ window.children=[];
+ window.module={exports:{}};
+ window.require=id=>{
+  if(id!=='obsidian')throw Error('Unexpected dependency '+id);
+  return {
+   Plugin:class{registerMarkdownCodeBlockProcessor(language,handler){handlers[language]=handler}},
+   MarkdownRenderChild:class{register(fn){this.dispose=fn}}
+  };
+ };
+ window.add=(id,info,source,noSection=false)=>{
+  const el=document.createElement('section');
+  el.id=id;
+  document.body.append(el);
+  handlers[info.split(' ')[0]](source,el,{
+   addChild:child=>children.push(child),
+   getSectionInfo:()=>noSection?null:{text:'```'+info+'\n'+source+'\n```',lineStart:12}
+  });
+ };
+};
+for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:900,height:840}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+ await page.setContent('<body class="theme-light" style="max-width:840px;margin:0 auto">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>new module.exports.default().onload());
+ const handlers=await page.evaluate(()=>Object.keys(window.handlers));
+ for(const name of ['atlas','dsl',...tools.map(tool=>'atlas-'+tool)])assert.ok(handlers.includes(name),name);
+ assert.equal(figures.length,2);
+ for(const f of figures)assert.deepEqual(render(f).warnings,[]);
+ await page.evaluate(rows=>rows.forEach(([tool,info,source])=>add(tool,info,source)),
+  tools.map(tool=>{
+   const f=figures.find(f=>f.tool===tool)??specimen(tool);
+   const info=tool==='why'?'dsl tool=why view=map':tool==='roadmap'?'atlas tool=roadmap':fence(f).split('\n')[0].slice(3);
+   return [tool,info,f.source];
+  }));
+ async function posters(){
+  await page.waitForFunction(n=>document.querySelectorAll('section>div').length>=n,tools.length);
+  const results=await page.locator('img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{
+   await img.decode();
+   return img.naturalHeight>0&&img.src.startsWith('data:image/svg+xml')&&decodeURIComponent(img.src).includes('data:font/woff2;base64,');
+  })));
+  assert.deepEqual(results,tools.map(()=>true));
+ }
+ await page.waitForFunction(n=>[...document.querySelectorAll('section')].filter(e=>e.querySelector('[role=alert]')||e.firstElementChild?.shadowRoot?.querySelector('img')).length===n,tools.length);
+ assert.deepEqual(await page.locator('[role=alert]').allTextContents(),[]);
+ await posters();
+ const original=await page.locator('#paths img').getAttribute('src');
+ await page.locator('#paths [data-path=open]').click();
+ await page.locator('#paths button[data-path="try:yes"]').click();
+ await page.locator('#paths [data-path=reset]').waitFor();
+ await page.locator('#paths [data-path=close]').click();
+ assert.equal(await page.locator('#paths img').getAttribute('src'),original);
+ await page.locator('#map .toggle').click();
+ await page.locator('#map input[name=x]').fill('95');
+ await page.locator('#map form button').click();
+ await page.locator('#map [data-map=reset]').first().waitFor();
+ await page.locator('#map .toggle').click();
+ await page.locator('#map .toggle').click();
+ assert.equal(await page.locator('#map [data-map=reset]').count(),0);
+ await page.locator('#map .toggle').click();
+ await page.setViewportSize({width:375,height:820});
+ await page.evaluate(()=>document.body.className='theme-dark');
+ await page.waitForFunction(src=>document.querySelector('#paths>div').shadowRoot.querySelector('img').src!==src,original);
+ await posters();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ if(process.env.ATLAS_SHOTS&&engine===chromium){
+  for(const width of [375,900])for(const mode of ['dark','light']){
+   await page.setViewportSize({width,height:900});
+   await page.evaluate(mode=>{
+    document.body.className='theme-'+mode;
+    document.body.style.background=mode==='dark'?'#191918':'#fafaf8';
+    document.body.style.color=mode==='dark'?'#f0efee':'#121212';
+    document.body.style.font='16px system-ui';
+   },mode);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   await posters();
+   for(const id of ['paths','map']){
+    await page.locator('#'+id).screenshot({path:process.env.ATLAS_SHOTS+'-'+id+'-'+width+'-'+mode+'.png'});
+   }
+  }
+ }
+ await page.evaluate(source=>{
+  add('safe','atlas unknown','<script>throw Error("executed")</script>');
+  add('other','dsl','plain text');
+  add('alias','atlas-map',source,true);
+  add('missing','atlas',source,true);
+ },figures[0].source);
+ assert.match(await page.locator('#safe [role=alert]').innerText(),/Unknown diagram/);
+ assert.equal(await page.locator('#safe script').count(),0);
+ assert.equal(await page.locator('#other pre').innerText(),'plain text');
+ assert.match(await page.locator('#missing [role=alert]').innerText(),/atlas-paths/);
+ await page.locator('#alias img').waitFor();
+ await page.evaluate(()=>children.forEach(c=>c.dispose()));
+ assert.equal(await page.locator('img').count(),0);
+ await page.evaluate(async([code,source])=>{
+  const {mount}=await import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  window.dispose=mount(document.body,'atlas map',source);
+ },[adapter,figures[0].source]);
+ await page.locator('img').waitFor();
+ await page.evaluate(()=>dispose());
+ assert.equal(await page.locator('img').count(),0);
+ assert.deepEqual(errors,[]);
+});
