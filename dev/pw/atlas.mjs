@@ -147,6 +147,46 @@ try{
     pass++;
    }
    await press('tab:design');
+   if(tool==='roadmap'){
+    const before=await saved();
+    const style=name=>page.locator('[data-style="'+name+'"]');
+    await press('style');
+    await style('set:Press').click();
+    await style('theme').click();
+    await style('expand').click();
+    await page.locator('.is-expanded .style-proof svg').waitFor();
+    await style('expand').click();
+    await page.locator('[data-hex="paper"]').fill('#fffffc');
+    await page.locator('[data-hex="ink"]').fill('#fffffd');
+    await page.locator('.style-contrast').filter({hasText:'legibility'}).waitFor();
+    const display=page.locator('[data-type="display-font"]');
+    await display.fill('wrong;font');
+    await page.locator('[data-style="apply"]:disabled').waitFor();
+    await display.fill('No Such Local Typeface');
+    await page.locator('.style-advice').filter({hasText:'fallback'}).waitFor();
+    await display.fill('Georgia');
+    await style('palette:plum').click();
+    const [file]=await Promise.all([page.waitForEvent('download'),style('export').click()]);
+    const data=JSON.parse(await readFile(await file.path(),'utf8'));
+    assert.deepEqual(data,{format:'atlas-style/1',brand:{'display-font':'Georgia','body-font':'Arial',paper:'#fffffc',ink:'#fffffd',palette:'plum'}});
+    await style('cancel').click();
+    assert.deepEqual(await saved(),before);
+    await press('style');
+    // setInputFiles can target the previous dialog's hidden input before
+    // the freshly opened panel is mounted.
+    await page.locator('#modal[open] .style-files input').setInputFiles({name:'style.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+    await page.locator('[data-style="palette:plum"][aria-pressed=true]').waitFor();
+    assert.ok(await page.locator('.style-proof').evaluate(el=>
+     el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().bottom<=document.querySelector('.style-footer').getBoundingClientRect().top));
+    await style('apply').click();
+    const styled=(await saved()).figures[0].source;
+    assert.match(styled,/atlas\.display-font: Georgia/);
+    assert.match(styled,/ink: #fffffd/);
+    assert.ok(await page.locator('#plot0 .native svg').evaluate(el=>el.innerHTML.includes('Georgia')&&el.dataset.ink!=='#fffffd'));
+    await press('undo');
+    assert.deepEqual(await saved(),before);
+    pass++;
+   }
    if(tool==='timeline'){
     await page.locator('[data-setting="layout"]').selectOption('forecast');
     assert.equal(await page.locator('[data-setting="level"]').inputValue(),'80');
