@@ -1,5 +1,6 @@
 import {markFigure} from '../assets/verdict-core.js';
 import {observeReader} from './reader-size.js';
+import {placeMapKeys} from './map-article.js';
 import {parse} from '../map/parse.js';
 import {resolve,zoneFor,effectiveBoundaries,labelAnchors} from '../map/zones.js';
 import {readout} from '../map/readout.js';
@@ -45,7 +46,7 @@ function plane(r,selected,width,measure,edit,baseline){
   const xy=anchors.get(z.id);
   if(!xy||z.anonymous)return '';
   const label=z.name.toUpperCase(),center=Y(xy[1]);
-  const span=measure(label,'600 10px "DM Sans", Arial, sans-serif')+label.length+6;
+  const span=measure(label,'600 12px "DM Sans", Arial, sans-serif')+label.length+6;
   if(span>w)return '';
   const x=Math.max(span/2,Math.min(w-span/2,X(xy[0])));
   // A point can sit on the native zone anchor. Shift the zone name
@@ -66,17 +67,14 @@ function plane(r,selected,width,measure,edit,baseline){
  const trails=(baseline?.ghosts.map(g=>({from:{x:g.from[0],y:g.from[1]},item:{x:g.to[0],y:g.to[1]}}))||changes)
   .map(({from,item})=>from.x==null?'':`<g class="mp-trail">
   <line x1="${X(from.x)}" y1="${Y(from.y)}" x2="${X(item.x)}" y2="${Y(item.y)}"/><circle cx="${X(from.x)}" cy="${Y(from.y)}" r="5"/></g>`).join('');
- const used=[];
+ // Group only the printed keys. Every pin keeps its real coordinates,
+ // independent focus target and source line, including coincident pins.
+ const keys=dense?placeMapKeys(plan.records,{w,h,measure,font,obstacles}):null;
  const pins=plan.records.map(({cx,cy,id,item,lines,x,y,w:span,h:height,flagged})=>{
   const active=item===selected;
-  // Co-located markers remain at their true coordinates. Use the
-  // source-order audit for IDs which cannot fit beside their marker.
-  const ty=dense?Math.min(h-3,Math.max(13,cy+4)):y+15;
-  const tx=dense?[cx+13,cx-38].find(a=>a>=0&&a+25<w&&
-   !used.some(b=>Math.abs(a-b.x)<27&&Math.abs(ty-b.y)<14)&&
-   !plan.records.some(b=>a-8<b.cx&&a+33>b.cx&&Math.abs(ty-b.cy-4)<15)):x+8;
-  if(dense&&tx!=null)used.push({x:tx,y:ty});
-  const parts=dense?(tx==null?[]:[id]):lines;
+  const key=keys?.labels.get(id);
+  const ty=key?.y??y+15,tx=key?.x??x+8;
+  const parts=dense?(key?[key.key]:[]):lines;
   const label=parts.map((line,i)=>`<text x="${tx}" y="${ty+i*14}">${esc(line)}</text>`).join('');
   return `<g class="mp-pin${flagged?' mp-alert':''}" data-pin="${item.srcLine}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${esc(item.label+' · '+description(r,item)+'. Arrow keys move, Shift moves ten.')}">
    <rect x="${cx-22}" y="${cy-22}" width="44" height="44" fill="transparent"/>
@@ -89,11 +87,11 @@ function plane(r,selected,width,measure,edit,baseline){
   return `<${tag} class="mp-axis mp-${k}"${edit?' type="button" data-map="axes"':''}>
    <span>${esc(a.low||'0')}</span><b>${esc(a.label)} ${k==='x'?'→':'<i>↑</i>'}</b><span>${esc(a.high||'100')}</span></${tag}>`;
  };
- return `<div class="mp-chart">${axis('y')}
+ return {near:keys?.near,html:`<div class="mp-chart">${axis('y')}
  <div class="mp-field" style="height:${h}px">
   <svg class="mp-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${rules}</svg>
   <svg class="mp-points${dense?' mp-dense':''}" viewBox="0 0 ${w} ${h}" role="group" aria-label="Map positions">${names+trails+pins}</svg>
-  <output hidden></output></div>${axis('x')}</div>`;
+  <output hidden></output></div>${axis('x')}</div>`};
 }
 function inspector(r,selected,edit){
  if(!selected)return '<p>There are no items to place.</p>';
@@ -111,7 +109,7 @@ function inspector(r,selected,edit){
  ${selected.fields.map((f,i)=>edit?button('field-'+i,f.key+' · '+f.val):'<span><b>'+esc(f.key)+'</b> '+esc(f.val)+'</span>').join('')}
  ${edit?button('line','Source ↗'):''}</div>`;
 }
-function audit(r,open,edit){
+function audit(r,open,edit,near){
  const {ro,records,changes}=r;
  const verdict=markFigure(ro.verdict,ro.verdictFig).map(run=>run.fig?'<em>'+esc(run.t)+'</em>':esc(run.t)).join('');
  return `<div class="mp-report">
@@ -122,7 +120,7 @@ function audit(r,open,edit){
  <details ${open?'open':''}><summary>${esc(ro.counts.filter(Boolean).join(' · '))}</summary>
  ${ro.zones.map(({zone,items,advice})=>`<div class="mp-zone-row"><strong>${esc(zone.name)} · ${items.length}</strong>${advice?'<p>'+esc(advice)+'</p>':''}</div>`).join('')}
  ${records.map(({id,item,flagged})=>`<div class="mp-audit"><button type="button" data-map="pick-${item.srcLine}">${esc(id+' · '+item.label)}</button>
- <span class="${flagged?'mp-alert':''}">${esc(description(r,item))}${flagged?' · Flagged':''}</span></div>`).join('')}
+ <span class="${flagged?'mp-alert':''}">${esc([description(r,item),near?.get(id),flagged?'Flagged':''].filter(Boolean).join(' · '))}</span></div>`).join('')}
  </details></div>`;
 }
 const clamp=n=>Math.min(100,Math.max(0,Math.round(n)));
@@ -208,11 +206,13 @@ export function mount(host,source,state,ctx,author){
    ${ro.unplaced.length?`<div class="mp-row mp-tray"><strong>Unplaced</strong>${ro.unplaced.map(t=>button('pick-'+t.srcLine,t.label)).join('')}</div>`:''}
    <p class="mp-hint">${selected?.x==null&&selected?'Tap the map or enter both coordinates to place the selected item.':'Drag a diamond or select it and use the arrow keys.'}
    ${edit?'':'Trial moves stay in this view.'}</p>
-   ${inspector(r,selected,edit)}${audit(r,state.audit,edit)}${author?.footer(r)||''}${baseline?.html||''}
+   ${inspector(r,selected,edit)}<template class="mp-report"></template>${author?.footer(r)||''}${baseline?.html||''}
   </div>`;
   const ui=host.firstElementChild,body=ui.querySelector('.mp-body');
   const width=body.clientWidth-2*parseFloat(getComputedStyle(body).paddingLeft)-46;
-  body.innerHTML=plane(r,selected,width,measure,edit,baseline);
+  const field=plane(r,selected,width,measure,edit,baseline);
+  body.innerHTML=field.html;
+  ui.querySelector('.mp-report').outerHTML=audit(r,state.audit,edit,field.near);
   baseline?.wire(ui,draw);
   const select=ui.querySelector('.mp-inspect select'),form=ui.querySelector('form');
   const focus=t=>host.querySelector(`[data-pin="${t.srcLine}"]`)?.focus({preventScroll:true});

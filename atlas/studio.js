@@ -835,14 +835,15 @@ async function copy(text,label){
  }
 }
 function hasReadingLayout(n){
- return !!$('#plot'+n+' svg[data-atlas-layout="article"]');
+ const f=doc.figures[n];
+ return f.tool==='map'||(f.tool==='paths'&&f.view==='ripple')||!!$('#plot'+n+' svg[data-atlas-layout="article"]');
 }
 function exportsDialog(){
  const option=(name,cmd)=>b(name+ic(cmd.startsWith('copy')?'copy':'download'),cmd,'option');
  const layout=hasReadingLayout(idx)?`<label class="image-layout">Image layout
-  <select id="image-layout"><option value="current">As shown</option>
+  <select id="image-layout"><option value="current">Fit this column</option>
   <option value="660">Note · 660 px</option><option value="375">Phone · 375 px</option>
-  <option value="wide">Original wide drawing</option></select></label>`:'';
+  <option value="wide">${current().tool==='paths'?'Wide Ripple · 1200 px':'Original wide drawing'}</option></select></label>`:'';
  openDialog('Export',`<p>Figure ${num(idx)} · ${esc(title(current()))}</p>
  ${option('Copy raw DSL','copy')+option('Download source · .dsl','downloadDsl')}
  ${layout}
@@ -854,15 +855,19 @@ function exportsDialog(){
  ${doc.brief?option('Offline strategy brief · .html','briefHTML')+option('Review copy with feedback · .html','reviewHTML'):''}
  <p class="quiet">Links, Markdown, HTML and embeds contain the source. Trial answers stay private. Use the Atlas file to keep all settings and prose.</p>`);
 }
+async function imageForExport(k){
+ const f=doc.figures[k];
+ const layout=modal.open?$('#image-layout')?.value:null;
+ // The Paths publishing dialog shows a fixed proof, independent of the
+ // reader's trial answers and the current width of the editor.
+ const article=!!layout&&layout!=='wide';
+ const width=article?Number(layout)||$('#plot'+k).clientWidth:modal.querySelector('.p-proof')?820:1200;
+ await fonts;
+ return embedChapterFonts(publishImage(f,{...context(width,260),article}));
+}
 async function saveImage(k,png){
  const f=doc.figures[k],name=slugify(title(f),f.tool);
- const layout=modal.open?$('#image-layout')?.value:null;
- const article=hasReadingLayout(k)&&layout!=='wide';
- const width=article?Number(layout)||$('#plot'+k).clientWidth:1200;
- await fonts;
- const raw=publishImage(f,{...context(width,260),article});
- const svg=embedChapterFonts(raw);
- return deliverImage(svg,name,png);
+ return deliverImage(await imageForExport(k),name,png);
 }
 function deliverImage(svg,name,png){
  if(!png)return download(name+'.svg',new Blob([svg],{type:'image/svg+xml'}));
@@ -995,8 +1000,7 @@ export async function command(code){
  case 'ownPlan':return newWork([{tool:'paths',source:helpers.paths.starterFor(asOf),view:'ripple',heading:'',body:'',caption:''}]);
  case 'copyImage':{
   if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Clipboard images are unavailable. Use Save PNG.');
-  const file=fonts.then(()=>new Promise((resolve,reject)=>{
-   const image=embedHouseFont(publishImage(doc.figures[k],context(1200)));
+  const file=imageForExport(k).then(image=>new Promise((resolve,reject)=>{
    svgToCanvas(image,canvas=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Could not encode PNG.'))),
      err=>reject(Error(err.detail)));
   }));
