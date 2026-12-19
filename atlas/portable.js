@@ -1,6 +1,6 @@
-import {esc} from './ripple.js';
-import {render} from './api.js';
-import {today} from './library.js';
+import {esc} from './text.js';
+import {load as loadTool,tools} from './v1.js';
+import {today} from './notation.js';
 import {FONT_FACES} from '../assets/chapter-fonts.js';
 import {readingPlan,contentsList,sectionNav} from './brief.js';
 
@@ -49,18 +49,26 @@ export async function publish(input,options={},load=fetchBytes){
  const day=options.today||today(),figures=input.figures||[input],brief=!!input.brief;
  if(!figures.length)throw Error('Add a figure first.');
  const paths=figures.some(f=>f.tool==='paths'),map=figures.some(f=>f.tool==='map');
- const native=figures.some(f=>f.tool!=='map'&&(f.tool!=='paths'||f.view!=='ripple'));
+ // Only known family names can become import paths or JS bindings. A
+ // Ripple or Map interaction has its own reader and needs no native engine.
+ if(figures.some(f=>!tools.includes(f.tool)))throw Error('Unknown diagram type.');
+ const native=tools.filter(tool=>tool!=='map'&&figures.some(f=>f.tool===tool&&(tool!=='paths'||f.view!=='ripple')));
  const entries=[],bindings=[];
  if(paths){entries.push('./path-reader.js');bindings.push('reader as paths')}
  if(map){entries.push('./map-reader.js');bindings.push('reader as map')}
- if(native){entries.push('./figure-reader.js','./api.js');bindings.push('reader as figure','render')}
+ if(native.length){
+  entries.push('./figure-reader.js');bindings.push('createReader');
+  for(const tool of native){entries.push('./figures/'+tool+'.js');bindings.push('default as draw_'+tool)}
+  if(native.includes('roadmap')){entries.push('../roadmap/parse.js');bindings.push('applyWorld')}
+ }
  if(brief){entries.push('./brief-reader.js');bindings.push('mountBrief')}
  const sheet=async path=>decode(await load(url(path)));
- const [{roots,imports},fonts,css]=await Promise.all([
-  bundle(entries,load),fontCSS(load),Promise.all([sheet('./article.css'),paths?sheet('./paths.css'):'',map?sheet('./map.css'):'',brief?sheet('./brief.css'):''])
+ const [{roots,imports},fonts,css,engines]=await Promise.all([
+  bundle(entries,load),fontCSS(load),Promise.all([sheet('./article.css'),paths?sheet('./paths.css'):'',map?sheet('./map.css'):'',brief?sheet('./brief.css'):'']),
+  Promise.all(figures.map(f=>loadTool(f.tool)))
  ]);
  const title=brief?input.title:figures[0].source.match(/^title\s*:\s*(.+)$/im)?.[1]||'Atlas figure';
- const snapshots=figures.map((f,i)=>render(f,{article:true,...options,width:options.width||900,today:day,prefix:'atlas'+i}).svg);
+ const snapshots=figures.map((f,i)=>engines[i].render(f,{article:true,...options,width:options.width||900,today:day,prefix:'atlas'+i}).svg);
  const prose=(tag,s)=>s?'<' +tag+'>'+esc(s)+'</'+tag+'>':'';
  const plan=brief?readingPlan(input):null;
  const article=brief?prose('small',input.subtitle)+prose('h1',title)+prose('p',input.lead)+contentsList(plan,options.review)+
@@ -78,6 +86,7 @@ ${css.join('\n')}</style></head><body>
 <script type="importmap">${JSON.stringify({imports})}</script>
 <script type="module">
 ${roots.map((root,i)=>"import {"+bindings[i]+"} from '"+root+"';").join('\n')}
+${native.length?'const {figure,render}=createReader({'+native.map(t=>t+':draw_'+t).join(',')+'}'+(native.includes('roadmap')?',applyWorld':'')+');':''}
 const model=JSON.parse(document.getElementById('model').textContent);
 if(model.plan)mountBrief(document.querySelector('main'),model.plan);
 const hosts=model.figures?document.querySelectorAll('[data-figure]'):[document.querySelector('main')];

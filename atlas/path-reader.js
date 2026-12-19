@@ -1,4 +1,5 @@
 import {esc,name,number,ink,plan,canTry,questionState,ripple,rippleSvg,status,itemNote,backwards} from './ripple.js';
+import {observeReader} from './reader-size.js';
 
 export const action=(cmd,label,on,cls='')=>`<button type="button" data-path="${cmd}" class="${cls}" ${on==null?'':'aria-pressed="'+on+'"'}>${esc(label)}</button>`;
 export const fact=(key,value)=>value?`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`:'';
@@ -176,16 +177,9 @@ export function mount(host,model,s,options={}){
 }
 export function reader(host,source,day,poster){
  const model=plan(source,day),s=newState();
- const theme=matchMedia('(prefers-color-scheme: dark)');
  const measureCanvas=document.createElement('canvas').getContext('2d');
- let last;
- const redraw=()=>{
-  last=host.clientWidth;
-  const context={width:last||800,dark:theme.matches,measure:(t,font)=>{measureCanvas.font=font;return measureCanvas.measureText(t).width}};
+ return observeReader(host,(width,dark)=>{
+  const context={width,dark,measure:(t,font)=>{measureCanvas.font=font;return measureCanvas.measureText(t).width}};
   mount(host,model,s,{closed:!s.open,context,poster:poster?.(context)});
- };
- const observer=new ResizeObserver(()=>{if(host.clientWidth!==last)redraw()});
- observer.observe(host);theme.addEventListener('change',redraw);
- redraw();document.fonts.ready.then(redraw);
- return ()=>{observer.disconnect();theme.removeEventListener('change',redraw)};
+ });
 }

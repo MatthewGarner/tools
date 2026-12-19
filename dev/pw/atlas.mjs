@@ -167,6 +167,8 @@ try{
   reader.setDefaultTimeout(8000);
   await reader.context().setOffline(true);
   await reader.goto(pathToFileURL(reviewPath).href);
+  await reader.locator('#section3 .try select').first().selectOption('won');
+  await reader.locator('#section3 .try li').first().waitFor();
   await reader.locator('#contents [data-jump="0"]').click();
   await reader.locator('#section0 [data-jump="1"]').click();
   await reader.locator('#section1 [data-notes]').click();

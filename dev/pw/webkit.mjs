@@ -9,6 +9,7 @@
    energy), same BASE/EBASE knobs as the siblings. Needs the webkit browser:
    `npx playwright install webkit` once. SHOTS=1 dumps screenshots for eyeballing. */
 import {webkit, devices} from 'playwright';
+import {pathToFileURL} from 'node:url';
 import {evidenceDirectory} from './session.mjs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS} from '../tool-dirs.mjs';
 import {END_STATES, measureEndState, assertEndState} from './end-states.mjs';
@@ -334,6 +335,23 @@ if(scope.wants('paths')){
     });
     ok(result.fits,'paths (webkit): the Atlas threshold fits after late font loading');
     ok(result.targets,'paths (webkit): Atlas menus have full touch targets');
+    await page.locator('.dochead [data-do="feedback"]').click();
+    const [copy]=await Promise.all([page.waitForEvent('download'),page.locator('[data-do="reviewHTML"]').click()]);
+    const file=(await copy.path())+'.html';
+    await copy.saveAs(file);
+    const reader=await ctx.newPage(),errors=[];
+    reader.on('pageerror',error=>errors.push(error.message));
+    await ctx.setOffline(true);
+    await reader.goto(pathToFileURL(file).href);
+    await reader.locator('#section3 .try select').first().selectOption('won');
+    // A synchronous redraw in ResizeObserver loops on WebKit when the
+    // resized roadmap changes height. Wait for an actual new SVG width.
+    const art=reader.locator('#section3 svg').first();
+    const width=await art.getAttribute('width');
+    await reader.setViewportSize({width:844,height:390});
+    await reader.waitForFunction(old=>document.querySelector('#section3 svg')?.getAttribute('width')!==old,width);
+    ok(!errors.length&&await reader.locator('#section3 .try li').count()>0,
+      'paths (webkit): offline review rotates and keeps the chosen outcome '+errors.join(', '));
   }catch(e){ok(false,'paths (webkit): Atlas brief — '+String(e).split('\n')[0])}
   finally{release();await ctx.close()}
 }

@@ -1,7 +1,19 @@
 import {today} from '../../atlas/notation.js';
-import {embedFontCSS} from '../../assets/chapter-fonts.js';
+import {embedFontCSS,FONT_FACES} from '../../assets/chapter-fonts.js';
 
 const fonts=new WeakMap(),fontCSS=ATLAS_FONT_CSS;
+// Each isolated SVG has to carry its own fonts. Match the actual visible
+// text against the same unicode ranges the browser uses for these faces.
+const faceRules=fontCSS.split('\n').map((rule,i)=>{
+ const {unicodeRange}=FONT_FACES[i];
+ const ranges=unicodeRange.replaceAll('U+','').replaceAll(',','').replace(/[\dA-F]{4}/g,'\\u$&');
+ return {rule,covers:new RegExp('['+ranges+']','u')};
+});
+function posterFonts(text){
+ // Retain both faces in each used range. Native alternatives can inherit
+ // a font from a group or use a system stack without a literal family name.
+ return faceRules.filter(f=>f.covers.test(text)).map(f=>f.rule).join('\n');
+}
 function acquireFonts(doc){
  let entry=fonts.get(doc);
  if(!entry){
@@ -56,7 +68,7 @@ function posterFor(face,figure,ctx,render,win){
  const {width,height}=el.viewBox.baseVal;
  const result={
   alt:el.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Atlas · '+tool,
-  src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,fontCSS)),
+  src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,posterFonts(el.textContent))),
   width,height,warnings,layout:el.getAttribute('data-atlas-layout'),
   paper:el.querySelector('rect')?.getAttribute('fill'),
   ink:el.getAttribute('data-ink'),accent:el.getAttribute('data-accent')

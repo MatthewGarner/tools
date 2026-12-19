@@ -1,4 +1,5 @@
 import {markFigure} from '../assets/verdict-core.js';
+import {observeReader} from './reader-size.js';
 import {parse} from '../map/parse.js';
 import {resolve,zoneFor,effectiveBoundaries,labelAnchors} from '../map/zones.js';
 import {readout} from '../map/readout.js';
@@ -257,15 +258,6 @@ export function mount(host,source,state,ctx,author){
 }
 
 export function reader(host,source,day){
- const state={},dark=matchMedia('(prefers-color-scheme: dark)');
- const render=()=>mount(host,source,state,{dark:dark.matches,today:day});
- let width=host.clientWidth;
- render();
- const observer=new ResizeObserver(()=>{
-  if(width===host.clientWidth)return;
-  width=host.clientWidth;render();
- });
- observer.observe(host);
- dark.addEventListener('change',render);
- return ()=>{observer.disconnect();dark.removeEventListener('change',render)};
+ const state={};
+ return observeReader(host,(width,dark)=>mount(host,source,state,{width,dark,today:day}));
 }
