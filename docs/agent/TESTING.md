@@ -50,6 +50,15 @@ integration contracts. Targets are seconds for focused logic, under a minute for
 ordinary tool journeys and 2–3 minutes for an ordinary PR; measure before claiming
 an improvement. Keep broad timing cleanups separate from changes to selection.
 
+## Atlas speed
+
+Run `node dev/atlas-speed.mjs` for all nine diagrams and a complete brief,
+or pass names such as `map paths brief`. Set `ENGINE=webkit` to compare
+with Chromium. Each phone-sized session starts from a loaded gallery or
+draft shelf with the worker blocked. Compare medians on the same machine.
+Mounted and edit measure DOM changes. Frame columns include two animation
+frames as a proxy for presentation. kB counts decoded JavaScript.
+
 ## Editorial interfaces
 
 Editorial live views deliberately keep unneeded controls quiet at rest. Exercise the

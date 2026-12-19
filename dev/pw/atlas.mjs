@@ -39,8 +39,14 @@ try{
  const direct=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
  const requested=new Set();
  direct.on('request',r=>{if(r.resourceType()==='script')requested.add(new URL(r.url()).pathname)});
+ const pendingEngine=Promise.withResolvers();
+ await direct.route('**/atlas/engine.js',async route=>{await pendingEngine.promise;await route.continue()});
  await direct.goto(url);
- await direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click());
+ // The engine's transitive imports should never serialise the chosen
+ // language or drawing. Test the dependency order without a timing gate.
+ await Promise.all([direct.waitForRequest('**/atlas/figures/map.js'),direct.waitForRequest('**/map/editor.js'),
+  direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())]);
+ pendingEngine.resolve();
  await direct.locator('.map-surface [data-pin]').first().waitFor();
  await direct.locator('.cm-content').waitFor();
  const families=()=>tools.filter(tool=>requested.has('/atlas/figures/'+tool+'.js'));
@@ -62,6 +68,25 @@ try{
  assert.equal(await direct.locator('.piece').count(),2);
  assert.deepEqual(families(),['map','tree']);
  assert.deepEqual(editors(),['map','tree']);
+ // A keyboard opening on mobile must not discard the focused controls.
+ const original=await direct.locator('#plot1 .native svg').elementHandle();
+ await direct.setViewportSize({width:390,height:560});
+ await direct.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ assert.ok(await original.evaluate(el=>el.isConnected));
+ await direct.setViewportSize({width:420,height:560});
+ await direct.waitForFunction(el=>!el.isConnected,original);
+ // Simulate changing the active figure inside the same task as a source
+ // edit. The old figure must update even before the queued frame fires.
+ const next=await direct.locator('.cm-editor').evaluate(async el=>{
+  // Use a real editor transaction. A browser DOM edit is observed later
+  // by CodeMirror, after the switch we want to exercise.
+  const {EditorView}=await import('/assets/vendor/codemirror.js');
+  const view=EditorView.findFromDOM(el);
+  view.dispatch({changes:{from:0,to:view.state.doc.line(1).to,insert:'title: Revised pilot'}});
+  document.querySelector('[data-do="editFig:0"]').click();
+  return document.querySelector('#plot1 .native svg')?.textContent;
+ });
+ assert.match(next,/Revised pilot/);
  await direct.close();
  pass++;
  for(const width of [390,1280]){

@@ -283,8 +283,9 @@ observations; they do not infer a decision or establish a causal result. The ful
 workspace export remains the editable record.
 
 Atlas has a single Markdown scanner and one adapter per figure family. The
-studio loads them together. The versioned library loads each on request. Both
-use the same pure engine to describe, edit, check and render a figure. A host
+studio starts the requested families alongside the workspace. The editor
+language loads only for authoring. The versioned library loads each family
+on request. Both use the same pure engine to describe, edit, check and render a figure. A host
 owns its prose and the lifetime of mounted readers. Targeted edits keep the
 original Markdown outside the chosen figure. Package builds stay independent
 of the static site.
