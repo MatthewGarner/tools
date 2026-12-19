@@ -2,9 +2,6 @@
 // no CodeMirror languages. Keep these two caches independent so opening an
 // editor after reading can reuse the drawing and add only its authoring code.
 import {modules} from './families.js';
-import {engine} from './engine.js';
-import {operations} from './operations.js';
-import {tools} from './notation.js';
 
 const languages={
  why:()=>import('/why/editor.js'),
@@ -29,7 +26,6 @@ const features={
 const models=new Map(),authors=new Map(),engines=new Map();
 export const helpers=Object.create(null),editors=Object.create(null),comparable=new Set();
 export const forTool=tool=>engines.get(tool);
-export const {inspect,setting,setView,trial,compare,nativeFigure,nativeEdit,choices,adopt}=operations(forTool,helpers);
 export const check=(f,c)=>forTool(f.tool).check(f,c);
 export const render=(f,c)=>forTool(f.tool).render(f,c);
 export const reviseItem=(f,i,field,value)=>forTool(f.tool).reviseItem(f,i,field,value);
@@ -39,10 +35,10 @@ function once(cache,tool,start){
  return cache.get(tool);
 }
 export function prepare(tool,editing=false){
- if(!tools.includes(tool))throw Error('Unknown tool “'+tool+'”.');
+ if(!Object.hasOwn(modules,tool))throw Error('Unknown tool “'+tool+'”.');
  const api=helpers[tool]??={};
  const model=once(models,tool,async()=>{
-  const [{default:adapter,...fields},...extras]=await Promise.all([modules[tool](),...features[tool]?.()||[]]);
+  const [{engine},{default:adapter,...fields},...extras]=await Promise.all([import('./engine.js'),modules[tool](),...features[tool]?.()||[]]);
   engines.set(tool,engine(tool,adapter));
   if(adapter.diff)comparable.add(tool);
   Object.assign(api,fields,...extras);

@@ -1,8 +1,7 @@
 import {visit,remember,pending,consume,destination} from '../assets/atlas-link.js';
-import {sameModel,changedLines} from './operations.js';
+import {sameModel,changedLines,operations} from './operations.js';
 import {advancedSettings} from './design.js';
-import {prepare,prepareDocument,helpers,editors,forTool,comparable,reviseItem,check,render,inspect,setting,setView,
- trial,compare,nativeFigure,nativeEdit,choices,adopt} from './editors.js';
+import {prepare,prepareDocument,helpers,editors,forTool,comparable,reviseItem,check,render} from './editors.js';
 import {snapStore} from '../assets/snapshots.js';
 import {workToken} from '../assets/work-reference.js';
 import {readDocument,connect,disconnect,cleanDraft,links} from './document.js';
@@ -21,6 +20,7 @@ import {assistantBrief} from '/assets/assistant-brief.js';
 import {themeColors,measure,download,svgToCanvas,slugify} from '/assets/app-common.js';
 import {loadChapterFonts,embedChapterFonts} from '/assets/chapter-font-loader.js';
 import {loadHouseFont,embedHouseFont} from '/assets/house-font.js';
+const {inspect,setting,setView,trial,compare,nativeFigure,nativeEdit,choices,adopt}=operations(forTool,helpers);
 // WebKit caches SVG widths by text and font. Before the faces are installed
 // that would pin a fallback width even after a redraw, clipping narrow labels.
 let figureMeasure=estimate;
@@ -29,7 +29,7 @@ const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const select=(options,v,attr)=>`<select ${attr}>${Object.entries(options).map(([key,label])=>`<option value="${esc(key)}" ${key===String(v)?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
 const input=(text,key,opts='')=>`<input data-key="${key}" value="${esc(text)}" ${opts}>`;
 const tools=Object.fromEntries(ids.map(id=>[id,catalog[id].toolName]));
-let doc,idx=0,mode=document.body.dataset.mode||'gallery',tab='dsl',timer;
+let doc,idx=0,mode=document.body.dataset.mode||'gallery',tab='dsl',pendingFrame;
 const editorsByFigure=new WeakMap();
 let trials=new WeakMap(),explorations=new WeakSet();
 function save(){
@@ -213,6 +213,19 @@ modal.addEventListener('submit',async e=>{
  }catch(err){$('#issue').textContent=err.message}
 });
 
+// Source and storage are current inside the editor transaction. Wait only
+// until the next frame for layout, coalescing changes within the same frame.
+function cancelPreview(){
+ if(pendingFrame!=null)cancelAnimationFrame(pendingFrame);
+ pendingFrame=null;
+}
+function queuePreview(f){
+ if(!doc||current()!==f||pendingFrame!=null)return;
+ pendingFrame=requestAnimationFrame(()=>{
+  pendingFrame=null;
+  if(doc&&mode==='edit'&&current()===f)update();
+ });
+}
 // Keep a CodeMirror instance per figure. Reattaching the editor preserves selection and history.
 function editor(f){
  let unit=editorsByFigure.get(f);
@@ -223,8 +236,7 @@ function editor(f){
    // Raw edits, including those made by an assistant, may change dependencies.
    // Reveal the authored rendering and discard answers for the previous model.
    explorations.delete(f);trials.delete(f);
-   save();clearTimeout(timer);
-   timer=setTimeout(()=>{if(doc&&mode==='edit'&&current()===f)update()},115);
+   save();queuePreview(f);
   }});
   instance.view.contentDOM.setAttribute('aria-label',tools[f.tool]+' source');
   unit={host,instance};editorsByFigure.set(f,unit);
@@ -354,9 +366,9 @@ function margin(){
  ${b('Open a separate copy '+ic('out',15),'toolCopy','link')}`}
  </aside>`;
 }
-function related(f,k){
+function related(f,k,edges){
  if(!f.from)return '';
- return `<div class="related">Builds on ${links(doc.figures).filter(e=>e.to===k).map(e=>
+ return `<div class="related">Builds on ${(edges||links(doc.figures)).filter(e=>e.to===k).map(e=>
   e.from==null?'Missing figure · '+esc(e.id):b(esc(title(doc.figures[e.from]))+(e.status==='review'?' · review change':'')+' '+ic('out',14),mode==='edit'?'review:'+e.from+','+k:'follow:'+e.from,'link')
  ).join('')}</div>`;
 }
@@ -568,17 +580,25 @@ function bindCards(target,f,n){
  if(mode!=='edit'||!['why','roadmap'].includes(f.tool))return;
  const tree=f.tool==='why',m=inspect(f).m,nodes=tree?helpers.why.flatten(m.outcomes):m.items;
  const cards=target.querySelectorAll(tree?'g[data-causal-node]':'g[data-item-title]');
+ const byKey=new Map();
+ nodes.forEach((node,i)=>{
+  const key=tree?node.srcLine:node.title;
+  byKey.set(key,byKey.has(key)?null:i);
+ });
+ // Measure every hit area before inserting the first one. Alternating
+ // getBBox and prepend forces a separate layout for every node.
+ const bounds=tree?new Map([...cards].map(card=>[card,card.getBBox()])):null;
  for(const card of cards){
-  const indices=nodes.flatMap((node,i)=>(tree?node.srcLine===+card.dataset.causalNode:node.title===card.dataset.itemTitle)?[i]:[]);
-  if(indices.length!==1)continue;
-  const i=indices[0],label=nodes[i].label||nodes[i].title;
+  const i=byKey.get(tree?+card.dataset.causalNode:card.dataset.itemTitle);
+  if(i==null)continue;
+  const label=nodes[i].label||nodes[i].title;
   card.setAttribute('role','button');card.setAttribute('tabindex','0');
   card.setAttribute('aria-label','Edit '+label);
   card.classList.add('edit-card');
   // Native posters leave text inert. In a narrow Why outline, assumptions
   // contain only text and sit on top of the solution's larger background.
   if(tree){
-   const {x,y,width,height}=card.getBBox();
+   const {x,y,width,height}=bounds.get(card);
    const hit=document.createElementNS('http://www.w3.org/2000/svg','rect');
    for(const [key,value] of Object.entries({x,y,width,height,fill:'transparent'}))hit.setAttribute(key,value);
    card.prepend(hit);
@@ -640,15 +660,19 @@ function refreshForm(){
  for(const s of node.querySelectorAll('details > summary'))if(open.has(s.textContent))s.parentElement.open=true;
 }
 function update(keepFields=false){
+ cancelPreview();
  if(!doc)return;
  draw(idx);
  if($('#status'))$('#status').innerHTML=status(current());
- if(doc.brief)for(const [k,item] of doc.figures.entries()){
-  const ref=$('#section'+k+' .related');
-  if(ref)ref.outerHTML=related(item,k);
+ if(doc.brief){
+  const edges=links(doc.figures);
+  for(const k of new Set(edges.filter(e=>e.from===idx).map(e=>e.to))){
+   const ref=$('#section'+k+' .related');
+   if(ref)ref.outerHTML=related(doc.figures[k],k,edges);
+  }
+  refreshActions(edges);
  }
  if(tab==='order'&&$('#margin'))$('#margin').outerHTML=margin();
- if(doc.brief)refreshActions();
  if(!keepFields&&$('#form')&&tab==='design'&&!$('#form').contains(document.activeElement))refreshForm();
  if($('#crumb'))$('#crumb').textContent=docTitle(doc);
  if($('#name'+idx))$('#name'+idx).textContent=title(current());
@@ -662,13 +686,13 @@ function prose(text,field,placeholder,cls='',k=-1){
  return `<textarea rows="1" class="prose ${cls}" aria-label="${placeholder}" data-prose="${field}" data-n="${k}" placeholder="${placeholder}">${esc(text)}</textarea>`;
 }
 const notesByDraft=new WeakMap(),compositionUndo=new WeakMap();
-function briefActions(){
- const n=unhandled(doc),pending=links(doc.figures).filter(e=>e.status!=='reviewed').length;
+function briefActions(edges=links(doc.figures)){
+ const n=unhandled(doc),pending=edges.filter(e=>e.status!=='reviewed').length;
  return `<div class="brief-actions">${b('Shape the brief','compose')}${b('Review'+(pending?' · '+pending+' link'+(pending===1?'':'s'):'')+(n?' · '+n+' open':''),'feedback')}
  ${compositionUndo.has(doc)?b('Undo composition','undoCompose'):''}</div>`;
 }
-function refreshActions(){
- for(const el of all('.brief-actions'))el.outerHTML=briefActions();
+function refreshActions(edges){
+ for(const el of all('.brief-actions'))el.outerHTML=briefActions(edges);
  if(mode==='edit'&&doc.brief)annotate(doc,$('.document'));
 }
 function applyComposition({sections,...opening}){
@@ -730,14 +754,20 @@ function present(){
 
 let expanded=false;
 const fileContent=d=>({format:'atlas/1',...d});
-function sizeText(el){el.style.height='0';el.style.height=(el.scrollHeight+3)+'px'}
+function sizeProse(fields){
+ fields.forEach(el=>{el.style.height='0'});
+ const heights=fields.map(el=>el.scrollHeight+3);
+ fields.forEach((el,i)=>{el.style.height=heights[i]+'px'});
+}
+let viewportWidth;
 function redraw(){
- all('.prose').forEach(sizeText);
+ viewportWidth=document.documentElement.clientWidth;
+ sizeProse(all('.prose'));
  all('.plot').forEach(p=>draw(Number(p.id.slice(4))));
  if($('#editor'))editor(current()).instance.view.requestMeasure();
 }
 function display(){
- clearTimeout(timer);
+ cancelPreview();
  const plan=mode==='read'&&doc.brief?readingPlan(doc):null;
  displayPage(mode,doc,!doc?'':mode==='present'?present():
   toolbar()+`<div class="workspace ${mode} ${expanded&&mode==='edit'?'wide':''}">${paper(plan)}${mode==='edit'?margin():''}</div>`);
@@ -760,6 +790,8 @@ function panelTab(next){
  setup();
 }
 function activate(k,toSource=false,scroll=true){
+ // A fast switch must leave the previous figure up to date as well.
+ if(pendingFrame!=null)update();
  idx=k;
  $('.docbar .mobile').dataset.do='editFig:'+idx;
  all('.piece').forEach((p,i)=>{
@@ -785,7 +817,6 @@ function revise(key,value){
  }else write(f,setting(f.source,key,value,f.tool));
  explorations.delete(f);
  // Blur fires change before the next field receives focus. Keep that field mounted.
- clearTimeout(timer);
  update(true);
  if(['palette','layout','level','target','preset'].includes(key))refreshForm();
 }
@@ -1009,7 +1040,7 @@ document.addEventListener('input',e=>{
  (n===-1?doc:doc.figures[n])[el.dataset.prose]=el.value;
  if(compositionUndo.delete(doc))refreshActions();
  else if(doc.brief&&unhandled(doc))annotate(doc,$('.document'));
- sizeText(el);save();$('#crumb').textContent=docTitle(doc);
+ sizeProse([el]);save();$('#crumb').textContent=docTitle(doc);
 });
 document.addEventListener('change',async e=>{
  const el=e.target;
@@ -1028,5 +1059,12 @@ document.addEventListener('keydown',e=>{
 new MutationObserver(()=>{redraw();if($('#form')&&tab==='design')refreshForm()})
  .observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 let resizing;
-window.addEventListener('resize',()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(redraw)});
+// The mobile keyboard and browser chrome change the viewport's height.
+// Remounting the figure in that case discards focus and disrupts drags.
+window.addEventListener('resize',()=>{
+ cancelAnimationFrame(resizing);
+ resizing=requestAnimationFrame(()=>{
+  if(document.documentElement.clientWidth!==viewportWidth)redraw();
+ });
+});
 fonts.then(redraw);

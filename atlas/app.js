@@ -1,18 +1,26 @@
 import {$,modal,displayPage,filter,msg,works} from './gallery.js';
+import {lanternIds,ids} from './catalog.js';
+import {prepareDocument} from './editors.js';
 
 // The gallery and draft shelf work immediately. A deep link or an action
 // that needs the studio takes the same path as returning from a native tool.
 let studio,sequence=0;
 const openingEditor=cmd=>/^(?:start|resume):/.test(cmd);
-function loadStudio(cmd,edit){
+function loadStudio(cmd,activate){
  const [action,arg]=(cmd||'').split(':');
- const figures=action==='start'?[{tool:arg}]:action==='resume'?works[arg]?.figures:null;
+ const [destination,id]=location.hash.slice(1).split('/');
+ const example=action==='example'||(!cmd&&destination==='lantern');
+ const draft=!cmd&&['edit','read','present'].includes(destination);
+ const figures=action==='start'?[{tool:arg}]:action==='resume'?works[arg]?.figures:
+  example?lanternIds.map(tool=>({tool})):draft?works.find(d=>d.id===id)?.figures:
+  !cmd&&ids.includes(destination)?[{tool:destination}]:null;
+ const edit=activate&&!example&&(!draft||destination==='edit');
  // All languages share one editor. Start resolving it at activation, rather
  // than waiting for the language module to request its largest dependency.
  return Promise.all([
   import('./studio.js'),
   edit&&figures&&import('/assets/editor-common.js'),
-  figures&&import('./editors.js').then(m=>m.prepareDocument(figures,edit))
+  figures&&prepareDocument(figures,edit)
  ]);
 }
 // Start resolving the studio on a sustained hover or press. CodeMirror
