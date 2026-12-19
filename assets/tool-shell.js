@@ -1,9 +1,6 @@
-/* Behaviour for the stamped header (dev/sync-shell.mjs). The markup is static; this
-   attaches handlers to it and never adds header elements. Pages hand over what they
-   can do with provide() (also reached by mountRecentSave and mountModelLink): getState, getHash, save, templates, blank, examples as
-   [{name, pick}], items as {id: fn}. An undefined value or an empty examples list
-   never counts. {withdraw: true} takes every offer back and hides File and Share. data-shell-ready is set once every stamped control is wired. The
-   Your work panel loads on first use (tool-work.js). */
+/* Wire the static header stamped by dev/sync-shell.mjs. Offers merge by
+   capability, except named items merge by id. Withdrawing hides File and
+   Share. Every visible control must be wired before data-shell-ready. */
 import {button, shellRow, offer} from './recent-ui.js';
 import {shareModel} from './model-link.js';
 import {trapPopoverFocus} from './popover-focus.js';
@@ -43,17 +40,25 @@ function init(row){
   const menu = file.querySelector('.tool-menu'), status = row.querySelector('[role=status]');
   const list = row.querySelector('[data-shell-examples-list]'), toggle = row.querySelector('[data-act=examples]');
   const name = row.querySelector('h1').textContent, caps = {};
+  const back = row.querySelector('[data-atlas-return]');
+  if(back){
+    const atlas = open => import('./atlas-link.js')
+      .then(m => m.wireAtlas(back, caps, status, open))
+      .catch(() => status.textContent = 'Reload to open Atlas.');
+    caps.items = {atlas: () => atlas(true)};
+    if(location.search.includes('atlas=')) atlas(false);
+  }
   const strip = header.querySelector(':scope > .series');
   if(strip) initStrip(strip);
   const need = {
     save: () => caps.save, new: () => caps.blank, 'new-template': () => caps.templates, template: () => caps.templates,
-    share: () => caps.getState || caps.getHash, examples: () => caps.examples, item: b => caps.items?.[b.dataset.item],
+    share: () => caps.getState || caps.getHash, examples: () => caps.examples, item: b => b.dataset.item === 'atlas' ? caps.getState && caps.items?.atlas : caps.items?.[b.dataset.item],
     work: () => 1, backup: () => 1,
   };
   const wire = () => {
-    /* a page that withdrew its offer (Gauge's participant and console modes) shows the title alone:
-       nothing visible is left to wire, so the header is as ready as it will get */
+    // Gauge can withdraw all actions when changing mode.
     if(row.hasAttribute('data-shell-off')){ header.setAttribute('data-shell-ready', ''); return; }
+    if(back) back.disabled = !caps.getState;
     caps.templates?.setBlank(caps.blank);
     caps.templates?.setManager(() => work('templates'));
     let ready = true;

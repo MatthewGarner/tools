@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak Lane · Studio review</title>
+<style>
+ :root{color-scheme:light dark;font:18px/1.55 system-ui,sans-serif;background:Canvas;color:CanvasText}
+ main{max-width:820px;margin:clamp(20px,5vw,68px) auto;padding:0 10px}
+ h1,h2{font:500 clamp(34px,5vw,54px)/1.05 Georgia,serif;text-wrap:balance;letter-spacing:-.03em;margin:.5em 0}
+ h2{font-size:1.6rem;margin-top:1em}
+ p{max-width:68ch;text-wrap:pretty}
+ header{font-size:.82rem;padding-bottom:.7em;border-bottom:1px solid currentColor}
+ nav{display:flex;flex-wrap:wrap;gap:18px}
+ a{color:inherit;text-underline-offset:.2em;padding-block:.5em;min-height:26px}
+</style>
+<script type="importmap">
+{"imports":{"@tools-lab/atlas":"./node_modules/@tools-lab/atlas/atlas.js","@tools-lab/atlas/markdown":"./node_modules/@tools-lab/atlas/markdown.js"}}
+</script>
+<main>
+ <header>Oak Lane · Studio review</header>
+ <h1></h1>
+ <p id="lead"></p>
+ <h2></h2>
+ <p id="body"></p>
+ <div id="figure"></div>
+ <p id="caption"></p>
+ <nav><a href="review.md" download>Download Markdown</a><a href="decision.svg" download>Download SVG</a></nav>
+</main>
+<script type="module">
+ import {readDocument} from '@tools-lab/atlas';
+ import {mountFigure} from '@tools-lab/atlas/markdown';
+
+ const response=await fetch('./review.md');
+ if(!response.ok)throw Error('Run node prepare.mjs to generate review.md first.');
+ const {meta,figures:[figure]}=await readDocument(await response.text());
+ for(const [selector,text] of Object.entries({h1:meta.title,'#lead':meta.lead,h2:figure.heading,'#body':figure.body,'#caption':figure.caption})){
+  document.querySelector(selector).textContent=text;
+ }
+ mountFigure(document.querySelector('#figure'),figure);
+</script>
+</html>

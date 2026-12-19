@@ -3,6 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atlas · Product figures</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
 <script src="/assets/identity/theme-init.js"></script>
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/identity/identity.css">
@@ -13,7 +16,10 @@
 <script type="module" src="studio.js"></script>
 </head>
 <body>
-<header id="mast"></header>
+<header id="mast">
+<button class="square mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button>
+<button type="button" data-mg-theme-reset hidden>Use system appearance</button>
+</header>
 <main id="page"></main>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>

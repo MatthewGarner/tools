@@ -1,0 +1,12 @@
+{
+  "name": "@tools-lab/atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Atlas figure rendering, source editing and Markdown integration.",
+  "exports": {
+    ".": "./atlas.js",
+    "./markdown": "./markdown.js",
+    "./schema": "./atlas-1.schema.json"
+  }
+}

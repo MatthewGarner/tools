@@ -1,4 +1,4 @@
-import { SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, toolHref } from './suite-catalog.js';
+import { SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, toolHref } from './suite-catalog.js';
 import { FAVOURITE_PREFIX, readFavourites, writeFavourite, applyFavouriteChanges } from './catalogue-favourites.js';
 
 const form = document.querySelector('[data-explore-form]');
@@ -8,6 +8,8 @@ const maturity = form.elements.maturity;
 const domain = form.elements.domain;
 const rows = [...document.querySelectorAll('[data-catalog-id]')];
 const count = document.querySelector('[data-result-count]');
+const library = document.querySelector('.catalogue-library');
+const libraryText = normaliseText(library.textContent + ' diagrams figures gallery strategy brief DSL Markdown');
 const empty = document.querySelector('[data-empty-results]');
 const clear = form.querySelector('[data-clear-filters]');
 const archived = document.querySelector('[data-archive-list]');
@@ -82,6 +84,12 @@ for (const row of rows) {
   });
 }
 
+// Atlas opens the visual library. It has no tool ID, maturity or star of its own.
+function showLibrary({ q, domain, type, maturity, favourites }) {
+  if (favourites || maturity || (domain && domain !== 'product') || (type && type !== 'artefact')) return false;
+  return normaliseText(q).trim().split(/\s+/).every(term => libraryText.includes(term));
+}
+
 function render() {
   const focusedRow = document.activeElement?.closest('[data-catalog-id]');
   const matches = filterCatalog(filters, SUITE_CATALOG, favourites);
@@ -102,8 +110,9 @@ function render() {
   // The disclosure remains useful without JS; filtering makes it one result list.
   archived.open = filters.maturity === 'archived';
   archived.hidden = filters.maturity !== 'archived';
-  count.textContent = `${matches.length} ${matches.length === 1 ? 'tool' : 'tools'}`;
-  empty.hidden = matches.length !== 0;
+  library.hidden = !showLibrary(filters);
+  count.textContent = !matches.length && !library.hidden ? '1 library' : `${matches.length} ${matches.length === 1 ? 'tool' : 'tools'}`;
+  empty.hidden = matches.length !== 0 || !library.hidden;
   clear.disabled = Object.keys(DEFAULT_FILTERS).every(key => !filters[key]);
   favouritesOnly.setAttribute('aria-pressed', String(Boolean(filters.favourites)));
   const selected = [domain, type, maturity].filter(select => select.value).map(select => select.selectedOptions[0].text);

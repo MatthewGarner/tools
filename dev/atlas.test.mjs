@@ -4,3 +4,5 @@ import '../atlas/instruments.test.mjs';
 import '../atlas/library.test.mjs';
 import '../atlas/map-studio.test.mjs';
 import '../atlas/paths.test.mjs';
+import '../atlas/design.test.mjs';
+import '../atlas/transfer.test.mjs';

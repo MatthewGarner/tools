@@ -62,6 +62,19 @@ export function setting(source,key,value,tool){
  const headers=new RegExp('^('+settings[tool].join('|')+')\\s*:','i');
  if(/[\r\n]/.test(value))throw Error('Use a single setting on one line.');
  if(instruments[tool])return instruments[tool].setting(source,key,value);
+ // Roadmap allows a lane named Links below a horizon. A setting edit
+ // must never replace or remove those work items, even when clearing.
+ if(tool==='roadmap'&&key==='links'&&/^\s*links\s*:/im.test(source)){
+  const lines=source.split(/\r?\n/);
+  const items=new Set(roadmap(source).items.map(item=>item.srcLine));
+  const matches=(line,i)=>!items.has(i)&&/^\s*links\s*:/i.test(line);
+  const ending=source.includes('\r\n')?'\r\n':'\n';
+  if(!String(value??'').trim())return lines.filter((line,i)=>!matches(line,i)).join(ending);
+  const at=lines.findLastIndex(matches);
+  if(at<0)lines.unshift(setConfigLine('',key,value,headers));
+  else lines[at]=setConfigLine(lines[at],key,value,headers);
+  return lines.join(ending);
+ }
  // Preserve prose, comments, IDs, unknown tags and unrelated settings.
  if(tool==='why'){
   // Beyond the first node "Title: …" is ordinary opportunity text.
@@ -234,18 +247,20 @@ export function toolState(f){
  if(f.tool==='timeline'&&f.view==='forecast')Object.assign(state,{view:'forecast',target:f.target,level:f.level});
  return state;
 }
+export function fromState(id,state){
+ if(!tools.includes(id))throw Error('Use a link from a supported Atlas tool.');
+ if(typeof state?.t!=='string')throw Error('This link has no readable diagram.');
+ const f={tool:id,source:state.t};
+ if(id==='why')f.view=state.v==='map'?'map':'ost';
+ if(id==='bets')f.view=state.v==='quadrant'?'quadrant':'board';
+ if(id==='timeline'&&state.view==='forecast')Object.assign(f,metadata({tool:id,view:'forecast',target:state.target,level:state.level}));
+ return f;
+}
 export async function readSource(text,tool){
  if(!text.trim())throw Error('Paste source, a fenced block or a tool link first.');
  if(/^https?:\/\/\S+$/i.test(text.trim())){
    const u=new URL(text.trim()),id=u.pathname.split('/').filter(Boolean).at(-1);
-   if(!tools.includes(id))throw Error('Use a link from a supported Atlas tool.');
-   const state=await decodeHash(u.hash.slice(1));
-   if(typeof state?.t!=='string')throw Error('This link has no readable diagram.');
-   const f={tool:id,source:state.t};
-   if(id==='why')f.view=state.v==='map'?'map':'ost';
-   if(id==='bets')f.view=state.v==='quadrant'?'quadrant':'board';
-   if(id==='timeline'&&state.view==='forecast')Object.assign(f,metadata({tool:id,view:'forecast',target:state.target,level:state.level}));
-   return f;
+   return fromState(id,await decodeHash(u.hash.slice(1)));
  }
  const found=blocks(text);
  if(found.length>1)throw Error('Choose one fenced figure at a time.');
