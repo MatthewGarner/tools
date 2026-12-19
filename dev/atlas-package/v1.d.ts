@@ -36,6 +36,8 @@ export interface CheckOptions {
   baseline?: { source: string; label?: string };
 }
 export interface RenderOptions extends CheckOptions {
+  /** Use article typography and reflow fixed-width boards that exceed the column. */
+  article?: boolean;
   width?: number;
   dark?: boolean;
   prefix?: string;

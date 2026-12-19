@@ -6,7 +6,9 @@ import {mount} from './figure.js';
 // never a vault read or a search for the same body elsewhere in the note.
 function infoString(language,el,ctx){
  const section=ctx.getSectionInfo(el);
- const first=section?.text.trimStart().split(/\r?\n/,1)[0];
+ // Reading view supplies the whole note, not the text of this block.
+ // Never fall back to a different block's attributes when an offset is stale.
+ const first=section?.text.split(/\r?\n/)[section.lineStart??0]?.trimStart();
  const info=first?.match(/^(?:>\s*)*(?:`{3,}|~{3,})\s*(.+)$/)?.[1];
  return info?.split(/\s+/,1)[0]===language?info:language;
 }

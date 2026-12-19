@@ -94,6 +94,7 @@ export function mount(host,model,s,options={}){
  host.innerHTML=`<div class="paths-ui" style="${style}">${body}</div>`;
  const go=cmd=>{
   const [op,arg,val]=cmd.split(':'),n=Number(arg);
+  if(op==='close'&&options.onClose)return options.onClose();
   if(op==='page')s.page=arg;
   else if(op==='open'||op==='close'){options.closed=op==='close';s.page='ripple';if(options.closed){s.answers.clear();s.wants.clear();s.focus=''}}
   else if(op==='pick')s.focus=r.result.decisions[n].key;

@@ -75,12 +75,12 @@ export function backwards(model,requests){
 export function itemNote(item){
  return [item.lane,item.status&&item.status!=='done'?item.status:'',item.condition?.original,item.note].filter(Boolean).join(' · ');
 }
-export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=false,ledger=true}={}){
+export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=false,ledger=true,article=false}={}){
  const {p,m,d,active,index,arms}=r;
  const w=Math.max(280,Math.floor(width)),narrow=w<610,g=narrow?16:Math.round(w*.043),span=w-2*g;
  const {paper,text,accent,muted,rule,wash}=ink(m,dark);
- const sans="'DM Sans',Arial,sans-serif",serif='Georgia,serif';
- const heading=narrow?26:Math.max(30,Math.min(43,Math.round(w*.044)));
+ const sans="'DM Sans',Arial,sans-serif",serif=article?"'Instrument Serif',Georgia,serif":'Georgia,serif';
+ const heading=article?(narrow?31:40):narrow?26:Math.max(30,Math.min(43,Math.round(w*.044)));
  const size=narrow?15:Math.min(21,Math.round(w*.023));
  const parts=[];
  let height=g;
@@ -97,6 +97,13 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
    for(const ch of token){if(line&&!fits(line+ch)){lines.push(line);line=''}line+=ch}
   }
   if(line)lines.push(line);
+  if(article&&lines.length>1){
+   // Avoid leaving “up” or another short word alone at the end of a caption.
+   const last=lines.pop(),before=lines.pop(),cut=before.lastIndexOf(' ');
+   const together=before.slice(cut+1)+' '+last;
+   if(last.length<=5&&cut>0&&fits(together))lines.push(before.slice(0,cut),together);
+   else lines.push(before,last);
+  }
   return lines;
  }
  const draw=(x,y,str,px,fill=text,weight=500,face=sans,extra='')=>`<text x="${x}" y="${y}" font-family="${face}" font-size="${px}" font-weight="${weight}" fill="${fill}" ${extra}>${esc(str)}</text>`;
@@ -125,7 +132,10 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
    const content=arms.map(a=>a.lines.flatMap(t=>wrap(t,w-g-armX,size,sans,600)));
    const lh=size+5;
    const armHeights=content.map(lines=>Math.max(72,lines.length*lh+39));
-   const test=wrap([d.signal,d.enough].filter(Boolean).join(' · ')||d.learn||'Compare both answers',narrow?span:forkX-g-5,14);
+   const testWidth=narrow?span:forkX-g-5;
+   const test=article&&!narrow&&d.signal&&d.enough?
+    [d.signal,d.enough].flatMap(t=>wrap(t,testWidth,14)):
+    wrap([d.signal,d.enough].filter(Boolean).join(' · ')||d.learn||'Compare both answers',testWidth,14);
    if(narrow){parts.push(block(g,height+12,test,14));height+=test.length*20+10}
    const total=Math.max(armHeights[0]+armHeights[1]+10,narrow?0:armHeights[1]+test.length*20+54);
    const joint=height+armHeights[0]+(total-armHeights[0]-armHeights[1])/2;
@@ -167,5 +177,6 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
   }
  }
  height+=Math.max(8,g/2);
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" role="${controls?'group':'img'}" aria-label="${esc(d?name(d):m.title||'Decision plan')}"><rect width="100%" height="100%" fill="${paper}"/>${parts.join('')}</svg>`;
+ const tones=article?` data-ink="${text}" data-accent="${accent}"`:'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" role="${controls?'group':'img'}" aria-label="${esc(d?name(d):m.title||'Decision plan')}"${tones}><rect width="100%" height="100%" fill="${paper}"/>${parts.join('')}</svg>`;
 }

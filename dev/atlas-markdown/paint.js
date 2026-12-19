@@ -9,7 +9,7 @@ function acquireFonts(doc){
   style.textContent=fontCSS;
   doc.head.append(style);
   const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
-  entry={style,ready,count:0};
+  entry={style,ready,count:0,cache:new Map()};
   fonts.set(doc,entry);
  }
  entry.count++;
@@ -19,6 +19,7 @@ function acquireFonts(doc){
 const css=`
 :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
 img{display:block;width:100%;height:auto}
+img.compact{max-width:720px;margin-inline:auto}
 details{margin:.5em 0;font-size:.9em}
 summary{cursor:pointer}
 [hidden],.controls[hidden],.controls:has(+div .paths-ui [data-path=close]){display:none}
@@ -27,15 +28,45 @@ summary{cursor:pointer}
  .pan img{width:var(--figure-width)}
 }
 .pan:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px clamp(14px,4%,36px);background:var(--background-secondary,Canvas);color:var(--text-normal,CanvasText)}
-.controls span{font:600 12px ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;margin-right:auto}
+.controls{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;padding:4px clamp(16px,4.4%,40px);background:var(--paper,Canvas);color:var(--ink,CanvasText);border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.controls span{font:600 12px 'DM Sans',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
 .controls .cue{font:14px 'DM Sans',Arial,sans-serif;letter-spacing:0;text-transform:none}
 .scale{border:0;min-height:44px;background:none;color:inherit;font:550 14px 'DM Sans',Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.toggle{border:none;border-radius:4px;padding:6px 10px;background:var(--text-normal,CanvasText);color:var(--background-secondary,Canvas);min-height:44px;font:550 14px 'DM Sans',Arial,sans-serif;cursor:pointer}
+.toggle{border:0;padding:0;background:none;color:var(--accent,currentColor);min-height:44px;font:650 15px 'DM Sans',Arial,sans-serif;cursor:pointer}
+.toggle:hover{text-decoration:underline;text-underline-offset:4px}
+.controls button:focus-visible{outline:2px solid currentColor}
+.controls .scale{padding:0}
 .toggle:focus-visible{outline-offset:3px}
 :has(>.paths-ui [data-path=close])+div details{display:none}
 @media print{.controls,.p-intro{display:none}.p-native{max-height:none;overflow:visible}}
 `;
+
+// Keep only isolated images, never live DOM or answers. Reopening a poster,
+// resizing back, or redrawing the same note can reuse its exact SVG. All
+// entries expire when the host disposes the final figure.
+function posterFor(face,figure,ctx,render,win){
+ const {tool,source,view,id,level,target}=figure;
+ const key=JSON.stringify([tool,source,view,id,level,target,ctx.today,ctx.width,ctx.dark,ctx.article]);
+ const cached=face.cache.get(key);
+ if(cached)return cached;
+ const {svg,warnings}=render(figure,ctx);
+ const tree=new win.DOMParser().parseFromString(svg,'image/svg+xml');
+ const el=tree.documentElement;
+ if(el.localName!=='svg')throw Error('The diagram could not be rendered.');
+ const {width,height}=el.viewBox.baseVal;
+ const result={
+  alt:el.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Atlas · '+tool,
+  src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,fontCSS)),
+  width,height,warnings,compact:el.getAttribute('data-atlas-layout')==='compact',
+  paper:el.querySelector('rect')?.getAttribute('fill'),
+  ink:el.getAttribute('data-ink'),accent:el.getAttribute('data-accent')
+ };
+ if(key.length+result.src.length<=350000){
+  if(face.cache.size>=16)face.cache.delete(face.cache.keys().next().value);
+  face.cache.set(key,result);
+ }
+ return result;
+}
 
 // The editor and the portable package share one rendering lifecycle. Only
 // Paths and Map pass an interaction module, with its own styles.
@@ -48,20 +79,21 @@ export function paint(host,figure,render,interaction,fail){
  };
  const {source}=figure,day=today(),face=acquireFonts(doc);
  const frame=element('div'),root=frame.attachShadow({mode:'open'});
- const panel=element('div'),notes=element('div'),toggle=element('button','Explore positions →');
+ const panel=element('div'),notes=element('div'),toggle=element('button');
  const isPaths=figure.tool==='paths',isMap=figure.tool==='map';
  const style=element('style',css+(interaction?.css||''));
- const bar=element('div'),label=element('span'),scale=element('button');
+ const bar=element('div'),label=element('span'),edition=element('button'),scale=element('button');
  bar.className='controls';
  bar.hidden=true;
- scale.type='button';
- scale.className='scale';
- bar.append(label,scale);
+ edition.type=scale.type='button';
+ edition.className=scale.className='scale';
+ bar.append(label,edition,scale);
  root.append(style,bar);
- if(isMap){
+ if(isMap||isPaths){
   toggle.className='toggle';
   toggle.type='button';
   toggle.setAttribute('aria-expanded','false');
+  if(isPaths)toggle.dataset.path='open';
   bar.append(toggle);
  }
  root.append(panel,notes);
@@ -69,31 +101,52 @@ export function paint(host,figure,render,interaction,fail){
  const canvas=element('canvas').getContext('2d');
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
  const system=win.matchMedia('(prefers-color-scheme: dark)');
- let width,dark,ready=false,disposed=false,mapOpen=false,fit=false,state=isPaths?interaction.newState():{};
+ let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={},pathsModel;
  function draw(force=false){
   const classes=doc.body.classList;
   const night=classes.contains('theme-dark')||(!classes.contains('theme-light')&&system.matches);
-  const w=frame.clientWidth||760;
-  if(!ready||disposed||(!force&&width===w&&dark===night))return;
+  // Obsidian also mounts hidden editor buffers. ResizeObserver draws them
+  // when they acquire a real width, without rendering a discarded 760px copy.
+  const w=frame.clientWidth;
+  if(!w||!ready||disposed||(!force&&width===w&&dark===night))return;
   width=w;dark=night;
   frame.style.colorScheme=dark?'dark':'light';
   try{
-   const ctx={width,dark,today:day,measure};
-   const {svg,warnings}=render(figure,ctx);
-   // Keep poster markup isolated from the note's DOM and other SVG ids.
+   if(full&&width<520)full=fit=false;
+   const ctx={width,dark,today:day,measure,article:!full};
+   if(open&&isPaths){
+    bar.hidden=true;
+    notes.replaceChildren();
+    return interaction.mount(panel,pathsModel??=interaction.plan(source,day),state,{context:ctx,onClose:()=>toggle.click()});
+   }
+   if(open&&isMap){
+    edition.hidden=scale.hidden=true;
+    label.className='';
+    label.textContent='Map';
+    toggle.textContent='Return to figure';
+    return interaction.mount(panel,source,state,ctx);
+   }
+   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,compact}=posterFor(face,figure,ctx,render,win);
+   for(const [name,value] of Object.entries({paper,ink,accent})){
+    if(ink&&/^#[0-9a-f]{6}$/i.test(value))bar.style.setProperty('--'+name,value);
+    else bar.style.removeProperty('--'+name);
+   }
    const img=element('img');
-   const tree=new win.DOMParser().parseFromString(svg,'image/svg+xml');
-   img.alt=tree.documentElement.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Atlas · '+figure.tool;
-   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,fontCSS));
+   img.alt=alt;
+   if(compact)img.className='compact';
+   if(height&&nativeWidth){img.width=nativeWidth;img.height=height}
+   img.src=src;
    // Some desktop layouts have a fixed canvas. Keep labels at native
    // size and scroll inside the figure, with a full overview on request.
-   const nativeWidth=tree.documentElement.viewBox.baseVal.width;
-   const wide=!mapOpen&&nativeWidth>width+1;
-   bar.hidden=!wide&&!isMap;
+   const wide=nativeWidth>width+1;
+   edition.hidden=width<520||(!isMap&&!compact&&!full);
+   bar.hidden=!wide&&edition.hidden&&!isMap&&!isPaths;
+   edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';
    label.className=wide?'cue':'';
-   label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):'Map';
+   label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':isMap?'Map':full?'Full figure':'Reading view';
+   toggle.textContent=isMap?'Explore positions →':'Explore outcomes →';
    let poster=img;
    if(wide&&!fit){
     poster=element('div');
@@ -104,9 +157,7 @@ export function paint(host,figure,render,interaction,fail){
     poster.style.setProperty('--figure-width',nativeWidth+'px');
     poster.append(img);
    }
-   if(isPaths)interaction.mount(panel,interaction.plan(source,day),state,{closed:!state.open,context:ctx,poster:poster.outerHTML});
-   else if(isMap&&mapOpen)interaction.mount(panel,source,state,ctx);
-   else panel.replaceChildren(poster);
+   panel.replaceChildren(poster);
    notes.replaceChildren();
    if(warnings.length){
     const details=element('details');
@@ -124,13 +175,14 @@ export function paint(host,figure,render,interaction,fail){
   event.preventDefault();
   event.target.scrollLeft+=(event.key==='ArrowRight'?1:-1)*Math.round(width/4);
  });
+ edition.onclick=()=>{full=!full;fit=false;draw(true)};
  scale.onclick=()=>{fit=!fit;draw(true)};
  toggle.onclick=()=>{
-  mapOpen=!mapOpen;
-  if(!mapOpen)state={};
-  toggle.textContent=mapOpen?'Return to figure':'Explore positions →';
-  toggle.setAttribute('aria-expanded',String(mapOpen));
+  open=!open;
+  state=isPaths&&open?interaction.newState():{};
+  toggle.setAttribute('aria-expanded',String(open));
   draw(true);
+  if(isPaths)(open?panel.querySelector('[data-path="page:ripple"]'):toggle)?.focus({preventScroll:true});
  };
  // Replacing an image changes the observed height. Defer the width edit
  // beyond the observer callback to avoid a nested resize delivery.
@@ -153,7 +205,10 @@ export function paint(host,figure,render,interaction,fail){
   if(pending)win.cancelAnimationFrame(pending);
   theme.disconnect();
   system.removeEventListener('change',change);
-  if(!--face.count){face.style.remove();fonts.delete(doc)}
+  // The host often replaces every section in one synchronous edit.
+  if(!--face.count)win.queueMicrotask(()=>{
+   if(!face.count){face.style.remove();face.cache.clear();fonts.delete(doc)}
+  });
   frame.remove();
  };
 }

@@ -9,63 +9,69 @@ const strokes={
 };
 export const icon=(k,w=17)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${strokes[k]}"/></svg>`;
 export const symbol=`<svg class="symbol" viewBox="0 0 38 36" width="37" height="36" aria-hidden="true"><path fill="currentColor" d="M1 31 15 4h6L7 31zm9 0L23 6l3 6-10 19zm9 0 9-17 9 17z"/></svg>`;
-// The index plates are illustrations of the starter documents.
+// Keep each illustration legible at a phone's reading width. The examples
+// share a story with the DSL starters, so the gallery needs no layout engine.
 const text=(x,y,v,c='')=>`<text x="${x}" y="${y}" class="${c}">${v}</text>`;
 const path=(d,c='')=>`<path d="${d}" class="${c}"/>`;
 const dot=(x,y,r=5,c='')=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
 const plate=(x,y,w,h,c='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${c}"/>`;
 const captions=(labels,x)=>labels.map((l,i)=>text(x[i],21,l,'fine')).join('');
+const diamond=(x,y,r=7)=>path(`M${x-r} ${y}l${r} -${r} ${r} ${r} -${r} ${r}Z`,'solid');
+const target=(x,y)=>dot(x,y,14,'soft')+dot(x,y,6,'solid');
+
 export function illustration(tool){
  let artwork;
  if(tool==='why'){
-  artwork=captions(['OUTCOME','OPPORTUNITY','SOLUTION'],[14,195,365])+
-   path('M21 111H127C166 111 150 70 191 70 H512M127 111C166 111 150 156 191 156H512')+
-   dot(20,111,8,'solid')+text(13,91,'Readers return','label')+
-   text(195,55,'No shared ritual')+dot(199,70,5)+text(195,141,'Lose the thread')+dot(199,156,5)+
-   path('M365 70l7-7 7 7-7 7ZM365 156l7-7 7 7-7 7Z','solid')+
-   text(364,55,'Reading circles','label')+text(364,141,'Chapter recaps','label')+
-   text(365,94,'Testing','note')+text(365,181,'Candidate','note');
+  artwork=path('M18 89H87C121 89 111 42 145 42H342','accent')+
+   path('M87 89C121 89 111 137 145 137H342')+
+   target(18,89)+text(4,52,'Readers','label')+text(4,72,'return','label')+
+   dot(148,42)+text(131,26,'No ritual')+dot(148,137)+text(131,121,'Lost place')+
+   diamond(240,42)+text(233,26,'Circles','label')+text(233,68,'Testing','note')+
+   diamond(240,137)+text(233,121,'Recaps','label')+text(233,163,'Candidate','note')+
+   dot(342,42,4,'solid')+dot(342,137,4);
  }else if(tool==='map'){
-  artwork=plate(36,10,225,83,'soft')+path('M36 10V176H510')+path('M261 10V176M36 93H510','dashed')+
-    text(36,197,'EVIDENCE  →','fine')+'<g transform="translate(19 176) rotate(-90)">'+text(0,0,'IMPORTANCE  →','fine')+'</g>'+
-    [[58,42,'Readers want company'],[308,64,'Invites feel welcome'],[165,124,'Small groups last'],[385,145,'Reliable sync']].map(([x,y,t],i)=>dot(x,y,i?5:8,i?'':'solid')+text(x+14,y+5,t,i?'':'label')).join('');
+  artwork=plate(34,7,157,67,'soft')+path('M34 7V142H351')+path('M191 7V142M34 74H351','dashed')+
+   text(35,167,'Evidence  →','fine')+'<g transform="translate(18 143) rotate(-90)">'+text(0,0,'Importance  →','fine')+'</g>'+
+   target(68,33)+text(85,39,'Company','label')+
+   dot(238,45)+text(251,51,'Invites')+dot(141,87)+text(73,111,'Small groups')+
+   dot(303,112)+text(251,118,'Sync');
  }else if(tool==='paths'){
-  artwork=path('M17 107H195C258 107 235 46 300 46H507','accent')+path('M195 107C258 107 235 162 300 162H507','dashed')+
-   dot(18,107,6,'solid')+path('M186 107l9-9 9 9-9 9Z','solid')+
-   text(13,56,'PILOT DECISION','fine')+text(13,86,'Do circles lift retention?','label')+
-   text(13,134,'Week-four retention','note')+text(286,31,'YES','fine')+text(335,31,'Check invite safety','label')+
-   text(286,148,'NO','fine')+text(335,148,'Improve recaps')+dot(506,46,6,'solid')+dot(506,162,6);
+  artwork=path('M13 90H120C173 90 149 44 205 44H344','accent')+path('M120 90C173 90 149 139 205 139H344','dashed')+
+   dot(13,90,5,'solid')+diamond(120,90,9)+
+   text(5,49,'Retention','label')+text(5,70,'up 5 pts?','label')+
+   text(5,116,'Week four','note')+text(183,30,'Yes','fine')+text(220,30,'Invite review','label')+
+   text(183,125,'No','fine')+text(220,125,'Try recaps')+dot(344,44,6,'solid')+dot(344,139,6);
  }else if(tool==='timeline'){
-  artwork=captions(['FEB 16','FEB 19','FEB 22','FEB 26'],[142,245,347,453])+
-   path('M150 33V189M253 33V189M355 33V189','grid')+path('M475 33V189','dashed')+
-   text(13,69,'Retention')+text(13,123,'Invites')+text(13,177,'Review','label')+
-   plate(150,49,205,30,'soft')+plate(253,103,190,30,'soft')+path('M150 64H355 M253 118H443','accent')+
-   dot(150,64,6,'solid')+dot(355,64)+dot(253,118,6,'solid')+dot(443,118)+path('M465 172l10-10 10 10-10 10Z','solid');
+  artwork=captions(['16 FEB','22 FEB','26 FEB'],[101,201,292])+
+   path('M113 31V166M226 31V166','grid')+path('M321 31V166','dashed')+
+   text(4,61,'Retention')+text(4,106,'Invites')+text(4,151,'Review','label')+
+   plate(113,43,113,26,'soft')+plate(169,88,129,26,'soft')+path('M113 56H226 M169 101H298','accent')+
+   dot(113,56,5,'solid')+dot(226,56)+dot(169,101,5,'solid')+dot(298,101)+diamond(321,146,10);
  }else if(tool==='tree'){
-  artwork=captions(['DECISION','OPTION','PAYOFF'],[14,174,345])+
-   path('M35 114H143V64H302V47H501M302 64V106H501M143 114V167H501')+
-   text(13,94,'Fund a pilot?','label')+plate(14,104,20,20,'solid')+
-   text(174,50,'Run circles')+text(174,154,'Keep solo reading')+dot(302,64,7,'solid')+
-   text(345,69,'Pass · £28–48k','label')+text(345,129,'Stop · £0')+dot(501,47,5,'solid')+dot(501,106)+dot(501,167);
+  artwork=path('M23 89H89V52H219V33H340','accent')+path('M219 52V95H340M89 89V150H340')+
+   text(4,49,'Fund a')+text(4,69,'pilot?')+plate(8,81,16,16,'solid')+
+   text(104,37,'Run circles','label')+text(104,136,'Stay solo')+dot(219,52,7,'solid')+
+   text(240,22,'£28–48k','label')+text(240,82,'£0')+dot(340,33,5,'solid')+dot(340,95)+dot(340,150);
  }else if(tool==='wardley'){
-  artwork=path('M24 12V172H508M137 12V172M266 12V172M394 12V172','grid')+
-   text(25,195,'GENESIS','fine')+text(150,195,'CUSTOM','fine')+text(274,195,'PRODUCT','fine')+text(401,195,'UTILITY','fine')+
-   path('M156 28L190 74L302 115L446 146M190 74L161 144L446 146','accent')+
-   [[156,28,'Reader'],[190,74,'Private circle'],[302,115,'Invitations'],[446,146,'Email'],[161,144,'Progress']].map(([x,y,t],i)=>dot(x,y,i===1?8:5,i===1?'solid':'')+text(x+11,y-5,t,i===1?'label':'')).join('');
+  artwork=path('M6 5V140H353M85 5V140M177 5V140M267 5V140','grid')+
+   text(4,166,'Genesis','fine')+text(94,166,'Custom','fine')+text(186,166,'Product','fine')+text(274,166,'Utility','fine')+
+   path('M50 20L106 59L197 90L289 119','accent')+path('M106 59L118 121')+
+   dot(50,20)+text(62,25,'Reader')+target(106,59)+text(124,61,'Private circle','label')+
+   dot(197,90)+text(209,92,'Invites')+dot(289,119)+text(300,124,'Email')+dot(118,121)+text(31,126,'Progress');
  }else if(tool==='bets'){
-  artwork=plate(36,10,225,83,'soft')+path('M36 10V176H510')+path('M261 10V176M36 93H510','dashed')+
-   text(36,197,'STAKE  →','fine')+'<g transform="translate(19 176) rotate(-90)">'+text(0,0,'ODDS  →','fine')+'</g>'+
-   dot(211,48,17,'solid')+text(62,53,'Chapter recaps','label')+dot(362,109,25)+text(395,114,'Circles')+
-   dot(100,142,10)+text(122,147,'Reminders');
+  artwork=plate(34,7,157,67,'soft')+path('M34 7V142H352')+path('M191 7V142M34 74H352','dashed')+
+   text(34,167,'Stake  →','fine')+'<g transform="translate(18 142) rotate(-90)">'+text(0,0,'Odds  →','fine')+'</g>'+
+   dot(154,43,16,'solid')+text(62,49,'Recaps','label')+dot(243,83,22)+text(276,89,'Circles')+
+   dot(64,116,11)+text(88,122,'Reminders');
  }else if(tool==='case'){
-  artwork=plate(14,14,7,177,'solid')+text(45,29,'DECISION  /  FEBRUARY','fine')+
-   text(45,69,'Fund a six-week pilot','label')+text(45,98,'Private reading circles')+path('M45 126H509','grid')+
-   text(45,157,'STAKE','fine')+text(45,183,'£12,000')+text(215,157,'OWNER','fine')+text(215,183,'Discovery')+
-   text(385,157,'REVIEW','fine')+text(385,183,'26 February')+dot(474,59,25,'soft')+path('M462 59l8 8 16-17','accent');
+  artwork=text(7,25,'Decision  /  February','fine')+
+   text(6,68,'Fund a six-week pilot','headline')+path('M6 91H350','grid')+
+   text(7,121,'Stake','fine')+text(7,149,'£12,000','label')+text(125,121,'Owner','fine')+text(125,149,'Discovery')+
+   text(256,121,'Review','fine')+text(256,149,'26 Feb')+dot(322,26,22,'soft')+path('M311 26l8 8 15-17','accent');
  }else{
-  artwork=captions(['NOW','NEXT','LATER'],[13,188,362])+path('M13 32H515 M175 32V192 M349 32V192','grid')+
-    path('M163 67H188M337 67H363M175 67V116H188','dashed')+
-    [[13,46,'Circles pilot','solid'],[13,95,'Private invites','soft'],[188,46,'Expand circles','dashed'],[188,95,'Chapter recaps','dashed'],[188,144,'Review reports','soft'],[362,46,'Club discovery','dashed']].map(([x,y,t,c])=>plate(x,y,149,40,c)+text(x+11,y+26,t,c==='solid'?'white':'')).join('');
+  artwork=captions(['Now','Next','Later'],[4,125,245])+path('M4 31H354 M115 31V171 M235 31V171','grid')+
+   path('M105 59H125M225 59H245M115 59V104H125','accent')+
+   [[4,42,'Pilot','solid'],[4,87,'Invites','soft'],[125,42,'Expand','dashed'],[125,87,'Recaps','dashed'],[125,132,'Reports','soft'],[245,42,'Discovery','dashed']].map(([x,y,t,c])=>plate(x,y,x===245?109:101,34,c)+text(x+10,y+23,t,c==='solid'?'white':'')).join('');
  }
- return `<svg class="drawing" aria-hidden="true" viewBox="0 0 530 206">${artwork}</svg>`;
+ return `<svg class="drawing" aria-hidden="true" viewBox="0 0 360 176">${artwork}</svg>`;
 }

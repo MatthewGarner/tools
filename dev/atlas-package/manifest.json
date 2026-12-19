@@ -1,6 +1,6 @@
 {
   "name": "@tools-lab/atlas",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Local Atlas figure rendering, source editing and Markdown integration.",

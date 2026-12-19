@@ -11,6 +11,29 @@ const url=(process.env.BASE||'http://localhost:8087')+'/atlas/';
 const browser=await chromium.launch();
 let pass=0;
 try{
+ // Count page imports separately from the worker's deliberate offline installation.
+ const cold=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
+ const scripts=new Set();
+ cold.on('request',r=>{if(r.resourceType()==='script')scripts.add(new URL(r.url()).pathname)});
+ await cold.goto(url);
+ await cold.locator('[data-do="filter:Explore"]').click();
+ assert.equal(await cold.locator('.sample').count(),3);
+ await cold.locator('a[href="#drafts"]').click();
+ await cold.locator('.shelf').waitFor();
+ await cold.locator('a.logo').click();
+ await cold.locator('.sample').first().waitFor();
+ assert.ok(scripts.has('/atlas/gallery.js'));
+ assert.ok(!scripts.has('/atlas/studio.js'));
+ assert.ok(![...scripts].some(path=>path.includes('/figures/')||path.endsWith('/editor.js')));
+ await cold.locator('[data-do=example]:visible').click();
+ await cold.locator('#section3').waitFor();
+ assert.ok(scripts.has('/atlas/studio.js'));
+ assert.ok(!scripts.has('/assets/vendor/codemirror.js'));
+ await cold.locator('[data-do=edit]').click();
+ await cold.locator('.cm-content').waitFor();
+ assert.ok(scripts.has('/assets/vendor/codemirror.js'));
+ await cold.close();
+ pass++;
  for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:850},colorScheme:width===390?'dark':'light'});
   const errors=trackErrors(page);
@@ -215,4 +238,4 @@ try{
   await page.close();
  }
 }finally{await browser.close()}
-report('Atlas',{pass,fail:0,min:44});
+report('Atlas',{pass,fail:0,min:45});
