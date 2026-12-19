@@ -79,6 +79,46 @@ test('the assistant syntax shipped on both origins pins the current DSL', () => 
   }
 });
 
+test('fresh installs bound queued downloads, clean up late failures and keep rollbacks atomic', async () => {
+  const files = Array.from({length: 49}, (_, i) => ({url: '/asset-' + i + '.js', integrity: integrity(String(i))}));
+  const source = generateWorker('tools', files);
+  const name = source.match(/const CACHE = '([^']+)'/)[1];
+  async function exercise(existing, fail) {
+    const batches = [], removed = [];
+    let install, pending, active = false;
+    const cache = {async addAll(requests) {
+      assert.equal(active, false, 'earlier batch must settle first');
+      active = true;
+      await Promise.resolve();
+      active = false;
+      batches.push(requests);
+      if(fail && (existing || batches.length === 2)) throw Error('missing file');
+    }};
+    new Script(source).runInNewContext({
+      self: {addEventListener(type, fn){ if(type === 'install') install = fn; }},
+      caches: {keys:async () => existing ? [name] : [], open:async () => cache,
+        delete:async key => removed.push(key)},
+      Request: class { constructor(url, init){ this.url = url; Object.assign(this, init); } },
+    });
+    install({waitUntil(promise){ pending = promise; }});
+    if(fail) await assert.rejects(pending, /missing file/);
+    else await pending;
+    assert.deepEqual(removed, fail && !existing ? [name] : []);
+    return batches;
+  }
+  const staged = await exercise(false, false);
+  assert.ok(staged.every(batch => batch.length <= 6));
+  assert.deepEqual(staged.flat().map(r => r.url).sort(), files.map(f => f.url).sort());
+  for(const request of staged.flat()){
+    assert.equal(request.integrity, files.find(f => f.url === request.url).integrity);
+    assert.equal(request.priority, 'low');
+  }
+  assert.equal((await exercise(false, true)).length, 2);
+  const rollback = await exercise(true, true);
+  assert.equal(rollback.length, 1);
+  assert.equal(rollback[0].length, files.length);
+});
+
 test('release identity changes when bytes at an existing URL change', () => {
   const release = text => generateWorker('tools', [{url: '/app.js', integrity: integrity(text)}]);
   const cache = text => release(text).match(/const CACHE = '([^']+)'/)[1];
