@@ -1,0 +1,60 @@
+// Build the public downloads from one checkout. Use only known files in
+// disposable staging directories. There are no upload or vault operations.
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {chmodSync,copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {example,ids,lanternIds,specimen} from '../../atlas/catalog.js';
+import {connect} from '../../atlas/document.js';
+import {markdown} from '../../atlas/notation.js';
+import {publish} from '../../atlas/portable.js';
+
+const root=fileURLToPath(new URL('.',import.meta.url));
+const {version}=JSON.parse(readFileSync(root+'manifest.json'));
+const plugin=JSON.parse(readFileSync(root+'../atlas-markdown/manifest.json'));
+if(version!==plugin.version||!/^\d+\.\d+\.\d+$/.test(version)||plugin.id!=='atlas-figures')
+ throw Error('Check the package and plugin manifests before building Atlas.');
+const out=resolve(process.argv[2]||root+'dist/release-'+version);
+mkdirSync(out,{recursive:true});
+if(readdirSync(out).length)throw Error('Choose an empty release directory.');
+const stage=mkdtempSync(join(tmpdir(),'atlas-downloads-'));
+const output=name=>join(out,name);
+try{
+ execFileSync(process.execPath,[root+'../atlas-markdown/build.mjs',stage]);
+ execFileSync(process.execPath,[root+'pack.mjs',out]);
+ const notices=['OFL-DM-Sans.txt','OFL-Instrument-Serif.txt'];
+ const pluginFiles=['main.js','manifest.json',...notices];
+ function archive(name,dir,entries){
+  const files=entries.map(file=>dir+'/'+file);
+  for(const file of files){
+   const src=join(stage,file);
+   chmodSync(src,0o644);
+   // File times and the builder's local timezone must not affect the zip.
+   utimesSync(src,946684800,946684800);
+  }
+  execFileSync('zip',['-Xq',output('Atlas-'+name+'-'+version+'.zip'),...files],{
+   cwd:stage,env:{...process.env,TZ:'UTC'}
+  });
+ }
+ archive('Obsidian',plugin.id,pluginFiles);
+ archive('browser','browser',['atlas-markdown.mjs',...notices]);
+ for(const name of pluginFiles)copyFileSync(join(stage,plugin.id,name),output(name));
+
+ // The same nine editable figures power the Markdown and offline HTML.
+ let figures=ids.map(tool=>({...specimen(tool),id:tool}));
+ const at=tool=>figures.findIndex(f=>f.tool===tool);
+ for(let i=1;i<lanternIds.length;i++)figures=connect(figures,at(lanternIds[i-1]),at(lanternIds[i]));
+ const brief={...example,brief:true,figures};
+ writeFileSync(output('Atlas-reading.md'),markdown(brief)+'\n');
+ writeFileSync(output('Atlas-reading.html'),await publish(brief,{today:'2027-01-05'},url=>readFile(url)));
+
+ const checksums=readdirSync(out).sort().map(file=>
+  createHash('sha256').update(readFileSync(output(file))).digest('hex')+'  '+file+'\n');
+ writeFileSync(output('SHA256SUMS'),checksums.join(''));
+ console.log('Atlas',version,out);
+}finally{
+ rmSync(stage,{recursive:true,force:true});
+}
