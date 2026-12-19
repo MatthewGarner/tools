@@ -1,19 +1,12 @@
-import {plan} from './ripple.js';
-import {visit,remember,consume,destination} from '../assets/atlas-link.js';
-import {nativeFigure,nativeEdit,sameModel,changedLines} from './transfer.js';
+import {visit,remember,pending,consume,destination} from '../assets/atlas-link.js';
+import {sameModel,changedLines} from './operations.js';
 import {advancedSettings} from './design.js';
-import {comparable} from './comparison.js';
+import {prepare,prepareDocument,helpers,editors,forTool,comparable,reviseItem,check,render,inspect,setting,setView,
+ trial,compare,nativeFigure,nativeEdit,choices,adopt} from './editors.js';
 import {snapStore} from '../assets/snapshots.js';
 import {workToken} from '../assets/work-reference.js';
-import {check,readDocument,render,setView,toolState,connect,disconnect,cleanDraft,links,choices,adopt,estimate} from './api.js';
-import {mountMap} from './map-studio.js';
-import '/tree/face-house.js';
-import '/bets/face-house.js';
-import '/wardley/face-house.js';
-import {mount,newState} from './path-reader.js';
-import {authorFor,receiptImage} from './path-author.js';
-import {starterFor} from '/paths/starter.js';
-import {publish,embed} from './portable.js';
+import {readDocument,connect,disconnect,cleanDraft,links} from './document.js';
+import {estimate} from './engine.js';
 import {readingPlan,contentsList,sectionNav} from './brief.js';
 import {mountBrief} from './brief-reader.js';
 import {compose} from './compose.js';
@@ -21,21 +14,13 @@ import {showFeedback,unhandled,annotate,forgetFeedback} from './feedback-inbox.j
 import {icon as ic,illustration} from './art.js';
 import {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle,displayPage} from './gallery.js';
 import {catalog,ids,lanternIds,example,specimen,guide} from './catalog.js';
-import {fromState,inspect,views,trial,compare,setting,fence,today,markdown} from './library.js';
+import {fromState,toolState,views,fence,today,markdown} from './notation.js';
 import {SCHEMES} from '/assets/schemes.js';
-import {PRESET_NAMES} from '/map/zones.js';
-import {questions,flatten,reviseItem} from './controls.js';
-import {childLineFor} from '/why/edit-targets.js';
-import {SOLUTION_STATUSES,ASSUMPTION_STATUSES} from '/why/parse.js';
 import {encodeHash,decodeHash} from '/assets/series.js';
 import {assistantBrief} from '/assets/assistant-brief.js';
 import {themeColors,measure,download,svgToCanvas,slugify} from '/assets/app-common.js';
 import {loadChapterFonts,embedChapterFonts} from '/assets/chapter-font-loader.js';
 import {loadHouseFont,embedHouseFont} from '/assets/house-font.js';
-import '/why/face-house.js';
-import '/paths/face-house.js';
-import '/map/face-house.js';
-let editors;
 // WebKit caches SVG widths by text and font. Before the faces are installed
 // that would pin a fallback width even after a redraw, clipping narrow labels.
 let figureMeasure=estimate;
@@ -46,7 +31,7 @@ const input=(text,key,opts='')=>`<input data-key="${key}" value="${esc(text)}" $
 const tools=Object.fromEntries(ids.map(id=>[id,catalog[id].toolName]));
 let doc,idx=0,mode=document.body.dataset.mode||'gallery',tab='dsl',timer;
 const editorsByFigure=new WeakMap();
-let trials=new WeakMap(),diagrams=new WeakSet();
+let trials=new WeakMap(),explorations=new WeakSet();
 function save(){
  try{sessionStorage.setItem(key,JSON.stringify(works));return true}
  catch{msg('Tab storage unavailable. Download this draft to keep your changes.');return false}
@@ -64,13 +49,12 @@ function navigate(to,id=doc?.id){
  if(hash===location.hash)route();else location.hash=hash;
 }
 export async function route(){
- const [to,id,hash,token]=location.hash.slice(1).split('/');
- if(!editors&&(to==='edit'||to==='from')){
-  const target=location.hash;
-  ({editors}=await import('./editors.js'));
-  if(target!==location.hash)return;
- }
+ const target=location.hash;
+ const [to,id,hash,token]=target.slice(1).split('/');
  if(to==='from'){
+  const original=destination(works,pending(token,id));
+  if(ids.includes(id))await prepareDocument(original?.doc.figures||[{tool:id}],true);
+  if(target!==location.hash)return;
   history.replaceState(null,'',location.pathname+location.search);
   try{return await receive(id,hash,token)}
   catch{msg('Couldn’t open that figure. Import its source or model link.')}
@@ -85,7 +69,11 @@ export async function route(){
   }catch{msg('This Atlas link is incomplete. Try importing the source.')}
  }
  const next=works.find(w=>w.id===id);
- if(doc!==next){idx=0;expanded=false;tab='dsl';trials=new WeakMap();diagrams=new WeakSet();}
+ if(next){
+  await prepareDocument(next.figures,to==='edit');
+  if(target!==location.hash)return;
+ }
+ if(doc!==next){idx=0;expanded=false;tab='dsl';trials=new WeakMap();explorations=new WeakSet();}
  doc=next;
  mode=next&&['edit','read','present'].includes(to)?to:to==='drafts'?'drafts':'gallery';
  if(doc)idx=Math.min(idx,doc.figures.length-1);
@@ -187,7 +175,14 @@ function imports(how='import'){
  ${spread(`<label class="loadfile">${ic('upload')} Choose file<input type="file" id="file" accept=".txt,.dsl,.md,.json"></label>`,`<button class="primary">${replacing?'Apply to figure':'Import'} ${ic('arrow')}</button>`)}
  </form>${how==='import'?'<p class="quiet">You can also reopen a complete .atlas.json file or Atlas Markdown brief.</p>':''}`);
 }
-function append(f){
+async function append(f){
+ const owner=doc,picker=modal.firstElementChild;
+ await prepare(f.tool,true);
+ // Closing or replacing the picker while a language loads cancels the add.
+ if(doc!==owner||mode!=='edit'||!modal.open||modal.firstElementChild!==picker)return;
+ insertFigure(f);
+}
+function insertFigure(f){
  if(!doc.brief)makeBrief();
  compositionUndo.delete(doc);
  doc.figures.push(f);save();idx=doc.figures.length-1;tab='dsl';modal.close();display();focusFigure();
@@ -210,11 +205,11 @@ modal.addEventListener('submit',async e=>{
    if(how==='replace'){
      if(f.tool!==current().tool)throw Error('This source belongs to '+tools[f.tool]+'. Import it as a new figure.');
      for(const k of ['view','level','target'])if(f[k]!==undefined)current()[k]=f[k];else if(f.view)delete current()[k];
-     diagrams.add(current());trials.delete(current());
+     explorations.delete(current());trials.delete(current());
      modal.close();write(current(),f.source);update();save();return;
    }
    const fresh={heading:'',body:'',caption:'',...f};
-   if(how==='append')append(separate(fresh));else newWork([fresh]);
+   if(how==='append')await append(separate(fresh));else newWork([fresh]);
  }catch(err){$('#issue').textContent=err.message}
 });
 
@@ -227,7 +222,7 @@ function editor(f){
    f.source=instance.getText();
    // Raw edits, including those made by an assistant, may change dependencies.
    // Reveal the authored rendering and discard answers for the previous model.
-   diagrams.add(f);trials.delete(f);
+   explorations.delete(f);trials.delete(f);
    save();clearTimeout(timer);
    timer=setTimeout(()=>{if(doc&&mode==='edit'&&current()===f)update()},115);
   }});
@@ -251,10 +246,10 @@ function contents(f,m){
  const fields=(index,field)=>`data-point="${index}" data-field="${field}"`;
  const menu=(options,v,i,field)=>select(Object.fromEntries(options.map(s=>[s,cap(s)||'Not started'])),v||'',fields(i,field));
  if(f.tool==='paths')return m.decisions.map((t,i)=>`<details><summary>Decision · ${esc(t.name)}</summary>
- ${Object.entries(questions).map(([key,name])=>`<label>${name}${input(t[key]||'',key,fields(i,key))}</label>`).join('')}</details>`).join('');
+ ${Object.entries(helpers.paths.questions).map(([key,name])=>`<label>${name}${input(t[key]||'',key,fields(i,key))}</label>`).join('')}</details>`).join('');
  if(f.tool==='why')return `<details><summary>Tree labels & statuses</summary>
- ${flatten(m.outcomes).map((node,i)=>`<label>${cap(node.kind)}${input(node.label,'label',fields(i,'label'))}
- ${node.status?menu(node.kind==='solution'?SOLUTION_STATUSES:ASSUMPTION_STATUSES,node.status,i,'status'):''}</label>`).join('')}</details>`;
+ ${helpers.why.flatten(m.outcomes).map((node,i)=>`<label>${cap(node.kind)}${input(node.label,'label',fields(i,'label'))}
+ ${node.status?menu(node.kind==='solution'?helpers.why.SOLUTION_STATUSES:helpers.why.ASSUMPTION_STATUSES,node.status,i,'status'):''}</label>`).join('')}</details>`;
  if(f.tool==='roadmap')return `<details><summary>Work status</summary>
  ${m.items.map((t,i)=>`<label>${esc(t.title)}${menu(['','doing','blocked','risk','done'],t.status,i,'status')}</label>`).join('')}</details>`;
  return `<details open><summary>Point positions</summary>${m.items.map((t,i)=>`<label>${esc(t.label)}<span class="coords">${['x','y'].map(k=>`<span>${k}</span><input type="number" min="0" max="100" step="any" ${fields(i,k)} aria-label="${esc(t.label)} ${k}" value="${t[k]??''}">`).join('')}</span></label>`).join('')}</details>`;
@@ -263,7 +258,7 @@ function contents(f,m){
 // the original tool's snapshot store. An export never reads this store.
 const selections=new WeakMap();
 function baselines(tool){
- if(!comparable.includes(tool))return [];
+ if(!comparable.has(tool))return [];
  const list=snapStore(tool+'-snaps').load();
  return Array.isArray(list)?list.filter(v=>typeof v?.src==='string'&&typeof v.label==='string'):[];
 }
@@ -274,7 +269,7 @@ function baseline(f){
  return row?{label:row.label,source:row.src}:null;
 }
 function snapshotPanel(f){
- if(!comparable.includes(f.tool))return '';
+ if(!comparable.has(f.tool))return '';
  const rows=baselines(f.tool);
  const options={'':'Current source',...Object.fromEntries(rows.map(r=>[workToken(r),r.label]))};
  return `<details class="baseline" ${baseline(f)||inspect(f).view==='review'?'open':''}><summary>Compare with a baseline</summary>
@@ -284,7 +279,7 @@ function snapshotPanel(f){
 }
 function selectBaseline(f,token){
  if(token)selections.set(f,token);else selections.delete(f);
- diagrams.add(f);update();$('#form').innerHTML=form(f);
+ explorations.delete(f);update();$('#form').innerHTML=form(f);
 }
 function saveBaseline(f){
  const list=baselines(f.tool);
@@ -300,7 +295,7 @@ function form(f){
  let layout='';
  const isExtension=!lanternIds.includes(f.tool);
  if(f.tool==='map'){
-  layout=`<label>Map preset${select({'':'Custom axes',...Object.fromEntries(PRESET_NAMES.map(k=>[k,cap(k)]))},m.preset||'','data-setting="preset"')}</label>`;
+  layout=`<label>Map preset${select({'':'Custom axes',...Object.fromEntries(helpers.map.PRESET_NAMES.map(k=>[k,cap(k)]))},m.preset||'','data-setting="preset"')}</label>`;
  }else if(Object.keys(views[f.tool]).length>1){
   layout=`<label>Figure view${select(views[f.tool],view,'data-setting="layout"')}</label>`;
  }
@@ -410,15 +405,17 @@ function outline(){
  ${doc.brief?b('Present as slides '+ic('play'),'present','link'):b('Make a strategy brief','brief','link')}
  </div>`;
 }
-function context(width){
- return {width:Math.max(310,Math.round(width)),theme:light()?'light':'dark',dark:!light(),colors:themeColors(),measure:figureMeasure,today:asOf};
+function context(width,minimum=310){
+ return {width:Math.max(minimum,Math.round(width)),theme:light()?'light':'dark',dark:!light(),colors:themeColors(),measure:figureMeasure,today:asOf};
 }
 const trialsFor=f=>trials.get(f)||new Map();
 const hasInteraction=f=>f.tool==='roadmap'&&trial(f,trialsFor(f),asOf).questions.some(q=>!q.fixed&&!q.disabled);
 function canvas(f,n){
  try{
   const target=$('#plot'+n),width=target?.clientWidth||800;
-  const {svg}=render(f,{...context(width),prefix:'figure-'+n,baseline:baseline(f)});
+  // On a 320px phone the paper inside the studio gutters is only 286px.
+  // Measure the drawing there so the smallest labels retain their font size.
+  const {svg}=render(f,{...context(width,260),article:true,prefix:'figure-'+n,baseline:baseline(f)});
   return `<div class="native">${svg}</div>`;
  }catch(e){return '<p class="bad">'+esc(e.message||'Review this figure in source.')+'</p>'}
 }
@@ -456,6 +453,7 @@ function scenario(f,n){
 // prose and chosen published view travel between them.
 const session=new WeakMap();
 function pathsFor(f,authoring=mode==='edit'){
+ const {plan,newState}=helpers.paths;
  let entry=session.get(f);
  if(!entry||entry.source!==f.source){
   const initial=newState();
@@ -482,7 +480,7 @@ function mapSurface(host,f,n){
  if(!parts){parts={edit:{},read:{}};mapSessions.set(f,parts)}
  host.innerHTML=`<div class="figurebar">${row(small('Fig. '+num(n)),edit?b('Map '+ic('edit',14),'editFig:'+n,'figure-name'):'Map')}
  ${toolBtn('expand','enlarge:'+n,'View full figure')}</div><div class="map-surface"></div>`;
- mountMap(host.lastElementChild,f.source,{edit,context:context(host.clientWidth),state:edit?parts.edit:parts.read,message:msg,
+ helpers.map.mountMap(host.lastElementChild,f.source,{edit,context:context(host.clientWidth),state:edit?parts.edit:parts.read,message:msg,
   dialog(title,markup){openDialog(title,markup,'mp-dialog');return modal},
   write(text){if(idx!==n)activate(n,false,false);write(f,text);update()},
   line(k){sourceLine(f,n,k)}
@@ -497,6 +495,7 @@ function sourceLine(f,n,k){
 }
 function publishImage(f,ctx){return render(f,{...ctx,prefix:'export'}).svg}
 function pathsSurface(host,f,n){
+ const {authorFor,receiptImage,mount}=helpers.paths;
  const editing=mode==='edit',ctx=context(host.clientWidth);
  const {model,s}=pathsFor(f);
  const label=f.view==='ripple'?'Ripple':views.paths[model.m.style]||views.paths[inspect(f).view];
@@ -507,7 +506,7 @@ function pathsSurface(host,f,n){
  const surface=host.lastElementChild;
  const activateEditor=()=>{if(idx!==n)activate(n,false,false)};
  const api={
-  figure:f,model,message:msg,
+  figure:f,model,message:msg,engine:forTool('paths'),
   dialog(title,markup){openDialog(title,markup,'p-dialog');return modal},
   line(k){sourceLine(f,n,k)},
   write(text){
@@ -518,11 +517,13 @@ function pathsSurface(host,f,n){
    if(top)host.scrollIntoView({block:'start'});
    if(focus!=null)host.querySelectorAll('[data-path-select=accept]')[focus]?.focus({preventScroll:true});
   },
-  create(source){
+  async create(source){
    const derived={tool:'roadmap',source,caption:'',body:'',heading:'Delivery outcome'};
    if(!doc.brief)return newWork([derived]);
+   try{await prepare('roadmap',true)}catch(error){msg(error.message);return}
+   if(mode!=='edit'||doc.figures[n]!==f)return;
    const next=connect([...doc.figures,derived],n,doc.figures.length);
-   f.id=next[n].id;append(next.at(-1));
+   f.id=next[n].id;insertFigure(next.at(-1));
   },
   async image(r,kind){
    try{
@@ -554,7 +555,7 @@ async function exportInteractive(n,cmd){
   return link.click();
  }
  const review=cmd==='reviewHTML',full=cmd==='briefHTML'||review;
- await fonts;
+ const [{publish,embed}]=await Promise.all([import('./portable.js'),fonts]);
  const html=await publish(structuredClone(full?fileContent(doc):f),{today:asOf,dark:!light(),measure,review});
  if(cmd==='embed')return copy(embed(html,title(f)),'Interactive embed');
  download(slugify(full?docTitle(doc):title(f),'atlas')+(review?'-review':'')+'.html',new Blob([html],{type:'text/html'}));
@@ -565,7 +566,7 @@ async function exportInteractive(n,cmd){
 // titles cannot identify a Roadmap line. The margin keeps every row reachable.
 function bindCards(target,f,n){
  if(mode!=='edit'||!['why','roadmap'].includes(f.tool))return;
- const tree=f.tool==='why',m=inspect(f).m,nodes=tree?flatten(m.outcomes):m.items;
+ const tree=f.tool==='why',m=inspect(f).m,nodes=tree?helpers.why.flatten(m.outcomes):m.items;
  const cards=target.querySelectorAll(tree?'g[data-causal-node]':'g[data-item-title]');
  for(const card of cards){
   const indices=nodes.flatMap((node,i)=>(tree?node.srcLine===+card.dataset.causalNode:node.title===card.dataset.itemTitle)?[i]:[]);
@@ -588,9 +589,9 @@ function bindCards(target,f,n){
 }
 function editCard(f,n,i){
  if(idx!==n)activate(n,false,false);
- const tree=f.tool==='why',m=inspect(f).m,node=(tree?flatten(m.outcomes):m.items)[i];
- const states=tree?(node.kind==='solution'?SOLUTION_STATUSES:node.kind==='assumption'?ASSUMPTION_STATUSES:null):['','doing','risk','blocked','done'];
- const child=tree&&childLineFor(f.source,node.srcLine);
+ const tree=f.tool==='why',m=inspect(f).m,node=(tree?helpers.why.flatten(m.outcomes):m.items)[i];
+ const states=tree?(node.kind==='solution'?helpers.why.SOLUTION_STATUSES:node.kind==='assumption'?helpers.why.ASSUMPTION_STATUSES:null):['','doing','risk','blocked','done'];
+ const child=tree&&helpers.why.childLineFor(f.source,node.srcLine);
  const field=tree?'label':'title';
  openDialog(tree?cap(node.kind):'Roadmap item',`<form class="card-form">
  <label>${cap(field)}${input(node[field],field)}</label>
@@ -616,12 +617,20 @@ function draw(n){
  if(!target)return;
  if(f.tool==='map')return mapSurface(target,f,n);
  if(f.tool==='paths')return pathsSurface(target,f,n);
- const fork=hasInteraction(f),exploring=fork&&!diagrams.has(f);
+ const fork=hasInteraction(f),exploring=fork&&explorations.has(f);
  const label=esc(catalog[f.tool].name);
  const name=mode==='edit'&&doc.brief?b(label+ic('edit',14),'editFig:'+n,'figure-name','title="Edit this figure"'):label;
  target.innerHTML=`<div class="figurebar">${row(small('Fig. '+num(n)),name)}
  ${row(fork?`<div class="toggle">${toggle(ic('fork',15)+' Explore','explore:'+n,exploring)+toggle('Figure','figure:'+n,!exploring)}</div>`:'',toolBtn('expand','enlarge:'+n,'View full figure'))}</div>
  ${exploring?scenario(f,n):canvas(f,n)}`;
+ const art=target.querySelector('.native svg[data-atlas-layout="article"]');
+ if(art){
+  const bar=target.firstElementChild;
+  bar.classList.add('reading-bar');
+  bar.style.setProperty('--sheet',art.firstElementChild.getAttribute('fill'));
+  bar.style.setProperty('--ink',art.dataset.ink);
+  bar.style.setProperty('--accent',art.dataset.accent);
+ }
  if(!exploring)bindCards(target,f,n);
 }
 function refreshForm(){
@@ -746,7 +755,7 @@ function focusFigure(jump=false){
 }
 function panelTab(next){
  tab=next;
- if(tab==='design'){diagrams.add(current());draw(idx)}
+ if(tab==='design'){explorations.delete(current());draw(idx)}
  $('#margin').outerHTML=margin();
  setup();
 }
@@ -774,7 +783,7 @@ function revise(key,value){
   else delete f[key];
   save();
  }else write(f,setting(f.source,key,value,f.tool));
- diagrams.add(f);
+ explorations.delete(f);
  // Blur fires change before the next field receives focus. Keep that field mounted.
  clearTimeout(timer);
  update(true);
@@ -794,10 +803,18 @@ async function copy(text,label){
   modal.querySelector('textarea').select();
  }
 }
+function hasReadingLayout(n){
+ return !!$('#plot'+n+' svg[data-atlas-layout="article"]');
+}
 function exportsDialog(){
  const option=(name,cmd)=>b(name+ic(cmd.startsWith('copy')?'copy':'download'),cmd,'option');
+ const layout=hasReadingLayout(idx)?`<label class="image-layout">Image layout
+  <select id="image-layout"><option value="current">As shown</option>
+  <option value="660">Note · 660 px</option><option value="375">Phone · 375 px</option>
+  <option value="wide">Original wide drawing</option></select></label>`:'';
  openDialog('Export',`<p>Figure ${num(idx)} · ${esc(title(current()))}</p>
  ${option('Copy raw DSL','copy')+option('Download source · .dsl','downloadDsl')}
+ ${layout}
  ${option('Vector image · .svg','saveSvg:'+idx)+option('Image · .png','savePng:'+idx)}
  ${current().tool==='paths'?b('Choose opening view '+ic('out'),'publishing:'+idx,'option'):''}
  ${option('Standalone figure · .html','portable:'+idx)+b('Copy offline embed '+ic('copy'),'embed:'+idx,'option')}
@@ -808,8 +825,11 @@ function exportsDialog(){
 }
 async function saveImage(k,png){
  const f=doc.figures[k],name=slugify(title(f),f.tool);
+ const layout=modal.open?$('#image-layout')?.value:null;
+ const article=hasReadingLayout(k)&&layout!=='wide';
+ const width=article?Number(layout)||$('#plot'+k).clientWidth:1200;
  await fonts;
- const raw=publishImage(f,context(1200));
+ const raw=publishImage(f,{...context(width,260),article});
  const svg=embedChapterFonts(raw);
  return deliverImage(svg,name,png);
 }
@@ -873,7 +893,11 @@ export async function command(code){
  }
  case 'removeDraft':return openDialog('Remove draft?',`<p>Remove “${esc(docTitle(works[k]))}” from this tab?</p>${row(b('Cancel','close','outline'),b('Remove','delete:'+k,'primary'))}`);
  case 'delete':forgetFeedback(works[k]);works.splice(k,1);save();modal.close();return display();
- case 'guide':return language(arg||f?.tool||'paths');
+ case 'guide':{
+  const tool=arg||f?.tool||'paths';
+  if(tool==='paths')await prepare(tool);
+  return language(tool);
+ }
  case 'agent':return agent(v);
  case 'block':return copy(fence(v),'Markdown block');
  case 'import':case 'replace':return imports(cmd);
@@ -917,11 +941,11 @@ export async function command(code){
  case 'palette':return revise('palette',arg);
  case 'line':modal.close();return sourceLine(f,idx,k);
  case 'child':{
-  const child=childLineFor(f.source,k);
+  const child=helpers.why.childLineFor(f.source,k);
   if(!child)return;
   const lines=f.source.split('\n');lines.splice(child.afterLine+1,0,child.newLine);
   write(f,lines.join('\n'));modal.close();update();
-  const index=flatten(inspect(f).m.outcomes).findIndex(node=>node.srcLine===child.afterLine+1);
+  const index=helpers.why.flatten(inspect(f).m.outcomes).findIndex(node=>node.srcLine===child.afterLine+1);
   if(index>=0)return editCard(f,idx,index);
   return;
  }
@@ -937,7 +961,7 @@ export async function command(code){
  case 'toolCopy':return openNative(f,true);
  case 'applyNative':return applyNative(f);
  case 'forkNative':return asNew(proposal.next);
- case 'ownPlan':return newWork([{tool:'paths',source:starterFor(asOf),view:'ripple',heading:'',body:'',caption:''}]);
+ case 'ownPlan':return newWork([{tool:'paths',source:helpers.paths.starterFor(asOf),view:'ripple',heading:'',body:'',caption:''}]);
  case 'copyImage':{
   if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Clipboard images are unavailable. Use Save PNG.');
   const file=fonts.then(()=>new Promise((resolve,reject)=>{
@@ -969,8 +993,8 @@ export async function command(code){
   trials.set(item,active);draw(Number(n));return;
  }
  case 'clear':trials.delete(doc.figures[k]);return draw(k);
- case 'explore':diagrams.delete(doc.figures[k]);return draw(k);
- case 'figure':diagrams.add(doc.figures[k]);return draw(k);
+ case 'explore':explorations.add(doc.figures[k]);return draw(k);
+ case 'figure':explorations.delete(doc.figures[k]);return draw(k);
  case 'jump':return focusFigure();
  }
 }

@@ -6,9 +6,9 @@ import {projectLearningCloseOut} from '../paths/learning-closeout.js';
 import {SCHEMES,schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
 
-export const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+import {esc,number} from './text.js';
+export {esc,number};
 export const name=d=>d.question||d.name;
-export const number=n=>String(n+1).padStart(2,'0');
 export const canTry=d=>d?.availability==='active'&&!d.answer?.direction&&!d.cycle;
 export const tags={'in-plan':'In plan',waiting:'Waiting',limbo:'By assumption','set-aside':'Set aside','not-needed':'Not needed'};
 export const status=t=>t.status==='done'?'Completed':needsRepair(t)?'Repair condition':tags[t.itemState]||t.itemState;

@@ -60,7 +60,7 @@ export async function publish(input,options={},load=fetchBytes){
   bundle(entries,load),fontCSS(load),Promise.all([sheet('./article.css'),paths?sheet('./paths.css'):'',map?sheet('./map.css'):'',brief?sheet('./brief.css'):''])
  ]);
  const title=brief?input.title:figures[0].source.match(/^title\s*:\s*(.+)$/im)?.[1]||'Atlas figure';
- const snapshots=figures.map((f,i)=>render(f,{...options,width:options.width||900,today:day,prefix:'atlas'+i}).svg);
+ const snapshots=figures.map((f,i)=>render(f,{article:true,...options,width:options.width||900,today:day,prefix:'atlas'+i}).svg);
  const prose=(tag,s)=>s?'<' +tag+'>'+esc(s)+'</'+tag+'>':'';
  const plan=brief?readingPlan(input):null;
  const article=brief?prose('small',input.subtitle)+prose('h1',title)+prose('p',input.lead)+contentsList(plan,options.review)+

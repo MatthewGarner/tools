@@ -6,6 +6,7 @@ import {render as drawTimeline} from '../../timeline/render.js';
 import {appearance,intent} from './common.js';
 import {setConfigLine} from '../../assets/config-line.js';
 import {withForecast} from '../instruments-forecast.js';
+import {timelineArticle} from '../timeline-article.js';
 import {timelineDiff,timelineDiffView} from '../../timeline/diff.js';
 
 // Timeline allows a lane named “Style” or “Title”. Its native writer protects
@@ -58,8 +59,13 @@ const timeline={
  },
  render(f,ctx,{m,p,view}=timeline.inspect(f,ctx.today)){
   const mode=intent(ctx,600);
+  const prediction=view==='forecast'&&p.valid?p:null;
+  if(ctx.article&&!ctx.diff&&m.style==='field'){
+   const inline=timelineArticle(m,p.today,ctx,prediction);
+   if(inline)return inline;
+  }
   const field=drawTimeline(m,{...ctx,today:p.today,intent:mode},ctx.diff,{edit:false,intent:mode});
-  return view==='forecast'&&p.valid?withForecast(field,p,ctx):field;
+  return prediction?withForecast(field,p,ctx):field;
  }
 };
 export default timeline;

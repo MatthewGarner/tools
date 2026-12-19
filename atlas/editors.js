@@ -1,11 +1,60 @@
-import {createEditor as timeline} from '/timeline/editor.js';
-import {createEditor as tree} from '/tree/editor.js';
-import {createEditor as wardley} from '/wardley/editor.js';
-import {createEditor as bets} from '/bets/editor.js';
-import {createEditor as caseEditor} from '/case/editor.js';
-import {createEditor as why} from '/why/editor.js';
-import {createEditor as paths} from '/paths/editor.js';
-import {createEditor as roadmap} from '/roadmap/editor.js';
-import {createEditor as map} from '/map/editor.js';
+// Only the tools in this document need an engine. A reading session needs
+// no CodeMirror languages. Keep these two caches independent so opening an
+// editor after reading can reuse the drawing and add only its authoring code.
+import {modules} from './families.js';
+import {engine} from './engine.js';
+import {operations} from './operations.js';
+import {tools} from './notation.js';
 
-export const editors={why,map,paths,roadmap,tree,wardley,timeline,bets,case:caseEditor};
+const languages={
+ why:()=>import('/why/editor.js'),
+ map:()=>import('/map/editor.js'),
+ paths:()=>import('/paths/editor.js'),
+ roadmap:()=>import('/roadmap/editor.js'),
+ timeline:()=>import('/timeline/editor.js'),
+ tree:()=>import('/tree/editor.js'),
+ wardley:()=>import('/wardley/editor.js'),
+ bets:()=>import('/bets/editor.js'),
+ case:()=>import('/case/editor.js')
+};
+const features={
+ why:()=>[import('/why/face-house.js'),import('/why/edit-targets.js'),import('/why/parse.js')],
+ map:()=>[import('/map/face-house.js'),import('./map-studio.js'),import('/map/edit-targets.js'),import('/map/zones.js')],
+ paths:()=>[import('/paths/face-house.js'),import('./ripple.js'),import('./path-reader.js')],
+ roadmap:()=>[import('/roadmap/parse.js')],
+ tree:()=>[import('/tree/face-house.js')],
+ wardley:()=>[import('/wardley/face-house.js')],
+ bets:()=>[import('/bets/face-house.js')]
+};
+const models=new Map(),authors=new Map(),engines=new Map();
+export const helpers=Object.create(null),editors=Object.create(null),comparable=new Set();
+export const forTool=tool=>engines.get(tool);
+export const {inspect,setting,setView,trial,compare,nativeFigure,nativeEdit,choices,adopt}=operations(forTool,helpers);
+export const check=(f,c)=>forTool(f.tool).check(f,c);
+export const render=(f,c)=>forTool(f.tool).render(f,c);
+export const reviseItem=(f,i,field,value)=>forTool(f.tool).reviseItem(f,i,field,value);
+
+function once(cache,tool,start){
+ if(!cache.has(tool))cache.set(tool,start().catch(error=>{cache.delete(tool);throw error}));
+ return cache.get(tool);
+}
+export function prepare(tool,editing=false){
+ if(!tools.includes(tool))throw Error('Unknown tool “'+tool+'”.');
+ const api=helpers[tool]??={};
+ const model=once(models,tool,async()=>{
+  const [{default:adapter,...fields},...extras]=await Promise.all([modules[tool](),...features[tool]?.()||[]]);
+  engines.set(tool,engine(tool,adapter));
+  if(adapter.diff)comparable.add(tool);
+  Object.assign(api,fields,...extras);
+ });
+ if(!editing)return model;
+ const author=once(authors,tool,async()=>{
+  const [{createEditor},...extras]=await Promise.all([languages[tool](),...tool==='paths'?[import('./path-author.js'),import('/paths/starter.js')]:[]]);
+  editors[tool]=createEditor;
+  Object.assign(api,...extras);
+ });
+ return Promise.all([model,author]);
+}
+export function prepareDocument(figures,editing){
+ return Promise.all([...new Set(figures.map(f=>f.tool))].map(tool=>prepare(tool,editing)));
+}

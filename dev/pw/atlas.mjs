@@ -34,6 +34,36 @@ try{
  assert.ok(scripts.has('/assets/vendor/codemirror.js'));
  await cold.close();
  pass++;
+ // Open from a direct activation, without a preceding hover or press. A
+ // single diagram should work before any other family's code is requested.
+ const direct=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
+ const requested=new Set();
+ direct.on('request',r=>{if(r.resourceType()==='script')requested.add(new URL(r.url()).pathname)});
+ await direct.goto(url);
+ await direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click());
+ await direct.locator('.map-surface [data-pin]').first().waitFor();
+ await direct.locator('.cm-content').waitFor();
+ const families=()=>tools.filter(tool=>requested.has('/atlas/figures/'+tool+'.js'));
+ const editors=()=>tools.filter(tool=>requested.has('/'+tool+'/editor.js'));
+ assert.deepEqual(families(),['map']);
+ assert.deepEqual(editors(),['map']);
+ // A dismissed picker must not append to the draft when its delayed
+ // import completes. Reopening and choosing the same diagram adds one.
+ const hold=Promise.withResolvers(),tree='**/atlas/figures/tree.js';
+ await direct.route(tree,async route=>{await hold.promise;await route.continue()});
+ await direct.locator('.insert').click();
+ await direct.locator('#margin [data-do=add]').click();
+ await Promise.all([direct.waitForRequest(tree),direct.locator('[data-do="append:tree"]').click()]);
+ await direct.keyboard.press('Escape');
+ await direct.locator('#margin [data-do=add]').click();
+ await direct.locator('[data-do="append:tree"]').click();
+ hold.resolve();
+ await direct.locator('#section1 .native svg').first().waitFor();
+ assert.equal(await direct.locator('.piece').count(),2);
+ assert.deepEqual(families(),['map','tree']);
+ assert.deepEqual(editors(),['map','tree']);
+ await direct.close();
+ pass++;
  for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:850},colorScheme:width===390?'dark':'light'});
   const errors=trackErrors(page);
@@ -48,7 +78,24 @@ try{
    await page.locator('.cm-content').waitFor();
    assert.equal((await saved()).figures[0].tool,tool);
    assert.equal(await page.locator('#status .ok').count(),1);
+   if(tool!=='paths'&&tool!=='map')
+    assert.equal(await page.locator('.native svg[data-atlas-layout="article"]').count(),1,tool+' opens with its article drawing');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,tool+' fits the page');
+   if(tool==='case'&&width===390){
+    const before=await saved();
+    await press('export');
+    for(const layout of ['660','wide']){
+     await page.locator('#image-layout').selectOption(layout);
+     const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#modal [data-do="saveSvg:0"]').click()]);
+     const svg=await readFile(await download.path(),'utf8');
+     if(layout==='660')assert.match(svg,/viewBox="0 0 660 [^"]+"[^>]+data-atlas-layout="article"/);
+     else assert.doesNotMatch(svg,/data-atlas-layout="article"/);
+     assert.match(svg,/Approve £12,000/);
+    }
+    await press('close');
+    assert.deepEqual(await saved(),before);
+    pass++;
+   }
    await press('tab:design');
    if(tool==='timeline'){
     await page.locator('[data-setting="layout"]').selectOption('forecast');

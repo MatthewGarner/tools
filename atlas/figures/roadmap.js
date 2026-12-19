@@ -1,5 +1,6 @@
 import {parse as roadmap,KEYS as roadmapKeys} from '../../roadmap/parse.js';
 import {renderChapter} from '../../roadmap/chapter-paint.js';
+import {roadmapArticle} from '../roadmap-article.js';
 import {addStatus,clearStatus,STATUSES,setLane,setNote,renameKeepingNeeds,applies as editWork,validators as validWork} from '../../roadmap/edit-targets.js';
 import {roadmapDiff} from '../../roadmap/diff.js';
 import {setConfigLine} from '../../assets/config-line.js';
@@ -29,7 +30,7 @@ export default {
   const m=roadmap(f.source);
   return {m,p:null,view:m.style||'grid',warnings:warnings(m.warnings)};
  },
- render:(f,c,{m})=>renderChapter(m,c),
+ render:(f,c,{m,view})=>c.article&&!c.diff&&view==='grid'&&m.items.length?roadmapArticle(m,c,f.source):renderChapter(m,c),
  revise(f,m,i,field,value){
   const lines=f.source.split('\n'),t=m.items[i];
   if(field==='status'){

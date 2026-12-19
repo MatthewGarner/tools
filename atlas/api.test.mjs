@@ -35,8 +35,24 @@ test('all nine examples fit the Obsidian column using their original view and pr
   assert.deepEqual(inline.diagnostics,native.diagnostics);
   const span=svg=>Number(svg.match(/viewBox="0 0 ([\d.]+)/)[1]);
   assert.ok(span(inline.svg)<=width,tool);
-  if(tool!=='map'&&span(native.svg)>width)assert.match(inline.svg,/data-atlas-layout="compact"/);
+  if(!['map','paths'].includes(tool)){
+   assert.match(inline.svg,/data-atlas-layout="article"/,tool);
+   assert.doesNotMatch(native.svg,/data-atlas-layout="article"/,tool);
+  }
  }
+});
+test('the inline case keeps the decision separate from unresolved work, evidence and later reviews',()=>{
+ const f=specimen('case');
+ const source='theme: light\nfont: dm-sans\naccent: #234567\n'+f.source.replace('Approve','Approve <only> & fund');
+ const draw=(view,dark=false)=>render({tool:'case',source,view},{width:342,dark,article:true}).svg;
+ const brief=draw('brief');
+ assert.equal(brief,draw('brief',true));
+ assert.match(brief,/data-accent="#234567"/);
+ assert.doesNotMatch(brief,/Instrument Serif|<only>|Keep the pilot private/);
+ assert.match(brief,/Approve &lt;only&gt; &amp; fund/);
+ for(const field of ['Still open','A wider launch','Observation','One cohort','Assumption','Review by 2027-02-26'])assert.ok(brief.includes(field),field);
+ assert.match(draw('review'),/Keep the pilot private/);
+ assert.match(draw('compare'),/Preserve the current/);
 });
 test('article maps preserve the authored axes, grid, unplaced items and verdict without changing the wide rendering',()=>{
  const source=['title: Is <this> "safe"?','x: Evidence (none -> strong)','y: Importance',

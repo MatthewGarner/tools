@@ -1,6 +1,6 @@
 import {locate,previewNotes} from './feedback.js';
 import {readingPlan} from './brief.js';
-import {esc,number} from './ripple.js';
+import {esc,number} from './text.js';
 
 // Private review state never joins the draft, even for the editable export.
 const inboxes=new WeakMap();
