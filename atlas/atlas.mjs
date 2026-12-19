@@ -5,7 +5,7 @@ import {publish,fontCSS} from './portable.js';
 import {encodeHash} from '../assets/series.js';
 
 const [tool,...args]=process.argv.slice(2);
-const help='node atlas/atlas.mjs <'+tools.join('|')+'|document> [--set key=value] [--source|--markdown|--link|--svg|--html|--review|--json] < figure.dsl';
+const help='node atlas/atlas.mjs <'+tools.join('|')+'|document> [--set key=value] [--source|--markdown|--link|--svg [--article]|--html|--review|--json] < figure.dsl';
 const load=url=>readFileSync(url);
 async function run(){
  if(tool==='--help'){console.log(help);return}
@@ -31,6 +31,7 @@ async function run(){
    opts.width=Number(args[++i]);
    if(!Number.isInteger(opts.width)||opts.width<240||opts.width>8192)throw Error('Use a width from 240 to 8192.');
   }else if(arg==='--dark')opts.dark=true;
+  else if(arg==='--article')opts.article=true;
   else if(!output&&['--markdown','--source','--link','--svg','--html','--review','--json'].includes(arg))output=arg;
   else throw Error(help);
  }

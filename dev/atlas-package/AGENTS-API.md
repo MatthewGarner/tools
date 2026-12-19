@@ -7,9 +7,13 @@ atlas describe paths
 atlas check --figure waitlist < strategy.md
 atlas edit --figure waitlist --set 'decision.refill.owner=Front desk' < strategy.md > review.md
 atlas svg --figure waitlist --width 820 < review.md > decision.svg
+atlas edit --figure waitlist --set 'display-font=Georgia' --set 'body-font=DM Sans' < review.md > branded.md
+atlas svg --figure waitlist --article --width 375 < branded.md > phone.svg
 ```
 
 `describe` and `check` emit JSON. Omit the tool or figure to see all of them. Repeat `--set` for an atomic batch. Use `--today YYYY-MM-DD` for reproducibility and `--dark` for a dark SVG. Exit 0 means clean output, 1 means valid output with warnings or pending link review, and 2 means a rejected request with JSON on stderr and no output.
+
+Use `--article` for reading layouts, including the display and body typefaces. Original wide views keep their native settings. Atlas writes the font choices as `// atlas.display-font:` and `// atlas.body-font:` comments. Use a local family name. The CLI estimates text widths. A browser can supply exact metrics to the renderer.
 
 ## Guard an edit
 

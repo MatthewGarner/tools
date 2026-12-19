@@ -6,6 +6,9 @@ export type {Tool, Figure, Narrative, Description, CheckOptions, RenderOptions, 
 export const check: Engine['check'];
 export const render: Engine['render'];
 export const change: Engine['change'];
+export type {Brand} from './v1.js';
+export const readBrand: Engine['readBrand'];
+export const withBrand: Engine['withBrand'];
 export function describe<T extends Tool>(tool: T): Description<T>;
 export function specimen<T extends Tool>(tool: T): Figure<T>;
 export function setView<T extends Tool>(figure: Figure<T>, view: string): Figure<T>;

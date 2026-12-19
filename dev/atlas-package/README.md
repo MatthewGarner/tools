@@ -2,6 +2,8 @@
 
 This private ESM package runs in Node and modern browsers. The example reads a strategy document, changes two fields of one decision, and renders the result with the same Paths engine used in Atlas. No runtime dependencies, account, or external requests are required.
 
+Use `readBrand(figure)` to copy the authored palette, colours and type from one figure and `withBrand(another, profile)` to apply them elsewhere. The on-demand engine offers both methods. Omitted fields reset to defaults. For a single change, use `change(figure, 'display-font', 'Georgia')`. Reading layouts use these local font names and keep room for the bundled fallback. Render with `{article: true, width: 660}` for a note or `{article: true, width: 375}` for a phone.
+
 ## Try the workshop review
 
 In an empty folder with Node 24 and Python 3, replace the tarball path below with your local copy.

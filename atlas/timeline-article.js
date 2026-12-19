@@ -40,7 +40,7 @@ export function timelineArticle(m,today,ctx,prediction){
  if(prediction){
   const labelWidth=compact?span:Math.min(270,Math.round(span*.36));
   const chartX=compact?p:p+labelWidth+22;
-  const panel=forecastPanel(prediction,w-p-chartX,{bg:paper,muted,border:rule,ink,accent});
+  const panel=forecastPanel(prediction,w-p-chartX,{bg:paper,muted,border:rule,ink,accent,axisFont:sans});
   const top=y;
   const [scope,assumption,deadlines]=panel.notes;
   const shared=prediction.stats.sharedWork;
@@ -51,7 +51,7 @@ export function timelineArticle(m,today,ctx,prediction){
   y+=compact?0:12;
   if(shared)y=block(p,y,assumption,labelWidth,{...caption,weight:650})+4;
   y=block(p,y,probability,labelWidth,
-   {size:compact?48:54,weight:400,face:m.font==='DM Sans'?sans:serif,fill:accent});
+   {size:compact?48:54,weight:400,face:serif,fill:accent});
   y=block(p,y,panel.label,labelWidth,{size:16});
   y=block(p,y,panel.by,labelWidth,{size:16,weight:650});
   const chartTop=compact?y+16:top;
@@ -183,7 +183,7 @@ export function timelineArticle(m,today,ctx,prediction){
    'Decision window closed on '+fmtDay(lead.day)+'. '+lead.it.label+' needs '+leadDuration(lead.leadDays)+' of lead time.':
    (lead.state==='today'?'Decision due today, ':'Decide by ')+fmtDay(lead.day)+' to allow '+leadDuration(lead.leadDays)+' before '+lead.it.label+'.';
   const verdict=resolveVerdict(m.verdict,{line:automatic,fig:''}).line;
-  if(verdict)y=block(p,y+14,verdict,span,{size:small?23:27,weight:400,face:m.font==='DM Sans'?sans:serif,fill:accent});
+  if(verdict)y=block(p,y+14,verdict,span,{size:small?23:27,weight:400,face:serif,fill:accent});
   return finish(y,[...desc,verdict].filter(Boolean).join('. '),'timeline');
  }
 }

@@ -21,9 +21,8 @@ function claimRecord(claim){
 // promoted to an observation by its position, its link or the chosen option.
 export function caseArticle(input,ctx){
  const m=project(input);
- const {p,span,small,paper,accent,muted,serif,draw,lines,block,header,ruleAt,finish}=article(m,ctx,'sage');
- const plain=m.font==='dm-sans';
- const heading=plain?{size:18,weight:650}:{size:small?23:26,face:serif,weight:400,lh:small?26:30};
+ const {p,span,small,paper,accent,muted,serif,plain,draw,lines,block,header,ruleAt,finish}=article(m,ctx,'sage');
+ const heading=plain?{size:18,weight:650,face:serif}:{size:small?23:26,face:serif,weight:400,lh:small?26:30};
  const label={size:13,weight:650,fill:accent},quiet={size:14,fill:muted};
  const title=m.headline||m.title||m.question||'Decision';
  const info=[m.status==='decided'&&m.decision?'':sentence(m.status||'open'),m.date].filter(Boolean).join('  ·  ');

@@ -49,12 +49,23 @@ export interface Diagnostics {
   warnings: string[];
   diagnostics: {severity: 'warning'; code: string; line?: number; message: string}[];
 }
+export interface Brand {
+  palette?: 'house' | 'sage' | 'ocean' | 'slate' | 'ember' | 'plum' | 'tide' | 'plain';
+  accent?: string;
+  paper?: string;
+  ink?: string;
+  'display-font'?: string;
+  'body-font'?: string;
+}
 export interface Engine<T extends Tool = Tool> {
   readonly tool: T;
   describe(): Description<T>;
   check(figure: Figure<T>, options?: CheckOptions): Diagnostics & { tool: T };
   render(figure: Figure<T>, options?: RenderOptions): Diagnostics & { svg: string };
   change(figure: Figure<T>, key: string, value: string): Figure<T>;
+  readBrand(figure: Figure<T>): Brand;
+  /** Return a new figure, resetting omitted brand settings to defaults. */
+  withBrand(figure: Figure<T>, profile: Brand): Figure<T>;
 }
 export function load<T extends Tool>(tool: T): Promise<Engine<T>>;
 export function parseFence(info: string): Omit<Figure, 'source'> | null;

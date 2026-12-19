@@ -6,9 +6,7 @@ import {schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
 import {esc} from '../assets/svg.js';
 import {headlineLines} from './headlines.js';
-
-const sans="'DM Sans',Arial,sans-serif",serif="'Instrument Serif',Georgia,serif";
-const font=(size,weight=500,face=sans)=>weight+' '+size+'px '+face;
+import {faces,portableMeasure} from './typography.js';
 const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const num=n=>Math.round(n*10)/10;
 
@@ -56,7 +54,10 @@ export function placeMapKeys(points,{w,h,measure,font,obstacles=[],x:p=0,y:top=0
  return {labels,near,occupied};
 }
 
-export function articleMap(model,zones,ro,{width,dark,measure}){
+export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
+ const measure=portableMeasure(metric,type);
+ const {sans,serif,plain}=faces(type,model);
+ const font=(size,weight=500,face=sans)=>weight+' '+size+'px '+face;
  const W=Math.max(260,Math.round(width)),small=W<510,p=small?16:Math.round(Math.min(40,W*.045)),span=W-2*p;
  const scheme=schemeRoles({...model,palette:model.palette||'sage'},dark);
  const paper=scheme.paper,ink=guard(scheme.ink,[paper]),accent=guard(scheme.accent,[paper]);
@@ -70,9 +71,9 @@ export function articleMap(model,zones,ro,{width,dark,measure}){
  const line=(x,y,u,v,color=rule,attrs='')=>marks.push(`<path d="M${num(x)} ${num(y)}L${num(u)} ${num(v)}" stroke="${color}" ${attrs}/>`);
  const lines=(value,size,weight,face,max=span)=>measuredLines(value,font(size,weight,face),max-3,measure);
  let top=p;
- const title=model.title||'Map',display=small?30:38;
- for(const part of headlineLines(title,font(display,400,serif),span-3,measure)){
-  say(p,top+display*.84,part,display,ink,400,'start',serif);top+=display+3;
+ const title=model.title||'Map',display=plain?(small?24:31):small?30:38,weight=plain?650:400;
+ for(const part of headlineLines(title,font(display,weight,serif),span-3,measure)){
+  say(p,top+display*.84,part,display,ink,weight,'start',serif);top+=display+4;
  }
  top+=small?14:19;
  const axes=(axis,arrow)=>[axis.label+' '+arrow,[axis.low,axis.high].filter(Boolean).join(' – ')].filter(Boolean).join('   ·   ');

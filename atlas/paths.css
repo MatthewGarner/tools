@@ -39,8 +39,8 @@
 .p-period{padding:15px 0 6px}
 .p-task,.p-match{padding:11px 0;border-top:1px solid var(--px-rule);gap:12px}
 .p-task{display:flex;justify-content:space-between;align-items:center}
-.p-task strong,.p-match strong{display:block;font:550 16px/1.4 'DM Sans',Arial,sans-serif;color:var(--px-text)}
-.p-task span,.p-status,.p-facts dt,.p-check{font:400 14px/1.4 'DM Sans',Arial,sans-serif;color:var(--px-muted)}
+.p-task strong,.p-match strong{display:block;font:550 16px/1.4 var(--px-body);color:var(--px-text)}
+.p-task span,.p-status,.p-facts dt,.p-check{font:400 14px/1.4 var(--px-body);color:var(--px-muted)}
 .p-task span{display:block;margin-top:3px}
 .paths-ui .p-item{text-align:left;display:block;padding:4px 0;flex:1;min-width:0}
 .paths-ui .p-item strong:after{content:' ↗';color:var(--px-accent);font-size:13px;font-weight:400}

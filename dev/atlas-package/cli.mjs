@@ -6,7 +6,7 @@ import {checkMarkdown,editMarkdown} from './edit.js';
 const help=`atlas describe [tool]
 atlas check [--figure ID]
 atlas edit --figure ID --set key=value [--set key=value …]
-atlas svg --figure ID [--width N] [--dark]
+atlas svg --figure ID [--width N] [--article] [--dark]
 Check, edit and svg read Markdown on stdin and accept --today YYYY-MM-DD.`;
 
 function run([command,...args]){
@@ -35,6 +35,7 @@ function run([command,...args]){
    options.width=Number(args[++i]);
    if(!Number.isInteger(options.width)||options.width<240||options.width>8192)throw Error('Use a width from 240 to 8192.');
   }else if(command==='svg'&&arg==='--dark')options.dark=true;
+  else if(command==='svg'&&arg==='--article')options.article=true;
   else throw Error(help);
  }
  if(!id&&command!=='check')throw Error('Select a figure with --figure ID.');
