@@ -145,6 +145,19 @@ try{
     await page.locator('[data-setting="level"]').selectOption('90');
     assert.equal((await saved()).figures[0].level,90);
     assert.match(await page.locator('.native').textContent(),/90%/);
+    await press('tab:dsl');
+    const tokens=await page.locator('.cm-editor').evaluate(async el=>{
+     const {EditorView}=await import('/assets/vendor/codemirror.js');
+     const view=EditorView.findFromDOM(el);
+     const insert='Start 2027-01-01 [done]\nDraft [after: Start] [takes: 1w..3w] [before: Review by 1w]\nReview 2027-02-01 [fixed]\nLate [after:] [takes: 0w] [before:]';
+     view.dispatch({changes:{from:0,to:view.state.doc.length,insert}});
+     return Object.fromEntries([...el.querySelectorAll('.cm-line span')].filter(s=>s.textContent.startsWith('['))
+      .map(s=>[s.textContent,getComputedStyle(s).color]));
+    });
+    assert.ok(tokens['[done]']&&tokens['[after:]']);
+    assert.notEqual(tokens['[done]'],tokens['[after:]']);
+    for(const value of ['[after: Start]','[takes: 1w..3w]','[before: Review by 1w]'])assert.equal(tokens[value],tokens['[done]']);
+    for(const value of ['[takes: 0w]','[before:]'])assert.equal(tokens[value],tokens['[after:]']);
     pass++;
    }
    if(tool==='map'){

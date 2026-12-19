@@ -2,6 +2,22 @@
 import {makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
 export {insertAndSelect} from '../assets/editor-common.js';
 import {STATUSES, parseLead, parseStarted} from './parse.js';
+import {parseBefore, parseTakes} from './derive.js';
+
+// A name may resolve on a later line. Colour the local syntax here, and
+// leave missing references and cycles to the full model diagnostics.
+function knownTag(tag){
+  if(STATUSES.includes(tag)) return true;
+  const [,key,value] = tag.match(/^([a-z]+)\s*:\s*(.*)$/) || [];
+  switch(key){
+    case 'lead': return parseLead(value) !== null;
+    case 'started': return parseStarted(value) !== null;
+    case 'after': return !!value;
+    case 'before': return parseBefore(value).ok;
+    case 'takes': return parseTakes(value).ok;
+    default: return false;
+  }
+}
 
 const lang = StreamLanguage.define({
   token(stream){
@@ -18,9 +34,7 @@ const lang = StreamLanguage.define({
     if(stream.match(/^\.\./)) return 'meta';
     if(stream.match(/^\[[^\]]+\]/)){
       const tag = stream.current().slice(1, -1).trim().toLowerCase();
-      const lead = tag.match(/^lead\s*:\s*(.*)$/), started = tag.match(/^started\s*:\s*(.*)$/);
-      return STATUSES.includes(tag) || (lead && parseLead(lead[1]) !== null) ||
-        (started && parseStarted(started[1]) !== null) ? 'atom' : 'invalid';
+      return knownTag(tag) ? 'atom' : 'invalid';
     }
     if(stream.match(/^\/\/.*$/)) return 'comment';
     stream.next();

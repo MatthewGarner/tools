@@ -9,6 +9,13 @@ function domain(samples){
  return lo===hi?()=>.5:v=>(v-lo)/(hi-lo);
 }
 
+function readings(result,portfolio){
+ const {p10,p50,p90}=result;
+ const median=portfolio?p50Text(result):evv(result,p50);
+ const number=portfolio?pv:evv;
+ return ['P10 '+number(result,p10),'P50 '+median,'P90 '+number(result,p90)];
+}
+
 export function betsArticle(m,sim,ctx){
  const {w,p,span,small,ink,muted,accent,paper,serif,
   draw,text,block,header,measure,ruleAt,finish}=article(m,ctx,'plum');
@@ -17,7 +24,12 @@ export function betsArticle(m,sim,ctx){
  const total=valid.reduce((sum,{b})=>sum+(b.stake[0]+b.stake[1])/2,0);
  const title=m.title||'Portfolio bets';
  const units=m.unit?'Values in '+m.unit:'';
- const stake=(valid.length===rows.length?'Total stake ':'Scored stake ')+amount(total);
+ const ranged=valid.some(({b})=>b.stake[0]!==b.stake[1]);
+ const stakeLabel=valid.length===rows.length?'Total stake':'Scored stake';
+ // A tenth of a large unit can dwarf the entire authored stake. Keep
+ // significant digits here: rounding just until nonzero can double it.
+ const amountText=total>0&&total<.1?String(Number(total.toPrecision(3))):amount(total);
+ const stake=!valid.length?'No bets scored':stakeLabel+(ranged?' at midpoints ':' ')+amountText;
  const desc=[title,units,stake];
  let y=header(units||'Allocation',title,stake);
  const note={size:13,fill:muted},name={size:small?15:16,weight:650};
@@ -36,31 +48,42 @@ export function betsArticle(m,sim,ctx){
   for(const n of split?[split.lo,split.hi]:[p50]){
    draw(`<circle cx="${X(n)}" cy="${mid}" r="5" stroke="${paper}" stroke-width="1.5" fill="${tone}"/>`);
   }
-  const median=portfolio?p50Text(result):evv(result,p50);
-  const number=portfolio?pv:evv;
-  const facts='P10 '+number(result,p10)+'   ·   P50 '+median+'   ·   P90 '+number(result,p90);
+  const [low,median,high]=readings(result,portfolio);
+  const facts=[low,median,high].join(' · ');
   desc.push(facts);
-  return block(x,top+26,facts,width,note);
+  if(measure(facts,note)<=width-3)return block(x,top+26,facts,width,note);
+  // Keep percentile and amount together. A split median is one fact.
+  const end=block(x,top+26,median,width,{...note,weight:650,fill:ink});
+  const tails=low+' · '+high;
+  if(measure(tails,note)<=width-3)return block(x,end,tails,width,note);
+  return block(x,block(x,end,low,width,note),high,width,note);
  }
  const odds={size:small?39:48,face:serif,weight:400,fill:accent};
  const left=Math.max(measure('Loss risk',note),...scenarios.map(s=>measure(lossText(s.result)||'—',odds)))+(small?14:38);
  const chart=p+left;
- text(p,y+12,'Loss risk',note);
- text(chart,y+12,'Portfolio outcome',note);
- y+=21;
+ const stacked=scenarios.some(s=>{
+  if(measure(s.label,name)>span-left-3)return true;
+  if(!s.result)return false;
+  const [low,median,high]=readings(s.result,true);
+  return Math.max(measure(median,{...note,weight:650}),measure(low+' · '+high,note))>span-left-3;
+ });
+ y=Math.max(block(p,y,'Loss risk',left-4,note),block(chart,y,'Portfolio outcome',span-left,note))+3;
  for(const s of scenarios){
   ruleAt(y);
   draw(`<g data-condition="${s.key}">`);
   const pf=s.result,loss=lossText(pf)||'—';
   text(p,y+14+odds.size,loss,odds);
-  desc.push(s.label,loss+' chance of loss');
-  y=block(chart,y+10,s.label,span-left,name);
-  if(pf)y=interval(pf,scenarioScale,chart,y+1,span-left,true);
-  else y=block(chart,y+10,'Outcome not available',span-left,note)+14;
-  y+=11;
+  desc.push(s.label,pf?loss+' chance of loss':'Outcome not available');
+  const bottom=y+odds.size+18;
+  y=block(chart,y+(stacked?15:10),s.label,span-left,name);
+  if(pf)y=stacked?interval(pf,scenarioScale,p,Math.max(y,bottom)+2,span,true):
+   interval(pf,scenarioScale,chart,y+1,span-left,true);
+  else y=block(chart,y+4,'Outcome not available',span-left,note);
+  y=Math.max(y,bottom)+11;
   draw('</g>');
  }
- const explanation='In the stress test, wins and losses move together. Parameter ranges stay independent.';
+ const explanation=valid.length?'In the stress test, wins and losses move together. Parameter ranges stay independent.':
+  'Check the stake, odds and payoff for each bet.';
  y=block(p,y,explanation,span,note);
  desc.push(explanation);
  const together=togetherNote(baseline.result,stress.result);
@@ -84,21 +107,31 @@ export function betsArticle(m,sim,ctx){
   desc.push(b.name,terms,stop,audit);
   draw(`<g data-line="${b.srcLine}">`);
   y=block(p,top,b.name,width,name);
-  y=block(p,y+2,terms,width,note);
+  if(measure(terms,note)<=width-3)y=block(p,y+2,terms,width,note);
+  else{
+   y=block(p,y+2,'Stake '+stakeOf(b)+' · Odds '+oddsOf(b),width,note);
+   y=block(p,y,'Payoff '+payoffOf(b),width,note);
+  }
   if(stop)y=block(p,y+1,stop,width,note);
   if(audit)y=block(p,y+2,audit,width,{...note,fill:accent,weight:650});
   if(rec.scoreable){
    const chartY=side?top+Math.max(0,(y-top-44)/2):y+3;
    y=Math.max(y,interval(rec.ev,betScale,side?p+rail:p,chartY,side?span-rail:span,false));
   }else{
-   y=block(p,y+2,'Excluded from the simulation',width,note);
-   desc.push('Excluded from the simulation');
+   const missing=['stake','odds','payoff'].filter(key=>!b[key]);
+   const reason='Excluded from the simulation'+(missing.length?' · Check '+missing.join(', '):'');
+   y=block(p,y+2,reason,width,note);
+   desc.push(reason);
   }
   draw('</g>');
   y+=11;
  }
- const concentration=concentrationLine(sim.concentration);
+ let concentration=concentrationLine(sim.concentration);
  if(concentration){
+  // Qualify the receipt when rounding hides another stake or when an
+  // incomplete bet is outside the simulation's denominator.
+  if(sim.concentration.share<1)concentration=concentration.replace(/100% of total stake\.$/,'over 99% of total stake.');
+  if(valid.length!==rows.length)concentration=concentration.replace(/of total stake\.$/,'of scored stake.');
   ruleAt(y);
   y=block(p,y+13,concentration,span,{size:small?22:25,face:serif,weight:400,fill:accent});
   desc.push(concentration);
