@@ -89,6 +89,17 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.locator('#buffer').evaluate(el=>el.hidden=false);
  await page.locator('#buffer img').evaluate(img=>img.decode());
  assert.equal(await page.locator('#buffer img').getAttribute('src'),original);
+ // A host plugin can decorate a note as it receives the image dimensions.
+ // Reflowing its height must not trigger a second resize of the Atlas reader.
+ await page.locator('#buffer img').evaluate(img=>new Promise(resolve=>{
+  const observer=new ResizeObserver(()=>{
+   observer.disconnect();
+   img.getRootNode().querySelector('.controls').style.paddingBlock='32px';
+   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));
+  });
+  observer.observe(img);
+ }));
+ assert.deepEqual(errors,[]);
  await page.evaluate(()=>children.pop().dispose());
  await page.setViewportSize({width:660,height:840});
  await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).waitFor();
