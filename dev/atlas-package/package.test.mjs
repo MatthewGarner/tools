@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {cpSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -25,16 +26,35 @@ test('a clean consumer can install the tarball offline and run the example',asyn
  assert.deepEqual(JSON.parse(read(installed+'/package.json')),manifest);
  cpSync(join(cwd,installed,'example'),cwd,{recursive:true});
  run(process.execPath,'prepare.mjs');
- assert.equal(read('review.md').trim(),read('strategy.md').replace('owner: Product','owner: Front desk').trim());
+ assert.equal(read('review.md').trim(),read('strategy.md').replace('owner: Product','owner: Front desk').replace('6 out of 10','8 out of 10').trim());
  assert.match(read('decision.svg'),/Front desk/);
+
+ await t.test('offline CLI and guarded API change one figure in place',()=>{
+  const bin=join(cwd,'node_modules/.bin/atlas');
+  const invoke=(input,...args)=>execFileSync(bin,args,{cwd,input,encoding:'utf8'});
+  const before='---\ntags: [workshop]\n---\n'+read('strategy.md')+'\n<!-- context -->\n';
+  assert.equal(invoke(before,'edit','--figure','waitlist','--set','decision.refill.owner=Front desk'),before.replace('owner: Product','owner: Front desk'));
+  assert.equal(JSON.parse(invoke(before,'check')).figures[0].figure.id,'waitlist');
+  assert.match(invoke(before,'svg','--figure','waitlist'),/^<svg/);
+  assert.ok(JSON.parse(invoke('','describe','paths')).views.ripple);
+  for(const name of ['v1','markdown','agent','atlas'])assert.ok(read(installed+'/'+name+'.d.ts'));
+ });
 
  await t.test('installed exports match native diagnostics, SVGs and the schema',()=>{
   // Run bare imports from the temporary project, with no source tree imports.
   const output=run(process.execPath,'--input-type=module','-e',`
    import {tools,specimen,render,check} from '@tools-lab/atlas';
+   import {load,apiVersion} from '@tools-lab/atlas/v1';
+   import assert from 'node:assert/strict';
    import schema from '@tools-lab/atlas/schema' with {type:'json'};
    const samples=tools.map(specimen).concat({tool:'paths',source:'decision test:\\n  question: Ready?'});
    const rendered=samples.map(f=>[check(f,{today:'2027-01-01'}),render(f,{today:'2027-01-01',width:382,dark:true}).svg]);
+   assert.equal(apiVersion,1);
+   for(const [i,f] of samples.entries()){
+    const api=await load(f.tool);
+    assert.deepEqual(api.check(f,{today:'2027-01-01'}),rendered[i][0]);
+    assert.equal(api.render(f,{today:'2027-01-01',width:382,dark:true}).svg,rendered[i][1]);
+   }
    console.log(JSON.stringify({tools:schema.$defs.figure.properties.tool.enum,rendered}));
   `);
   const result=JSON.parse(output);
@@ -48,7 +68,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
  });
 
  await t.test('the standalone review loads only its own files and supports local trials',async t=>{
-  const routes=new Map([['/','index.html'],['/review.md','review.md'],['/decision.svg','decision.svg']]);
+  const routes=new Map([['/','index.html'],['/strategy.md','strategy.md'],['/review.md','review.md'],['/decision.svg','decision.svg']]);
   for(const file of readdirSync(join(cwd,installed)))if(file.endsWith('.js'))routes.set('/'+installed+'/'+file,installed+'/'+file);
   const server=createServer((req,res)=>{
    const file=routes.get(req.url);
@@ -61,8 +81,43 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const origin='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch();
   t.after(()=>browser.close());
+  // A working visual alone cannot tell us whether a host paid for all
+  // the other tools. Exercise the installed entry through a cold browser.
+  await t.test('each v1 family transfers less than half the full renderer set',async()=>{
+   const size=files=>[...files].reduce((sum,file)=>sum+gzipSync(read(installed+'/'+file)).length,0);
+   async function transfer(tool){
+    const consumer=await browser.newPage();
+    const files=new Set();
+    await consumer.route('**/*',route=>{
+     const {origin:host,pathname}=new URL(route.request().url());
+     if(host!==origin)return route.abort();
+     if(pathname==='/test')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Host</title>'});
+     files.add(pathname.split('/').at(-1));
+     return route.continue();
+    });
+    try{
+     await consumer.goto(origin+'/test');
+     const entry=tool?'v1':'atlas';
+     await consumer.evaluate(async({src,f})=>{
+      const api=await import(src);
+      if(f){
+       const renderer=await api.load(f.tool);
+       if(!renderer.render(f,{width:390}).svg.startsWith('<svg'))throw Error('Missing figure');
+      }
+     },{src:'/'+installed+'/'+entry+'.js',f:tool?specimen(tool):null});
+     assert.ok(files.has(entry+'.js'));
+     return size(files);
+    }finally{await consumer.close()}
+   }
+   const full=await transfer(null);
+   for(const tool of tools){
+    const bytes=await transfer(tool);
+    assert.ok(bytes<full/2,tool+' loaded '+bytes+' of '+full+' gzip bytes');
+   }
+  });
   const page=await browser.newPage();
-  const errors=[];
+  const errors=[],requests=new Set();
+  page.on('request',req=>requests.add(new URL(req.url()).pathname.split('/').at(-1)));
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(5000);
   await page.route(/^https?:/,route=>{
@@ -80,6 +135,20 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    if(process.env.ATLAS_SHOTS)await page.screenshot({path:process.env.ATLAS_SHOTS+'-'+width+'-'+colorScheme+'.png',fullPage:true});
   }
+  assert.ok(requests.has('v1.js')&&requests.has('markdown.js'));
+  for(const name of ['atlas.js','agent.js','cli.js'])assert.ok(!requests.has(name),name+' is not needed in the article');
+  await page.getByText('Compare the DSL').click();
+  assert.match(await page.locator('#delta').textContent(),/− enough: At least 6 out of 10/);
+  for(const [label,file] of [['Original','strategy.md'],['Revised','review.md']]){
+   await page.getByRole('button',{name:label,exact:true}).click();
+   await page.locator('#figure img').evaluate(img=>img.decode());
+   const link=await page.getByText('Download Markdown').getAttribute('href');
+   assert.equal(decodeURIComponent(link.slice(link.indexOf(',')+1)),read(file));
+   const owner=label==='Original'?'Product':'Front desk';
+   assert.ok(decodeURIComponent(await page.locator('#figure img').getAttribute('src')).includes(owner));
+   assert.ok(decodeURIComponent(await page.getByText('Download SVG').getAttribute('href')).includes(owner));
+  }
+  await page.getByText('Compare the DSL').click();
   await page.locator('[data-path=open]').click();
   await page.locator('button[data-path="try:yes"]').click();
   await page.locator('button[data-path=reset]').waitFor();

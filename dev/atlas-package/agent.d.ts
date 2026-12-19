@@ -1,0 +1,20 @@
+import type {Figure, Engine, format} from './v1.js';
+
+export interface Connection {
+  id: string;
+  from: number | undefined;
+  to: number;
+  status: 'missing' | 'review' | 'reviewed';
+}
+export interface CheckedFigure {
+  figure: Figure;
+  line: number;
+  report: ReturnType<Engine['check']>;
+}
+export function checkMarkdown(text: string, options?: {today?: string}): {
+  format: typeof format; figures: CheckedFigure[]; connections: Connection[];
+};
+export function editMarkdown(
+  text: string, id: string, changes: ReadonlyArray<readonly [string, string]>,
+  options?: {expectedSource?: string; today?: string}
+): Omit<CheckedFigure, 'line'> & {markdown: string; connections: Connection[]};

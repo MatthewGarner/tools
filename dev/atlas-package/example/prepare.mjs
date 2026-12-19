@@ -1,15 +1,14 @@
 import {readFileSync,writeFileSync} from 'node:fs';
-import {change,check,markdown,readDocument,render} from '@tools-lab/atlas';
+import {editMarkdown} from '@tools-lab/atlas/agent';
+import {load} from '@tools-lab/atlas/v1';
 
-const {meta,figures}=await readDocument(readFileSync('strategy.md','utf8'));
-const index=figures.findIndex(f=>f.id==='waitlist');
-if(index<0)throw Error('Missing waitlist decision');
-
-const revised=change(figures[index],'decision.refill.owner','Front desk');
-const {diagnostics}=check(revised);
-if(diagnostics.length)throw Error(diagnostics.map(d=>d.message).join('\n'));
-const {svg}=render(revised,{width:820});
-
-figures[index]=revised;
-writeFileSync('review.md',markdown({...meta,figures}));
+const original=readFileSync('strategy.md','utf8');
+const {markdown,figure,report}=editMarkdown(original,'waitlist',[
+ ['decision.refill.owner','Front desk'],
+ ['decision.refill.enough','At least 8 out of 10']
+]);
+if(report.diagnostics.length)throw Error(report.warnings.join('\n'));
+const paths=await load('paths');
+const {svg}=paths.render(figure,{width:820});
+writeFileSync('review.md',markdown);
 writeFileSync('decision.svg',svg);

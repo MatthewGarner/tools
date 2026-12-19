@@ -2,6 +2,8 @@
 
 Open [the example](example.md) for a product decision with two editable diagrams. The Markdown stays authoritative. Try a different answer in Paths or move a point in Map, then close the exploration to return to the original figure. Trial changes never edit the file.
 
+For hosts that support multiple files, the [portable package](../atlas-package/README.md) loads only the requested diagram families. Its `enhance` method can turn existing rendered code blocks into figures and restore the original DOM. The single-file options below include all families.
+
 ## Build the offline packages
 
 From the repository root, with Node and npm installed, run

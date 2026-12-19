@@ -4,7 +4,7 @@ Oak Lane runs weekend pottery classes. Cancellations leave a few wheels empty, e
 
 ## A two-week trial
 
-The front desk will offer cancelled places to people who opted in. We’ll keep the process manual until we know how often someone can step in at short notice.
+We’ll offer cancelled places by hand before automating anything. How many of ten empty seats should we fill to justify the investment?
 
 ```atlas paths id=waitlist view=ripple
 title: Pottery workshop pilot

@@ -687,6 +687,9 @@ if(scope.wants("premortem")){
   await page.fill('[data-field="title"]', 'Lantern phone breakthrough');
   await page.fill('[data-field="question"]', 'Why did it win?');
   await nextStep(page); await page.click('[data-act="skiptimer"]');
+  // Skip schedules a heading focus on the next frame. On a slow phone that
+  // can land after the fill, stealing Enter before the entry is committed.
+  await page.waitForFunction(() => document.activeElement?.matches('[data-phase="COLLECT"] h2'));
   await page.fill('[data-add="entry"]', 'Keep the old onboarding reversible'); await page.press('[data-add="entry"]', 'Enter');
   await nextStep(page); await nextStep(page);
   const widths = await page.locator('[data-essential]').evaluateAll(nodes => nodes.map(n => ({w: n.getBoundingClientRect().width, h: n.closest('label').getBoundingClientRect().height})));

@@ -282,6 +282,13 @@ short text. They retain pending or stale judgments and separate predictions from
 observations; they do not infer a decision or establish a causal result. The full
 workspace export remains the editable record.
 
+Atlas has a single Markdown scanner and one adapter per figure family. The
+studio loads them together. The versioned library loads each on request. Both
+use the same pure engine to describe, edit, check and render a figure. A host
+owns its prose and the lifetime of mounted readers. Targeted edits keep the
+original Markdown outside the chosen figure. Package builds stay independent
+of the static site.
+
 Atlas keeps briefs in tab storage. A visit to a specialist tool carries only the
 selected figure's source and supported view settings in the fragment. An opaque
 visit ID matches the returning figure to the original tab, draft, position and

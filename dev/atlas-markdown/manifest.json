@@ -1,7 +1,7 @@
 {
   "id": "atlas-figures",
   "name": "Atlas Figures",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.6.0",
   "description": "Render Atlas diagrams from fenced source in a note and try decisions locally.",
   "author": "Tools Lab",
