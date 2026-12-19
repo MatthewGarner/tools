@@ -41,10 +41,12 @@ try{
  direct.on('request',r=>{if(r.resourceType()==='script')requested.add(new URL(r.url()).pathname)});
  const pendingEngine=Promise.withResolvers();
  await direct.route('**/atlas/engine.js',async route=>{await pendingEngine.promise;await route.continue()});
+ await direct.route('**/atlas/figures/map.js',async route=>{await pendingEngine.promise;await route.continue()});
  await direct.goto(url);
  // The engine's transitive imports should never serialise the chosen
  // language or drawing. Test the dependency order without a timing gate.
  await Promise.all([direct.waitForRequest('**/atlas/figures/map.js'),direct.waitForRequest('**/map/editor.js'),
+  direct.waitForRequest('**/map/zone-atlas.js'),
   direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())]);
  pendingEngine.resolve();
  await direct.locator('.map-surface [data-pin]').first().waitFor();

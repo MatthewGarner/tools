@@ -19,6 +19,7 @@ function loadStudio(cmd,activate){
  // than waiting for the language module to request its largest dependency.
  return Promise.all([
   import('./studio.js'),
+  import('/assets/snapshots.js'),
   edit&&figures&&import('/assets/editor-common.js'),
   figures?.length&&prepare(figures[0].tool,edit)
  ]);
