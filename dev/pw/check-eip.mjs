@@ -3918,13 +3918,16 @@ if(scope.wants("paths")){
       return live?.dataset.receiptLayout === 'rail' && (!advice || advice.parentElement === main) &&
         Math.abs(mainBox.x - previewBox.x) < 1 && previewBox.right <= receiptBox.left;
     }));
-  const overviewQuestion = p.locator('[data-kind="attention-decision"][data-decision-key="groups"]');
+  const questionSelector = '[data-kind="attention-decision"][data-decision-key="groups"]';
+  const overviewQuestion = p.locator(questionSelector);
   await overviewQuestion.focus();
   const originalQuestion = await overviewQuestion.elementHandle();
   await p.setViewportSize({width:1290,height:900});
   await p.waitForFunction(el => !el.isConnected, originalQuestion);
+  // The first replacement can itself be replaced as the receipt rail
+  // settles. Compare both live nodes in one task, without a stale locator.
   check('paths: the focused question survives a responsive SVG replacement',
-    await overviewQuestion.evaluate(el => el === document.activeElement));
+    await p.evaluate(selector => document.activeElement === document.querySelector(selector), questionSelector));
   // Real keyboard input must work without a locator silently refocusing the question.
   await p.keyboard.press('Enter');
   check('paths: overview keyboard selection updates and focuses the evaluator-backed live receipt', await until(async () => (await p.locator('#overview-receipt[data-decision-key="groups"]').isVisible() &&
