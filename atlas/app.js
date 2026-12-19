@@ -1,6 +1,6 @@
 import {$,modal,displayPage,filter,msg,works} from './gallery.js';
 import {lanternIds,ids} from './catalog.js';
-import {prepareDocument} from './editors.js';
+import {prepare} from './editors.js';
 
 // The gallery and draft shelf work immediately. A deep link or an action
 // that needs the studio takes the same path as returning from a native tool.
@@ -20,13 +20,13 @@ function loadStudio(cmd,activate){
  return Promise.all([
   import('./studio.js'),
   edit&&figures&&import('/assets/editor-common.js'),
-  figures&&prepareDocument(figures,edit)
+  figures?.length&&prepare(figures[0].tool,edit)
  ]);
 }
 // Start resolving the studio on a sustained hover or press. CodeMirror
 // waits for an edit command, even if a touch turns into a scroll.
 let warmup;
-function prepare(event){
+function warmOnIntent(event){
  if(studio||navigator.connection?.saveData)return;
  const button=event.target.closest('[data-do]');
  if(!button||button.contains(event.relatedTarget)||!openingEditor(button.dataset.do))return;
@@ -37,8 +37,8 @@ function prepare(event){
   if(!studio&&button.isConnected&&(touch||button.matches(':hover')))loadStudio(button.dataset.do,false).catch(()=>{});
  },touch?45:100);
 }
-document.addEventListener('pointerover',prepare);
-document.addEventListener('pointerdown',prepare);
+document.addEventListener('pointerover',warmOnIntent);
+document.addEventListener('pointerdown',warmOnIntent);
 document.addEventListener('pointercancel',()=>clearTimeout(warmup));
 async function launch(btn){
  clearTimeout(warmup);

@@ -1,7 +1,7 @@
 import {visit,remember,pending,consume,destination} from '../assets/atlas-link.js';
 import {sameModel,changedLines,operations} from './operations.js';
 import {advancedSettings} from './design.js';
-import {prepare,prepareDocument,helpers,editors,forTool,comparable,reviseItem,check,render} from './editors.js';
+import {prepare,prepareDocument,ready,helpers,editors,forTool,comparable,reviseItem,check,render} from './editors.js';
 import {snapStore} from '../assets/snapshots.js';
 import {workToken} from '../assets/work-reference.js';
 import {readDocument,connect,disconnect,cleanDraft,links} from './document.js';
@@ -70,7 +70,10 @@ export async function route(){
  }
  const next=works.find(w=>w.id===id);
  if(next){
-  await prepareDocument(next.figures,to==='edit');
+  // Only the current drawing and its editor block opening the document.
+  // Each remaining family loads in parallel once its section has a host.
+  const active=doc===next?Math.min(idx,next.figures.length-1):0;
+  await prepare(next.figures[active].tool,to==='edit');
   if(target!==location.hash)return;
  }
  if(doc!==next){idx=0;expanded=false;tab='dsl';trials=new WeakMap();explorations=new WeakSet();}
@@ -647,9 +650,24 @@ function editCard(f,n,i){
   }catch(err){$('#issue').textContent=err.message}
  };
 }
+function loadSection(f,n,target){
+ if(target.getAttribute('aria-busy')==='true')return;
+ target.setAttribute('aria-busy','true');
+ target.innerHTML='<p class="loading-figure">Opening '+esc(catalog[f.tool].name)+'…</p>';
+ const currentTarget=()=>target.isConnected&&doc?.figures[n]===f&&$('#plot'+n)===target;
+ prepare(f.tool,mode==='edit').then(()=>{
+  if(currentTarget())draw(n);
+ }).catch(()=>{
+  if(!currentTarget())return;
+  target.removeAttribute('aria-busy');
+  target.innerHTML='<div class="loading-figure">Could not open this figure.'+b('Try again','retry:'+n,'outline')+'</div>';
+ });
+}
 function draw(n){
  const f=doc.figures[n],target=$('#plot'+n);
  if(!target)return;
+ if(!ready(f.tool,mode==='edit'))return loadSection(f,n,target);
+ target.removeAttribute('aria-busy');
  if(f.tool==='map')return mapSurface(target,f,n);
  if(f.tool==='paths')return pathsSurface(target,f,n);
  const fork=hasInteraction(f),exploring=fork&&explorations.has(f);
@@ -847,7 +865,16 @@ function panelTab(next){
  $('#margin').outerHTML=margin();
  setup();
 }
+let selection=0;
 function activate(k,toSource=false,scroll=true){
+ const request=++selection,figure=doc.figures[k];
+ if(!ready(figure.tool,true)){
+  const origin=document.activeElement;
+  const live=()=>request===selection&&mode==='edit'&&doc?.figures[k]===figure&&document.activeElement===origin;
+  return prepare(figure.tool,true).then(()=>{
+   if(live())activate(k,toSource,scroll);
+  },()=>{if(live())msg('Could not open this editor. Try again.')});
+ }
  // A fast switch must leave the previous figure up to date as well.
  if(pendingFrame!=null)update();
  idx=k;
@@ -959,8 +986,21 @@ async function agent(f){
  const styles=f.tool==='paths'?'Supported style values here are '+Object.keys(views.paths).join(', ')+'.\n':'';
  return copy(brief+styles+fence(f)+'\nKeep the opening Atlas fence, unrelated settings, comments and IDs. Return one complete source block.\nChange requested:\n','Assistant brief');
 }
+let commandNumber=0;
 export async function command(code){
  const [cmd,arg]=code.split(':'),k=Number(arg),f=doc&&current();
+ const request=++commandNumber;
+ // Operations spanning several engines must see a complete model. An
+ // unrelated slow download must never hold up typing or a one-figure edit.
+ if(doc&&['style','print','earlier','later','detach','feedback','review','saveSvg','savePng'].includes(cmd)){
+  const owner=doc,editing=mode==='edit';
+  const need=cmd==='saveSvg'||cmd==='savePng'?[doc.figures[k]]:
+   cmd==='review'?arg.split(',').map(i=>doc.figures[i]):doc.figures;
+  if(need.some(v=>!ready(v.tool,editing))){
+   await prepareDocument(need,editing);
+   if(owner!==doc||f!==current()||request!==commandNumber)return;
+  }
+ }
  const v=arg&&ids.includes(arg)&&f?.tool!==arg?specimen(arg):f;
  switch(cmd){
  case 'gallery':case 'drafts':case 'read':case 'edit':case 'present':return navigate(cmd);
@@ -1034,6 +1074,7 @@ export async function command(code){
  case 'undoStyle':return undoBriefStyle();
  case 'baseline':return saveBaseline(f);
  case 'style':return editStyle(f);
+ case 'retry':return draw(k);
  case 'line':modal.close();return sourceLine(f,idx,k);
  case 'child':{
   const child=helpers.why.childLineFor(f.source,k);
@@ -1108,7 +1149,10 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
  const el=e.target;
  if(el.id==='baseline')selectBaseline(current(),el.value);
- if(el.id==='connect'&&el.value!==''){review(+el.value,idx);el.value=''}
+ if(el.id==='connect'&&el.value!==''){
+  const from=+el.value;el.value='';
+  try{await command('review:'+from+','+idx)}catch(error){msg(error.message)}
+ }
  if(el.dataset.setting)try{revise(el.dataset.setting,el.value)}catch(err){msg(err.message);$('#form').innerHTML=form(current())}
  if(el.dataset.field)editValue(el);
  if(el.id==='file'&&el.files[0])$('#raw').value=await el.files[0].text();

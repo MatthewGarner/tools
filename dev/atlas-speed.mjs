@@ -35,14 +35,18 @@ try{
    await page.evaluate(()=>document.fonts.ready);
    const opened=await button.evaluate((button,count)=>new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error('Editor did not mount')),10000);
+    let first;
+    const drawn=p=>p.childElementCount&&!p.querySelector('.loading-figure');
     const watch=new MutationObserver(()=>{
-     if(!document.querySelector('.cm-content')||document.querySelectorAll('.plot').length!==count||
-        [...document.querySelectorAll('.plot')].some(p=>!p.childElementCount))return;
+     const plots=[...document.querySelectorAll('.plot')];
+     if(!document.querySelector('.cm-content')||!plots.length||!drawn(plots[0]))return;
+     first??=performance.now()-start;
+     if(plots.length!==count||!plots.every(drawn))return;
      watch.disconnect();clearTimeout(timeout);
      const mounted=performance.now()-start;
      requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const js=performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.js'));
-      resolve({mounted,frame:performance.now()-start,files:js.length,kB:js.reduce((n,r)=>n+r.decodedBodySize,0)/1000});
+      resolve({first,mounted,frame:performance.now()-start,files:js.length,kB:js.reduce((n,r)=>n+r.decodedBodySize,0)/1000});
      }));
     });
     watch.observe(document.querySelector('#page'),{subtree:true,childList:true});

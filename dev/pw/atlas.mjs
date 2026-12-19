@@ -89,6 +89,35 @@ try{
  assert.match(next,/Revised pilot/);
  await direct.close();
  pass++;
+ // A slow family in another section must not block reopening a brief or
+ // steal the next source edit when the delayed import eventually lands.
+ const staged=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
+ staged.setDefaultTimeout(8000);
+ const delayed=Promise.withResolvers();
+ try{
+  const sections=['why','tree'].map(specimen);
+  await staged.addInitScript(data=>sessionStorage.setItem('atlas:studio:1',JSON.stringify([data])),
+   {id:'staged',brief:true,title:'Delivery options',figures:sections});
+  await staged.route(tree,async route=>{await delayed.promise;await route.continue()});
+  const requested=staged.waitForRequest(tree);
+  await staged.goto(url+'#edit/staged');
+  await requested;
+  await staged.locator('#plot0 .native svg').waitFor();
+  await staged.locator('#plot1[aria-busy=true]').waitFor();
+  await staged.locator('[data-do="editFig:1"]').click();
+  await staged.locator('.cm-content').focus();
+  await staged.keyboard.press('Control+Home');
+  await staged.keyboard.press('End');
+  await staged.keyboard.insertText(' revised');
+  await staged.locator('#plot0 .native svg').filter({hasText:'revised'}).waitFor();
+  delayed.resolve();
+  await staged.locator('#plot1 .native svg').waitFor();
+  assert.equal(await staged.locator('#section0.selected').count(),1);
+  const after=await staged.evaluate(()=>JSON.parse(sessionStorage.getItem('atlas:studio:1'))[0].figures);
+  assert.match(after[0].source,/revised/);
+  assert.equal(after[1].source,sections[1].source);
+  pass++;
+ }finally{delayed.resolve();await staged.close()}
  for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:850},colorScheme:width===390?'dark':'light'});
   const errors=trackErrors(page);

@@ -64,7 +64,9 @@ Run `node dev/atlas-speed.mjs` for all nine diagrams and a complete brief,
 or pass names such as `map paths brief`. Set `ENGINE=webkit` to compare
 with Chromium. Each phone-sized session starts from a loaded gallery or
 draft shelf with the worker blocked. Compare medians on the same machine.
-Mounted and edit measure DOM changes. Frame columns include two animation
+First measures the active drawing and editor. Mounted requires every plot
+to have its drawing. Loading and error panels never count. Edit measures
+the next drawing after input. Frame columns include two animation
 frames as a proxy for presentation. kB counts decoded JavaScript.
 
 ## Editorial interfaces
