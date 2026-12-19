@@ -288,7 +288,8 @@ dialog.full{width:96vw;padding:18px}
  .tools,.tools .row,.top nav,[data-mode=edit] .tools .row,[data-mode=read] .tools .row{gap:10px}
  .top .outline,.top .primary,.docbar .outline{padding:8px 10px;gap:5px}
  .top sup,.tools .outline span,.top nav a.active:not(:first-child) sup{display:none}
- [data-mode=edit] nav a:first-child,[data-mode=read] nav a:first-child,[data-mode=present] nav a:first-child{display:none}
+ /* Collapse the masthead's Gallery link only. Brief navigation also starts with links. */
+ :is([data-mode=edit],[data-mode=read],[data-mode=present]) .top nav a:first-child{display:none}
  .sampletext{margin-top:14px}
  .sample p{margin-top:3px;font-size:15px}
  .atlas{margin:30px auto;gap:24px}

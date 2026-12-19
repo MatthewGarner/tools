@@ -2,6 +2,7 @@ import {esc} from './ripple.js';
 import {render} from './api.js';
 import {today} from './library.js';
 import {FONT_FACES} from '../assets/chapter-fonts.js';
+import {readingPlan,contentsList,sectionNav} from './brief.js';
 
 const url=path=>new URL(path,import.meta.url);
 const decode=b=>new TextDecoder().decode(b);
@@ -53,18 +54,20 @@ export async function publish(input,options={},load=fetchBytes){
  if(paths){entries.push('./path-reader.js');bindings.push('reader as paths')}
  if(map){entries.push('./map-reader.js');bindings.push('reader as map')}
  if(native){entries.push('./figure-reader.js','./api.js');bindings.push('reader as figure','render')}
+ if(brief){entries.push('./brief-reader.js');bindings.push('mountBrief')}
  const sheet=async path=>decode(await load(url(path)));
  const [{roots,imports},fonts,css]=await Promise.all([
-  bundle(entries,load),fontCSS(load),Promise.all([sheet('./article.css'),paths?sheet('./paths.css'):'',map?sheet('./map.css'):''])
+  bundle(entries,load),fontCSS(load),Promise.all([sheet('./article.css'),paths?sheet('./paths.css'):'',map?sheet('./map.css'):'',brief?sheet('./brief.css'):''])
  ]);
  const title=brief?input.title:figures[0].source.match(/^title\s*:\s*(.+)$/im)?.[1]||'Atlas figure';
  const snapshots=figures.map((f,i)=>render(f,{...options,width:options.width||900,today:day,prefix:'atlas'+i}).svg);
  const prose=(tag,s)=>s?'<' +tag+'>'+esc(s)+'</'+tag+'>':'';
- const article=brief?prose('small',input.subtitle)+prose('h1',title)+prose('p',input.lead)+
-  figures.map((f,i)=>`<section>${prose('h2',f.heading)+prose('p',f.body)}
-   <figure><div data-figure>${snapshots[i]}</div>${prose('figcaption',f.caption)}</figure></section>`).join('')+prose('p',input.closing):snapshots[0];
+ const plan=brief?readingPlan(input):null;
+ const article=brief?prose('small',input.subtitle)+prose('h1',title)+prose('p',input.lead)+contentsList(plan,options.review)+
+  figures.map((f,i)=>`<section id="section${i}" tabindex="-1">${prose('h2',f.heading)+prose('p',f.body)}
+   <figure><div data-figure>${snapshots[i]}</div>${prose('figcaption',f.caption)}</figure>${sectionNav(plan,i,options.review)}</section>`).join('')+prose('p',input.closing):snapshots[0];
  // All prose is escaped. Figure content is data, never substituted into code.
- const data=JSON.stringify({day,...(brief?{figures}:figures[0])}).replaceAll('<','\\u003c');
+ const data=JSON.stringify({day,...(brief?{figures,plan}:figures[0])}).replaceAll('<','\\u003c');
  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
@@ -76,6 +79,7 @@ ${css.join('\n')}</style></head><body>
 <script type="module">
 ${roots.map((root,i)=>"import {"+bindings[i]+"} from '"+root+"';").join('\n')}
 const model=JSON.parse(document.getElementById('model').textContent);
+if(model.plan)mountBrief(document.querySelector('main'),model.plan);
 const hosts=model.figures?document.querySelectorAll('[data-figure]'):[document.querySelector('main')];
 (model.figures||[model]).forEach((f,i)=>{
  const host=hosts[i],day=model.day,prefix='atlas'+i;

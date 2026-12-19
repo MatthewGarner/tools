@@ -303,6 +303,38 @@ if(scope.wants('roadmap')){
 /* A long colour-matrix run can leave WebKit slow to accept a new navigation.
    Reader-first flows need a fresh engine so this suite proves the product
    interaction rather than inheriting that test-runner lifetime cost. */
+// The first visit can measure a fallback before the house font is registered.
+// Deliberately hold the font until the editable Ripple has painted.
+if(scope.wants('paths')){
+  const ctx=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});
+  const page=await ctx.newPage();
+  let release;
+  const pending=new Promise(resolve=>{release=resolve});
+  try{
+    await page.route('**/assets/fonts/dm-sans-*.woff2',async route=>{await pending;await route.continue()});
+    await page.goto(T+'/atlas/#lantern',{waitUntil:'domcontentloaded'});
+    await page.locator('[data-do=edit]').click();
+    const surface=page.locator('#section2 .paths-ui');
+    await surface.locator('svg text').filter({hasText:'Week-four retention'}).first().waitFor();
+    release();
+    await page.evaluate(async()=>{
+      await Promise.all([(await import('/assets/house-font.js')).loadHouseFont(),
+        (await import('/assets/chapter-font-loader.js')).loadChapterFonts()]);
+      await document.fonts.ready;
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+    });
+    const result=await surface.evaluate(ui=>{
+      const label=[...ui.querySelectorAll('svg text')].find(t=>t.textContent.includes('percentage'));
+      const bounds=label?.getBBox();
+      const menus=[...ui.querySelectorAll('select')].filter(s=>s.offsetWidth);
+      return {fits:!!bounds&&bounds.x+bounds.width<=label.ownerSVGElement.viewBox.baseVal.width,
+        targets:menus.length>0&&menus.every(s=>s.offsetHeight>=44)};
+    });
+    ok(result.fits,'paths (webkit): the Atlas threshold fits after late font loading');
+    ok(result.targets,'paths (webkit): Atlas menus have full touch targets');
+  }catch(e){ok(false,'paths (webkit): Atlas brief — '+String(e).split('\n')[0])}
+  finally{release();await ctx.close()}
+}
 // Observatory keeps source behind an explicit action in both themes on Safari.
 for(const theme of ['light','dark']){
   if(!scope.wants('timeline')) continue;

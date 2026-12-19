@@ -5,7 +5,7 @@ import {advancedSettings} from './design.js';
 import {comparable} from './comparison.js';
 import {snapStore} from '../assets/snapshots.js';
 import {workToken} from '../assets/work-reference.js';
-import {check,readDocument,render,setView,toolState,connect,disconnect,cleanDraft,links,choices,adopt} from './api.js';
+import {check,readDocument,render,setView,toolState,connect,disconnect,cleanDraft,links,choices,adopt,estimate} from './api.js';
 import {mountMap} from './map-studio.js';
 import {createEditor as timeline} from '/timeline/editor.js';
 import {createEditor as tree} from '/tree/editor.js';
@@ -19,6 +19,10 @@ import {mount,newState} from './path-reader.js';
 import {authorFor,receiptImage} from './path-author.js';
 import {starterFor} from '/paths/starter.js';
 import {publish,embed} from './portable.js';
+import {readingPlan,contentsList,sectionNav} from './brief.js';
+import {mountBrief} from './brief-reader.js';
+import {compose} from './compose.js';
+import {showFeedback,unhandled,annotate,forgetFeedback} from './feedback-inbox.js';
 import {icon as ic,symbol,illustration} from './art.js';
 import {catalog,ids,lanternIds,example,specimen,guide} from './catalog.js';
 import {fromState,inspect,views,trial,compare,setting,fence,today,markdown} from './library.js';
@@ -40,7 +44,10 @@ import '/why/face-house.js';
 import '/paths/face-house.js';
 import '/map/face-house.js';
 const editors={why,map,paths,roadmap,tree,wardley,timeline,bets,case:caseEditor};
-const fonts=Promise.all([loadChapterFonts(),loadHouseFont()]);
+// WebKit caches SVG widths by text and font. Before the faces are installed
+// that would pin a fallback width even after a redraw, clipping narrow labels.
+let figureMeasure=estimate;
+const fonts=Promise.all([loadChapterFonts(),loadHouseFont()]).then(()=>document.fonts.ready).then(()=>{figureMeasure=measure});
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const mast=$('#mast'),page=$('#page'),modal=$('#modal');
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -240,6 +247,7 @@ function imports(how='import'){
 }
 function append(f){
  if(!doc.brief)makeBrief();
+ compositionUndo.delete(doc);
  doc.figures.push(f);save();idx=doc.figures.length-1;tab='dsl';modal.close();display();focusFigure();
 }
 function makeBrief(){
@@ -451,7 +459,7 @@ function accept(from,to,apply){
 }
 function separate(f){const {from,id,...copy}=f;return copy}
 function outline(){
- return `<div class="outline-list">${doc.figures.map((v,k)=>`<div class="outline-entry ${k===idx?'here':''}">
+ return `<div class="outline-list">${doc.brief?briefActions():''}${doc.figures.map((v,k)=>`<div class="outline-entry ${k===idx?'here':''}">
  ${b(small(num(k))+'<span>'+esc(title(v))+'</span>','select:'+k)}
  ${row(k?toolBtn('up','earlier:'+k,'Move figure earlier'):'',k<doc.figures.length-1?toolBtn('down','later:'+k,'Move figure later'):'',doc.figures.length>1?toolBtn('trash','detach:'+k,'Remove from brief'):'')}
  </div>`).join('')}
@@ -461,7 +469,7 @@ function outline(){
  </div>`;
 }
 function context(width){
- return {width:Math.max(310,Math.round(width)),theme:light()?'light':'dark',dark:!light(),colors:themeColors(),measure,today:asOf};
+ return {width:Math.max(310,Math.round(width)),theme:light()?'light':'dark',dark:!light(),colors:themeColors(),measure:figureMeasure,today:asOf};
 }
 const trialsFor=f=>trials.get(f)||new Map();
 const hasInteraction=f=>f.tool==='roadmap'&&trial(f,trialsFor(f),asOf).questions.some(q=>!q.fixed&&!q.disabled);
@@ -603,10 +611,11 @@ async function exportInteractive(n,cmd){
   link.href='./article.html#'+await encodeHash({source:f.source,day:asOf,caption:f.caption});
   return link.click();
  }
- const full=cmd==='briefHTML';
- const html=await publish(full?fileContent(doc):f,{today:asOf,dark:!light(),measure});
+ const review=cmd==='reviewHTML',full=cmd==='briefHTML'||review;
+ await fonts;
+ const html=await publish(structuredClone(full?fileContent(doc):f),{today:asOf,dark:!light(),measure,review});
  if(cmd==='embed')return copy(embed(html,title(f)),'Interactive embed');
- download(slugify(full?docTitle(doc):title(f),'atlas')+'.html',new Blob([html],{type:'text/html'}));
+ download(slugify(full?docTitle(doc):title(f),'atlas')+(review?'-review':'')+'.html',new Blob([html],{type:'text/html'}));
  if(modal.open){$('#issue').className='ok';$('#issue').textContent='HTML file prepared'}
 }
 
@@ -688,41 +697,72 @@ function update(keepFields=false){
   if(ref)ref.outerHTML=related(item,k);
  }
  if(tab==='order'&&$('#margin'))$('#margin').outerHTML=margin();
+ if(doc.brief)refreshActions();
  if(!keepFields&&$('#form')&&tab==='design'&&!$('#form').contains(document.activeElement))refreshForm();
  if($('#crumb'))$('#crumb').textContent=docTitle(doc);
  if($('#name'+idx))$('#name'+idx).textContent=title(current());
  if($('#editor')&&current().tool==='roadmap')editor(current()).instance.setHorizons(inspect(current()).m.horizons);
 }
 function prose(text,field,placeholder,cls='',k=-1){
- if(mode!=='edit')return text?`<div class="${cls}">${esc(text)}</div>`:'';
+ if(mode!=='edit'){
+  const tag=cls==='h1'||cls==='h2'?cls:'div';
+  return text?`<${tag} class="${cls}">${esc(text)}</${tag}>`:'';
+ }
  return `<textarea rows="1" class="prose ${cls}" aria-label="${placeholder}" data-prose="${field}" data-n="${k}" placeholder="${placeholder}">${esc(text)}</textarea>`;
 }
-function panel(f,k){
+const notesByDraft=new WeakMap(),compositionUndo=new WeakMap();
+function briefActions(){
+ const n=unhandled(doc),pending=links(doc.figures).filter(e=>e.status!=='reviewed').length;
+ return `<div class="brief-actions">${b('Shape the brief','compose')}${b('Review'+(pending?' · '+pending+' link'+(pending===1?'':'s'):'')+(n?' · '+n+' open':''),'feedback')}
+ ${compositionUndo.has(doc)?b('Undo composition','undoCompose'):''}</div>`;
+}
+function refreshActions(){
+ for(const el of all('.brief-actions'))el.outerHTML=briefActions();
+ if(mode==='edit'&&doc.brief)annotate(doc,$('.document'));
+}
+function applyComposition({sections,...opening}){
+ const active=current();
+ const {title,subtitle,lead,closing}=doc;
+ const original=doc.figures.map(f=>({f,heading:f.heading,body:f.body,caption:f.caption}));
+ // Keep the original objects with their editors, history and link identities.
+ // Only the prose and presentation order belong to this undo operation.
+ compositionUndo.set(doc,()=>{
+  Object.assign(doc,{title,subtitle,lead,closing});
+  doc.figures=original.map(({f,...prose})=>Object.assign(f,prose));
+ });
+ Object.assign(doc,opening);
+ doc.figures=sections.map(({index,...prose})=>Object.assign(doc.figures[index],prose));
+ idx=doc.figures.indexOf(active);
+ save();modal.close();display();
+}
+function panel(f,k,plan){
  const editing=mode==='edit',story=doc.brief;
- return `<section class="piece ${editing&&k===idx?'selected':''}" id="section${k}">
+ return `<section class="piece ${editing&&k===idx?'selected':''}" id="section${k}" tabindex="-1">
  ${story?prose(f.heading,'heading','Section heading','h2',k)+prose(f.body,'body','Write the argument around this figure…','bodytext',k):''}
- ${story?related(f,k):''}<figure><div id="plot${k}" class="plot"></div>
+ ${story&&editing?related(f,k):''}<figure><div id="plot${k}" class="plot"></div>
  <figcaption>${prose(f.caption,'caption','Add a takeaway…','caption',k)}</figcaption></figure>
+ ${plan?sectionNav(plan,k,true):''}
  ${editing?spread(b(k===idx?'Editing '+catalog[f.tool].toolName+' source':ic('edit',15)+' Edit this figure','editFig:'+k,'link'),
  row(b('Save SVG','saveSvg:'+k,'link'),b('Save PNG','savePng:'+k,'link'))):''}
  </section>`;
 }
-function paper(){
+function paper(plan){
  const edit=mode==='edit',story=doc.brief;
  return `<article class="paper ${story?'document':'standalone'}">
  ${story?`<div class="dochead">
  ${prose(doc.subtitle,'subtitle','Organisation / Period','kicker')}
  ${prose(doc.title,'title','Strategy title','h1')}
  ${prose(doc.lead,'lead','What decision do you want to make?','bodytext lead')}
+ ${edit?briefActions():contentsList(plan,true)}
  </div>`:edit?'':`<h1>${esc(title(current()))}</h1>`}
- ${doc.figures.map(panel).join('')}
+ ${doc.figures.map((f,k)=>panel(f,k,plan)).join('')}
  ${story?prose(doc.closing,'closing','Decision, owner and next review…','bodytext closing'):''}
  ${edit?b(ic('plus')+(story?' Add figure':' Build a brief from this figure'),story?'add':'brief','insert'):''}
  </article>`;
 }
 function toolbar(){
  return `<div class="docbar">
- ${row(b(ic('back')+' My work','drafts','link'),'<span class="slash">/</span>',`<strong id="crumb">${esc(docTitle(doc))}</strong>`)}
+ ${row(doc.brief?small(doc.figures.length+(doc.figures.length===1?' figure':' figures')):b(ic('back')+' My work','drafts','link'),'<span class="slash">/</span>',`<strong id="crumb">${esc(docTitle(doc))}</strong>`)}
  ${row(mode==='edit'?b(ic('code',15)+' Source','editFig:'+idx,'mobile link'):'',doc.brief?b(ic('play',15)+' Present','present','link'):mode==='edit'?b(ic('stack')+' Make a brief','brief','link'):'',
    mode==='edit'&&doc.brief?b(ic('plus')+' Add figure','add','outline'):'',
    mode==='read'?b('Print','print','outline'):'')}
@@ -752,8 +792,14 @@ function display(){
  mast.innerHTML=header();
  $('.tools').prepend(appearance);
  $('.foot')?.prepend(reset);
+ const plan=mode==='read'&&doc.brief?readingPlan(doc):null;
  page.innerHTML=mode==='gallery'?gallery():mode==='drafts'?drafts():mode==='present'?present():
-  toolbar()+`<div class="workspace ${mode} ${expanded&&mode==='edit'?'wide':''}">${paper()}${mode==='edit'?margin():''}</div>`;
+  toolbar()+`<div class="workspace ${mode} ${expanded&&mode==='edit'?'wide':''}">${paper(plan)}${mode==='edit'?margin():''}</div>`;
+ if(plan){
+  if(!notesByDraft.has(doc))notesByDraft.set(doc,{author:'',notes:[]});
+  mountBrief($('.paper'),plan,notesByDraft.get(doc));
+ }
+ if(mode==='edit'&&doc.brief)annotate(doc,$('.document'));
  setup();redraw();
 }
 const narrow=()=>matchMedia('(max-width: 900px)').matches;
@@ -820,7 +866,7 @@ function exportsDialog(){
  ${option('Standalone figure · .html','portable:'+idx)+b('Copy offline embed '+ic('copy'),'embed:'+idx,'option')}
  <p>${doc.brief?'Entire brief':'Figure with settings'}</p>
  ${option('Copy Atlas link','copyLink')+option('Copy Markdown with DSL','copyMd')+option('Save editable Atlas file · .json','downloadDoc')}
- ${doc.brief?option('Offline strategy brief · .html','briefHTML'):''}
+ ${doc.brief?option('Offline strategy brief · .html','briefHTML')+option('Review copy with feedback · .html','reviewHTML'):''}
  <p class="quiet">Links, Markdown, HTML and embeds contain the source. Trial answers stay private. Use the Atlas file to keep all settings and prose.</p>`);
 }
 async function saveImage(k,png){
@@ -890,19 +936,35 @@ async function command(code){
   return newWork(figures,opts);
  }
  case 'removeDraft':return openDialog('Remove draft?',`<p>Remove “${esc(docTitle(works[k]))}” from this tab?</p>${row(b('Cancel','close','outline'),b('Remove','delete:'+k,'primary'))}`);
- case 'delete':works.splice(k,1);save();modal.close();return display();
+ case 'delete':forgetFeedback(works[k]);works.splice(k,1);save();modal.close();return display();
  case 'guide':return language(arg||f?.tool||'paths');
  case 'agent':return agent(v);
  case 'block':return copy(fence(v),'Markdown block');
  case 'import':case 'replace':return imports(cmd);
  case 'appendSource':return imports('append');
  case 'brief':makeBrief();tab='order';display();window.scrollTo(0,0);return;
+ case 'compose':return compose(doc,{modal,openDialog,apply:applyComposition});
+ case 'undoCompose':{
+  compositionUndo.get(doc)?.();compositionUndo.delete(doc);
+  idx=doc.figures.indexOf(f);
+  save();return display();
+ }
+ case 'feedback':return showFeedback(doc,{modal,openDialog,update:refreshActions,jump(action,a,t){
+  modal.close();
+  if(action==='link')return review(a,t);
+  if(action==='repair')tab='order';
+  activate(a,false,false);
+  const details=$('#section'+a+' .editor-notes');
+  if(details&&action==='jump')details.open=true;
+  focusFigure(action==='repair');
+ }});
  case 'add':return chooser();
  case 'append':return append(specimen(arg));
  case 'clone':{
   const [j,n]=arg.split('-');return append(separate(works[j].figures[n]));
  }
  case 'earlier':case 'later':case 'detach':{
+  compositionUndo.delete(doc);
   const [moving]=doc.figures.splice(k,1);
   if(cmd==='detach')idx=Math.min(k,doc.figures.length-1);
   else{idx=cmd==='earlier'?k-1:k+1;doc.figures.splice(idx,0,moving)}
@@ -956,7 +1018,7 @@ async function command(code){
   if(view==='ripple')doc.figures[n].view='ripple';else delete doc.figures[n].view;
   save();draw(+n);return publishing(+n);
  }
- case 'briefHTML':case 'article':case 'embed':case 'portable':return exportInteractive(k,cmd);
+ case 'briefHTML':case 'reviewHTML':case 'article':case 'embed':case 'portable':return exportInteractive(k,cmd);
  case 'export':return exportsDialog();
  case 'downloadDsl':return download(slugify(title(f),f.tool)+'.dsl',new Blob([f.source],{type:'text/plain'}));
  case 'downloadDoc':return download(slugify(docTitle(doc),'strategy')+'.atlas.json',new Blob([JSON.stringify(fileContent(doc),null,2)],{type:'application/json'}));
@@ -994,6 +1056,8 @@ document.addEventListener('input',e=>{
  if(!el.matches('[data-prose]'))return;
  const n=Number(el.dataset.n);
  (n===-1?doc:doc.figures[n])[el.dataset.prose]=el.value;
+ if(compositionUndo.delete(doc))refreshActions();
+ else if(doc.brief&&unhandled(doc))annotate(doc,$('.document'));
  sizeText(el);save();$('#crumb').textContent=docTitle(doc);
 });
 document.addEventListener('change',async e=>{
@@ -1020,4 +1084,4 @@ window.addEventListener('hashchange',route);
 let resizing;
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(redraw)});
 route();
-fonts.then(()=>document.fonts.ready).then(redraw);
+fonts.then(redraw);
