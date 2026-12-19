@@ -3,7 +3,26 @@ import {$,modal,displayPage,filter,msg} from './gallery.js';
 // The gallery and draft shelf work immediately. A deep link or an action
 // that needs the studio takes the same path as returning from a native tool.
 let studio,sequence=0;
+const openingEditor=cmd=>/^(?:start|resume):/.test(cmd);
+// Start resolving the studio on a sustained hover or press. CodeMirror
+// waits for an edit command, even if a touch turns into a scroll.
+let warmup;
+function prepare(event){
+ if(studio||navigator.connection?.saveData)return;
+ const button=event.target.closest('[data-do]');
+ if(!button||button.contains(event.relatedTarget)||!openingEditor(button.dataset.do))return;
+ const touch=event.pointerType==='touch';
+ if(touch?event.type!=='pointerdown':event.type!=='pointerover')return;
+ clearTimeout(warmup);
+ warmup=setTimeout(()=>{
+  if(!studio&&button.isConnected&&(touch||button.matches(':hover')))import('./studio.js').catch(()=>{});
+ },touch?45:100);
+}
+document.addEventListener('pointerover',prepare);
+document.addEventListener('pointerdown',prepare);
+document.addEventListener('pointercancel',()=>clearTimeout(warmup));
 async function launch(btn){
+ clearTimeout(warmup);
  const request=++sequence,hash=location.hash;
  const cmd=btn?.dataset.do;
  if(cmd?.startsWith('filter:'))return filter(cmd.slice(7));
@@ -21,7 +40,9 @@ async function launch(btn){
  },130);
  try{
   if(!studio){
-   const app=await import('./studio.js');
+   // Load the editor in parallel when the destination is already known.
+   const edit=btn?openingEditor(cmd):/^#(?:edit|from)\//.test(hash);
+   const [app]=await Promise.all([import('./studio.js'),edit&&import('./editors.js')]);
    if(request!==sequence||hash!==location.hash)return;
    studio=app;
   }

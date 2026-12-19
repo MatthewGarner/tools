@@ -314,7 +314,9 @@ if(scope.wants('paths')){
     await page.route('**/assets/fonts/dm-sans-*.woff2',async route=>{await pending;await route.continue()});
     await page.goto(T+'/atlas/#lantern',{waitUntil:'domcontentloaded'});
     await page.locator('[data-do=edit]').click();
-    const surface=page.locator('#section2 .paths-ui');
+    // Reading and editing both contain the same diagram. The reader can
+    // still be visible while the editor module loads, and has no menus.
+    const surface=page.locator('.workspace.edit #section2 .paths-ui');
     await surface.locator('svg text').filter({hasText:'Week-four retention'}).first().waitFor();
     release();
     await page.evaluate(async()=>{
