@@ -48,6 +48,10 @@ Loading is asynchronous and cached per family. The returned `describe`, `check`,
 
 ## Reuse a brand
 
+Open **Design → Type & colour** to try a starting point, choose a palette or enter your own fonts and colours. The preview shows your actual figure. **Try dark** and **Try light** affect just this preview. **Apply style** commits one undoable source edit. Cancel leaves your draft alone.
+
+Choose **Save style** to download a small JSON file. It contains just the style settings, so you can share it without sharing your diagram. **Load style** previews that file on another figure.
+
 The nine reading layouts and Ripple share two type settings. Put each on its own comment line. Existing tools keep their native font and layout controls. The four colour fields are ordinary native settings.
 
 ```text

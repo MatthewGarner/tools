@@ -14,7 +14,6 @@ import {icon as ic,illustration} from './art.js';
 import {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle,displayPage} from './gallery.js';
 import {catalog,ids,lanternIds,example,specimen,guide} from './catalog.js';
 import {fromState,toolState,views,fence,today,markdown} from './notation.js';
-import {SCHEMES} from '/assets/schemes.js';
 import {encodeHash,decodeHash} from '/assets/series.js';
 import {assistantBrief} from '/assets/assistant-brief.js';
 import {themeColors,measure,download,svgToCanvas,slugify} from '/assets/app-common.js';
@@ -302,6 +301,20 @@ function saveBaseline(f){
  if(!baselines(f.tool).some(v=>workToken(v)===token))throw Error('Unable to save the baseline on this device.');
  selectBaseline(f,token);
 }
+async function stylePanel(){
+ const {prepareStyle,showStyle}=await import('./brand-panel.js');
+ await Promise.all([prepareStyle(),fonts]);
+ return showStyle;
+}
+async function editStyle(f){
+ const showStyle=await stylePanel();
+ if(current()!==f||mode!=='edit'||modal.open)return;
+ showStyle({figure:f,engine:forTool(f.tool),context,openDialog,apply(next){
+  if(f!==current())throw Error('Reopen the style panel for this figure.');
+  write(f,next.source);modal.close();update(true);refreshForm();
+  $('#form [data-do="style"]')?.focus({preventScroll:true});
+ }});
+}
 function form(f){
  const inspection=inspect(nativeFigure(f)),{m,view,p}=inspection;
  let layout='';
@@ -323,19 +336,16 @@ function form(f){
  if(f.tool==='case')layout+=text('question','Question')+text('headline','Headline')+text('decision','Decision')+text('owner','Owner');
  if(f.tool==='tree')layout+=text('currency','Currency');
  if(f.tool==='bets')layout+=text('unit','Unit');
- if(['case','timeline'].includes(f.tool))layout+='<label>Typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font==='dm-sans'?'DM Sans':m.font==='chapter'?'Chapter':m.font,'data-setting="font"')+'</label>';
- const colors=Object.keys(SCHEMES);
+ if(['case','timeline'].includes(f.tool))layout+='<label>Native typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font==='dm-sans'?'DM Sans':m.font==='chapter'?'Chapter':m.font,'data-setting="font"')+'</label>';
+ const brand=forTool(f.tool).readBrand(f);
+ const detail=[brand['display-font'],brand['body-font'],brand.palette&&cap(brand.palette)].filter(Boolean).join(' · ');
  return `<div class="settings">
+ ${b('<span aria-hidden="true">Aa</span><div><strong>Type &amp; colour</strong><span>'+esc(detail||(brand.ink||brand.paper||brand.accent?'Custom colours':'Figure defaults'))+'</span></div>'+ic('arrow'),'style','style-launch')}
  ${text('title','Title')}${layout}${snapshotPanel(f)}
- ${f.tool==='roadmap'?text('headline','Headline')+'<label>Typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font,'data-setting="font"')+'</label>':''}
+ ${f.tool==='roadmap'?text('headline','Headline')+'<label>Native typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font,'data-setting="font"')+'</label>':''}
  ${f.tool==='paths'?text('today','Evaluate on · YYYY-MM-DD'):''}
  ${f.tool==='roadmap'?text('date','Date')+text('wip','Work in progress limit')+`<label>Register grouping${select({lane:'Lane',outcome:'Outcome',status:'Status',owner:'Owner'},m.group,'data-setting="group"')}</label>`:''}
  ${advancedSettings(f,inspection)}
- <h4>Palette</h4><div class="palettes">${colors.map(n=>{
-  const [paper,ink,accent]=SCHEMES[n][light()?0:1];
-  return toggle(`<span style="background:${paper}"><i style="background:${accent}"></i><i style="background:${ink}"></i></span>${cap(n)}`,'palette:'+n,(m.palette||'house')===n)
- }).join('')}</div>
- <details><summary>Custom colours</summary>${text('accent','Accent')+text('paper','Paper')+text('ink','Ink')}<p>Use six-digit hex values. Blank uses the palette.</p></details>
  ${isExtension?'<p>'+guide[f.tool]+'</p>':contents(f,m)}
   <p class="quiet">Settings edit the DSL. ${f.tool==='why'?'The Why view travels with the Markdown block and Atlas file. ':''}Use Source for the full syntax.</p>
  </div>`;
@@ -785,7 +795,11 @@ function focusFigure(jump=false){
 }
 function panelTab(next){
  tab=next;
- if(tab==='design'){explorations.delete(current());draw(idx)}
+ if(tab==='design'){
+  // Start loading the panel on interest. A click can retry a failed fetch.
+  stylePanel().catch(()=>{});
+  explorations.delete(current());draw(idx);
+ }
  $('#margin').outerHTML=margin();
  setup();
 }
@@ -818,7 +832,7 @@ function revise(key,value){
  explorations.delete(f);
  // Blur fires change before the next field receives focus. Keep that field mounted.
  update(true);
- if(['palette','layout','level','target','preset'].includes(key))refreshForm();
+ if(['layout','level','target','preset'].includes(key))refreshForm();
 }
 function editValue(el){
  const f=current();
@@ -974,7 +988,7 @@ export async function command(code){
  case 'wide':expanded=!expanded;panelTab('dsl');$('.workspace').classList.toggle('wide',expanded);redraw();return;
  case 'undo':return undo(f);
  case 'baseline':return saveBaseline(f);
- case 'palette':return revise('palette',arg);
+ case 'style':return editStyle(f);
  case 'line':modal.close();return sourceLine(f,idx,k);
  case 'child':{
   const child=helpers.why.childLineFor(f.source,k);

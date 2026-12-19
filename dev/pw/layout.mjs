@@ -145,22 +145,37 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
   }
   await page.getByRole('button', {name:'Edit source',exact:true}).click();
   const editorFocused = await until(() => page.evaluate(() => document.activeElement?.classList.contains('cm-content')));
-  const before = await page.locator('.cm-content').textContent();
+  // CodeMirror virtualises its visible lines while the rail opens. Check
+  // the actual document, and wait for the edit to land before undoing it.
+  const source = () => page.evaluate(async () => {
+    const {EditorView} = await import('/assets/vendor/codemirror.js');
+    return EditorView.findFromDOM(document.querySelector('.cm-editor')).state.doc.toString();
+  });
+  const before = await source();
   await page.locator('.cm-content').press('End');
   await page.locator('.cm-content').press(' ');
+  const inserted = await until(async () => (await source()).length === before.length + 1);
   await page.keyboard.press('ControlOrMeta+z');
-  await page.waitForTimeout(600);
-  const after = await page.locator('.cm-content').textContent();
-  const authoring = await page.evaluate(async () => {
+  // The source refresh, debounced hash write and compression finish
+  // independently. An absent or intermediate hash is not a passing result.
+  const linked = expanded => page.evaluate(async ({before,expanded}) => {
     const {readHashState} = await import('/assets/series.js');
-    return {state:document.getElementById('workspace')?.dataset.workspaceView,
-      hash:await readHashState(), rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0};
-  });
+    const hash = await readHashState();
+    return hash?.t === before && hash.e === (expanded ? 1 : 0);
+  }, {before,expanded});
+  const authored = await until(() => linked(true));
+  const after = await source();
+  const authoring = await page.evaluate(() => ({
+    state:document.getElementById('workspace')?.dataset.workspaceView,
+    rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0
+  }));
   check(path + ' reader: Edit source moves focus into CodeMirror', editorFocused);
-  check(path + ' reader: edit/undo remains expanded and leaves no e=0', before === after && authoring.state === 'expanded' &&
-    authoring.rail > 0 && authoring.hash?.e !== 0);
+  check(path + ' reader: source edit reaches the document', inserted);
+  check(path + ' reader: undo restores the complete source', before === after);
+  check(path + ' reader: edit/undo remains expanded', authoring.state === 'expanded' && authoring.rail > 0);
+  check(path + ' reader: restored source and e=1 reach the URL', authored);
   await page.locator('#railtab').click();
-  await page.waitForTimeout(500);
+  check(path + ' reader: explicit collapse reaches the URL', await until(() => linked(false)));
   const explicitCollapseURL = page.url();
   const p2 = await browser.newPage({viewport: {width:1440, height:900}, reducedMotion:'reduce'});
   await p2.addInitScript(() => {
