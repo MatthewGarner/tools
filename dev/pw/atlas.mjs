@@ -111,6 +111,9 @@ try{
     // The toolbar itself can fit while a switch label breaks mid-word.
     for(const action of ['explore:0','figure:0']){
      const bar=page.locator('#plot0 .figurebar');
+     // During a viewport change the outgoing panel is still attached at 0 × 0.
+     // Measure the visible toolbar after the responsive workspace switches.
+     await bar.waitFor({state:'visible'});
      assert.ok(await bar.evaluate(b=>b.scrollWidth<=b.clientWidth&&[...b.querySelectorAll('.toggle button')].every(t=>{
       const label=document.createRange();label.selectNodeContents(t.lastChild);
       return label.getClientRects().length===1&&t.clientHeight>=44;
