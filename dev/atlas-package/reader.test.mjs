@@ -62,10 +62,17 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  await page.locator('#paths img').evaluate(img=>img.decode());
  assert.deepEqual(readers(),['map-reader.js','path-reader.js']);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
- // At article widths fixed desktop SVGs can exceed their hosts by 50%.
- // Keep the native scale accessible and let readers fit the entire figure.
+ // The default poster fits the article. The wide plate remains available
+ // with its controls for native scale, overview and keyboard panning.
  await page.setViewportSize({width:840,height:900});
  const map=page.locator('#map img');
+ const mapButton=name=>page.locator('#map').getByRole('button',{name});
+ await mapButton('Wide map').waitFor();
+ await map.evaluate(img=>img.decode());
+ assert.ok(await map.evaluate(img=>img.naturalWidth===img.clientWidth));
+ const reading=await map.getAttribute('src');
+ assert.match(decodeURIComponent(reading),/data-map-layout="article"/);
+ await mapButton('Wide map').click();
  await page.waitForFunction(()=>document.querySelector('#map > div').shadowRoot.querySelector('img').alt!==''&&document.querySelector('#map > div').shadowRoot.querySelector('img').naturalWidth>1000);
  const nativeSize=()=>map.evaluate(img=>img.width>=img.naturalWidth);
  assert.ok(await nativeSize());
@@ -81,6 +88,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  await page.emulateMedia({media:'print'});
  assert.ok(await map.evaluate(img=>img.width<=img.parentElement.clientWidth));
  await page.emulateMedia({media:'screen'});
+ await mapButton('Reading view').click();
+ assert.equal(await map.getAttribute('src'),reading);
+ assert.equal(await viewport.count(),0);
  await page.locator('#paths [data-path=open]').click();
  await page.locator('#paths [data-path=close]').click();
  await page.locator('#map .toggle').click();

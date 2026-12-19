@@ -7,11 +7,6 @@ import {snapStore} from '../assets/snapshots.js';
 import {workToken} from '../assets/work-reference.js';
 import {check,readDocument,render,setView,toolState,connect,disconnect,cleanDraft,links,choices,adopt,estimate} from './api.js';
 import {mountMap} from './map-studio.js';
-import {createEditor as timeline} from '/timeline/editor.js';
-import {createEditor as tree} from '/tree/editor.js';
-import {createEditor as wardley} from '/wardley/editor.js';
-import {createEditor as bets} from '/bets/editor.js';
-import {createEditor as caseEditor} from '/case/editor.js';
 import '/tree/face-house.js';
 import '/bets/face-house.js';
 import '/wardley/face-house.js';
@@ -23,7 +18,8 @@ import {readingPlan,contentsList,sectionNav} from './brief.js';
 import {mountBrief} from './brief-reader.js';
 import {compose} from './compose.js';
 import {showFeedback,unhandled,annotate,forgetFeedback} from './feedback-inbox.js';
-import {icon as ic,symbol,illustration} from './art.js';
+import {icon as ic,illustration} from './art.js';
+import {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle,displayPage} from './gallery.js';
 import {catalog,ids,lanternIds,example,specimen,guide} from './catalog.js';
 import {fromState,inspect,views,trial,compare,setting,fence,today,markdown} from './library.js';
 import {SCHEMES} from '/assets/schemes.js';
@@ -36,49 +32,26 @@ import {assistantBrief} from '/assets/assistant-brief.js';
 import {themeColors,measure,download,svgToCanvas,slugify} from '/assets/app-common.js';
 import {loadChapterFonts,embedChapterFonts} from '/assets/chapter-font-loader.js';
 import {loadHouseFont,embedHouseFont} from '/assets/house-font.js';
-import {createEditor as why} from '/why/editor.js';
-import {createEditor as paths} from '/paths/editor.js';
-import {createEditor as roadmap} from '/roadmap/editor.js';
-import {createEditor as map} from '/map/editor.js';
 import '/why/face-house.js';
 import '/paths/face-house.js';
 import '/map/face-house.js';
-const editors={why,map,paths,roadmap,tree,wardley,timeline,bets,case:caseEditor};
+let editors;
 // WebKit caches SVG widths by text and font. Before the faces are installed
 // that would pin a fallback width even after a redraw, clipping narrow labels.
 let figureMeasure=estimate;
 const fonts=Promise.all([loadChapterFonts(),loadHouseFont()]).then(()=>document.fonts.ready).then(()=>{figureMeasure=measure});
-const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
-const mast=$('#mast'),page=$('#page'),modal=$('#modal');
-const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const num=n=>String(n+1).padStart(2,'0');
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-const b=(label,code,cls='',attr='')=>`<button type="button" data-do="${code}" class="${cls}" ${attr}>${label}</button>`;
-const toolBtn=(name,code,label,cls='')=>b(ic(name,18),code,'square '+cls,`aria-label="${label}" title="${label}"`);
-const small=t=>`<small>${t}</small>`;
-const row=(...args)=>`<div class="row">${args.join('')}</div>`;
-const spread=(a,c)=>`<div class="spread">${a}${c}</div>`;
-const toggle=(t,cmd,on)=>b(t,cmd,'',`aria-pressed="${on}"`);
 const select=(options,v,attr)=>`<select ${attr}>${Object.entries(options).map(([key,label])=>`<option value="${esc(key)}" ${key===String(v)?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
 const input=(text,key,opts='')=>`<input data-key="${key}" value="${esc(text)}" ${opts}>`;
 const tools=Object.fromEntries(ids.map(id=>[id,catalog[id].toolName]));
-const key='atlas:studio:1';
-let works=[],doc,idx=0,mode='gallery',tab='dsl',timer,notice;
+let doc,idx=0,mode=document.body.dataset.mode||'gallery',tab='dsl',timer;
 const editorsByFigure=new WeakMap();
 let trials=new WeakMap(),diagrams=new WeakSet();
-try{works=JSON.parse(sessionStorage.getItem(key)||'[]')}catch{}
-function msg(text){
- clearTimeout(notice);
- const toast=$('#toast');toast.textContent=text;
- notice=setTimeout(()=>toast.textContent='',3500);
-}
 function save(){
  try{sessionStorage.setItem(key,JSON.stringify(works));return true}
  catch{msg('Tab storage unavailable. Download this draft to keep your changes.');return false}
 }
 const current=()=>doc.figures[idx];
-const title=f=>f.source.match(/^title\s*:\s*(.+)$/im)?.[1]?.split(' //')[0]||catalog[f.tool].name;
-const docTitle=d=>d.brief?d.title:title(d.figures[0]);
 const asOf=today();
 function newWork(figures,opts={},view='edit'){
  const id=crypto.randomUUID();
@@ -90,8 +63,13 @@ function navigate(to,id=doc?.id){
  const hash='#'+to+(['edit','read','present'].includes(to)?'/'+id:'');
  if(hash===location.hash)route();else location.hash=hash;
 }
-async function route(){
+export async function route(){
  const [to,id,hash,token]=location.hash.slice(1).split('/');
+ if(!editors&&(to==='edit'||to==='from')){
+  const target=location.hash;
+  ({editors}=await import('./editors.js'));
+  if(target!==location.hash)return;
+ }
  if(to==='from'){
   history.replaceState(null,'',location.pathname+location.search);
   try{return await receive(id,hash,token)}
@@ -188,42 +166,6 @@ function undo(f){
 }
 
 const light=()=>document.documentElement.dataset.theme==='light';
-const appearance=$('.mg-appearance');
-const reset=$('[data-mg-theme-reset]');
-function header(){
- return `<div class="top">
- <a class="logo" href="#gallery">${symbol}Atlas</a>
- <nav aria-label="Library"><a href="#gallery" class="${mode==='gallery'?'active':''}">Gallery</a>
- <a href="#drafts" class="${mode==='drafts'?'active':''}">My work${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
- <div class="tools">
- ${doc?row(b(ic('code')+' <span>Export</span>','export','outline','aria-label="Export"'),mode==='edit'?b(ic('book')+' Read','read','primary'):b(ic('edit')+' Edit','edit','primary')):
- row(b(ic('code')+' DSL guide','guide','link guide'),b(ic('upload')+' Import','import','primary'))}</div>
- </div>`;
-}
-const groups={'All figures':ids,Explore:['why','map','wardley'],Decide:['paths','tree','bets'],Plan:['roadmap','timeline','case']};
-let group='All figures';
-function gallery(){
- return `<div class="atlas">
- <aside class="index"><div class="edition"><a href="/">${ic('back',16)} Tools</a>${small('Field guide &nbsp; / &nbsp; Vol. 01')}</div>
- <h1>Product <em>thinking.</em></h1><p>Choose a figure. Write in plain text. Explore the decisions behind the work.</p>
- ${b('Read a strategy brief '+ic('arrow'),'example','link mobile-example')}
- <div class="categories">${Object.entries(groups).map(([name,list])=>toggle(`<span>${list.length}</span> ${name} ${ic('out',15)}`,'filter:'+name,group===name)).join('')}</div>
- <section class="example">${small('A working example')}
- <h3>Should we read together?</h3>
- <p>See all four figures in Lantern’s strategy for the next quarter.</p>
- ${b('Read the brief '+ic('arrow'),'example','link')}</section>
- </aside>
- <div class="tiles">${groups[group].map(k=>{const t=catalog[k],i=ids.indexOf(k);return b(`<div class="print ${k}">${spread(small('Fig. '+num(i)+' &nbsp; / &nbsp; '+t.label),'<span class="jump">'+ic('out',21)+'</span>')}${illustration(k)}</div>
- <div class="sampletext"><h2>${t.name}</h2><p>${t.question}</p></div>`,'start:'+k,'sample')}).join('')}</div></div>
- <div class="foot">${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
-}
-function drafts(){
- return `<div class="shelf">${small('Your workspace')}${spread('<h1>My work</h1>',b(ic('plus')+' New figure','gallery','primary'))}
- <p>Drafts stay in this browser tab. Export the Atlas file to keep a copy.</p>
- ${works.map((d,i)=>`<div class="draft">
- ${b(`<span class="thumb ${d.figures[0].tool}">${illustration(d.figures[0].tool)}</span><span>${small(d.brief?d.figures.length+' figures · Brief':catalog[d.figures[0].tool].name)}<strong>${esc(docTitle(d))}</strong></span>`,'resume:'+i)}
- ${row(b('Read','readDraft:'+i,'link'),toolBtn('copy','duplicate:'+i,'Duplicate draft'),toolBtn('trash','removeDraft:'+i,'Remove draft'))}</div>`).join('')||'<p>No drafts yet. Start with a gallery figure or import a model.</p>'}</div>`;
-}
 function openDialog(name,content,style=''){
  modal.className=style;
  modal.innerHTML=spread('<h2>'+esc(name)+'</h2>',toolBtn('close','close','Close'))+content+'<p class="bad" id="issue" role="alert"></p>';
@@ -787,14 +729,9 @@ function redraw(){
 }
 function display(){
  clearTimeout(timer);
- document.body.dataset.mode=mode;
- document.title=(doc?docTitle(doc):mode==='drafts'?'My work':'Product figures')+' · Atlas';
- mast.innerHTML=header();
- $('.tools').prepend(appearance);
- $('.foot')?.prepend(reset);
  const plan=mode==='read'&&doc.brief?readingPlan(doc):null;
- page.innerHTML=mode==='gallery'?gallery():mode==='drafts'?drafts():mode==='present'?present():
-  toolbar()+`<div class="workspace ${mode} ${expanded&&mode==='edit'?'wide':''}">${paper(plan)}${mode==='edit'?margin():''}</div>`;
+ displayPage(mode,doc,!doc?'':mode==='present'?present():
+  toolbar()+`<div class="workspace ${mode} ${expanded&&mode==='edit'?'wide':''}">${paper(plan)}${mode==='edit'?margin():''}</div>`);
  if(plan){
   if(!notesByDraft.has(doc))notesByDraft.set(doc,{author:'',notes:[]});
   mountBrief($('.paper'),plan,notesByDraft.get(doc));
@@ -908,7 +845,7 @@ async function agent(f){
  const styles=f.tool==='paths'?'Supported style values here are '+Object.keys(views.paths).join(', ')+'.\n':'';
  return copy(brief+styles+fence(f)+'\nKeep the opening Atlas fence, unrelated settings, comments and IDs. Return one complete source block.\nChange requested:\n','Assistant brief');
 }
-async function command(code){
+export async function command(code){
  const [cmd,arg]=code.split(':'),k=Number(arg),f=doc&&current();
  const v=arg&&ids.includes(arg)&&f?.tool!==arg?specimen(arg):f;
  switch(cmd){
@@ -916,7 +853,6 @@ async function command(code){
 
  case 'close':return modal.close();
  case 'start':return newWork([specimen(arg)]);
- case 'filter':group=arg;display();$('.categories [aria-pressed=true]').focus({preventScroll:true});return;
  case 'example':{
   let figures=lanternIds.map(specimen);
   for(let j=1;j<figures.length;j++)figures=connect(figures,j-1,j);
@@ -1038,15 +974,6 @@ async function command(code){
  case 'jump':return focusFigure();
  }
 }
-document.addEventListener('click',event=>{
- const btn=event.target.closest('[data-do]');
- if(!btn)return;
- const cmd=btn.dataset.do;
- command(cmd).then(()=>{
-  if(!btn.isConnected&&/^(answer|figure|explore|tab|palette):/.test(cmd))
-   document.querySelector('[data-do="'+cmd+'"]')?.focus({preventScroll:true});
- }).catch(err=>{if(modal.open){$('#issue').className='bad';$('#issue').textContent=err.message}else msg(err.message)});
-});
 document.addEventListener('focusin',e=>{
  const n=Number(e.target.dataset.n);
  if(e.target.matches('[data-prose]')&&n>=0&&n!==idx)activate(n,false,false);
@@ -1076,12 +1003,6 @@ document.addEventListener('keydown',e=>{
 });
 new MutationObserver(()=>{redraw();if($('#form')&&tab==='design')refreshForm()})
  .observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-// Back may restore an editor frozen before a later tab-local revision.
-window.addEventListener('pageshow',e=>{
- if(e.persisted)try{if((sessionStorage.getItem(key)||'[]')!==JSON.stringify(works))location.reload()}catch{}
-});
-window.addEventListener('hashchange',route);
 let resizing;
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(redraw)});
-route();
 fonts.then(redraw);

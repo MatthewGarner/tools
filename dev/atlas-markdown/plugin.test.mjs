@@ -25,7 +25,12 @@ const setup=()=>{
   document.body.append(el);
   handlers[info.split(' ')[0]](source,el,{
    addChild:child=>children.push(child),
-   getSectionInfo:()=>noSection?null:{text:'```'+info+'\n'+source+'\n```',lineStart:12}
+   // Obsidian supplies the entire note and zero-based opening/closing
+   // lines, even when several blocks share a language or the same body.
+   getSectionInfo:()=>noSection?null:{
+    text:['# Review','```atlas why','title: Other','```','','```'+info,source,'```'].join('\n'),
+    lineStart:5,lineEnd:6+source.split('\n').length
+   }
   });
  };
 };
@@ -59,10 +64,21 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
   })));
   assert.deepEqual(results,tools.map(()=>true));
  }
- await page.waitForFunction(n=>[...document.querySelectorAll('section')].filter(e=>e.querySelector('[role=alert]')||e.firstElementChild?.shadowRoot?.querySelector('img')).length===n,tools.length);
+ await page.waitForFunction(n=>[...document.querySelectorAll('section')].filter(e=>e.querySelector('[role=alert],pre')||e.firstElementChild?.shadowRoot?.querySelector('img')).length===n,tools.length);
  assert.deepEqual(await page.locator('[role=alert]').allTextContents(),[]);
  await posters();
  const original=await page.locator('#paths img').getAttribute('src');
+ // Obsidian may mount a hidden copy of the editor before its reading pane.
+ // It must stay cheap while hidden and render with the correct view on reveal.
+ await page.evaluate(source=>{
+  add('buffer','atlas paths view=ripple',source);
+  document.querySelector('#buffer').hidden=true;
+ },figures[1].source);
+ assert.equal(await page.locator('#buffer img').count(),0);
+ await page.locator('#buffer').evaluate(el=>el.hidden=false);
+ await page.locator('#buffer img').evaluate(img=>img.decode());
+ assert.equal(await page.locator('#buffer img').getAttribute('src'),original);
+ await page.evaluate(()=>children.pop().dispose());
  await page.locator('#paths [data-path=open]').click();
  await page.locator('#paths button[data-path="try:yes"]').click();
  await page.locator('#paths [data-path=reset]').waitFor();

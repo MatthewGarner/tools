@@ -36,6 +36,8 @@ export interface CheckOptions {
   baseline?: { source: string; label?: string };
 }
 export interface RenderOptions extends CheckOptions {
+  /** A compact reading layout for a Map or a Paths Ripple. */
+  article?: boolean;
   width?: number;
   dark?: boolean;
   prefix?: string;

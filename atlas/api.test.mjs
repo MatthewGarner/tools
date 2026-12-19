@@ -27,6 +27,25 @@ test('public schema, source and view contracts cover every gallery figure',async
   assert.equal((await readSource(link)).source,f.source);
  }
 });
+test('article maps preserve the authored axes, grid, unplaced items and verdict without changing the wide rendering',()=>{
+ const source=['title: Is <this> "safe"?','x: Evidence (none -> strong)','y: Importance',
+  'zones: grid 2x2','zone 1,2: Explore','palette: sage','verdict: off',
+  'A & B @ 5,85','Second @ 5,85','Unsorted'].join('\n');
+ const figure=Object.freeze({tool:'map',source});
+ const wide=render(figure,{width:660}).svg;
+ assert.doesNotMatch(wide,/data-map-layout="article"/);
+ for(const width of [320,660,1000])for(const dark of [false,true]){
+  const {svg,warnings}=render(figure,{article:true,width,dark});
+  assert.deepEqual(warnings,[]);
+  assert.ok(svg.includes('viewBox="0 0 '+width+' '));
+  for(const part of ['&lt;this&gt; &quot;safe&quot;','Evidence','Importance','Explore','none – strong','M01','A &amp; B','M02','Second','M03','Unsorted','Unplaced','stroke-dasharray'])
+   assert.ok(svg.includes(part),part);
+  assert.doesNotMatch(svg,/<this>|NaN|undefined|items are in/);
+  assert.equal(svg.match(/data-line=/g).length,2);
+ }
+ assert.equal(render(figure,{width:660}).svg,wide);
+ assert.match(render({...figure,source:source.replace('verdict: off','verdict: Ask & learn')},{article:true}).svg,/Ask &amp; learn/);
+});
 test('forecast, external views and stable scoped SVG IDs survive a round trip',async()=>{
  const f={tool:'timeline',source:specimen('timeline').source,view:'forecast',level:95,target:20874};
  const link='https://example.org/timeline/#'+await encodeHash(toolState(f));

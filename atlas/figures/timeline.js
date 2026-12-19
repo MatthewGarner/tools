@@ -21,17 +21,6 @@ function timelineSetting(source,key,value){
  return lines.join('\n');
 }
 const timeline={
- toolName:'Timeline',label:'Forecast',name:'Delivery forecast',
- question:'Will the evidence be ready for the review?',
- body:'The retention analysis and the invitation audit can run in parallel. We need both before we can make a recommendation at the end of February.',
- caption:'Ranges show median and 90th percentile finish dates. The fixed meeting gives us a deadline for preparing the decision.',
- guide:'Use a date range for a forecast. Add [fixed] to a calendar event and [lead: 3d] for the time needed to prepare.',
- source:`title: Evidence for the February review
-today: 2027-01-05
-style: field
-Discovery: Retention analysis 2027-02-16 .. 2027-02-22
-Trust: Invitation audit 2027-02-19 .. 2027-02-25
-Team: Review meeting 2027-02-26 [fixed] [lead: 3d]`,
  forecastFields:['level','target'],
  editForecast(f,key,value){
   if(f.view!=='forecast')throw Error('Choose the Forecast view first.');

@@ -8,20 +8,6 @@ import {chartColors} from '../../assets/accent.js';
 
 const wardleyKeys=[...appearance,'verdict'];
 const wardley={
- toolName:'Wardley',label:'Position',name:'Wardley map',
- question:'Which parts should we build ourselves?',
- body:'A private reading circle needs a shared place in the book and a way to invite a friend. We can test the reading ritual without building a messaging service.',
- caption:'The team places each component by how established it is. Each line connects a need to something it depends on.',
- guide:'Start with “anchor: Reader”. Place components with “Name @ custom” and link dependencies with “Reader -> Name”.',
- source:`title: Reading with a friend
-anchor: Reader
-Private circle @ custom
-Shared progress @ custom
-Invitations @ product
-Book catalogue @ commodity
-Email delivery @ commodity
-Reader -> Private circle -> Shared progress -> Book catalogue
-Private circle -> Invitations -> Email delivery`,
  settings:wardleyKeys,setting:headerSettings(wardleyKeys),views:views.wardley,setView:f=>({...f}),
  safety:comparisonSafety,
  diff:({m:prev},current,label)=>({prev,label}),

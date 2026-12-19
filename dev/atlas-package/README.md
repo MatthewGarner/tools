@@ -8,7 +8,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-atlas-0.2.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-atlas-0.2.1.tgz
 cp node_modules/@tools-lab/atlas/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -24,7 +24,7 @@ import {load, blocks} from '@tools-lab/atlas/v1';
 const [figure] = blocks(markdownText);
 const api = await load(figure.tool);
 const {diagnostics} = api.check(figure);
-const {svg} = api.render(figure, {width: 820, prefix: 'pilot'});
+const {svg} = api.render(figure, {width: 820, prefix: 'pilot', article: true});
 ```
 
 The `/v1` entry has `apiVersion === 1`. It reads fences without loading a renderer. Each call to `load(tool)` resolves to a cached engine with synchronous `describe()`, `check(figure, options)`, `change(figure, key, value)` and `render(figure, options)` methods. Only pass figures of the requested type. Changes return a new figure. Diagnostics include a source line when available. An unknown language, unsupported edit or invalid configuration can throw. Supply `today` as YYYY-MM-DD for date-sensitive models. Headless text measurement is approximate. Pass `measure(text, font)` using loaded fonts where exact layout matters.

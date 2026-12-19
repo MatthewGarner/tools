@@ -2,6 +2,7 @@ import {parse as map} from '../../map/parse.js';
 import {resolve} from '../../map/zones.js';
 import {readout} from '../../map/readout.js';
 import {render as drawMap} from '../../map/render.js';
+import {articleMap} from '../map-article.js';
 import {setPosition} from '../../map/edit-targets.js';
 import {warnings} from './common.js';
 
@@ -14,7 +15,7 @@ export default {
  },
  render(f,c,{m}){
   const zones=resolve(m);
-  return drawMap(m,zones,readout(m,zones),c);
+  return (c.article?articleMap:drawMap)(m,zones,readout(m,zones),c);
  },
  revise(f,m,i,field,value){
   const lines=f.source.split('\n'),t=m.items[i];
