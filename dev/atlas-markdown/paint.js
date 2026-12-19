@@ -19,6 +19,7 @@ function acquireFonts(doc){
 const css=`
 :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
 img{display:block;width:100%;height:auto}
+img.compact{max-width:720px;margin-inline:auto}
 details{margin:.5em 0;font-size:.9em}
 summary{cursor:pointer}
 [hidden],.controls[hidden],.controls:has(+div .paths-ui [data-path=close]){display:none}
@@ -56,7 +57,7 @@ function posterFor(face,figure,ctx,render,win){
  const result={
   alt:el.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Atlas · '+tool,
   src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,fontCSS)),
-  width,height,warnings,
+  width,height,warnings,compact:el.getAttribute('data-atlas-layout')==='compact',
   paper:el.querySelector('rect')?.getAttribute('fill'),
   ink:el.getAttribute('data-ink'),accent:el.getAttribute('data-accent')
  };
@@ -111,7 +112,7 @@ export function paint(host,figure,render,interaction,fail){
   width=w;dark=night;
   frame.style.colorScheme=dark?'dark':'light';
   try{
-   if(isMap&&width<520)full=fit=false;
+   if(full&&width<520)full=fit=false;
    const ctx={width,dark,today:day,measure,article:!full};
    if(open&&isPaths){
     bar.hidden=true;
@@ -125,25 +126,26 @@ export function paint(host,figure,render,interaction,fail){
     toggle.textContent='Return to figure';
     return interaction.mount(panel,source,state,ctx);
    }
-   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent}=posterFor(face,figure,ctx,render,win);
+   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,compact}=posterFor(face,figure,ctx,render,win);
    for(const [name,value] of Object.entries({paper,ink,accent})){
     if(ink&&/^#[0-9a-f]{6}$/i.test(value))bar.style.setProperty('--'+name,value);
     else bar.style.removeProperty('--'+name);
    }
    const img=element('img');
    img.alt=alt;
+   if(compact)img.className='compact';
    if(height&&nativeWidth){img.width=nativeWidth;img.height=height}
    img.src=src;
    // Some desktop layouts have a fixed canvas. Keep labels at native
    // size and scroll inside the figure, with a full overview on request.
    const wide=nativeWidth>width+1;
-   bar.hidden=!wide&&!isMap&&!isPaths;
-   edition.hidden=!isMap||width<520;
-   edition.textContent=full?'Reading view':'Wide map';
+   edition.hidden=width<520||(!isMap&&!compact&&!full);
+   bar.hidden=!wide&&edition.hidden&&!isMap&&!isPaths;
+   edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';
    label.className=wide?'cue':'';
-   label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':'Map';
+   label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':isMap?'Map':full?'Full figure':'Reading view';
    toggle.textContent=isMap?'Explore positions →':'Explore outcomes →';
    let poster=img;
    if(wide&&!fit){

@@ -27,6 +27,17 @@ test('public schema, source and view contracts cover every gallery figure',async
   assert.equal((await readSource(link)).source,f.source);
  }
 });
+test('all nine examples fit the Obsidian column using their original view and projection',()=>{
+ for(const tool of tools){
+  const f=specimen(tool),width=660;
+  const native=render(f,{width}),inline=render(f,{width,article:true});
+  assert.equal(inline.view,native.view);
+  assert.deepEqual(inline.diagnostics,native.diagnostics);
+  const span=svg=>Number(svg.match(/viewBox="0 0 ([\d.]+)/)[1]);
+  assert.ok(span(inline.svg)<=width,tool);
+  if(tool!=='map'&&span(native.svg)>width)assert.match(inline.svg,/data-atlas-layout="compact"/);
+ }
+});
 test('article maps preserve the authored axes, grid, unplaced items and verdict without changing the wide rendering',()=>{
  const source=['title: Is <this> "safe"?','x: Evidence (none -> strong)','y: Importance',
   'zones: grid 2x2','zone 1,2: Explore','palette: sage','verdict: off',

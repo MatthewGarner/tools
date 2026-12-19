@@ -79,6 +79,16 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.locator('#buffer img').evaluate(img=>img.decode());
  assert.equal(await page.locator('#buffer img').getAttribute('src'),original);
  await page.evaluate(()=>children.pop().dispose());
+ await page.setViewportSize({width:660,height:840});
+ await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).waitFor();
+ await posters();
+ assert.ok(await page.locator('img').evaluateAll(nodes=>nodes.every(img=>img.clientWidth<=660)));
+ await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).click();
+ await page.locator('#wardley .pan').waitFor();
+ await page.locator('#wardley').getByRole('button',{name:'Reading view'}).click();
+ await page.locator('#wardley img.compact').waitFor();
+ await page.setViewportSize({width:900,height:840});
+ await page.waitForFunction(src=>document.querySelector('#paths>div').shadowRoot.querySelector('img').src===src,original);
  await page.locator('#paths [data-path=open]').click();
  await page.locator('#paths button[data-path="try:yes"]').click();
  await page.locator('#paths [data-path=reset]').waitFor();
