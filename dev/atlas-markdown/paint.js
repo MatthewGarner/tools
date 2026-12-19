@@ -100,7 +100,13 @@ export function paint(host,figure,render,interaction,fail){
  edition.type=scale.type='button';
  edition.className=scale.className='scale';
  bar.append(label,edition,scale);
- root.append(style,bar);
+ // Only the available width drives layout. Observing the whole figure
+ // also reports every change to its own height, even a host annotation
+ // added during resize delivery. WebKit flags that as an observer loop.
+ const ruler=element('div');
+ ruler.setAttribute('aria-hidden','true');
+ ruler.style.height='0';
+ root.append(style,ruler,bar);
  if(isMap||isPaths){
   toggle.className='toggle';
   toggle.type='button';
@@ -197,8 +203,7 @@ export function paint(host,figure,render,interaction,fail){
   draw(true);
   if(isPaths)(open?panel.querySelector('[data-path="page:ripple"]'):toggle)?.focus({preventScroll:true});
  };
- // Replacing an image changes the observed height. Defer the width edit
- // beyond the observer callback to avoid a nested resize delivery.
+ // Let a split-pane drag settle on its final width for this frame.
  let pending;
  const resize=new win.ResizeObserver(()=>{
   if(!pending&&frame.clientWidth!==width){
@@ -207,7 +212,7 @@ export function paint(host,figure,render,interaction,fail){
  });
  const theme=new win.MutationObserver(()=>draw());
  const change=()=>draw();
- resize.observe(frame);
+ resize.observe(ruler);
  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
  system.addEventListener('change',change);
  face.ready.then(()=>{ready=true;draw()});
