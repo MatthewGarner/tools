@@ -3,6 +3,22 @@
 // editor after reading can reuse the drawing and add only its authoring code.
 import {modules} from './families.js';
 
+// Begin fetching deep drawing dependencies alongside their adapter. These
+// are already static imports of that family, including in read-only mode.
+// Keep side effects, language support and other families out of this list.
+const article=()=>import('./article-drawing.js');
+const drawings={
+ why:()=>[import('/why/causal-field.js'),article()],
+ map:()=>[import('/map/zone-atlas.js')],
+ paths:()=>[import('/paths/render-tree.js')],
+ roadmap:()=>[import('/roadmap/chapter-svg.js'),article()],
+ timeline:()=>[import('./instruments-forecast.js'),import('./timeline-article.js')],
+ tree:()=>[import('/tree/render-density.js'),article()],
+ wardley:()=>[import('/wardley/render-field.js'),article()],
+ bets:()=>[import('/bets/render.js'),article()],
+ case:()=>[import('./case-article.js'),import('/case/planning-context.js')]
+};
+
 const languages={
  why:()=>import('/why/editor.js'),
  map:()=>import('/map/editor.js'),
@@ -39,6 +55,8 @@ export function prepare(tool,editing=false){
  if(!Object.hasOwn(modules,tool))throw Error('Unknown tool “'+tool+'”.');
  const api=helpers[tool]??={};
  const model=once(models,tool,async()=>{
+  // The adapter itself reports an unavailable dependency.
+  Promise.all(drawings[tool]?.()||[]).catch(()=>{});
   const [{engine},{default:adapter,...fields},...extras]=await Promise.all([import('./engine.js'),modules[tool](),...features[tool]?.()||[]]);
   engines.set(tool,engine(tool,adapter));
   if(adapter.diff)comparable.add(tool);

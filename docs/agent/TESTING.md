@@ -68,6 +68,9 @@ First measures the active drawing and editor. Mounted requires every plot
 to have its drawing. Loading and error panels never count. Edit measures
 the next drawing after input. Frame columns include two animation
 frames as a proxy for presentation. kB counts decoded JavaScript.
+Set `MODULE_DELAY=65` to delay each JavaScript request by 65 ms after the
+gallery loads. This isolates chains of imports. It does not model a real
+cellular connection or device.
 
 ## Editorial interfaces
 

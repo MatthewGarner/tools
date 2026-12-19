@@ -6,6 +6,8 @@ import {once} from 'node:events';
 import {specimen,ids,example} from '../atlas/catalog.js';
 
 const runs=Number(process.env.RUNS||7);
+const delay=Number(process.env.MODULE_DELAY||0);
+if(!Number.isFinite(delay)||delay<0)throw Error('MODULE_DELAY must be a non-negative number of milliseconds');
 const engine=process.env.ENGINE==='webkit'?webkit:chromium;
 const jobs=process.argv.slice(2);
 const median=a=>a.toSorted((x,y)=>x-y)[Math.floor(a.length/2)];
@@ -16,6 +18,7 @@ try{
  const url='http://localhost:'+String(output).match(/ on (\d+)/)[1]+'/atlas/';
  browser=await engine.launch();
  console.log(engine.name(),runs,'fresh sessions per row, medians in ms');
+ if(delay)console.log('Simulated delay for each JS request:',delay,'ms');
  const data=[];
  for(const name of jobs.length?jobs:[...ids,'brief']){
   if(!ids.includes(name)&&name!=='brief')throw Error('Unknown diagram '+name);
@@ -33,6 +36,10 @@ try{
    const button=page.locator('[data-do="'+(brief?'resume:0':'start:'+name)+'"]').first();
    await button.waitFor();
    await page.evaluate(()=>document.fonts.ready);
+   if(delay)await page.route('**/*.js',async route=>{
+    await new Promise(done=>setTimeout(done,delay));
+    await route.continue();
+   });
    const opened=await button.evaluate((button,count)=>new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error('Editor did not mount')),10000);
     let first;
