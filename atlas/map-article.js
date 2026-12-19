@@ -54,6 +54,15 @@ export function placeMapKeys(points,{w,h,measure,font,obstacles=[],x:p=0,y:top=0
  return {labels,near,occupied};
 }
 
+// The printed and interactive maps both use a separate source index in
+// narrow or crowded fields. Never wrap every name just to discard it.
+export function mapLayout(placed,small,options){
+ if(!small&&placed.length<=MAP_DIRECT_CAPACITY)return layoutPlaced(placed,options);
+ const {planeX,planeY,planeW,planeH}=options;
+ return {mode:'keyed',records:placed.map(r=>({...r,
+  cx:planeX+planeW*r.item.x/100,cy:planeY+planeH*(1-r.item.y/100)}))};
+}
+
 export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
  const measure=portableMeasure(metric,type);
  const {sans,serif,plain}=faces(type,model);
@@ -96,13 +105,9 @@ export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
  const labelSize=small?13:15;
  // Keep boundary lines visible between labels, never through the lettering.
  const halo=`paint-order="stroke" stroke="${paper}" stroke-width="5" stroke-linejoin="round"`;
- // A keyed audit measures the labels below. Skip the field's line packing
- // when the plan is already known to use keys.
  const placed=records.filter(r=>r.zone);
- const plan=small||placed.length>MAP_DIRECT_CAPACITY?
-  {mode:'keyed',records:placed.map(r=>({...r,cx:X(r.item.x),cy:Y(r.item.y)}))}:
-  layoutPlaced(placed,{planeX:p,planeY:top,planeW:w,planeH:h,measure,
-   font:font(labelSize,600),maxLabelW:Math.min(202,w*.38),scale:labelSize/12});
+ const plan=mapLayout(placed,small,{planeX:p,planeY:top,planeW:w,planeH:h,measure,
+  font:font(labelSize,600),maxLabelW:Math.min(202,w*.38),scale:labelSize/12});
  const points=plan.records;
  const pins=plan.mode==='keyed'?null:pinBoxes(points);
  const keyed=plan.mode==='keyed'||points.some((a,i)=>Math.abs(a.y+a.h/2-a.cy)>16||

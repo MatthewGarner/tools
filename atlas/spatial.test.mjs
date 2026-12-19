@@ -2,7 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {check,inspect,render,specimen} from './api.js';
 import {treeVerdictParts} from '../tree/render.js';
-import {placeMapKeys} from './map-article.js';
+import {mapLayout,placeMapKeys} from './map-article.js';
+
+test('narrow and crowded maps position indexed pins without wrapping discarded names',()=>{
+ const field={planeX:12,planeY:40,planeW:300,planeH:200,measure:()=>assert.fail('measured discarded name')};
+ for(const [count,narrow] of [[2,true],[14,false]]){
+  const placed=Array.from({length:count},(_,i)=>({id:i,item:{x:25,y:85,label:'Long name '+i}}));
+  const plan=mapLayout(placed,narrow,field);
+  assert.equal(plan.mode,'keyed');
+  assert.equal(plan.records.length,count);
+  for(const [i,r] of plan.records.entries()){
+   assert.equal(r.item,placed[i].item);
+   assert.deepEqual([r.cx,r.cy],[87,70]);
+  }
+ }
+});
 
 test('map keys share a baseline placement contract and avoid fixed zone labels',()=>{
  const points=[1,3].map(sourceOrder=>({sourceOrder,id:'M0'+sourceOrder,cx:100,cy:90}));

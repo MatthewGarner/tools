@@ -1,11 +1,11 @@
 import {markFigure} from '../assets/verdict-core.js';
 import {observeReader} from './reader-size.js';
-import {placeMapKeys} from './map-article.js';
+import {mapLayout,placeMapKeys} from './map-article.js';
 import {faces,typography} from './typography.js';
 import {parse} from '../map/parse.js';
 import {resolve,zoneFor,effectiveBoundaries,labelAnchors} from '../map/zones.js';
 import {readout} from '../map/readout.js';
-import {layoutPlaced,sourceItems} from '../map/layout.js';
+import {sourceItems} from '../map/layout.js';
 import {chartColors} from '../assets/accent.js';
 import {esc} from '../assets/svg.js';
 
@@ -60,8 +60,8 @@ function plane(r,selected,width,measure,edit,baseline,sans){
   obstacles.push({fixed:true,x:x-span/2,y:y-9,w:span,h:18});
   return `<text class="mp-zone${z.tone==='bad'?' mp-alert':''}" x="${x}" y="${y+3}">${esc(label)}</text>`;
  }).join('');
- const plan=layoutPlaced(records,{planeX:0,planeY:0,planeW:w,planeH:h,measure,font,maxLabelW:Math.min(w*.45,185),zoneObstacles:obstacles,interactionHeight:44});
- const dense=w<470||plan.mode==='keyed'||plan.records.some(a=>
+ const plan=mapLayout(placed,w<470,{planeX:0,planeY:0,planeW:w,planeH:h,measure,font,maxLabelW:Math.min(w*.45,185),zoneObstacles:obstacles,interactionHeight:44});
+ const dense=plan.mode==='keyed'||plan.records.some(a=>
   Math.abs(a.y+a.h/2-a.cy)>24||plan.records.some(b=>a!==b&&(
    Math.abs(a.cy-b.cy)<44&&Math.abs(a.cx-b.cx)<44||
    Math.abs(a.y-b.y)<40&&a.x<b.x+b.w&&b.x<a.x+a.w)));
@@ -132,8 +132,21 @@ function wirePlane(ui,r,selected,pick,move){
  const at=e=>{
   const b=field.getBoundingClientRect();
   const x=(e.clientX-b.left)/b.width*100,y=100-(e.clientY-b.top)/b.height*100;
-  return {x,y};
+  return {x,y,width:b.width,height:b.height};
  };
+ // Each diamond keeps its 44px target. In an overlap, SVG stacking
+ // order would give even the centre of another pin to the last item.
+ function nearest(p,fallback){
+  let best=fallback,distance=Infinity;
+  for(const {item} of r.records){
+   if(item.x==null)continue;
+   const dx=(item.x-p.x)*p.width/100,dy=(item.y-p.y)*p.height/100;
+   if(Math.abs(dx)>22||Math.abs(dy)>22)continue;
+   const d=dx*dx+dy*dy;
+   if(d<distance||d===distance&&item===selected){best=item;distance=d}
+  }
+  return best;
+ }
  // Touch-action on a child SVG group does not reliably suppress browser
  // panning. Capture touches on a pin only, keeping the rest scrollable.
  field.addEventListener('touchstart',e=>{
@@ -142,9 +155,10 @@ function wirePlane(ui,r,selected,pick,move){
  field.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return;
   const pin=e.target.closest('[data-pin]');
-  const t=pin?item(pin.dataset.pin):selected?.x==null?selected:null;
+  let t=pin?item(pin.dataset.pin):selected?.x==null?selected:null;
   if(!t)return;
   const p=at(e);
+  if(pin&&e.target.localName!=='text')t=nearest(p,t);
   drag={item:t,id:e.pointerId,x:e.clientX,y:e.clientY,dx:pin?t.x-p.x:0,dy:pin?t.y-p.y:0,active:false};
   field.setPointerCapture(e.pointerId);
  };
