@@ -1,0 +1,38 @@
+// In an offline article this module owns only the rendered surface. The
+// authoring controls, local drafts and browser storage are never initialised.
+import {render} from './api.js';
+import {compare} from './library.js';
+import {esc} from './ripple.js';
+
+export function reader(host,f,day,prefix){
+ const theme=matchMedia('(prefers-color-scheme: dark)');
+ const canvas=document.createElement('canvas').getContext('2d');
+ const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
+ let width,answers=new Map();
+ function draw(){
+  width=host.clientWidth;
+  if(!width)return;
+  const ctx={today:day,width,measure,dark:theme.matches,prefix};
+  const {svg}=render(f,ctx);
+  if(f.tool!=='roadmap'){host.innerHTML=svg;return}
+  const {questions,active,items}=compare(f,answers,day);
+  answers=active;
+  const rows=items.filter(t=>t.before!==t.after).map(t=>`<li>${esc(t.name)} · <s>${esc(t.before)}</s> → ${esc(t.after)}</li>`);
+  host.innerHTML=svg+(questions.length?`<div class="try"><strong>Explore the decision</strong>${questions.map((q,i)=>
+   `<label>${esc(q.name)}<select data-index="${i}" ${q.disabled?'disabled':''}>
+   ${['','won','lost'].map(v=>`<option value="${v}" ${active.get(q.id)===v?'selected':''}>${v||'Open'}</option>`).join('')}</select></label>`).join('')}
+   <div aria-live="polite">${rows.length?'<ul>'+rows.join('')+'</ul>':'Try an answer to see which items change.'}</div>
+   </div>`:'');
+  host.onchange=e=>{
+   const i=e.target.dataset.index;
+   if(!questions[i])return;
+   const key=questions[i].id;
+   if(e.target.value)answers.set(key,e.target.value);else answers.delete(key);
+   draw();host.querySelectorAll('select')[i]?.focus({preventScroll:true});
+  };
+ }
+ const observer=new ResizeObserver(()=>{if(host.clientWidth!==width)draw()});
+ observer.observe(host);theme.addEventListener('change',draw);
+ draw();document.fonts.ready.then(draw);
+ return ()=>{observer.disconnect();theme.removeEventListener('change',draw);host.onchange=null};
+}

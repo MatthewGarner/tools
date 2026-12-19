@@ -1,0 +1,32 @@
+# Atlas in Markdown
+
+Open [the example](example.md) for a product decision with two editable diagrams. The Markdown stays authoritative. Try a different answer in Paths or move a point in Map, then close the exploration to return to the original figure. Trial changes never edit the file.
+
+## Build the offline packages
+
+From the repository root, with Node and npm installed, run
+
+```sh
+npm --prefix dev/atlas-markdown ci
+npm --prefix dev/atlas-markdown run build
+```
+
+Only packaging uses esbuild. The two output folders in `dist/` include local fonts and their licences. Neither renderer needs a server, an account or a network connection.
+
+**Obsidian** — Copy the entire `dev/atlas-markdown/dist/atlas-figures` folder into `.obsidian/plugins/` inside the vault you choose. Reload Obsidian, enable **Atlas Figures** under Community plugins and open the example in Reading view. Building does not install the plugin or access any vault.
+
+Use `atlas paths view=ripple` or `atlas map` after the opening backticks. The same processor accepts `atlas tool=map` and existing `dsl tool=map` blocks. Each diagram uses the native tool's DSL and settings. When an embedded preview hides the opening line, use the single-word language `atlas-paths` or `atlas-map` for the default view. This shorthand is specific to the plugin. Unqualified `dsl` remains code.
+
+**Other Markdown hosts** — Copy `dev/atlas-markdown/dist/browser/` alongside the host. In the host's fenced-code handler, pass a dedicated element, the complete info string without backticks, and the unmodified body.
+
+```js
+import {mount} from './browser/atlas-markdown.mjs';
+
+const dispose = mount(container, 'atlas paths view=ripple', source);
+// Call before removing the block or mounting an edited version.
+dispose();
+```
+
+## Test
+
+With the repository’s Playwright dependencies, Chromium and WebKit installed, run `npm --prefix dev/atlas-markdown test`. It builds both packages and exercises them offline in both browsers using an Obsidian API stub. This test does not open the desktop application.
