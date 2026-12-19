@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {headlineLines} from './headlines.js';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -69,6 +70,28 @@ test('authored posters preserve completed work and never report assumptions as r
   const colors=ink({palette},dark);
   for(const key of ['accent','text','muted'])assert.ok(contrast(colors[key],colors.paper)>=4.5);
  }
+});
+
+test('balanced display headings keep the line budget and intact grapheme clusters',()=>{
+ const measure=t=>[...t].length;
+ const original='Try the private circle before widening invitations';
+ const parts=headlineLines(original,'font',22,measure);
+ assert.equal(parts.join(' '),original);
+ assert.equal(parts.length,3);
+ assert.ok(parts.every(s=>s.length<=22&&s.length>7));
+ const accents='e\u0301'.repeat(10);
+ const wrapped=headlineLines(accents,'font',5,measure);
+ assert.equal(wrapped.join(''),accents);
+ assert.ok(wrapped.every(s=>!s.startsWith('\u0301')));
+});
+
+test('narrow paths separate distinct consequences without splitting a single label into two outcomes',()=>{
+ const s=source+'\n  Core: Send a longer follow-up invitation [unless lift]';
+ const r=ripple(plan(s,day));
+ const svg=rippleSvg(r,{width:260,article:true});
+ assert.match(svg,/viewBox="0 0 260 /);
+ assert.equal((svg.match(/data-consequence="/g)||[]).length,r.arms.flatMap(a=>a.lines).length);
+ assert.match(svg,/data-consequence="1"/);
 });
 
 test('offline HTML packages its own graph with inert author data and an SVG fallback',async()=>{

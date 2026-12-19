@@ -3,6 +3,7 @@
 import {esc,wrapText} from '../assets/svg.js';
 import {schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
+import {headlineLines} from './headlines.js';
 
 const sans="'DM Sans',Arial,sans-serif",serif="'Instrument Serif',Georgia,serif";
 const font=({size=15,weight=500,face=sans}={})=>weight+' '+size+'px '+face;
@@ -15,7 +16,7 @@ export function article(m,ctx,palette='house'){
  const muted=guard(mix(paper,ink,.63),[paper]),rule=mix(paper,ink,.22),wash=mix(paper,accent,.09);
  const marks=[],draw=raw=>{marks.push(raw)};
  const measure=(value,opts)=>ctx.measure(String(value),font(opts));
- const lines=(value,max=span,opts)=>wrapText(String(value??''),font(opts),Math.max(1,max-3),ctx.measure);
+ const lines=(value,max=span,opts)=>(opts?.balance?headlineLines:wrapText)(String(value??''),font(opts),Math.max(1,max-3),ctx.measure);
  function text(x,y,value,{size=15,weight=500,face=sans,fill=ink,anchor='start',halo=false,extra=''}={}){
   const outline=halo?' paint-order="stroke" stroke="'+paper+'" stroke-width="5" stroke-linejoin="round"':'';
   draw(`<text x="${round(x)}" y="${round(y)}" font-family="${face}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}"${outline} ${extra}>${esc(String(value))}</text>`);
@@ -40,7 +41,7 @@ export function article(m,ctx,palette='house'){
   }
   const plain=m.font==='DM Sans'||m.font==='dm-sans';
   const size=plain?(small?24:31):small?31:40;
-  if(title)y=block(p,y,title,span,{size,weight:plain?650:400,face:plain?sans:serif,lh:size+5});
+  if(title)y=block(p,y,title,span,{size,weight:plain?650:400,face:plain?sans:serif,lh:size+5,balance:true});
   return y+(small?14:18);
  }
  const ruleAt=(y,x=p,end=w-p)=>draw(`<path d="M${round(x)} ${round(y)}H${round(end)}" stroke="${rule}"/>`);

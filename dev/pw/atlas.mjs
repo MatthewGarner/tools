@@ -106,6 +106,23 @@ try{
    if(tool!=='paths'&&tool!=='map')
     assert.equal(await page.locator('.native svg[data-atlas-layout="article"]').count(),1,tool+' opens with its article drawing');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,tool+' fits the page');
+   if(tool==='roadmap'&&width===390){
+    await page.setViewportSize({width:320,height:660});
+    // The toolbar itself can fit while a switch label breaks mid-word.
+    for(const action of ['explore:0','figure:0']){
+     const bar=page.locator('#plot0 .figurebar');
+     // During a viewport change the outgoing panel is still attached at 0 × 0.
+     // Measure the visible toolbar after the responsive workspace switches.
+     await bar.waitFor({state:'visible'});
+     assert.ok(await bar.evaluate(b=>b.scrollWidth<=b.clientWidth&&[...b.querySelectorAll('.toggle button')].every(t=>{
+      const label=document.createRange();label.selectNodeContents(t.lastChild);
+      return label.getClientRects().length===1&&t.clientHeight>=44;
+     })));
+     await press(action);
+    }
+    await page.setViewportSize({width,height:850});
+    pass++;
+   }
    if(tool==='case'&&width===390){
     const before=await saved();
     await press('export');
