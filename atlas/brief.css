@@ -1,0 +1,76 @@
+/* Shared by the studio and a self-contained article. */
+body:has(>main>section[id^=section]){
+ --ink:currentColor;--bg:#faf8f3;--accent:#814222;--muted:#685f64;
+ --book:'Instrument Serif',serif;--ui:'DM Sans',Arial,sans-serif;
+ --rule:color-mix(in srgb,currentColor 22%,transparent)
+}
+@media(prefers-color-scheme:dark){
+ body:has(>main>section[id^=section]){--bg:#24212b;--accent:#ffb086;--muted:#c1b9c5}
+}
+main>section[id^=section],main>h1{overflow-wrap:anywhere}
+main>section[id^=section],.document .piece{scroll-margin-top:20px}
+main>section[id^=section]{margin-top:36px}
+.brief-index{margin:32px 0 0;scroll-margin-top:20px;overflow-wrap:anywhere}
+.brief-line,.brief-links,.brief-actions{display:flex;gap:8px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brief-line>strong{font:500 22px/1.2 var(--book);letter-spacing:-.02em}
+.brief-index ol{list-style:none;padding:0;margin:8px 0 0}
+.brief-index li{position:relative;border-top:1px solid var(--rule)}
+.brief-index a,.brief-links a,.brief-links button,.brief-line button,.brief-actions button,.feedback button,.feedback summary{
+ box-sizing:border-box;font:550 15px/1.35 var(--ui);color:var(--accent);text-align:left;cursor:pointer;
+ display:flex;align-items:center;min-height:44px;text-decoration:none;background:none;border:0;padding:0
+}
+.brief-index a{display:grid;grid-template-columns:32px minmax(0,1fr) auto 18px;gap:16px;min-height:60px;padding:10px 0;font:500 clamp(20px,2vw,24px)/1.2 var(--book);letter-spacing:-.02em;color:inherit}
+.brief-index a:hover,.brief-links a:hover,.brief-line button:hover,.brief-links button:hover,.brief-actions button:hover,.feedback button:not(.primary):hover{text-decoration:underline;text-underline-offset:.2em}
+.brief-index .brief-num{display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;border:1px solid var(--rule);border-radius:50%;background:var(--bg);z-index:1}
+.brief-index .joined:before,.brief-index li:has(+.joined):after{content:'';position:absolute;left:16px;top:-1px;bottom:50%;border-left:1px solid var(--accent);pointer-events:none}
+.brief-index li:has(+.joined):after{top:50%;bottom:0}
+.brief-index .brief-num,.brief-index .brief-tool,.brief-index em,.brief-index a>span:last-child{color:var(--accent);font:500 13px/1.4 var(--ui);letter-spacing:normal}
+.brief-index .brief-tool{text-transform:capitalize;color:var(--muted)}
+.brief-index a>span:nth-child(2){text-wrap:balance}
+.brief-index em{display:block}
+.brief-index a>span:last-child{font-size:18px}
+.brief-links{justify-content:start;gap:0 18px;padding:0;margin-top:8px;color:var(--muted)}
+.brief-links :is(a,button){font-size:14px}
+.brief-links a:first-child{color:var(--muted)}
+.brief-links button{margin-left:auto}
+.brief-index [hidden],.brief-links [hidden]{display:none}
+.brief-dialog{box-sizing:border-box;width:min(520px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:inherit;font:400 16px/1.45 var(--ui)}
+.brief-dialog::backdrop{background:rgb(19 14 28/.52)}
+.brief-dialog h2{font:500 34px/1.1 var(--book);margin:0}
+.brief-dialog p:not(:empty),.feedback p:not(:empty){margin:10px 0 18px;font-size:15px;color:var(--muted)}
+.brief-dialog label{display:block;font-size:15px;margin:12px 0}
+.brief-dialog :is(textarea,select,input),.feedback textarea{display:block;width:100%;border:1px solid var(--rule);border-radius:4px;padding:9px 10px;min-height:44px;margin-top:4px;box-sizing:border-box;color:inherit;background:var(--bg);font:400 16px/1.4 var(--ui)}
+/* WebKit's native menu ignores min-height, yielding a 26px touch target. */
+.brief-dialog select{appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 17px center,right 11px center;background-size:6px 6px;background-repeat:no-repeat}
+.brief-dialog ol button,.editor-notes :is(summary,button){display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--accent);font:550 15px/1.4 var(--ui);padding:0;border:0;background:none}
+.editor-notes{border-block:1px solid var(--rule);margin:0 0 20px;font:400 15px/1.5 var(--ui)}
+.editor-notes summary{display:list-item;line-height:44px}
+.editor-notes p{color:var(--ink);white-space:pre-wrap;margin:.3em 0 .8em}
+.docbar small{white-space:nowrap}
+.brief-dialog button:disabled{opacity:.52;cursor:default}
+.brief-dialog [data-download],.feedback button.primary{background:var(--accent);color:var(--bg);border-radius:6px;padding:10px 15px}
+.brief-dialog ol{padding-left:22px;overflow-wrap:anywhere;white-space:pre-wrap}
+.brief-dialog li+li{margin-top:10px}
+.brief-actions{justify-content:start;margin:18px 0 0;column-gap:22px}
+.brief-actions button{font-size:15px}
+.brief-actions [hidden]{display:none}
+.feedback{overflow-wrap:anywhere;width:min(610px,94vw)}
+.feedback .brief-line{justify-content:start;flex-wrap:wrap}
+.feedback .feedback-item{padding:16px 0;border-top:1px solid var(--rule)}
+.feedback .feedback-item p{margin:6px 0;white-space:pre-wrap;color:var(--ink);font:400 20px/1.4 var(--book)}
+.feedback .feedback-item span{font-size:14px;color:var(--muted)}
+.feedback summary{font-weight:600}
+.feedback input[type=file]{width:100%;font-size:16px;padding:10px}
+.feedback .bad:not(:empty){color:var(--danger,var(--accent))}
+.feedback .feedback-item button{font-size:14px}
+@media(max-width:640px){
+ .brief-index{margin-top:20px}
+ .brief-index a{column-gap:10px;font-size:19px}
+ .brief-index .brief-tool{font-size:12px}
+ .brief-links{column-gap:12px}
+ .brief-actions{column-gap:16px}
+ .brief-links :is(a,button){font-size:13px}
+}
+@media print{
+ .brief-index,.brief-links,.brief-actions,.brief-dialog,.feedback,.editor-notes{display:none!important}
+}

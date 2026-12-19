@@ -4,7 +4,7 @@ import {metadata,tools,inspect} from './library.js';
 import {flatten,reviseItem} from './controls.js';
 import {editLabel} from '../map/edit-targets.js';
 
-function revision({source}){
+export function revision({source}){
  let h=2166136261;
  for(const ch of source.replace(/\r\n/g,'\n'))h=Math.imul(h^ch.codePointAt(0),16777619);
  return (h>>>0).toString(16).padStart(8,'0');

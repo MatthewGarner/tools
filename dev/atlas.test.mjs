@@ -1,5 +1,6 @@
 // Include the Atlas library in the standard pure-module gate.
 import '../atlas/api.test.mjs';
+import '../atlas/brief.test.mjs';
 import '../atlas/instruments.test.mjs';
 import '../atlas/library.test.mjs';
 import '../atlas/map-studio.test.mjs';

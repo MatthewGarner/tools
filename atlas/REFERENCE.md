@@ -93,11 +93,27 @@ node atlas/atlas.mjs document --html < strategy.md > strategy.html
 
 Other outputs include `--json` for an editable document and `--link` for an Atlas URL path. Use `--dark` and `--today YYYY-MM-DD` for the initial image. Interactive readers follow the reader's colour scheme. The JSON format is `atlas/1`. Keep that file for a lossless copy of the surrounding prose, captions and configuration.
 
+## Compose a strategy
+
+Choose **Make a brief** on any figure. In **Shape the brief**, edit the opening, section headings, arguments, takeaways and closing. Move a section to try a different order. Its diagram, source and connections travel with it. Cancel discards the draft. **Undo composition** restores the previous prose and order until you edit the prose or change the section list again.
+
+In **Read**, choose a question in the contents or follow **Builds on** and **Informs** between figures. These links also work in offline HTML. A changed or missing source is flagged for the author.
+
 ## Review connections
 
 In **Outline**, choose a figure that the current argument builds on. A Why assumption can supply a Map point label. A Map test can supply a Paths learning plan. In Paths, choose a delivery outcome and confirm its assumptions to make a separate Roadmap. The original plan remains editable.
 
 `connect(figures, fromIndex, toIndex)` returns a new array. `links(figures)` reports reviewed, changed or missing sources. Each `from` reference records a figure ID and a short revision marker of its DSL. Only mark a change reviewed after reading it. `choices` and `adopt` preview the available wording and produce the selected destination source. A missing source or a changed marker never triggers an edit. References survive reordering. Extracted figures are independent.
+
+## Ask for feedback
+
+In **Edit → Review**, copy the Atlas link or save a review copy. Readers can try the figures and use **+ Note** on a section or **Leave feedback** on the whole brief. Notes stay in memory until the reader copies or downloads them. Send the resulting text or JSON file to the author separately. It includes the brief title, optional reviewer name, notes and section references. The diagram source and trial answers stay out of this file.
+
+In **Review**, paste the text or load the file. Preview it before adding notes to this tab. Follow a section to see its feedback beside the figure. Resolve or reopen a note in Review. Names are supplied by readers. Keep the returned files if you want to import them in another tab.
+
+Named figures keep their feedback after edits. For figures without IDs, Atlas looks for a unique match to the reviewed content after a revision. Unmatched notes stay in Review. For lasting references, give each Markdown fence a distinct `id`.
+
+Generate an offline review copy with `node atlas/atlas.mjs document --review < strategy.md > review.html` or pass `{review:true}` to `publish`. Ordinary HTML exports omit the note controls. No exported brief includes received feedback.
 
 ## Sharing and storage
 

@@ -10,7 +10,7 @@
 .paths-ui button:disabled{opacity:.56;cursor:default}
 .paths-ui button:enabled:hover,.paths-ui .p-links button:hover{background:var(--px-wash)}
 .paths-ui :focus-visible{outline:2px solid var(--px-accent);outline-offset:-2px}
-.paths-ui select{color:var(--px-text);display:block;max-width:100%;border:1px solid var(--px-rule);font-size:16px;background:var(--px-paper);text-align:left}
+.paths-ui select{color:var(--px-text);display:block;max-width:100%;height:44px;border:1px solid var(--px-rule);font-size:16px;background:var(--px-paper);text-align:left}
 .paths-ui option{color:var(--px-text);background:var(--px-paper)}
 .paths-ui [data-path]{touch-action:manipulation}
 .paths-ui g[data-path],.paths-ui [data-select-decision],.paths-ui [data-toggle-decision-group]{cursor:pointer}

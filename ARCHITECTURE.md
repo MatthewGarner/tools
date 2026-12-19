@@ -295,6 +295,13 @@ visit ID matches the returning figure to the original tab, draft, position and
 content. Reviewing the change is explicit. A missing or stale match creates a new
 figure. No trial answers, saved comparisons or other sections cross the boundary.
 
+Atlas review copies carry the brief. Readers return notes separately, with
+section references and revision markers. The author previews feedback before
+importing it into a tab-local store separate from the model. Notes cannot change
+the DSL, mark a connection reviewed or enter an exported brief. A section
+position is meaningful only within the reviewed edition. After a revision,
+attachment requires a stable figure ID or a unique content match.
+
 Each catalogue also has an origin-local shelf of explicitly named copies. Visiting a
 tool, loading an example or editing never adds or updates a snapshot. Each save
 captures the current model through the tool’s state callback, not its debounced

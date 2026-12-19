@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {example,lanternIds,specimen} from './catalog.js';
+import {connect,markdown,readDocument} from './api.js';
+import {readingPlan,contentsList,sectionNav} from './brief.js';
+import {noteFor,packNotes,previewNotes,locate} from './feedback.js';
+import {publish} from './portable.js';
+
+function lantern(){
+ const figures=[1,2,3].reduce((all,i)=>connect(all,i-1,i),lanternIds.map(specimen));
+ return {brief:true,...example,figures};
+}
+
+test('the brief index survives Markdown and reports real links after a reorder or missing source',async()=>{
+ const doc=lantern(),{meta,figures}=await readDocument(markdown(doc));
+ assert.deepEqual(readingPlan({...meta,figures}),readingPlan(doc));
+ const [a,b,c,d]=figures;
+ a.source+='\n// New discovery';
+ const plan=readingPlan({...meta,figures:[b,d,a,c]});
+ assert.match(contentsList(plan),/Source changed/);
+ assert.match(sectionNav(plan,0),/href="#section2"[^>]*>Builds on 03 · review pending/);
+ assert.match(sectionNav(plan,0),/href="#section3"[^>]*>Informs 04/);
+ assert.match(sectionNav(readingPlan({figures:[b]}),0),/Missing source · why/);
+});
+
+test('review copies escape user content, include both directions and keep commentary optional',async()=>{
+ const doc=lantern();
+ doc.figures[1].heading='</script><img src=x>';
+ const article=await publish(doc,{},readFileSync);
+ const review=await publish(doc,{review:true},readFileSync);
+ for(const html of [article,review]){
+  assert.doesNotMatch(html,/<img src=x>/);
+  assert.match(html,/&lt;\/script&gt;&lt;img src=x&gt;/);
+  assert.match(html,/Builds on 01/);
+  assert.match(html,/Informs 04/);
+ }
+ assert.doesNotMatch(article,/<button [^>]*data-notes/);
+ assert.match(review,/<button [^>]*data-notes="2"/);
+});
+
+test('feedback carries only the note, reviewer, title and revision references',()=>{
+ const doc=lantern(),plan=readingPlan(doc);
+ const a=noteFor(plan,1,'Question',' Why now? '),b=noteFor(plan,-1,'Support','Ready to try');
+ const raw=packNotes(plan.title,'Alex',[a,b,a]);
+ assert.doesNotMatch(raw,/Readers want company|pilot decision|quarter building|Trust|heading|source/);
+ const {notes}=previewNotes(raw,plan);
+ assert.equal(notes.length,2);
+ assert.deepEqual(locate(plan,notes[0]),{at:1,status:'Current'});
+ assert.deepEqual(locate(plan,notes[1]),{status:'Whole brief'});
+ assert.throws(()=>previewNotes(raw,plan,notes.map(n=>({...n,done:true}))),/already/);
+ assert.equal(previewNotes(packNotes(plan.title,'Lee',[a]),plan,notes).notes.length,1);
+ assert.throws(()=>previewNotes(packNotes(plan.title,'Alex',[a,{}]),plan),/invalid/);
+ assert.throws(()=>previewNotes(raw,readingPlan({title:'Elsewhere',figures:[specimen('case')]})),/another brief/);
+});
+
+test('notes follow a named section after revision without attaching to a reused position',()=>{
+ const doc=lantern(),plan=readingPlan(doc);
+ const n=noteFor(plan,0,'Suggestion','Check with the solo group');
+ doc.figures.reverse();
+ const revised=()=>locate(readingPlan(doc),n);
+ assert.deepEqual(revised(),{at:3,status:'Brief revised'});
+ doc.figures[3].view='map';
+ assert.deepEqual(revised(),{at:3,status:'Section changed'});
+ doc.figures[3].view='ost';
+ doc.figures[3].body+=' Additional prose.';
+ assert.equal(revised().status,'Section changed');
+ doc.figures[3].source+='\n// New finding';
+ assert.equal(revised().status,'Section changed');
+ doc.figures.pop();
+ assert.equal(revised().at,undefined);
+});
+
+test('anonymous sections with identical content require an unambiguous match after editing',()=>{
+ const doc=lantern(),last=doc.figures.at(-1);
+ doc.figures.push({...last});
+ const plan=readingPlan(doc),n=noteFor(plan,4,'Concern','Consider invites');
+ assert.equal(locate(plan,n).at,4);
+ doc.closing+=' Review on Friday.';
+ assert.equal(locate(readingPlan(doc),n).status,'No unique match');
+ doc.figures.shift();
+ doc.figures.pop();
+ assert.equal(locate(readingPlan(doc),n).at,2);
+ last.caption+=' Revised';
+ assert.equal(locate(readingPlan(doc),n).at,undefined);
+});
