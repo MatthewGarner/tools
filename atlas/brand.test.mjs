@@ -1,11 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tools,check,specimen,estimate,render,withBrand,readBrand,change,blocks,fence} from './api.js';
+import {tools,check,specimen,estimate,render,withBrand,readBrand,change,blocks,fence,withBriefBrand,connect,links} from './api.js';
+import {restorable} from './brief-style.js';
 import {load} from './v1.js';
 
 const brand=Object.freeze({palette:'tide',paper:'#fbffff',ink:'#142231',accent:'#743041',
  'display-font':'Avenir Next','body-font':'Segoe UI'});
 const opts={article:true,today:'2027-01-05',width:342};
+test('a brief style preserves reviewed, stale and missing references independently',()=>{
+ const figures=connect(connect(['why','map','paths'].map(specimen),0,2),1,2);
+ figures[0].source+='\n// Decision changed after the last review';
+ figures[2].from+=',missing@aa112233';
+ for(const f of figures)Object.freeze(f);
+ const next=withBriefBrand(figures,brand);
+ assert.deepEqual(links(next).map(e=>e.status),['review','reviewed','missing']);
+ assert.deepEqual(links(next),links(figures));
+ assert.notEqual(next[2].from,figures[2].from);
+ for(const [i,f] of next.entries()){
+  assert.deepEqual(readBrand(f),brand);
+  assert.equal(withBrand(f,readBrand(figures[i])).source,figures[i].source);
+ }
+ const edits=next.map(figure=>({figure,next:{...figure}}));
+ next[1].body='Edited prose';
+ assert.ok(restorable(next.toReversed(),edits));
+ assert.ok(!restorable(next.slice(1),edits));
+ next[2].from='other';
+ assert.ok(!restorable(next,edits));
+ next[2].from=edits[2].next.from;
+ next[0].source+='\n// Later edit';
+ assert.ok(!restorable(next,edits));
+});
 for(const tool of tools)test('brand settings travel with '+tool+' and restore the original model',async()=>{
  const engine=await load(tool);
  const original=Object.freeze({...specimen(tool),id:'draft'});

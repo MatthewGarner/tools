@@ -9,6 +9,7 @@ import {estimate} from './engine.js';
 import {readingPlan,contentsList,sectionNav} from './brief.js';
 import {mountBrief} from './brief-reader.js';
 import {compose} from './compose.js';
+import {restorable,styleFigures} from './brief-style.js';
 import {showFeedback,unhandled,annotate,forgetFeedback} from './feedback-inbox.js';
 import {icon as ic,illustration} from './art.js';
 import {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle,displayPage} from './gallery.js';
@@ -144,6 +145,7 @@ function applyNative(f){
  msg('Figure updated. Use Undo to restore the original.');
 }
 function undo(f){
+ if(undoableStyle()?.some(e=>e.figure===f&&e.before.source!==e.next.source))return undoBriefStyle();
  const change=applied.get(f);
  if(change&&sameModel(f,change.next)){
   if(f.source!==change.old.source)editor(f).instance.undo();
@@ -235,6 +237,7 @@ function editor(f){
    // Raw edits, including those made by an assistant, may change dependencies.
    // Reveal the authored rendering and discard answers for the previous model.
    explorations.delete(f);trials.delete(f);
+   if(styling)return;
    save();queuePreview(f);
   }});
   instance.view.contentDOM.setAttribute('aria-label',tools[f.tool]+' source');
@@ -309,8 +312,10 @@ async function stylePanel(){
 async function editStyle(f){
  const showStyle=await stylePanel();
  if(current()!==f||mode!=='edit'||modal.open)return;
- showStyle({figure:f,engine:forTool(f.tool),context,openDialog,apply(next){
+ showStyle({figure:f,figures:doc.figures,forTool,toolNames:tools,context,openDialog,apply(profile,all){
   if(f!==current())throw Error('Reopen the style panel for this figure.');
+  if(all)return applyBriefStyle(profile);
+  const next=forTool(f.tool).withBrand(f,profile);
   write(f,next.source);modal.close();update(true);refreshForm();
   $('#form [data-do="style"]')?.focus({preventScroll:true});
  }});
@@ -695,11 +700,50 @@ function prose(text,field,placeholder,cls='',k=-1){
  }
  return `<textarea rows="1" class="prose ${cls}" aria-label="${placeholder}" data-prose="${field}" data-n="${k}" placeholder="${placeholder}">${esc(text)}</textarea>`;
 }
-const notesByDraft=new WeakMap(),compositionUndo=new WeakMap();
+const notesByDraft=new WeakMap(),compositionUndo=new WeakMap(),styleUndo=new WeakMap();
+let styling=false;
+function undoableStyle(){
+ const record=styleUndo.get(doc);
+ return restorable(doc.figures,record)?record:null;
+}
+function replaceStyles(edits,restore=false){
+ // Keep editor histories and selections attached to the same objects.
+ // Don't create an editor for a section that has never been opened.
+ styling=true;
+ try{
+  for(const {figure:f,before,next,instance} of edits){
+   const target=restore?before:next;
+   if(target.from==null)delete f.from;else f.from=target.from;
+   if(target.source===f.source)continue;
+   if(restore&&instance)instance.undo();
+   const unit=editorsByFigure.get(f);
+   if(unit)write(f,target.source);
+   else f.source=target.source;
+   explorations.delete(f);trials.delete(f);
+  }
+ }finally{styling=false}
+ save();modal.close();display();
+}
+function applyBriefStyle(profile){
+ const next=styleFigures(doc.figures,profile,forTool);
+ const edits=doc.figures.map((figure,i)=>({figure,before:{...figure},next:next[i],instance:editorsByFigure.get(figure)?.instance}));
+ if(!edits.some(e=>e.before.source!==e.next.source))return modal.close();
+ styleUndo.set(doc,edits);
+ replaceStyles(edits);
+ msg('Styled '+edits.length+' figures. Undo brief style is available.');
+}
+function undoBriefStyle(){
+ const edits=undoableStyle();
+ if(!edits)return;
+ styleUndo.delete(doc);
+ replaceStyles(edits,true);
+ msg('Previous figure styles restored');
+}
 function briefActions(edges=links(doc.figures)){
  const n=unhandled(doc),pending=edges.filter(e=>e.status!=='reviewed').length;
  return `<div class="brief-actions">${b('Shape the brief','compose')}${b('Review'+(pending?' · '+pending+' link'+(pending===1?'':'s'):'')+(n?' · '+n+' open':''),'feedback')}
- ${compositionUndo.has(doc)?b('Undo composition','undoCompose'):''}</div>`;
+ ${compositionUndo.has(doc)?b('Undo composition','undoCompose'):''}
+ ${undoableStyle()?b('Undo brief style','undoStyle'):''}</div>`;
 }
 function refreshActions(edges){
  for(const el of all('.brief-actions'))el.outerHTML=briefActions(edges);
@@ -987,6 +1031,7 @@ export async function command(code){
  case 'tab':return panelTab(arg);
  case 'wide':expanded=!expanded;panelTab('dsl');$('.workspace').classList.toggle('wide',expanded);redraw();return;
  case 'undo':return undo(f);
+ case 'undoStyle':return undoBriefStyle();
  case 'baseline':return saveBaseline(f);
  case 'style':return editStyle(f);
  case 'line':modal.close();return sourceLine(f,idx,k);

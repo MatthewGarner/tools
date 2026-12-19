@@ -5,7 +5,7 @@ import {download} from '../assets/app-common.js';
 import {brandKeys,validateBrand} from './brand.js';
 import {faces} from './typography.js';
 import {icon} from './art.js';
-import {modal} from './gallery.js';
+import {esc,modal} from './gallery.js';
 
 let css;
 export function prepareStyle(){
@@ -42,12 +42,17 @@ function missing(name){
  const width=family=>{ctx.font='32px '+family;return ctx.measureText('Atlas MWi 314').width};
  return ['serif','monospace'].every(base=>width("'"+name+"',"+base)===width(base));
 }
-export function showStyle({figure,engine,context,openDialog,apply}){
+export function showStyle({figure,figures,forTool,toolNames,context,openDialog,apply}){
  const options=context(660);
- let profile=engine.readBrand(figure),night=options.dark,pending=null;
+ const many=figures.length>1;
+ let sample=figure,profile=forTool(figure.tool).readBrand(figure),night=options.dark,pending=null;
+ const selector=many?`<select aria-label="Preview figure" hidden>${figures.map((f,i)=>
+  `<option value="${i}" ${f===figure?'selected':''}>${i+1}. ${esc(toolNames[f.tool])}</option>`).join('')}</select>`:'';
+ const scope=many?`<select aria-label="Apply style to"><option value="one">This figure</option>
+  <option value="all">All ${figures.length} figures</option></select>`:'';
  openDialog('Figure style',`<div class="style-body">
   <div class="style-paper">
-   <div class="style-proof-bar">${command('expand',icon('expand',16)+'<span>Expand preview</span>','link')+command('theme',icon('theme',16)+'<span></span>','link')}</div>
+   <div class="style-proof-bar">${command('expand',icon('expand',16)+'<span>Expand preview</span>','link')+selector+command('theme',icon('theme',16)+'<span></span>','link')}</div>
    <div class="style-proof" tabindex="0" role="region" aria-label="Figure preview"></div>
   </div>
   <div class="style-options">
@@ -68,7 +73,7 @@ export function showStyle({figure,engine,context,openDialog,apply}){
    <input type="file" accept=".json,application/json" hidden></div>
   </div>
  </div>
- <div class="style-footer">${command('cancel','Cancel','link')+command('apply','Apply style','primary')}</div>`,'style-panel');
+ <div class="style-footer">${command('cancel','Cancel','link')+scope+command('apply','Apply style','primary')}</div>`,'style-panel');
  const find=selector=>modal.querySelector(selector);
  const body=find('.style-body'),proof=find('.style-proof'),issue=find('#issue');
  const button=name=>find('[data-style="'+name+'"]');
@@ -82,14 +87,14 @@ export function showStyle({figure,engine,context,openDialog,apply}){
   pending=null;
   if(!body.isConnected||!modal.open)return;
   try{
-   const next=engine.withBrand(figure,profile);
+   const engine=forTool(sample.tool),next=engine.withBrand(sample,profile);
    const width=Math.max(260,proof.clientWidth);
    const {svg}=engine.render(next,{...options,colors:night===options.dark?options.colors:undefined,
     article:true,prefix:'brand',width,dark:night});
    proof.innerHTML=svg;
    const art=proof.firstElementChild;
    edge();
-   const inline=art.dataset.atlasLayout==='article'||art.dataset.mapLayout==='article'||figure.view==='ripple';
+   const inline=art.dataset.atlasLayout==='article'||art.dataset.mapLayout==='article'||sample.view==='ripple';
    const fallback=[profile['display-font'],profile['body-font']].filter(missing);
    find('.style-advice').textContent=!inline?'This view uses its native typography. Font choices apply to reading layouts.':
     fallback.length?'Using a fallback here for '+[...new Set(fallback)].join(', ')+'.':'Type a local font name. Other devices can use the bundled fonts.';
@@ -166,7 +171,7 @@ export function showStyle({figure,engine,context,openDialog,apply}){
     const data={format:'atlas-style/1',brand:validateBrand(profile)};
     return download('atlas-style.json',new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
    }
-   if(action==='apply')return apply(engine.withBrand(figure,profile));
+   if(action==='apply')return apply(profile,scopePicker?.value==='all');
    if(action==='set')profile={...sets[value]};
    if(action==='palette')profile.palette=value;
    if(action==='clear')for(const key of pigments)delete profile[key];
@@ -185,6 +190,20 @@ export function showStyle({figure,engine,context,openDialog,apply}){
   if(width!==proof.clientWidth){width=proof.clientWidth;queue()}
   edge();
  });
+ const scopePicker=find('.style-footer select'),previewPicker=find('.style-proof-bar select');
+ if(many){
+  scopePicker.onchange=()=>{
+   const all=scopePicker.value==='all';
+   previewPicker.hidden=!all;
+   button('apply').textContent=all?'Apply to all':'Apply style';
+   previewPicker.value=String(figures.indexOf(figure));
+   previewPicker.onchange();
+  };
+  previewPicker.onchange=()=>{
+   sample=figures[Number(previewPicker.value)];
+   proof.scrollTop=0;queue();
+  };
+ }
  resize.observe(proof);
  modal.addEventListener('input',handleInput);
  modal.addEventListener('click',act);

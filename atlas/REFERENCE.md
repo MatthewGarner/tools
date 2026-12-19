@@ -52,6 +52,8 @@ Open **Design → Type & colour** to try a starting point, choose a palette or e
 
 Choose **Save style** to download a small JSON file. It contains just the style settings, so you can share it without sharing your diagram. **Load style** previews that file on another figure.
 
+In a brief, choose **All figures** to preview the style on each section before applying it. You can undo the brief style until the figures, source or links change. Prose edits and reordering are independent. The synchronous API offers `withBriefBrand(figures, profile)` for the same operation. Previously reviewed links stay current across a style-only edit. Pending reviews remain open.
+
 The nine reading layouts and Ripple share two type settings. Put each on its own comment line. Existing tools keep their native font and layout controls. The four colour fields are ordinary native settings.
 
 ```text
