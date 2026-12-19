@@ -1,18 +1,24 @@
 // In an offline article this module owns only the rendered surface. The
 // authoring controls, local drafts and browser storage are never initialised.
-import {render} from './api.js';
-import {compare} from './library.js';
-import {esc} from './ripple.js';
+import {engine} from './engine.js';
+import {operations} from './operations.js';
+import {esc} from './text.js';
+import {observeReader} from './reader-size.js';
 
-export function reader(host,f,day,prefix){
- const theme=matchMedia('(prefers-color-scheme: dark)');
+// A standalone article supplies only its adapters. Importing the eager API
+// here would make every single-figure export carry all nine renderers.
+export function createReader(adapters,applyWorld){
+ const engines=new Map(Object.entries(adapters).map(([tool,adapter])=>[tool,engine(tool,adapter)]));
+ const {compare}=operations(tool=>engines.get(tool),{roadmap:{applyWorld}});
+ const render=(figure,ctx)=>engines.get(figure.tool).render(figure,ctx);
+ return {render,figure:(host,f,day,prefix)=>reader(host,f,day,prefix,render,compare)};
+}
+function reader(host,f,day,prefix,render,compare){
  const canvas=document.createElement('canvas').getContext('2d');
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
- let width,answers=new Map();
- function draw(){
-  width=host.clientWidth;
-  if(!width)return;
-  const ctx={today:day,width,measure,dark:theme.matches,prefix,article:true};
+ let answers=new Map();
+ function draw(width,dark){
+  const ctx={today:day,width,measure,dark,prefix,article:true};
   const {svg}=render(f,ctx);
   if(f.tool!=='roadmap'){host.innerHTML=svg;return}
   const {questions,active,items}=compare(f,answers,day);
@@ -28,11 +34,9 @@ export function reader(host,f,day,prefix){
    if(!questions[i])return;
    const key=questions[i].id;
    if(e.target.value)answers.set(key,e.target.value);else answers.delete(key);
-   draw();host.querySelectorAll('select')[i]?.focus({preventScroll:true});
+   draw(width,dark);host.querySelectorAll('select')[i]?.focus({preventScroll:true});
   };
  }
- const observer=new ResizeObserver(()=>{if(host.clientWidth!==width)draw()});
- observer.observe(host);theme.addEventListener('change',draw);
- draw();document.fonts.ready.then(draw);
- return ()=>{observer.disconnect();theme.removeEventListener('change',draw);host.onchange=null};
+ const dispose=observeReader(host,draw);
+ return ()=>{dispose();host.onchange=null};
 }

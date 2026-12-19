@@ -67,6 +67,17 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.waitForFunction(n=>[...document.querySelectorAll('section')].filter(e=>e.querySelector('[role=alert],pre')||e.firstElementChild?.shadowRoot?.querySelector('img')).length===n,tools.length);
  assert.deepEqual(await page.locator('[role=alert]').allTextContents(),[]);
  await posters();
+ // Keep both faces for the required ranges. Bringing extended Latin back
+ // must work even when the previous render used only the basic subset.
+ const countFonts=id=>page.locator('#'+id+' img').evaluate(img=>
+  decodeURIComponent(img.src).split('data:font/woff2;base64,').length-1);
+ await page.evaluate(source=>{
+  add('basic','atlas why',source);
+  add('extended','atlas why',source.replace('return','return Č'));
+ },specimen('why').source);
+ assert.equal(await countFonts('basic'),2);
+ assert.equal(await countFonts('extended'),4);
+ await page.evaluate(()=>{children.pop().dispose();children.pop().dispose()});
  const original=await page.locator('#paths img').getAttribute('src');
  // Obsidian may mount a hidden copy of the editor before its reading pane.
  // It must stay cheap while hidden and render with the correct view on reveal.

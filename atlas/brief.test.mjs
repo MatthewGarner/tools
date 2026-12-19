@@ -39,6 +39,26 @@ test('review copies escape user content, include both directions and keep commen
  assert.match(review,/<button [^>]*data-notes="2"/);
 });
 
+test('a portable article carries each required renderer once and no unrelated tools',async()=>{
+ const files=[];
+ const collect=url=>{files.push(url.pathname);return readFileSync(url)};
+ const make=f=>publish({brief:true,...example,figures:f},{},collect);
+ const requested=()=>files.filter(p=>p.includes('/atlas/figures/')&&!p.endsWith('/common.js')).map(p=>p.split('/').pop()).sort();
+ const doc=await make([specimen('case'),specimen('case')]);
+ assert.deepEqual(requested(),['case.js']);
+ assert.ok(!files.some(p=>p.includes('/roadmap/')||p.endsWith('/library.js')));
+ assert.ok(doc.includes('createReader'));
+ files.length=0;
+ await make([specimen('map'),specimen('paths'),specimen('roadmap')]);
+ assert.deepEqual(requested(),['roadmap.js']);
+ files.length=0;
+ await make([{...specimen('paths'),view:'tree'},specimen('tree')]);
+ assert.deepEqual(requested(),['paths.js','tree.js']);
+ files.length=0;
+ await assert.rejects(make([{tool:'../other',source:'example'}]),/Unknown diagram/);
+ assert.deepEqual(files,[]);
+});
+
 test('feedback carries only the note, reviewer, title and revision references',()=>{
  const doc=lantern(),plan=readingPlan(doc);
  const a=noteFor(plan,1,'Question',' Why now? '),b=noteFor(plan,-1,'Support','Ready to try');
