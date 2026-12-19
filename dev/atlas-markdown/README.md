@@ -4,7 +4,7 @@ Open [the example](example.md) for a product decision with two editable diagrams
 
 For hosts that support multiple files, the [portable package](../atlas-package/README.md) loads only the requested diagram families. Its `enhance` method can turn existing rendered code blocks into figures and restore the original DOM. The single-file options below include all families.
 
-Figures open at the width of the note. When a board exceeds the column, its compact layout can show a list in place of a spatial diagram. Choose **Wide figure** or **Wide map** to pan across the original and **Reading view** to return. **Explore positions** lets you try moves at either size. Paths opens with **Explore outcomes**.
+Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
 ## Build the offline packages
 

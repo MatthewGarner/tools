@@ -1,7 +1,7 @@
 import {icon} from './art.js';
 import {catalog} from './catalog.js';
-import {links} from './connections.js';
-import {esc} from './ripple.js';
+import {links} from './document.js';
+import {esc} from './text.js';
 
 const number=i=>String(i+1).padStart(2,'0');
 const title=f=>f.source.match(/^title[ \t]*:[ \t]*(.+)$/im)?.[1]?.split(' //')[0]||catalog[f.tool].name;

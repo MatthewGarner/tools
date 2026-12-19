@@ -12,7 +12,7 @@ export function reader(host,f,day,prefix){
  function draw(){
   width=host.clientWidth;
   if(!width)return;
-  const ctx={today:day,width,measure,dark:theme.matches,prefix};
+  const ctx={today:day,width,measure,dark:theme.matches,prefix,article:true};
   const {svg}=render(f,ctx);
   if(f.tool!=='roadmap'){host.innerHTML=svg;return}
   const {questions,active,items}=compare(f,answers,day);

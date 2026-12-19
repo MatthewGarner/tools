@@ -1,9 +1,20 @@
-import {$,modal,displayPage,filter,msg} from './gallery.js';
+import {$,modal,displayPage,filter,msg,works} from './gallery.js';
 
 // The gallery and draft shelf work immediately. A deep link or an action
 // that needs the studio takes the same path as returning from a native tool.
 let studio,sequence=0;
 const openingEditor=cmd=>/^(?:start|resume):/.test(cmd);
+function loadStudio(cmd,edit){
+ const [action,arg]=(cmd||'').split(':');
+ const figures=action==='start'?[{tool:arg}]:action==='resume'?works[arg]?.figures:null;
+ // All languages share one editor. Start resolving it at activation, rather
+ // than waiting for the language module to request its largest dependency.
+ return Promise.all([
+  import('./studio.js'),
+  edit&&figures&&import('/assets/editor-common.js'),
+  figures&&import('./editors.js').then(m=>m.prepareDocument(figures,edit))
+ ]);
+}
 // Start resolving the studio on a sustained hover or press. CodeMirror
 // waits for an edit command, even if a touch turns into a scroll.
 let warmup;
@@ -15,7 +26,7 @@ function prepare(event){
  if(touch?event.type!=='pointerdown':event.type!=='pointerover')return;
  clearTimeout(warmup);
  warmup=setTimeout(()=>{
-  if(!studio&&button.isConnected&&(touch||button.matches(':hover')))import('./studio.js').catch(()=>{});
+  if(!studio&&button.isConnected&&(touch||button.matches(':hover')))loadStudio(button.dataset.do,false).catch(()=>{});
  },touch?45:100);
 }
 document.addEventListener('pointerover',prepare);
@@ -41,8 +52,7 @@ async function launch(btn){
  try{
   if(!studio){
    // Load the editor in parallel when the destination is already known.
-   const edit=btn?openingEditor(cmd):/^#(?:edit|from)\//.test(hash);
-   const [app]=await Promise.all([import('./studio.js'),edit&&import('./editors.js')]);
+   const [app]=await loadStudio(cmd,true);
    if(request!==sequence||hash!==location.hash)return;
    studio=app;
   }

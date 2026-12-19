@@ -4,6 +4,7 @@ import {createSimMemo} from '../../bets/sim-memo.js';
 import {renderBoard} from '../../bets/render.js';
 import {renderQuadrant} from '../../bets/render-quadrant.js';
 import {warningText} from '../../bets/format.js';
+import {betsArticle} from '../bets-article.js';
 import {appearance,intent,headerSettings} from './common.js';
 import {comparisonSafety,betsDiff,betsDiffView} from '../../bets/diff.js';
 
@@ -22,6 +23,7 @@ const bets={
  setView(f,view){return {...f,view};},
  render(f,ctx,{m,p,view}=bets.inspect(f)){
   if(!p.bets.size)throw Error('Add a group and indent a bet beneath it.');
+  if(ctx.article&&!ctx.diff&&view==='board')return betsArticle(m,p,ctx);
   return (view==='quadrant'?renderQuadrant:renderBoard)(m,p,{...ctx,compare:ctx.diff,edit:false,intent:intent(ctx)});
  }
 };

@@ -2,6 +2,7 @@ import {views} from '../notation.js';
 import {parse as parseCase,CONFIG_KEYS as caseKeys} from '../../case/parse.js';
 import {setConfig as setCase} from '../../case/edit-targets.js';
 import {renderReview} from '../../case/render.js';
+import {caseArticle} from '../case-article.js';
 
 
 const caseFile={
@@ -12,7 +13,8 @@ const caseFile={
  },
  setView({view,...f},id){return {...f,source:setCase(f.source,'view',id)};},
  render(f,ctx,{m}=caseFile.inspect(f)){
-  return renderReview(m,{...ctx,dark:m.theme==='system'?ctx.dark:m.theme==='dark'});
+  const draw=ctx.article&&m.view==='brief'?caseArticle:renderReview;
+  return draw(m,{...ctx,dark:m.theme==='system'?ctx.dark:m.theme==='dark'});
  }
 };
 export default caseFile;

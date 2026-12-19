@@ -57,7 +57,7 @@ function posterFor(face,figure,ctx,render,win){
  const result={
   alt:el.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Atlas · '+tool,
   src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,fontCSS)),
-  width,height,warnings,compact:el.getAttribute('data-atlas-layout')==='compact',
+  width,height,warnings,layout:el.getAttribute('data-atlas-layout'),
   paper:el.querySelector('rect')?.getAttribute('fill'),
   ink:el.getAttribute('data-ink'),accent:el.getAttribute('data-accent')
  };
@@ -112,8 +112,9 @@ export function paint(host,figure,render,interaction,fail){
   width=w;dark=night;
   frame.style.colorScheme=dark?'dark':'light';
   try{
-   if(full&&width<520)full=fit=false;
-   const ctx={width,dark,today:day,measure,article:!full};
+   // Even on a phone, the explicit wide action should open the actual board.
+   // Keep it separate from the interaction, which needs the viewport width.
+   const ctx={width:full&&!open&&width<520?960:width,dark,today:day,measure,article:!full};
    if(open&&isPaths){
     bar.hidden=true;
     notes.replaceChildren();
@@ -126,20 +127,20 @@ export function paint(host,figure,render,interaction,fail){
     toggle.textContent='Return to figure';
     return interaction.mount(panel,source,state,ctx);
    }
-   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,compact}=posterFor(face,figure,ctx,render,win);
+   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout}=posterFor(face,figure,ctx,render,win);
    for(const [name,value] of Object.entries({paper,ink,accent})){
     if(ink&&/^#[0-9a-f]{6}$/i.test(value))bar.style.setProperty('--'+name,value);
     else bar.style.removeProperty('--'+name);
    }
    const img=element('img');
    img.alt=alt;
-   if(compact)img.className='compact';
+   if(layout)img.className=layout;
    if(height&&nativeWidth){img.width=nativeWidth;img.height=height}
    img.src=src;
    // Some desktop layouts have a fixed canvas. Keep labels at native
    // size and scroll inside the figure, with a full overview on request.
    const wide=nativeWidth>width+1;
-   edition.hidden=width<520||(!isMap&&!compact&&!full);
+   edition.hidden=!full&&!layout&&!(isMap&&width>=520);
    bar.hidden=!wide&&edition.hidden&&!isMap&&!isPaths;
    edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;

@@ -1,5 +1,5 @@
-import {links,revision} from './connections.js';
-import {esc,number} from './ripple.js';
+import {links,revision} from './document.js';
+import {esc,number} from './text.js';
 
 // Compare what was actually read, including external lenses and prose.
 // A revision marker flags drift. It is never permission to edit a model.

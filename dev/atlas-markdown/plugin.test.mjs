@@ -86,7 +86,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).click();
  await page.locator('#wardley .pan').waitFor();
  await page.locator('#wardley').getByRole('button',{name:'Reading view'}).click();
- await page.locator('#wardley img.compact').waitFor();
+ await page.locator('#wardley img.article').waitFor();
  await page.setViewportSize({width:900,height:840});
  await page.waitForFunction(src=>document.querySelector('#paths>div').shadowRoot.querySelector('img').src===src,original);
  await page.locator('#paths [data-path=open]').click();
@@ -107,6 +107,15 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.waitForFunction(src=>document.querySelector('#paths>div').shadowRoot.querySelector('img').src!==src,original);
  await posters();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ const sheet=page.locator('#wardley');
+ await sheet.locator('img.article').waitFor();
+ const inline=await sheet.locator('img').getAttribute('src');
+ await sheet.getByRole('button',{name:'Wide figure'}).click();
+ await sheet.locator('.pan img').evaluate(img=>img.decode());
+ assert.ok(await sheet.locator('img').evaluate(img=>img.width>900));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ await sheet.getByRole('button',{name:'Reading view'}).click();
+ assert.equal(await sheet.locator('img').getAttribute('src'),inline);
  if(process.env.ATLAS_SHOTS&&engine===chromium){
   for(const width of [375,900])for(const mode of ['dark','light']){
    await page.setViewportSize({width,height:900});

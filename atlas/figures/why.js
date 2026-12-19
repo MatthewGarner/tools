@@ -5,6 +5,7 @@ import {renderDeliveryLens} from '../../why/render-delivery-lens.js';
 import {applies, validators} from '../../why/edit-targets.js';
 import {whyComparisonSafety,whyDiff,whyDiffView} from '../../why/diff.js';
 import {appearance,headerSettings,warnings} from './common.js';
+import {articleWhy} from '../why-article.js';
 
 export const flatten=nodes=>nodes.flatMap(node=>[node,...flatten(node.children)]);
 
@@ -22,7 +23,12 @@ export default {
   return {m,p:null,view:f.view||'ost',warnings:warnings(m.warnings)};
  },
  render(f,c,{m,view}){
-  return (view==='map'?renderDeliveryLens:renderCausalField)(m,projectWhy(m),c,c.diff);
+  const projection=projectWhy(m);
+  if(c.article&&!c.diff&&view==='ost'){
+   const drawing=articleWhy(m,projection,c);
+   if(drawing)return drawing;
+  }
+  return (view==='map'?renderDeliveryLens:renderCausalField)(m,projection,c,c.diff);
  },
  revise(f,m,i,field,value){
   const lines=f.source.split('\n');
