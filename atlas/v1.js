@@ -11,8 +11,8 @@ export async function load(tool){
  if(!tools.includes(tool))throw Error('Unknown diagram type “'+String(tool)+'”.');
  if(!cache.has(tool)){
   cache.set(tool,modules[tool]().then(({default:adapter})=>{
-   const {describe,check,render,change}=engine(tool,adapter);
-   return Object.freeze({tool,describe,check,render,change});
+   const {describe,check,render,change,readBrand,withBrand}=engine(tool,adapter);
+   return Object.freeze({tool,describe,check,render,change,readBrand,withBrand});
   }).catch(error=>{cache.delete(tool);throw error}));
  }
  return cache.get(tool);

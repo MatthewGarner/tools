@@ -10,7 +10,7 @@ import {resolveVerdict} from '../assets/verdict-core.js';
 export function roadmapArticle(m,ctx,source){
  // Roadmap's parser fills in house even when the author left palette unset.
  const theme=/^\s*palette\s*:/im.test(source)?m:{...m,palette:'ocean'};
- const {p,span,small,ink,muted,accent,paper,rule,serif,sans,
+ const {p,span,small,ink,muted,accent,paper,rule,serif,
   draw,block,text,lines,header,measure,ruleAt,finish}=article(theme,ctx);
  const date=m.dateStr==='off'?'':m.dateStr||ctx.today;
  const title=m.headline||m.title||'Roadmap';
@@ -182,6 +182,6 @@ export function roadmapArticle(m,ctx,source){
  const warnings=wipBreaches(m).filter(s=>s!==verdict);
  if(warnings.length||verdict){ruleAt(y);y+=14}
  for(const warning of warnings)y=block(p,y,warning,span,caption)+6;
- if(verdict)y=block(p,y,verdict,span,{size:small?23:27,face:m.font==='DM Sans'?sans:serif,weight:400,fill:accent});
+ if(verdict)y=block(p,y,verdict,span,{size:small?23:27,face:serif,weight:400,fill:accent});
  return finish(y,[...desc,...warnings,verdict].filter(Boolean).join('. '),'roadmap');
 }

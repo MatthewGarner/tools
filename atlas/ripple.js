@@ -7,6 +7,7 @@ import {SCHEMES,schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
 import {wrapText} from '../assets/svg.js';
 import {headlineLines} from './headlines.js';
+import {faces,typography,portableMeasure} from './typography.js';
 
 import {esc,number} from './text.js';
 export {esc,number};
@@ -17,7 +18,7 @@ export const status=t=>t.status==='done'?'Completed':needsRepair(t)?'Repair cond
 export function plan(source,day){
  const m=parse(source),p=project(m,day);
  const warnings=[...p.warnings,...p.decisions.flatMap(d=>projectLearningCloseOut(d,p.today)?.warnings||[])];
- return {m,p,day,warnings};
+ return {m,p,day,warnings,type:typography(source)};
 }
 export function ink(m,dark){
  const s=schemeRoles(Object.hasOwn(SCHEMES,m.palette)?m:{...m,palette:'house'},!!dark);
@@ -77,19 +78,20 @@ export function backwards(model,requests){
 export function itemNote(item){
  return [item.lane,item.status&&item.status!=='done'?item.status:'',item.condition?.original,item.note].filter(Boolean).join(' · ');
 }
-export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=false,ledger=true,article=false}={}){
+export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=false,ledger=true,article=false,type=r.type}={}){
  const {p,m,d,active,index,arms}=r;
  const w=Math.max(260,Math.floor(width)),narrow=w<610,g=narrow?16:Math.round(w*.043),span=w-2*g;
  const {paper,text,accent,muted,rule,wash}=ink(m,dark);
- const sans="'DM Sans',Arial,sans-serif",serif=article?"'Instrument Serif',Georgia,serif":'Georgia,serif';
- const heading=article?(narrow?31:40):narrow?26:Math.max(30,Math.min(43,Math.round(w*.044)));
+ const {sans,serif,plain}=faces(type,m,!article);
+ const metric=measure&&portableMeasure(measure,type);
+ const heading=plain?(narrow?24:31):article?(narrow?31:40):narrow?26:Math.max(30,Math.min(43,Math.round(w*.044)));
  const size=narrow?15:Math.max(15,Math.min(21,Math.round(w*.023)));
  const parts=[];
  let height=g;
  // Portable output has no layout engine. Use conservative widths and split
  // unbroken identifiers too. Live figures measure the actual loaded faces.
  function wrap(t,max,px,family=sans,weight=500,balance=false){
-  const fit=measure||((v)=>Array.from(v).reduce((sum,c)=>sum+px*(/[MW@]/.test(c)?.96:/[^\x00-\xff]/.test(c)?1.04:/[A-Z]/.test(c)?.74:.59),0));
+  const fit=metric||((v)=>Array.from(v).reduce((sum,c)=>sum+px*(/[MW@]/.test(c)?.96:/[^\x00-\xff]/.test(c)?1.04:/[A-Z]/.test(c)?.74:.59),0));
   const flow=balance||px===heading?headlineLines:wrapText;
   return flow(String(t).trim(),weight+' '+px+'px '+family,max-3,fit);
  }
@@ -106,8 +108,8 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
  if(date)parts.push(draw(w-g,height+11,date,12,muted,500,sans,'text-anchor="end"'));
  height+=top.length*19+12;
  if(d){
-  const topY=height,labels=wrap(name(d),span,heading,serif,400);
-  const headline=block(g,height+heading,labels,heading,text,400,serif,heading+6);
+  const topY=height,weight=plain?650:400,labels=wrap(name(d),span,heading,serif,weight);
+  const headline=block(g,height+heading,labels,heading,text,weight,serif,heading+6);
   height+=labels.length*(heading+6)+9;
   parts.push(target(edit?'rename:'+index:null,'Edit '+name(d),headline,g,topY,span,height-topY));
   const facts=[d.owner,d.answerBy&&'Due '+d.answerBy,questionState(d,active),d.when?.source&&'When '+d.when.source].filter(Boolean);

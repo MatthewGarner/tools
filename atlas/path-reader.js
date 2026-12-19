@@ -1,5 +1,6 @@
 import {esc,name,number,ink,plan,canTry,questionState,ripple,rippleSvg,status,itemNote,backwards} from './ripple.js';
 import {observeReader} from './reader-size.js';
+import {faces} from './typography.js';
 
 export const action=(cmd,label,on,cls='')=>`<button type="button" data-path="${cmd}" class="${cls}" ${on==null?'':'aria-pressed="'+on+'"'}>${esc(label)}</button>`;
 export const fact=(key,value)=>value?`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`:'';
@@ -79,7 +80,7 @@ export function mount(host,model,s,options={}){
  const r=ripple(model,s.answers,s.focus);
  s.answers=r.active;
  const colors=ink(r.m,ctx.dark);
- const style=Object.entries(colors).map(([k,v])=>'--px-'+k+':'+v).join(';');
+ const style=Object.entries(colors).map(([k,v])=>'--px-'+k+':'+v).join(';')+';--px-body:'+faces(model.type).sans;
  const tabs=edit?{ripple:'Ripple',back:'Work backwards',learn:'Learning',figures:'Figures',roadmap:'Roadmap'}:{ripple:'Ripple',back:'Work backwards'};
  let body='';
  if(closed){

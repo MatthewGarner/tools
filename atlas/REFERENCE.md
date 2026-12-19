@@ -46,6 +46,29 @@ const {svg} = renderer.render(figure, {width: 720, prefix: 'plan'});
 
 Loading is asynchronous and cached per family. The returned `describe`, `check`, `change` and `render` methods are synchronous. Use `renderer.describe()` to discover settings. For a Timeline forecast, set `view` to `forecast` before changing `level` or `target`. The edit takes a date as YYYY-MM-DD and stores it as an epoch day. Clear either field with an empty string.
 
+## Reuse a brand
+
+The nine reading layouts and Ripple share two type settings. Put each on its own comment line. Existing tools keep their native font and layout controls. The four colour fields are ordinary native settings.
+
+```text
+// atlas.display-font: Georgia
+// atlas.body-font: DM Sans
+palette: tide
+accent: #155c64
+ink: #162329
+paper: #fffcf6
+```
+
+Use one local family name per line, up to 64 letters, digits, spaces and hyphens. Atlas fetches no third-party fonts. A recipient without your local face sees the bundled fallback. PNG preserves the appearance on your machine. Omit custom colours for a palette that follows light and dark mode. The reading layouts adjust low-contrast text without changing your source.
+
+```js
+const brand = renderer.readBrand(figure);
+const updated = renderer.withBrand(figure, {...brand, 'display-font': 'Georgia'});
+const {svg} = renderer.render(updated, {article: true, width: 375});
+```
+
+`withBrand` replaces all six brand fields and leaves the original figure intact. Pass `{}` to restore the defaults. For one setting use `change(figure, 'body-font', 'Verdana')`. Pass an empty string to clear it. Both the synchronous API and the on-demand engine support these operations.
+
 ## Use the JavaScript library
 
 Import the ES modules directly in a browser or Node. No editor, account or build step is required.

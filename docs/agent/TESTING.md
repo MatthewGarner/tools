@@ -50,6 +50,14 @@ integration contracts. Targets are seconds for focused logic, under a minute for
 ordinary tool journeys and 2–3 minutes for an ordinary PR; measure before claiming
 an improvement. Keep broad timing cleanups separate from changes to selection.
 
+## Atlas text layout
+
+Run `node dev/atlas-fit.mjs` from the root with the Playwright and Markdown
+build dependencies installed. Pass extra Markdown files to include more
+reading-layout fixtures. The offline check measures upright text in both
+engines and simulates opening a finished SVG without the local font. Inspect
+the actual drawings too, especially connectors, rotated labels and emphasis.
+
 ## Atlas speed
 
 Run `node dev/atlas-speed.mjs` for all nine diagrams and a complete brief,

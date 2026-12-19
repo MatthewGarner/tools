@@ -52,7 +52,7 @@ export function density(f,base,span,w,c){
   const bars=data.map((v,j)=>v<high/1500?'':`M${((j+.5)*dx).toFixed(2)} ${y}V${top(v)}`).join('');
   const grid=ticks(span,w).filter(([d])=>ratio(span,d)*w>24&&ratio(span,d)*w<w-24);
   const lineColor=c.border;
-  const svg=`<g font-family="DM Sans,sans-serif" text-anchor="middle">
+  const svg=`<g font-family="${esc(c.axisFont||'DM Sans,sans-serif')}" text-anchor="middle">
   ${grid.map(([d,l])=>`<path stroke="${lineColor}" opacity=".6" stroke-dasharray="2 4" d="M${ratio(span,d)*w} 33V${y}"/><text font-size="12" x="${ratio(span,d)*w}" y="${h-8}" fill="${c.muted}">${l}</text>`).join('')}
   </g><defs><clipPath id="mass"><rect id="filled" height="${y+1}" width="0"/></clipPath>
     <linearGradient id="fade" x2="0" y2="1"><stop stop-color="${c.accent}"/><stop offset="1" stop-color="${c.accent}" stop-opacity=".55"/></linearGradient></defs>
@@ -69,7 +69,7 @@ export function cursor(span,target,w,c){
   const x=w*ratio(span,target),at=clamp(x,39,w-39);
   return `<g fill="${c.ink}"><path d="M${x} 26V162" stroke="${c.ink}" stroke-width="1.5"/>
     <rect x="${at-38}" y="1" width="76" height="26" rx="4"/>
-    <text x="${at}" y="19" font-size="13" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="650" fill="${c.bg}">${short(target)}</text>
+    <text x="${at}" y="19" font-size="13" text-anchor="middle" font-family="${esc(c.axisFont||'DM Sans,sans-serif')}" font-weight="650" fill="${c.bg}">${short(target)}</text>
     <circle cx="${x}" cy="162" r="7" stroke="${c.bg}" stroke-width="2"/></g>`;
 }
 

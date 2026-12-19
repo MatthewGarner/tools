@@ -9,5 +9,7 @@ export const describe=tool=>forTool(tool).describe();
 export const check=(f,options)=>forTool(f.tool).check(f,options);
 export const render=(f,options)=>forTool(f.tool).render(f,options);
 export const change=(f,key,value)=>forTool(f.tool).change(f,key,value);
+export const readBrand=f=>forTool(f.tool).readBrand(f);
+export const withBrand=(f,profile)=>forTool(f.tool).withBrand(f,profile);
 
 export {cleanDraft,links,connect,disconnect,adopt,choices} from './connections.js';

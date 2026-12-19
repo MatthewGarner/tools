@@ -2,11 +2,22 @@
 // operations. Dependencies specific to one language live in its adapter.
 import {format,metadata,today,views} from './notation.js';
 import {setConfigLine} from '../assets/config-line.js';
+import {typeKeys,typography,setTypeface} from './typography.js';
+import {brandKeys,brandSettings,validateBrand} from './brand.js';
 
 // In browsers pass measure(text, font) from a loaded canvas. Headless exports
 // use a conservative estimate so labels wrap even without system fonts.
 export const estimate=(text,font='')=>{
  const size=Number(/([\d.]+)px/.exec(font)?.[1])||13;
+ // A headless host cannot consult installed typefaces. The compact Latin
+ // estimate for our bundled faces would undercount spaces in a code face
+ // and the wider lower-case letters of a custom display face.
+ if(/px (?:'(?!DM Sans'|Instrument Serif')|(?:ui-)?(?:sans-serif|serif|monospace|rounded)$|system-ui$)/.test(font)){
+  const mono=/px (?:'Courier|'.*Mono|(?:ui-)?monospace$)/i.test(font);
+  let width=0;
+  for(const ch of String(text))width+=/[^\x00-\xff]/.test(ch)?1.08:mono?.64:/[ iIl.,:;]/.test(ch)?.41:/[MW@mw]/.test(ch)?1:/[A-Z]/.test(ch)?.84:.7;
+  return width*size;
+ }
  let units=0;
  for(const ch of String(text))units+=/[ iIl.,:;]/.test(ch)?.32:/[MW@]/.test(ch)?.96:/[^\x00-\xff]/.test(ch)?1.04:/[A-Z]/.test(ch)?.74:.59;
  return units*size;
@@ -38,7 +49,7 @@ function diagnostics({m,p,warnings}){
 export function engine(tool,adapter){
  const {settings,itemFields,decisionFields}=adapter;
  function describe(){
-  return {format,tool,views:{...views[tool],...(tool==='paths'?{ripple:'Ripple'}:{})},settings:[...settings],
+  return {format,tool,views:{...views[tool],...(tool==='paths'?{ripple:'Ripple'}:{})},settings:[...settings,...typeKeys],
    ...(adapter.forecastFields?{forecastFields:[...adapter.forecastFields]}:{}),
    ...(decisionFields?{decisionFields:[...decisionFields]}:{}),...(itemFields?{itemFields:[...itemFields]}:{})};
  }
@@ -47,9 +58,12 @@ export function engine(tool,adapter){
  }
  function inspect(f,day=today(),comparing=false){
   validate(f);
-  return adapter.inspect(f,day,comparing);
+  const result=adapter.inspect(f,day,comparing);
+  const type=typography(f.source);
+  return {...result,type,warnings:type.warnings.length?[...result.warnings,...type.warnings]:result.warnings};
  }
  function setting(source,key,value){
+  if(typeKeys.includes(key))return setTypeface(source,key,value);
   if(!settings.includes(key))throw Error('Unknown '+tool+' setting “'+key+'”.');
   if(/[\r\n]/.test(value))throw Error('Use a single setting on one line.');
   const headers=new RegExp('^('+settings.join('|')+')\\s*:','i');
@@ -64,10 +78,23 @@ export function engine(tool,adapter){
   const {view,...rest}=f;
   return {...rest,source:setting(f.source,'style',id)};
  }
+ function readBrand(f){
+  return brandSettings(inspect(f),f.source);
+ }
+ function withBrand(f,profile){
+  validate(f);
+  const next=validateBrand(profile),previous=readBrand(f);
+  let source=f.source;
+  for(const key of brandKeys){
+   if(next[key]!==previous[key])source=setting(source,key,next[key]||'');
+  }
+  if(f.source.includes('\r\n'))source=source.replace(/\r?\n/g,'\r\n');
+  return {...f,source};
+ }
  function renderFigure(f,ctx,result=inspect(f,ctx.today)){
   const {warnings,view}=result;
   const c={...ctx,diff:result.diff,edit:false,interactive:!!ctx.live,intent:'native',slide:false};
-  const svg=adapter.render(f,c,result);
+  const svg=adapter.render(f,{...c,type:result.type},result);
   if(!svg||/="(?:NaN|Infinity)"/.test(svg))throw Error('Check the source before rendering this figure.');
   return {svg,warnings,view};
  }
@@ -96,7 +123,7 @@ export function engine(tool,adapter){
   const ctx={width,dark,today:day,measure,colors:theme,theme:dark?'dark':'light',article:article&&!baseline};
   const result=snapshot(f,day,baseline);
   let svg=f.tool==='paths'&&f.view==='ripple'?
-   adapter.ripple(result,day,ctx):renderFigure(f,ctx,result).svg;
+   adapter.ripple(result,day,{...ctx,type:result.type}):renderFigure(f,ctx,result).svg;
   // Some boards use a fixed canvas even in a fluid host. Reuse the same
   // projection for their narrow drawing, including any forecast or simulation.
   // Decide from the actual SVG so each adapter still owns its geometry.
@@ -133,5 +160,5 @@ export function engine(tool,adapter){
   if(key==='style'&&f.view!=='ripple'){delete next.view;delete next.level;delete next.target;}
   return next;
  }
- return {describe,check,render,change,inspect,setting,setView,renderFigure,reviseItem,compare};
+ return {describe,check,render,change,readBrand,withBrand,inspect,setting,setView,renderFigure,reviseItem,compare};
 }

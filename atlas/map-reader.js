@@ -1,6 +1,7 @@
 import {markFigure} from '../assets/verdict-core.js';
 import {observeReader} from './reader-size.js';
 import {placeMapKeys} from './map-article.js';
+import {faces,typography} from './typography.js';
 import {parse} from '../map/parse.js';
 import {resolve,zoneFor,effectiveBoundaries,labelAnchors} from '../map/zones.js';
 import {readout} from '../map/readout.js';
@@ -33,9 +34,9 @@ function style(model,ctx){
 const button=(cmd,label)=>`<button type="button" data-map="${cmd}">${esc(label)}</button>`;
 const coords=t=>t.x==null?'Unplaced':t.x+', '+t.y;
 const description=(r,t)=>t.x==null?'Unplaced':r.zone(t)+' · '+coords(t);
-const font='600 13px "DM Sans", Arial, sans-serif';
 const point=(x,y)=>[x,100-y].join(',');
-function plane(r,selected,width,measure,edit,baseline){
+function plane(r,selected,width,measure,edit,baseline,sans){
+ const font='600 13px '+sans;
  const {zones,records,changes}=r;
  const w=Math.max(140,width),h=Math.round(Math.min(520,Math.max(270,w*.56)));
  const X=x=>w*x/100,Y=y=>h*(1-y/100);
@@ -46,7 +47,7 @@ function plane(r,selected,width,measure,edit,baseline){
   const xy=anchors.get(z.id);
   if(!xy||z.anonymous)return '';
   const label=z.name.toUpperCase(),center=Y(xy[1]);
-  const span=measure(label,'600 12px "DM Sans", Arial, sans-serif')+label.length+6;
+  const span=measure(label,'600 12px '+sans)+label.length+6;
   if(span>w)return '';
   const x=Math.max(span/2,Math.min(w-span/2,X(xy[0])));
   // A point can sit on the native zone anchor. Shift the zone name
@@ -190,6 +191,7 @@ function wirePlane(ui,r,selected,pick,move){
 // source writers, dialogs or handoffs.
 export function mount(host,source,state,ctx,author){
  const edit=!!author;
+ const type=typography(source),{sans,serif}=faces(type);
  if(source!==state.source||edit!==state.edit)Object.assign(state,{source,edit,moves:new Map()});
  const measure=ctx.measure||((canvas)=>(text,font)=>{canvas.font=font;return canvas.measureText(text).width})(document.createElement('canvas').getContext('2d'));
  const draw=()=>{
@@ -197,7 +199,7 @@ export function mount(host,source,state,ctx,author){
   const selected=records[state.index]?.item||records[0]?.item;
   const warnings=[...model.warnings,...zones.warnings];
   const baseline=author?.baseline(r);
-  host.innerHTML=`<div class="map-ui" style="${style(model,ctx)}">
+  host.innerHTML=`<div class="map-ui" style="${style(model,ctx)};--mp-body:${sans};--mp-title:${type['display-font']?serif:sans}">
    <div class="mp-top"><h3>${esc(model.title||'Map')}</h3>
    <div class="mp-row">${edit?button('axes','Axes & preset')+button('zones','Zones')+button('add','+ Item'):
     (state.moves.size?button('reset','Reset positions'):'<small>Try moving a point</small>')}</div></div>
@@ -210,7 +212,7 @@ export function mount(host,source,state,ctx,author){
   </div>`;
   const ui=host.firstElementChild,body=ui.querySelector('.mp-body');
   const width=body.clientWidth-2*parseFloat(getComputedStyle(body).paddingLeft)-46;
-  const field=plane(r,selected,width,measure,edit,baseline);
+  const field=plane(r,selected,width,measure,edit,baseline,sans);
   body.innerHTML=field.html;
   ui.querySelector('.mp-report').outerHTML=audit(r,state.audit,edit,field.near);
   baseline?.wire(ui,draw);
