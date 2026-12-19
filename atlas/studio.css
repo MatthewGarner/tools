@@ -130,6 +130,7 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .piece .link,.figurebar button,.trial button{font-size:13px}
 .piece>.spread .row{gap:16px}
 .plot{border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.loading-figure{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:clamp(320px,50dvh,600px);color:var(--muted);background:var(--sheet);font-size:14px}
 .figurebar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px;padding:10px 18px;background:var(--sheet);border-bottom:1px solid var(--rule);font-size:14px;font-weight:600}
 .figurebar small{padding-right:14px;border-right:1px solid var(--rule);margin-right:6px}
 .reading-bar{--rule:color-mix(in srgb,var(--ink) 18%,transparent);--muted:color-mix(in srgb,var(--ink) 76%,var(--sheet));color:var(--ink);min-height:52px;padding:4px clamp(16px,4.5%,40px)}

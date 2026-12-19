@@ -26,6 +26,7 @@ const features={
 const models=new Map(),authors=new Map(),engines=new Map();
 export const helpers=Object.create(null),editors=Object.create(null),comparable=new Set();
 export const forTool=tool=>engines.get(tool);
+export const ready=(tool,editing)=>engines.has(tool)&&(!editing||!!editors[tool]);
 export const check=(f,c)=>forTool(f.tool).check(f,c);
 export const render=(f,c)=>forTool(f.tool).render(f,c);
 export const reviseItem=(f,i,field,value)=>forTool(f.tool).reviseItem(f,i,field,value);
