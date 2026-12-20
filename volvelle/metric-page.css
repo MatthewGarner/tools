@@ -20,7 +20,18 @@ p{margin:10px 0 0}
 #balance{display:block;color:var(--accent);font-weight:600;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .control output{font:500 42px/1 var(--mg-serif)}
 input{width:100%;min-height:44px;accent-color:var(--accent)}
+.pin{cursor:pointer;min-height:44px;gap:10px}
+.control .pin{justify-content:flex-start}
+.pin input{min-height:20px;height:20px;width:20px;flex-shrink:0;margin:0}
+.guide code{overflow-wrap:anywhere}
+.linked>*{min-width:0}
 #figures{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}
+.linked #figures{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:22px}
+.linked .lead h1{max-width:14ch}
+.linked .control label:not(.pin){flex-wrap:wrap}
+.linked .control label span{display:flex;align-items:baseline;gap:6px}
+@media(max-width:960px){.linked #figures>div:first-child{grid-column:auto}}
+@media(max-width:720px){.linked #figures{grid-template-columns:minmax(0,1fr)}.linked #figures>div[data-type=decision]{order:-1}.linked .lead h1{max-width:none}}
 textarea{font:400 16px/1.5 ui-monospace,monospace;width:100%;min-height:420px;padding:16px;background:var(--bg);color:inherit;border:1px solid var(--border);margin-top:10px;resize:vertical}
 #status:empty{display:none}
 details{margin-top:18px;border-top:1px solid var(--border)}

@@ -1,7 +1,8 @@
 import {parseFence,load} from '../../volvelle/v1.js';
 import {createReader} from '../volvelle-markdown/reader.js';
 
-export const {mount,mountFigure}=createReader(parseFence,async tool=>{
+export const {mount,mountFigure,enhance}=createReader(parseFence,async tool=>{
+ if(tool==='calculation')return (await import('../../volvelle/metric-decision-view.js')).paintCalculation;
  const [engine,{paint},interaction]=await Promise.all([
   load(tool),
   import('../volvelle-markdown/paint.js'),
@@ -18,21 +19,3 @@ export const {mount,mountFigure}=createReader(parseFence,async tool=>{
  return (host,figure,fail)=>paint(host,figure,engine.render,interaction,fail,null,engine);
 });
 
-// Use the complete opening info string when available. Highlighters often
-// keep only a language class, so volvelle-TOOL also works as a single word.
-export function enhance(root=document){
- const undo=[];
- for(const code of root.querySelectorAll('pre > code:only-child')){
-  const pre=code.parentElement;
-  const alias=[...code.classList].find(c=>/^language-volvelle-/.test(c));
-  const info=(code.dataset.info??pre.dataset.info??alias?.slice('language-'.length)??'').trim();
-  if(!/^(?:volvelle(?:-|\s)|dsl\s+tool=)/.test(info))continue;
-  const host=code.ownerDocument.createElement('div');
-  if(pre.id)host.id=pre.id;
-  pre.replaceWith(host);
-  const dispose=mount(host,info,code.textContent);
-  // Restore the original highlighted DOM and any listeners on disposal.
-  undo.push(()=>{dispose();host.replaceWith(pre)});
- }
- return ()=>{for(const restore of undo.splice(0))restore()};
-}

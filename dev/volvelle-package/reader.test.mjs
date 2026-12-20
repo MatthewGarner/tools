@@ -152,5 +152,25 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  await page.locator('section img').evaluate(img=>img.decode());
  await page.evaluate(()=>{stopFailed();stopGood()});
  assert.equal(await page.locator('head style').count(),1);
+ // Resolve references within this article only, including a later metric.
+ assert.ok(![...loaded].some(name=>name.endsWith('/volvelle/metric-decision-view.js')));
+ await page.evaluate(()=>{
+  const article=document.createElement('article');article.id='connected';
+  document.body.append(article);
+  article.innerHTML='<pre><code class="language-volvelle-decision"></code></pre><pre><code class="language-volvelle-metrics"></code></pre>';
+  const source='Hire?\n  Book: -500\n    Busy (p=30% live [[#busy]]): 2000\n    Quiet (p=rest): 100\n  Rotate: 250';
+  article.querySelector('code').textContent=source;
+  article.querySelectorAll('code')[1].textContent='id: busy\nRate = 0.6';
+  window.stopCalcs=reader.enhance(article);
+  window.stopIsolated=reader.mount(document.querySelector('#slot'),'volvelle-decision',source);
+ });
+ assert.equal(await page.locator('#connected .choice').textContent(),'Book');
+ // Both figures have a copy status paragraph. Check the actual metric.
+ await page.locator('#connected footer p').filter({hasText:'Used by Hire'}).waitFor();
+ assert.equal(await page.locator('#slot .choice').textContent(),'Rotate');
+ assert.equal(await page.locator('#slot [role=alert]').count(),1);
+ await page.evaluate(()=>{stopCalcs();stopIsolated()});
+ assert.equal(await page.locator('#connected code').count(),2);
+ assert.equal(await page.locator('#slot>div').count(),0);
  assert.deepEqual(errors,[]);
 });

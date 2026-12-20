@@ -1,0 +1,173 @@
+import {scanFences} from '../assets/figure-fence.js';
+import {markdownBlock} from '../assets/markdown-block.js';
+import {parse} from '../tree/parse.js';
+import {evaluate,findByLine,parentOf,flipAlong} from '../tree/engine.js';
+import {calculate,decimal,metric,validReference} from './metrics.js';
+
+import {calculationInfo} from './metric-info.js';
+
+export function calculationsIn(markdown){
+ return scanFences(markdown,calculationInfo).blocks.map(({figure})=>figure);
+}
+
+const fail=message=>{throw Error(message)};
+const linked=/(\(p=|:\s*)(-?(?:\d+(?:\.\d+)?|\.\d+)%?)\s+(live|pinned) \[\[([^\[\]#|]*)#([\w-]+)\]\]/g;
+const lines=source=>source.replace(/\r\n?/g,'\n').split('\n');
+
+// Only the annotated number is substituted. The ordinary tree parser and
+// evaluator then own the entire decision, including branch costs and ties.
+function plain(source,refs){
+ const body=lines(source);
+ for(const ref of refs.toReversed()){
+  const row=body[ref.i];
+  body[ref.i]=row.slice(0,ref.start)+(ref.current===undefined?ref.literal:decimal(ref.current))+row.slice(ref.end);
+ }
+ return body.join('\n');
+}
+
+function linkedTree(source){
+ const refs=[];
+ for(const [i,line] of lines(source).entries()){
+  if(line.trimStart().startsWith('//'))continue;
+  const bad=message=>fail('Line '+(i+1)+' · '+message);
+  // The ordinary parser reads the first probability. A second one could
+  // have the same saved literal but never affect the decision when updated.
+  if((line.match(/\(p=/gi)||[]).length>1)bad('Give this branch a single probability.');
+  const rest=line.replace(linked,(match,prefix,literal,mode,note,id,index)=>{
+   const start=index+prefix.length,end=index+match.length,prob=prefix==='(p=';
+   if(!validReference(note,id))bad('Use a local note path and figure ID.');
+   if(prob?line[end]!==')':line.slice(end).trim()||literal.endsWith('%'))
+    bad('Link a fixed probability inside (p=…) or a fixed payoff at the end of a line.');
+   refs.push({i,start,end,mode,note,id,prob,literal});
+   return prefix+literal;
+  });
+  if(rest.includes('[[')||rest.includes(']]'))bad('Use a number, live or pinned, then [[Note#figure]].');
+ }
+ if(!refs.length)fail('Link a fixed number, for example (p=30% live [[#demand]]), or use a regular tree.');
+ const saved=plain(source,refs),model=parse(saved),root=model.root;
+ if(model.warnings.length)fail(model.warnings[0]);
+ if(root?.kind!=='decision'||root.children.length<2)fail('Start with a choice between at least two options.');
+ if(new Set(root.children.map(c=>c.label)).size!==root.children.length)fail('Give the options different names.');
+ const names=new Map();
+ function walk(node,path){
+  if(!node.implicit)names.set(node,[...path,node.label].join(' › '));
+  for(const range of [node.value,node.p])if(range&&range!=='rest'&&(range.hi!==range.lo||!Number.isFinite(range.lo)))
+   fail('Use fixed, finite amounts and probabilities in a linked decision. Use a regular tree for ranges.');
+  if(node.kind==='chance'){
+   let total=0,remainder=false;
+   for(const c of node.children)if(c.p==='rest')remainder=true;else total+=c.p.lo;
+   if(remainder?total>1:Math.abs(total-1)>1e-12)fail('Probabilities under “'+node.label+'” must add to 100%.');
+  }
+  for(const child of node.children)walk(child,node===root?[]:[...path,node.label]);
+ }
+ walk(root,[]);
+ for(const ref of refs){
+  const node=findByLine(model,ref.i),parent=parentOf(root,node);
+  if(!node||(ref.prob?node.pRaw:node.valueRaw)!==ref.literal)fail('Line '+(ref.i+1)+' · Attach a link to one fixed number.');
+  if(ref.prob&&(parent?.kind!=='chance'||parent.children.length!==2||!parent.children.some(c=>c.p==='rest')))
+   fail('Give a linked probability one sibling with p=rest.');
+  ref.name=names.get(node)+(ref.prob?' probability':' payoff');
+  ref.unit=ref.prob?'1':model.currency;
+  ref.saved=(ref.prob?node.p:node.value).lo;
+ }
+ return {saved,refs,title:model.title||root.label,currency:model.currency};
+}
+
+// A host can follow these exact paths. Invalid blocks never request a note.
+export function references({tool,source}){
+ if(tool==='decision')return linkedTree(source).refs;
+ return [...metric(source).rows.values()].filter(r=>r.mode);
+}
+
+function outcome(source){
+ const model=parse(source),{root}=model;
+ if(model.warnings.length)fail(model.warnings[0]);
+ const result=evaluate(model);
+ const mean=n=>result.stats.get(n).mean;
+ const value=mean(root),base=root.value?.lo||0;
+ if(!Number.isFinite(value))fail('Check the magnitude of the payoffs.');
+ const options=root.children.map(c=>({label:c.label,value:mean(c)+base,best:mean(c)===mean(result.policy.get(root))}));
+ const winners=options.filter(o=>o.best).map(o=>o.label);
+ return {model,result,options,value,winners,choice:winners.length===1?winners[0]:'Tie · '+winners.join(' / ')};
+}
+
+// The saved literal is both the baseline for comparison and the offline
+// fallback. A pin is never replaced, even when the latest result is valid.
+function decide(record,targets,known,keep){
+ const {path,source}=record;
+ const {saved,refs,title,currency}=linkedTree(source);
+ const refKey=ref=>JSON.stringify([ref.note||path,ref.id]);
+ for(const ref of refs){
+  const target=targets.get(refKey(ref)),out=target?.result;
+  const key=JSON.stringify([ref.note||path,ref.id,ref.unit]);
+  const issue=!target?'Missing or ambiguous source. Check the note path and ID.':
+   target.error||out.issue||(out.unit!==ref.unit?
+    'Expected '+(ref.prob?'a unitless ratio':ref.unit)+', received '+out.unit+'.':
+    ref.prob&&(out.value<0||out.value>1)?'Use a decimal probability from 0 to 1.':'');
+  if(target){
+   target.usedBy.push({path,id:title,name:ref.name,mode:ref.mode});
+   ref.measure=target.model?.root;
+  }
+  ref.issue=issue;
+  if(!issue)ref.latest=out.value;
+  if(ref.mode==='live'){
+   ref.retained=!!issue&&known.has(key);
+   ref.current=ref.latest??known.get(key)??ref.saved;
+   if(!issue||ref.retained)keep.set(key,ref.current);
+  }else ref.current=ref.saved;
+ }
+ const unverified=refs.some(r=>r.mode==='live'&&r.issue);
+ const resolved=plain(source,refs);
+ const before=outcome(saved),now=saved===resolved?before:outcome(resolved);
+ // With multiple links the same source may drive more than one branch.
+ // Never imply that varying a single branch captures the combined change.
+ const thresholds=refs.length===1&&refs[0].prob?
+  flipAlong(now.model,{kind:'prob',line:refs[0].i},{lo:0,hi:1}).boundaries:[];
+ return {...record,title,currency,refs,unverified,before,now,thresholds,resolved};
+}
+
+// Metrics may depend on other metrics. Decisions consume their outputs but
+// never publish their recommendations as numbers. No implicit feedback loops.
+export function resolveCalculations(documents,session={}){
+ const metrics=new Map(),records=[];
+ for(const [path,blocks] of documents){
+  const sources=[];
+  for(const {tool,source} of blocks){
+   if(tool==='metrics')sources.push(source);
+   records.push({path,tool,source});
+  }
+  metrics.set(path,sources);
+ }
+ const entries=calculate(metrics,session.metrics??=new Map()),targets=new Map();
+ for(const entry of entries)if(entry.model?.id){
+  const key=JSON.stringify([entry.path,entry.model.id]);
+  targets.set(key,targets.has(key)?null:entry);
+ }
+ const known=session.decisions||new Map(),keep=session.decisions=new Map();
+ let next=0;
+ return records.map(record=>{
+  if(record.tool==='metrics')return {...entries[next++],tool:'metrics'};
+  try{return decide(record,targets,known,keep)}
+  catch(error){return {...record,error:error.message}}
+ });
+}
+
+export function standaloneDecision(entry){
+ if(!entry.now||entry.unverified)fail('Resolve unverified inputs before copying this decision.');
+ return markdownBlock('volvelle tree',entry.resolved.trimEnd());
+}
+
+// Replace one explicit reference only, even if the same target supplies
+// two different inputs on the same line. A host separately guards the note.
+export function repairReference(entry,ref,replacement){
+ const [note,id,...extra]=replacement.split('#');
+ if(!id||extra.length||!validReference(note,id))fail('Use a local path and ID, for example Team/Rota#hours.');
+ const body=lines(entry.source),line=body[ref.i],old='[['+ref.note+'#'+ref.id+']]';
+ const end=ref.end??line.trimEnd().length;
+ if(line.slice(end-old.length,end)!==old)fail('The reference has changed. Reopen this calculation.');
+ body[ref.i]=line.slice(0,end-old.length)+'[['+replacement+']]'+line.slice(end);
+ const next=body.join('\n');
+ if(next===lines(entry.source).join('\n'))fail('Enter the new note path or figure ID.');
+ references({...entry,source:next});
+ return next;
+}

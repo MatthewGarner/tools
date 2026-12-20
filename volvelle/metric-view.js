@@ -29,7 +29,7 @@ textarea{width:100%;min-height:120px;box-sizing:border-box;font-size:16px}
 @container(max-width:355px){.tree{padding-left:14px}.row:before{left:-9px;width:6px}.row,.root{display:grid;gap:1px}.root{padding-top:4px}}
 `;
 
-export function drawMetric(host,entry){
+export function metricCanvas(host,extra=''){
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
  root.replaceChildren();
  const doc=host.ownerDocument;
@@ -37,8 +37,13 @@ export function drawMetric(host,entry){
   const el=doc.createElement(tag);
   el.className=cls;el.textContent=text;parent.append(el);return el;
  };
- add(root,'style',style);
+ add(root,'style',style+extra);
  const box=add(root,'article');
+ return {box,add};
+}
+
+export function drawMetric(host,entry,repair){
+ const {box,add}=metricCanvas(host);
  const {model,error,result,usedBy}=entry;
  if(error){
   add(box,'strong','Check this metric tree');
@@ -66,6 +71,7 @@ export function drawMetric(host,entry){
     pinned?(item.latest===out.value?'Source still matches.':'Source now shows '+display({...out,value:item.latest})+'.'):
      'Following '+item.target.model.root+'. Saved input '+display({...out,value:item.value})+'.';
    add(info,'p',msg);
+   if(out.issue||item.unverified)repair?.(info,item);
   }
   if(!item.op)return;
   add(node,'div',item.args.join(' '+glyph[item.op]+' '),'op');
@@ -75,13 +81,18 @@ export function drawMetric(host,entry){
  const foot=add(box,'footer');
  if(usedBy.length)add(foot,'p','Used by '+usedBy.map(r=>(r.path===entry.path?'':r.path+' › ')+r.id+' › '+r.name+' ('+r.mode+')').join(', '));
  if(result.issue)return;
+ standaloneButton(foot,add,()=>standalone(entry));
+}
+
+export function standaloneButton(foot,add,source){
+ const doc=foot.ownerDocument;
  const copy=add(foot,'button','Copy standalone Markdown');
  copy.type='button';
  const status=add(foot,'p');status.setAttribute('role','status');
  copy.onclick=async()=>{
   let block;
   try{
-   block=standalone(entry);
+   block=source();
    await doc.defaultView.navigator.clipboard.writeText(block);
    status.textContent='Copied with fixed inputs and no links. Source comments are included.';
   }catch(e){

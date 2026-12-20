@@ -343,6 +343,51 @@ async function planReview(page,engine){
  assert.ok(await page.evaluate(()=>note===originalNote));
 }
 
+for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved decision input only after reviewing its new address',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:850}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<main></main>');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{
+  const el=document.querySelector('main'),file={path:'Decision.md'};
+  const source='Hire?\n  Book: -500\n    Busy (p=30% live [[Ops/Demand#busy]]): 2000\n    Quiet (p=rest): 100\n  Rotate: 250';
+  window.original=window.note=['# Title','```volvelle-decision',source,'```','Leave this alone'].join('\n');
+  const view={file,containerEl:el,getMode:()=>'preview',getViewData:()=>note};
+  const plugin=new module.exports.default();
+  window.reads=[];window.events=new Map();
+  let path='Ops/Demand.md';
+  plugin.app={workspace:{activeLeaf:{view}},vault:{
+   getFileByPath:p=>p===file.path?file:p===path?{path}:null,
+   cachedRead:f=>{reads.push(f.path);return f===file?note:'```volvelle-metrics\nid: busy\nShare = 0.6\n```'},
+   on:(name,cb)=>{events.set(name,cb);return name},offref:name=>events.delete(name),
+   process:async(f,fn)=>{if(f!==file)throw Error('Wrong note');note=fn(note)}
+  }};
+  plugin.onload();
+  handlers['volvelle-decision'](source,el,{sourcePath:file.path,addChild:c=>children.push(c),
+   getSectionInfo:()=>({text:original,lineStart:1,lineEnd:7})});
+  window.move=()=>{const old=path;path='Plan/Demand.md';events.get('rename')({path},old)};
+ });
+ assert.equal(await page.locator('.choice').textContent(),'Book');
+ await page.evaluate(()=>move());
+ await page.getByText(/Last verified in this session/).waitFor();
+ await page.getByRole('button',{name:'Repair link'}).click();
+ assert.equal(await page.getByLabel('Note path and figure ID').inputValue(),'Plan/Demand#busy');
+ assert.match(await page.locator('main pre').textContent(),/− .*Ops\/Demand.*\n\+ .*Plan\/Demand/);
+ assert.equal(await page.evaluate(()=>reads.includes('Plan/Demand.md')),false);
+ assert.equal(await page.evaluate(()=>note===original),true);
+ await page.getByRole('button',{name:'Apply to note'}).click();
+ assert.equal(await page.evaluate(()=>note===original.replace('Ops/Demand','Plan/Demand')),true);
+ await page.getByRole('button',{name:'Undo update'}).click();
+ assert.equal(await page.evaluate(()=>note===original),true);
+ assert.equal(await page.evaluate(()=>{children.pop().dispose();return events.size}),0);
+ assert.deepEqual(errors,[]);
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());
