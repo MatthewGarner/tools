@@ -1,16 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {cpSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {chromium} from '../pw/node_modules/playwright/index.mjs';
-import {tools,specimen,render,check} from '../../atlas/api.js';
+import {tools,specimen,render,check,blocks} from '../../atlas/api.js';
 
-const pack=fileURLToPath(new URL('./pack.mjs',import.meta.url));
+const release=fileURLToPath(new URL('./release.mjs',import.meta.url));
 const manifest=JSON.parse(readFileSync(new URL('./manifest.json',import.meta.url)));
 
 test('a clean consumer can install the tarball offline and run the example',async t=>{
@@ -18,10 +19,29 @@ test('a clean consumer can install the tarball offline and run the example',asyn
  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
  const run=(exe,...args)=>execFileSync(exe,args,{cwd,encoding:'utf8'});
  const read=name=>readFileSync(join(cwd,name),'utf8');
- run(process.execPath,pack,cwd);
+ run(process.execPath,release,'downloads');
+ const {version}=manifest;
+ const tar='tools-lab-atlas-'+version+'.tgz';
+ await t.test('the release contains only matched archives, plugin files and examples',()=>{
+  const plugin=JSON.parse(read('downloads/manifest.json'));
+  assert.equal(plugin.version,version);
+  const notices=['OFL-DM-Sans.txt','OFL-Instrument-Serif.txt'];
+  const files=['main.js','manifest.json',...notices];
+  const zip=name=>'Atlas-'+name+'-'+version+'.zip';
+  const members=name=>run('unzip','-Z1','downloads/'+zip(name)).trim().split('\n');
+  assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
+  assert.deepEqual(members('browser'),['atlas-markdown.mjs',...notices].map(n=>'browser/'+n));
+  for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
+  const names=[...files,tar,'Atlas-reading.html','Atlas-reading.md',zip('Obsidian'),zip('browser')].sort();
+  assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
+  assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
+   createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
+  const figures=blocks(read('downloads/Atlas-reading.md'));
+  assert.deepEqual(figures.map(f=>f.tool),tools);
+  for(const f of figures)assert.deepEqual(check(f,{today:'2027-01-05'}).warnings,[]);
+ });
  writeFileSync(join(cwd,'package.json'),'{"private":true}');
- const tar=readdirSync(cwd).find(name=>name.endsWith('.tgz'));
- run('npm','install','--offline','--ignore-scripts','--no-fund','--no-audit','./'+tar);
+ run('npm','install','--offline','--ignore-scripts','--no-fund','--no-audit','./downloads/'+tar);
  const installed='node_modules/'+manifest.name;
  assert.deepEqual(JSON.parse(read(installed+'/package.json')),manifest);
  cpSync(join(cwd,installed,'example'),cwd,{recursive:true});
@@ -81,6 +101,21 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const origin='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch();
   t.after(()=>browser.close());
+  await t.test('the downloadable brief opens from disk and responds offline',async()=>{
+   const page=await browser.newPage({offline:true,viewport:{width:375,height:812}});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+   await page.goto(pathToFileURL(join(cwd,'downloads','Atlas-reading.html')).href);
+   await page.locator('.map-ui').waitFor();
+   assert.equal(await page.locator('section>figure').count(),tools.length);
+   await page.locator('[data-path="open"]').first().click();
+   await page.locator('[data-path="close"]').first().waitFor();
+   await page.locator('.try select').first().selectOption('won');
+   assert.match(await page.locator('.try').textContent(),/Expand circles/);
+   assert.deepEqual(errors,[]);
+   await page.close();
+  });
   // A working visual alone cannot tell us whether a host paid for all
   // the other tools. Exercise the installed entry through a cold browser.
   await t.test('each v1 family transfers less than half the full renderer set',async()=>{

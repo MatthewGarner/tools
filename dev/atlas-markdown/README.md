@@ -31,6 +31,12 @@ const dispose = mount(container, 'atlas paths view=ripple', source);
 dispose();
 ```
 
+## Assemble a release
+
+Use the same version in both manifests. After installing the packaging dependencies above, run `node dev/atlas-package/release.mjs` with Node 24, npm and zip. It writes a new versioned folder under `dev/atlas-package/dist/`. You can instead pass an empty destination directory. The output includes the plugin files, both zipped integrations with font notices, an installable tarball, the same nine-figure brief in Markdown and offline HTML, and `SHA256SUMS`.
+
+Run `node --test dev/atlas-package/package.test.mjs` with unzip and the browser dependencies below. This builds a release in a temporary directory, verifies archive contents and checksums, installs the tarball in a clean offline consumer, and opens the HTML directly from disk.
+
 ## Test
 
 With the repository’s Playwright dependencies, Chromium and WebKit installed, run `npm --prefix dev/atlas-markdown test`. It builds both packages and exercises them offline in both browsers using an Obsidian API stub. This test does not open the desktop application.

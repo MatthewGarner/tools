@@ -1,6 +1,6 @@
 # Atlas for product figures
 
-This private ESM package runs in Node and modern browsers. The example reads a strategy document, changes two fields of one decision, and renders the result with the same Paths engine used in Atlas. No runtime dependencies, account, or external requests are required.
+This ESM package runs in Node and modern browsers. Install the tarball directly. It has no runtime dependencies. The example reads a strategy document, changes two fields of one decision, and renders the result with the same Paths engine used in Atlas.
 
 Use `readBrand(figure)` to copy the authored palette, colours and type from one figure and `withBrand(another, profile)` to apply them elsewhere. The on-demand engine offers both methods. Omitted fields reset to defaults. For a single change, use `change(figure, 'display-font', 'Georgia')`. Reading layouts use these local font names and keep room for the bundled fallback. Render with `{article: true, width: 660}` for a note or `{article: true, width: 375}` for a phone.
 
@@ -10,7 +10,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-atlas-0.3.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-atlas-0.4.0.tgz
 cp node_modules/@tools-lab/atlas/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
