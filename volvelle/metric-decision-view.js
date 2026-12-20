@@ -1,5 +1,6 @@
 import {drawMetric,metricCanvas,standaloneButton} from './metric-view.js';
 import {repairReference,resolveCalculations,standaloneDecision} from './metric-decision.js';
+import {standalonePlan} from './decision-options.js';
 
 const amount=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 const pct=n=>amount.format(n*100)+'%';
@@ -24,6 +25,11 @@ summary:focus-visible{outline:2px solid currentColor}
 .band .saved{background:var(--background-primary,var(--paper,Canvas))}
 .band .current{background:currentColor}
 .scale{display:flex;justify-content:space-between;font-size:13px;margin-bottom:12px}
+.step{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--rule)}
+.test{border-top:1px solid var(--rule);margin:8px 0 14px;padding-top:12px}
+.test strong{display:block;font-size:17px}
+.test p{font-size:14px}
+.plan h4{font-size:16px;font-weight:600;margin:10px 0 4px}
 @container(max-width:355px){table{font-size:14px}th,td{width:30%}th:first-child{width:40%}}
 `;
 
@@ -43,6 +49,33 @@ function working(add,parent,now,money){
  add(parent,'p','Each option includes its own costs and any common cost. Use the highest expected value at each choice. A tie means equal expected values. Displayed amounts and percentages are rounded.');
 }
 
+function nextSteps(add,box,entry,money){
+ const test=entry.experiment;
+ if(test){
+  const {evsi,evpi,cost,net,accuracy,secondAccuracy,first,second,signals,cutoff}=test;
+  const section=add(box,'section','','test');
+  add(section,'strong',net?'Testing first is worth '+money(Math.abs(net))+(net>0?' more':' less'):'Testing breaks even');
+  add(section,'p','Information worth '+money(evsi)+' at a cost of '+money(cost)+'.');
+  const info=add(section,'details');
+  add(info,'summary','How the test changes the choice');
+  add(info,'p','Correct for “'+first+'” '+pct(accuracy)+' of the time and “'+second+'” '+pct(secondAccuracy)+'. Perfect information is worth '+money(evpi)+'.');
+  if(cutoff!==null)add(info,'p','With payoffs fixed, the options tie at '+pct(cutoff)+' chance of “'+first+'”.');
+  signals.forEach(({chance,posterior,action,best},i)=>{
+   add(info,'p','Report of “'+(i?second:first)+'”'+(chance?' ('+pct(chance)+') → '+pct(posterior)+' chance of “'+first+'”. '+(action||'Either option')+' gives '+money(best)+' before the fee.':' is impossible.'));
+  });
+  add(info,'p','Multiply the best value after each report by its chance. Subtract the best immediate value, then the fee. The test changes only what you know. Include the cost of delay in the fee.');
+ }
+ if(entry.plan){
+  const boxPlan=add(box,'section','','plan');
+  add(boxPlan,'h4','If you choose “'+entry.now.choice+'” now');
+  entry.plan.forEach((step,i)=>{
+   const row=add(boxPlan,'div','','step');
+   add(row,'small',['Now','Next','Later'][i]);add(row,'span',step);
+  });
+  standaloneButton(boxPlan,add,()=>standalonePlan(entry),'Copy roadmap Markdown','Copied this plan as an independent roadmap.');
+ }
+}
+
 function drawDecision(host,entry,repair){
  const {box,add}=metricCanvas(host,css);
  const {before,now,refs,unverified,thresholds}=entry;
@@ -52,7 +85,7 @@ function drawDecision(host,entry,repair){
   add(box,'pre',entry.source).style.whiteSpace='pre-wrap';
   return;
  }
- const money=n=>(n<0?'−':'')+entry.currency+amount.format(Math.abs(n));
+ const money=n=>(n<0&&Math.abs(n)>=.005?'−':'')+entry.currency+amount.format(Math.abs(n));
  const pinned=refs.every(r=>r.mode==='pinned');
  if(now.model.accent)box.style.setProperty('--accent',now.model.accent);
  add(box,'small',unverified?'Decision · Unverified':pinned?'Decision · Pinned':'Linked decision');
@@ -83,6 +116,7 @@ function drawDecision(host,entry,repair){
   const axis=add(box,'div','','scale');
   add(axis,'span','0%');add(axis,'span','Switch near '+thresholds.map(pct).join(', '));add(axis,'span','100%');
  }
+ nextSteps(add,box,entry,money);
  for(const ref of refs){
   const info=add(box,'div','','ref'+(ref.issue?' warn':''));
   const pin=ref.mode==='pinned',fmt=ref.prob?pct:money;
@@ -146,14 +180,14 @@ function repairControl(entry,context,el,ref){
 }
 
 export function drawCalculation(host,entry,context){
- const open=host.shadowRoot?.querySelector('details')?.open;
+ const open=Array.from(host.shadowRoot?.querySelectorAll('details')??[],node=>node.open);
  const repair=context?.review?(el,ref)=>{
   const offer=context.review();
   if(offer?.save)repairControl(entry,{...offer,moved:context.moved},el,ref);
  }:null;
  if(entry.tool==='decision')drawDecision(host,entry,repair);
  else drawMetric(host,entry,repair);
- if(open)host.shadowRoot.querySelector('details')?.setAttribute('open','');
+ host.shadowRoot.querySelectorAll('details').forEach((node,i)=>{node.open=!!open[i]});
 }
 
 // Browser integrations scope references to one enhance() call. Separate

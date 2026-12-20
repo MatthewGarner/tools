@@ -1,0 +1,109 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {example,launch,change,note,record} from './launch-model.js';
+import {calculationsIn,resolveCalculations,repairReference,standaloneDecision} from './metric-decision.js';
+import {standalonePlan} from './decision-options.js';
+import {parse as roadmap} from '../roadmap/parse.js';
+import {blocks} from '../assets/figure-fence.js';
+import {calculateNotes} from '../dev/volvelle-package/calculate.js';
+
+const current=launch(example);
+const run=patch=>launch(change(current,patch));
+const read=text=>resolveCalculations(new Map([['',calculationsIn(text)]])).at(-1);
+const near=(n,expected)=>assert.ok(Math.abs(n-expected)<1e-7,n+' versus '+expected);
+const date={date:'2027-01-15',review:'2027-07-15',action:'Launch',reason:'A small commitment.'};
+
+test('one shared audience and one cost feed both outcomes in a note, in Tools and in an agent report',()=>{
+ for(const readers of [0,1000,10000,12345])for(const conversion of [0,8,10.5,100])for(const chance of [0,20,60,100]){
+  const m=run({readers,conversion,chance,setup:49500});
+  const members=readers*conversion/100;
+  const ev=members*(30+90*chance/100)-49500;
+  near(m.test.now.expected,ev);
+  near(m.decision.now.options[0].value,ev);
+  const results=calculateNotes({Example:note(m.source)}).figures;
+  const result=results.at(-1);
+  assert.equal(result.verified,true);
+  near(result.current.value,Math.max(0,ev));
+  near(result.experiment.afterFee,m.test.afterFee);
+  assert.deepEqual(result.plan,m.decision.plan);
+  assert.deepEqual(results[0].usedBy.map(x=>x.id),['strong','weak']);
+  assert.deepEqual(results[1].usedBy.map(x=>x.id),['strong','weak']);
+ }
+});
+
+test('a noisy pilot is optional and can favour testing when the immediate choice is to wait',()=>{
+ near(current.test.net,-80);
+ const july=run({chance:20});
+ assert.equal(july.decision.now.choice,'Wait');
+ near(july.test.net,1840);
+ assert.deepEqual(july.test.signals.map(s=>s.action),['Launch','Wait']);
+ const asymmetric=run({accuracy:100,specificity:0,cost:130});
+ assert.equal(asymmetric.test.net,-130);
+ assert.equal(asymmetric.test.signals[1].posterior,null);
+ const pinned=run({chance:20,pin:true});
+ near(pinned.test.net,-80);
+ assert.equal(pinned.decision.refs[0].latest,.2);
+ assert.equal(pinned.decision.plan[0],'Open paid enrolment');
+ const bare=read(example.replace(/^test:.*\n/gm,''));
+ assert.equal(bare.experiment,undefined);
+ assert.deepEqual(bare.plan,current.decision.plan);
+});
+
+test('independent snapshots reopen as real trees and roadmaps, including an explicit dissent',()=>{
+ const dissent=record(current,{...date,action:'Wait',reason:'Evidence\n```volvelle-metrics\nid: readers\n```'});
+ const review=note(run({chance:20}).source,[dissent]);
+ assert.equal(calculationsIn(review).length,6);
+ const [tree,plan]=blocks(review);
+ assert.equal(tree.tool,'tree');
+ assert.doesNotMatch(tree.source,/test:|plan:|\[\[/);
+ assert.match(tree.source,/p=0.6\)/);
+ assert.equal(plan.tool,'roadmap');
+ const m=roadmap(plan.source);
+ assert.deepEqual(m.warnings,[]);
+ assert.deepEqual(m.items.map(i=>i.title),['Keep the waiting list','Interview readers','Revisit the offer']);
+ assert.equal(standalonePlan(read(review)),standalonePlan(run({chance:20}).decision));
+ const pilot=record(current,{...date,action:'Run the pilot'});
+ assert.deepEqual(blocks(pilot).map(x=>x.tool),['tree']);
+ assert.throws(()=>record(current,{...date,date:'2027-02-29'}),/valid/);
+ assert.throws(()=>record(current,{...date,review:'2027-01-01'}),/later/);
+});
+
+test('no plan on a tie or a missing dependency, no test pricing from stale fallback data',()=>{
+ for(const m of [run({chance:50,high:90,low:30}),run({chance:33.3333333333333})]){
+  assert.equal(m.test.now.action,null);
+  assert.equal(m.decision.now.winners.length,2);
+  assert.equal(m.decision.plan,undefined);
+  assert.throws(()=>standalonePlan(m.decision),/one leading/);
+ }
+ const missing=example.replace('id: members','id: moved');
+ const wrong=read(missing);
+ assert.ok(wrong.unverified);
+ assert.equal(wrong.experiment,undefined);
+ assert.equal(wrong.plan,undefined);
+ assert.throws(()=>standaloneDecision(wrong),/unverified/);
+ const report=calculateNotes({A:missing});
+ assert.equal(report.verified,false);
+ assert.equal(report.figures.at(-1).current,null);
+ assert.equal(report.figures.at(-1).plan,undefined);
+});
+
+test('instructions survive a precise path repair and never change standalone tree syntax',()=>{
+ const entry=read(example);
+ const next=repairReference(entry,entry.refs[1],'Other#strong');
+ assert.equal(next,entry.source.replace('[[#strong]]','[[Other#strong]]'));
+ for(const text of ['80% | 80% | -1','92 | 80% | 10','100.5% | 80% | 20','1% | 2% | 2e3','1% | 2% | 3\ntest: 1% | 2% | 4']){
+  assert.match(read(example.replace('80% | 80% | 2000',text)).error,/Line/);
+ }
+ for(const text of ['Go | a | b | c','Wait | a | b | c','Launch | a | b','Launch | a | [blocked] | c','Launch | A -- note | b | c']){
+  assert.match(read(example.replace(/^plan: Launch .+$/m,'plan: '+text)).error,/plan|plain/);
+ }
+});
+
+test('numeric edits preserve line endings, unrelated amounts, saved inputs and the narrow teaching contract',()=>{
+ const text=example.replaceAll('\n','\r\n');
+ const source=change(launch(text),{setup:46000,high:125.8,chance:20,pin:true});
+ assert.equal(source,text.replace('Setup = 48000 £\r','Setup = 46000 £\r').replace('Margin = 120','Margin = 125.8').replace('Chance = 0.6','Chance = 0.2').replace('p=60% live','p=60% pinned'));
+ assert.throws(()=>launch(example.replace(' - Setup',' + Setup')),/equations/);
+ assert.throws(()=>run({chance:101}),/percentages/);
+ assert.throws(()=>run({readers:8.5}),/whole/);
+});

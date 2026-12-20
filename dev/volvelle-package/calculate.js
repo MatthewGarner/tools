@@ -1,5 +1,6 @@
 import {calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
 export {calculationsIn,resolveCalculations,standaloneDecision,repairReference} from '../../volvelle/metric-decision.js';
+export {standalonePlan} from '../../volvelle/decision-options.js';
 export {standalone} from '../../volvelle/metrics.js';
 
 // A host supplies all input documents. A reference in untrusted text is
@@ -21,7 +22,8 @@ export function calculateNotes(notes){
    const inputs=e.refs.map(({name,note,id,unit,mode,saved,current,latest,issue})=>
     ({name,note:note||e.path,id,unit,mode,saved,current,latest,issue}));
    return {...base,title:e.title,verified:!e.unverified,unit:e.currency,inputs,
-    baseline:summary(e.before),current:e.unverified?null:summary(e.now)};
+    baseline:summary(e.before),current:e.unverified?null:summary(e.now),
+    ...(e.plan&&{plan:e.plan}),...(e.experiment&&{experiment:e.experiment})};
   }
   const inputs=[...e.model.rows.values()].filter(r=>r.mode).map(r=>({
    name:r.name,note:r.note||e.path,id:r.id,unit:r.result.unit,mode:r.mode,saved:r.value,

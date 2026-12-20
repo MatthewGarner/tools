@@ -1,0 +1,106 @@
+body{width:min(1080px,91%);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+main{display:block}
+a,h1,h2,h3,p,div,label,button{min-width:0}
+.opening p{max-width:63ch;font-size:clamp(17px,1.65vw,20px)}
+h1{font-size:clamp(48px,6.4vw,84px);text-wrap:balance}
+h2{font-size:clamp(37px,4.5vw,56px);text-wrap:balance}
+h3{font:500 32px/1 var(--mg-serif);letter-spacing:-.026em;margin:0 0 14px}
+p{max-width:63ch}
+p:empty{display:none}
+.tools,.pair,.ends,.limit,.panel label,.settings label{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;justify-content:space-between}
+.tools{margin:12px 0 6px;justify-content:flex-start;gap:0 24px}
+.tools #edit{margin-left:auto}
+.chapter,.economics{border-top:1px solid var(--border);padding:36px 0}
+.chapter{display:grid;grid-template-columns:1.2fr 1fr;gap:30px 8%;align-items:start}
+.panel{padding:24px;background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.panel label{font-weight:600}
+.panel output{color:var(--accent);font:500 38px/1 var(--mg-serif)}
+.panel input[type=range]{display:block;cursor:pointer;margin:3px 0}
+.panel p{font-size:15px;margin:0}
+.panel #binding{border-bottom:1px solid var(--border);padding-bottom:15px;margin-bottom:15px}
+.panel .pin{justify-content:flex-start;font-weight:500;gap:10px;flex-wrap:nowrap}
+.note{color:var(--muted);font-size:14px}
+.note{margin-top:18px}
+.outcomes{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin-top:22px}
+.outcomes div:nth-child(2){text-align:right}
+.outcomes span{font-size:14px}
+.outcomes strong{display:block;font:500 clamp(28px,3vw,34px)/1.15 var(--mg-serif);letter-spacing:-.03em}
+.split{position:relative;height:9px;margin-top:10px;grid-column:1/-1;background:var(--muted)}
+.split i{display:block;height:100%;background:var(--accent)}
+#gain{color:var(--accent)}
+.odds{margin:24px 0 12px}
+.split b{position:absolute;top:50%;transform:translate(-50%,-50%);height:22px;border-left:2px solid var(--ink);box-shadow:-1px 0 var(--bg),1px 0 var(--bg)}
+#threshold{font-weight:550;font-size:15px}
+.economics h2{font-size:36px}
+.economics>p{margin-top:0}
+.flow,.fields,.worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 4%;margin-top:24px}
+.worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
+.flow button,.worlds button,.flow .result{display:block;text-align:left;font:500 16px/1.5 var(--ui);border-top:1px solid var(--border);padding:14px 0 6px;width:100%}
+.flow strong,.worlds strong,.meter+strong{display:block;font:500 clamp(28px,3.6vw,42px)/1.14 var(--mg-serif);letter-spacing:-.03em}
+.flow button:before,.worlds button:before{content:'↗';float:right;font-size:17px;opacity:.82}
+.flow button:hover strong,.worlds button:hover strong{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.worlds p{font-variant-numeric:tabular-nums}
+label,select,input:not([type=range]),textarea{font:500 16px/1.45 var(--ui)}
+input[type=number],select,input[type=date],textarea{width:100%;border:1px solid var(--border);border-radius:2px;background:transparent;color:inherit;min-width:0;padding:9px;margin-top:5px;min-height:44px}
+input[type=number],input[type=date]{font-variant-numeric:tabular-nums}
+.fields label,.settings{margin:14px 0 0}
+.settings label{min-height:60px}
+.settings input{width:39%;text-align:right}
+.limit{margin:20px 0 6px;font-size:15px}
+.meter{height:6px;background:var(--border);margin-bottom:10px}
+.perfect{background:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+ .meter i,.split i{transition:width 110ms ease-out}
+ .split b{transition:left 110ms ease-out}
+}
+.meter i{display:block;background:var(--accent);height:100%}
+#steps{padding:0;margin:20px 0;list-style:none}
+#steps li{border-bottom:1px solid var(--border);display:grid;grid-template-columns:5em auto;padding:12px 0;align-items:baseline;font-size:18px}
+#commit label{display:block;margin:12px 0}
+#commit textarea{min-height:72px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dates label{width:100%}
+.dates input{max-width:100%}
+.primary,#commit button{color:var(--bg);background:var(--accent);border-radius:3px;padding:0 16px}
+#history p{border-left:2px solid var(--accent);padding-left:12px}
+#take p a{display:inline;font-size:inherit}
+pre{font:400 15px/1.5 ui-monospace,monospace;white-space:pre-wrap}
+dialog{background:var(--bg);color:var(--ink);max-width:min(95%,740px);border:1px solid var(--border);padding:24px;max-height:94dvh}
+dialog::backdrop{background:color-mix(in srgb,var(--ink) 40%,transparent)}
+dialog h2{font-size:32px}
+dialog a{display:inline}
+#source{height:42dvh;min-height:160px;font:400 16px/1.55 ui-monospace,monospace;white-space:pre;overflow:auto}
+dialog .bar{margin-top:12px}
+input:invalid,[aria-invalid=true],#impact.error{border-color:var(--err);color:var(--err)}
+@media(max-width:880px){
+ .chapter{gap:22px 5%;grid-template-columns:1fr 1fr}
+ .panel{padding:18px}
+ .settings label{font-size:15px}
+ .fields{grid-template-columns:1fr 1fr}
+}
+@media(max-width:720px){
+ .chapter{grid-template-columns:minmax(0,1fr)}
+ .economics,.chapter{padding:24px 0}
+ .flow{grid-template-columns:1fr 1fr;row-gap:16px}
+ .odds{margin:22px 0 12px}
+ .note{margin-top:12px}
+ .tools{gap:12px}
+ .tools button,header a:not(.wordmark){font-size:14px}
+ header{gap:8px}
+ dialog{padding:14px}
+ dialog p{font-size:15px}
+ h1{font-size:clamp(42px,12vw,60px)}
+}
+@media(max-width:380px){
+ .dates,.worlds{grid-template-columns:minmax(0,1fr)}
+ .dates{gap:0}
+ .worlds{gap:16px}
+ .panel .pair{gap:4px}
+ .pair button{font-size:14px}
+ .panel{padding:14px}
+ .settings input{width:36%}
+ .tools{gap:4px 10px}
+ .wordmark{font-size:24px}
+ .tools #edit{margin-left:0}
+}

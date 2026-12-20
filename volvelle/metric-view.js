@@ -84,9 +84,9 @@ export function drawMetric(host,entry,repair){
  standaloneButton(foot,add,()=>standalone(entry));
 }
 
-export function standaloneButton(foot,add,source){
+export function standaloneButton(foot,add,source,label='Copy standalone Markdown',message='Copied with fixed inputs and no links. Source comments are included.'){
  const doc=foot.ownerDocument;
- const copy=add(foot,'button','Copy standalone Markdown');
+ const copy=add(foot,'button',label);
  copy.type='button';
  const status=add(foot,'p');status.setAttribute('role','status');
  copy.onclick=async()=>{
@@ -94,7 +94,7 @@ export function standaloneButton(foot,add,source){
   try{
    block=source();
    await doc.defaultView.navigator.clipboard.writeText(block);
-   status.textContent='Copied with fixed inputs and no links. Source comments are included.';
+   status.textContent=message;
   }catch(e){
    status.textContent=block?'Copy the selected Markdown.':e.message;
    if(block){
