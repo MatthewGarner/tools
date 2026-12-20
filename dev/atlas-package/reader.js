@@ -6,7 +6,8 @@ export const {mount,mountFigure}=createReader(parseFence,async tool=>{
   load(tool),
   import('../atlas-markdown/paint.js'),
   tool==='paths'?import('../atlas-markdown/paths.js'):
-   tool==='map'?import('../atlas-markdown/map.js'):null
+   tool==='map'?import('../atlas-markdown/map.js'):
+   tool==='tree'?import('../atlas-markdown/tree.js'):null
  ]);
  return (host,figure,fail)=>paint(host,figure,render,interaction,fail);
 });

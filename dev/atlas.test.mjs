@@ -12,3 +12,4 @@ import '../atlas/transfer.test.mjs';
 import '../atlas/v1.test.mjs';
 import '../atlas/brand.test.mjs';
 import './atlas-package/edit.test.mjs';
+import './atlas-markdown/tree-model.test.mjs';

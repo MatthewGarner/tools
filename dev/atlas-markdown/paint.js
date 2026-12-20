@@ -92,8 +92,7 @@ function posterFor(face,figure,ctx,render,win){
  return result;
 }
 
-// The editor and the portable package share one rendering lifecycle. Only
-// Paths and Map pass an interaction module, with its own styles.
+// The editor and portable package share one rendering lifecycle.
 export function paint(host,figure,render,interaction,fail){
  const doc=host.ownerDocument,win=doc.defaultView;
  const element=(name,text)=>{
@@ -105,6 +104,7 @@ export function paint(host,figure,render,interaction,fail){
  const frame=element('div'),root=frame.attachShadow({mode:'open'});
  const panel=element('div'),notes=element('div'),toggle=element('button');
  const isPaths=figure.tool==='paths',isMap=figure.tool==='map';
+ const trial=figure.tool==='tree'&&interaction?element('div'):null;
  const style=element('style',css+(interaction?.css||''));
  const bar=element('div'),label=element('span'),edition=element('button'),scale=element('button');
  bar.className='controls';
@@ -119,13 +119,14 @@ export function paint(host,figure,render,interaction,fail){
  ruler.setAttribute('aria-hidden','true');
  ruler.style.height='0';
  root.append(style,ruler,bar);
- if(isMap||isPaths){
+ if(isMap||isPaths||trial){
   toggle.className='toggle';
   toggle.type='button';
   toggle.setAttribute('aria-expanded','false');
   if(isPaths)toggle.dataset.path='open';
   bar.append(toggle);
  }
+ if(trial)root.append(trial);
  root.append(panel,notes);
  host.replaceChildren(frame);
  const canvas=element('canvas').getContext('2d');
@@ -156,10 +157,14 @@ export function paint(host,figure,render,interaction,fail){
     toggle.textContent='Return to figure';
     return interaction.mount(panel,source,state,ctx);
    }
-   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout}=posterFor(face,figure,ctx,render,win);
+   const shown=trial&&open?{...figure,source:state.source??source}:figure;
+   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout}=posterFor(face,shown,ctx,render,win);
    for(const [name,value] of Object.entries({paper,ink,accent})){
-    if(ink&&/^#[0-9a-f]{6}$/i.test(value))bar.style.setProperty('--'+name,value);
-    else bar.style.removeProperty('--'+name);
+    for(const el of [bar,trial]){
+     if(!el)continue;
+     if(ink&&/^#[0-9a-f]{6}$/i.test(value))el.style.setProperty('--'+name,value);
+     else el.style.removeProperty('--'+name);
+    }
    }
    const img=element('img');
    img.alt=alt;
@@ -170,13 +175,14 @@ export function paint(host,figure,render,interaction,fail){
    // size and scroll inside the figure, with a full overview on request.
    const wide=nativeWidth>width+1;
    edition.hidden=!full&&!layout&&!(isMap&&width>=520);
-   bar.hidden=!wide&&edition.hidden&&!isMap&&!isPaths;
+   bar.hidden=!wide&&edition.hidden&&!isMap&&!isPaths&&!trial;
    edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';
    label.className=wide?'cue':'';
    label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':isMap?'Map':full?'Full figure':'Reading view';
-   toggle.textContent=isMap?'Explore positions →':'Explore outcomes →';
+   toggle.textContent=trial?(open?'Close draft':'Explore decision →'):isMap?'Explore positions →':'Explore outcomes →';
+   if(trial&&!wide)label.textContent=width<420?'':'Decision tree';
    let poster=img;
    if(wide&&!fit){
     poster=element('div');
@@ -211,6 +217,16 @@ export function paint(host,figure,render,interaction,fail){
   open=!open;
   state=isPaths&&open?interaction.newState():{};
   toggle.setAttribute('aria-expanded',String(open));
+  if(trial){
+   trial.replaceChildren();
+   if(open){
+    full=fit=false;
+    return interaction.mount(trial,figure,text=>{
+     state.source=text;
+     draw(true);
+    });
+   }
+  }
   draw(true);
   if(isPaths)(open?panel.querySelector('[data-path="page:ripple"]'):toggle)?.focus({preventScroll:true});
  };
