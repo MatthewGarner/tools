@@ -1,11 +1,13 @@
 import {parseFence,render} from '../../atlas/api.js';
 import {createReader} from './reader.js';
 import {paint} from './paint.js';
+import * as why from './why.js';
+import * as wardley from './wardley.js';
 import * as map from './map.js';
 import * as paths from './paths.js';
 import * as tree from './tree.js';
 
 // Obsidian and the offline browser download are self-contained files.
-const interactions={map,paths,tree};
+const interactions={map,paths,tree,why,wardley};
 export const {mount,mountFigure}=createReader(parseFence,tool=>
  (host,figure,fail,review)=>paint(host,figure,render,interactions[tool],fail,review));
