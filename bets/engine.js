@@ -62,6 +62,33 @@ function fillDraws(state, draws, count){
   return state;
 }
 
+// With fixed amounts, use integer stake units for realised outcomes only.
+// Otherwise 0.3 - 0.1 - 0.2 can count as a loss. A tolerance would also
+// erase real losses. Use the parsed numbers (the simulation cache key).
+function moneyGrid(live){
+  if(live.some(r=>r.pay.kind!==POINT||r.stk.kind!==POINT))return null;
+  let places=0;
+  const parts=live.flatMap(r=>[r.stk.a,r.pay.a]).map(x=>{
+    const [m,e]=x.toExponential().split('e'), digits=m.replace('.','');
+    const d=digits.length-1-Number(e);
+    places=Math.max(places,d);
+    return {digits,d};
+  });
+  if(!places)return null;
+  let cost=0n,total=0n;
+  const pay=[];
+  parts.forEach(({digits,d},i)=>{
+    const units=BigInt(digits)*10n**BigInt(places-d);
+    if(i%2){pay.push(units);total+=units;}
+    else cost+=units;
+  });
+  // Running balances lie between -cost and total.
+  const scale=10**places;
+  if(cost<=Number.MAX_SAFE_INTEGER&&total<=Number.MAX_SAFE_INTEGER&&Number.isFinite(scale))
+    return {start:Number(-cost),pay:pay.map(Number),amount:v=>v/scale};
+  return {start:-cost,pay,amount:v=>Number(v+'e-'+places)};
+}
+
 export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {}){
   const sim = [];
   for(const g of model.groups) for(const b of g.bets){
@@ -80,6 +107,7 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
     r.ev = new Float64Array(nsim);
   });
   const evs = live.map(r => r.ev);
+  const grid=moneyGrid(live);
 
   const portfolio = new Float64Array(nsim), sharedPortfolio = new Float64Array(nsim);
   // At most 8 KiB. An even number of bets ends on a complete polar pair,
@@ -87,7 +115,7 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
   const draws = new Float64Array(4 * Math.min(256, nsim * nb));
   let state = seed | 0, k = draws.length;
   for(let i = 0; i < nsim; i++){
-    let outcome = 0, sharedOutcome = 0, sharedDraw = -1;
+    let outcome = grid ? grid.start : 0, sharedOutcome = outcome, sharedDraw = -1;
     for(let j = 0; j < nb; j++){
       if(k === draws.length){
         state = fillDraws(state, draws, Math.min(draws.length, 4 * ((nsim - i) * nb - j)));
@@ -101,11 +129,16 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
       const independentDraw = draws[k+3];
       k += 4;
       if(sharedDraw < 0) sharedDraw = independentDraw;
-      outcome += (independentDraw < p ? pay : 0) - stk;
-      sharedOutcome += (sharedDraw < p ? pay : 0) - stk;
+      if(grid){
+        if(independentDraw<p)outcome+=grid.pay[j];
+        if(sharedDraw<p)sharedOutcome+=grid.pay[j];
+      }else{
+        outcome += (independentDraw < p ? pay : 0) - stk;
+        sharedOutcome += (sharedDraw < p ? pay : 0) - stk;
+      }
     }
-    portfolio[i] = outcome;
-    sharedPortfolio[i] = sharedOutcome;
+    portfolio[i] = grid ? grid.amount(outcome) : outcome;
+    sharedPortfolio[i] = grid ? grid.amount(sharedOutcome) : sharedOutcome;
   }
 
   const bets = new Map();
@@ -153,12 +186,8 @@ export function stepFor(values, divisor){
   return top > 0 && Number.isFinite(top) ? Math.pow(10, Math.floor(Math.log10(top))) / divisor : 1;
 }
 
-/* the q-quantile (linear between neighbours) by selection: no full sort of a
-   40,000-run array that only needs three order statistics. Reorders `a`. */
-/* Order statistics without sorting 40,000 runs: one pass drops every run into one of
-   4,096 equal-width bins, and an exact rank is then found by sorting only the few
-   runs in the bins that hold it. The values are the same ones a full sort would
-   give, so quantile() arithmetic on them is bit-for-bit the same. */
+// Sort only the bins containing the requested ranks. The result matches
+// quantile() on a full sort, bit for bit. Keep the original runs in order.
 const BINS_RANK = 4096;
 function rankIndex(a){
   let mn = Infinity, mx = -Infinity;
@@ -212,10 +241,8 @@ function threeQuantiles(a){
   return {p10, p50, p90};
 }
 
-/* Everything printed from the outcome distribution comes from a handful of order
-   statistics, so the 40,000 runs are partitioned, never fully sorted. First stage here
-   (P10/P50/P90, loss count, histogram); the split test needs the print step, which depends
-   on P10 and P90 of both scenarios, so it runs after (splitFor). */
+// splitFor needs the display step shared by both scenarios, so retain the
+// rank index locally without sending it through the worker.
 function portfolioSummary(outcomes, nsim, certain){
   let lossRuns = 0;
   for(let i = 0; i < nsim; i++) if(outcomes[i] < 0) lossRuns++;
@@ -270,9 +297,7 @@ function auditsFor(bet, ev){
   return a;
 }
 
-/* Bets at or above the 40% line, largest first. One bet alone is no
-   concentration finding, so a single scoreable bet has none. The result keeps
-   the largest bet's name/srcLine/share and lists every bet over the line in `all`. */
+// Report every bet at or above 40%, largest first. A lone bet does not count.
 function concentrationOf(flat){
   if(flat.length < 2) return null;
   const stakes = flat.map(b => mid(b.stake));
@@ -388,8 +413,7 @@ function comparisonMarkdown(model, comparison){
 }
 
 
-/* A kept simulation, shown for a model whose inputs are the same but whose names may differ: the only name in a result is the
-   concentration finding's, so that is rebuilt from the current model (cheap) and everything simulated is reused. */
+// Concentration is the sole named finding. Rebuild it after a rename.
 export function withNames(sim, model){
   const live = [];
   for(const g of model.groups) for(const b of g.bets) if(b.stake && b.odds && b.payoff) live.push(b);
