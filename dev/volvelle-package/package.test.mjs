@@ -137,6 +137,14 @@ test('a clean consumer can install the tarball offline and run the example',asyn
     const delimiter=String.fromCharCode(96).repeat(3);
     const source=guide.split(delimiter+fence+'\\n')[1].split('\\n'+delimiter)[0];
     const figure=diagram(fence,source);
+    if(figure.family==='cascade')assert.equal(figure.rows[1].alternative,'First-time applicants');
+    if(figure.family==='capability')assert.deepEqual([figure.gaps,figure.unknown],[4,1]);
+    if(figure.family==='allocation')assert.deepEqual(figure.resources.map(r=>r.remaining),[0,-3,3]);
+    if(figure.family==='matrix'){
+     assert.deepEqual(figure.leaders,['Town hall']);
+     assert.equal(figure.rows[2].score,4.7);
+     assert.equal(figure.rows[2].veto,'No step-free entrance');
+    }
     assert.ok(draw(figure,320,'dark').includes('data-tool="'+figure.family+'"'));
    }
    assert.match(draw(diagram('volvelle-network','Plan\\nBuild <- Plan'),360,'dark'),/<svg/);

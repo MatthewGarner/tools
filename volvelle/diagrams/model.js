@@ -1,3 +1,4 @@
+import {cascade,capability,allocation,matrix,strategyCaption} from './strategy.js';
 import {histogram,histogramCaption} from './histogram.js';
 import {waterfall} from './waterfall.js';
 import {stock,behaviour,intervention,hypotheses,critical,systemsCaption} from './systems.js';
@@ -208,6 +209,7 @@ function evidence(lines){
 }
 const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,waterfall,evidence,forecast,
  distribution,histogram,fan,regret,calibration,
+ cascade,capability,allocation,matrix,
  stock,behaviour,intervention,hypotheses,critical:(lines,axes,settings)=>critical(lines,settings,graph),
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
@@ -235,7 +237,7 @@ export function parse(info,source){
    requireThat(!settings.base,'Keep one base line.',n);
    settings.base={raw:value,n};continue;
   }
-  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution','histogram','stock','behaviour','critical'].includes(family),'This diagram does not take a unit: line.',n);
+  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution','histogram','allocation','stock','behaviour','critical'].includes(family),'This diagram does not take a unit: line.',n);
   const target=['title','unit'].includes(key)?settings:brand;
   requireThat(!Object.hasOwn(target,key),'Keep one '+key+' line.',n);
   target[key]=value;
@@ -290,6 +292,8 @@ export function readSource(info,input){
 }
 export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
+ if(['cascade','capability','allocation','matrix'].includes(family))
+  return [...opening,...strategyCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(['stock','behaviour','intervention','hypotheses','critical'].includes(family))
   return [...opening,...systemsCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='histogram')return [...opening,...histogramCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');

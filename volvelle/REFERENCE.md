@@ -2,6 +2,8 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
+Trace [strategic choices](./diagrams.html#cascade), check [capability gaps](./diagrams.html#capability), review [resource commitments](./diagrams.html#allocation) or compare options in a [weighted decision matrix](./diagrams.html#matrix). See the [worked examples and calculations](./diagrams/README.md#strategy-choice-cascade).
+
 [Try every figure in the interactive DSL guide](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [histogram](./diagrams.html#histogram), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.

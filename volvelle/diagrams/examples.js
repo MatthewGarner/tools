@@ -1,4 +1,4 @@
-// One fictional Saturday bus service, seen from different angles.
+// Standalone examples. Edits in one diagram never change another.
 export const examples={
  'volvelle-loop':`title: How does a route grow?
 Riders +> Fare income
@@ -112,6 +112,31 @@ Launch <- Brief the team`,
 + One in three riders asked for a later service. | Stop survey, June
 - The evening trial filled only six seats. | Ticket log, July
 ? Did people know about the trial?`,
+ 'volvelle-cascade':`title: Parking permits
+aim: Renew from a phone in two minutes
+where: Returning residents | First-time applicants
+win: Confirm saved details | Complete a new form
+capability: Match existing records | Request fresh uploads
+system: Track two-minute renewals | Count portal visits`,
+ 'volvelle-capability':`title: Library skills by branch
+columns: North | Central | East
+Book repair = 1/2 | 3/2 | 2/2
+Audio loans = 2/2 | 1/3 | ?/2
+Digitising = 0/3 | 2/2 | 1/2
+Home visits = 3/3 | 2/2 | 2/2`,
+ 'volvelle-allocation':`title: Spring conservation work
+unit: ranger days
+capacity: Marsh = 18 | Heath = 12 | Dunes = 15
+Surveys = 6 | 4 | 4
+Habitat work = 9 | 7 | 6
+Patrols = 3 | 4 | 2`,
+ 'volvelle-matrix':`title: Choir rehearsal spaces
+scale: 1 .. 5
+weights: Sound = 50% | Value = 30% | Travel = 20%
+Town hall = 4 | 3 | 5
+Arts centre = 3 | 5 | 4
+Old mill = 5 | 4 | 5
+veto: Old mill | No step-free entrance`,
  'volvelle-stock':`title: How many buses will be ready?
 unit: buses
 Available this week = 18
@@ -185,6 +210,14 @@ Express = 40, 130`,
   {restore:'Remove trial result',result:'27 March met the target. The squared error is (0.65 − 1)² = 0.1225. The mean falls from 0.2175 to 0.19375.'}],
  network:['See which prerequisites hold up the greatest number of steps.', 'Write each step once. Add <- and the steps it needs, separated by commas. Each stage waits for all prerequisites. Circular dependencies need to be resolved before staging.', 'Train without a bus','Train drivers <- Approve route, Book buses','Train drivers <- Approve route'],
  evidence:['Give objections and unanswered questions a place alongside the claim.', 'Put the claim in the title. Begin each finding with + for support, - for a challenge or ? for an open question. Add | followed by the source when known. Include only notes you intend to share.', 'Record a finding','? Did people know about the trial?','+ Only five of 42 respondents knew about the trial. | Follow-up survey'],
+ cascade:['Can residents renew in two minutes if they have to find and upload documents?', 'Start with an aim. Follow with where, win, capability and system in that order. At each step give the chosen approach, then | and the alternative you are setting aside.', 'Require fresh uploads','Match existing records | Request fresh uploads','Request fresh uploads | Match existing records',
+  {restore:'Reuse records',result:'Requiring new uploads puts the two-minute aim at risk. Check whether confirming saved details still makes sense.'}],
+ capability:['Where does the library need training? Which branch still needs an assessment?', 'List the columns separated by |. For each capability, give the current and required level in each column as current/required. Use ? for a missing assessment.', 'Assess East audio loans','?/2','1/2',
+  {restore:'Remove assessment',result:'East handles audio loans on an ad hoc basis but needs a repeatable process. The assessment reveals a fifth gap.'}],
+ allocation:['Can the rangers cover three sites with 45 days of work and 45 days of capacity?', 'Give a common unit. Name each resource and its capacity, separated by =. Use | between resources. Enter the work assigned to each in the same order.', 'Move three patrol days','Patrols = 3 | 4 | 2','Patrols = 3 | 1 | 5',
+  {restore:'Restore patrols',result:'Moving three days of patrols from Heath to Dunes uses the spare days there. All three sites now fit exactly.'}],
+ matrix:['Which rehearsal space leads when sound matters most? What if value matters more?', 'Set the scale, then give positive percentage weights totalling 100%. Rate every option in that order, with higher always better. End with any hard exclusions using veto: name | reason.', 'Give value more weight','Sound = 50% | Value = 30%','Sound = 30% | Value = 50%',
+  {restore:'Prioritise sound',result:'The arts centre now leads the eligible spaces with 4.2. The old mill scores 4.5 but the lack of step-free access still rules it out.'}],
  stock:['See what flows into and out of a single stock over one period.', 'Give a unit and the opening stock. Start each flow with + for an inflow or - for an outflow, then a space, a label and = amount. Use totals over the same period in the stock unit.', 'Delay two repairs', 'Repaired = 4', 'Repaired = 2',
   {restore:'Restore repairs',result:'Four buses enter and four leave. The week closes with the same 18 buses it started with.'}],
  behaviour:['Spot changes in direction or gaps between observations over time.', 'Give a unit. List equally spaced periods with a value for each. To compare up to three series, add series: with names separated by | and give each period the same number of values in order.', 'Try a summer delay','July = 8 | 13','July = 15 | 13',

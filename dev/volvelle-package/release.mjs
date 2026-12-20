@@ -62,8 +62,8 @@ try{
  writeFileSync(output('Volvelle-reading.html'),await publish(brief,{today:'2027-01-05'},url=>readFile(url)));
 
  const notes=Object.entries(examples).map(([info,source])=>diagram(info,source));
- writeFileSync(output('Volvelle-bus-service.md'),'# Planning the Saturday bus service\n\n'+
-  'Each diagram explores a different question about a fictional bus service. Changes in one example leave the others alone.\n\n'+notes.join('\n\n')+'\n');
+ writeFileSync(output('Volvelle-bus-service.md'),'# Standalone Volvelle examples\n\n'+
+  'Explore a Saturday bus service, library branches, conservation work and other fictional decisions. Each diagram stands alone. Changes in one example leave the others untouched.\n\n'+notes.join('\n\n')+'\n');
  const january=launch(club);
  const decision=record(january,{date:'2027-01-15',action:'Launch',review:'2027-07-15',
   reason:'Our first cohort looks promising. At this price the pilot would cost more than its information is worth.'});
