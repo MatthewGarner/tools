@@ -302,6 +302,12 @@ LATER
 **`/roadmap`** — a now/next/later product roadmap: items in horizon columns, optional
 swimlanes, WIP limits, and a deck export.
 
+In Tools, choose **Show in source** from the item menu to select its title.
+If a tag splits the title, the caret lands at the start so typing cannot
+replace the tag. From an item line, **Show in roadmap** or `Alt+Enter`
+reveals that item in the current view. In Horizons the window moves to
+include it. The source and undo history stay untouched.
+
 **Config keys** (put them above the first horizon header):
 - `title:` free text.
 - `date:` deck date, free text; `date: off` hides it.
@@ -687,7 +693,14 @@ Abandoned books drive churn @ 75,80 :: note: from interviews
 ## tree
 
 **`/tree`** — a decision tree: decision, chance and outcome nodes with cash values and
-probabilities, run through a 10,000-sample EV / distribution.
+probabilities. Fixed probabilities give exact expected values using the mean
+of each payoff. For uncertainty the tool uses 60,000 runs with a fixed seed
+to estimate the spread and, where probabilities vary, the outcome weights.
+
+In Tools, choose **Show in source** from a node’s menu to find its label.
+A root inferred from the top-level options has no line of its own.
+From a node line, **Show in tree** or `Alt+Enter` focuses its menu, even
+when the full model is shown in a register.
 
 **Config keys** (before any node): `title:`, `currency:` (one of `£`, `$`, `€`), `palette:`,
 `accent:`.

@@ -5,13 +5,13 @@ import {SCHEME_NAMES} from '../../assets/palette-names.js';
 import {icon,symbol} from '../art.js';
 import {parse,render,markdown,names,readSource} from './index.js';
 import {surface} from './mount.js';
+import {linkExample} from '../worked-example.js';
 import {examples,prompts} from './examples.js';
 import {recordPanel} from './forecast-controls.js';
 import {boundaryPanel} from './boundary-controls.js';
 
 const $=s=>document.querySelector(s);
 $('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-$('.mg-appearance').innerHTML=icon('theme',21);
 for(const key of ['undo','copy','svg'])$('#'+key).insertAdjacentHTML('afterbegin',icon(key==='svg'?'download':key));
 const source=$('#source'),picker=$('#pick'),status=$('#status'),error=$('#error'),palette=$('#palette');
 const plot=$('#drawing'),drawing=surface(plot,measure);
@@ -88,6 +88,7 @@ function choose(){
  const id=location.hash.slice(1);
  const family=Object.hasOwn(names,id)?id:'loop';
  picker.value=family;
+ linkExample($('#worked'),family);
  $('#current').textContent=names[family];
  info='volvelle-'+family;
  if(!drafts.has(info))drafts.set(info,{value:examples[info],history:[]});

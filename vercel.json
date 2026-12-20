@@ -560,6 +560,31 @@
       "permanent": false
     },
     {
+      "source": "/decisions",
+      "destination": "/decisions/",
+      "permanent": false
+    },
+    {
+      "source": "/decisions/launch",
+      "destination": "/decisions/launch/",
+      "permanent": false
+    },
+    {
+      "source": "/decisions/service",
+      "destination": "/decisions/service/",
+      "permanent": false
+    },
+    {
+      "source": "/decisions/linked",
+      "destination": "/decisions/linked/",
+      "permanent": false
+    },
+    {
+      "source": "/decisions/metrics",
+      "destination": "/decisions/metrics/",
+      "permanent": false
+    },
+    {
       "source": "/explore",
       "destination": "/explore/",
       "permanent": false

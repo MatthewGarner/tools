@@ -42,6 +42,11 @@ control needs its own scenario manager, planning history or multi-step
 analysis, put that workflow in Tools. When a figure gains a full editor,
 route existing entry points there and preserve the author's work.
 
+A figure can illustrate a different problem. **Tools example** opens a
+fresh, named case at the relevant calculation. Leave the original draft
+open and send none of its contents. Reserve **Open in Tools** for the
+figure’s own full editor.
+
 ### What travels
 
 - Keep the language, rendering and portable calculations usable offline

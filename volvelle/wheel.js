@@ -1,9 +1,8 @@
-import {symbol,icon} from './art.js';
+import {symbol} from './art.js';
 import {month,lunarDay,dayAt} from './lunar.js';
 
 const $=selector=>document.querySelector(selector);
 $('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-$('.mg-appearance').innerHTML=icon('theme',21);
 const dial=$('.dial');
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const star='M0 -7Q1 0 6 0Q1 0 0 7Q-1 0 -6 0Q-1 0 0 -7Z';

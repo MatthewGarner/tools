@@ -70,7 +70,7 @@ async function launch(btn){
   if(tool){
    // A linked example opens the same editor as Tools. Replace only this
    // fragment entry so Back returns to the gallery without redirecting.
-   const [{toolState},{encodeHash}]=await Promise.all([import('./notation.js'),import('/assets/series.js')]);
+   const [{toolState},{encodeHash}]=await Promise.all([import('./tool-state.js'),import('/assets/series.js')]);
    const state=await encodeHash(toolState(specimen(tool)));
    if(request===sequence&&hash===location.hash)location.replace('/'+tool+'/#'+state);
    return;

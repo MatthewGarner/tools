@@ -73,6 +73,12 @@ can hide different capabilities. Opening the example must leave existing drafts
 alone. Start a brief separately and verify the same source and layout. Return
 a change to the selected figure and test a stale return against a newer edit.
 
+For a worked decision, try a problem search and a related figure. Follow the
+example to its actual comparison. Keep the source tab intact and check that
+the destination URL contains no draft or search text. Open an existing note
+link offline and verify its chosen inputs in the calculation. Exercise the
+appearance switch on each destination as well as loading both themes.
+
 Test a conflicting fence and body setting through native paste and export.
 Preview every declared view, reset,
 and check that another figure, trial answers and the note are unchanged.
@@ -85,6 +91,14 @@ Check offline HTML with the network disabled and use a sandbox vault for
 native checks. Keep these checks in the existing suites.
 
 ## Volvelle speed
+
+Run `node dev/volvelle-handoff-speed.mjs` for the time from selecting a
+gallery example to its first drawing in the full Tools editor. Each sample
+uses a fresh browser context with service workers blocked. The handoff ends
+at navigation. Drawing time starts there. The frame estimate includes both
+and two animation frames. Check `ENGINE=webkit`, a desktop `WIDTH` and
+`MODULE_DELAY=65` to expose chains of module requests. Verify the initial
+model as well as speed. Keep folded readers free of editor downloads.
 
 Run `node dev/volvelle-speed.mjs` for the shared editors and a complete brief,
 or pass names such as `map paths brief`. Set `ENGINE=webkit` to compare

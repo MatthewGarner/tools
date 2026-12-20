@@ -51,13 +51,15 @@ const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','pre
 const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 // Tree fetches this calculation and its controls on opening Value of information.
 const INFORMATION='tree/information-view.js';
+const ROADMAP_TEXT='roadmap/markdown.js';
+LAZY.add(ROADMAP_TEXT);
 LAZY.add(INFORMATION);
 const FUNDING='bets/funding-view.js';
 LAZY.add(FUNDING);
 const FUNDING_NOTE='bets/funding-record.js';
 LAZY.add(FUNDING_NOTE);
 LAZY.add('bets/funding-inputs.js');
-LAZY.add('volvelle/funding-review-page.js');
+LAZY.add('decisions/funding-review-page.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
 const ARTICLE_CHUNKS={'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':82000,'embed/runtime/projector.js':3000};
@@ -96,7 +98,7 @@ const PAGES = {
   'explore/index.html': 91_000,
   'backup/index.html': 75_000,
   'home/index.html': 55_000,
-  'volvelle/examples.html': 48_000,
+  'decisions/index.html': 48_000,
   'models/index.html': 88_000,
   'fermi/index.html': 345_300,
   'rank/index.html': 152_700,
@@ -242,10 +244,17 @@ test('decision tree information and test settings stay in a small optional modul
   assert.ok(bytes<=18_000,'Tree value of information weighs '+bytes+' bytes');
 });
 
+test('Volvelle can link to a decision without loading its Tools workspace',()=>{
+  for(const file of readdirSync(join(ROOT,'volvelle')).filter(f=>f.endsWith('.html'))){
+    const graph=pageLoad('volvelle/'+file,new Set());
+    assert.deepEqual([...graph].filter(f=>f.startsWith('decisions/')),[],file);
+  }
+});
+
 test('worked decisions defer funding and note imports until a reader requests a trial',()=>{
-  const page='volvelle/examples.html', cold=pageLoad(page),full=pageLoad(page,new Set());
+  const page='decisions/index.html', cold=pageLoad(page),full=pageLoad(page,new Set());
   assert.deepEqual([...cold].filter(f=>f.startsWith('bets/')),[]);
-  for(const file of [FUNDING,'bets/funding-inputs.js','volvelle/funding-review-page.js','volvelle/funding-review.js']){
+  for(const file of [FUNDING,'bets/funding-inputs.js','decisions/funding-review-page.js','volvelle/funding-review.js']){
     assert.ok(full.has(file));
     assert.ok(!cold.has(file));
   }
@@ -276,6 +285,13 @@ test('workshop review loads on demand with only its own adapter',()=>{
     const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
     assert.ok(bytes<=14000,tool+' brief review weighs '+bytes+' bytes');
   }
+});
+
+test('Roadmap defers the text export until Copy Markdown', () => {
+  const cold=pageLoad('roadmap/index.html');
+  const chunk=[...moduleGraph(ROADMAP_TEXT)].filter(file=>!cold.has(file));
+  assert.deepEqual(chunk,[ROADMAP_TEXT]);
+  assert.ok(size(ROADMAP_TEXT)<=5000);
 });
 
 test('the Roadmap importer chunk stays small', () => {

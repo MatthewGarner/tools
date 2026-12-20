@@ -122,7 +122,7 @@ export function energyRedirectSources(){
    URLs then resolve at the site root. Canonicalise every bare tool URL before
    that filesystem handling happens; this applies to previews too. */
 export function toolRedirectSources(){
-  return [...TOOL_DIRS.map(name => '/' + name),'/explore','/models','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES];
+  return [...TOOL_DIRS.map(name => '/' + name),'/decisions','/decisions/launch','/decisions/service','/decisions/linked','/decisions/metrics','/explore','/models','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES];
 }
 
 /* The old Product index is gone: its tools are on the front door. Both spellings redirect, because

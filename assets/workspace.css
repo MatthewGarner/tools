@@ -40,6 +40,21 @@
 }
 /* Reserve editor height to avoid load shift. */
 #cmhost{min-height: 440px}
+/* Line navigation stays within the existing source panel, even for long documents. */
+.rail:has(.source-location){overflow:clip}
+.source-location{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:6px;gap:6px;background:var(--card);font:500 14px/1.3 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.source-location button{padding:0 8px;min-height:44px;font:inherit;border:none;background:none;color:var(--accent-ink);cursor:pointer}
+.source-location button::after{content:' →'}
+@media(max-width:900px){
+  .source-location button::after{content:' ↑'}
+  .chapter-app .source-location button::after{content:' ↓'}
+}
+.source-location button:disabled{color:var(--muted);cursor:default}
+.source-location button:enabled:hover{background:var(--bg)}
+.source-location button:focus-visible{outline:2px solid var(--accent)}
+.preview svg .source-mark{outline:2px solid var(--ink);outline-offset:2px}
+#workspace[data-planning] .source-location{display:none}
 /* Release rail height: zero-width CodeMirror creates a phantom reader row. */
 /* A tool that may land in the reading view declares it in its HTML (class landing-fold), so the first paint is the final layout and
    the rail never shows then goes. workspace.js drops the class once it has decided; narrow and touch layouts never carry it. */
@@ -124,16 +139,8 @@
    fold — a blanket margin-inline:auto here would also recentre a zoomed-OUT board,
    which is a silent change to how zoom has always looked */
 .stage .preview svg{display: block; width: 100%; height: auto}
-/* Load-grace: the placeholder reserves the artefact's own footprint, so the
-   autoloaded diagram lands into space that already exists instead of shoving
-   .actions/.about down (measured CLS 0.17–0.33 desktop, 0.34–0.50 cycles-phone).
-   Each tool sets --reserve-ar to its default example's viewBox ratio — an aspect,
-   not a px height, so the reservation tracks the landing height at any pane width
-   (svg is width:100%/height:auto). Capped at the fold, mirroring workspace.js's
-   fit cap (FIT_FLOOR 560 / fold ≈ 100vh − header ~280), because Fit never lets a
-   board land taller than that. Reserving the PLACEHOLDER (not the pane) means a
-   rendered artefact can never sit above stranded whitespace — the reservation is
-   gone the moment the svg exists. Default auto = no reservation (old behaviour). */
+/* Reserve the default viewBox aspect until the SVG replaces the placeholder.
+   Mirror the JS fold cap so a short board never leaves a gap after render. */
 .stage .preview .placeholder{
   aspect-ratio: var(--reserve-ar, auto);
   max-height: max(560px, calc(100vh - 280px));
@@ -172,17 +179,6 @@ footer{margin: 48px 0 8px}
   #cmhost{min-height: 280px}   /* matches the tools' narrow .cm-editor height */
   .stage{order:-1;background:var(--card);border:1px solid var(--border)} /* phones are for viewing: diagram above the editor */
   .rail{ order: 0; }
-  /* indent/outdent buttons for indented DSLs — fingers have no Tab key.
-   Hidden wherever a keyboard is likely; shown for coarse pointers. */
-.cm-indentbar{display: none}
-@media (pointer: coarse){
-  .cm-indentbar{display: flex; gap: 8px; margin: 0 0 8px}
-  .cm-indentbar button{min-height: 44px; flex: 1 1 auto; font-family: inherit;
-    font-size: 13px; color: var(--ink); background: none;
-    border: 1px solid var(--border); border-radius:0}
-  .cm-indentbar button:active{border-color: var(--accent); color: var(--accent-ink)}
-}
-
 .railtab{display: none}
 }
 
@@ -245,16 +241,8 @@ footer{margin: 48px 0 8px}
 .eip-pop button.danger:hover{background: color-mix(in srgb, var(--err) 10%, transparent); color: var(--err)}
 [data-edit]:not(text):hover{opacity: .8}
 
-/* Phone edge system — "16px prose / 10px surface" (Camp A). On a 390px phone the
-   24px gutter + workspace padding + card borders left the tool surface at ~304px
-   (78% of the screen). Below 640px (mobile.css's fold breakpoint — this is its
-   horizontal sibling): prose keeps a 16px reading gutter via --page-gutter (.wrap
-   follows the token), but the tool SURFACES full-bleed to the viewport edge —
-   side borders and radius dropped, top/bottom hairlines KEPT so the bands read
-   as native sheets, not broken cards. Surface lands at ~370px (95%).
-   !important + end-of-file: the 900px block above sets .rail padding/border-color
-   with !important, so these must match specificity AND come later to win.
-   Asserted in dev/pw/mobile.mjs (workspace surface >= 90% of viewport width). */
+/* Mobile keeps the 16px prose gutter. Give the working surface 90% or
+   more of the screen. Match the 900px rail's !important rules above. */
 @media (max-width: 640px){
   :root{ --page-gutter: 16px }
   .workspace{ padding: 0 }

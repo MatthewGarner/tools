@@ -14,13 +14,7 @@ export function fence(f,{language='volvelle'}={}){
  const attrs=Object.entries(metadata(f)).map(([k,v])=>' '+k+'='+v).join('');
  return markdownBlock(language+' '+f.tool+attrs,f.source);
 }
-export function toolState(f){
- const state={t:f.source,e:0};
- if(f.tool==='why'||f.tool==='bets')state.v=f.view||(f.tool==='why'?'ost':'board');
- if(f.tool==='paths'&&f.view==='ripple')state.view='ripple';
- if(f.tool==='timeline'&&f.view==='forecast')Object.assign(state,{view:'forecast',target:f.target,level:f.level});
- return state;
-}
+export {toolState} from './tool-state.js';
 export function fromState(id,state){
  if(!tools.includes(id))throw Error('Use a link from a supported Volvelle tool.');
  if(typeof state?.t!=='string')throw Error('This link has no readable diagram.');

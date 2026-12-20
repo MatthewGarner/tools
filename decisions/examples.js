@@ -1,9 +1,6 @@
-import {symbol,icon} from './art.js';
-import {analyse,defaults} from './buses-model.js';
+import {analyse,defaults} from '../volvelle/buses-model.js';
 
 const $=selector=>document.querySelector(selector);
-$('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-$('.mg-appearance').innerHTML=icon('theme',21);
 
 // Two worked positions on each chart. Opening the case carries exactly
 // the selected position into the full calculation, with no board writes.
@@ -16,14 +13,14 @@ function club(){
  $('#club .result').textContent=cautious?
   'Waiting beats launching by £9,600 in expected value. A pilot could change the call.':
   'Launching beats waiting by £19,200 in expected value. Is a pilot still worth it?';
- $('#club .follow').href='./launch.html'+(cautious?'#cautious':'');
+ $('#club .follow').href='/decisions/launch/'+(cautious?'#cautious':'');
 }
 function service(){
  const input={...defaults,west:Number($('#departures input:checked').value)};
  const {selected:p}=analyse(input);
  $('#service .extra').setAttribute('transform',input.west===1?'translate(-126 88)':'translate(0 0)');
  $('#service .result').textContent=p.mean+' expected rides. On the West loop the average wait is '+p.wait+' minutes.';
- $('#service .follow').href='./buses.html'+(input.west===defaults.west?'':'#'+new URLSearchParams(input));
+ $('#service .follow').href='/decisions/service/'+(input.west===defaults.west?'':'#'+new URLSearchParams(input));
 }
 function funding(){
  const tight=$('#budget input:checked').value==='10';
