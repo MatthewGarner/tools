@@ -15,9 +15,11 @@ test('the front door numbers nothing: it groups by job, and the old numbered row
   const home = read('home/index.html');
   assert.doesNotMatch(home, /<span class="num">/, 'the front door groups by job; a number would imply an order it does not have');
   assert.doesNotMatch(home, /catalogue-row/, 'the old numbered rows are gone from home');
+  // Source and comparison links focus different controls on the same instrument.
+  const paths = new Set([...home.matchAll(/<a\b[^>]*\shref="(\/(?!\/)[^"]*)"/g)].map(m => m[1].split(/[?#]/)[0]));
   for(const dir of TOOL_DIRS.filter(d => !BINDERS.includes(d)))
     if(!['alarm', 'flow', 'signal-vs-noise'].includes(dir))
-      assert.ok(home.includes('href="/' + dir + '/"') || SUITE_CATALOG.find(t => t.id === 'product:' + dir)?.room !== 'instrument', dir + ' is an instrument and must be on the front door');
+      assert.ok(paths.has('/' + dir + '/') || SUITE_CATALOG.find(t => t.id === 'product:' + dir)?.room !== 'instrument', dir + ' is an instrument and must be on the front door');
 });
 
 test('energy catalogue numbers every instrument once in the canonical order', () => {
