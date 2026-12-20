@@ -82,6 +82,10 @@ Hire?
 
 Choose **Explore decision** to test a probability or payoff. The figure updates as you drag a fixed input. Release the slider to rerun a simulation. **Show working** explains the result. **Edit source** lets you inspect comments and change branches or settings. **Undo** steps back through the draft. Closing it restores the original.
 
+Open **Compare outcomes** to compare one option with its strongest alternative. For the example above, cover earns −£400 on a quiet weekend and £1,500 on a busy one after costs. To match rotation at £250, cover needs £650 of that £1,900 difference. The choice changes at about 34.21% busy weekends. Try 25% or 45% to see the calculation in the draft. Undo restores each earlier version.
+
+The calculation assumes fixed inputs and a straight line between the two values tested. Other explicit probabilities share the balance proportionally. A single remainder takes the unused probability. For ranged inputs, a later decision on the same branch or an event with several outcomes and a remainder, use the slider and inspect **Show working**. A midpoint switch alone cannot establish the best choice under uncertainty.
+
 **Style** sets the palette, custom colours and local fonts. The samples show light and dark variants with contrast adjustments. Leave a colour blank to inherit it. Fonts are names, so a device without the font uses a fallback. The native wide layout keeps its own type. **Apply style** makes one undoable change to the draft.
 
 **Copy Markdown** copies just this tree in a new Volvelle block, including comments and settings in the source. It omits the original block ID and the rest of the note.

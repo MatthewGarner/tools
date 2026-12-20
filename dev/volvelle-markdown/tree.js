@@ -1,8 +1,11 @@
 import {decision,control,move,working,styled} from './tree-model.js';
+import {compare} from './tree-compare.js';
 import {styleEditor} from './style.js';
 import {el,action,reviewActions} from './review.js';
 import {draftSource,lf} from './draft.js';
-export {default as css} from './tree.css';
+import trialCSS from './tree.css';
+import compareCSS from './tree-compare.css';
+export const css=trialCSS+compareCSS;
 
 // The mounted figure is immutable. Each open gets a fresh local branch.
 // Paint the real reading layout with the edited source, including its warnings.
@@ -26,6 +29,10 @@ export function mount(host,figure,paint,review){
  const readout=el(pair,'b');
  const note=el(controls,'p');note.className='sub';
  const more=el(box,'div');more.className='more';
+ const scenarios=el(more,'details');scenarios.className='scenarios';
+ el(scenarios,'summary','Compare outcomes');
+ const comparison=el(scenarios,'div');
+ let updateScenario;
  const details=el(more,'details');
  el(details,'summary','Show working');
  const maths=el(details,'div');
@@ -72,6 +79,7 @@ export function mount(host,figure,paint,review){
   style.lock(editing);
   input.disabled=styling;
   select.disabled=slider.disabled=dirty;
+  for(const b of comparison.querySelectorAll('button'))b.disabled=dirty||b.closest('tr').ariaCurrent==='true';
   back.disabled=dirty||!undo.length;
   reset.disabled=source===figure.source&&!dirty;
   apply.disabled=!editing;
@@ -80,6 +88,53 @@ export function mount(host,figure,paint,review){
  function explain(){
   maths.replaceChildren();
   if(details.open)for(const line of working(result))el(maths,'p',line);
+ }
+ function compareOptions(){
+  comparison.replaceChildren();
+  updateScenario=null;
+  note.hidden=false;
+  if(!scenarios.open)return;
+  const view=compare(from,base,selected,track);
+  if(view.reason){el(comparison,'p',view.reason);return}
+  note.hidden=true;
+  el(comparison,'p',view.heading).className='switch';
+  const table=el(comparison,'table');
+  el(table,'caption','Expected values by '+view.input);
+  const head=el(el(table,'thead'),'tr');
+  for(const name of ['Input',view.left,view.right])el(head,'th',name).scope='col';
+  const body=el(table,'tbody');
+  function row(){
+   const tr=el(body,'tr'),th=el(tr,'th');th.scope='row';
+   return [th,el(tr,'td'),el(tr,'td')];
+  }
+  const [current,a,b]=row(),start=track.text(track.mid);
+  const buttons=view.trials.map(trial=>{
+   const [label,left,right]=row();
+   [left.textContent,right.textContent]=trial.values;
+   const button=action(label,'Try '+trial.input,()=>{
+    if(source===trial.draft)return;
+    remember();
+    slider.value=String(trial.x);display(slider.valueAsNumber);
+    show(trial.draft);updateScenario();
+   });
+   return {button,tr:label.parentNode,input:trial.input};
+  });
+  updateScenario=()=>{
+   const now=readout.textContent;
+   const tried=buttons.some(item=>item.input===now);
+   current.parentNode.hidden=tried&&buttons.some(item=>item.input===start);
+   current.parentNode.ariaCurrent=String(!tried);
+   current.textContent=tried?'Start · '+start:'Now · '+now;
+   [a.textContent,b.textContent]=view.read(tried?base:result);
+   for(const {button,tr,input} of buttons){
+    tr.ariaCurrent=String(now===input);
+    button.textContent=(now===input?'Now · ':'Try ')+input;
+    button.disabled=slider.disabled||now===input;
+   }
+  };
+  updateScenario();
+  if(view.formula)el(comparison,'p',view.formula);
+  el(comparison,'p',view.caveats).className='sub';
  }
  function show(text,next=decision(text)){
   source=text;result=next;
@@ -97,7 +152,7 @@ export function mount(host,figure,paint,review){
   name.textContent=descriptor.ambiguous||descriptor.node.label.length>18?
    descriptor.label+' · line '+(descriptor.line+1):'Test an assumption';
   track=control(result,selected);pair.hidden=!track;
-  if(!track){note.textContent='Edit the source to change this input.';return}
+  if(!track){note.textContent='Edit the source to change this input.';compareOptions();return}
   const {lo,hi,mid,prob,marks}=track;
   slider.setAttribute('aria-label',descriptor.label+(prob?' probability':' payoff'));
   slider.min=String(lo);slider.max=String(hi);
@@ -106,6 +161,7 @@ export function mount(host,figure,paint,review){
   display(mid);
   note.textContent=marks.length?(base.ranged?'With other inputs at their midpoints, the choice changes near ':'The choice changes near ')+marks.join(' and ')+'.':'';
   if(base.ranged)note.textContent+=' Release to recalculate the ranges.';
+  compareOptions();
  }
  function display(x){
   readout.textContent=track.text(x);
@@ -114,7 +170,7 @@ export function mount(host,figure,paint,review){
  function populate(){
   select.replaceChildren();
   controls.hidden=!result.fields.length;
-  if(controls.hidden)return;
+  if(controls.hidden){base=result;from=source;track=null;compareOptions();return}
   result.fields.forEach(({kind,node,ambiguous,line},i)=>{
    const option=el(select,'option',(ambiguous?'L'+(line+1)+' · ':'')+(kind==='prob'?'Chance':'Payoff')+' · '+node.label);
    option.value=String(i);
@@ -128,15 +184,16 @@ export function mount(host,figure,paint,review){
  slider.oninput=()=>{
   if(!dragging){remember();dragging=true}
   const x=slider.valueAsNumber;display(x);
-  if(!base.ranged)show(move(from,base,selected,x))
+  if(!base.ranged){show(move(from,base,selected,x));updateScenario?.()}
  };
  slider.onchange=()=>{
   const draft=move(from,base,selected,slider.valueAsNumber);
-  if(draft!==source)show(draft);
+  if(draft!==source){show(draft);updateScenario?.()}
   dragging=false;
  };
  input.oninput=()=>{error.textContent='';pending()};
  select.onchange=choose;
  details.ontoggle=explain;
+ scenarios.ontoggle=compareOptions;
  show(source,first);populate();
 }

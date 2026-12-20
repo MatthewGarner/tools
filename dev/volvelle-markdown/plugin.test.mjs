@@ -518,6 +518,37 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await button('Explore decision').click();
  assert.equal(await staff.locator('output').textContent(),'£740');
  const slider=staff.getByRole('slider');
+ const comparison=staff.locator('.scenarios');
+ const compare=staff.getByText('Compare outcomes',{exact:true});
+ assert.equal(await comparison.locator('table').count(),0);
+ await compare.click();
+ await comparison.getByText(/34.21%.*overtakes/).waitFor();
+ await button('Try 25%').click();
+ assert.equal(await slider.inputValue(),'0.25');
+ assert.equal(await staff.locator('output').textContent(),'£250');
+ assert.deepEqual(await comparison.locator('tr[aria-current=true] td').allTextContents(),['£75','£250']);
+ assert.deepEqual(await comparison.locator('tbody tr:first-child td').allTextContents(),['£740','£250']);
+ assert.equal(await button('Try 25%').count(),0);
+ for(const width of [320,390,900])for(const mode of ['light','dark']){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(m=>document.body.className='theme-'+m,mode);
+  await page.waitForFunction(([w,m])=>{
+   const host=document.querySelector('#staff>div');
+   return host.style.colorScheme===m&&host.shadowRoot.querySelector('img').naturalWidth===Math.min(w,840);
+  },[width,mode]);
+  assert.ok(await comparison.locator('td').first().evaluate(cell=>
+   getComputedStyle(cell).color===getComputedStyle(cell.closest('.trial')).color));
+  assert.ok(await staff.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.VOLVELLE_SHOTS&&engine===chromium)
+   await staff.screenshot({path:process.env.VOLVELLE_SHOTS+'-compare-'+width+'-'+mode+'.png'});
+ }
+ await button('Try 45%').click();
+ assert.equal(await staff.locator('output').textContent(),'£455');
+ await button('Undo').click();
+ assert.equal(await slider.inputValue(),'0.25');
+ await button('Undo').click();
+ assert.equal(await slider.inputValue(),'0.6');
+ await compare.click();
  await slider.fill('0.3');
  assert.equal(await staff.locator('output').textContent(),'£250');
  assert.equal(await staff.locator('strong').innerText(),'Rotate');
@@ -554,6 +585,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await staff.locator('output').textContent(),'£740');
  await page.locator('#shortTree .toggle').click();
  assert.match(await page.locator('#shortTree .trial').innerText(),/recalculate/);
+ await page.locator('#shortTree').getByText('Compare outcomes',{exact:true}).click();
+ await page.locator('#shortTree .scenarios').getByText(/cannot predict/).waitFor();
  assert.equal(await staff.getByRole('button',{name:'Review changes'}).count(),0);
  // Styling is optional. Hidden controls should not cost any work in an
  // ordinary reading session. A style edit is one undoable source change.

@@ -1,0 +1,13 @@
+.trial .scenarios .switch{font:400 24px/1.15 'Instrument Serif',Georgia,serif}
+/* A quirks-mode Markdown host can reset the table text to its own ink. */
+.trial .scenarios table{color:inherit;font:inherit;border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.trial .scenarios caption{text-align:left;font-weight:600;margin-bottom:6px}
+.trial .scenarios th,.trial .scenarios td{text-align:right;font-weight:400;vertical-align:middle;padding:5px 0 5px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.trial .scenarios th:first-child{text-align:left;padding-left:0}
+.trial .scenarios thead th,.trial .scenarios tr[aria-current=true]>*{font-weight:600}
+.trial .scenarios tr[aria-current=true] button{color:inherit;opacity:1}
+.trial .scenarios tbody tr:first-child>*{padding-block:10px}
+.trial .scenarios tbody tr+tr>*{padding-block:0}
+.trial .scenarios button{text-align:left}
+.trial .scenarios .sub{margin-bottom:8px}
+@container(max-width:360px){.trial .scenarios table{font-size:14px}}
