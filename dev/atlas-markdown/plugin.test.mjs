@@ -139,6 +139,45 @@ async function selectionReview(page,engine,tool){
  assert.equal(await page.evaluate(()=>note===originalNote),true);
 }
 
+async function planningReview(page,engine,tool){
+ const dates=tool==='timeline',source=dates?"title: Evidence for the February review\ntoday: 2027-01-05\nstyle: field\nResearch: Retention analysis 2027-02-05 .. 2027-02-09 [started: 2027-01-04]\nTrust: Invitation audit [after: Retention analysis] [takes: 1w..2w]\nTeam: Review meeting 2027-02-19 [fixed] [lead: 3d]":"title: The next six weeks\nstyle: grid\nNOW\nProduct: Reading circles pilot [doing] [bet: circles]\nTrust: Private invites [doing]\nNEXT\nProduct: Expand circles [needs: Reading circles pilot] [if circles]\nTrust: Review reports [needs: Reading circles pilot]\nLATER\nProduct: Club discovery [if circles]";
+ const meta=dates?{view:'forecast',target:20868,level:90}:{};
+ const info='volvelle '+tool+' id=original from=pilot'+(dates?' view=forecast target=20868 level=90':'');
+ const part=await editable(page,'draft-'+tool,info,source);
+ const button=name=>part.getByRole('button',{name,exact:true});
+ await part.locator('.toggle').click();
+ const picker=part.getByRole('combobox',{name:dates?'Milestone':'Work item',exact:true});
+ assert.match(await part.locator('.context').innerText(),dates?/Invitation audit/:/Expand circles, Review reports/);
+ const input=part.locator(dates?'input[name=p90]':'input[name=title]');
+ await input.fill(dates?'2027-02-01':'');
+ await button('Update figure').click();
+ assert.ok(await part.locator('.selection [role=alert]').innerText());
+ assert.ok(await picker.isDisabled());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await input.fill(dates?'2027-02-12':'Weekend pilot');
+ await button('Update figure').click();
+ const proposed=dates?source.replace('02-09','02-12'):source.replaceAll('Reading circles pilot','Weekend pilot');
+ const draft=part.locator('details textarea');
+ assert.equal(await draft.inputValue(),proposed);
+ await button('Undo').click();
+ assert.equal(await draft.inputValue(),source);
+ await input.fill(dates?'2027-02-12':'Weekend pilot');
+ await button('Update figure').click();
+ await button('Review changes').click();
+ assert.match(await part.locator('.changes').innerText(),dates?/Invitation audit · revised estimate/:/dependencies for Expand circles, Review reports/);
+ await reviewSizes(page,part,engine,tool);
+ await button('Cancel').click();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool,source:proposed,...meta}]);
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ const undo=page.getByRole('button',{name:'Undo update',disabled:false});
+ await undo.waitFor();
+ assert.ok(await page.evaluate(([a,b])=>note===originalNote.replace(a,b),[source,proposed]));
+ await undo.click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+}
+
 async function mapReview(page,engine){
  const source=figures[0].source.replace('missed','missed  // email @ 12,30');
  const map=await editable(page,'map-review','volvelle-map id=risks from=prior',source);
@@ -521,6 +560,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await page.evaluate(()=>note===originalNote),true);
  await mapReview(page,engine);
  await planReview(page,engine);
+ for(const tool of ['roadmap','timeline'])await planningReview(page,engine,tool);
  for(const tool of ['why','wardley'])await selectionReview(page,engine,tool);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);

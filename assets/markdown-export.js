@@ -1,15 +1,17 @@
 import {download, slugify} from './app-common.js';
 import {markdownBlock} from './markdown-block.js';
 
-// Capture exactly the source present at activation. The preview, clipboard
-// and file share one immutable block, independent of history or trial state.
 export function previewMarkdown(tool, source, model, say, view){
   if(document.getElementById('mdpreview')) return;
   const menu = document.getElementById('exportmd').closest('details');
-  menu.open = false;
-  menu.querySelector('summary').focus({preventScroll:true});
+  if(menu) menu.open = false;
+  menu?.querySelector('summary').focus({preventScroll:true});
   say('');
   const spec = {
+    roadmap: ['Roadmap','roadmap','Includes authored work and dependencies. Private planning notes and trials stay here.'],
+    timeline: ['Timeline','timeline','Includes authored dates'+(view?.view?' and forecast settings':'')+'. Trial shifts stay here.'],
+    bets: ['Portfolio','portfolio','Includes the stakes, odds and payoffs used to model the portfolio.'],
+    case: ['Brief','decision-brief','Includes the decision, reviews and any reference links. Check them before sharing.'],
     tree: ['Tree', 'decision-tree', 'Paste this block into a note. Volvelle draws it as an editable tree.'],
     why: ['Tree', 'opportunity-tree', 'Opens the '+(view==='map'?'Delivery Lens':'Causal Tree')+' with its branches and statuses. Saved comparisons stay here.'],
     wardley: ['Map', 'wardley-map', 'Includes component positions and dependencies. Saved comparisons stay here.'],
@@ -17,11 +19,13 @@ export function previewMarkdown(tool, source, model, say, view){
     paths: ['Plan', 'conditional-plan', 'Volvelle draws the plan in your note. Recorded answers and assumptions are included. Trial choices stay here.'],
   };
   const [name, fallback, explanation] = spec[tool];
-  if(!model.outcomes?.length && !model.components?.size && !model.root && !model.items?.length && !model.decisions?.length){
-    say('Add '+({why:'an outcome',wardley:'a component',tree:'a decision', map:'a map item', paths:'a question or some work'}[tool])+' before exporting Markdown.');
+  if(!model.groups?.some(g=>g.bets.length) && !(tool==='case'&&source.trim()) && !model.outcomes?.length && !model.components?.size && !model.root && !model.items?.length && !model.decisions?.length){
+    say('Add '+({case:'a decision',bets:'a bet',timeline:'a milestone',roadmap:'work',why:'an outcome',wardley:'a component',tree:'a decision', map:'a map item', paths:'a question or some work'}[tool])+' before exporting Markdown.');
     return;
   }
-  const text = markdownBlock('volvelle '+tool+(tool==='why'&&view==='map'?' view=map':''), source);
+  const header = view?.view==='forecast' ? ' view=forecast target='+view.target+' level='+view.level
+    : view==='map'||view==='quadrant' ? ' view='+view : '';
+  const text = markdownBlock('volvelle '+tool+header, source);
   const dialog = document.createElement('dialog');
   dialog.className = 'model-link-dialog';
   dialog.id = 'mdpreview';
@@ -30,7 +34,6 @@ export function previewMarkdown(tool, source, model, say, view){
     <style>
 #mdpreview{max-height:90dvh;overflow:auto}
 #mdpreview h2{margin-bottom:8px}
-/* Begin reading at the title. Keep the visible focus ring on actual controls. */
 #mdpreview h2:focus{outline:none}
 #mdpreview p{margin:8px 0 16px}
 #mdpreview textarea{font:15px/1.5 ui-monospace,monospace;resize:vertical;height:min(38dvh,320px);padding:10px;white-space:pre-wrap}
@@ -78,7 +81,6 @@ export function previewMarkdown(tool, source, model, say, view){
   dialog.querySelector('#mdsave').onclick = () => download(slugify(model.title, fallback)+'.md',
     new Blob([text], {type:'text/markdown;charset=utf-8'}));
   dialog.querySelector('#mdclose').onclick = () => dialog.close();
-  // Escape should dismiss just this dialog, leaving any selected decision in place.
   dialog.onkeydown = event => { if(event.key === 'Escape') event.stopPropagation(); };
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);

@@ -5,7 +5,9 @@ export const {mount,mountFigure}=createReader(parseFence,async tool=>{
  const [{render},{paint},interaction]=await Promise.all([
   load(tool),
   import('../atlas-markdown/paint.js'),
-  tool==='why'?import('../atlas-markdown/why.js'):
+  tool==='roadmap'?import('../atlas-markdown/roadmap.js'):
+   tool==='timeline'?import('../atlas-markdown/timeline.js'):
+   tool==='why'?import('../atlas-markdown/why.js'):
    tool==='wardley'?import('../atlas-markdown/wardley.js'):
    tool==='paths'?import('../atlas-markdown/paths.js'):
    tool==='map'?import('../atlas-markdown/map.js'):

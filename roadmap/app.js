@@ -1141,6 +1141,7 @@ function slug(){
   return slugify(model.title, 'roadmap');
 }
 wireExports({
+  editable: {button:$('exportmd'), tool:'roadmap', read:()=>editor.getText(), parse},
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   getSvg: () => plainStyleSvg(),
   slug,

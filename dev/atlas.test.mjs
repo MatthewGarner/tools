@@ -17,3 +17,4 @@ import './atlas-markdown/note.test.mjs';
 import './atlas-markdown/plan-model.test.mjs';
 
 import './atlas-markdown/selection.test.mjs';
+import './atlas-markdown/planning.test.mjs';
