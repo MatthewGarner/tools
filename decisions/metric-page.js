@@ -1,13 +1,10 @@
-import {withoutStyle} from './block-style.js';
-import {symbol,icon} from './art.js';
+import {withoutStyle} from '../volvelle/block-style.js';
 import {scanFences} from '../assets/figure-fence.js';
-import {calculationInfo} from './metric-info.js';
-import {calculate,metricsIn} from './metrics.js';
-import {drawMetric} from './metric-view.js';
+import {calculationInfo} from '../volvelle/metric-info.js';
+import {calculate,metricsIn} from '../volvelle/metrics.js';
+import {drawMetric} from '../volvelle/metric-view.js';
 
 const $=selector=>document.querySelector(selector);
-$('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-$('.mg-appearance').innerHTML=icon('theme',21);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
 const pinned=$('#pinned');
 const defaults=source.defaultValue;
@@ -49,7 +46,7 @@ function sourceControl(host,index,entries){
   style.textContent='Style figure';
   style.onclick=async()=>{
    try{
-    const {styleCalculations}=await import('./style-calculations.js');
+    const {styleCalculations}=await import('../volvelle/style-calculations.js');
     await styleCalculations({entries,index,markdown,render:reader?.drawCalculation??drawMetric,
      current,
      commit:next=>{
@@ -143,7 +140,7 @@ function draw(){
   // A plain metric does not need a decision engine. Redraw from the latest
   // text when both imports arrive, never from a draft the author replaced.
   if(!reader&&[...notes.values()].some(text=>text.includes('volvelle-decision'))){
-   loading??=Promise.all([import('./metric-decision.js'),import('./metric-decision-view.js')])
+   loading??=Promise.all([import('../volvelle/metric-decision.js'),import('../volvelle/metric-decision-view.js')])
     .then(([model,view])=>{reader={...model,...view};draw()})
     .catch(()=>{loading=null;label.textContent='The decision reader could not load. Your Markdown is still available.'});
    return;

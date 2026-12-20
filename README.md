@@ -9,6 +9,12 @@ is the independent visual language for expressing that thinking in Markdown,
 Obsidian and other hosts. Read [Tools and Volvelle](ARCHITECTURE.md#tools-and-volvelle)
 for how a figure, its full editor and a document work together.
 
+Start with [worked decisions](https://tools.matthewgarner.me/decisions/) to
+try a pilot, split a bus service between routes or revisit a funding choice.
+Change an assumption in the example and follow it into the full calculation.
+To use your own Markdown, [open linked notes](https://tools.matthewgarner.me/decisions/linked/#open).
+Edits stay in the tab until you copy or download them.
+
 ## Work locally
 
 ```sh

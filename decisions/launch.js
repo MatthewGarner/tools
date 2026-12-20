@@ -1,16 +1,13 @@
-import {decisionBoundary} from './decision-boundary.js';
-import {symbol,icon} from './art.js';
-import {example,launch,change,record,note,amount,percent} from './launch-model.js';
-import {standalonePlan} from './decision-options.js';
-import {standaloneDecision} from './metric-decision.js';
+import {decisionBoundary} from '../volvelle/decision-boundary.js';
+import {example,launch,change,record,note,amount,percent} from '../volvelle/launch-model.js';
+import {standalonePlan} from '../volvelle/decision-options.js';
+import {standaloneDecision} from '../volvelle/metric-decision.js';
 
 const $=s=>document.querySelector(s);
 const write=(s,text)=>{$(s).textContent=text};
 const count=n=>n.toLocaleString('en-GB',{maximumFractionDigits:2});
 const controls=[...document.querySelectorAll('[data-name]')];
 const memo=$('#preview'),dialog=$('dialog'),source=$('#source');
-$('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-$('.mg-appearance').innerHTML=icon('theme',21);
 let state={model:launch(example),records:[]};
 if(location.hash==='#cautious')state.model=launch(change(state.model,{chance:20}));
 const history=[];
@@ -163,7 +160,7 @@ $('#compare-inputs').onclick=async()=>{
  $('#compare-inputs').disabled=true;
  try{
   const [{metricCanvas},{showRanges},{calculationsIn}]=await Promise.all([
-   import('./metric-view.js'),import('./range-panel.js'),import('./metric-decision.js')
+   import('../volvelle/metric-view.js'),import('../volvelle/range-panel.js'),import('../volvelle/metric-decision.js')
   ]);
   if(comparing!==source)return;
   const slot=$('#ranges');

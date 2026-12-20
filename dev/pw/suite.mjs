@@ -30,6 +30,7 @@ try {
       assert.equal(await library.getAttribute('href'),'/volvelle/');
     };
     await checkLibrary();
+    assert.equal(await page.locator('.explore-decisions a').getAttribute('href'),'/decisions/');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(await page.locator('#recent-work .work-filters').count(),1);
     assert.equal(await page.locator('#recent-work').isVisible(),false,'empty work shelf stays out of the catalogue');
@@ -91,7 +92,12 @@ try {
       await query.fill(text);
       assert.ok(await library.isVisible());
     }
+    await query.fill('bus service');
+    assert.equal(await page.locator('.explore-decisions a').getAttribute('href'),'/decisions/service/');
+    assert.equal(await page.locator('[data-empty-results]').isVisible(),false);
+    assert.equal(await page.locator('[data-result-count]').textContent(),'1 example');
     await query.fill('battery');
+    assert.equal(await page.locator('.explore-decisions').isVisible(),false);
     assert.equal(await library.isVisible(),false);
     await page.goto(base+'/');
     await page.evaluate(()=>document.fonts.ready);

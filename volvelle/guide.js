@@ -1,4 +1,5 @@
-import {allFigures,figureMatches} from './gallery-index.js';
+import {linkExample} from './worked-example.js';
+import {allFigures,figureMatches,additions} from './gallery-index.js';
 import {commands,experiment,initial,lessons,guideMarkdown,isCore,isNote,referenceFor} from './guide-data.js';
 import {loadGuide} from './guide-preview.js';
 import {symbol,icon} from './art.js';
@@ -307,6 +308,7 @@ async function open(tool){
  $('#coreRules').hidden=$('#automation').hidden=!isCore(tool);
  $('#grammar').textContent=isCore(tool)?'':entry.hint;
  $('#language').href=entry.reference;
+ linkExample($('#worked'),tool,additions[tool]?.[3]);
  $('#previewSupport').hidden=isCore(tool);
  $('#sourceTitle').textContent=isNote(tool)?'Markdown':'Source';
  plot.classList.toggle('calculations',isNote(tool));

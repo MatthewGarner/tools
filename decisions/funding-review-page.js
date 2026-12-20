@@ -1,10 +1,10 @@
-import {esc} from './text.js';
-import {amount,appendReview,assess,comparison,judgements,openReview,signed} from './funding-review.js';
+import {esc} from '../volvelle/text.js';
+import {amount,appendReview,assess,comparison,judgements,openReview,signed} from '../volvelle/funding-review.js';
 import {editionTrial} from '../bets/funding-inputs.js';
 import {candidates,chooseFunding} from '../bets/funding.js';
 import {fundingRecord} from '../bets/funding-record.js';
-import {parse} from './diagrams/model.js';
-import {surface} from './diagrams/mount.js';
+import {parse} from '../volvelle/diagrams/model.js';
+import {surface} from '../volvelle/diagrams/mount.js';
 import {download,slugify} from '../assets/app-common.js';
 
 let css;

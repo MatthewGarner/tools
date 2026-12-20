@@ -176,7 +176,7 @@ Drafts stay in this tab. Explicit baseline saves use the corresponding tool's sn
 
 ## Metric trees
 
-The [metric tree preview](./metrics.html) is an independent extension. Copy all three figures to try a live change beside a pinned review in Obsidian.
+[Explore metric trees in Tools](../decisions/metrics/). Copy all three figures to try a live change beside a pinned review in Obsidian.
 
 ```volvelle-metrics
 id: staffing
@@ -210,7 +210,7 @@ Obsidian reads up to 32 explicitly connected local Markdown files while these fi
 
 ### Work with your own notes
 
-[Open your notes](./metric-decision.html#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. The editor keeps copies in this tab. It has no vault access and writes nothing back to disk.
+[Open your notes](../decisions/linked/#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. The editor keeps copies in this tab. It has no vault access and writes nothing back to disk.
 
 Follow **Go to** to see the source of a value and **Used by** to return to a decision. Select an underlined number to try an edit. **Pin saved value** uses the number written beside the link, which may differ from the current reading. Review the effects before applying. **Undo** restores the previous draft.
 
@@ -218,13 +218,13 @@ Download each edited note before leaving. **Download .md** includes the full act
 
 ### Review a change before saving
 
-In the [metric editor](./metrics.html), choose an underlined input, change it and select **Review change**. The review shows the one source line and how results would move. Check **Live** and **Pinned**, then apply the edit or cancel. Choose **Find in source** to select the original block. A linked input names its source. Change the number there.
+In the [metric editor](../decisions/metrics/), choose an underlined input, change it and select **Review change**. The review shows the one source line and how results would move. Check **Live** and **Pinned**, then apply the edit or cancel. Choose **Find in source** to select the original block. A linked input names its source. Change the number there.
 
 In Obsidian, review covers calculations in the open notes and their explicit references. Unopened dependants outside this set are unknown. The plugin never searches the vault for them. Applying an edit updates only the active note. Other live figures recompute. Copies made with **Copy revised block** retain the original ID and links, so replace the original block instead of inserting a duplicate. An [agent can review the same edit](../dev/volvelle-package/AGENTS-API.md#try-one-measured-input) using selected Markdown.
 
 ## Linked decisions
 
-[Try a decision driven by a metric](./metric-decision.html). The frequency of busy days provides an estimate of future demand. This assumes the sample represents the coming weekend. Copy both blocks together.
+[Try a decision driven by a metric](../decisions/linked/). The frequency of busy days provides an estimate of future demand. This assumes the sample represents the coming weekend. Copy both blocks together.
 
 ```volvelle-metrics
 id: busy
@@ -252,7 +252,7 @@ In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missin
 
 ### Compare assumptions
 
-Choose **Compare assumptions** in a verified linked decision on the web or in Obsidian. The [launch example](./launch.html#ranges) offers editable starting ranges. Pick one option and up to eight live inputs. For a rate enter a fraction such as 0.2 for 20%. Each endpoint replaces one source number for a single calculation. Shared inputs change together along their live paths. Pins and original files stay fixed.
+Choose **Compare assumptions** in a verified linked decision on the web or in Obsidian. The [launch example](../decisions/launch/#ranges) offers editable starting ranges. Pick one option and up to eight live inputs. For a rate enter a fraction such as 0.2 for 20%. Each endpoint replaces one source number for a single calculation. Shared inputs change together along their live paths. Pins and original files stay fixed.
 
 The chart compares the selected option’s expected value with the best of the others at each endpoint. A positive gap means the selected option leads. A different option can become its closest rival. A tie is zero. Testing the two endpoints does not check intermediate values, interactions or probabilities. The pilot gain, when present, is measured separately against acting now.
 
@@ -266,9 +266,9 @@ With two to eight inputs we also try every combination of low and high values. E
 
 ### Price an experiment and show a plan
 
-[Worked decisions](./examples.html) carries the selected values into each full calculation. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.
+In [Worked decisions](../decisions/), each full calculation opens with your selected values. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.
 
-[Try the reading club](./launch.html). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. Paste the blocks into [Linked decisions](./metric-decision.html) to change the model itself. **Copy decision boundary** takes a snapshot of the immediate choices and their fixed outcomes. It excludes the pilot and fee. This action is available for a verified choice between a two-outcome bet and up to five certain alternatives when the chart can express the numbers without rounding.
+[Try the reading club](../decisions/launch/). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. Paste the blocks into [Linked decisions](../decisions/linked/) to change the model itself. **Copy decision boundary** takes a snapshot of the immediate choices and their fixed outcomes. It excludes the pilot and fee. This action is available for a verified choice between a two-outcome bet and up to five certain alternatives when the chart can express the numbers without rounding.
 
 These optional lines start at the left edge of a `volvelle-decision` block.
 
@@ -300,12 +300,12 @@ In **Choose funding**, expand **Choose a different set**. For up to 64 feasible 
 
 The Markdown note records your choice, reasoning and model recommendation separately. The numbered rows record the group, bet, firm stake, odds, payoff, instruction and prerequisite numbers. **Review outcomes** checks those terms and the funded figure before using the original estimates. **Recalculate** ignores the saved choice and reruns the original inputs, so a new trial cannot silently replace a past judgement.
 
-Open [the worked review](./examples.html#review) or [reopen your funding note](./examples.html#reopen). Verify the funded set and its stakes. Leave receipts blank while an outcome is unknown. Enter 0 only when you know there was no return. For each resolved bet, compare the original expected net with actual gross receipts less actual spending. The waterfall separates those two effects. Unfunded outcomes stay unknown.
+Open [the worked review](../decisions/#review) or [reopen your funding note](../decisions/#reopen). Verify the funded set and its stakes. Leave receipts blank while an outcome is unknown. Enter 0 only when you know there was no return. For each resolved bet, compare the original expected net with actual gross receipts less actual spending. The waterfall separates those two effects. Unfunded outcomes stay unknown.
 
 Record your evidence and what you would do with the information you had at the time. Download a copy with a dated review or copy only the addition. Reopening the copy restores the latest cumulative amounts from the Funding outcomes block. Each new review needs a later date. Changes to the example do not change your vault.
 
 ## Saturday buses
 
-[Split four hours of service](./buses.html) between the West loop and East line. Moving one of two West departures east raises expected rides from 179 to 183 but doubles the West wait to 120 minutes. Try a 90% chance of a busy market to separate the highest average from the smallest worst regret.
+[Split four hours of service](../decisions/service/) between the West loop and East line. Moving one of two West departures east raises expected rides from 179 to 183 but doubles the West wait to 120 minutes. Try a 90% chance of a busy market to separate the highest average from the smallest worst regret.
 
 **Work backwards** checks every split up to twelve departures against the average, the chance of reaching the target and the wait on each route. Clear **Keep both routes within the wait limit** to allow service on just one route. **Download Markdown** keeps the assumptions, a metric, the scenarios and the trade-off frontier. Each figure stands alone. Paste the note into **Edit inputs** to recalculate from its input block.

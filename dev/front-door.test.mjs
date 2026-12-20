@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {SUITE_CATALOG, ROOMS, JOBS, filterCatalog, parseFilters, toolHref} from '../assets/suite-catalog.js';
+import {findExamples} from '../assets/decision-examples.js';
 import {TOOLS_DOOR} from './door-catalogue.mjs';
 import {SHELL_MANIFEST} from './shell-manifest.mjs';
 import {SKETCHES} from './front-door-art.mjs';
@@ -19,6 +20,13 @@ const vercel = JSON.parse(readFileSync(ROOT + 'vercel.json', 'utf8'));
 const current = SUITE_CATALOG.filter(t => t.maturity !== 'archived');
 const page = readFileSync(ROOT + 'home/index.html', 'utf8');
 const models = readFileSync(ROOT + 'models/index.html', 'utf8');
+
+test('a problem or figure finds its worked decision without including a search in the link', () => {
+  assert.deepEqual(findExamples(''), []);
+  for (const [query, path] of [['bus service','service/'],['value of a pilot','launch/'],['Draw a metric tree','metrics/'],['Link evidence to a decision','linked/'],['funding','#funding'],['waterfall','#review'],['open linked notes','linked/#open']]) {
+    assert.ok(findExamples(query).some(item => item.href === '/decisions/' + path), query);
+  }
+});
 
 test('every catalogue entry has a room, instruments have a job, and the job table agrees', () => {
   for (const tool of SUITE_CATALOG) {
@@ -91,7 +99,7 @@ test('`/` has three groups with seven cards, a "More tools" list of eight and fi
   const rows = [...page.matchAll(/<nav class="tools-links"[^>]*>([\s\S]*?)<\/nav>/g)];
   assert.equal(rows.length, 1, 'one collection navigation');
   assert.deepEqual([...rows[0][1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[2], m[1]]), TOOLS_DOOR.links.map(([label, href]) => [label, href]));
-  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/explore/?q=figure', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']);
+  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/decisions/', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']);
   assert.equal(hrefs.filter(href => href === '/explore/').length, 1, 'Search has one destination');
   assert.match(page, /<h1>Tools<\/h1>/);
   assert.match(page, /class="tools-search" href="\/explore\/"/);

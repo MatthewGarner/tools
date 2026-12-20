@@ -22,8 +22,8 @@ export const additions={
  intervention:['Intervention map','How could this change help or backfire?','why'],
  hypotheses:['Competing hypotheses','Which explanations fit the evidence?','paths'],
  critical:['Critical path','Which tasks set the earliest finish?','map'],
- metrics:['Metric tree','How do individual measures add up?','map','metrics.html'],
- decision:['Linked decision','Would fresh evidence change our choice?','paths','metric-decision.html']
+ metrics:['Metric tree','How do individual measures add up?','map','/decisions/metrics/'],
+ decision:['Linked decision','Would fresh evidence change our choice?','paths','/decisions/linked/']
 };
 export const allFigures=[...ids,...Object.keys(additions)];
 const synonyms={

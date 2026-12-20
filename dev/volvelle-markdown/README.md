@@ -42,7 +42,7 @@ Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../.
 
 The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle-decision` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
 
-[Download the reading club example](https://tools.matthewgarner.me/volvelle/launch.html) using **Download Markdown**. Change `Chance = 0.6` to `Chance = 0.2` and save the note. The plan follows Wait while the pilot becomes worthwhile. **Copy roadmap Markdown** makes an independent plan. Dated entries stay fixed.
+[Download the reading club example](https://tools.matthewgarner.me/decisions/launch/) using **Download Markdown**. Change `Chance = 0.6` to `Chance = 0.2` and save the note. The plan follows Wait while the pilot becomes worthwhile. **Copy roadmap Markdown** makes an independent plan. Dated entries stay fixed.
 
 In either browser reader, call `enhance(article)` once per document to resolve local references across rendered code blocks, including a source further down the page. Call its disposer before re-rendering. A single `mount` is isolated. Neither browser reader looks outside its supplied blocks or reads other notes.
 

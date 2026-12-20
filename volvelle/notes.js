@@ -1,7 +1,6 @@
-import {symbol,icon} from './art.js';
+import {symbol} from './art.js';
 const $=selector=>document.querySelector(selector);
 $('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-$('.mg-appearance').innerHTML=icon('theme',21);
 $('#copy').onclick=async()=>{
  const block=$('pre code');
  try{

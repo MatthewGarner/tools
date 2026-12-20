@@ -67,10 +67,11 @@ function tiles(){
  return groups[group].map(k=>{
   const t=catalog[k],i=allFigures.indexOf(k);
   const [name,question,colour,url]=t?[t.name,t.question,k]:additions[k];
-  const href=t?'#'+k:'./'+(url||'diagrams.html#'+k);
+  const href=t?'#'+k:url||'./diagrams.html#'+k;
+  const inTools=t||url;
   return `<div class="plate ${colour}">
-   <a class="sample" href="${href}" aria-label="${name} · ${t?'Open in Tools':'Open diagram'}">
-    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; '+(t?'Open in Tools':'Diagram'))}${illustration(k)}</span>
+   <a class="sample" href="${href}" aria-label="${name} · ${inTools?'Open in Tools':'Open diagram'}">
+    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; '+(inTools?'Open in Tools':'Diagram'))}${illustration(k)}</span>
     <span class="sampletext"><span class="sample-name">${name} ${ic('out',22)}</span><span class="sample-question">${question}</span></span>
    </a>
    ${t?b(ic('book',16)+' Use in a brief','briefWith:'+k,'link',`aria-label="Use in a brief · ${name}"`):''}
@@ -87,7 +88,7 @@ function gallery(){
  <span class="found" role="status"></span>
  </div>
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
- <div class="extensions"><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="./notes.html">Markdown</a><a class="link" href="./examples.html">Worked decisions</a>${b('Sample brief','example','link')}</div>
+ <div class="extensions"><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="./notes.html">Markdown</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample brief','example','link')}</div>
  </aside>
  <div class="no-result" hidden><h2>No matching figures</h2><p>Try a shorter search or choose another category.</p><button type="button" class="outline">Show all figures</button></div>
  <div class="tiles">${tiles()}</div></div>

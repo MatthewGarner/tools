@@ -1,0 +1,22 @@
+import {normaliseText,searchTerms} from './suite-catalog.js';
+
+// Catalogue metadata belongs to the two search pages. Keep both independent
+// of the decision workspaces, and never carry a search term to an example.
+export const workedDecisions = {href:'/decisions/',title:'Worked decisions',detail:'Try a launch, a service plan or a funding choice.'};
+const examples = [
+  ['', workedDecisions.title, workedDecisions.detail, 'examples cases'],
+  ['linked/', 'Linked decisions', 'See when new evidence changes a decision.', 'assumptions notes metrics live pinned choices staffing book cover link evidence'],
+  ['metrics/', 'Metric trees', 'Check whether a rota covers the hours you need.', 'build draw capacity volunteers staffing calculations linked inputs'],
+  ['launch/', 'Launch or wait?', 'Find out whether a pilot is worth running.', 'price test product experiment value information reading club retention conversion assumptions'],
+  ['service/', 'Plan a bus service', 'Balance the number of rides against waiting times.', 'saturday buses service planning routes allocation constraints waiting demand trade-offs regret frontier compare scenarios boundary'],
+  ['#funding', 'Choose what to fund', 'Compare investments under a fixed budget.', 'funding bets portfolio allocation editions prerequisites'],
+  ['#review', 'Review a funding decision', 'Compare the original forecasts with receipts.', 'review outcomes spending waterfall editions'],
+  ['linked/#open', 'Open linked notes', 'Check connections between your own Markdown notes.', 'local files inputs dependencies markdown calculations across'],
+  ['#reopen', 'Reopen a funding note', 'Review your chosen bets or recalculate a portfolio.', 'open markdown file'],
+].map(([path,title,detail,keywords])=>({href:'/decisions/'+path,title,detail,text:normaliseText([title,detail,keywords].join(' '))}));
+
+export function findExamples(query) {
+  const terms=searchTerms(query);
+  if(!terms.length)return [];
+  return examples.filter(item=>terms.every(term=>item.text.includes(term)));
+}

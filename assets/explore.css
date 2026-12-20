@@ -18,6 +18,8 @@ body.mg-site { margin: 0; --page-max: 1424px; font: 16px/1.5 var(--ui); }
 .explore .catalogue-library::after { content: "→" / ""; color: var(--mg-accent); font-size: 1.35rem; }
 .explore .catalogue-library:is(:hover, :focus-visible) strong { color: var(--mg-accent); text-decoration: underline; text-underline-offset: .15em; }
 @media(max-width: 520px) { .explore .catalogue-library span span { display: none; } }
+.explore .catalogue-library .short { display:none; }
+.explore-list:has([data-catalog-id]:not([hidden])) + .explore-decisions { margin-top:.75rem; }
 .explore-list { list-style: none; padding: 0; margin: 0; }
 .explore-favourite { width: 44px; height: 44px; padding: 0; border: 1px solid transparent; background: transparent; }
 .explore-favourite span { font-size: 1.6rem; line-height: 1; }

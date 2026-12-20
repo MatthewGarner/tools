@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saturday buses · Tools</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="/assets/figure-page.css">
+<link rel="stylesheet" href="/decisions/page.css">
+<link rel="stylesheet" href="/decisions/buses.css">
+<script type="module" src="/decisions/buses.js"></script>
+</head>
+<body>
+<header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><button id="take">Take a copy ↓</button><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
+<main>
+<div class="opening">
+<h1>Saturday <em>buses</em></h1>
+<p>Split four hours of service before you know how busy the market will be.</p>
+</div>
+<div class="bar tools">
+<button id="undo" disabled>Undo</button><button id="reset">Reset</button><button id="edit">Edit inputs ↗</button>
+</div>
+<p id="warning" role="alert"></p>
+<section class="chapter" aria-labelledby="headline">
+<div>
+<h2 id="headline" aria-live="polite"><strong id="rides"></strong> <span id="unit">rides</span> <span id="chances"></span></h2>
+<div class="line">
+<h3>West loop</h3><p id="west-service"></p>
+</div>
+<div class="load" id="busy-load"><span>Busy</span><div aria-hidden="true"><i></i><b></b></div><span></span></div>
+<div class="load" id="quiet-load"><span>Quiet</span><div aria-hidden="true"><i></i><b></b></div><span></span></div>
+<div class="line">
+<h3>East line</h3><p id="east-service"></p>
+</div>
+<div class="load" id="east-load"><span>Either</span><div aria-hidden="true"><i></i><b></b></div><span></span></div>
+<div class="key"><span>Rides served</span><span>Empty seats</span><span>Unmet demand</span></div>
+<p id="equation"></p>
+<details><summary>How the service works</summary>
+<p>East demand stays the same on busy and quiet Saturdays. On West, the market changes how many people want to travel. Each route carries as many as it has seats for. Spare seats on one route cannot help the other.</p>
+<p>We space departures evenly across a repeating four-hour service. Someone arriving at random waits half a gap on average, or 120 minutes divided by the number of departures on that route. This scheduled wait excludes delays and missed buses.</p>
+<p>Every split faces the same market. We count rides in each case and weight the two totals by their chances. All figures are fictional.</p>
+<p id="math"></p>
+</details>
+</div>
+<div class="controls">
+<div class="endpoints"><span id="west-count"></span><span id="east-count"></span></div>
+<div id="fleet" aria-hidden="true"></div>
+<div class="endpoints"><button id="west" aria-label="Move one departure west">← Move west</button><button id="east" aria-label="Move one departure east">Move east →</button></div>
+<p id="trade" aria-live="polite"></p>
+<label class="range" for="total">Departures in four hours <output for="total" id="count"></output></label>
+<input id="total" type="range" data-key="total">
+<label class="range" for="chance">Chance of a busy market <output for="chance" id="probability"></output></label>
+<input id="chance" type="range" data-key="chance">
+<button id="trial">Try a 90% chance</button>
+<details id="demand"><summary>Change seats and demand</summary>
+<p>Start with demand at four departures on each route. Add or subtract riders for each departure above or below four. Demand cannot fall below zero.</p><p id="response"></p>
+<div class="fields">
+<label>Seats per departure<input type="number" data-key="seats"></label>
+<label>West if busy<input type="number" data-key="busy"></label>
+<label>West if quiet<input type="number" data-key="quiet"></label>
+<label>East on either day<input type="number" data-key="east"></label>
+<label>Extra West riders per departure<input type="number" data-key="westGain"></label>
+<label>Extra East riders per departure<input type="number" data-key="eastGain"></label>
+</div>
+<p class="error" role="alert" id="demand-error"></p>
+</details>
+</div>
+</section>
+<section class="chapter compare" aria-labelledby="compare-title">
+<div>
+<small>Compare the splits</small>
+<h2 id="compare-title">Which split holds up?</h2>
+</div>
+<div>
+<p id="comparison"></p>
+<p class="hint">Regret is how many rides you give up against the best split for that Saturday. We show the larger loss across possible days, keeping the same total and access rules.</p>
+</div>
+<div class="ledger">
+<p id="keys"></p>
+<div class="row titles" aria-hidden="true">
+<span>West / East</span><span>Busy</span><span>Quiet</span><span>Average</span><span>Longest wait</span><span>Target odds</span><span>Worst regret</span>
+</div>
+<div id="options" role="group" aria-label="Choose a split to try"></div>
+<p class="hint" id="selection" aria-live="polite"></p>
+<details id="switch"><summary>When does the best split change?</summary>
+<p id="switch-rule"></p>
+<div id="boundary"></div>
+<button id="copy-boundary">Copy decision boundary Markdown</button><div role="status" id="boundary-status"></div>
+</details>
+<details id="chart"><summary>See the trade-off frontier</summary>
+<p>More trips on the less frequent route shorten the longer wait. Zero leaves a route without service. The chart compares all splits before applying the limits.</p>
+<div id="frontier"></div>
+<button id="copy-frontier">Copy frontier Markdown</button><div role="status" id="frontier-status"></div>
+</details>
+</div>
+</section>
+<section class="chapter goals" aria-labelledby="minimum">
+<div>
+<small>Work backwards</small>
+<h2 id="minimum" aria-live="polite"></h2>
+<p id="solution"></p><p id="proof" class="hint"></p>
+<button id="adopt"></button>
+<details><summary>How the search works</summary>
+<p>We test every whole split from one to twelve departures. By default, both routes must run. You can drop the wait limit and include plans with one route unserved.</p>
+<p>At the smallest total we favour the highest average. Ties go to lower worst regret, then shorter waits on the less frequent route, then fewer West departures.</p>
+</details>
+</div>
+<div class="constraints">
+<h3>Set the service limits</h3>
+<div class="fields">
+<label>Average rides to aim for<input type="number" data-key="target"></label>
+<label id="odds-label"><span></span><input type="number" data-key="odds"></label>
+<label>Wait limit per route&nbsp;(min)<input type="number" data-key="wait"></label>
+</div>
+<p class="error" role="alert" id="goal-error"></p>
+<label class="coverage"><input type="checkbox" id="coverage">Keep both routes within the wait limit</label>
+<div class="bar"><button id="hour">Limit waits to 60 min</button><button id="stretch">Aim for 600 rides</button></div>
+</div>
+</section>
+<section class="chapter" id="handoff" aria-labelledby="handoff-title">
+<div>
+<small>Keep your work</small>
+<h2 id="handoff-title" tabindex="-1">Take the comparison with you</h2>
+<p>Share the current split by link, or keep a Markdown note with editable diagrams and the numbers behind them. In Obsidian with Volvelle, try another market chance in the expected rides calculation.</p>
+<p class="hint">The diagrams are independent snapshots. To recalculate the whole service, paste your saved note into Edit inputs. Only the input block is read.</p>
+<div class="bar"><button id="reopen">Paste a saved note ↗</button><a href="/volvelle/notes.html">Using Volvelle in notes →</a></div>
+</div>
+<div>
+<div class="bar"><button id="download" class="primary">Download Markdown</button><button id="copy">Copy note</button><button id="link">Copy link</button></div>
+<div id="status" role="status"></div>
+<details id="outcomes"><summary>See the market scenarios</summary><div id="scenarios"></div>
+<button id="copy-scenarios">Copy scenarios Markdown</button><div role="status" id="scenarios-status"></div>
+</details>
+<details><summary>Preview the note</summary><pre id="preview"></pre></details>
+</div>
+</section>
+<a href="/decisions/">← More worked decisions</a>
+</main>
+<dialog aria-labelledby="editor-title">
+<form method="dialog" class="bar"><h2 id="editor-title">Edit inputs</h2><button>Cancel</button></form>
+<p>Edit the whole numbers or paste a saved note. We read only this input block. Turning off the wait check allows a route without service.</p>
+<textarea id="source" spellcheck="false" aria-label="Saturday buses inputs or Markdown note"></textarea>
+<p id="impact" role="status"></p>
+<div class="bar"><button id="apply" class="primary">Apply changes</button><button id="raw">Copy inputs</button></div>
+<div id="raw-status" role="status"></div>
+</dialog>
+</body>
+</html>

@@ -1,13 +1,10 @@
-import {symbol,icon} from './art.js';
-import {analyse,defaults,fields,limit} from './buses-model.js';
-import {settings,readSettings,readValues,figures,switchChart,note,waiting,split,proofText,comparison,outcome} from './buses-note.js';
-import {markdown,parse} from './diagrams/model.js';
-import {surface} from './diagrams/mount.js';
+import {analyse,defaults,fields,limit} from '../volvelle/buses-model.js';
+import {settings,readSettings,readValues,figures,switchChart,note,waiting,split,proofText,comparison,outcome} from '../volvelle/buses-note.js';
+import {markdown,parse} from '../volvelle/diagrams/model.js';
+import {surface} from '../volvelle/diagrams/mount.js';
 
 const $=id=>document.getElementById(id);
 const write=(id,text)=>{$(id).textContent=text};
-document.querySelector('.wordmark').insertAdjacentHTML('afterbegin',symbol);
-document.querySelector('.mg-appearance').innerHTML=icon('theme',21);
 const controls=[...document.querySelectorAll('input[data-key]')];
 const history=[];
 let model=analyse(defaults),group;
@@ -284,6 +281,15 @@ $('apply').onclick=()=>{
 copy('raw',()=>settings(readSettings(source.value)),'raw-status');
 
 function loadLink(){
+ // A figure link opens the corresponding comparison without resetting
+ // service inputs or undo history when the reader is already here.
+ if(['#switch','#chart','#outcomes','#compare-title'].includes(location.hash)){
+  const section=$(location.hash.slice(1));
+  if(section.matches('details'))section.open=true;
+  draw();
+  section.scrollIntoView({block:'start'});
+  return;
+ }
  let warning='';
  try{
   const v=location.hash.includes('=')?readValues(new URLSearchParams(location.hash.slice(1))):defaults;

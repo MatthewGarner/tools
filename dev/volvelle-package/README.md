@@ -64,7 +64,7 @@ const svg = render(diagram, 660, 'light');
 const description = caption(diagram);
 ```
 
-A [waterfall](https://tools.matthewgarner.me/volvelle/diagrams.html#waterfall) takes a unit, a starting value, one or more signed changes and a final line such as `Net = total`. The six-place decimal sum is returned in `total`, along with each row’s running `balance`. The [funding review](https://tools.matthewgarner.me/volvelle/examples.html#review) shows a worked reconciliation.
+A [waterfall](https://tools.matthewgarner.me/volvelle/diagrams.html#waterfall) takes a unit, a starting value, one or more signed changes and a final line such as `Net = total`. The six-place decimal sum is returned in `total`, along with each row’s running `balance`. The [funding review](https://tools.matthewgarner.me/decisions/#review) shows a worked reconciliation.
 
 A [stock](https://tools.matthewgarner.me/volvelle/diagrams.html#stock) returns `opening`, `inflow`, `outflow`, `net` and `closing` in one shared unit. The [critical path](https://tools.matthewgarner.me/volvelle/diagrams.html#critical) reports the project `duration` and each task’s `start`, `finish`, `latestStart`, `slack` and `critical` flag. Both use decimal arithmetic at the precision of the source amounts.
 
