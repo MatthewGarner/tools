@@ -57,10 +57,10 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, ed
   const line = status || (typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null);
   const say = text => { if(line){ line.textContent = text || ''; line.hidden = !text; } };
   if(editable) editable.button.onclick = async () => {
-    const source = editable.read();
+    const source = editable.read(), view = editable.view?.();
     try{
       const {previewMarkdown} = await import('./markdown-export.js');
-      previewMarkdown(editable.tool, source, editable.parse(source), say);
+      previewMarkdown(editable.tool, source, editable.parse(source), say, view);
     }catch{ say('Markdown preview unavailable. Copy the source from the editor instead.'); }
   };
   const scaleNote = (plan, what) => plan.reduced ? `${what} at ${plan.scale}x, not 2x. The picture is too large for 2x in this browser.` : '';

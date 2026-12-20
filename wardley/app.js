@@ -417,6 +417,7 @@ function slug(){
 }
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
+  editable: {button:$('exportmd'), tool:'wardley', read:() => editor.getText(), parse},
   getSvg: () => svgString('native'),
   getCopy: () => {
     const svg = svgString('presentation');

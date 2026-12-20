@@ -26,7 +26,7 @@ test('tier 1 — a broken assumption under a committed solution', () => {
     Resume where you left off [delivering]
       ? abandoned books drive churn [broken]`);
   assert.equal(r.fig, '1 of 1');
-  assert.equal(r.line, '1 of 1 committed solution rests on a broken assumption. The tree says it will not work.');
+  assert.equal(r.line, '1 of 1 committed solution depends on an assumption marked broken. Check the evidence before proceeding.');
   figIsInLine(r);
 });
 
@@ -42,7 +42,7 @@ test('tier 1 — outranks every other flag, and counts across the tree', () => {
   assert.equal(r.fig, '1 of 3');
   /* the verb agrees with the NUMERATOR ("one of three … rests"), the noun with
      the denominator ("of three solutionS") — the grammar of every tier here */
-  assert.equal(r.line, '1 of 3 committed solutions rests on a broken assumption. The tree says it will not work.');
+  assert.equal(r.line, '1 of 3 committed solutions depends on an assumption marked broken. Check the evidence before proceeding.');
 });
 
 test('tier 2 — committed work with no opportunity above it', () => {

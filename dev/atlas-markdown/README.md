@@ -6,6 +6,12 @@ For hosts that support multiple files, the [portable package](../atlas-package/R
 
 Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
+## Take a figure into Tools and back
+
+Copy a single figure with **Copy Markdown**. In the matching Tools editor, choose **File → Paste source**. A portable block keeps its authored whitespace. An opportunity tree reopens in the Delivery Lens if that view was selected. The paste stops if you supply another diagram family or include surrounding prose with the portable block.
+
+In the opportunity tree, Wardley map, assumption map, conditional plan and decision tree tools, choose **Export → Editable Markdown**. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
+
 ## Edit an opportunity tree
 
 Choose **Edit branches** and pick a source line. Check the parent path, edit the label or change the status. You can also add an opportunity under an outcome, a candidate solution under an opportunity or an untested assumption under a solution. **Update figure** or **Add to draft** changes only the local draft. The tree and Delivery Lens use the same source. A broken assumption flags a risk to the solution. A status alone cannot establish what happened.

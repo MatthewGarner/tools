@@ -4,7 +4,7 @@
    The clipboard is read inside the click: assistant-items.js starts readText() there and hands the promise over, so
    Safari keeps the click's activation while this module loads. If reading is refused or unsupported (Firefox, a
    denied permission) the text goes in a box to paste into by hand, the sibling of Share's copy box (copyDialog). */
-import {cleanSource, stripFence, INDENTED} from './source-clean.js';
+import {cleanSource, stripFence, INDENTED, noteFigure} from './source-clean.js';
 import {pasteStatus} from './paste-status.js';
 import {mostlyUnread, UNREAD, unreadMeasure} from './unread-source.js';
 import {assistantTarget} from './assistant-target.js';
@@ -26,10 +26,9 @@ const canOpenSource = () => [...document.querySelectorAll('#railtab, #editsource
 /* One undoable change that replaces the whole document. Sets the status line at once, then, when the page has re-read
    the new source (it lists its warnings in #warns, so the count is what the person sees), says how many warnings there
    are, whether the list is on screen, and whether most of the document was not read as this tool's syntax. */
-function replaceAll(editor, tool, cleaned, reset, unreadLines, unreadWarnings){
+function replaceAll(editor, tool, cleaned, unreadLines, unreadWarnings){
   const status = document.querySelector('.tool-status'), warns = document.getElementById('warns');
   const {view} = editor, lines = lineCount(cleaned);
-  reset?.();
   view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: cleaned}, userEvent: 'input.complete'});
   const first = pasteStatus({lines});
   status.textContent = first;
@@ -50,10 +49,18 @@ function replaceAll(editor, tool, cleaned, reset, unreadLines, unreadWarnings){
 }
 
 /* the text from the clipboard (or the box), cleaned for this tool, into the editor; false when there was nothing */
-function apply(editor, tool, text, reset, unreadLines, unreadWarnings){
-  const cleaned = cleanSource(text, {tabs: INDENTED.has(tool)});
+async function apply(editor, tool, text, reset, unreadLines, unreadWarnings, overAll = false){
+  const {view} = editor, before = view.state.doc;
+  const status = document.querySelector('.tool-status');
+  let figure;
+  try{ figure = await noteFigure(text,tool); }
+  catch(error){ status.textContent = error.message; return false; }
+  if(view.state.doc !== before){ status.textContent = 'The source changed. Paste again to replace it.'; return false; }
+  const cleaned = figure?.source ?? (overAll ? stripFence(text.replace(/\r\n?/g,'\n')) : cleanSource(text, {tabs: INDENTED.has(tool)}));
   if(!cleaned.trim()){ document.querySelector('.tool-status').textContent = NOTHING; return false; }
-  replaceAll(editor, tool, cleaned, reset, unreadLines, unreadWarnings);
+  reset?.(figure);
+  if(overAll) view.dispatch({changes: {from: 0, to: before.length, insert: cleaned}, userEvent: 'input.paste', scrollIntoView: true});
+  else replaceAll(editor, tool, cleaned, unreadLines, unreadWarnings);
   return true;
 }
 
@@ -80,14 +87,11 @@ export async function pasteSource({tool, editor, read, reset, unreadLines, unrea
   try{ text = await read; }
   catch{ pasteDialog({tool, editor, button, reset, unreadLines, unreadWarnings}); return; }
   if(typeof text !== 'string' || !text.trim()){ status.textContent = NOTHING; return; }
-  apply(editor, tool, text, reset, unreadLines, unreadWarnings);
+  return apply(editor, tool, text, reset, unreadLines, unreadWarnings);
 }
 
 /* a paste over the whole document (or into an empty one): a fenced answer arrives as its source. Anywhere else the
    text goes in exactly as typed. Called by assistant-items.js, which has already decided the paste covers it all. */
-export function pasteOverAll(editor, text, reset){
-  const {view} = editor;
-  reset?.();
-  view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: stripFence(text.replace(/\r\n?/g, '\n'))},
-    userEvent: 'input.paste', scrollIntoView: true});
+export function pasteOverAll(editor, text, reset, tool){
+  return apply(editor, tool, text, reset, null, null, true);
 }

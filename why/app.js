@@ -280,6 +280,7 @@ function slug(){
 }
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
+  editable: {button:$('exportmd'), tool:'why', read:() => editor.getText(), parse, view:() => view},
   getSvg: () => svgString('native'),
   getCopy: () => svgString('presentation'),
   slug,
@@ -333,7 +334,8 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink']);
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'why', editor, unreadWarnings: source => parse(source).warnings});
+mountAssistantItems({tool: 'why', editor, unreadWarnings: source => parse(source).warnings,
+  reset: figure => { if(figure) setView(figure.view || 'ost'); }});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
