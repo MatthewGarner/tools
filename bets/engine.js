@@ -34,34 +34,35 @@ function plan(range, dist){
   return {kind: NORM, a: (lo + hi) / 2, b: (hi - lo) / (2 * Z90)};
 }
 
-export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {}){
-  /* mulberry32 and the carried-spare polar normal from assets/series.js, written inline so the
-     hot loop pays no closure calls; the stream is the same, draw for draw (tests transcribe it) */
-  let state = seed | 0, spare = 0, hasSpare = false;
-  const rand = () => {
-    state = state + 0x6D2B79F5 | 0;
-    let t = Math.imul(state ^ state >>> 15, 1 | state);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-  const gauss = () => {
-    if(hasSpare){ hasSpare = false; return spare; }
+// The same mulberry32 stream as assets/series.js. Generate two bets at a
+// time so a polar pair can straddle the win draw without a spare closure.
+function word(state){
+  let t = Math.imul(state ^ state >>> 15, 1 | state);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return (t ^ t >>> 14) >>> 0;
+}
+function fillDraws(state, draws, count){
+  let k = 0;
+  while(k < count){
     let u, v, s2;
     do {
-      state = state + 0x6D2B79F5 | 0;
-      let t = Math.imul(state ^ state >>> 15, 1 | state);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      u = ((t ^ t >>> 14) >>> 0) / 2147483648 - 1;
-      state = state + 0x6D2B79F5 | 0;
-      t = Math.imul(state ^ state >>> 15, 1 | state);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      v = ((t ^ t >>> 14) >>> 0) / 2147483648 - 1;
+      u = word(state = state + 0x6D2B79F5 | 0) / 2147483648 - 1;
+      v = word(state = state + 0x6D2B79F5 | 0) / 2147483648 - 1;
       s2 = u * u + v * v;
     } while(s2 >= 1 || s2 === 0);
     const f = Math.sqrt(-2 * Math.log(s2) / s2);
-    spare = v * f; hasSpare = true;
-    return u * f;
-  };
+    // Every fourth entry is the uniform win draw. The preceding three
+    // normals always belong to odds, payoff and stake, even at a point.
+    draws[k++] = u * f;
+    if(k % 4 === 3) draws[k++] = word(state = state + 0x6D2B79F5 | 0) / 4294967296;
+    if(k === count) break;
+    draws[k++] = v * f;
+    if(k % 4 === 3) draws[k++] = word(state = state + 0x6D2B79F5 | 0) / 4294967296;
+  }
+  return state;
+}
+
+export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {}){
   const sim = [];
   for(const g of model.groups) for(const b of g.bets){
     const ok = !!(b.stake && b.odds && b.payoff);
@@ -81,18 +82,24 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
   const evs = live.map(r => r.ev);
 
   const portfolio = new Float64Array(nsim), sharedPortfolio = new Float64Array(nsim);
+  // At most 8 KiB. An even number of bets ends on a complete polar pair,
+  // so only the final batch may discard an unused normal.
+  const draws = new Float64Array(4 * Math.min(256, nsim * nb));
+  let state = seed | 0, k = draws.length;
   for(let i = 0; i < nsim; i++){
     let outcome = 0, sharedOutcome = 0, sharedDraw = -1;
     for(let j = 0; j < nb; j++){
-      let z = gauss();
-      const odds = oK[j] === POINT ? oA[j] : oA[j] + oB[j] * z;
-      z = gauss();
-      const pay0 = pK[j] === POINT ? pA[j] : pK[j] === LOGN ? Math.exp(pA[j] + pB[j] * z) : pA[j] + pB[j] * z;
-      z = gauss();
-      const stk0 = sK[j] === POINT ? sA[j] : sK[j] === LOGN ? Math.exp(sA[j] + sB[j] * z) : sA[j] + sB[j] * z;
+      if(k === draws.length){
+        state = fillDraws(state, draws, Math.min(draws.length, 4 * ((nsim - i) * nb - j)));
+        k = 0;
+      }
+      const odds = oK[j] === POINT ? oA[j] : oA[j] + oB[j] * draws[k];
+      const pay0 = pK[j] === POINT ? pA[j] : pK[j] === LOGN ? Math.exp(pA[j] + pB[j] * draws[k+1]) : pA[j] + pB[j] * draws[k+1];
+      const stk0 = sK[j] === POINT ? sA[j] : sK[j] === LOGN ? Math.exp(sA[j] + sB[j] * draws[k+2]) : sA[j] + sB[j] * draws[k+2];
       const p = (odds < 0 ? 0 : odds > 100 ? 100 : odds) / 100, pay = pay0 > 0 ? pay0 : 0, stk = stk0 > 0 ? stk0 : 0;
       evs[j][i] = p * pay - stk;
-      const independentDraw = rand();
+      const independentDraw = draws[k+3];
+      k += 4;
       if(sharedDraw < 0) sharedDraw = independentDraw;
       outcome += (independentDraw < p ? pay : 0) - stk;
       sharedOutcome += (sharedDraw < p ? pay : 0) - stk;

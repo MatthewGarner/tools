@@ -185,7 +185,7 @@ test('alarm: classify + gate-layout of 1000 dots under 60ms', async () => {
   });
 });
 
-test('bets: parse + 4,000-run simulate of the example portfolio under 50ms', async () => {
+test('bets: parse + 40,000-run simulate of the example portfolio under 50ms', async () => {
   const {parse} = await import('../bets/parse.js');
   const {simulate} = await import('../bets/engine.js');
   const doc = `title: Lantern — Q3 bet portfolio

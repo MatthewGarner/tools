@@ -40,7 +40,7 @@ function reference(model, seed = 0xBE75, nsim = NSIM){
     ind.push(a); sh.push(c);
   }
   const q = arr => { const s = arr.slice().sort((x, y) => x - y); return {p10: quantile(s, .1), p50: quantile(s, .5), p90: quantile(s, .9), pLoss: s.filter(v => v < 0).length / nsim}; };
-  return {ind: q(ind), sh: q(sh), ev: ev.map(q), bets};
+  return {ind: q(ind), sh: q(sh), ev: ev.map(q), bets, independent: ind, shared: sh};
 }
 const MODELS = {
   lantern: LANTERN,
@@ -60,6 +60,17 @@ for(const [name, src] of Object.entries(MODELS)){
     });
   });
 }
+
+test('the paired draws match the sequential stream across batches and odd final bets', () => {
+  const model = parse(MODELS.mixed);
+  for(const nsim of [85, 86, 257]){
+    const seed = 1234;
+    const expected = reference(model, seed, nsim);
+    const {runs} = simulate(model, {seed, nsim, keepRuns: true});
+    assert.deepEqual([...runs.independent], expected.independent);
+    assert.deepEqual([...runs.shared], expected.shared);
+  }
+});
 
 /* ---------- run count ---------- */
 test('every sampled figure comes from NSIM = 40,000 runs, and every surface names the count from the constant', () => {
