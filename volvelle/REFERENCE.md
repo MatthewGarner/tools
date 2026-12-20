@@ -247,3 +247,9 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 **Plan** matches an exact option label and gives plain text for Now, Next and Later. Write one line for each option or omit them all. The plan follows the single leading immediate choice, even if a test would be worthwhile. Ties leave the plan open. An unverified live value withholds both the experiment and the plan. A pin retains its stated amount.
 
 **Copy roadmap Markdown** fixes the current plan as a separate editable roadmap. **Copy standalone Markdown** keeps the resolved decision tree without these optional instructions. To keep the live model, copy the full linked source. A dated record on the launch page keeps your actual choice, reasoning and fixed numbers even when you disagree with the immediate calculation.
+
+## Saturday buses
+
+[Split four hours of service](./buses.html) between the West loop and East line. Moving one of two West departures east raises expected rides from 179 to 183 but doubles the West wait to 120 minutes. Try a 90% chance of a busy market to separate the highest average from the smallest worst regret.
+
+**Work backwards** checks every split up to twelve departures against the average, the chance of reaching the target and the wait on each route. Clear **Keep both routes within the wait limit** to allow service on just one route. **Download Markdown** keeps the assumptions, a metric, the scenarios and the trade-off frontier. Each figure stands alone. Paste the note into **Edit inputs** to recalculate from its input block.
