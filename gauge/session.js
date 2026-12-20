@@ -17,14 +17,15 @@ import {esc} from '../assets/svg.js';
 import {displayTitle} from './parse.js';
 
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+export async function reviewGroup(model,first,second,round){
+  const [{reviewBrief},{groupBrief}]=await Promise.all([import('../assets/workshop-review.js'),import('./brief.js')]);
+  reviewBrief(groupBrief(model,first,second,round),
+    t=>handoffHref('/case/',{t,e:0},handoffMeta('gauge','workshop-judgement','','/gauge/')));
+}
+
 const ENDED = 'This session has ended. A session lasts 24 hours.';
 
-/* headEl carries the quotable headline as real HTML text, mirrored from the
-   same string the SVG draws — a screen reader gets it via aria-live, sighted
-   users get it too (never SVG-only). It stays a plain supporting line on BOTH
-   session surfaces: gauge's verdict is drawn inside the exported artefact
-   (render-overlay's svgVerdict block), and the contract is ONE display verdict
-   per page — an HTML .verdict-block here would be the same finding twice. */
+/* The SVG carries the verdict. The text receipt below is its accessible counterpart. */
 const setHead = el => { if(el) el.textContent = ''; };
 const resultReceipt = (stats, delphi = null) => '<section class="result-receipt" data-result-receipt aria-label="Text summary of results"><ol>' +
   stats.map((s, i) => {
@@ -319,6 +320,8 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
     $('crevealactions').hidden = false;
     poll2 = mkPoll();
   });
+
+  $('groupbrief').onclick=()=>responses&&reviewGroup(model,responses,responses2,round);
 
   function currentHandoff(issue = false){
     if(responses2){

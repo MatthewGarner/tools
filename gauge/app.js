@@ -122,14 +122,8 @@ async function initCompose(hash){
   /* try-it specimens: wired here because gauge's editor is composer-lazy */
   wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'names', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 
-  /* Phone-first question authoring: every edit affordance on the compose form
-     preview is an undoable TEXT rewrite (gauge/edit-targets.js) dispatched
-     through CodeMirror. Text stays the single source of truth; config keys stay
-     editor-only. The shared handler is surface-agnostic — these targets are HTML
-     spans, not SVG. A line rewrite that returns null (guard fail / no-op) is not
-     dispatched. removeq/rmopt are ['×'] cycles (coarse → danger confirm); addopt
-     is a one-tap ['add'] capsule; addq/qtype are pickers (nothing on a bare tap).
-     ＋ Add question's picker chooses the new question's type. */
+  /* The form dispatches undoable line edits. Null rewrites and settings
+     stay out of this preview. */
   const announceEdit = text => { $('editstatus').textContent = text; };
   const focusFreshAdd = () => {
     requestAnimationFrame(() => {
@@ -248,11 +242,7 @@ async function initCompose(hash){
         void composeEip.openAt(addedQuestionTarget(add), {
           origin: el,
           onCancel(){
-            // only safe to roll back if the doc is EXACTLY as the add left it — anything else
-            // (an edit elsewhere) and we leave the document alone. Rolling back via undo()
-            // (not a forward removeLine dispatch) keeps history clean too: Escape leaves no
-            // extra "remove" entry for a stray Ctrl+Z to un-remove — undo() pops the add's
-            // own isolated group (insertLinesAfter/'input.complete' tag it as such).
+            // Undo the isolated add only if no subsequent edit touched the document.
             const removed = editor.getText() === addedText;
             if(removed) editor.undo();
             pendingQuestionAdd = null;
@@ -308,8 +298,7 @@ async function initCompose(hash){
     Object.assign(state, ws.railHash());
     writeHashState(targetHashState(state, transient ? inbound.meta : null));
   }
-  /* One list, two places: #warns in the source rail, and (only where that rail is collapsed with no way to open it, the
-     phone layout, decided in gauge/style.css) a copy under the hint, filled from the same array in the same call. */
+  /* Mirror warnings on phones where the rail is collapsed. */
   function renderWarnings(){
     const warnings = model ? model.warnings : [];
     renderWarningList($('warns'), warnings);
@@ -339,7 +328,7 @@ async function initCompose(hash){
     paint(out, REVEAL); lastOut = out;
     $('revealhead').textContent = '';
     renderWarnings();
-    $('startbtn').disabled = !model.questions.length;
+    $('groupbrief').disabled = $('startbtn').disabled = !model.questions.length;
     if(!transient && shouldPersist()){
       if(activeSaved === null && rememberSource('gauge-src', text)) $('saveerror').textContent = '';   // a draft the browser will not keep is said in the status note
       if(activeSaved !== null){
@@ -456,6 +445,14 @@ async function initCompose(hash){
       ? sampleMarkdownSummary(model, sessionStats(model, sampleResponses(model))) : null,
     slug,
   });
+
+  const offline=$('groupbrief');
+  offline.textContent='Run offline';
+  $('startbtn').before(offline);
+  offline.onclick=async()=>{
+    const {reviewGroup}=await import('./session.js');
+    reviewGroup(parse(editor.getText()));
+  };
 
   /* start session */
   $('startbtn').addEventListener('click', async () => {

@@ -129,6 +129,7 @@
         <button class="btn primary" id="startbtn" disabled>Start session</button>
       </div>
       </div>
+      <p class="viewhint">Start session sends responses and any enabled names to a temporary server for up to 24 hours after activity. Run offline uses paper and a local summary.</p>
       <p class="viewhint" id="viewhint">Sample responses show how the results look.</p>
       <div class="warnsmirror" id="warnsmirror" data-warnings-mirror hidden><p id="warnsmirrorhead"></p><ul id="warnsmirrorlist"></ul></div>
       <div class="preview" id="preview"><p class="placeholder">Type a question or load an example.</p></div>
@@ -157,6 +158,7 @@
 <div id="participant" class="wrap narrow" data-capability="editing.network-participants" hidden>
   <h2 class="stitle" id="ptitle"></h2>
   <p class="workshop-state">Participant · private response</p>
+  <p class="viewhint">Drafts stay in this browser. Submit sends your answers, an ID and any enabled name to the session server. The group can see answers after reveal. The server clears them after 24 hours of inactivity or when the facilitator ends the session.</p>
   <p class="pintro" id="pintro">Answer privately. Nobody sees your answers until the facilitator reveals all answers together. You can edit your answers until then.</p>
   <div id="pform"></div>
   <p class="errline" id="perr" hidden></p>
@@ -205,6 +207,7 @@
         <button class="btn" id="dlsvg2" data-capability="presentationExports.results-svg">Download SVG</button>
       </div>
     </details>
+    <button class="btn" id="groupbrief" data-handoff-contract="gauge-to-case">Review for a brief</button>
     <button class="btn" id="tofermi" data-handoff-contract="gauge-to-fermi-review-needed" hidden title="Open the group's ranges as a Fermi draft for review">Draft Fermi inputs</button>
     <span class="method" id="fermiDraftNote" hidden>A group range is an elicited assumption. It is not a calibrated 90% belief. Fermi asks you to restate or adopt every range before it runs.</span>
   </div>
@@ -224,7 +227,7 @@
     <p>If the group splits, the facilitator can open round 2. The group discusses the spread, each person revises, and the tool shows how far the group converged. If all ranges overlap, commit to the overlap. If the group splits into clusters, discuss the split.</p>
     <p>A probability question uses a slider from 0 to 100% with labels at 5%, 50% and 95%. A quantity question uses a 90% range. The reveal shows every range, the overlap of all ranges (if any), the medians and the clusters. Each question has one headline.</p>
     <p>A pooled group range is an elicited judgement. It is not a calibrated forecast or evidence. Fermi can receive it only as an input for review: you restate or adopt it.</p>
-    <p><strong>Privacy:</strong> your questions never leave the link. The server sees only numbers, for 24 hours. The session definition is in the address fragment. The server stores anonymous numbers, and display names only if you set <code>names: on</code>. It deletes everything 24 hours after the last activity in the session. It deletes everything at once if the facilitator ends the session after the reveal.</p>
+    <p>Online sessions keep questions in the link. The server stores an answer ID, numbers and any enabled display name for 24 hours after activity. End session deletes the room immediately. Your browser can keep your draft after the session ends.</p>
     <h3>References</h3>
     <ul>
       <li>Amos Tversky and Daniel Kahneman, <em>Judgment under Uncertainty</em>, 1974</li>

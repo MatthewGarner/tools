@@ -45,7 +45,8 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // The Volvelle bridge loads on File > Open in Volvelle or an explicit return visit.
 // The editable Markdown dialog and its styles load on the first export.
 // The Volvelle browser suite checks this on every tool that offers the action.
-const LAZY = new Set(['assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
+const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','premortem/brief.js'];
+const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -195,6 +196,18 @@ test('the Your work panel chunk stays small', () => {
   // tool-work.js 13.3k + work-store 7.3k + work-metadata 6.2k + work-actions 2.8k + saved-work-keys and
   // work-reference 2k = 31.6k; recent-ui, template-store and series are already in first paint.
   assert.ok(bytes <= 33_000, 'Your work chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('workshop review loads on demand with only its own adapter',()=>{
+  for(const tool of ['duel','gauge','premortem']){
+    const page=tool+'/index.html', cold=pageLoad(page);
+    for(const part of REVIEWS)assert.ok(!cold.has(part),tool+' loaded '+part);
+    const full=pageLoad(page,new Set([...LAZY].filter(path=>!REVIEWS.includes(path))));
+    const chunk=[...full].filter(f=>!cold.has(f));
+    assert.deepEqual(chunk.filter(f=>REVIEWS.includes(f)).sort(),['assets/workshop-review.js',tool+'/brief.js']);
+    const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
+    assert.ok(bytes<=14000,tool+' brief review weighs '+bytes+' bytes');
+  }
 });
 
 test('the Roadmap importer chunk stays small', () => {

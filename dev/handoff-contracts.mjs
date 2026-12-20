@@ -11,6 +11,24 @@ function deepFreeze(value, seen = new Set()){
 }
 
 const contractList = [
+  ...[
+    ['gauge', 'Gauge', 'groupbrief', 'revealed aggregate or offline finding', 'participant data and session keys'],
+    ['duel', 'Duel', 'duelbrief', 'provisional rank, ties and loops', 'other contenders and criteria'],
+    ['premortem', 'Premortem', 'registerbrief', 'one risk or opportunity', 'board, votes and action owners'],
+  ].map(([tool, source, control, finding, privateData]) => ({
+    id: tool+'-to-case', source, target:'Case', route:'/'+tool+'/ → /case/',
+    action:'Review for a brief', kind:'open workshop judgement',
+    retained:[finding, 'qualification', 'optional dissent'],
+    omitted:[privateData, 'source URL'],
+    confirmation:'Review a single outcome and open a separate draft or take the Markdown.',
+    returnPath:'The workshop stays open in its original tab. Only its public root can travel with the draft.',
+    evidence:'dev/handoff-contracts.test.mjs',
+    callSites:[
+      tool==='premortem'?{file:'premortem/app.js', marker:"brief.id = 'registerbrief'"}:
+        {file:tool+'/index.html', marker:'id="'+control+'"'},
+      {file:tool+(tool==='gauge'?'/session.js':'/app.js'), marker:"handoffHref('/case/'"},
+    ],
+  })),
   {
     id: 'map-to-gauge-priors',
     source: 'Map', target: 'Gauge', route: '/map/ → /gauge/',
@@ -95,6 +113,21 @@ export const REQUIRED_CONTRACT_FIELDS = Object.freeze([
  * and the release test discovers those markers from the real UI source. A new
  * visible handoff therefore cannot be hidden by simply forgetting a contract. */
 const sourceActionList = [
+  {
+    contractId: 'gauge-to-case', sourceActionId: 'groupbrief',
+    sourceFile: 'gauge/index.html', launchFile: 'gauge/session.js',
+    launchMarker: "handoffHref('/case/'",
+  },
+  {
+    contractId: 'duel-to-case', sourceActionId: 'duelbrief',
+    sourceFile: 'duel/index.html', launchFile: 'duel/app.js',
+    launchMarker: "handoffHref('/case/'",
+  },
+  {
+    contractId: 'premortem-to-case', sourceActionId: 'registerbrief',
+    sourceFile: 'premortem/app.js', launchFile: 'premortem/app.js',
+    launchMarker: "handoffHref('/case/'",
+  },
   {
     contractId: 'map-to-gauge-priors', sourceActionId: 'togauge',
     sourceFile: 'map/index.html', launchFile: 'map/app.js',

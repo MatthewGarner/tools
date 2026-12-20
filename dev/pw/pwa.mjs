@@ -154,6 +154,11 @@ async function installAndWait(page){
   await p2.goto(BASE + '/gauge/', {waitUntil: 'domcontentloaded'});
   await shown(p2, '#preview svg'); // gauge autoloads the first example onto the sample reveal
   check('Pixel 7: gauge compose cold offline', await p2.locator('#preview svg').count() === 1);
+  await p2.locator('#groupbrief').click();
+  await p2.locator('#brief-review [name=finding]').fill('The forecasts differ by a week.');
+  const [brief]=await Promise.all([ctx.waitForEvent('page'),p2.locator('#brief-review a[href]').click()]);
+  check('Pixel 7: review a paper exercise and open its editable brief entirely offline',
+    await until(async()=>/forecasts differ by a week/.test(await docText(brief)),{timeout:8000}));
   await ctx.close();
 }
 

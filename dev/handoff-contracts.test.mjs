@@ -18,6 +18,12 @@ import {roadmapToPathsStarter} from '../roadmap/handoff-paths.js';
 import {parse as parsePaths} from '../paths/parse.js';
 import {inspectRoadmapProjection, projectionAcceptance, buildRoadmapProjection} from '../paths/handoff-roadmap.js';
 
+import {parse as parseBrief} from '../case/parse.js';
+import {workshopSource} from '../assets/workshop-brief.js';
+import {groupBrief} from '../gauge/brief.js';
+import {rankingBrief} from '../duel/brief.js';
+import {registerBrief} from '../premortem/brief.js';
+
 function assertDeepFrozen(value, seen = new Set()){
   if(value == null || typeof value !== 'object' || seen.has(value)) return;
   seen.add(value); assert.equal(Object.isFrozen(value), true);
@@ -159,4 +165,86 @@ test('Paths to Roadmap needs an exact, accepted basis and removes branch syntax'
   const target = parseRoadmap(buildRoadmapProjection(source, '2026-08-12', {price:'yes'}, projectionAcceptance(inspected)).text);
   assert.equal(target.basis.assumed[0].key, 'price');
   assert.equal(target.items.some(item => item.cond), false);
+});
+
+function review({method, choices}, index=0){
+  const note='One concern remains.';
+  const src=workshopSource(method,{...choices[index],note},'2026-12-20');
+  const model=parseBrief(src);
+  assert.deepEqual(model.warnings,[]);
+  assert.equal(model.status,'open');
+  assert.equal(model.decision,'');
+  assert.equal(model.claims.length,1);
+  const [claim]=model.claims;
+  assert.equal(claim.basis,'judgement');
+  assert.equal(claim.label,choices[index].label);
+  assert.equal(claim.detail,choices[index].detail);
+  assert.ok(claim.qualification.endsWith(note));
+  assert.doesNotMatch(src,/private|\/gauge\/|who:|https:/i);
+  return claim;
+}
+
+test('group result keeps disagreement and carry-forward without individual replies or labels',()=>{
+  const options=['private 1','private 2'];
+  const model={questions:[
+    {type:'prob',text:'Ready?'},{type:'rank',text:'Preference?',options},
+    {type:'chips',text:'Priority?',options},{type:'range',text:'Duration?',unit:'days'},
+    {type:'prob',text:'private empty question'},
+  ]};
+  const first=[
+    {who:'private-a',name:'private name',values:[20,[1,2],[50,50],[8,12]]},
+    {who:'private-b',values:[80,[2,1],[10,90],[2,4]]},
+    {who:'private-c',values:[50,null,[10,90],[2,8]]},
+  ];
+  const receipt=groupBrief(model,first,[{who:'private-a',values:[70,null]}],2);
+  assert.equal(receipt.choices.length,4);
+  assert.doesNotMatch(JSON.stringify(receipt),/private/);
+  assert.match(review(receipt).detail,/Median 50%. Spread 60.*Round 2 .*Median 70%. Spread 30.*2 carried/);
+  assert.match(review(receipt,1).detail,/orders differ/);
+  assert.match(review(receipt,2).detail,/any option: 2.*Tied first choices: 1/);
+  assert.match(review(receipt,3).detail,/width 4 days.*No value/);
+  const pair=review(groupBrief(model,first.slice(0,2),null,2));
+  assert.match(pair.detail,/Estimates diverged.*not been revealed/);
+  assert.doesNotMatch(pair.detail,/20|80|50|60/,'two figures must not reconstruct both replies');
+  assert.match(review(groupBrief(model,first.slice(0,1))).detail,/Too few/);
+  assert.equal(groupBrief(model,[]).choices.length,0);
+});
+
+test('offline estimates require a human account, never an example or fabricated result',()=>{
+  const receipt=groupBrief({questions:[{text:'Capacity?'}]});
+  assert.equal(receipt.manual,true);
+  assert.throws(()=>review(receipt),/finding/);
+  receipt.choices[0].detail='Estimates differed by a week.';
+  assert.match(review(receipt).qualification,/No individual answers/);
+});
+
+test('pairwise rank carries ties and circular evidence, skipping superseded votes',()=>{
+  const items=['Search','private item','Borrow'];
+  const duels=[{a:0,b:1,w:1,sup:true}];
+  assert.deepEqual(rankingBrief({items,duels}).choices,[]);
+  duels.push({a:0,b:1,w:0,tag:'private reason'},{a:1,b:2,w:1},{a:0,b:2,w:2});
+  const claim=review(rankingBrief({items,duels}));
+  assert.match(claim.detail,/Provisional rank 1 of 3.*tied score.*in a loop/);
+  assert.match(claim.qualification,/3 pairwise/);
+});
+
+test('one register finding excludes identities, notes and votes, keeping risks separate from opportunities',()=>{
+  const entries=[
+    {kind:'risk',text:'Miss a delivery',p:[10,20],impact:[1,2],actions:[{owner:'private owner'}]},
+    {kind:'risk',text:'Lose a partner',p:[50,null],actions:[]},
+    {kind:'opportunity',text:'Reach new readers',essential:true,actions:[]},
+    {kind:'fact',text:'private note'},
+  ];
+  const risks=registerBrief({entries});
+  assert.equal(risks.choices.length,2);
+  assert.match(review(risks).detail,/10–20%.*1 action/);
+  assert.match(review(risks,1).detail,/Unscored/);
+  const success=registerBrief({entries,mode:'success'});
+  assert.equal(success.choices.length,1);
+  assert.match(review(success).detail,/Must make true/);
+});
+
+test('review text cannot add a field or hide commentary and room tokens',()=>{
+  for(const note of ['More\nstatus: decided','abc // hidden','see https://example.test/gauge/#secret'])
+    assert.throws(()=>workshopSource('Test',{label:'Question',detail:'Findings',qualification:'Caveat',note},'2026-12-20'));
 });

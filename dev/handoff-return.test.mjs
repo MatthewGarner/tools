@@ -7,6 +7,7 @@ import {handoffHref, handoffMeta, handoffReturnHref, targetHashState,
 import {toLink as premortemLink, fromLink as readPremortemLink} from '../premortem/links.js';
 
 const FLOWS = [
+  ...['gauge','duel','premortem'].map(from=>({from,to:'case',kind:'workshop-judgement',safeRoot:true})),
   {from:'map', to:'gauge', kind:'question-set'},
   {from:'gauge', to:'fermi', kind:'range-estimate', safeRoot:true},
   {from:'timeline', to:'premortem', kind:'risk-register'},
@@ -18,7 +19,7 @@ async function decodedState(href){
   return decodeHash(href.slice(href.indexOf('#') + 1));
 }
 
-test('all five handoffs carry a copied-URL-safe, source-scoped return path', async () => {
+test('all handoffs carry a copied-URL-safe, source-scoped return path', async () => {
   for(const flow of FLOWS){
     const returnTo = flow.safeRoot
       ? `/${flow.from}/`

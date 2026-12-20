@@ -11,7 +11,7 @@ import {PHASES, canAdvance, advance, back, castVote, phaseLabel} from './wizard.
 import {renderPhase} from './render-wizard.js';
 import {renderBoard} from './render-board.js';
 import {debounced} from '../assets/schedule.js';
-import {validHandoffMeta, withoutHandoffMeta} from '../assets/handoff.js';
+import {handoffHref, handoffMeta, validHandoffMeta, withoutHandoffMeta} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
 
 const $ = id => document.getElementById(id);
@@ -413,6 +413,19 @@ async function copyDoc(){
 function paintPhase(html){
   const panel = $('phasepanel'); panel.innerHTML = html;
   for(const b of panel.querySelectorAll('[data-act="copylink"]')) b.remove();
+  const copy=panel.querySelector('[data-act="copydoc"]');
+  if(!copy)return;
+  const brief=document.createElement('button');
+  brief.id = 'registerbrief'; brief.dataset.handoffContract = 'premortem-to-case';
+  brief.className='btn';
+  brief.textContent='Review for a brief';
+  brief.onclick=async()=>{
+    const source=doc;
+    const [{reviewBrief},{registerBrief}]=await Promise.all([import('../assets/workshop-review.js'),import('./brief.js')]);
+    if(doc===source&&brief.isConnected)
+      reviewBrief(registerBrief(source,seed.holds(source)),t=>handoffHref('/case/',{t,e:0},handoffMeta('premortem','workshop-judgement','','/premortem/')));
+  };
+  copy.before(brief);
 }
 function toast(msg){
   const b = $('phasepanel').querySelector('[data-act="copydoc"]');

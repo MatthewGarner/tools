@@ -82,7 +82,7 @@ try{
      an input — a Fermi draft transfers every range or none, so one blank
      question refuses the lot. The refusal wording itself is unit-tested in
      gauge/tests/handoff.test.mjs; what only a browser can check is the hop. */
-  async function participant(colorScheme, prob, low, high, teamsLow, teamsHigh){
+  async function participant(colorScheme, prob, low, high, teamsLow, teamsHigh, interrupt=false){
     const page = await (await browser.newContext({colorScheme})).newPage();
     const errors = watchErrors(page);
     await page.goto(joinUrl, {waitUntil: 'networkidle'});
@@ -94,11 +94,20 @@ try{
     await page.locator('.q[data-q="1"] input[data-part=high]').fill(String(high));
     await page.locator('.q[data-q="2"] input[data-part=low]').fill(String(teamsLow));
     await page.locator('.q[data-q="2"] input[data-part=high]').fill(String(teamsHigh));
+    if(interrupt){
+      await page.context().setOffline(true);
+      await page.locator('#psubmit').click();
+      await page.waitForFunction(()=>document.getElementById('pstatus').textContent.includes('Submit failed'));
+      check('participant: a failed submission keeps the draft and enables a deliberate retry',
+        await page.locator('#psubmit').isEnabled() &&
+        await page.locator('.q[data-q="2"] input[data-part=high]').inputValue()===String(teamsHigh));
+      await page.context().setOffline(false);
+    }
     await page.locator('#psubmit').click();
     await page.waitForFunction(() => document.getElementById('pstatus').textContent.includes('Submitted'));
     return {page, errors};
   }
-  const A = await participant('light', 80, 4, 8, 120, 200);
+  const A = await participant('light', 80, 4, 8, 120, 200, true);
   const B = await participant('dark', 20, 30, 50, 90, 260);
   check('participants: both submitted',
     /Submitted/.test(await A.page.locator('#pstatus').innerText()) &&
@@ -121,6 +130,9 @@ try{
 
   check('facilitator: exports hidden before reveal', !(await pageF.locator('#cexports').isVisible()));
   check('facilitator: round-2 button hidden before reveal', !(await pageF.locator('#cround2wrap').isVisible()));
+
+  check('brief review requires a facilitator and a revealed result',
+    !(await pageF.locator('#groupbrief').isVisible()) && !(await A.page.locator('#groupbrief').isVisible()));
 
   /* pre-reveal independence on a participant device */
   await A.page.locator('#pview').click();
@@ -145,6 +157,19 @@ try{
     await pageF.locator('#coverlay').evaluate(el => document.activeElement === el) &&
     await pageF.locator('#coverlay .receipt-disclosure summary').count() === 1);
   check('facilitator: exports offered', await pageF.locator('#cexports').isVisible());
+  async function takeBrief(){
+    await pageF.locator('#groupbrief').click();
+    const review=pageF.locator('#brief-review');
+    await review.locator('a[href]').waitFor();
+    const text=await review.locator('[readonly]').inputValue();
+    await review.getByRole('button',{name:'Close',exact:true}).click();
+    await review.waitFor({state:'detached'});
+    return text;
+  }
+  const pairBrief=await takeBrief();
+  check('review covers one question and the split, excluding session and participant values',
+    /Round 1 · 2 responses. Estimates diverged/.test(pairBrief) &&
+    !pairBrief.includes(decoded.id) && !/20%|80%|\/gauge\//.test(pairBrief));
 
   /* actually click the exports — the quoted-font-stack bug (fixed 2026-07-06) made
      PNG export silently dead while 'exports offered' still passed */
@@ -300,6 +325,11 @@ try{
   check('facilitator: round-2 button gone once round 2 is open',
     !(await pageF.locator('#cround2wrap').isVisible()));
 
+  const revisedBrief=await takeBrief();
+  check('review preserves first round disagreement and the second round carry count',
+    /Round 1 · 2 responses.*Round 2 · 3 responses.*1 carried/.test(revisedBrief) &&
+    !(await B.page.locator('#groupbrief').isVisible()));
+
   await pageF.screenshot({path: OUT + '/gauge-console-delphi-light.png', fullPage: true});
 
   /* facilitator ends the session early: relay entry deleted, exports keep working */
@@ -309,6 +339,7 @@ try{
   check('facilitator: end session deletes relay entry',
     (await pageF.locator('#cend').textContent()).trim() === 'Session ended' &&
     /The server has deleted the responses/.test(await pageF.locator('#csessionstatus').innerText()));
+  check('after deletion, the facilitator can retain the same local finding', (await takeBrief())===revisedBrief);
   check('facilitator: end confirmation remains visible after the reveal action is removed',
     await pageF.locator('#csessionstatus').isVisible() &&
     /The server has deleted the responses/.test(await pageF.locator('#csessionstatus').innerText()));
