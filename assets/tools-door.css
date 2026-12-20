@@ -27,6 +27,7 @@ body.mg-site {margin:0; font:400 1rem/1.5 var(--ui)}
 .catalogue-library svg {color:var(--mg-accent);width:1.4rem}
 .catalogue-library strong {font:500 1.2rem var(--mg-display)}
 .catalogue-library span {color:var(--mg-muted)}
+.catalogue-library .short {display:none}
 .door h2 {margin:0;font:500 clamp(1.6rem,2.4vw,2.2rem)/1.2 var(--mg-serif);letter-spacing:-.03em}
 .tools-group,.tools-more {padding-top:1.7rem}
 .door ul {list-style:none;padding:0;margin:0;display:grid}
@@ -79,10 +80,10 @@ body.mg-site {margin:0; font:400 1rem/1.5 var(--ui)}
   .tools-group:nth-child(2) .tools-art svg {max-width:130px;margin:auto}
   .tools-more-list {grid-template-columns:minmax(0,1fr)}
   .tools-links {column-gap:1rem}
-  /* Keep the purpose of the library in its accessible name on phones. */
-  .catalogue-library > span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:720px){
+  /* Keep the purpose of the library in its accessible name on phones. */
+  .catalogue-library > :is(span:not(.short),strong) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   :root {--page-gutter:16px}
   .door {width:calc(100% - 32px)}
   .catalogue-intro {grid-template-columns:1fr auto;gap:.85rem;padding-block:.75rem}
@@ -95,6 +96,7 @@ body.mg-site {margin:0; font:400 1rem/1.5 var(--ui)}
   .tools-links a:last-child {grid-column:3;grid-row:2}
   .tools-links a:nth-child(4) {grid-column:2;grid-row:2}
   .catalogue-library {grid-column:1;grid-row:2;gap:.25rem}
+  .catalogue-library .short {display:block;color:inherit;font-size:inherit}
   .catalogue-library strong {font-size:1.1rem}
   .catalogue-library svg {width:1.15rem}
   .tools-links a,.catalogue-library {min-height:44px}

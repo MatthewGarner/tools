@@ -154,12 +154,17 @@ export function filtersToSearch(filters, search = '') {
   return query ? `?${query}` : '';
 }
 
-export function filterCatalog(filters = DEFAULT_FILTERS, entries = SUITE_CATALOG, favourites = []) {
-  const safe = parseFilters(new URLSearchParams(filters));
-  const words = normaliseText(safe.q).match(/[\p{L}\p{N}]+/gu) || [];
+export function searchTerms(query) {
+  const words = normaliseText(query).match(/[\p{L}\p{N}]+/gu) || [];
   const terms = words.filter(word => !/^(a|an|the|my|i|we|to|for|how|can|do|of|what|with|show|me|make|run)$/.test(word));
   // Punctuation and query fragments cannot turn a failed search into “all”.
-  if (!terms.length && safe.q.trim()) terms.push(normaliseText(safe.q.trim()));
+  if (!terms.length && query.trim()) terms.push(normaliseText(query.trim()));
+  return terms;
+}
+
+export function filterCatalog(filters = DEFAULT_FILTERS, entries = SUITE_CATALOG, favourites = []) {
+  const safe = parseFilters(new URLSearchParams(filters));
+  const terms = searchTerms(safe.q);
   const selected = new Set(favourites);
   return entries.filter(tool => {
     if (safe.favourites && !selected.has(tool.id)) return false;

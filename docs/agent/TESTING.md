@@ -73,6 +73,12 @@ can hide different capabilities. Opening the example must leave existing drafts
 alone. Start a brief separately and verify the same source and layout. Return
 a change to the selected figure and test a stale return against a newer edit.
 
+For a worked decision, try a problem search and a related figure. Follow the
+example to its actual comparison. Keep the source tab intact and check that
+the destination URL contains no draft or search text. Open an existing note
+link offline and verify its chosen inputs in the calculation. Exercise the
+appearance switch on each destination as well as loading both themes.
+
 Test a conflicting fence and body setting through native paste and export.
 Preview every declared view, reset,
 and check that another figure, trial answers and the note are unchanged.

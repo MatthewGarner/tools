@@ -2,8 +2,8 @@ main h1{font-size:clamp(32px,4vw,44px);margin:0 0 14px}
 main{gap:42px 6%;margin-bottom:40px}
 main>section{min-width:0;overflow-wrap:anywhere}
 main>section:nth-child(n+3),footer{border-top:1px solid var(--border);padding-top:24px}
-.more{margin-top:4px}
-.more:first-of-type{margin-top:14px}
+.note-actions,#tools>a{margin-top:14px}
+.note-actions,#tools .bar{gap:0 20px}
 .snippet{align-self:center;background:color-mix(in srgb,var(--accent) 7%,transparent);padding:clamp(14px,3vw,28px)}
 pre,code{font:400 0.94em/1.6 ui-monospace,monospace;white-space:pre-wrap}
 pre{border-top:1px solid var(--border);padding:16px 0 0;font-size:16px;overflow-wrap:anywhere;margin-bottom:0}

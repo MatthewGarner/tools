@@ -57,7 +57,7 @@ LAZY.add(FUNDING);
 const FUNDING_NOTE='bets/funding-record.js';
 LAZY.add(FUNDING_NOTE);
 LAZY.add('bets/funding-inputs.js');
-LAZY.add('volvelle/funding-review-page.js');
+LAZY.add('decisions/funding-review-page.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
 const ARTICLE_CHUNKS={'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':82000,'embed/runtime/projector.js':3000};
@@ -96,7 +96,7 @@ const PAGES = {
   'explore/index.html': 91_000,
   'backup/index.html': 75_000,
   'home/index.html': 55_000,
-  'volvelle/examples.html': 48_000,
+  'decisions/index.html': 48_000,
   'models/index.html': 88_000,
   'fermi/index.html': 345_300,
   'rank/index.html': 152_700,
@@ -242,10 +242,17 @@ test('decision tree information and test settings stay in a small optional modul
   assert.ok(bytes<=18_000,'Tree value of information weighs '+bytes+' bytes');
 });
 
+test('Volvelle can link to a decision without loading its Tools workspace',()=>{
+  for(const file of readdirSync(join(ROOT,'volvelle')).filter(f=>f.endsWith('.html'))){
+    const graph=pageLoad('volvelle/'+file,new Set());
+    assert.deepEqual([...graph].filter(f=>f.startsWith('decisions/')),[],file);
+  }
+});
+
 test('worked decisions defer funding and note imports until a reader requests a trial',()=>{
-  const page='volvelle/examples.html', cold=pageLoad(page),full=pageLoad(page,new Set());
+  const page='decisions/index.html', cold=pageLoad(page),full=pageLoad(page,new Set());
   assert.deepEqual([...cold].filter(f=>f.startsWith('bets/')),[]);
-  for(const file of [FUNDING,'bets/funding-inputs.js','volvelle/funding-review-page.js','volvelle/funding-review.js']){
+  for(const file of [FUNDING,'bets/funding-inputs.js','decisions/funding-review-page.js','volvelle/funding-review.js']){
     assert.ok(full.has(file));
     assert.ok(!cold.has(file));
   }

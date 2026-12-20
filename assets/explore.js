@@ -1,4 +1,5 @@
 import { SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, searchHref } from './suite-catalog.js';
+import {findExamples,workedDecisions} from './decision-examples.js';
 import { FAVOURITE_PREFIX, readFavourites, writeFavourite, applyFavouriteChanges } from './catalogue-favourites.js';
 
 const form = document.querySelector('[data-explore-form]');
@@ -10,6 +11,8 @@ const rows = [...document.querySelectorAll('[data-catalog-id]')];
 const count = document.querySelector('[data-result-count]');
 const library = document.querySelector('.catalogue-library');
 const libraryText = normaliseText(library.textContent + ' diagrams figures product thinking gallery strategy brief DSL Markdown');
+const decisions = document.querySelector('.explore-decisions');
+const exampleRow = decisions.firstElementChild;
 const empty = document.querySelector('[data-empty-results]');
 const clear = form.querySelector('[data-clear-filters]');
 const archived = document.querySelector('[data-archive-list]');
@@ -59,10 +62,16 @@ function showFavouriteStatus(message = '') {
 }
 
 for (const row of rows) {
-  const button = row.querySelector('[data-favourite-toggle]');
-  if (!button) continue;
+  // A favourite needs JavaScript. Create its control only when it works.
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'explore-favourite';
+  button.dataset.favouriteToggle = '';
+  const star = document.createElement('span');
+  star.setAttribute('aria-hidden','true');
+  button.append(star);
+  row.append(button);
   row.classList.add('has-favourite-control');
-  button.hidden = false;
   button.addEventListener('click', () => {
     const id = row.dataset.catalogId;
     const selected = !favourites.has(id);
@@ -108,8 +117,24 @@ function render() {
   archived.open = filters.maturity === 'archived';
   archived.hidden = filters.maturity !== 'archived';
   library.hidden = !showLibrary(filters);
-  count.textContent = !matches.length && !library.hidden ? '1 library' : `${matches.length} ${matches.length === 1 ? 'tool' : 'tools'}`;
-  empty.hidden = matches.length !== 0 || !library.hidden;
+  // Keep a route into the examples when browsing. Show specific cases
+  // when searching, after tools, so a name still leads to its editor.
+  const filtered = filters.domain || filters.type || filters.favourites || filters.maturity;
+  const cases = filtered ? [] : filters.q.trim() ? findExamples(filters.q) : [workedDecisions];
+  decisions.hidden = !cases.length;
+  decisions.replaceChildren(...cases.map(item => {
+    const row = exampleRow.cloneNode(true);
+    row.querySelector('a').href = item.href;
+    row.querySelector('h2').textContent = item.title;
+    row.querySelector('p').textContent = item.detail;
+    return row;
+  }));
+  const counts = [];
+  if(matches.length) counts.push(matches.length+(matches.length===1?' tool':' tools'));
+  if(filters.q.trim() && cases.length) counts.push(cases.length+(cases.length===1?' example':' examples'));
+  if(!counts.length && !library.hidden) counts.push('1 library');
+  count.textContent = counts.join(' · ') || '0 tools';
+  empty.hidden = counts.length !== 0;
   clear.disabled = Object.keys(DEFAULT_FILTERS).every(key => !filters[key]);
   favouritesOnly.setAttribute('aria-pressed', String(Boolean(filters.favourites)));
   const selected = [domain, type, maturity].filter(select => select.value).map(select => select.selectedOptions[0].text);

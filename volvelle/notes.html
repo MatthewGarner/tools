@@ -11,22 +11,20 @@
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/identity/identity.css">
 <link rel="stylesheet" href="/assets/identity-tools.css">
-<link rel="stylesheet" href="metric-page.css">
+<link rel="stylesheet" href="/assets/figure-page.css">
 <link rel="stylesheet" href="notes.css">
 <script type="module" src="notes.js"></script>
 </head>
 <body>
-<header><a href="./" class="wordmark">Volvelle</a><a href="./">← Gallery</a><button class="mg-appearance" aria-label="Appearance"></button></header>
+<header><a href="./" class="wordmark">Volvelle</a><a href="./">← Gallery</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
 <main>
 <section>
 <h1>Markdown and Obsidian</h1>
 <p>Copy this example into a note. Try changing the chance of a busy Saturday from 60% to 30%. Booking cover falls from £740 to £170 in expected value. Rotating the team still returns £250.</p>
-<a class="more" href="#style">Style a whole note ↓</a><br>
-<a class="more" href="./metric-decision.html#open">Work with your own notes →</a><br>
-<a class="more" href="./metrics.html">Explore a metric tree →</a><br>
-<a class="more" href="./diagrams.html">Open the diagram editor →</a><br>
-<a class="more" href="./metric-decision.html">Link demand to this decision →</a><br>
-<a class="more" href="./examples.html">Try three worked decisions →</a>
+<div class="bar note-actions">
+<a href="#obsidian">Set up Obsidian ↓</a>
+<a href="#style">Style a whole note ↓</a>
+</div>
 </section>
 <section class="snippet">
 <div class="bar"><h2>Weekend cover</h2><button id="copy">Copy Markdown</button></div>
@@ -64,7 +62,7 @@ Hire?
 </div>
 </details>
 </section>
-<section>
+<section id="obsidian">
 <small>01 / Write</small>
 <h2>Obsidian</h2>
 <p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.18.0/Volvelle-Obsidian-0.18.0.zip">Download the plugin preview ↓</a></p>
@@ -77,12 +75,14 @@ Hire?
 <p>When a figure has several layouts, use <b>View</b> above it. Try Spotlight and Register in the <a href="./guide.html#roadmap">roadmap example</a>. In a note, switching views leaves the source unchanged. <b>Reset</b> restores the opening layout.</p>
 <p>The plugin runs locally. Metric links can read explicitly connected notes in this vault. You can use every diagram without linking notes.</p>
 </section>
-<section>
+<section id="tools">
 <small>02 / Decide</small>
 <h2>Tools</h2>
 <p>Copy one figure from your note. In the <a href="/tree/">decision tree editor</a>, choose <b>File → Paste source</b>. Use the controls to test assumptions and compare options.</p>
 <p>Choose <b>Export → Editable Markdown</b> to bring the source back. The block includes your comments. In a decision brief, the Markdown action sits below the figure.</p>
-<p>The website never needs access to your vault. You choose what to paste.</p>
+<p>For linked calculations, choose the notes you need or paste their Markdown. Tools works on copies in this tab and never needs access to your vault.</p>
+<a href="/decisions/linked/#open">Open linked notes in Tools →</a>
+<div class="bar"><a href="/decisions/metrics/">Try a metric tree →</a><a href="/decisions/linked/">Link demand to a decision →</a><a href="/decisions/">All worked decisions →</a></div>
 </section>
 <section>
 <small>03 / Publish</small>
@@ -99,6 +99,6 @@ Hire?
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/AGENTS-API.md">Read the agent guide →</a>
 </section>
 </main>
-<footer><a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.18.0">Release notes, examples and checksums →</a></footer>
+<footer><a href="./diagrams.html">Open the diagram editor →</a> · <a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.18.0">Release notes, examples and checksums →</a></footer>
 </body>
 </html>

@@ -1,10 +1,10 @@
 // Local working copies only. Selecting a file grants no access to siblings.
 // No selected paths, names or source text are written to browser storage.
-import {addNotes,collectFigures,notePath} from './local-notes.js';
-export {connections,editText} from './local-notes.js';
+import {addNotes,collectFigures,notePath} from '../volvelle/local-notes.js';
+export {connections,editText} from '../volvelle/local-notes.js';
 import {download} from '../assets/app-common.js';
 import {scanFences} from '../assets/figure-fence.js';
-import {calculationInfo} from './metric-info.js';
+import {calculationInfo} from '../volvelle/metric-info.js';
 
 export function dialog(title,content){
  const el=document.createElement('dialog');
@@ -149,7 +149,7 @@ export function modeButton(info,ref,{notes,entries,current,commit}){
  button.onclick=async()=>{
   button.disabled=true;
   try{
-   const [{previewMode},{showImpact}]=await Promise.all([import('./link-mode.js'),import('./input-panel.js')]);
+   const [{previewMode},{showImpact}]=await Promise.all([import('../volvelle/link-mode.js'),import('../volvelle/input-panel.js')]);
    if(!current())return;
    const entry=entries.find(e=>e.refs?.includes(ref)||e.model?.rows.get(ref.name)===ref);
    const draft=previewMode(notes,entries,entry,ref);

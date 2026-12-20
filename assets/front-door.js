@@ -6,6 +6,7 @@
    does not import the work library, the work actions or the template editor: opening, renaming and
    removing work stay in Your work. Text only; storage values never reach innerHTML. */
 import {filterCatalog, normaliseText, searchHref, toolHref, TYPES} from './suite-catalog.js';
+import {findExamples} from './decision-examples.js';
 import {scope,store} from './recent-ui.js';
 import {RECENT_TOOLS,recentRoute} from './recent-store.js';
 import {readNativeWork} from './work-store.js';
@@ -91,6 +92,7 @@ function showMatches() {
       : tool.description;
     add(href,tool.method,detail,tool.figure ? 'Figure' : TYPES[tool.type]);
   }
+  for(const item of findExamples(q)) add(item.href,item.title,item.detail,'Decision');
   const n = list.children.length;
   results.querySelector('[role=status]').textContent = n ? n+' '+(n===1?'result':'results') : 'No matches. Try a shorter phrase or browse all tools.';
 }
