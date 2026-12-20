@@ -52,6 +52,10 @@
 .trial details{margin:0;font-size:15px}
 .trial p{margin:0 0 12px}
 .trial .copy{margin-left:auto}
+.draft{padding-block:8px 12px}
+.draft footer{margin-top:4px}
+.draft details>button{margin-right:18px}
+.draft [role=alert]{color:var(--ink,CanvasText);font-weight:600}
 .trial .changes{border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:10px}
 .trial .changes h4{font-size:17px;margin:4px 0 8px}
 .trial .changes button{margin-right:22px}

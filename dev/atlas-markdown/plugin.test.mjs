@@ -35,6 +35,89 @@ const setup=()=>{
   });
  };
 };
+async function editable(page,id,info,source){
+ await page.evaluate(([id,info,source])=>{
+  const host=document.createElement('section');host.id=id;document.body.append(host);
+  const file={path:'example.md'};
+  window.note=window.originalNote=['# Review','```'+info,source,'```','After'].join('\n');
+  const view={file,containerEl:host,getMode:()=>'preview',getViewData:()=>note};
+  plugin.app={workspace:{activeLeaf:{view}},vault:{process:async(f,fn)=>{
+   if(file!==f)throw Error('Wrong target');
+   note=fn(note);
+  }}};
+  handlers[info.split(' ')[0]](source,host,{sourcePath:file.path,addChild:c=>children.push(c),
+   getSectionInfo:()=>({text:originalNote,lineStart:1,lineEnd:2+source.split('\n').length})});
+ },[id,info,source]);
+ return page.locator('#'+id);
+}
+
+async function reviewSizes(page,section,engine,label){
+ for(const width of [320,390,900])for(const mode of ['light','dark']){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await section.locator('.changes .new').waitFor();
+  await page.waitForFunction(([id,width,mode])=>{
+   const root=document.getElementById(id).firstElementChild.shadowRoot;
+   const sheet=root.querySelector('.trial');
+   const ui=root.querySelector('.map-ui,.paths-ui');
+   return root.host.style.colorScheme===mode&&sheet.clientWidth===Math.min(width,840)&&
+    getComputedStyle(sheet).backgroundColor===getComputedStyle(ui).backgroundColor;
+  },[await section.getAttribute('id'),width,mode]);
+  if(label==='map')assert.ok(await section.locator('.mp-field').evaluate(field=>{
+   const point=field.querySelector('.mp-trail circle').getBoundingClientRect();
+   return [...field.querySelectorAll('.mp-zone')].every(el=>{
+    const z=el.getBoundingClientRect();
+    return point.right<z.left||point.left>z.right||point.bottom<z.top||point.top>z.bottom;
+   });
+  }),'the starting position must not cover a zone name');
+  assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await section.locator('.changes pre').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)));
+  if(process.env.ATLAS_SHOTS&&engine===chromium)
+   await section.screenshot({path:process.env.ATLAS_SHOTS+'-'+label+'-'+width+'-'+mode+'.png'});
+ }
+}
+
+async function mapReview(page,engine){
+ const source=figures[0].source.replace('missed','missed  // email @ 12,30');
+ const map=await editable(page,'map-review','volvelle-map id=risks from=prior',source);
+ const button=name=>map.getByRole('button',{name,exact:true});
+ await map.locator('.toggle').click();
+ const x=map.locator('input[name=x]');
+ await x.fill('72.5');
+ await map.locator('input[name=y]').fill('91');
+ await button('Try move').click();
+ const proposed=source.replace('30,85','72.5,91');
+ await button('Review changes').click();
+ assert.match(await map.locator('.changes .new').innerText(),/72.5,91 :: test: .*missed  \/\/ email @ 12,30/);
+ await reviewSizes(page,map,engine,'map');
+ await map.locator('[data-pin="2"]').press('ArrowRight');
+ assert.equal(await x.inputValue(),'73.5');
+ assert.equal(await button('Apply to note').isVisible(),false);
+ await button('Undo').click();
+ assert.equal(await x.inputValue(),'72.5');
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool:'map',source:proposed}]);
+ await map.getByText('Edit source',{exact:true}).click();
+ const input=map.getByLabel('Map source');
+ await input.fill('```volvelle tree\nChoose?\n  Go: 2\n```');
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await button('Update draft').click();
+ assert.match(await map.getByRole('alert').innerText(),/one map/);
+ await button('Discard typing').click();
+ assert.equal(await input.inputValue(),proposed);
+ await button('Reset positions').click();
+ assert.equal(await input.inputValue(),source);
+ await input.fill(await page.evaluate(()=>copied));
+ await button('Update draft').click();
+ assert.equal(await x.inputValue(),'72.5');
+ await button('Review changes').click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+ await button('Apply to note').click();
+ assert.equal(await page.evaluate(()=>note),await page.evaluate(()=>originalNote.replace('30,85','72.5,91')));
+ await page.getByRole('button',{name:'Undo update'}).last().click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+}
+
 for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());
@@ -279,19 +362,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await field.inputValue(),staffing);
  // Use a real host callback with a complete section. Exercise the entire
  // review path, including the case where a second edit arrives first.
- await page.evaluate(source=>{
-  const host=document.createElement('section');host.id='return';document.body.append(host);
-  const file={path:'example.md'};
-  window.note=window.originalNote=['# Rota','```volvelle tree id=weekend',source,'```','After'].join('\n');
-  const view={file,containerEl:host,getMode:()=>'preview',getViewData:()=>note};
-  plugin.app={workspace:{activeLeaf:{view}},vault:{process:async(f,fn)=>{
-   if(file!==f)throw Error('Wrong target');
-   note=fn(note);
-  }}};
-  handlers.volvelle(source,host,{sourcePath:file.path,addChild:c=>children.push(c),
-   getSectionInfo:()=>({text:originalNote,lineStart:1,lineEnd:2+source.split('\n').length})});
- },staffing);
- const note=page.locator('#return');
+ const note=await editable(page,'return','volvelle tree id=weekend',staffing);
  const update=name=>note.getByRole('button',{name});
  await update('Explore decision').click();
  await note.getByText('Style',{exact:true}).click();
@@ -334,6 +405,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await page.evaluate(()=>note===originalNote.replace('60%','0.3')),true);
  await page.getByRole('button',{name:'Undo update'}).click();
  assert.equal(await page.evaluate(()=>note===originalNote),true);
+ await mapReview(page,engine);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

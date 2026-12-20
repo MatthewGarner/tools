@@ -152,6 +152,7 @@ export function paint(host,figure,render,interaction,fail,review){
  const panel=element('div'),notes=element('div'),toggle=element('button');
  const isPaths=figure.tool==='paths',isMap=figure.tool==='map';
  const trial=figure.tool==='tree'&&interaction?element('div'):null;
+ const draft=interaction?.start?element('div'):null;
  const style=element('style',css+(interaction?.css||''));
  const bar=element('div'),label=element('span'),edition=element('button'),scale=element('button');
  bar.className='controls';
@@ -175,10 +176,20 @@ export function paint(host,figure,render,interaction,fail,review){
  }
  if(trial)root.append(trial);
  root.append(panel,notes);
+ if(draft)root.append(draft);
  host.replaceChildren(frame);
  const canvas=element('canvas').getContext('2d');
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
  const system=win.matchMedia('(prefers-color-scheme: dark)');
+ function colours(paper,ink,accent){
+  for(const [name,value] of Object.entries({paper,ink,accent})){
+   for(const el of [bar,trial,draft]){
+    if(!el)continue;
+    if(ink&&/^#[0-9a-f]{6}$/i.test(value))el.style.setProperty('--'+name,value);
+    else el.style.removeProperty('--'+name);
+   }
+  }
+ }
  let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={},pathsModel;
  function draw(force=false,w=frame.clientWidth){
   const classes=doc.body.classList;
@@ -202,17 +213,11 @@ export function paint(host,figure,render,interaction,fail,review){
     label.className='';
     label.textContent='Map';
     toggle.textContent='Return to figure';
-    return interaction.mount(panel,source,state,ctx);
+    return colours(...state.draw(ctx));
    }
    const shown=trial&&open?{...figure,source:state.source??source}:figure;
    const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout}=posterFor(face,shown,ctx,render,win);
-   for(const [name,value] of Object.entries({paper,ink,accent})){
-    for(const el of [bar,trial]){
-     if(!el)continue;
-     if(ink&&/^#[0-9a-f]{6}$/i.test(value))el.style.setProperty('--'+name,value);
-     else el.style.removeProperty('--'+name);
-    }
-   }
+   colours(paper,ink,accent);
    const img=element('img');
    img.alt=alt;
    if(layout)img.className=layout;
@@ -264,6 +269,11 @@ export function paint(host,figure,render,interaction,fail,review){
   open=!open;
   state=isPaths&&open?interaction.newState():{};
   toggle.setAttribute('aria-expanded',String(open));
+  if(draft){
+   draft.replaceChildren();
+   panel.inert=false;
+   if(open)state=interaction.start(draft,panel,figure,review?.(figure.tool),()=>draw(true));
+  }
   if(trial){
    trial.replaceChildren();
    if(open){
@@ -271,7 +281,7 @@ export function paint(host,figure,render,interaction,fail,review){
     return interaction.mount(trial,figure,text=>{
      state.source=text;
      draw(true);
-    },review?.());
+    },review?.(figure.tool));
    }
   }
   draw(true);

@@ -6,6 +6,14 @@ For hosts that support multiple files, the [portable package](../atlas-package/R
 
 Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
+## Review positions on a map
+
+Choose **Explore positions**. Move a diamond, use the arrow keys or type both coordinates. The trail and the change in zone show what your move means under this map’s rules. A position represents a judgement. Moving it does not record new evidence.
+
+**Undo** steps back one draft edit. **Reset positions** clears the moves since the last source update. **Reset draft** returns to the original. Use **Edit source** to change labels, tests, colours or zone rules, or to paste a single map block. A copy includes the draft positions and comments, without the original ID, references or surrounding note.
+
+In an active Obsidian note, **Review changes** shows the exact lines before you choose **Apply to note**. A newer edit prevents the write. The same undo and copy-only rules as for trees apply. Closing the exploration discards unapplied edits.
+
 ## Try a Volvelle decision tree
 
 This reader also accepts Volvelle blocks. For example, paste this decision tree into a note.
