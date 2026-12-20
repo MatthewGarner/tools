@@ -21,23 +21,70 @@ function acquireFonts(doc){
   style.textContent=fontCSS;
   doc.head.append(style);
   const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
-  entry={style,ready,count:0,cache:new Map(),waiting:new Map(),resizing:new Map()};
+  const win=doc.defaultView;
+  const soon=run=>win.queueMicrotask(run);
+  entry={style,ready,count:0,cache:new Map(),
+   first:drawQueue(win,soon,true),
+   waiting:drawQueue(win,soon),
+   resizing:drawQueue(win,run=>win.requestAnimationFrame(run))};
   fonts.set(doc,entry);
  }
  entry.count++;
  return entry;
 }
 
-// One note can have many figures in the same pane. Reading a width after
-// writing the previous image forces the browser to lay the whole note out
-// again. Measure all the hosts first, then commit their independent draws.
-function schedule(batch,frame,paint,defer){
- if(!batch.size)defer(()=>{
-  const jobs=Array.from(batch,([host,draw])=>[draw,host.clientWidth]);
-  batch.clear();
-  for(const [draw,w] of jobs)draw(w);
- });
- batch.set(frame,paint);
+// Measure before writing. Large notes otherwise make the first visible
+// image wait for every offscreen SVG to be encoded and decoded. Start near
+// the viewport, then yield between batches. Retain no cancelled callbacks.
+// Only stagger initial mounts. A resize or theme change must refresh all
+// existing posters together, or one can still show the previous pane size
+// while its neighbours are already interactive at the new width.
+function drawQueue(win,defer,initial=false){
+ const pending=new Map();
+ const limit=initial?6:Infinity;
+ let order=[],next=0,scheduled=false;
+ function run(){
+  const first=next===order.length;
+  if(first){
+   order=[...pending.keys()];next=0;
+   if(order.length>limit){
+    const height=win.innerHeight;
+    order=order.map(host=>{
+     const {top,bottom}=host.getBoundingClientRect();
+     return {host,distance:Math.max(0,-bottom,top-height)};
+    }).sort((a,b)=>a.distance-b.distance).map(r=>r.host);
+   }
+  }
+  const jobs=[];
+  while(next<order.length&&jobs.length<limit){
+   const host=order[next++];
+   if(pending.has(host))jobs.push([host,host.clientWidth,next]);
+  }
+  const start=win.performance.now();
+  for(const [host,width,resume] of jobs){
+   const draw=pending.get(host);
+   pending.delete(host);
+   draw?.(width);
+   // A single simulation can take the whole frame budget.
+   if(initial&&win.performance.now()-start>=12){next=resume;break}
+  }
+  if(pending.size){
+   // A chain of zero-delay timers can still run before WebKit paints.
+   // Never wait for an animation frame in a background editor buffer.
+   if(first&&!win.document.hidden)win.requestAnimationFrame(()=>win.setTimeout(run,0));
+   else win.setTimeout(run,0);
+   return;
+  }
+  scheduled=false;order=[];next=0;
+ }
+ return {
+  schedule(host,draw){
+   pending.set(host,draw);
+   if(!scheduled){scheduled=true;defer(run)}
+  },
+  has:host=>pending.has(host),
+  delete:host=>pending.delete(host)
+ };
 }
 
 const css=`
@@ -234,26 +281,31 @@ export function paint(host,figure,render,interaction,fail,review){
  // the pane settles, or sooner if it would shrink or grow by over 20%.
  const resize=new win.ResizeObserver(([entry])=>{
   const observed=Math.round(entry.contentRect.width);
-  if(!observed||!ready||observed===width)return;
-  schedule(face.resizing,frame,w=>{
+  if(!observed||!ready||observed===width||face.first.has(frame)||face.waiting.has(frame))return;
+  face.resizing.schedule(frame,w=>{
    // A fractional column can round differently at its two edges.
    if(Math.abs(w-observed)<=1||!width||open||Math.abs(w-width)>width*.2)draw(false,w);
-  },run=>win.requestAnimationFrame(run));
+  });
  });
- const change=()=>schedule(face.waiting,frame,w=>draw(false,w),run=>win.queueMicrotask(run));
+ const paintAt=w=>draw(false,w);
+ const change=()=>{if(ready&&!face.first.has(frame))face.waiting.schedule(frame,paintAt)};
  const theme=new win.MutationObserver(change);
  resize.observe(ruler);
  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
  system.addEventListener('change',change);
- face.ready.then(()=>{if(!disposed){ready=true;change()}});
+ const print=()=>{if(face.first.has(frame)||face.waiting.has(frame)||face.resizing.has(frame))draw()};
+ win.addEventListener('beforeprint',print);
+ face.ready.then(()=>{if(!disposed){ready=true;face.first.schedule(frame,paintAt)}});
  return ()=>{
   if(disposed)return;
   disposed=true;
   resize.disconnect();
+  face.first.delete(frame);
   face.waiting.delete(frame);
   face.resizing.delete(frame);
   theme.disconnect();
   system.removeEventListener('change',change);
+  win.removeEventListener('beforeprint',print);
   // The host often replaces every section in one synchronous edit.
   if(!--face.count)win.queueMicrotask(()=>{
    if(!face.count){face.style.remove();face.cache.clear();fonts.delete(doc)}
