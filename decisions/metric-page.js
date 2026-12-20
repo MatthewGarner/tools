@@ -1,3 +1,4 @@
+import {analysisControls} from './analysis-controls.js';
 import {withoutStyle} from '../volvelle/block-style.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from '../volvelle/metric-info.js';
@@ -8,6 +9,7 @@ const $=selector=>document.querySelector(selector);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
 const pinned=$('#pinned');
 const defaults=source.defaultValue;
+let startAnalysis=pinned&&['#simulation','#target','#experiments'].includes(location.hash)?location.hash.slice(1):'';
 let path='',notes=new Map([['',source.value]]),originals=notes;
 let drag=false,typing=false,reader,loading,local,currentEntries=[];
 const active=()=>notes.get(path);
@@ -181,7 +183,7 @@ function draw(){
    if(snapshot===notes&&i>=0)openNote(e.path,i);
   };
   const trial={notes:Object.fromEntries(notes),documents,
-   simulate:()=>import('./future-panel.js'),
+   ...analysisControls(example,startAnalysis),
    examples:example&&pinned?[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}]:null,
    label:'Apply to Markdown',scope:'Only the open notes are included. One number will change in this copy.',
    trace(info,ref){
@@ -204,24 +206,6 @@ function draw(){
     save(draft.markdown);
     label.textContent='Updated line '+draft.noteLine+'. Undo restores the original text.';
     chart.children[draft.block]?.shadowRoot?.querySelector('.try')?.focus({preventScroll:true});
-   },
-   compareTests({form,settings,report,controls,issue,add,make,entry,study,money}){
-    const open=make(controls,'Compare experiments',async()=>{
-     open.disabled=true;issue.textContent='';
-     let panel;
-     function back(){
-      panel?.remove();settings.hidden=report.hidden=false;
-      open.disabled=false;open.focus();
-     }
-     try{
-      const {showTests}=await import('./experiment-panel.js');
-      if(!open.isConnected||settings.hidden)return;
-      panel=add(form,'section','','experiments');
-      settings.hidden=report.hidden=true;
-      showTests({box:panel,add,make,entry,study,money,example,back});
-     }catch(error){back();issue.textContent=error.message}
-     finally{open.disabled=false}
-    });
    }
   };
   for(const [i,entry] of entries.entries()){
@@ -233,6 +217,10 @@ function draw(){
    const footer=host.shadowRoot.querySelector('footer');
    if(users&&footer)local.showUsers(footer,users,path,go);
    sourceControl(host,i,entries);
+   if(startAnalysis&&example&&entry.tool==='decision'){
+    startAnalysis='';
+    host.shadowRoot.querySelector('.compare-inputs')?.click();
+   }
    host.shadowRoot.querySelectorAll('details').forEach((d,j)=>{d.open=!!shown[i]?.[j]});
   }
  }catch(error){(example?label:$('#warning')).textContent=error.message}

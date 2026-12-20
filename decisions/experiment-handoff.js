@@ -10,6 +10,9 @@ export const action=(model,signal)=>signal.action||model.choice.option+' or '+mo
 export const days=n=>quantity(n)+(n===1?' day':' days');
 const escape=s=>s.replace(/[\\*_<>\x60[\]#!|~]/g,'\\$&');
 
+export const fee=(test,money)=>money(test.setup)+(test.n===null?' fixed fee':' setup + '+test.n+' × '+money(test.perUnit));
+export const sample=test=>test.n===null?'Fixed quote':test.n+(test.n===1?' observation':' observations');
+
 export function finding(model,money){
  const {action,leaders,tests}=model;
  if(action==='act')return 'Act now. Every test costs more than it adds.';
@@ -41,8 +44,8 @@ export function experimentBrief(model,test){
   '## '+escape(test.name)+' · '+(test.net>0?'Worth testing against acting now':test.net<0?'Costs more than acting now':'Breaks even'),
   '',escape('Choose '+action(model,now)+' now for '+money(now.best)+' in expected value. With this test the expected value after costs is '+money(test.afterFee)+'.'),
   '',escape('The starting chance of “'+c.first+'” is '+percent(c.p)+'. '+c.option+' returns '+money(c.x)+' for “'+c.first+'” and '+money(c.y)+' for “'+c.second+'”. '+c.alternative+' returns '+money(c.fallback)+' either way.'),
-  '',escape('For a sample of '+test.n+', the whole test reports correctly for “'+c.first+'” '+percent(test.accuracy)+' of the time and for “'+c.second+'” '+percent(test.secondAccuracy)+' of the time. Validate both estimates before starting.'),
-  '',money(test.setup)+' setup + '+test.n+' × '+money(test.perUnit)+' + '+days(test.days)+' at '+money(dayCost)+' per day = '+money(test.total)+'.',
+  '',escape((test.n===null?'The quoted test':'For a sample of '+test.n+', the whole test')+' reports correctly for “'+c.first+'” '+percent(test.accuracy)+' of the time and for “'+c.second+'” '+percent(test.secondAccuracy)+' of the time. Validate both estimates before starting.'),
+  '',fee(test,money)+' + '+days(test.days)+' at '+money(dayCost)+' per day = '+money(test.total)+'.',
   '', 'Information adds '+money(test.evsi)+' before costs. Perfect information would add '+money(evpi)+'. '+stopAt(test,money)+' '+ranking(test,money),
   '','## Response to the report',''];
  if(cutoff!==null)lines.push(escape('The options tie near '+percent(cutoff)+' chance of “'+c.first+'”.'),'');
@@ -52,7 +55,7 @@ export function experimentBrief(model,test){
    percent(s.chance)+' likely. Updated chance of “'+c.first+'” '+percent(s.posterior)+'. Choose '+action(model,s)+' for '+money(s.best)+' before costs. Perfect further information could add at most '+money(s.remaining)+'.':
    'impossible under these assumptions.')));
  });
- lines.push('','Plan for one report. Stop at the agreed sample size. The model holds payoffs fixed, assumes no effect from testing itself and gives no rule for peeking early or repeating the test. Amounts and percentages are rounded.');
+ lines.push('','Plan for one report. Follow the agreed stopping rule. The model holds payoffs fixed, assumes no effect from testing itself and gives no rule for peeking early or repeating the test. Amounts and percentages are rounded.');
  return lines.join('\n');
 }
 
@@ -64,7 +67,7 @@ export function assumptionMap(model,test,source){
   'The chance of “'+c.first+'” is '+percent(c.p)+' :: test: Check comparable cases',
   'First outcome · When “'+c.first+'” is true, the report is correct '+percent(test.accuracy)+' of the time :: test: Validate first-outcome reports',
   'Second outcome · When “'+c.second+'” is true, the report is correct '+percent(test.secondAccuracy)+' of the time :: test: Validate second-outcome reports',
-  'A sample of '+test.n+' costs '+currency+quantity(test.cost)+' before delay :: test: Confirm the quote',
+  (test.n===null?'The quoted test':'A sample of '+test.n)+' costs '+currency+quantity(test.cost)+' before delay :: test: Confirm the quote',
   'Waiting '+days(test.days)+' costs '+currency+quantity(dayCost)+' per day :: test: Check the opportunity cost',
   'Testing leaves outcomes and payoffs unchanged :: test: Look for effects of running the test'
  ];

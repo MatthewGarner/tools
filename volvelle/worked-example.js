@@ -1,5 +1,6 @@
 // Open a public worked example in its own tab. No draft or note is sent.
 const cases={
+ histogram:['linked/#simulation','Simulate the effect of uncertain inputs'],
  frontier:['service/#chart','Balance waiting times against rides'],
  scenarios:['service/#outcomes','Compare busy and quiet Saturdays'],
  boundary:['service/#switch','Find when the best service plan changes'],

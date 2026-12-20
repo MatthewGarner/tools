@@ -126,7 +126,7 @@ export function showRanges(box,add,entry,trial,close){
  const list=[];
  const money=n=>(n<0?'−':'')+catalogue.currency+(n&&Math.abs(n)<.01?Number(Math.abs(n).toPrecision(3)):display.format(Math.abs(n)));
  function offerTest(container){
-  if(!catalogue.test)return;
+  if(!catalogue.test||trial.compareTests)return;
   const open=make(container,'Price an experiment',()=>{
    const panel=add(form,'section','','experiment');
    settings.hidden=report.hidden=true;
@@ -217,7 +217,9 @@ export function showRanges(box,add,entry,trial,close){
   examples.forEach(axis);
  }else axis();
  form.onsubmit=e=>{
-  e.preventDefault();reset();
+  e.preventDefault();
+  if(settings.hidden)return;
+  reset();
   try{
    const ranges=list.map(({select,amounts})=>{
     const {id,row,note,value}=inputs[select.selectedIndex];
@@ -236,19 +238,7 @@ export function showRanges(box,add,entry,trial,close){
    }
    add(title,'p','Each endpoint was tested separately. The span measures the change in advantage. It says nothing about likelihood.','help');
    offerExploration(result);
-   // Only Tools offers multi-input simulations. A host can render the
-   // resulting fixed chart without downloading the analysis.
-   if(trial.simulate)for(const [kind,label] of [['simulation','Simulate uncertain inputs'],['target','Work backwards from a target']]){
-    const open=make(deeper,label,async()=>{
-     open.disabled=true;
-     try{
-      const {showFutures}=await trial.simulate();
-      if(!open.isConnected)return;
-      showFutures({form,settings,report,open,study,kind,ranges,option,add,make,money,value});
-     }catch(e){issue.textContent=e.message}
-     finally{open.disabled=false}
-    });
-   }
+   trial.afterComparison?.({form,settings,report,deeper,study,issue,ranges,option,add,make,money,value});
    if(markdown){
     paper.hidden=false;
     plot=surface(paper);
@@ -274,4 +264,5 @@ export function showRanges(box,add,entry,trial,close){
  reset();
  h.focus({preventScroll:true});
  form.scrollIntoView({block:'start'});
+ if(trial.startWithComparison)form.requestSubmit();
 }

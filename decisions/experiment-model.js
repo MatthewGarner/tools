@@ -38,11 +38,14 @@ export function priceDesigns(study,{tests,dayCost}={}){
    invalid('name','Give each test a different name up to 80 characters.');
   names.add(name.toLowerCase());
   const {n,accuracy,secondAccuracy,setup,perUnit,days}=test;
-  if(!Number.isSafeInteger(n)||n<1)invalid('n','Enter a whole sample size of at least one.');
+  // A flat quote for a single report may have no sample frame at all.
+  if(n===null){
+   if(perUnit!==0)invalid('n','Enter a sample size when there is a cost per item.');
+  }else if(!Number.isSafeInteger(n)||n<1)invalid('n','Enter a whole sample size of at least one.');
   for(const key of ['accuracy','secondAccuracy'])if(!Number.isFinite(test[key])||test[key]<0||test[key]>1)
    invalid(key,'Use a probability from 0 to 1 for each correct report.');
   for(const key of ['setup','perUnit','days'])if(!amount(test[key]))invalid(key,'Use non-negative costs and days.');
-  const cost=setup+perUnit*n,delay=days*dayCost;
+  const cost=setup+perUnit*(n??0),delay=days*dayCost;
   if(!amount(cost+delay))invalid('setup','Rescale the costs before comparing these tests.');
   const quote=study.price({accuracy,secondAccuracy,cost,delay});
   const {evsi,net,afterFee,breakEvenFee,total,now}=quote;

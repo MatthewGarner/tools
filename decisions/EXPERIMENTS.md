@@ -1,6 +1,6 @@
 # Which test is worth running?
 
-Open [Linked decisions](linked/), then **Compare assumptions → Compare experiments**. Compare one to eight designs against acting now, using the current verified chance and payoffs. The model requires one option with two outcomes and at least one certain alternative. Every design produces one report before choosing. The quick single-test calculator stays available in the reader.
+Open [Linked decisions](https://tools.matthewgarner.me/decisions/linked/), then **Compare assumptions → Compare experiments**. Compare one to eight designs against acting now, using the current verified chance and payoffs. The model requires one option with two outcomes and at least one certain alternative. Every design produces one report before choosing. The reading club case uses these same controls. The quick single-test calculator stays available in the reader. For a flat quote, use Setup and leave the sample size blank (`null` in JSON) with zero per item. For a single total delay cost, use one day.
 
 For each design give the sample size, the chance of a correct report **for each true outcome**, setup cost, cost per observation and days to wait. Estimate accuracy for the whole test at that sample size. Changing the count changes the bill. It cannot tell us accuracy without an observation model and a decision rule. Check both rates again whenever the design changes.
 
@@ -37,3 +37,5 @@ const report = compareExperiments({Plan: markdown}, {
 ```
 
 Read `action` for `act`, `test` or `tie` and `leaders` for tied or winning test names. Each test has `signals` with posterior, action and `remaining` perfect-information value, plus `winningRates` for daily costs. A null range means the design cannot win or tie, while a null upper endpoint means the range is unbounded. The function reads only the supplied text.
+
+To run the same analysis from the repository, choose **Copy test settings**. Add `"kind": "experiments"`, the `note` and `title` from your decision, and a `notes` object keyed by note name. The [study command](FUTURES.md#run-locally) reads the completed JSON. Run `node dev/decision-study.mjs < request.json`. It outputs one JSON result and reads only the text supplied.

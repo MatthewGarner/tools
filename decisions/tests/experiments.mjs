@@ -112,3 +112,12 @@ test('winning intervals agree with direct pricing on either side of a crossing a
   assert.deepEqual(review(designs,dayCost).leaders,expected.map(t=>t.name));
  }
 });
+
+test('a single fixed quote needs no invented sample size or unit price',()=>{
+ const test={...quick,setup:30,perUnit:0,n:null};
+ const model=review([test]),row=model.tests[0];
+ near(row.net,18);
+ assert.match(experimentBrief(model,row),/£30 fixed fee/);
+ assert.doesNotMatch(experimentBrief(model,row)+assumptionMap(model,row),/null/);
+ assert.throws(()=>review([{...test,perUnit:3}]),/sample size/);
+});

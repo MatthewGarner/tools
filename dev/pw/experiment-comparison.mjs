@@ -23,9 +23,8 @@ try{
    const panel=page.locator('.experiments');
    const loaded=()=>requests.some(url=>url.endsWith('/decisions/experiment-panel.js'));
    await button('Compare assumptions').tap();
-   await button('Price an experiment').click();
-   await button('Back to assumptions').click();
-   assert.equal(loaded(),false,'the single experiment path stays independent');
+   assert.equal(await button('Price an experiment').count(),0,'Tools should offer one pricing workflow');
+   assert.equal(loaded(),false,'pricing loads on request');
    await button('Compare experiments').press('Enter');
    await panel.getByText('Quick check adds £18',{exact:true}).waitFor();
    assert.equal(loaded(),true);

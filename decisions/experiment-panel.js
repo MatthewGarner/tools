@@ -1,5 +1,5 @@
 import {priceDesigns,maxTests} from './experiment-model.js';
-import {action,assumptionMap,days,experimentBrief,experimentTree,finding,percent,ranking,stopAt} from './experiment-handoff.js';
+import {fee,sample,action,assumptionMap,days,experimentBrief,experimentTree,finding,percent,ranking,stopAt} from './experiment-handoff.js';
 import {standaloneButton} from '../volvelle/metric-view.js';
 
 const css=`
@@ -56,7 +56,7 @@ export function showTests({box,add,make,entry,study,money,example,back}){
  const edit=add(box,'div'),result=add(box,'section','','answer');
  const heading=add(edit,'h3','Which test is worth running?');
  add(edit,'p','Each test gives one report. Estimate how often that report would be correct for each true outcome, using this sample size.');
- add(edit,'p','A larger sample changes the fee. You decide whether it changes either accuracy. Count waiting costs only once.','help');
+ add(edit,'p','For a flat fee, enter it in Setup. Leave sample size blank and per item at zero. For a total delay cost, use one day. Count waiting costs only once.','help');
  if(example)add(edit,'p','The starting tests and costs are examples.','help');
  else if(entry.experiment)add(edit,'p','The saved test fee starts in Setup. If that fee includes delay, leave the daily cost at zero.','help');
  const number=(parent,text,initial,mode='decimal')=>{
@@ -101,7 +101,7 @@ export function showTests({box,add,make,entry,study,money,example,back}){
   });
   const row={legend,name,n,accuracy,secondAccuracy,setup,perUnit,days,remove,confirmed,check,prior:initial.n};
   n.oninput=()=>{
-   check.hidden=row.prior===undefined||+n.value===row.prior;
+   check.hidden=row.prior===undefined||(n.value.trim()===''?null:+n.value)===row.prior;
    confirmed.checked=false;
   };
   rows.push(row);update();return row;
@@ -120,7 +120,7 @@ export function showTests({box,add,make,entry,study,money,example,back}){
    const dayCost=read(rate);
    const tests=rows.map(r=>{
     if(!r.check.hidden&&!r.confirmed.checked){r.confirmed.focus();throw Error('Check both rates for the new sample size.')}
-    return {name:r.name.value,n:read(r.n),accuracy:read(r.accuracy,100),secondAccuracy:read(r.secondAccuracy,100),
+    return {name:r.name.value,n:r.n.value.trim()===''?null:read(r.n),accuracy:read(r.accuracy,100),secondAccuracy:read(r.secondAccuracy,100),
      setup:read(r.setup),perUnit:read(r.perUnit),days:read(r.days)};
    });
    const model=priceDesigns(study,{dayCost,tests});
@@ -163,7 +163,7 @@ function report(box,add,make,entry,model,money,example,edit){
  function select(test){
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(tests[i]===test)));
   detail.replaceChildren();
-  add(detail,'h4',test.name+' · '+test.n+(test.n===1?' observation':' observations'));
+  add(detail,'h4',test.name+' · '+sample(test));
   add(detail,'p',money(test.evsi)+' for better information, less '+money(test.cost)+' in fees and '+money(test.delay)+' for waiting.');
   add(detail,'p','Before the test, “'+c.first+'” has a '+percent(c.p)+' chance. '+(cutoff===null?'One option is at least as good for every probability.':
    'The mark shows where the options tie, near '+percent(cutoff)+'.')+' The dots show the updated chances.','help');
@@ -190,7 +190,7 @@ function report(box,add,make,entry,model,money,example,edit){
   add(method,'p','The whole test reports “'+c.first+'” correctly '+percent(test.accuracy)+' of the time and “'+c.second+'” correctly '+percent(test.secondAccuracy)+' of the time. Sample size only changes the fee.');
   add(method,'p','For each report, multiply each outcome’s original chance by how often it produces that report. The sum gives the report chance. Divide the first product by the sum for the updated chance of “'+c.first+'”.');
   add(method,'p','Weight the best response by each report’s chance and subtract the value of acting now. Perfect information today would add '+money(evpi)+'.');
-  add(method,'p',money(test.setup)+' setup + '+test.n+' × '+money(test.perUnit)+' + '+days(test.days)+' at '+money(model.dayCost)+' per day = '+money(test.total)+'.');
+  add(method,'p',fee(test,money)+' + '+days(test.days)+' at '+money(model.dayCost)+' per day = '+money(test.total)+'.');
   if(tests.length>1)add(method,'p','To find the winning daily costs, compare each test’s gain before waiting minus its days × daily cost. Acting now has zero gain. Durations and report quality stay fixed.');
   add(method,'p','Assumes fixed payoffs, one report and no change to the outcomes from testing. The estimates give no rule for peeking early or repeating the test. Displayed values are rounded.');
   standaloneButton(method,add,()=>JSON.stringify({dayCost:model.dayCost,
@@ -207,7 +207,7 @@ function report(box,add,make,entry,model,money,example,edit){
   const button=make(rank,'',()=>select(test),'design');
   add(button,'strong',test.name);
   add(button,'b',(test.net>0?'+':'')+money(test.net));
-  add(button,'span',test.n+(test.n===1?' observation · ':' observations · ')+days(test.days)+' · '+money(test.total)+' total');
+  add(button,'span',sample(test)+' · '+days(test.days)+' · '+money(test.total)+' total');
   const ruler=add(button,'i','','ruler');ruler.setAttribute('aria-hidden','true');
   const bar=add(ruler,'i');
   bar.style[test.net<0?'right':'left']='50%';

@@ -7,7 +7,10 @@ try{
  const flags=process.argv.slice(2);
  if(flags.length&&(flags.length!==1||flags[0]!=='--markdown'))throw Error('Use node dev/decision-study.mjs [--markdown] < request.json');
  const request=JSON.parse(readFileSync(0,'utf8'));
- const result=futures(request);
+ const {notes,...settings}=request;
+ const result=request.kind==='experiments'?
+  (await import('../decisions/experiment-model.js')).compareExperiments(notes,settings):
+  futures(request);
  if(flags.length){
   if(!result.markdown)throw Error(result.chartIssue||'A simulation is required to export a chart.');
   process.stdout.write(result.markdown);
