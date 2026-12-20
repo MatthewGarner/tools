@@ -17,7 +17,7 @@ The weekend example gives £740 for booking cover now. A quiet report from the q
 
 A design’s winning range compares its net gain with every other design and zero as daily cost varies. Hold durations, quality and fees fixed. A break-even fee or duration changes just that input against acting now. These are separate limits.
 
-Plan for one report at the stated sample size. After each report the value of perfect information sets an upper bound on further spending. A cheaper follow-up still needs its own model, including how its results depend on the first test. No sequential stopping rule or benefit from peeking early is assumed.
+Plan for one report at the stated sample size. After each report the value of perfect information sets an upper bound on further spending. A cheaper follow-up still needs its own model, including how its results depend on the first test. The optional two-stage comparison below makes that assumption explicit.
 
 ## Which venue should we book?
 
@@ -36,6 +36,19 @@ A mixed report has probability 25% × 13% + 45% × 80% + 30% × 15% = 43.75%. Gi
 The survey adds £403.20 before costs. Subtract £110 for 100 observations including setup, plus four days at £10, leaving £253.20. A waitlist check adds £360 before costs, yet wins with £270 after its £80 fee and one day of waiting. The survey takes the lead below £4.40 per day. **Edit tests** lets you vary those assumptions.
 
 For three or more outcomes, keep the probabilities in the decision and link a monetary amount such as hire. Only two-outcome probabilities with a single `p=rest` sibling support a live link. The lightweight reader keeps the two-outcome calculator.
+
+## Is a second test worth it?
+
+In [Weekend cover](https://tools.matthewgarner.me/decisions/linked/#experiments), expand **Would a second test help?** Only confirm the assumption if, for **each true outcome**, the next test's report rates would be unchanged by the first report. For example, use fresh samples with independent errors. Two analyses of the same responses can double count evidence. Both tests must leave the real outcome, available decisions, payoffs and daily cost unchanged.
+
+For each first report, start from its updated chances. Compare stopping with buying each other complete test once. A follow-up's gain is the value of its information at these new chances less its own fee and delay. Stop for zero or negative gains. For equal positive gains use the shorter test, then the cheaper one, then input order. Add the probability-weighted positive gains to the first test’s net gain. Compare all starting tests with acting now. No early peeking, repeats or third test are modelled.
+
+- After a busy report, book cover. After a quiet report (44% chance), the longer check adds about £259.55 in information. Subtract £125 for the test and £40 for four days. This leaves £94.55 **only on that branch**.
+- Before the first test, this extra option is worth £41.60. Together with the quick check's £18 it adds £59.60 over acting now. Allow up to five days. The expected wait is 1 + 44% × 4 = 2.76 days.
+
+In the festival case a mixed ticket survey makes the waitlist check worthwhile. This adds £10.125 on average to a survey-first plan. Starting with the waitlist check still wins and needs no second test.
+
+**Copy stopping plan** gives the response to each report and a fixed tree of the first decision when the labels and values round-trip accurately. Its branches include the expected net benefit of any subsequent test. The original test designs, note paths and live inputs stay out of the tree. The ordinary brief and decision copy still describe one test.
 
 ## Keep the result
 
@@ -81,3 +94,5 @@ const venue = compareExperiments({Festival: festivalNote}, {
 Each signal’s `posterior` follows `choice.outcomes` order. In the two-outcome case it remains the single probability of the first outcome. `expected` is the uncertain option’s value after the report, while `best` is the value of the best response before charges. `switches` is null for ties and impossible reports. The pure function `assessReports(choice, design, prior?)` evaluates a complete table of report rates before costs. An optional prior must follow the same outcome order. Use rates appropriate to that prior and history. The function makes no assumption about repeated testing.
 
 To run the same analysis from the repository, choose **Copy test settings**. Add `"kind": "experiments"`, the `note` and `title` from your decision, and a `notes` object keyed by note name. The [study command](FUTURES.md#run-locally) reads the completed JSON. Run `node dev/decision-study.mjs < request.json`. It outputs one JSON result and reads only the text supplied.
+
+For a two-stage comparison use the same request with `"kind": "followup"` and `"independentGivenOutcome": true`. Omit the confirmation if the assumption is unjustified. Tools refuses the calculation without it. The result contains the original `study`, the `plan` and independent `markdown`. Use `--markdown` to print just the plan. In JavaScript call `planFollowUp(study, {independentGivenOutcome: true})` from [stopping-model.js](stopping-model.js) with an unmodified result of `compareExperiments`. A null branch denotes an impossible report. A null `next` means stop. To bound work, the sum of report pairs across ordered test pairs times the number of outcomes cannot exceed 50,000.

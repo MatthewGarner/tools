@@ -97,27 +97,32 @@ export function assumptionMap(model,test,source){
 // Reports carry the mean of the action chosen afterwards. That keeps the
 // fixed policy legible even if several studies are compared in one tree.
 // Guard the projected choice against decimal or tree-grammar changes.
-export function experimentTree(model,source){
+export function experimentTree(model,source,plan){
  const {title,currency,choice:c,now,tests}=model;
  const baseline='Now · '+action(model,now);
  // Try shorter human-readable literals first. A close choice or exact
  // tie can need the full round-trip decimal, even at ordinary payoffs.
  for(const number of [n=>decimal(Number(n.toPrecision(12))),decimal]){
-  const lines=['title: '+title+' · test first?','currency: '+currency,
+  const comparison=plan||model;
+  const lines=['title: '+title+(plan?' · when to stop':' · test first?'),'currency: '+currency,
    '// Branches use the expected value of the response to each report.',
-   '// Fees and waiting costs are paid once, before observing the report.',
+   plan?'// First fee and delay on the branch. Each report includes any follow-up gain net of further fees and delay.':
+    '// Fees and waiting costs are paid once, before observing the report.',
    'Test first?','  '+baseline+': '+number(now.best)];
-  for(const t of tests){
+  for(const [k,t] of tests.entries()){
    lines.push('  Test · '+t.name+': '+number(-t.total));
-   for(const [i,s] of t.signals.entries())if(s.chance)
-    lines.push('    Report · '+signalName(c,t,i)+' → '+action(model,s)+' (p='+number(s.chance)+'): '+number(s.best));
+   for(const [i,s] of t.signals.entries())if(s.chance){
+    const next=plan?.rows[k].branches[i].next;
+    const response=next?'Run '+next.name:action(model,s);
+    lines.push('    Report · '+signalName(c,t,i)+' → '+response+' (p='+number(s.chance)+'): '+number(s.best+(next?.net??0)));
+   }
   }
   const body=styledProjection(source,lines.join('\n'));
   try{
    if(/\[\[|\]\]/.test(body))throw Error();
    const result=outcome(body,false);
-   const expected=[{name:baseline,afterFee:now.best},...tests.map(t=>({name:'Test · '+t.name,afterFee:t.afterFee}))];
-   const winners=[...(model.action==='test'?[]:[baseline]),...model.leaders.map(name=>'Test · '+name)];
+   const expected=[{name:baseline,afterFee:now.best},...(plan?.rows||tests).map(t=>({name:'Test · '+t.name,afterFee:t.afterFee}))];
+   const winners=[...(comparison.action==='test'?[]:[baseline]),...comparison.leaders.map(name=>'Test · '+name)];
    if(result.options.length!==expected.length||result.options.some(({label,value},i)=>
      label!==expected[i].name||Math.abs(value-expected[i].afterFee)>1e-10*Math.max(1,Math.abs(value)))||
      result.winners.length!==winners.length||result.winners.some(name=>!winners.includes(name)))throw Error();

@@ -1,3 +1,5 @@
+import {exerciseServiceRobustness} from './_service-robustness.mjs';
+import {experimentReports} from './experiment-reports.mjs';
 import {exerciseProposal} from './_proposed-edit.mjs';
 import {exerciseCompletion} from './_reference-completion.mjs';
 import {exerciseRegister} from './_decision-register.mjs';
@@ -122,6 +124,8 @@ try{
  await exerciseRegister(metric,decisions);
  await workshopEstimate(browser,url);
  await exerciseStudy(metric,decisions);
+ await exerciseServiceRobustness(metric,decisions);
+ await experimentReports(browser,url);
  await exerciseCohort(metric,decisions);
  await metric.goto(decisions+'launch/');
  assert.match(await metric.locator('#now').textContent(),/Launch leads by £19,200/);

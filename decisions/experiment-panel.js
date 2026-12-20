@@ -34,6 +34,13 @@ const css=`
 .experiments .line{margin:13px 7px 12px;height:3px}
 .experiments .line i{position:absolute;top:50%;width:0;height:14px;transform:translate(-50%,-50%);border-left:2px solid currentColor}
 .experiments .line i.updated{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:var(--accent)}
+.experiments .first-tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px;margin-top:10px}
+.experiments .first-test{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:10px;border:1px solid var(--rule);text-decoration:none;font-variant-numeric:tabular-nums}
+.experiments .first-test[aria-pressed=true]{border-color:currentColor;background:var(--tint)}
+.experiments .first-test[aria-pressed=true] span:before{content:'✓ '}
+.experiments .branch-rule{min-width:0;padding:12px 0 0;border-top:2px solid var(--rule)}
+.experiments .branch-rule .last-action{border-left:2px solid var(--accent);padding-left:10px;margin:10px 0;font-size:15px}
+.experiments .policy-report h3{color:var(--accent)}
 .experiments .method,.experiments .copies{border-top:1px solid var(--rule);margin-top:14px}
 .experiments .copies button{display:block}
 .experiments .copies p:empty{display:none}
@@ -179,7 +186,7 @@ function report(box,add,make,entry,model,money,example,matrix,edit){
  const {tests,choice:c,now,cutoff,leaders,evpi}=model;
  const intro=add(box,'div','','intro');
  const summary=add(intro,'div'),designs=add(intro,'div');
- add(summary,'small',example?'Example tests & costs':'Experiment comparison');
+ add(summary,'small',example?'One test · Example costs':'Compare one test at a time');
  add(summary,'h3',finding(model,money));
  if(example&&matrix)add(summary,'p','A small hall guarantees '+money(c.fallback)+'. The outdoor stage depends on turnout. Waiting costs '+money(model.dayCost)+' a day in lost publicity.');
  const best=tests.reduce((a,b)=>a.net>=b.net?a:b);
@@ -263,4 +270,16 @@ function report(box,add,make,entry,model,money,example,matrix,edit){
   return button;
  });
  select(tests.find(t=>leaders.includes(t.name))||best);
+ if(tests.length<2)return;
+ const next=add(box,'details','','method followup');
+ add(next,'summary','Would a second test help?');
+ const panel=add(next,'div');
+ next.ontoggle=async()=>{
+  if(!next.open)return;
+  next.ontoggle=null;
+  try{
+   const {stoppingPanel}=await import('./stopping-panel.js');
+   if(panel.isConnected)stoppingPanel(panel,add,make,model,entry.source,money);
+  }catch{panel.textContent='Could not load the comparison. Reopen the tests to try again.'}
+ };
 }

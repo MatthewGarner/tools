@@ -41,8 +41,18 @@ export async function experimentReports(browser,base,{width=390,theme='dark',sho
   assert.match(await mixed.innerText(),/Outdoor stage would return £328/);
   assert.match(await mixed.innerText(),/Switch to Small hall · £400/);
   await check('report');
+  const policy=panel.locator('.followup');
+  await policy.locator('summary').first().click();
+  await policy.getByRole('checkbox').check();
+  assert.match(await policy.innerText(),/Start with Waitlist check/);
+  await policy.locator('.first-test').nth(1).click();
+  assert.match(await policy.innerText(),/Run Waitlist check/);
+  await check('policy');
   await page.context().setOffline(true);
   const copy=async name=>{await button('Copy '+name).click();return page.evaluate(()=>window.copied)};
+  const full=await copy('stopping plan');
+  assert.match(full,/Mixed → Run Waitlist check/);
+  assert.equal(outcome(blocks(full)[0].source,false).choice,'Test · Waitlist check');
   const brief=await copy('experiment brief');
   assert.match(brief,/Mixed.*82.29%.*Switch to Small hall/);
   assert.doesNotMatch(brief,/#hire|\[\[/);
@@ -71,6 +81,7 @@ export async function experimentReports(browser,base,{width=390,theme='dark',sho
   const delay=panel.getByLabel('Cost of waiting',{exact:false});
   await delay.fill('0');await delay.press('Enter');
   await panel.getByText(/Ticket survey adds £293.2/).waitFor();
+  assert.equal(await policy.locator(".first-test").count(),0);
   await panel.locator('.design').first().click();
   await panel.locator('.signal').filter({hasText:'Unsure'}).getByText('Impossible').waitFor();
   await button('Edit tests').click();

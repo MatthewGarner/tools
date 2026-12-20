@@ -282,6 +282,8 @@ For one or more designs in Tools, choose **Compare experiments**. Provide sample
 
 In an Obsidian note, **Price an experiment** works with one two-outcome option and one or more certain alternatives. It uses today’s inputs, including the highest certain payoff. Describe how often each true outcome would be reported correctly. For each possible report the calculator updates the odds and chooses the best response. It weights these payoffs by report probability, subtracts the value of acting now and deducts the fee and cost of waiting once. The break-even fee is the gain from better information less delay. Include delay only once, in money. The test must leave the outcomes and payoffs unchanged. This trial leaves your Markdown and any saved test untouched.
 
+For more than two outcomes, compare complete report rates in [the festival example](../decisions/linked/#festival). In [Weekend cover](../decisions/linked/#experiments), open **Would a second test help?** to see which reports justify another test. Check the [independence assumption and calculations](../decisions/EXPERIMENTS.md) before using this plan.
+
 ### Price an experiment and show a plan
 
 In [Worked decisions](../decisions/), each full calculation opens with your selected values. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.
