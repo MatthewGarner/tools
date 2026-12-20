@@ -5,8 +5,8 @@ export const READING_CLUB = `title: The reading club
 currency: £
 Start a reading club?
   Start the club
-    Strong demand (p=60%): 48k
-    Weak demand (p=rest): -24k
+    Strong retention (p=60%): 48k
+    Weak retention (p=rest): -24k
   Wait: 0`;
 
 const shape='Use two options. One needs exactly two possible outcomes and the other a certain payoff. Separate chance nodes tell us nothing about how their outcomes move together.';
