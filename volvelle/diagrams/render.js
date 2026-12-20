@@ -252,6 +252,64 @@ function scenarios(c,m,y){
  return c.note(y,'Each bar shows the change from the first scenario. Left is lower and right is higher. No likelihood is implied.');
 }
 
+function sensitivity(c,m,y){
+ const {p,span,ink,accent,paper,block,measure,text,stroke,draw,tag,smallText}=c;
+ const wide=span>=465,labelSpace=wide?Math.min(180,span*.27):0;
+ const left=p+labelSpace,right=p+span,track=right-left;
+ const values=m.rows.flatMap(r=>r.cases.map(item=>item.value));
+ const min=Math.min(m.base,...values),max=Math.max(m.base,...values);
+ const x=v=>left+6+(track-12)*(min===max?.5:(v-min)/(max-min));
+ const axis=x(m.base);
+ const numbers=new Intl.NumberFormat('en-GB',{maximumFractionDigits:9});
+ const show=n=>numbers.format(n).replace('-','−');
+ const label={...bold,size:wide?16:15};
+ const base='Base '+show(m.base);
+ const together=measure(base,tag)+measure(m.unit,smallText)+32<span;
+ y=block(p,y,m.unit,together?span-measure(base,tag)-30:span,smallText);
+ if(!together)y+=18;
+ const bx=right-measure(base,tag);
+ if(bx>p+20){
+  stroke(`M${bx-11} ${y-15}v14`,ink);
+  text(right,y-6,base,{...tag,...end,fill:ink});
+ }else y=block(p,y,base,span,tag);
+ y+=9;c.ruleAt(y);
+ for(const r of m.rows){
+  y+=wide?17:13;
+  const spanLabel='Span '+show(r.span);
+  const pair=!wide&&measure(spanLabel,tag)+measure(r.name,label)+14<span;
+  const nameWidth=wide?labelSpace-16:pair?span-measure(spanLabel,tag)-12:span;
+  let bottom=block(p,y,r.name,nameWidth,label);
+  if(pair)text(right,bottom-6,spanLabel,{...tag,...end});
+  else bottom=block(p,bottom+2,spanLabel,wide?labelSpace-16:span,tag);
+  const cy=wide?y+8:bottom+13;
+  // Sort complete cases, never just their numbers. An increase in cost
+  // may reduce the outcome. The base can also lie outside both cases.
+  const [a,b]=r.cases.toSorted((u,v)=>u.value-v.value);
+  const lo=x(a.value),hi=x(b.value);
+  c.ruleAt(cy,left,right);
+  const bar=(start,stop,fill)=>{
+   if(stop>start)draw(`<rect x="${start}" y="${cy-5}" width="${stop-start}" height="10" fill="${fill}"/>`);
+  };
+  bar(lo,Math.min(axis,hi),ink);
+  bar(Math.max(axis,lo),hi,accent);
+  stroke(`M${axis} ${cy-10}v20`,ink);
+  // The hairline keeps the reference visible even on a monochrome print.
+  if(lo<axis&&axis<hi)stroke(`M${axis} ${cy-5}v10`,paper,2);
+  if(hi-lo<1)c.dot((lo+hi)/2,cy,4,paper,ink);
+  // Centre the case labels on their own ends, including when both cases
+  // lie on the same side. Spread only the labels if the bar is too short.
+  const half=(track-12)/2,opts={...smallText,fill:ink};
+  const [first,second]=[a,b].map(item=>item.label+' → '+show(item.value));
+  const w1=Math.min(half,measure(first,opts)+5),w2=Math.min(half,measure(second,opts)+5);
+  const start=Math.max(left,lo-w1/2),stop=Math.min(right,hi+w2/2);
+  const spare=stop-start-w1-w2-12;
+  const x1=Math.max(left,Math.min(right-w1-w2-12,start+Math.min(0,spare/2)));
+  const x2=Math.max(stop,x1+w1+12+w2);
+  y=Math.max(bottom,block(x1,cy+13,first,w1,opts),block(x2,cy+13,second,w2,{...opts,...end}))+9;
+ }
+ return c.note(y,'Change one assumption at a time. Each bar joins the two supplied outcomes, widest span first. The vertical tick marks the base. No probabilities are implied.');
+}
+
 function evidence(c,m,y){
  const {p,span,stroke,block,tag,smallText,accent,ink,muted}=c;
  const wide=span>=460;
@@ -286,6 +344,6 @@ export function render(model,width=680,mode='light',measure=estimate){
  const side=model.family==='loop'?model.balancing?'Balancing':'Reinforcing':
   model.family==='frontier'?model.rows.filter(r=>!r.dominated).length+' on the frontier':'';
  const y=c.header(names[model.family],model.title,side);
- const draw={loop,fermi,network:graph,influence:graph,frontier,scenarios,evidence}[model.family];
+ const draw={loop,fermi,network:graph,influence:graph,frontier,scenarios,sensitivity,evidence}[model.family];
  return c.finish(draw(c,model,y),caption(model),model.family);
 }

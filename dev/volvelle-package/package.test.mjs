@@ -11,6 +11,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {chromium} from '../pw/node_modules/playwright/index.mjs';
 import {tools,specimen,render,check,blocks} from '../../volvelle/api.js';
 import {testHandbook} from './test-handbook.mjs';
+import {fences} from '../../volvelle/diagrams/fences.js';
 
 const release=fileURLToPath(new URL('./release.mjs',import.meta.url));
 const manifest=JSON.parse(readFileSync(new URL('./manifest.json',import.meta.url)));
@@ -38,7 +39,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
    createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
   const diagrams=read('downloads/Volvelle-bus-service.md');
-  assert.equal(diagrams.match(/^```volvelle-\w+/gm).length,7);
+  assert.deepEqual([...diagrams.matchAll(/^```(volvelle-\w+)/gm)].map(m=>m[1]),fences);
   const figures=blocks(read('downloads/Volvelle-reading.md'));
   assert.deepEqual(figures.map(f=>f.tool),tools);
   for(const f of figures)assert.deepEqual(check(f,{today:'2027-01-05'}).warnings,[]);
@@ -83,6 +84,9 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    import assert from 'node:assert/strict';
    import {parse as diagram,render as draw} from '@tools-lab/volvelle/diagrams';
    assert.match(draw(diagram('volvelle-network','Plan\\nBuild <- Plan'),360,'dark'),/<svg/);
+   const plot=diagram('volvelle-sensitivity','base: 120\\nunit: £\\nCrew cost = £380: 180 | £530: 30');
+   assert.equal(plot.rows[0].span,150);
+   assert.match(draw(plot,320,'light'),/£530 → 30.*£380 → 180/);
    import schema from '@tools-lab/volvelle/schema' with {type:'json'};
    const samples=tools.map(specimen).concat({tool:'paths',source:'decision test:\\n  question: Ready?'});
    const rendered=samples.map(f=>[check(f,{today:'2027-01-01'}),render(f,{today:'2027-01-01',width:382,dark:true}).svg]);

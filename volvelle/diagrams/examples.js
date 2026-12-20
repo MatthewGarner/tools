@@ -1,4 +1,4 @@
-// One fictional Saturday bus service, seven different questions.
+// One fictional Saturday bus service, seen from different angles.
 export const examples={
  'volvelle-loop':`title: How does a route grow?
 Riders +> Fare income
@@ -34,6 +34,14 @@ Rail closure = 780
 Free fares = 680
 Heavy rain = 350
 Festival = 920`,
+ 'volvelle-sensitivity':`title: What moves our surplus?
+unit: £ per Saturday
+base: 120
+// 520 rides at £2, less £920 in costs
+Riders = 420 rides: -80 | 620 rides: 320
+Fare = £1.80: 16 | £2.20: 224
+Crew cost = £380: 180 | £530: 30
+Extra trips = 1 trip: 70 | 2 trips: 20`,
  'volvelle-network':`title: What has to happen first?
 Approve route
 Book buses
@@ -54,6 +62,8 @@ export const prompts={
  influence:['Separate choices from uncertain events and the outcome that matters.', 'Start each item with chance, decision or value. Add <- and the names it depends on, separated by commas. Inputs to decisions must be known then. Every path ends at a value.', 'Decide before the forecast','decision Dispatch <- Forecast','decision Dispatch'],
  frontier:['Compare two objectives without forcing them into a single score.', 'Start with two axes. Use min: when lower is better or max: when higher is better. List each option with its horizontal and vertical values separated by a comma. Use plain numbers with no grouping marks.', 'Cut Riverside cost', 'Riverside = 520','Riverside = 290'],
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
+ sensitivity:['Which assumption matters most? A tornado chart puts the widest swings first.', 'Give the base outcome and its unit. Change one assumption at a time, holding the rest fixed. Write each assumption, = and two cases separated by |. Follow each case label with a colon and its calculated outcome in the same unit. Only the span is calculated here.', 'Narrow demand', '420 rides: -80 | 620 rides: 320', '500 rides: 80 | 540 rides: 160',
+  {restore:'Restore demand',result:'The Riders span falls from £400 to £80. Fare now has the widest span at £208.'}],
  network:['See which prerequisites hold up the greatest number of steps.', 'Write each step once. Add <- and the steps it needs, separated by commas. Each stage waits for all prerequisites. Circular dependencies need to be resolved before staging.', 'Train without a bus','Train drivers <- Approve route, Book buses','Train drivers <- Approve route'],
  evidence:['Give objections and unanswered questions a place alongside the claim.', 'Put the claim in the title. Begin each finding with + for support, - for a challenge or ? for an open question. Add | followed by the source when known. Include only notes you intend to share.', 'Record a finding','? Did people know about the trial?','+ Only five of 42 respondents knew about the trial. | Follow-up survey']
 };

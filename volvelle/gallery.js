@@ -41,12 +41,13 @@ const additions={
  network:['Dependency network','What has to happen before we start?','why'],
  influence:['Influence diagram','What will we know before deciding?','roadmap'],
  scenarios:['Scenario comparison','What could change the baseline?','map'],
+ sensitivity:['Sensitivity chart','Which assumption moves our result most?','paths'],
  evidence:['Evidence map','What supports or challenges this claim?','why'],
  metrics:['Metric tree','How do individual measures add up?','map','metrics.html'],
  decision:['Linked decision','Would fresh evidence change our choice?','paths','metric-decision.html']
 };
 const allFigures=[...ids,...Object.keys(additions)];
-const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios']};
+const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios','sensitivity']};
 let group='All figures';
 function tiles(){
  return groups[group].map(k=>{

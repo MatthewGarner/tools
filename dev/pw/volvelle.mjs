@@ -42,6 +42,16 @@ try{
  assert.equal(example.tool,'tree');
  assert.match(example.source,/Busy \(p=60%\)/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.goto(url+'diagrams.html#sensitivity');
+ const tornado=metric.locator('#drawing svg[data-tool=sensitivity]');
+ assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
+ await metric.getByRole('button',{name:'Narrow demand'}).press('Enter');
+ assert.match(await tornado.getAttribute('aria-label'),/Fare.*Crew cost.*Riders.*span 80/);
+ await metric.locator('#copy').click();
+ assert.match(await metric.evaluate(()=>window.block),/^```volvelle-sensitivity[\s\S]*500 rides: 80/);
+ await metric.locator('#undo').click();
+ assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.close();
  pass++;
  // Count page imports separately from the worker's deliberate offline installation.
@@ -72,7 +82,7 @@ try{
  assert.equal(await cold.locator('a.sample').count(),3);
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios']);
+  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -275,7 +285,7 @@ try{
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
   assert.equal(await page.locator('button.sample').count(),tools.length);
-  assert.equal(await page.locator('a.sample').count(),9);
+  assert.equal(await page.locator('a.sample').count(),10);
   for(const tool of tools){
    await press('start:'+tool);
    await page.locator('.cm-content').waitFor();

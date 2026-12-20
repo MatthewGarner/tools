@@ -5,6 +5,7 @@ export const names={
  influence:'Influence diagram',
  frontier:'Trade-off frontier',
  scenarios:'Scenario comparison',
+ sensitivity:'Sensitivity chart',
  network:'Dependency network',
  evidence:'Evidence map'
 };

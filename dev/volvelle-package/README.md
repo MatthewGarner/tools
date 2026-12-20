@@ -54,7 +54,7 @@ Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an exi
 
 ## More diagrams
 
-The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each core example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, scenarios, dependencies and evidence. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
+The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each core example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, scenarios, sensitivity charts, dependencies and evidence. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
 
 ```js
 import {parse, render, caption} from '@tools-lab/volvelle/diagrams';

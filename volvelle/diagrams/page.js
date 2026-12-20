@@ -43,7 +43,13 @@ function draw(){
   error.textContent=e.message;
  }
  source.setAttribute('aria-invalid',String(!model));
- $('#try').hidden=value!==examples[info];
+ const original=examples[info],trial=$('#try');
+ const [,,action,before,after,feedback]=prompts[picker.value];
+ const applied=feedback&&value===original.replace(before,after);
+ trial.hidden=value!==original&&!applied;
+ trial.textContent=applied?feedback.restore:action+' →';
+ trial.onclick=()=>change(applied?original:original.replace(before,after));
+ $('#trial-feedback').textContent=applied?feedback.result:'';
  palette.disabled=$('#svg').disabled=$('#copy').disabled=!model;
 }
 function choose(){
@@ -57,12 +63,10 @@ function choose(){
  info='volvelle-'+family;
  if(!drafts.has(info))drafts.set(info,{value:examples[info],history:[]});
  draft=drafts.get(info);editing=false;
- const [intent,syntax,action,before,after]=prompts[family];
+ const [intent,syntax]=prompts[family];
  $('#intent').textContent=intent;
  $('#syntax').textContent=syntax;
  $('#fence').textContent=info;
- $('#try').textContent=action+' →';
- $('#try').onclick=()=>change(draft.value.replace(before,after));
  source.rows=Math.max(6,examples[info].split('\n').length+1);
  source.value=draft.value;
  document.title=names[family]+' · Volvelle';

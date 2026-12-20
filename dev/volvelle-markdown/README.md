@@ -14,9 +14,11 @@ Copy a single figure with **Copy Markdown**. In the matching Tools editor, choos
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
 
-## Try the seven bus service examples
+## Try the bus service examples
 
-Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. The seven [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
+Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All eight [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
+
+In **Edit sensitivity chart**, replace the Riders cases with `500 rides: 80 | 540 rides: 160`. The smaller range moves Riders below Fare and Crew cost. Review the change and use Undo to restore the original order.
 
 ## Style a figure or edit its source
 
