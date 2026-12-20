@@ -6,6 +6,7 @@ export const names={
  frontier:'Trade-off frontier',
  scenarios:'Scenario comparison',
  sensitivity:'Sensitivity chart',
+ forecast:'Forecast record',
  network:'Dependency network',
  evidence:'Evidence map'
 };

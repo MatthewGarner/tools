@@ -44,7 +44,7 @@ details{margin-top:14px;border-top:1px solid var(--border)}
 details+details{margin-top:0}
 details p{margin:0 0 14px}
 footer{margin:44px 0 24px;border-top:1px solid var(--border);padding-top:14px;color:var(--muted);font-size:14px}
-@media(max-width:1170px){
+@media(max-width:1230px){
  nav{display:none}
  #pick{display:block;margin-top:18px}
  .intro{margin:20px 0}
@@ -53,7 +53,7 @@ footer{margin:44px 0 24px;border-top:1px solid var(--border);padding-top:14px;co
 @media(max-width:800px){
  .studio{display:block}
  .source{padding:12px 0 0;margin-top:12px;border-left:0;border-top:1px solid var(--border)}
- .edit{display:inline-flex}
+ .edit:not([hidden]){display:inline-flex}
 }
 @media(max-width:670px){
  header{min-height:58px;gap:0 12px}

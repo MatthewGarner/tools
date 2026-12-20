@@ -16,9 +16,11 @@ Choose **Export → Editable Markdown**. In a decision brief, choose **Editable 
 
 ## Try the bus service examples
 
-Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All eight [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
+Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All nine [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
 
 In **Edit sensitivity chart**, replace the Riders cases with `500 rides: 80 | 540 rides: 160`. The smaller range moves Riders below Fare and Crew cost. Review the change and use Undo to restore the original order.
+
+In **Edit forecast record**, choose **Record result**. Select 27 March, choose Yes and enter `518 rides` as evidence. **Add result** appends the observation to the draft. The Brier score falls from 0.2175 to 0.19375. **Review changes** flags edits to prior predictions, results or the shared rule. The note changes only when you apply the draft.
 
 ## Style a figure or edit its source
 
@@ -31,6 +33,8 @@ In **Edit source**, Ctrl+Enter or ⌘+Enter updates the draft. If the parser rep
 Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
 
 The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle-decision` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
+
+[Download the reading club example](https://tools.matthewgarner.me/volvelle/launch.html) using **Download Markdown**. Change `Chance = 0.6` to `Chance = 0.2` and save the note. The plan follows Wait while the pilot becomes worthwhile. **Copy roadmap Markdown** makes an independent plan. Dated entries stay fixed.
 
 In either browser reader, call `enhance(article)` once per document to resolve local references across rendered code blocks, including a source further down the page. Call its disposer before re-rendering. A single `mount` is isolated. Neither browser reader looks outside its supplied blocks or reads other notes.
 

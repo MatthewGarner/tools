@@ -2,7 +2,7 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
-[Learn the language with nine editable examples](./guide.html). Explore [eight additional diagrams](./diagrams.html), including the [sensitivity chart](./diagrams.html#sensitivity), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Learn the language with nine editable examples](./guide.html). Explore [nine additional diagrams](./diagrams.html), including the [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
@@ -223,3 +223,21 @@ The saved 30% makes booking worth £170, below the guaranteed £250 for rotating
 Use a decision with at least two distinctly named options and fixed values. Each link follows one plain number. A linked probability takes a unitless decimal from 0 through 1 and needs a single sibling with `p=rest`. For a linked payoff, `Rotate: 250 live [[#rota]]` requires a metric that produces the tree currency, for example `Payoff = 280 £`. A single linked probability can show approximate switching points using the decision tree sensitivity scan. **Show working** explains the rollback. **Copy standalone Markdown** fixes the current values and produces a normal tree where you can explore ranges or change assumptions independently.
 
 In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missing source leaves a live decision unverified and blocks independent copy. A pin remains usable with its saved value. Choose **Repair link** in the active note, review the old and new lines and apply the change. A move seen during this session can suggest the new address. The plugin waits for approval before following the replacement. The metric preview’s local scope, file limits and privacy rules apply to both kinds of figure.
+
+### Price an experiment and show a plan
+
+[Try the reading club](./launch.html). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. Paste the blocks into [Linked decisions](./metric-decision.html) to change the model itself.
+
+These optional lines start at the left edge of a `volvelle-decision` block.
+
+```text
+test: 80% | 80% | 2000
+plan: Launch | Open paid enrolment | Run reading circles | Review renewals
+plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
+```
+
+**Test** takes the probability of a correct report given the first outcome, the same for the second outcome, then one non-negative fee in the tree currency. Use one binary chance against a certain alternative. The test reveals a signal before choosing. For each report, multiply each state's prior by its chance of producing that report. Divide by the sum to update the probabilities. Choose the higher expected value after each report and weight it by the chance of that report. Subtract today's best value to price the information. Subtract the fee to get the net gain. Impossible reports contribute zero. Include the cost of delay in the fee. The test itself cannot change the outcome or remove an option.
+
+**Plan** matches an exact option label and gives plain text for Now, Next and Later. Write one line for each option or omit them all. The plan follows the single leading immediate choice, even if a test would be worthwhile. Ties leave the plan open. An unverified live value withholds both the experiment and the plan. A pin retains its stated amount.
+
+**Copy roadmap Markdown** fixes the current plan as a separate editable roadmap. **Copy standalone Markdown** keeps the resolved decision tree without these optional instructions. To keep the live model, copy the full linked source. A dated record on the launch page keeps your actual choice, reasoning and fixed numbers even when you disagree with the immediate calculation.

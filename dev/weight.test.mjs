@@ -52,6 +52,8 @@ const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-li
 // Tree fetches this calculation and its controls on opening Value of information.
 const INFORMATION='tree/information-view.js';
 LAZY.add(INFORMATION);
+const FUNDING='bets/funding-view.js';
+LAZY.add(FUNDING);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -210,6 +212,15 @@ test('decision tree information and test settings stay in a small optional modul
   assert.deepEqual(chunk.sort(),[INFORMATION,'tree/information.js']);
   const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
   assert.ok(bytes<=18_000,'Tree value of information weighs '+bytes+' bytes');
+});
+
+test('Bets funds a subset only on request and keeps the comparison small',()=>{
+  const page='bets/index.html', cold=pageLoad(page);
+  const full=pageLoad(page,new Set([...LAZY].filter(path=>path!==FUNDING)));
+  const chunk=[...full].filter(f=>!cold.has(f));
+  assert.deepEqual(chunk.filter(f=>f.startsWith('bets/')).sort(),['bets/funding-record.js',FUNDING,'bets/funding.js']);
+  const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
+  assert.ok(bytes<=38_000,'Bets funding comparison weighs '+bytes+' bytes');
 });
 
 test('workshop review loads on demand with only its own adapter',()=>{

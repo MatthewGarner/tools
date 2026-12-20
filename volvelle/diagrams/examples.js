@@ -42,6 +42,19 @@ Riders = 420 rides: -80 | 620 rides: 320
 Fare = £1.80: 16 | £2.20: 224
 Crew cost = £380: 180 | £530: 30
 Extra trips = 1 trip: 70 | 2 trips: 20`,
+ 'volvelle-forecast':`title: Did we reach 500 rides?
+as-of: 2027-03-30
+yes: At least 500 boardings on the target day in the signed depot log.
+
+forecast 2027-03-01 80% for 2027-03-06
+forecast 2027-03-08 35% for 2027-03-13
+forecast 2027-03-15 70% for 2027-03-20
+forecast 2027-03-22 65% for 2027-03-27
+forecast 2027-03-29 55% for 2027-04-03
+
+result 2027-03-06 yes on 2027-03-08 | 524 rides
+result 2027-03-13 no on 2027-03-15 | 463 rides
+result 2027-03-20 no on 2027-03-22 | 489 rides`,
  'volvelle-network':`title: What has to happen first?
 Approve route
 Book buses
@@ -64,6 +77,8 @@ export const prompts={
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
  sensitivity:['Which assumption matters most? A tornado chart puts the widest swings first.', 'Give the base outcome and its unit. Change one assumption at a time, holding the rest fixed. Write each assumption, = and two cases separated by |. Follow each case label with a colon and its calculated outcome in the same unit. Only the span is calculated here.', 'Narrow demand', '420 rides: -80 | 620 rides: 320', '500 rides: 80 | 540 rides: 160',
   {restore:'Restore demand',result:'The Riders span falls from £400 to £80. Fare now has the widest span at £208.'}],
+ forecast:['How did our forecasts turn out? Compare each prediction with the result.', 'Set one rule for yes and an as-of date. Forecast the chance of yes before each target day. Keep the same lead time where possible. Add a dated result with evidence once known. Use void with a reason for a day you can’t judge. The score averages squared errors across yes and no results only.', 'Try 518 rides', '489 rides', '489 rides\nresult 2027-03-27 yes on 2027-03-30 | 518 rides',
+  {restore:'Remove trial result',result:'27 March met the target. The squared error is (0.65 − 1)² = 0.1225. The mean falls from 0.2175 to 0.19375.'}],
  network:['See which prerequisites hold up the greatest number of steps.', 'Write each step once. Add <- and the steps it needs, separated by commas. Each stage waits for all prerequisites. Circular dependencies need to be resolved before staging.', 'Train without a bus','Train drivers <- Approve route, Book buses','Train drivers <- Approve route'],
  evidence:['Give objections and unanswered questions a place alongside the claim.', 'Put the claim in the title. Begin each finding with + for support, - for a challenge or ? for an open question. Add | followed by the source when known. Include only notes you intend to share.', 'Record a finding','? Did people know about the trial?','+ Only five of 42 respondents knew about the trial. | Follow-up survey']
 };

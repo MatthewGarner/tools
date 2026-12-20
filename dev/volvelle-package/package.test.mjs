@@ -34,7 +34,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
   assert.deepEqual(members('browser'),['volvelle-markdown.mjs',...notices].map(n=>'browser/'+n));
   for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
-  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
+  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
   assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
    createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
@@ -66,6 +66,15 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const Plan=['```volvelle-decision','currency: £','Hire?','  Cover: -500','    Demand',
    '      Busy (p=30% live [[Rota#share]]): 2000','      Quiet (p=rest): 100','  Rotate: 250','```'].join('\n');
   const check=notes=>JSON.parse(invoke(JSON.stringify(notes),'calculate','--notes'));
+  const club=read('downloads/Volvelle-reading-club.md');
+  const decision=check({club}).figures.at(-1);
+  assert.equal(decision.baseline.choice,'Launch');
+  assert.equal(decision.current.choice,'Wait');
+  assert.equal(decision.plan[0],'Keep the waiting list');
+  assert.equal(Math.round(decision.experiment.net),1840);
+  const original=blocks(club);
+  assert.deepEqual(original.map(f=>f.tool),['tree','roadmap']);
+  assert.match(original[0].source,/p=0.6\)/);
   const live=check({Rota,Plan});
   assert.ok(live.verified);
   assert.equal(live.figures[0].usedBy[0].path,'Plan');
@@ -87,6 +96,12 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    const plot=diagram('volvelle-sensitivity','base: 120\\nunit: £\\nCrew cost = £380: 180 | £530: 30');
    assert.equal(plot.rows[0].span,150);
    assert.match(draw(plot,320,'light'),/£530 → 30.*£380 → 180/);
+   import {appendResult,appendForecast} from '@tools-lab/volvelle/diagrams';
+   const series=appendForecast('as-of: 2027-03-01\\nyes: 500 rides\\nforecast 2027-03-01 80% for 2027-03-06',
+    {made:'2027-03-08',target:'2027-03-13',percent:35});
+   const diary=diagram('volvelle-forecast',appendResult(series,{target:'2027-03-06',status:'yes',recorded:'2027-03-08',evidence:'524 rides'}));
+   assert.equal(diary.brier,.04);
+   assert.match(draw(diary,320,'dark'),/Brier score 0.04.*524 rides.*Open/);
    import schema from '@tools-lab/volvelle/schema' with {type:'json'};
    const samples=tools.map(specimen).concat({tool:'paths',source:'decision test:\\n  question: Ready?'});
    const rendered=samples.map(f=>[check(f,{today:'2027-01-01'}),render(f,{today:'2027-01-01',width:382,dark:true}).svg]);

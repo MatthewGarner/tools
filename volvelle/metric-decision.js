@@ -4,6 +4,7 @@ import {parse} from '../tree/parse.js';
 import {evaluate,findByLine,parentOf,flipAlong} from '../tree/engine.js';
 import {calculate,decimal,metric,validReference} from './metrics.js';
 
+import {analyseDecision,instructions} from './decision-options.js';
 import {calculationInfo} from './metric-info.js';
 
 export function calculationsIn(markdown){
@@ -26,6 +27,8 @@ function plain(source,refs){
 }
 
 function linkedTree(source){
+ const settings=instructions(source);
+ source=settings.tree;
  const refs=[];
  for(const [i,line] of lines(source).entries()){
   if(line.trimStart().startsWith('//'))continue;
@@ -70,7 +73,7 @@ function linkedTree(source){
   ref.unit=ref.prob?'1':model.currency;
   ref.saved=(ref.prob?node.p:node.value).lo;
  }
- return {saved,refs,title:model.title||root.label,currency:model.currency};
+ return {saved,refs,settings,title:model.title||root.label,currency:model.currency};
 }
 
 // A host can follow these exact paths. Invalid blocks never request a note.
@@ -84,9 +87,26 @@ function outcome(source){
  if(model.warnings.length)fail(model.warnings[0]);
  const result=evaluate(model);
  const mean=n=>result.stats.get(n).mean;
- const value=mean(root),base=root.value?.lo||0;
- if(!Number.isFinite(value))fail('Check the magnitude of the payoffs.');
- const options=root.children.map(c=>({label:c.label,value:mean(c)+base,best:mean(c)===mean(result.policy.get(root))}));
+ const base=root.value?.lo||0;
+ // At a break-even probability such as 1/3, cancellation of positive
+ // and negative terms can leave a tiny residue and activate a whole plan.
+ // Measure round-off against the cancelling terms, never against the size
+ // of an unrelated branch or a large, common cost.
+ function net(c){
+  const value=mean(c)+base;
+  if(!Number.isFinite(value))fail('Check the magnitude of the payoffs.');
+  let scale=Math.abs(base);
+  while(c.kind==='decision'){
+   scale=Math.max(scale,Math.abs(c.value?.lo||0));c=result.policy.get(c);
+  }
+  scale=Math.max(scale,Math.abs(c.value?.lo||0));
+  if(c.kind==='chance')for(const child of c.children)
+   scale=Math.max(scale,Math.abs(mean(child)*result.effectiveProbability.get(child)));
+  return Math.abs(value)<=Math.min(1e-8,32*Number.EPSILON*scale)?0:value;
+ }
+ const options=root.children.map(c=>({label:c.label,value:net(c)}));
+ const value=Math.max(...options.map(o=>o.value));
+ for(const o of options)o.best=o.value===value;
  const winners=options.filter(o=>o.best).map(o=>o.label);
  return {model,result,options,value,winners,choice:winners.length===1?winners[0]:'Tie · '+winners.join(' / ')};
 }
@@ -95,7 +115,7 @@ function outcome(source){
 // fallback. A pin is never replaced, even when the latest result is valid.
 function decide(record,targets,known,keep){
  const {path,source}=record;
- const {saved,refs,title,currency}=linkedTree(source);
+ const {saved,refs,title,currency,settings}=linkedTree(source);
  const refKey=ref=>JSON.stringify([ref.note||path,ref.id]);
  for(const ref of refs){
   const target=targets.get(refKey(ref)),out=target?.result;
@@ -117,13 +137,13 @@ function decide(record,targets,known,keep){
   }else ref.current=ref.saved;
  }
  const unverified=refs.some(r=>r.mode==='live'&&r.issue);
- const resolved=plain(source,refs);
+ const resolved=plain(settings.tree,refs);
  const before=outcome(saved),now=saved===resolved?before:outcome(resolved);
  // With multiple links the same source may drive more than one branch.
  // Never imply that varying a single branch captures the combined change.
  const thresholds=refs.length===1&&refs[0].prob?
   flipAlong(now.model,{kind:'prob',line:refs[0].i},{lo:0,hi:1}).boundaries:[];
- return {...record,title,currency,refs,unverified,before,now,thresholds,resolved};
+ return {...record,title,currency,refs,unverified,before,now,thresholds,resolved,...analyseDecision(settings,now,unverified)};
 }
 
 // Metrics may depend on other metrics. Decisions consume their outputs but

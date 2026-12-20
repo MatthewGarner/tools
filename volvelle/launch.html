@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Should we launch a reading club? · Volvelle</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="metric-page.css">
+<link rel="stylesheet" href="launch.css">
+<script type="module" src="launch.js"></script>
+</head>
+<body>
+<header><a class="wordmark" href="./">Volvelle</a><a href="#take">Take a copy ↓</a><button class="mg-appearance" aria-label="Appearance"></button></header>
+<main>
+<section class="opening">
+<small>Worked decision</small>
+<h1>Should we launch a <em>reading club?</em></h1>
+<p>Will readers keep paying for monthly reading circles? See when a pilot is worth the cost.</p>
+</section>
+<div class="tools">
+<button id="undo" disabled>Undo</button><button id="reset">Reset inputs</button><button id="edit">Edit Markdown ↗</button>
+</div>
+<section class="chapter" aria-labelledby="now">
+<div>
+<small>01 / Decide today</small>
+<h2 id="now" aria-live="polite"></h2>
+<p id="lead"></p>
+<div class="outcomes" aria-label="Possible first-year results">
+<div><span id="strong"></span><strong id="gain"></strong></div>
+<div><span id="weak"></span><strong id="loss"></strong></div>
+<div class="split" aria-hidden="true"><i></i><b></b></div>
+</div>
+<div class="odds">
+<p id="threshold"></p>
+</div>
+<details><summary>How is this calculated?</summary><p id="math"></p><p>Strong retention means readers keep paying through the year. Weak retention means most leave early. We assume just two possible levels of contribution per member.</p></details>
+</div>
+<div class="panel">
+<label for="chance">Chance of strong retention <output for="chance" id="prior"></output></label>
+<input id="chance" type="range" min="0" max="100" step="0.1" data-name="chance">
+<div class="pair"><button id="july">Try a fall to 20%</button><button data-edit="chance">Find in source ↗</button></div>
+<label class="pin"><input type="checkbox" id="pin">Keep January’s 60% in the decision</label>
+<p id="binding"></p>
+<label for="conversion">Readers who join <output for="conversion" id="uptake"></output></label>
+<input id="conversion" type="range" min="0" max="20" step="0.1" data-name="conversion">
+<p id="members"></p>
+</div>
+</section>
+<section aria-label="Launch economics" class="economics">
+<div class="pair"><h2>Follow the numbers</h2><button id="assumptions" aria-expanded="false" aria-controls="economy">Change amounts ↓</button></div>
+<p>Select a figure to find its input in the Markdown. Both outcomes use the same audience and launch costs.</p>
+<div class="flow">
+<button data-edit="readers">Readers<strong></strong></button>
+<button data-edit="conversion">Join rate<strong></strong></button>
+<div class="result">Paid members<strong id="joined"></strong></div>
+<button data-edit="setup">Launch costs<strong></strong></button>
+</div>
+<div class="worlds">
+<div><button data-edit="high">Strong retention<strong></strong></button><p id="high-result"></p></div>
+<div><button data-edit="low">Weak retention<strong></strong></button><p id="low-result"></p></div>
+</div>
+<div id="economy" class="fields" hidden>
+<label>Readers<input type="number" data-name="readers" min="0" step="1"></label>
+<label>Launch costs (£)<input type="number" data-name="setup" min="0" step="any"></label>
+<label>Strong (£ per member)<input type="number" data-name="high" min="0" step="any"></label>
+<label>Weak (£ per member)<input type="number" data-name="low" min="0" step="any"></label>
+</div>
+</section>
+<section class="chapter">
+<div>
+<small>02 / Learn first</small>
+<h2 id="value"></h2>
+<p id="difference"></p>
+<div class="limit"><span>This pilot</span><strong id="evsi"></strong></div><div class="meter"><i></i></div>
+<div class="limit"><span>Perfect information</span><strong id="evpi"></strong></div><div class="meter perfect"></div>
+<details><summary>What would each result mean?</summary><div id="reports"></div><p id="work"></p></details>
+</div>
+<div>
+<h3>How good is the pilot?</h3>
+<p>Pay once before deciding. The pilot only changes what we know. Allow for any delay in its cost.</p>
+<div class="settings">
+<label>Correct if strong (%)<input type="number" min="0" max="100" step="any" data-name="accuracy"></label>
+<label>Correct if weak (%)<input type="number" min="0" max="100" step="any" data-name="specificity"></label>
+<label>Cost including delay (£)<input type="number" min="0" step="any" data-name="cost"></label>
+</div>
+<button data-edit="cost">See the test in Markdown ↗</button>
+</div>
+</section>
+<section class="chapter">
+<div>
+<small>03 / Make the call</small>
+<h2 id="plan-name"></h2>
+<ol id="steps"></ol>
+<p class="note">The suggested plan follows the best immediate choice. You decide what to record.</p>
+<button id="roadmap">Copy this roadmap</button>
+<p id="plan-status" role="status"></p>
+</div>
+<form id="commit">
+<h3>Keep a dated decision</h3>
+<p>Optional. Save the reasoning and figures as they are now, then try a different forecast.</p>
+<label>We chose<select name="action" required><option value="">Choose an action</option><option>Launch</option><option>Wait</option><option>Run the pilot</option></select></label>
+<label>Because<textarea placeholder="What mattered most?" name="reason" required rows="2" maxlength="1500"></textarea></label>
+<div class="dates"><label>Decided<input type="date" name="date" value="2027-01-15" required></label><label>Review on<input type="date" name="review" value="2027-07-15" required></label></div>
+<button type="submit">Add to the note</button>
+<p id="saved" role="status"></p>
+</form>
+</section>
+<section id="take" class="chapter">
+<div>
+<small>04 / Keep your work</small>
+<h2>Take the note with you</h2>
+<p>The working model stays linked in Volvelle. Dated decisions stay fixed. Nothing leaves this tab until you copy or download it. Reloading clears your changes.</p>
+<div id="history"></div>
+</div>
+<div>
+<div class="bar"><button id="download" class="primary">Download Markdown</button><button id="copy">Copy note</button></div>
+<button id="tree">Copy just the decision tree</button>
+<p role="status" id="status"></p>
+<p>Open the note in a Markdown editor or <a href="./notes.html">Obsidian with Volvelle</a>. To work on a fixed tree, paste it into <a href="/tree/">Tools</a> using File → Paste source.</p>
+<details><summary>Preview the exported note</summary><pre id="preview"></pre></details>
+</div>
+</section>
+</main>
+<dialog aria-labelledby="edit-title">
+<form method="dialog" class="bar"><h2 id="edit-title">Working model</h2><button>Cancel</button></form>
+<p>Change the numbers or switch the probability between <b>live</b> and <b>pinned</b>. Use decimals for the join rate and retention chance. Copy the source into <a href="./metric-decision.html" target="_blank" rel="noopener">Linked decisions ↗</a> for free editing.</p>
+<textarea id="source" spellcheck="false" aria-label="Working Markdown"></textarea>
+<p id="impact" role="status"></p>
+<div class="bar"><button class="primary" id="apply">Apply changes</button><button id="raw">Copy source</button><span id="raw-status" role="status"></span></div>
+</dialog>
+</body>
+</html>

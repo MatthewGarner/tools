@@ -4,6 +4,7 @@ import {validateBrand} from '../brand.js';
 import {typography} from '../typography.js';
 import {markdownBlock} from '../../assets/markdown-block.js';
 import {parseNum} from '../../fermi/engine.js';
+import {forecast,forecastCaption} from './forecast.js';
 
 function requireThat(ok,message,n){
  if(!ok)throw Error((n?'Line '+n+' · ':'')+message);
@@ -200,7 +201,7 @@ function evidence(lines){
   return {name,source,kind:match[1],n};
  })};
 }
-const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,scenarios,evidence,
+const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,scenarios,evidence,forecast,
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
  requireThat(fences.includes(info),'Choose a supported Volvelle diagram.');
@@ -231,13 +232,35 @@ export function parse(info,source){
   target[key]=value;
  }
  const min=['evidence','influence','fermi','sensitivity'].includes(family)?1:2;
- requireThat(lines.length>=min&&lines.length<=32,'Use '+min+' to 32 entries.');
+ if(family!=='forecast')requireThat(lines.length>=min&&lines.length<=32,'Use '+min+' to 32 entries.');
  if(family==='evidence')requireThat(settings.title,'Give the claim a title: line.');
  return {family,type,brand:validateBrand(brand),...settings,...project[family](lines,axes,settings)};
 }
 export function markdown(info,source){
  parse(info,source);
  return markdownBlock(info,source);
+}
+
+// Both the note editor and the web composer append to the original text.
+// Advancing the review date is the only edit to an existing line.
+function append(source,line,date){
+ const info='volvelle-forecast',m=parse(info,source);
+ requireThat(!/[\r\n]/.test(line),'Use a single line for this entry.');
+ requireThat(typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date),'Use YYYY-MM-DD for the entry date.');
+ const newline=source.match(/\r\n?|\n/)?.[0]||'\n';
+ const updated=date>m.asOf?source.replace(/^([^\S\r\n]*as-of:[^\S\r\n]*)\S+/m,(_,prefix)=>prefix+date):source;
+ const draft=updated+(/[\r\n]$/.test(updated)?'':newline)+line;
+ parse(info,draft);
+ return draft;
+}
+export function appendForecast(source,{made,percent,target}){
+ requireThat(typeof percent==='number'&&Number.isFinite(percent),'Give the probability of yes as a percentage.');
+ return append(source,'forecast '+made+' '+percent+'% for '+target,made);
+}
+export function appendResult(source,{target,status,recorded,evidence}){
+ requireThat(['yes','no','void'].includes(status),'Choose yes, no or void.');
+ requireThat(typeof evidence==='string'&&evidence.trim(),'Give evidence or a reason for voiding this forecast.');
+ return append(source,'result '+target+' '+status+' on '+recorded+' | '+evidence.trim(),recorded);
 }
 
 // Whole-block pastes must never absorb nearby prose or another diagram.
@@ -252,6 +275,7 @@ export function readSource(info,input){
 }
 export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
+ if(family==='forecast')return [...opening,forecastCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='loop')opening.push(model.balancing?'Balancing':'Reinforcing');
  if(family==='frontier')opening.push(...model.axes.map(a=>(a.min?'Minimise ':'Maximise ')+a.name));
  if(family==='sensitivity')opening.push('Base '+model.base+'. Vary one assumption at a time. Widest outcome span first');

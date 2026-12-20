@@ -41,7 +41,7 @@ export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw
  });
  const reset=action(footer,'Reset draft',()=>commit(original));
  const refresh=reviewActions(box,footer,{...figure,...original},review,()=>current.source,
-  ()=>summary?.(original.source,current.source),portable);
+  ()=>summary?.(original.source,current.source),portable,()=>commit(original));
  function lock(){
   const typing=input.value!==current.source;
   const editing=extra?.dirty()??false;

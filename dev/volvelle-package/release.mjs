@@ -12,6 +12,7 @@ import {connect} from '../../volvelle/document.js';
 import {markdown} from '../../volvelle/notation.js';
 import {examples} from '../../volvelle/diagrams/examples.js';
 import {markdown as diagram} from '../../volvelle/diagrams/model.js';
+import {example as club,note,launch,record,change} from '../../volvelle/launch-model.js';
 import {publish} from '../../volvelle/portable.js';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
@@ -56,6 +57,12 @@ try{
  const notes=Object.entries(examples).map(([info,source])=>diagram(info,source));
  writeFileSync(output('Volvelle-bus-service.md'),'# Planning the Saturday bus service\n\n'+
   'Each diagram explores a different question about a fictional bus service. Changes in one example leave the others alone.\n\n'+notes.join('\n\n')+'\n');
+ const january=launch(club);
+ const decision=record(january,{date:'2027-01-15',action:'Launch',review:'2027-07-15',
+  reason:'Our first cohort looks promising. At this price the pilot would cost more than its information is worth.'});
+ const july=change(january,{chance:20});
+ const prompt='## July review\n\nSuppose only a fifth of comparable cohorts retained enough members. Would you launch the next cohort? Change the live Chance from 0.2 to 0.6 and compare it with January. The new estimate is a judgement about future retention.';
+ writeFileSync(output('Volvelle-reading-club.md'),note(july,[decision,prompt]));
  const checksums=readdirSync(out).sort().map(file=>
   createHash('sha256').update(readFileSync(output(file))).digest('hex')+'  '+file+'\n');
  writeFileSync(output('SHA256SUMS'),checksums.join(''));

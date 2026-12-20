@@ -68,7 +68,7 @@ export function mount(host,figure,paint,review){
  const reviewState=reviewActions(box,footer,figure,review,()=>source,()=>{
   const before=(first.choice+' '+first.amount).trim(),after=(result.choice+' '+result.amount).trim();
   return before===after?'Both versions show '+before+'.':before+' → '+after;
- });
+ },undefined,()=>reset.click());
  function remember(){
   if(undo.at(-1)!==source)undo.push(source);
   if(undo.length>40)undo.shift();

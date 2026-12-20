@@ -22,7 +22,7 @@ function offerUpdate(app,el,path,section,source,tool,readInfo){
  const target=figureTarget(section,source,tool,readInfo);
  if(!target)return;
  const name=fences.includes(tool)?'Diagram':({metrics:'Metric',decision:'Decision',wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
- return {body:target.body,save:async draft=>{
+ return {body:target.body,save:async(draft,restored)=>{
   const undo=await updateFigure(app,el,file,path,target,draft);
   if(!undo){new Notice(name+' updated. Use Undo in the editor to restore it.');return}
   const doc=el.ownerDocument,fragment=doc.createDocumentFragment();
@@ -33,8 +33,10 @@ function offerUpdate(app,el,path,section,source,tool,readInfo){
   const notice=new Notice(fragment,15000);
   button.onclick=async()=>{
    button.disabled=true;notice.hide();
-   try{await undo();new Notice(name+' restored.')}
-   catch{new Notice('Could not undo safely. Check the current note.')}
+   try{await undo()}
+   catch{new Notice('Could not undo safely. Check the current note.');return}
+   restored?.();
+   new Notice(name+' restored.');
   };
  }};
 }
