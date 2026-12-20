@@ -24,11 +24,11 @@ const labels=[
  ['owner','Owner'],['answer-by','Answer by · YYYY-MM-DD']
 ];
 
-export function start(host,panel,figure,review,redraw,day,close){
+export function start(host,panel,figure,review,redraw,day,close,engine){
  let state=newState(),current,model,openQuestion;
  const load=source=>plan(source,day);
  const validate=(source,prior)=>validatePlan(load(source),load(prior));
- const editor=draftPanel(host,panel,figure,review,{name:'Conditional plan',redraw,controls,validate,
+ const editor=draftPanel(host,panel,figure,review,{engine,name:'Conditional plan',redraw,controls,validate,
   summary:(before,after)=>reviewPlan(load(before),load(after))});
 
  function controls(box,{el,action,read,commit,lock}){

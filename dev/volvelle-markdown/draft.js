@@ -25,3 +25,30 @@ export function changeSpan(original,next){
  const {line,removed,added}=changedLines(lf(original),lf(next));
  return {start:line-1,removed,added};
 }
+
+// Keep shortcuts inside this textarea. They update the draft only, even
+// when a note has a second, host-owned shortcut for saving the file.
+export function sourceKeys(input,apply,issue){
+ const hint=input.ownerDocument.createElement('span');
+ hint.className='source-key';
+ hint.textContent='Ctrl / ⌘ + Enter';
+ apply.after(hint);
+ apply.setAttribute('aria-keyshortcuts','Control+Enter Meta+Enter');
+ input.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||!(event.ctrlKey||event.metaKey)||event.shiftKey||event.altKey||event.isComposing)return;
+  event.preventDefault();event.stopPropagation();
+  if(!event.repeat)apply.click();
+ });
+ input.addEventListener('input',()=>input.removeAttribute('aria-invalid'));
+ return error=>{
+  issue.textContent=error.message;
+  input.setAttribute('aria-invalid','true');
+  const line=Number(/\bline (\d+)\b/i.exec(error.message)?.[1]);
+  const rows=input.value.split('\n');
+  input.focus({preventScroll:true});
+  if(line>0&&line<=rows.length&&!/^\s*(?:```|~~~)/.test(input.value)){
+   const start=rows.slice(0,line-1).reduce((sum,row)=>sum+row.length+1,0);
+   input.setSelectionRange(start,start+rows[line-1].length);
+  }
+ };
+}

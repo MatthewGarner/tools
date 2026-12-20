@@ -15,8 +15,8 @@ function validate(source,original){
  if(warning)throw Error(warning);
 }
 
-export function start(host,panel,figure,review,redraw){
- const editor=draftPanel(host,panel,figure,review,{name:'Map',validate,redraw});
+export function start(host,panel,figure,review,redraw,day,close,engine){
+ const editor=draftPanel(host,panel,figure,review,{engine,name:'Map',validate,redraw});
  const state={edit:false,audit:false};
  // Keep a baseline for the trails. A move back to the original position
  // restores the author's exact line, including whitespace and comments.

@@ -14,6 +14,12 @@ Copy a single figure with **Copy Markdown**. In the matching Tools editor, choos
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
 
+## Style a figure or edit its source
+
+Open any of the nine figure editors and choose **Style**. Try a preset or choose local fonts and colours. **Save style** downloads just these settings. **Load style** accepts the same JSON file in another figure or in the web studio. **Apply style** changes the draft in one undoable step. Nothing is written into a note until you review the change.
+
+In **Edit source**, Ctrl+Enter or ⌘+Enter updates the draft. If the parser reports a line in the raw source, the editor selects it for correction. Pasting an entire fenced block keeps its surrounding code visible for review.
+
 ## Connect metric trees in the preview
 
 Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tools,check,specimen,estimate,render,withBrand,readBrand,change,blocks,fence,withBriefBrand,connect,links} from './api.js';
 import {restorable} from './brief-style.js';
+import {styleSets,readStyle,writeStyle} from './brand.js';
 import {load} from './v1.js';
 
 const brand=Object.freeze({palette:'tide',paper:'#fbffff',ink:'#142231',accent:'#743041',
@@ -89,4 +90,18 @@ test('an exported drawing also fits the fallback on a device without the brand f
  const strip=svg=>svg.replaceAll("'Thin Face',",'').replace(/data-line="\d+"/g,'');
  assert.equal(strip(render(branded,{...opts,measure}).svg),strip(render(f,{...opts,measure}).svg));
  assert.ok(estimate('ill ill','500 16px monospace')>65);
+});
+
+test('portable styles travel without model text and reject untrusted settings',()=>{
+ for(const profile of [brand,...Object.values(styleSets)]){
+  const json=writeStyle(profile);
+  assert.deepEqual(readStyle(json),profile);
+  for(const tool of tools){
+   const original=specimen(tool);
+   assert.deepEqual(readBrand(withBrand(original,readStyle(json))),profile);
+  }
+ }
+ for(const value of ['null','{','{}',' '.repeat(4097),JSON.stringify({format:'volvelle-style/1',brand:{source:'private'}})]){
+  assert.throws(()=>readStyle(value));
+ }
 });

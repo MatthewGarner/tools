@@ -378,6 +378,37 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await posters();
  // Keep both faces for the required ranges. Bringing extended Latin back
  // must work even when the previous render used only the basic subset.
+ // Styles stay in a draft until applied. A later source edit and an
+ // uncommitted palette change must never overwrite each other.
+ for(const tool of tools){
+  const card=page.locator('#'+tool);
+  await card.locator('.toggle').click();
+  const style=card.getByText('Style',{exact:true});
+  await style.click();
+  const draft=card.locator('.trial textarea[aria-label$=" source"]').first();
+  const prior=await draft.inputValue();
+  await card.getByRole('button',{name:'Press',exact:true}).click();
+  assert.ok(await draft.isDisabled(),tool);
+  await card.getByRole('button',{name:'Apply style',exact:true}).click();
+  assert.match(await draft.inputValue(),/volvelle.display-font: Georgia/,tool);
+  await card.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await draft.inputValue(),prior,tool);
+  await card.getByText('Edit source',{exact:true}).click();
+  await draft.fill(prior+'\n// pending');
+  await style.click();
+  assert.ok(await card.getByRole('button',{name:'Press',exact:true}).isDisabled(),tool);
+  await draft.press('Control+Enter');
+  assert.match(await draft.inputValue(),/pending$/,tool);
+  await card.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await draft.inputValue(),prior);
+  await card.locator('.look-actions input').setInputFiles({name:'style.json',mimeType:'application/json',
+   buffer:Buffer.from('{"format":"volvelle-style/1","brand":{"palette":"sage"}}')});
+  await card.locator('.style-grid select:has(option[value=sage]:checked)').waitFor();
+  await card.locator('.look-actions').getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await draft.inputValue(),prior);
+  if(tool==='paths')await card.locator('[data-path=close]').click();
+  else await card.locator('.toggle').click();
+ }
  const countFonts=id=>page.locator('#'+id+' img').evaluate(img=>
   decodeURIComponent(img.src).split('data:font/woff2;base64,').length-1);
  await page.evaluate(source=>{

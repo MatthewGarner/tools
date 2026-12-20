@@ -1,4 +1,5 @@
 import {SCHEMES,schemeRoles,guard,hex} from '../../assets/schemes.js';
+import {styleSets,writeStyle,readStyle,brandKeys} from '../../volvelle/brand.js';
 import {faces} from '../../volvelle/typography.js';
 
 // Optional controls, built only on first use. The Markdown source is still
@@ -6,7 +7,7 @@ import {faces} from '../../volvelle/typography.js';
 export function styleEditor(host,{el,action,read,commit,pending}){
  const panel=el(host,'details');
  const summary=el(panel,'summary','Style');
- let grid,fields,issue,apply;
+ let grid,fields,issue,apply,locked=false;
  const values=()=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]).filter(([,v])=>v));
  const dirty=()=>!!grid&&Object.values(fields).some(v=>v.value!==v.dataset.was);
  function reset(profile){
@@ -17,6 +18,20 @@ export function styleEditor(host,{el,action,read,commit,pending}){
  function build(){
   const form=el(panel,'fieldset');
   el(form,'legend','Figure style');
+  form.disabled=locked;
+  const presets=el(form,'div');presets.className='looks';
+  const buttons=[];
+  function choose(style){
+   for(const [key,field] of Object.entries(fields))field.value=style[key]||'';
+   form.oninput();
+  }
+  for(const [name,profile] of Object.entries(styleSets)){
+   const button=action(presets,name,()=>choose(profile));
+   const mark=el(button,'span','Aa');
+   mark.setAttribute('aria-hidden','true');
+   mark.style.fontFamily=faces(profile).serif;
+   buttons.push({profile,button,mark});
+  }
   grid=el(form,'div');grid.className='style-grid';
   const label=el(grid,'label','Palette');
   const palette=el(label,'select');fields={palette};
@@ -35,7 +50,13 @@ export function styleEditor(host,{el,action,read,commit,pending}){
     const color=fields[key].value.trim();
     if(hex(color))model[key]=color;
    }
-   const {sans,serif}=faces(values());
+   const settings=values(),{sans,serif}=faces(settings);
+   for(const {button,profile,mark} of buttons){
+    const dark=host.getRootNode().host?.style.colorScheme==='dark';
+    const {paper,accent}=schemeRoles(profile,dark);
+    mark.style.backgroundColor=paper;mark.style.color=guard(accent,[paper]);
+    button.setAttribute('aria-pressed',brandKeys.every(k=>settings[k]===profile[k]));
+   }
    for(const [i,row] of [...sample.children].entries()){
     const {paper,ink,accent}=schemeRoles(model,!!i);
     Object.assign(row.style,{backgroundColor:paper,color:guard(ink,[paper]),fontFamily:sans});
@@ -53,13 +74,37 @@ export function styleEditor(host,{el,action,read,commit,pending}){
   field('body-font','Body font','DM Sans');
   el(form,'p','Leave colours blank or enter hex codes like #216454. The preview adjusts contrast. Local fonts apply in reading view.').className='sub';
   issue=el(form,'div');issue.setAttribute('role','alert');
-  apply=action(form,'Apply style',()=>{
+  const actions=el(form,'div');actions.className='look-actions';
+  apply=action(actions,'Apply style',()=>{
    try{
     commit(values());panel.open=false;summary.focus({preventScroll:true});
    }catch(e){issue.textContent=e.message}
   });
-  action(form,'Cancel',()=>{reset(read());swatch();pending();panel.open=false;summary.focus({preventScroll:true})});
-  form.oninput=()=>{issue.textContent='';apply.disabled=!dirty();swatch();pending()};
+  action(actions,'Cancel',()=>{reset(read());swatch();pending();panel.open=false;summary.focus({preventScroll:true})});
+  action(actions,'Defaults',()=>choose({}));
+  const transfer=el(form,'div');transfer.className='look-actions';
+  const file=el(transfer,'input');
+  file.type='file';file.hidden=true;file.accept='.json,application/json';
+  file.onchange=async()=>{
+   const chosen=file.files[0];file.value='';
+   if(!chosen)return;
+   try{
+    if(chosen.size>4096)throw Error('Choose a saved Volvelle style.');
+    const profile=readStyle(await chosen.text());
+    if(form.isConnected&&!form.disabled&&panel.open)choose(profile);
+   }catch(err){issue.textContent=err.message}
+  };
+  action(transfer,'Load style',()=>file.click());
+  action(transfer,'Save style',()=>{
+   try{
+    const win=host.ownerDocument.defaultView;
+    const url=win.URL.createObjectURL(new win.Blob([writeStyle(values())+'\n'],{type:'application/json'}));
+    const link=el(form,'a');link.href=url;link.download='volvelle-style.json';link.click();link.remove();
+    win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
+    issue.textContent='';
+   }catch(err){issue.textContent=err.message}
+  });
+  form.oninput=event=>{if(event?.target===file)return;issue.textContent='';apply.disabled=!dirty();swatch();pending()};
   return swatch;
  }
  let swatch;
@@ -69,6 +114,6 @@ export function styleEditor(host,{el,action,read,commit,pending}){
   if(!dirty())reset(read());
   swatch();pending();
  };
- return {dirty,lock(disabled){if(grid)grid.parentElement.disabled=disabled},
+ return {dirty,lock(disabled){locked=disabled;if(grid)grid.parentElement.disabled=disabled},
   refresh(){if(grid){reset(read());swatch()}}};
 }

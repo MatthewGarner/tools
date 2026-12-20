@@ -66,7 +66,7 @@ export function fields(grid,change){
 }
 
 export function selection({name,noun,rows,parse,editing,initial,empty,summary}){
- return (host,panel,figure,review,redraw)=>{
+ return (host,panel,figure,review,redraw,day,close,engine)=>{
   let key;
   function validate(source,prior){
    const next=parse(source);
@@ -112,7 +112,7 @@ export function selection({name,noun,rows,parse,editing,initial,empty,summary}){
    }
    return {sync,dirty:()=>fields?.dirty()??false,lock:typing=>{form.disabled=typing}};
   }
-  const editor=draftPanel(host,panel,figure,review,{name,redraw,controls,validate,summary});
+  const editor=draftPanel(host,panel,figure,review,{engine,name,redraw,controls,validate,summary});
   return {get source(){return editor.read().source}};
  };
 }

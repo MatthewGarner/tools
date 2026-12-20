@@ -2,7 +2,7 @@
 // one source change on Apply, never the intermediate colour-picker values.
 import {SCHEMES,schemeRoles,guard} from '../assets/schemes.js';
 import {download} from '../assets/app-common.js';
-import {brandKeys,validateBrand} from './brand.js';
+import {brandKeys,readStyle,writeStyle,styleSets as sets} from './brand.js';
 import {faces} from './typography.js';
 import {icon} from './art.js';
 import {esc,modal} from './gallery.js';
@@ -19,12 +19,7 @@ export function prepareStyle(){
  return css;
 }
 
-const sets={
- Journal:{palette:'sage','display-font':'Instrument Serif','body-font':'DM Sans'},
- Studio:{palette:'ocean','display-font':'DM Sans','body-font':'DM Sans'},
- Press:{palette:'ember','display-font':'Georgia','body-font':'Arial'},
- Ledger:{palette:'slate','display-font':'monospace','body-font':'DM Sans'}
-};
+
 const names=['Instrument Serif','DM Sans','Arial','Avenir Next','Georgia','Helvetica Neue','Verdana','system-ui','serif','monospace'];
 const pigments=['accent','paper','ink'];
 const cap=name=>name[0].toUpperCase()+name.slice(1);
@@ -148,10 +143,9 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
   input.value='';
   try{
    if(file.size>4096)throw Error('Choose a saved Volvelle style file.');
-   const saved=JSON.parse(await file.text());
+   const saved=readStyle(await file.text());
    if(!body.isConnected||!modal.open)return;
-   if(saved.format!=='volvelle-style/1')throw Error('Choose a saved Volvelle style file.');
-   profile=validateBrand(saved.brand);resetFields();queue();
+   profile=saved;resetFields();queue();
   }catch(err){issue.textContent=err instanceof SyntaxError?'Choose a saved Volvelle style file.':err.message}
  }
  function act(event){
@@ -168,8 +162,8 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
    }
    if(action==='import')return find('input[type=file]').click();
    if(action==='export'){
-    const data={format:'volvelle-style/1',brand:validateBrand(profile)};
-    return download('volvelle-style.json',new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
+    const data=writeStyle(profile);
+    return download('volvelle-style.json',new Blob([data+'\n'],{type:'application/json'}));
    }
    if(action==='apply')return apply(profile,scopePicker?.value==='all');
    if(action==='set')profile={...sets[value]};

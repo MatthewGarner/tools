@@ -1,9 +1,10 @@
-import {draftSource,lf} from './draft.js';
+import {styleEditor} from './style.js';
+import {draftSource,lf,sourceKeys} from './draft.js';
 import {el,action,reviewActions} from './review.js';
 
 // Keep this outside the reflowing instrument. A resize must never discard a
 // half-written source edit or swap the version under an open review.
-export function draftPanel(host,panel,figure,review,{name,validate,redraw,controls,summary}){
+export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw,controls,summary}){
  const original={source:review?.body??lf(figure.source)};
  let current=original;
  const history=[];
@@ -20,9 +21,18 @@ export function draftPanel(host,panel,figure,review,{name,validate,redraw,contro
    const source=draftSource(input.value,figure);
    validate(source,original.source);
    commit({source});
-  }catch(error){issue.textContent=error.message}
+  }catch(error){showError(error)}
  });
+ const showError=sourceKeys(input,apply,issue);
  const cancel=action(editor,'Discard typing',()=>{sync();input.focus()});
+ // Reuse the loaded family so opening Style never pulls in another engine.
+ const style=styleEditor(box,{el,action,pending:lock,
+  read:()=>engine.readBrand({...figure,source:current.source}),
+  commit:profile=>{
+   const {source}=engine.withBrand({...figure,source:current.source},profile);
+   if(source!==current.source){validate(source,current.source);commit({source})}
+   else{style.refresh();lock()}
+  }});
  const footer=el(box,'footer');
  const undo=action(footer,'Undo',()=>{
   current=history.pop();sync();redraw();
@@ -33,9 +43,11 @@ export function draftPanel(host,panel,figure,review,{name,validate,redraw,contro
  function lock(){
   const typing=input.value!==current.source;
   const editing=extra?.dirty()??false;
-  const busy=typing||editing;
-  extra?.lock(typing);
-  input.disabled=editing;
+  const styling=style.dirty();
+  const busy=typing||editing||styling;
+  style.lock(typing||editing);
+  extra?.lock(typing||styling);
+  input.disabled=editing||styling;
   panel.inert=busy;
   apply.disabled=cancel.disabled=!typing;
   undo.disabled=busy||!history.length;
@@ -43,8 +55,8 @@ export function draftPanel(host,panel,figure,review,{name,validate,redraw,contro
   refresh(busy,busy?'Update or discard your edits to continue.':'');
  }
  function sync(){
-  input.value=current.source;issue.textContent='';
-  extra?.sync();lock();
+  input.value=current.source;input.removeAttribute('aria-invalid');issue.textContent='';
+  extra?.sync();style.refresh();lock();
  }
  // A move already redrew the live instrument. Keep its selection, keyboard
  // focus and pointer behaviour while recording one reversible draft step.
