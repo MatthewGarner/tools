@@ -343,5 +343,36 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.locator('img').waitFor();
  await page.evaluate(()=>dispose());
  assert.equal(await page.locator('img').count(),0);
+ // A late visible figure must reach the DOM before a long note finishes.
+ // Observe the first batch directly instead of relying on machine timings.
+ const early=await page.evaluate(async([code,source])=>{
+  const {mount}=await import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  const hosts=Array.from({length:30},()=>document.body.appendChild(document.createElement('article')));
+  const stops=hosts.map((host,i)=>{
+   host.style.minHeight='900px';
+   return mount(host,'volvelle tree',source.replace('Weekend cover','Shift '+i));
+  });
+  hosts[24].scrollIntoView();
+  const roots=hosts.map(el=>el.firstElementChild.shadowRoot);
+  return new Promise(resolve=>{
+   const watch=new MutationObserver(()=>{
+    const drawn=roots.flatMap((root,i)=>root.querySelector('img')?[i]:[]);
+    if(!drawn.length)return;
+    watch.disconnect();
+    // Disposal between batches must also cancel any delayed draw.
+    const cancel=roots.findIndex((_,i)=>!drawn.includes(i));
+    if(cancel>=0)stops[cancel]();
+    window.releaseAll=()=>stops.forEach(stop=>stop());
+    window.cancelled=roots[cancel];
+    resolve(drawn);
+   });
+   roots.forEach(root=>watch.observe(root,{childList:true,subtree:true}));
+  });
+ },[adapter,staffing]);
+ assert.ok(early.includes(24)&&early.length<30,'first batch was '+early.join(', '));
+ await page.waitForFunction(()=>[...document.querySelectorAll('article>div')].filter(el=>el.shadowRoot.querySelector('img')).length===29);
+ assert.equal(await page.evaluate(()=>cancelled.querySelector('img')===null),true);
+ await page.evaluate(()=>releaseAll());
+ assert.equal(await page.locator('article>div').count(),0);
  assert.deepEqual(errors,[]);
 });
