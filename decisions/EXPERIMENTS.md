@@ -1,12 +1,15 @@
 # Which test is worth running?
 
-Open [Linked decisions](https://tools.matthewgarner.me/decisions/linked/), then **Compare assumptions → Compare experiments**. Compare one to eight designs against acting now, using the current verified chance and payoffs. The model requires one option with two outcomes and at least one certain alternative. Every design produces one report before choosing. The reading club case uses these same controls. The quick single-test calculator stays available in the reader. For a flat quote, use Setup and leave the sample size blank (`null` in JSON) with zero per item. For a single total delay cost, use one day.
+Open [Linked decisions](https://tools.matthewgarner.me/decisions/linked/), then **Compare assumptions → Compare experiments**. Compare one to eight designs against acting now, using the current verified chance and payoffs. Use one option with two or more distinctly named outcomes and at least one certain alternative. Independent chance branches give no information about how the outcomes move together. Keep the uncertain option to one chance branch with fixed payoffs. Every design produces one report before choosing. The reading club case uses these same controls. The quick single-test calculator stays available in the reader. For a flat quote, use Setup and leave the sample size blank (`null` in JSON) with zero per item. For a single total delay cost, use one day.
 
-For each design give the sample size, the chance of a correct report **for each true outcome**, setup cost, cost per observation and days to wait. Estimate accuracy for the whole test at that sample size. Changing the count changes the bill. It cannot tell us accuracy without an observation model and a decision rule. Check both rates again whenever the design changes.
+For each design give the sample size, setup cost, cost per observation and days to wait. Estimate report probabilities for the **whole test at that sample size**. Changing the count changes the bill. It cannot tell us accuracy without an observation model and a decision rule. Check the rates again whenever the design changes.
+
+- With two outcomes, give the chance of reporting each correctly. The remaining probability belongs to the other report.
+- With more outcomes, name at least two possible reports per design. Include ambiguous or inconclusive reports when these are possible. Each test produces exactly one report. For each true outcome, enter the chance of **every** report. Each row must total 100%.
 
 ## Read the result
 
-For the first report, multiply the starting chance of the first outcome by its correct-report rate. Add the chance of the second outcome times its false-report rate. This sum is the probability of the report. Divide the first product by that sum for the updated chance of the first outcome. Repeat with the opposite report. A report with zero probability has no posterior or action.
+For each report, multiply every outcome’s starting chance by its chance of producing this report. Add the products for the probability of the report. Divide each product by this sum to get the updated chance of the corresponding outcome. A report with zero probability has no posterior or action.
 
 Choose the better of the updated option and the best certain alternative. Weight the best responses by their report probabilities and subtract the expected value of acting now. This gives the value of sample information. Deduct setup, sample size × per-observation cost and days × cost per day **once**. A positive net gain favours the test over acting immediately. Compare gains before rounding. All values assume that testing changes only what you know and that delay has a fixed daily cost. Count a delay already included in a fee only once.
 
@@ -14,7 +17,25 @@ The weekend example gives £740 for booking cover now. A quiet report from the q
 
 A design’s winning range compares its net gain with every other design and zero as daily cost varies. Hold durations, quality and fees fixed. A break-even fee or duration changes just that input against acting now. These are separate limits.
 
-Plan for one report at the stated sample size. After either report the value of perfect information sets an upper bound on further spending. A cheaper follow-up still needs its own model, including how its results depend on the first test. No sequential stopping rule or benefit from peeking early is assumed.
+Plan for one report at the stated sample size. After each report the value of perfect information sets an upper bound on further spending. A cheaper follow-up still needs its own model, including how its results depend on the first test. No sequential stopping rule or benefit from peeking early is assumed.
+
+## Which venue should we book?
+
+[Open the festival example](https://tools.matthewgarner.me/decisions/linked/#festival). The small hall guarantees £400. After the linked £1,600 hire cost, an outdoor stage pays −£1,400 on a quiet day, £200 with steady demand or £2,600 at full capacity. Acting immediately favours the outdoor stage at £520 expected value.
+
+The ticket survey has these illustrative rates. Read across each row.
+
+| Attendance | Starting chance | Weak report | Mixed report | Strong report |
+| --- | ---: | ---: | ---: | ---: |
+| Quiet | 25% | 85% | 13% | 2% |
+| Steady | 45% | 10% | 80% | 10% |
+| Full | 30% | 3% | 15% | 82% |
+
+A mixed report has probability 25% × 13% + 45% × 80% + 30% × 15% = 43.75%. Given that report, the chance of steady demand is 36% ÷ 43.75% ≈ 82.29%. The updated outdoor value is £328. Switch to the small hall. This switch adds 43.75% × (£400 − £328) = £31.50 to the value of the survey. A weak report also favours the hall. A strong report keeps the outdoor stage ahead.
+
+The survey adds £403.20 before costs. Subtract £110 for 100 observations including setup, plus four days at £10, leaving £253.20. A waitlist check adds £360 before costs, yet wins with £270 after its £80 fee and one day of waiting. The survey takes the lead below £4.40 per day. **Edit tests** lets you vary those assumptions.
+
+For three or more outcomes, keep the probabilities in the decision and link a monetary amount such as hire. Only two-outcome probabilities with a single `p=rest` sibling support a live link. The lightweight reader keeps the two-outcome calculator.
 
 ## Keep the result
 
@@ -37,5 +58,26 @@ const report = compareExperiments({Plan: markdown}, {
 ```
 
 Read `action` for `act`, `test` or `tie` and `leaders` for tied or winning test names. Each test has `signals` with posterior, action and `remaining` perfect-information value, plus `winningRates` for daily costs. A null range means the design cannot win or tie, while a null upper endpoint means the range is unbounded. The function reads only the supplied text.
+
+For the festival, give the report names in column order and the matching outcome names in decision order. Each row supplies one probability per report. A stale outcome name or a row that does not sum to one stops the calculation.
+
+```js
+import {festivalNote} from './experiment-festival.js'
+
+const venue = compareExperiments({Festival: festivalNote}, {
+  note: 'Festival', dayCost: 10,
+  tests: [{
+    name: 'Ticket survey', n: 100, setup: 10, perUnit: 1, days: 4,
+    reports: ['Weak', 'Mixed', 'Strong'],
+    conditionals: [
+      {outcome: 'Quiet', probabilities: [0.85, 0.13, 0.02]},
+      {outcome: 'Steady', probabilities: [0.10, 0.80, 0.10]},
+      {outcome: 'Full', probabilities: [0.03, 0.15, 0.82]}
+    ]
+  }]
+})
+```
+
+Each signal’s `posterior` follows `choice.outcomes` order. In the two-outcome case it remains the single probability of the first outcome. `expected` is the uncertain option’s value after the report, while `best` is the value of the best response before charges. `switches` is null for ties and impossible reports. The pure function `assessReports(choice, design, prior?)` evaluates a complete table of report rates before costs. An optional prior must follow the same outcome order. Use rates appropriate to that prior and history. The function makes no assumption about repeated testing.
 
 To run the same analysis from the repository, choose **Copy test settings**. Add `"kind": "experiments"`, the `note` and `title` from your decision, and a `notes` object keyed by note name. The [study command](FUTURES.md#run-locally) reads the completed JSON. Run `node dev/decision-study.mjs < request.json`. It outputs one JSON result and reads only the text supplied.

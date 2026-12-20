@@ -136,7 +136,7 @@ export function showRanges(box,add,entry,trial,close){
    });
   });
  }
- if(catalogue.test)trial.compareTests?.({form,settings,report,controls,issue,add,make,entry,study,money});
+ trial.compareTests?.({form,settings,report,controls,issue,add,make,entry,study,money});
  offerTest(controls);
  function offerExploration(result){
   const control=make(deeper,result.rows.length===1?'Find switches inside the range':'Check switches and combinations',()=>{
