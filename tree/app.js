@@ -719,6 +719,28 @@ function metricCounts(){
   ];
 }
 
+// Wait for the editor's own final evaluation. The trial never receives a
+// reference to the editor or writes to the source, history, hash or storage.
+const scenarios=$('scenarios');
+scenarios.onclick=async()=>{
+  if(scenarios.hasAttribute('aria-busy'))return;
+  scenarios.setAttribute('aria-busy','true');
+  const status=$('exportstatus');
+  status.hidden=true;status.textContent='';
+  try{
+    const {compareScenarios}=await import('./scenario-view.js');
+    if(lastText!==editor.getText()){ clearTimeout(changeTimer);doRefresh(); }
+    const source=lastText;
+    await new Promise(done=>pending.whenFinal(done));
+    if(simError || editor.getText()!==source || lastText!==source || !model?.root || !results)
+      throw Error('Wait for the current tree to finish calculating, then try again.');
+    compareScenarios(model,results,focus);
+  }catch(error){
+    status.textContent=error.message || 'Could not open the comparison. Try again.';
+    status.hidden=false;
+  }finally{ scenarios.removeAttribute('aria-busy'); }
+};
+
 /* ---------- exports ---------- */
 /* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
    to export (the live picture does not wait: it uses the page's own font). */
