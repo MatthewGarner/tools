@@ -23,10 +23,26 @@
 .trial :focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .trial label{display:block;font-weight:600}
 .trial .inputs{margin:16px 0 4px}
-.trial .more{display:flex;column-gap:22px;flex-wrap:wrap}
+.trial .more{display:flex;column-gap:16px;flex-wrap:wrap}
 .trial details[open]{width:100%}
 .trial :is(.inputs,.more) p:empty{display:none}
-.trial select,.trial textarea{display:block;width:100%;font-size:16px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:5px;background:var(--paper,Canvas);padding:8px 10px;margin-top:6px}
+.trial select,.trial textarea,.trial .style-grid input{display:block;width:100%;font-size:16px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:5px;background:var(--paper,Canvas);padding:8px 10px;margin-top:6px}
+.trial fieldset{min-width:0;padding:0;margin:0;border:0}
+.trial legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.trial .style-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:4px 0 12px}
+.trial .style-grid>*{grid-column:span 3}
+.trial .style-grid>:nth-child(n+3):nth-child(-n+5){grid-column:span 2}
+.trial .style-grid label{min-width:0}
+.trial .style-grid input::placeholder{color:inherit;opacity:.65}
+.trial .style-grid input{cursor:text;font-weight:400}
+.trial .style-grid>div{display:grid;grid-template-columns:1fr 1fr;height:44px;align-self:end;overflow:hidden;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.trial .style-grid>div>div{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;line-height:1}
+.trial .style-grid>div span:first-child{font-size:24px}
+@container(max-width:460px){
+ .trial .style-grid>div>div{flex-direction:column;gap:1px;font-size:11px}
+ .trial .style-grid>div span:first-child{font-size:19px}
+}
+.trial fieldset button{margin-right:22px}
 .trial textarea{cursor:text;resize:vertical;white-space:pre;font:16px/1.5 ui-monospace,monospace}
 .trial .track{gap:12px;margin-top:4px}
 .trial .track[hidden]{display:none}
@@ -53,6 +69,12 @@
 @container(max-width:360px){
  .trial strong,.trial output{font-size:28px}
  .trial footer{gap:0 13px}
+ .trial .more{column-gap:12px}
+ .trial summary{font-size:14px}
+ .trial .style-grid{gap:8px}
+ .trial .style-grid label:nth-child(n+6){grid-column:1/-1}
+ .trial .style-grid input{min-width:0;padding-inline:4px}
+ .trial .style-grid label:nth-child(n+3):nth-child(-n+5) input{font-size:16px;letter-spacing:-.6px}
  .trial button{font-size:14px}
 }
 @media print{.trial{display:none}}

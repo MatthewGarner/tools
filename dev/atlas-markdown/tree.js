@@ -1,4 +1,5 @@
-import {decision,control,move,working} from './tree-model.js';
+import {decision,control,move,working,styled} from './tree-model.js';
+import {styleEditor} from './style.js';
 import {fence} from '../../atlas/notation.js';
 import {changeSpan,draftSource,lf} from './draft.js';
 export {default as css} from './tree.css';
@@ -55,6 +56,11 @@ export function mount(host,figure,paint,review){
    remember();selected=0;show(text,next);populate();editor.open=false;select.focus({preventScroll:true});
   }catch(err){error.textContent=err.message}
  });
+ const style=styleEditor(more,{el,action,pending,read:()=>result.brand(),commit:profile=>{
+  const next=styled(source,profile);
+  if(next!==source){remember();show(next);populate()}
+  else{style.refresh();pending()}
+ }});
  const footer=el(box,'footer');
  const back=action(footer,'Undo',()=>{
   const previous=undo.pop();
@@ -82,10 +88,17 @@ export function mount(host,figure,paint,review){
   const {start,removed,added}=changeSpan(figure.source,draft);
   changes.replaceChildren();
   el(changes,'h4','Update this tree?');
-  el(changes,'p',first.choice+' '+first.amount+' → '+result.choice+' '+result.amount);
+  const before=(first.choice+' '+first.amount).trim(),after=(result.choice+' '+result.amount).trim();
+  el(changes,'p',before===after?'Both versions show '+before+'.':before+' → '+after);
   el(changes,'p','Changes from source line '+(start+1)+'. Only this tree will change.');
-  if(removed.length)el(changes,'pre',removed.map(s=>'− '+s).join('\n')).className='old';
-  if(added.length)el(changes,'pre',added.map(s=>'+ '+s).join('\n')).className='new';
+  // A multi-line replacement can include unchanged context between edits.
+  // Marking each line as removed would misrepresent the proposed update.
+  const multiline=removed.length>1||added.length>1;
+  for(const [lines,title,key,mark] of [[removed,'Current','old','− '],[added,'Proposed','new','+ ']]){
+   if(!lines.length)continue;
+   if(multiline)el(changes,'b',title);
+   el(changes,'pre',(multiline?'':mark)+lines.join('\n')).className=key;
+  }
   const submit=action(changes,'Apply to note',async()=>{
    if(changes.hidden||draft!==source||submit.disabled||!submit.isConnected)return;
    submit.disabled=true;
@@ -112,14 +125,17 @@ export function mount(host,figure,paint,review){
  }
  function pending(){
   // Prevent an uncommitted source edit from being overwritten by the slider.
-  const dirty=input.value!==lf(source);
+  const editing=input.value!==lf(source),styling=style.dirty();
+  const dirty=editing||styling;
+  style.lock(editing);
+  input.disabled=styling;
   changes.hidden=true;
   if(reviewButton)reviewButton.hidden=saved||dirty||source===figure.source;
   select.disabled=slider.disabled=copy.disabled=dirty;
   back.disabled=dirty||!undo.length;
   reset.disabled=source===figure.source&&!dirty;
-  apply.disabled=!dirty;
-  status.textContent=dirty?'Update the draft or reset before continuing.':'';
+  apply.disabled=!editing;
+  status.textContent=styling?'Apply or cancel the style before continuing.':editing?'Update the draft or reset before continuing.':'';
  }
  function explain(){
   maths.replaceChildren();
@@ -132,7 +148,7 @@ export function mount(host,figure,paint,review){
   original.textContent=source===figure.source?'Local draft · The original stays unchanged.':
    'Original · '+first.choice+' '+first.amount;
   input.value=source;error.textContent='';
-  explain();pending();paint(source);
+  style.refresh();explain();pending();paint(source);
  }
  function choose(){
   selected=select.selectedIndex;

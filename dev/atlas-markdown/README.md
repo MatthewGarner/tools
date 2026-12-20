@@ -26,6 +26,8 @@ Hire?
 
 Choose **Explore decision** to test a probability or payoff. The figure updates as you drag a fixed input. Release the slider to rerun a simulation. **Show working** explains the result. **Edit source** lets you inspect comments and change branches or settings. **Undo** steps back through the draft. Closing it restores the original.
 
+**Style** sets the palette, custom colours and local fonts. The samples show light and dark variants with contrast adjustments. Leave a colour blank to inherit it. Fonts are names, so a device without the font uses a fallback. The native wide layout keeps its own type. **Apply style** makes one undoable change to the draft.
+
 **Copy Markdown** copies just this tree in a new Volvelle block, including comments and settings in the source. It omits the original block ID and the rest of the note.
 
 In Obsidian you can also paste one returned block into **Edit source**. Choose **Update draft**, then **Review changes**. Check the lines and the decision before choosing **Apply to note**. This preserves the original fence and ID. If the note has changed, copy your draft and reopen the current version before trying again. Use the editor’s Undo in Live Preview or **Undo update** in the temporary Reading view notice. A block without an exact location in the active note stays copy-only. The plugin never searches other files for a match.

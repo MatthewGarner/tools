@@ -1,4 +1,6 @@
 import tree from '../../atlas/figures/tree.js';
+import {engine} from '../../atlas/engine.js';
+import {brandSettings} from '../../atlas/brand.js';
 import {closeCall,unvalued} from '../../tree/comparison.js';
 import {rangeMean,probabilityActionState,refMid,sliderExtent} from '../../tree/engine.js';
 import {applyExplore,exploreProbOps} from '../../tree/edit-targets.js';
@@ -7,11 +9,13 @@ import {formatRange,shiftRange} from '../../tree/format.js';
 const display=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 const pct=x=>display.format(100*x)+'%';
 const varies=r=>r&&r!=='rest'&&r.lo!==r.hi;
+const portable=engine('tree',tree);
+export const styled=(source,profile)=>portable.withBrand({tool:'tree',source},profile).source;
 
 // Use the same cached model, policy, probabilities and distributions as the
 // drawing. A midpoint boundary is a sensitivity aid, never the expected value.
 export function decision(source){
- const {m,p,warnings}=tree.inspect({tool:'tree',source});
+ const {m,p,warnings,type}=portable.inspect({tool:'tree',source});
  if(!m.root)throw Error(warnings[0]);
  const amounts=[],odds=[];
  let ranged=false;
@@ -40,6 +44,7 @@ export function decision(source){
  const tied=winner&&m.root.children.filter(c=>mean(c)===mean(winner)).length>1;
  const choice=missing?'No payoffs yet':!winner?'Expected value':tied?'Tied on expected value':closeCall(m,p)?'Too close to call':winner.label;
  return {m,p,warnings,fields:[...odds,...amounts],money,mean,ranged,choice,
+  brand:()=>brandSettings({m,type},source),
   amount:missing?'':money(mean(m.root)),missing};
 }
 

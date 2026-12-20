@@ -1,6 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {decision,control,move,working} from './tree-model.js';
+import {decision,control,move,working,styled} from './tree-model.js';
+
+test('style changes use the portable settings without touching like-named outcomes or pricing',()=>{
+ const s=['// Weekend','title: Print','Choose?','  Ink: 20','  Paper: 14','  Accent: 8'].join('\n');
+ const opts={palette:'sage',accent:'#4B2244',paper:'#F2F5FE',ink:'#242424','display-font':'Georgia','body-font':'Arial'};
+ const a=styled(s,opts);
+ assert.deepEqual(decision(a).brand(),opts);
+ assert.equal(decision(a).amount,decision(s).amount);
+ assert.equal(styled(a,{}),s);
+ assert.throws(()=>styled(s,{accent:'red'}),/hex/);
+ assert.throws(()=>styled(s,{'body-font':'remote(url)'}),/local font/);
+ assert.ok(decision('// atlas.body-font: remote(url)\n'+s).warnings.some(w=>/local font/.test(w)));
+});
 
 test('show the expected payoff for a three-way event and keep the other odds proportional',()=>{
  const s=['// Weekend','Act?','  Try','    A (p=50%): 0','    B (p=30%): 6','    C (p=20%): 8','  Wait: 2'].join('\n');
