@@ -1,3 +1,4 @@
+import {noteQueues} from './paint-queue.js';
 import {previewFigure,viewPicker} from '../../volvelle/view-picker.js';
 import {today} from '../../volvelle/notation.js';
 import {embedFontCSS,FONT_FACES} from '../../assets/chapter-fonts.js';
@@ -22,94 +23,11 @@ function acquireFonts(doc){
   style.textContent=fontCSS;
   doc.head.append(style);
   const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
-  const win=doc.defaultView;
-  const soon=run=>win.queueMicrotask(run);
-  // One subscription per document. Host applications frequently change
-  // unrelated body classes (focus, panes, dragging) in a long note.
-  const system=win.matchMedia('(prefers-color-scheme: dark)');
-  const night=()=>doc.body.classList.contains('theme-dark')||
-   (!doc.body.classList.contains('theme-light')&&system.matches);
-  const listeners=new Set();
-  let last=night();
-  function change(event){
-   const dark=night();
-   if(dark===last&&event?.type!=='pageshow'&&event?.type!=='visibilitychange')return;
-   last=dark;
-   for(const update of listeners)update();
-  }
-  const theme=new win.MutationObserver(change);
-  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
-  system.addEventListener('change',change);
-  win.addEventListener('pageshow',change);
-  doc.addEventListener('visibilitychange',change);
-  function stop(){
-   theme.disconnect();
-   system.removeEventListener('change',change);
-   win.removeEventListener('pageshow',change);
-   doc.removeEventListener('visibilitychange',change);
-  }
-  entry={style,ready,count:0,cache:new Map(),listeners,night,stop,
-   first:drawQueue(win,soon,true),
-   waiting:drawQueue(win,soon),
-   resizing:drawQueue(win,run=>win.requestAnimationFrame(run))};
+  entry={style,ready,count:0,cache:new Map(),...noteQueues(doc)};
   fonts.set(doc,entry);
  }
  entry.count++;
  return entry;
-}
-
-// Measure before writing. Large notes otherwise make the first visible
-// image wait for every offscreen SVG to be encoded and decoded. Start near
-// the viewport, then yield between batches. Retain no cancelled callbacks.
-// Only stagger initial mounts. A resize or theme change must refresh all
-// existing posters together, or one can still show the previous pane size
-// while its neighbours are already interactive at the new width.
-function drawQueue(win,defer,initial=false){
- const pending=new Map();
- const limit=initial?6:Infinity;
- let order=[],next=0,scheduled=false;
- function run(){
-  const first=next===order.length;
-  if(first){
-   order=[...pending.keys()];next=0;
-   if(order.length>limit){
-    const height=win.innerHeight;
-    order=order.map(host=>{
-     const {top,bottom}=host.getBoundingClientRect();
-     return {host,distance:Math.max(0,-bottom,top-height)};
-    }).sort((a,b)=>a.distance-b.distance).map(r=>r.host);
-   }
-  }
-  const jobs=[];
-  while(next<order.length&&jobs.length<limit){
-   const host=order[next++];
-   if(pending.has(host))jobs.push([host,host.clientWidth,next]);
-  }
-  const start=win.performance.now();
-  for(const [host,width,resume] of jobs){
-   const draw=pending.get(host);
-   pending.delete(host);
-   draw?.(width);
-   // A single simulation can take the whole frame budget.
-   if(initial&&win.performance.now()-start>=12){next=resume;break}
-  }
-  if(pending.size){
-   // A chain of zero-delay timers can still run before WebKit paints.
-   // Never wait for an animation frame in a background editor buffer.
-   if(first&&!win.document.hidden)win.requestAnimationFrame(()=>win.setTimeout(run,0));
-   else win.setTimeout(run,0);
-   return;
-  }
-  scheduled=false;order=[];next=0;
- }
- return {
-  schedule(host,draw){
-   pending.set(host,draw);
-   if(!scheduled){scheduled=true;defer(run)}
-  },
-  has:host=>pending.has(host),
-  delete:host=>pending.delete(host)
- };
 }
 
 const css=`
@@ -320,35 +238,20 @@ export function paint(host,figure,render,interaction,fail,review,engine){
   draw(true);
   if(isPaths)(open?panel.querySelector('[data-path="page:ripple"]'):toggle)?.focus({preventScroll:true});
  };
- // During a continuous drag the poster scales fluidly. Rebuild it when
- // the pane settles, or sooner if it would shrink or grow by over 20%.
- const resize=new win.ResizeObserver(([entry])=>{
-  const observed=Math.round(entry.contentRect.width);
-  if(!observed||!ready||observed===width||face.first.has(frame)||face.waiting.has(frame))return;
-  face.resizing.schedule(frame,w=>{
-   // A fractional column can round differently at its two edges.
-   if(Math.abs(w-observed)<=1||!width||open||Math.abs(w-width)>width*.2)draw(false,w);
-  });
- });
  const paintAt=w=>draw(false,w);
- const change=()=>{if(ready&&!face.first.has(frame))face.waiting.schedule(frame,paintAt)};
- resize.observe(ruler);
- face.listeners.add(change);
- const print=()=>{if(face.first.has(frame)||face.waiting.has(frame)||face.resizing.has(frame))draw()};
+ const unwatch=face.watch(frame,ruler,()=>open?null:width,paintAt);
+ const print=()=>draw();
  win.addEventListener('beforeprint',print);
- face.ready.then(()=>{if(!disposed){ready=true;face.first.schedule(frame,paintAt)}});
+ face.ready.then(()=>{ready=true});
+ face.first.schedule(frame,paintAt,face.ready);
  return ()=>{
   if(disposed)return;
   disposed=true;
-  resize.disconnect();
-  face.first.delete(frame);
-  face.waiting.delete(frame);
-  face.resizing.delete(frame);
-  face.listeners.delete(change);
+  unwatch();
   win.removeEventListener('beforeprint',print);
   // The host often replaces every section in one synchronous edit.
   if(!--face.count)win.queueMicrotask(()=>{
-   if(!face.count){face.stop();face.style.remove();face.cache.clear();fonts.delete(doc)}
+   if(!face.count){face.style.remove();face.cache.clear();fonts.delete(doc)}
   });
   frame.remove();
  };

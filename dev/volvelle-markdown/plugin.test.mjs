@@ -557,6 +557,108 @@ for(const engine of [chromium,webkit])test(engine.name()+' · switch embedded vi
  assert.deepEqual(errors,[]);
 });
 
+for(const engine of [chromium,webkit])test(engine.name()+' · render a late attachment without a resize or visibility event',async t=>{
+ const browser=await engine.launch();t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:390,height:844}});
+ await page.setContent('<body class="theme-light" style="margin:0">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(async source=>{
+  const plugin=new module.exports.default();plugin.onload();
+  // Obsidian can process a detached buffer before inserting it into a
+  // background pane, where delivery of ResizeObserver is suspended.
+  window.ResizeObserver=class{observe(){} disconnect(){}};
+  const hosts=['late','cancelled','ready'].map(id=>{
+   const host=document.createElement('section');host.id=id;return host;
+  });
+  document.body.append(hosts[2]);
+  await Promise.all(hosts.map(host=>handlers.volvelle(source,host,{
+   addChild:c=>children.push(c),getSectionInfo:()=>({text:'```volvelle roadmap view=register',lineStart:0})
+  })));
+  window.insert=()=>{
+   children[1].dispose();
+   hosts[1].textContent='New pane';
+   document.body.prepend(hosts[0],hosts[1]);
+  };
+ },specimen('roadmap').source);
+ // The sibling completes the initial font and width pass before insertion.
+ await page.evaluate(source=>add('chart','volvelle-loop',source),diagramExamples['volvelle-loop']);
+ await page.locator('#chart svg').waitFor();
+ const src=await page.locator('#ready img').getAttribute('src');
+ await page.evaluate(()=>insert());
+ await page.waitForFunction(()=>!!document.querySelector('#late>div').shadowRoot.querySelector('img'),null,{timeout:2500});
+ assert.equal(await page.locator('#late img').getAttribute('src'),src);
+ assert.equal(await page.locator('#late select').inputValue(),'register');
+ assert.equal(await page.locator('#cancelled').innerText(),'New pane');
+ // After reactivation neither an inline SVG nor an isolated poster can
+ // rely on receiving the ResizeObserver notification for a hidden drag.
+ const width=()=>page.evaluate(()=>['late','chart'].map(id=>+document.getElementById(id)
+  .firstElementChild.shadowRoot.querySelector('img,svg').getAttribute('width')));
+ assert.deepEqual(await width(),[390,390]);
+ await page.evaluate(()=>{document.body.style.width='840px';document.dispatchEvent(new Event('visibilitychange'))});
+ assert.deepEqual(await width(),[840,840]);
+ await page.evaluate(()=>{document.body.style.width='320px';window.dispatchEvent(new Event('pageshow'))});
+ assert.deepEqual(await width(),[320,320]);
+ await page.evaluate(()=>children.forEach(c=>c.dispose()));
+ assert.equal(await page.locator('img').count(),0);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' · a mixed note draws the visible figure before distant diagrams',async t=>{
+ const browser=await engine.launch();t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:390,height:844}});
+ await page.setContent('<body class="theme-light" style="margin:0">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ const samples=[...Object.entries(diagramExamples),['volvelle-roadmap',specimen('roadmap').source]];
+ const first=await page.evaluate(async rows=>{
+  const plugin=new module.exports.default();plugin.onload();
+  const hosts=rows.map(()=>{
+   const host=document.createElement('section');
+   host.style.cssText='min-height:900px;margin-bottom:48px';
+   document.body.append(host);return host;
+  });
+  hosts.at(-1).scrollIntoView();
+  // A note can move to the background between the first batch and
+  // the requested frame. Suppress that single callback.
+  const raf=window.requestAnimationFrame;
+  window.requestAnimationFrame=()=>{window.requestAnimationFrame=raf;return 0};
+  await Promise.all(rows.map(([info,source],i)=>handlers[info](source,hosts[i],{
+   addChild:c=>children.push(c),getSectionInfo:()=>null
+  })));
+  const roots=hosts.map(el=>el.firstElementChild.shadowRoot);
+  return new Promise(resolve=>{
+   const check=()=>{
+    const drawn=roots.flatMap((root,i)=>root.querySelector('img,svg')?[i]:[]);
+    if(drawn.length){observer.disconnect();resolve(drawn)}
+   };
+   const observer=new MutationObserver(check);
+   roots.forEach(root=>observer.observe(root,{childList:true,subtree:true}));
+   check();
+  });
+ },samples);
+ assert.ok(first.includes(samples.length-1)&&first.length<samples.length,'first batch was '+first.join(', '));
+ await page.waitForFunction(()=>[...document.querySelectorAll('section>div')].every(el=>el.shadowRoot.querySelector('img,svg')),null,{polling:25,timeout:2500});
+ // A continuous split-pane drag should scale the SVG between layouts,
+ // then reflow once at the final (potentially fractional) width.
+ const swaps=await page.evaluate(async()=>{
+  const host=document.querySelector('section'),root=host.firstElementChild.shadowRoot;
+  const seen=new Set();
+  for(let i=0;i<15;i++){
+   host.style.width=388.25-2*i+'px';
+   await new Promise(r=>requestAnimationFrame(r));
+   seen.add(root.querySelector('svg'));
+  }
+  return seen.size;
+ });
+ assert.ok(swaps<=4,'redrew a scrolling chart '+swaps+' times during a drag');
+ await page.waitForFunction(()=>{
+  const el=document.querySelector('section>div');
+  return +el.shadowRoot.querySelector('svg').getAttribute('width')===el.clientWidth;
+ });
+ await page.evaluate(()=>children.forEach(c=>c.dispose()));
+ assert.equal(await page.locator('img,svg').count(),0);
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());

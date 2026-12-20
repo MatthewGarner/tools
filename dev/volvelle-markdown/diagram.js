@@ -1,3 +1,4 @@
+import {noteQueues} from './paint-queue.js';
 import {engine} from '../../volvelle/engine.js';
 import {names} from '../../volvelle/diagrams/fences.js';
 import {parse,readSource,markdown} from '../../volvelle/diagrams/model.js';
@@ -21,6 +22,7 @@ export function paintDiagram(host,figure,fail,review){
  const record=tool==='volvelle-forecast',boundary=tool==='volvelle-boundary';
  el(root,'style',draftCSS+(record?recordCSS:boundary?boundaryCSS:'')+`
  :host{display:block;max-width:100%;min-width:0;background:var(--paper,Canvas);color:var(--ink,CanvasText)}
+ svg[data-volvelle-layout]{width:100%;height:auto;min-width:260px}
  summary{cursor:pointer;line-height:44px;font-size:16px}
  details[open]>summary{font-weight:600}
  :host>details>summary{padding:0 clamp(16px,4.4%,40px);color:var(--accent,currentColor);font:600 15px/44px 'DM Sans',system-ui,sans-serif}
@@ -34,11 +36,12 @@ export function paintDiagram(host,figure,fail,review){
  issue.setAttribute('role','alert');
  // A dark note in a light OS (or a custom paper) must not leave the
  // result editor using the OS colours. Reuse the chart's contrast guards.
+ const {first,watch}=noteQueues(doc);
  const slot=surface(panel,undefined,(chart,mode)=>{
   frame.style.colorScheme=mode;
   frame.style.setProperty('--paper',chart.querySelector('rect').getAttribute('fill'));
   for(const role of ['ink','accent'])frame.style.setProperty('--'+role,chart.getAttribute('data-'+role));
- });
+ },(ruler,previous,draw)=>watch(frame,ruler,previous,draw));
  const edit=el(root,'details');
  el(edit,'summary','Edit '+(name.startsWith('Fermi')?name:name.toLowerCase()));
  const validate=text=>parse(tool,text);
@@ -51,11 +54,16 @@ export function paintDiagram(host,figure,fail,review){
   }
  });
  let draft,trial;
- const redraw=()=>{
-  try{slot.set(validate(draft?.read().source??source));issue.textContent=''}
+ const redraw=width=>{
+  try{slot.set(validate(draft?.read().source??source),width);issue.textContent=''}
   catch(e){slot.set(null);issue.textContent=e.message;edit.open=true}
  };
+ // Printing or opening an editor must work even before its turn arrives.
+ function flush(){
+  if(first.pending(frame)){first.delete(frame);redraw()}
+ }
  edit.ontoggle=()=>{
+  flush();
   if(!edit.open){trial?.cancel();return}
   if(draft)return;
   draft=draftPanel(edit,panel,figure,review?.(tool),{
@@ -66,6 +74,10 @@ export function paintDiagram(host,figure,fail,review){
   });
   edit.querySelector('.draft details').open=true;
  };
- redraw();
- return ()=>{edit.ontoggle=null;slot.dispose();frame.remove()};
+ first.schedule(frame,redraw);
+ doc.defaultView.addEventListener('beforeprint',flush);
+ return ()=>{
+  doc.defaultView.removeEventListener('beforeprint',flush);
+  edit.ontoggle=null;slot.dispose();frame.remove();
+ };
 }
