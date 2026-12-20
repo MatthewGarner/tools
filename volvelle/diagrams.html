@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagrams · Volvelle</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="diagrams/page.css">
+<script type="module" src="diagrams/page.js"></script>
+</head>
+<body>
+<header>
+<a class="wordmark" href="./">Volvelle</a>
+<a href="./">← Gallery</a>
+<button type="button" class="mg-appearance" aria-label="Appearance"></button>
+</header>
+<main>
+<nav aria-label="Diagram type"></nav>
+<select aria-label="Diagram type" id="pick"></select>
+<section class="intro">
+<h1>Seven ways to <em>think.</em></h1>
+<p id="intent"></p>
+</section>
+<div class="studio">
+<section aria-label="Your diagram">
+<div id="drawing"></div>
+<div id="actions">
+<button id="copy">Copy Markdown</button>
+<button id="svg">Download SVG</button>
+<a href="#source" class="edit">Edit source ↓</a>
+</div>
+<p id="status" role="status"></p>
+</section>
+<section class="source">
+<div class="tools">
+<h2><label for="source">Source</label></h2>
+<button id="undo" disabled>Undo</button>
+<button id="reset" disabled>Reset</button>
+</div>
+<textarea id="source" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="error"></textarea>
+<p id="error" role="alert"></p>
+<div class="tools">
+<button id="try"></button>
+<label class="palette">Palette <select id="palette"></select></label>
+</div>
+<h2 id="help">Write your own</h2>
+<p id="syntax"></p>
+<details>
+<summary>Appearance &amp; type</summary>
+<p>A palette provides colours for light and dark. For exact colours, add <code>accent: #805234</code>, <code>paper: #FFFFFF</code> or <code>ink: #281909</code>. Text contrast adjusts for legibility.</p>
+<p>Use a local font with <code>// volvelle.display-font: Georgia</code> or <code>// volvelle.body-font: Arial</code>. Other readers see a fallback if it’s missing.</p>
+</details>
+<details>
+<summary>Use this in a document</summary>
+<p>Copy Markdown includes the <code id="fence"></code> fence and source, including comments. Paste into a note with a compatible Volvelle reader. Anyone can read the text without it.</p>
+<p>Download SVG gives you a standalone wide figure in this colour scheme.</p>
+</details>
+</section>
+</div>
+</main>
+<footer>These examples follow a fictional Saturday bus service. Changes stay in this page until you leave. <a href="./notes.html">Using Volvelle in notes →</a><button data-mg-theme-reset hidden>Use system appearance</button></footer>
+</body>
+</html>
