@@ -1,9 +1,9 @@
 import {scanFences} from '../assets/figure-fence.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {parse,readNumber} from '../bets/parse.js';
-import {candidates,chooseFunding} from '../bets/funding.js';
+import {candidates,chooseFunding,selectFunding} from '../bets/funding.js';
 import {readFundingNote} from '../bets/funding-inputs.js';
-import {selectedSource,withUnit,stakeText,netText} from '../bets/funding-record.js';
+import {decisionBlock,selectedSource,withUnit,stakeText,netText} from '../bets/funding-record.js';
 import {markdown} from './diagrams/model.js';
 import {withBlockStyle,blockStyle} from './block-style.js';
 
@@ -29,10 +29,22 @@ function terms(source){
 // money actually went to this set. A changed example cannot prove that.
 export function openReview(text){
  const {model,rules}=readFundingNote(text);
- const {best,budget,rows}=chooseFunding(candidates(model),rules);
+ const result=chooseFunding(candidates(model),rules);
  const unit=model.unit||'units';
- if(!best.size)throw Error('No bets were selected. There are no funded outcomes to compare.');
  const {blocks}=scanFences(text,info=>['text','volvelle bets','volvelle-bets'].includes(info.trim())?{tool:info.trim()}:null);
+ const records=blocks.filter(b=>b.figure.tool==='text'&&b.figure.source.startsWith('Funding decision'));
+ let selection=selectFunding(result);
+ if(records.length||/^## Recorded choice\s*$/m.test(text)){
+  const data=records[0]?.figure.source;
+  const ids=data?.split('\n')[1]?.match(/^Chosen = \[([0-9,]*)\]$/)?.[1];
+  const mismatch='The recorded choice and the original inputs disagree. Use the saved note or recalculate a new trial.';
+  if(records.length!==1||ids===undefined)throw Error(mismatch);
+  const mask=ids?ids.split(',').reduce((v,i)=>v|(1<<(Number(i)-1)),0):0;
+  try{selection=selectFunding(result,mask)}catch{throw Error(mismatch)}
+  if(data!==decisionBlock(selection,unit))throw Error(mismatch);
+ }
+ const {choice:best,budget,rows}=selection;
+ if(!best.size)throw Error('No bets were selected. There are no funded outcomes to compare.');
  const choices=blocks.filter(b=>b.figure.tool!=='text');
  const chosen=choices[0]?.figure.source;
  if(choices.length>1||chosen&&terms(chosen)!==terms(selectedSource(model,best)))
@@ -54,8 +66,8 @@ export function openReview(text){
  }
  let profile={};
  if(chosen)try{profile=blockStyle(chosen,'bets')}catch{}
- return {text,unit,best,budget,title:model.title||'Funding choice',profile,previous,
-  verified:!!chosen,unfunded:rows.filter(r=>!r.funded).map(r=>r.label)};
+ return {text,unit,best,budget,recommended:result.best,gap:selection.gap,custom:selection.custom,title:model.title||'Funding choice',profile,previous,
+  verified:!!chosen,unfunded:rows.filter(r=>!best.selected.includes(r)).map(r=>r.label)};
 }
 
 const money=(value,name)=>{

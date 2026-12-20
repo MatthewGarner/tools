@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
 import {simulate} from '../engine.js';
-import {LIMIT,candidates,chooseFunding,fundedModel} from '../funding.js';
+import {LIMIT,candidates,chooseFunding,fundedModel,selectFunding} from '../funding.js';
 
 const board=source=>candidates(parse('Bets\n'+source));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
@@ -130,4 +130,28 @@ test('all subsets at the limit are counted, and larger boards are refused in ful
   const many=n=>board(Array.from({length:n},(_,i)=>'  Item '+i+': stake 1, odds 50%, payoff 4').join('\n'));
   assert.equal(chooseFunding(many(LIMIT),{budget:LIMIT}).count,2**LIMIT);
   assert.throws(()=>many(LIMIT+1),/No bets were dropped/);
+});
+
+test('a deliberate choice preserves the original alternatives and honours all constraints',()=>{
+  const result=chooseFunding(projects,{budget:11,needs,shortlist:true});
+  assert.deepEqual(result.list.map(p=>p.mask),[7,8,3,5,0,1]);
+  for(const plan of result.list){
+    const picked=selectFunding(result,plan.mask);
+    assert.equal(picked.choice.net,plan.net);
+    assert.equal(picked.best.net,27);
+    assert.equal(picked.alternative.mask,plan.mask===7?8:7);
+    assert.equal(picked.choice.left,11-plan.stake);
+  }
+  assert.throws(()=>selectFunding(result,9),/Over budget/);
+  assert.throws(()=>selectFunding(result,2),/needs/);
+  for(const mask of [1.5,-1,16,NaN,Infinity])assert.throws(()=>selectFunding(result,mask),/selected/);
+  const firm=chooseFunding(projects,{policies:['must','out']});
+  assert.throws(()=>selectFunding(firm,0),/required/);
+  assert.throws(()=>selectFunding(firm,3),/excluded/);
+  const same=chooseFunding(board('  X: stake 0.1, odds 100%, payoff 0.2\n  Y: stake 0.2, odds 100%, payoff 0.3'),{budget:0.2});
+  assert.equal(selectFunding(same,2).gap,0);
+  const many=board(Array.from({length:16},(_,i)=>'  Item '+i+': stake 1, odds 50%, payoff 4').join('\n'));
+  const big=chooseFunding(many,{budget:16,shortlist:true});
+  assert.equal(big.list,null);
+  assert.equal(selectFunding(big,32768).choice.net,1);
 });

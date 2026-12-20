@@ -78,7 +78,7 @@ function better(a,b,key){
   return (a.mask & (delta&-delta))!==0;
 }
 
-export function chooseFunding(candidates,{budget,firm=[],policies=[],needs=[]}={}){
+export function chooseFunding(candidates,{budget,firm=[],policies=[],needs=[],shortlist=false}={}){
   const n=candidates.length;
   if(!n||n>LIMIT)throw Error('Choose from 1 to '+LIMIT+' bets.');
   const amounts=candidates.map(({i,label,bet,rangedStake})=>{
@@ -125,6 +125,8 @@ export function chooseFunding(candidates,{budget,firm=[],policies=[],needs=[]}={
   const spend=mask=>rows.reduce((sum,r)=>sum+(mask&bit(r.i)?r.spent:0),0);
   if(spend(must)>limit)throw Error('Required bets and their prerequisites cost '+spend(must)/scale+'. Raise the budget by '+(spend(must)-limit)/scale+' or relax a rule.');
 
+  // Only list small comparisons. The full optimiser can visit 65,536 sets.
+  const options=[];
   let best=null,next=null,low=null,count=0;
   // Every affordable subset is reached once, in source order. Prune only
   // hard conflicts. Even a loss-making bet can unlock a valuable project.
@@ -134,6 +136,7 @@ export function chooseFunding(candidates,{budget,firm=[],policies=[],needs=[]}={
       if(requiredMask&~mask)return;
       count++;
       const set={mask,spent,net:more(gross,spent/scale),low:more(stress,spent/scale),size};
+      if(shortlist&&count<=64)options.push(set);
       if(better(set,best,'net')){next=best;best=set;}
       else if(better(set,next,'net'))next=set;
       if(better(set,low,'low'))low=set;
@@ -158,8 +161,32 @@ export function chooseFunding(candidates,{budget,firm=[],policies=[],needs=[]}={
       blocked?'Needs excluded '+blocked.label:
       short>0?'Over budget by '+short/scale:'Leave out';
   }
-  return {rows,count,best:plan(best),next:plan(next),low:plan(low),budget:limit/scale,total:total/scale,step:1/scale,
+  const list=shortlist&&count<=64?options.sort((a,b)=>better(a,b,'net')?-1:better(b,a,'net')?1:0).map(plan):null;
+  return {rows,count,scale,limit,list,best:plan(best),next:plan(next),low:plan(low),budget:limit/scale,total:total/scale,step:1/scale,
     gap:next?more(best.net,next.net):null};
+}
+
+// A person's choice is evaluated against the same integer budget and full
+// prerequisite closure as the optimum. No new requirement is added to the trial.
+export function selectFunding(result,mask=result.best.mask){
+  const {best,rows,limit,scale}=result;
+  if(!Number.isInteger(mask)||mask<0||mask>=2**rows.length)throw Error('Check the selected bets.');
+  if(mask===best.mask)return {...result,choice:best,alternative:result.next,custom:false};
+  const included=i=>!!(mask&bit(i));
+  for(const r of rows){
+    if(r.policy==='must'&&!included(r.i))throw Error('Include the required bet “'+r.label+'”.');
+    if(!included(r.i))continue;
+    if(r.policy==='out')throw Error('“'+r.label+'” is excluded.');
+    const missing=r.direct.find(i=>!included(i));
+    if(missing!==undefined)throw Error('“'+r.label+'” needs “'+rows[missing].label+'”.');
+  }
+  const selected=rows.filter(r=>included(r.i));
+  const sum=key=>selected.reduce((total,row)=>total+row[key],0);
+  const spent=sum('spent'),stake=spent/scale;
+  if(spent>limit)throw Error('Over budget by '+(spent-limit)/scale+'. Remove a bet or change the rules.');
+  const choice={mask,selected,size:selected.length,stake,spent,left:(limit-spent)/scale,
+    net:more(sum('gross'),stake),low:more(sum('lowGross'),stake)};
+  return {...result,choice,alternative:best,custom:true,gap:more(best.net,choice.net)};
 }
 
 // Only fixed commitments enter the risk simulation. The original editor
