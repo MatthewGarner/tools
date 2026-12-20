@@ -181,6 +181,7 @@ function draw(){
    if(snapshot===notes&&i>=0)openNote(e.path,i);
   };
   const trial={notes:Object.fromEntries(notes),documents,
+   simulate:()=>import('./future-panel.js'),
    examples:example&&pinned?[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}]:null,
    label:'Apply to Markdown',scope:'Only the open notes are included. One number will change in this copy.',
    trace(info,ref){

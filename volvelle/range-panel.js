@@ -235,6 +235,19 @@ export function showRanges(box,add,entry,trial,close){
    }
    add(title,'p','Each endpoint was tested separately. The span measures the change in advantage. It says nothing about likelihood.','help');
    offerExploration(result);
+   // Only Tools offers multi-input simulations. A host can render the
+   // resulting fixed chart without downloading the analysis.
+   if(trial.simulate)for(const [kind,label] of [['simulation','Simulate uncertain inputs'],['target','Work backwards from a target']]){
+    const open=make(deeper,label,async()=>{
+     open.disabled=true;
+     try{
+      const {showFutures}=await trial.simulate();
+      if(!open.isConnected)return;
+      showFutures({form,settings,report,open,study,kind,ranges,option,add,make,money,value});
+     }catch(e){issue.textContent=e.message}
+     finally{open.disabled=false}
+    });
+   }
    if(markdown){
     paper.hidden=false;
     plot=surface(paper);

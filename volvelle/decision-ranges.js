@@ -127,7 +127,7 @@ export function prepareRanges(documents,{note='',source,title}={}){
   }
   return true;
  };
- return {catalogue,compare,current,price,explore};
+ return {catalogue,compare,current,price,explore,trial,source:entry.source};
 }
 
 // Keep every calculation at model precision. Round only the fixed copy
