@@ -65,7 +65,9 @@ A new diagram must be reachable from both the gallery and the DSL guide.
 Compare both with the Markdown registries, including calculations. A shared
 menu alone cannot detect an omitted grammar. Exercise the example, undo it
 and reopen the copied block with the real reader. Keep CLI instructions
-limited to supported operations.
+limited to supported operations. Search by a term a reader would use. The union
+of gallery filters must include every figure exactly once. Include any new
+nested test module in the root test entry point so CI exercises it.
 
 For a shared editor, follow each catalogue entry to the same full editor.
 Check the actual destination and an advanced action there. Matching pictures

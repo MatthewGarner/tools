@@ -1,5 +1,7 @@
 // Open a public worked example in its own tab. No draft or note is sent.
 const cases={
+ forecast:['register/#forecasts','Compare forecasts across notes'],
+ calibration:['register/#forecasts','Check which forecasts can be compared'],
  histogram:['linked/#simulation','Simulate the effect of uncertain inputs'],
  frontier:['service/#chart','Balance waiting times against rides'],
  scenarios:['service/#outcomes','Compare busy and quiet Saturdays'],

@@ -13,6 +13,8 @@
 
 ## Compare forecasts
 
+[Try the forecast comparison](./#forecasts). The same example opens from the Volvelle forecast and calibration figures. Your draft stays in its own tab. To compare your own notes, leave the example and choose your files.
+
 Choose an event and lead time. Inspect the target dates and evidence, select at least two comparable resolved forecasts, then confirm that comparison. Exact wording and equal lead times are necessary but cannot establish that the events are comparable. Repeated targets in the group, missing outcomes and void events are excluded before selection.
 
 For each selected prediction, subtract the actual outcome (yes = 1, no = 0) from the original probability and square the difference. The Brier score averages these errors with equal weight. Lower is better. A selected sample cannot establish portfolio performance. A calibration plot is available under the same conditions as in Linked decisions.

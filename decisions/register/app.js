@@ -81,7 +81,7 @@ function preview(rows,skipped,savedDate){
  ready();
  focus($('#preview-title'));
 }
-async function open(files=[],sample=false){
+async function open(files=[],sample=false,initialView='queue'){
  if(loading)return;
  loading=true;
  status('Reading selected copies…');
@@ -111,8 +111,8 @@ async function open(files=[],sample=false){
   status('');
   if(sample){
    if(skipped.length||!rows.length)throw Error('The example could not load.');
-   items=rows;asOf=savedDate;previous=null;view='queue';example=true;
-   draw();focus($('h1'));
+   items=rows;asOf=savedDate;previous=null;view=initialView;example=true;
+   draw();focus($(view==='compare'?'#section-title':'h1'));
   }else{
    const options=model.additions(items,rows);
    preview(options.available,[...skipped,...options.skipped],savedDate);
@@ -193,7 +193,7 @@ $('#undo').onclick=()=>{
 $('#close').onclick=()=>{
  if(!example&&!confirm('Close the register? Only downloaded copies will remain.'))return;
  items=[];previous=null;example=false;asOf=today();view='queue';
- if(location.hash==='#example')history.replaceState(null,'',location.pathname+location.search);
+ if(['#example','#forecasts'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  draw();status('');focus($('h1'));
 };
 const dialog=$('dialog');
@@ -209,3 +209,4 @@ $('#download').onclick=()=>{
 };
 dialog.onclose=()=>$('#archive').textContent='';
 if(location.hash==='#example')open([],true);
+if(location.hash==='#forecasts')open([],true,'compare');

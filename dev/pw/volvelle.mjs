@@ -376,9 +376,35 @@ try{
   return boxes.every(a=>a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height&&boxes.every(b=>
    a===b||a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y));
  }), 'Histogram labels must fit the note without overlapping');
- await metric.goto(url+'diagrams.html#forecast');
+ await metric.goto(url+'diagrams.html#matrix');
+ const scoring=metric.locator('#drawing svg[data-tool=matrix]');
+ await scoring.waitFor();
+ const scale='scale: 1 .. 5\nweights: Value = 60% | Sound = 40%\nHall = 3 | 4\nMill = 5 | 5\nveto: Mill | Stairs';
+ await metric.locator('#source').fill(scale);
+ assert.match(await scoring.getAttribute('aria-label'),/Only eligible option · Hall.*Mill, vetoed because Stairs\. Score 5/);
+ await metric.locator('#source').fill(scale+'\nveto: Hall | Closed');
+ assert.match(await scoring.getAttribute('aria-label'),/No eligible options/);
+ assert.ok(await scoring.getByText('No eligible options').isVisible());
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // A matrix has no matching worked decision. Forecasts have one, in a fresh tab.
  assert.equal(await metric.locator('#worked').isVisible(),false);
+ await metric.goto(url+'diagrams.html#calibration');
+ await metric.locator('#drawing svg[data-tool=calibration]').waitFor();
+ await metric.locator('#source').fill('// Private draft\n'+await metric.locator('#source').inputValue());
+ const [forecasts]=await Promise.all([metric.waitForEvent('popup'),metric.locator('#worked').click()]);
+ await forecasts.locator('#group').selectOption('0');
+ assert.equal(forecasts.url(),decisions+'register/#forecasts');
+ assert.equal(await forecasts.locator('.report input:checked').count(),0);
+ assert.equal(await forecasts.locator('.report input').count(),3);
+ await forecasts.locator('#close').click();
+ assert.equal(forecasts.url(),decisions+'register/');
+ await forecasts.close();
+ assert.match(await metric.locator('#source').inputValue(),/^\/\/ Private draft/);
+ await metric.goto(url+'diagrams.html#forecast');
  const log=metric.locator('#drawing svg[data-tool=forecast]');
+ await log.waitFor();
+ assert.equal(await metric.locator('#worked').getAttribute('href'),'/decisions/register/#forecasts');
+ assert.ok(await metric.locator('#worked').isVisible());
  const record=metric.locator('#records');
  const snapshot=await metric.locator('#source').inputValue();
  assert.match(await log.getAttribute('aria-label'),/Brier score 0.2175.*Overdue.*Open/);
@@ -461,6 +487,18 @@ try{
  };
  await checkMast();
  const finder=cold.getByRole('searchbox',{name:'Find a figure'});
+ for(const [term,family] of [['how to win','cascade'],['heat map','capability'],['workload','allocation'],['mcda','matrix'],['confounding','causal'],['actors','sequence'],['quadrant','worlds'],['expiry','options']]){
+  await finder.fill(term);
+  const match=cold.locator('.sample:visible[href="./diagrams.html#'+family+'"]');
+  assert.equal(await match.count(),1,term);
+  if(family==='cascade'){
+   // The miniature's alternatives must not run into the chosen approach.
+   assert.ok(await match.locator('svg text').evaluateAll(labels=>labels.every(el=>{
+    const box=el.getBBox();
+    return box.x<218?box.x+box.width<213:box.x+box.width<=360;
+   })));
+  }
+ }
  await finder.fill('bins');
  assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./diagrams.html#histogram');
  await finder.fill('tornado');
@@ -471,10 +509,22 @@ try{
  await cold.getByRole('button',{name:'Show all figures'}).click();
  assert.ok(await finder.evaluate(el=>document.activeElement===el));
  assert.equal(await finder.inputValue(),'');
- await cold.locator('[data-do="filter:Explore"]').click();
- assert.equal(await cold.locator('.plate [data-do^="briefWith:"]').count(),3);
- assert.equal(await cold.locator('a.sample').count(),10);
- await cold.locator('[data-do="filter:Decide"]').click();
+ // New registrations must appear in exactly one problem group as well
+ // as the complete gallery. Counts alone hid missing or duplicate entries.
+ const routes=()=>cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+ const complete=await routes(),included=[];
+ for(const [group,expected] of Object.entries({
+  Explore:['capability','causal','worlds'],Plan:['allocation','sequence'],Estimate:['fermi','sensitivity','distribution','histogram','forecast','calibration','waterfall'],
+  Decide:['cascade','matrix','boundary','options']
+ })){
+  await cold.locator('[data-do="filter:'+group+'"]').click();
+  const selected=await routes();
+  included.push(...selected);
+  for(const key of expected)assert.ok(selected.includes('./diagrams.html#'+key),key+' in '+group);
+  if(group==='Explore')assert.equal(await cold.locator('.plate [data-do^="briefWith:"]').count(),3);
+  if(group==='Estimate')assert.ok(selected.includes('/decisions/metrics/'));
+ }
+ assert.deepEqual(included.sort(),complete.sort());
  const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
  assert.equal(await mini.count(),1);
  assert.ok(await mini.locator('svg text').evaluateAll(labels=>{
@@ -483,9 +533,6 @@ try{
   const others=labels.filter(l=>l!==edge&&l.getAttribute('y')===edge.getAttribute('y'));
   return others.length>0&&others.every(l=>l.getBBox().x+l.getBBox().width+4<=edge.getBBox().x);
  }));
- await cold.locator('[data-do="filter:Estimate"]').click();
- assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','/decisions/metrics/','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#distribution','./diagrams.html#histogram','./diagrams.html#forecast','./diagrams.html#calibration','./diagrams.html#waterfall']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();

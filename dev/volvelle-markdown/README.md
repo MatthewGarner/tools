@@ -16,9 +16,13 @@ Copy a single figure with **Copy Markdown**. In the matching Tools editor, choos
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
 
-## Try the bus service examples
+## Try the standalone examples
 
 Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
+
+In **Edit weighted decision matrix**, change Sound to 30% and Value to 50%. The arts centre now leads with 4.2. The old mill still has the highest score but remains excluded because of its steps. Review the edit before applying it to the note.
+
+In **Edit option windows**, change `as-of: 2027-06-12` to `as-of: 2027-06-17`. The coach option has closed and sharing a route is now possible. The saved date controls the view even if you open the note years later.
 
 In **Edit decision boundary**, use the slider to see when East wins. Choose **Try tie at 4/7** to see both routes at 140 rides. **Keep chance** changes just the probability in the draft. Review the change before applying it to the note. **Discard trial** or closing the editor abandons an unkept trial.
 

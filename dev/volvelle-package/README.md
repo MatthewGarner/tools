@@ -16,7 +16,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.20.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.21.0.tgz
 cp node_modules/@tools-lab/volvelle/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -54,7 +54,7 @@ Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an exi
 
 ## More diagrams
 
-The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, decision boundaries, scenarios, waterfalls, probability distributions, histograms, fan charts, regret matrices, calibration plots, sensitivity charts, forecast records, dependencies, evidence, stock and flow, behaviour over time, intervention maps, competing hypotheses and critical paths. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
+The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, decision boundaries, scenarios, waterfalls, probability distributions, histograms, fan charts, regret matrices, calibration plots, sensitivity charts, forecast records, dependencies, evidence, strategic choices, capability heatmaps, resource allocations, weighted decision matrices, stock and flow, behaviour over time, intervention maps, competing hypotheses and critical paths. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
 
 ```js
 import {parse, render, caption} from '@tools-lab/volvelle/diagrams';
@@ -67,6 +67,12 @@ const description = caption(diagram);
 A [histogram](https://tools.matthewgarner.me/volvelle/diagrams.html#histogram) takes `unit:`, `start:`, a positive `width:` and a `counts:` line with whole counts separated by `|`. Each of its `rows` has exact decimal strings `low` and `high`, a numeric `count` and a boolean `includeHigh` that is true only for the last band. All bands include their lower edge. Use `total` for the number of observations. Grouped counts do not preserve exact percentiles.
 
 A [waterfall](https://tools.matthewgarner.me/volvelle/diagrams.html#waterfall) takes a unit, a starting value, one or more signed changes and a final line such as `Net = total`. The six-place decimal sum is returned in `total`, along with each row’s running `balance`. The [funding review](https://tools.matthewgarner.me/decisions/#review) shows a worked reconciliation.
+
+A [strategy choice cascade](https://tools.matthewgarner.me/volvelle/diagrams.html#cascade) keeps the aim and four choices in `rows`, each choice paired with its `alternative`. A [capability heatmap](https://tools.matthewgarner.me/volvelle/diagrams.html#capability) returns `gaps` and `unknown` counts. Unassessed cells have `current: null` and `gap: null`.
+
+A [resource allocation](https://tools.matthewgarner.me/volvelle/diagrams.html#allocation) reports each resource’s `capacity`, `used` and signed `remaining` in the same unit. A [weighted decision matrix](https://tools.matthewgarner.me/volvelle/diagrams.html#matrix) keeps the weighted average in each row’s `score` even for an option with a `veto` reason. Check the `eligible` count and `leaders` array for ties and exclusions.
+
+The [causal graph](https://tools.matthewgarner.me/volvelle/diagrams.html#causal) exposes a directed `path` flag and the role of each variable. An event sequence indexes its `actors` from zero in each row’s `from` and `to`. The scenario matrix uses zero-based `x` and `y` indices. Option windows return `starts` and `ends` in calendar days relative to the authored `asOf` date. A window closes at the end of its last day.
 
 A [stock](https://tools.matthewgarner.me/volvelle/diagrams.html#stock) returns `opening`, `inflow`, `outflow`, `net` and `closing` in one shared unit. The [critical path](https://tools.matthewgarner.me/volvelle/diagrams.html#critical) reports the project `duration` and each task’s `start`, `finish`, `latestStart`, `slack` and `critical` flag. Both use decimal arithmetic at the precision of the source amounts.
 

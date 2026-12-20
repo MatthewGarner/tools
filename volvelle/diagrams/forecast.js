@@ -8,7 +8,7 @@ export function day(iso){
 function check(test,message,n){
  if(!test)throw Error((n?'Line '+n+' · ':'')+message);
 }
-function date(iso,n){
+export function date(iso,n){
  const value=Date.parse(iso+'T00:00:00Z');
  check(/^[1-9]\d{3}-\d\d-\d\d$/.test(iso)&&Number.isFinite(value)&&
   new Date(value).toISOString().slice(0,10)===iso,'Use a real date in YYYY-MM-DD, such as 2027-03-06.',n);
