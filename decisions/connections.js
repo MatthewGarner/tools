@@ -1,7 +1,7 @@
 // Local copies only. Navigate the supplied figures one hop at a time so
 // large models and circular references don't sprawl beyond a note column.
 import {moneyPerPerson} from '../volvelle/metrics.js';
-import {describeLinks,previewReference} from '../volvelle/reference-review.js';
+import {describeLinks,linkTargets,previewReference} from '../volvelle/reference-review.js';
 import {showImpact} from '../volvelle/input-panel.js';
 import {dialog} from './local-note-panel.js';
 
@@ -22,16 +22,23 @@ const amount=(value,unit)=>{
  if(perPerson)return perPerson;
  const fmt=format(value);
  if(/^[£$€]$/.test(unit))return (value<0?'−':'')+unit+fmt.replace(/^-/,'');
- return fmt+(!unit||unit==='1'?'':' '+unit);
+ return fmt+(!unit||unit==='1'?'':' '+(unit==='person'&&value!==1?'people':unit));
 };
 const display=f=>f.issue?'Unverified':(f.choice?f.choice+' · ':'')+amount(f.value,f.unit);
 const place=f=>(f.note||'This note')+' · Line '+f.line;
-const refName=(r,owner)=>'[['+(r.note===owner.note?'':r.note)+'#'+r.id+']]';
+const address=(r,owner)=>(r.note===owner.note?'':r.note)+'#'+r.id;
+const refName=(r,owner)=>'[['+address(r,owner)+']]';
 
-export function inspectNotes({notes,path,entries,current,apply,reveal}){
+export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,addNotes}){
  const text=Object.fromEntries(notes);
  const figures=describeLinks(text);
- if(!figures.length||figures.length!==entries.length)throw Error('Check the Markdown before opening connections.');
+ // Integer note names sort ahead of other object keys. Keep each link
+ // anchored to the note and block instead of assuming Map order survived.
+ const byNote=new Map(Array.from(notes.keys(),name=>[name,[]]));
+ for(const entry of entries)byNote.get(entry.path)?.push(entry);
+ const ordered=figures.map(f=>byNote.get(f.note)?.[f.block]);
+ if(!figures.length||figures.length!==entries.length||ordered.includes(undefined)||start&&!ordered.includes(start))
+  throw Error('Check the Markdown before opening connections.');
  const {el,get,cancel,warn}=dialog('Connections',`
   <div class="locator">
    <label>Trace a figure<select class="pick"></select></label>
@@ -45,7 +52,7 @@ export function inspectNotes({notes,path,entries,current,apply,reveal}){
  const body=get('.links'),panel=get('.replacement'),select=get('.pick'),prior=get('.previous');
  figures.forEach((f,i)=>select.add(new Option((f.issue?'Check · ':'')+f.title+(figures.some(other=>other!==f&&other.title===f.title)?' — '+place(f):''),i)));
  const trail=[];
- let index=figures.findIndex(f=>f.note===path);
+ let index=start?ordered.indexOf(start):figures.findIndex(f=>f.note===path);
  if(index<0)index=0;
 
  function go(f,line){
@@ -61,48 +68,120 @@ export function inspectNotes({notes,path,entries,current,apply,reveal}){
   el.scrollTop=0;
  }
 
- function changeTarget(f,ref,j,from){
-  warn('');
-  const previous=index,owned=entries[index];
+ function openPanel(from,title){
+  warn('');el.scrollTop=0;
+  get('h2').textContent=title;
+  el.setAttribute('aria-label',title);
   body.hidden=get('.locator').hidden=get('.notice').hidden=true;
   panel.hidden=false;panel.replaceChildren();
-  const back=action(panel,'← Connections',()=>{
-   panel.hidden=true;
+  return action(panel,'← Connections',()=>{
+   panel.hidden=true;panel.replaceChildren();
+   get('h2').textContent='Connections';
+   el.setAttribute('aria-label','Connections');
    body.hidden=get('.locator').hidden=get('.notice').hidden=false;
    warn('');from.focus();
   });
+ }
+
+ function offer(review,change,selected,scope){
+  review.replaceChildren();warn('');
+  if(!change)return;
+  try{
+   const f=figures[index];
+   const draft=previewReference(text,{note:f.note,block:f.block,expectedSource:ordered[index].source,...change});
+   if(selected)add(review,'p',selected,'selected');
+   showImpact(add,review,draft,scope);
+   const buttons=add(review,'div','','bar');
+   const applyButton=action(buttons,'Apply to copy',()=>{
+    if(!el.open||!applyButton.isConnected)return;
+    if(!current())return warn('The notes changed. Review the new source first.');
+    cancel();apply(draft);
+   },'main-action');
+   action(buttons,'Cancel',cancel);
+   review.scrollIntoView({block:'nearest'});
+  }catch(e){
+   warn(e.message);
+   get('[role=alert]').scrollIntoView({block:'nearest'});
+  }
+ }
+
+ function changeTarget(f,ref,j,from){
+  const back=openPanel(from,from.textContent);
   add(panel,'h3',ref.name);
   add(panel,'p',place(f)+' · '+refName(ref,f));
   add(panel,'p',ref.mode==='pinned'?'This changes the source for comparison. The pinned value stays fixed.':'Check the new live value and its effects before you apply it.');
   const label=add(panel,'label','Use the output of');
   const pick=add(label,'select');
   pick.add(new Option('Choose a verified metric…',''));
-  for(const [id,target] of figures.entries()){
-   if(!target.id||target.issue||id===previous||id===ref.target||target.unit!==ref.unit)continue;
-   const name=(target.note===f.note?'':target.note)+'#'+target.id;
+  for(const target of linkTargets(figures,f,ref)){
+   if(target===figures[ref.target])continue;
+   const name=address(target,f);
    pick.add(new Option(name+' · '+target.title+' · '+display(target),name));
   }
   if(pick.length===1){
    label.remove();
-   add(panel,'p','No other verified metric has matching units. Add its note or check its ID and units first.');
+   add(panel,'p','No compatible source is available. Open a verified metric with matching units that does not depend on this figure.');
    back.focus();
    return;
   }
   const review=add(panel,'div','','impact');
-  pick.onchange=()=>{
-   review.replaceChildren();warn('');
-   if(!pick.value)return;
-   try{
-    const draft=previewReference(text,{note:f.note,block:f.block,input:j,expectedSource:owned.source,replacement:pick.value});
-    add(review,'p',pick.selectedOptions[0].textContent,'selected');
-    showImpact(add,review,draft,'Only this reference will change. Undo restores the previous link.');
-    action(review,'Apply to copy',()=>{
-     if(!current())return warn('The notes changed. Review the new source first.');
-     cancel();apply(draft);
-    },'main-action');
-   }catch(e){warn(e.message)}
-  };
+  pick.onchange=()=>offer(review,pick.value&&{input:j,replacement:pick.value},
+   pick.selectedOptions[0].textContent,'Only this reference will change. Undo restores the previous link.');
   pick.focus();el.scrollTop=0;
+ }
+
+ function linkValue(f,from){
+  openPanel(from,'Link a value');
+  add(panel,'p',f.title+' · '+(f.note||'This note'),'location');
+  const local=add(add(panel,'label','Value to link'),'select','','literal');
+  local.add(new Option('Choose a saved value…',''));
+  const show=(r,n)=>r.probability?amount(n*100,'')+'%':amount(n,r.unit);
+  f.literals.forEach((r,i)=>local.add(new Option(show(r,r.saved)+' · '+r.name+' · Line '+r.line,i)));
+  const source=add(panel,'div');
+  local.onchange=()=>{
+   source.replaceChildren();warn('');
+   if(!local.value)return;
+   const literal=+local.value,field=f.literals[literal],saved=show(field,field.saved);
+   const targets=linkTargets(figures,f,field);
+   if(!targets.length){
+    const need=field.probability?'a ratio from 0 to 1':field.unit==='1'?'a unitless number':'a value in '+field.unit;
+    add(source,'p','No matching metric for '+field.name+'. Open a metric with an ID that returns '+need+
+     '. The source cannot depend on this figure.','issue');
+    action(source,'Add notes',()=>{
+     if(!current())return warn('The notes changed. Open connections again.');
+     cancel();addNotes();
+    });
+    return;
+   }
+   const pick=add(add(source,'label','Use the output of'),'select','','target');
+   pick.add(new Option('Choose a verified metric…',''));
+   targets.forEach(t=>pick.add(new Option(show(field,t.value)+' · '+t.title+' · '+refName(t,f),address(t,f))));
+   const options=add(source,'div');
+   pick.onchange=()=>{
+    options.replaceChildren();warn('');
+    if(!pick.value)return;
+    const target=targets[pick.selectedIndex-1],latest=show(field,target.value);
+    add(options,'p',field.name+' ← '+target.title+' '+refName(target,f),'selected');
+    const modes=add(options,'fieldset','','modes');
+    add(modes,'legend','Which value should count?');
+    const review=add(options,'div','','impact');
+    review.setAttribute('aria-live','polite');
+    for(const mode of ['live','pinned']){
+     const live=mode==='live';
+     const label=add(modes,'label');
+     const radio=add(label,'input');
+     radio.type='radio';radio.name='mode';radio.value=mode;
+     const text=add(label,'span');
+     add(text,'strong',live?'Live · '+latest:'Pinned · '+saved);
+     add(text,'span',live?'Follow the metric. Keep '+saved+' as the fallback.':'Keep the saved value. Show the metric for comparison.');
+     radio.onchange=()=>offer(review,{literal,mode,replacement:pick.value},'',
+      (live?'Live will use '+latest+' now.':'Pinned will keep '+saved+'.')+' Undo removes this link.');
+    }
+   };
+  };
+  const preset=ordered[index]===start?f.literals.findIndex(field=>field.name===row):-1;
+  if(preset>=0||f.literals.length===1){local.selectedIndex=preset>=0?preset+1:1;local.onchange()}
+  local.focus();el.scrollTop=0;
  }
 
  function branch(list,owner,input,ref,source){
@@ -138,14 +217,19 @@ export function inspectNotes({notes,path,entries,current,apply,reveal}){
   const label=add(focus,'div');
   add(label,'p',place(f)+(f.id?' · #'+f.id:''),'location');
   add(label,'h3',f.title).tabIndex=-1;
-  add(label,'p',display(f),'answer');
-  action(focus,'Open figure →',()=>go(f));
-  if(f.issue)add(body,'p',f.issue,'issue');
+  add(label,'p',f.needsLink?'Awaiting first link':display(f),'answer');
+  const actions=add(focus,'div','','bar');
+  if(f.literals.length){
+   const link=action(actions,'Link a value',()=>linkValue(f,link),'main-action');
+  }
+  action(actions,'Open figure →',()=>go(f));
+  if(f.issue&&!f.needsLink)add(body,'p',f.issue,'issue');
+  if(f.needsLink&&!f.literals.length)add(body,'p','Use a plain decimal payoff or a fixed probability beside p=rest.','issue');
   const sides=add(body,'div','','sides');
   const left=add(sides,'section'),right=add(sides,'section');
   add(left,'h4','Inputs · '+f.inputs.length);
   add(right,'h4','Used by · '+f.users.length);
-  if(!f.inputs.length)add(left,'p',f.issue?'Check the source lines in this figure.':'This figure uses only its own values.');
+  if(!f.inputs.length)add(left,'p',f.issue&&!f.needsLink?'Check the source lines in this figure.':'This figure uses only its own values.');
   if(!f.users.length)add(right,'p','No other open calculation uses this output.');
   f.inputs.forEach((ref,j)=>branch(left,f,j,ref,true));
   for(const {figure,input} of f.users){
@@ -156,4 +240,5 @@ export function inspectNotes({notes,path,entries,current,apply,reveal}){
  select.onchange=()=>visit(+select.value);
  prior.onclick=()=>{if(trail.length)visit(trail.pop(),true)};
  draw();el.showModal();
+ if(start)get('.focus .main-action')?.click();
 }

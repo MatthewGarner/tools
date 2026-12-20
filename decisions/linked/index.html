@@ -94,7 +94,8 @@ Hire?
 <p>Move the metric block into a note called Demand. Replace <code>[[#busy]]</code> with <code>[[Demand#busy]]</code> in the decision. A live input follows saved changes. A pin keeps its recorded value and shows the latest reading.</p>
 <p>Use an exact note path within the vault. If a source moves, review the replacement using <b>Repair link</b>. Only open trusted notes. Their references can read further linked notes in the same vault. This page only reads the text here.</p></details>
 <details><summary>Write your own linked decision</summary>
-<p>Use fixed values. Give a linked probability an explicit fallback, a mode and a reference inside the brackets. Give its other branch <code>(p=rest)</code>. The source must return a unitless ratio from zero to one.</p>
+<p>Use fixed values. With your notes open, choose <b>Trace connections</b>, then <b>Link a value</b>. Pick an input and a metric with the same units. See the effects of following it live or keeping your saved number pinned before applying.</p>
+<p>To write a link by hand, give a linked probability an explicit fallback, a mode and a reference inside the brackets. Give its other branch <code>(p=rest)</code>. The source must return a unitless ratio from zero to one.</p>
 <p>For a linked payoff write <code>Rotate: 250 live [[#rota]]</code>. Its metric must return the currency of the tree, such as <code>Payoff = 280 £</code>. There are no exchange rates or implicit conversions.</p>
 <p>Use <code>pinned</code> in place of <code>live</code> to hold the recorded input. Saved values supply the original comparison and serve as fallbacks. To change this example freely, edit the Markdown. Undo restores an earlier draft.</p></details>
 <details><summary>Keep a workshop finding with your choice</summary>

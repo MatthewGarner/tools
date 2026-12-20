@@ -26,7 +26,7 @@ function plain(source,refs){
  return body.join('\n');
 }
 
-function linkedTree(source){
+function linkedTree(source,allowDraft=false){
  const settings=instructions(source);
  source=settings.tree;
  const refs=[];
@@ -46,7 +46,6 @@ function linkedTree(source){
   });
   if(rest.includes('[[')||rest.includes(']]'))bad('Use a number, live or pinned, then [[Note#figure]].');
  }
- if(!refs.length)fail('Link a fixed number, for example (p=30% live [[#demand]]), or use a regular tree.');
  const saved=plain(source,refs),model=parse(saved),root=model.root;
  if(model.warnings.length)fail(model.warnings[0]);
  if(root?.kind!=='decision'||root.children.length<2)fail('Start with a choice between at least two options.');
@@ -64,6 +63,7 @@ function linkedTree(source){
   for(const child of node.children)walk(child,node===root?[]:[...path,node.label]);
  }
  walk(root,[]);
+ if(!refs.length&&!allowDraft)fail('Link a fixed number, for example (p=30% live [[#demand]]), or use a regular tree.');
  for(const ref of refs){
   const node=findByLine(model,ref.i),parent=parentOf(root,node);
   if(!node||(ref.prob?node.pRaw:node.valueRaw)!==ref.literal)fail('Line '+(ref.i+1)+' · Attach a link to one fixed number.');
@@ -74,6 +74,20 @@ function linkedTree(source){
   ref.saved=(ref.prob?node.p:node.value).lo;
  }
  return {saved,refs,settings,title:model.title||root.label,currency:model.currency};
+}
+
+// A first link needs a comparison with the saved values. Only the link
+// preview accepts this intermediate state. The reader still requires a link.
+export function decisionDraft(entry){
+ if(entry.tool!=='decision'||!entry.error)return;
+ try{
+  const {saved,refs,title,currency,settings}=linkedTree(entry.source,true);
+  if(refs.length)return;
+  const now=outcome(saved,false);
+  return {title,currency,refs,before:now,now,...analyseDecision(settings,now,false)};
+ }catch{
+  // Leave an invalid decision with the reader’s error.
+ }
 }
 
 // A host can follow these exact paths. Invalid blocks never request a note.

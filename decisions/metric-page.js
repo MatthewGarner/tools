@@ -3,7 +3,7 @@ import {withoutStyle} from '../volvelle/block-style.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from '../volvelle/metric-info.js';
 import {calculate,metricsIn} from '../volvelle/metrics.js';
-import {drawMetric} from '../volvelle/metric-view.js';
+import {drawMetric,metricCanvas} from '../volvelle/metric-view.js';
 
 const $=selector=>document.querySelector(selector);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
@@ -22,7 +22,7 @@ function jump(i){
  article.tabIndex=-1;article.focus({preventScroll:true});
  article.scrollIntoView({block:'start'});
 }
-function sourceControl(host,index,entries){
+function sourceControl(host,index,entries,draft){
  const snapshot=notes,here=path,markdown=active();
  const current=()=>snapshot===notes&&here===path&&host.isConnected;
  const box=host.shadowRoot.querySelector('article');
@@ -42,6 +42,12 @@ function sourceControl(host,index,entries){
  };
  const row=document.createElement('div');
  row.style.cssText='display:flex;gap:0 18px;flex-wrap:wrap';
+ if(draft){
+  const start=document.createElement('button');
+  start.textContent='Link a value';
+  start.onclick=()=>{if(current())trace(entries[index])};
+  row.append(start);
+ }
  row.append(link);
  if(!entries[index].error){
   const style=document.createElement('button');
@@ -159,6 +165,13 @@ function draw(){
   const all=reader?reader.resolveCalculations(documents):calculate(documents).map(e=>({...e,tool:'metrics'}));
   const entries=all.filter(e=>e.path===path),links=example?null:local?.connections(all);
   currentEntries=all;
+  // Let an author attach the first input. The unfinished block remains
+  // invalid for export, decision records and the ordinary reader.
+  const drafts=new Map();
+  if(reader)for(const e of all){
+   const draft=reader.decisionDraft(e);
+   if(draft)drafts.set(e,draft);
+  }
   if(example&&pinned){
    const {before,now}=entries[1];
    const changed=before.choice!==now.choice;
@@ -168,11 +181,11 @@ function draw(){
    const hours=entries[1].result.value;
    $('#balance').textContent=hours?'Now · '+Math.abs(hours)+' hours '+(hours>0?'spare':'short'):'Now · Exactly covered';
   }else{
-   const first=entries.find(e=>e.title||e.model?.title);
-   if(first)$('#current').textContent=first.title||first.model.title;
+   const first=entries.find(e=>e.title||e.model?.title||drafts.has(e));
+   if(first)$('#current').textContent=first.title||first.model?.title||drafts.get(first).title;
    const refs=entries.flatMap(e=>[...(e.refs??e.model?.rows.values()??[])].filter(r=>r.mode));
    const pins=refs.filter(r=>r.mode==='pinned').length;
-   const issues=all.filter(e=>e.error||e.result?.issue||e.unverified);
+   const issues=all.filter(e=>!drafts.has(e)&&(e.error||e.result?.issue||e.unverified));
    $('#overview').textContent=entries.length+' calculation'+(entries.length===1?'':'s')+' · '+
     notes.size+' note'+(notes.size===1?'':'s')+' open'+(refs.length>pins?' · '+(refs.length-pins)+' live':'')+(pins?' · '+pins+' pinned':'');
    if(issues.length)$('#warning').textContent='Check links and calculations in '+[...new Set(issues.map(e=>e.path||'this note'))].join(', ')+'. Add missing source notes or edit their links.';
@@ -185,6 +198,9 @@ function draw(){
   const trial={notes:Object.fromEntries(notes),documents,
    ...analysisControls(example,startAnalysis),
    examples:example&&pinned?[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}]:null,
+   linkInput(entry,row){
+    if(snapshot===notes&&here===path)trace(entries.find(e=>e.model===entry.model),row.name);
+   },
    label:'Apply to Markdown',scope:'Only the open notes are included. One number will change in this copy.',
    trace(info,ref){
     const target=all.find(e=>e.path===(ref.note||path)&&e.model?.id===ref.id&&!e.error);
@@ -212,11 +228,17 @@ function draw(){
    const host=document.createElement('div');host.dataset.type=entry.tool??'metrics';chart.append(host);
    const users=links?.users.get(entry);
    const shownEntry=users?{...entry,usedBy:[]}:entry;
-   if(reader)reader.drawCalculation(host,shownEntry,{trial});
+   const draft=drafts.get(entry);
+   if(draft){
+    const {box,add}=metricCanvas(host);
+    add(box,'small','Decision · Awaiting first link');
+    add(box,'h3',draft.title);
+    add(box,'p','Link a probability or payoff to an open metric. Compare the result with your saved values before applying.');
+   }else if(reader)reader.drawCalculation(host,shownEntry,{trial});
    else drawMetric(host,shownEntry,null,trial);
    const footer=host.shadowRoot.querySelector('footer');
    if(users&&footer)local.showUsers(footer,users,path,go);
-   sourceControl(host,i,entries);
+   sourceControl(host,i,entries,draft);
    if(startAnalysis&&example&&entry.tool==='decision'){
     startAnalysis='';
     host.shadowRoot.querySelector('.compare-inputs')?.click();
@@ -280,7 +302,7 @@ async function useNotes(action){
   if(action==='edit')return draw();
   if(action==='save')return saveNote(path,active());
   if(action==='combine')return combinedCopy(currentEntries,path);
-  openNotes({notes,path,example:$('.control').hidden?null:pair(),apply(updated,focus){
+  openNotes({notes,path,example:action==='extend'||$('.control').hidden?null:pair(),apply(updated,focus){
    if(!current())throw Error('The draft changed. Open your notes again.');
    remember(false);
    originals=path?new Map([...updated,...originals]):updated;
@@ -335,13 +357,14 @@ route();
 
 // Trace only the calculations in this tab. Keep figures, files and edits
 // in the existing workspace. An inspected neighbour never becomes a draft.
-$('#connections').onclick=async()=>{
+$('#connections').onclick=()=>trace();
+async function trace(start,row){
  const snapshot=notes,here=path,entries=currentEntries;
- const current=()=>snapshot===notes&&path===here;
+ const current=()=>snapshot===notes&&path===here&&source.value===active().replace(/\r\n?/g,'\n');
  try{
   const {inspectNotes}=await import('./connections.js');
   if(!current())return;
-  inspectNotes({notes,path,entries,current,
+  inspectNotes({notes,path,entries,current,start,row,addNotes:()=>useNotes('extend'),
    reveal(name,index,line){
     openNote(name,index);
     if(!line)return;
@@ -365,4 +388,4 @@ $('#connections').onclick=async()=>{
    }
   });
  }catch(error){if(current())$('#warning').textContent=error.message}
-};
+}
