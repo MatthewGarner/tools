@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metric trees · Volvelle</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="metric-page.css">
+<script type="module" src="metric-page.js"></script>
+</head>
+<body>
+<header><a href="./" class="wordmark">Volvelle</a><a href="./">← Gallery</a><button class="mg-appearance" aria-label="Appearance"></button></header>
+<main>
+<section class="lead"><small>Metric trees · Preview</small>
+<h1>Can we cover <em>Saturday?</em></h1>
+<p>Two more volunteers have joined since the review. Change the rota to see which numbers follow it and which stay fixed.</p>
+</section>
+<section class="control">
+<label for="staff">Volunteers <output id="count" for="staff">12</output></label>
+<input type="range" id="staff" min="1" max="24" value="12" step="1">
+<p>Four-hour shifts · 42 hours needed</p>
+<strong id="balance" aria-live="polite"></strong><p>At review · 2 hours short</p>
+</section>
+<div id="figures" aria-live="polite"></div>
+<section class="source">
+<div class="bar"><h2>Your Markdown</h2><button id="copy">Copy all</button><button id="undo" disabled>Undo</button></div>
+<p id="status" role="status"></p>
+<textarea id="source" spellcheck="false" aria-label="Metric tree Markdown">```volvelle-metrics
+id: staffing
+title: The rota
+Hours available = Volunteers * Shift
+Volunteers = 12 person
+Shift = 4 hours/person
+```
+
+```volvelle-metrics
+id: cover
+title: The current plan
+Hours spare = Capacity - Demand
+Capacity = 40 hours live [[#staffing]]
+Demand = 42 hours
+```
+
+```volvelle-metrics
+id: approved
+title: At the January review
+Hours spare = Capacity - Demand
+Capacity = 40 hours pinned [[#staffing]]
+Demand = 42 hours
+```</textarea>
+</section>
+<section class="guide">
+<h2>Where each value comes from</h2>
+<p>A <b>live</b> input uses the latest matching figure. A <b>pinned</b> input keeps the recorded number and shows how the source has changed.</p>
+<p>If you remove the staffing figure, live hours use the saved value marked unverified. Pinned hours stay fixed. Undo restores the example.</p>
+<p><b>Copy all</b> keeps links and comments. Each tree also has an independent copy that fixes its current inputs and drops the links. The page runs locally without reading other notes.</p>
+<details><summary>Write your own calculation</summary>
+<p>The first equation names the result. Write one operation per line, with spaces around +, − (use the minus key), * or /. Give every row a unique name. Units must match for addition or subtraction. Multiplication and division combine or cancel units, so person × hours/person gives hours.</p>
+<p>Use a short <code>id:</code> and refer to it in the same note with <code>live [[#staffing]]</code>. In the plugin, <code>pinned [[Team/Rota#staffing]]</code> names an exact vault path and figure. For a custom rule colour add <code>accent: #37785D</code>.</p>
+<p>Numbers are deterministic estimates. Displays round to seven significant figures. The calculation uses the unrounded inputs. Use distinct units and consistent scales. There are no currency or time conversions.</p></details>
+</section>
+</main>
+</body>
+</html>

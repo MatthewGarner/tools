@@ -157,3 +157,37 @@ Generate an offline review copy with `node volvelle/volvelle.mjs document --revi
 ## Sharing and storage
 
 Drafts stay in this tab. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Volvelle files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure.
+
+## Metric trees
+
+The [metric tree preview](./metrics.html) is an independent extension. Copy all three figures to try a live change beside a pinned review in Obsidian.
+
+```volvelle-metrics
+id: staffing
+title: Can we cover Saturday?
+Hours available = Volunteers * Shift
+Volunteers = 12 person
+Shift = 4 hours/person
+```
+
+```volvelle-metrics
+id: cover
+title: The current plan
+Hours spare = Capacity - Demand
+Capacity = 40 hours live [[#staffing]]
+Demand = 42 hours
+```
+
+```volvelle-metrics
+id: approved
+title: At the January review
+Hours spare = Capacity - Demand
+Capacity = 40 hours pinned [[#staffing]]
+Demand = 42 hours
+```
+
+The first measurement is the output. Every other row must contribute to it. Use one operation per line with spaces around `+`, `-`, `*` or `/`. Quantities have explicit units, for example `hours/person`. Use the same unit and scale for addition or subtraction. A unitless ratio is a decimal. This deterministic calculation does no conversions or sampling. Keep full precision in source. The displayed total rounds to seven significant digits.
+
+An ID is local to one note. Use `[[#staffing]]` here or `[[Team/Rota#staffing]]` for a saved note at that exact path in the same vault. A live value follows a valid result. An open plugin session can retain the last verified value. On a fresh open the literal is the saved fallback. A pinned value always uses the literal and shows the latest result separately. Missing, renamed, ambiguous, circular or incompatible live sources mark the result unverified. Fix the path after a move. Copying an independent figure removes its ID and replaces links with the numbers used. Source comments remain.
+
+Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the text on the page. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `@tools-lab/volvelle/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.

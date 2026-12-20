@@ -54,6 +54,7 @@ export function metric(source){
   const value=number.exec(rhs);
   if(value){
    const [,amount,measure,mode,note,id]=value;
+   if(!mode&&['live','pinned'].includes(measure))bad('Add a note and figure ID to the link.');
    if(mode&&(!identifier.test(id)||note!==note.trim()||note.split('/').some(p=>note&&(!p||p.startsWith('.')))||/[:\\\x00-\x1f]/.test(note)))bad('Use a local note path and figure ID.');
    rows.set(name,{name,i,value:clean(Number(amount)),units:units(measure),mode,note,id});
   }else{
@@ -64,6 +65,17 @@ export function metric(source){
  }
  const root=rows.keys().next().value;
  if(!root)fail('Add a measurement or equation.');
+ // Check all rows before exposing the root to a different figure. A stray
+ // row in a source later in the note must invalidate earlier consumers too.
+ const used=new Set();
+ function visit(k){
+  if(used.has(k))return;
+  const row=rows.get(k);
+  if(!row)fail('Missing input “'+k+'”.');
+  used.add(k);row.args?.forEach(visit);
+ }
+ visit(root);
+ if(used.size!==rows.size)fail('Connect every row to the first measurement.');
  return {...settings,root,rows,lines};
 }
 export function metricsIn(markdown){
@@ -73,7 +85,7 @@ export function metricsIn(markdown){
 
 // A host supplies only the documents it chose to open. Missing, conflicting
 // or cyclic inputs leave the authored fallback visible and unverified.
-export function calculate(documents){
+export function calculate(documents,verified=new Map()){
  const groups=new Map(),entries=[];
  const key=(path,id)=>JSON.stringify([path,id]);
  for(const [path,sources] of documents)for(const source of sources){
@@ -120,20 +132,27 @@ export function calculate(documents){
    }
    issue=a.issue||b.issue;
   }else if(row.mode==='live'){
+   const sourceKey=key(row.note||e.path,row.id);
    try{
     if(!row.target)fail('Missing or ambiguous source.');
     const out=evaluate(row.target,row.target.model?.root,next);
     if(out.issue)fail(out.issue);
     if(out.unit!==print(dim))fail('Unit mismatch. Expected '+print(dim)+', received '+out.unit+'.');
     value=out.value;
-   }catch(err){issue=err.message}
+   }catch(err){
+    issue=err.message;
+    const previous=verified.get(sourceKey);
+    if(previous?.unit===print(dim)){
+     value=previous.value;
+     row.retained=true;
+    }
+   }
   }
   return row.result={value:clean(value),units:dim,unit:print(dim),issue};
  }
  for(const e of entries)if(!e.error){
   try{
    e.result=evaluate(e,e.model.root,new Set());
-   if([...e.model.rows.values()].some(r=>!r.result))fail('Connect every row to the first measurement.');
   }catch(error){e.error=error.message;delete e.result}
  }
  // Only expose verified changes to a pinned input. A pin is a historical
@@ -143,6 +162,15 @@ export function calculate(documents){
   if(!latest||latest.issue||latest.unit!==r.result.unit)r.unverified=true;
   else r.latest=latest.value;
  }
+ // One session snapshot. Never persist vault paths or derive a new verified
+ // value from an unverified fallback.
+ const keep=new Set();
+ for(const e of entries)if(e.result)for(const r of e.model.rows.values())if(r.mode==='live'){
+  const k=key(r.note||e.path,r.id);
+  keep.add(k);
+  if(!r.result.issue)verified.set(k,{unit:r.result.unit,value:r.result.value});
+ }
+ for(const k of verified.keys())if(!keep.has(k))verified.delete(k);
  return entries;
 }
 

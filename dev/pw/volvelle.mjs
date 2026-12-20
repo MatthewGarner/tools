@@ -11,6 +11,18 @@ const url=(process.env.BASE||'http://localhost:8087')+'/volvelle/';
 const browser=await chromium.launch();
 let pass=0;
 try{
+ // A change in supply must not revise the pinned decision or its stored fallback.
+ const metric=await browser.newPage({serviceWorkers:'block',viewport:{width:320,height:740}});
+ await metric.goto(url+'metrics.html');
+ const totals=()=>metric.locator('.root output').allTextContents();
+ await metric.locator('#balance').filter({hasText:'6 hours spare'}).waitFor();
+ await metric.locator('#staff').press('ArrowRight');
+ assert.deepEqual(await totals(),['52 hours','10 hours','-2 hours']);
+ await metric.locator('#undo').click();
+ assert.deepEqual(await totals(),['48 hours','6 hours','-2 hours']);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.close();
+ pass++;
  // Count page imports separately from the worker's deliberate offline installation.
  const cold=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
  const scripts=new Set();

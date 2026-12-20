@@ -14,6 +14,10 @@ Copy a single figure with **Copy Markdown**. In the matching Tools editor, choos
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
 
+## Connect metric trees in the preview
+
+Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
+
 ## Edit a roadmap or timeline
 
 Choose **Edit work** to see which items need the selected work. Rename it, change its lane, horizon, status or note, then choose **Update figure**. A rename follows existing references. If a change would silently point a dependency at different work, resolve it in **Edit source**.

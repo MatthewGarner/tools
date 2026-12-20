@@ -15,7 +15,7 @@ const stage=mkdtempSync(join(tmpdir(),'volvelle-pack-'));
 try{
  const {metafile}=await bundle({
   absWorkingDir:dir,outdir:stage,metafile:true,splitting:true,
-  entryPoints:{volvelle:'../../volvelle/api.js',v1:'../../volvelle/v1.js',markdown:'reader.js',agent:'edit.js',cli:'cli.mjs'},
+  entryPoints:{metrics:'../../volvelle/metrics.js',volvelle:'../../volvelle/api.js',v1:'../../volvelle/v1.js',markdown:'reader.js',agent:'edit.js',cli:'cli.mjs'},
   external:['node:fs']
  });
  chmodSync(join(stage,'cli.js'),0o755);

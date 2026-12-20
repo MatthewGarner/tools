@@ -21,6 +21,7 @@
       "types": "./agent.d.ts",
       "default": "./agent.js"
     },
+    "./metrics": "./metrics.js",
     "./schema": "./volvelle-1.schema.json"
   },
   "bin": {
