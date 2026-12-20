@@ -50,7 +50,12 @@ main summary::before{content:"+";width:1.4em}
 main details[open] summary::before{content:"−"}
 main details p{max-width:65ch;margin:8px 0 16px}
 main textarea{font-family:ui-monospace,monospace;resize:vertical;margin-bottom:12px}
-main #clear{margin-left:12px}
+.actions,.return{display:flex;align-items:center;gap:4px 22px;flex-wrap:wrap}
+.return{border-top:2px solid;gap:14px 4%;padding:22px 0 27px;justify-content:space-between}
+.return p{flex:1 1 33ch;max-width:45ch;margin:0}
+.return h2{margin-top:6px}
+main [hidden]{display:none}
+main #reopen #browse{margin-bottom:8px}
 main #warning:empty{margin:0}
 main #warning{margin-bottom:12px}
 footer{margin-bottom:40px}

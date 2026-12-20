@@ -270,3 +270,16 @@ test('unknown fences and unsafe overrides fail before a copy is produced',()=>{
  assert.throws(()=>model('network','// volvelle.body-font: a"b\nA\nB <- A'),/font/);
  assert.throws(()=>model('network','title: X\n'.repeat(1500)),/characters/);
 });
+
+test('waterfall keeps decimal additions exact through negative balances, crossings and zero steps',()=>{
+ const fill=text=>model('waterfall','unit: £k\n'+text);
+ const m=fill('Plan = 0.1\nExtra = +0.2\nFees = -0.3\nLate = 0\nOther = -1.21\nNew = total');
+ assert.equal(m.total,-1.21);
+ assert.deepEqual(m.rows.map(r=>r.balance),['0.1','0.3','0','0','−1.21','−1.21']);
+ assert.match(caption(m),/Extra · \+0.2, balance 0.3/);
+ assert.throws(()=>fill('Plan = 1\nLate = 2\nNew = total'),/sign/);
+ assert.throws(()=>fill('Plan = 1\nLate = -2\nNew = 3'),/total/);
+ assert.throws(()=>fill('Plan = 1\nLate = -0.0000001\nNew = total'),/six/);
+ assert.throws(()=>fill('Plan = 1000000000000000\nLate = +0.000001\nNew = total'),/balances/);
+ assert.doesNotMatch(render(fill('Plan = 0\nLate = 0\nNow = total'),260),/NaN|Infinity/);
+});

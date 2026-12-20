@@ -2,7 +2,7 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
-[Learn the language with nine editable examples](./guide.html). Explore [ten additional diagrams](./diagrams.html), including the [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Learn the language with nine editable examples](./guide.html). Explore [eleven additional diagrams](./diagrams.html), including the [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
@@ -251,6 +251,12 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 **Plan** matches an exact option label and gives plain text for Now, Next and Later. Write one line for each option or omit them all. The plan follows the single leading immediate choice, even if a test would be worthwhile. Ties leave the plan open. An unverified live value withholds both the experiment and the plan. A pin retains its stated amount.
 
 **Copy roadmap Markdown** fixes the current plan as a separate editable roadmap. **Copy standalone Markdown** keeps the resolved decision tree without these optional instructions. To keep the live model, copy the full linked source. A dated record on the launch page keeps your actual choice, reasoning and fixed numbers even when you disagree with the immediate calculation.
+
+## Review a funding decision
+
+Open [the worked review](./examples.html#review) or [reopen your funding note](./examples.html#reopen). Verify the funded set and its stakes. Leave receipts blank while an outcome is unknown. Enter 0 only when you know there was no return. For each resolved bet, compare the original expected net with actual gross receipts less actual spending. The waterfall separates those two effects. Unfunded outcomes stay unknown.
+
+Record your evidence and what you would do with the information you had at the time. Download a copy with a dated review or copy only the addition. Reopening the copy restores the latest cumulative amounts from the Funding outcomes block. Each new review needs a later date. Changes to the example do not change your vault.
 
 ## Saturday buses
 

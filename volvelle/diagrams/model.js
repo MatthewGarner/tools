@@ -1,3 +1,4 @@
+import {waterfall} from './waterfall.js';
 import {fences,names} from './fences.js';
 import {scanFences} from '../../assets/figure-fence.js';
 import {validateBrand} from '../brand.js';
@@ -202,7 +203,7 @@ function evidence(lines){
   return {name,source,kind:match[1],n};
  })};
 }
-const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,evidence,forecast,
+const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,waterfall,evidence,forecast,
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
  requireThat(fences.includes(info),'Choose a supported Volvelle diagram.');
@@ -228,7 +229,7 @@ export function parse(info,source){
    requireThat(!settings.base,'Keep one base line.',n);
    settings.base={raw:value,n};continue;
   }
-  requireThat(key!=='unit'||['fermi','scenarios','sensitivity'].includes(family),'Use unit: with Fermi estimates, sensitivity charts or scenarios.',n);
+  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall'].includes(family),'Use unit: with Fermi estimates, sensitivity charts, waterfalls or scenarios.',n);
   const target=['title','unit'].includes(key)?settings:brand;
   requireThat(!Object.hasOwn(target,key),'Keep one '+key+' line.',n);
   target[key]=value;
@@ -296,6 +297,7 @@ export function caption(model){
    case 'network':
    case 'influence':return (r.kind==='step'?'Stage '+r.depth:r.kind)+' · '+r.name+(r.inputs.length?' depends on '+r.inputs.join(', '):'');
    case 'frontier':return r.name+' · '+r.x+', '+r.y+(r.dominated?' dominated':' on frontier');
+   case 'waterfall':return r.name+' · '+r.amount+(r.step?', balance '+r.balance:'');
    case 'scenarios':return r.name+' · '+r.value+(r===rows[0]?' baseline':'');
    case 'sensitivity':return r.name+' · '+r.cases.map(item=>item.label+' gives '+item.value).join(', ')+', span '+r.span;
   }

@@ -57,3 +57,8 @@ replace Board for editing or hide a Bet.
 same two outcome readings and the same shared portfolio ranges. It names its
 selection and directs exhaustive detail to native SVG; it must not regress to a
 card grid.
+
+A funding review compares cumulative outcomes for **resolved funded bets only**.
+Blank receipts keep both sides of a bet pending, including its stake. Zero
+receipts resolve a bet with no return. An overrun reduces net return. The
+forecast remains as recorded, and no outcome is inferred for an alternative.

@@ -15,10 +15,11 @@ export function surface(slot,measure,onDraw){
   const ctx=doc.createElement('canvas').getContext('2d');
   measure=(value,font)=>{ctx.font=font;return ctx.measureText(value).width*1.015};
  }
- let model,lastWidth,lastMode,afterAttach,disposed=false;
+ let model,lastWidth,lastMode,attachment,disposed=false;
  function draw(force=false){
   const width=ruler.clientWidth;
   if(disposed||!model||!width)return;
+  attachment?.disconnect();attachment=null;
   const classes=doc.body.classList;
   const mode=classes.contains('theme-dark')?'dark':classes.contains('theme-light')?'light':
    doc.documentElement.dataset.theme||(system.matches?'dark':'light');
@@ -46,13 +47,20 @@ export function surface(slot,measure,onDraw){
    model=next;
    if(!model){panel.replaceChildren();return}
    draw(true);
-   // Obsidian can finish processing a detached block before inserting it.
-   // Background panes may suspend ResizeObserver until the next paint.
-   // Give insertion one task, without polling hidden tabs or buffers.
-   if(lastWidth===undefined&&afterAttach===undefined)afterAttach=win.setTimeout(refresh,0);
+   // Obsidian virtualises long notes. Several tasks can pass between
+   // processing a block and attaching it. Background panes may suspend
+   // ResizeObserver. Watch only until first insertion, never poll.
+   if(lastWidth===undefined&&!attachment&&!ruler.isConnected){
+    attachment=new win.MutationObserver(()=>{
+     if(disposed||!attachment||!ruler.isConnected)return;
+     attachment.disconnect();attachment=null;
+     refresh();
+    });
+    attachment.observe(doc.body,{childList:true,subtree:true});
+   }
   },
   dispose(){
-   disposed=true;win.clearTimeout(afterAttach);observer.disconnect();theme.disconnect();
+   disposed=true;attachment?.disconnect();observer.disconnect();theme.disconnect();
    system.removeEventListener('change',refresh);
    doc.fonts.removeEventListener('loadingdone',reload);
    ruler.remove();panel.remove();
