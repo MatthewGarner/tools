@@ -1,4 +1,5 @@
 import {waterfall} from './waterfall-view.js';
+import {distribution,fan,regret,calibration} from './uncertainty-view.js';
 import {article} from '../article-drawing.js';
 import {names} from './fences.js';
 import {caption,format,interval} from './model.js';
@@ -349,6 +350,7 @@ export function render(model,width=680,mode='light',measure=estimate){
   model.family==='frontier'?model.rows.filter(r=>!r.dominated).length+' on the frontier':
   model.family==='forecast'?'As of '+day(model.asOf):'';
  const y=c.header(names[model.family],model.title,side);
- const draw={loop,fermi,network:graph,influence:graph,frontier,boundary,scenarios,waterfall,sensitivity,forecast,evidence}[model.family];
+ const draw={loop,fermi,network:graph,influence:graph,frontier,boundary,scenarios,waterfall,sensitivity,forecast,evidence,
+  distribution,fan,regret,calibration}[model.family];
  return c.finish(draw(c,model,y),caption(model),model.family);
 }

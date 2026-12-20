@@ -54,6 +54,39 @@ export function illustration(tool){
     const y=23+i*43,x=[241,196,279,333][i];
     return text(3,y+6,name,i===3?'label':'')+path('M114 '+y+'H'+x,i===3?'accent':'')+dot(x,y,5,i===3?'solid':'');
    }).join('');
+ }else if(tool==='waterfall'){
+  artwork=text(3,19,'Saturday rides','fine')+path('M300 50V66M342 77V94M316 105V122M309 133V150','dashed')+
+   ['Forecast','Rail closure','Rain','Late start','Actual'].map((name,i)=>{
+    const y=45+i*28,[a,b]=[[118,300],[300,342],[316,342],[309,316],[118,309]][i];
+    return text(3,y+6,name)+plate(a,y-5,b-a,10,i===0||i===4?'':'solid');
+   }).join('');
+ }else if(tool==='distribution'){
+  artwork=text(3,19,'Outcome','fine')+text(284,19,'Chance','fine')+
+   [-220,-80,120,220,320].map((v,i)=>{
+    const y=45+i*28,percent=[10,15,40,25,10][i];
+    return text(4,y+6,(v<0?'−':'')+'£'+Math.abs(v))+path('M74 '+y+'H264','grid')+
+     plate(74,y-5,percent*4.7,10,i===2?'solid':'')+text(296,y+6,percent+'%',i===2?'label':'');
+   }).join('');
+ }else if(tool==='fan'){
+  artwork=text(3,22,'Saturday rides','fine')+path('M8 113L74 89L140 71L206 55L272 28L338 10L338 141L272 130L206 124L140 126L74 118Z','soft')+
+   path('M8 113L74 98L140 81L206 70L272 57L338 48L338 109L272 102L206 104L140 109L74 111Z','soft')+
+   path('M8 113L74 104L140 93L206 84L272 77L338 73','accent')+dot(338,73,5,'solid')+text(3,164,'March')+text(284,164,'August');
+ }else if(tool==='regret'){
+  artwork=captions(['Busy','Quiet','Festival','Worst'],[76,139,201,291])+
+   ['West','East','Split'].map((name,i)=>{
+    const y=52+i*44;
+    return text(4,y+6,name,i===2?'label':'')+[[0,80,0,80],[60,0,70,70],[30,35,30,35]][i].map((v,j)=>{
+     const x=[71,135,205,284][j],best=i===2&&j===3;
+     return (v?plate(x,y-17,56,34,best?'solid':'soft'):'')+text(x+(v?17:22),y+6,String(v),best?'white':'');
+    }).join('');
+   }).join('');
+ }else if(tool==='calibration'){
+  artwork=text(3,17,'Observed','fine')+text(242,170,'Predicted','fine')+
+   path('M12 31V141H344')+path('M12 141L344 18','dashed')+
+   [[.1,.16],[.3,.325],[.5,.525],[.7,.625],[.9,.8]].map(([p,r])=>{
+    const x=12+332*p,y=141-123*r;
+    return path('M'+x+' '+(141-123*p)+'V'+y,'accent')+dot(x,y,5,'solid');
+   }).join('');
  }else if(tool==='sensitivity'){
   artwork=text(3,19,'Surplus per Saturday','fine')+text(248,19,'Base £120','label')+
    ['Riders','Fare','Crew cost','Extra trips'].map((name,i)=>{

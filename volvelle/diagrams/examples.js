@@ -46,6 +46,34 @@ Rail closure = +120
 Rain = -75
 Late start = -20
 Actual = total`,
+ 'volvelle-distribution':`title: Could Saturday make a loss?
+unit: £ per Saturday
+-220 = 10%
+-80 = 15%
+120 = 40%
+220 = 25%
+320 = 10%`,
+ 'volvelle-fan':`title: How could ridership grow?
+unit: rides each Saturday
+March = 520 | 520 | 520 | 520 | 520
+April = 510 | 525 | 540 | 555 | 575
+May = 490 | 530 | 565 | 590 | 615
+June = 495 | 540 | 585 | 615 | 650
+July = 480 | 545 | 600 | 645 | 710
+August = 455 | 530 | 610 | 665 | 750`,
+ 'volvelle-regret':`title: Where should the spare bus go?
+max: rides
+states: Busy | Quiet | Festival
+West = 200 | 60 | 180
+East = 140 | 140 | 110
+Split = 170 | 105 | 150`,
+ 'volvelle-calibration':`title: Are the busiest days predictable?
+// Yes means at least 500 rides. Predict five days ahead.
+10% = 4 / 25
+30% = 13 / 40
+50% = 21 / 40
+70% = 25 / 40
+90% = 20 / 25`,
  'volvelle-sensitivity':`title: What moves our surplus?
 unit: £ per Saturday
 base: 120
@@ -89,6 +117,14 @@ export const prompts={
  boundary:['When would a different option win? Change the chance of a busy day to find out.', 'Use max: for a benefit or min: for a cost. On the chance: line, name both outcomes, with the chance of the first as a percentage or fraction. Enter two to six options, each with its values in the same order. Use one number for a constant. Assume the same chance for each option.', 'Try a quieter day', 'Busy 65%', 'Busy 40%',
   {restore:'Restore 65%',result:'At 40%, West expects 116 rides. East wins with 140. Both expect 140 when the chance of a busy day is exactly 4/7.'}],
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
+ distribution:['How likely is each outcome? Compare the average with the middle of the distribution.', 'Add a unit. Write one distinct numeric outcome per line, followed by = and its chance. The chances must total exactly 100%. Use up to four decimal places for percentages.', 'Reduce losses', '-220 = 10%\n-80 = 15%', '-220 = 5%\n-80 = 10%\n20 = 10%',
+  {restore:'Restore losses',result:'The chance of a loss falls from 25% to 15%. The mean rises by £17 per Saturday.'}],
+ fan:['How wide is the range of possible futures? Track the median and percentiles over time.', 'Start with a unit. Enter consecutive, equally spaced periods. Give each period three values in order (P10, P50, P90) or five (P10, P25, P50, P75, P90). Separate the values with |.', 'Tighten August range','455 | 530 | 610 | 665 | 750','510 | 565 | 610 | 650 | 685',
+  {restore:'Restore August',result:'The August median stays at 610 rides. The gap between P10 and P90 narrows by 120 rides.'}],
+ regret:['How much could we miss out on? Compare the gap to the best option in each possible future.', 'Choose max: for a benefit or min: for a cost. Name the unit on that line. List the states, separated by |. Enter the original results for each option in the same order. The diagram calculates regret.', 'Improve West on quiet days','200 | 60 | 180','200 | 120 | 180',
+  {restore:'Restore West',result:'West now misses out on at most 20 rides. The split service can still miss out on 35.'}],
+ calibration:['When we say 70%, how often are we right? Group forecasts of the same event by the chance we gave it.', 'Use one row per probability. After =, enter the count of yes results / total resolved cases. Use the same rule for yes and comparable lead times. Leave out unresolved cases.', 'Add ten busy days','90% = 20 / 25','90% = 30 / 35',
+  {restore:'Remove ten days',result:'Among the 90% forecasts, the observed rate rises from 80% to 85.71%. The other groups stay unchanged.'}],
  waterfall:['What explains the difference between two totals?', 'Start with a unit and an opening amount. Give each change a sign and finish with a label followed by = total. The chart adds the changes in order.', 'Start on time','Late start = -20','Late start = 0',
   {restore:'Restore late start',result:'Recovering those 20 rides takes the total from 545 to 565.'}],
  sensitivity:['Which assumption matters most? A tornado chart puts the widest swings first.', 'Give the base outcome and its unit. Change one assumption at a time, holding the rest fixed. Write each assumption, = and two cases separated by |. Follow each case label with a colon and its calculated outcome in the same unit. Only the span is calculated here.', 'Narrow demand', '420 rides: -80 | 620 rides: 320', '500 rides: 80 | 540 rides: 160',

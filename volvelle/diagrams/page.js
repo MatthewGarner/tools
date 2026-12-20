@@ -17,9 +17,6 @@ const source=$('#source'),picker=$('#pick'),status=$('#status'),error=$('#error'
 const plot=$('#drawing'),drawing=surface(plot,measure);
 const drafts=new Map();
 for(const [family,name] of Object.entries(names)){
- const link=document.createElement('a');
- link.href='#'+family;link.textContent=name;
- $('nav').append(link);
  picker.add(new Option(name,family));
 }
 for(const key of SCHEME_NAMES)palette.add(new Option(key[0].toUpperCase()+key.slice(1),key));
@@ -91,10 +88,7 @@ function choose(){
  const id=location.hash.slice(1);
  const family=Object.hasOwn(names,id)?id:'loop';
  picker.value=family;
- for(const link of $('nav').children){
-  if(link.hash==='#'+family)link.setAttribute('aria-current','page');
-  else link.removeAttribute('aria-current');
- }
+ $('#current').textContent=names[family];
  info='volvelle-'+family;
  if(!drafts.has(info))drafts.set(info,{value:examples[info],history:[]});
  draft=drafts.get(info);editing=false;

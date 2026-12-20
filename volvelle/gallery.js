@@ -42,6 +42,11 @@ const additions={
  network:['Dependency network','What has to happen before we start?','why'],
  influence:['Influence diagram','What will we know before deciding?','roadmap'],
  scenarios:['Scenario comparison','What could change the baseline?','map'],
+ waterfall:['Waterfall chart','Why did the result differ from our forecast?','why'],
+ distribution:['Probability distribution','How likely is each outcome?','map'],
+ fan:['Fan chart','How wide could the forecast range become?','why'],
+ regret:['Regret matrix','Which option limits the worst shortfall?','paths'],
+ calibration:['Calibration plot','How often do our 70% forecasts come true?','roadmap'],
  sensitivity:['Sensitivity chart','Which assumption moves our result most?','paths'],
  forecast:['Forecast record','How did our forecasts turn out?','why'],
  evidence:['Evidence map','What supports or challenges this claim?','why'],
@@ -49,10 +54,10 @@ const additions={
  decision:['Linked decision','Would fresh evidence change our choice?','paths','metric-decision.html']
 };
 const allFigures=[...ids,...Object.keys(additions)];
-const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','boundary','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios','sensitivity','forecast']};
+const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','boundary','decision','regret'],Plan:['roadmap','timeline','case','network','fan'],Estimate:['fermi','metrics','scenarios','sensitivity','distribution','forecast','calibration','waterfall']};
 let group='All figures',query='';
 const synonyms={
-  map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'decision record memo approve',paths:'conditional if then plan',timeline:'dates delivery schedule',metrics:'kpi driver formula',decision:'calculation compare assumptions',loop:'feedback cause effect',frontier:'pareto tradeoff',boundary:'threshold break even',sensitivity:'tornado what if',forecast:'brier predictions',network:'dependencies prerequisites',fermi:'market size',waterfall:'bridge difference variance',fan:'prediction intervals uncertainty',distribution:'uncertainty probability',calibration:'forecast accuracy'
+  regret:'maximin minimax downside',distribution:'risk chance probability',fan:'uncertainty forecast confidence interval',calibration:'probability accuracy',map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'decision record memo approve',paths:'conditional if then plan',timeline:'dates delivery schedule',metrics:'kpi driver formula',decision:'calculation compare assumptions',loop:'feedback cause effect',frontier:'pareto tradeoff',boundary:'threshold break even',sensitivity:'tornado what if',forecast:'brier predictions',network:'dependencies prerequisites',fermi:'market size',waterfall:'bridge difference variance',fan:'prediction intervals uncertainty',distribution:'uncertainty probability',calibration:'forecast accuracy'
 };
 const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function search(){

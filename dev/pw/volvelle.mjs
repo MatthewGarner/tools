@@ -6,6 +6,7 @@ import {trackErrors,report} from './_harness.mjs';
 import {openEditor,fileMenuItem} from './assistant-roundtrip-helpers.mjs';
 import {encodeHash} from '../../assets/series.js';
 import {tools,specimen,toolState,readBrand,links,blocks,fence} from '../../volvelle/api.js';
+import {names as diagrams} from '../../volvelle/diagrams/fences.js';
 
 const url=(process.env.BASE||'http://localhost:8087')+'/volvelle/';
 const browser=await chromium.launch();
@@ -283,7 +284,7 @@ try{
  }));
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#forecast']);
+  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#distribution','./diagrams.html#forecast','./diagrams.html#calibration','./diagrams.html#waterfall']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -489,7 +490,9 @@ try{
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
   assert.equal(await page.locator('button.sample').count(),tools.length);
- assert.equal(await page.locator('a.sample').count(),12);
+ // A chart can be available to Markdown but missing from the gallery.
+ assert.deepEqual((await page.locator('a.sample').evaluateAll(tiles=>tiles.map(t=>t.getAttribute('href')))).sort(),
+  [...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),'./metrics.html','./metric-decision.html'].sort());
   for(const tool of tools){
    await press('start:'+tool);
    await page.locator('.cm-content').waitFor();
