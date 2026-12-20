@@ -247,6 +247,36 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.locator('#shortTree .toggle').click();
  assert.match(await page.locator('#shortTree .trial').innerText(),/recalculate/);
  assert.equal(await staff.getByRole('button',{name:'Review changes'}).count(),0);
+ // Styling is optional. Hidden controls should not cost any work in an
+ // ordinary reading session. A style edit is one undoable source change.
+ assert.equal(await staff.locator('fieldset').count(),0);
+ await staff.getByText('Style',{exact:true}).click();
+ const style=staff.locator('fieldset');
+ await style.getByLabel('Palette').selectOption('sage');
+ await style.getByLabel('Title font').fill('Georgia');
+ await style.getByLabel('Accent').fill('red');
+ assert.ok(await slider.isDisabled());
+ await button('Apply style').click();
+ assert.match(await style.getByRole('alert').innerText(),/hex/);
+ await style.getByLabel('Accent').fill('#275044');
+ for(const [width,mode] of [[320,'light'],[390,'dark'],[900,'light'],[900,'dark']]){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await page.waitForFunction(width=>document.querySelector('#staff>div').shadowRoot.querySelector('img').naturalWidth===Math.min(width,840),width);
+  assert.ok(await staff.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.ATLAS_SHOTS&&engine===chromium)await staff.screenshot({path:process.env.ATLAS_SHOTS+'-style-'+width+'-'+mode+'.png'});
+ }
+ await button('Apply style').click();
+ assert.ok(await slider.isEnabled());
+ assert.match(decodeURIComponent(await picture.getAttribute('src')),/Georgia/);
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ await button('Copy Markdown').click();
+ const [branded]=blocks(await page.evaluate(()=>window.copied));
+ assert.match(branded.source,/palette: sage/);
+ assert.match(branded.source,/accent: #275044/);
+ assert.match(branded.source,/atlas.display-font: Georgia/);
+ await button('Undo').click();
+ assert.equal(await field.inputValue(),staffing);
  // Use a real host callback with a complete section. Exercise the entire
  // review path, including the case where a second edit arrives first.
  await page.evaluate(source=>{
@@ -264,6 +294,15 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  const note=page.locator('#return');
  const update=name=>note.getByRole('button',{name});
  await update('Explore decision').click();
+ await note.getByText('Style',{exact:true}).click();
+ await note.getByLabel('Title font').fill('Georgia');
+ await note.getByLabel('Paper').fill('#faf7ef');
+ await update('Apply style').click();
+ await update('Review changes').click();
+ assert.match(await note.locator('.changes').innerText(),/Both versions show Book cover £740/);
+ assert.doesNotMatch(await note.locator('.changes .old').innerText(),/− title/);
+ await update('Cancel').click();
+ await update('Undo').click();
  await note.getByText('Edit source').click();
  const paste=note.getByLabel('Decision tree source');
  await paste.fill('Other note\n'+copy);
