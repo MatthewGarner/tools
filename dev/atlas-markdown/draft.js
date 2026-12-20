@@ -10,11 +10,12 @@ export function draftSource(value,figure){
  if(!/^[ \t]*(?:`{3,}|~{3,})/m.test(text))return text;
  const input=text.trim(),{blocks}=scanFences(input);
  const only=blocks[0];
- if(blocks.length!==1||only.index!==0||only.after!==input.length||only.figure.tool!=='tree')
-  throw Error('Paste just one decision tree block or its source.');
+ if(blocks.length!==1||only.index!==0||only.after!==input.length||only.figure.tool!==figure.tool)
+  throw Error('Paste just one '+(figure.tool==='tree'?'decision tree':figure.tool)+' block or its source.');
  const {id,from,source}=only.figure;
  if((id&&id!==figure.id)||(from&&from!==figure.from))
-  throw Error('This block has a different ID or source. Check the tree before copying its body.');
+  throw Error('This block has a different ID or source. Check the figure before copying its body.');
+ if(only.figure.view&&only.figure.view!==figure.view)throw Error('The view differs. Paste the source alone to keep the current view.');
  return source;
 }
 

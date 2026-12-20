@@ -1,22 +1,30 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {draftSource} from './draft.js';
-import {treeTarget,updateTree} from './note.js';
+import {figureTarget,updateFigure} from './note.js';
 
 const source='Choose?\n  Stand: 3\n  Sit: 1',draft=source.replace('3','0');
 const block='```volvelle tree id=first\n'+source+'\n```';
 const text='# Example\n\n'+block+'\n\n'+block.replace('first','second')+'\n';
 const section={text,lineStart:2,lineEnd:6};
+const treeTarget=(section,source)=>figureTarget(section,source,'tree');
 const target=treeTarget(section,source);
 
 test('accept one return block only, without changing the original identity',()=>{
- const figure={id:'first'};
+ const figure={tool:'tree',id:'first'};
  assert.equal(draftSource(block,figure),source);
  assert.equal(draftSource(draft,figure),draft);
  assert.equal(draftSource(block.replace('volvelle tree id=first','atlas-tree'),figure),source);
  for(const input of [text,block+' extra',block+'\n'+block,'Note\n'+block,
   block.replace('first','other'),block.replace('id=first','from=elsewhere'),
   block.replace('tree','map'),block.slice(0,-3)])assert.throws(()=>draftSource(input,figure));
+});
+
+test('only the matching figure family can offer a write, even when the same text parses in both',()=>{
+ const other={...section,text:text.replace('volvelle tree','dsl tool=map')};
+ assert.equal(figureTarget(other,source,'map').body,source);
+ assert.equal(figureTarget(other,source,'tree'),null);
+ assert.equal(figureTarget(section,source,'map'),null);
 });
 
 test('a hidden, moved, quoted, indented, incomplete or mismatched section is copy-only',()=>{
@@ -39,7 +47,7 @@ function note(mode='preview',original=text){
   state.text=change(state.text);
   state.writes++;
  }}};
- return Object.assign(state,{file,view,apply:(value=draft)=>updateTree(app,host,file,'example.md',target,value)});
+ return Object.assign(state,{file,view,apply:(value=draft)=>updateFigure(app,host,file,'example.md',target,value)});
 }
 
 test('live preview edits one range with native undo, leaving the file API alone',async()=>{

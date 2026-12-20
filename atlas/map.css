@@ -27,7 +27,7 @@
 .map-ui .mp-zone{font:600 12px var(--mp-body);letter-spacing:1px;text-anchor:middle;fill:var(--mp-muted)}
 .map-ui .mp-pin{cursor:grab;touch-action:none;color:var(--mp-ink);font:600 13px var(--mp-body);fill:currentColor}
 .map-ui :is(.mp-audit,.mp-note,.mp-axis,.mp-audit button){font-family:var(--mp-body)}
-.map-ui .mp-pin text{stroke:var(--mp-card);paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
+.map-ui .mp-pin text,.map-ui .mp-trail~.mp-zone{stroke:var(--mp-card);paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 .map-ui .mp-pin circle,.map-ui .mp-trail{fill:none;stroke:var(--mp-accent);stroke-width:1.5}
 .map-ui .mp-trail{stroke-dasharray:3 3}
 .map-ui .mp-pin[aria-pressed=true],.map-ui .mp-pin:hover{color:var(--mp-accent)}

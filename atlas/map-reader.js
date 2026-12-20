@@ -10,7 +10,7 @@ import {chartColors} from '../assets/accent.js';
 import {esc} from '../assets/svg.js';
 
 // A rehearsal projects a fresh model. Index by source line so even repeated
-// labels are independent. Never feed rehearsed coordinates to an export.
+// labels are independent. The original remains available for comparison.
 export function projection(source,moves=new Map()){
  const model=parse(source),zones=resolve(model),changes=[];
  for(const item of model.items){
@@ -43,6 +43,9 @@ function plane(r,selected,width,measure,edit,baseline,sans){
  const rules=effectiveBoundaries(zones).map(({from,to})=>`<path data-map-boundary="" d="M${point(...from)} L${point(...to)}"/>`).join('');
  const anchors=labelAnchors(zones),obstacles=[];
  const placed=records.filter(({item})=>item.x!=null);
+ const travel=baseline?.ghosts.map(g=>({from:{x:g.from[0],y:g.from[1]},item:{x:g.to[0],y:g.to[1]}}))||changes;
+ // Keep the start and path of a trial move legible at phone sizes.
+ const origins=travel.filter(t=>t.from.x!=null);
  const names=zones.zones.map(z=>{
   const xy=anchors.get(z.id);
   if(!xy||z.anonymous)return '';
@@ -54,6 +57,7 @@ function plane(r,selected,width,measure,edit,baseline,sans){
   // within its winning region, never shifting the actual item.
   const y=[0,-23,23,-46,46,-69,69].map(offset=>center+offset).find(y=>y>9&&y<h-9&&
    [x-span/2,x,x+span/2].every(a=>zoneFor(zones,100*a/w,100-100*y/h).id===z.id)&&
+   !origins.some(({from})=>Math.abs(Y(from.y)-y)<17&&Math.abs(X(from.x)-x)<span/2+8)&&
    !placed.some(({item:t})=>Math.abs(Y(t.y)-y)<21&&Math.abs(X(t.x)-x)<span/2+36)&&
    !obstacles.some(b=>Math.abs(y-b.y-9)<18&&x+span/2>b.x&&x-span/2<b.x+b.w));
   if(y==null)return '';
@@ -65,8 +69,7 @@ function plane(r,selected,width,measure,edit,baseline,sans){
   Math.abs(a.y+a.h/2-a.cy)>24||plan.records.some(b=>a!==b&&(
    Math.abs(a.cy-b.cy)<44&&Math.abs(a.cx-b.cx)<44||
    Math.abs(a.y-b.y)<40&&a.x<b.x+b.w&&b.x<a.x+a.w)));
- const trails=(baseline?.ghosts.map(g=>({from:{x:g.from[0],y:g.from[1]},item:{x:g.to[0],y:g.to[1]}}))||changes)
-  .map(({from,item})=>from.x==null?'':`<g class="mp-trail">
+ const trails=origins.map(({from,item})=>`<g class="mp-trail">
   <line x1="${X(from.x)}" y1="${Y(from.y)}" x2="${X(item.x)}" y2="${Y(item.y)}"/><circle cx="${X(from.x)}" cy="${Y(from.y)}" r="5"/></g>`).join('');
  // Group only the printed keys. Every pin keeps its real coordinates,
  // independent focus target and source line, including coincident pins.
@@ -91,7 +94,7 @@ function plane(r,selected,width,measure,edit,baseline,sans){
  return {near:keys?.near,html:`<div class="mp-chart">${axis('y')}
  <div class="mp-field" style="height:${h}px">
   <svg class="mp-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${rules}</svg>
-  <svg class="mp-points${dense?' mp-dense':''}" viewBox="0 0 ${w} ${h}" role="group" aria-label="Map positions">${names+trails+pins}</svg>
+  <svg class="mp-points${dense?' mp-dense':''}" viewBox="0 0 ${w} ${h}" role="group" aria-label="Map positions">${trails+names+pins}</svg>
   <output hidden></output></div>${axis('x')}</div>`};
 }
 function inspector(r,selected,edit){
@@ -201,8 +204,8 @@ function wirePlane(ui,r,selected,pick,move){
  };
 }
 
-// Studio injects the author operations. The portable reader never imports
-// source writers, dialogs or handoffs.
+// Studio injects author operations. An optional Markdown draft can listen
+// for actual moves without turning a resize or a selection into an edit.
 export function mount(host,source,state,ctx,author){
  const edit=!!author;
  const type=typography(source),{sans,serif}=faces(type);
@@ -221,7 +224,7 @@ export function mount(host,source,state,ctx,author){
    <div class="mp-body"></div>
    ${ro.unplaced.length?`<div class="mp-row mp-tray"><strong>Unplaced</strong>${ro.unplaced.map(t=>button('pick-'+t.srcLine,t.label)).join('')}</div>`:''}
    <p class="mp-hint">${selected?.x==null&&selected?'Tap the map or enter both coordinates to place the selected item.':'Drag a diamond or select it and use the arrow keys.'}
-   ${edit?'':'Trial moves stay in this view.'}</p>
+   ${edit?'':ctx.onPositions?'Moves stay in your draft until you copy or apply them.':'Trial moves stay in this view.'}</p>
    ${inspector(r,selected,edit)}<template class="mp-report"></template>${author?.footer(r)||''}${baseline?.html||''}
   </div>`;
   const ui=host.firstElementChild,body=ui.querySelector('.mp-body');
@@ -245,9 +248,12 @@ export function mount(host,source,state,ctx,author){
     if(keyboard&&state.focusLine!=null)focus(t);
     return;
    }
-   state.moves.set(t.srcLine,{x,y});
+   const moves=new Map(state.moves);
+   moves.set(t.srcLine,{x,y});
    const base=r.changes.find(c=>c.item===t)?.from||t;
-   if(base.x===x&&base.y===y)state.moves.delete(t.srcLine);
+   if(base.x===x&&base.y===y)moves.delete(t.srcLine);
+   if(ctx.onPositions?.(moves,t.srcLine)===false)return;
+   state.moves=moves;
    draw();
    if(keyboard)focus(t);
   }
@@ -265,7 +271,11 @@ export function mount(host,source,state,ctx,author){
    if(cmd.startsWith('pick-')){
     pick(model.items.find(t=>t.srcLine===Number(cmd.slice(5))));
     host.querySelector('.mp-chart').scrollIntoView({block:'nearest'});
-   }else if(cmd==='reset'){state.moves.clear();draw()}
+   }else if(cmd==='reset'){
+    state.moves=new Map();
+    ctx.onPositions?.(state.moves);
+    draw();
+   }
    else author?.action(cmd,r,selected,e.target.closest('[data-map]'));
   };
   if(state.focusLine!=null){focus({srcLine:state.focusLine});state.focusLine=null}

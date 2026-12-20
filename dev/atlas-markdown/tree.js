@@ -1,25 +1,13 @@
 import {decision,control,move,working,styled} from './tree-model.js';
 import {styleEditor} from './style.js';
-import {fence} from '../../atlas/notation.js';
-import {changeSpan,draftSource,lf} from './draft.js';
+import {el,action,reviewActions} from './review.js';
+import {draftSource,lf} from './draft.js';
 export {default as css} from './tree.css';
 
 // The mounted figure is immutable. Each open gets a fresh local branch.
 // Paint the real reading layout with the edited source, including its warnings.
 export function mount(host,figure,paint,review){
  if(review)figure={...figure,source:review.body};
- const doc=host.ownerDocument;
- const el=(parent,name,text)=>{
-  const node=doc.createElement(name);
-  if(text!==undefined)node.textContent=text;
-  parent.append(node);
-  return node;
- };
- const action=(parent,text,fn)=>{
-  const b=el(parent,'button',text);
-  b.type='button';b.onclick=fn;
-  return b;
- };
  const first=decision(figure.source);
  let result=first,source=figure.source,selected=0,base,from,track;
  const undo=[];
@@ -69,56 +57,10 @@ export function mount(host,figure,paint,review){
  const reset=action(footer,'Reset',()=>{
   remember();show(figure.source,first);populate()
  });
- const copy=action(footer,'Copy Markdown',async()=>{
-  const text=fence({tool:'tree',source,...(figure.view?{view:figure.view}:{})},{language:'volvelle'});
-  try{
-   await doc.defaultView.navigator.clipboard.writeText(text);
-   status.textContent='Markdown copied, including any source comments. The original is unchanged.'
-  }catch{
-   status.textContent='Copy the selected Markdown manually.';
-   const area=el(status,'textarea');
-   area.readOnly=true;area.value=text;area.rows=6;
-   area.setAttribute('aria-label','Markdown to copy');area.select()
-  }
- });
- copy.className='copy';
- let saved=false;
- const reviewButton=review&&action(box,'Review changes',()=>{
-  const draft=source;
-  const {start,removed,added}=changeSpan(figure.source,draft);
-  changes.replaceChildren();
-  el(changes,'h4','Update this tree?');
+ const reviewState=reviewActions(box,footer,figure,review,()=>source,()=>{
   const before=(first.choice+' '+first.amount).trim(),after=(result.choice+' '+result.amount).trim();
-  el(changes,'p',before===after?'Both versions show '+before+'.':before+' → '+after);
-  el(changes,'p','Changes from source line '+(start+1)+'. Only this tree will change.');
-  // A multi-line replacement can include unchanged context between edits.
-  // Marking each line as removed would misrepresent the proposed update.
-  const multiline=removed.length>1||added.length>1;
-  for(const [lines,title,key,mark] of [[removed,'Current','old','− '],[added,'Proposed','new','+ ']]){
-   if(!lines.length)continue;
-   if(multiline)el(changes,'b',title);
-   el(changes,'pre',(multiline?'':mark)+lines.join('\n')).className=key;
-  }
-  const submit=action(changes,'Apply to note',async()=>{
-   if(changes.hidden||draft!==source||submit.disabled||!submit.isConnected)return;
-   submit.disabled=true;
-   try{
-    await review.save(draft);
-    saved=true;pending();
-    status.textContent='Tree updated.';
-   }catch{
-    changes.hidden=true;reviewButton.hidden=false;
-    status.textContent='Could not update safely. Check the active note for newer edits. You can still copy your draft.';
-   }
-  });
-  const cancel=action(changes,'Cancel',()=>{
-   changes.hidden=true;reviewButton.hidden=false;reviewButton.focus();
-  });
-  changes.hidden=false;reviewButton.hidden=true;
-  cancel.focus();
+  return before===after?'Both versions show '+before+'.':before+' → '+after;
  });
- const changes=el(box,'div');changes.className='changes';changes.hidden=true;
- const status=el(box,'p');status.className='status';status.setAttribute('role','status');
  function remember(){
   if(undo.at(-1)!==source)undo.push(source);
   if(undo.length>40)undo.shift();
@@ -129,13 +71,11 @@ export function mount(host,figure,paint,review){
   const dirty=editing||styling;
   style.lock(editing);
   input.disabled=styling;
-  changes.hidden=true;
-  if(reviewButton)reviewButton.hidden=saved||dirty||source===figure.source;
-  select.disabled=slider.disabled=copy.disabled=dirty;
+  select.disabled=slider.disabled=dirty;
   back.disabled=dirty||!undo.length;
   reset.disabled=source===figure.source&&!dirty;
   apply.disabled=!editing;
-  status.textContent=styling?'Apply or cancel the style before continuing.':editing?'Update the draft or reset before continuing.':'';
+  reviewState(dirty,styling?'Apply or cancel the style before continuing.':editing?'Update the draft or reset before continuing.':'');
  }
  function explain(){
   maths.replaceChildren();

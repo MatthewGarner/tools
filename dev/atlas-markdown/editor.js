@@ -1,0 +1,61 @@
+import {draftSource,lf} from './draft.js';
+import {el,action,reviewActions} from './review.js';
+
+// Keep this outside the reflowing instrument. A resize must never discard a
+// half-written source edit or swap the version under an open review.
+export function draftPanel(host,panel,figure,review,{name,validate,redraw,controls}){
+ const original={source:review?.body??lf(figure.source)};
+ let current=original;
+ const history=[];
+ const box=el(host,'section');box.className='trial draft';
+ const extra=controls?.(box,{el,action,read:()=>current.source,commit,lock});
+ const editor=el(box,'details');
+ el(editor,'summary','Edit source');
+ el(editor,'p','Edit the source or paste one block. Copies include source comments.').className='sub';
+ const input=el(editor,'textarea');input.rows=8;input.spellcheck=false;
+ input.setAttribute('aria-label',name+' source');
+ const issue=el(editor,'div');issue.setAttribute('role','alert');
+ const apply=action(editor,'Update draft',()=>{
+  try{
+   const source=draftSource(input.value,figure);
+   validate(source,original.source);
+   commit({source});
+  }catch(error){issue.textContent=error.message}
+ });
+ const cancel=action(editor,'Discard typing',()=>{sync();input.focus()});
+ const footer=el(box,'footer');
+ const undo=action(footer,'Undo',()=>{
+  current=history.pop();sync();redraw();
+ });
+ const reset=action(footer,'Reset draft',()=>commit(original));
+ const refresh=reviewActions(box,footer,{...figure,...original},review,()=>current.source);
+ function lock(){
+  const typing=input.value!==current.source;
+  const editing=extra?.dirty()??false;
+  const busy=typing||editing;
+  extra?.lock(typing);
+  input.disabled=editing;
+  panel.inert=busy;
+  apply.disabled=cancel.disabled=!typing;
+  undo.disabled=busy||!history.length;
+  reset.disabled=busy||current.source===original.source;
+  refresh(busy,busy?'Update or discard your edits to continue.':'');
+ }
+ function sync(){
+  input.value=current.source;issue.textContent='';
+  extra?.sync();lock();
+ }
+ // A move already redrew the live instrument. Keep its selection, keyboard
+ // focus and pointer behaviour while recording one reversible draft step.
+ function commit(next,draw=true){
+  if(next.source!==current.source){
+   history.push(current);
+   if(history.length>40)history.shift();
+  }
+  current=next;sync();
+  if(draw)redraw();
+ }
+ input.oninput=()=>{issue.textContent='';lock()};
+ sync();
+ return {read:()=>current,commit};
+}
