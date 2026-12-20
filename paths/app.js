@@ -1690,6 +1690,7 @@ function selectedCloseOutReceiptSvg(){
 
 wireExports({
   buttons:{copypng:$('copypng'), dlpng:$('dlpng'), dlsvg:$('dlsvg')},
+  editable: {button:$('exportmd'), tool:'paths', read:() => editor.getText(), parse},
   getSvg:exportSvg,
   slug:() => slugify(model?.title, 'paths'),
 });

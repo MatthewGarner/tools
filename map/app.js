@@ -226,6 +226,8 @@ function slug(){
 }
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},
+  editable: {button:$('exportmd'), tool:'map', read:() => editor.getText(), parse},
+  descriptions: {copymd:'Copy the written summary, including any selected comparison.'},
   getSvg: nativeSvgString,
   getCopy: presentationSvgString,
   getMarkdown: () => ro ? toMarkdown(ro, model, {comparison: snaps?.current()}) : null,

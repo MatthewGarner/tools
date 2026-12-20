@@ -4,27 +4,6 @@
 #cmhost .cm-editor{min-height:440px}
 .stage .preview{--reserve-ar: 1058 / 342}   /* load-grace: default example's viewBox — see workspace.css */
 .method{color:var(--muted);font-size:12.5px}
-#mdpreview{max-height:90dvh;overflow:auto}
-#mdpreview h2{margin-bottom:8px}
-/* Begin reading at the title. Keep the visible focus ring on actual controls. */
-#mdpreview h2:focus{outline:none}
-#mdpreview p{margin:8px 0 16px}
-#mdpreview textarea{font:15px/1.5 ui-monospace,monospace;resize:vertical;height:min(38dvh,320px);padding:10px;white-space:pre-wrap}
-#mdpreview .method{font-size:14px;margin-bottom:4px}
-#mdpreview .md-actions{display:flex;align-items:center;gap:0 10px;flex-wrap:wrap}
-#mdpreview .md-actions button{margin-top:10px}
-#mdpreview #mdclose{margin-left:auto}
-#mdpreview #mdstatus:empty{display:none}
-@media(max-width:520px){
- #mdpreview{width:calc(100vw - 24px);padding:16px}
- #mdpreview textarea{font-size:16px}
- #mdpreview #mdcopy{width:100%}
-}
-@media(max-height:665px){
- #mdpreview{padding:14px;max-height:96dvh}
- #mdpreview p{font-size:14px;line-height:1.4;margin:4px 0 10px}
- #mdpreview textarea{min-height:100px;height:27dvh}
-}
 @media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
 
 /* node markers are card-menu targets (rename / edit value or probability /

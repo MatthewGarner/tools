@@ -51,11 +51,18 @@ const describe = (btn, description) => {
 export function announceExport(text, line = typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null){
   if(line){ line.textContent = text || ''; line.hidden = !text; }
 }
-export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, slug, labels = {}, descriptions = {}, status}){
+export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, editable, slug, labels = {}, descriptions = {}, status}){
   // A status line, where the page has one, keeps what happened until the next export action; the button
   // label alone reverts after two seconds. Pages without one keep the label.
   const line = status || (typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null);
   const say = text => { if(line){ line.textContent = text || ''; line.hidden = !text; } };
+  if(editable) editable.button.onclick = async () => {
+    const source = editable.read();
+    try{
+      const {previewMarkdown} = await import('./markdown-export.js');
+      previewMarkdown(editable.tool, source, editable.parse(source), say);
+    }catch{ say('Markdown preview unavailable. Copy the source from the editor instead.'); }
+  };
   const scaleNote = (plan, what) => plan.reduced ? `${what} at ${plan.scale}x, not 2x. The picture is too large for 2x in this browser.` : '';
   const flash = (btn, msg) => flashButton(btn, msg);
   const copyLabel = labels.copypng || 'Copy PNG';
