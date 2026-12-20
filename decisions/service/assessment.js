@@ -1,3 +1,5 @@
+import {demandSection} from './check-note.js';
+import {checkDemand,supported,serviceSettings} from './robustness.js';
 import {analyse,fields,average,cautious} from '../../volvelle/buses-model.js';
 import {note,split,waiting} from '../../volvelle/buses-note.js';
 
@@ -24,12 +26,6 @@ function compare(m,qualifying){
   delta:days.reduce((sum,d)=>sum+d.chance*d.delta,0)/100};
 }
 
-// Busy rides cannot be lower than quiet rides. A reliability requirement
-// above the probability of Busy therefore needs the target on both days.
-// The same integer target applies to both the mean and the hit rate.
-function supported(p,odds,chance){
- return Math.min(Math.floor(p.mean),odds>chance?p.quiet:p.busy);
-}
 const highest=(rows,value)=>Math.max(0,...rows.map(value));
 const waitNeeded=(v,p)=>v.coverage?Math.max(v.wait,Math.ceil(p.wait)):v.wait;
 function changesFor({input:v,all,minimum}){
@@ -83,7 +79,7 @@ export function assess(input){
  const pair=compare(m,qualifying);
  const atMinimum=m.minimum&&m.all.filter(p=>p.total===m.minimum.total&&p.meets).sort(cautious);
  return {...m,input:{...m.input,other:pair.alternative.west},pair,qualifying,
-  reliable:atMinimum?.[0],changes:changesFor(m)};
+  reliable:atMinimum?.[0],changes:changesFor(m),study:checkDemand(m)};
 }
 export function describeChange(patch){
  const labels={target:n=>n+' rides',odds:n=>n+'% minimum chance',wait:n=>n+' min wait limit',seats:n=>n+' seats per departure'};
@@ -153,5 +149,5 @@ export function serviceNote(m){
   advice(m)
  ];
  const limits=[limitsText(m),'Regret is measured against the best split for each possible day with the same total and wait rule. To minimise that loss, only consider splits meeting every limit.',...m.changes.map(({patch,plan})=>'- '+describeChange(patch)+' → '+split(plan)+' ('+plan.mean+' average, '+plan.odds+'% chance).')];
- return note(m,{pair,limits});
+ return note(m,{pair,limits:[...limits,...demandSection(m)],inputs:serviceSettings(v)});
 }

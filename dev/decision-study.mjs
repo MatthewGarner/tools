@@ -8,9 +8,15 @@ try{
  if(flags.length&&(flags.length!==1||flags[0]!=='--markdown'))throw Error('Use node dev/decision-study.mjs [--markdown] < request.json');
  const request=JSON.parse(readFileSync(0,'utf8'));
  const {notes,...settings}=request;
- const result=request.kind==='experiments'?
+ let result=request.kind==='experiments'||request.kind==='followup'?
   (await import('../decisions/experiment-model.js')).compareExperiments(notes,settings):
   futures(request);
+ if(request.kind==='followup'){
+  const {planFollowUp}=await import('../decisions/stopping-model.js');
+  const {stoppingBrief}=await import('../decisions/stopping-handoff.js');
+  const plan=planFollowUp(result,settings);
+  result={study:result,plan,markdown:stoppingBrief(result,plan)};
+ }
  if(flags.length){
   if(!result.markdown)throw Error(result.chartIssue||'A simulation is required to export a chart.');
   process.stdout.write(result.markdown);

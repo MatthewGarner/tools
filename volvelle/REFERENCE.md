@@ -278,9 +278,11 @@ With two to eight inputs we also try every combination of low and high values. E
 
 In [Tools](../decisions/linked/), choose **Compare**, then **Simulate uncertain inputs** to compare options under shared draws, or **Work backwards from a target** to search a grid of levels against all other endpoint combinations. [Read the methods and reproduce a run](../decisions/FUTURES.md). A simulation concerns the expected value of each option under different assumptions. The histogram takes away a fixed set of counts. A target result applies only to tested settings.
 
-For one or more designs in Tools, choose **Compare experiments**. Provide sample size, the reliability of the entire test for each outcome, fees and days. The [experiment guide](../decisions/EXPERIMENTS.md) explains the limits, calculation, exports and offline command.
+For one or more designs in Tools, choose **Compare experiments**. Provide sample size, the reliability of the entire test for each outcome, fees and days. With three or more outcomes, specify the chance of each possible report given each true outcome. The [festival example](../decisions/linked/#festival) compares a waitlist check with a survey and shows how a mixed report changes the venue choice. The [experiment guide](../decisions/EXPERIMENTS.md) explains the limits, calculation, exports and offline command.
 
 In an Obsidian note, **Price an experiment** works with one two-outcome option and one or more certain alternatives. It uses today’s inputs, including the highest certain payoff. Describe how often each true outcome would be reported correctly. For each possible report the calculator updates the odds and chooses the best response. It weights these payoffs by report probability, subtracts the value of acting now and deducts the fee and cost of waiting once. The break-even fee is the gain from better information less delay. Include delay only once, in money. The test must leave the outcomes and payoffs unchanged. This trial leaves your Markdown and any saved test untouched.
+
+For more than two outcomes, compare complete report rates in [the festival example](../decisions/linked/#festival). In [Weekend cover](../decisions/linked/#experiments), open **Would a second test help?** to see which reports justify another test. Check the [independence assumption and calculations](../decisions/EXPERIMENTS.md) before using this plan.
 
 ### Price an experiment and show a plan
 
@@ -347,3 +349,7 @@ Record your evidence and what you would do with the information you had at the t
 [Split four hours of service](../decisions/service/) between the West loop and East line. Moving one of two West departures east raises expected rides from 179 to 183 but doubles the West wait to 120 minutes. Try a 90% chance of a busy market to separate the highest average from the smallest worst regret.
 
 **Work backwards** checks every split up to twelve departures against the average, the chance of reaching the target and the wait on each route. Clear **Keep both routes within the wait limit** to allow service on just one route. **Download Markdown** keeps the assumptions, a metric, the scenarios and the trade-off frontier. Each figure stands alone. Paste the note into **Edit inputs** to recalculate from its input block.
+
+[Test demand estimates](../decisions/service/#demand-check) checks a single timetable against the base and up to three alternatives. Try **Test 25% busy** and **Test 105 East riders**. Each works on its own with four departures but they need different splits. A fifth departure makes one timetable feasible for all three estimates. Each busy chance applies only within its row. Every row must meet the limits.
+
+At the smallest fleet, the check minimises the worst regret over all estimates and possible days. **Copy demand check** keeps the estimates, method and the inputs needed to reproduce it. Paste this note or the full comparison into **Edit inputs**. A copied figure on its own remains a snapshot.
