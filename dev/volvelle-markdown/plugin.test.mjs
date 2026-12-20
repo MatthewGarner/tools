@@ -412,6 +412,55 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a local metric tri
  assert.deepEqual(errors,[]);
 });
 
+for(const engine of [chromium,webkit])test(engine.name()+' · a changed source invalidates a sensitivity chart even at the same baseline',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:800}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<main></main>');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{
+  const files=['Decision.md','Local/Rota.md'].map(path=>({path}));
+  const source='Cover?\n  Book: -500\n    Demand\n      Busy (p=30% live [[Local/Rota#busy]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250';
+  const plan='```volvelle-decision\n'+source+'\n```';
+  const rota='```volvelle-metrics\nid: busy\nRate = Busy / Days\nBusy = 6 days\nDays = 10 days\n```';
+  window.sample=rota;
+  const events=new Map();
+  const plugin=new module.exports.default();
+  plugin.app={vault:{
+   getFileByPath:path=>files.find(f=>f.path===path),
+   cachedRead:file=>file===files[0]?plan:sample,
+   on:(name,cb)=>{events.set(name,cb);return name},offref:name=>events.delete(name)
+  }};
+  plugin.onload();
+  window.revise=()=>{
+   sample=rota.replace('6 days','12 days').replace('10 days','20 days');
+   events.get('modify')(files[1]);
+  };
+  handlers['volvelle-decision'](source,document.querySelector('main'),{
+   sourcePath:files[0].path,addChild:c=>children.push(c),getSectionInfo:()=>null
+  });
+ });
+ const open=page.locator('.compare-inputs');
+ await open.click();
+ await page.locator('.ranges input').first().fill('2');
+ await page.locator('.ranges input').last().fill('8');
+ await page.locator('.calculate').click();
+ const svg=page.locator('.ranges svg');
+ assert.match(await svg.getAttribute('aria-label'),/Base 490.*2 days gives -270, 8 days gives 870/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.evaluate(()=>window.revise());
+ await page.getByText(/Reopen the comparison/).waitFor();
+ assert.equal(await svg.count(),0);
+ await open.click();
+ assert.match(await page.locator('.ranges .reference').textContent(),/Local\/Rota.*12 days/);
+ await page.evaluate(()=>children.pop().dispose());
+ assert.deepEqual(errors,[]);
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved decision input only after reviewing its new address',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());

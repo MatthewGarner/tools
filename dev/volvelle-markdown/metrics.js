@@ -1,5 +1,5 @@
 import {references,calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
-import {drawCalculation} from '../../volvelle/metric-decision-view.js';
+import {drawCalculation,clearRanges} from '../../volvelle/metric-decision-view.js';
 
 // A mounted block's authored text is immutable. Its inputs, consumers and
 // repair suggestions can still change. Keep the DOM (and keyboard focus)
@@ -73,7 +73,8 @@ export function metricReader(app){
    const panel=item.host.shadowRoot?.querySelector('.rehearse');
    const interrupted=panel?.querySelector('input:not(:disabled)');
    if(item.stamp===stamp&&(!panel||interrupted)){
-    panel?.dispatchEvent(new item.host.ownerDocument.defaultView.Event('calculations-changed'));
+    const ranges=item.host.shadowRoot?.querySelector('.ranges');
+    for(const section of [panel,ranges])section?.dispatchEvent(new item.host.ownerDocument.defaultView.Event('calculations-changed'));
     continue;
    }
    item.stamp=stamp;
@@ -106,6 +107,7 @@ export function metricReader(app){
   const item={source,host,path:key(ctx.sourcePath),tool,review};
   active.add(item);refresh();
   return ()=>{
+   clearRanges(item.host);
    active.delete(item);
    if(active.size){refresh();return}
    revision++;watched.clear();moved.clear();session={};

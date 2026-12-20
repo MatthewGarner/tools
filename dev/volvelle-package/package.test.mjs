@@ -79,6 +79,14 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const Plan=['```volvelle-decision','currency: £','Hire?','  Cover: -500','    Demand',
    '      Busy (p=30% live [[Rota#share]]): 2000','      Quiet (p=rest): 100','  Rotate: 250','```'].join('\n');
   const check=notes=>JSON.parse(invoke(JSON.stringify(notes),'calculate','--notes'));
+  const cross={notes:{Rota,Plan},note:'Plan'};
+  const listing=JSON.parse(invoke(JSON.stringify(cross),'sensitivity'));
+  assert.equal(listing.inputs[0].note,'Rota');
+  const endpoints=JSON.stringify({...cross,ranges:[{note:'Rota',id:'share',row:'Busy',low:.2,high:.8}]});
+  const ranges=JSON.parse(invoke(endpoints,'sensitivity'));
+  assert.equal(ranges.rows[0].changes,true);
+  assert.equal(invoke(endpoints,'sensitivity','--markdown'),ranges.markdown);
+  assert.doesNotMatch(ranges.markdown,/Rota/);
   const club=read('downloads/Volvelle-reading-club.md');
   const decision=check({club}).figures.at(-1);
   assert.equal(decision.baseline.choice,'Launch');

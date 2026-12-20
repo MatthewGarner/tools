@@ -59,15 +59,7 @@ export function previewInput(documents,{note='',id,row,value,expectedSource}){
  const input=writableInputs(entry).find(r=>r.name===row);
  if(!input)throw Error('Choose a local number in a verified metric. Edit linked inputs at their source.');
  if(input.value===value)throw Error('The value is unchanged.');
- const lines=entry.model.lines.slice(),line=lines[input.i];
- const next=line.replace(/(=\s*)-?(?:\d+(?:\.\d+)?|\.\d+)/,(_,prefix)=>prefix+decimal(value));
- lines[input.i]=next;
- const source=lines.join('\n');
- const docs=new Map(documents),figures=documents.get(note).slice();
- const block=figures.findIndex(f=>f.tool==='metrics'&&f.source===entry.source);
- if(block===-1)throw Error('The source moved. Reopen this calculation.');
- figures[block]={...figures[block],source};
- docs.set(note,figures);
+ const {docs,block,source,line,next}=withInput(documents,entry,input,value);
  const after=resolveCalculations(docs);
  const impact=Array.from(effects(before,index),([i,mode])=>{
   const old=before[i],title=old.title||old.model?.title||old.model?.root;
@@ -97,4 +89,20 @@ export function trialMarkdown(notes,change){
  if(text.slice(offset,offset+result.before.length)!==result.before)
   throw Error('The line no longer matches the source.');
  return {...result,noteLine:number+1,markdown:text.slice(0,offset)+result.after+text.slice(offset+result.before.length)};
+}
+
+// Replace a validated local measurement in a trial copy shared by the
+// single-input review and the decision sensitivity calculation.
+export function withInput(documents,entry,input,value){
+ const note=entry.path;
+ const lines=entry.model.lines.slice(),line=lines[input.i];
+ const next=line.replace(/(=\s*)-?(?:\d+(?:\.\d+)?|\.\d+)/,(_,prefix)=>prefix+decimal(value));
+ lines[input.i]=next;
+ const source=lines.join('\n');
+ const docs=new Map(documents),figures=documents.get(note).slice();
+ const block=figures.findIndex(f=>f.tool==='metrics'&&f.source===entry.source);
+ if(block===-1)throw Error('The source moved. Reopen this calculation.');
+ figures[block]={...figures[block],source};
+ docs.set(note,figures);
+ return {docs,block,source,line,next};
 }

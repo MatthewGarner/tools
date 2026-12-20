@@ -14,8 +14,10 @@ $('.mg-appearance').innerHTML=icon('theme',21);
 let state={model:launch(example),records:[]};
 if(location.hash==='#cautious')state.model=launch(change(state.model,{chance:20}));
 const history=[];
+let comparing;
 function draw(){
  const {model,records}=state;
+ if(comparing&&comparing!==model.source)closeRanges('The model changed. Compare the new inputs to refresh the chart.');
  const {members,decision,values:v,test:t}=model;
  $('#undo').disabled=!history.length;
  $('#boundary').hidden=!decisionBoundary(decision);
@@ -144,6 +146,36 @@ $('#commit').onsubmit=e=>{
   for(const name of ['review','action','reason'])form.elements[name].value='';
  }catch(error){write('#saved',error.message)}
 };
+
+function closeRanges(message=''){
+ const slot=$('#ranges');
+ slot.shadowRoot?.querySelector('.ranges')?.dispatchEvent(new Event('ranges-close'));
+ slot.shadowRoot?.replaceChildren();
+ slot.hidden=true;comparing=null;
+ $('#compare-inputs').hidden=false;
+ $('#compare-inputs').disabled=false;
+ write('#range-status',message);
+ if(!message)$('#compare-inputs').focus();
+}
+$('#compare-inputs').onclick=async()=>{
+ const {decision,source,values}=state.model;
+ comparing=source;
+ $('#compare-inputs').disabled=true;
+ try{
+  const [{metricCanvas},{showRanges},{calculationsIn}]=await Promise.all([
+   import('./metric-view.js'),import('./range-panel.js'),import('./metric-decision.js')
+  ]);
+  if(comparing!==source)return;
+  const slot=$('#ranges');
+  write('#range-status','');
+  slot.hidden=false;$('#compare-inputs').hidden=true;
+  const {box,add}=metricCanvas(slot);
+  const examples=[{id:'members',row:'Conversion',low:.04,high:.12},{id:'setup',row:'Setup',low:36000,high:60000}];
+  if(!values.pin)examples.unshift({id:'renewal',row:'Chance',low:.2,high:.8});
+  showRanges(box,add,decision,{documents:new Map([['',calculationsIn(source)]]),examples},closeRanges);
+ }catch(e){closeRanges(e.message)}
+};
+if(location.hash==='#ranges')$('#compare-inputs').click();
 
 function copy(selector,make,status){
  $(selector).onclick=async()=>{

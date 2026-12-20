@@ -132,6 +132,28 @@ function drawDecision(host,entry,repair,context){
   const axis=add(box,'div','','scale');
   add(axis,'span','0%');add(axis,'span','Switch near '+thresholds.map(pct).join(', '));add(axis,'span','100%');
  }
+ if(!pinned&&!unverified&&context?.documents){
+  const control=add(box,'button','Compare assumptions','compare-inputs');
+  control.type='button';
+  const slot=add(box,'div');
+  control.onclick=async()=>{
+   if(control.disabled)return;
+   control.disabled=true;
+   const close=message=>{
+    clearRanges(host);
+    slot.replaceChildren();
+    control.hidden=control.disabled=false;
+    if(message)add(slot,'p',message).setAttribute('role','status');
+    else control.focus();
+   };
+   try{
+    const {showRanges}=await import('./range-panel.js');
+    if(!slot.isConnected)return;
+    slot.replaceChildren();control.hidden=true;
+    showRanges(slot,add,entry,context,close);
+   }catch(e){close(e.message)}
+  };
+ }
  nextSteps(add,box,entry,money);
  for(const ref of refs){
   const info=add(box,'div','','ref'+(ref.issue?' warn':''));
@@ -200,7 +222,13 @@ function repairControl(entry,context,el,ref){
  };
 }
 
+export function clearRanges(host){
+ const panel=host.shadowRoot?.querySelector('.ranges');
+ if(panel)panel.dispatchEvent(new panel.ownerDocument.defaultView.Event('ranges-close'));
+}
+
 export function drawCalculation(host,entry,context){
+ clearRanges(host);
  const open=Array.from(host.shadowRoot?.querySelectorAll('details')??[],node=>node.open);
  const repair=context?.review?(el,ref)=>{
   const offer=context.review();
@@ -222,5 +250,5 @@ export function paintCalculation(host,figure){
   documents:new Map([['',group.records]]),
   scope:'Only linked figures supplied by this page are included. Copy the revised block to keep your trial.'
  }});
- return ()=>slot.remove();
+ return ()=>{clearRanges(slot);slot.remove()};
 }
