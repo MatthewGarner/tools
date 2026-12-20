@@ -1,0 +1,40 @@
+import {load} from './v1.js';
+import {scanFences} from '../assets/figure-fence.js';
+import {calculationInfo} from './metric-info.js';
+import {isCore,isNote} from './guide-data.js';
+
+// A lesson loads its own grammar. Opening the metric example doesn't
+// require a decision tree, and a standalone diagram never loads either.
+export async function loadGuide(tool){
+ if(isCore(tool))return load(tool);
+ if(!isNote(tool)){
+  const {parse,render}=await import('./diagrams/index.js');
+  return {render:({source},{width,dark,measure})=>({
+   svg:render(parse('volvelle-'+tool,source),width,dark?'dark':'light',measure)
+  })};
+ }
+ if(tool==='metrics'){
+  const [{calculate},{drawMetric}]=await Promise.all([import('./metrics.js'),import('./metric-view.js')]);
+  return calculationReader(tool,calculate,drawMetric);
+ }
+ const [{resolveCalculations},{drawCalculation}]=await Promise.all([
+  import('./metric-decision.js'),import('./metric-decision-view.js')
+ ]);
+ return calculationReader(tool,resolveCalculations,drawCalculation);
+}
+
+function calculationReader(tool,resolve,draw){
+ return {
+  calculations(source){
+   const {blocks}=scanFences(source,calculationInfo);
+   if(blocks.length>32)throw Error('Use up to 32 calculations per note.');
+   if(tool==='metrics'&&blocks.some(({figure})=>figure.tool==='decision'))
+    throw Error('Choose Linked decision to preview a note that includes decisions.');
+   if(!blocks.some(({figure})=>figure.tool===tool))
+    throw Error('Include a volvelle-'+tool+' block in your Markdown.');
+   const records=blocks.map(({figure})=>tool==='metrics'?figure.source:figure);
+   return resolve(new Map([['',records]]));
+  },
+  draw
+ };
+}

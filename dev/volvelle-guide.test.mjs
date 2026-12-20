@@ -1,21 +1,75 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tools,blocks,load,fence} from '../volvelle/v1.js';
-import {initial,commands,experiment,lessons} from '../volvelle/guide-data.js';
+import {tools,blocks,fence} from '../volvelle/v1.js';
+import {initial,commands,experiment,lessons,guideMarkdown,referenceFor} from '../volvelle/guide-data.js';
 import {editMarkdown} from './volvelle-package/edit.js';
+import {readFileSync} from 'node:fs';
+import {allFigures,additions} from '../volvelle/gallery-index.js';
+import {names,readSource} from '../volvelle/diagrams/index.js';
+import {calculationTypes} from '../volvelle/metric-info.js';
+import {loadGuide} from '../volvelle/guide-preview.js';
+
+test('the guide covers every gallery entry and every Markdown grammar once',()=>{
+ const grammars=[...tools,...Object.keys(names),...calculationTypes].sort();
+ assert.deepEqual([...allFigures].sort(),grammars);
+ assert.deepEqual(Object.keys(lessons).sort(),grammars);
+ for(const tool of grammars){
+  const info=referenceFor(tool);
+  assert.ok(info.question&&info.hint&&info.context&&info.reference,tool);
+  assert.equal(!!commands(tool),tools.includes(tool),tool+' CLI support');
+  const sample=initial(tool);
+  assert.equal(experiment({...sample,source:sample.source+'\n'+sample.source}),null,tool+' has ambiguous edits');
+ }
+});
+
+test('every standalone exercise redraws and copies a real single-word fence',async()=>{
+ for(const [tool,name] of Object.entries(names)){
+  assert.equal(referenceFor(tool).name,name);
+  const sample=Object.freeze(initial(tool)),revised=experiment(sample);
+  const api=await loadGuide(tool);
+  const draw=f=>api.render(f,{width:320,dark:true}).svg;
+  assert.match(draw(sample),/^<svg/,tool);
+  assert.notEqual(draw(sample),draw(revised),tool+' should teach a visible change');
+  const comment='// Example note\n';
+  const markdown=guideMarkdown({...revised,source:comment+revised.source});
+  assert.equal(readSource('volvelle-'+tool,markdown),comment+revised.source,tool);
+  assert.equal(experiment(revised),null);
+ }
+});
+
+test('linked guide examples match the prefilled pages and recalculate in one note',async()=>{
+ for(const tool of calculationTypes){
+  const html=readFileSync(new URL('../volvelle/'+additions[tool][3],import.meta.url),'utf8');
+  const sample=Object.freeze(initial(tool)),revised=experiment(sample);
+  assert.equal(guideMarkdown(sample),html.match(/<textarea id="source"[^>]*>([\s\S]+?)<\/textarea>/)[1]);
+  const api=await loadGuide(tool);
+  const values=figure=>api.calculations(guideMarkdown(figure)).map(entry=>{
+   assert.ok(!entry.error&&!entry.result?.issue&&!entry.unverified,tool);
+   return entry.now?.choice??entry.result.value;
+  });
+  if(tool==='metrics'){
+   assert.deepEqual(values(sample),[48,6,-2]);
+   assert.deepEqual(values(revised),[40,-2,-2]);
+  }else{
+   assert.deepEqual(values(sample),[.6,'Book cover']);
+   assert.deepEqual(values(revised),[.3,'Rotate']);
+  }
+  assert.equal(experiment(revised),null);
+  assert.throws(()=>api.calculations('No figure here.'),/Include a volvelle-/);
+  if(tool==='metrics')assert.throws(()=>api.calculations(initial('decision').source),/Linked decision/);
+ }
+});
 
 test('the language guide offers a real change in each v1 family',async()=>{
- assert.deepEqual(Object.keys(lessons),tools);
  for(const tool of tools){
-  const api=await load(tool);
+  const api=await loadGuide(tool);
   const sample=Object.freeze(initial(tool)),revised=experiment(sample);
   const draw=f=>api.render(f,{width:390,article:true,today:'2027-01-05'});
   const before=draw(sample),after=draw(revised);
   assert.deepEqual(after.diagnostics,[],tool);
   assert.ok(after.svg!==before.svg,tool+' must teach a visible change');
-  assert.deepEqual(blocks(fence(revised)),[revised]);
+  assert.deepEqual(blocks(guideMarkdown(revised)),[revised]);
   assert.equal(experiment(revised),null);
-  assert.equal(experiment({...sample,source:sample.source+'\n'+sample.source}),null,'Never guess which line of an edited draft to replace');
  }
 });
 

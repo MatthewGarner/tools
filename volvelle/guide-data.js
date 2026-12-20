@@ -1,7 +1,104 @@
-import {catalog,specimen} from './catalog.js';
+import {markdownBlock} from '../assets/markdown-block.js';
+import {fence} from './notation.js';
+import {catalog,specimen,guide} from './catalog.js';
+import {additions} from './gallery-index.js';
+import {examples,prompts} from './diagrams/examples.js';
+import {calculationTypes} from './metric-info.js';
 
-// Each exercise changes a single piece of the real gallery example. If
-// someone has already rewritten it, never guess which new line to replace.
+// Keep the multi-block Markdown visible in the calculation pages even before
+// scripts load. The guide test compares these notes to their textareas.
+const notes={
+ metrics:[
+  '```volvelle-metrics',
+  'id: staffing',
+  'title: The rota',
+  'Hours available = Volunteers * Shift',
+  'Volunteers = 12 person',
+  'Shift = 4 hours/person',
+  '```',
+  '',
+  '```volvelle-metrics',
+  'id: cover',
+  'title: The current plan',
+  'Hours spare = Capacity - Demand',
+  'Capacity = 40 hours live [[#staffing]]',
+  'Demand = 42 hours',
+  '```',
+  '',
+  '```volvelle-metrics',
+  'id: approved',
+  'title: At the January review',
+  'Hours spare = Capacity - Demand',
+  'Capacity = 40 hours pinned [[#staffing]]',
+  'Demand = 42 hours',
+  '```'
+ ].join('\n'),
+ decision:[
+  '```volvelle-metrics',
+  'id: busy',
+  'title: Ten recent Saturdays',
+  'Busy share = Busy / Observed',
+  'Busy = 6 days',
+  'Observed = 10 days',
+  '```',
+  '',
+  '```volvelle-decision',
+  'title: Weekend cover',
+  'Hire?',
+  '  Book cover: -500',
+  '    Demand',
+  '      Busy (p=30% live [[#busy]]): 2000',
+  '      Quiet (p=rest): 100',
+  '  Rotate: 250',
+  '  Wait: 100',
+  '```'
+ ].join('\n')
+};
+
+const meaning={
+ loop:'An odd number of reversals makes a loop balancing. The signs describe a hypothesis about cause and effect.',
+ fermi:'The limits come from combining the input ranges. They carry no probability. Keep zero out of a divisor.',
+ influence:'Each arrow to a choice represents information available at that point. The map leaves probabilities and payoffs open.',
+ frontier:'One option dominates another when it is at least as good on both axes and better on one. Ties stay together. Only the listed options are available.',
+ boundary:'The chart weights each pair of outcomes by one common probability. A crossing matters only where the highest benefit or lowest cost changes hands.',
+ scenarios:'Every difference uses the first value as its baseline. The scenarios have no assigned probabilities.',
+ waterfall:'The running balance adds each signed change in order. Use up to six decimal places and keep amounts within ±10¹⁵.',
+ distribution:'The mean weights each outcome by its probability. The median is the first outcome where the cumulative probability reaches 50%.',
+ fan:'These bands join supplied percentiles. Enter them in increasing order for each equally spaced period.',
+ regret:'In each state, regret is the gap to its best result. The smallest worst gap identifies the minimax regret option.',
+ calibration:'Each point compares the forecast with the fraction of resolved cases that met the same rule for yes.',
+ sensitivity:'The chart ranks absolute differences between supplied outcomes. Calculate both cases yourself using the same baseline.',
+ forecast:'The Brier score is the average squared distance between a probability and its outcome, one for yes or zero for no. Lower is better.',
+ network:'Each stage follows the latest prerequisite stage. A downstream task counts once however many paths lead to it. Stages have no durations.',
+ evidence:'Support and objections reflect the writer’s judgement. Counting entries says nothing about their strength.',
+ stock:'Closing stock equals the opening amount plus inflows minus outflows. Express every flow as a total for this period.',
+ behaviour:'Periods are spaced evenly in the order supplied. Use the same interval throughout so slopes stay comparable.',
+ intervention:'The links describe a proposed mechanism. The checks give you a way to look for both benefits and side effects.',
+ hypotheses:'The symbols record judgements. A challenge can distinguish explanations without assigning a probability to either.',
+ critical:'The longest chain of prerequisites sets the earliest finish. Slack shows how long a task can slip before it delays that finish.',
+ metrics:'The first equation publishes the result. Each live input follows its linked result, while a pin keeps the number written beside the link. This guide resolves only blocks in the same note.',
+ decision:'The metric provides a probability between 0 and 1. Each choice adds its cost to the probability-weighted payoffs. The largest expected value leads. Only the blocks in this note can supply inputs.'
+};
+const calculationHints={
+ metrics:'Give each tree a unique id: and write the output first. Use spaces around +, -, * or /. Give numbers units such as hours/person. Link to a tree with a saved value and live [[#id]] or pinned [[#id]].',
+ decision:'Put a metric and a decision in the same note. Indent by two spaces per level. Write (p=30% live [[#busy]]) for a linked chance or use pinned to keep the saved 30%. Use p=rest for the remaining probability.'
+};
+export const isNote=tool=>calculationTypes.includes(tool);
+export const isCore=tool=>Object.hasOwn(catalog,tool);
+
+export function referenceFor(tool){
+ if(isCore(tool))return {...catalog[tool],hint:guide[tool],context:catalog[tool].body+' This example uses 5 January 2027 as its reporting date.',reference:'/DSL.md#'+tool};
+ const [name,question]=additions[tool];
+ const hint=isNote(tool)?calculationHints[tool]:prompts[tool][1];
+ const limits=tool==='metrics'?'Up to 100 rows per tree. Use matching units for addition and subtraction.':
+  tool==='decision'?'Use fixed payoffs in one currency and fixed probabilities totalling 100% per chance.':
+  (tool==='forecast'?'Up to 32 forecasts.':'Up to 32 entries.')+' Up to 240 characters per entry and 12,000 per diagram.';
+ return {name,question,hint,context:meaning[tool],limits,
+  reference:isNote(tool)?'./REFERENCE.md#'+(tool==='metrics'?'metric-trees':'linked-decisions'):'./diagrams/README.md'};
+}
+
+// Each exercise uses the real example. Keep the answer tied to the
+// inputs it explains when a reader has started writing their own version.
 export const lessons={
  why:['? Readers want company','? Readers want company [broken]','Mark a belief as broken','If readers prefer to read alone, which solution loses its support?'],
  map:['@ 19,88','@ 80,88','Strengthen the evidence','Move the most important belief to the right. Notice how the testing priority changes.'],
@@ -11,22 +108,38 @@ export const lessons={
  tree:['p=40-55%','p=20%','Lower the chance to 20%','A lower chance of success can change the best option. The remainder adjusts automatically.'],
  wardley:['Invitations @ product','Invitations @ custom','Build invitations in house','Change the stage from a product to a custom component. Its dependencies stay connected.'],
  bets:['stake 12','stake 20','Raise the first stake','Commit another £8,000 to circles. Compare the total stake and chance of a loss.'],
- case:['review-by: 2027-02-26','review-by: 2027-02-12','Bring the review forward','Set an earlier review date while keeping the original decision intact.']
+ case:['review-by: 2027-02-26','review-by: 2027-02-12','Bring the review forward','Set an earlier review date while keeping the original decision intact.'],
+ ...Object.fromEntries(Object.entries(prompts).map(([tool,[why,,action,before,after,feedback]])=>[tool,[before,after,action,why,feedback?.result]])),
+ metrics:['Volunteers = 12 person','Volunteers = 10 person','Remove two volunteers','Compare the live plan with the pinned review.','Capacity falls from 48 to 40 hours. The pinned review stays two hours short.'],
+ decision:['Busy = 6 days','Busy = 3 days','Try three busy days','See how a new reading changes the choice.','At 30%, cover earns £170 on average. Rotating earns £250.']
 };
 
 export function initial(tool){
- if(!Object.hasOwn(catalog,tool))throw Error('Choose a supported figure.');
+ if(isNote(tool))return {tool,source:notes[tool]};
+ if(Object.hasOwn(prompts,tool))return {tool,source:examples['volvelle-'+tool]};
+ if(!isCore(tool))throw Error('Choose a supported figure.');
  const {source,view}=specimen(tool);
  return {tool,source,id:'pilot-'+tool,...(view?{view}:{})};
+}
+
+// A calculation exercise includes its inputs in the same Markdown note.
+// Wrapping it in another block would hide every link from the reader.
+export function guideMarkdown(figure){
+ if(isNote(figure.tool))return figure.source;
+ return isCore(figure.tool)?fence(figure):markdownBlock('volvelle-'+figure.tool,figure.source);
 }
 
 export function experiment(figure){
  const [from,to]=lessons[figure.tool];
  const i=figure.source.indexOf(from);
  if(i<0||i!==figure.source.lastIndexOf(from))return null;
- const sample=catalog[figure.tool].source.split('\n').find(line=>line.includes(from));
- const line=figure.source.split('\n').find(line=>line.includes(from));
- if(line!==sample)return null;
+ const original=initial(figure.tool).source;
+ // Some exercises append a result or explain a specific calculated value.
+ // Repeating them on a revised example could duplicate a forecast result
+ // or give the wrong explanation for the writer’s own numbers.
+ if(!isCore(figure.tool)&&figure.source!==original)return null;
+ const line=text=>text.split('\n').find(row=>row.includes(from));
+ if(isCore(figure.tool)&&line(figure.source)!==line(original))return null;
  return {...figure,source:figure.source.replace(from,to)};
 }
 
@@ -34,6 +147,7 @@ export function experiment(figure){
 // interpolate an authored title or any pasted source into shell syntax.
 export function commands(tool){
  const {id}=initial(tool);
+ if(!id)return '';
  return [
   'volvelle describe '+tool,
   'volvelle check --figure '+id+' < note.md',
