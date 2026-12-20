@@ -67,10 +67,8 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
   return facts;
 }
 
-/* The squeezed authoring layout (a live render narrower than the plan's own width, not a phone): titles
-   step down a pixel at a time until no title word is cut, never below TITLE_FLOOR — 14px is still above
-   the 12.5px facts under it, so the title stays the loudest line on a card. Words that still break are
-   reported (`wordsBreak`) and the page keeps the natural width instead. Exports never take this path. */
+/* On a narrow canvas, shrink titles to fit whole words. Keep them larger
+   than the facts below. Fit uses wordsBreak to choose a natural width. */
 const TITLE_FLOOR = 14;
 const SQUEEZED_COLUMN_MIN = 170;   // a squeezed time grid gives up its side rail for lane names across the top below this column width
 export function layoutChapter(model, ctx = {}){
@@ -388,26 +386,24 @@ function layoutOnce(model, ctx = {}){
     const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
     const shares=hasKey&&hasOwner?[.33,.115,.11,.13,.115,.20]:hasKey?[.38,.115,.13,.115,.26]:hasOwner?[.38,.12,.13,.115,.255]:[.43,.13,.13,.31];
     const kinds=['title',...(hasKey?['key']:[]),...(hasOwner?['owner']:[]),'lane','horizon','status'];
-    /* a column is wide enough for its longest unbreakable piece at this set's type size (the title column gives up the
-       difference), so "Not planned", a key or "Workstream" is never split across two lines. The horizon name is kept whole
-       (one longer than a sixth of the table still wraps). Wide tables already clear this, so they do not move. */
+    // Borrow from the title for unbreakable words. Cap horizon names at a sixth.
     const word=(value,weight=400)=>measure(String(value),fontSpec(type.body,meta,weight));
     const longest=(values,weight)=>Math.max(0,...values.flatMap(v=>String(v||'').split(/\s+/)).map(w=>word(w,weight)));
-    const names0={key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon'};
+    const headings={title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'};
     kinds.forEach((kind,i)=>{
       if(i===0||kind==='status')return;
       const values=kind==='key'?sourceModel.items.map(x=>x.key):kind==='owner'?sourceModel.items.map(x=>x.owner):kind==='lane'?sourceModel.items.map(x=>x.lane||'—'):[];
       const body=kind==='horizon'?Math.max(0,...sourceModel.horizons.map(name=>word(name))):longest(values,400);
-      const need=(Math.max(body,word(names0[kind],600)))+28;
+      const need=(Math.max(body,word(headings[kind],600)))+28;
       if(need/inner>shares[i]){const take=Math.min(need/inner,kind==='horizon'?.17:.2)-shares[i];if(take>0){shares[i]+=take;shares[0]-=take;}}
     });
     const widths=shares.map(f=>inner*f);
-    const names=kinds.map(k=>({title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'}[k]));
+    const names=kinds.map(k=>headings[k]);
     let cx=margin;
     // Even when every word fits, a column title can need two lines.
     // Keep both the first row and the repeated print heading clear of it.
     const labels=names.map((name,i)=>text(name,widths[i]-20,meta,{weight:600}));
-    const band=Math.max(38,...labels.map(label=>label.lines.length*label.step+18));
+    const band=Math.max(38,...labels.map(label=>label.lines.length*label.step+12));
     headerBand={y0:y-4,y1:y+band};
     labels.forEach((label,i)=>{
       sections.push({name:names[i],x:cx,y,w:widths[i],h:band-12,label,small:true});
