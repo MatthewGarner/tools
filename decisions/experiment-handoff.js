@@ -35,6 +35,12 @@ export function ranking(test,money){
  return 'This test leads or ties against the other choices '+when+'.';
 }
 
+export const signalName=(choice,test,index)=>test.reports?.[index]??(index?choice.second:choice.first);
+export const chances=(choice,probabilities)=>choice.outcomes.map((o,i)=>o.name+' '+percent(probabilities[i])).join(' · ');
+export const reportRates=(test,row)=>test.reports.map((name,j)=>name+' '+percent(row.probabilities[j])).join(' · ');
+export const payoffs=(choice,money)=>choice.option+' pays '+
+ choice.outcomes.map(o=>money(o.payoff)+' for “'+o.name+'”').join(', ')+'. '+choice.alternative+' pays '+money(choice.fallback)+' in every case.';
+
 // Only the chosen study and fixed option values travel. No note paths,
 // comments, plan details, draft settings or live links are inferred.
 export function experimentBrief(model,test){
@@ -43,16 +49,22 @@ export function experimentBrief(model,test){
  const lines=['# Experiment brief · '+escape(title),'',escape(finding(model,money)),'',
   '## '+escape(test.name)+' · '+(test.net>0?'Worth testing against acting now':test.net<0?'Costs more than acting now':'Breaks even'),
   '',escape('Choose '+action(model,now)+' now for '+money(now.best)+' in expected value. With this test the expected value after costs is '+money(test.afterFee)+'.'),
-  '',escape('The starting chance of “'+c.first+'” is '+percent(c.p)+'. '+c.option+' returns '+money(c.x)+' for “'+c.first+'” and '+money(c.y)+' for “'+c.second+'”. '+c.alternative+' returns '+money(c.fallback)+' either way.'),
-  '',escape((test.n===null?'The quoted test':'For a sample of '+test.n+', the whole test')+' reports correctly for “'+c.first+'” '+percent(test.accuracy)+' of the time and for “'+c.second+'” '+percent(test.secondAccuracy)+' of the time. Validate both estimates before starting.'),
+  '',...(c.outcomes?[
+   escape('Starting chances · '+chances(c,now.posterior)),escape(payoffs(c,money)),'',
+   'Check the whole test’s report rates before starting.','',
+   ...test.conditionals.map(row=>'- '+escape('If “'+row.outcome+'” · '+reportRates(test,row)))
+  ]:[escape('The starting chance of “'+c.first+'” is '+percent(c.p)+'. '+c.option+' returns '+money(c.x)+' for “'+c.first+'” and '+money(c.y)+' for “'+c.second+'”. '+c.alternative+' returns '+money(c.fallback)+' either way.'),
+  '',escape((test.n===null?'The quoted test':'For a sample of '+test.n+', the whole test')+' reports correctly for “'+c.first+'” '+percent(test.accuracy)+' of the time and for “'+c.second+'” '+percent(test.secondAccuracy)+' of the time. Validate both estimates before starting.')]),
   '',fee(test,money)+' + '+days(test.days)+' at '+money(dayCost)+' per day = '+money(test.total)+'.',
   '', 'Information adds '+money(test.evsi)+' before costs. Perfect information would add '+money(evpi)+'. '+stopAt(test,money)+' '+ranking(test,money),
   '','## Response to the report',''];
  if(cutoff!==null)lines.push(escape('The options tie near '+percent(cutoff)+' chance of “'+c.first+'”.'),'');
  test.signals.forEach((s,i)=>{
-  const label=i?c.second:c.first;
+  const label=signalName(c,test,i);
+  const updated=s.chance&&(c.outcomes?'Updated chances · '+chances(c,s.posterior)+'. '+c.option+' now returns '+money(s.expected):
+   'Updated chance of “'+c.first+'” '+percent(s.posterior));
   lines.push('- '+escape('Report of “'+label+'” · '+(s.chance?
-   percent(s.chance)+' likely. Updated chance of “'+c.first+'” '+percent(s.posterior)+'. Choose '+action(model,s)+' for '+money(s.best)+' before costs. Perfect further information could add at most '+money(s.remaining)+'.':
+   percent(s.chance)+' likely. '+updated+'. '+(s.switches?'Switch to ':'Choose ')+action(model,s)+' for '+money(s.best)+' before costs. Perfect further information could add at most '+money(s.remaining)+'.':
    'impossible under these assumptions.')));
  });
  lines.push('','Plan for one report. Follow the agreed stopping rule. The model holds payoffs fixed, assumes no effect from testing itself and gives no rule for peeking early or repeating the test. Amounts and percentages are rounded.');
@@ -64,15 +76,20 @@ export function experimentBrief(model,test){
 export function assumptionMap(model,test,source){
  const {title,choice:c,currency,dayCost}=model;
  const rows=[
+  ...(c.outcomes?[
+   'Starting chances · '+chances(c,model.now.posterior)+' :: test: Check comparable cases',
+   ...test.conditionals.map(row=>'When “'+row.outcome+'” is true · '+reportRates(test,row)+' :: test: Validate the whole test’s report rates')
+  ]:[
   'The chance of “'+c.first+'” is '+percent(c.p)+' :: test: Check comparable cases',
   'First outcome · When “'+c.first+'” is true, the report is correct '+percent(test.accuracy)+' of the time :: test: Validate first-outcome reports',
-  'Second outcome · When “'+c.second+'” is true, the report is correct '+percent(test.secondAccuracy)+' of the time :: test: Validate second-outcome reports',
+  'Second outcome · When “'+c.second+'” is true, the report is correct '+percent(test.secondAccuracy)+' of the time :: test: Validate second-outcome reports']),
   (test.n===null?'The quoted test':'A sample of '+test.n)+' costs '+currency+quantity(test.cost)+' before delay :: test: Confirm the quote',
   'Waiting '+days(test.days)+' costs '+currency+quantity(dayCost)+' per day :: test: Check the opportunity cost',
   'Testing leaves outcomes and payoffs unchanged :: test: Look for effects of running the test'
  ];
  const headline='Assumptions · '+title+' · '+test.name;
- if([headline,c.first,c.second].some(s=>/::|\/\/|@|\[\[|\]\]/.test(s)))
+ const labels=c.outcomes?[...c.outcomes.map(o=>o.name),...test.reports]:[c.first,c.second];
+ if([headline,...labels].some(s=>/::|\/\/|@|\[\[|\]\]/.test(s)))
   throw Error('Simplify the title, test or outcome names before copying a map.');
  return markdownBlock('volvelle map',styledProjection(source,['preset: assumptions','title: '+headline,'',...rows].join('\n')));
 }
@@ -93,7 +110,7 @@ export function experimentTree(model,source){
   for(const t of tests){
    lines.push('  Test · '+t.name+': '+number(-t.total));
    for(const [i,s] of t.signals.entries())if(s.chance)
-    lines.push('    Report · '+(i?c.second:c.first)+' → '+action(model,s)+' (p='+number(s.chance)+'): '+number(s.best));
+    lines.push('    Report · '+signalName(c,t,i)+' → '+action(model,s)+' (p='+number(s.chance)+'): '+number(s.best));
   }
   const body=styledProjection(source,lines.join('\n'));
   try{

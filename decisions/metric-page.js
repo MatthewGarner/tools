@@ -11,7 +11,7 @@ const pinned=$('#pinned');
 const defaults=source.defaultValue;
 let startAnalysis=pinned&&['#simulation','#target','#experiments'].includes(location.hash)?location.hash.slice(1):'';
 let path='',notes=new Map([['',source.value]]),originals=notes;
-let drag=false,typing=false,reader,loading,local,currentEntries=[];
+let drag=false,typing=false,reader,loading,local,festival,currentEntries=[];
 const active=()=>notes.get(path);
 const label=$('#status');
 const back=document.createElement('button');
@@ -195,8 +195,9 @@ function draw(){
    const i=all.filter(x=>x.path===e.path).indexOf(e);
    if(snapshot===notes&&i>=0)openNote(e.path,i);
   };
+  const demo=festival&&path==='Festival'&&active()===festival.festivalNote?festival.festivalTests:null;
   const trial={notes:Object.fromEntries(notes),documents,
-   ...analysisControls(example,startAnalysis),
+   ...analysisControls(demo||example,startAnalysis),
    examples:example&&pinned?[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}]:null,
    linkInput(entry,row){
     if(snapshot===notes&&here===path)trace(entries.find(e=>e.model===entry.model),row.name);
@@ -239,7 +240,7 @@ function draw(){
    const footer=host.shadowRoot.querySelector('footer');
    if(users&&footer)local.showUsers(footer,users,path,go);
    sourceControl(host,i,entries,draft);
-   if(startAnalysis&&example&&entry.tool==='decision'){
+   if(startAnalysis&&(example||demo)&&entry.tool==='decision'){
     startAnalysis='';
     host.shadowRoot.querySelector('.compare-inputs')?.click();
    }
@@ -319,26 +320,29 @@ $('#combine').onclick=()=>useNotes('combine');
 // existing workspace must never discard a draft or replace open notes.
 async function firstDraw(){
  const copy=location.hash.startsWith('#reading-club-copy=');
- if(!pinned||(!copy&&location.hash!=='#reading-club'))return draw();
+ const venue=location.hash==='#festival';
+ if(!pinned||(!copy&&!venue&&location.hash!=='#reading-club'))return draw();
  const fragment=location.hash,main=$('main'),message=document.createElement('p');
  message.className='transfer';
  message.setAttribute('role','status');
- message.textContent='Opening the reading club decision…';
+ const subject=venue?'festival':'reading club';
+ message.textContent='Opening the '+subject+' decision…';
  main.before(message);main.hidden=true;
  try{
   const [panel,model]=await Promise.all([
    import('./local-note-panel.js'),
-   copy?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
+   venue?import('./experiment-festival.js'):copy?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
   ]);
-  if(location.hash!==fragment)throw Error('The link changed. Reopen the reading club decision.');
-  const draft=copy?await model.receiveReadingClub():model.readingClubSample();
+  if(location.hash!==fragment)throw Error('The link changed. Reopen the '+subject+' decision.');
+  const draft=venue?model.festivalNote:copy?await model.receiveReadingClub():model.readingClubSample();
   local=panel;
-  path='Reading club';
+  if(venue){festival=model;startAnalysis='experiments'}
+  path=venue?'Festival':'Reading club';
   notes=originals=new Map([[path,draft]]);
   source.value=draft;
   message.remove();
  }catch(error){
-  message.textContent='The reading club note could not open. '+error.message;
+  message.textContent='The '+subject+' note could not open. '+error.message;
   const open=document.createElement('a');
   open.href='./#open';open.textContent='Open downloaded Markdown →';
   message.append(' ',open);
