@@ -1,6 +1,6 @@
 /* Public catalogue metadata. Model state and storage never enter discovery URLs. */
 export const DOMAINS = { product: 'Product', energy: 'Energy', teams: 'Teams & organisations', systems: 'Systems', ideas: 'Ideas' };
-export const TYPES = { artefact: 'Artefact', calculator: 'Calculator', model: 'Model', workshop: 'Workshop', scaffold: 'Scaffold', binder: 'Binder' };
+export const TYPES = { artefact: 'Artefact', calculator: 'Calculator', model: 'Model', workshop: 'Workshop', scaffold: 'Workbench', binder: 'Decision record' };
 export const MATURITIES = { established: 'Established', experimental: 'Experimental', archived: 'Archived' };
 
 /* The front door's rooms (`room`), the five jobs an instrument does (`job`) and which entries are
@@ -14,44 +14,39 @@ export const JOBS = {
   test: { title: 'Test the argument', order: ['product:premortem', 'product:why', 'product:proxy', 'product:wardley'] },
   case: { title: 'Make the case', order: ['product:case'] },
 };
-/* The front door at `/` (home/index.html): seven pictured tools in three jobs, eight plain-text tools and a row of links.
-   Ids are catalogue ids; the line under each is written for the door, the catalogue's own `description` is left alone. */
-export const TOOLS_DOOR = {
-  groups: [
-    { title: 'Decide what to build', tools: [['product:rank', 'Find the work that fits your capacity.'], ['product:fermi', 'Calculate an estimate from its parts.']] },
-    { title: 'Explain the plan', tools: [['product:roadmap', 'Write a roadmap and export the slides.'], ['product:timeline', 'Show each milestone as a date range.'], ['product:case', 'Record a decision and the reasons for it.']] },
-    { title: 'Agree as a group', tools: [['product:gauge', 'Get estimates from a group before the discussion.'], ['product:premortem', 'List the risks before the work starts.']] },
-  ],
-  more: [
-    ['product:bets', 'Compare the stake, odds and payoff of each bet.'], ['product:tree', 'Compare options in a decision tree.'],
-    ['product:duel', 'Rank a long list in pairs.'], ['product:why', 'Show the argument behind a plan.'],
-    ['product:map', 'Put items on two axes.'], ['product:wardley', 'Map a value chain to decide what to build or buy.'],
-    ['product:paths', 'Show the open questions in a plan.'], ['product:proxy', 'Test if a metric can harm its goal.'],
-  ],
-  links: [['Models', '/models/'], ['Energy', '/models/#energy'], ['Workbenches', '/explore/?type=scaffold']],
-};
 const jobOf = Object.fromEntries(Object.entries(JOBS).flatMap(([job, { order }]) => order.map(id => [id, job])));
 const FEATURED = { 'product:fermi': 1, 'product:rank': 2, 'product:roadmap': 3, 'product:premortem': 4, 'product:case': 5, 'product:flow': 1, 'product:alarm': 2 };
 
+// Keep tool IDs, routes, shell names and favourite keys stable. A figure is
+// a capability of an entry, independent of how the tool works.
+const figures = {
+  tree:'Decision tree', why:'Opportunity tree', map:'Assumption map',
+  wardley:'Wardley map', paths:'Conditional plan', case:'Decision brief',
+  bets:'Portfolio of bets', roadmap:'Roadmap', timeline:'Timeline',
+};
+const methods = {
+  ...figures, rank:'Prioritisation', duel:'Pairwise ranking', fermi:'Fermi estimation',
+  gauge:'Group estimates', proxy:'Metric pressure test',
+};
 const product = [
   ['roadmap', 'Roadmap', 'Arrange work across now, next and later, set WIP limits and export the plan.', 'artefact', 'planning priorities portfolio'],
   ['timeline', 'Timeline', 'Map milestones with P50 to P90 ranges and dependencies. Compare how the plan has moved.', 'artefact', 'planning dates p50 p90 risk'],
   ['bets', 'Bets', 'Compare stakes, odds and payoffs across a portfolio of bets.', 'artefact', 'probability expected value concentration'],
-  ['rank', 'Rank', 'Rank initiatives and see which ranks stay stable when the weights and scores vary.', 'calculator', 'prioritisation priorities decision sensitivity'],
-  ['duel', 'Duel', 'Compare options in pairs when the list is too long to rank at once.', 'workshop', 'prioritisation priorities pairwise'],
-  ['map', 'Map', 'Place items on two axes and read the zone each one lands in.', 'artefact', 'matrix quadrants prioritisation'],
+  ['rank', 'Rank', 'Rank initiatives and see which ranks stay stable when the weights and scores vary.', 'calculator', 'prioritisation priorities decision sensitivity work capacity'],
+  ['duel', 'Duel', 'Compare options in pairs when the list is too long to rank at once.', 'workshop', 'prioritisation priorities pairwise comparison'],
+  ['map', 'Map', 'Place assumptions or other items on two axes and read the zone each one lands in.', 'artefact', 'matrix quadrants prioritisation'],
   ['tree', 'Tree', 'Draw a decision tree with ranges for probabilities and payoffs. The tool calculates the expected value of each option.', 'artefact', 'decision uncertainty risk'],
-  ['why', 'Why', 'Write one tree of outcomes, opportunities, solutions and assumptions. See it as a Causal Tree or a Delivery Lens.', 'artefact', 'strategy evidence outcomes'],
+  ['why', 'Why', 'Write one tree of outcomes, opportunities, solutions and assumptions. See it as a Causal Tree or a Delivery Lens.', 'artefact', 'strategy evidence outcomes opportunities solutions ost'],
   ['wardley', 'Wardley', 'Map a value chain and its evolution to decide what to build, buy or commoditise.', 'artefact', 'strategy dependency mapping'],
   ['premortem', 'Premortem', 'Assume a project failed. List the reasons, estimate each risk and choose actions.', 'workshop', 'risk expected value register'],
   ['fermi', 'Fermi', 'Estimate a quantity from ranges and see which inputs matter most.', 'calculator', 'estimation uncertainty sensitivity'],
-  ['gauge', 'Gauge', 'Collect private estimates from a group, compare the ranges and run a second round.', 'workshop', 'delphi estimation calibration group'],
+  ['gauge', 'Gauge', 'Collect private estimates from a group, compare the ranges and run a second round.', 'workshop', 'delphi estimation calibration group private estimates consensus'],
   ['alarm', 'Alarm', 'See how the base rate changes the share of alarms that are false.', 'model', 'probability false positives monitoring bayes'],
   ['flow', 'Flow', 'See how work in progress, throughput and demand change waiting time.', 'model', 'queues capacity little law'],
   ['signal-vs-noise', 'Signal vs noise', 'Respond to results that change at random and see how your actions add variation.', 'model', 'deming tampering regression mean'],
-  ['paths', 'Paths', 'Show the open questions in a plan, and the work that each answer adds or removes.', 'artefact', 'decision learning uncertainty options'],
-  ['proxy', 'Proxy Hunt', 'Test whether pressure on a metric can harm the outcome that it serves.', 'artefact', 'measurement incentives goodhart'],
-  ['case', 'Case file', 'Collect tool links, a decision question and a verdict in one case.', 'binder', 'evidence decision exhibits'],
+  ['paths', 'Paths', 'Show the open questions in a plan, and the work that each answer adds or removes.', 'artefact', 'decision learning uncertainty options work backwards ripple branches'],
+  ['proxy', 'Proxy Hunt', 'Test whether pressure on a metric can harm the outcome that it serves.', 'artefact', 'measurement incentives goodhart proxy target'],
+  ['case', 'Case file', 'Collect tool links, a decision question and a verdict in one case.', 'binder', 'evidence decision exhibits record reasoning'],
 ].map(([route, title, description, type, keywords]) => {
   const id = `product:${route}`;
   return { id, route, title, description, type, keywords, domains: ['alarm','flow','signal-vs-noise','why','wardley'].includes(route)?['product','systems']:['product'], maturity: 'established', status: 'active', source: 'product',
@@ -108,11 +103,11 @@ const INTENT_TERMS = {
   'product:rank': 'prioritise prioritize compare comparison choice options tradeoffs weights scoring criteria',
   'product:duel': 'preferences preference choose choices voting prioritise prioritize',
   'product:map': 'portfolio compare comparison options positioning landscape',
-  'product:tree': 'choices choose scenarios consequence consequences probability probabilities',
+  'product:tree': 'compare uncertain outcomes choices choose scenarios consequence consequences probability probabilities sensitivity break even',
   'product:why': 'assumptions hypothesis hypotheses challenge reasoning goals strategy',
   'product:premortem': 'risks mitigation mitigations prevent failures failure modes',
   'product:fermi': 'estimate estimates estimating assumptions range cost drivers',
-  'product:gauge': 'estimate estimates estimating consensus independent judgement',
+  'product:gauge': 'estimate estimates estimating independent judgement together',
   'product:flow': 'workload bottleneck capacity lead time waiting queue',
   'product:signal-vs-noise': 'variation random randomness measurement overreact reaction',
   'energy:risk': 'contract hedging volatility downside merchant',
@@ -130,7 +125,12 @@ const INTENT_TERMS = {
   'lab:objections': 'options alternatives comparison criteria tradeoffs constraints unknowns evidence experiment experiments test testing hypothesis hypotheses',
   'lab:scenes': 'scenario scenarios storyboard user journey rehearsal experiment experiments test testing hypothesis hypotheses assumptions',
 };
-export const SUITE_CATALOG = [...product, ...energy, ...lab].map(tool => ({ ...tool, keywords: `${tool.keywords} ${INTENT_TERMS[tool.id] || ''}`.trim() }));
+export const SUITE_CATALOG = [...product, ...energy, ...lab].map(tool => ({
+  ...tool,
+  method: tool.source === 'product' ? methods[tool.route] || tool.title : tool.title,
+  figure: tool.source === 'product' && Object.hasOwn(figures,tool.route),
+  keywords: [tool.keywords, INTENT_TERMS[tool.id], tool.type].join(' '),
+}));
 export const DEFAULT_FILTERS = Object.freeze({ q: '', domain: '', type: '', maturity: '', favourites: '' });
 
 export function normaliseText(value) {
@@ -156,16 +156,34 @@ export function filtersToSearch(filters, search = '') {
 
 export function filterCatalog(filters = DEFAULT_FILTERS, entries = SUITE_CATALOG, favourites = []) {
   const safe = parseFilters(new URLSearchParams(filters));
-  const terms = normaliseText(safe.q).trim().split(/\s+/).filter(Boolean);
+  const words = normaliseText(safe.q).match(/[\p{L}\p{N}]+/gu) || [];
+  const terms = words.filter(word => !/^(a|an|the|my|i|we|to|for|how|can|do|of|what|with|show|me|make|run)$/.test(word));
+  // Punctuation and query fragments cannot turn a failed search into “all”.
+  if (!terms.length && safe.q.trim()) terms.push(normaliseText(safe.q.trim()));
   const selected = new Set(favourites);
   return entries.filter(tool => {
     if (safe.favourites && !selected.has(tool.id)) return false;
     if (safe.domain && !tool.domains.includes(safe.domain)) return false;
     if (safe.type && tool.type !== safe.type) return false;
     if (safe.maturity ? tool.maturity !== safe.maturity : tool.maturity === 'archived') return false;
-    const text = normaliseText([tool.title, tool.description, tool.keywords, ...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type]].join(' '));
-    return terms.every(term => text.includes(term));
+    const text = normaliseText([tool.method, tool.title, tool.description, tool.keywords, ...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type]].join(' '));
+    return terms.every(term => {
+      if (/^(draw|diagram|figure|visuali[sz]e|sketch)s?$/.test(term)) return tool.figure;
+      if (/^workbench(es)?$/.test(term)) return tool.type === 'scaffold';
+      if (/^(workshop|model)s?$/.test(term) && terms.length === 1) return term.startsWith(tool.type);
+      return text.includes(term);
+    });
   });
+}
+
+// A search can ask to edit the drawing or test the decision. Carry only
+// that choice, never the search text, a copy of the draft or a sample.
+export function searchHref(tool, query, hostname) {
+  const url = toolHref(tool, hostname);
+  if (tool.id !== 'product:tree' || !query.trim()) return url;
+  const q = normaliseText(query);
+  if (/\b(compare|uncertain|outcomes|sensitivity|probabilities|expected value|break.even)\b/.test(q)) return url+'?focus=compare';
+  return url+'?focus=source';
 }
 
 // Energy keeps its established host-local routes. Previews always stay local.

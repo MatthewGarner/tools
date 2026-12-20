@@ -165,8 +165,8 @@ if(!scope.focused){
   const {page, errors} = await freshPage('/product/');
   check('landing: /product/ lands on the front door', new URL(page.url()).pathname === '/' && await page.getByRole('heading', {level: 1, name: 'Tools'}).count() === 1);
   const instruments = TOOL_DIRS.filter(d => !BINDERS.includes(d));
-  check('landing: seven pictured tools in three jobs, eight more in a list, three collections and Search', await page.locator('.tools-group').count() === 3 && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-card svg.sketch').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && await page.locator('.tools-links a').count() === 3 && await page.locator('.tools-search').count() === 1);
-  check('landing: the tools the page names are all Product tools', (await page.locator('.tools-card, .tools-more-list a').evaluateAll(as => as.map(a => a.getAttribute('href')))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
+  check('landing: seven pictured tools in three jobs, eight more in a list, five collections and Search', await page.locator('.tools-group').count() === 3 && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-card svg.sketch').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && await page.locator('.tools-links a').count() === 5 && await page.locator('.finder input[type=search]').count() === 1);
+  check('landing: the tools the page names are all Product tools', (await page.locator('.tools-cards a, .tools-more-list a').evaluateAll(as => as.map(a => a.pathname))).every(h => TOOL_DIRS.includes(h.replaceAll('/', ''))) && instruments.length > 0);
   const models = await freshPage('/models/');
   await models.page.locator('.door-rooms.door-ready').waitFor({state: 'attached'});
   check('landing: every model is a card with its sketch and an Open link (23)', await models.page.locator('.door-card').count() === 23 && await models.page.locator('.door-card svg.sketch').count() === 23 && await models.page.locator('.door-card a.door-open').count() === 23);

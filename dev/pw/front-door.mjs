@@ -261,21 +261,27 @@ try {
     await c.close();
   }
 
-  /* ---- `/` (Tools): three jobs, seven pictured tools, a list of eight, collections and Search, all static ---- */
+  /* ---- `/` (Tools): three jobs, seven pictured tools, a list of eight, collections and search, all static ---- */
   for(const [label, vp, opts] of [['laptop', LAPTOP, {}], ['phone', PHONE, {hasTouch: true, isMobile: true}]]){
     const c = await context({viewport: vp, ...opts}), page = await c.newPage(), errors = trackErrors(page);
     await page.goto(T + '/'); await settle(page); await stripReady(page);
-    ok(`${label}: the page is Tools, with three jobs, seven pictured tools, eight more and three collection links`, await page.locator('h1').textContent() === 'Tools' && JSON.stringify(await page.locator('.tools-group h2').allTextContents()) === JSON.stringify(['Decide what to build', 'Explain the plan', 'Agree as a group']) && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && JSON.stringify(await page.locator('.tools-links a').allTextContents()) === JSON.stringify(['Models', 'Energy', 'Workbenches']));
+    ok(`${label}: the page is Tools, with three jobs, seven pictured tools, eight more and five collection links`, await page.locator('h1').textContent() === 'Tools' && JSON.stringify(await page.locator('.tools-group h2').allTextContents()) === JSON.stringify(['Compare options', 'Explain the plan', 'Think together']) && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && JSON.stringify(await page.locator('.tools-links a').allTextContents()) === JSON.stringify(['Figures', 'Workshops', 'Models', 'Workbenches', 'Energy']));
     ok(`${label}: the plain page has no device, no class row and no JavaScript-built chrome`, await page.locator('.door-rooms, .door-classes, .door-nav, [role=tablist]').count() === 0);
-    const search = await page.getByRole('link', {name:'Search', exact:true}).boundingBox();
-    ok(`${label}: Search sits beside Tools on the first screen`, search.width >= 44 && search.height >= 44 && search.y + search.height <= (await page.locator('.tools-card').first().boundingBox()).y, JSON.stringify(search));
+    const search = await page.getByRole('searchbox').boundingBox();
+    ok(`${label}: Search is above the jobs on the first screen`, search.width >= 44 && search.height >= 44 && search.y + search.height <= (await page.locator('.tools-card').first().boundingBox()).y, JSON.stringify(search));
     const firstCard = await page.locator('.tools-card').first().evaluate(a => { const r = a.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, height: r.height}; });
     ok(`${label}: the first job and its first card are on the first screen`, firstCard.top >= 0 && firstCard.bottom <= vp.height, JSON.stringify(firstCard));
-    const small = await page.evaluate(() => [...document.querySelectorAll('.tools-card, .tools-more-list a, .tools-links a')].map(e => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 0 && (b.width < 44 || b.height < 44)).map(([e, b]) => (e.className || e.textContent) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
+    const small = await page.evaluate(() => [...document.querySelectorAll('.tools-cards a, .tools-more-list a, .tools-links a, .tools-search')].map(e => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 0 && (b.width < 44 || b.height < 44)).map(([e, b]) => (e.className || e.textContent) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
     ok(`${label}: every card and link is at least 44x44`, small.length === 0, small.join('; '));
-    const collections = await page.locator('.tools-links').boundingBox();
-    const second = await page.locator('.tools-group').nth(1).boundingBox();
-    ok(label + ': collections fit beside or just below the first pair', collections.y + collections.height <= second.y + 1 && (label === 'phone' ? collections.y >= firstCard.bottom : Math.abs(collections.y - firstCard.top) <= 1), JSON.stringify(collections));
+    const collections = await page.locator('.destinations').boundingBox();
+    ok(label + ': collections fit above the jobs', collections.y + collections.height <= firstCard.top && collections.y >= search.y + search.height, JSON.stringify(collections));
+    if (label==='phone') {
+      for(const width of [320,390]){
+        await page.setViewportSize({width,height:844});
+        const size=await page.locator('.tools-actions').evaluate(el=>({width:el.clientWidth, overflow:document.documentElement.scrollWidth>innerWidth}));
+        ok(width + ': both decision actions have room to read',size.width>=190&&!size.overflow, JSON.stringify(size));
+      }
+    }
     const paint = await critterPaint(page.locator('.tools-card').first());
     ok(`${label}: the card's critter protagonist and ground line use the identity accent and ink`, !!paint.accent && paint.accent === paint.wantAccent && paint.ink === paint.wantInk, JSON.stringify(paint));
     ok(`${label}: Instruments for judgement is retired from the page`, !(await page.locator('body').innerText()).toLowerCase().includes('instruments for judgement'));
@@ -287,7 +293,7 @@ try {
     /* the links on the page go where their labels say, and a tap on a card opens its tool */
     const c = await context({viewport: LAPTOP}), page = await c.newPage();
     await page.goto(T + '/'); await stripReady(page);
-    ok('links: Models, Energy, Workbenches and Search point at /models/, /models/#energy, the scaffold filter and /explore/', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/models/', '/models/#energy', '/explore/?type=scaffold']));
+    ok('links: direct routes to figures, workshops, models, workbenches and Energy', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/explore/?q=figure', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']));
     await page.locator('.tools-card').first().click(); await page.waitForURL(u => u.pathname === '/rank/');
     ok('cards: the first card opens Rank', new URL(page.url()).pathname === '/rank/');
     await page.goto(T + '/'); await page.getByRole('link', {name: 'Energy', exact: true}).click(); await ready(page);
@@ -311,8 +317,42 @@ try {
     await c.close();
     const t = await context({viewport: LAPTOP, javaScriptEnabled: false}), tp = await t.newPage();
     await tp.goto(T + '/');
-    ok('no JS: `/` shows all seven cards, eight links, Search and three collections', await tp.locator('.tools-card:visible').count() === 7 && await tp.locator('.tools-more-list a:visible').count() === 8 && await tp.locator('.tools-links a:visible').count() === 3 && await tp.locator('.tools-search:visible').count() === 1);
+    ok('no JS: `/` shows all seven cards, eight links, Browse all and five collections', await tp.locator('.tools-card:visible').count() === 7 && await tp.locator('.tools-more-list a:visible').count() === 8 && await tp.locator('.tools-links a:visible').count() === 5 && await tp.locator('.tools-search:visible').count() === 1);
     await t.close();
+  }
+
+  for (const viewport of [PHONE,LAPTOP]){
+    const c=await context({viewport}), page=await c.newPage();
+    await page.goto(T+'/');
+    const draft='title: Summer opening\nOpening\n  Stay closed: 400\n  Open\n    Attendance\n      Busy (p=0.6): 900\n      Quiet (p=rest): 100';
+    await page.evaluate(src=>localStorage.setItem('tree-src',src),draft);
+    for (const [q,target] of [['Draw a decision tree','.cm-content:focus'],['Compare uncertain outcomes','#exploreRange:focus']]){
+      const search = page.getByRole('searchbox');
+      await search.fill(q);
+      const match = page.locator('.matches a');
+      ok(q+': one local result', await match.count()===1 && await match.locator('strong').textContent()==='Decision tree' && new URL(page.url()).search==='');
+      await match.click();
+      await page.locator(target).waitFor({state:'visible'});
+      // The title wraps into separate SVG text nodes on small phones. Check
+      // the exact editor source and projected value across both layouts.
+      ok(q+': same draft and a one-time focus, no navigation state in the model',
+        new URL(page.url()).pathname==='/tree/' && !new URL(page.url()).search &&
+        await page.evaluate(src=>localStorage.getItem('tree-src')===src,draft) &&
+        await page.locator('#cmhost .cm-line').evaluateAll(lines=>lines.map(el=>el.textContent).join('\n'))===draft &&
+        (await page.locator('#preview svg').textContent()).includes('£580'));
+      await page.goto(T+'/');
+    }
+    await page.evaluate(()=>localStorage.setItem('tree-src','title: Work in progress'));
+    await page.getByRole('link',{name:'Compare uncertain outcomes', exact:true}).click();
+    await page.locator('.cm-content:focus').waitFor();
+    ok('an unfinished decision has no slider and returns to the existing source',
+      await page.locator('#exploreRange').isHidden() && await page.locator('.cm-line').first().textContent()==='title: Work in progress');
+    await page.goto(T+'/');
+    await page.getByRole('searchbox').fill('Gauge');
+    ok('legacy query opens group estimates', await page.locator('.matches a').getAttribute('href')==='/gauge/');
+    await page.getByRole('button',{name:'Clear',exact:true}).click();
+    ok('clear restores the jobs and keyboard focus',await page.locator('.tools-body').isVisible()&&await page.locator('.finder input:focus').count()===1);
+    await c.close();
   }
 
   /* ---- no flash of the lists, no layout shift on a normal load ---- */
@@ -366,7 +406,7 @@ try {
     ok('strip: an item says which tool it belongs to', (await first.textContent()).includes('Roadmap'));
     const href = await first.getAttribute('href');
     ok('strip: the item links to its tool with the saved model in the hash', href === '/roadmap/#' + hash, href);
-    ok('strip: favourites appear, linking to the favourite', await page.locator('[data-door-favourite-links] a').first().getAttribute('href') === '/rank/' && (await page.locator('[data-door-favourite-links]').textContent()) === 'Rank');
+    ok('strip: favourites appear, linking to the favourite', await page.locator('[data-door-favourite-links] a').first().getAttribute('href') === '/rank/' && (await page.locator('[data-door-favourite-links]').textContent()) === 'Prioritisation');
     ok('strip: a link on to Your work', await page.locator('[data-door-resume] .door-resume-all a').getAttribute('href') === '/explore/#recent-work');
     await page.setViewportSize(PHONE);
     const oneLine = await page.evaluate(() => { const vis = [...document.querySelectorAll('[data-door-resume] a')].filter(a => a.getBoundingClientRect().width > 0); const strip = document.querySelector('[data-door-resume]').getBoundingClientRect(); return {links: vis.map(a => a.textContent.trim().slice(0, 40) + ' ' + Math.round(a.getBoundingClientRect().width) + 'x' + Math.round(a.getBoundingClientRect().height)), small: vis.filter(a => a.getBoundingClientRect().width < 44 || a.getBoundingClientRect().height < 44).length, height: strip.height}; });
@@ -413,7 +453,7 @@ try {
       }
     }
     if(url === M) for(const dir of ENERGY_TOOL_DIRS) ok(`the Energy class links ${dir}`, local.includes('/energy/' + dir + '/'));
-    else for(const dir of ['rank', 'fermi', 'roadmap', 'timeline', 'case', 'gauge', 'premortem', 'bets', 'tree', 'duel', 'why', 'map', 'wardley', 'paths', 'proxy']) ok(`/ links ${dir}`, local.includes('/' + dir + '/'));
+    else for(const dir of ['rank', 'fermi', 'roadmap', 'timeline', 'case', 'gauge', 'premortem', 'bets', 'tree', 'duel', 'why', 'map', 'wardley', 'paths', 'proxy']) ok(`/ links ${dir}`, local.some(h => h.split('?')[0] === '/' + dir + '/'));
     await c.close();
   }
   {
@@ -423,7 +463,7 @@ try {
   }
 
   /* ---- no tool engine, no Lab gallery, no editor ---- */
-  for(const [label, url, own, cards] of [['/', T + '/', ['/assets/front-door.js', '/assets/front-door.css', '/assets/tools-door.css'], '.tools-card svg.sketch'], ['/models/', M, ['/assets/front-door-device.js', '/assets/front-door.css'], '.door-card svg.sketch']]){
+  for(const [label, url, own, cards] of [['/', T + '/', ['/assets/front-door.js', '/assets/suite-catalog.js', '/assets/tools-door.css'], '.tools-card svg.sketch'], ['/models/', M, ['/assets/front-door-device.js', '/assets/front-door.css'], '.door-card svg.sketch']]){
     const c = await context({viewport: LAPTOP}), page = await c.newPage(), urls = [];
     page.on('request', r => urls.push(new URL(r.url()).pathname));
     await page.goto(url, {waitUntil: 'networkidle'}); if(url !== M) await stripReady(page);

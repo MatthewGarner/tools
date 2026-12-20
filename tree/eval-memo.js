@@ -42,9 +42,10 @@ export function createEvalMemo(evaluate = evaluateModel, keep = 4){
    in the same task (one render, nothing after it moves). A larger one is drawn pending and filled in by the worker. */
 export const SMALL_TREE = 16;
 export function isSmall(model){
+  if(!model.root) return true;
   let n = 0;
   (function walk(node){ n++; node.children.forEach(walk); })(model.root);
-  return !model.root || n <= SMALL_TREE;
+  return n <= SMALL_TREE;
 }
 
 /* What a pending picture is drawn from: the last evaluation, carried onto the nodes of the tree as edited. A node is matched to

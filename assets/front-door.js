@@ -5,6 +5,7 @@
    workspace is not offered as work to pick up. At most three, plus any favourites. With nothing stored the section stays hidden and takes no space. It deliberately
    does not import the work library, the work actions or the template editor: opening, renaming and
    removing work stay in Your work. Text only; storage values never reach innerHTML. */
+import {filterCatalog, normaliseText, searchHref, toolHref, TYPES} from './suite-catalog.js';
 import {scope,store} from './recent-ui.js';
 import {RECENT_TOOLS,recentRoute} from './recent-store.js';
 import {readNativeWork} from './work-store.js';
@@ -15,8 +16,7 @@ import {readFavourites} from './catalogue-favourites.js';
 const strip=document.querySelector('[data-door-resume]');
 if(strip){
   const list=strip.querySelector('[data-door-work]'),favBox=strip.querySelector('[data-door-favourites]'),favLinks=strip.querySelector('[data-door-favourite-links]');
-  let titles={};
-  try{titles=JSON.parse(document.getElementById('door-catalog')?.textContent||'{}');}catch{}
+  const titles=Object.fromEntries(filterCatalog().map(t=>[t.id,[t.method,toolHref(t,location.hostname)]]));
   const LIMIT=3;
   const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
   const day=ms=>ms?new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
@@ -52,3 +52,57 @@ if(strip){
   addEventListener('storage',refresh);addEventListener('pageshow',refresh);
   refresh();
 }
+
+// Give the home search the same index as Browse all. Keep problem text in
+// the page, even on submit. Only the chosen control travels to a tool.
+const finder = document.querySelector('.finder');
+const input = finder.querySelector('input');
+input.disabled = false;
+const results = document.querySelector('.matches');
+const list = results.querySelector('ul');
+const clear = finder.querySelector('button');
+const library = document.querySelector('.catalogue-library');
+
+function showMatches() {
+  const q = input.value.trim();
+  results.hidden = clear.hidden = !q;
+  document.querySelector('.door').classList.toggle('searching', !!q);
+  list.replaceChildren();
+  if (!q) return;
+  const entries = filterCatalog({q});
+  const exact = tool => [tool.title,tool.method].some(label => normaliseText(label) === normaliseText(q));
+  entries.sort((a,b) => Number(exact(b))-Number(exact(a)));
+  function add(href, name, detail, kind) {
+    const link = document.createElement('a');
+    link.href = href;
+    for(const [tag,text] of [['strong',name],['span',detail],['small',kind]]) {
+      const part = document.createElement(tag);
+      part.textContent = text;
+      link.append(part);
+    }
+    list.appendChild(document.createElement('li')).append(link);
+  }
+  if (normaliseText(q).split(/\s+/).every(part => normaliseText(library.textContent+' diagrams gallery DSL Markdown').includes(part)))
+    add(library.href,library.querySelector('strong').textContent,'Draw and export figures for your notes.','Library');
+  for(const tool of entries) {
+    const href = searchHref(tool,q,location.hostname);
+    const detail = tool.id === 'product:tree'
+      ? href.includes('focus=compare') ? 'Compare uncertain outcomes by adjusting a value in the tree.' : 'Draw a decision tree by editing its source.'
+      : tool.description;
+    add(href,tool.method,detail,tool.figure ? 'Figure' : TYPES[tool.type]);
+  }
+  const n = list.children.length;
+  results.querySelector('[role=status]').textContent = n ? n+' '+(n===1?'result':'results') : 'No matches. Try a shorter phrase or browse all tools.';
+}
+input.addEventListener('input',showMatches);
+finder.addEventListener('submit',event=>{
+  event.preventDefault();
+  if (list.childElementCount === 1) list.querySelector('a').click();
+  else list.querySelector('a')?.focus();
+});
+finder.addEventListener('reset',()=>{
+  input.value='';
+  showMatches();
+  input.focus();
+});
+addEventListener('pageshow',showMatches);
