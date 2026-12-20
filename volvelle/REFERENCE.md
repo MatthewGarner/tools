@@ -4,6 +4,8 @@
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
+The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static handbook, host integration patterns, version policy and an offline conformance command.
+
 ## Work with the original tools
 
 In a tool, choose **File → Open in Volvelle** to start a figure with the current source. In Volvelle, open **Source → Edit in …** for the full tool. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.

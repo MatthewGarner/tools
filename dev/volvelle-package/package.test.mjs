@@ -10,6 +10,7 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {chromium} from '../pw/node_modules/playwright/index.mjs';
 import {tools,specimen,render,check,blocks} from '../../volvelle/api.js';
+import {testHandbook} from './test-handbook.mjs';
 
 const release=fileURLToPath(new URL('./release.mjs',import.meta.url));
 const manifest=JSON.parse(readFileSync(new URL('./manifest.json',import.meta.url)));
@@ -45,6 +46,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
  const installed='node_modules/'+manifest.name;
  assert.deepEqual(JSON.parse(read(installed+'/package.json')),manifest);
  cpSync(join(cwd,installed,'example'),cwd,{recursive:true});
+ cpSync(join(cwd,installed,'handbook'),join(cwd,'handbook'),{recursive:true});
  run(process.execPath,'prepare.mjs');
  assert.equal(read('review.md').trim(),read('strategy.md').replace('owner: Product','owner: Front desk').replace('6 out of 10','8 out of 10').trim());
  assert.match(read('decision.svg'),/Front desk/);
@@ -87,13 +89,37 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   }
  });
 
+ await t.test('a second host can build a static handbook from published entry points',()=>{
+  assert.match(run(process.execPath,'handbook/conformance.mjs'),/2 document figures/);
+  assert.match(run(process.execPath,'handbook/conformance.mjs','downloads/Volvelle-reading.md'),new RegExp(tools.length+' document figures'));
+  run(process.execPath,'handbook/build.mjs');
+  assert.equal(read('site/source.md'),read('handbook/saturday.md'));
+  const samples=blocks(read('site/source.md'));
+  for(const [i,f] of samples.entries())for(const dark of [true,false])for(const width of [288,680]){
+   const {svg}=render(f,{article:true,today:'2027-03-01',width,dark});
+   assert.equal(read(`site/figure-${i}-${width}-${dark?'dark':'light'}.svg`),svg);
+  }
+  const input=read('handbook/saturday.md').replace('# Who','# <script>Who</script>').replace('title: Saturday cover','title: </code><script>Cover</script>');
+  // Keep the hostile example separate from the article served below.
+  cpSync(join(cwd,installed,'handbook'),join(cwd,'hostile'),{recursive:true});
+  writeFileSync(join(cwd,'hostile/saturday.md'),input);
+  run(process.execPath,'hostile/build.mjs','quoted');
+  assert.match(read('quoted/index.html'),/&lt;script&gt;Who/);
+  assert.match(read('quoted/index.html'),/&lt;script&gt;Cover/);
+  assert.doesNotMatch(read('quoted/index.html'),/<script>/);
+  assert.equal(read('quoted/source.md'),input);
+ });
+
  await t.test('the standalone review loads only its own files and supports local trials',async t=>{
   const routes=new Map([['/','index.html'],['/strategy.md','strategy.md'],['/review.md','review.md'],['/decision.svg','decision.svg']]);
+  for(const file of readdirSync(join(cwd,'site'),{recursive:true})){
+   if(file!=='lib')routes.set('/site/'+file,'site/'+file);
+  }
   for(const file of readdirSync(join(cwd,installed)))if(file.endsWith('.js'))routes.set('/'+installed+'/'+file,installed+'/'+file);
   const server=createServer((req,res)=>{
    const file=routes.get(req.url);
    if(!file){res.writeHead(404).end();return}
-   const mime={js:'text/javascript',html:'text/html',md:'text/markdown',svg:'image/svg+xml'};
+   const mime={js:'text/javascript',html:'text/html',md:'text/markdown',svg:'image/svg+xml',css:'text/css'};
    res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)]+'; charset=utf-8'}).end(read(file));
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -101,6 +127,8 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const origin='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch();
   t.after(()=>browser.close());
+  await t.test('the static handbook stays usable before, during and after an experiment',()=>
+   testHandbook(browser,origin,blocks(read('handbook/saturday.md'))));
   await t.test('the downloadable brief opens from disk and responds offline',async()=>{
    const page=await browser.newPage({offline:true,viewport:{width:375,height:812}});
    const errors=[];
