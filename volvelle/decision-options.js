@@ -1,3 +1,4 @@
+import {styledProjection} from './block-style.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {fixedChoice,valueOfInformation} from '../tree/information.js';
 
@@ -41,8 +42,9 @@ export function analyseDecision({plans,test},now,unverified){
  return {plan,experiment};
 }
 
-export function standalonePlan({plan,now,unverified}){
+export function standalonePlan({plan,now,unverified,source}){
  if(!plan||unverified)throw Error('A roadmap needs a verified decision with one leading option and a plan.');
  const rows=plan.map((step,i)=>['NOW','NEXT','LATER'][i]+'\nWork: '+step);
- return markdownBlock('volvelle-roadmap','title: '+now.choice+'\nhorizons: Now, Next, Later\n\n'+rows.join('\n\n'));
+ const text='title: '+now.choice+'\nhorizons: Now, Next, Later\n\n'+rows.join('\n\n');
+ return markdownBlock('volvelle-roadmap',styledProjection(source,text));
 }

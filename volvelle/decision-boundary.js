@@ -1,3 +1,4 @@
+import {styledProjection} from './block-style.js';
 import {fixedChoice} from '../tree/information.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {boundary} from './diagrams/boundary.js';
@@ -36,5 +37,5 @@ export function decisionBoundary(entry){
   const winners=entry.now.winners;
   if(result.winners.length!==winners.length||!result.winners.every(name=>winners.includes(name)))return null;
  }catch{return null}
- return markdownBlock('volvelle-boundary',source.join('\n'));
+ return markdownBlock('volvelle-boundary',styledProjection(entry.source,source.join('\n')));
 }

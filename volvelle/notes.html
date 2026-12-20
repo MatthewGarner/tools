@@ -23,6 +23,7 @@
 <h1>Keep the thinking <em>in the note.</em></h1>
 <p>A diagram is a block of Markdown. Anyone can read and change the text. The reader turns it into a figure you can explore offline.</p>
 <p>Copy this example into a note. Try changing the chance of a busy Saturday from 60% to 30%. Booking cover falls from £740 to £170 in expected value. Rotating the team still returns £250.</p>
+<a class="more" href="#style">Style a whole note ↓</a><br>
 <a class="more" href="./metrics.html">Explore a metric tree →</a><br>
 <a class="more" href="./diagrams.html">Try ten new diagrams →</a><br>
 <a class="more" href="./metric-decision.html">Link demand to this decision →</a><br>
@@ -42,16 +43,38 @@ Hire?
 ```</code></pre>
 <p role="status" id="status"></p>
 </section>
+<section class="styling">
+<details id="style">
+<summary>Style a Markdown note</summary>
+<p>Try a palette, your own colours or a local typeface across several figures. We work on a copy in this tab. A saved style file can travel between the editor and Obsidian.</p>
+<div class="bar">
+<button id="sample">Use an example</button>
+<button id="browse">Choose a .md file</button>
+<input type="file" hidden id="file" accept=".md,.markdown,text/markdown,text/plain">
+<button id="clear">Clear</button>
+</div>
+<label for="note">Or paste Markdown</label>
+<textarea id="note" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+<button id="prepare" disabled>Preview style →</button>
+<p role="status" id="feedback"></p>
+<div id="review" hidden>
+<h3 id="count"></h3>
+<p>Review the copy before sharing it. It includes the rest of the note and its comments.</p>
+<details><summary>Review the Markdown</summary><textarea spellcheck="false" readonly id="output" aria-label="Styled Markdown"></textarea></details>
+<div class="bar"><button id="copy-note">Copy styled note</button><button id="save-note">Download .md</button></div>
+</div>
+</details>
+</section>
 <section>
 <small>01 / Write</small>
 <h2>Obsidian</h2>
-<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.11.0/Volvelle-Obsidian-0.11.0.zip">Download the plugin preview ↓</a></p>
+<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.12.0/Volvelle-Obsidian-0.12.0.zip">Download the plugin preview ↓</a></p>
 <ol>
 <li>Unzip the download. Put the <code>volvelle-figures</code> folder in <code>.obsidian/plugins/</code> inside a test vault.</li>
 <li>Reload Obsidian. Enable <b>Volvelle Figures</b> in Community plugins. Paste the block and move the cursor outside it.</li>
 <li>Choose <b>Explore decision</b>. Review the changed lines before applying an edit. Undo restores the earlier version.</li>
 </ol>
-<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.11.0/Volvelle-bus-service.md">Sample note with bus service diagrams ↓</a></p>
+<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.12.0/Volvelle-bus-service.md">Sample note with bus service diagrams ↓</a></p>
 <p>The plugin runs locally. Metric links can read explicitly connected notes in this vault. You can use every diagram without linking notes.</p>
 </section>
 <section>
@@ -65,17 +88,17 @@ Hire?
 <small>03 / Publish</small>
 <h2>Markdown sites</h2>
 <p>Render notes locally with the browser module or generate a static handbook that works with JavaScript off.</p>
-<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.11.0/Volvelle-browser-0.11.0.zip">Download browser reader ↓</a><br>
+<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.12.0/Volvelle-browser-0.12.0.zip">Download browser reader ↓</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/HOSTS.md">Build a static handbook →</a>
 </section>
 <section>
 <small>04 / Automate</small>
 <h2>Code and agents</h2>
 <p>The package includes the CLI, schema and typed API. Check a named figure before editing it. Keep the original document and review the change.</p>
-<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.11.0/tools-lab-volvelle-0.11.0.tgz">Download package ↓</a><br>
+<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.12.0/tools-lab-volvelle-0.12.0.tgz">Download package ↓</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/AGENTS-API.md">Read the agent guide →</a>
 </section>
 </main>
-<footer><a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.11.0">Release notes, examples and checksums →</a></footer>
+<footer><a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.12.0">Release notes, examples and checksums →</a></footer>
 </body>
 </html>

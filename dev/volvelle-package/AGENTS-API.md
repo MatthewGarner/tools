@@ -15,6 +15,12 @@ volvelle svg --figure waitlist --article --width 375 < branded.md > phone.svg
 
 Use `--article` for reading layouts, including the display and body typefaces. Original wide views keep their native settings. Volvelle writes the font choices as `// volvelle.display-font:` and `// volvelle.body-font:` comments. Use a local family name. The CLI estimates text widths. A browser can supply exact metrics to the renderer.
 
+## Style a note
+
+Run `volvelle style --preset Studio < review.md` to see the affected figures and link status. Add `--markdown > styled.md` to write a separate copy. Choose Journal, Studio, Press or Ledger, or replace `--preset Studio` with `--file team.json` to use a saved Volvelle style. Never redirect the command over its input.
+
+`styleMarkdown(text, profile, {expectedMarkdown: original})` returns `markdown`, `brand`, `figures` and `connections`. It checks for stale input, keeps outstanding reviews open and works across mixed diagram types without requiring figure IDs. A style edit does not verify calculations. Run `calculate` separately for linked inputs.
+
 ## Guard an edit
 
 ```js

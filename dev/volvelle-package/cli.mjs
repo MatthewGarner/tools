@@ -2,18 +2,32 @@
 import {readFileSync} from 'node:fs';
 import {calculateNotes,trialMarkdown} from './calculate.js';
 import {describe,render,tools} from '../../volvelle/api.js';
-import {checkMarkdown,editMarkdown} from './edit.js';
+import {styleSets,readStyle} from '../../volvelle/brand.js';
+import {checkMarkdown,editMarkdown,styleMarkdown} from './edit.js';
 
 const help=`volvelle describe [tool]
 volvelle check [--figure ID]
 volvelle calculate [--notes]
 volvelle trial [--markdown]
+volvelle style (--preset Journal|Press|Studio|Ledger | --file style.json) [--markdown]
 volvelle edit --figure ID --set key=value [--set key=value …]
 volvelle svg --figure ID [--width N] [--article] [--dark]
 Check, edit and svg read Markdown on stdin and accept --today YYYY-MM-DD.`;
 
 function run([command,...args]){
  if(command==='--help'){console.log(help);return}
+ if(command==='style'){
+  const [key,value,write]=args;
+  if(!value||args.length>3||args.length===3&&write!=='--markdown')throw Error(help);
+  let profile;
+  if(key==='--preset'&&Object.hasOwn(styleSets,value))profile=styleSets[value];
+  else if(key==='--file')profile=readStyle(readFileSync(value,'utf8'));
+  else throw Error(help);
+  const {markdown,...report}=styleMarkdown(readFileSync(0,'utf8'),profile);
+  if(write)process.stdout.write(markdown);
+  else console.log(JSON.stringify(report));
+  return;
+ }
  if(command==='trial'){
   if(args.length&&(args.length!==1||args[0]!=='--markdown'))throw Error(help);
   const {notes,change}=JSON.parse(readFileSync(0,'utf8'));

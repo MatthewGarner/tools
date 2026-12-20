@@ -50,6 +50,8 @@ export const example=template.replace(field,(_,name)=>initial[name]);
 const pattern=new RegExp('^'+template.split(field).map((part,i)=>i%2?
  '(?<'+part+'>'+(part==='pin'?'live|pinned':'\\d+(?:\\.\\d+)?')+')':
  part.replace(/[.*+?^{}()|[\]\\$]/g,'\\$&').replaceAll('\n','\\r?\\n')
+  .replace(/volvelle-(metrics|decision)\\r\?\\n/g,head=>head+
+   '(?:(?:(?:ink|paper|accent|palette)|// volvelle\\.(?:body|display)-font): [^\\r\\n]+\\r?\\n)*')
 ).join('')+'\\s*$','d');
 export const amount=n=>(n<=-.005?'−':'')+'£'+Math.abs(n).toLocaleString('en-GB',{maximumFractionDigits:2});
 export const percent=n=>Number((n*100).toFixed(2))+'%';
@@ -102,7 +104,7 @@ export function record(model,{date,action,reason,review}){
  const {test,values,decision}=model;
  const literal=reason.trim().replace(/\s+/g,' ').replace(/([\\`*_{}[\]()<>#+!|~$^&=-])/g,'\\$1');
  const plan=action==='Run the pilot'?'' : standalonePlan({
-  now:{choice:action},plan:instructions(decision.source).plans.get(action)
+  now:{choice:action},source:decision.source,plan:instructions(decision.source).plans.get(action)
  });
  return [
   '## '+date+' · '+action+' · Pinned',

@@ -5,7 +5,7 @@ import {download} from '../assets/app-common.js';
 import {brandKeys,readStyle,writeStyle,styleSets as sets} from './brand.js';
 import {faces} from './typography.js';
 import {icon} from './art.js';
-import {esc,modal} from './gallery.js';
+import {esc} from './text.js';
 
 let css;
 export function prepareStyle(){
@@ -37,14 +37,14 @@ function missing(name){
  const width=family=>{ctx.font='32px '+family;return ctx.measureText('Volvelle MWi 314').width};
  return ['serif','monospace'].every(base=>width("'"+name+"',"+base)===width(base));
 }
-export function showStyle({figure,figures,forTool,toolNames,context,openDialog,apply}){
+export function showStyle({figure,figures,forTool,toolNames,context,openDialog,apply,modal,drawProof,plural='figures',all=false}){
  const options=context(660);
  const many=figures.length>1;
  let sample=figure,profile=forTool(figure.tool).readBrand(figure),night=options.dark,pending=null;
  const selector=many?`<select aria-label="Preview figure" hidden>${figures.map((f,i)=>
-  `<option value="${i}" ${f===figure?'selected':''}>${i+1}. ${esc(toolNames[f.tool])}</option>`).join('')}</select>`:'';
+  `<option value="${i}" ${f===figure?'selected':''}>${i+1}. ${esc(f.caption||toolNames[f.tool])}</option>`).join('')}</select>`:'';
  const scope=many?`<select aria-label="Apply style to"><option value="one">This figure</option>
-  <option value="all">All ${figures.length} figures</option></select>`:'';
+  <option value="all">All ${figures.length} ${plural}</option></select>`:'';
  openDialog('Figure style',`<div class="style-body">
   <div class="style-paper">
    <div class="style-proof-bar">${command('expand',icon('expand',16)+'<span>Expand preview</span>','link')+selector+command('theme',icon('theme',16)+'<span></span>','link')}</div>
@@ -84,17 +84,18 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
   try{
    const engine=forTool(sample.tool),next=engine.withBrand(sample,profile);
    const width=Math.max(260,proof.clientWidth);
-   const {svg}=engine.render(next,{...options,colors:night===options.dark?options.colors:undefined,
-    article:true,prefix:'brand',width,dark:night});
-   proof.innerHTML=svg;
+   const ctx={...options,colors:night===options.dark?options.colors:undefined,
+    article:true,prefix:'brand',width,dark:night};
+   if(drawProof)drawProof(proof,next,ctx);
+   else proof.innerHTML=engine.render(next,ctx).svg;
    const art=proof.firstElementChild;
    edge();
-   const inline=art.dataset.volvelleLayout==='article'||art.dataset.mapLayout==='article'||sample.view==='ripple';
+   const inline=art.localName!=='svg'||art.dataset.tool||art.dataset.volvelleLayout==='article'||art.dataset.mapLayout==='article'||sample.view==='ripple';
    const fallback=[profile['display-font'],profile['body-font']].filter(missing);
    find('.style-advice').textContent=!inline?'This view uses its native typography. Font choices apply to reading layouts.':
     fallback.length?'Using a fallback here for '+[...new Set(fallback)].join(', ')+'.':'Type a local font name. Other devices can use the bundled fonts.';
    const roles=schemeRoles(profile,night);
-   const printed={paper:art.firstElementChild?.getAttribute('fill'),ink:art.dataset.ink,accent:art.dataset.accent};
+   const printed={paper:art.dataset.paper||art.firstElementChild?.getAttribute('fill'),ink:art.dataset.ink,accent:art.dataset.accent};
    for(const key of pigments){
     if(!profile[key]&&/^#[0-9a-f]{6}$/i.test(printed[key]))roles[key]=printed[key];
     field(key).placeholder=roles[key];
@@ -165,7 +166,7 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
     const data=writeStyle(profile);
     return download('volvelle-style.json',new Blob([data+'\n'],{type:'application/json'}));
    }
-   if(action==='apply')return apply(profile,scopePicker?.value==='all');
+   if(action==='apply')return apply(profile,scopePicker?.value==='all',figures.indexOf(sample));
    if(action==='set')profile={...sets[value]};
    if(action==='palette')profile.palette=value;
    if(action==='clear')for(const key of pigments)delete profile[key];
@@ -187,10 +188,10 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
  const scopePicker=find('.style-footer select'),previewPicker=find('.style-proof-bar select');
  if(many){
   scopePicker.onchange=()=>{
-   const all=scopePicker.value==='all';
-   previewPicker.hidden=!all;
-   button('apply').textContent=all?'Apply to all':'Apply style';
-   previewPicker.value=String(figures.indexOf(figure));
+   const entire=scopePicker.value==='all';
+   previewPicker.hidden=!all&&!entire;
+   button('apply').textContent=entire?'Apply to all':'Apply style';
+   if(!all)previewPicker.value=String(figures.indexOf(figure));
    previewPicker.onchange();
   };
   previewPicker.onchange=()=>{
@@ -198,6 +199,7 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
    proof.scrollTop=0;queue();
   };
  }
+ if(many&&all){scopePicker.value='all';scopePicker.onchange()}
  resize.observe(proof);
  modal.addEventListener('input',handleInput);
  modal.addEventListener('click',act);

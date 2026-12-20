@@ -315,7 +315,7 @@ async function stylePanel(){
 async function editStyle(f){
  const showStyle=await stylePanel();
  if(current()!==f||mode!=='edit'||modal.open)return;
- showStyle({figure:f,figures:doc.figures,forTool,toolNames:tools,context,openDialog,apply(profile,all){
+ showStyle({modal,figure:f,figures:doc.figures,forTool,toolNames:tools,context,openDialog,apply(profile,all){
   if(f!==current())throw Error('Reopen the style panel for this figure.');
   if(all)return applyBriefStyle(profile);
   const next=forTool(f.tool).withBrand(f,profile);

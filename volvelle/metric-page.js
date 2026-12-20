@@ -1,3 +1,4 @@
+import {withoutStyle} from './block-style.js';
 import {symbol,icon} from './art.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from './metric-info.js';
@@ -20,7 +21,7 @@ function jump(i){
  article.tabIndex=-1;article.focus({preventScroll:true});
  article.scrollIntoView({block:'start'});
 }
-function sourceControl(host,index,markdown){
+function sourceControl(host,index,markdown,entries){
  const box=host.shadowRoot.querySelector('article');
  const link=document.createElement('button');
  link.textContent='Find in source ↓';
@@ -36,7 +37,29 @@ function sourceControl(host,index,markdown){
   source.scrollIntoView({block:'center'});
   source.scrollTop=Math.max(0,line-2)*parseFloat(getComputedStyle(source).lineHeight);
  };
- box.append(link);
+ const row=document.createElement('div');
+ row.style.cssText='display:flex;gap:0 18px;flex-wrap:wrap';
+ row.append(link);
+ if(!entries[index].error){
+  const style=document.createElement('button');
+  style.textContent='Style figure';
+  style.onclick=async()=>{
+   try{
+    const {styleCalculations}=await import('./style-calculations.js');
+    await styleCalculations({entries,index,markdown,render:reader?.drawCalculation??drawMetric,
+     current:()=>source.value===markdown&&style.isConnected,
+     commit:next=>{
+      if(next===markdown)return;
+      source.value=next;
+      save(false);
+      label.textContent='Updated figure style. Undo restores the previous Markdown.';
+      jump(index);
+     }});
+   }catch(e){label.textContent=e.message}
+  };
+  row.append(style);
+ }
+ box.append(row);
 }
 const sample=(n,pin)=>pinned?
  defaults.replace('6 days',n+' days').replace('live [[#busy]]',(pin?'pinned':'live')+' [[#busy]]'):
@@ -48,7 +71,7 @@ function draw(){
  $('#undo').disabled=!history.length;
  const n=source.value.match(pinned?/^Busy = (\d+) days$/m:/^Volunteers = (\d+) person$/m)?.[1];
  const pin=source.value.includes('pinned [[#busy]]');
- const example=n&&source.value===sample(n,pin)&&+n>=+slider.min&&+n<=+slider.max;
+ const example=n&&withoutStyle(source.value)===sample(n,pin)&&+n>=+slider.min&&+n<=+slider.max;
  $('.control').hidden=!example;
  if(example){slider.value=n;$('#count').value=n;if(pinned)pinned.checked=pin}
  try{
@@ -95,7 +118,7 @@ function draw(){
    const host=document.createElement('div');host.dataset.type=entry.tool??'metrics';chart.append(host);
    if(reader)reader.drawCalculation(host,entry,{trial});
    else drawMetric(host,entry,null,trial);
-   sourceControl(host,i,markdown);
+   sourceControl(host,i,markdown,entries);
    host.shadowRoot.querySelectorAll('details').forEach((d,j)=>{d.open=!!shown[i]?.[j]});
   }
  }catch(error){label.textContent=error.message}
@@ -105,13 +128,20 @@ function save(group){
  previous=source.value;
  draw();
 }
+// A styled example still has the same controls. Replace only their model
+// literals so a slider edit cannot remove the author's palette or fonts.
+function updateExample(){
+ return pinned?source.value.replace(/^Busy = \d+ days$/m,'Busy = '+slider.value+' days')
+  .replace(/(live|pinned) \[\[#busy\]\]/,(pinned.checked?'pinned':'live')+' [[#busy]]'):
+  source.value.replace(/^Volunteers = \d+ person$/m,'Volunteers = '+slider.value+' person');
+}
 slider.oninput=()=>{
- source.value=sample(slider.value,pinned?.checked);
+ source.value=updateExample();
  save(drag);drag=true;
 };
 slider.onchange=()=>{drag=false};
 if(pinned)pinned.onchange=()=>{
- source.value=sample(slider.value,pinned.checked);
+ source.value=updateExample();
  save(false);
 };
 source.oninput=()=>{save(typing);typing=true};

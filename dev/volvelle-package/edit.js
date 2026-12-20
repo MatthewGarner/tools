@@ -3,6 +3,9 @@
 import {change,check,format,links} from '../../volvelle/api.js';
 import {scanFences} from '../../volvelle/notation.js';
 
+import {applyNoteStyle,rejectNewWarnings} from '../../volvelle/markdown-style.js';
+import {forTool} from '../../volvelle/library.js';
+
 function scan(text){
  const {blocks,lines}=scanFences(text);
  const connections=links(blocks.map(b=>b.figure)); // Enforces unique IDs document-wide.
@@ -43,17 +46,6 @@ function updateBody(block,source,eol){
  block.body=body.slice(0,first).concat(replacement,body.slice(body.length-tail));
 }
 
-function rejectNewWarnings(before,after){
- // Heading insertions can move an existing warning without changing its cause.
- const key=w=>w.replace(/^line \d+:\s*/i,'');
- const existing=before.warnings.map(key);
- for(const warning of after.warnings){
-  const index=existing.indexOf(key(warning));
-  if(index<0)throw Error(warning);
-  existing.splice(index,1);
- }
-}
-
 export function editMarkdown(text,id,changes,{expectedSource,today}={}){
  if(typeof id!=='string'||!id)throw Error('Provide a figure ID.');
  if(!Array.isArray(changes)||!changes.length)throw Error('Supply at least one [key, value] pair.');
@@ -84,4 +76,8 @@ export function editMarkdown(text,id,changes,{expectedSource,today}={}){
   opening+body+lines.slice(end).map(join).join('');
  const connections=links(blocks.map(b=>b===block?figure:b.figure));
  return {markdown,figure,report,connections};
+}
+
+export function styleMarkdown(text,profile,{expectedMarkdown}={}){
+ return applyNoteStyle(text,profile,forTool,{expectedMarkdown});
 }
