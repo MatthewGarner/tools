@@ -8,7 +8,7 @@ export const waiting=p=>p.wait===null?'No service':Number(p.wait.toFixed(1))+' m
 const title='Saturday buses · inputs';
 const keys=Object.keys(fields);
 export function settings(v){
- return [title,...keys.map(key=>fields[key][0]+' = '+v[key])].join('\n');
+ return [title,...keys.filter(key=>key!=='other'||v.other!==undefined).map(key=>fields[key][0]+' = '+v[key])].join('\n');
 }
 
 // Only the input block can change the worked calculation. Other prose,
@@ -101,7 +101,7 @@ export function comparison({best,robust,allowed}){
  if(best===robust)return lead+' and minimises worst regret. It gives up at most '+best.regret+' rides.';
  return lead+'. '+split(robust)+' cuts worst regret from '+best.regret+' rides to '+robust.regret+'.';
 }
-export function note(model){
+export function note(model,{pair=[],limits=[]}={}){
  const {input:v,selected:p,minimum,plans}=model;
  const {frontier,scenarios}=figures(model);
  const boundary=switchChart(model);
@@ -117,8 +117,9 @@ export function note(model){
   markdown('volvelle-scenarios',scenarios),
   'Try another busy chance from 0 to 1 in this metric. The two ride totals already include the seat limits.',
   metric(model),
+  ...pair,
   '## Same market, different splits',
-  comparison(model),
+  'Before applying ride targets, we compare the splits allowed by the wait rule. '+comparison(model),
   'We compare every split under the same two market conditions. More departures on the less frequent route shorten the longer average wait. Zero leaves one route unserved. The frontier includes all splits before applying the limits.',
   markdown('volvelle-frontier',frontier),
   'For each possible Saturday, regret counts rides lost against the best split '+(v.coverage?'within the wait limit ':'')+'for the same total. We take the larger loss. A day with zero chance does not count.',
@@ -129,6 +130,7 @@ export function note(model){
   '## Smallest service',
   'Average at least '+v.target+' rides and carry that many with at least '+v.odds+'% probability. '+(v.coverage?'Both routes must run, each with an average wait of at most '+v.wait+' minutes.':'There is no wait limit. A split can leave one route unserved.'),
   (minimum?split(minimum)+' meets the limits with '+minimum.total+(minimum.total===1?' departure.':' departures.'):'No split meets the limits within '+limit+' departures.')+' '+proofText(model),
+  ...limits,
   '## Reproduce this comparison',
   'The diagrams above are independent snapshots. Paste this note into Edit inputs on the Saturday buses page in Tools to recalculate from the block below. Other edits stay in the note.',
   markdownBlock('text',settings(v)),

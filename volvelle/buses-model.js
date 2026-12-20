@@ -3,6 +3,7 @@
 export const limit=12;
 export const fields={
  total:['Total departures',1,limit],west:['West departures',0,limit],
+ other:['Alternative West departures',0,limit],
  chance:['Busy chance (%)',0,100],seats:['Seats per departure',1,200],
  busy:['West busy at 4 trips',0,2000],quiet:['West quiet at 4 trips',0,2000],
  east:['East at 4 trips',0,2000],westGain:['West gain per trip',0,100],
@@ -18,9 +19,12 @@ export const defaults=Object.freeze({
 export function validate(input){
  for(const [key,[name,min,max]] of Object.entries(fields)){
   const n=input[key];
+  // Older links and the short worked example leave the alternative open.
+  if(key==='other'&&n===undefined)continue;
   if(!Number.isInteger(n)||n<min||n>max)throw Error(name+' needs a whole number from '+min+' to '+max+'.');
  }
  if(input.west>input.total)throw Error('West departures cannot exceed the total.');
+ if(input.other>input.total||input.other===input.west)throw Error('Choose a different alternative from zero to the total departures.');
  if(input.quiet>input.busy)throw Error('West demand on a quiet day cannot exceed demand on a busy day.');
  return input;
 }
@@ -49,8 +53,8 @@ function plan(v,total,west){
 }
 const most=(rows,key)=>Math.max(...rows.map(row=>row[key]));
 // Stable tie breaks prefer less regret, then better access, then fewer West trips.
-const average=(a,b)=>b.mean-a.mean||a.regret-b.regret||b.service-a.service||a.west-b.west;
-const cautious=(a,b)=>a.regret-b.regret||average(a,b);
+export const average=(a,b)=>b.mean-a.mean||a.regret-b.regret||b.service-a.service||a.west-b.west;
+export const cautious=(a,b)=>a.regret-b.regret||average(a,b);
 
 function compare(v,total){
  const plans=Array.from({length:total+1},(_,west)=>plan(v,total,west));
@@ -86,7 +90,7 @@ export function analyse(input){
  const result=search(v,all);
  const proof=result.solution?search(v,all.filter(p=>p.total<result.solution.total)):result;
  const current=sets[v.total-1];
- return {input:v,...current,selected:current.plans[v.west],minimum:result.solution,proof};
+ return {input:v,all,...current,selected:current.plans[v.west],minimum:result.solution,proof};
 }
 
 // An option can lead (including a tie) if the probabilities where it
