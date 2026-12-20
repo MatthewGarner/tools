@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {readFileSync} from 'node:fs';
-import {calculateNotes,trialMarkdown,sensitivityNotes} from './calculate.js';
+import {calculateNotes,trialMarkdown,sensitivityNotes,describeLinks,previewReference} from './calculate.js';
 import {describe,render,tools} from '../../volvelle/api.js';
 import {styleSets,readStyle} from '../../volvelle/brand.js';
 import {checkMarkdown,editMarkdown,styleMarkdown} from './edit.js';
@@ -8,6 +8,8 @@ import {checkMarkdown,editMarkdown,styleMarkdown} from './edit.js';
 const help=`volvelle describe [tool]
 volvelle check [--figure ID]
 volvelle calculate [--notes]
+volvelle links
+volvelle relink [--markdown]
 volvelle trial [--markdown]
 volvelle sensitivity [--markdown]
 volvelle style (--preset Journal|Press|Studio|Ledger | --file style.json) [--markdown]
@@ -39,11 +41,16 @@ function run([command,...args]){
   }else console.log(JSON.stringify(result));
   return;
  }
- if(command==='trial'){
+ if(command==='links'){
+  if(args.length)throw Error(help);
+  console.log(JSON.stringify(describeLinks(JSON.parse(readFileSync(0,'utf8')))));
+  return;
+ }
+ if(command==='trial'||command==='relink'){
   if(args.length&&(args.length!==1||args[0]!=='--markdown'))throw Error(help);
   const {notes,change}=JSON.parse(readFileSync(0,'utf8'));
-  if(!change)throw Error('Supply a change with the expected metric source.');
-  const {markdown,source,...report}=trialMarkdown(notes,change);
+  if(!change)throw Error('Supply a change with the expected source.');
+  const {markdown,source,...report}=(command==='trial'?trialMarkdown:previewReference)(notes,change);
   if(args.length)process.stdout.write(markdown);
   else console.log(JSON.stringify(report));
   return;

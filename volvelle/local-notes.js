@@ -1,6 +1,6 @@
 // This editor knows exactly the note names supplied to it. No basename
 // fallback or file discovery. Internal paths do not carry the .md suffix.
-import {validReference} from './metrics.js';
+import {validReference,claimedID} from './metrics.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 
 export function notePath(name){
@@ -46,8 +46,11 @@ const address=(path,id)=>JSON.stringify([path,id]);
 // identical names and two notes may use the same local ID.
 export function connections(entries){
  const inputs=new Map(),users=new Map();
- for(const e of entries)if(e.model?.id){
-  const k=address(e.path,e.model.id);
+ for(const e of entries){
+  if(e.tool==='decision')continue;
+  const id=claimedID(e);
+  if(!id)continue;
+  const k=address(e.path,id);
   inputs.set(k,inputs.has(k)?null:e);
  }
  const source=(entry,ref)=>inputs.get(address(ref.note||entry.path,ref.id));

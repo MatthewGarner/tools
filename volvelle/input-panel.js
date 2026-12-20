@@ -34,7 +34,7 @@ const styles=`
 const number=n=>n.toLocaleString('en-GB',{maximumSignificantDigits:9});
 const amount=(n,unit)=>/^[£$€]$/.test(unit)?(n<0?'−':'')+unit+number(Math.abs(n)):
  number(n)+(unit==='1'?'':' '+unit);
-const result=r=>(r.choice?r.choice+' · ':'')+amount(r.value,r.unit);
+const result=r=>r.issue?'Unverified · '+r.issue:(r.choice?r.choice+' · ':'')+amount(r.value,r.unit);
 export function showImpact(add,out,review,scope){
  const diff=add(out,'div','','change');
  add(diff,'small','Source line '+(review.noteLine??review.line));
@@ -47,7 +47,7 @@ export function showImpact(add,out,review,scope){
   add(row,'strong',(note?note+' › ':'')+(title||id)+(id&&id!==title?' · '+id:''));
   const left=result(before),right=result(after);
   add(row,'p',left===right&&before.value===after.value?left+' · unchanged':left===right?String(before.value)+' → '+String(after.value)+' '+after.unit:left+' → '+right);
-  if(after.options){
+  if(after.options&&before.options){
    for(const [i,opt] of after.options.entries()){
     const old=before.options[i];
     if(old.value!==opt.value)add(row,'p',opt.label+' · '+amount(old.value,before.unit)+' → '+amount(opt.value,after.unit));

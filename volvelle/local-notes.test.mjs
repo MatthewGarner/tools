@@ -1,3 +1,4 @@
+import {describeLinks,previewReference} from './reference-review.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {addNotes,notePath,connections,editText,collectFigures} from './local-notes.js';
@@ -98,4 +99,81 @@ test('manual edits keep line endings outside the edited range',()=>{
   assert.equal(editText(raw,shown.replace(before,after)),raw.replace(before,after.replace('\n','\r\n')));
  assert.equal(editText(raw,shown),raw);
  assert.equal(editText(raw,shown+'extra'),raw+'extra');
+});
+
+test('trace repeated names and jump to individual lines without exposing unrelated prose',()=>{
+ const prior=metric('id: budget\nRate = 0.05 pinned [[Rates#rate]]');
+ const notes={Choice:input+'\n'+prior,Rates:rates,'Ops/Survey':metric(cost)};
+ const [live,pin,rate,base]=describeLinks(notes);
+ assert.deepEqual(base.users,[{figure:2,input:0}]);
+ assert.deepEqual(rate.users,[{figure:0,input:0},{figure:1,input:0}]);
+ assert.equal(live.inputs[0].target,2);
+ assert.equal(live.inputs[0].saved,.3);
+ assert.equal(live.inputs[0].latest,.6);
+ assert.equal(live.inputs[0].current,.6);
+ assert.match(notes.Choice.split('\n')[live.inputs[0].line-1],/Busy/);
+ assert.equal(pin.block,1);
+ assert.equal(pin.inputs[0].mode,'pinned');
+ assert.equal(pin.inputs[0].current,.05);
+ assert.equal(pin.inputs[0].latest,.6);
+ assert.doesNotMatch(JSON.stringify(describeLinks(notes)),/Personal text|\/\/ live/);
+ const missing=describeLinks({Choice:notes.Choice});
+ assert.match(missing[0].inputs[0].issue,/Missing/);
+ assert.equal(missing[0].value,undefined);
+ assert.equal(missing[1].value,.05);
+});
+
+test('repair one reference inside indented CRLF Markdown and preview consumers, leaving pins fixed',()=>{
+ const current='  '+rates.replaceAll('\n','\r\n  ');
+ const review=metric('id: budget\nRate = 0.05 pinned [[Rates#rate]]');
+ const notes={Choice:input+'\n'+review,Rates:'Keep [[Ops/Survey#rate]] here\r\n'+current+'\r\nEnd','Ops/Poll':metric(cost)};
+ const change={note:'Rates',block:0,input:0,expectedSource:calculationsIn(rates)[0].source,replacement:'Ops/Poll#rate'};
+ const draft=previewReference(notes,change);
+ assert.equal(draft.markdown,notes.Rates.replace('live [[Ops/Survey','live [[Ops/Poll'));
+ assert.match(draft.before,/\.4 live/);
+ assert.equal(draft.noteLine,4);
+ assert.deepEqual(draft.impact.map(row=>row.mode),['source','live','pinned']);
+ assert.ok(draft.impact[1].before.issue);
+ assert.equal(draft.impact[1].after.choice,'Book cover');
+ assert.equal(draft.impact[2].after.value,.05);
+ assert.throws(()=>previewReference({...notes,Rates:draft.markdown},change),/moved or changed/);
+ assert.throws(()=>previewReference(notes,{...change,input:1}),/linked input/);
+ assert.throws(()=>previewReference(notes,{...change,replacement:'Rates#rate'}),/Circular/);
+ assert.throws(()=>previewReference(notes,{...change,replacement:'Missing#rate'}),/Missing/);
+ assert.throws(()=>previewReference({...notes,'Ops/Poll':metric('id: rate\nCost = 42 hours')},change),/Unit mismatch/);
+ assert.throws(()=>previewReference({...notes,'Ops/Poll':metric(cost)+'\n'+metric(cost)},change),/ambiguous/i);
+ assert.throws(()=>previewReference({...notes,'Ops/Poll':metric(cost.replace('0.6','1.1'))},change),/decimal probability/);
+});
+
+test('a repair can address one of two broken inputs on a line and never changes the saved probability',()=>{
+ const text=decision.replace('): 2000','): 2000 live [[Old#gain]]');
+ const notes={Choice:text,New:metric(cost)+'\n'+metric('id: gain\nValue = 2500 £')};
+ const args={note:'Choice',block:0,input:1,expectedSource:calculationsIn(text)[0].source,replacement:'New#gain'};
+ const first=previewReference(notes,args);
+ assert.equal(first.markdown,text.replace('Old#gain','New#gain'));
+ assert.ok(first.impact[0].after.issue);
+ const next=previewReference({...notes,Choice:first.markdown},{...args,expectedSource:calculationsIn(first.markdown)[0].source,input:0,replacement:'New#rate'});
+ assert.equal(next.markdown,first.markdown.replace('Rates#rate','New#rate'));
+ assert.equal(next.impact[0].after.choice,'Book cover');
+ assert.equal(next.impact[0].after.value,1040);
+ assert.throws(()=>previewReference(notes,{...args,replacement:'New#rate'}),/received/);
+});
+
+test('pins retain the original value even when their latest comparison is repaired',()=>{
+ const txt=decision.replace('live','pinned'),notes={Choice:txt,Poll:metric(cost)};
+ const args={note:'Choice',block:0,input:0,expectedSource:calculationsIn(txt)[0].source,replacement:'Poll#rate'};
+ const result=previewReference(notes,args);
+ assert.equal(result.mode,'pinned');
+ assert.equal(result.markdown,txt.replace('Rates#rate','Poll#rate'));
+ assert.equal(result.impact[0].before.choice,'Rotate');
+ assert.deepEqual(result.impact[0].before,result.impact[0].after);
+ assert.throws(()=>previewReference(notes,{...args,replacement:'New#foo]]\nRate = 1'}),/local path/);
+});
+
+test('a malformed duplicate must not be presented as a unique go-to source',()=>{
+ const notes={Choice:input,Rates:rates+'\n'+metric('id: rate\nBad value')};
+ const [choice,first]=describeLinks(notes);
+ assert.match(first.issue,/Duplicate/);
+ assert.equal(choice.inputs[0].target,undefined);
+ assert.equal(first.users.length,0);
 });
