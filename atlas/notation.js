@@ -1,5 +1,6 @@
 // Atlas document grammar. Reading and writing Markdown needs no figure renderer.
 import {decodeHash} from '../assets/series.js';
+import {markdownBlock} from '../assets/markdown-block.js';
 
 export const format='atlas/1';
 export const views={
@@ -18,7 +19,6 @@ export const today=()=>new Date().toLocaleDateString('sv-SE');
 
 // The same info string travels in Markdown, the plugin and the CLI.
 // Body text stays untouched. Only presentation metadata lives outside the DSL.
-const tick=String.fromCharCode(96);
 const identifier=/^[a-zA-Z][\w-]{0,63}$/;
 export function metadata(f){
  const extra={};
@@ -61,11 +61,8 @@ export function parseFence(info){
 export function fence(f,{language='atlas'}={}){
  if(language!=='atlas'&&language!=='volvelle')throw Error('Unsupported Markdown language.');
  if(!tools.includes(f.tool))throw Error('Unsupported diagram.');
- let length=3;
- for(const match of f.source.matchAll(/^ {0,3}`+/gm))length=Math.max(length,match[0].trimStart().length+1);
- const delimiter=tick.repeat(length);
  const attrs=Object.entries(metadata(f)).map(([k,v])=>' '+k+'='+v).join('');
- return delimiter+language+' '+f.tool+attrs+'\n'+f.source+'\n'+delimiter;
+ return markdownBlock(language+' '+f.tool+attrs,f.source);
 }
 // The agent and the renderer must agree which blocks are live. Keep the
 // original line endings and indentation so a single edit can preserve other bytes.
