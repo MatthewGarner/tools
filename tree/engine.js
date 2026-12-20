@@ -80,10 +80,22 @@ function quantiles(arr, qs){
 
 export const HEAD_TO_HEAD_ALL = 20;
 
+function uncertain(node){
+  return (node.value && node.value.lo !== node.value.hi) ||
+    (node.p && node.p !== 'rest' && node.p.lo !== node.p.hi) ||
+    node.children.some(uncertain);
+}
+
 export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
   const warnings = [], noOutcome = new Map(), effectiveProbability = new Map();
   const policy = new Map(), stats = new Map();
   if(!model.root) return {policy, stats, headToHead: [], flips: [], warnings, noOutcome, effectiveProbability, worlds: sims};
+
+  // With fixed inputs every simulated world has identical probabilities,
+  // payoffs and policy. Run the same rollback once. Counts still describe
+  // the requested population, even when every outcome has zero weight.
+  const worlds = sims;
+  if(sims > 1 && !uncertain(model.root)) sims = 1;
 
   /* The generator and the Marsaglia polar sampler of assets/series.js (mulberry32 + gaussian), inlined
      so the hot loops make no closure-to-closure calls. Same arithmetic in the same order: the draws
@@ -245,10 +257,11 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
         mean += eq * exact.get(node.children[i]);
       }
       if(zeroTotal){
-        noOutcome.set(node, zeroTotal);
-        const pct = (zeroTotal * 100 / sims).toFixed(1).replace(/\.0$/, '');
-        warnings.push('"' + node.label + '": no outcome contributed in ' + zeroTotal + ' of ' +
-          sims + ' runs (' + pct + '%). The effective probabilities summed to zero.');
+        const count = sims === worlds ? zeroTotal : worlds;
+        noOutcome.set(node, count);
+        const pct = (count * 100 / worlds).toFixed(1).replace(/\.0$/, '');
+        warnings.push('"' + node.label + '": no outcome contributed in ' + count + ' of ' +
+          worlds + ' runs (' + pct + '%). The effective probabilities summed to zero.');
       }
     }
     exact.set(node, mean);
@@ -334,7 +347,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
     })(model.root);
   }
 
-  return {policy, stats, headToHead, flips, warnings, noOutcome, effectiveProbability, worlds: sims};
+  return {policy, stats, headToHead, flips, warnings, noOutcome, effectiveProbability, worlds};
 }
 
 /* Deterministic midpoint rollback with optional per-node parameter OVERRIDES — the pure primitive

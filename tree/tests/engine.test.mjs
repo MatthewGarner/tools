@@ -15,6 +15,28 @@ test('analytic point-value tree: exact EVs and policy', () => {
   assert.equal(r.policy.get(m.root), bid);
 });
 
+test('fixed trees preserve ties, exact rollback, odds, and missing-outcome counts at any population', () => {
+  const m = parse('Staffing\n  Cover: -500\n    Busy (p=60%): 2000\n    Quiet (p=rest): 100\n  Rotate: 740\n  Other\n    Closed (p=0): 400');
+  const [cover, , other] = m.root.children;
+  for(const sims of [1, 37, 60000]){
+    const r = evaluate(m, {sims});
+    assert.equal(r.worlds, sims);
+    assert.equal(r.noOutcome.get(other), sims);
+    assert.ok(r.warnings.some(s => s.includes(sims + ' of ' + sims + ' runs (100%)')));
+    assert.equal(r.policy.get(m.root), cover);
+    assert.deepEqual(r.stats.get(cover), {mean:740, p10:740, p50:740, p90:740});
+    assert.equal(r.effectiveProbability.get(cover.children[1]), 0.4);
+    assert.deepEqual(r.headToHead.map(h => h.aShare), [0.5, 1, 1]);
+  }
+});
+
+test('a single nested probability interval still carries uncertainty through the whole tree', () => {
+  const m = parse('Staffing\n  Cover: -500\n    Busy (p=0.4-0.6): 2000\n    Quiet (p=rest): 100\n  Wait: 0');
+  const r = evaluate(m);
+  const {p10, mean, p90} = r.stats.get(m.root);
+  assert.ok(p10 < mean && mean < p90);
+});
+
 test('deterministic: same doc same numbers', () => {
   const m = parse('Root\n  A: 1M to 3M\n  B: 0.5M to 4M');
   const r1 = evaluate(m), r2 = evaluate(m);
