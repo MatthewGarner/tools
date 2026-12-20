@@ -130,7 +130,7 @@ export function note(model){
   'Average at least '+v.target+' rides and carry that many with at least '+v.odds+'% probability. '+(v.coverage?'Both routes must run, each with an average wait of at most '+v.wait+' minutes.':'There is no wait limit. A split can leave one route unserved.'),
   (minimum?split(minimum)+' meets the limits with '+minimum.total+(minimum.total===1?' departure.':' departures.'):'No split meets the limits within '+limit+' departures.')+' '+proofText(model),
   '## Reproduce this comparison',
-  'The diagrams above are independent snapshots. Paste this note into Edit inputs on Volvelle’s Saturday buses page to recalculate from the block below. Other edits stay in the note.',
+  'The diagrams above are independent snapshots. Paste this note into Edit inputs on the Saturday buses page in Tools to recalculate from the block below. Other edits stay in the note.',
   markdownBlock('text',settings(v)),
   'Start with each route’s demand at four departures on that route. Add or subtract the stated demand per departure, with a floor of zero. For each route, rides are the smaller of demand and seats per departure × departures. Spare seats cannot move between routes. Unserved demand is lost. Set Check waits to 0 to allow a route without service.',
   'Calculate both routes together for a busy and a quiet Saturday, then weight those totals by their probabilities. A regular four-hour service gives an average scheduled wait of 120 ÷ departures in minutes for random arrivals. This excludes delays and missed buses.',

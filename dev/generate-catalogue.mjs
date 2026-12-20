@@ -5,6 +5,7 @@ import { experiments } from '../lab/dist/shared/catalog.js';
 import { TOOLS_DOOR } from './door-catalogue.mjs';
 import { sketch } from './front-door-art.mjs';
 import { STATS } from './front-door-stats.mjs';
+import { workedDecisions } from '../assets/decision-examples.js';
 import { symbol } from '../volvelle/art.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -41,10 +42,10 @@ const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, toolHref, searchHref, 
 
 function row(tool) {
   const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], MATURITIES[tool.maturity]].join(' · ');
-  return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.method)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a><button type="button" class="explore-favourite" data-favourite-toggle aria-label="Add ${escape(tool.method)} to favourites" aria-pressed="false" hidden><span aria-hidden="true">☆</span></button></li>`;
+  return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.method)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a></li>`;
 }
 // Stamp the same native mark and link on both pages without loading the studio.
-const libraryLink = `<a class="catalogue-library" href="/volvelle/">${symbol}<strong>Volvelle</strong> <span>Visual library<span> for decisions</span></span></a>`;
+const libraryLink = `<a class="catalogue-library" href="/volvelle/">${symbol}<strong>Volvelle</strong> <span>Visual library<span> for decisions</span></span><span class="short">Figures</span></a>`;
 const current = filterCatalog();
 const markup = `<!-- suite-catalog:start -->
   <div class="explore-summary">
@@ -54,6 +55,9 @@ const markup = `<!-- suite-catalog:start -->
   <div class="explore-empty" data-empty-results hidden><p>No tools match these filters.</p><button type="button" class="explore-clear" data-empty-clear>Clear filters</button></div>
   <ul class="explore-list" aria-label="Current tools">
 ${current.map(row).join('\n')}
+  </ul>
+  <ul class="explore-list explore-decisions" aria-label="Worked decisions">
+    <li class="explore-row"><a href="${workedDecisions.href}"><h2>${escape(workedDecisions.title)}</h2><div class="explore-copy"><p>${escape(workedDecisions.detail)}</p><span class="explore-meta">Worked example</span></div><span class="explore-arrow" aria-hidden="true">→</span></a></li>
   </ul>
   <details class="explore-archives" data-archive-list>
     <summary>Archived and merged experiments</summary>

@@ -10,12 +10,44 @@ import {calculationTypes} from '../../volvelle/metric-info.js';
 import {names as diagrams} from '../../volvelle/diagrams/fences.js';
 
 const url=(process.env.BASE||'http://localhost:8087')+'/volvelle/';
+const decisions=new URL('/decisions/',url).href;
 const browser=await chromium.launch();
 let pass=0;
 try{
+ // Old notes must reach the single Tools workspace with their selection intact.
+ const legacy=await browser.newPage({serviceWorkers:'block',viewport:{width:320,height:740},colorScheme:'light'});
+ const redirects={examples:'',buses:'service/',launch:'launch/',metrics:'metrics/','metric-decision':'linked/'};
+ const errors=trackErrors(legacy);
+ async function switchTheme(){
+  const theme=await legacy.locator('html').getAttribute('data-theme');
+  await legacy.locator('.mg-appearance').click();
+  await legacy.locator('html[data-theme='+(theme==='light'?'dark':'light')+']').waitFor({timeout:3000});
+ }
+ for(const [old,path] of Object.entries(redirects)){
+  await legacy.goto(url+old+'.html?example#entry',{waitUntil:'commit'});
+  await legacy.waitForURL(decisions+path+'?example#entry');
+  assert.match(await legacy.title(),/ · Tools$/);
+  assert.equal(await legacy.locator('header .wordmark').getAttribute('href'),'/');
+  await legacy.evaluate(()=>document.fonts.ready);
+  assert.ok(await legacy.locator('header a, header button').evaluateAll(list=>list.every(e=>e.offsetWidth>=44&&e.offsetHeight>=44)));
+  await switchTheme();
+ }
+ for(const page of ['notes.html','diagrams.html','wheel.html']){
+  await legacy.goto(url+page);
+  await switchTheme();
+ }
+ await legacy.goto(url);
+ await legacy.getByRole('link',{name:'Linked decision · Open in Tools',exact:true}).click();
+ await legacy.locator('#pinned').check();
+ assert.equal(legacy.url(),decisions+'linked/');
+ assert.equal(await legacy.locator('.choice').textContent(),'Rotate');
+ assert.deepEqual(errors,[]);
+ await legacy.close();
  // A change in supply must not revise the pinned decision or its stored fallback.
  const metric=await browser.newPage({serviceWorkers:'block',viewport:{width:320,height:740}});
- await metric.goto(url+'metrics.html');
+ await metric.goto(new URL('/',url).href);
+ await metric.locator('.tools-links a[href="/decisions/"]').click();
+ await metric.locator('.starts a[href="/decisions/metrics/"]').click();
  const totals=()=>metric.locator('.root output').allTextContents();
  await metric.locator('#balance').filter({hasText:'6 hours spare'}).waitFor();
  await metric.locator('#staff').press('ArrowRight');
@@ -35,7 +67,14 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await metric.locator('#staff').inputValue(),'12');
  await metric.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.block=t}}));
- await metric.locator('a[href="./metric-decision.html"]').click();
+ // A separate example leaves the current draft alone.
+ const [popup]=await Promise.all([metric.waitForEvent('popup'),metric.locator('a[href="/decisions/linked/"]').click()]);
+ await popup.locator('.choice').waitFor();
+ assert.equal(popup.url(),decisions+'linked/');
+ assert.equal(await popup.evaluate(()=>window.opener),null);
+ await popup.close();
+ assert.equal(await metric.locator('#staff').inputValue(),'12');
+ await metric.goto(decisions+'linked/');
  const choice=()=>metric.locator('.choice').textContent();
  assert.equal(await choice(),'Book cover');
  await metric.locator('#pinned').check();
@@ -72,7 +111,7 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
- await metric.goto(url+'launch.html');
+ await metric.goto(decisions+'launch/');
  assert.match(await metric.locator('#now').textContent(),/Launch leads by £19,200/);
  await metric.getByLabel('We chose').selectOption('Launch');
  await metric.locator('textarea[name=reason]').fill('A small commitment.');
@@ -98,7 +137,7 @@ try{
  await metric.locator('#undo').click();
  assert.match(await metric.locator('#now').textContent(),/Wait leads/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await metric.goto(url+'metric-decision.html');
+ await metric.goto(decisions+'linked/');
  await metric.locator('#source').fill(review);
  await metric.locator('.plan').filter({hasText:'Keep the waiting list'}).waitFor();
  assert.match(await metric.locator('.test').textContent(),/£1,840 more/);
@@ -118,8 +157,8 @@ try{
   const choiceNote='Private brief.\n~~~volvelle-decision\ntitle: Opening hours\nWeekend?\n  Hire: -500\n    Demand\n      Busy (p=30% live [[Area/Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
   const open=async(page,notes)=>{
    // Reset to the example before opening the dialog via same-page navigation.
-   await metric.goto(url+page+'.html?example');
-   await metric.goto(url+page+'.html?example#open');
+   await metric.goto(decisions+page+'/?example');
+   await metric.goto(decisions+page+'/?example#open');
    await metric.locator('.note-editor input[type=file]').setInputFiles(notes);
   };
   const press=name=>metric.getByRole('button',{name,exact:true}).click();
@@ -131,7 +170,7 @@ try{
    await metric.locator('.note-editor .close').click();
    return text;
   };
-  await open('metric-decision',[upload('Brief.md',choiceNote),upload('Survey.md',busy)]);
+  await open('linked',[upload('Brief.md',choiceNote),upload('Survey.md',busy)]);
   const path=metric.locator('.note-editor input[type=text]').nth(1);
   await path.fill('Brief');
   await accept();
@@ -172,13 +211,13 @@ try{
   assert.deepEqual(await totals(),['0.3']);
  }
  // The entry point previews a choice. Continue with the very same inputs.
- await metric.goto(url+'examples.html');
+ await metric.goto(decisions);
  await metric.locator('#retention input[value="20"]').check();
  await metric.locator('#club .follow').click();
  // A link can commit before the destination module fills its result.
  await metric.locator('#now:not(:empty)').waitFor();
  assert.match(await metric.locator('#now').textContent(),/Wait leads by £9,600/);
- await metric.goto(url+'examples.html');
+ await metric.goto(decisions);
  await metric.locator('#departures input[value="1"]').check();
  await metric.locator('#service .follow').click();
  await metric.locator('#rides:not(:empty)').waitFor();
@@ -187,7 +226,7 @@ try{
  assert.equal(await metric.locator('#rides').textContent(),'179');
  await metric.locator('#undo').click();
  assert.equal(await metric.locator('#rides').textContent(),'183');
- await metric.goto(url+'examples.html');
+ await metric.goto(decisions);
  await metric.locator('#compare').click();
  const loadedNote=()=>metric.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/bets/funding-record.js')));
  await metric.locator('#fund .review:enabled').waitFor();
@@ -248,7 +287,11 @@ try{
  assert.equal(example.tool,'tree');
  assert.match(example.source,/Busy \(p=60%\)/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await metric.locator('#style > summary').click();
+ await metric.getByRole('link',{name:'Set up Obsidian ↓'}).click();
+ assert.equal(await metric.evaluate(()=>location.hash),'#obsidian');
+ assert.ok(await metric.locator('#obsidian').getByRole('link',{name:/Download the plugin/}).isVisible());
+ await metric.getByRole('link',{name:'Style a whole note ↓'}).click();
+ await metric.locator('#style[open]').waitFor();
  await metric.locator('#sample').click();
  const originalNote=await metric.locator('#note').inputValue();
  await metric.locator('#prepare').click();
@@ -264,6 +307,7 @@ try{
  assert.equal(await metric.locator('#note').inputValue(),originalNote);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.goto(url+'diagrams.html#sensitivity');
+ assert.equal(await metric.locator('#worked').getAttribute('href'),'/decisions/launch/#ranges');
  const tornado=metric.locator('#drawing svg[data-tool=sensitivity]');
  assert.ok((await tornado.boundingBox()).y<180,'The working figure should start just below the mobile picker');
  assert.deepEqual(await metric.locator('#pick option').evaluateAll(options=>options.map(o=>o.value)),Object.keys(diagrams));
@@ -276,6 +320,7 @@ try{
  assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.goto(url+'diagrams.html#forecast');
+ assert.equal(await metric.locator('#worked').isVisible(),false);
  const log=metric.locator('#drawing svg[data-tool=forecast]');
  const record=metric.locator('#records');
  const snapshot=await metric.locator('#source').inputValue();
@@ -324,6 +369,15 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await metric.locator('#source').inputValue(),originalRoute);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // An example from a standalone diagram should land at its actual comparison.
+ for(const family of ['boundary','frontier','scenarios']){
+  await metric.goto(url+'diagrams.html#'+family);
+  const [opened]=await Promise.all([metric.waitForEvent('popup'),metric.locator('#worked').click()]);
+  assert.equal(new URL(opened.url()).pathname,'/decisions/service/');
+  await opened.locator('#'+family+' svg').first().waitFor({timeout:4000});
+  assert.ok(await opened.locator('#'+family).evaluate(el=>el.closest('details').open&&el.getBoundingClientRect().top<innerHeight));
+  await opened.close();
+ }
  await metric.close();
  pass++;
  // Count page imports separately from the worker's deliberate offline installation.
@@ -372,7 +426,7 @@ try{
  }));
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#distribution','./diagrams.html#forecast','./diagrams.html#calibration','./diagrams.html#waterfall']);
+  ['./diagrams.html#fermi','/decisions/metrics/','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#distribution','./diagrams.html#forecast','./diagrams.html#calibration','./diagrams.html#waterfall']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -418,10 +472,14 @@ try{
  await cold.goBack();
  await finder.waitFor();
  await cold.goto('about:blank');
+ scripts.clear();
  await cold.goto(url+'#paths');
  await cold.waitForURL('**/paths/#*');
  // The gallery, guide and brief all open Ripple. The underlying tree stays available.
  await cold.locator('.split.ripple').waitFor();
+ // A native sample used to wait for the entire Markdown import chain.
+ assert.ok(scripts.has('/volvelle/app.js')&&scripts.has('/paths/app.js'));
+ assert.ok(!scripts.has('/volvelle/notation.js'),'Opening the tool must not wait for the Markdown parser');
  await cold.locator('#workbench-bar [data-act="figures"]').click();
  await cold.locator('#workspace[data-surface="figures"]').waitFor();
  await cold.close();
@@ -441,7 +499,10 @@ try{
   await book.locator('#family').selectOption(tool);
   await book.waitForFunction(id=>document.querySelector('#index a[aria-current=page]')?.hash==='#'+id,tool);
   const linked=calculationTypes.includes(tool),core=tools.includes(tool);
-  if(linked)await book.locator('#plot article').first().waitFor();
+  if(linked){
+   await book.locator('#plot article').first().waitFor();
+   assert.equal(await book.locator('#worked').getAttribute('href'),tool==='decision'?'/decisions/linked/':'/decisions/metrics/');
+  }
   else await book.locator('#plot img').evaluate(el=>el.decode());
   assert.equal(await book.locator('#automation').evaluate(el=>el.hidden),!core,tool);
   const choices=core?Object.keys(describe(tool).views):[];
@@ -652,7 +713,7 @@ try{
   assert.equal(await page.locator('.plate [data-do^="briefWith:"]').count(),tools.length);
  // A chart can be available to Markdown but missing from the gallery.
  assert.deepEqual((await page.locator('a.sample').evaluateAll(tiles=>tiles.map(t=>t.getAttribute('href')))).sort(),
-  [...tools.map(k=>'#'+k),...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),...calculationTypes.map(k=>k==='decision'?'./metric-decision.html':'./'+k+'.html')].sort());
+  [...tools.map(k=>'#'+k),...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),...calculationTypes.map(k=>k==='decision'?'/decisions/linked/':'/decisions/'+k+'/')].sort());
   for(const tool of tools){
    await press('briefWith:'+tool);
    await page.locator('.cm-content').waitFor();

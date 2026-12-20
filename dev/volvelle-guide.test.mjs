@@ -37,9 +37,21 @@ test('every standalone exercise redraws and copies a real single-word fence',asy
  }
 });
 
+test('the gallery opens the full Tools workflow for each linked calculation',()=>{
+ const home=readFileSync(new URL('../home/index.html',import.meta.url),'utf8');
+ assert.match(home,/href="\/decisions\/"/,'worked decisions must be reachable without entering Volvelle');
+ for(const tool of calculationTypes){
+  const route=additions[tool][3];
+  assert.match(route,/^\/decisions\/[\w-]+\/$/,tool);
+  const page=readFileSync(new URL('..'+route+'index.html',import.meta.url),'utf8');
+  assert.match(page,/<title>[^<]+ · Tools<\/title>/);
+  assert.match(page,/href="\/decisions\/"/);
+ }
+});
+
 test('linked guide examples match the prefilled pages and recalculate in one note',async()=>{
  for(const tool of calculationTypes){
-  const html=readFileSync(new URL('../volvelle/'+additions[tool][3],import.meta.url),'utf8');
+  const html=readFileSync(new URL('..'+additions[tool][3]+'index.html',import.meta.url),'utf8');
   const sample=Object.freeze(initial(tool)),revised=experiment(sample);
   assert.equal(guideMarkdown(sample),html.match(/<textarea id="source"[^>]*>([\s\S]+?)<\/textarea>/)[1]);
   const api=await loadGuide(tool);

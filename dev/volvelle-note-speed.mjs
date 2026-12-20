@@ -5,16 +5,38 @@ import {chromium,webkit} from './pw/node_modules/playwright/index.mjs';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {example} from '../volvelle/launch-model.js';
+import {specimen} from '../volvelle/catalog.js';
+import {fence,tools} from '../volvelle/notation.js';
+import {examples} from '../volvelle/diagrams/examples.js';
 import {calculationsIn} from '../volvelle/metric-decision.js';
 
 const target=fileURLToPath(new URL('./volvelle-markdown/dist/volvelle-figures/main.js',import.meta.url));
-const runs=Number(process.env.RUNS||21),copies=Number(process.env.COPIES||9);
+const mixed=process.env.MIXED==='1';
+const runs=Number(process.env.RUNS||21),copies=Number(process.env.COPIES||(mixed?2:9));
 if(!Number.isSafeInteger(runs)||runs<1||!Number.isSafeInteger(copies)||copies<1)
  throw Error('Use positive integer RUNS and COPIES.');
-const markdown=Array.from({length:copies},(_,i)=>example.replace(/(id: |#)([a-z]+)/g,(_,prefix,id)=>prefix+id+i)).join('\n\n');
-const blocks=calculationsIn(markdown);
+function fixture(){
+ if(!mixed){
+  const markdown=Array.from({length:copies},(_,i)=>example.replace(/(id: |#)([a-z]+)/g,(_,prefix,id)=>prefix+id+i)).join('\n\n');
+  return {markdown,blocks:calculationsIn(markdown)};
+ }
+ const samples=tools.map(tool=>{
+  const f=specimen(tool);
+  return [fence(f).split('\n')[0].slice(3),f.source];
+ });
+ samples.push(...Object.entries(examples));
+ const blocks=[],lines=[];
+ for(let i=1;i<=copies;i++)for(const [info,original] of samples){
+  const source=original.replace(/^title: /m,'title: '+i+' · ');
+  const lineStart=lines.length;
+  lines.push('```'+info,...source.split('\n'),'```','');
+  blocks.push({info,source,lineStart,lineEnd:lines.length-2});
+ }
+ return {markdown:lines.join('\n'),blocks};
+}
+const {markdown,blocks}=fixture();
 
-async function measure({script,markdown,blocks}){
+async function measure({script,markdown,blocks,mixed}){
  const handlers={},children=[],events={};
  window.module={exports:{}};
  window.require=id=>{
@@ -37,21 +59,49 @@ async function measure({script,markdown,blocks}){
  const plugin=new module.exports.default();
  plugin.app={vault};plugin.onload();
  const registered=performance.now();
- const hosts=blocks.map(({source,tool})=>{
+ const hosts=blocks.map(({source,tool,info,lineStart,lineEnd})=>{
   const el=document.createElement('section');
   document.body.append(el);
-  handlers['volvelle-'+tool](source,el,{sourcePath:file.path,addChild:c=>children.push(c),getSectionInfo:()=>null});
+  handlers[info?info.split(' ')[0]:'volvelle-'+tool](source,el,{
+   sourcePath:file.path,addChild:c=>children.push(c),
+   getSectionInfo:()=>info?{text:markdown,lineStart,lineEnd}:null
+  });
   return el;
  });
  const root=i=>hosts[i].firstElementChild?.shadowRoot;
  const ready=async condition=>{
   const start=performance.now();
   while(!condition()){
-   if(performance.now()-start>5000)throw Error('No expected decision within 5 s');
+   if(performance.now()-start>5000)throw Error('Expected figure did not appear within 5 s');
    await new Promise(r=>setTimeout(r,1));
   }
  };
  const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ if(mixed){
+  const visual=i=>root(i)?.querySelector('img,svg');
+  await ready(()=>visual(0));
+  await visual(0).decode();
+  const first=performance.now();
+  await frame();
+  const visible=performance.now();
+  await ready(()=>hosts.every((_,i)=>visual(i)));
+  await Promise.all(hosts.map((_,i)=>visual(i).decode?.()));
+  const all=performance.now();
+  // Follow one inline SVG through small consecutive pane changes.
+  const index=blocks.findIndex(b=>b.info.startsWith('volvelle-'));
+  const nodes=new Set([visual(index)]);
+  for(let w=364;w>=330;w-=2){
+   document.body.style.width=w+'px';
+   await new Promise(r=>requestAnimationFrame(r));
+   nodes.add(visual(index));
+  }
+  await ready(()=>visual(index).getAttribute('width')==='330');
+  nodes.add(visual(index));
+  const moved=performance.now();
+  children.forEach(child=>child.dispose());
+  return {registration:registered-start,firstDecoded:first-start,firstFrame:visible-start,
+   allFigures:all-start,drag:moved-all,chartRedraws:nodes.size-1};
+ }
  await ready(()=>root(5)?.querySelector('.choice')?.textContent==='Launch');
  const first=performance.now();
  await frame();
@@ -80,7 +130,7 @@ for(const engine of [chromium,webkit]){
   for(let i=0;i<runs;i++)for(const version of i%2?versions.toReversed():versions){
    const page=await browser.newPage({viewport:{width:390,height:844},offline:true});
    await page.setContent('<body class="theme-light" style="width:366px"></body>');
-   version.data.push(await page.evaluate(measure,{script:version.script+'\n// trial '+i,markdown,blocks}));
+   version.data.push(await page.evaluate(measure,{script:version.script+'\n// trial '+i,markdown,blocks,mixed}));
    await page.close();
   }
   for(const {file,data} of versions){

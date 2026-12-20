@@ -265,7 +265,7 @@ try {
   for(const [label, vp, opts] of [['laptop', LAPTOP, {}], ['phone', PHONE, {hasTouch: true, isMobile: true}]]){
     const c = await context({viewport: vp, ...opts}), page = await c.newPage(), errors = trackErrors(page);
     await page.goto(T + '/'); await settle(page); await stripReady(page);
-    ok(`${label}: the page is Tools, with three jobs, seven pictured tools, eight more and five collection links`, await page.locator('h1').textContent() === 'Tools' && JSON.stringify(await page.locator('.tools-group h2').allTextContents()) === JSON.stringify(['Compare options', 'Explain the plan', 'Think together']) && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && JSON.stringify(await page.locator('.tools-links a').allTextContents()) === JSON.stringify(['Figures', 'Workshops', 'Models', 'Workbenches', 'Energy']));
+    ok(`${label}: the page is Tools, with three jobs, seven pictured tools, eight more and five collection links`, await page.locator('h1').textContent() === 'Tools' && JSON.stringify(await page.locator('.tools-group h2').allTextContents()) === JSON.stringify(['Compare options', 'Explain the plan', 'Think together']) && await page.locator('.tools-card').count() === 7 && await page.locator('.tools-more-list li').count() === 8 && JSON.stringify(await page.locator('.tools-links a').allTextContents()) === JSON.stringify(['Decisions', 'Workshops', 'Models', 'Workbenches', 'Energy']));
     ok(`${label}: the plain page has no device, no class row and no JavaScript-built chrome`, await page.locator('.door-rooms, .door-classes, .door-nav, [role=tablist]').count() === 0);
     const search = await page.getByRole('searchbox').boundingBox();
     ok(`${label}: Search is above the jobs on the first screen`, search.width >= 44 && search.height >= 44 && search.y + search.height <= (await page.locator('.tools-card').first().boundingBox()).y, JSON.stringify(search));
@@ -293,7 +293,7 @@ try {
     /* the links on the page go where their labels say, and a tap on a card opens its tool */
     const c = await context({viewport: LAPTOP}), page = await c.newPage();
     await page.goto(T + '/'); await stripReady(page);
-    ok('links: direct routes to figures, workshops, models, workbenches and Energy', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/explore/?q=figure', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']));
+    ok('links: direct routes to decisions, workshops, models, workbenches and Energy', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/decisions/', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']));
     await page.locator('.tools-card').first().click(); await page.waitForURL(u => u.pathname === '/rank/');
     ok('cards: the first card opens Rank', new URL(page.url()).pathname === '/rank/');
     await page.goto(T + '/'); await page.getByRole('link', {name: 'Energy', exact: true}).click(); await ready(page);
@@ -348,6 +348,9 @@ try {
     ok('an unfinished decision has no slider and returns to the existing source',
       await page.locator('#exploreRange').isHidden() && await page.locator('.cm-line').first().textContent()==='title: Work in progress');
     await page.goto(T+'/');
+    await page.getByRole('searchbox').fill('bus service');
+    ok('problem search opens a worked decision without sharing the search',
+      await page.locator('.matches a').getAttribute('href')==='/decisions/service/' && new URL(page.url()).search==='');
     await page.getByRole('searchbox').fill('Gauge');
     ok('legacy query opens group estimates', await page.locator('.matches a').getAttribute('href')==='/gauge/');
     await page.getByRole('button',{name:'Clear',exact:true}).click();
@@ -520,6 +523,10 @@ try {
       ok('offline: /models/ renders the device (23 cards, two classes)', await until(() => page.locator('.door-rooms.door-ready .door-card').count().then(n => n === 23), {timeout: 8000}) && await page.locator('[role=tab]').count() === 2);
       ok('offline: /models/ is styled from the cache (the class row is a grid)', await until(() => page.locator('.door-classes').evaluate(el => getComputedStyle(el).display === 'grid'), {timeout: 8000}));
       ok('offline: all 23 sketches are in the page', await page.locator('.door-card svg.sketch').count() === 23);
+      await page.goto(T+'/volvelle/launch.html#cautious',{waitUntil:'commit'});
+      await page.waitForURL(T+'/decisions/launch/#cautious');
+      await page.locator('#now:not(:empty)').waitFor();
+      ok('offline: the original note still opens its selected launch forecast', (await page.locator('#now').textContent()).includes('Wait leads by £9,600'));
     }
     await c.close();
   }

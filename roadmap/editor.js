@@ -2,6 +2,7 @@
    language lives in a Compartment and setHorizons reconfigures it. */
 import {createEditorCore, StreamLanguage, Compartment, tags as t} from '../assets/editor-common.js';
 import {classifyTag, DEFAULT_HORIZONS, KEYS} from './parse.js';
+export {linkSource} from '../assets/source-link.js';
 const SETTING = new RegExp('^(' + KEYS + '|links)\\s*:', 'i');
 
 function makeLang(horizons){

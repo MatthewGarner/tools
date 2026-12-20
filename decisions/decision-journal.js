@@ -1,6 +1,6 @@
 import {dialog} from './local-note-panel.js';
-import {records,recordDecision,reviewDecision,forecastGroups,amount} from './decision-record.js';
-import {scoreText} from './diagrams/forecast.js';
+import {records,recordDecision,reviewDecision,forecastGroups,amount} from '../volvelle/decision-record.js';
+import {scoreText} from '../volvelle/diagrams/forecast.js';
 
 function add(parent,tag,text,cls){
  const el=document.createElement(tag);

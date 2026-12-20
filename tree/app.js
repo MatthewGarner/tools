@@ -7,6 +7,7 @@ import {evalDet, findByLine, probabilityActionState, refMid, sliderExtent, loadB
 import {pricedCopy, seamCopy} from './format.js';
 import {unvalued} from './comparison.js';
 import {render, treeVerdictParts} from './render.js';
+import {linkSource} from '../assets/source-link.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect, applyLineOps} from '../assets/editor-common.js';
 import {readHashState, writeHashState} from '../assets/series.js';
@@ -88,7 +89,7 @@ function renderWarnings(error = ''){
 let lastGood = null;      // {root, results}: the last picture drawn from final figures
 let asked = null;         // the model the run in flight was asked for
 let simError = '';        // the engine's message when it could not evaluate this tree; '' otherwise
-let lastText = '';
+let lastText = '', drawnDoc;
 let fromResult = false;   // this repaint is the final figures arriving over a pending one: the reveal already playing is not played again
 let inlineNow = false;   // the first picture of a small tree is drawn from the evaluation in the boot task
 const seqr = createSimSequencer({
@@ -149,6 +150,7 @@ function paintModel(){
   seqr.request(evalMemo.key(model), {root: model.root});
 }
 function doRefresh(){
+  drawnDoc = editor.view.state.doc;
   lastText = editor.getText();
   model = parse(lastText);
   syncAppearance(model);
@@ -178,19 +180,15 @@ function drawPicture(){
     keepFocus(pv, () => paint(svg, fromResult ? {} : REVEAL, {onSwap: reapplyActiveMark})); lastSvg = svg;
     if(focus) resyncFocusUI();   // repaint the slider's own extent/value + clear any mid-drag classes
   }
+  if(editor.view.state.doc === drawnDoc) sourceLink.painted();
   updateSeam();
   renderWarnings(simError);
   setActionsEnabled(!!lastSvg);
 }
 const refresh = rafBatched(doRefresh);
-/* onChange's debounce is inlined here (rather than assets/schedule.js's shared
-   debounced()) so commitFocus (M-2, below) can cancel a just-scheduled echo by
-   its own timer id — a slider release already replaces the line AND calls
-   doRefresh() directly/synchronously (the settled MC must land without the
-   120ms lag), so the debounced refresh that same replaceLine's onChange just
-   queued is pure waste (a second full 10k-sim pass) unless cancelled. CodeMirror's
-   dispatch runs onChange synchronously before replaceLine returns, so the timer
-   is always set by the time commitFocus resumes to cancel it. */
+/* CodeMirror calls onChange synchronously. A discrete commit can cancel
+   the typing timer to avoid requesting the same simulation twice.
+   Slider release calls doRefresh directly to settle the result at once. */
 let changeTimer = null;
 function scheduleRefresh(){
   clearTimeout(changeTimer);
@@ -215,6 +213,14 @@ const ws = initWorkspace({
   preview: $('preview'), zoomHost: $('zoomctl'),
   focusEditor: () => editor.view.focus(),   // opening the rail moves focus into the editor
   onCollapseChange(){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 100); },
+});
+const sourceLink = linkSource({editor, preview, noun:'tree',
+  itemAt(line){
+    const node = model?.root && findByLine(model, line);
+    return node && {label:node.label, start:text => text.match(/^\s*(?:\(p=[^)]+\)\s*)?/i)[0].length};
+  },
+  open(){ if(ws.collapsed() || ws.reading()) ws.setCollapsed(false); },
+  refresh(){ clearTimeout(changeTimer); doRefresh(); },
 });
 watchNarrowBucket(preview, () => { lastSvg = ''; paint.reset(); refresh(); }, {skipFirst: true});
 
@@ -471,7 +477,14 @@ function exploreRowsFor(el){
     if(probabilityActions.explorable) rows.push({label: 'Explore odds…', commit: {kind: 'explore', line: node.srcLine, value: 'prob'}});
     if(hasValue) rows.push({label: 'Explore payoff…', commit: {kind: 'explore', line: node.srcLine, value: 'value'}});
   }
+  rows.push(sourceRow(el));
   return rows;
+}
+function sourceRow(el){
+  return {label:'Show in source', commit:{kind:'source', line:+el.dataset.line}};
+}
+function rootMenu(add){
+  return {menu:el => [{label:'＋ Add '+add, action:true}, ...(+el.dataset.line < 0 ? [] : [sourceRow(el)])]};
 }
 
 /* release → commit (C2): width-preserving shift, one undoable text edit, then a DIRECT
@@ -617,22 +630,8 @@ const treeEip = attachEditInPlace(preview, {
     verdict: {menu: () => verdictMenuRows(model && model.verdict)},
     verdictedit: {validate: validVerdictInput,
       placeholder: () => (model && results) ? treeVerdictParts(model, results).line : ''},
-    /* card menu supersedes the old node-<kind> add/remove-only popover with
-       Rename/Edit value or probability/Add/Remove. opens:'value'/'prob' can
-       still name a field this particular node instance has no INLINE target
-       for yet (an unset value, or an unset-but-real probability) — the shared
-       edit-in-place fallback (assets/edit-in-place.js's opens-row handler)
-       opens the same interaction anchored at the menu itself rather than
-       silently no-op'ing, so "Edit value…" on a valueless decision/leaf node
-       and "Edit probability…" on a p-less-but-annotatable chance node both
-       still work, landing in a fresh empty input. cardmenu-chance's field row
-       goes one step further and is OMITTED outright when the node's own
-       PARENT isn't chance-kind (hasIncomingProb, edit-targets.js): that node
-       has no incoming p at all, ever — nothing honest to edit, not merely
-       nothing filled in yet (same distinction the root marker draws: no
-       incoming edge, no label/value/prob field, so cardmenu-root-* below
-       carries no field row of any kind).
-       `extra: exploreRowsFor` (B3) appends the Explore…/leaf-p rows above. */
+    // Field rows may rely on the shared menu fallback when a node has
+    // no value yet. Only children of chance nodes have incoming odds.
     'cardmenu-decision': cardMenu({field: {label: 'Edit value…', opens: 'value'}, add: 'option', extra: exploreRowsFor}),
     'cardmenu-chance': cardMenu({
       field: el => hasIncomingProb(model && findByLine(model, +el.dataset.line))
@@ -640,18 +639,17 @@ const treeEip = attachEditInPlace(preview, {
       add: 'outcome', extra: exploreRowsFor,
     }),
     'cardmenu-leaf': cardMenu({field: {label: 'Edit value…', opens: 'value'}, add: 'outcome', remove: 'Remove', extra: exploreRowsFor}),
-    /* the root's Add-only menu, one per root kind so the label's noun matches
-       what childLineFor actually inserts: a decision root gets a top-level
-       "option", a chance/leaf root grows an "outcome" (a fresh single-line
-       root parses as leaf — Add there inserts "New outcome (p=…)", so the
-       label must read "Add outcome", not "Add option"). Both '✖＋ Add option'
-       and '✖＋ Add outcome' sentinels are already handled by onCommit's
-       existing branch; cardmenu-root-* still starts with 'cardmenu-'. */
-    'cardmenu-root-decision': {menu: [{label: '＋ Add option', action: true}]},
-    'cardmenu-root-chance': {menu: [{label: '＋ Add outcome', action: true}]},
-    'cardmenu-root-leaf': {menu: [{label: '＋ Add outcome', action: true}]},
+    // Only explicit roots have their own source. An implicit root shares
+    // its first child's line and supplies an Add action only.
+    'cardmenu-root-decision': rootMenu('option'),
+    'cardmenu-root-chance': rootMenu('outcome'),
+    'cardmenu-root-leaf': rootMenu('outcome'),
   },
   onCommit(kind, lineNo, oldRaw, newValue, el){
+    if(kind === 'source'){
+      sourceLink.show(lineNo);
+      return;
+    }
     commitEdit(kind, lineNo, oldRaw, newValue, el);
     if(kind !== 'explore' && !kind.startsWith('cardmenu-')) refreshNow();   // a menu row that opens a field changes nothing to repaint
   },

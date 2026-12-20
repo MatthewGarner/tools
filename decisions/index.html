@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Worked decisions · Tools</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/controls.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="/decisions/examples.css">
+<script type="module" src="/decisions/examples.js"></script>
+</head>
+<body>
+<header class="mast">
+<a href="/" class="wordmark">Tools</a>
+<a href="/explore/">All tools</a>
+<a href="/volvelle/">Figures</a>
+<button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button>
+</header>
+<main>
+<div id="journeys">
+<div class="opening">
+<h1>Worked decisions</h1>
+<nav class="starts" aria-label="Work with linked data">
+<a href="/decisions/metrics/">Build a metric tree</a>
+<a href="/decisions/linked/">Link evidence to a decision</a>
+<a href="/decisions/linked/#open">Open your notes →</a>
+</nav>
+</div>
+<div class="cases">
+<section id="club">
+<small>01 &nbsp; / &nbsp; Value of a pilot</small>
+<h2>Should we launch a reading club?</h2>
+<p>It costs £48,000 to start. How confident are we that readers will stay?</p>
+<div class="print" aria-hidden="true">
+<svg viewBox="0 0 312 144">
+<path class="shade" d="M112 85 288 5V85Z"/>
+<path class="hair" d="M24 16V128M96 16V128M168 16V128M240 16V128M288 16V128"/>
+<path class="ink" d="M12 85H300"/>
+<path class="colour" d="M24 125 288 5"/>
+<path class="mark" d="M182.4 53V85"/>
+<circle class="point" cx="182.4" cy="53" r="7"/>
+<circle class="hollow" cx="112" cy="85" r="4"/>
+<text x="25" y="34">Wait</text><text x="224" y="69">Launch</text>
+</svg>
+</div>
+<fieldset id="retention">
+<legend>Chance of strong retention</legend>
+<div><label><input type="radio" name="retention" value="60" checked><span>60%</span></label>
+<label><input type="radio" name="retention" value="20"><span>20%</span></label></div>
+</fieldset>
+<p class="result" role="status"></p>
+<a class="follow" href="/decisions/launch/">Price the pilot →</a>
+</section>
+<section id="service">
+<small>02 &nbsp; / &nbsp; Access and demand</small>
+<h2>Where should we run the buses?</h2>
+<p>Four departures, two routes. Would you ask people to wait longer for four more rides?</p>
+<div class="print" aria-hidden="true">
+<svg viewBox="0 0 312 144">
+<defs><g id="bus"><path fill="currentColor" fill-rule="evenodd" d="M0 0Q0 -3 4 -3H39Q42 -3 43 1L46 13V18H41a6 6 0 0 0-12 0H16a6 6 0 0 0-12 0H0ZM4 1V9H10V1ZM14 1V9H20V1ZM24 1V9H30V1ZM34 1V9H41L39 1Z"/><circle fill="currentColor" cx="10" cy="18" r="4"/><circle fill="currentColor" cx="35" cy="18" r="4"/></g></defs>
+<path class="colour" d="M74 31H269a22 22 0 0 1 0 44H44a22 22 0 0 0 0 44H237"/>
+<circle class="point" cx="74" cy="31" r="5"/><circle class="point" cx="237" cy="119" r="5"/>
+<use href="#bus" x="105" y="8"/><use href="#bus" class="extra" x="168" y="8"/>
+<use href="#bus" x="105" y="96"/><use href="#bus" x="168" y="96"/>
+<text x="17" y="36">West</text><text x="253" y="124">East</text>
+</svg>
+</div>
+<fieldset id="departures">
+<legend>Departures in four hours</legend>
+<div><label><input type="radio" name="departures" value="2" checked><span>2 West / 2 East</span></label>
+<label><input type="radio" name="departures" value="1"><span>1 West / 3 East</span></label></div>
+</fieldset>
+<p class="result" role="status"></p>
+<a class="follow" href="/decisions/service/">Compare all splits →</a>
+</section>
+<section id="funding">
+<small>03 &nbsp; / &nbsp; Funding limits</small>
+<h2>Which editions should we fund?</h2>
+<p>Translation and audio both need a licence. Should we spend the money on marketing instead?</p>
+<div class="print" aria-hidden="true">
+<svg viewBox="0 0 312 144">
+<g class="editions">
+<path class="shade" d="M13 42H299V80H13Z"/>
+<path class="ink" d="M13 42H299V80H13Z M91 42V80 M195 42V80"/>
+<text x="24" y="66">Licence</text><text x="101" y="66">Translation</text><text x="225" y="66">Audio</text>
+</g>
+<g class="marketing"><path class="shade" d="M13 88H273V126H13Z"/><path class="ink" d="M13 88H273V126H13Z"/><text x="106" y="112">Marketing</text></g>
+<path class="ink" d="M13 33H299 M13 27V34M273 27V34M299 27V34"/>
+<text x="13" y="21">£0</text>
+<g class="limit"><path class="colour" d="M299 26V133"/><text x="298" y="20" text-anchor="end">£11k</text></g>
+</svg>
+</div>
+<fieldset id="budget">
+<legend>Budget for the next edition</legend>
+<div><label><input type="radio" name="budget" value="11" checked><span>£11,000</span></label>
+<label><input type="radio" name="budget" value="10"><span>£10,000</span></label></div>
+</fieldset>
+<p class="result" role="status"></p>
+<button class="follow" id="compare">Inspect the risks →</button>
+</section>
+</div>
+<div class="return">
+<div><small>Six months later</small><h2>Was it a good call?</h2></div>
+<p>Revisit the editions you funded. Compare the receipts with your forecast, then decide what you’d do again.</p>
+<button id="demo" class="btn primary">Try the review →</button>
+</div>
+<details id="reopen">
+<summary>Reopen a funding note</summary>
+<p>Paste the whole note to review the bets you chose. Recalculate starts a fresh comparison from the two blocks under Original inputs. Your file stays unchanged. The text stays on this device.</p>
+<button id="browse">Open a Markdown file</button><input type="file" id="note-file" accept=".md,.markdown,.txt" hidden>
+<label for="source">Or paste your funding note</label>
+<textarea id="source" spellcheck="false" rows="8" autocomplete="off"></textarea>
+<div class="actions"><button id="outcomes" class="btn primary">Review outcomes</button>
+<button id="recalculate">Recalculate</button><button id="clear">Clear text</button></div>
+</details>
+<p id="warning" role="alert"></p>
+</div>
+<section id="assessment" hidden></section>
+<footer><a href="/volvelle/">Browse individual figures →</a><a href="/volvelle/notes.html">Use Volvelle in notes →</a><a href="/bets/">Build a funding model →</a></footer>
+</main>
+</body>
+</html>
