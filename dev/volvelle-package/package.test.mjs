@@ -10,6 +10,8 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {chromium} from '../pw/node_modules/playwright/index.mjs';
 import {tools,specimen,render,check,blocks} from '../../volvelle/api.js';
+import {readFundingNote} from '../../bets/funding-inputs.js';
+import {readSettings} from '../../volvelle/buses-note.js';
 import {testHandbook} from './test-handbook.mjs';
 import {fences} from '../../volvelle/diagrams/fences.js';
 
@@ -34,10 +36,14 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
   assert.deepEqual(members('browser'),['volvelle-markdown.mjs',...notices].map(n=>'browser/'+n));
   for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
-  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
+  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-Saturday-buses.md','Volvelle-funding.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
   assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
    createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
+  const funding=read('downloads/Volvelle-funding.md');
+  assert.deepEqual(readFundingNote(funding).rules.needs,[[1,0],[2,0]]);
+  assert.match(funding,/\+£27k/);
+  assert.equal(readSettings(read('downloads/Volvelle-Saturday-buses.md')).west,2);
   const diagrams=read('downloads/Volvelle-bus-service.md');
   assert.deepEqual([...diagrams.matchAll(/^```(volvelle-\w+)/gm)].map(m=>m[1]),fences);
   const figures=blocks(read('downloads/Volvelle-reading.md'));
@@ -113,6 +119,13 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    const diary=diagram('volvelle-forecast',appendResult(series,{target:'2027-03-06',status:'yes',recorded:'2027-03-08',evidence:'524 rides'}));
    assert.equal(diary.brier,.04);
    assert.match(draw(diary,320,'dark'),/Brier score 0.04.*524 rides.*Open/);
+   import {setChance} from '@tools-lab/volvelle/diagrams';
+   const route='max: rides\\nchance: Busy 65% | Quiet\\nWest = 200 | 60\\nEast = 140';
+   const boundary=diagram('volvelle-boundary',route);
+   assert.equal(boundary.switches[0].fraction,'4/7');
+   const changed=diagram('volvelle-boundary',setChance(route,boundary.switches[0].exact));
+   assert.deepEqual(changed.winners,['West','East']);
+   assert.match(draw(changed,320,'dark'),/Tie · West \\+ East/);
    import schema from '@tools-lab/volvelle/schema' with {type:'json'};
    const samples=tools.map(specimen).concat({tool:'paths',source:'decision test:\\n  question: Ready?'});
    const rendered=samples.map(f=>[check(f,{today:'2027-01-01'}),render(f,{today:'2027-01-01',width:382,dark:true}).svg]);

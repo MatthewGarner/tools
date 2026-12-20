@@ -57,6 +57,17 @@ export function selectedSource(model,set){
   return lines.join('\n');
 }
 
+// Keep the worked example and note importer out of the board's lazy comparison.
+// Refer to rows by number, verify by name and group. Moving or replacing
+// a bet must never silently give it someone else's commitments.
+function fundingInputs(model,{budget,rows}){
+  return ['Funding trial','Unit = '+JSON.stringify(model.unit),'Budget = '+budget,
+    ...rows.map(r=>(r.i+1)+'. '+JSON.stringify([r.group,r.bet.name])+' '+r.policy+
+      (r.rangedStake?' stake '+r.stake:'')+
+      (r.direct.length?' needs '+r.direct.map(n=>n+1).join(','):''))
+  ].join('\n');
+}
+
 export function fundingRecord({model,source,result,risk,reason}){
   const {rows,best,next,budget,count}=result;
   const unit=model.unit||'units', u=mdEscape(unit);
@@ -84,6 +95,7 @@ export function fundingRecord({model,source,result,risk,reason}){
   }
   lines.push('',ranges,'','## Original inputs','',
     'This is a snapshot. Editing the figure leaves the funding rules and comparison above unchanged.',
-    '',markdownBlock(best.size?'text':'volvelle bets',source),'');
+    'Paste these two blocks into Worked decisions → Reopen a funding note to recalculate. Numbers after “needs” refer to bet positions. Open means optional, must means required and out means excluded.',
+    '',markdownBlock(best.size?'text':'volvelle bets',source),'',markdownBlock('text',fundingInputs(model,result)),'');
   return lines.join('\n');
 }

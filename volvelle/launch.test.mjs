@@ -1,3 +1,5 @@
+import {decisionBoundary} from './decision-boundary.js';
+import {parse as diagram} from './diagrams/model.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {example,launch,change,note,record} from './launch-model.js';
@@ -106,4 +108,29 @@ test('numeric edits preserve line endings, unrelated amounts, saved inputs and t
  assert.throws(()=>launch(example.replace(' - Setup',' + Setup')),/equations/);
  assert.throws(()=>run({chance:101}),/percentages/);
  assert.throws(()=>run({readers:8.5}),/whole/);
+});
+
+test('a standalone switch chart agrees with the immediate choice and carries no test cost or live links',()=>{
+ for(const model of [current,run({chance:20}),run({chance:10,pin:true}),run({chance:0}),run({chance:100})]){
+  const copy=decisionBoundary(model.decision);
+  assert.doesNotMatch(copy,/\[\[|test:|plan:/);
+  const parsed=diagram('volvelle-boundary',copy.split('\n').slice(1,-1).join('\n'));
+  assert.deepEqual(parsed.winners,model.decision.now.winners);
+  assert.equal(parsed.switches[0].fraction,'1/3');
+  assert.equal(parsed.probability.chance,model.test.p);
+ }
+ assert.equal(decisionBoundary({...current.decision,unverified:true}),null);
+ assert.equal(decisionBoundary({error:'unavailable'}),null);
+ assert.equal(decisionBoundary(run({chance:33.33333333333333}).decision),null);
+});
+
+test('a single uncertain action can compete with multiple guaranteed payments',()=>{
+ const entry=read(example.replace(/^plan:.*\n|^test:.*\n/gm,'').replace('  Wait: 0','  Wait: 0\n  Licence: 3000'));
+ const copy=decisionBoundary(entry);
+ assert.match(copy,/Licence = 3000/);
+ assert.match(copy,/Wait = 0/);
+ const chart=diagram('volvelle-boundary',copy.split('\n').slice(1,-1).join('\n'));
+ assert.equal(chart.rows.length,3);
+ assert.deepEqual(chart.winners,entry.now.winners);
+ assert.equal(chart.switches[0].fraction,'3/8');
 });

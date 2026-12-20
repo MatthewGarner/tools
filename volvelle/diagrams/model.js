@@ -5,6 +5,7 @@ import {typography} from '../typography.js';
 import {markdownBlock} from '../../assets/markdown-block.js';
 import {parseNum} from '../../fermi/engine.js';
 import {forecast,forecastCaption} from './forecast.js';
+import {boundary,boundaryCaption,replaceChance} from './boundary.js';
 
 function requireThat(ok,message,n){
  if(!ok)throw Error((n?'Line '+n+' · ':'')+message);
@@ -201,7 +202,7 @@ function evidence(lines){
   return {name,source,kind:match[1],n};
  })};
 }
-const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,scenarios,evidence,forecast,
+const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,evidence,forecast,
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
  requireThat(fences.includes(info),'Choose a supported Volvelle diagram.');
@@ -218,7 +219,8 @@ export function parse(info,source){
   const [,key,value]=field;
   requireThat(value,'Add a value for '+key+'.',n);
   if(key==='min'||key==='max'){
-   requireThat(family==='frontier'&&axes.length<2,'Axes apply only to a two-axis frontier.',n);
+   requireThat((family==='frontier'&&axes.length<2)||(family==='boundary'&&!axes.length),
+    'Use one goal for a decision boundary or two axes for a frontier.',n);
    axes.push({name:value,min:key==='min',key:axes.length?'y':'x'});continue;
   }
   if(key==='base'){
@@ -239,6 +241,12 @@ export function parse(info,source){
 export function markdown(info,source){
  parse(info,source);
  return markdownBlock(info,source);
+}
+export function setChance(source,token){
+ parse('volvelle-boundary',source);
+ const next=replaceChance(source,token);
+ parse('volvelle-boundary',next);
+ return next;
 }
 
 // Both the note editor and the web composer append to the original text.
@@ -276,6 +284,7 @@ export function readSource(info,input){
 export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
  if(family==='forecast')return [...opening,forecastCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
+ if(family==='boundary')return [names[family],title,boundaryCaption(model)].filter(Boolean).join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='loop')opening.push(model.balancing?'Balancing':'Reinforcing');
  if(family==='frontier')opening.push(...model.axes.map(a=>(a.min?'Minimise ':'Maximise ')+a.name));
  if(family==='sensitivity')opening.push('Base '+model.base+'. Vary one assumption at a time. Widest outcome span first');

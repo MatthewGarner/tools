@@ -16,7 +16,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.10.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.11.0.tgz
 cp node_modules/@tools-lab/volvelle/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -54,7 +54,7 @@ Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an exi
 
 ## More diagrams
 
-The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each core example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, scenarios, sensitivity charts, forecast records, dependencies and evidence. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
+The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each core example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, decision boundaries, scenarios, sensitivity charts, forecast records, dependencies and evidence. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
 
 ```js
 import {parse, render, caption} from '@tools-lab/volvelle/diagrams';
@@ -62,6 +62,17 @@ import {parse, render, caption} from '@tools-lab/volvelle/diagrams';
 const diagram = parse('volvelle-network', 'Approve route\nLaunch <- Approve route');
 const svg = render(diagram, 660, 'light');
 const description = caption(diagram);
+```
+
+For a decision boundary, `setChance` changes only the probability token. Use `switches[].fraction` to reproduce a tie exactly, `intervals` for the winning ranges and `rows[].expectedFraction` for exact values. Floating-point coordinates are for plotting.
+
+```js
+import {parse, setChance} from '@tools-lab/volvelle/diagrams';
+
+const source = 'max: rides\nchance: Busy 65% | Quiet\nWest = 200 | 60\nEast = 140';
+const route = parse('volvelle-boundary', source);
+const tie = setChance(source, route.switches[0].fraction); // 4/7
+const {winners} = parse('volvelle-boundary', tie); // ['West', 'East']
 ```
 
 For a forecast record, append entries to the body of a `volvelle-forecast` block. Both functions return a new validated source string, advancing `as-of:` if needed. The Brier score averages squared errors for yes and no results. It is `null` until one is recorded.

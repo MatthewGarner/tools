@@ -1,3 +1,4 @@
+import {decisionBoundary} from './decision-boundary.js';
 import {drawMetric,metricCanvas,standaloneButton} from './metric-view.js';
 import {repairReference,resolveCalculations,standaloneDecision} from './metric-decision.js';
 import {standalonePlan} from './decision-options.js';
@@ -132,7 +133,12 @@ function drawDecision(host,entry,repair,context){
  const details=add(box,'details');
  add(details,'summary','Show working');
  working(add,details,now,money);
- if(!unverified)standaloneButton(add(box,'footer'),add,()=>standaloneDecision(entry));
+ if(!unverified){
+  const foot=add(box,'footer');
+  standaloneButton(foot,add,()=>standaloneDecision(entry));
+  const snapshot=decisionBoundary(entry);
+  if(snapshot)standaloneButton(foot,add,()=>snapshot,'Copy decision boundary','Copied the immediate choices as a fixed chart. Pilot costs are excluded.');
+ }
 }
 
 // Editing a path is an explicit source change. A rename event can suggest

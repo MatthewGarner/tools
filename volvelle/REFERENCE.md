@@ -2,7 +2,7 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
-[Learn the language with nine editable examples](./guide.html). Explore [nine additional diagrams](./diagrams.html), including the [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Learn the language with nine editable examples](./guide.html). Explore [ten additional diagrams](./diagrams.html), including the [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
@@ -232,7 +232,9 @@ In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missin
 
 ### Price an experiment and show a plan
 
-[Try the reading club](./launch.html). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. Paste the blocks into [Linked decisions](./metric-decision.html) to change the model itself.
+[Worked decisions](./examples.html) carries the selected values into each full calculation. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.
+
+[Try the reading club](./launch.html). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. Paste the blocks into [Linked decisions](./metric-decision.html) to change the model itself. **Copy decision boundary** takes a snapshot of the immediate choices and their fixed outcomes. It excludes the pilot and fee. This action is available for a verified choice between a two-outcome bet and up to five certain alternatives when the chart can express the numbers without rounding.
 
 These optional lines start at the left edge of a `volvelle-decision` block.
 
@@ -247,3 +249,9 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 **Plan** matches an exact option label and gives plain text for Now, Next and Later. Write one line for each option or omit them all. The plan follows the single leading immediate choice, even if a test would be worthwhile. Ties leave the plan open. An unverified live value withholds both the experiment and the plan. A pin retains its stated amount.
 
 **Copy roadmap Markdown** fixes the current plan as a separate editable roadmap. **Copy standalone Markdown** keeps the resolved decision tree without these optional instructions. To keep the live model, copy the full linked source. A dated record on the launch page keeps your actual choice, reasoning and fixed numbers even when you disagree with the immediate calculation.
+
+## Saturday buses
+
+[Split four hours of service](./buses.html) between the West loop and East line. Moving one of two West departures east raises expected rides from 179 to 183 but doubles the West wait to 120 minutes. Try a 90% chance of a busy market to separate the highest average from the smallest worst regret.
+
+**Work backwards** checks every split up to twelve departures against the average, the chance of reaching the target and the wait on each route. Clear **Keep both routes within the wait limit** to allow service on just one route. **Download Markdown** keeps the assumptions, a metric, the scenarios and the trade-off frontier. Each figure stands alone. Paste the note into **Edit inputs** to recalculate from its input block.
