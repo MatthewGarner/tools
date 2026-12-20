@@ -386,9 +386,25 @@ try{
  assert.match(await scoring.getAttribute('aria-label'),/No eligible options/);
  assert.ok(await scoring.getByText('No eligible options').isVisible());
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await metric.goto(url+'diagrams.html#forecast');
+ // A matrix has no matching worked decision. Forecasts have one, in a fresh tab.
  assert.equal(await metric.locator('#worked').isVisible(),false);
+ await metric.goto(url+'diagrams.html#calibration');
+ await metric.locator('#drawing svg[data-tool=calibration]').waitFor();
+ await metric.locator('#source').fill('// Private draft\n'+await metric.locator('#source').inputValue());
+ const [forecasts]=await Promise.all([metric.waitForEvent('popup'),metric.locator('#worked').click()]);
+ await forecasts.locator('#group').selectOption('0');
+ assert.equal(forecasts.url(),decisions+'register/#forecasts');
+ assert.equal(await forecasts.locator('.report input:checked').count(),0);
+ assert.equal(await forecasts.locator('.report input').count(),3);
+ await forecasts.locator('#close').click();
+ assert.equal(forecasts.url(),decisions+'register/');
+ await forecasts.close();
+ assert.match(await metric.locator('#source').inputValue(),/^\/\/ Private draft/);
+ await metric.goto(url+'diagrams.html#forecast');
  const log=metric.locator('#drawing svg[data-tool=forecast]');
+ await log.waitFor();
+ assert.equal(await metric.locator('#worked').getAttribute('href'),'/decisions/register/#forecasts');
+ assert.ok(await metric.locator('#worked').isVisible());
  const record=metric.locator('#records');
  const snapshot=await metric.locator('#source').inputValue();
  assert.match(await log.getAttribute('aria-label'),/Brier score 0.2175.*Overdue.*Open/);
