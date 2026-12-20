@@ -195,16 +195,19 @@ try{
  const direct=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
  const requested=new Set();
  direct.on('request',r=>{if(r.resourceType()==='script')requested.add(new URL(r.url()).pathname)});
+ // While the top-level modules are in flight, start the dependencies
+ // that would otherwise hold up a third round of network requests.
  const pendingEngine=Promise.withResolvers();
- await direct.route('**/volvelle/engine.js',async route=>{await pendingEngine.promise;await route.continue()});
- await direct.route('**/volvelle/figures/map.js',async route=>{await pendingEngine.promise;await route.continue()});
+ for(const script of ['studio','engine','figures/map','map-studio'])
+  await direct.route('**/volvelle/'+script+'.js',async route=>{await pendingEngine.promise;await route.continue()});
  await direct.goto(url);
- // The engine's transitive imports should never serialise the chosen
- // language or drawing. Test the dependency order without a timing gate.
- await Promise.all([direct.waitForRequest('**/volvelle/figures/map.js'),direct.waitForRequest('**/map/editor.js'),
-  direct.waitForRequest('**/map/zone-map.js'),
-  direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())]);
- pendingEngine.resolve();
+ try{
+  await Promise.all([
+   ...['volvelle/figures/map','map/editor','map/zone-map','volvelle/notation','volvelle/map-reader']
+    .map(script=>direct.waitForRequest('**/'+script+'.js',{timeout:5000})),
+   direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())
+  ]);
+ }finally{pendingEngine.resolve()}
  await direct.locator('.map-surface [data-pin]').first().waitFor();
  await direct.locator('.cm-content').waitFor();
  const families=()=>tools.filter(tool=>requested.has('/volvelle/figures/'+tool+'.js'));
