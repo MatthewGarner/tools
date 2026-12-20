@@ -1,5 +1,6 @@
 /* The one test behind the live article interface: every tool has one definition, renders safely and
    deterministically, hands its state to the full tool, and every corpus state stays readable. */
+import {tools,figureViews} from '../assets/figure-fence.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import {experiments} from '../lab/dist/shared/catalog.js';
 import {moduleReferences} from './module-graph.mjs';
 import {STANDARD_REGISTRY,validateRegistry,loadDefinitions} from './embed-registry.mjs';
 import {frozenGraph,graphDigest,references} from './embed-graph.mjs';
-import {planInterface,writePlan,readCorpus,corpusSelection,renderView,publishedProblem,acceptEntry,validateCorpusEntry,stableJSON} from './embed-interface.mjs';
+import {planInterface,writePlan,readCorpus,fixedContext,corpusSelection,renderView,publishedProblem,acceptEntry,validateCorpusEntry,stableJSON} from './embed-interface.mjs';
 import {DEFINITION_KEYS,selectView,upgradeState,validateCatalogue} from '../embed/core/definition.js';
 import {decodeArticleFragment,fullToolURL} from '../embed/core/codec.js';
 import {outputMarkup} from '../embed/runtime/output.js';
@@ -67,6 +68,32 @@ for(const {id,definition,metadata}of loaded)test(id+' is one safe, deterministic
  if(definition.fullTool.encoding==='article-json-base64url')assert.deepEqual(decodeArticleFragment(fragment,{tool:id}),definition.initialState);
  else assert.deepEqual(JSON.parse(Buffer.from(decodeURIComponent(fragment),'base64').toString('utf8')),definition.initialState);
 });
+test('every multi-view figure offers the same layouts in interactive articles and Markdown',async()=>{
+ for(const id of tools){
+  const layouts=Object.keys(figureViews(id));
+  if(layouts.length<2)continue;
+  const {definition:d}=loaded.find(entry=>entry.id===id);
+  const view=d.views[d.defaultView],state=d.initialState;
+  if(d.controls.view){
+   assert.deepEqual(d.controls.view.options.map(option=>option.value).sort(),layouts.sort(),id);
+   continue;
+  }
+  assert.deepEqual(view.layouts,figureViews(id),id+' article layouts');
+  const before=JSON.stringify(state);
+  for(const width of [320,900]){
+   const ctx=fixedContext({width,dark:width===320});
+   const original=await view.render(state,ctx);
+   assert.ok(layouts.includes(original.layout),id+' must identify its authored view');
+   for(const preview of layouts.filter(key=>key!==original.layout)){
+    const next=await view.render(state,{...ctx,preview});
+    assert.equal(next.layout,original.layout,'The saved opening view must survive a preview');
+    assert.ok(outputMarkup(next)!==original.svg,id+' '+preview+' must change the drawing');
+    assert.doesNotMatch(next.svg,unsafe);
+   }
+  }
+  assert.equal(JSON.stringify(state),before,'A preview cannot change the full-tool handoff');
+ }
+});
 test('every tool has its initial corpus entry and no corpus belongs to an unknown tool',()=>{
  const ids=new Set(loaded.map(e=>e.id));
  for(const id of ids)assert.ok(corpus.some(c=>c.tool===id&&c.name==='initial'),id+' needs embed/corpus/'+id+'/initial.json');
@@ -120,6 +147,17 @@ test('a definition with a version or an unknown key cannot enter the catalogue; 
  write(dir,'embed/definitions/alpha.js',source('alpha')+'definition.version=2;');await assert.rejects(planInterface(dir,{registry}),/no version/);
  write(dir,'embed/definitions/alpha.js',source('alpha')+'definition.release=2;');await assert.rejects(planInterface(dir,{registry}),/Unknown tool definition property/);
  write(dir,'embed/definitions/alpha.js',source('alpha').replace('initialState:{x:2}','initialState:{x:20}'));await assert.rejects(planInterface(dir,{registry}),/maximum/);
+});
+test('lazy layouts are checked for purity without preloading fonts in the default article',t=>{
+ const {dir}=fixture(t,['alpha']);
+ write(dir,'assets/chapter-fonts.js','export const FONT_FACES=[];');
+ write(dir,'model/alternate.js',"export const face='DM Sans';");
+ write(dir,'model/engine.js',"export const alternate=()=>import('./alternate.js');");
+ const initial=new Set(),all=frozenGraph(dir,['model/engine.js'],{initial});
+ assert.deepEqual([...initial],['model/engine.js']);
+ assert.ok(all.has('assets/chapter-fonts.js')&&all.has('model/alternate.js'));
+ write(dir,'model/alternate.js',"export const value=()=>fetch('/data');");
+ assert.throws(()=>frozenGraph(dir,['model/engine.js'],{initial:new Set()}),/effectful/);
 });
 test('graph resolves cache tags and static assets, refusing missing, escaping, dynamic and effectful dependencies',t=>{
  const {dir}=fixture(t,['alpha']);write(dir,'model/asset.svg','<svg xmlns="http://www.w3.org/2000/svg"/>');

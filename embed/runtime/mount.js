@@ -1,7 +1,6 @@
 import {validateState,applyControl,statePath} from '../core/schema.js';
 import {definitionMetadata,readExampleState,validateControls,selectView,upgradeState} from '../core/definition.js';
 import {fullToolURL,decodeArticleFragment} from '../core/codec.js';
-import {createProjector} from './projector.js';
 import {outputMarkup} from './output.js';
 import {parentOrigin,validThemeMessage} from '../v1/bridge.js';
 
@@ -59,7 +58,7 @@ export async function mount(definition, root=document.getElementById('embed'), o
   document.documentElement.dataset.theme=system.matches?'dark':'light';
   let assetsReady=false,externalTheme=false,ready=false,disposed=false,revision=0,scheduled=0;
   let state,committed,selection,controls=new Map(),previousWidth=0,previousHeight=0,resizeFrame=0;
-  const projector=definition.worker ? createProjector(options.moduleURL) : null;
+  let projector,layout,caption,preview,original;
   const error=element('p',{role:'alert',class:'embed-error',hidden:''});
   const stage=element('div',{class:'embed-stage','aria-label':'Tool illustration'});
   const summary=element('p',{class:'embed-summary'});
@@ -85,6 +84,8 @@ export async function mount(definition, root=document.getElementById('embed'), o
     if(height!==previousHeight){previousHeight=height;send({type:'mg-tool:resize',height});}
   };
   function reflectControls(){
+    preview=undefined;
+    if(layout){layout.value=original;caption.textContent='View';}
     for(const [id,{input,output}] of controls){
       const control=definition.controls[id];
       if(control.type==='action')continue;
@@ -107,9 +108,14 @@ export async function mount(definition, root=document.getElementById('embed'), o
       const width=Math.max(240,Math.floor(stage.clientWidth));
       const projected=projector ? await projector.project(next,selection.id) : undefined;
       if(disposed || ticket!==revision)return;
-      const result=await selection.view.render(next,renderContext(width),projected);
+      const result=await selection.view.render(next,{...renderContext(width),preview},projected);
       if(disposed || ticket!==revision)return;
       const fragment=outputFragment(result), href=handoff(next);
+      if(layout){
+        original=result.layout;
+        layout.value=preview||original;
+        caption.textContent=preview?'Preview only':'View';
+      }
       stage.replaceChildren(fragment);summary.textContent=result.summary;link.href=href;
       if(standalone)history.replaceState(null,'',location.pathname+location.search+new URL(href).hash);
       stage.setAttribute('aria-busy','false');stage.setAttribute('aria-label',selection.view.title);
@@ -180,6 +186,7 @@ export async function mount(definition, root=document.getElementById('embed'), o
   addEventListener('pagehide',dispose,{once:true});
   try{
     definitionMetadata(definition);
+    if(definition.worker)projector=(await import('./projector.js')).createProjector(options.moduleURL);
     selection=standalone ? {...selectView(definition),state:validateState(definition,upgradeState(definition,location.hash?decodeArticleFragment(location.hash,{tool:definition.id}):definition.initialState))} : readExampleState(definition,location.hash);state=selection.state;
     validateControls(definition,state,selection.controls);
     if(standalone){link.hidden=true;root.classList.add('tool-standalone');}
@@ -188,7 +195,16 @@ export async function mount(definition, root=document.getElementById('embed'), o
     header.append(element('p',{class:'embed-eyebrow'},definition.title),element('h1',{},selection.view.title));
     if(definition.status!=='active')header.append(element('p',{class:'embed-note'},definition.status==='archived'?'An archived experiment.':'An earlier version of this workbench.'));
     root.replaceChildren(header,error,form,stage,overflow,description,live,footer);
-    selection.controls.forEach(addControl);reflectControls();
+    selection.controls.forEach(addControl);
+    if(selection.view.layouts && selection.controls.includes('source')){
+      const field=element('div',{class:'embed-control layout'});
+      caption=element('label',{for:'layout'},'View');
+      layout=element('select',{id:'layout','aria-label':'View',title:'Preview a layout without changing the source'});
+      for(const [value,label] of Object.entries(selection.view.layouts))layout.append(element('option',{value},label));
+      layout.onchange=()=>{preview=layout.value===original?undefined:layout.value;schedule();};
+      field.append(caption,layout);header.replaceChildren(element('h1',{},definition.title),field);
+    }
+    reflectControls();
     reset.hidden=!selection.controls.length;
     reset.addEventListener('click',()=>{state=validateState(definition,initial);reflectControls();schedule();live.textContent='Example reset.';});
     if(definition.fullTool.description)footer.append(element('p',{class:'embed-note'},definition.fullTool.description));

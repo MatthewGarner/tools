@@ -24,8 +24,8 @@ export function portableFiles(root,catalogue){
 /* Entries load every module through /embed/src/ (see dev/origins.mjs), so an installed offline cache cannot serve them an older copy.
    Fonts the tool's own module graph asks for are live files under assets/fonts. */
 async function fontFaces(root,file){
- const graph=frozenGraph(root,[file]);
- if(!graph.has('assets/chapter-fonts.js'))return [];
+ const initial=new Set(),graph=frozenGraph(root,[file],{initial});
+ if(!initial.has('assets/chapter-fonts.js'))return [];
  const module=await import('data:text/javascript;base64,'+graph.get('assets/chapter-fonts.js').toString('base64'));
  return module.FONT_FACES;
 }
