@@ -145,5 +145,8 @@ test('the page states the run count the engine uses, and says expected values ar
   const count = WORLDS.toLocaleString('en-GB');
   assert.ok(html.includes(count + ' runs'), 'method line names ' + count);
   assert.ok(!/\b10,000\b/.test(html), 'no stale 10,000');
-  assert.match(html, /calculates exact expected values/);
+  // Ranged payoffs have analytic means. Ranged probabilities need the
+  // average of the clipped and normalised draws, which is an estimate.
+  assert.match(html, /When all probabilities are fixed, the tool calculates exact expected values/);
+  assert.match(html, /For uncertain probabilities, the tool estimates the average weight/);
 });

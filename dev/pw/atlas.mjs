@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {trackErrors,report} from './_harness.mjs';
 import {openEditor,fileMenuItem} from './assistant-roundtrip-helpers.mjs';
 import {encodeHash} from '../../assets/series.js';
-import {tools,specimen,toolState,readBrand,links} from '../../atlas/api.js';
+import {tools,specimen,toolState,readBrand,links,blocks,fence} from '../../atlas/api.js';
 
 const url=(process.env.BASE||'http://localhost:8087')+'/atlas/';
 const browser=await chromium.launch();
@@ -33,6 +33,42 @@ try{
  await cold.locator('.cm-content').waitFor();
  assert.ok(scripts.has('/assets/vendor/codemirror.js'));
  await cold.close();
+ pass++;
+ // Exchange one editable tree without a document ID, local URL or other
+ // note content. Preview, copy and download must all mean the same thing.
+ const treePage=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
+ const source='title: Weekend cover\n// Rota assumptions\nHire?\n  Book: -500\n    Demand\n      Busy (p=60%): 2000\n      Quiet (p=rest): 100\n  Rotate: 250';
+ const figure={tool:'tree',source};
+ const incoming=fence({...figure,id:'weekend'},{language:'volvelle'});
+ await treePage.addInitScript(text=>Object.defineProperty(navigator,'clipboard',{value:{
+  readText:async()=>text,writeText:async value=>{window.copied=value}
+ }}),incoming);
+ await treePage.goto(new URL('/tree/',url).href);
+ await treePage.locator('[data-shell-ready]').waitFor();
+ await fileMenuItem(treePage,'Paste source',false);
+ // A narrow title can split across two SVG text elements.
+ await treePage.waitForFunction(()=>document.querySelector('#preview svg')?.textContent.replace(/\s/g,'').includes('Weekendcover'));
+ await treePage.locator('summary').filter({hasText:/^Export$/}).click();
+ await treePage.locator('#exportmd').click();
+ // The dialog is in the HTML. Its value only exists once the on-demand
+ // Markdown module has loaded and opened it.
+ const md=treePage.locator('#mdpreview[open]');
+ const text=await md.locator('textarea').inputValue();
+ assert.deepEqual(blocks(text),[figure]);
+ assert.equal(text,fence(figure,{language:'volvelle'}));
+ assert.ok(await md.evaluate(d=>d.scrollWidth<=d.clientWidth));
+ await md.getByRole('button',{name:'Copy Markdown'}).click();
+ assert.equal(await treePage.evaluate(()=>window.copied),text);
+ const [file]=await Promise.all([treePage.waitForEvent('download'),md.locator('#mdsave').click()]);
+ assert.equal(file.suggestedFilename(),'weekend-cover.md');
+ assert.equal(await readFile(await file.path(),'utf8'),text);
+ await treePage.evaluate(()=>navigator.clipboard.writeText=async()=>{throw Error('denied')});
+ await md.locator('#mdcopy').click();
+ await md.getByText('Copy the selected block manually.').waitFor();
+ assert.equal(await md.locator('textarea').evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd)),text);
+ await treePage.keyboard.press('Escape');
+ await md.waitFor({state:'hidden'});
+ await treePage.close();
  pass++;
  // Open from a direct activation, without a preceding hover or press. A
  // single diagram should work before any other family's code is requested.

@@ -12,7 +12,7 @@ import {insertAndSelect, applyLineOps} from '../assets/editor-common.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {measure, isDark, themeColors, onThemeChange, slugify, download} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
 import {wirePrintArtefact, lightTheme} from '../assets/print-artefact.js';
@@ -744,6 +744,50 @@ wireExports({
   getSlide: () => svgString('presentation'),
   slug,
 });
+// Capture the authored text once. Both actions share the exact block reviewed,
+// without a model URL, session state or an ID from a previous visit.
+$('exportmd').onclick = async () => {
+  const source = editor.getText(), dialog = $('mdpreview'), field = $('mdtext'), status = $('mdstatus');
+  const menu = $('exportmd').closest('details');
+  menu.open = false;
+  menu.querySelector('summary').focus({preventScroll:true});
+  const snapshot = parse(source);
+  if(!snapshot.root){
+    $('exportstatus').textContent = 'Add a decision before exporting Markdown.';
+    $('exportstatus').hidden = false;
+    return;
+  }
+  let text;
+  try{
+    const {markdownBlock} = await import('../assets/markdown-block.js');
+    text = markdownBlock('volvelle tree', source);
+  }catch{
+    $('exportstatus').textContent = 'Markdown export could not load. Copy the tree source instead.';
+    $('exportstatus').hidden = false;
+    return;
+  }
+  field.value = text;
+  field.setSelectionRange(0,0);
+  field.scrollTop = 0;
+  status.textContent = '';
+  $('mdcopy').onclick = async () => {
+    try{
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Markdown copied.';
+    }catch{
+      field.focus();
+      field.select();
+      status.textContent = 'Copy the selected block manually.';
+    }
+  };
+  $('mdsave').onclick = () => download(slugify(snapshot.title,'decision-tree')+'.md',new Blob([text], {type:'text/markdown;charset=utf-8'}));
+  $('mdclose').onclick = () => dialog.close();
+  dialog.onclose = () => {
+    field.value = '';
+    $('mdcopy').onclick = $('mdsave').onclick = null;
+  };
+  dialog.showModal();
+};
 /* Print is the tree alone, light, whatever theme the page is in, shrunk onto one sheet (a tree is one picture, not rows) */
 wirePrintArtefact({getSvg: () => lightTheme(printSvgString), fitOne: true});
 const fontsLoaded = loadHouseFont();
