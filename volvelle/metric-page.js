@@ -11,7 +11,9 @@ $('.mg-appearance').innerHTML=icon('theme',21);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
 const pinned=$('#pinned');
 const defaults=source.defaultValue;
-let previous=source.value,drag=false,typing=false,reader,loading;
+let path='',notes=new Map([['',source.value]]),originals=notes;
+let drag=false,typing=false,reader,loading,local,currentEntries=[];
+const active=()=>notes.get(path);
 const label=$('#status');
 const back=document.createElement('button');
 back.hidden=true;back.textContent='Back to figure ↑';label.before(back);
@@ -21,14 +23,16 @@ function jump(i){
  article.tabIndex=-1;article.focus({preventScroll:true});
  article.scrollIntoView({block:'start'});
 }
-function sourceControl(host,index,markdown,entries){
+function sourceControl(host,index,entries){
+ const snapshot=notes,here=path,markdown=active();
+ const current=()=>snapshot===notes&&here===path&&host.isConnected;
  const box=host.shadowRoot.querySelector('article');
  const link=document.createElement('button');
  link.textContent='Find in source ↓';
  link.style.display='block';
  link.onclick=()=>{
-  if(source.value!==markdown)return;
-  const {blocks,lines}=scanFences(markdown,calculationInfo);
+  if(!current())return;
+  const {blocks,lines}=scanFences(source.value,calculationInfo);
   const block=blocks[index],line=block.start+1;
   source.focus({preventScroll:true});
   source.setSelectionRange(lines[line].index,Math.max(lines[line].index,lines[block.end].index-1));
@@ -47,11 +51,10 @@ function sourceControl(host,index,markdown,entries){
    try{
     const {styleCalculations}=await import('./style-calculations.js');
     await styleCalculations({entries,index,markdown,render:reader?.drawCalculation??drawMetric,
-     current:()=>source.value===markdown&&style.isConnected,
+     current,
      commit:next=>{
       if(next===markdown)return;
-      source.value=next;
-      save(false);
+      save(next);
       label.textContent='Updated figure style. Undo restores the previous Markdown.';
       jump(index);
      }});
@@ -64,29 +67,80 @@ function sourceControl(host,index,markdown,entries){
 const sample=(n,pin)=>pinned?
  defaults.replace('6 days',n+' days').replace('live [[#busy]]',(pin?'pinned':'live')+' [[#busy]]'):
  defaults.replace('12 person',n+' person');
+function openNote(name,index){
+ if(name!==path){
+  path=name;
+  source.value=active();
+  draw();
+ }
+ if(index!==undefined)jump(index);
+ else $('#current').focus();
+}
+
+function remember(group){
+ if(!group){
+  history.push({path,notes,originals});
+  if(history.length>40)history.shift();
+ }
+}
+function save(text,group=false){
+ remember(group);
+ notes=new Map(notes).set(path,text);
+ if(!group&&source.value!==text.replace(/\r\n?/g,'\n'))source.value=text;
+ draw();
+}
+
+function workspace(example){
+ $('.working').hidden=$('.guide .scope').hidden=!!example;
+ $('.lead').hidden=$('.example-intro').hidden=$('.control').hidden=!example;
+ $('#copy').textContent=example?'Copy all':'Copy note';
+ $('#warning').textContent='';
+ if(example)return;
+ const select=$('#note');
+ select.replaceChildren();
+ for(const [name,text] of notes){
+  const edited=originals.get(name)!==text;
+  select.add(new Option((name||'Draft')+(edited?' · Edited':''),name));
+ }
+ select.value=path;
+ $('#current').textContent=path||'Your calculations';
+ $('#overview').textContent='Edit the Markdown to add a metric or linked decision.';
+}
+
 function draw(){
  const shown=Array.from(chart.children,node=>Array.from(node.shadowRoot?.querySelectorAll('details')??[],d=>d.open));
  if(reader)for(const host of chart.children)reader.clearRanges(host);
  chart.replaceChildren();
+ currentEntries=[];
  label.textContent='';
+ back.hidden=true;
  $('#undo').disabled=!history.length;
  const n=source.value.match(pinned?/^Busy = (\d+) days$/m:/^Volunteers = (\d+) person$/m)?.[1];
  const pin=source.value.includes('pinned [[#busy]]');
- const example=n&&withoutStyle(source.value)===sample(n,pin)&&+n>=+slider.min&&+n<=+slider.max;
- $('.control').hidden=!example;
+ const example=!path&&n&&withoutStyle(source.value)===sample(n,pin)&&+n>=+slider.min&&+n<=+slider.max;
+ workspace(example);
  if(example){slider.value=n;$('#count').value=n;if(pinned)pinned.checked=pin}
  try{
   // A plain metric does not need a decision engine. Redraw from the latest
   // text when both imports arrive, never from a draft the author replaced.
-  if(!reader&&source.value.includes('volvelle-decision')){
+  if(!reader&&[...notes.values()].some(text=>text.includes('volvelle-decision'))){
    loading??=Promise.all([import('./metric-decision.js'),import('./metric-decision-view.js')])
     .then(([model,view])=>{reader={...model,...view};draw()})
     .catch(()=>{loading=null;label.textContent='The decision reader could not load. Your Markdown is still available.'});
    return;
   }
-  const records=(reader?.calculationsIn??metricsIn)(source.value);
-  if(!records.length||records.length>32)throw Error('Use one to 32 volvelle-metrics or volvelle-decision blocks.');
-  const entries=(reader?.resolveCalculations??calculate)(new Map([['',records]]));
+  const documents=new Map();
+  for(const [name,text] of notes){
+   try{
+    const records=(reader?.calculationsIn??metricsIn)(text);
+    if(records.length>32)throw Error('Use up to 32 calculations in one note.');
+    documents.set(name,records);
+   }catch(e){throw Error((name?name+' · ':'')+e.message)}
+  }
+  if(!documents.get(path).length)throw Error('Use volvelle-metrics or volvelle-decision blocks to see calculations here.');
+  const all=reader?reader.resolveCalculations(documents):calculate(documents).map(e=>({...e,tool:'metrics'}));
+  const entries=all.filter(e=>e.path===path),links=example?null:local?.connections(all);
+  currentEntries=all;
   if(example&&pinned){
    const {before,now}=entries[1];
    const changed=before.choice!==now.choice;
@@ -95,42 +149,60 @@ function draw(){
   }else if(example){
    const hours=entries[1].result.value;
    $('#balance').textContent=hours?'Now · '+Math.abs(hours)+' hours '+(hours>0?'spare':'short'):'Now · Exactly covered';
+  }else{
+   const first=entries.find(e=>e.title||e.model?.title);
+   if(first)$('#current').textContent=first.title||first.model.title;
+   const refs=entries.flatMap(e=>[...(e.refs??e.model?.rows.values()??[])].filter(r=>r.mode));
+   const pins=refs.filter(r=>r.mode==='pinned').length;
+   const issues=all.filter(e=>e.error||e.result?.issue||e.unverified);
+   $('#overview').textContent=entries.length+' calculation'+(entries.length===1?'':'s')+' · '+
+    notes.size+' note'+(notes.size===1?'':'s')+' open'+(refs.length>pins?' · '+(refs.length-pins)+' live':'')+(pins?' · '+pins+' pinned':'');
+   if(issues.length)$('#warning').textContent='Check links and calculations in '+[...new Set(issues.map(e=>e.path||'this note'))].join(', ')+'. Add missing source notes or edit their links.';
   }
-  const markdown=source.value;
-  const trial={markdown,documents:new Map([['',records]]),
+  const snapshot=notes,here=path;
+  const go=(e)=>{
+   const i=all.filter(x=>x.path===e.path).indexOf(e);
+   if(snapshot===notes&&i>=0)openNote(e.path,i);
+  };
+  const trial={notes:Object.fromEntries(notes),documents,
    examples:example&&pinned?[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}]:null,
-   label:'Apply to Markdown',scope:'Only the figures in this editor are included. One number will change.',
+   label:'Apply to Markdown',scope:'Only the open notes are included. One number will change in this copy.',
    trace(info,ref){
-    if(ref.note)return;
-    const index=entries.findIndex(e=>e.model?.id===ref.id&&!e.error);
-    if(index<0)return;
+    const target=all.find(e=>e.path===(ref.note||path)&&e.model?.id===ref.id&&!e.error);
+    if(!target)return;
     const button=document.createElement('button');
-    button.textContent='Go to '+(entries[index].model.title||ref.id)+' →';
-    button.onclick=()=>jump(index);
+    button.textContent='Go to '+(target.model.title||ref.id)+' →';
+    button.onclick=()=>go(target);
     info.append(button);
+    if(!example&&local)local.modeButton(info,ref,{notes,entries:all,
+     current:()=>snapshot===notes&&here===path&&info.isConnected,
+     commit(entry,draft){
+      save(draft.markdown);
+      label.textContent='Link updated on line '+draft.line+'. Undo restores the previous mode.';
+      jump(entries.indexOf(entry));
+     }});
    },
    offer:()=>draft=>{
-    if(source.value!==markdown)throw Error('The Markdown changed. Review the latest source.');
-    source.value=draft.markdown;
-    save(false);
+    if(snapshot!==notes||here!==path)throw Error('The Markdown changed. Review the latest source.');
+    save(draft.markdown);
     label.textContent='Updated line '+draft.noteLine+'. Undo restores the original text.';
     chart.children[draft.block]?.shadowRoot?.querySelector('.try')?.focus({preventScroll:true});
    }
   };
   for(const [i,entry] of entries.entries()){
    const host=document.createElement('div');host.dataset.type=entry.tool??'metrics';chart.append(host);
-   if(reader)reader.drawCalculation(host,entry,{trial});
-   else drawMetric(host,entry,null,trial);
-   sourceControl(host,i,markdown,entries);
+   const users=links?.users.get(entry);
+   const shownEntry=users?{...entry,usedBy:[]}:entry;
+   if(reader)reader.drawCalculation(host,shownEntry,{trial});
+   else drawMetric(host,shownEntry,null,trial);
+   const footer=host.shadowRoot.querySelector('footer');
+   if(users&&footer)local.showUsers(footer,users,path,go);
+   sourceControl(host,i,entries);
    host.shadowRoot.querySelectorAll('details').forEach((d,j)=>{d.open=!!shown[i]?.[j]});
   }
- }catch(error){label.textContent=error.message}
+ }catch(error){(example?label:$('#warning')).textContent=error.message}
 }
-function save(group){
- if(!group){history.push(previous);if(history.length>40)history.shift()}
- previous=source.value;
- draw();
-}
+
 // A styled example still has the same controls. Replace only their model
 // literals so a slider edit cannot remove the author's palette or fonts.
 function updateExample(){
@@ -138,24 +210,70 @@ function updateExample(){
   .replace(/(live|pinned) \[\[#busy\]\]/,(pinned.checked?'pinned':'live')+' [[#busy]]'):
   source.value.replace(/^Volunteers = \d+ person$/m,'Volunteers = '+slider.value+' person');
 }
-slider.oninput=()=>{
- source.value=updateExample();
- save(drag);drag=true;
-};
+slider.oninput=()=>{save(updateExample(),drag);drag=true};
 slider.onchange=()=>{drag=false};
-if(pinned)pinned.onchange=()=>{
- source.value=updateExample();
- save(false);
+if(pinned)pinned.onchange=()=>save(updateExample());
+source.oninput=()=>{
+ save(local?local.editText(active(),source.value):source.value,typing);
+ typing=true;
+ // Direct pastes get the same link controls as files. Keep the reader's
+ // example path free of file, import and export dependencies.
+ if(!local&&$('.control').hidden)useNotes('edit');
 };
-source.oninput=()=>{save(typing);typing=true};
 source.onblur=()=>{typing=false};
 $('#undo').onclick=()=>{
  if(!history.length)return;
- source.value=previous=history.pop();
+ ({path,notes,originals}=history.pop());
+ source.value=active();
  draw();
 };
 $('#copy').onclick=async()=>{
- try{await navigator.clipboard.writeText(source.value);label.textContent='Markdown copied with links and comments.'}
+ try{await navigator.clipboard.writeText(active());label.textContent='Markdown copied with links and comments.'}
  catch{source.focus();source.select();label.textContent='Copy the selected Markdown.'}
 };
+$('#note').onchange=e=>openNote(e.target.value);
+$('#edit').onclick=()=>source.focus();
+$('#clear-notes').onclick=()=>{
+ if(!confirm('Discard the open copies and their undo history? Download any edits you want to keep first.'))return;
+ history.length=0;path='';source.value=defaults;
+ notes=originals=new Map([['',defaults]]);
+ draw();$('#open-notes').focus();
+};
+
+function pair(){
+ const {blocks}=scanFences(defaults,calculationInfo);
+ const metric=defaults.slice(0,blocks[0].after);
+ const rest=defaults.slice(blocks[1].index);
+ return {metric,decision:rest.replaceAll('[[#'+(pinned?'busy':'staffing')+']]','[[Demand#'+(pinned?'busy':'staffing')+']]')};
+}
+
+async function useNotes(action){
+ const snapshot=notes,here=path;
+ const current=()=>snapshot===notes&&here===path;
+ try{
+  local??=await import('./local-note-panel.js');
+  const {openNotes,saveNote,combinedCopy}=local;
+  if(!current())return;
+  if(action==='edit')return draw();
+  if(action==='save')return saveNote(path,active());
+  if(action==='combine')return combinedCopy(currentEntries,path);
+  openNotes({notes,path,example:$('.control').hidden?null:pair(),apply(updated,focus){
+   if(!current())throw Error('The draft changed. Open your notes again.');
+   remember(false);
+   originals=path?new Map([...updated,...originals]):updated;
+   notes=updated;path=focus;
+   source.value=active();
+   draw();
+  }});
+ }catch(e){($('.working').hidden?label:$('#warning')).textContent=e.message}
+}
+$('#open-notes').onclick=$('#add').onclick=()=>useNotes('open');
+$('#save').onclick=()=>useNotes('save');
+$('#combine').onclick=()=>useNotes('combine');
 draw();
+function route(){
+ // Following the link from the same page need not reload the document.
+ if(location.hash==='#open'&&!$('dialog[open]'))useNotes('open');
+}
+window.addEventListener('hashchange',route);
+route();

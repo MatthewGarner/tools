@@ -85,6 +85,67 @@ try{
  assert.equal(blocks(await metric.evaluate(()=>window.block))[0].tool,'roadmap');
  await metric.locator('#source').fill(review.replace('id: renewal','id: old'));
  assert.equal(await metric.locator('.plan, .test').count(),0);
+ // Markdown imports stay in this tab. Review the effect from either end
+ // of the link, preserve exact source bytes and export only selected figures.
+ {
+  const upload=(name,text)=>({name,mimeType:'text/markdown',buffer:Buffer.from(text)});
+  const busy='\uFEFF# Survey\r\n~~~volvelle-metrics\r\nid: rate\r\ntitle: Demand\r\nRate = Busy / Total\r\nBusy = 6 days\r\nTotal = 10 days\r\n~~~\r\nPrivate paragraph.';
+  const choiceNote='Private brief.\n~~~volvelle-decision\ntitle: Opening hours\nWeekend?\n  Hire: -500\n    Demand\n      Busy (p=30% live [[Area/Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
+  const open=async(page,notes)=>{
+   // Reset to the example before opening the dialog via same-page navigation.
+   await metric.goto(url+page+'.html?example');
+   await metric.goto(url+page+'.html?example#open');
+   await metric.locator('.note-editor input[type=file]').setInputFiles(notes);
+  };
+  const press=name=>metric.getByRole('button',{name,exact:true}).click();
+  const accept=()=>metric.locator('.note-editor .accept').click();
+  const combine=async()=>{
+   await metric.locator('#combine').click();
+   await metric.locator('.note-editor .copy').click();
+   const text=await metric.evaluate(()=>window.block);
+   await metric.locator('.note-editor .close').click();
+   return text;
+  };
+  await open('metric-decision',[upload('Brief.md',choiceNote),upload('Survey.md',busy)]);
+  const path=metric.locator('.note-editor input[type=text]').nth(1);
+  await path.fill('Brief');
+  await accept();
+  assert.match(await metric.locator('.note-editor [role=alert]').textContent(),/already exists/);
+  await path.fill('Area/Survey');
+  await accept();
+  await press('Pin saved value');
+  assert.match(await metric.locator('.impact').textContent(),/Hire.*Rotate/);
+  assert.equal(await choice(),'Hire');
+  await press('Apply to Markdown');
+  assert.equal(await choice(),'Rotate');
+  await metric.locator('#undo').click();
+  await press('Go to Demand →');
+  assert.equal(await metric.locator('#note').inputValue(),'Area/Survey');
+  await metric.getByRole('button',{name:/Try Busy/}).click();
+  await count.fill('2');
+  await count.press('Enter');
+  assert.match(await draft.textContent(),/Hire.*Rotate/);
+  await press('Apply to Markdown');
+  const download=metric.waitForEvent('download');
+  await metric.locator('#save').click();
+  assert.equal(await readFile(await (await download).path(),'utf8'),busy.replace('6 days','2 days'));
+  await metric.getByRole('button',{name:/Opening hours.*live/}).click();
+  assert.equal(await choice(),'Rotate');
+  const merged=await combine();
+  assert.doesNotMatch(merged,/Private|Area\/Survey/);
+  assert.match(merged,/live \[\[#rate\]\]/);
+  assert.match(merged,/Busy = 2 days/);
+  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+
+  // The lightweight metrics page starts without the decision reader.
+  const demand='~~~volvelle-metrics\nid: plan\nEstimate = .3 live [[Survey#rate]]\n~~~';
+  await open('metrics',[upload('Plan.md',demand),upload('Survey.md',busy)]);
+  await accept();
+  assert.equal((await combine()).match(/volvelle-metrics/g).length,2);
+  await press('Pin saved value');
+  await press('Apply to Markdown');
+  assert.deepEqual(await totals(),['0.3']);
+ }
  // The entry point previews a choice. Continue with the very same inputs.
  await metric.goto(url+'examples.html');
  await metric.locator('#retention input[value="20"]').check();
