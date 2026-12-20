@@ -11,6 +11,7 @@ import {forTool} from './library.js';
 import {blockStyle,withBlockStyle} from './block-style.js';
 import {calculationColours} from './calculation-style.js';
 import {contrast} from '../assets/schemes.js';
+import {calculationsIn} from './metric-decision.js';
 import {example,launch,change} from './launch-model.js';
 import {decisionBoundary} from './decision-boundary.js';
 import {standalonePlan} from './decision-options.js';
@@ -22,8 +23,11 @@ const text=[preamble,native,diagrams,example,'After.'].join('\n\n').replaceAll('
 
 test('a style travels across all figure families without changing calculations or approving stale links',()=>{
  const next=styleMarkdown(text,styleSets.Studio,{expectedMarkdown:text});
- assert.equal(new Set(next.figures.map(f=>f.tool)).size,22);
- assert.equal(next.figures.length,26);
+ // The fixture includes every registered example, including repeated metrics.
+ const calculations=calculationsIn(example);
+ const singles=tools.length+Object.keys(examples).length;
+ assert.equal(new Set(next.figures.map(f=>f.tool)).size,singles+new Set(calculations.map(f=>f.tool)).size);
+ assert.equal(next.figures.length,singles+calculations.length);
  assert.ok(next.figures.every(f=>f.changed));
  assert.equal(next.connections[0].status,'reviewed');
  assert.ok(next.markdown.startsWith(preamble.replaceAll('\n','\r\n')));

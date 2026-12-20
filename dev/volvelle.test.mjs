@@ -29,3 +29,4 @@ import '../volvelle/local-notes.test.mjs';
 import '../volvelle/decision-ranges.test.mjs';
 import '../volvelle/buses.test.mjs';
 import '../volvelle/diagrams/diagrams.test.mjs';
+import '../volvelle/diagrams/uncertainty.test.mjs';
