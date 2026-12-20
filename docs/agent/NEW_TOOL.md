@@ -6,6 +6,12 @@ choice would change the proposal, ask a focused question while continuing any
 independent work. A candidate earns its place through intrinsic utility and an
 evidenced need.
 
+Before proposing another editor, apply **Tools and Volvelle** in
+`ARCHITECTURE.md`. Name the task, its existing entry points and the one place
+that owns the full workflow. A new layout belongs to its figure. A new way to
+explore an existing decision belongs in its editor. Propose a separate tool
+only for a distinct job. Explain what someone can take away or use offline.
+
 Prepare a concrete design for approval before implementation. Approval already given
 for that design in the conversation counts. Record the agreed scope and plan in the
 task or a supplied handoff location; no private document is required to begin.

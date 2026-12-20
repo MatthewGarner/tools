@@ -8,6 +8,62 @@ at test time (`dev/tool-dirs.mjs`, `dev/suite-pages.mjs`, `dev/origins.mjs`, `de
 listing them again here would just be a second copy to drift. Where a fact is
 enumerable, this points at the code that enumerates it.
 
+## Tools and Volvelle
+
+**Tools is where people work through difficult problems and decisions.**
+**Volvelle is the independent visual language for expressing that thinking
+wherever people work.** A person can leave with one figure. A tool can solve
+a problem without producing a figure.
+
+### One full editor per task
+
+We previously offered two roadmap editors. Where someone started determined
+which layouts and planning features they could find. Sharing a parser alone
+didn't prevent the two interfaces from drifting.
+
+Decide ownership by what the person is trying to do, regardless of the page
+or directory where a feature first appeared.
+
+| Task | Owner | Example |
+| --- | --- | --- |
+| Express, style, read or export a figure | Volvelle | Show a roadmap as a register and set its opening view in the DSL. |
+| Analyse alternatives, plan, simulate, optimise or decide together | Tools | Test a delivery plan against constraints and compare proposals in Planner. |
+| Write around a figure or try a local change | The host, using Volvelle | Reorder figures in a brief or preview a different assumption in an Obsidian note. |
+
+If a full Tools editor exists, **extend it once**. Both catalogues lead to
+that editor with the same source, settings and capabilities. A question and
+a diagram name can focus different controls on the same work. Opening a
+figure must never create a parallel draft or require a brief.
+
+Volvelle can teach the DSL and offer lightweight standalone authoring for a
+figure without a tool. Keep the gallery, guide, brief and plugin focused on
+their own tasks. Reuse figure operations for inline edits. If a proposed
+control needs its own scenario manager, planning history or multi-step
+analysis, put that workflow in Tools. When a figure gains a full editor,
+route existing entry points there and preserve the author's work.
+
+### What travels
+
+- Keep the language, rendering and portable calculations usable offline
+  without the Tools site. Load specialist analysis on demand. Explain inputs,
+  units, assumptions and limits wherever a result appears.
+- Give visual edits, DSL edits and agent changes the same meaning. Preserve
+  comments and surrounding prose. Preview changes before replacing another
+  document's work, reject stale overwrites and support undo.
+- Keep reading temporary. Show every published layout in the DSL and in
+  interactive readers. Changing the author's opening view is an explicit edit.
+- The host owns the document. Obsidian users can stay local. Offer Markdown
+  export without detecting an installation or requesting vault access. Make
+  any handoff explicit, send only the selected material and distinguish live
+  dependencies, dated snapshots and independent copies.
+
+### Discovery
+
+Start with the problem and keep direct access by figure or method. Use clear
+task names. Workshops help people think together, Models explain how systems
+behave and Workbenches help people develop new thinking. Each can use
+Volvelle where a figure helps. Energy keeps its own specialist destination.
+
 ## The shape of a tool
 
 One folder per tool: an `index.html` plus ES modules, with node tests beside it
@@ -290,11 +346,11 @@ owns its prose and the lifetime of mounted readers. Targeted edits keep the
 original Markdown outside the chosen figure. Package builds stay independent
 of the static site.
 
-For a shared figure, the gallery opens its Tools editor. A brief owns prose,
-ordering and the published view. A native workspace such as Planner can use
-the figure without being a publishable layout. The gallery and the language
-guide cover the same set of figures, including standalone grammars and linked
-calculations. Each example uses its own parser and Markdown spelling.
+A brief owns prose, ordering and the published view. Planner is a Tools
+workspace. Only the figure's declared layouts travel with it. The gallery
+and language guide cover the same set of figures, including standalone
+grammars and linked calculations. Each example uses its own parser and
+Markdown spelling.
 
 A figure's declared views drive both the DSL and its selectors. An explicit
 fence view takes precedence over a body setting. Authoring a view goes
