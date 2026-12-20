@@ -177,6 +177,53 @@ dialog .bar{margin-top:10px}
  .row{font-size:14px}
  .row span.mobile{font-size:12px}
 }
+/* Extra estimates share the service controls. Keep the comparison on
+   one line per number and give each fixed case its own edit target. */
+#demand-check{margin:0;padding:12px 0 18px}
+#demand-check>summary{width:100%;flex-wrap:wrap;gap:3px 12px;font-size:18px}
+#demand-check>summary:before{margin:0}
+#check-label{margin-left:auto;font-size:15px;color:var(--ink)}
+#check-label:empty{display:none}
+#check-title:focus{outline:none}
+#check-answer>.bar{margin-block:5px}
+#check-current{font-size:15px;font-weight:550}
+#check-ceiling{margin-top:22px}
+.cap-label,#check-bars li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.cap-label strong{font-weight:600}
+.cap-label span{padding-left:8px;border-left:2px solid var(--ink);white-space:nowrap}
+#check-bars{list-style:none;padding:0;margin:9px 0 15px}
+#check-bars li{min-height:32px;display:grid;grid-template-columns:5.6em 1fr 3em}
+#check-bars li b{text-align:right;font-weight:550}
+#check-bars li span:nth-child(2){position:relative;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#check-bars li span:nth-child(2):after{content:'';position:absolute;left:var(--goal);top:-5px;height:22px;border-left:2px solid var(--ink)}
+#check-bars i{display:block;height:12px;background:color-mix(in srgb,var(--ink) 48%,transparent)}
+#check-bars .tight{font-weight:650;color:var(--accent)}
+#check-bars .tight i{background:var(--accent)}
+#check-answer details{margin-top:10px}
+.estimates{border:0;padding:20px 0 0}
+.estimates table{width:100%;border-collapse:collapse;margin-block:14px;text-align:right;font-size:15px}
+.estimates caption{text-align:left;font-size:14px;margin-bottom:8px}
+.estimates th,.estimates td{padding:9px 3px 9px 8px;font-weight:450;line-height:1.3;border-bottom:1px solid var(--border);overflow-wrap:normal}
+.estimates th{font-size:14px;font-weight:600}
+.estimates th:first-child{text-align:left;padding-left:0}
+.estimates thead th{vertical-align:bottom}
+.estimates td span,.estimates th span{display:block;font-size:14px;font-weight:450;margin-top:4px}
+.estimates .pass{font-weight:650;color:var(--accent)}
+.estimates .miss span{color:var(--muted)}
+#check-cases tbody tr:not(:first-child) th{padding-block:0}
+#check-add .bar,#check-form .bar{gap:2px 16px}
+#check-form{margin:20px 0}
+#check-form-title{font-size:26px}
+#check-working{margin-top:20px}
+#check-working p{font-size:15px}
+#check-assumptions{border-top:1px solid var(--border);padding-top:12px}
+#check-link{display:block;text-align:left}
+@media(max-width:420px){
+ .estimates th,.estimates td{padding-inline:4px}
+ .estimates th{font-size:13px}
+ #check-label{margin:0 0 0 23px}
+ #check-cases{font-size:14px}
+}
 @media print{
  body{width:100%;color:var(--ink);background:var(--bg)}
  .opening,.chapter{display:block}

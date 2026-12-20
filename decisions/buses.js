@@ -1,6 +1,8 @@
+import {serviceSettings,readServiceSettings,serviceParams,readServiceParams} from './service/robustness.js';
+import {badge} from './service/check-note.js';
 import {assess,nextInput,describeChange,result,advice,signed,limitsText,pairOdds,serviceNote,crossover,working} from './service/assessment.js';
 import {defaults,fields,limit} from '../volvelle/buses-model.js';
-import {settings,readSettings,readValues,figures,switchChart,waiting,split,proofText,comparison,outcome} from '../volvelle/buses-note.js';
+import {figures,switchChart,waiting,split,proofText,comparison,outcome} from '../volvelle/buses-note.js';
 import {markdown,parse} from '../volvelle/diagrams/model.js';
 import {surface} from '../volvelle/diagrams/mount.js';
 
@@ -194,6 +196,41 @@ $('switch').ontoggle=()=>chart('boundary');
 $('chart').ontoggle=()=>chart('frontier');
 $('outcomes').ontoggle=()=>chart('scenarios');
 
+// The optional worksheet loads only after a request or a link containing
+// estimates. A later draw always receives the latest validated inputs.
+const checks=$('demand-check');
+let panel,loading;
+async function displayChecks(){
+ if(!checks.open)return;
+ if(!panel){
+  if(loading)return;
+  loading=true;
+  try{
+   const {mount}=await import('./service/check-panel.js');
+   panel=mount({update,copy,showPlan});
+  }catch{
+   write('check-loading','The comparison did not load. Close it and reopen to retry.');
+   return;
+  }finally{loading=false}
+ }
+ write('check-loading','');
+ panel(model);
+}
+checks.ontoggle=displayChecks;
+$('check-link').onclick=()=>{
+ checks.open=true;
+ checks.querySelector('summary').focus({preventScroll:true});
+ checks.scrollIntoView();
+};
+function updateChecks(){
+ const {study:s}=model;
+ $('check-link').hidden=!s;
+ write('check-link',s?'Showing the base estimate · Check all '+s.selected.results.length+' ↓':'');
+ write('check-label',s?badge(model):'');
+ write('minimum-label',s?'Work backwards · base estimate':'Work backwards');
+ displayChecks();
+}
+
 function draw(){
  const v=model.input;
  for(const el of controls){
@@ -215,19 +252,19 @@ function draw(){
  drawLoads(model);
  write('trade',trade(model));
  drawPair(model);alternatives(model);
- goals(model);
+ goals(model);updateChecks();
  chart('frontier');chart('scenarios');chart('boundary');
  write('preview',serviceNote(model));
 }
 // Replace the fragment on committed edits. Slider motion can produce
 // many events per second, so wait for change before touching history.
 function remember(){
- const hash=settings(model.input)===settings(initial.input)?'':'#'+new URLSearchParams(model.input);
+ const hash=serviceSettings(model.input)===serviceSettings(initial.input)?'':'#'+serviceParams(model.input);
  window.history.replaceState(null,'',location.pathname+location.search+hash);
 }
-function update(changes,origin){
- const next=assess(nextInput(model.input,changes));
- if(settings(next.input)===settings(model.input))return;
+function update(changes,origin,replace=false){
+ const next=assess(replace?changes:nextInput(model.input,changes));
+ if(serviceSettings(next.input)===serviceSettings(model.input))return;
  if(!origin||origin!==group){
   history.push(model.input);
   if(history.length>60)history.shift();
@@ -275,7 +312,7 @@ $('current-split').onchange=e=>update({west:+e.target.value});
 $('alternative').onchange=e=>update({other:+e.target.value});
 $('goal-jump').onclick=()=>{$('minimum').focus();$('minimum').scrollIntoView({block:'center'})};
 $('swap').onclick=()=>update({west:model.input.other});
-$('reset').onclick=()=>update(initial.input);
+$('reset').onclick=()=>update(initial.input,null,true);
 $('undo').onclick=()=>{
  if(!history.length)return;
  model=assess(history.pop());group=undefined;draw();
@@ -310,7 +347,7 @@ function copy(id,provide,status='status'){
 }
 copy('copy-boundary',()=>markdown('volvelle-boundary',switchChart(model).source),'boundary-status');
 copy('copy',()=>$('preview').textContent);
-copy('link',()=>location.origin+location.pathname+'#'+new URLSearchParams(model.input));
+copy('link',()=>location.origin+location.pathname+'#'+serviceParams(model.input));
 for(const name of ['frontier','scenarios'])copy('copy-'+name,()=>markdown('volvelle-'+name,figures(model)[name]),name+'-status');
 $('download').onclick=()=>{
  const link=document.createElement('a');
@@ -326,9 +363,9 @@ function preview(){
  $('raw').disabled=true;
  if(!source.value.trim()){write('impact','Paste the note or its input block.');return}
  try{
-  const next=assess(readSettings(source.value));
-  const changed=settings(next.input)!==settings(model.input);
-  write('impact',changed?split(next.selected)+' · '+next.selected.mean+' expected rides. '+outcome(next)+' Compare with '+split(next.pair.alternative)+'.':'The inputs match this page.');
+  const next=assess(readServiceSettings(source.value));
+  const changed=serviceSettings(next.input)!==serviceSettings(model.input);
+  write('impact',changed?split(next.selected)+' · '+next.selected.mean+' expected rides. '+outcome(next)+' Compare with '+split(next.pair.alternative)+'.'+(next.study?' Demand check · '+badge(next)+'.':''):'The inputs match this page.');
   $('apply').disabled=!changed;
   $('raw').disabled=false;
   return next.input;
@@ -336,7 +373,7 @@ function preview(){
 }
 $('edit').onclick=$('reopen').onclick=event=>{
  const paste=event.currentTarget.id==='reopen';
- source.value=paste?'':settings(model.input);
+ source.value=paste?'':serviceSettings(model.input);
  write('raw-status','');
  preview();dialog.showModal();source.focus();
  // Selecting every line scrolls narrow editors to the trailing value.
@@ -350,14 +387,14 @@ $('edit').onclick=$('reopen').onclick=event=>{
 source.oninput=preview;
 $('apply').onclick=()=>{
  const next=preview();
- if(next){update(next);dialog.close();showPlan()}
+ if(next){update(next,null,true);dialog.close();if(model.study)checks.open=true;showPlan()}
 };
-copy('raw',()=>settings(readSettings(source.value)),'raw-status');
+copy('raw',()=>serviceSettings(readServiceSettings(source.value)),'raw-status');
 
 function loadLink(){
  // A figure link opens the corresponding comparison without resetting
  // service inputs or undo history when the reader is already here.
- if(['#switch','#chart','#outcomes','#compare-title'].includes(location.hash)){
+ if(['#switch','#chart','#outcomes','#compare-title','#demand-check'].includes(location.hash)){
   const section=$(location.hash.slice(1));
   if(section.matches('details'))section.open=true;
   draw();
@@ -366,8 +403,9 @@ function loadLink(){
  }
  let warning='';
  try{
-  const v=location.hash.includes('=')?readValues(new URLSearchParams(location.hash.slice(1))):defaults;
+  const v=location.hash.includes('=')?readServiceParams(new URLSearchParams(location.hash.slice(1))):defaults;
   model=assess(v);
+  if(model.study)checks.open=true;
   history.length=0;group=undefined;
  }catch{warning='This link has invalid inputs. We kept the current split.'}
  draw();write('warning',warning);
