@@ -143,7 +143,7 @@
             <button class="btn" id="dlpng" data-capability="presentationExports.png">Download PNG</button>
             <button class="btn" id="dlsvg" data-capability="presentationExports.svg">Download SVG</button>
             <button class="btn" id="copyslide" data-capability="presentationExports.png">Copy slide</button>
-            <button class="btn" id="exportmd" type="button" aria-haspopup="dialog" disabled>Markdown…</button>
+            <button class="btn" id="exportmd" type="button" aria-haspopup="dialog" disabled>Editable Markdown…</button>
           </div>
         </details>
         <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
@@ -172,21 +172,6 @@
   </section>
 </div>
 </main>
-
-<dialog class="model-link-dialog" id="mdpreview" aria-labelledby="mdtitle">
-  <h2 id="mdtitle" tabindex="-1" autofocus>Export Markdown</h2>
-  <p>Paste this block into a note. Volvelle draws it as an editable tree.</p>
-  <label>Tree source, including comments
-    <textarea id="mdtext" readonly spellcheck="false" rows="10"></textarea>
-  </label>
-  <p class="method">Reopen it here with File → Paste source.</p>
-  <div class="md-actions">
-    <button class="btn primary" type="button" id="mdcopy">Copy Markdown</button>
-    <button class="btn" type="button" id="mdsave">Download .md</button>
-    <button class="btn" type="button" id="mdclose">Close</button>
-  </div>
-  <p id="mdstatus" role="status"></p>
-</dialog>
 
 <div class="wrap">
 </div>
