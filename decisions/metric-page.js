@@ -203,6 +203,24 @@ function draw(){
     save(draft.markdown);
     label.textContent='Updated line '+draft.noteLine+'. Undo restores the original text.';
     chart.children[draft.block]?.shadowRoot?.querySelector('.try')?.focus({preventScroll:true});
+   },
+   compareTests({form,settings,report,controls,issue,add,make,entry,study,money}){
+    const open=make(controls,'Compare experiments',async()=>{
+     open.disabled=true;issue.textContent='';
+     let panel;
+     function back(){
+      panel?.remove();settings.hidden=report.hidden=false;
+      open.disabled=false;open.focus();
+     }
+     try{
+      const {showTests}=await import('./experiment-panel.js');
+      if(!open.isConnected||settings.hidden)return;
+      panel=add(form,'section','','experiments');
+      settings.hidden=report.hidden=true;
+      showTests({box:panel,add,make,entry,study,money,example,back});
+     }catch(error){back();issue.textContent=error.message}
+     finally{open.disabled=false}
+    });
    }
   };
   for(const [i,entry] of entries.entries()){
