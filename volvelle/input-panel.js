@@ -33,7 +33,7 @@ const styles=`
 `;
 const number=n=>n.toLocaleString('en-GB',{maximumSignificantDigits:9});
 const amount=(n,unit)=>moneyPerPerson(n,unit,number)??(/^[£$€]$/.test(unit)?(n<0?'−':'')+unit+number(Math.abs(n)):
- number(n)+(unit==='1'?'':' '+unit));
+ number(n)+(unit==='1'?'':' '+(unit==='person'&&n!==1?'people':unit)));
 const result=r=>r.issue?'Unverified · '+r.issue:(r.choice?r.choice+' · ':'')+amount(r.value,r.unit);
 export function showImpact(add,out,review,scope){
  const diff=add(out,'div','','change');
@@ -53,7 +53,11 @@ export function showImpact(add,out,review,scope){
     if(old.value!==opt.value)add(row,'p',opt.label+' · '+amount(old.value,before.unit)+' → '+amount(opt.value,after.unit));
    }
    if(before.testGain!==after.testGain)add(row,'p','Gain from testing · '+amount(before.testGain,before.unit)+' → '+amount(after.testGain,after.unit));
-   if(before.plan?.[0]!==after.plan?.[0])add(row,'p',after.plan?'Now · '+after.plan[0]:'No single plan leads.');
+   if(before.plan&&!after.plan)add(row,'p','No single plan leads.');
+   if(after.plan)after.plan.forEach((step,i)=>{
+    const old=before.plan?.[i];
+    if(old!==step)add(row,'p',['Now','Next','Later'][i]+' · '+(old?old+' → ':'')+step);
+   });
   }
  }
  add(out,'p',scope);
@@ -72,6 +76,13 @@ export function openInput({entry,row,context,button,box,add,copy}){
  const results=add(form,'div','','reviewed');
  const buttons=add(form,'div','','buttons');
  const review=add(buttons,'button','Review change','action');
+ // Only the full editor supplies a way to attach a source. A pending
+ // numeric change must be reviewed separately before starting a link.
+ const link=context.linkInput&&add(buttons,'button','Link to metric');
+ if(link){
+  link.type='button';
+  link.onclick=()=>context.linkInput(entry,row);
+ }
  const close=add(buttons,'button','Cancel','cancel');
  close.type=review.type='button';
  const slot=add(form,'div','','actions');
@@ -80,6 +91,7 @@ export function openInput({entry,row,context,button,box,add,copy}){
  function reset(){
   results.replaceChildren();buttons.append(close);slot.replaceChildren();
   review.hidden=false;revision=null;error.textContent='';
+  if(link)link.hidden=input.value!==decimal(original);
  }
  function cancel(){
   if(submitted)return;
@@ -127,6 +139,7 @@ export function openInput({entry,row,context,button,box,add,copy}){
    const save=context.offer?.();
    showImpact(add,results,draft,context.scope);
    review.hidden=true;
+   if(link)link.hidden=true;
    if(save)applyButton(draft,save);
    if(save)slot.append(close);
    copy(slot,add,()=>markdownBlock('volvelle-metrics',draft.source),'Copy revised block','Copied with its original ID, comments and links. Replace the original block to avoid duplicate IDs.');
