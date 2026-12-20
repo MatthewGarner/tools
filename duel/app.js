@@ -149,9 +149,13 @@ function openTagEdit(btn){
     render();
   };
   input.addEventListener('keydown', ev => {
-    if(ev.key === 'Enter'){ ev.preventDefault(); commit(); }
-    else if(ev.key === 'Escape'){
-      ev.preventDefault();
+    if(ev.key !== 'Enter' && ev.key !== 'Escape') return;
+    // Replacing the focused input can fire blur synchronously. An explicit
+    // commit or cancel must never re-enter render or save a cancelled tag.
+    input.removeEventListener('blur',commit);
+    ev.preventDefault();
+    if(ev.key === 'Enter') commit();
+    else{
       render();
       requestAnimationFrame(() =>
         $('loopwrap').querySelector('.tagbtn[data-w="' + w + '"][data-l="' + l + '"]')?.focus());

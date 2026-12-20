@@ -1,5 +1,6 @@
 // Records are ordinary Markdown followed by the independent tree it describes.
 // A historical amount always comes from that tree, never today's links.
+import {workshopSubject} from '../assets/workshop-brief.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {standaloneDecision,outcome} from './metric-decision.js';
 import {instructions,standalonePlan} from './decision-options.js';
@@ -24,12 +25,18 @@ export const amount=(n,unit)=>unit==='1'?number.format(n*100)+'%':
 
 // A reviewed workshop finding stays beside the dated choice. Only these
 // plain fields travel. No source block, file name, participants or links.
-const fields={subject:'Question',finding:'Finding',qualification:'Limits',concern:'Concern',
- response:'Response',stress:'What if'};
+function workshopFields(method){
+ const subject=workshopSubject(method);
+ return {subject,finding:'Finding',qualification:'Limits',concern:'Concern',response:'Response',
+  ...(subject==='Question'&&{stress:'What if'})};
+}
 function workshopLines(workshop,made){
  if(!workshop)return '';
  const {method,prepared}=workshop;
- ensure(['Group estimates','Offline estimates'].includes(method)&&date(prepared)&&prepared<=made,
+ const fields=workshopFields(method);
+ ensure(fields.subject,'Choose a group estimate, a premortem risk or a pairwise ranking.');
+ ensure(!workshop.stress||fields.stress,'Only group estimates can include your scenarios.');
+ ensure(date(prepared)&&prepared<=made,
   'Choose a decision date on or after the finding was prepared.');
  const lines=['**Workshop judgement** · '+method+' · '+prepared];
  for(const [key,label] of Object.entries(fields)){
@@ -49,9 +56,10 @@ function pastWorkshop(lines,i){
  while(i>0&&!lines[i-1].text.trim())i--;
  const end=i;
  while(i>0&&lines[i-1].text.startsWith('- '))i--;
- const match=/^\*\*Workshop judgement\*\* · (Group estimates|Offline estimates) · (\d{4}-\d\d-\d\d)$/.exec(lines[i-1]?.text);
- if(!match||!date(match[2]))return;
+ const match=/^\*\*Workshop judgement\*\* · ([^·]+) · (\d{4}-\d\d-\d\d)$/.exec(lines[i-1]?.text);
+ if(!match||!date(match[2])||!workshopSubject(match[1]))return;
  const workshop={method:match[1],prepared:match[2]};
+ const fields=workshopFields(workshop.method);
  for(const [key,label] of Object.entries(fields)){
   if(i===end&&key==='stress')break;
   const prefix='- '+label+' · ';

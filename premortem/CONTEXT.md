@@ -15,3 +15,9 @@
 `kind` in `register.js` is the canonical vocabulary: `risk`, `opportunity`, and the board kinds. A document's `mode` selects which register kind and language it uses. Legacy documents with no `mode` are risk premortems.
 
 The two modes share facilitation mechanics (silent writing, clustering, actions, voting, review) but do not share scoring. A document does not switch modes after creation: mixing loss exposure with success conditions would make both records ambiguous.
+
+A linked decision can keep a single reviewed risk. A scored likelihood is
+the workshop’s 90% range for that failure. It cannot supply a decision branch
+probability. An unscored risk remains unscored. Only the action count travels,
+leaving owners, text and votes in the register. The decision owner writes a
+separate response. Pre-parade opportunities stay separate from this handoff.
