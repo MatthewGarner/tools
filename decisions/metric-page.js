@@ -383,7 +383,7 @@ async function trace(start,row){
     notes=new Map(notes).set(path,draft.markdown);
     source.value=active();
     draw();
-    label.textContent='Updated the link on line '+draft.noteLine+'. Undo restores the previous source.';
+    label.textContent='Updated the '+(draft.id?'value':'link')+' on line '+draft.noteLine+'. Undo restores the previous source.';
     jump(draft.block);
    }
   });

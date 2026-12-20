@@ -1,3 +1,5 @@
+import {exerciseProposal} from './_proposed-edit.mjs';
+import {exerciseCompletion} from './_reference-completion.mjs';
 import {exerciseRegister} from './_decision-register.mjs';
 import {workshopEstimate} from './group-estimate.mjs';
 import {exerciseStudy} from './_decision-study.mjs';
@@ -115,6 +117,8 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
+ await exerciseCompletion(metric,decisions);
+ await exerciseProposal(metric,decisions);
  await exerciseRegister(metric,decisions);
  await workshopEstimate(browser,url);
  await exerciseStudy(metric,decisions);

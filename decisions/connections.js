@@ -1,3 +1,4 @@
+import {reviewProposal,limit} from './proposal.js';
 // Local copies only. Navigate the supplied figures one hop at a time so
 // large models and circular references don't sprawl beyond a note column.
 import {moneyPerPerson} from '../volvelle/metrics.js';
@@ -83,6 +84,72 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
   });
  }
 
+ function proposal(from){
+  openPanel(from,'Review a proposed edit');
+  const entry=add(panel,'div');
+  add(entry,'p','Check a local JSON request for volvelle trial or volvelle relink. All original notes must match the open copies. Only one line can change.');
+  add(entry,'p','Tools recalculates the effects here. No text goes to an agent. Files on your device stay unchanged.','help');
+  const bar=add(entry,'div','','bar'),file=add(bar,'input');
+  file.type='file';file.accept='.json,application/json';file.hidden=true;
+  const choose=action(bar,'Choose JSON file',()=>file.click(),'main-action');
+  const input=add(add(entry,'label','Or paste the request'),'textarea');
+  input.autocomplete='off';input.spellcheck=false;input.rows=4;
+  const controls=add(entry,'div','','bar');
+  const inspect=action(controls,'Review changes',()=>check(input.value));
+  const result=add(panel,'div','','impact');
+  result.setAttribute('aria-live','polite');
+  let revision=0;
+  const clear=()=>{
+   revision++;warn('');result.replaceChildren();entry.hidden=false;
+   inspect.disabled=!input.value.trim();
+  };
+  input.oninput=clear;
+  clear();
+  function check(raw){
+   clear();
+   if(!current())return warn('The notes changed. Open connections again.');
+   try{
+    const draft=reviewProposal(text,raw);
+    const target=figures.find(f=>f.note===draft.note&&f.block===draft.block);
+    entry.hidden=true;
+    const title=add(result,'h3',target.title);
+    title.tabIndex=-1;
+    add(result,'p',(target.note||'This note')+' · '+(draft.id?'Change a measurement':draft.mode==='live'?'Live link':'Pinned link'),'selected');
+    present(result,draft,'Checked against all open notes. One Undo restores the previous copy.');
+    action(result.querySelector('.bar'),'Change request',()=>{clear();input.focus()});
+    title.focus({preventScroll:true});el.scrollTop=0;
+   }catch(e){
+    warn(e.message);get('[role=alert]').scrollIntoView({block:'nearest'});
+   }
+  }
+  file.onchange=async()=>{
+   const selected=file.files[0];file.value='';
+   if(!selected)return;
+   input.value='';clear();
+   const version=revision;
+   choose.disabled=true;
+   try{
+    if(selected.size>limit)throw Error('Choose a JSON file up to 4 MB.');
+    const raw=await selected.text();
+    if(version===revision&&result.isConnected)check(raw);
+   }catch(e){if(version===revision&&result.isConnected)warn(e.message)}
+   finally{choose.disabled=false}
+  };
+  choose.focus();
+ }
+
+ function present(review,draft,scope){
+  showImpact(add,review,draft,scope);
+  const buttons=add(review,'div','','bar');
+  const applyButton=action(buttons,'Apply to copy',()=>{
+   if(!el.open||!applyButton.isConnected)return;
+   if(!current())return warn('The notes changed. Review the new source first.');
+   cancel();apply(draft);
+  },'main-action');
+  action(buttons,'Cancel',cancel);
+  review.scrollIntoView({block:'nearest'});
+ }
+
  function offer(review,change,selected,scope){
   review.replaceChildren();warn('');
   if(!change)return;
@@ -90,15 +157,7 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
    const f=figures[index];
    const draft=previewReference(text,{note:f.note,block:f.block,expectedSource:ordered[index].source,...change});
    if(selected)add(review,'p',selected,'selected');
-   showImpact(add,review,draft,scope);
-   const buttons=add(review,'div','','bar');
-   const applyButton=action(buttons,'Apply to copy',()=>{
-    if(!el.open||!applyButton.isConnected)return;
-    if(!current())return warn('The notes changed. Review the new source first.');
-    cancel();apply(draft);
-   },'main-action');
-   action(buttons,'Cancel',cancel);
-   review.scrollIntoView({block:'nearest'});
+   present(review,draft,scope);
   }catch(e){
    warn(e.message);
    get('[role=alert]').scrollIntoView({block:'nearest'});
@@ -236,6 +295,7 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
    const target=figures[figure];
    branch(right,target,input,target.inputs[input],false);
   }
+  const review=action(body,'Review a proposed edit',()=>proposal(review),'proposal');
  }
  select.onchange=()=>visit(+select.value);
  prior.onclick=()=>{if(trail.length)visit(trail.pop(),true)};

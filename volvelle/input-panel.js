@@ -46,11 +46,13 @@ export function showImpact(add,out,review,scope){
   add(row,'small',mode==='source'?'This input':mode==='pinned'?'Pinned':'Live');
   add(row,'strong',(note?note+' › ':'')+(title||id)+(id&&id!==title?' · '+id:''));
   const left=result(before),right=result(after);
+  if(after.options||before.options)add(row,'small','Best expected value');
   add(row,'p',left===right&&before.value===after.value?left+' · unchanged':left===right?String(before.value)+' → '+String(after.value)+' '+after.unit:left+' → '+right);
   if(after.options&&before.options){
    for(const [i,opt] of after.options.entries()){
     const old=before.options[i];
-    if(old.value!==opt.value)add(row,'p',opt.label+' · '+amount(old.value,before.unit)+' → '+amount(opt.value,after.unit));
+    if(old.value===opt.value||old.label===before.choice&&opt.label===after.choice)continue;
+    add(row,'p','Option · '+opt.label+' · '+amount(old.value,before.unit)+' → '+amount(opt.value,after.unit));
    }
    if(before.testGain!==after.testGain)add(row,'p','Gain from testing · '+amount(before.testGain,before.unit)+' → '+amount(after.testGain,after.unit));
    if(before.plan&&!after.plan)add(row,'p','No single plan leads.');

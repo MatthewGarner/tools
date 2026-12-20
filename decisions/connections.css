@@ -36,3 +36,7 @@
 .connections .impact{scroll-margin-block:16px}
 .connections .impact .bar{margin-top:12px}
 @media(max-width:550px){.connections .modes{grid-template-columns:minmax(0,1fr)}}
+
+.connections .proposal{margin-top:12px}
+.connections .impact h3:focus{outline:none}
+.connections .replacement textarea{overflow-wrap:anywhere}

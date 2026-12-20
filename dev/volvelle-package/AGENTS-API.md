@@ -85,6 +85,12 @@ The first command shows the changed line and the impact on the supplied notes. I
 
 Review the change before applying. A host should compare every supplied note with its latest version before writing, reject stale reviews, and retain the original for Undo. Neither the CLI nor the library accesses a vault.
 
+## Hand a proposal to the author
+
+Give the author the original JSON request for `volvelle trial` or `volvelle relink`, with only `notes` and one `change`. Include only files they chose to share. The request contains the **entire text** of those notes, including private prose. Keep it local. Omit generated results, patches and suggested Markdown.
+
+In Tools, open the original notes together in the linked decision or metric editor. Choose **Trace connections → Review a proposed edit**. Tools compares the exact names and text of every open copy, including whitespace and line endings, then recalculates the changed line and its effects locally. If any copy has changed, regenerate the proposal. The author can cancel or apply one change to a working copy and undo it. Saving the result back to a note is a separate, deliberate step.
+
 ## Compare assumptions
 
 Use `volvelle sensitivity` with a JSON object on stdin. Supply a `notes` object containing only the Markdown documents to include. Set `note` to the path of the decision, and `title` if needed to identify it. Omit `ranges` for the list of available inputs, pins and options.
