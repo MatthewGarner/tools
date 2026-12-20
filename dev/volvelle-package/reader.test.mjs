@@ -180,6 +180,20 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
   await page.locator('#slot svg').waitFor();
   await page.locator('#slot summary').first().click();
   const editor=page.locator('#slot textarea');
+  if(language==='volvelle-boundary'){
+   const slot=page.locator('#slot');
+   await slot.getByRole('slider',{name:'Chance of Busy'}).press('ArrowRight');
+   assert.match(await slot.locator('svg').getAttribute('aria-label'),/At 66% for Busy/);
+   assert.equal(await editor.inputValue(),source);
+   assert.ok(await editor.isDisabled());
+   await slot.getByRole('button',{name:'Discard trial'}).click();
+   assert.match(await slot.locator('svg').getAttribute('aria-label'),/At 65% for Busy/);
+   await slot.getByRole('button',{name:'Try tie at 4/7'}).click();
+   await slot.getByRole('button',{name:'Keep chance'}).click();
+   assert.equal(await editor.inputValue(),source.replace('65%','4/7'));
+   await slot.getByRole('button',{name:'Undo',exact:true}).click();
+   assert.equal(await editor.inputValue(),source);
+  }
   if(language==='volvelle-forecast'){
    const slot=page.locator('#slot');
    await slot.getByRole('button',{name:'Record result'}).click();

@@ -41,6 +41,13 @@ export function illustration(tool){
   artwork=path('M23 5V141H351')+path('M43 122L120 74L224 54L334 13','accent')+
    target(120,74)+dot(43,122)+dot(224,54)+dot(334,13)+text(39,20,'Riders ↑','fine')+text(28,169,'Cost →','fine')+
    text(42,52,'High Street','label')+text(164,121,'×')+text(300,86,'×')+text(275,46,'Market');
+ }else if(tool==='boundary'){
+  artwork=text(4,20,'Expected rides','fine')+text(213,20,'Busy · 65%','label')+
+   text(2,56,'200','fine')+text(2,132,'60','fine')+
+   path('M45 48H292M45 127H292','grid')+path('M45 127L292 48M45 82H292')+
+   path('M45 82H186L292 48','accent')+path('M206 39V134','dashed')+
+   dot(186,82,6)+dot(206,76,6,'solid')+text(300,53,'West','label')+text(300,87,'East')+
+   text(43,162,'0%','fine')+text(92,162,'Chance of Busy','fine')+text(249,162,'100%','fine');
  }else if(tool==='scenarios'){
   artwork=path('M114 5V166M241 5V166','grid')+path('M241 5V166','dashed')+
    ['Usual','Rain','Free fares','Festival'].map((name,i)=>{

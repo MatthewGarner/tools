@@ -1,4 +1,4 @@
-# Nine Volvelle diagrams
+# Ten Volvelle diagrams
 
 [Try the bus service examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
 
@@ -20,6 +20,7 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-fermi` | Put the total first. Each line defines a named leaf or a binary calculation with spaces around `+`, `-`, `*` or `/`. Use numbers, percentages or `low .. high` for leaves. Each factor has one parent so extrema can be combined. Divisors must exclude zero. Bounds have no assigned probability. Use the full Fermi tool for distribution estimates. |
 | `volvelle-influence` | Declare each node with `chance`, `decision` or `value`. List inputs after `<-`, separated by commas. Information flowing into a decision must be available when choosing. Each path ends at a value. This shows relationships without inferring probabilities or payoffs. |
 | `volvelle-frontier` | Write the horizontal axis then the vertical axis with `min:` or `max:` to set the preferred direction. Add `Name = x, y` rows with plain numbers. An option is dominated if another is at least as good on both axes and strictly better on one. Tied options stay together. The line between frontier points implies no extra options. |
+| `volvelle-boundary` | Pick one goal with `min:` or `max:`. Give two outcomes and the chance of the first. Supply an outcome pair per option to see where the best expected value changes. |
 | `volvelle-scenarios` | Write `unit:` and at least two `Name = number` rows. Every difference uses the first row as its baseline. Keep all numbers in one unit. |
 | `volvelle-sensitivity` | Vary one input at a time. Use `base:` and `unit:`, then give two labelled cases per assumption. The chart ranks the absolute difference between their outcomes. |
 | `volvelle-forecast` | Compare repeated predictions against the same `yes:` rule. Give an `as-of:` date, then a forecast date, percentage and target for each prediction. Append results as you learn them. |
@@ -27,6 +28,24 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-evidence` | Write the claim in `title:`. Prefix each observation with `+`, `-` or `?` for support, objection or open question. Append `\| source` for attribution. Evidence stays unweighted. |
 
 Use up to 32 entries, each up to 240 characters, plus an optional `title:`, comments starting with `//`, and the usual `palette:`, `accent:`, `ink:`, `paper:` and local font settings. Copying preserves comments. Select the entire source editor to paste a single Markdown block of the same kind.
+
+## Decision boundary
+
+When would a different option win? The [decision boundary](../diagrams.html#boundary) varies one shared probability. Use the [trade-off frontier](../diagrams.html#frontier) to compare two separate objectives.
+
+```volvelle-boundary
+title: Which route should we run?
+max: rides
+chance: Busy 65% | Quiet
+West = 200 | 60
+East = 140 | 140
+```
+
+The day must be either Busy or Quiet, whichever route runs. Each option lists its values in that order. A single value such as `East = 140` applies in both cases. Compare two to six options in the same unit. Use `min:` to minimise cost or delay. Negative values are allowed. Enter up to 15 digits per value, including at most nine decimal places.
+
+If p is the chance of a busy day, West expects 200p + 60(1 − p) rides. At 65% that gives 151, ahead of East’s 140. The lines meet when 60 + 140p = 140, so p = 4/7. East wins below that point and West above. **Try tie at 4/7** uses the exact fraction. At 57.14% East still wins by 0.004 rides. The slider tries whole percentages. **Keep chance** updates the local draft in one undoable edit. **Discard trial** restores the previous picture.
+
+The chart draws the best expected value in bold. A filled dot shows the selected chance. Rings mark where options meet for first place, including ties at the endpoints. Identical lines can share an interval. Crossings that leave the best choice unchanged have no effect. The table preserves exact thresholds even when they overlap on screen. `≈` marks rounded values. Enter a chance from `0%` to `100%` with up to ten decimal places, or a fraction from `0/1` to `1/1`. The comparison assumes expected value is the objective. Consider risk, capacity and other constraints separately.
 
 ## Sensitivity chart
 

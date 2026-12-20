@@ -148,6 +148,31 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await metric.locator('#source').inputValue(),snapshot);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.goto(url+'diagrams.html#boundary');
+ const boundary=metric.locator('#drawing svg[data-tool=boundary]');
+ const chance=metric.getByRole('slider',{name:'Chance of Busy'});
+ const originalRoute=await metric.locator('#source').inputValue();
+ assert.match(await boundary.getAttribute('aria-label'),/At 65% for Busy, West/);
+ await chance.press('Home');
+ assert.match(await boundary.getAttribute('aria-label'),/At 0% for Busy, East/);
+ assert.ok(await metric.locator('#copy').isDisabled());
+ assert.equal(await metric.locator('#source').inputValue(),originalRoute);
+ await chance.press('Escape');
+ assert.match(await boundary.getAttribute('aria-label'),/At 65% for Busy, West/);
+ await metric.getByRole('button',{name:'Try tie at 4/7'}).press('Enter');
+ assert.match(await boundary.getAttribute('aria-label'),/At 4\/7 .* for Busy, Tie/);
+ // From an exact tie, either adjacent whole percentage is reachable.
+ await chance.press('ArrowLeft');
+ assert.match(await boundary.getAttribute('aria-label'),/At 57% for Busy, East/);
+ await chance.press('ArrowRight');
+ assert.match(await boundary.getAttribute('aria-label'),/At 58% for Busy, West/);
+ await metric.getByRole('button',{name:'Try tie at 4/7'}).press('Enter');
+ await metric.getByRole('button',{name:'Keep chance'}).click();
+ await metric.locator('#copy').click();
+ assert.equal(await metric.evaluate(()=>window.block),'```volvelle-boundary\n'+originalRoute.replace('65%','4/7')+'\n```');
+ await metric.locator('#undo').click();
+ assert.equal(await metric.locator('#source').inputValue(),originalRoute);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.close();
  pass++;
  // Count page imports separately from the worker's deliberate offline installation.
@@ -176,6 +201,15 @@ try{
  await cold.locator('[data-do="filter:Explore"]').click();
  assert.equal(await cold.locator('button.sample').count(),3);
  assert.equal(await cold.locator('a.sample').count(),3);
+ await cold.locator('[data-do="filter:Decide"]').click();
+ const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
+ assert.equal(await mini.count(),1);
+ assert.ok(await mini.locator('svg text').evaluateAll(labels=>{
+  // The monospace probability title used to run into the 100% tick.
+  const edge=labels.find(l=>l.textContent==='100%');
+  const others=labels.filter(l=>l!==edge&&l.getAttribute('y')===edge.getAttribute('y'));
+  return others.length>0&&others.every(l=>l.getBBox().x+l.getBBox().width+4<=edge.getBBox().x);
+ }));
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
   ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#forecast']);
@@ -384,7 +418,7 @@ try{
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
   assert.equal(await page.locator('button.sample').count(),tools.length);
- assert.equal(await page.locator('a.sample').count(),11);
+ assert.equal(await page.locator('a.sample').count(),12);
   for(const tool of tools){
    await press('start:'+tool);
    await page.locator('.cm-content').waitFor();

@@ -6,6 +6,7 @@ import {parse,render,markdown,names,readSource} from './index.js';
 import {surface} from './mount.js';
 import {examples,prompts} from './examples.js';
 import {recordPanel} from './forecast-controls.js';
+import {boundaryPanel} from './boundary-controls.js';
 
 const $=s=>document.querySelector(s);
 $('.wordmark').insertAdjacentHTML('afterbegin',symbol);
@@ -28,8 +29,21 @@ const records=recordPanel($('#records'),{
  commit:({source})=>{change(source);records.sync();lock()},
  lock
 });
+const boundary=boundaryPanel($('#boundary'),{
+ read:()=>draft.value,
+ commit:({source})=>change(source),
+ preview:drawing.set,lock
+});
+const phone=matchMedia('(max-width:800px)');
+function placeBoundary(){
+ // Keep the slider close to the plot and ahead of export actions.
+ if(phone.matches)plot.after($('#boundary'));
+ else $('.source').prepend($('#boundary'));
+}
+placeBoundary();
+phone.addEventListener('change',placeBoundary);
 function lock(){
- const busy=info==='volvelle-forecast'&&records.dirty();
+ const busy=(info==='volvelle-forecast'&&records.dirty())||(info==='volvelle-boundary'&&boundary.dirty());
  source.disabled=$('#try').disabled=busy;
  $('.edit').hidden=busy;
  $('#undo').disabled=busy||!draft.history.length;
@@ -64,6 +78,8 @@ function draw(){
  $('#trial-feedback').textContent=applied?feedback.result:'';
  $('#records').hidden=info!=='volvelle-forecast';
  if(!$('#records').hidden&&!records.dirty())records.sync();
+ $('#boundary').hidden=info!=='volvelle-boundary';
+ if(!$('#boundary').hidden)boundary.resume();
  lock();
 }
 function choose(){
@@ -143,6 +159,9 @@ $('#svg').onclick=async()=>{
  }catch{status.textContent='Could not prepare the SVG. Copy Markdown to keep your diagram.'}
 };
 choose();
-loadChapterFonts().then(()=>{if(model)drawing.set(model)}).catch(()=>{
+loadChapterFonts().then(()=>{
+ if(info==='volvelle-boundary'&&boundary.dirty())boundary.resume();
+ else if(model)drawing.set(model);
+}).catch(()=>{
  status.textContent='Using local fallback fonts.';
 });

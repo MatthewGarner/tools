@@ -2,7 +2,7 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
-[Learn the language with nine editable examples](./guide.html). Explore [nine additional diagrams](./diagrams.html), including the [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Learn the language with nine editable examples](./guide.html). Explore [ten additional diagrams](./diagrams.html), including the [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 

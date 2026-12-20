@@ -27,6 +27,11 @@ Station = 600, 620
 Riverside = 520, 330
 Market = 740, 810
 West End = 710, 510`,
+ 'volvelle-boundary':`title: Which route should we run?
+max: rides
+chance: Busy 65% | Quiet
+West = 200 | 60
+East = 140 | 140`,
  'volvelle-scenarios':`title: What could Saturday look like?
 unit: rides per day
 Usual service = 520
@@ -74,6 +79,8 @@ export const prompts={
  fermi:['Break a difficult estimate into smaller, checkable assumptions.', 'Write the result first. Combine two named inputs with +, -, * or / and spaces. Give each input one parent. Use a number, percentage or low .. high range for each leaf. Check the units yourself.', 'Raise uptake', '3% .. 5%', '5% .. 8%'],
  influence:['Separate choices from uncertain events and the outcome that matters.', 'Start each item with chance, decision or value. Add <- and the names it depends on, separated by commas. Inputs to decisions must be known then. Every path ends at a value.', 'Decide before the forecast','decision Dispatch <- Forecast','decision Dispatch'],
  frontier:['Compare two objectives without forcing them into a single score.', 'Start with two axes. Use min: when lower is better or max: when higher is better. List each option with its horizontal and vertical values separated by a comma. Use plain numbers with no grouping marks.', 'Cut Riverside cost', 'Riverside = 520','Riverside = 290'],
+ boundary:['When would a different option win? Change the chance of a busy day to find out.', 'Use max: for a benefit or min: for a cost. On the chance: line, name both outcomes, with the chance of the first as a percentage or fraction. Enter two to six options, each with its values in the same order. Use one number for a constant. Assume the same chance for each option.', 'Try a quieter day', 'Busy 65%', 'Busy 40%',
+  {restore:'Restore 65%',result:'At 40%, West expects 116 rides. East wins with 140. Both expect 140 when the chance of a busy day is exactly 4/7.'}],
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
  sensitivity:['Which assumption matters most? A tornado chart puts the widest swings first.', 'Give the base outcome and its unit. Change one assumption at a time, holding the rest fixed. Write each assumption, = and two cases separated by |. Follow each case label with a colon and its calculated outcome in the same unit. Only the span is calculated here.', 'Narrow demand', '420 rides: -80 | 620 rides: 320', '500 rides: 80 | 540 rides: 160',
   {restore:'Restore demand',result:'The Riders span falls from £400 to £80. Fare now has the widest span at £208.'}],

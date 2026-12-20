@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scanFences} from '../../assets/figure-fence.js';
-import {fences,names,parse,render,markdown,caption,readSource,appendForecast,appendResult} from './index.js';
+import {fences,names,parse,render,markdown,caption,readSource,appendForecast,appendResult,setChance} from './index.js';
 import {reviewRecord} from './forecast-controls.js';
 import {examples,prompts} from './examples.js';
 
@@ -67,6 +67,79 @@ test('one objective must improve, ties survive and min/max directions apply inde
   assert.equal(m.rows.filter(r=>!r.dominated).map(r=>r.name).join(''),expected);
  }
  assert.throws(()=>model('frontier','max: Gain\nA = 2,3\nB = 0,1'),/axes/);
+});
+const route=examples['volvelle-boundary'];
+const decision=body=>model('boundary',body);
+test('a probability change can select either route or their exact break-even point',()=>{
+ const m=decision(route);
+ assert.equal(m.unit,'rides');
+ assert.deepEqual(m.rows.map(row=>row.expected),[151,140]);
+ assert.deepEqual(m.winners,['West']);
+ assert.deepEqual(m.intervals.map(i=>[i.from.fraction,i.to.fraction,i.includeFrom,i.includeTo,i.winners]),
+  [['0/1','4/7',true,false,['East']],['4/7','1/1',false,true,['West']]]);
+ assert.deepEqual(m.switches.map(t=>t.fraction),['4/7']);
+ assert.match(caption(m),/At 65% for Busy.*West.*expected 151.*Below 4\/7.*East.*Tie.*Above 4\/7.*West/);
+ assert.deepEqual(decision(setChance(route,'57.14%')).winners,['East']);
+ const tie=decision(setChance(route,'4/7'));
+ assert.deepEqual(tie.winners,['West','East']);
+ assert.deepEqual(tie.rows.map(row=>row.expected),[140,140]);
+ assert.doesNotThrow(()=>JSON.stringify(m));
+});
+test('only changes to a best option count, with coincident winners and isolated ties',()=>{
+ const data='max: rides\nchance: Busy 50% | Quiet\n';
+ const m=decision(data+'A = 0 | 2\nB = 2 | 0\nC = 1\nAlso A = 0 | 2\nD = .25\nE = 0 | 0.9');
+ assert.deepEqual(m.switches.map(t=>t.fraction),['1/2']);
+ assert.deepEqual(m.winners,['A','B','C','Also A']);
+ assert.deepEqual(m.intervals.map(i=>i.winners),[['A','Also A'],['B']]);
+ const full=decision(data+'A = 140\nB = 140 | 140');
+ assert.equal(full.switches.length,0);
+ assert.deepEqual(full.intervals[0].winners,['A','B']);
+ assert.match(render(full,260),/Every chance/);
+ const plain=decision(data+'Low = -4 | 2\nHigh = 9\nLower = 0 | 1');
+ assert.equal(plain.switches.length,0);
+ assert.deepEqual(plain.intervals[0].winners,['High']);
+});
+test('minimising a signed cost includes ties at zero and one, keeping single-option interiors open',()=>{
+ const body='min: cost (£)\nchance: Snow 0% | Clear\nA = -3 | -2\nB = -3 | 4\nC = -1 | -2';
+ const m=decision(body);
+ assert.deepEqual(m.winners,['A','C']);
+ assert.deepEqual(m.switches.map(t=>t.fraction),['0/1','1/1']);
+ assert.deepEqual(m.intervals.map(r=>[r.includeFrom,r.includeTo,r.winners]),[[false,false,['A']]]);
+ assert.deepEqual(decision(setChance(body,'100%')).winners,['A','B']);
+ assert.equal(decision(setChance(body,'25%')).rows[0].expected,-2.25);
+ assert.match(caption(m),/At 0%.*0% < p < 100%.*At 100%/);
+});
+test('tiny winning intervals survive even when the two coordinates round to the same pixel',()=>{
+ const body='max: output\nchance: High 50% | Low\nA = 0 | 200000000000000\nB = 100000000000000\nC = 200000000000000 | -0.000000001';
+ const m=decision(body);
+ assert.equal(m.switches.length,2);
+ assert.equal(m.switches[0].chance,m.switches[1].chance);
+ assert.notEqual(m.switches[0].fraction,m.switches[1].fraction);
+ assert.deepEqual(m.intervals.map(i=>i.winners),[['A'],['B'],['C']]);
+ assert.deepEqual(decision(setChance(body,m.switches[1].fraction)).winners,['B','C']);
+ assert.match(render(m,260),/Nearby switches/);
+});
+test('editing the probability preserves authored whitespace, comments, branding and outcome values',()=>{
+ const source='// Busy 65%\r\npalette: plum\r\nmax: rides\r\n  chance: Busy day  65%  |  Quiet day  \r\nWest = 200 | 60\r\nEast = 140';
+ const changed=setChance(source,'4/7');
+ assert.equal(changed,source.replace('day  65%','day  4/7'));
+ assert.equal(readSource('volvelle-boundary',markdown('volvelle-boundary',changed)),changed.replaceAll('\r\n','\n'));
+ for(const token of ['101%','-5%','1.1','7/6','1/0','0% \npalette: ocean',undefined])
+  assert.throws(()=>setChance(source,token));
+});
+test('the exact switch remains a valid input even at the largest difference in slopes',()=>{
+ const source='max: output\nchance: High 0% | Low\nA = 999999999999999 | .000000001\nB = -999999999999999 | .000000002';
+ const [cut]=decision(source).switches;
+ assert.equal(cut.fraction,'1/1999999999999998000000001');
+ assert.deepEqual(decision(setChance(source,cut.fraction)).winners,['A','B']);
+ assert.doesNotMatch(cut.label,/≈0%/);
+});
+test('boundaries require distinct options and events, one goal, and two comparable outcomes or a constant',()=>{
+ for(const body of [route.replace('max: rides',''),route+'\nmin: cost',route.replace('Busy','Quiet'),
+  route.replace(' | Quiet',''),route.replace('East','west'),route.replace('200 | 60','200 | 60 | 0'),
+  route.replace('200','£200'),route.replace('200','1.0000000001'),route.replace('East = 140 | 140',''),
+  route+'\nA = 23\nB = 42\nC = 50\nD = 32\nE = 6',route+'\nchance: Storm 20% | Clear'])assert.throws(()=>decision(body));
+ assert.doesNotMatch(render(decision(route.replace('West','<script>'))),/<script>/);
 });
 test('scenarios compare to the first value, even if it is negative or the values tie',()=>{
  const {rows}=model('scenarios','A = -2\nB = -2\nC = 3.5');

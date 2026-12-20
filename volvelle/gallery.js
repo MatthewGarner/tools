@@ -38,6 +38,7 @@ const additions={
  loop:['Causal loop','Does a change build on itself or push back?','map'],
  fermi:['Fermi estimate','How many people might ride on Saturday?','paths'],
  frontier:['Trade-off frontier','Which options give more for less?','roadmap'],
+ boundary:['Decision boundary','When would a different option win?','paths'],
  network:['Dependency network','What has to happen before we start?','why'],
  influence:['Influence diagram','What will we know before deciding?','roadmap'],
  scenarios:['Scenario comparison','What could change the baseline?','map'],
@@ -48,7 +49,7 @@ const additions={
  decision:['Linked decision','Would fresh evidence change our choice?','paths','metric-decision.html']
 };
 const allFigures=[...ids,...Object.keys(additions)];
-const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios','sensitivity','forecast']};
+const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','boundary','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios','sensitivity','forecast']};
 let group='All figures';
 function tiles(){
  return groups[group].map(k=>{

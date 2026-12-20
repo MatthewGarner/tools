@@ -4,6 +4,8 @@ import {parse,readSource,markdown} from '../../volvelle/diagrams/model.js';
 import {surface} from '../../volvelle/diagrams/mount.js';
 import {recordPanel,reviewRecord} from '../../volvelle/diagrams/forecast-controls.js';
 import recordCSS from '../../volvelle/diagrams/forecast.css';
+import {boundaryPanel,reviewBoundary} from '../../volvelle/diagrams/boundary-controls.js';
+import boundaryCSS from '../../volvelle/diagrams/boundary.css';
 import {draftPanel} from './editor.js';
 import {el} from './review.js';
 import draftCSS from './tree.css';
@@ -16,14 +18,15 @@ export function paintDiagram(host,figure,fail,review){
  const doc=host.ownerDocument;
  const frame=doc.createElement('div'),root=frame.attachShadow({mode:'open'});
  host.replaceChildren(frame);
- const record=tool==='volvelle-forecast';
- el(root,'style',draftCSS+(record?recordCSS:'')+`
+ const record=tool==='volvelle-forecast',boundary=tool==='volvelle-boundary';
+ el(root,'style',draftCSS+(record?recordCSS:boundary?boundaryCSS:'')+`
  :host{display:block;max-width:100%;min-width:0;background:var(--paper,Canvas);color:var(--ink,CanvasText)}
  summary{cursor:pointer;line-height:44px;font-size:16px}
  details[open]>summary{font-weight:600}
  :host>details>summary{padding:0 clamp(16px,4.4%,40px);color:var(--accent,currentColor);font:600 15px/44px 'DM Sans',system-ui,sans-serif}
  .draft .source-key{display:inline-block;margin:0 16px 0 0}
  .draft:has(.forecast-actions fieldset:not([hidden]))>:not(.forecast-actions){display:none}
+ .draft:has(.boundary-trial[data-preview])>details{display:none}
  :focus-visible{outline:2px solid currentColor}
  @media print{.draft,summary{display:none}}
  `);
@@ -47,16 +50,18 @@ export function paintDiagram(host,figure,fail,review){
    return {m,warnings:[]};
   }
  });
- let draft;
+ let draft,trial;
  const redraw=()=>{
   try{slot.set(validate(draft?.read().source??source));issue.textContent=''}
   catch(e){slot.set(null);issue.textContent=e.message;edit.open=true}
  };
  edit.ontoggle=()=>{
-  if(!edit.open||draft)return;
+  if(!edit.open){trial?.cancel();return}
+  if(draft)return;
   draft=draftPanel(edit,panel,figure,review?.(tool),{
    name,engine:style,validate,redraw,readSource:text=>readSource(tool,text),
    ...(record?{controls:recordPanel,summary:reviewRecord}:{}),
+   ...(boundary?{controls:(box,options)=>trial=boundaryPanel(box,{...options,preview:slot.set}),summary:reviewBoundary}:{}),
    portable:text=>markdown(tool,text)
   });
   edit.querySelector('.draft details').open=true;

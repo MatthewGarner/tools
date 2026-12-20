@@ -4,6 +4,7 @@ export const names={
  fermi:'Fermi estimate',
  influence:'Influence diagram',
  frontier:'Trade-off frontier',
+ boundary:'Decision boundary',
  scenarios:'Scenario comparison',
  sensitivity:'Sensitivity chart',
  forecast:'Forecast record',
