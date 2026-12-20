@@ -42,3 +42,45 @@ summary:before{content:'+';margin-right:12px}details[open] summary:before{conten
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:960px){#figures{grid-template-columns:repeat(2,minmax(0,1fr))}#figures>div:first-child{grid-column:1/-1}}
 @media(max-width:720px){main,#figures{grid-template-columns:minmax(0,1fr);gap:20px}main{margin:30px 0}.control{padding:14px 16px}.bar,header{gap:12px}.wordmark{font-size:26px}.wordmark svg{width:24px}.bar h2{font-size:26px}textarea{min-height:270px}}
+
+/* Note actions stay on the paper, even in the narrow reading view. */
+.lead .bar{margin-top:10px}
+.main-action{background:var(--accent);color:var(--bg);border-radius:4px;padding:0 16px}
+.working{grid-column:1/-1;min-width:0}
+.working h1,.working p,.note-editor{overflow-wrap:anywhere}
+.working h1{font-size:clamp(36px,5vw,60px);margin-bottom:6px}
+.working h1:focus{outline:0}
+.working .bar{border-block:1px solid var(--border);margin-top:16px;padding-block:12px;align-items:end;gap:0 20px}
+.working label{flex:1 1 230px;min-width:0}
+.working label,.note-editor label{font:550 15px/1.5 var(--ui)}
+.working select,.note-editor input[type=text],.note-editor textarea{width:100%;min-height:44px;padding:9px 12px;font:400 16px var(--ui);border:1px solid var(--border);border-radius:3px;color:var(--ink);background:var(--bg);margin-top:4px}
+.working select{height:46px}
+.working #warning:empty,.note-editor [role=alert]:empty{display:none}
+.working #warning,.note-editor [role=alert]{font-weight:600}
+.note-editor{background:var(--bg);color:var(--ink);width:min(560px,95vw);max-height:92dvh;padding:clamp(14px,4vw,27px);border:1px solid var(--border);overscroll-behavior:contain}
+.note-editor::backdrop{background:rgb(24 20 34 / .45)}
+.note-editor h2{margin:0 auto 0 0;flex:1;min-width:0}
+#overview{text-wrap:balance}
+.note-editor .bar{gap:2px 18px}
+.note-editor .methods,.note-editor .queued{margin-top:16px}
+.note-editor .files{margin:14px 0;border-bottom:1px solid var(--border)}
+.note-editor .pending{border-top:1px solid var(--border);padding-top:12px}
+.note-editor .pending .bar{justify-content:space-between;font-size:14px}
+.note-editor textarea{min-height:125px;font:400 16px/1.45 ui-monospace,monospace}
+.note-editor textarea[readonly]{min-height:32dvh}
+.note-editor label{display:block}
+.note-editor p+label{margin-top:14px}
+.note-editor .sample[hidden],.note-editor [hidden]{display:none}
+@media(max-width:720px){.working .bar{gap:0 14px}.working label{flex-basis:100%;margin-bottom:6px}.note-editor .bar{gap:2px 12px}}
+
+.note-editor .impact .change{border-left:3px solid var(--accent);padding:8px 14px;background:color-mix(in srgb,var(--accent) 6%,transparent);margin:16px 0}
+.note-editor .impact pre{white-space:pre-wrap;margin:4px 0;font:400 14px/1.45 ui-monospace,monospace}
+.note-editor .impact .effect{padding:10px 0;border-bottom:1px solid var(--border)}
+.note-editor .effect small{display:block}
+.note-editor .effect p{margin:4px 0}
+.note-editor .impact{margin-bottom:16px}
+@media(min-width:850px){
+ .working:not([hidden])~#figures:has(>:only-child){grid-column:1;grid-row:2/4;grid-template-columns:minmax(0,1fr);align-items:start}
+ .working:not([hidden])~#figures:has(>:only-child)~section{grid-column:2}
+ .working:not([hidden])~#figures:has(>:only-child)~.source textarea{min-height:290px}
+}

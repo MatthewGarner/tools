@@ -86,6 +86,12 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const ranges=JSON.parse(invoke(endpoints,'sensitivity'));
   assert.equal(ranges.rows[0].changes,true);
   assert.equal(invoke(endpoints,'sensitivity','--markdown'),ranges.markdown);
+  const explored=JSON.parse(invoke(JSON.stringify({...JSON.parse(endpoints),explore:true,
+   experiment:{accuracy:1,secondAccuracy:1,cost:10,delay:5}}),'sensitivity'));
+  const [transition]=explored.exploration.singles[0].switches;
+  assert.ok(transition.lower.value<650/1900&&650/1900<transition.upper.value);
+  assert.equal(explored.experiment.net,245);
+  assert.equal(explored.experiment.breakEvenFee,255);
   assert.doesNotMatch(ranges.markdown,/Rota/);
   const club=read('downloads/Volvelle-reading-club.md');
   const decision=check({club}).figures.at(-1);

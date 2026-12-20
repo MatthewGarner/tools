@@ -1,4 +1,4 @@
-# Eleven Volvelle diagrams
+# Standalone Volvelle diagrams
 
 [Try the bus service examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
 
@@ -23,6 +23,10 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-boundary` | Pick one goal with `min:` or `max:`. Give two outcomes and the chance of the first. Supply an outcome pair per option to see where the best expected value changes. |
 | `volvelle-scenarios` | Write `unit:` and at least two `Name = number` rows. Every difference uses the first row as its baseline. Keep all numbers in one unit. |
 | `volvelle-waterfall` | Set `unit:` and a starting balance. Each change adds a signed amount. End with `Actual = total` for a calculated balance. Use up to six decimal places and keep balances and changes within ±10¹⁵. |
+| `volvelle-distribution` | Enter exact outcomes and their probabilities. The total must equal 100%. |
+| `volvelle-fan` | Give P10, P50 and P90 for each equally spaced period. Optionally include P25 and P75. |
+| `volvelle-regret` | Set one goal, then give the outcomes of each option in every state. Each regret compares against the best choice in that state. |
+| `volvelle-calibration` | Group comparable predictions by their probability. For each group, give the number of yes results and the total resolved. |
 | `volvelle-sensitivity` | Vary one input at a time. Use `base:` and `unit:`, then give two labelled cases per assumption. The chart ranks the absolute difference between their outcomes. |
 | `volvelle-forecast` | Compare repeated predictions against the same `yes:` rule. Give an `as-of:` date, then a forecast date, percentage and target for each prediction. Append results as you learn them. |
 | `volvelle-network` | Write a step per line. `Launch <- Permits, Team` needs both earlier steps. Stage equals one plus the latest prerequisite stage. Downstream totals count each reachable step once. Stages carry no durations. |
@@ -91,6 +95,68 @@ Use one measurable rule and comparable lead times. Enter up to 32 forecasts, one
 Keep the original forecast. Choose **Record result** or append `result 2027-03-27 yes on 2027-03-30 | 518 rides`. The first date identifies the target. The second is when you recorded the evidence, on or after the target. An entry after the review date requires advancing `as-of:`. The controls do this for you. If the depot lost a log, record `void` with the reason. An overdue entry stays unscored until resolved. Keep a dated copy if you need to audit revisions to the source.
 
 The binary Brier score averages (probability − outcome)² over yes and no results, equally weighted. Yes counts as 1 and no as 0. In the example, (0.8 − 1)², (0.35 − 0)² and (0.7 − 0)² give 0.04, 0.1225 and 0.49. Their mean is 0.2175. Adding the 27 March result brings the mean to 0.19375. Zero is perfect. Predicting 50% every time scores 0.25. A few results cannot establish calibration, and missing results may bias the score.
+
+## Probability distribution
+
+```volvelle-distribution
+title: Could Saturday make a loss?
+unit: £ per Saturday
+-220 = 10%
+-80 = 15%
+120 = 40%
+220 = 25%
+320 = 10%
+```
+
+In this [distribution](../diagrams.html#distribution), 25% of the probability lies below zero. The mean of £101 sums each amount multiplied by its chance. The median £120 is the first outcome where the running total reaches or exceeds 50%. Bar lengths are relative to the largest probability.
+
+Use 1–32 distinct amounts. Enter all chances explicitly, with up to four decimal places before %. A rounded total such as 99.9999% produces an error. Distribution, fan and regret amounts support up to six decimal places and 15 digits at the precision of the most precise amount.
+
+## Fan chart
+
+```volvelle-fan
+title: How could ridership grow?
+unit: rides each Saturday
+March = 520 | 520 | 520 | 520 | 520
+April = 510 | 525 | 540 | 555 | 575
+May = 490 | 530 | 565 | 590 | 615
+June = 495 | 540 | 585 | 615 | 650
+July = 480 | 545 | 600 | 645 | 710
+August = 455 | 530 | 610 | 665 | 750
+```
+
+The [August forecast](../diagrams.html#fan) gives a median of 610 rides. The P10–P90 range is 455 to 750. The inner band shows P25–P75. The fan connects supplied percentiles at 2–32 equally spaced periods. It makes no prediction about an individual path staying inside a band throughout. Use the same three or five ordered percentiles in each period.
+
+## Regret matrix
+
+```volvelle-regret
+title: Where should the spare bus go?
+max: rides
+states: Busy | Quiet | Festival
+West = 200 | 60 | 180
+East = 140 | 140 | 110
+Split = 170 | 105 | 150
+```
+
+On a busy day the best option carries 200. A split carries 170 so its regret is 30. Its largest shortfall is 35 in the quiet state. West could miss out on 80 rides and East on 70. The [matrix](../diagrams.html#regret) highlights Split because its worst regret is smallest. All tied choices are shown.
+
+Use 2–12 states and 2–31 options. Write outcomes in state order. With `max:` each cell is the state maximum minus the option’s result. With `min:` subtract the state minimum from the result. No probability weighting is used.
+
+## Calibration plot
+
+```volvelle-calibration
+title: Are the busiest days predictable?
+// Yes means at least 500 rides. Predict five days ahead.
+10% = 4 / 25
+30% = 13 / 40
+50% = 21 / 40
+70% = 25 / 40
+90% = 20 / 25
+```
+
+The [plot](../diagrams.html#calibration) compares a predicted chance with the observed fraction of yes results. The 70% group met the target 25 times out of 40, or 62.5%. Below the diagonal, the event occurred less often than predicted.
+
+Enter 1–32 distinct probabilities with up to four decimal places before %. Each count must be a whole number. Use 1–1,000,000,000 resolved predictions per group. Omit unresolved and void cases. The overall observed rate divides all yes results by all resolved cases. Small groups, missing results and incompatible forecast criteria can make a pattern misleading.
 
 ## Host integration
 

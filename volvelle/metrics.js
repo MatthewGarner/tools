@@ -87,6 +87,26 @@ export function metricsIn(markdown){
  return scanFences(markdown,read).blocks.map(({figure})=>figure.source);
 }
 
+// A range trial changes only the value of verified local inputs. Unit checks
+// stay valid, but an intermediate value can still fail for a new scenario.
+function combine(row,a,b){
+ if(row.op==='/'&&b===0)fail('Cannot divide by zero in “'+row.name+'”.');
+ return clean(row.op==='+'?a+b:row.op==='-'?a-b:row.op==='*'?a*b:a/b);
+}
+
+export function trialMetricValues(changes){
+ const cache=new Map(changes);
+ function read(entry,name=entry.model.root){
+  const row=entry.model.rows.get(name);
+  if(cache.has(row))return cache.get(row);
+  const value=row.op?combine(row,read(entry,row.args[0]),read(entry,row.args[1])):
+   row.mode==='live'?read(row.target):row.value;
+  cache.set(row,value);
+  return value;
+ }
+ return read;
+}
+
 // A host supplies only the documents it chose to open. Missing, conflicting
 // or cyclic inputs leave the authored fallback visible and unverified.
 export function calculate(documents,verified=new Map()){
@@ -128,12 +148,10 @@ export function calculate(documents,verified=new Map()){
    if(row.op==='+'||row.op==='-'){
     if(a.unit!==b.unit)fail('“'+name+'” needs matching units for addition or subtraction.');
     dim=a.units;
-    value=row.op==='+'?a.value+b.value:a.value-b.value;
    }else{
     dim=merge(a.units,b.units,row.op==='*'?1:-1);
-    if(row.op==='/'&&b.value===0)fail('Cannot divide by zero in “'+name+'”.');
-    value=row.op==='*'?a.value*b.value:a.value/b.value;
    }
+   value=combine(row,a.value,b.value);
    issue=a.issue||b.issue;
   }else if(row.mode==='live'){
    const sourceKey=key(row.note||e.path,row.id);

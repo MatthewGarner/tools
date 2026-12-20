@@ -1,4 +1,5 @@
 import {waterfall} from './waterfall.js';
+import {distribution,fan,regret,calibration,uncertaintyCaption} from './uncertainty.js';
 import {fences,names} from './fences.js';
 import {scanFences} from '../../assets/figure-fence.js';
 import {validateBrand} from '../brand.js';
@@ -204,6 +205,7 @@ function evidence(lines){
  })};
 }
 const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,waterfall,evidence,forecast,
+ distribution,fan,regret,calibration,
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
  requireThat(fences.includes(info),'Choose a supported Volvelle diagram.');
@@ -220,8 +222,8 @@ export function parse(info,source){
   const [,key,value]=field;
   requireThat(value,'Add a value for '+key+'.',n);
   if(key==='min'||key==='max'){
-   requireThat((family==='frontier'&&axes.length<2)||(family==='boundary'&&!axes.length),
-    'Use one goal for a decision boundary or two axes for a frontier.',n);
+   requireThat((family==='frontier'&&axes.length<2)||(['boundary','regret'].includes(family)&&!axes.length),
+    'Use one goal for a regret matrix or decision boundary, or two axes for a frontier.',n);
    axes.push({name:value,min:key==='min',key:axes.length?'y':'x'});continue;
   }
   if(key==='base'){
@@ -229,12 +231,12 @@ export function parse(info,source){
    requireThat(!settings.base,'Keep one base line.',n);
    settings.base={raw:value,n};continue;
   }
-  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall'].includes(family),'Use unit: with Fermi estimates, sensitivity charts, waterfalls or scenarios.',n);
+  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution'].includes(family),'This diagram does not take a unit: line.',n);
   const target=['title','unit'].includes(key)?settings:brand;
   requireThat(!Object.hasOwn(target,key),'Keep one '+key+' line.',n);
   target[key]=value;
  }
- const min=['evidence','influence','fermi','sensitivity'].includes(family)?1:2;
+ const min=['evidence','influence','fermi','sensitivity','distribution','calibration'].includes(family)?1:2;
  if(family!=='forecast')requireThat(lines.length>=min&&lines.length<=32,'Use '+min+' to 32 entries.');
  if(family==='evidence')requireThat(settings.title,'Give the claim a title: line.');
  return {family,type,brand:validateBrand(brand),...settings,...project[family](lines,axes,settings)};
@@ -284,6 +286,8 @@ export function readSource(info,input){
 }
 export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
+ if(['distribution','fan','regret','calibration'].includes(family))
+  return [...opening,...uncertaintyCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='forecast')return [...opening,forecastCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='boundary')return [names[family],title,boundaryCaption(model)].filter(Boolean).join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='loop')opening.push(model.balancing?'Balancing':'Reinforcing');

@@ -61,13 +61,20 @@ export function previewInput(documents,{note='',id,row,value,expectedSource}){
  if(input.value===value)throw Error('The value is unchanged.');
  const {docs,block,source,line,next}=withInput(documents,entry,input,value);
  const after=resolveCalculations(docs);
+ const impact=reviewEffects(before,after,index);
+ return {note,id,row,block,source,line:input.i+1,before:line,after:next,impact};
+}
+
+// A mode change also affects consumers of the edited calculation.
+// The caller has changed one token and kept every figure in position.
+export function reviewEffects(before,after,index){
  const impact=Array.from(effects(before,index),([i,mode])=>{
   const old=before[i],title=old.title||old.model?.title||old.model?.root;
   return {note:old.path,tool:old.tool,id:old.model?.id,title,mode,before:summary(old),after:summary(after[i])};
  });
  const problem=impact.find(item=>item.after.issue||item.before.issue);
  if(problem)throw Error('Check “'+problem.title+'” before applying. '+(problem.after.issue||problem.before.issue));
- return {note,id,row,block,source,line:input.i+1,before:line,after:next,impact};
+ return impact;
 }
 
 // A command line, web editor or agent receives a new string. The host owns
@@ -91,9 +98,8 @@ export function trialMarkdown(notes,change){
  return {...result,noteLine:number+1,markdown:text.slice(0,offset)+result.after+text.slice(offset+result.before.length)};
 }
 
-// Replace a validated local measurement in a trial copy shared by the
-// single-input review and the decision sensitivity calculation.
-export function withInput(documents,entry,input,value){
+// Replace a validated local measurement in a trial copy for review.
+function withInput(documents,entry,input,value){
  const note=entry.path;
  const lines=entry.model.lines.slice(),line=lines[input.i];
  const next=line.replace(/(=\s*)-?(?:\d+(?:\.\d+)?|\.\d+)/,(_,prefix)=>prefix+decimal(value));

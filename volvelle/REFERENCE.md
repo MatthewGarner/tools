@@ -2,7 +2,7 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
-[Learn the language with nine editable examples](./guide.html). Explore [eleven additional diagrams](./diagrams.html), including the [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Learn the language with nine editable examples](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
@@ -196,7 +196,15 @@ The first measurement is the output. Every other row must contribute to it. Use 
 
 An ID is local to one note. Use `[[#staffing]]` here or `[[Team/Rota#staffing]]` for a saved note at that exact path in the same vault. A live value follows a valid result. An open plugin session can retain the last verified value. On a fresh open the literal is the saved fallback. A pinned value always uses the literal and shows the latest result separately. Missing, renamed, ambiguous, circular or incompatible live sources mark the result unverified. Fix the path after a move. Copying an independent figure removes its ID and replaces links with the numbers used. Source comments remain.
 
-Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the text on the page. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `@tools-lab/volvelle/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.
+Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the notes you supply. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `@tools-lab/volvelle/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.
+
+### Work with your own notes
+
+[Open your notes](./metric-decision.html#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. The editor keeps copies in this tab. It has no vault access and writes nothing back to disk.
+
+Follow **Go to** to see the source of a value and **Used by** to return to a decision. Select an underlined number to try an edit. **Pin saved value** uses the number written beside the link, which may differ from the current reading. Review the effects before applying. **Undo** restores the previous draft.
+
+Download each edited note before leaving. **Download .md** includes the full active note with its original prose. **Combine calculations** gathers its metrics and decisions plus their linked metrics, including pinned sources, into one portable note. It gives conflicting IDs distinct names and rewrites the links. It leaves out surrounding prose but keeps comments inside figures. Check the preview before sharing.
 
 ### Review a change before saving
 
@@ -239,6 +247,12 @@ Choose **Compare assumptions** in a verified linked decision on the web or in Ob
 The chart compares the selected option’s expected value with the best of the others at each endpoint. A positive gap means the selected option leads. A different option can become its closest rival. A tie is zero. Testing the two endpoints does not check intermediate values, interactions or probabilities. The pilot gain, when present, is measured separately against acting now.
 
 **Copy sensitivity chart** creates an independent figure with the option, input labels and values. Note paths stay out of the chart. [Compare the same inputs offline](../dev/volvelle-package/AGENTS-API.md#compare-assumptions) from your own Markdown.
+
+To look for a switch, run the extra check below the comparison. It tries 17 evenly spaced settings per input, includes the current value if in range and halves observed changes of leader up to 12 times. Expand a switch to see the two values checked. A jump can cross a boundary and a narrow change can go undetected. The suggested input to check first is the one where your choice fell furthest behind. This measures exposure. The likelihood of that setting and the value of learning more remain separate questions.
+
+With two to eight inputs we also try every combination of low and high values. Each option’s regret is the best expected value in that case minus its own. The smallest maximum regret limits the shortfall across these cases. There are no probability weights. Check that the combinations make sense together and remember that intermediate values could do worse. An invalid combination blocks the joint ranking.
+
+**Price an experiment** works with one two-outcome option and one or more certain alternatives. It uses today’s inputs, including the highest certain payoff. Describe how often each true outcome would be reported correctly. For each possible report the calculator updates the odds and chooses the best response. It weights these payoffs by report probability, subtracts the value of acting now and deducts the fee and cost of waiting once. The break-even fee is the gain from better information less delay. Include delay only once, in money. The test must leave the outcomes and payoffs unchanged. This trial leaves your Markdown and any saved test untouched.
 
 ### Price an experiment and show a plan
 

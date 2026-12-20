@@ -1,11 +1,27 @@
-import {calculationsIn,resolveCalculations} from './metric-decision.js';
-import {withInput,writableInputs} from './input-review.js';
-import {decimal} from './metrics.js';
+import {calculationsIn,decisionTrial,resolveCalculations} from './metric-decision.js';
+import {writableInputs} from './input-review.js';
+import {decimal,trialMetricValues} from './metrics.js';
+import {examine} from './decision-stress.js';
+import {alternatives} from './decision-boundary.js';
+import {valueOfInformation} from '../tree/information.js';
 import {styledProjection} from './block-style.js';
 import {markdown,parse} from './diagrams/model.js';
 
 const key=(note,id,row)=>JSON.stringify([note,id,row]);
 const fail=text=>{throw Error(text)};
+function planTest(choice,{accuracy,secondAccuracy,cost,delay=0}={}){
+ if(!choice)fail('A test needs one two-outcome option and at least one certain alternative.');
+ if(![accuracy,secondAccuracy].every(x=>Number.isFinite(x)&&x>=0&&x<=1))
+  fail('Use an accuracy between 0 and 1 for each outcome.');
+ if(![cost,delay].every(x=>Number.isFinite(x)&&x>=0))fail('Use non-negative amounts for the fee and delay.');
+ const total=cost+delay;
+ const result=valueOfInformation(choice,{accuracy,secondAccuracy,cost:total});
+ // Use the engine's break-even tolerance for both comparisons.
+ const ceiling=cost?valueOfInformation(choice,{accuracy,secondAccuracy,cost:delay}).net:result.net;
+ const action=result.net>0?'test':result.net<0?'act':'tie';
+ return {...choice,accuracy,secondAccuracy,cost,delay,total,...result,action,
+  breakEvenFee:ceiling<0?null:ceiling};
+}
 const requireVerified=entry=>{
  if(entry?.error||entry?.unverified||!entry?.now)
   fail(entry?.error||entry?.refs?.find(ref=>ref.mode==='live'&&ref.issue)?.issue||'Resolve all live inputs before comparing assumptions.');
@@ -39,16 +55,22 @@ export function prepareRanges(documents,{note='',source,title}={}){
  }
  for(const ref of entry.refs)visit(note,ref);
  const options=entry.now.options.map(o=>o.label);
- const catalogue={note,title:entry.title,currency:entry.currency,inputs,pinned:[...pins],options};
- // Each endpoint only needs this decision and the ancestors that feed
- // it. Other decisions in the same vault cannot veto a read-only trial.
- const isolated=new Map([[note,[{tool:'decision',source:entry.source}]]]);
- for(const k of seen){
-  const {path,source}=metrics.get(k);
-  if(!isolated.has(path))isolated.set(path,[]);
-  isolated.get(path).push({tool:'metrics',source});
- }
- function compare({ranges,option=options[0]}){
+ const pairs=alternatives(entry);
+ const best=pairs?.reduce((a,b)=>a.fallback>=b.fallback?a:b);
+ const test=best&&{...best,alternative:pairs.filter(p=>p.fallback===best.fallback).map(p=>p.alternative).join(' / ')};
+ const catalogue={note,title:entry.title,currency:entry.currency,inputs,pinned:[...pins],options,test};
+ const price=settings=>planTest(test,settings);
+ const paths=new Set([note,...Array.from(seen,k=>metrics.get(k).path)]);
+ const project=decisionTrial(entry);
+ // The verified graph fixes units, links and row identities. Only replace
+ // numbers, including several rows in the same metric, for this one trial.
+ const trial=updates=>{
+  const value=trialMetricValues(updates.map(([input,v])=>[origins.get(key(input.note,input.id,input.row)).row,v]));
+  return project(ref=>value(metrics.get(key(ref.note||note,ref.id))));
+ };
+ const explore=result=>examine(result,options,trial);
+ function compare({ranges,option=options[0],explore:deep=false}){
+  if(typeof deep!=='boolean')fail('Set explore to true or false.');
   if(!options.includes(option))fail('Choose an option from this decision.');
   if(!Array.isArray(ranges)||!ranges.length||ranges.length>8)fail('Compare between one and eight inputs.');
   const margin=e=>{
@@ -73,33 +95,39 @@ export function prepareRanges(documents,{note='',source,title}={}){
    if(expected!==undefined&&input.value!==expected)fail('The current value of '+row+' changed. Check the original.');
    if(![low,high].every(v=>Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER)||low>=high)
     fail('Give '+row+' two numbers in the original unit, with low below high.');
-   function trial(value){
+   function at(value){
     try{
-     const {docs}=withInput(isolated,origin.metric,origin.row,value);
-     return {value,result:margin(resolveCalculations(docs)[0])};
+     return {value,result:margin(trial([[input,value]]))};
     }catch(e){fail(row+' at '+decimal(value)+' · '+e.message)}
    }
-   const cases=[trial(low),trial(high)];
+   const cases=[at(low),at(high)];
    // No note path enters the portable figure. Short ordinals disambiguate
    // repeated input names even when different notes use identical IDs.
    const label=ranges.some((item,j)=>j!==i&&item.row===row)?row+' · '+id+' ('+(i+1)+')':row;
    return {input,label,cases,span:Math.abs(cases[1].result.gap-cases[0].result.gap),
     changes:cases.some(c=>c.result.choice!==baseline.choice)};
   }).sort((a,b)=>b.span-a.span);
-  return {option,rows,baseline,currency:entry.currency,pinned:catalogue.pinned,
+  const result={option,rows,baseline,currency:entry.currency,pinned:catalogue.pinned,
    ...chart(entry,option,baseline,rows)};
+  if(deep){
+   const scan=explore(result);
+   let step;
+   do{step=scan.next()}while(!step.done);
+   result.exploration=step.value;
+  }
+  return result;
  }
  // An unrelated open block can change without invalidating a trial.
  // Always expire a result if an ancestor has a different source, even
  // when two changes cancel out and the visible baseline stays the same.
  const current=next=>{
-  for(const path of isolated.keys()){
+  for(const path of paths){
    const a=documents.get(path),b=next.get(path);
    if(!a||!b||a.length!==b.length||a.some((r,i)=>r.source!==b[i].source||r.tool!==b[i].tool))return false;
   }
   return true;
  };
- return {catalogue,compare,current};
+ return {catalogue,compare,current,price,explore};
 }
 
 // Keep every calculation at model precision. Round only the fixed copy
@@ -127,5 +155,11 @@ export function sensitivityNotes(notes,settings={}){
  if(!notes||typeof notes!=='object'||Array.isArray(notes))fail('Supply note names and Markdown as an object.');
  const documents=new Map(Object.entries(notes).map(([name,text])=>[name,calculationsIn(text)]));
  const study=prepareRanges(documents,settings);
- return settings.ranges===undefined?study.catalogue:study.compare(settings);
+ if(settings.explore!==undefined&&settings.ranges===undefined)fail('Supply ranges to explore.');
+ const report=settings.ranges===undefined?study.catalogue:study.compare(settings);
+ if(settings.experiment!==undefined){
+  if(!settings.experiment||typeof settings.experiment!=='object')fail('Supply an experiment object.');
+  report.experiment=study.price(settings.experiment);
+ }
+ return report;
 }

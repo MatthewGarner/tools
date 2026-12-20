@@ -35,9 +35,9 @@ const number=n=>n.toLocaleString('en-GB',{maximumSignificantDigits:9});
 const amount=(n,unit)=>/^[£$€]$/.test(unit)?(n<0?'−':'')+unit+number(Math.abs(n)):
  number(n)+(unit==='1'?'':' '+unit);
 const result=r=>(r.choice?r.choice+' · ':'')+amount(r.value,r.unit);
-function show(add,out,review,scope){
+export function showImpact(add,out,review,scope){
  const diff=add(out,'div','','change');
- add(diff,'small','Source line '+review.line);
+ add(diff,'small','Source line '+(review.noteLine??review.line));
  add(diff,'pre','− '+review.before);
  add(diff,'pre','+ '+review.after);
  for(const item of review.impact){
@@ -120,11 +120,12 @@ export function openInput({entry,row,context,button,box,add,copy}){
   try{
    if(!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value))throw Error('Enter one decimal number in the original unit.');
    const change={note,id:entry.model.id,row:row.name,value:Number(value),expectedSource:entry.source};
-   const draft=context.markdown!==undefined?trialMarkdown({'':context.markdown},change):
+   const notes=context.notes??(context.markdown!==undefined?{'':context.markdown}:null);
+   const draft=notes?trialMarkdown(notes,change):
     previewInput(context.documents,change);
    revision=draft;
    const save=context.offer?.();
-   show(add,results,draft,context.scope);
+   showImpact(add,results,draft,context.scope);
    review.hidden=true;
    if(save)applyButton(draft,save);
    if(save)slot.append(close);

@@ -19,16 +19,12 @@
 <body>
 <header>
 <a class="wordmark" href="./">Volvelle</a>
+<select aria-label="Diagram type" id="pick"></select>
 <a href="./">← Gallery</a>
 <button type="button" class="mg-appearance" aria-label="Appearance"></button>
 </header>
 <main>
-<nav aria-label="Diagram type"></nav>
-<select aria-label="Diagram type" id="pick"></select>
-<section class="intro">
-<h1>Eleven ways to <em>think.</em></h1>
-<p id="intent"></p>
-</section>
+<h1 id="current"></h1>
 <div class="studio">
 <section aria-label="Your diagram">
 <div id="drawing"></div>
@@ -56,6 +52,7 @@
 </div>
 <p id="trial-feedback" role="status"></p>
 <h2 id="help">Write your own</h2>
+<p id="intent"></p>
 <p id="syntax"></p>
 <details>
 <summary>Appearance &amp; type</summary>

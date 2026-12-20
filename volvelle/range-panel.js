@@ -1,4 +1,5 @@
 import {prepareRanges} from './decision-ranges.js';
+import {showExploration,showExperiment} from './stress-panel.js';
 import {decimal} from './metrics.js';
 import {parse} from './diagrams/model.js';
 import {surface} from './diagrams/mount.js';
@@ -22,7 +23,7 @@ const css=`
 .ranges select:focus-visible,.ranges input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .ranges .actions{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}
 .ranges button{font-size:15px}
-.ranges .calculate{background:var(--ink,var(--text-normal,CanvasText));color:var(--paper,var(--background-primary,Canvas));padding:5px 16px;border-radius:3px;text-decoration:none}
+.ranges .calculate,.ranges .price-run{background:var(--ink,var(--text-normal,CanvasText));color:var(--paper,var(--background-primary,Canvas));padding:5px 16px;border-radius:3px;text-decoration:none}
 .ranges .reference{margin:8px 0 12px}
 .ranges .reference strong{display:block}
 .ranges [role=alert]:not(:empty){margin:14px 0;font-weight:650}
@@ -35,6 +36,27 @@ const css=`
 .ranges .paper{margin:16px 0;border:1px solid var(--rule)}
 .ranges .paper:empty,.ranges .paper[hidden]{display:none}
 .ranges .report button{margin-right:20px}
+.ranges .prices{display:grid;gap:12px;margin:14px 0}
+.ranges .prices label{display:flex;flex-direction:column;justify-content:end}
+.ranges .quote:focus,.ranges .analysis:focus{outline:none}
+.ranges .prices+.actions{margin-bottom:14px}
+.ranges .switch,.ranges .signal,.ranges .regret{padding:10px 0;border-top:1px solid var(--rule);font-size:15px}
+.ranges .switch p,.ranges .signal p{margin:3px 0}
+.ranges .analysis summary,.ranges .quote summary{line-height:1.4;min-height:44px;padding:11px 0;cursor:pointer;box-sizing:border-box;font-weight:600}
+.ranges .ticks{height:2px;background:var(--rule);margin:16px 6px 10px;position:relative}
+.ranges .ticks i{display:block;position:absolute;top:50%;transform:translate(-50%,-50%);width:3px;height:16px;background:currentColor}
+.ranges .ticks .present{width:11px;height:11px;border-radius:50%;background:var(--accent)}
+.ranges .marks{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.ranges .regret{padding:0}
+.ranges .regret summary{cursor:pointer;min-height:44px;line-height:1.3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-content:center;gap:6px 12px;padding:12px 0}
+.ranges .regret summary::-webkit-details-marker{display:none}
+.ranges .regret span::before{content:'＋ ';font-weight:600}
+.ranges .regret[open] span::before{content:'− '}
+.ranges .regret strong{text-align:right;font-variant-numeric:tabular-nums}
+.ranges .regret i{display:block;background:currentColor;height:6px;grid-column:1 / -1}
+@container(min-width:420px){
+ .ranges .prices{grid-template-columns:1fr 1fr}
+}
 @container(min-width:675px){
  .ranges .axis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:start}
  .ranges .axis .reference{grid-column:1;grid-row:2}
@@ -45,7 +67,7 @@ const css=`
 }
 @media print{.ranges .settings,.ranges .actions,.ranges button{display:none}}
 `;
-const display=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:9});
+const display=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 const value=(n,u)=>/^[£€$]$/.test(u)?u+n.toLocaleString('en-GB',{maximumSignificantDigits:17}):decimal(n)+(u==='1'?'':' '+u);
 const error=message=>{throw Error(message)};
 function read(input){
@@ -58,7 +80,8 @@ function read(input){
 
 export function showRanges(box,add,entry,trial,close){
  const {documents,examples}=trial;
- const {catalogue,compare,current}=prepareRanges(documents,{note:entry.path,source:entry.source});
+ const study=prepareRanges(documents,{note:entry.path,source:entry.source});
+ const {catalogue,compare,current}=study;
  const {inputs,options,pinned}=catalogue;
  const form=add(box,'form','','ranges');
  form.autocomplete='off';
@@ -97,11 +120,57 @@ export function showRanges(box,add,entry,trial,close){
  const issue=add(settings,'p');issue.setAttribute('role','alert');
  const report=add(form,'div','','report');report.tabIndex=-1;
  const title=add(report,'div');title.setAttribute('role','status');
+ const deeper=add(report,'div');
  const paper=add(report,'div','','paper');
  const rest=add(report,'div');
  const list=[];
+ const money=n=>(n<0?'−':'')+catalogue.currency+(n&&Math.abs(n)<.01?Number(Math.abs(n).toPrecision(3)):display.format(Math.abs(n)));
+ function offerTest(container){
+  if(!catalogue.test)return;
+  const open=make(container,'Price an experiment',()=>{
+   const panel=add(form,'section','','experiment');
+   settings.hidden=report.hidden=true;
+   showExperiment(panel,add,make,entry,study,money,()=>{
+    panel.remove();settings.hidden=report.hidden=false;
+    open.focus();
+   });
+  });
+ }
+ offerTest(controls);
+ function offerExploration(result){
+  const control=make(deeper,result.rows.length===1?'Find switches inside the range':'Check switches and combinations',()=>{
+   control.disabled=true;
+   const progress=add(deeper,'p','Checking the model…');
+   progress.setAttribute('role','status');
+   const scan=study.explore(result);
+   // Release the main thread between batches on slow devices. Closing,
+   // editing or a linked refresh removes this control and cancels work.
+   function run(){
+    if(!control.isConnected)return;
+    const end=performance.now()+8;
+    try{
+     do{
+      const step=scan.next();
+      if(step.done){
+       const host=add(deeper,'section','','analysis');
+       host.tabIndex=-1;
+       showExploration(host,add,result,step.value,money,value);
+       offerTest(host);
+       make(host,'Edit ranges ↑',()=>list[0].amounts[0].focus());
+       control.remove();progress.remove();
+       if(!report.hidden){host.focus({preventScroll:true});host.scrollIntoView({block:'start'})}
+       return;
+      }
+     }while(performance.now()<end);
+     setTimeout(run,0);
+    }catch(e){progress.textContent=e.message;control.disabled=false}
+   }
+   run();
+  },'explore');
+ }
  function reset(){
   issue.textContent='';
+  deeper.replaceChildren();
   title.replaceChildren();rest.replaceChildren();plot?.dispose();plot=null;paper.replaceChildren();paper.hidden=true;
  }
  function update(){
@@ -154,8 +223,7 @@ export function showRanges(box,add,entry,trial,close){
     return {id,row,note,expected:value,low:read(amounts[0]),high:read(amounts[1])};
    });
    const result=compare({option:options[chosen.selectedIndex],ranges});
-   const {rows,option,currency,baseline,markdown}=result;
-   const money=n=>(n<0?'−':'')+currency+display.format(Math.abs(n));
+   const {rows,option,baseline,markdown}=result;
    const changes=rows.filter(r=>r.changes);
    add(title,'h3',!changes.length?'Same choice at every endpoint':changes.length===1?changes[0].label+' changes the choice':changes.length+' inputs can change the choice');
    const lead=baseline.gap>0?'leads':baseline.gap<0?'trails':'ties with';
@@ -166,6 +234,7 @@ export function showRanges(box,add,entry,trial,close){
      add(headline,'p',row.label+' at '+value(c.value,row.input.unit)+' → '+c.result.choice);
    }
    add(title,'p','Each endpoint was tested separately. The span measures the change in advantage. It says nothing about likelihood.','help');
+   offerExploration(result);
    if(markdown){
     paper.hidden=false;
     plot=surface(paper);
@@ -181,7 +250,7 @@ export function showRanges(box,add,entry,trial,close){
      if(r.testGain!==undefined)add(cell,'span',r.testGain?' Testing first is worth '+money(Math.abs(r.testGain))+(r.testGain>0?' more':' less')+' than acting now.':' Testing first breaks even.');
     }
    }
-   if(markdown)standaloneButton(rest,add,()=>markdown,'Copy sensitivity chart','Copied a fixed chart with the option, input names and amounts. No note paths or live links.');
+   if(markdown)standaloneButton(rest,add,()=>markdown,'Copy sensitivity chart','Copied the fixed endpoints only. No note paths or live links.');
    make(rest,'Edit ranges ↑',()=>list[0].amounts[0].focus());
    make(rest,'Close comparison',()=>close());
    report.focus({preventScroll:true});
