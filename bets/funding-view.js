@@ -121,7 +121,7 @@ const markup=`<style>
       <input type="range" min="0" aria-label="Adjust budget up to the total stake">
       <input id="fund-budget" inputmode="decimal" autocomplete="off" placeholder="Budget">
     </div>
-    <p>Starts at the total stake. You can leave budget unspent.</p>
+    <p class="start">Starts at the total stake. You can leave budget unspent.</p>
     <div class="firm" hidden><h3>Firm commitments</h3>
       <p>A range can be exceeded. Enter an exact stake for each of these bets for this trial.</p>
     </div>
@@ -151,7 +151,7 @@ const markup=`<style>
   <p class="copied" role="status"></p>
 </section>`;
 
-export function openFunding(model,source){
+export function openFunding(model,source,starting={}){
   if(document.getElementById('fund'))return;
   const dialog=document.createElement('dialog');
   dialog.id='fund';
@@ -325,9 +325,16 @@ export function openFunding(model,source){
   };
   get('.see').onclick=top;
   function initial(){
-    auto=true;needs=[];slider.disabled=true;
+    auto=starting.budget===undefined;
+    needs=(starting.needs||[]).map(pair=>pair.slice());
+    if(!auto){
+      budget.value=starting.budget;
+      say('.start','Reset restores this trial’s original rules. You can leave budget unspent.');
+    }
+    slider.disabled=true;
     project.selectedIndex=0;need.selectedIndex=1;project.onchange();
-    policies.forEach(s=>s.value='open');available.forEach(s=>s.value='');
+    policies.forEach((s,i)=>s.value=starting.policies?.[i]||'open');
+    available.forEach((s,i)=>s.value=starting.firm?.[i]||'');
     drawRules();update();dialog.scrollTop=0;
   }
   reset.onclick=initial;

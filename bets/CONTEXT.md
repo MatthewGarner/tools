@@ -38,6 +38,11 @@ cap. Each ranged stake needs an explicit fixed commitment. A prerequisite buys
 another position in the same set regardless of how either bet resolves. The
 board’s median EV and both simulated loss rates remain separate readings.
 
+A funding note records a past comparison. Only the two adjacent original input
+blocks reopen a new trial. The chosen subset, reasoning and simulated readings
+are independent of those inputs. Each prerequisite uses the original row number
+and checks both group and name before the trial can run.
+
 ## Projections
 
 **Allocation Field (Board)** is the editing and review surface: every Bet stays

@@ -13,6 +13,13 @@ import {markdown} from '../../volvelle/notation.js';
 import {examples} from '../../volvelle/diagrams/examples.js';
 import {markdown as diagram} from '../../volvelle/diagrams/model.js';
 import {example as club,note,launch,record,change} from '../../volvelle/launch-model.js';
+import {analyse,defaults} from '../../volvelle/buses-model.js';
+import {note as busesNote} from '../../volvelle/buses-note.js';
+import {parse} from '../../bets/parse.js';
+import {candidates,chooseFunding,fundedModel} from '../../bets/funding.js';
+import {simulate} from '../../bets/engine.js';
+import {editions,editionRules} from '../../bets/funding-inputs.js';
+import {riskReading,fundingRecord} from '../../bets/funding-record.js';
 import {publish} from '../../volvelle/portable.js';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
@@ -63,6 +70,11 @@ try{
  const july=change(january,{chance:20});
  const prompt='## July review\n\nSuppose only a fifth of comparable cohorts retained enough members. Would you launch the next cohort? Change the live Chance from 0.2 to 0.6 and compare it with January. The new estimate is a judgement about future retention.';
  writeFileSync(output('Volvelle-reading-club.md'),note(july,[decision,prompt]));
+ writeFileSync(output('Volvelle-Saturday-buses.md'),busesNote(analyse(defaults)));
+ const model=parse(editions),result=chooseFunding(candidates(model),editionRules);
+ const risk=[result.best,result.next].map(set=>riskReading(simulate(fundedModel(set))));
+ writeFileSync(output('Volvelle-funding.md'),fundingRecord({model,result,risk,source:editions,
+  reason:'Ask whether an extra £1,000 in expected return justifies the chance of losing money.'}));
  const checksums=readdirSync(out).sort().map(file=>
   createHash('sha256').update(readFileSync(output(file))).digest('hex')+'  '+file+'\n');
  writeFileSync(output('SHA256SUMS'),checksums.join(''));

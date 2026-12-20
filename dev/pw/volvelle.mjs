@@ -78,6 +78,35 @@ try{
  assert.equal(blocks(await metric.evaluate(()=>window.block))[0].tool,'roadmap');
  await metric.locator('#source').fill(review.replace('id: renewal','id: old'));
  assert.equal(await metric.locator('.plan, .test').count(),0);
+ // The entry point previews a choice. Continue with the very same inputs.
+ await metric.goto(url+'examples.html');
+ await metric.locator('#retention input[value="20"]').check();
+ await metric.locator('#club .follow').click();
+ assert.match(await metric.locator('#now').textContent(),/Wait leads by £9,600/);
+ await metric.goto(url+'examples.html');
+ await metric.locator('#departures input[value="1"]').check();
+ await metric.locator('#service .follow').click();
+ assert.equal(await metric.locator('#rides').textContent(),'183');
+ await metric.locator('#reset').click();
+ assert.equal(await metric.locator('#rides').textContent(),'179');
+ await metric.locator('#undo').click();
+ assert.equal(await metric.locator('#rides').textContent(),'183');
+ await metric.goto(url+'examples.html');
+ await metric.locator('#compare').click();
+ await metric.locator('#fund .review').click();
+ const fundingNote=await metric.locator('#fund .markdown').inputValue();
+ assert.match(fundingNote,/Expected net \+£27k/);
+ await metric.locator('#fund .close').click();
+ await metric.locator('#reopen summary').click();
+ await metric.locator('#source').fill(fundingNote.replace('Budget = 11','Budget = 10'));
+ await metric.locator('#recalculate').click();
+ assert.match(await metric.locator('#fund .return').textContent(),/\+£26k/);
+ assert.equal(await metric.locator('#fund .existing .rule').count(),2);
+ await metric.locator('#fund .close').click();
+ await metric.setViewportSize({width:1024,height:800});
+ assert.ok(await metric.locator('.cases section').evaluateAll(list=>list.length===3&&list.every(s=>
+  s.querySelector('.result').getBoundingClientRect().bottom<=s.querySelector('.follow').getBoundingClientRect().top)));
+ await metric.setViewportSize({width:320,height:740});
  await metric.goto(url+'notes.html');
  await metric.locator('#copy').click();
  await metric.locator('#status').filter({hasText:'Markdown copied'}).waitFor();

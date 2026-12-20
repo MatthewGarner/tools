@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFundingNote,editions,editionRules} from '../funding-inputs.js';
 import {parse} from '../parse.js';
 import {simulate} from '../engine.js';
 import {candidates,chooseFunding,fundedModel} from '../funding.js';
@@ -90,4 +91,38 @@ Second group
   assert.ok(note.includes('Second group / Pilot \\| 1 | Excluded'));
   assert.equal(blocks(note).length,1);
   assert.equal(parse(blocks(note)[0].source).groups.length,1);
+});
+
+test('a funding note reproduces fixed choices and prerequisites without trusting the saved answer',()=>{
+  for(const budget of [0,10,11,11.000001,17]){
+    const result=solve(budget);
+    const note=fundingRecord({source,model,result}).replace(/Expected net .+/, 'Expected net £90k.');
+    const reopened=readFundingNote('Other prose\n'+note.replaceAll('\n','\r\n')+'\nMore comments');
+    assert.equal(reopened.source,source);
+    assert.deepEqual(chooseFunding(candidates(reopened.model),reopened.rules),result);
+  }
+  const original=chooseFunding(candidates(model),{budget:7,firm:[3],policies:['must','out','open','out']});
+  const reopened=readFundingNote(fundingRecord({source,model,result:original}));
+  assert.deepEqual(chooseFunding(candidates(reopened.model),reopened.rules),original);
+});
+
+test('a saved note restores a changed budget only from the explicit input blocks',()=>{
+  const m=parse(editions);
+  const result=chooseFunding(candidates(m),editionRules);
+  assert.equal(result.best.net,27);
+  const note=fundingRecord({source:editions,model:m,result});
+  const {model:fresh,rules}=readFundingNote(note.replace('Budget = 11','Budget = 10').replace('stake 3,','stake 300,'));
+  const revised=chooseFunding(candidates(fresh),rules);
+  assert.equal(revised.best.net,26);
+  assert.equal(revised.rows[0].stake,3);
+  assert.equal(revised.best.selected[0].label,'Marketing');
+  assert.throws(()=>readFundingNote(note+note),/Paste one/);
+  assert.throws(()=>readFundingNote(note.replaceAll('Licence:','Rights:')),/order/);
+  assert.throws(()=>readFundingNote(note.replaceAll('unit: £k','unit: days')),/unit/);
+  assert.throws(()=>readFundingNote(note.replace('needs 1','needs 9')),/different/);
+  assert.throws(()=>readFundingNote(note.replace('needs 1','needs 1,1')),/one copy/);
+  assert.throws(()=>readFundingNote(note.replace('needs 1','needs 1,2')),/different/);
+  assert.throws(()=>readFundingNote(note.replace('needs 1','may need 1')),/instruction/);
+  assert.throws(()=>readFundingNote(note.replace('Budget = 11','Budget = NaN')),/budget/);
+  assert.throws(()=>readFundingNote(note.replace('Budget = 11','Budget = 11\nExtra = 4')),/instruction/);
 });

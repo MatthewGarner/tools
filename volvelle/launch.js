@@ -11,6 +11,7 @@ const memo=$('#preview'),dialog=$('dialog'),source=$('#source');
 $('.wordmark').insertAdjacentHTML('afterbegin',symbol);
 $('.mg-appearance').innerHTML=icon('theme',21);
 let state={model:launch(example),records:[]};
+if(location.hash==='#cautious')state.model=launch(change(state.model,{chance:20}));
 const history=[];
 function draw(){
  const {model,records}=state;

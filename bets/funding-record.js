@@ -1,3 +1,4 @@
+import {fundingInputs} from './funding-inputs.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {NSIM_TEXT,mdEscape,lossText} from './format.js';
 import {fundedModel} from './funding.js';
@@ -84,6 +85,7 @@ export function fundingRecord({model,source,result,risk,reason}){
   }
   lines.push('',ranges,'','## Original inputs','',
     'This is a snapshot. Editing the figure leaves the funding rules and comparison above unchanged.',
-    '',markdownBlock(best.size?'text':'volvelle bets',source),'');
+    'Paste these two blocks into Worked decisions → Reopen a funding note to recalculate. Numbers after “needs” refer to bet positions. Open means optional, must means required and out means excluded.',
+    '',markdownBlock(best.size?'text':'volvelle bets',source),'',markdownBlock('text',fundingInputs(model,result)),'');
   return lines.join('\n');
 }

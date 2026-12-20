@@ -10,6 +10,8 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {chromium} from '../pw/node_modules/playwright/index.mjs';
 import {tools,specimen,render,check,blocks} from '../../volvelle/api.js';
+import {readFundingNote} from '../../bets/funding-inputs.js';
+import {readSettings} from '../../volvelle/buses-note.js';
 import {testHandbook} from './test-handbook.mjs';
 import {fences} from '../../volvelle/diagrams/fences.js';
 
@@ -34,10 +36,14 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
   assert.deepEqual(members('browser'),['volvelle-markdown.mjs',...notices].map(n=>'browser/'+n));
   for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
-  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
+  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-Saturday-buses.md','Volvelle-funding.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
   assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
    createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
+  const funding=read('downloads/Volvelle-funding.md');
+  assert.deepEqual(readFundingNote(funding).rules.needs,[[1,0],[2,0]]);
+  assert.match(funding,/\+£27k/);
+  assert.equal(readSettings(read('downloads/Volvelle-Saturday-buses.md')).west,2);
   const diagrams=read('downloads/Volvelle-bus-service.md');
   assert.deepEqual([...diagrams.matchAll(/^```(volvelle-\w+)/gm)].map(m=>m[1]),fences);
   const figures=blocks(read('downloads/Volvelle-reading.md'));
