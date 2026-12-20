@@ -1,6 +1,6 @@
 {
   "name": "@tools-lab/volvelle",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Local Volvelle figure rendering, source editing and Markdown integration.",
@@ -21,6 +21,7 @@
       "types": "./agent.d.ts",
       "default": "./agent.js"
     },
+    "./calculate": "./calculate.js",
     "./metrics": "./metrics.js",
     "./schema": "./volvelle-1.schema.json"
   },

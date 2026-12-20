@@ -30,3 +30,9 @@ const revised = editMarkdown(markdown, figure.id, [
 `checkMarkdown(text, {today})` returns `{format, figures, connections}`. Each entry has a `figure`, its opening fence `line` (one-based) and the native `report` with DSL diagnostics. `editMarkdown(text, id, changes, {expectedSource, today})` returns `{markdown, figure, report, connections}`. Options are optional. The source guard compares the unindented DSL with LF line endings. It ignores presentation attributes and surrounding prose. Positional `line.N.field` edits address the original DSL before header edits. Check the revised connections before accepting dependent figures.
 
 Both functions recognise top-level backtick and tilde fences indented up to three spaces, with `volvelle TOOL` or `dsl tool=TOOL`. Block quotes and nested list containers are outside this grammar. Duplicate IDs, stale source, invalid native edits and newly introduced warnings reject the entire batch. Unrelated Markdown and fence delimiters stay intact.
+
+## Calculate a linked decision
+
+Use `volvelle calculate < decision.md` for calculations in one note. For cross-note links, pass only the explicitly selected Markdown documents as a JSON object on stdin to `volvelle calculate --notes`. Keys are vault-relative paths without the final .md extension. The program never opens a path found in a document.
+
+The same report is available through `calculateNotes({Rota, Plan})` from `@tools-lab/volvelle/calculate`. Inspect each input’s source, units, saved value, mode and issue. A missing live input withholds the affected result and sets exit status 1. A pinned value can still be used when its latest comparison is unavailable. Report that distinction. An invalid request exits with status 2. Keep these reports local as they can include note paths and labels.

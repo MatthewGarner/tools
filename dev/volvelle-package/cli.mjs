@@ -1,16 +1,26 @@
 #!/usr/bin/env node
 import {readFileSync} from 'node:fs';
+import {calculateNotes} from './calculate.js';
 import {describe,render,tools} from '../../volvelle/api.js';
 import {checkMarkdown,editMarkdown} from './edit.js';
 
 const help=`volvelle describe [tool]
 volvelle check [--figure ID]
+volvelle calculate [--notes]
 volvelle edit --figure ID --set key=value [--set key=value …]
 volvelle svg --figure ID [--width N] [--article] [--dark]
 Check, edit and svg read Markdown on stdin and accept --today YYYY-MM-DD.`;
 
 function run([command,...args]){
  if(command==='--help'){console.log(help);return}
+ if(command==='calculate'){
+  if(args.length&&(args.length!==1||args[0]!=='--notes'))throw Error(help);
+  const text=readFileSync(0,'utf8');
+  const report=calculateNotes(args.length?JSON.parse(text):{'':text});
+  console.log(JSON.stringify(report));
+  if(!report.verified)process.exitCode=1;
+  return;
+ }
  if(command==='describe'&&args.length<=1){
   console.log(JSON.stringify(args.length?describe(args[0]):tools.map(describe)));
   return;
