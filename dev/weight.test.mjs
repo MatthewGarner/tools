@@ -49,6 +49,9 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // page allowance here, keeping the same adapter budget across all four tools.
 const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','premortem/brief.js','rank/brief.js'];
 const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
+// Tree fetches this calculation and its controls on opening Value of information.
+const INFORMATION='tree/information-view.js';
+LAZY.add(INFORMATION);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -198,6 +201,15 @@ test('the Your work panel chunk stays small', () => {
   // tool-work.js 13.3k + work-store 7.3k + work-metadata 6.2k + work-actions 2.8k + saved-work-keys and
   // work-reference 2k = 31.6k; recent-ui, template-store and series are already in first paint.
   assert.ok(bytes <= 33_000, 'Your work chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('decision tree information and test settings stay in a small optional module',()=>{
+  const page='tree/index.html', cold=pageLoad(page);
+  const full=pageLoad(page,new Set([...LAZY].filter(path=>path!==INFORMATION)));
+  const chunk=[...full].filter(f=>!cold.has(f));
+  assert.deepEqual(chunk.sort(),[INFORMATION,'tree/information.js']);
+  const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
+  assert.ok(bytes<=18_000,'Tree value of information weighs '+bytes+' bytes');
 });
 
 test('workshop review loads on demand with only its own adapter',()=>{
