@@ -45,6 +45,11 @@ export async function exerciseCohort(page,decisions){
   assert.equal(new URL(copy.url()).hash,'');
   await copy.goto(decisions+'linked/#reading-club');
   await copy.locator('.plan').filter({hasText:'Keep the waiting list'}).waitFor();
+  await copy.locator('#connections').click();
+  const trace=copy.locator('.connections');
+  assert.equal(await trace.locator('.answer').textContent(),'£75 per person');
+  assert.ok(await trace.locator('.pick').evaluate(x=>x.offsetHeight>=44));
+  await trace.locator('.close').click();
   const example=await copy.locator('#source').inputValue();
   assert.match(example,/2027-01-15 · Launch · Pinned/);
   assert.match(example,/800 payments/);

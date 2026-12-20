@@ -1,5 +1,6 @@
 // Local copies only. Navigate the supplied figures one hop at a time so
 // large models and circular references don't sprawl beyond a note column.
+import {moneyPerPerson} from '../volvelle/metrics.js';
 import {describeLinks,previewReference} from '../volvelle/reference-review.js';
 import {showImpact} from '../volvelle/input-panel.js';
 import {dialog} from './local-note-panel.js';
@@ -16,7 +17,10 @@ function action(parent,name,fn,cls){
 }
 const amount=(value,unit)=>{
  if(value===undefined)return 'Unavailable';
- const fmt=value.toLocaleString('en-GB',{maximumSignificantDigits:9});
+ const format=n=>n.toLocaleString('en-GB',{maximumSignificantDigits:9});
+ const perPerson=moneyPerPerson(value,unit,format);
+ if(perPerson)return perPerson;
+ const fmt=format(value);
  if(/^[£$€]$/.test(unit))return (value<0?'−':'')+unit+fmt.replace(/^-/,'');
  return fmt+(!unit||unit==='1'?'':' '+unit);
 };

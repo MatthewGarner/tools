@@ -216,3 +216,9 @@ export function standalone(entry){
  }
  return markdownBlock('volvelle-metrics',body.filter(l=>!/^id:/.test(l.trim())).join('\n').trimEnd());
 }
+
+// Units in the DSL are identifiers. Present money per person in reading
+// order without changing the unit a downstream link must match.
+export function moneyPerPerson(n,unit,format){
+ if(/^[£€$]\/(?:person|people)$/.test(unit))return (n<0?'−':'')+unit[0]+format(Math.abs(n))+' per person';
+}

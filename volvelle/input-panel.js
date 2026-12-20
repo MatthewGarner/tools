@@ -1,6 +1,6 @@
 // Loaded when a reader selects a numeric input. Keep draft values and
 // dependencies in this one host. A review is valid for one literal only.
-import {decimal} from './metrics.js';
+import {decimal,moneyPerPerson} from './metrics.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {previewInput,trialMarkdown} from './input-review.js';
 
@@ -32,8 +32,8 @@ const styles=`
 .rehearse small{display:block}
 `;
 const number=n=>n.toLocaleString('en-GB',{maximumSignificantDigits:9});
-const amount=(n,unit)=>/^[£$€]$/.test(unit)?(n<0?'−':'')+unit+number(Math.abs(n)):
- number(n)+(unit==='1'?'':' '+unit);
+const amount=(n,unit)=>moneyPerPerson(n,unit,number)??(/^[£$€]$/.test(unit)?(n<0?'−':'')+unit+number(Math.abs(n)):
+ number(n)+(unit==='1'?'':' '+unit));
 const result=r=>r.issue?'Unverified · '+r.issue:(r.choice?r.choice+' · ':'')+amount(r.value,r.unit);
 export function showImpact(add,out,review,scope){
  const diff=add(out,'div','','change');
