@@ -68,3 +68,29 @@ test('the original file, profile and dated outcome survive a second edit and hos
  assert.doesNotMatch(section,/```volvelle-tree|<script>|\[\[other/);
  assert.deepEqual(openReview(styleMarkdown(markdown,{ink:'#123456'}).markdown).previous.values,values);
 });
+
+test('review the chosen alternative with original terms and keep the open trial independent',()=>{
+ const result=chooseFunding(candidates(model),rules);
+ const save=mask=>fundingRecord({source,model,result,mask,reason:'Keep £1k in reserve.'});
+ const note=save(8);
+ assert.match(note,/Marketing[\s\S]*Model recommendation.*27k.*1k more/);
+ assert.match(note,/Chosen = \[4\]\nRecommended = \[1,2,3\]/);
+ const reviewed=openReview(note);
+ assert.equal(reviewed.best.net,26);
+ assert.equal(reviewed.recommended.net,27);
+ assert.deepEqual(reviewed.unfunded,['Licence','Translation','Audio']);
+ const outcome=appendReview(reviewed,{...draft,values:[{spent:'10',received:'32'}]});
+ assert.equal(outcome.reading.gap,-4);
+ assert.equal(openReview(outcome.markdown).best.mask,8);
+ const reopened=readFundingNote(outcome.markdown);
+ assert.equal(chooseFunding(candidates(reopened.model),reopened.rules).count,6);
+ assert.equal(chooseFunding(candidates(reopened.model),reopened.rules).best.mask,7);
+ for(const [from,to] of [['Budget = 11','Budget = 12'],['payoff 40','payoff 41'],['Chosen = [4]','Chosen = [2]'],
+  ['Chosen = [4]','Chosen = [1,4]'],['Chosen = [4]','Chosen = [4,4]'],['Recommended = [1,2,3]','Recommended = [4]'],
+  ['Funding decision','Other'],['needs 1','needs 3']]){
+  assert.ok(note.includes(from));
+  assert.throws(()=>openReview(note.replace(from,to)),/disagree/);
+ }
+ assert.throws(()=>openReview(save(0)),/No bets/);
+ assert.equal(openReview(styleMarkdown(note,{palette:'ember'}).markdown).best.mask,8);
+});

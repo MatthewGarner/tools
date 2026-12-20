@@ -59,6 +59,7 @@ export function showReview(slot,{demo,review},leave){
    <small>${demo?'Example':'Funding review'} / ${esc(title)}</small>
    <h1 tabindex="-1">Was it a good call?</h1>
    <p class="intro">${esc(guide)}</p>
+   ${review.custom?`<p class="original-choice">You funded ${esc(best.selected.map(r=>r.label).join(', '))} for an expected ${esc(net(best.net))} net. The model favoured ${esc(review.recommended.selected.map(r=>r.label).join(', ')||'keeping the budget')} at ${esc(net(review.recommended.net))}. ${review.gap?'You gave up '+esc(money(review.gap))+' in expected return.':'The expected returns tied.'}</p>`:''}
    <div class="score" role="status"></div>
    <div id="bridge"></div>
    <p class="counter"></p>

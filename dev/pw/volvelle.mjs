@@ -102,7 +102,12 @@ try{
  assert.equal(await metric.locator('#rides').textContent(),'183');
  await metric.goto(url+'examples.html');
  await metric.locator('#compare').click();
+ const loadedNote=()=>metric.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/bets/funding-record.js')));
+ await metric.locator('#fund .review:enabled').waitFor();
+ assert.equal(await loadedNote(),false);
  await metric.locator('#fund .review').click();
+ await metric.locator('#fund .markdown').waitFor();
+ assert.equal(await loadedNote(),true);
  const fundingNote=await metric.locator('#fund .markdown').inputValue();
  assert.match(fundingNote,/Expected net \+£27k/);
  await metric.locator('#fund .close').click();
@@ -131,6 +136,20 @@ try{
  await metric.locator('#restore').click();
  await metric.locator('#back').click();
  assert.equal(await metric.locator('#source').inputValue(),fundingNote);
+ await metric.locator('#recalculate').click();
+ await metric.locator('#fund .pick-set summary').click();
+ await metric.locator('#fund .set-list label').filter({hasText:'Marketing'}).click();
+ await metric.locator('#fund .review').click();
+ await metric.locator('#fund .markdown').waitFor();
+ const different=await metric.locator('#fund .markdown').inputValue();
+ assert.match(different,/Chosen = \[4\]\nRecommended = \[1,2,3\]/);
+ assert.match(different,/Chosen set loss risk · 0% independent/);
+ await metric.locator('#fund .close').click();
+ await metric.locator('#source').fill(different);
+ await metric.locator('#outcomes').click();
+ await metric.locator('#assessment .original-choice').waitFor();
+ assert.equal(await metric.locator('[data-bet] legend').textContent(),'Marketing');
+ await metric.locator('#back').click();
  await metric.setViewportSize({width:1024,height:800});
  assert.ok(await metric.locator('.cases section').evaluateAll(list=>list.length===3&&list.every(s=>
   s.querySelector('.result').getBoundingClientRect().bottom<=s.querySelector('.follow').getBoundingClientRect().top)));

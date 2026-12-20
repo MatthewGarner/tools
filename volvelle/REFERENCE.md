@@ -262,6 +262,10 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 
 ## Review a funding decision
 
+In **Choose funding**, expand **Choose a different set**. For up to 64 feasible sets, choose a row. For larger comparisons, select the individual bets. A different plan still has to fit the same budget, required bets, exclusions, firm stakes and prerequisites. **Use model recommendation** returns to the highest expected net return. You can leave the budget unspent. A decision to fund nothing has no receipts to review.
+
+The Markdown note records your choice, reasoning and model recommendation separately. The numbered rows record the group, bet, firm stake, odds, payoff, instruction and prerequisite numbers. **Review outcomes** checks those terms and the funded figure before using the original estimates. **Recalculate** ignores the saved choice and reruns the original inputs, so a new trial cannot silently replace a past judgement.
+
 Open [the worked review](./examples.html#review) or [reopen your funding note](./examples.html#reopen). Verify the funded set and its stakes. Leave receipts blank while an outcome is unknown. Enter 0 only when you know there was no return. For each resolved bet, compare the original expected net with actual gross receipts less actual spending. The waterfall separates those two effects. Unfunded outcomes stay unknown.
 
 Record your evidence and what you would do with the information you had at the time. Download a copy with a dated review or copy only the addition. Reopening the copy restores the latest cumulative amounts from the Funding outcomes block. Each new review needs a later date. Changes to the example do not change your vault.

@@ -1795,6 +1795,7 @@ for(const theme of FLOW_THEMES){
   await trial.locator('[name=need]').selectOption('1');
   await trial.locator('.add').click();
   await trial.locator('.review:enabled').click();
+  await trial.locator('.markdown').waitFor();
   const note=await trial.locator('.markdown').inputValue();
   check('bets('+theme+'): a prerequisite blocks the unaffordable pair and preserves the original inputs',
     note.includes('volvelle bets')&&!note.split('## Comparison')[0].includes('Referral flow v2')&&note.includes('Referral flow v2'));

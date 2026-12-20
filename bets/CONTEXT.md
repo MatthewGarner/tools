@@ -58,6 +58,8 @@ same two outcome readings and the same shared portfolio ranges. It names its
 selection and directs exhaustive detail to native SVG; it must not regress to a
 card grid.
 
+The model recommendation maximises expected net return. A person may choose another feasible set under the same rules. Recorded choices are distinct from required positions. Recalculating uses the open trial, while reviewing uses the recorded set and checks its original terms, including the alternatives.
+
 A funding review compares cumulative outcomes for **resolved funded bets only**.
 Blank receipts keep both sides of a bet pending, including its stake. Zero
 receipts resolve a bet with no return. An overrun reduces net return. The

@@ -1,8 +1,8 @@
 import {download,slugify} from '../assets/app-common.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
 import {runSimulations} from './sim-memo.js';
-import {candidates,chooseFunding,fundedModel} from './funding.js';
-import {fundingRecord,explain,stakeText,netText,withUnit,rules,ranges,stress,constraints,riskReading} from './funding-record.js';
+import {candidates,chooseFunding,fundedModel,selectFunding} from './funding.js';
+import {explain,stakeText,netText,withUnit,rules,ranges,stress,constraints,riskReading} from './funding-summary.js';
 
 const markup=`<style>
 #fund{box-sizing:border-box;width:min(1080px,96vw);max-height:94dvh;padding:0;overflow:auto;overscroll-behavior:contain;--gap:clamp(14px,3vw,30px);background:var(--bg);border:1px solid var(--border);color:var(--ink);font:16px/1.4 var(--ui);font-variant-numeric:tabular-nums}
@@ -19,7 +19,7 @@ const markup=`<style>
 #fund p{font:400 15px/1.4 var(--ui);color:var(--muted);margin:8px 0}
 #fund p:empty{display:none}
 #fund .context{font-weight:500;color:var(--muted);margin:0 0 6px}
-#fund .return{font-size:18px;color:var(--accent);font-weight:600;margin:6px 0 14px}
+#fund .return{display:block;border:0;padding:0;font-size:18px;color:var(--accent);font-weight:600;margin:6px 0 14px}
 #fund .usage{height:10px;display:flex;background:var(--border);gap:0}
 #fund .usage i{height:100%;box-sizing:border-box;background:var(--accent);box-shadow:inset -2px 0 var(--bg)}
 #fund table{border-collapse:collapse;text-align:right;width:100%;table-layout:fixed}
@@ -58,6 +58,19 @@ const markup=`<style>
 #fund .error{display:none}
 #fund textarea{resize:vertical}
 #fund .markdown{height:38dvh;font:16px/1.4 ui-monospace,monospace}
+#fund .pick-set{margin:12px 0;border-bottom:1px solid var(--border)}
+#fund .pick-set[hidden],#fund .pick-set [hidden]{display:none}
+#fund .pick-set summary{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0}
+#fund .pick-set summary::after{content:'+';font-size:20px}
+#fund .pick-set[open] summary::after{content:'−'}
+#fund .pick-set label,#fund .set-head{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(48px,19%) minmax(56px,21%);gap:6px;min-height:44px;align-items:center;border-top:1px solid var(--border);margin:0;padding:6px 0;font-size:15px;cursor:pointer}
+#fund .pick-set input{min-height:18px;width:18px;height:18px;accent-color:var(--accent);margin:0}
+#fund .pick-set label:has(:checked){color:var(--accent);font-weight:650}
+#fund .pick-set span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+#fund .pick-set small{display:block;font-size:13px}
+#fund .set-head{font-size:14px;cursor:default;color:var(--muted)}
+#fund .set-list{max-height:45dvh;overflow-y:auto}
+#fund .pick-warning{color:var(--err)}
 #fund .blocked{max-width:64ch}
 #fund .jump{display:none}
 @media(max-width:800px){
@@ -94,6 +107,15 @@ const markup=`<style>
   <section class="summary">
     <div class="pair"><p class="context"></p><button class="jump edit">Rules ↓</button></div>
     <div aria-live="polite"><p class="hero" tabindex="-1"></p><p class="return"></p></div>
+    <details class="pick-set">
+      <summary>Choose a different set</summary>
+      <p class="pick-help"></p>
+      <p class="difference" role="status"></p>
+      <div class="set-head" aria-hidden="true"><span></span><span class="set-type"></span><span>Stake</span><span>Net EV</span></div>
+      <div class="set-list" role="group" aria-label="Choose what to fund"></div>
+      <p class="pick-warning" role="alert"></p>
+      <button class="use-model">Use model recommendation</button>
+    </details>
     <div class="answer">
       <div class="usage" aria-hidden="true"></div>
       <p class="spend"></p>
@@ -180,6 +202,8 @@ export function openFunding(model,source,starting={}){
   say('.rules',rules);say('.ranges',ranges);say('.stress',stress);say('.ties',constraints);
   const available=[],policies=[];
   const measured=new Map();
+  let proposal,selectedMask,choiceKey;
+  const reasons=new Map();
   let result,risk,needs=[],auto=true,worker,timer,active,scroll,opener,disposed=false;
   const sequence=createSimSequencer({
     spawn({message,failure}){
@@ -204,7 +228,7 @@ export function openFunding(model,source,starting={}){
     say('.risk-status',risk?'':'Loss simulations unavailable. Only expected values are shown.');
     if(risk)risk.forEach(({independent,shared},i)=>{
       const row=get('.risk tbody').insertRow(), label=document.createElement('th');
-      label.scope='row';label.textContent=i?'Next best':'Chosen';
+      label.scope='row';label.textContent=i?(result.custom?'Model':'Next best'):'Chosen';
       row.append(label);
       row.insertCell().textContent=independent;
       row.insertCell().textContent=shared;
@@ -212,7 +236,7 @@ export function openFunding(model,source,starting={}){
     review.disabled=record.disabled=false;
   }
   function updateRisk(){
-    const sets=[result.best,result.next].filter(Boolean);
+    const sets=[result.choice,result.alternative].filter(Boolean);
     const key=JSON.stringify(sets.map(s=>s.selected.map(r=>[r.i,r.stake])));
     active=key;
     if(measured.has(key)){showRisk(measured.get(key));return;}
@@ -225,9 +249,10 @@ export function openFunding(model,source,starting={}){
     const body=get('.ledger tbody');
     body.replaceChildren();
     const meter=get('.usage');meter.replaceChildren();
-    for(const r of [...result.best.selected,...result.rows.filter(row=>!row.funded)]){
+    const funded=result.choice.selected;
+    for(const r of [...funded,...result.rows.filter(row=>!funded.includes(row))]){
       const row=body.insertRow(), label=document.createElement('th'),status=document.createElement('small');
-      if(r.funded){
+      if(funded.includes(r)){
         row.className='selected';
         if(r.stake>0){
           const bar=document.createElement('i');
@@ -237,44 +262,96 @@ export function openFunding(model,source,starting={}){
       }
       const title=document.createElement('div');
       label.scope='row';title.textContent=r.label;
-      status.textContent=r.reason;
+      status.textContent=result.custom?(funded.includes(r)?'Chosen':'Leave out'):r.reason;
       title.append(status);label.append(title);row.append(label);
       row.insertCell().textContent=stakeText(r.stake);
       row.insertCell().textContent=netText(r.net);
     }
     get('.ledger-body').scrollTop=0;
   }
-  function update(){
+  const pick=get('.pick-set'), list=get('.set-list');
+  function drawChoices(){
+    const {rows,best,list:sets,count}=proposal;
+    pick.hidden=count===1&&selectedMask===undefined;
+    say('.set-type',sets?'Fund':'Bet');
+    say('.pick-help',sets?'Choose from '+count+' feasible '+(count===1?'set':'sets')+'. The original rules stay fixed.':
+      'Select the bets to fund. Include any prerequisites. Your choices leave the original rules unchanged.');
+    list.replaceChildren();
+    function option(name,stake,net,value,highlight){
+      const label=document.createElement('label'), input=document.createElement('input');
+      input.type=sets?'radio':'checkbox';input.name='selection';input.value=value;
+      input.onchange=()=>{
+        selectedMask=sets?value:input.checked?(selectedMask??best.mask)|value:(selectedMask??best.mask)&~value;
+        showChoice();
+      };
+      label.append(input);
+      for(const t of [name,stakeText(stake),netText(net)]){
+        const cell=document.createElement('span');cell.textContent=t;label.append(cell);
+      }
+      if(highlight){
+        const badge=document.createElement('small');badge.textContent='Model recommendation';
+        label.children[1].append(badge);
+      }
+      list.append(label);
+    }
+    if(sets)for(const s of sets)option(s.selected.map(r=>r.label).join(', ')||'Keep the budget',s.stake,s.net,s.mask,s.mask===best.mask);
+    else for(const r of rows)option(r.label,r.stake,r.net,1<<r.i,false);
+  }
+  get('.use-model').onclick=()=>{selectedMask=undefined;showChoice();get('.pick-set summary').focus()};
+  function pending(){
     clearTimeout(timer);
     active=null;result=risk=null;
     review.disabled=record.disabled=true;
     get('.risk tbody').replaceChildren();
+    say('.pick-warning','');say('.difference','');
+  }
+  function update(){
     say('.error','');say('.duplicate','');
     const policy=policies.map(s=>s.value);
     const changed=policy.filter(p=>p!=='open').length;
     say('.choices summary','Require or exclude bets'+(changed?' ('+changed+')':''));
     try{
-      result=chooseFunding(choices,{budget:auto?undefined:budget.value,firm:available.map(s=>s.value),policies:policy,needs});
+      proposal=chooseFunding(choices,{shortlist:true,budget:auto?undefined:budget.value,firm:available.map(s=>s.value),policies:policy,needs});
     }catch(e){
+      pending();pick.hidden=true;
       say('.hero','Check the funding rules');say('.return',e.message);say('.error',e.message);
       say('.quick span','Check the rules');
       get('.answer').hidden=true;
       if(auto)budget.value='';
       return;
     }
-    get('.answer').hidden=false;
-    if(auto)budget.value=result.budget;
+    if(auto)budget.value=proposal.budget;
     slider.disabled=false;
-    slider.max=result.total||result.budget||1;
-    slider.step=result.step;
-    slider.value=result.budget;
-    const {best,count}=result, text=explain(result,unit);
+    slider.max=proposal.total||proposal.budget||1;
+    slider.step=proposal.step;
+    slider.value=proposal.budget;
+    drawChoices();showChoice();
+  }
+  function showChoice(){
+    pending();
+    const mask=selectedMask??proposal.best.mask;
+    for(const input of list.querySelectorAll('input')){
+      input.checked=proposal.list?Number(input.value)===mask:!!(Number(input.value)&mask);
+    }
+    get('.use-model').hidden=selectedMask===undefined;
+    try{result=selectFunding(proposal,mask)}
+    catch(e){
+      say('.hero','Check your selection');say('.return',e.message);say('.pick-warning',e.message);
+      say('.quick span','Check your selection');
+      get('.answer').hidden=true;pick.open=true;return;
+    }
+    get('.answer').hidden=false;
+    say('.pick-set summary',result.custom?'Your choice · Change set':'Choose a different set');
+    const {choice:best,count}=result, text=explain(result,unit);
+    const key=JSON.stringify([best.mask,best.selected.map(r=>r.stake)]);
+    if(key!==choiceKey){reason.value=reasons.get(key)||'';choiceKey=key}
     say('.hero',text.lead);
     say('.return','Expected net '+withUnit(netText(best.net),unit));
     say('.quick span',best.size+' funded · '+withUnit(netText(best.net),unit)+' net');
     const money=x=>withUnit(stakeText(x),unit);
     say('.spend',money(best.stake)+' of '+money(result.budget)+' committed · '+money(best.left)+' left');
     say('.why',text.why);
+    if(result.custom)say('.difference',result.gap?money(result.gap)+' less in expected return than the model recommendation.':'Your selection ties the highest expected return.');
     say('.alternative',count.toLocaleString('en-GB')+' feasible '+(count===1?'set':'sets')+'. '+text.alternative);
     say('.check',text.check);
     showLedger();updateRisk();
@@ -325,6 +402,7 @@ export function openFunding(model,source,starting={}){
   };
   get('.see').onclick=top;
   function initial(){
+    selectedMask=choiceKey=undefined;reasons.clear();pick.open=false;
     auto=starting.budget===undefined;
     needs=(starting.needs||[]).map(pair=>pair.slice());
     if(!auto){
@@ -340,15 +418,20 @@ export function openFunding(model,source,starting={}){
   reset.onclick=initial;
 
   const reason=get('.reason'), markdown=get('.markdown');
+  let fundingRecord;
   function build(){
     say('.copied','');
-    markdown.value=fundingRecord({model,source,result,risk,reason:reason.value});
+    markdown.value=fundingRecord({model,source,result:proposal,mask:result.choice.mask,risk,reason:reason.value});
   }
-  reason.oninput=build;
-  record.onclick=review.onclick=event=>{
+  reason.oninput=()=>{reasons.set(choiceKey,reason.value);build()};
+  record.onclick=review.onclick=async event=>{
+    const saved=result;
     opener=event.currentTarget;scroll=dialog.scrollTop;
+    try{fundingRecord??=(await import('./funding-record.js')).fundingRecord}
+    catch{say('.risk-status','Could not load the note. Check your connection and try again.');return}
+    if(disposed||saved!==result||!back.hidden)return;
     build();
-    say('.notice','Includes all original bets and comments. '+(result.best.size?'Volvelle can draw the funded set.':'Volvelle can draw the original candidates.')+' Check before sharing.');
+    say('.notice',(result.custom?'Your choice and the model recommendation are both recorded. ':'')+'Includes all original bets and comments. '+(result.choice.size?'Volvelle can draw the funded set.':'Volvelle can draw the original candidates.')+' Check before sharing.');
     get('.layout').hidden=review.hidden=reset.hidden=true;
     get('.preview-note').hidden=back.hidden=false;
     say('h2','Funding note');dialog.scrollTop=0;back.focus();

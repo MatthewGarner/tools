@@ -54,6 +54,8 @@ const INFORMATION='tree/information-view.js';
 LAZY.add(INFORMATION);
 const FUNDING='bets/funding-view.js';
 LAZY.add(FUNDING);
+const FUNDING_NOTE='bets/funding-record.js';
+LAZY.add(FUNDING_NOTE);
 LAZY.add('bets/funding-inputs.js');
 LAZY.add('volvelle/funding-review-page.js');
 function pageLoad(page, skip = LAZY){
@@ -230,9 +232,15 @@ test('Bets funds a subset only on request and keeps the comparison small',()=>{
   const page='bets/index.html', cold=pageLoad(page);
   const full=pageLoad(page,new Set([...LAZY].filter(path=>path!==FUNDING)));
   const chunk=[...full].filter(f=>!cold.has(f));
-  assert.deepEqual(chunk.filter(f=>f.startsWith('bets/')).sort(),['bets/funding-record.js',FUNDING,'bets/funding.js']);
+  assert.deepEqual(chunk.filter(f=>f.startsWith('bets/')).sort(),['bets/funding-summary.js',FUNDING,'bets/funding.js']);
   const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
   assert.ok(bytes<=38_000,'Bets funding comparison weighs '+bytes+' bytes');
+  // Saving a decision carries the full original terms. Only the Note
+  // action should load its serializer, even after a custom selection.
+  const saved=pageLoad(page,new Set([...LAZY].filter(path=>path!==FUNDING&&path!==FUNDING_NOTE)));
+  const extra=[...saved].filter(f=>!full.has(f));
+  assert.ok(extra.includes(FUNDING_NOTE));
+  assert.ok(extra.reduce((n,f)=>n+size(f),0)<=6200);
 });
 
 test('workshop review loads on demand with only its own adapter',()=>{

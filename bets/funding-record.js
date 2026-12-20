@@ -1,42 +1,9 @@
 import {markdownBlock} from '../assets/markdown-block.js';
-import {NSIM_TEXT,mdEscape,lossText} from './format.js';
-import {fundedModel} from './funding.js';
+import {mdEscape} from './format.js';
+import {fundedModel,selectFunding} from './funding.js';
 
-const stakeFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:6});
-const netFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
-export const stakeText=x=>stakeFormat.format(x);
-export const netText=x=>(x<0?'−':x>0?'+':'')+
-  (x&&Math.abs(x)<.01?Number(Math.abs(x).toPrecision(3)):netFormat.format(Math.abs(x)));
-export function withUnit(text,unit){
-  if(!/^[£$€][kKmMbB]?$/.test(unit))return text+' '+unit;
-  const sign=/^[+−]/.test(text)?text[0]:'';
-  return sign+unit[0]+text.slice(sign.length)+unit.slice(1);
-}
-const list=set=>set.size?set.selected.map(r=>r.label).join(', '):'no bets';
-
-export const rules='Maximise expected net return from whole bets. Multiply mean success probability by mean gross payoff, then subtract the fixed stake once. Unspent budget earns zero. Ties favour lower spend, fewer bets, then source order.';
-export const ranges='Odds use a normal distribution limited to 0–100%. Positive payoff ranges use a log-normal distribution. A range starting at zero uses a normal distribution floored at zero. Each range gives the central 90% before limits. The board shows median estimates, which can differ from these means.';
-export const stress=NSIM_TEXT+' runs per set. Independent wins use separate draws. Shared wins use one draw for all bets, while odds and payoff ranges still vary independently. This tests co-movement. It does not change the ranking.';
-export const constraints='A prerequisite commits both stakes. It never makes one success depend on another. Groups and kill criteria carry no weight.';
-
-export function explain({count,best,next,low,rows,gap},unit){
-  const lead=best.size?(rows.length===1?'Fund the bet':'Fund '+best.size+' of '+rows.length+' bets'):'Keep the budget';
-  const why=!best.size?(count===1?'No non-empty set fits these rules.':'No affordable set has a positive expected return.'):
-    best.net<0?'The rules force an expected loss.':best.net===0?'This set breaks even in expectation.':'';
-  const alternative=!next?'No other set meets these rules.':
-    'Next best · '+list(next)+'. Stake '+withUnit(stakeText(next.stake),unit)+', net '+withUnit(netText(next.net),unit)+
-    (gap?' ('+withUnit(netText(gap).slice(1),unit)+' less).':'. The returns tie.');
-  const check=rows.some(r=>r.uncertain)?
-    'With odds and payoffs at their low ends, the chosen set nets '+withUnit(netText(best.low),unit)+'. '+
-      (best.mask===low.mask?'The same set still wins.':low.low===best.low?'The chosen set now ties with '+list(low)+'.':
-        'That scenario favours '+list(low)+' at '+withUnit(netText(low.low),unit)+'.'):'';
-  return {lead,why,alternative,check};
-}
-
-export function riskReading(sim){
-  if(!sim.scoreableCount)return {independent:'0%',shared:'0%'};
-  return {independent:lossText(sim.scenarios.independent),shared:lossText(sim.scenarios.shared)};
-}
+import {list,withUnit,stakeText,netText,explain,rules,stress,constraints,ranges} from './funding-summary.js';
+export * from './funding-summary.js';
 
 // Only the chosen subset is a live figure. Plain code preserves the complete
 // board, including comments, without silently running a second portfolio.
@@ -68,8 +35,18 @@ function fundingInputs(model,{budget,rows}){
   ].join('\n');
 }
 
-export function fundingRecord({model,source,result,risk,reason}){
-  const {rows,best,next,budget,count}=result;
+// Keep the decision separate from the two trial blocks. The terms below
+// detect changed estimates even when they leave the winning set unchanged.
+export function decisionBlock(result,unit){
+  const ids=plan=>JSON.stringify(plan.selected.map(r=>r.i+1));
+  return ['Funding decision','Chosen = '+ids(result.choice),'Recommended = '+ids(result.best),
+    'Terms = '+JSON.stringify([unit,result.budget]),
+    ...result.rows.map(r=>(r.i+1)+'. '+JSON.stringify([r.group,r.bet.name,r.stake,r.bet.odds,r.bet.payoff,r.policy,r.direct.map(i=>i+1)]))].join('\n');
+}
+
+export function fundingRecord({model,source,result,risk,reason,mask}){
+  result=selectFunding(result,mask);
+  const {rows,choice:best,alternative:next,budget,count,custom}=result;
   const unit=model.unit||'units', u=mdEscape(unit);
   const {lead,why,alternative,check}=explain(result,unit);
   const lines=['# Funding choice · '+mdEscape(model.title||'Bets'),'',lead+'. Stake '+withUnit(stakeText(best.stake),u)+' of '+
@@ -79,10 +56,11 @@ export function fundingRecord({model,source,result,risk,reason}){
   if(best.size)lines.push('','## Chosen set','','Funded · '+mdEscape(list(best))+'.',
     '',markdownBlock('volvelle bets',selectedSource(model,best)));
   lines.push('','## Comparison','',count.toLocaleString('en-GB')+' feasible '+(count===1?'set':'sets')+'. '+mdEscape(alternative));
+  if(!custom)lines.push('','The chosen set matches the model recommendation.');
   if(check)lines.push('',mdEscape(check));
   if(risk){
     for(const [i,set] of [best,next].entries())if(set)
-      lines.push('',(i?'Next best':'Chosen set')+' loss risk · '+risk[i].independent+' independent, '+risk[i].shared+' shared.');
+      lines.push('',(i?(custom?'Model recommendation':'Next best'):'Chosen set')+' loss risk · '+risk[i].independent+' independent, '+risk[i].shared+' shared.');
     lines.push('',stress);
   }else lines.push('','Loss simulations unavailable.');
   lines.push('','## Funding rules','',rules,'',constraints,'',
@@ -93,7 +71,9 @@ export function fundingRecord({model,source,result,risk,reason}){
     const links=r.direct.map(i=>rows[i].label).join(', ')||'—';
     lines.push('| '+[r.label,policy,links,stakeText(r.stake),netText(r.net)].map(mdEscape).join(' | ')+' |');
   }
-  lines.push('',ranges,'','## Original inputs','',
+  lines.push('',ranges,'','## Recorded choice','',
+    'Chosen and recommended numbers refer to rows in the original board. Review checks the recorded terms. Recalculate uses only the two original input blocks.',
+    '',markdownBlock('text',decisionBlock(result,unit)),'','## Original inputs','',
     'This is a snapshot. Editing the figure leaves the funding rules and comparison above unchanged.',
     'Paste these two blocks into Worked decisions → Reopen a funding note to recalculate. Numbers after “needs” refer to bet positions. Open means optional, must means required and out means excluded.',
     '',markdownBlock(best.size?'text':'volvelle bets',source),'',markdownBlock('text',fundingInputs(model,result)),'');
