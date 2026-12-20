@@ -15,7 +15,7 @@ export function surface(slot,measure,onDraw){
   const ctx=doc.createElement('canvas').getContext('2d');
   measure=(value,font)=>{ctx.font=font;return ctx.measureText(value).width*1.015};
  }
- let model,lastWidth,lastMode,disposed=false;
+ let model,lastWidth,lastMode,afterAttach,disposed=false;
  function draw(force=false){
   const width=ruler.clientWidth;
   if(disposed||!model||!width)return;
@@ -42,9 +42,17 @@ export function surface(slot,measure,onDraw){
  doc.fonts.ready.then(reload);
  doc.fonts.addEventListener('loadingdone',reload);
  return {
-  set(next){model=next;if(!model)panel.replaceChildren();else draw(true)},
+  set(next){
+   model=next;
+   if(!model){panel.replaceChildren();return}
+   draw(true);
+   // Obsidian can finish processing a detached block before inserting it.
+   // Background panes may suspend ResizeObserver until the next paint.
+   // Give insertion one task, without polling hidden tabs or buffers.
+   if(lastWidth===undefined&&afterAttach===undefined)afterAttach=win.setTimeout(refresh,0);
+  },
   dispose(){
-   disposed=true;observer.disconnect();theme.disconnect();
+   disposed=true;win.clearTimeout(afterAttach);observer.disconnect();theme.disconnect();
    system.removeEventListener('change',refresh);
    doc.fonts.removeEventListener('loadingdone',reload);
    ruler.remove();panel.remove();

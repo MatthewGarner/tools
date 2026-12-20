@@ -48,12 +48,10 @@ async function compare(fromNote){
  button.setAttribute('aria-busy','true');
  warn('');
  try{
-  const [{openFunding},{parse},{editions,editionRules,readFundingNote}]=await Promise.all([
-   import('../bets/funding-view.js'),import('../bets/parse.js'),import('../bets/funding-inputs.js')
+  const [{openFunding},{editionTrial,readFundingNote}]=await Promise.all([
+   import('../bets/funding-view.js'),import('../bets/funding-inputs.js')
   ]);
-  const trial=fromNote?readFundingNote(input.value):{
-   model:parse(editions),source:editions,rules:{...editionRules,budget:$('#budget input:checked').value}
-  };
+  const trial=fromNote?readFundingNote(input.value):editionTrial($('#budget input:checked').value);
   openFunding(trial.model,trial.source,trial.rules);
  }catch(error){
   warn(error instanceof TypeError?'Could not load the funding calculator. Check your connection and try again.':error.message);

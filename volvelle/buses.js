@@ -1,6 +1,6 @@
 import {symbol,icon} from './art.js';
 import {analyse,defaults,fields,limit} from './buses-model.js';
-import {settings,readSettings,readValues,figures,note,waiting,split,proofText,comparison,outcome} from './buses-note.js';
+import {settings,readSettings,readValues,figures,switchChart,note,waiting,split,proofText,comparison,outcome} from './buses-note.js';
 import {markdown,parse} from './diagrams/model.js';
 import {surface} from './diagrams/mount.js';
 
@@ -115,11 +115,17 @@ function goals(m){
 
 const surfaces={};
 function chart(name){
- const open=$(name==='frontier'?'chart':'outcomes').open;
- if(!open)return;
+ if(!$(name).closest('details').open)return;
+ const boundary=name==='boundary'&&switchChart(model);
+ if(boundary){
+  write('switch-rule',boundary.why);
+  $('boundary').hidden=$('copy-boundary').hidden=!boundary.source;
+  if(!boundary.source)return;
+ }
  const view=surfaces[name]??=surface($(name));
- view.set(parse('volvelle-'+name,figures(model)[name]));
+ view.set(parse('volvelle-'+name,boundary?boundary.source:figures(model)[name]));
 }
+$('switch').ontoggle=()=>chart('boundary');
 $('chart').ontoggle=()=>chart('frontier');
 $('outcomes').ontoggle=()=>chart('scenarios');
 
@@ -145,7 +151,7 @@ function draw(){
  write('trade',trade(model));
  alternatives(model);
  goals(model);
- chart('frontier');chart('scenarios');
+ chart('frontier');chart('scenarios');chart('boundary');
  write('preview',note(model));
 }
 // Replace the fragment on committed edits. Slider motion can produce
@@ -231,6 +237,7 @@ function copy(id,provide,status='status'){
   }
  };
 }
+copy('copy-boundary',()=>markdown('volvelle-boundary',switchChart(model).source),'boundary-status');
 copy('copy',()=>$('preview').textContent);
 copy('link',()=>location.origin+location.pathname+'#'+new URLSearchParams(model.input));
 for(const name of ['frontier','scenarios'])copy('copy-'+name,()=>markdown('volvelle-'+name,figures(model)[name]),name+'-status');

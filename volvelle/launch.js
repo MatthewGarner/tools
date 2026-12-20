@@ -1,3 +1,4 @@
+import {decisionBoundary} from './decision-boundary.js';
 import {symbol,icon} from './art.js';
 import {example,launch,change,record,note,amount,percent} from './launch-model.js';
 import {standalonePlan} from './decision-options.js';
@@ -17,6 +18,7 @@ function draw(){
  const {model,records}=state;
  const {members,decision,values:v,test:t}=model;
  $('#undo').disabled=!history.length;
+ $('#boundary').hidden=!decisionBoundary(decision);
  $('#reset').disabled=model.source===example;
  $('#conversion').max=Math.max(20,Math.ceil(v.conversion));
  for(const input of controls){
@@ -159,6 +161,7 @@ function copy(selector,make,status){
 }
 copy('#copy',()=>memo.textContent,'#status');
 copy('#roadmap',()=>standalonePlan(state.model.decision),'#plan-status');
+copy('#boundary',()=>decisionBoundary(state.model.decision),'#status');
 copy('#tree',()=>standaloneDecision(state.model.decision),'#status');
 copy('#raw',()=>source.value,'#raw-status');
 $('#download').onclick=()=>{

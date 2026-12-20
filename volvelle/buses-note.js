@@ -1,7 +1,7 @@
 import {scanFences} from '../assets/figure-fence.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {markdown} from './diagrams/model.js';
-import {fields,validate,limit} from './buses-model.js';
+import {fields,validate,limit,contenders} from './buses-model.js';
 
 export const split=p=>p.west+' West / '+p.east+' East';
 export const waiting=p=>p.wait===null?'No service':Number(p.wait.toFixed(1))+' min';
@@ -38,6 +38,22 @@ export function readSettings(text){
   if(extra.length||!n)throw Error('Use one name and one number on each input line.');
   return [keys.find(key=>fields[key][0]===name),n];
  }));
+}
+
+export function switchChart({input:v,allowed}){
+ if(!allowed.length)return {why:'No split meets the current access rules.'};
+ if(allowed.length===1)return {why:split(allowed[0])+' is the only split within the wait limit.'};
+ const rows=allowed.length>6?contenders(allowed):allowed;
+ if(rows.length===1)return {why:split(rows[0])+' leads at every chance of a busy market.'};
+ if(rows.length>6)return {why:rows.length+' splits can lead or tie. This chart fits six. See all splits in the comparison.'};
+ const why=(rows.length<allowed.length?'Showing the '+rows.length+' of '+allowed.length+' eligible splits that can lead or tie. ':'')+
+  'Maximise average rides at this frequency'+(v.coverage?' within the wait limit':'')+'. The ride targets do not affect this comparison.';
+ const source=[
+  'title: Which split wins with '+v.total+(v.total===1?' departure?':' departures?'),
+  '// '+why,'max: rides','chance: Busy '+v.chance+'% | Quiet',
+  ...rows.map(r=>split(r)+' = '+r.busy+' | '+r.quiet)
+ ].join('\n');
+ return {source,why};
 }
 
 export function figures({input:v,plans,selected:p}){
@@ -88,6 +104,7 @@ export function comparison({best,robust,allowed}){
 export function note(model){
  const {input:v,selected:p,minimum,plans}=model;
  const {frontier,scenarios}=figures(model);
+ const boundary=switchChart(model);
  const day=(name,w,e)=>name+' · West carries '+w.rides+' of '+w.demand+' requested rides. East carries '+e.rides+' of '+e.demand+'.';
  return [
   '# Saturday buses',
@@ -106,6 +123,9 @@ export function note(model){
   markdown('volvelle-frontier',frontier),
   'For each possible Saturday, regret counts rides lost against the best split '+(v.coverage?'within the wait limit ':'')+'for the same total. We take the larger loss. A day with zero chance does not count.',
   plans.map(r=>'- '+split(r)+' · '+r.busy+' busy, '+r.quiet+' quiet · '+r.odds+'% chance of target · '+(r.access?'worst regret '+r.regret+' rides':'outside wait limit')).join('\n'),
+  '## When does the best split change?',
+  boundary.why,
+  ...(boundary.source?[markdown('volvelle-boundary',boundary.source)]:[]),
   '## Smallest service',
   'Average at least '+v.target+' rides and carry that many with at least '+v.odds+'% probability. '+(v.coverage?'Both routes must run, each with an average wait of at most '+v.wait+' minutes.':'There is no wait limit. A split can leave one route unserved.'),
   (minimum?split(minimum)+' meets the limits with '+minimum.total+(minimum.total===1?' departure.':' departures.'):'No split meets the limits within '+limit+' departures.')+' '+proofText(model),

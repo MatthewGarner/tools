@@ -82,10 +82,13 @@ try{
  await metric.goto(url+'examples.html');
  await metric.locator('#retention input[value="20"]').check();
  await metric.locator('#club .follow').click();
+ // A link can commit before the destination module fills its result.
+ await metric.locator('#now:not(:empty)').waitFor();
  assert.match(await metric.locator('#now').textContent(),/Wait leads by £9,600/);
  await metric.goto(url+'examples.html');
  await metric.locator('#departures input[value="1"]').check();
  await metric.locator('#service .follow').click();
+ await metric.locator('#rides:not(:empty)').waitFor();
  assert.equal(await metric.locator('#rides').textContent(),'183');
  await metric.locator('#reset').click();
  assert.equal(await metric.locator('#rides').textContent(),'179');

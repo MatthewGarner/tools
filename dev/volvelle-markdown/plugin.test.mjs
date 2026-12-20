@@ -485,6 +485,22 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
   el.remove();
   return text;
  }),'New pane');
+ // Simulate a background reading pane. The host attaches the processed
+ // block after the callback, with no intervening resize or theme event.
+ assert.equal(await page.evaluate(async source=>{
+  const host=document.createElement('div'),Observer=window.ResizeObserver;
+  let dispose;
+  await document.fonts.ready;
+  try{
+   window.ResizeObserver=class{observe(){} disconnect(){}};
+   await window.handlers['volvelle-boundary'](source,host,{
+    addChild:child=>{dispose=child.dispose},getSectionInfo:()=>null
+   });
+   document.body.append(host);
+   await new Promise(done=>setTimeout(done,40));
+   return !!host.firstElementChild?.shadowRoot?.querySelector('svg[data-tool=boundary]');
+  }finally{window.ResizeObserver=Observer;dispose?.();host.remove()}
+ },diagramExamples['volvelle-boundary']),true);
  const handlers=await page.evaluate(()=>Object.keys(window.handlers));
  for(const name of ['volvelle','dsl',...tools.map(tool=>'volvelle-'+tool)])assert.ok(handlers.includes(name),name);
  assert.equal(figures.length,2);

@@ -67,9 +67,9 @@ button.primary{border-radius:3px;background:var(--accent);color:var(--bg);paddin
 .row:hover span:first-child{text-decoration:underline;text-underline-offset:4px}
 .row .mobile{display:none}
 #selection{font-weight:550}
-#chart>p{max-width:65ch}
-#frontier,#scenarios{margin:18px 0 4px}
-#frontier{max-width:800px}
+#chart>p,#switch>p{max-width:65ch}
+#frontier,#scenarios,#boundary{margin:18px 0 4px}
+#frontier,#boundary{max-width:800px}
 #proof{margin-bottom:8px}
 #solution{font-size:18px}
 .constraints{border-left:1px solid var(--border);padding-left:7%}

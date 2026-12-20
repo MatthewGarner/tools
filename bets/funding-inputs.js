@@ -13,18 +13,10 @@ Growth
   Marketing: stake 10, odds 100%, payoff 36`;
 export const editionRules={budget:11,needs:[[1,0],[2,0]]};
 
+export const editionTrial=budget=>({model:parse(editions),source:editions,rules:{...editionRules,budget}});
+
 const header='Funding trial';
 const identity=row=>JSON.stringify([row.group,row.bet.name]);
-
-// Refer to rows by number, verify by name and group. Moving or replacing
-// a bet must never silently give it someone else's commitments.
-export function fundingInputs(model,{budget,rows}){
-  return [header,'Unit = '+JSON.stringify(model.unit),'Budget = '+budget,
-    ...rows.map(r=>(r.i+1)+'. '+identity(r)+' '+r.policy+
-      (r.rangedStake?' stake '+r.stake:'')+
-      (r.direct.length?' needs '+r.direct.map(n=>n+1).join(','):''))
-  ].join('\n');
-}
 
 export function readFundingNote(text){
   if(text.length>200000)throw Error('Paste only the two blocks under Original inputs.');

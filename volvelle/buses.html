@@ -87,6 +87,11 @@
 </div>
 <div id="options" role="group" aria-label="Choose a split to try"></div>
 <p class="hint" id="selection" aria-live="polite"></p>
+<details id="switch"><summary>When does the best split change?</summary>
+<p id="switch-rule"></p>
+<div id="boundary"></div>
+<button id="copy-boundary">Copy decision boundary Markdown</button><div role="status" id="boundary-status"></div>
+</details>
 <details id="chart"><summary>See the trade-off frontier</summary>
 <p>More trips on the less frequent route shorten the longer wait. Zero leaves a route without service. The chart compares all splits before applying the limits.</p>
 <div id="frontier"></div>

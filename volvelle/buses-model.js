@@ -88,3 +88,20 @@ export function analyse(input){
  const current=sets[v.total-1];
  return {input:v,...current,selected:current.plans[v.west],minimum:result.solution,proof};
 }
+
+// An option can lead (including a tie) if the probabilities where it
+// beats each rival have a common point. Whole ride counts let us compare
+// the endpoints exactly, even for a tie over just one fraction of a day.
+export function contenders(rows){
+ return rows.filter(a=>{
+  let lo=0,dlo=1,hi=1,dhi=1;
+  for(const b of rows){
+   const delta=b.quiet-a.quiet,slope=a.busy-b.busy+delta;
+   if(!slope&&delta>0)return false;
+   if(slope>0&&delta*dlo>lo*slope){lo=delta;dlo=slope}
+   if(slope<0&&-delta*dhi<hi*-slope){hi=-delta;dhi=-slope}
+   if(lo*dhi>hi*dlo)return false;
+  }
+  return true;
+ });
+}

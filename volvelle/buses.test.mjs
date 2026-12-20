@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyse,defaults,limit,validate} from './buses-model.js';
-import {note,settings,readSettings,readValues,figures,proofText} from './buses-note.js';
+import {note,settings,readSettings,readValues,figures,switchChart,proofText} from './buses-note.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {calculate,metricsIn} from './metrics.js';
+import {contenders} from './buses-model.js';
 import {parse} from './diagrams/model.js';
 
 const run=changes=>analyse({...defaults,...changes});
@@ -134,4 +135,25 @@ test('import accepts only a single complete input block and never treats figure 
  assert.throws(()=>readSettings('No block'),/input block/);
  assert.throws(()=>validate({...defaults,quiet:280}),/quiet day/);
  for(const value of [NaN,Infinity,-1,101,4.5,'42',null])assert.throws(()=>run({chance:value}),/whole number/);
+});
+
+test('market thresholds apply the current access limit and preserve even point ties',()=>{
+ const chart=run({chance:75});
+ const body=switchChart(chart).source;
+ assert.ok(note(chart).includes(body));
+ assert.deepEqual(parse('volvelle-boundary',body).winners,['1 West / 3 East','2 West / 2 East']);
+ assert.equal(switchChart(run({wait:60})).source,undefined);
+ assert.match(switchChart(run({wait:60})).why,/only split/);
+ assert.match(switchChart(run({wait:20})).why,/No split/);
+ assert.deepEqual(contenders([{quiet:0,busy:9},{quiet:2,busy:5},{quiet:3,busy:3},{quiet:1,busy:5}]),
+  [{quiet:0,busy:9},{quiet:2,busy:5},{quiet:3,busy:3}]);
+ for(let total=1;total<=limit;total++)for(const coverage of [0,1]){
+  const {allowed}=run({total,west:0,coverage});
+  const eligible=contenders(allowed);
+  for(let i=0;i<=100;i++){
+   const score=p=>i*p.busy+(100-i)*p.quiet;
+   const top=Math.max(...allowed.map(score));
+   for(const p of allowed)if(score(p)===top)assert.ok(eligible.includes(p));
+  }
+ }
 });
