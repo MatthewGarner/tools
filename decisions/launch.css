@@ -108,3 +108,28 @@ input:invalid,[aria-invalid=true],#impact.error{border-color:var(--err);color:va
 #compare-inputs{margin:0 0 26px;text-align:left}
 #ranges{margin-bottom:26px;--brand:var(--accent);--background-primary:var(--bg)}
 #range-status:not(:empty){margin-bottom:18px}
+
+#cohort{margin-top:24px}
+#cohort summary{padding:10px 0;line-height:1.4}
+.cohort-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 7%;margin:10px 0 16px}
+#cohort #use-cohort:disabled{text-decoration:none}
+.cohort-body h3{margin:8px 0 18px;font-size:clamp(30px,4vw,44px)}
+#cohort-chart{display:flex;gap:1.6%;height:112px;align-items:end;border-bottom:1px solid var(--border)}
+#cohort-chart i{flex:1;background:var(--accent)}
+#cohort .ends{margin:5px 0 12px}
+#cohort .note{margin-top:6px;max-width:82ch}
+#cohort label{display:block}
+#cohort .dates{margin-bottom:12px;align-items:end}
+#cohort-start{display:block;width:100%;max-width:100%;min-height:44px;margin-top:5px;padding:9px;border:1px solid var(--border);background:transparent;color:inherit}
+#cohort-counts{min-height:70px;display:block;font-variant-numeric:tabular-nums}
+#cohort .bar{gap:6px 16px;margin-top:14px}
+#cohort-impact{font-weight:600}
+#cohort-error{color:var(--err)}
+#cohort a{line-height:1.4}
+#send-club{text-align:left}
+@media(max-width:740px){
+ .cohort-body{grid-template-columns:minmax(0,1fr)}
+ #cohort-chart{height:84px}
+ #cohort .dates{row-gap:10px}
+ #cohort a{padding:8px 0}
+}
