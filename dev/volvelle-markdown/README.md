@@ -22,6 +22,8 @@ Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estim
 
 In **Edit weighted decision matrix**, change Sound to 30% and Value to 50%. The arts centre now leads with 4.2. The old mill still has the highest score but remains excluded because of its steps. Review the edit before applying it to the note.
 
+In **Edit option windows**, change `as-of: 2027-06-12` to `as-of: 2027-06-17`. The coach option has closed and sharing a route is now possible. The saved date controls the view even if you open the note years later.
+
 In **Edit decision boundary**, use the slider to see when East wins. Choose **Try tie at 4/7** to see both routes at 140 rides. **Keep chance** changes just the probability in the draft. Review the change before applying it to the note. **Discard trial** or closing the editor abandons an unkept trial.
 
 In **Edit sensitivity chart**, replace the Riders cases with `500 rides: 80 | 540 rides: 160`. The smaller range moves Riders below Fare and Crew cost. Review the change and use Undo to restore the original order.

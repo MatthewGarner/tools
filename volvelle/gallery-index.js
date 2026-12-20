@@ -22,6 +22,10 @@ export const additions={
  capability:['Capability heatmap','Where do our capabilities fall short?','map'],
  allocation:['Resource allocation','Where does assigned work exceed capacity?','roadmap'],
  matrix:['Weighted decision matrix','Which eligible option scores highest?','paths'],
+ causal:['Causal graph','What else could explain the effect?','why'],
+ sequence:['Event sequence','Who hands what to whom, in what order?','timeline'],
+ worlds:['Scenario matrix','How would our plan change across four futures?','paths'],
+ options:['Option windows','Which choices expire while we wait?','roadmap'],
  stock:['Stock and flow','How do inflows and outflows change the balance?','map'],
  behaviour:['Behaviour over time','When did the trend change direction?','roadmap'],
  intervention:['Intervention map','How could this change help or backfire?','why'],
@@ -38,6 +42,10 @@ const synonyms={
   sensitivity:'tornado what if',forecast:'brier predictions',network:'dependencies prerequisites',fermi:'market size',waterfall:'bridge difference variance',
   cascade:'strategic choices tradeoffs trade offs where to play how to win',capability:'gaps heat map skills maturity readiness coverage',
   allocation:'capacity utilisation workload staffing resources budget',matrix:'multi criteria multicriteria mcda weighted score veto scorecard',
+  causal:'causality dag shared causes confounding directed acyclic exposure outcome mediation',
+  sequence:'sequence diagram order handoffs participants actors messages request response',
+  worlds:'scenario planning four futures uncertainties 2x2 quadrant early warning',
+  options:'options expiry deadline window option value holding costs real options reversibility',
   stock:'balance stock flow',behaviour:'behavior trends change over time',critical:'longest path dependencies schedule',hypotheses:'explanations evidence',intervention:'leverage impact'
 };
 const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

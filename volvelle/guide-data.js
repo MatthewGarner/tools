@@ -76,6 +76,10 @@ const meaning={
  capability:'Use 0 for absent, 1 for ad hoc, 2 for repeatable and 3 for reliable. A gap means the current level is below the requirement for that cell. Unknowns count separately.',
  allocation:'Add the work in each column. Capacity minus assigned work gives the spare amount. A negative result is an overrun. A surplus elsewhere cannot cancel it.',
  matrix:'Multiply each rating by its share of the weight and add the results. Enter cost as value for money so higher remains better. A veto excludes an option without changing its score. Equal leaders tie.',
+ causal:'A shared cause can influence both the exposure and the outcome through separate paths. Examine the assumptions behind each arrow before attributing an effect.',
+ sequence:'The same actors can hand work back and forth. Follow the numbered arrows in order. The distance between messages carries no timing information.',
+ worlds:'The signals help you tell four situations apart. Responses describe what you would do in each situation. The axes need no probabilities.',
+ options:'An option is available through its closing date. Compare the cost of keeping each choice open with the evidence you expect before its deadline.',
  stock:'Closing stock equals the opening amount plus inflows minus outflows. Express every flow as a total for this period.',
  behaviour:'Periods are spaced evenly in the order supplied. Use the same interval throughout so slopes stay comparable.',
  intervention:'The links describe a proposed mechanism. The checks give you a way to look for both benefits and side effects.',
@@ -97,6 +101,10 @@ export function referenceFor(tool){
  const hint=isNote(tool)?calculationHints[tool]:prompts[tool][1];
  const limits=tool==='metrics'?'Up to 100 rows per tree. Use matching units for addition and subtraction.':
   tool==='decision'?'Use fixed payoffs in one currency and fixed probabilities totalling 100% per chance.':
+  tool==='causal'?'Use a connected graph without cycles. To describe feedback over time, use a causal loop.':
+  tool==='sequence'?'Use two to six actors and up to 31 messages. Keep each message on one line.':
+  tool==='worlds'?'Use two different uncertainties, two possible states of each, and one scenario for every combination.':
+  tool==='options'?'Use one as-of date and real calendar dates in YYYY-MM-DD format. A single-day window has the same start and end.':
   tool==='cascade'?'One aim followed by four choices. Give each a distinct alternative.':
   tool==='capability'?'Use 1 to 6 columns and up to 16 capabilities. Each target must be known.':
   tool==='allocation'?'Use 1 to 6 resources and up to 16 work items. Keep non-negative amounts and totals within 15 digits at each column’s precision, up to six decimal places.':

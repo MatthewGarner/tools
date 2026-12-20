@@ -36,6 +36,10 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-capability` | Compare current and required skill levels across teams, stages or periods. Keep unknowns explicit. |
 | `volvelle-allocation` | Set a capacity per resource. Add assigned work in one shared unit to see spare capacity and overruns. |
 | `volvelle-matrix` | Give preference ratings on a common scale with explicit weights. Name any vetoed options and the reasons separately. |
+| `volvelle-causal` | Start with `exposure:` and `outcome:`. Each `A -> B` proposes that A affects B. Supply a connected graph without cycles. This arrow has no sign. |
+| `volvelle-sequence` | List two to six names with `actors: A \| B`. Write `A -> B: message` once per exchange. Use every actor. Only the order of events is encoded. |
+| `volvelle-worlds` | Use `x: factor \| A \| B` and `y: factor \| 1 \| 2`. For each of `A1:`, `B1:`, `A2:` and `B2:` write `name \| observable signal \| response`. Letters and digits refer to the order of the states. |
+| `volvelle-options` | Begin with `as-of:`. For each choice use `Name = first .. last \| holding cost \| condition`. Dates use `YYYY-MM-DD`. Both endpoints count. Costs are descriptive and never summed. |
 | `volvelle-stock` | Start with a `unit:` and an opening stock. Enter amounts added and removed during one period. |
 | `volvelle-behaviour` | Give a `unit:` and equally spaced observations for one to three series in the same unit. |
 | `volvelle-intervention` | Explain an `action:` with a `mechanism:` and an `outcome:`. Add a `risk:` or a `watch:` line to make the claim testable. |
@@ -258,6 +262,59 @@ Set a common inclusive scale with two increasing whole limits between 0 and 100.
 Each score adds the products of ratings and weights. Town hall scores 4 × 0.5 + 3 × 0.3 + 5 × 0.2 = 3.9. The old mill scores 4.7 but lacks step-free access. Place each hard veto after the options as `veto: exact option name | reason`. Give at most one veto per option. The author checks this requirement separately from the ratings.
 
 A veto leaves the score intact and excludes the option. The highest remaining score leads. Equal leaders tie. The figure distinguishes one eligible option from none. Weights describe the trade-offs you accept. Check whether it makes sense for a higher rating on one criterion to offset a lower rating on another.
+
+## Causal graph
+
+```volvelle-causal
+title: Do extra buses attract riders?
+exposure: More buses
+outcome: Saturday riders
+Market day -> More buses
+Market day -> Saturday riders
+More buses -> Shorter waits
+Shorter waits -> Saturday riders
+```
+
+A shared cause can influence both the exposure and the outcome through separate paths. Examine the assumptions behind each arrow before attributing an effect. Remove `Market day -> More buses`. Market day now affects ridership alone. It no longer explains why more buses ran.
+
+## Event sequence
+
+```volvelle-sequence
+title: Who confirms the booking?
+actors: Rider | Desk | Driver
+Rider -> Desk: Request an accessible seat
+Desk -> Driver: Check the ramp
+Driver -> Desk: Ramp tested
+Desk -> Rider: Confirm the seat
+```
+
+The same actors can hand work back and forth. Follow the numbered arrows in order. The distance between messages carries no timing information. Try switching to the spare bus before the driver confirms the ramp. Two extra messages are needed before the desk can confirm a seat.
+
+## Scenario matrix
+
+```volvelle-worlds
+title: What might Saturday look like?
+x: Demand | Light | Heavy
+y: Staffing | Full | Short
+A1: Spare capacity | Half empty at noon | Offer day tickets
+B1: Busy market | All seats sold | Run an extra bus
+A2: Quiet streets | No queue at ten | Combine routes
+B2: Long queues | People left behind | Call a partner
+```
+
+The signals help you tell four situations apart. Responses describe what you would do in each situation. The axes need no probabilities. Replace `People left behind` with `Queue reaches 15`. The partner now gets a call as soon as the queue reaches 15 in the heavy demand, short staffing scenario.
+
+## Option windows
+
+```volvelle-options
+title: Can we wait for ticket sales?
+as-of: 2027-06-12
+Reserve a coach = 2027-06-03 .. 2027-06-14 | £90 deposit | bookings exceed 50
+Add a minibus = 2027-06-09 .. 2027-06-20 | £20 fee | bookings exceed 30
+Share a route = 2027-06-17 .. 2027-06-23 | no fee | both routes are quiet
+```
+
+An option is available through its closing date. Compare the cost of keeping each choice open with the evidence you expect before its deadline. Move `as-of:` to 17 June. The coach reservation has expired. A shared route opens today and the minibus remains available.
 
 ## Stock and flow
 

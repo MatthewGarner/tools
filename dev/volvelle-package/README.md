@@ -16,7 +16,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.20.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.21.0.tgz
 cp node_modules/@tools-lab/volvelle/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -71,6 +71,8 @@ A [waterfall](https://tools.matthewgarner.me/volvelle/diagrams.html#waterfall) t
 A [strategy choice cascade](https://tools.matthewgarner.me/volvelle/diagrams.html#cascade) keeps the aim and four choices in `rows`, each choice paired with its `alternative`. A [capability heatmap](https://tools.matthewgarner.me/volvelle/diagrams.html#capability) returns `gaps` and `unknown` counts. Unassessed cells have `current: null` and `gap: null`.
 
 A [resource allocation](https://tools.matthewgarner.me/volvelle/diagrams.html#allocation) reports each resource’s `capacity`, `used` and signed `remaining` in the same unit. A [weighted decision matrix](https://tools.matthewgarner.me/volvelle/diagrams.html#matrix) keeps the weighted average in each row’s `score` even for an option with a `veto` reason. Check the `eligible` count and `leaders` array for ties and exclusions.
+
+The [causal graph](https://tools.matthewgarner.me/volvelle/diagrams.html#causal) exposes a directed `path` flag and the role of each variable. An event sequence indexes its `actors` from zero in each row’s `from` and `to`. The scenario matrix uses zero-based `x` and `y` indices. Option windows return `starts` and `ends` in calendar days relative to the authored `asOf` date. A window closes at the end of its last day.
 
 A [stock](https://tools.matthewgarner.me/volvelle/diagrams.html#stock) returns `opening`, `inflow`, `outflow`, `net` and `closing` in one shared unit. The [critical path](https://tools.matthewgarner.me/volvelle/diagrams.html#critical) reports the project `duration` and each task’s `start`, `finish`, `latestStart`, `slack` and `critical` flag. Both use decimal arithmetic at the precision of the source amounts.
 

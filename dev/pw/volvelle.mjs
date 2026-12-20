@@ -467,7 +467,7 @@ try{
  };
  await checkMast();
  const finder=cold.getByRole('searchbox',{name:'Find a figure'});
- for(const [term,family] of [['how to win','cascade'],['heat map','capability'],['workload','allocation'],['mcda','matrix']]){
+ for(const [term,family] of [['how to win','cascade'],['heat map','capability'],['workload','allocation'],['mcda','matrix'],['confounding','causal'],['actors','sequence'],['quadrant','worlds'],['expiry','options']]){
   await finder.fill(term);
   const match=cold.locator('.sample:visible[href="./diagrams.html#'+family+'"]');
   assert.equal(await match.count(),1,term);
@@ -494,8 +494,8 @@ try{
  const routes=()=>cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
  const complete=await routes(),included=[];
  for(const [group,expected] of Object.entries({
-  Explore:['capability'],Plan:['allocation'],Estimate:['fermi','sensitivity','distribution','histogram','forecast','calibration','waterfall'],
-  Decide:['cascade','matrix','boundary']
+  Explore:['capability','causal','worlds'],Plan:['allocation','sequence'],Estimate:['fermi','sensitivity','distribution','histogram','forecast','calibration','waterfall'],
+  Decide:['cascade','matrix','boundary','options']
  })){
   await cold.locator('[data-do="filter:'+group+'"]').click();
   const selected=await routes();

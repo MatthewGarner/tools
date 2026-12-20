@@ -31,5 +31,6 @@ import '../volvelle/buses.test.mjs';
 import '../volvelle/diagrams/diagrams.test.mjs';
 import '../volvelle/diagrams/uncertainty.test.mjs';
 import '../volvelle/diagrams/strategy.test.mjs';
+import '../volvelle/diagrams/perspectives.test.mjs';
 import '../volvelle/diagrams/systems.test.mjs';
 import '../volvelle/decision-record.test.mjs';

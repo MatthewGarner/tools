@@ -137,6 +137,31 @@ Town hall = 4 | 3 | 5
 Arts centre = 3 | 5 | 4
 Old mill = 5 | 4 | 5
 veto: Old mill | No step-free entrance`,
+ 'volvelle-causal':`title: Do extra buses attract riders?
+exposure: More buses
+outcome: Saturday riders
+Market day -> More buses
+Market day -> Saturday riders
+More buses -> Shorter waits
+Shorter waits -> Saturday riders`,
+ 'volvelle-sequence':`title: Who confirms the booking?
+actors: Rider | Desk | Driver
+Rider -> Desk: Request an accessible seat
+Desk -> Driver: Check the ramp
+Driver -> Desk: Ramp tested
+Desk -> Rider: Confirm the seat`,
+ 'volvelle-worlds':`title: What might Saturday look like?
+x: Demand | Light | Heavy
+y: Staffing | Full | Short
+A1: Spare capacity | Half empty at noon | Offer day tickets
+B1: Busy market | All seats sold | Run an extra bus
+A2: Quiet streets | No queue at ten | Combine routes
+B2: Long queues | People left behind | Call a partner`,
+ 'volvelle-options':`title: Can we wait for ticket sales?
+as-of: 2027-06-12
+Reserve a coach = 2027-06-03 .. 2027-06-14 | £90 deposit | bookings exceed 50
+Add a minibus = 2027-06-09 .. 2027-06-20 | £20 fee | bookings exceed 30
+Share a route = 2027-06-17 .. 2027-06-23 | no fee | both routes are quiet`,
  'volvelle-stock':`title: How many buses will be ready?
 unit: buses
 Available this week = 18
@@ -218,6 +243,14 @@ Express = 40, 130`,
   {restore:'Restore patrols',result:'Moving three days of patrols from Heath to Dunes uses the spare days there. All three sites now fit exactly.'}],
  matrix:['Which rehearsal space leads when sound matters most? What if value matters more?', 'Set the scale, then give positive percentage weights totalling 100%. Rate every option in that order, with higher always better. End with any hard exclusions using veto: name | reason.', 'Give value more weight','Sound = 50% | Value = 30%','Sound = 30% | Value = 50%',
   {restore:'Prioritise sound',result:'The arts centre now leads the eligible spaces with 4.2. The old mill scores 4.5 but the lack of step-free access still rules it out.'}],
+ causal:['Would adding buses still look useful if you accounted for market days?', 'Name an exposure and an outcome on the first two lines. Add one proposed cause -> effect per line. Match names exactly. Arrows point towards the effect and have no sign.', 'Remove the extra service on market days', 'Market day -> More buses\n', '',
+  {restore:'Restore extra service',result:'Market day now affects ridership alone. It no longer explains why more buses ran.'}],
+ sequence:['What has to happen before the desk confirms a seat?', 'List the actors on one actors: line, separated by |. Use Sender -> Recipient: message in reading order. Use each actor at least once.', 'Add a delay', 'Driver -> Desk: Ramp tested', 'Driver -> Desk: Ramp blocked\nDesk -> Driver: Try the spare bus\nDriver -> Desk: Ramp tested',
+  {restore:'Remove the delay',result:'Two extra messages are needed before the desk can confirm a seat.'}],
+ worlds:['Which early signal would change the Saturday plan?', 'Give x: and y: a name and two states separated by |. Label the x states A and B by position, the y states 1 and 2. For each combination write a name, signal and response separated by |.', 'Act before anyone is left behind', 'People left behind', 'Queue reaches 15',
+  {restore:'Restore the signal',result:'The partner now gets a call as soon as the queue reaches 15 in the heavy demand, short staffing scenario.'}],
+ options:['Will we still have the same choices when the sales figures arrive?', 'Set as-of: to a date. Write each option as Name = first date .. last date | cost to keep open | condition for acting. Both dates count. Use YYYY-MM-DD.', 'Wait five days', 'as-of: 2027-06-12', 'as-of: 2027-06-17',
+  {restore:'Return to 12 June',result:'The coach reservation has expired. A shared route opens today and the minibus remains available.'}],
  stock:['See what flows into and out of a single stock over one period.', 'Give a unit and the opening stock. Start each flow with + for an inflow or - for an outflow, then a space, a label and = amount. Use totals over the same period in the stock unit.', 'Delay two repairs', 'Repaired = 4', 'Repaired = 2',
   {restore:'Restore repairs',result:'Four buses enter and four leave. The week closes with the same 18 buses it started with.'}],
  behaviour:['Spot changes in direction or gaps between observations over time.', 'Give a unit. List equally spaced periods with a value for each. To compare up to three series, add series: with names separated by | and give each period the same number of values in order.', 'Try a summer delay','July = 8 | 13','July = 15 | 13',

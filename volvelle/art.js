@@ -122,6 +122,25 @@ export function illustration(tool){
     return (i?'':plate(0,30,357,38,'soft'))+text(5,y,name,i?'':'label')+text(132,y,a)+text(186,y,b)+text(239,y,c)+
      text(311,y,score,i?'':'label');
    }).join('')+path('M4 117H355','grid')+text(77,151,'Veto','label');
+ }else if(tool==='causal'){
+  artwork=text(126,24,'Market day','label')+path('M150 32L74 83m0-10v10h10 M211 32L285 83m0-10v10h-10')+
+   plate(2,87,122,34,'soft')+text(12,110,'More buses','label')+plate(235,87,120,34,'soft')+text(268,110,'Riders','label')+
+   path('M64 121L108 152m-9 1 9-1-1-9 M240 152L285 123m-9-1 9 1-1 9','accent')+text(117,162,'Less waiting');
+ }else if(tool==='sequence'){
+  artwork=captions(['Rider','Desk','Driver'],[12,156,291])+path('M34 31V173M175 31V173M320 31V173','dashed')+
+   path('M34 56H175m-7-5 7 5-7 5M175 94H320m-7-5 7 5-7 5 M320 126H175m7-5-7 5 7 5 M175 165H34m7-5-7 5 7 5','accent')+
+   text(46,49,'Request')+text(193,87,'Check ramp')+text(193,119,'Tested')+text(46,158,'Confirm');
+ }else if(tool==='worlds'){
+  artwork=captions(['Light','Heavy'],[108,243])+text(4,75,'Full','fine')+text(4,148,'Short','fine')+
+   path('M68 106H356M210 34V176','grid')+plate(211,107,145,68,'soft')+
+   text(80,75,'Spare seats')+text(224,75,'Busy market')+text(80,148,'Quiet streets')+text(224,148,'Long queues','label');
+ }else if(tool==='options'){
+  artwork=text(3,24,'12 June','label')+text(251,24,'Deadline','fine')+
+   [['Coach',107,229,'14'],['Minibus',173,295,'20'],['Shared',262,328,'23']].map(([name,a,b,d],i)=>{
+    const y=56+i*47;
+    return text(3,y+6,name)+path('M107 '+y+'H328','grid')+plate(a,y-5,b-a,10,i<2?'solid':'soft')+
+     (i===2?path('M262 '+y+'H328'):'')+text(335,y+5,d,'fine');
+   }).join('')+path('M206 35V168','dashed')+dot(206,56,6)+dot(206,103,6)+dot(206,150,6);
  }else if(tool==='stock'){
   artwork=text(5,22,'Available buses','fine')+text(248,22,'Net +2','label')+
    plate(115,47,124,90,'soft')+path('M115 47V137H239V47','accent')+

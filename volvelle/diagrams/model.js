@@ -1,3 +1,4 @@
+import {causal,sequence,worlds,options,perspectivesCaption} from './perspectives.js';
 import {cascade,capability,allocation,matrix,strategyCaption} from './strategy.js';
 import {histogram,histogramCaption} from './histogram.js';
 import {waterfall} from './waterfall.js';
@@ -209,7 +210,7 @@ function evidence(lines){
 }
 const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,waterfall,evidence,forecast,
  distribution,histogram,fan,regret,calibration,
- cascade,capability,allocation,matrix,
+ cascade,capability,allocation,matrix,causal:lines=>causal(lines,graph),sequence,worlds,options,
  stock,behaviour,intervention,hypotheses,critical:(lines,axes,settings)=>critical(lines,settings,graph),
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
@@ -292,6 +293,8 @@ export function readSource(info,input){
 }
 export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
+ if(['causal','sequence','worlds','options'].includes(family))
+  return [...opening,...perspectivesCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(['cascade','capability','allocation','matrix'].includes(family))
   return [...opening,...strategyCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(['stock','behaviour','intervention','hypotheses','critical'].includes(family))

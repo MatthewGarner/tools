@@ -6,6 +6,8 @@ Trace [strategic choices](./diagrams.html#cascade), check [capability gaps](./di
 
 [Try every figure in the interactive DSL guide](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [histogram](./diagrams.html#histogram), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
+A [causal graph](./diagrams.html#causal) shows proposed causes, including shared ones. A [sequence](./diagrams.html#sequence) shows ordered messages between actors. Use a [scenario matrix](./diagrams.html#worlds) to plan for four possible futures, or [option windows](./diagrams.html#options) to see which choices could expire before the evidence arrives.
+
 Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.
 
 [Choose a figure](./) to open its editor. For figures shared with Tools, **Use in a brief** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
