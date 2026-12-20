@@ -259,6 +259,19 @@ try{
      assert.match(await page.locator('.mp-audit').last().textContent(),/with M01/);
      await page.locator('.mp-pin').last().press('ArrowRight');
      assert.match((await saved()).figures[0].source,/Early @ 20,80\nLater @ 90,20\nAlso early @ 21,80/);
+     // Tap actual centres without bypassing the overlapping SVG hit
+     // areas. Each nudge and each selection must retain its own item.
+     const inspector=page.locator('.mp-inspect select');
+     await page.locator('.mp-inspect input[name=x]').fill('25');
+     await page.locator('.mp-inspect form button').click();
+     await page.locator('.mp-audit').last().filter({hasText:'25, 80'}).waitFor();
+     for(const index of [0,2,1,0]){
+      const target=page.locator('.mp-pin path').nth(index);
+      await target.scrollIntoViewIfNeeded();
+      const box=await target.boundingBox();
+      await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+      assert.equal(await inspector.inputValue(),String(index));
+     }
     }
     pass++;
    }
