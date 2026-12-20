@@ -42,10 +42,10 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // Planner loads only on explicit entry or when reading a shared planning session.
 // Timeline's first forecast does not need CodeMirror until editing or opening an authoring view.
 // Paths and Proxy Hunt fetch their editors on first edit or explicit source access.
-// The Atlas bridge loads on File > Open in Atlas or an explicit return visit.
+// The Volvelle bridge loads on File > Open in Volvelle or an explicit return visit.
 // The editable Markdown dialog and its styles load on the first export.
-// The Atlas browser suite checks this on every tool that offers the action.
-const LAZY = new Set(['assets/markdown-export.js','assets/atlas-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
+// The Volvelle browser suite checks this on every tool that offers the action.
+const LAZY = new Set(['assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -233,11 +233,11 @@ test('the link-safety keeper stays a small lazy chunk on every text tool', () =>
   }
 });
 
-test('native File actions defer the Atlas bridge and never load the studio',()=>{
-  for(const page of Object.keys(PAGES).filter(p=>read(p).includes('data-atlas-return'))){
+test('native File actions defer the Volvelle bridge and never load the studio',()=>{
+  for(const page of Object.keys(PAGES).filter(p=>read(p).includes('data-volvelle-return'))){
     const cold=pageLoad(page);
-    assert.ok(!cold.has('assets/atlas-link.js'));
-    const chunk=[...moduleGraph('assets/atlas-link.js')].filter(f=>!cold.has(f));
+    assert.ok(!cold.has('assets/volvelle-link.js'));
+    const chunk=[...moduleGraph('assets/volvelle-link.js')].filter(f=>!cold.has(f));
     assert.ok(chunk.reduce((n,f)=>n+size(f),0)<=4_000,page+': '+chunk.join(', '));
   }
 });

@@ -336,7 +336,7 @@ test('narrow dense map becomes a source-order placement ledger', () => {
   const svg = run(src, {width: 390});
   const plane = svg.match(/data-plane="1"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)" height="([\d.]+)"/);
   assert.equal(+plane[2], 354);
-  assert.match(svg, /data-map-layout="zone-atlas-phone"[^>]*data-narrow=""/);
+  assert.match(svg, /data-map-layout="zone-map-phone"[^>]*data-narrow=""/);
   assert.match(svg, /SOURCE ORDER · POSITIONS/);
 });
 

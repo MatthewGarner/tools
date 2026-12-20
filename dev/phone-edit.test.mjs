@@ -67,7 +67,7 @@ const FLOORS = {
      inline field kinds. Its root/decision/chance/leaf menus plus verdict
      remain, and each menu carries field-specific raw values for its rows. */
   tree:      {kinds: 6, menu: true},
-  /* Map's Zone Atlas deliberately replaces the legacy inventory of visible
+  /* Map's Zone map deliberately replaces the legacy inventory of visible
      field/remove controls with a source-order placement audit. Its exact phone
      contract lives below: a compact position field, one menu plane per source
      item, and the authored field route carried by that menu. */
@@ -219,7 +219,7 @@ for(const [tool, floor] of Object.entries(FLOORS)){
     const svg = await DRIVERS[tool](DOCS[tool]);
     const kinds = editKinds(svg);
     if(floor.field){
-      assert.match(svg, /data-map-layout="zone-atlas-phone"/);
+      assert.match(svg, /data-map-layout="zone-map-phone"/);
       assert.match(svg, /SOURCE ORDER · POSITIONS/);
       assert.match(svg, /data-position-hit/);
       assert.match(svg, /data-field-raw="watch 5 onboarding sessions"[^>]*data-key="test"/);

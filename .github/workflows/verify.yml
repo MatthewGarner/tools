@@ -97,12 +97,12 @@ jobs:
             npx playwright install --with-deps $BROWSERS
           fi
       # This shard already installs both engines. Keep the static site build-free.
-      - name: Check the portable Atlas package and Markdown integrations
+      - name: Check the portable Volvelle package and Markdown integrations
         if: contains(matrix.shard.suites, 'webkit.mjs')
         run: |
-          npm ci --prefix dev/atlas-markdown
-          npm --prefix dev/atlas-markdown test
-          node --test dev/atlas-package/package.test.mjs dev/atlas-package/reader.test.mjs
+          npm ci --prefix dev/volvelle-markdown
+          npm --prefix dev/volvelle-markdown test
+          node --test dev/volvelle-package/package.test.mjs dev/volvelle-package/reader.test.mjs
       - name: Run selected browser journeys
         id: journeys
         if: matrix.shard.suites != ''

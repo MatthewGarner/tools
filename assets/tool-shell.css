@@ -13,7 +13,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 /* phones: the binder kicker steps down to 11px and drops its word for the eye; the word stays for screen readers. */
 @media(max-width:519px){
   body.mg-site [data-tool-header][data-shell] .kicker .kw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-.tool-file summary,.tool-share,[data-atlas-return]:not([hidden]){box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--mg-ink);border-radius:0;background:transparent;color:var(--mg-ink);font:500 14px/1.2 var(--ui);letter-spacing:0;text-transform:none;cursor:pointer;list-style:none}
+.tool-file summary,.tool-share,[data-volvelle-return]:not([hidden]){box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--mg-ink);border-radius:0;background:transparent;color:var(--mg-ink);font:500 14px/1.2 var(--ui);letter-spacing:0;text-transform:none;cursor:pointer;list-style:none}
 .tool-file summary::-webkit-details-marker{display:none}
 .tool-file summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 @media(hover:hover){.tool-file summary:hover,.tool-share:not(:disabled):hover{background:var(--mg-ink);color:var(--mg-paper)}}
@@ -53,7 +53,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 .tool-templates li{display:flex;flex-direction:column;gap:.25rem;padding:.5rem 0;border-bottom:1px solid var(--mg-line)}
 .tool-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .tool-work-all{display:inline-flex;align-items:center;min-height:44px;padding:0 .75rem;color:var(--mg-ink)}
-@media print{.tool-titlerow .tool-file,[data-atlas-return]:not([hidden]),.tool-share,.tool-status{display:none}}
+@media print{.tool-titlerow .tool-file,[data-volvelle-return]:not([hidden]),.tool-share,.tool-status{display:none}}
 [data-shell-row][data-shell-off] :is(.tool-file,.tool-share){display:none}
 /* the row of document controls at the top of main (Edit source, Export deck, views…), 44px targets */
 .tool-stage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:0}
@@ -82,7 +82,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 /* below 360px an ordinary title steps down to 22px so most names fit the 320px title row */
 @media(max-width:359px){body.mg-site [data-tool-header][data-shell] h1{font-size:22px}}
 
-[data-atlas-return]:not([hidden]){order:2;background:var(--mg-ink);color:var(--mg-paper);white-space:nowrap}
+[data-volvelle-return]:not([hidden]){order:2;background:var(--mg-ink);color:var(--mg-paper);white-space:nowrap}
 @media(max-width:519px){
- .tool-titlerow:has([data-atlas-return]:not([hidden])) :is(summary,.tool-share,[data-atlas-return]){padding:0 7px;font-size:13px}
+ .tool-titlerow:has([data-volvelle-return]:not([hidden])) :is(summary,.tool-share,[data-volvelle-return]){padding:0 7px;font-size:13px}
 }

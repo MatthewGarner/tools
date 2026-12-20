@@ -9,7 +9,7 @@ collects independent room priors. A room prior is neither a designed test nor ne
 evidence. Risks, stakeholders, skills, RAG status and futures have their own
 operating follow-up and must not be coerced into probability questions.
 
-The Zone Atlas live view makes the placement claim legible in one coordinate field;
+The Zone map live view makes the placement claim legible in one coordinate field;
 the adjacent decision margin contains only derived action, warning, source index, or
 unplaced facts. A zone hairline denotes an actual change in the winning decision,
 never the hidden extent of a lower-priority rule. A placed label sits immediately by

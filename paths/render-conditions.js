@@ -1,4 +1,4 @@
-/* Pure SVG for the Conditions atlas. Work keeps its authored period/lane
+/* Pure SVG for the Conditions grid. Work keeps its authored period/lane
    address; equal decision columns expose complete conditions without edges or
    a false causal order. */
 
@@ -83,7 +83,7 @@ function rootRole(ctx){
 
 function accessibleHead(overview, ctx){
   const conditional = (overview.items || []).filter(item => item.condition).length;
-  const title = String(overview.title || UNTITLED) + ' — conditions atlas';
+  const title = String(overview.title || UNTITLED) + ' — conditions grid';
   const verdict = String(typeof overview?.verdict === 'string'
     ? overview.verdict : overview?.verdict?.line || '');
   const selected = (overview.decisions || []).find(decision => decision.key === ctx?.selectedKey);
@@ -108,7 +108,7 @@ function narrowHeader(overview, width, C, measure){
     y += 27;
   }
   if(overview.date){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
-  svg += txt(pad, y + 4, 'CONDITIONS ATLAS', 9, C.accentInk, {weight:700, tracking:0.9});
+  svg += txt(pad, y + 4, 'CONDITIONS GRID', 9, C.accentInk, {weight:700, tracking:0.9});
   y += 22;
   const verdict = String(typeof overview?.verdict === 'string' ? overview.verdict : overview?.verdict?.line || '');
   if(verdict){
@@ -275,45 +275,45 @@ export function renderConditions(overview, ctx = {}){
   const decisions = overview.decisions || [];
   const naturalWidth = PAD * 2 + WORK_W + decisions.length * DECISION_W;
   const width = Math.max(1120, Math.ceil(Number(ctx.width) || 1160), naturalWidth);
-  const head = artefactHead({kicker:'Conditions atlas', title:overview.title || UNTITLED, date:overview.date,
+  const head = artefactHead({kicker:'Conditions grid', title:overview.title || UNTITLED, date:overview.date,
     verdict:overview.verdict, width, pad:PAD, C, measure});
-  const atlasX = PAD;
+  const gridX = PAD;
   const workWidth = decisions.length ? WORK_W : width - PAD * 2;
   const decisionWidth = decisions.length ? (width - PAD * 2 - workWidth) / decisions.length : 0;
-  const atlasWidth = workWidth + decisions.length * decisionWidth;
-  const headers = decisionHeaders(overview, atlasX, head.height + 14, workWidth, decisionWidth,
+  const gridWidth = workWidth + decisions.length * decisionWidth;
+  const headers = decisionHeaders(overview, gridX, head.height + 14, workWidth, decisionWidth,
     C, measure, selectedKey, ctx);
   let y = head.height + 14 + headers.height;
-  let body = '<g data-kind="conditions-atlas">';
+  let body = '<g data-kind="conditions-grid">';
   let rowIndex = 0;
   for(const group of orderedGroups(overview)){
     body += '<g data-kind="conditions-period"><title>' + esc(group.period.name) + '</title>' +
-      rect(atlasX, y, atlasWidth, 34, wash(C.accent, '0A')) +
-      txt(atlasX + 12, y + 22, group.period.name, 10, C.ink, {weight:700, tracking:0.65}) + '</g>';
+      rect(gridX, y, gridWidth, 34, wash(C.accent, '0A')) +
+      txt(gridX + 12, y + 22, group.period.name, 10, C.ink, {weight:700, tracking:0.65}) + '</g>';
     y += 34;
     for(const laneGroup of group.lanes){
       body += '<g data-kind="conditions-lane"><title>' + esc(laneGroup.lane) + '</title>' +
-        rect(atlasX, y, atlasWidth, 28, C.surface) +
-        txt(atlasX + 12, y + 19, laneGroup.lane, 9, C.muted, {weight:700, tracking:0.55}) +
-        txt(atlasX + atlasWidth - 12, y + 19,
+        rect(gridX, y, gridWidth, 28, C.surface) +
+        txt(gridX + 12, y + 19, laneGroup.lane, 9, C.muted, {weight:700, tracking:0.55}) +
+        txt(gridX + gridWidth - 12, y + 19,
           `${laneGroup.items.length} ${laneGroup.items.length === 1 ? 'item' : 'items'}`, 8, C.muted,
           {weight:600, anchor:'end'}) + '</g>';
       y += 28;
       for(const item of laneGroup.items){
-        const row = renderWorkRow(item, atlasX, y, workWidth, decisionWidth, decisions, C, measure, overview.modelHealth,
+        const row = renderWorkRow(item, gridX, y, workWidth, decisionWidth, decisions, C, measure, overview.modelHealth,
           selectedKey, rowIndex % 2 === 1);
         body += row.svg; y += row.height; rowIndex++;
       }
     }
   }
   if(!rowIndex){
-    body += rect(atlasX, y, atlasWidth, 64, C.surface, {stroke:C.border, sw:1}) +
-      txt(atlasX + 14, y + 37, 'No roadmap work yet', 11, C.muted, {weight:600});
+    body += rect(gridX, y, gridWidth, 64, C.surface, {stroke:C.border, sw:1}) +
+      txt(gridX + 14, y + 37, 'No roadmap work yet', 11, C.muted, {weight:600});
     y += 64;
   }
-  if(rowIndex) body += line(atlasX, y, atlasX + atlasWidth, y, C.border, 1);   // closes the table the way every row boundary is drawn
-  body += line(atlasX + atlasWidth, headers.height + head.height + 14, atlasX + atlasWidth, y, C.border, 1) + '</g>';
-  const health = modelHealthBlock(overview.modelHealth, atlasX, y + 20, atlasWidth, C, measure);
+  if(rowIndex) body += line(gridX, y, gridX + gridWidth, y, C.border, 1);   // closes the table the way every row boundary is drawn
+  body += line(gridX + gridWidth, headers.height + head.height + 14, gridX + gridWidth, y, C.border, 1) + '</g>';
+  const health = modelHealthBlock(overview.modelHealth, gridX, y + 20, gridWidth, C, measure);
   y += 20 + health.height;
   const height = Math.ceil(y + PAD - 6);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
@@ -414,7 +414,7 @@ export function renderConditionsNarrow(overview, ctx = {}){
   let y = head.height;
   const decisions = narrowDecisionList(overview, NARROW_PAD, y, inner, C, measure, selectedKey, ctx);
   y += decisions.height + 6;
-  let body = '<g data-kind="conditions-narrow-atlas">';
+  let body = '<g data-kind="conditions-narrow-grid">';
   let count = 0;
   for(const group of orderedGroups(overview)){
     body += '<g data-kind="conditions-narrow-period"><title>' + esc(group.period.name) + '</title>' +

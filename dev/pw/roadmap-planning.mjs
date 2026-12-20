@@ -81,8 +81,8 @@ try{
   await click('source');await plan.locator('.editorBox .cm-content').waitFor();
   await plan.locator('.srcPreview svg').waitFor();
   await plan.locator('[data-source-mode]').click();const src=plan.locator('[name=text]');
-  await src.fill((await src.inputValue()).replace('title: Lantern','title: Project Atlas'));
-  await submit();assert.equal(await plan.locator('h1').textContent(),'Project Atlas');
+  await src.fill((await src.inputValue()).replace('title: Lantern','title: Project Beacon'));
+  await submit();assert.equal(await plan.locator('h1').textContent(),'Project Beacon');
   await click('undo');await click('present');await click('slide:2');await field('world0','lost');
   assert.equal(await plan.locator('.cut .rowName').textContent(),'Reading streaks');
   await click('slide:1');await field('focus','LIB');await field('slip','4');

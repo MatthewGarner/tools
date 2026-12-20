@@ -9,7 +9,7 @@ const domain = form.elements.domain;
 const rows = [...document.querySelectorAll('[data-catalog-id]')];
 const count = document.querySelector('[data-result-count]');
 const library = document.querySelector('.catalogue-library');
-const libraryText = normaliseText(library.textContent + ' diagrams figures gallery strategy brief DSL Markdown');
+const libraryText = normaliseText(library.textContent + ' diagrams figures product thinking gallery strategy brief DSL Markdown');
 const empty = document.querySelector('[data-empty-results]');
 const clear = form.querySelector('[data-clear-filters]');
 const archived = document.querySelector('[data-archive-list]');
@@ -84,7 +84,7 @@ for (const row of rows) {
   });
 }
 
-// Atlas opens the visual library. It has no tool ID, maturity or star of its own.
+// Volvelle opens the visual library. It has no tool ID, maturity or star of its own.
 function showLibrary({ q, domain, type, maturity, favourites }) {
   if (favourites || maturity || (domain && domain !== 'product') || (type && type !== 'artefact')) return false;
   return normaliseText(q).trim().split(/\s+/).every(term => libraryText.includes(term));

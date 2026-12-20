@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { experiments } from '../lab/dist/shared/catalog.js';
 import { sketch } from './front-door-art.mjs';
 import { STATS } from './front-door-stats.mjs';
-import { symbol } from '../atlas/art.js';
+import { symbol } from '../volvelle/art.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const check = process.argv.includes('--check');
@@ -43,7 +43,7 @@ function row(tool) {
   return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.title)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a><button type="button" class="explore-favourite" data-favourite-toggle aria-label="Add ${escape(tool.title)} to favourites" aria-pressed="false" hidden><span aria-hidden="true">☆</span></button></li>`;
 }
 // Stamp the same native mark and link on both pages without loading the studio.
-const libraryLink = `<a class="catalogue-library" href="/atlas/">${symbol}<strong>Atlas</strong> <span>Visual library<span> for product thinking</span></span></a>`;
+const libraryLink = `<a class="catalogue-library" href="/volvelle/">${symbol}<strong>Volvelle</strong> <span>Visual library<span> for decisions</span></span></a>`;
 const current = filterCatalog();
 const markup = `<!-- suite-catalog:start -->
   <div class="explore-summary">

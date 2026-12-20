@@ -23,11 +23,11 @@ try {
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await page.locator('[data-result-count]').textContent(),currentCount+' tools');
     assert.equal(await page.locator('[data-catalog-id]:visible').count(),currentCount);
-    const library=page.getByRole('link',{name:/Atlas.*visual library/i});
+    const library=page.getByRole('link',{name:/Volvelle.*visual library/i});
     const checkLibrary=async()=>{
       const box=await library.boundingBox();
-      assert.ok(box&&box.width>=44&&box.height>=44&&box.y+box.height<=page.viewportSize().height,'Atlas is a first-screen tap target');
-      assert.equal(await library.getAttribute('href'),'/atlas/');
+      assert.ok(box&&box.width>=44&&box.height>=44&&box.y+box.height<=page.viewportSize().height,'Volvelle is a first-screen tap target');
+      assert.equal(await library.getAttribute('href'),'/volvelle/');
     };
     await checkLibrary();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -82,12 +82,12 @@ try {
       assert.equal(await page.locator('[data-catalog-id]:visible').count(),3);
     }
     const query=page.locator('[data-explore-form]').getByRole('searchbox');
-    await page.goto(base+'/explore/?q=atlas');
+    await page.goto(base+'/explore/?q=volvelle');
     await query.waitFor();
     assert.equal(await page.locator('[data-result-count]').textContent(),'1 library');
     assert.equal(await page.locator('[data-empty-results]').isVisible(),false);
     await checkLibrary();
-    for(const text of ['Átlas','visual library','DSL diagrams']){
+    for(const text of ['Vólvelle','visual library','DSL diagrams']){
       await query.fill(text);
       assert.ok(await library.isVisible());
     }
@@ -97,7 +97,7 @@ try {
     await page.evaluate(()=>document.fonts.ready);
     await checkLibrary();
     if(phone)await library.tap();else await library.click();
-    await page.waitForURL(u=>u.pathname==='/atlas/');
+    await page.waitForURL(u=>u.pathname==='/volvelle/');
     await page.getByRole('navigation',{name:'Library'}).waitFor({timeout:5000});
     await context.close();
   }
