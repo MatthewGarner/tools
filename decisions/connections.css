@@ -1,0 +1,29 @@
+.note-editor.connections{width:min(860px,96vw);max-height:90dvh;overscroll-behavior:contain}
+.connections .locator:not([hidden]){display:flex;align-items:end;gap:16px}
+.connections .locator label{flex:1;min-width:0}
+.connections select{display:block;margin-top:6px;width:100%;min-width:0;max-width:100%;height:44px;font:400 16px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:8px}
+.connections .branch,.connections .sides>section,.connections .replacement,.connections .locator label{overflow-wrap:anywhere;min-width:0}
+.connections .focus{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;margin:18px 0;padding:14px 0 12px;border-top:2px solid var(--ink);border-bottom:1px solid var(--border)}
+.connections .focus>*{min-width:0}
+.connections h3{font:500 clamp(26px,3vw,34px)/1.1 var(--mg-serif);letter-spacing:-.02em;margin:6px 0}
+.connections .answer{font-size:18px;font-weight:650;color:var(--accent)}
+.connections p{margin:4px 0}
+.connections .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}
+.connections h4{margin:0 0 8px;font:600 15px var(--ui)}
+.connections .branch{border-top:1px solid var(--border);padding:12px 0}
+.connections .line-meta,.connections .location{font-size:14px}
+.connections .line-meta{display:flex;gap:14px;align-items:center}
+.connections .line-meta strong{color:var(--accent)}
+.connections .line-meta strong:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px currentColor;margin:0 8px 1px 2px}
+.connections .pinned .line-meta strong{color:var(--ink)}
+.connections .pinned .line-meta strong:before{background:transparent}
+.connections .field{margin:8px 0 4px;font-weight:600}
+.connections .follow{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.connections .follow span:last-child,.connections .reading,.connections .notice{font-size:14px;font-weight:400}
+.connections code{font-size:14px;display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.connections .issue{border-left:3px solid var(--accent);padding-left:10px;margin:8px 0}
+.connections .notice{border-top:1px solid var(--border);padding-top:13px;margin-top:14px}
+.connections .replacement label{margin-top:20px}
+.connections .replacement pre{overflow-wrap:anywhere}
+@media(max-width:630px){.connections .sides{grid-template-columns:minmax(0,1fr)}.connections .locator:not([hidden]){gap:10px}}
+.connections .selected{font-size:15px;font-weight:600;margin-top:8px;color:var(--accent)}

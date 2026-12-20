@@ -107,6 +107,10 @@ export function trialMetricValues(changes){
  return read;
 }
 
+// Even a malformed block may claim an ID. Navigation and calculation
+// must agree on whether there's exactly one matching source.
+export const claimedID=entry=>entry.model?.id??entry.source.match(/^\s*id:\s*([\w-]+)\s*$/m)?.[1];
+
 // A host supplies only the documents it chose to open. Missing, conflicting
 // or cyclic inputs leave the authored fallback visible and unverified.
 export function calculate(documents,verified=new Map()){
@@ -116,8 +120,7 @@ export function calculate(documents,verified=new Map()){
   const entry={path,source,usedBy:[]};
   entries.push(entry);
   try{entry.model=metric(source)}catch(error){entry.error=error.message}
-  // A malformed duplicate is still a duplicate, never an automatic retarget.
-  const id=entry.model?.id??source.match(/^\s*id:\s*([\w-]+)\s*$/m)?.[1];
+  const id=claimedID(entry);
   if(id){
    const k=key(path,id);
    if(!groups.has(k))groups.set(k,[]);
@@ -212,4 +215,10 @@ export function standalone(entry){
   body[r.i]=r.name+' = '+decimal(value)+(unit==='1'?'':' '+unit);
  }
  return markdownBlock('volvelle-metrics',body.filter(l=>!/^id:/.test(l.trim())).join('\n').trimEnd());
+}
+
+// Units in the DSL are identifiers. Present money per person in reading
+// order without changing the unit a downstream link must match.
+export function moneyPerPerson(n,unit,format){
+ if(/^[£€$]\/(?:person|people)$/.test(unit))return (n<0?'−':'')+unit[0]+format(Math.abs(n))+' per person';
 }

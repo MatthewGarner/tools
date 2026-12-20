@@ -68,3 +68,6 @@
 .record-summary p{margin:3px 0}
 .journal details{border-top:1px solid var(--border)}
 .journal summary{display:flex;line-height:1.5;padding:11px 0}
+
+.transfer{max-width:44em;margin:10vh auto;padding:24px;font:500 18px/1.5 var(--ui)}
+.linked[hidden]{display:none}

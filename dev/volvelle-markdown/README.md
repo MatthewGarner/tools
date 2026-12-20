@@ -38,7 +38,11 @@ Choose **Compare assumptions** in a linked decision to try a range, find switche
 
 Select an underlined number in a named metric tree and choose **Review change**. Check the exact source line and follow the effects on live values, pinned comparisons, the decision and its pilot. **Apply to note** is available for an exact block in the active note. This writes a single input. Undo restores it. Use **Copy revised block** to keep the same identity and links, or copy standalone Markdown for an independent figure.
 
-Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
+Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. Obsidian reads only open calculations and the local notes they explicitly reference. It never searches the vault for matches.
+
+In Obsidian, **Open source** beside a live or pinned input opens its metric’s output line in a new editor tab. Expand **Used by** on the metric to follow each direct reference back to its exact line. The block number counts metric and decision fences together from the top of that note. Live inputs follow verified changes. A pin keeps its saved value even if the source changes.
+
+Missing or conflicting IDs leave the input without a jump. Check the path and ID before trusting an earlier value. If the saved location shifts during a jump or an open editor has different text, the plugin leaves the cursor alone. Opening a link never creates or edits a note.
 
 The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle-decision` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
 
