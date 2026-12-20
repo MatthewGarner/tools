@@ -10,6 +10,38 @@ function add(parent,tag,text,cls){
  return el;
 }
 
+function workshop(parent,entry){
+ const panel=add(parent,'details',null,'estimate');
+ add(panel,'summary','Include a workshop finding');
+ let read,loading;
+ panel.ontoggle=async()=>{
+  if(!panel.open||read||loading)return;
+  loading=add(panel,'p','Loading…');
+  try{
+   const {attachFinding}=await import('./workshop-panel.js');
+   if(!panel.isConnected)return;
+   read=attachFinding(add,panel,entry);
+   loading.remove();
+  }catch{loading.textContent='Could not open the finding. Close this section and try again.'}
+  finally{loading=null}
+ };
+ return ()=>{
+  try{return read?.()}
+  catch(e){panel.open=true;throw e}
+ };
+}
+
+function showFinding(parent,item){
+ const panel=add(parent,'details',null,'estimate');
+ add(panel,'summary','Workshop judgement · '+item.prepared);
+ add(panel,'strong',item.subject);
+ add(panel,'p',item.method+' · '+item.finding);
+ add(panel,'p',item.qualification);
+ add(panel,'p','Concern · '+item.concern,'concern');
+ if(item.stress)add(panel,'p',item.stress);
+ add(panel,'p','Response · '+item.response);
+}
+
 export function showRecord({notes,path,entry,current,commit}){
  const text=notes.get(path),past=records(text,entry).reverse();
  const {el,get,warn,cancel}=dialog('Decision record','<div class="journal"></div>');
@@ -34,12 +66,14 @@ export function showRecord({notes,path,entry,current,commit}){
    else{el.maxLength=type==='textarea'?500:150;if(type==='textarea')el.rows=2}
    return el;
   };
+  let finding;
   const note=add(form,'div',null,'record-summary');
   if(record){
    add(note,'strong',record.made+' · Chose '+record.action.label);
    add(note,'p',record.reason);
    add(note,'p','Reconsider if '+record.criterion);
    add(note,'p','Review due '+record.review);
+   if(record.workshop)showFinding(note,record.workshop);
    if(record.inputs.length){
     const detail=add(note,'details');
     add(detail,'summary','Compare recorded inputs');
@@ -62,6 +96,7 @@ export function showRecord({notes,path,entry,current,commit}){
     cost.textContent=!option?'':option.best?'This is a leading option.':
      'This gives up '+fmt(entry.now.value-option.value)+' in expected value.';
    };
+   finding=workshop(form,entry);
    field('reason','Why this choice?','textarea');
    field('criterion','What would change your mind?');
    field('made','Decision date','date');
@@ -93,6 +128,7 @@ export function showRecord({notes,path,entry,current,commit}){
    try{
     if(!current())throw Error('Reopen the latest decision before saving.');
     const data=Object.fromEntries(new FormData(form));
+    if(finding)data.workshop=finding();
     const draft=record?reviewDecision(text,entry,record,data):recordDecision(text,entry,data);
     commit(draft);cancel();
    }catch(err){warn(err.message);get('[role=alert]').scrollIntoView({block:'nearest'})}

@@ -148,4 +148,5 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
   };
   document.body.append(dialog);
   dialog.showModal();
+  return dialog;
 }
