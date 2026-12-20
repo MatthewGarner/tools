@@ -1,0 +1,70 @@
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui);width:min(1220px,92%);margin:auto;-webkit-font-smoothing:antialiased}
+header,nav,.intro,.tools,#actions,footer{display:flex;align-items:center;flex-wrap:wrap;gap:0 20px}
+header{min-height:76px;border-bottom:1px solid var(--border)}
+a,button,summary,.palette{display:inline-flex;align-items:center;gap:7px;font:600 15px/1.35 var(--ui);color:var(--accent);min-height:44px;min-width:44px;cursor:pointer;text-decoration:none;background:none;border:0;padding:0}
+a:hover,button:enabled:hover,summary:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+[hidden],#pick,.edit{display:none}
+.wordmark{font:600 32px/1 var(--mg-serif);letter-spacing:-.05em;color:var(--ink);margin-right:auto}
+.wordmark svg{width:28px}
+.mg-appearance{justify-content:center}
+nav{padding:7px 0;border-bottom:1px solid var(--border);justify-content:space-between;gap:0 10px}
+nav a{color:var(--muted);font-size:14px}
+nav a[aria-current]{color:var(--accent);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.intro{margin:38px 0 24px;justify-content:space-between}
+h1,h2,p{margin:0}
+h1,h2{font:500 clamp(48px,5vw,68px)/1 var(--mg-serif);letter-spacing:-.045em}
+h1 em{color:var(--accent)}
+#intent{font:400 23px/1.28 var(--mg-serif);max-width:40%;text-wrap:balance}
+h2{font-size:30px;margin-right:auto;letter-spacing:-.035em}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,38%);column-gap:4%;align-items:start}
+#drawing{border-top:2px solid var(--accent)}
+#drawing[data-paused]{display:grid;align-content:center}
+#drawing[data-paused]:before{content:attr(data-paused);text-align:center;color:var(--muted);padding:24px}
+#actions{border-top:1px solid var(--border);padding:12px 0;gap:8px 22px}
+#copy{background:var(--accent);color:var(--bg);padding:0 16px;border-radius:4px}
+#status,#error{overflow-wrap:anywhere}
+#status:empty,#error:empty{display:none}
+.source{min-width:0;border-left:1px solid var(--border);padding-left:8%}
+.tools{gap:0 14px;justify-content:space-between}
+textarea,select{font:400 16px/1.55 var(--ui);color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:3px;min-height:44px;padding:4px 8px}
+/* WebKit's native menu can silently ignore min-height. */
+select{appearance:none;-webkit-appearance:none;height:44px;cursor:pointer;padding-right:30px;background-image:linear-gradient(45deg,transparent 48%,currentColor 50%),linear-gradient(135deg,currentColor 48%,transparent 50%);background-size:5px 5px;background-position:right 15px center,right 10px center;background-repeat:no-repeat}
+textarea,code{font-family:var(--mg-mono);overflow-wrap:anywhere}
+textarea{display:block;resize:vertical;margin:8px 0;min-height:175px;width:100%;padding:12px 14px;field-sizing:content;max-height:60vh}
+textarea[aria-invalid=true]{border-color:var(--err)}
+#error{color:var(--err);font-weight:550}
+.palette{color:var(--muted);margin-left:auto}
+#help{margin:22px 0 6px}
+summary:before{content:'+';margin-right:5px}
+details[open] summary:before{content:'−'}
+details{margin-top:14px;border-top:1px solid var(--border)}
+details+details{margin-top:0}
+details p{margin:0 0 14px}
+footer{margin:44px 0 24px;border-top:1px solid var(--border);padding-top:14px;color:var(--muted);font-size:14px}
+@media(max-width:1040px){
+ nav{display:none}
+ #pick{display:block;margin-top:18px}
+ .intro{margin:20px 0}
+ #intent{font-size:20px}
+}
+@media(max-width:800px){
+ .studio{display:block}
+ .source{padding:12px 0 0;margin-top:12px;border-left:0;border-top:1px solid var(--border)}
+ .edit{display:inline-flex}
+}
+@media(max-width:670px){
+ header{min-height:58px;gap:0 12px}
+ .wordmark{font-size:26px}
+ .wordmark svg{width:22px}
+ #pick{width:100%}
+ .intro{margin:14px 0 20px}
+ h1{font-size:34px}
+ #intent{margin-top:4px;max-width:none;font:400 16px/1.38 var(--ui)}
+ #actions{gap:4px 14px}
+ #copy{padding:0 10px}
+ button,a{font-size:14px}
+}
+@media print{header,.intro,nav,#pick,.source,footer,#actions,#status{display:none}.studio{display:block}}

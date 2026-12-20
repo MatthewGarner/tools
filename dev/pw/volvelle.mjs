@@ -68,7 +68,11 @@ try{
  };
  await checkMast();
  await cold.locator('[data-do="filter:Explore"]').click();
- assert.equal(await cold.locator('.sample').count(),3);
+ assert.equal(await cold.locator('button.sample').count(),3);
+ assert.equal(await cold.locator('a.sample').count(),3);
+ await cold.locator('[data-do="filter:Estimate"]').click();
+ assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
+  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -270,7 +274,8 @@ try{
   const saved=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('volvelle:studio:1'))[0]);
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
-  assert.equal(await page.locator('.sample').count(),tools.length);
+  assert.equal(await page.locator('button.sample').count(),tools.length);
+  assert.equal(await page.locator('a.sample').count(),9);
   for(const tool of tools){
    await press('start:'+tool);
    await page.locator('.cm-content').waitFor();

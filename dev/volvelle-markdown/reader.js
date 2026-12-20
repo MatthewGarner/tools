@@ -1,3 +1,4 @@
+import {fences} from '../../volvelle/diagrams/fences.js';
 import {calculationInfo} from '../../volvelle/metric-info.js';
 
 // A replacement owns the host immediately, even while its renderer loads.
@@ -39,6 +40,7 @@ export function createReader(parseFence,prepare){
  }
  function mount(host,info,source,review){
   const header=info.trim();
+  if(fences.includes(header))return show(host,{tool:header,source},undefined,review);
   const calc=calculationInfo(header);
   if(calc)return show(host,{tool:'calculation',source,index:0,group:{records:[{...calc,source}]}});
   const family=/^volvelle\b/.test(header);

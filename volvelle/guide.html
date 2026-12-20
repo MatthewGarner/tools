@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language guide · Volvelle</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script src="/assets/identity/theme-init.js"></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="guide.js"></script>
+</head>
+<body>
+<a href="#lesson" class="mg-skip">Skip to the example</a>
+<header>
+<a class="wordmark" href="./" aria-label="Volvelle gallery">Volvelle</a>
+<span>Language guide</span>
+<a href="./notes.html" class="notes">Use in notes</a>
+<button class="mg-appearance" aria-label="Appearance"><span class="mg-icon"></span></button>
+</header>
+<noscript>Enable JavaScript for editable examples or read the <a href="./REFERENCE.md">library reference</a>.</noscript>
+<div class="book">
+<aside>
+<nav aria-label="Diagram examples">
+<small>Choose a figure</small>
+<div id="index"></div>
+<select id="family" aria-label="Choose a figure"></select>
+</nav>
+<div class="extensions">
+<small>Preview grammars</small>
+<a href="./metrics.html">Metric trees <span>↗</span></a>
+<a href="./metric-decision.html">Linked decisions <span>↗</span></a>
+<a href="./diagrams.html">More diagrams <span>↗</span></a>
+</div>
+</aside>
+<main id="lesson" tabindex="-1">
+<div class="intro">
+<div>
+<small id="folio">Interactive DSL reference</small>
+<h1 id="heading">Write a figure</h1>
+</div>
+<p id="question"></p>
+</div>
+<div class="bar">
+<div class="trial">
+<button id="try"></button>
+<p id="effect"></p>
+</div>
+<div class="mode" role="group" aria-label="Show">
+<button id="showPreview" aria-controls="preview" aria-pressed="true">Figure</button>
+<button id="showEditor" aria-controls="editor" aria-pressed="false">Source</button>
+</div>
+<button id="copy" class="primary">Copy Markdown</button>
+</div>
+<p id="notice" role="status"></p>
+<textarea hidden id="manualCopy" readonly aria-label="Select and copy this text"></textarea>
+<div id="diagnostics" aria-live="polite"></div>
+<div class="workspace" data-pane="preview">
+<section id="editor" aria-labelledby="sourceTitle">
+<div class="rail">
+<h2 id="sourceTitle">Source</h2>
+<button id="undo" disabled>Undo</button>
+<button id="redo" disabled>Redo</button>
+<button id="reset" disabled>Reset</button>
+</div>
+<div class="paper">
+<code id="opener"></code>
+<textarea id="source" spellcheck="false" aria-label="Edit diagram source" aria-describedby="hint" autocapitalize="off" autocomplete="off" autocorrect="off" rows="10"></textarea>
+<div class="end"><code id="closer"></code><span id="line"></span></div>
+</div>
+<p id="hint"></p>
+<p id="storage">Edits stay in this tab. Copy the Markdown, including comments, to keep your work.</p>
+</section>
+<section id="preview" aria-labelledby="previewTitle">
+<div class="rail">
+<h2 id="previewTitle">Figure</h2>
+<label id="viewLabel" hidden>View <select id="view"></select></label>
+</div>
+<div id="plot" role="region" aria-label="Rendered figure"></div>
+<p id="pan" hidden>Scroll sideways to read the full drawing.</p>
+</section>
+</div>
+<section class="reference" aria-label="Reference">
+<details id="settings">
+<summary>Syntax &amp; settings</summary>
+<p id="context"></p>
+<p>Use two spaces for each level of indentation. Put global settings above your content, one per line. For example, <code>palette: tide</code> changes the colours. A line starting with <code>//</code> is a comment. Set a local typeface with <code>// volvelle.display-font: Georgia</code>.</p>
+<dl id="fields"></dl>
+<a href="/DSL.md" id="language">Full syntax reference ↗</a>
+</details>
+<details id="automation">
+<summary>Make an edit with the command line</summary>
+<p>Copy this figure’s Markdown into <code>note.md</code>. Its ID lets the command find the right block even after you move it. Run these commands in a folder where <code>review.md</code> and <code>figure.svg</code> are new files.</p>
+<p>Install the <a href="./notes.html">Volvelle package</a> first. For a local npm installation, replace <code>volvelle</code> at the start of each command with <code>./node_modules/.bin/volvelle</code>.</p>
+<pre><code id="commands"></code></pre>
+<button id="copyCommands">Copy commands</button>
+<p id="commandStatus" role="status"></p>
+<textarea hidden id="manualCommands" readonly aria-label="Select and copy these commands"></textarea>
+<p>The commands describe the syntax, check your block, change its title and draw the revision. They read local files. Review the new file before replacing anything. Exit code 1 means there are warnings or links to review. Exit code 2 means the request failed.</p>
+<p>A local agent can use <code>editMarkdown</code> with <code>expectedSource</code> to reject stale edits. Check the whole note again before saving. <a href="./REFERENCE.md#edit-with-an-agent">Agent reference ↗</a></p>
+</details>
+</section>
+</main>
+</div>
+<footer>
+<a href="./">Gallery</a>
+<a href="./notes.html">Downloads</a>
+<a href="./REFERENCE.md">Library reference</a>
+<button data-mg-theme-reset hidden>Use system appearance</button>
+</footer>
+</body>
+</html>

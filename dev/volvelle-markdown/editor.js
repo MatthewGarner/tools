@@ -4,10 +4,12 @@ import {el,action,reviewActions} from './review.js';
 
 // Keep this outside the reflowing instrument. A resize must never discard a
 // half-written source edit or swap the version under an open review.
-export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw,controls,summary}){
+export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw,controls,summary,readSource,portable}){
  const original={source:review?.body??lf(figure.source)};
  let current=original;
  const history=[];
+ let invalidOriginal=false;
+ if(portable)try{validate(original.source)}catch{invalidOriginal=true}
  const box=el(host,'section');box.className='trial draft';
  const extra=controls?.(box,{el,action,read:()=>current.source,commit,lock});
  const editor=el(box,'details');
@@ -18,7 +20,7 @@ export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw
  const issue=el(editor,'div');issue.setAttribute('role','alert');
  const apply=action(editor,'Update draft',()=>{
   try{
-   const source=draftSource(input.value,figure);
+   const source=readSource?readSource(input.value):draftSource(input.value,figure);
    validate(source,original.source);
    commit({source});
   }catch(error){showError(error)}
@@ -39,7 +41,7 @@ export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw
  });
  const reset=action(footer,'Reset draft',()=>commit(original));
  const refresh=reviewActions(box,footer,{...figure,...original},review,()=>current.source,
-  ()=>summary?.(original.source,current.source));
+  ()=>summary?.(original.source,current.source),portable);
  function lock(){
   const typing=input.value!==current.source;
   const editing=extra?.dirty()??false;
@@ -52,7 +54,7 @@ export function draftPanel(host,panel,figure,review,{engine,name,validate,redraw
   apply.disabled=cancel.disabled=!typing;
   undo.disabled=busy||!history.length;
   reset.disabled=busy||current.source===original.source;
-  refresh(busy,busy?'Update or discard your edits to continue.':'');
+  refresh(busy||(invalidOriginal&&current===original),busy?'Update or discard your edits to continue.':'');
  }
  function sync(){
   input.value=current.source;input.removeAttribute('aria-invalid');issue.textContent='';

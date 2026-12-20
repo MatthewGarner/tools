@@ -30,14 +30,32 @@ function header(mode,doc){
  <a href="#drafts" class="${mode==='drafts'?'active':''}">My work${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
  <div class="tools">
  ${doc?row(b(ic('code')+' <span>Export</span>','export','outline','aria-label="Export"'),mode==='edit'?b(ic('book')+' Read','read','primary'):b(ic('edit')+' Edit','edit','primary')):
- row(b(ic('code')+' DSL guide','guide','link guide'),b(ic('upload')+' Import','import','primary'))}</div>
+ row('<a class="link guide" href="./guide.html">'+ic('code')+' DSL guide</a>',b(ic('upload')+' Import','import','primary'))}</div>
  </div>`;
 }
-const groups={'All figures':ids,Explore:['why','map','wardley'],Decide:['paths','tree','bets'],Plan:['roadmap','timeline','case']};
+// Static miniatures keep the gallery independent of calculation engines.
+const additions={
+ loop:['Causal loop','Does a change build on itself or push back?','map'],
+ fermi:['Fermi estimate','How many people might ride on Saturday?','paths'],
+ frontier:['Trade-off frontier','Which options give more for less?','roadmap'],
+ network:['Dependency network','What has to happen before we start?','why'],
+ influence:['Influence diagram','What will we know before deciding?','roadmap'],
+ scenarios:['Scenario comparison','What could change the baseline?','map'],
+ evidence:['Evidence map','What supports or challenges this claim?','why'],
+ metrics:['Metric tree','How do individual measures add up?','map','metrics.html'],
+ decision:['Linked decision','Would fresh evidence change our choice?','paths','metric-decision.html']
+};
+const allFigures=[...ids,...Object.keys(additions)];
+const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios']};
 let group='All figures';
 function tiles(){
  return groups[group].map(k=>{
-  const t=catalog[k],i=ids.indexOf(k);
+  const t=catalog[k],i=allFigures.indexOf(k);
+  if(!t){
+   const [name,question,colour,url]=additions[k];
+   return `<a class="sample ${colour}" href="./${url||'diagrams.html#'+k}"><span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; Preview')}${illustration(k)}</span>
+   <span class="sampletext"><span class="sample-name">${name} ${ic('out',22)}</span><span class="sample-question">${question}</span></span></a>`;
+  }
   return b(`<span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; '+t.label)}${illustration(k)}</span>
    <span class="sampletext"><span class="sample-name">${t.name} ${ic('out',22)}</span><span class="sample-question">${t.question}</span></span>`,'start:'+k,'sample '+k);
  }).join('');
@@ -48,7 +66,7 @@ function gallery(){
  <h1>Visual <em>thinking.</em></h1><p>Draw a diagram in plain text. Take it into your notes or link several figures in a brief.</p>
  ${b('Read a strategy brief '+ic('arrow'),'example','link mobile-example')}
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
- <div class="extensions"><a class="link" href="./notes.html">Use in your notes ${ic('arrow')}</a><a class="link" href="./metrics.html">Metric trees · Preview ${ic('arrow')}</a><a class="link" href="./metric-decision.html">Linked decisions ${ic('arrow')}</a></div>
+ <div class="extensions"><a class="link learn" href="./guide.html">Learn the DSL ${ic('arrow')}</a><a class="link" href="./notes.html">Use in your notes ${ic('arrow')}</a></div>
  <section class="example">${small('A working example')}
  <h3>Should we read together?</h3>
  <p>See all four figures in Lantern’s strategy for the next quarter.</p>

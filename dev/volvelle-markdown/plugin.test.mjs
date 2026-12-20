@@ -1,3 +1,4 @@
+import {examples as diagramExamples} from '../../volvelle/diagrams/examples.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -421,6 +422,30 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.waitForFunction(n=>[...document.querySelectorAll('section')].filter(e=>e.querySelector('[role=alert],pre')||e.firstElementChild?.shadowRoot?.querySelector('img')).length===n,tools.length);
  assert.deepEqual(await page.locator('[role=alert]').allTextContents(),[]);
  await posters();
+ for(const [language,source] of Object.entries(diagramExamples)){
+  const card=await editable(page,'note-'+language,language,source);
+  await card.locator('svg').waitFor();
+  const button=label=>card.getByRole('button',{name:label,exact:true});
+  await card.locator('summary').first().click();
+  const input=card.locator('textarea');
+  await input.fill('title: Incomplete');
+  await input.press('Control+Enter');
+  assert.equal(await input.getAttribute('aria-invalid'),'true');
+  await input.fill(source+'\n// local change');
+  await input.press('Control+Enter');
+  await card.getByText('Style',{exact:true}).click();
+  await button('Journal').click();await button('Apply style').click();
+  await button('Review changes').click();
+  await card.locator('.changes .new').waitFor();
+  assert.equal(await page.evaluate(()=>note===originalNote),true);
+  await button('Apply to note').click();
+  await card.locator('.status').filter({hasText:'Note updated'}).waitFor();
+  assert.ok(await page.evaluate(()=>note.includes('palette: sage')&&note.includes('// local change')&&note.endsWith('After')));
+  await page.getByText('Undo update',{exact:true}).last().click();
+  assert.equal(await page.evaluate(()=>note===originalNote),true);
+  await page.evaluate(()=>{children.pop().dispose();[...document.body.children].filter(n=>n.textContent==='Undo update').forEach(n=>n.remove())});
+  await card.evaluate(node=>node.remove());
+ }
  // Keep both faces for the required ranges. Bringing extended Latin back
  // must work even when the previous render used only the basic subset.
  // Styles stay in a draft until applied. A later source edit and an

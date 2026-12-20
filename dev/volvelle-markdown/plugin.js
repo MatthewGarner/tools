@@ -1,3 +1,4 @@
+import {fences} from '../../volvelle/diagrams/fences.js';
 import {Plugin,MarkdownRenderChild,Notice} from 'obsidian';
 import {tools} from '../../volvelle/library.js';
 import {metricReader} from './metrics.js';
@@ -20,7 +21,7 @@ function offerUpdate(app,el,path,section,source,tool,readInfo){
  if(!file||file.path!==path||!view.containerEl.contains(el))return;
  const target=figureTarget(section,source,tool,readInfo);
  if(!target)return;
- const name=({metrics:'Metric',decision:'Decision',wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
+ const name=fences.includes(tool)?'Diagram':({metrics:'Metric',decision:'Decision',wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
  return {body:target.body,save:async draft=>{
   const undo=await updateFigure(app,el,file,path,target,draft);
   if(!undo){new Notice(name+' updated. Use Undo in the editor to restore it.');return}
@@ -43,7 +44,8 @@ export default class VolvellePlugin extends Plugin{
   const register=language=>this.registerMarkdownCodeBlockProcessor(language,(source,el,ctx)=>{
    const section=ctx.getSectionInfo(el),path=ctx.sourcePath;
    const info=infoString(language,section);
-   const review=tool=>offerUpdate(this.app,el,path,section,source,tool);
+   const readInfo=fences.includes(language)?head=>head.trim()===language?{tool:language}:null:undefined;
+   const review=tool=>offerUpdate(this.app,el,path,section,source,tool,readInfo);
    const dispose=mount(el,info,source,review);
    const child=new MarkdownRenderChild(el);
    child.register(dispose);
@@ -56,6 +58,7 @@ export default class VolvellePlugin extends Plugin{
    child.register(readMetric(source,el,ctx,tool,review));
    ctx.addChild(child);
   });
+  for(const fence of fences)register(fence);
   register('dsl');
   register('volvelle');
   // The language alone is sufficient when an embed hides its opener.

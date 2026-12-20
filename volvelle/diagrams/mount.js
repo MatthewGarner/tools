@@ -1,0 +1,114 @@
+import {parse,markdown} from './model.js';
+import {render} from './render.js';
+
+// A reader borrows its host's typography. It never fetches fonts or visits a
+// note path. A page with custom controls can reuse just the responsive drawing.
+export function surface(slot,measure){
+ const doc=slot.ownerDocument,win=doc.defaultView;
+ const system=win.matchMedia('(prefers-color-scheme: dark)');
+ const ruler=doc.createElement('div');
+ ruler.style.height='0';
+ const panel=doc.createElement('div');
+ panel.style.overflowX='auto';
+ slot.replaceChildren(ruler,panel);
+ if(!measure){
+  const ctx=doc.createElement('canvas').getContext('2d');
+  measure=(value,font)=>{ctx.font=font;return ctx.measureText(value).width*1.015};
+ }
+ let model,lastWidth,lastMode,disposed=false;
+ function draw(force=false){
+  const width=ruler.clientWidth;
+  if(disposed||!model||!width)return;
+  const classes=doc.body.classList;
+  const mode=classes.contains('theme-dark')?'dark':classes.contains('theme-light')?'light':
+   doc.documentElement.dataset.theme||(system.matches?'dark':'light');
+  if(!force&&width===lastWidth&&mode===lastMode)return;
+  lastWidth=width;lastMode=mode;
+  const svg=render(model,width,mode,measure);
+  const chart=new win.DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
+  if(chart.localName!=='svg')throw Error('Check the characters in this diagram.');
+  chart.style.display='block';
+  panel.replaceChildren(doc.importNode(chart,true));
+ }
+ const refresh=()=>draw();
+ const observer=new win.ResizeObserver(refresh);
+ observer.observe(ruler);
+ const theme=new win.MutationObserver(refresh);
+ theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
+ theme.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ system.addEventListener('change',refresh);
+ const reload=()=>draw(true);
+ doc.fonts.ready.then(reload);
+ doc.fonts.addEventListener('loadingdone',reload);
+ return {
+  set(next){model=next;if(!model)panel.replaceChildren();else draw(true)},
+  dispose(){
+   disposed=true;observer.disconnect();theme.disconnect();
+   system.removeEventListener('change',refresh);
+   doc.fonts.removeEventListener('loadingdone',reload);
+   ruler.remove();panel.remove();
+  }
+ };
+}
+
+const css=`
+:host{display:block;min-width:0;color:inherit;font:inherit;overflow-wrap:anywhere}
+summary,button{font:600 15px system-ui,sans-serif;min-height:44px;color:inherit;cursor:pointer}
+summary{line-height:44px}
+button{border:none;padding:0;margin-right:14px;background:none;text-decoration:underline;text-underline-offset:4px}
+button:disabled{opacity:.6;cursor:default;text-decoration:none}
+textarea{box-sizing:border-box;display:block;min-height:200px;width:100%;margin:8px 0;background:transparent;color:inherit;border:1px solid currentColor;padding:10px;font:16px/1.5 ui-monospace,monospace;resize:vertical}
+p{font-size:14px;margin:0 0 6px}
+@media print{details{display:none}}`;
+const mounts=new WeakMap();
+export function mount(host,info,source){
+ mounts.get(host)?.();
+ const doc=host.ownerDocument;
+ const frame=doc.createElement('div'),root=frame.attachShadow({mode:'open'});
+ host.replaceChildren(frame);
+ root.innerHTML=`<style>${css}</style><div></div><p role="alert"></p>
+ <details><summary>Try a change</summary><p>Edits stay in this preview. Copy the Markdown to keep them.</p>
+ <textarea aria-label="Diagram source" spellcheck="false"></textarea>
+ <button type="button">Copy Markdown</button><button type="button">Undo</button><button type="button">Reset</button>
+ <p role="status"></p></details>`;
+ const get=s=>root.querySelector(s);
+ const slot=surface(get('div')),input=get('textarea'),status=get('[role=status]'),error=get('[role=alert]');
+ const [copy,undo,reset]=root.querySelectorAll('button');
+ let previous=source,editing=false;
+ const history=[];
+ function update(value){
+  previous=value;status.textContent='';error.textContent='';
+  undo.disabled=!history.length;
+  reset.disabled=value===source;
+  try{slot.set(parse(info,value));copy.disabled=false}
+  catch(e){slot.set(null);error.textContent=e.message;copy.disabled=true}
+ }
+ input.value=source;
+ update(source);
+ if(copy.disabled)get('details').open=true;
+ input.oninput=()=>{
+  if(!editing){history.push(previous);if(history.length>40)history.shift()}
+  update(input.value);editing=true;
+ };
+ input.onblur=()=>{editing=false};
+ undo.onclick=()=>{if(history.length)update(input.value=history.pop())};
+ reset.onclick=()=>{history.push(previous);update(input.value=source)};
+ copy.onclick=async()=>{
+  const text=markdown(info,previous);
+  try{
+   await doc.defaultView.navigator.clipboard.writeText(text);
+   status.textContent='Markdown copied.';
+  }catch{
+   status.textContent='Clipboard unavailable. Copy the block below.';
+   const fallback=doc.createElement('textarea');
+   fallback.setAttribute('aria-label','Copy this Markdown');
+   fallback.readOnly=true;fallback.value=text;status.append(fallback);fallback.select();
+  }
+ };
+ function dispose(){
+  if(mounts.get(host)!==dispose)return;
+  mounts.delete(host);slot.dispose();frame.remove();
+ }
+ mounts.set(host,dispose);
+ return dispose;
+}

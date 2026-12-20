@@ -962,7 +962,7 @@ function deliverImage(svg,name,png){
 function language(tool){
  const f=doc&&current().tool===tool?current():specimen(tool);
  openDialog('DSL guide',`<div class="switch">${ids.map(id=>toggle(tools[id],'guide:'+id,id===tool)).join('')}</div>
- <p>${guide[tool]}</p>
+ <p>${guide[tool]} <a href="./guide.html#${tool}" target="_blank" rel="noopener">Try a worked example ↗</a></p>
  <pre>${esc(fence(f))}</pre>
  ${row(b(ic('copy')+' Copy block','block:'+tool,'outline'),b('Copy assistant brief','agent:'+tool,'primary'))}
  <p>The brief includes the grammar and the model above. Revise the text with an assistant, then import the returned block.</p>

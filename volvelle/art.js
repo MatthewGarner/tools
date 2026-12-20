@@ -21,7 +21,47 @@ const target=(x,y)=>dot(x,y,14,'soft')+dot(x,y,6,'solid');
 
 export function illustration(tool){
  let artwork;
- if(tool==='why'){
+ if(tool==='loop'){
+  artwork=path('M85 36H264Q278 36 278 51V64m-6-7 6 7 6-7 M269 138H87Q73 138 73 123V110m-6 7 6-7 6 7','accent')+
+   path('M73 65V36H85M278 111V138H269')+text(42,95,'Riders','label')+text(224,95,'Fare income','label')+
+   dot(175,36,12)+text(170,42,'+','label')+dot(175,138,12)+text(170,144,'+','label')+text(147,95,'R +','label');
+ }else if(tool==='fermi'){
+  artwork=text(5,28,'Saturday trips','fine')+text(4,62,'360 – 800 rides','headline')+
+   path('M17 76V155H42M17 99H42','accent')+dot(17,99,4,'solid')+dot(17,155,4,'solid')+
+   text(54,105,'Travellers')+text(234,105,'240 – 400','label')+text(54,161,'Rides each')+text(234,161,'1.5 – 2','label');
+ }else if(tool==='influence'){
+  artwork=path('M102 43L167 85M101 139L167 94M186 89H258','accent')+
+   plate(6,24,96,38,'soft')+text(16,49,'Dispatch','label')+dot(53,136,30,'soft')+text(19,142,'Demand')+
+   dot(176,89,9,'solid')+text(136,62,'Crowding')+diamond(265,89,8)+text(282,95,'Service','label');
+ }else if(tool==='network'){
+  artwork=path('M14 42H147L234 87H341M14 136L147 42M14 136H147L234 87')+
+   path('M14 42H147L234 87H341','accent')+target(14,42)+dot(147,42)+dot(14,136)+dot(147,136)+dot(234,87)+dot(341,87,6,'solid')+
+   text(4,23,'Route','label')+text(112,23,'Maps')+text(4,164,'Buses')+text(116,164,'Drivers')+text(214,119,'Brief')+text(295,70,'Launch','label');
+ }else if(tool==='frontier'){
+  artwork=path('M23 5V141H351')+path('M43 122L120 74L224 54L334 13','accent')+
+   target(120,74)+dot(43,122)+dot(224,54)+dot(334,13)+text(39,20,'Riders ↑','fine')+text(28,169,'Cost →','fine')+
+   text(42,52,'High Street','label')+text(164,121,'×')+text(300,86,'×')+text(275,46,'Market');
+ }else if(tool==='scenarios'){
+  artwork=path('M114 5V166M241 5V166','grid')+path('M241 5V166','dashed')+
+   ['Usual','Rain','Free fares','Festival'].map((name,i)=>{
+    const y=23+i*43,x=[241,196,279,333][i];
+    return text(3,y+6,name,i===3?'label':'')+path('M114 '+y+'H'+x,i===3?'accent':'')+dot(x,y,5,i===3?'solid':'');
+   }).join('');
+ }else if(tool==='evidence'){
+  artwork=text(5,28,'A later service?','headline')+path('M5 48H350','grid')+
+   ['38 missed trips a week','Six seats filled in the trial','Who knew about the trial?'].map((name,i)=>{
+    const y=73+40*i;
+    return dot(18,y,13,'soft')+text(13,y+6,['+','−','?'][i],'label')+text(45,y+6,name);
+   }).join('');
+ }else if(tool==='metrics'){
+  artwork=text(7,22,'Hours to spare','fine')+text(6,69,'+6 hours','headline')+path('M9 90H348','grid')+
+   text(7,121,'12 shifts × 4 hours')+text(252,121,'48 hours','label')+
+   text(7,159,'Demand')+text(252,159,'42 hours');
+ }else if(tool==='decision'){
+  artwork=text(8,26,'Chance of a busy day','fine')+text(9,71,'Rotate')+text(189,71,'Book cover','label')+
+   path('M15 105H341')+path('M127 105H341','accent')+path('M127 57V136','dashed')+target(211,105)+
+   text(7,135,'0%','fine')+text(89,161,'34.21%')+text(189,135,'60%','label')+text(304,135,'100%','fine');
+ }else if(tool==='why'){
   artwork=path('M18 89H87C121 89 111 42 145 42H342','accent')+
    path('M87 89C121 89 111 137 145 137H342')+
    target(18,89)+text(4,52,'Readers','label')+text(4,72,'return','label')+

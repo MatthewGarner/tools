@@ -33,10 +33,12 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
   assert.deepEqual(members('browser'),['volvelle-markdown.mjs',...notices].map(n=>'browser/'+n));
   for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
-  const names=[...files,tar,'Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
+  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
   assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
    createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
+  const diagrams=read('downloads/Volvelle-bus-service.md');
+  assert.equal(diagrams.match(/^```volvelle-\w+/gm).length,7);
   const figures=blocks(read('downloads/Volvelle-reading.md'));
   assert.deepEqual(figures.map(f=>f.tool),tools);
   for(const f of figures)assert.deepEqual(check(f,{today:'2027-01-05'}).warnings,[]);
@@ -79,6 +81,8 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    import {tools,specimen,render,check} from '@tools-lab/volvelle';
    import {load,apiVersion} from '@tools-lab/volvelle/v1';
    import assert from 'node:assert/strict';
+   import {parse as diagram,render as draw} from '@tools-lab/volvelle/diagrams';
+   assert.match(draw(diagram('volvelle-network','Plan\\nBuild <- Plan'),360,'dark'),/<svg/);
    import schema from '@tools-lab/volvelle/schema' with {type:'json'};
    const samples=tools.map(specimen).concat({tool:'paths',source:'decision test:\\n  question: Ready?'});
    const rendered=samples.map(f=>[check(f,{today:'2027-01-01'}),render(f,{today:'2027-01-01',width:382,dark:true}).svg]);
