@@ -38,3 +38,25 @@ Use `volvelle calculate < decision.md` for calculations in one note. For cross-n
 The same report is available through `calculateNotes({Rota, Plan})` from `@tools-lab/volvelle/calculate`. Inspect each input’s source, units, saved value, mode and issue. A missing live input withholds the affected result and sets exit status 1. A pinned value can still be used when its latest comparison is unavailable. Report that distinction. An invalid request exits with status 2. Keep these reports local as they can include note paths and labels.
 
 A linked decision may include a `plan` for each option, a `test` specification or both. See the [worked model](https://tools.matthewgarner.me/volvelle/launch.html). When present in the report, `plan` gives the leading immediate option’s three steps. A tie leaves the plan unset. `experiment` reports the two conditional accuracies, cost, signal probabilities, updated probabilities for the first state, actions, perfect and sample information values (`evpi` and `evsi`) and `net` after cost. These fields are absent if a live input is unverified. Never treat a proposed plan as an author’s recorded choice.
+
+## Try one measured input
+
+Use `trialMarkdown(notes, change)` from `@tools-lab/volvelle/calculate`. The change names an exact note, a metric ID, one local numeric row, the new value in its original unit and the expected block body. The source guard compares the unindented body with LF line endings. Equations, link modes and units stay untouched. A missing source, duplicate ID, mismatch or invalid downstream calculation blocks the edit.
+
+For the CLI, supply this JSON on stdin.
+
+```json
+{
+  "notes": {"Demand": "```volvelle-metrics\nid: demand\nShare = 0.2\n```"},
+  "change": {"note":"Demand","id":"demand","row":"Share","value":0.6,"expectedSource":"id: demand\nShare = 0.2"}
+}
+```
+
+```sh
+volvelle trial < trial.json
+volvelle trial --markdown < trial.json > proposed.md
+```
+
+The first command shows the changed line and the impact on the supplied notes. Include dependent notes in the request to see their results. The report follows live links and stops at pins. Several links to one decision give one comparison. A missing dependant outside the request cannot be discovered. The second command prints the revised target note only. It never writes through a link. A rejected request exits with status 2 and no Markdown.
+
+Review the change before applying. A host should compare every supplied note with its latest version before writing, reject stale reviews, and retain the original for Undo. Neither the CLI nor the library accesses a vault.

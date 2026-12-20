@@ -34,6 +34,9 @@ input{width:100%;min-height:44px;accent-color:var(--accent)}
 @media(max-width:720px){.linked #figures{grid-template-columns:minmax(0,1fr)}.linked #figures>div[data-type=decision]{order:-1}.linked .lead h1{max-width:none}}
 textarea{font:400 16px/1.5 ui-monospace,monospace;width:100%;min-height:420px;padding:16px;background:var(--bg);color:inherit;border:1px solid var(--border);margin-top:10px;resize:vertical}
 #status:empty{display:none}
+#source{white-space:pre;overflow:auto}
+#source::selection{color:var(--bg);background:var(--accent)}
+button[hidden]{display:none}
 details{margin-top:18px;border-top:1px solid var(--border)}
 summary:before{content:'+';margin-right:12px}details[open] summary:before{content:'−'}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}

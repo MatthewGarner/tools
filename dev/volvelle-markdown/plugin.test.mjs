@@ -344,6 +344,74 @@ async function planReview(page,engine){
  assert.ok(await page.evaluate(()=>note===originalNote));
 }
 
+for(const engine of [chromium,webkit])test(engine.name()+' · a local metric trial previews live and pinned downstream effects, then guards one write',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:840}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<main></main>');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{
+  const file={path:'Odds.md'},el=document.querySelector('main');
+  const source='id: odds\n// Poll of 20\nRate   =  0.6';
+  const choice='```volvelle-decision\ntest: 80% | 80% | 2000\nLaunch?\n  Start\n    Strong (p=60% live [[#odds]]): 48000\n    Weak (p=rest): -24000\n  Wait: 0\n```';
+  window.original=window.note=['# Keep this','```volvelle-metrics',source,'```',choice,
+   '```volvelle-metrics\nid: saved\nRate = 0.6 pinned [[#odds]]\n```'].join('\n');
+  const view={file,containerEl:el,getMode:()=>'preview',getViewData:()=>note};
+  const plugin=new module.exports.default();
+  window.events=new Map();
+  plugin.app={workspace:{activeLeaf:{view}},vault:{
+   getFileByPath:name=>name===file.path?file:null,cachedRead:()=>note,
+   on:(name,cb)=>{events.set(name,cb);return name},offref:name=>events.delete(name),
+   process:async(f,fn)=>{if(f!==file)throw Error('Wrong note');note=fn(note)}
+  }};
+  plugin.onload();
+  handlers['volvelle-metrics'](source,el,{sourcePath:file.path,addChild:c=>children.push(c),
+   getSectionInfo:()=>({text:original,lineStart:1,lineEnd:5})});
+ });
+ const button=name=>page.getByRole('button',{name});
+ await button(/Try Rate/).click();
+ const field=page.locator('.rehearse input');
+ await field.fill('0.43');
+ await field.press('Enter');
+ await page.evaluate(()=>{
+  window.note+='\nA paragraph changed';
+  events.get('modify')({path:'Odds.md'});
+ });
+ await page.getByText('The open calculations changed. Review your input again.').waitFor();
+ assert.equal(await field.inputValue(),'0.43');
+ assert.equal(await button('Apply to note').count(),0);
+ await page.evaluate(()=>{window.note=original});
+ await field.fill('2');
+ await field.press('Enter');
+ await page.getByRole('alert').filter({hasText:'probability'}).waitFor();
+ assert.equal(await button('Apply to note').count(),0);
+ await field.fill('0.2');
+ await field.press('Enter');
+ const result=page.locator('.reviewed');
+ assert.match(await result.textContent(),/Start · £19,200 → Wait · £0.*−£80 → £1,840.*Pinned.*unchanged/);
+ assert.equal(await page.evaluate(()=>note===original),true);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.evaluate(()=>{window.note+='\nUnrelated change'});
+ await button('Apply to note').click();
+ await page.getByText(/note changed/).waitFor();
+ assert.equal(await page.evaluate(()=>note===original+'\nUnrelated change'),true);
+ await page.evaluate(()=>{window.note=original});
+ await button('Review change').click();
+ await field.fill('.3');
+ assert.equal(await button('Apply to note').count(),0);
+ await field.press('Enter');
+ await button('Apply to note').click();
+ assert.equal(await page.evaluate(()=>note===original.replace('Rate   =  0.6','Rate   =  0.3')),true);
+ await button('Undo update').click();
+ assert.equal(await page.evaluate(()=>note===original),true);
+ assert.equal(await page.evaluate(()=>{children.pop().dispose();return events.size}),0);
+ assert.deepEqual(errors,[]);
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved decision input only after reviewing its new address',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());
@@ -401,6 +469,22 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.evaluate(setup);
  await page.addScriptTag({content:plugin});
  await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
+ // A pane may close in the same turn as registration. The deferred
+ // import is never allowed to reclaim the section after disposal.
+ assert.equal(await page.evaluate(async()=>{
+  const el=document.createElement('section');
+  document.body.append(el);
+  let dispose;
+  const ready=window.handlers['volvelle-tree']('A?\n  B: 1\n  C: 2',el,{
+   addChild:child=>{dispose=child.dispose},getSectionInfo:()=>null
+  });
+  dispose();
+  el.textContent='New pane';
+  await ready;
+  const text=el.textContent;
+  el.remove();
+  return text;
+ }),'New pane');
  const handlers=await page.evaluate(()=>Object.keys(window.handlers));
  for(const name of ['volvelle','dsl',...tools.map(tool=>'volvelle-'+tool)])assert.ok(handlers.includes(name),name);
  assert.equal(figures.length,2);

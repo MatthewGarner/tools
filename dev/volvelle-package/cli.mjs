@@ -1,18 +1,28 @@
 #!/usr/bin/env node
 import {readFileSync} from 'node:fs';
-import {calculateNotes} from './calculate.js';
+import {calculateNotes,trialMarkdown} from './calculate.js';
 import {describe,render,tools} from '../../volvelle/api.js';
 import {checkMarkdown,editMarkdown} from './edit.js';
 
 const help=`volvelle describe [tool]
 volvelle check [--figure ID]
 volvelle calculate [--notes]
+volvelle trial [--markdown]
 volvelle edit --figure ID --set key=value [--set key=value …]
 volvelle svg --figure ID [--width N] [--article] [--dark]
 Check, edit and svg read Markdown on stdin and accept --today YYYY-MM-DD.`;
 
 function run([command,...args]){
  if(command==='--help'){console.log(help);return}
+ if(command==='trial'){
+  if(args.length&&(args.length!==1||args[0]!=='--markdown'))throw Error(help);
+  const {notes,change}=JSON.parse(readFileSync(0,'utf8'));
+  if(!change)throw Error('Supply a change with the expected metric source.');
+  const {markdown,source,...report}=trialMarkdown(notes,change);
+  if(args.length)process.stdout.write(markdown);
+  else console.log(JSON.stringify(report));
+  return;
+ }
  if(command==='calculate'){
   if(args.length&&(args.length!==1||args[0]!=='--notes'))throw Error(help);
   const text=readFileSync(0,'utf8');

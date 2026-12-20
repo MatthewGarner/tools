@@ -76,7 +76,7 @@ function nextSteps(add,box,entry,money){
  }
 }
 
-function drawDecision(host,entry,repair){
+function drawDecision(host,entry,repair,context){
  const {box,add}=metricCanvas(host,css);
  const {before,now,refs,unverified,thresholds}=entry;
  if(entry.error){
@@ -127,7 +127,7 @@ function drawDecision(host,entry,repair){
   if(ref.issue){
    add(info,'p',ref.issue+' '+(pin?'Kept the pinned value.':ref.retained?'Last verified in this session · '+fmt(ref.current)+'.':'Using the saved value.'));
    repair?.(info,ref);
-  }
+  }else context?.trace?.(info,ref);
  }
  const details=add(box,'details');
  add(details,'summary','Show working');
@@ -185,8 +185,8 @@ export function drawCalculation(host,entry,context){
   const offer=context.review();
   if(offer?.save)repairControl(entry,{...offer,moved:context.moved},el,ref);
  }:null;
- if(entry.tool==='decision')drawDecision(host,entry,repair);
- else drawMetric(host,entry,repair);
+ if(entry.tool==='decision')drawDecision(host,entry,repair,context?.trial);
+ else drawMetric(host,entry,repair,context?.trial);
  host.shadowRoot.querySelectorAll('details').forEach((node,i)=>{node.open=!!open[i]});
 }
 
@@ -197,6 +197,9 @@ export function paintCalculation(host,figure){
  group.entries??=resolveCalculations(new Map([['',group.records]]));
  const slot=host.ownerDocument.createElement('div');
  host.replaceChildren(slot);
- drawCalculation(slot,group.entries[index]);
+ drawCalculation(slot,group.entries[index],{trial:{
+  documents:new Map([['',group.records]]),
+  scope:'Only linked figures supplied by this page are included. Copy the revised block to keep your trial.'
+ }});
  return ()=>slot.remove();
 }

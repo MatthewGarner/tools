@@ -22,6 +22,16 @@ try{
  assert.deepEqual(await totals(),['48 hours','6 hours','-2 hours']);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.equal(await metric.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/tree/engine.js'))),false);
+ await metric.getByRole('button',{name:/Try Volunteers/}).click();
+ const count=metric.locator('.rehearse input');
+ await count.fill('10');
+ await count.press('Enter');
+ const draft=metric.locator('.rehearse');
+ assert.match(await draft.textContent(),/6 hours → -2 hours.*Pinned.*-2 hours · unchanged/);
+ await draft.getByRole('button',{name:'Apply to Markdown'}).click();
+ assert.equal(await metric.locator('#staff').inputValue(),'10');
+ await metric.locator('#undo').click();
+ assert.equal(await metric.locator('#staff').inputValue(),'12');
  await metric.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.block=t}}));
  await metric.locator('a[href="./metric-decision.html"]').click();
  const choice=()=>metric.locator('.choice').textContent();
@@ -60,6 +70,10 @@ try{
  await metric.locator('#source').fill(review);
  await metric.locator('.plan').filter({hasText:'Keep the waiting list'}).waitFor();
  assert.match(await metric.locator('.test').textContent(),/£1,840 more/);
+ await metric.getByText('Go to Chance of strong retention →').click();
+ await metric.locator('#figures > div').nth(4).getByText('Find in source ↓').click();
+ assert.match(await metric.locator('#source').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd)),/^id: renewal\n.*\nChance = 0.2$/);
+ await metric.getByText('Back to figure ↑').click();
  await metric.getByRole('button',{name:'Copy roadmap Markdown'}).click();
  assert.equal(blocks(await metric.evaluate(()=>window.block))[0].tool,'roadmap');
  await metric.locator('#source').fill(review.replace('id: renewal','id: old'));

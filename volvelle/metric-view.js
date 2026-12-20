@@ -25,6 +25,11 @@ output{font-variant-numeric:tabular-nums;font-weight:650}
 footer{border-top:1px solid var(--rule);padding-top:6px;font-size:14px}
 button{background:none;border:0;min-height:44px;font:inherit;font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:4px;color:inherit;padding:0}
 button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.try{text-decoration:none;border-bottom:1px dotted currentColor;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+.try:hover,.try:focus-visible{text-decoration:underline}
+.try:after{content:" ↗";font:500 14px/1.2 system-ui;vertical-align:middle}
+.try output{cursor:pointer}
+.try:disabled{opacity:.65}
 textarea{width:100%;min-height:120px;box-sizing:border-box;font-size:16px}
 @container(max-width:355px){.tree{padding-left:14px}.row:before{left:-9px;width:6px}.row,.root{display:grid;gap:1px}.root{padding-top:4px}}
 `;
@@ -42,7 +47,7 @@ export function metricCanvas(host,extra=''){
  return {box,add};
 }
 
-export function drawMetric(host,entry,repair){
+export function drawMetric(host,entry,repair,context){
  const {box,add}=metricCanvas(host);
  const {model,error,result,usedBy}=entry;
  if(error){
@@ -55,11 +60,41 @@ export function drawMetric(host,entry,repair){
  if(model.title)add(box,'h3',model.title);
  if(result.issue)add(box,'p','Unverified · using an earlier input. '+result.issue,'ref warn');
  const shown=new Set();
+ let loading=false;
+ function value(row,item,out){
+  if(!context||!model.id||item.mode||item.op||result.issue)
+   return add(row,'output',display(out));
+  const button=add(row,'button','','try');
+  button.type='button';
+  button.setAttribute('aria-label','Try '+item.name+' · '+display(out));
+  button.title='Try another value and preview its effects';
+  add(button,'output',display(out));
+  button.onclick=async()=>{
+   if(loading)return;
+   const previous=box.querySelector('.rehearse');
+   if(previous){
+    previous.querySelector('input')?.focus();
+    const alert=previous.querySelector('[role=alert]');
+    if(alert)alert.textContent='Finish or cancel this trial first.';
+    return;
+   }
+   loading=true;
+   button.setAttribute('aria-busy','true');
+   try{
+    const {openInput}=await import('./input-panel.js');
+    if(!button.isConnected)return;
+    openInput({entry,row:item,context,button,box,add,copy:standaloneButton});
+   }catch{
+    const alert=add(row,'span','Could not open the trial. The source stays unchanged.');
+    alert.setAttribute('role','alert');
+   }finally{loading=false;button.removeAttribute('aria-busy')}
+  };
+ }
  function draw(parent,name,depth){
   const item=model.rows.get(name),out=item.result;
   const node=depth?add(parent,'div','','tree'):parent;
   const row=add(node,'div','',depth?'row':'root');
-  add(row,depth?'span':'strong',name);add(row,'output',display(out));
+  add(row,depth?'span':'strong',name);value(row,item,out);
   if(shown.has(item))return;
   shown.add(item);
   if(item.mode){
@@ -72,6 +107,7 @@ export function drawMetric(host,entry,repair){
      'Following '+item.target.model.root+'. Saved input '+display({...out,value:item.value})+'.';
    add(info,'p',msg);
    if(out.issue||item.unverified)repair?.(info,item);
+   else context?.trace?.(info,item);
   }
   if(!item.op)return;
   add(node,'div',item.args.join(' '+glyph[item.op]+' '),'op');
