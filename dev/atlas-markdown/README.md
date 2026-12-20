@@ -6,6 +6,16 @@ For hosts that support multiple files, the [portable package](../atlas-package/R
 
 Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
+## Edit an opportunity tree
+
+Choose **Edit branches** and pick a source line. Check the parent path, edit the label or change the status. You can also add an opportunity under an outcome, a candidate solution under an opportunity or an untested assumption under a solution. **Update figure** or **Add to draft** changes only the local draft. The tree and Delivery Lens use the same source. A broken assumption flags a risk to the solution. A status alone cannot establish what happened.
+
+## Change a Wardley map
+
+Choose **Edit evolution**. **Needs** lists what the component depends on. **Needed by** lists its direct dependants. Choose a stage or enter an exact position from 0 to 1. Named stages use their midpoints. At 0.25, 0.5 and 0.75 the next stage begins. Placing a component mentioned only in a dependency adds its declaration and keeps the chain intact. Vertical placement follows dependencies.
+
+Both editors support **Edit source**, **Undo**, **Reset draft** and **Copy Markdown**. Close the draft to discard unapplied edits. In Obsidian, review the original and proposed lines before applying a change. A stale note stays untouched.
+
 ## Review positions on a map
 
 Choose **Explore positions**. Move a diamond, use the arrow keys or type both coordinates. The trail and the change in zone show what your move means under this map’s rules. A position represents a judgement. Moving it does not record new evidence.

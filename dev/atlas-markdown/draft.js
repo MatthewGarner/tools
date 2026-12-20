@@ -11,7 +11,7 @@ export function draftSource(value,figure){
  const input=text.trim(),{blocks}=scanFences(input);
  const only=blocks[0];
  if(blocks.length!==1||only.index!==0||only.after!==input.length||only.figure.tool!==figure.tool)
-  throw Error('Paste just one '+({tree:'decision tree',map:'map',paths:'conditional plan'}[figure.tool])+' block or its source.');
+  throw Error('Paste just one '+({why:'opportunity tree',wardley:'Wardley map',tree:'decision tree',map:'map',paths:'conditional plan'}[figure.tool])+' block or its source.');
  const {id,from,source}=only.figure;
  if((id&&id!==figure.id)||(from&&from!==figure.from))
   throw Error('This block has a different ID or source. Check the figure before copying its body.');

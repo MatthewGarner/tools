@@ -59,7 +59,7 @@ async function reviewSizes(page,section,engine,label){
   await page.waitForFunction(([id,width,mode])=>{
    const root=document.getElementById(id).firstElementChild.shadowRoot;
    const sheet=root.querySelector('.trial');
-   const ui=root.querySelector('.map-ui,.paths-ui');
+   const ui=root.querySelector('.map-ui,.paths-ui')??root.querySelector('.controls');
    return root.host.style.colorScheme===mode&&sheet.clientWidth===Math.min(width,840)&&
     getComputedStyle(sheet).backgroundColor===getComputedStyle(ui).backgroundColor;
   },[await section.getAttribute('id'),width,mode]);
@@ -78,6 +78,65 @@ async function reviewSizes(page,section,engine,label){
   if(process.env.ATLAS_SHOTS&&engine===chromium)
    await section.screenshot({path:process.env.ATLAS_SHOTS+'-'+label+'-'+width+'-'+mode+'.png'});
  }
+}
+
+async function selectionReview(page,engine,tool){
+ const why=tool==='why';
+ const base=specimen(tool).source;
+ const source=why?base.replace('circles [testing]','circles [pilot]'):base.replace('Invitations @ product','Invitations @ product  // review next month');
+ const part=await editable(page,'draft-'+tool,'volvelle '+tool+' id=original from=pilot view='+(why?'ost':'map'),source);
+ const button=name=>part.getByRole('button',{name,exact:true});
+ const text=part.locator('details textarea');
+ await part.locator('.toggle').click();
+ // A wrapping label's raw text includes every option. Match the accessible name.
+ const selected=part.getByRole('combobox',{name:why?'Branch':'Component',exact:true});
+ if(why){
+  await selected.selectOption('3');
+  await button('Add assumption').click();
+  await part.getByLabel('New assumption').fill('Someone starts a conversation');
+  await button('Add to draft').click();
+  assert.match(await text.inputValue(),/      \? Someone starts a conversation\n  Hard to pick/);
+  await button('Undo').click();
+  await selected.selectOption('4');
+  assert.match(await part.locator('.context').innerText(),/No shared ritual/);
+  await part.getByLabel('Status').selectOption('broken');
+ }else{
+  await selected.selectOption('invitations');
+  assert.match(await part.locator('.context').innerText(),/Needs · Email delivery\s*Needed by · Private circle/);
+  await part.getByLabel('Evolution').selectOption('number');
+  const value=part.getByLabel('Position · 0 to 1');
+  await value.fill('1.2');
+  await button('Update figure').click();
+  assert.match(await part.locator('.selection [role=alert]').innerText(),/0 to 1/);
+  await value.fill('.38125');
+ }
+ assert.ok(await selected.isDisabled());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await page.setViewportSize({width:320,height:800});
+ await button('Update figure').click();
+ if(why)assert.match(await part.locator('.context').innerText(),/broken assumption/);
+ const proposed=why?source.replace('want company','want company [broken]'):source.replace('@ product','@ .38125');
+ assert.equal(await text.inputValue(),proposed);
+ await button('Review changes').click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+ await reviewSizes(page,part,engine,tool);
+ await button('Cancel').click();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool,source:proposed,view:why?'ost':'map'}]);
+ await part.getByText('Edit source',{exact:true}).click();
+ await text.fill('```volvelle '+tool+' id=other\n'+source+'\n```');
+ await button('Update draft').click();
+ assert.match(await part.locator('details [role=alert]').innerText(),/different ID/);
+ await text.fill(why?proposed+'\n   Bad indent':proposed+'\nOne -> Missing');
+ await button('Update draft').click();
+ assert.match(await part.locator('details [role=alert]').innerText(),/indent|undeclared/);
+ await button('Discard typing').click();
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ await page.getByRole('button',{name:'Undo update',disabled:false}).waitFor();
+ assert.equal(await page.evaluate(([a,b])=>note===originalNote.replace(a,b),[source,proposed]),true);
+ await page.getByRole('button',{name:'Undo update',disabled:false}).click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
 }
 
 async function mapReview(page,engine){
@@ -462,6 +521,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await page.evaluate(()=>note===originalNote),true);
  await mapReview(page,engine);
  await planReview(page,engine);
+ for(const tool of ['why','wardley'])await selectionReview(page,engine,tool);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

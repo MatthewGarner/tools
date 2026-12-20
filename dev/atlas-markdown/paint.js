@@ -151,6 +151,7 @@ export function paint(host,figure,render,interaction,fail,review){
  const frame=element('div'),root=frame.attachShadow({mode:'open'});
  const panel=element('div'),notes=element('div'),toggle=element('button');
  const isPaths=figure.tool==='paths',isMap=figure.tool==='map';
+ const inline=interaction?.inline;
  const trial=figure.tool==='tree'&&interaction?element('div'):null;
  const draft=interaction?.start?element('div'):null;
  const style=element('style',css+(interaction?.css||''));
@@ -167,7 +168,7 @@ export function paint(host,figure,render,interaction,fail,review){
  ruler.setAttribute('aria-hidden','true');
  ruler.style.height='0';
  root.append(style,ruler,bar);
- if(isMap||isPaths||trial){
+ if(draft||trial){
   toggle.className='toggle';
   toggle.type='button';
   toggle.setAttribute('aria-expanded','false');
@@ -175,8 +176,9 @@ export function paint(host,figure,render,interaction,fail,review){
   bar.append(toggle);
  }
  if(trial)root.append(trial);
+ if(inline)root.append(draft);
  root.append(panel,notes);
- if(draft)root.append(draft);
+ if(draft&&!inline)root.append(draft);
  host.replaceChildren(frame);
  const canvas=element('canvas').getContext('2d');
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
@@ -202,8 +204,8 @@ export function paint(host,figure,render,interaction,fail,review){
   try{
    // Even on a phone, the explicit wide action should open the actual board.
    // Keep it separate from the interaction, which needs the viewport width.
-   const ctx={width:full&&!open&&width<520?960:width,dark,today:day,measure,article:!full};
-   if(open&&draft){
+   const ctx={width:full&&(!open||inline)&&width<520?960:width,dark,today:day,measure,article:!full};
+   if(open&&draft&&!inline){
     bar.hidden=isPaths;
     notes.replaceChildren();
     edition.hidden=scale.hidden=true;
@@ -212,7 +214,7 @@ export function paint(host,figure,render,interaction,fail,review){
     toggle.textContent='Return to figure';
     return colours(...state.draw(ctx));
    }
-   const shown=trial&&open?{...figure,source:state.source??source}:figure;
+   const shown=(trial||inline)&&open?{...figure,source:state.source??source}:figure;
    const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout}=posterFor(face,shown,ctx,render,win);
    colours(paper,ink,accent);
    const img=element('img');
@@ -224,14 +226,14 @@ export function paint(host,figure,render,interaction,fail,review){
    // size and scroll inside the figure, with a full overview on request.
    const wide=nativeWidth>width+1;
    edition.hidden=!full&&!layout&&!(isMap&&width>=520);
-   bar.hidden=!wide&&edition.hidden&&!isMap&&!isPaths&&!trial;
+   bar.hidden=!wide&&edition.hidden&&!draft&&!trial;
    edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';
    label.className=wide?'cue':'';
    label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':isMap?'Map':full?'Full figure':'Reading view';
-   toggle.textContent=trial?(open?'Close draft':'Explore decision →'):isMap?'Explore positions →':'Explore outcomes →';
-   if(trial&&!wide)label.textContent=width<420?'':'Decision tree';
+   toggle.textContent=trial||inline?(open?'Close draft':inline||'Explore decision →'):isMap?'Explore positions →':'Explore outcomes →';
+   if((trial||inline)&&!wide)label.textContent=width<420?'':inline?(figure.tool==='why'?'Opportunity tree':'Wardley map'):'Decision tree';
    let poster=img;
    if(wide&&!fit){
     poster=element('div');
