@@ -12,3 +12,4 @@ main>p{font-size:1.2em}figure{margin:28px 0}figcaption{font-size:15px;margin-top
 .try select{min-height:44px;font:inherit;padding:6px}
 @media(prefers-color-scheme:dark){body{background:#24212b;color:#f4efe6}}
 @media print{main>section{break-before:page}.try{display:none}figure{break-inside:avoid}}
+main>.vvl-picker,[data-figure]>.vvl-picker{padding:8px clamp(12px,3vw,32px);border-bottom:1px solid #8886}

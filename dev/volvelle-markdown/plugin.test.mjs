@@ -515,6 +515,46 @@ for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved dec
  assert.deepEqual(errors,[]);
 });
 
+for(const engine of [chromium,webkit])test(engine.name()+' · switch embedded views without editing the note',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:820}});
+ page.setDefaultTimeout(3000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<body class="theme-light" style="margin:0">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
+ for(const [tool,info,first,others] of [
+  ['roadmap',' view=focus','focus',['register','grid','board']],
+  ['timeline',' view=forecast level=90','forecast',['field','decisions','register','review']],
+  ['why',' view=ost','ost',['map']],
+  ['paths',' view=ripple','ripple',['tree','brief','conditions','agenda','question','plans']],
+  ['bets',' view=board','board',['quadrant']],
+  ['case',' view=brief','brief',['review','compare']]
+ ]){
+  const host=await editable(page,'switch-'+tool,'volvelle '+tool+info,specimen(tool).source);
+  const img=host.locator('img');
+  await img.waitFor();
+  const initial=await img.getAttribute('src');
+  const select=host.getByRole('combobox',{name:/ view$/i});
+  assert.equal(await select.inputValue(),first);
+  assert.equal(await select.locator('option').count(),others.length+1);
+  for(const view of others){
+   await select.selectOption(view);
+   assert.equal(await select.inputValue(),view);
+   assert.notEqual((await img.getAttribute('src'))===initial,true,tool+' · '+view);
+   assert.ok(await host.locator('.controls').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await host.getByRole('button',{name:/Reset to/}).click();
+  assert.equal(await select.inputValue(),first);
+  assert.ok((await img.getAttribute('src'))===initial);
+  assert.ok(await page.evaluate(()=>window.note===window.originalNote));
+ }
+ assert.deepEqual(errors,[]);
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());

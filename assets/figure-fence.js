@@ -10,6 +10,10 @@ export const views={
  bets:{board:'Board',quadrant:'Quadrant'},
  case:{brief:'Brief',compare:'Compare',review:'Review'}
 };
+// Ripple is a fence view, never a native Paths style.
+export function figureViews(tool){
+ return tool==='paths'?{...views.paths,ripple:'Ripple'}:{...views[tool]};
+}
 export const tools=Object.freeze(Object.keys(views));
 
 // The same info string travels in Markdown, the plugin and the CLI.
@@ -27,7 +31,7 @@ export function metadata(f){
   extra.from=from;
  }
  if(view!==undefined){
-  if(typeof view!=='string'||!(tool==='paths'&&view==='ripple'||Object.hasOwn(views[tool]||{},view)))throw Error('Unknown '+tool+' view “'+view+'”.');
+  if(typeof view!=='string'||!(Object.hasOwn(figureViews(tool),view)))throw Error('Unknown '+tool+' view “'+view+'”.');
   extra.view=view;
  }
  for(const key of ['target','level'])if(f[key]!==undefined){

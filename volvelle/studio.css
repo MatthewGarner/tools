@@ -262,7 +262,12 @@ dialog.full{width:96vw;padding:18px}
 .plot .reading-bar .square{margin-right:-8px}
 /* The figure can be much narrower than the viewport in a split workspace.
    Wrap the whole action row before either button can split mid-word. */
-.plot .figurebar:has(.toggle){flex-wrap:wrap}
+.plot .figurebar,.plot .path-head{flex-wrap:wrap}
+.plot :is(.figurebar,.path-head)>.vvl-picker{margin-inline:auto}
+dialog>.vvl-picker{margin-bottom:14px}
+@container (max-width:600px){
+ .plot :is(.figurebar,.path-head)>.vvl-picker{order:1;flex-basis:100%;margin:0}
+}
 .plot .figurebar>.row:has(.toggle){flex:1 0 max-content;justify-content:flex-end;white-space:nowrap}
 @media(max-width:380px){
  .plot .figurebar:has(.toggle){padding-top:10px;row-gap:6px}

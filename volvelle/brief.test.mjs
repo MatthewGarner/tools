@@ -80,7 +80,7 @@ test('a portable article carries each required renderer once and no unrelated to
  assert.ok(doc.includes('createReader'));
  files.length=0;
  await make([specimen('map'),specimen('paths'),specimen('roadmap')]);
- assert.deepEqual(requested(),['roadmap.js']);
+ assert.deepEqual(requested(),['paths.js','roadmap.js']);
  files.length=0;
  await make([{...specimen('paths'),view:'tree'},specimen('tree')]);
  assert.deepEqual(requested(),['paths.js','tree.js']);

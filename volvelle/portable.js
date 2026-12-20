@@ -50,10 +50,10 @@ export async function publish(input,options={},load=fetchBytes){
  const day=options.today||today(),figures=input.figures||[input],brief=!!input.brief;
  if(!figures.length)throw Error('Add a figure first.');
  const paths=figures.some(f=>f.tool==='paths'),map=figures.some(f=>f.tool==='map');
- // Only known family names can become import paths or JS bindings. A
- // Ripple or Map interaction has its own reader and needs no native engine.
+ // Only known family names can become import paths or JS bindings.
+ // Even a Ripple opener needs the Paths renderer to switch to other views.
  if(figures.some(f=>!tools.includes(f.tool)))throw Error('Unknown diagram type.');
- const native=tools.filter(tool=>tool!=='map'&&figures.some(f=>f.tool===tool&&(tool!=='paths'||f.view!=='ripple')));
+ const native=tools.filter(tool=>tool!=='map'&&figures.some(f=>f.tool===tool));
  const entries=[],bindings=[];
  if(paths){entries.push('./path-reader.js');bindings.push('reader as paths')}
  if(map){entries.push('./map-reader.js');bindings.push('reader as map')}
@@ -93,7 +93,7 @@ if(model.plan)mountBrief(document.querySelector('main'),model.plan);
 const hosts=model.figures?document.querySelectorAll('[data-figure]'):[document.querySelector('main')];
 (model.figures||[model]).forEach((f,i)=>{
  const host=hosts[i],day=model.day,prefix='volvelle'+i;
- if(f.tool==='paths')paths(host,f.source,day,f.view==='ripple'?null:ctx=>render(f,{...ctx,today:day,prefix}).svg);
+ if(f.tool==='paths')paths(host,f,day,(shown,ctx)=>render(shown,{...ctx,prefix}));
  else if(f.tool==='map')map(host,f.source,day);
  else figure(host,f,day,prefix);
 });
