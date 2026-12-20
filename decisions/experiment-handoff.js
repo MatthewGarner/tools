@@ -1,0 +1,111 @@
+import {markdownBlock} from '../assets/markdown-block.js';
+import {outcome} from '../volvelle/metric-decision.js';
+import {decimal} from '../volvelle/metrics.js';
+import {styledProjection} from '../volvelle/block-style.js';
+
+const display=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
+export const quantity=n=>n>0&&n<.01?'<0.01':display.format(n);
+export const percent=p=>p<1&&p>.9999?'>99.99%':quantity(p*100)+'%';
+export const action=(model,signal)=>signal.action||model.choice.option+' or '+model.choice.alternative;
+export const days=n=>quantity(n)+(n===1?' day':' days');
+const escape=s=>s.replace(/[\\*_<>\x60[\]#!|~]/g,'\\$&');
+
+export const fee=(test,money)=>money(test.setup)+(test.n===null?' fixed fee':' setup + '+test.n+' × '+money(test.perUnit));
+export const sample=test=>test.n===null?'Fixed quote':test.n+(test.n===1?' observation':' observations');
+
+export function finding(model,money){
+ const {action,leaders,tests}=model;
+ if(action==='act')return 'Act now. Every test costs more than it adds.';
+ if(action==='tie')return 'Acting now ties with '+leaders.join(' and ')+'.';
+ const best=Math.max(...tests.map(t=>t.net));
+ return leaders.join(' and ')+(leaders.length===1?' adds ':' each add ')+money(best);
+}
+
+export function stopAt(test,money){
+ if(test.breakEvenFee===null)return 'Waiting alone costs more than the information is worth.';
+ return 'At '+days(test.days)+', the break-even fee is '+money(test.breakEvenFee)+'.'+
+  (test.breakEvenDays===null?'':' With the quoted '+money(test.cost)+' fee, waiting breaks even after about '+days(test.breakEvenDays)+'.');
+}
+
+export function ranking(test,money){
+ const r=test.winningRates;
+ if(!r)return 'This test never leads or ties at any non-negative daily cost.';
+ const when=r.to===null?r.from?'from about '+money(r.from)+' per day':'at any non-negative daily cost':
+  r.from===r.to?'only near '+money(r.from)+' per day':'from about '+money(r.from)+' to '+money(r.to)+' per day';
+ return 'This test leads or ties against the other choices '+when+'.';
+}
+
+// Only the chosen study and fixed option values travel. No note paths,
+// comments, plan details, draft settings or live links are inferred.
+export function experimentBrief(model,test){
+ const {title,choice:c,currency,now,evpi,cutoff,dayCost}=model;
+ const money=n=>(n<0?'−':'')+currency+quantity(Math.abs(n));
+ const lines=['# Experiment brief · '+escape(title),'',escape(finding(model,money)),'',
+  '## '+escape(test.name)+' · '+(test.net>0?'Worth testing against acting now':test.net<0?'Costs more than acting now':'Breaks even'),
+  '',escape('Choose '+action(model,now)+' now for '+money(now.best)+' in expected value. With this test the expected value after costs is '+money(test.afterFee)+'.'),
+  '',escape('The starting chance of “'+c.first+'” is '+percent(c.p)+'. '+c.option+' returns '+money(c.x)+' for “'+c.first+'” and '+money(c.y)+' for “'+c.second+'”. '+c.alternative+' returns '+money(c.fallback)+' either way.'),
+  '',escape((test.n===null?'The quoted test':'For a sample of '+test.n+', the whole test')+' reports correctly for “'+c.first+'” '+percent(test.accuracy)+' of the time and for “'+c.second+'” '+percent(test.secondAccuracy)+' of the time. Validate both estimates before starting.'),
+  '',fee(test,money)+' + '+days(test.days)+' at '+money(dayCost)+' per day = '+money(test.total)+'.',
+  '', 'Information adds '+money(test.evsi)+' before costs. Perfect information would add '+money(evpi)+'. '+stopAt(test,money)+' '+ranking(test,money),
+  '','## Response to the report',''];
+ if(cutoff!==null)lines.push(escape('The options tie near '+percent(cutoff)+' chance of “'+c.first+'”.'),'');
+ test.signals.forEach((s,i)=>{
+  const label=i?c.second:c.first;
+  lines.push('- '+escape('Report of “'+label+'” · '+(s.chance?
+   percent(s.chance)+' likely. Updated chance of “'+c.first+'” '+percent(s.posterior)+'. Choose '+action(model,s)+' for '+money(s.best)+' before costs. Perfect further information could add at most '+money(s.remaining)+'.':
+   'impossible under these assumptions.')));
+ });
+ lines.push('','Plan for one report. Follow the agreed stopping rule. The model holds payoffs fixed, assumes no effect from testing itself and gives no rule for peeking early or repeating the test. Amounts and percentages are rounded.');
+ return lines.join('\n');
+}
+
+// A probability is neither confidence in the estimate nor its importance.
+// Leave each assumption unplaced for a human judgement on both axes.
+export function assumptionMap(model,test,source){
+ const {title,choice:c,currency,dayCost}=model;
+ const rows=[
+  'The chance of “'+c.first+'” is '+percent(c.p)+' :: test: Check comparable cases',
+  'First outcome · When “'+c.first+'” is true, the report is correct '+percent(test.accuracy)+' of the time :: test: Validate first-outcome reports',
+  'Second outcome · When “'+c.second+'” is true, the report is correct '+percent(test.secondAccuracy)+' of the time :: test: Validate second-outcome reports',
+  (test.n===null?'The quoted test':'A sample of '+test.n)+' costs '+currency+quantity(test.cost)+' before delay :: test: Confirm the quote',
+  'Waiting '+days(test.days)+' costs '+currency+quantity(dayCost)+' per day :: test: Check the opportunity cost',
+  'Testing leaves outcomes and payoffs unchanged :: test: Look for effects of running the test'
+ ];
+ const headline='Assumptions · '+title+' · '+test.name;
+ if([headline,c.first,c.second].some(s=>/::|\/\/|@|\[\[|\]\]/.test(s)))
+  throw Error('Simplify the title, test or outcome names before copying a map.');
+ return markdownBlock('volvelle map',styledProjection(source,['preset: assumptions','title: '+headline,'',...rows].join('\n')));
+}
+
+// Reports carry the mean of the action chosen afterwards. That keeps the
+// fixed policy legible even if several studies are compared in one tree.
+// Guard the projected choice against decimal or tree-grammar changes.
+export function experimentTree(model,source){
+ const {title,currency,choice:c,now,tests}=model;
+ const baseline='Now · '+action(model,now);
+ // Try shorter human-readable literals first. A close choice or exact
+ // tie can need the full round-trip decimal, even at ordinary payoffs.
+ for(const number of [n=>decimal(Number(n.toPrecision(12))),decimal]){
+  const lines=['title: '+title+' · test first?','currency: '+currency,
+   '// Branches use the expected value of the response to each report.',
+   '// Fees and waiting costs are paid once, before observing the report.',
+   'Test first?','  '+baseline+': '+number(now.best)];
+  for(const t of tests){
+   lines.push('  Test · '+t.name+': '+number(-t.total));
+   for(const [i,s] of t.signals.entries())if(s.chance)
+    lines.push('    Report · '+(i?c.second:c.first)+' → '+action(model,s)+' (p='+number(s.chance)+'): '+number(s.best));
+  }
+  const body=styledProjection(source,lines.join('\n'));
+  try{
+   if(/\[\[|\]\]/.test(body))throw Error();
+   const result=outcome(body,false);
+   const expected=[{name:baseline,afterFee:now.best},...tests.map(t=>({name:'Test · '+t.name,afterFee:t.afterFee}))];
+   const winners=[...(model.action==='test'?[]:[baseline]),...model.leaders.map(name=>'Test · '+name)];
+   if(result.options.length!==expected.length||result.options.some(({label,value},i)=>
+     label!==expected[i].name||Math.abs(value-expected[i].afterFee)>1e-10*Math.max(1,Math.abs(value)))||
+     result.winners.length!==winners.length||result.winners.some(name=>!winners.includes(name)))throw Error();
+   return markdownBlock('volvelle tree',body);
+  }catch{/* The next precision must pass the same comparison. */}
+ }
+ throw Error('A fixed tree would change a label, value or tie. Copy the experiment brief instead.');
+}

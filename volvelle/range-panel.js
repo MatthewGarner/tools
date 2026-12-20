@@ -126,7 +126,7 @@ export function showRanges(box,add,entry,trial,close){
  const list=[];
  const money=n=>(n<0?'−':'')+catalogue.currency+(n&&Math.abs(n)<.01?Number(Math.abs(n).toPrecision(3)):display.format(Math.abs(n)));
  function offerTest(container){
-  if(!catalogue.test)return;
+  if(!catalogue.test||trial.compareTests)return;
   const open=make(container,'Price an experiment',()=>{
    const panel=add(form,'section','','experiment');
    settings.hidden=report.hidden=true;
@@ -136,6 +136,7 @@ export function showRanges(box,add,entry,trial,close){
    });
   });
  }
+ if(catalogue.test)trial.compareTests?.({form,settings,report,controls,issue,add,make,entry,study,money});
  offerTest(controls);
  function offerExploration(result){
   const control=make(deeper,result.rows.length===1?'Find switches inside the range':'Check switches and combinations',()=>{
@@ -216,7 +217,9 @@ export function showRanges(box,add,entry,trial,close){
   examples.forEach(axis);
  }else axis();
  form.onsubmit=e=>{
-  e.preventDefault();reset();
+  e.preventDefault();
+  if(settings.hidden)return;
+  reset();
   try{
    const ranges=list.map(({select,amounts})=>{
     const {id,row,note,value}=inputs[select.selectedIndex];
@@ -235,6 +238,7 @@ export function showRanges(box,add,entry,trial,close){
    }
    add(title,'p','Each endpoint was tested separately. The span measures the change in advantage. It says nothing about likelihood.','help');
    offerExploration(result);
+   trial.afterComparison?.({form,settings,report,deeper,study,issue,ranges,option,add,make,money,value});
    if(markdown){
     paper.hidden=false;
     plot=surface(paper);
@@ -260,4 +264,5 @@ export function showRanges(box,add,entry,trial,close){
  reset();
  h.focus({preventScroll:true});
  form.scrollIntoView({block:'start'});
+ if(trial.startWithComparison)form.requestSubmit();
 }

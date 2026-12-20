@@ -11,6 +11,9 @@ const examples = [
   ['service/', 'Plan a bus service', 'Balance the number of rides against waiting times.', 'saturday buses service planning routes allocation constraints waiting demand trade-offs regret frontier compare scenarios boundary'],
   ['#funding', 'Choose what to fund', 'Compare investments under a fixed budget.', 'funding bets portfolio allocation editions prerequisites'],
   ['#review', 'Review a funding decision', 'Compare the original forecasts with receipts.', 'review outcomes spending waterfall editions'],
+  ['linked/#simulation', 'Simulate uncertain inputs', 'See how often a decision changes when estimates move together.', 'monte carlo correlated risk seed histogram simulation expected regret'],
+  ['linked/#target', 'Work backwards from a target', 'Find a tested level that holds up across scenarios.', 'goal seek limits feasibility robustness optimisation decision'],
+  ['linked/#experiments', 'Compare experiments', 'Choose which test is worth the time and cost.', 'value information sample size pilot cost delay reliability'],
   ['linked/#open', 'Open linked notes', 'Check connections between your own Markdown notes.', 'local files inputs dependencies markdown calculations across'],
   ['#reopen', 'Reopen a funding note', 'Review your chosen bets or recalculate a portfolio.', 'open markdown file'],
 ].map(([path,title,detail,keywords])=>({href:'/decisions/'+path,title,detail,text:normaliseText([title,detail,keywords].join(' '))}));

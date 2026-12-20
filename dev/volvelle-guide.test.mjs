@@ -5,7 +5,7 @@ import {initial,commands,experiment,lessons,guideMarkdown,referenceFor} from '..
 import {editMarkdown} from './volvelle-package/edit.js';
 import {readFileSync} from 'node:fs';
 import {allFigures,additions} from '../volvelle/gallery-index.js';
-import {names,readSource} from '../volvelle/diagrams/index.js';
+import {fences,names,parse,readSource} from '../volvelle/diagrams/index.js';
 import {calculationTypes} from '../volvelle/metric-info.js';
 import {loadGuide} from '../volvelle/guide-preview.js';
 
@@ -19,6 +19,17 @@ test('the guide covers every gallery entry and every Markdown grammar once',()=>
   assert.equal(!!commands(tool),tools.includes(tool),tool+' CLI support');
   const sample=initial(tool);
   assert.equal(experiment({...sample,source:sample.source+'\n'+sample.source}),null,tool+' has ambiguous edits');
+ }
+});
+
+test('the Markdown grammar table lists every standalone diagram and its examples still parse',()=>{
+ const doc=readFileSync(new URL('../volvelle/diagrams/README.md',import.meta.url),'utf8');
+ assert.deepEqual([...doc.matchAll(/^\| `(volvelle-\w+)` \|/gm)].map(m=>m[1]),fences);
+ for(const [block,info] of doc.matchAll(/^```(volvelle-\w+)\n[\s\S]*?^```$/gm)){
+  assert.ok(fences.includes(info),info);
+  const source=readSource(info,block);
+  parse(info,source);
+  if(info==='volvelle-histogram')assert.equal(source.trim(),initial('histogram').source.trim());
  }
 });
 

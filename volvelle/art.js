@@ -67,6 +67,11 @@ export function illustration(tool){
     return text(4,y+6,(v<0?'−':'')+'£'+Math.abs(v))+path('M74 '+y+'H264','grid')+
      plate(74,y-5,percent*4.7,10,i===2?'solid':'')+text(296,y+6,percent+'%',i===2?'label':'');
    }).join('');
+ }else if(tool==='histogram'){
+  artwork=text(210,25,'120 waits','fine')+
+   [8,24,38,27,13,7,3,0].map((v,i)=>v?'<g opacity="'+(i===2?1:.5)+'">'+plate(14+i*40,135-v*2.5,40,v*2.5,'solid')+'</g>':'').join('')+
+   text(103,27,'38','label')+path('M14 136H334')+
+   [0,10,20,30,40].map((v,i)=>path('M'+(14+80*i)+' 136v5')+text(6+i*80,162,v)).join('');
  }else if(tool==='fan'){
   artwork=text(3,22,'Saturday rides','fine')+path('M8 113L74 89L140 71L206 55L272 28L338 10L338 141L272 130L206 124L140 126L74 118Z','soft')+
    path('M8 113L74 98L140 81L206 70L272 57L338 48L338 109L272 102L206 104L140 109L74 111Z','soft')+

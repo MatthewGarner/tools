@@ -1,3 +1,4 @@
+import {analysisControls} from './analysis-controls.js';
 import {mountCohort} from './launch-cohort.js';
 import {sendReadingClub} from './launch-transfer.js';
 import {decisionBoundary} from '../volvelle/decision-boundary.js';
@@ -177,7 +178,7 @@ $('#compare-inputs').onclick=async()=>{
   const {box,add}=metricCanvas(slot);
   const examples=[{id:'members',row:'Conversion',low:.04,high:.12},{id:'setup',row:'Setup',low:36000,high:60000}];
   if(!values.pin)examples.unshift({id:'renewal',row:'Chance',low:.2,high:.8});
-  showRanges(box,add,decision,{documents:new Map([['',calculationsIn(source)]]),examples},closeRanges);
+  showRanges(box,add,decision,{...analysisControls(),documents:new Map([['',calculationsIn(source)]]),examples},closeRanges);
  }catch(e){closeRanges(e.message)}
 };
 if(location.hash==='#ranges')$('#compare-inputs').click();

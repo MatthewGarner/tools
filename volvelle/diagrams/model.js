@@ -1,3 +1,4 @@
+import {histogram,histogramCaption} from './histogram.js';
 import {waterfall} from './waterfall.js';
 import {stock,behaviour,intervention,hypotheses,critical,systemsCaption} from './systems.js';
 import {distribution,fan,regret,calibration,uncertaintyCaption} from './uncertainty.js';
@@ -206,7 +207,7 @@ function evidence(lines){
  })};
 }
 const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,waterfall,evidence,forecast,
- distribution,fan,regret,calibration,
+ distribution,histogram,fan,regret,calibration,
  stock,behaviour,intervention,hypotheses,critical:(lines,axes,settings)=>critical(lines,settings,graph),
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
@@ -218,7 +219,8 @@ export function parse(info,source){
  for(const [i,raw] of source.split(/\r\n?|\n/).entries()){
   const text=raw.trim(),n=i+1;
   if(!text||text.startsWith('//'))continue;
-  requireThat(text.length<=240&&!/[\x00-\x08\x0B-\x1F]/.test(text),'Use up to 240 printable characters per line.',n);
+  const limit=family==='histogram'&&text.startsWith('counts:')?512:240;
+  requireThat(text.length<=limit&&!/[\x00-\x08\x0B-\x1F]/.test(text),'Use up to '+limit+' printable characters per line.',n);
   const field=/^(title|unit|palette|paper|ink|accent|min|max|base):\s*(.*)$/.exec(text);
   if(!field){lines.push({text,n});continue}
   const [,key,value]=field;
@@ -233,13 +235,13 @@ export function parse(info,source){
    requireThat(!settings.base,'Keep one base line.',n);
    settings.base={raw:value,n};continue;
   }
-  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution','stock','behaviour','critical'].includes(family),'This diagram does not take a unit: line.',n);
+  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution','histogram','stock','behaviour','critical'].includes(family),'This diagram does not take a unit: line.',n);
   const target=['title','unit'].includes(key)?settings:brand;
   requireThat(!Object.hasOwn(target,key),'Keep one '+key+' line.',n);
   target[key]=value;
  }
  const min=['evidence','influence','fermi','sensitivity','distribution','calibration'].includes(family)?1:2;
- if(family!=='forecast')requireThat(lines.length>=min&&lines.length<=32,'Use '+min+' to 32 entries.');
+ if(family!=='forecast'&&family!=='histogram')requireThat(lines.length>=min&&lines.length<=32,'Use '+min+' to 32 entries.');
  if(family==='evidence')requireThat(settings.title,'Give the claim a title: line.');
  return {family,type,brand:validateBrand(brand),...settings,...project[family](lines,axes,settings)};
 }
@@ -290,6 +292,7 @@ export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
  if(['stock','behaviour','intervention','hypotheses','critical'].includes(family))
   return [...opening,...systemsCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
+ if(family==='histogram')return [...opening,...histogramCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(['distribution','fan','regret','calibration'].includes(family))
   return [...opening,...uncertaintyCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='forecast')return [...opening,forecastCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');

@@ -78,10 +78,34 @@
 <h2 id="compare-title">Which split holds up?</h2>
 </div>
 <div>
-<p id="comparison"></p>
-<p class="hint">Regret is how many rides you give up against the best split for that Saturday. We show the larger loss across possible days, keeping the same total and access rules.</p>
+<p id="comparison" aria-live="polite"></p>
+<p class="hint">Regret counts rides lost against the best split for each possible day, using the same total and wait rule. We show the larger loss.</p>
+<button id="goal-jump">Check the service limits ↓</button>
 </div>
+<section class="pair" aria-label="Compare two allocations">
+<div class="pair-summary">
+<p id="pair-direction"></p>
+<h3 id="pair-result" aria-live="polite"></h3>
+<p id="pair-odds"></p>
+<div class="day" id="day-busy"><div><strong></strong><span></span></div><div class="track" aria-hidden="true"><i></i></div><b></b></div>
+<div class="day" id="day-quiet"><div><strong></strong><span></span></div><div class="track" aria-hidden="true"><i></i></div><b></b></div>
+<details><summary>How the switch changes the average</summary>
+<p>Both splits face the same Saturday. Weight each change in rides by the chance of that day. A day with zero chance contributes nothing.</p>
+<p id="pair-math"></p></details>
+</div>
+<div class="pair-controls">
+<label>Current split<select id="current-split"></select></label>
+<label>Compare with<select id="alternative"></select></label>
+<button id="swap">Swap splits ⇄</button>
+<label for="pair-chance">Chance of a busy market <output id="pair-probability" for="pair-chance"></output></label>
+<input type="range" data-key="chance" id="pair-chance">
+<p class="hint" id="pair-pivot"></p>
+<p id="pair-cost"></p><p id="pair-limits" class="hint"></p>
+</div>
+</section>
 <div class="ledger">
+<h3>All splits with <span id="allocation-size"></span></h3>
+<p id="qualifying"></p>
 <p id="keys"></p>
 <div class="row titles" aria-hidden="true">
 <span>West / East</span><span>Busy</span><span>Quiet</span><span>Average</span><span>Longest wait</span><span>Target odds</span><span>Worst regret</span>
@@ -103,18 +127,26 @@
 <section class="chapter goals" aria-labelledby="minimum">
 <div>
 <small>Work backwards</small>
-<h2 id="minimum" aria-live="polite"></h2>
+<h2 id="minimum" tabindex="-1" aria-live="polite"></h2>
 <p id="solution"></p><p id="proof" class="hint"></p>
 <button id="adopt"></button>
+<p id="next-step"></p>
+<button id="adopt-cautious" hidden></button>
+<div id="repairs"></div>
+<p id="repair-status" role="status"></p>
 <details><summary>How the search works</summary>
 <p>We test every whole split from one to twelve departures. By default, both routes must run. You can drop the wait limit and include plans with one route unserved.</p>
 <p>At the smallest total we favour the highest average. Ties go to lower worst regret, then shorter waits on the less frequent route, then fewer West departures.</p>
+<p>For the least regret we keep only splits that meet every limit. Compare each against the best split for each possible day at that total, subject to the wait limit alone. Minimise the larger loss. Ties favour a higher average, then better access, then fewer West departures.</p>
+<p>If no split works, we test changing one limit at a time. A ride target must fit both the average and the required chance. If the required chance exceeds the chance of a busy day, the quiet day must reach it too. Wait limits use whole minutes rounded up from the actual wait.</p>
+<p>We also test up to 200 seats per departure. Extra seats cannot reduce the number of rides, so we can halve the search range until we find the first working seat count. We use the same demand estimates at every seat count.</p>
+<p>When changes must be combined, keep the seats fixed. Preserve as much of the requested probability as possible, then choose the smallest relaxation of the wait limit and the highest whole ride target up to the original goal. A route without service remains excluded when waits are checked.</p>
 </details>
 </div>
 <div class="constraints">
 <h3>Set the service limits</h3>
 <div class="fields">
-<label>Average rides to aim for<input type="number" data-key="target"></label>
+<label>Target rides<input type="number" data-key="target"></label>
 <label id="odds-label"><span></span><input type="number" data-key="odds"></label>
 <label>Wait limit per route&nbsp;(min)<input type="number" data-key="wait"></label>
 </div>
@@ -127,7 +159,7 @@
 <div>
 <small>Keep your work</small>
 <h2 id="handoff-title" tabindex="-1">Take the comparison with you</h2>
-<p>Share the current split by link, or keep a Markdown note with editable diagrams and the numbers behind them. In Obsidian with Volvelle, try another market chance in the expected rides calculation.</p>
+<p>Share both splits by link, or keep a Markdown note with editable diagrams and the numbers behind them. In Obsidian with Volvelle, try another market chance in the expected rides calculation.</p>
 <p class="hint">The diagrams are independent snapshots. To recalculate the whole service, paste your saved note into Edit inputs. Only the input block is read.</p>
 <div class="bar"><button id="reopen">Paste a saved note ↗</button><a href="/volvelle/notes.html">Using Volvelle in notes →</a></div>
 </div>
@@ -144,7 +176,7 @@
 </main>
 <dialog aria-labelledby="editor-title">
 <form method="dialog" class="bar"><h2 id="editor-title">Edit inputs</h2><button>Cancel</button></form>
-<p>Edit the whole numbers or paste a saved note. We read only this input block. Turning off the wait check allows a route without service.</p>
+<p>Edit the whole numbers or paste a saved note. We read only this input block. Both West counts must be different and fit the same total. Turning off the wait check allows a route without service.</p>
 <textarea id="source" spellcheck="false" aria-label="Saturday buses inputs or Markdown note"></textarea>
 <p id="impact" role="status"></p>
 <div class="bar"><button id="apply" class="primary">Apply changes</button><button id="raw">Copy inputs</button></div>

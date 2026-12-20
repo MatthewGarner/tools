@@ -8,6 +8,7 @@ export const names={
  scenarios:'Scenario comparison',
  waterfall:'Waterfall chart',
  distribution:'Probability distribution',
+ histogram:'Histogram',
  fan:'Fan chart',
  regret:'Regret matrix',
  calibration:'Calibration plot',

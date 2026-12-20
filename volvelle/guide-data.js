@@ -64,6 +64,7 @@ const meaning={
  scenarios:'Every difference uses the first value as its baseline. The scenarios have no assigned probabilities.',
  waterfall:'The running balance adds each signed change in order. Use up to six decimal places and keep amounts within ±10¹⁵.',
  distribution:'The mean weights each outcome by its probability. The median is the first outcome where the cumulative probability reaches 50%.',
+ histogram:'Each band includes its lower edge. Only the final band includes its upper edge. A wait of exactly 20 minutes belongs in the band starting at 20. Counts alone cannot tell us the exact median wait.',
  fan:'These bands join supplied percentiles. Enter them in increasing order for each equally spaced period.',
  regret:'In each state, regret is the gap to its best result. The smallest worst gap identifies the minimax regret option.',
  calibration:'Each point compares the forecast with the fraction of resolved cases that met the same rule for yes.',
@@ -92,6 +93,7 @@ export function referenceFor(tool){
  const hint=isNote(tool)?calculationHints[tool]:prompts[tool][1];
  const limits=tool==='metrics'?'Up to 100 rows per tree. Use matching units for addition and subtraction.':
   tool==='decision'?'Use fixed payoffs in one currency and fixed probabilities totalling 100% per chance.':
+  tool==='histogram'?'Use 1 to 32 bands totalling 1 to 1,000,000,000 observations. Give plain decimals with up to nine places. Keep edges within ±10¹⁵. The counts line can use 512 characters, other entries 240.':
   (tool==='forecast'?'Up to 32 forecasts.':'Up to 32 entries.')+' Up to 240 characters per entry and 12,000 per diagram.';
  return {name,question,hint,context:meaning[tool],limits,
   reference:isNote(tool)?'./REFERENCE.md#'+(tool==='metrics'?'metric-trees':'linked-decisions'):'./diagrams/README.md'};
