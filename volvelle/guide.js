@@ -1,3 +1,5 @@
+import {toolState} from './tool-state.js';
+import {encodeHash} from '../assets/series.js';
 import {linkExample} from './worked-example.js';
 import {allFigures,figureMatches,additions} from './gallery-index.js';
 import {commands,experiment,initial,lessons,guideMarkdown,isCore,isNote,referenceFor} from './guide-data.js';
@@ -44,6 +46,33 @@ find.onkeydown=event=>{
  if(event.key==='Enter')list.querySelector('a:not([hidden])')?.click();
  if(event.key==='Escape'){find.value='';filter()}
 };
+const compact=matchMedia('(max-width:1170px)');
+const search=$('#search'),examples=$('#examples');
+function closeSearch(focus=false){
+ search.setAttribute('aria-expanded','false');
+ search.textContent='Find';
+ examples.classList.remove('searching');
+ find.value='';filter();
+ if(focus)search.focus();
+}
+search.onclick=()=>{
+ if(examples.classList.contains('searching'))return closeSearch(true);
+ examples.classList.add('searching');
+ search.setAttribute('aria-expanded','true');
+ search.textContent='Close';
+ find.focus();
+};
+examples.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!e.isComposing&&examples.classList.contains('searching')){
+  e.preventDefault();closeSearch(true);
+ }
+});
+list.onclick=e=>{
+ if(!e.target.closest('a')||!compact.matches||e.metaKey||e.ctrlKey||e.shiftKey)return;
+ closeSearch();
+ $('#family').focus({preventScroll:true});
+};
+compact.onchange=()=>closeSearch();
 function noStorage(){
  $('#storage').textContent='Tab storage is unavailable. Copy your Markdown before leaving this page.';
 }
@@ -96,7 +125,35 @@ function reveal(line){
  editor.setSelectionRange(start,start+rows[line-1].length);cursor();
 }
 
+// Guide edits are examples. An explicit link opens a separate copy in
+// the full editor, without the two-way draft token that a brief owns.
+// Never let a late encoding replace a newer example or a parse error.
+const launch=$('#openTool'),description=$('#transfer');
+let revision=0;
+function clearLink(){
+ revision++;
+ launch.removeAttribute('href');
+ launch.setAttribute('aria-disabled','true');
+ $('#editorCopy').hidden=!isCore(current.figure.tool);
+ description.textContent='A copy opens in a new tab. Its URL includes your source and comments.';
+}
+async function offerCopy(figure){
+ if(!isCore(figure.tool))return;
+ const token=revision;
+ try{
+  const hash=await encodeHash(toolState(figure));
+  if(token!==revision||figure!==current.figure)return;
+  if(hash.length>24000)throw Error();
+  launch.href='/'+figure.tool+'/#'+hash;
+  launch.removeAttribute('aria-disabled');
+ }catch{
+  if(token===revision)description.textContent='Could not make a link. Copy the source into the full editor instead.';
+ }
+}
 function controls(){
+ // A rapid Undo can restore the last drawn object before the typing
+ // timer fires. Invalidate its preview and link together.
+ rendered=null;clearLink();
  const {figure,sample,past,future,trial}=current;
  $('#undo').disabled=!past.length;
  $('#redo').disabled=!future.length;
@@ -274,7 +331,9 @@ function render(){
   if(image.width>width+1){plot.tabIndex=0;$('#pan').hidden=false}
   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedChapterFonts(out.svg));
   plot.replaceChildren(image);
+  offerCopy(figure);
  }catch(error){
+  clearLink();
   plot.replaceChildren();add(plot,'p','Edit the source or reset the example to see this figure.');
   let issues=[];
   if(api.check)try{issues=api.check(figure,{today:day}).diagnostics}catch{}
@@ -338,7 +397,7 @@ function route(){
   open(tool);
  }
 }
-$('#family').onchange=()=>{location.hash=$('#family').value};
+$('#family').onchange=()=>{closeSearch();location.hash=$('#family').value};
 $('.mg-skip').onclick=e=>{e.preventDefault();$('#lesson').focus()};
 window.addEventListener('hashchange',route);
 route();

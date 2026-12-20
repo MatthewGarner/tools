@@ -14,6 +14,8 @@ export async function exerciseServiceRobustness(page,decisions){
   .some(e=>e.initiatorType==='script'&&e.name.endsWith('/service/check-panel.js')));
  await read('rides').filter({hasText:'179'}).waitFor();
  assert.equal(await loaded(),false);
+ assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/diagrams/mount.js'))),false,
+  'The timetable must work without loading folded charts');
  await page.locator('#demand-check > summary').click();
  await click('check-market');
  assert.ok(await loaded());

@@ -4,7 +4,7 @@ import {assess,nextInput,describeChange,result,advice,signed,limitsText,pairOdds
 import {defaults,fields,limit} from '../volvelle/buses-model.js';
 import {figures,switchChart,waiting,split,proofText,comparison,outcome} from '../volvelle/buses-note.js';
 import {markdown,parse} from '../volvelle/diagrams/model.js';
-import {surface} from '../volvelle/diagrams/mount.js';
+import {pendingSurface} from '../volvelle/diagrams/pending.js';
 
 const $=id=>document.getElementById(id);
 const write=(id,text)=>{$(id).textContent=text};
@@ -189,7 +189,7 @@ function chart(name){
   $('boundary').hidden=$('copy-boundary').hidden=!boundary.source;
   if(!boundary.source)return;
  }
- const view=surfaces[name]??=surface($(name));
+ const view=surfaces[name]??=pendingSurface($(name));
  view.set(parse('volvelle-'+name,boundary?boundary.source:figures(model)[name]));
 }
 $('switch').ontoggle=()=>chart('boundary');

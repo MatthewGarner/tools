@@ -35,7 +35,14 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const members=name=>run('unzip','-Z1','downloads/'+zip(name)).trim().split('\n');
   assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
   assert.deepEqual(members('browser'),['volvelle-markdown.mjs',...notices].map(n=>'browser/'+n));
-  for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
+  // The default 1 MiB child-process pipe can reject an intact plugin
+  // before comparison. Bound each extraction by the actual candidate.
+  for(const file of files){
+   const expected=readFileSync(join(cwd,'downloads',file));
+   const bytes=execFileSync('unzip',['-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file],
+    {cwd,maxBuffer:expected.byteLength+1});
+   assert.ok(bytes.equals(expected),file+' must match the standalone download byte for byte');
+  }
   const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-Saturday-buses.md','Volvelle-funding.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
   assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>

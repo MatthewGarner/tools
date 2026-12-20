@@ -43,9 +43,15 @@ export function surface(slot,measure,onDraw,observe){
   const theme=new win.MutationObserver(refresh);
   theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
   theme.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  // Inline analysis charts have no note-level scheduler. A suspended
+  // ResizeObserver may miss a pane resize until the reader returns.
+  doc.addEventListener('visibilitychange',refresh);
+  win.addEventListener('pageshow',refresh);
   system.addEventListener('change',refresh);
   return ()=>{
    observer.disconnect();theme.disconnect();
+   doc.removeEventListener('visibilitychange',refresh);
+   win.removeEventListener('pageshow',refresh);
    system.removeEventListener('change',refresh);
   };
  }

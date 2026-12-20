@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Language guide · Volvelle</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="modulepreload" href="guide-preview.js">
+<link rel="modulepreload" href="gallery-index.js">
+<link rel="modulepreload" href="catalog.js">
+<link rel="modulepreload" href="families.js">
+<link rel="modulepreload" href="metric-info.js">
+<link rel="modulepreload" href="/assets/figure-fence.js">
+<link rel="modulepreload" href="/assets/figure-views.js">
+<link rel="modulepreload" href="notation.js">
+<link rel="modulepreload" href="/assets/chapter-fonts.js">
+<script type="module" src="guide-first.js" async></script>
 <script src="/assets/pwa.js" defer></script>
 <script src="/assets/identity/theme-init.js"></script>
 <script type="module" src="/assets/identity/appearance.js"></script>
@@ -25,11 +35,14 @@
 <noscript>Enable JavaScript for editable examples or read the <a href="./REFERENCE.md">library reference</a>.</noscript>
 <div class="book">
 <aside>
-<nav aria-label="Diagram examples">
+<nav id="examples" aria-label="Diagram examples">
+<div class="chooser">
+<div><select id="family" aria-label="Choose a figure"></select></div>
+<button id="search" aria-expanded="false" aria-controls="find index">Find</button>
+</div>
 <input id="find" type="search" aria-label="Find a figure" placeholder="Find a figure" autocomplete="off">
 <div id="index"></div>
 <p id="empty" role="status" hidden>No matching figures</p>
-<select id="family" aria-label="Choose a figure"></select>
 </nav>
 </aside>
 <main id="lesson" tabindex="-1">
@@ -68,6 +81,10 @@
 <div class="end"><code id="closer"></code><span id="line"></span></div>
 </div>
 <p id="hint"></p>
+<div id="editorCopy" hidden>
+<a id="openTool" target="_blank" rel="noopener noreferrer" aria-describedby="transfer">Open in Tools ↗</a>
+<span id="transfer"></span>
+</div>
 <p id="storage">Edits stay in this tab. Copy the Markdown, including comments, to keep your work.</p>
 </section>
 <section id="preview" aria-labelledby="previewTitle">

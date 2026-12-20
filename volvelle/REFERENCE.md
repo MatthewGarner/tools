@@ -16,6 +16,8 @@ The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static hand
 
 ## Work with the original tools
 
+In the [DSL guide](./guide.html), search by task or figure. On smaller screens choose **Find**. Try a view, edit the example and choose **Source → Open in Tools** when a full editor is available. The new tab gets a separate copy through its URL, including source comments. Changes there stay separate from the lesson. A link labelled **Tools example** opens a related public example with its own inputs.
+
 Choose **File → Use in a brief** to bring the current source into a document. When working in a brief, choose **Edit in …** for the full editor. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
 
 [Roadmap](./#roadmap) opens the same editor as [Tools](../roadmap/). Planner lets you explore dependencies and scenarios. Time grid, Horizons, Spotlight and Register are layouts you can publish. In a brief, choose **Opening view** above the figure. The [Roadmap guide](./guide.html#roadmap) shows the resulting DSL.

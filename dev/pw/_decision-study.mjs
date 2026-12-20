@@ -16,6 +16,8 @@ export async function exerciseStudy(page,decisions){
  const extra=page.locator('.experiments .followup');
  const planned=()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/stopping-panel.js')));
  assert.equal(await planned(),false);
+ assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/diagrams/mount.js'))),false,
+  'Pricing a test must not download unrelated drawings');
  await extra.locator('summary').first().click();
  const accept=extra.getByRole('checkbox');
  await accept.waitFor();
@@ -29,7 +31,27 @@ export async function exerciseStudy(page,decisions){
  await accept.uncheck();
  assert.equal(await extra.locator('.first-test').count(),0);
  await button('Back to assumptions').click();
+ // Hold the first chart while its range is edited. When the module
+ // arrives, the superseded plot must never reappear in the shared slot.
+ const pattern='**/volvelle/diagrams/mount.js';
+ let resume;
+ const held=new Promise(resolve=>{resume=resolve});
+ // A one-shot handler lets the pending request finish before Playwright
+ // detaches it. Removing a held route can continue the same request twice.
+ await page.route(pattern,async route=>{await held;await route.continue()},{times:1});
+ const pending=page.waitForRequest(pattern,{timeout:6000});
+ try{
+  await button('Compare').click();
+  await pending;
+  const low=page.locator('.ranges .axis').first().getByLabel('Low',{exact:true});
+  const value=await low.inputValue();
+  await low.fill('');
+  await low.fill(value);
+ }finally{resume()}
+ await page.evaluate(()=>import('/volvelle/diagrams/mount.js').then(()=>null));
+ assert.equal(await page.locator('.ranges svg[data-tool="sensitivity"]').count(),0);
  await button('Compare').click();
+ await page.locator('.ranges svg[data-tool="sensitivity"]').waitFor();
  await button('Simulate uncertain inputs').click();
  const panel=page.locator('.futures');
  await button('Run simulation').click();

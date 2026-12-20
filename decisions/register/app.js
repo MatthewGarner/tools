@@ -87,11 +87,13 @@ async function open(files=[],sample=false,initialView='queue'){
  status('Reading selected copies…');
  for(const b of document.querySelectorAll('#pick,#paste,#sample,#pasting button,#close,#undo'))b.disabled=true;
  try{
-  const [reader,logic,display]=await Promise.all([import('./read.js'),import('./model.js'),import('./view.js')]);
+  const [reader,logic,display,sampleModule]=await Promise.all([
+   import('./read.js'),import('./model.js'),import('./view.js'),sample?import('./sample.js'):null
+  ]);
   model=logic;render=display;
   let savedDate;
   if(sample){
-   const data=(await import('./sample.js')).samples();
+   const data=sampleModule.samples();
    files=data.notes.map(([name,text])=>({name,text:()=>text}));
    savedDate=data.asOf;
   }
