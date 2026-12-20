@@ -3,7 +3,7 @@ import {render} from './render.js';
 
 // A reader borrows its host's typography. It never fetches fonts or visits a
 // note path. A page with custom controls can reuse just the responsive drawing.
-export function surface(slot,measure,onDraw){
+export function surface(slot,measure,onDraw,observe){
  const doc=slot.ownerDocument,win=doc.defaultView;
  const system=win.matchMedia('(prefers-color-scheme: dark)');
  const ruler=doc.createElement('div');
@@ -16,9 +16,11 @@ export function surface(slot,measure,onDraw){
   measure=(value,font)=>{ctx.font=font;return ctx.measureText(value).width*1.015};
  }
  let model,lastWidth,lastMode,attachment,disposed=false;
- function draw(force=false){
-  const width=ruler.clientWidth;
-  if(disposed||!model||!width)return;
+ function draw(force=false,measured){
+  if(disposed||!model)return;
+  // A note can measure a whole batch before any one diagram writes.
+  const width=measured??ruler.clientWidth;
+  if(!width)return;
   attachment?.disconnect();attachment=null;
   const classes=doc.body.classList;
   const mode=classes.contains('theme-dark')?'dark':classes.contains('theme-light')?'light':
@@ -32,21 +34,30 @@ export function surface(slot,measure,onDraw){
   chart.style.display='block';
   panel.replaceChildren(doc.importNode(chart,true));
  }
- const refresh=()=>draw();
- const observer=new win.ResizeObserver(refresh);
- observer.observe(ruler);
- const theme=new win.MutationObserver(refresh);
- theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
- theme.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
- system.addEventListener('change',refresh);
+ // Readers coordinate width and colour changes across a whole document.
+ // Interactive pages can still use the surface on its own.
+ function watch(){
+  const refresh=()=>draw();
+  const observer=new win.ResizeObserver(refresh);
+  observer.observe(ruler);
+  const theme=new win.MutationObserver(refresh);
+  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
+  theme.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  system.addEventListener('change',refresh);
+  return ()=>{
+   observer.disconnect();theme.disconnect();
+   system.removeEventListener('change',refresh);
+  };
+ }
+ const stop=observe?observe(ruler,()=>lastWidth,w=>draw(false,w)):watch();
  const reload=()=>draw(true);
  doc.fonts.ready.then(reload);
  doc.fonts.addEventListener('loadingdone',reload);
  return {
-  set(next){
+  set(next,measured){
    model=next;
    if(!model){panel.replaceChildren();return}
-   draw(true);
+   draw(true,measured);
    // Obsidian virtualises long notes. Several tasks can pass between
    // processing a block and attaching it. Background panes may suspend
    // ResizeObserver. Watch only until first insertion, never poll.
@@ -54,14 +65,13 @@ export function surface(slot,measure,onDraw){
     attachment=new win.MutationObserver(()=>{
      if(disposed||!attachment||!ruler.isConnected)return;
      attachment.disconnect();attachment=null;
-     refresh();
+     draw();
     });
     attachment.observe(doc.body,{childList:true,subtree:true});
    }
   },
   dispose(){
-   disposed=true;attachment?.disconnect();observer.disconnect();theme.disconnect();
-   system.removeEventListener('change',refresh);
+   disposed=true;attachment?.disconnect();stop();
    doc.fonts.removeEventListener('loadingdone',reload);
    ruler.remove();panel.remove();
   }
