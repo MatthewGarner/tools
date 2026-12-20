@@ -3,6 +3,7 @@ import {load as loadTool,tools} from './v1.js';
 import {today} from './notation.js';
 import {FONT_FACES} from '../assets/chapter-fonts.js';
 import {readingPlan,contentsList,sectionNav} from './brief.js';
+import {briefAppearance} from './brief-style.js';
 
 const url=path=>new URL(path,import.meta.url);
 const decode=b=>new TextDecoder().decode(b);
@@ -80,7 +81,7 @@ export async function publish(input,options={},load=fetchBytes){
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <style>${fonts}
-${css.join('\n')}</style></head><body>
+${css.join('\n')}</style></head><body${brief?briefAppearance(figures):''}>
 <main>${article}</main>
 <script type="application/json" id="model">${data}</script>
 <script type="importmap">${JSON.stringify({imports})}</script>

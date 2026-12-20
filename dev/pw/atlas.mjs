@@ -306,6 +306,10 @@ try{
   const styled=await saved();
   assert.deepEqual(links(styled.figures),links(original.figures));
   assert.ok(styled.figures.every(f=>readBrand(f).palette==='ocean'&&readBrand(f)['display-font']==='DM Sans'));
+  await press('read');
+  await page.locator('.document[data-brief-style=colour]').waitFor();
+  assert.match(await page.locator('.dochead h1').evaluate(el=>getComputedStyle(el).fontFamily),/DM Sans/);
+  await press('edit');
   await press('undoStyle');
   assert.deepEqual(await saved(),original);
   await press('tab:dsl');

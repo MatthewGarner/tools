@@ -109,6 +109,12 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    await page.goto(pathToFileURL(join(cwd,'downloads','Atlas-reading.html')).href);
    await page.locator('.map-ui').waitFor();
    assert.equal(await page.locator('section>figure').count(),tools.length);
+   const list=page.locator('#contents details');
+   assert.equal(await list.evaluate(el=>el.open),false);
+   await page.locator('#section0 [data-jump="contents"]').click();
+   assert.equal(await list.evaluate(el=>el.open),true);
+   await page.locator('#contents [data-jump="2"]').click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'section2');
    await page.locator('[data-path="open"]').first().click();
    await page.locator('[data-path="close"]').first().waitFor();
    await page.locator('.try select').first().selectOption('won');

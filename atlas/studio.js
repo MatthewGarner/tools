@@ -9,7 +9,7 @@ import {estimate} from './engine.js';
 import {readingPlan,contentsList,sectionNav} from './brief.js';
 import {mountBrief} from './brief-reader.js';
 import {compose} from './compose.js';
-import {restorable,styleFigures} from './brief-style.js';
+import {briefAppearance,restorable,styleFigures} from './brief-style.js';
 import {showFeedback,unhandled,annotate,forgetFeedback} from './feedback-inbox.js';
 import {icon as ic,illustration} from './art.js';
 import {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle,displayPage} from './gallery.js';
@@ -795,7 +795,7 @@ function panel(f,k,plan){
 }
 function paper(plan){
  const edit=mode==='edit',story=doc.brief;
- return `<article class="paper ${story?'document':'standalone'}">
+ return `<article class="paper ${story?'document':'standalone'}"${plan?briefAppearance(doc.figures):''}>
  ${story?`<div class="dochead">
  ${prose(doc.subtitle,'subtitle','Organisation / Period','kicker')}
  ${prose(doc.title,'title','Strategy title','h1')}
