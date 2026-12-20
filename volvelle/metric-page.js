@@ -66,6 +66,7 @@ const sample=(n,pin)=>pinned?
  defaults.replace('12 person',n+' person');
 function draw(){
  const shown=Array.from(chart.children,node=>Array.from(node.shadowRoot?.querySelectorAll('details')??[],d=>d.open));
+ if(reader)for(const host of chart.children)reader.clearRanges(host);
  chart.replaceChildren();
  label.textContent='';
  $('#undo').disabled=!history.length;
@@ -96,7 +97,9 @@ function draw(){
    $('#balance').textContent=hours?'Now · '+Math.abs(hours)+' hours '+(hours>0?'spare':'short'):'Now · Exactly covered';
   }
   const markdown=source.value;
-  const trial={markdown,label:'Apply to Markdown',scope:'Only the figures in this editor are included. One number will change.',
+  const trial={markdown,documents:new Map([['',records]]),
+   examples:example&&pinned?[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}]:null,
+   label:'Apply to Markdown',scope:'Only the figures in this editor are included. One number will change.',
    trace(info,ref){
     if(ref.note)return;
     const index=entries.findIndex(e=>e.model?.id===ref.id&&!e.error);

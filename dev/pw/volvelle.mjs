@@ -51,7 +51,13 @@ try{
  await metric.getByLabel('We chose').selectOption('Launch');
  await metric.locator('textarea[name=reason]').fill('A small commitment.');
  await metric.locator('#commit button').click();
+ await metric.locator('#compare-inputs').click();
+ await metric.locator('.ranges .calculate').click();
+ await metric.locator('.ranges svg[data-tool="sensitivity"]').waitFor();
+ await metric.getByRole('button',{name:'Copy sensitivity chart'}).click();
+ assert.match(await metric.evaluate(()=>window.block),/Conversion = 0.04: -14400 \| 0.12: 52800/);
  await metric.locator('#july').click();
+ assert.equal(await metric.locator('.ranges').count(),0);
  assert.match(await metric.locator('#steps').textContent(),/Keep the waiting list/);
  await metric.locator('#copy').click();
  const review=await metric.evaluate(()=>window.block);

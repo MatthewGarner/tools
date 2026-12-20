@@ -104,3 +104,7 @@ input:invalid,[aria-invalid=true],#impact.error{border-color:var(--err);color:va
  .wordmark{font-size:24px}
  .tools #edit{margin-left:0}
 }
+
+#compare-inputs{margin:0 0 26px;text-align:left}
+#ranges{margin-bottom:26px;--brand:var(--accent);--background-primary:var(--bg)}
+#range-status:not(:empty){margin-bottom:18px}

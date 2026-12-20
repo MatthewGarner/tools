@@ -66,3 +66,26 @@ volvelle trial --markdown < trial.json > proposed.md
 The first command shows the changed line and the impact on the supplied notes. Include dependent notes in the request to see their results. The report follows live links and stops at pins. Several links to one decision give one comparison. A missing dependant outside the request cannot be discovered. The second command prints the revised target note only. It never writes through a link. A rejected request exits with status 2 and no Markdown.
 
 Review the change before applying. A host should compare every supplied note with its latest version before writing, reject stale reviews, and retain the original for Undo. Neither the CLI nor the library accesses a vault.
+
+## Compare assumptions
+
+Use `volvelle sensitivity` with a JSON object on stdin. Supply a `notes` object containing only the Markdown documents to include. Set `note` to the path of the decision, and `title` if needed to identify it. Omit `ranges` for the list of available inputs, pins and options.
+
+For example, pass the downloaded reading club Markdown as `club` to the JavaScript API.
+
+```js
+import {sensitivityNotes} from '@tools-lab/volvelle/calculate'
+const notes = {Club: club}
+const settings = {
+  note: 'Club', option: 'Launch',
+  ranges: [
+    {id: 'renewal', row: 'Chance', expected: 0.2, low: 0.2, high: 0.8},
+    {id: 'members', row: 'Conversion', low: 0.04, high: 0.12}
+  ]
+}
+const report = sensitivityNotes(notes, settings)
+```
+
+For the CLI, send `JSON.stringify({notes, ...settings})`. Add `--markdown` for a fixed sensitivity chart. Use each input’s exact note path in its own `note` field if it lives elsewhere. Optional `expected` guards the current value. The default option is the first one written.
+
+Each endpoint changes one original measurement across every live path to the decision. The reported gap is that option’s expected value less the strongest alternative. The span is the absolute difference between the two gaps. They do not establish what happens between the endpoints. No input file is modified.

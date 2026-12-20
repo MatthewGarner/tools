@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {readFileSync} from 'node:fs';
-import {calculateNotes,trialMarkdown} from './calculate.js';
+import {calculateNotes,trialMarkdown,sensitivityNotes} from './calculate.js';
 import {describe,render,tools} from '../../volvelle/api.js';
 import {styleSets,readStyle} from '../../volvelle/brand.js';
 import {checkMarkdown,editMarkdown,styleMarkdown} from './edit.js';
@@ -9,6 +9,7 @@ const help=`volvelle describe [tool]
 volvelle check [--figure ID]
 volvelle calculate [--notes]
 volvelle trial [--markdown]
+volvelle sensitivity [--markdown]
 volvelle style (--preset Journal|Press|Studio|Ledger | --file style.json) [--markdown]
 volvelle edit --figure ID --set key=value [--set key=value …]
 volvelle svg --figure ID [--width N] [--article] [--dark]
@@ -26,6 +27,16 @@ function run([command,...args]){
   const {markdown,...report}=styleMarkdown(readFileSync(0,'utf8'),profile);
   if(write)process.stdout.write(markdown);
   else console.log(JSON.stringify(report));
+  return;
+ }
+ if(command==='sensitivity'){
+  if(args.length&&(args.length!==1||args[0]!=='--markdown'))throw Error(help);
+  const {notes,...settings}=JSON.parse(readFileSync(0,'utf8'));
+  const result=sensitivityNotes(notes,settings);
+  if(args.length){
+   if(!result.markdown)throw Error(result.chartIssue||'Choose one or more ranges for the chart.');
+   process.stdout.write(result.markdown);
+  }else console.log(JSON.stringify(result));
   return;
  }
  if(command==='trial'){

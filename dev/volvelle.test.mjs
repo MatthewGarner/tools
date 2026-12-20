@@ -25,5 +25,6 @@ import './volvelle-markdown/records.test.mjs';
 import '../volvelle/metrics.test.mjs';
 import '../volvelle/launch.test.mjs';
 import '../volvelle/input-review.test.mjs';
+import '../volvelle/decision-ranges.test.mjs';
 import '../volvelle/buses.test.mjs';
 import '../volvelle/diagrams/diagrams.test.mjs';

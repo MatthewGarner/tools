@@ -232,6 +232,14 @@ Use a decision with at least two distinctly named options and fixed values. Each
 
 In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missing source leaves a live decision unverified and blocks independent copy. A pin remains usable with its saved value. Choose **Repair link** in the active note, review the old and new lines and apply the change. A move seen during this session can suggest the new address. The plugin waits for approval before following the replacement. The metric preview’s local scope, file limits and privacy rules apply to both kinds of figure.
 
+### Compare assumptions
+
+Choose **Compare assumptions** in a verified linked decision on the web or in Obsidian. The [launch example](./launch.html#ranges) offers editable starting ranges. Pick one option and up to eight live inputs. For a rate enter a fraction such as 0.2 for 20%. Each endpoint replaces one source number for a single calculation. Shared inputs change together along their live paths. Pins and original files stay fixed.
+
+The chart compares the selected option’s expected value with the best of the others at each endpoint. A positive gap means the selected option leads. A different option can become its closest rival. A tie is zero. Testing the two endpoints does not check intermediate values, interactions or probabilities. The pilot gain, when present, is measured separately against acting now.
+
+**Copy sensitivity chart** creates an independent figure with the option, input labels and values. Note paths stay out of the chart. [Compare the same inputs offline](../dev/volvelle-package/AGENTS-API.md#compare-assumptions) from your own Markdown.
+
 ### Price an experiment and show a plan
 
 [Worked decisions](./examples.html) carries the selected values into each full calculation. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.
