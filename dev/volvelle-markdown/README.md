@@ -16,7 +16,7 @@ Choose **Export → Editable Markdown**. In a decision brief, choose **Editable 
 
 ## Try the bus service examples
 
-Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All ten [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
+Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
 
 In **Edit decision boundary**, use the slider to see when East wins. Choose **Try tie at 4/7** to see both routes at 140 rides. **Keep chance** changes just the probability in the draft. Review the change before applying it to the note. **Discard trial** or closing the editor abandons an unkept trial.
 

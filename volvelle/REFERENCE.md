@@ -4,6 +4,8 @@
 
 [Learn the language with nine editable examples](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
+Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.
+
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
 The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static handbook, host integration patterns, version policy and an offline conformance command.

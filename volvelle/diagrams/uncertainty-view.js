@@ -1,20 +1,10 @@
-import {display,rate} from './uncertainty.js';
+import {rate} from './uncertainty.js';
+import {rect,pair,periods} from './chart.js';
+import {display} from './values.js';
 
 const end={anchor:'end'},center={anchor:'middle'};
 const strong={size:15,weight:650};
 const smallNum={size:14,weight:550};
-const rect=(c,x,y,w,h,color,opacity=1)=>c.draw('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+color+'" opacity="'+opacity+'"/>');
-
-// Keep the question and the result together in a narrow note. Measure
-// both sides before deciding whether the two labels can share a line.
-function pair(c,y,left,right,a=c.tag,b=c.smallText){
- const {p,span,measure,block}=c;
- const w=measure(right,b)+6;
- if(w+measure(left,a)+16>span)
-  return block(p,block(p,y,left,span,a)+3,right,span,b);
- return Math.max(block(p,y,left,span-w-10,a),block(p+span,y,right,w,{...b,...end}));
-}
-
 export function distribution(c,m,y){
  const {p,span,ruleAt,measure,text,accent,ink,muted,smallText}=c;
  y=pair(c,y,'Mean '+display(m.mean),'Median '+display(m.median),{size:c.small?18:21,weight:650,fill:accent},strong)+3;
@@ -58,26 +48,11 @@ export function distribution(c,m,y){
 // All periods use the same scale. Linear joins preserve ordered quantiles
 // between knots. A smoothed curve could suggest crossings in narrow bands.
 export function fan(c,m,y){
- const {p,span,accent,muted,ink,paper,rule,measure,text,stroke,block,smallText}=c;
+ const {p,span,accent,muted,ink,paper,measure,text,stroke,block,smallText}=c;
  const {rows,levels}=m,mid=levels.indexOf(50),last=rows.at(-1);
  const min=Math.min(...rows.map(r=>r.values[0])),max=Math.max(...rows.map(r=>r.values.at(-1)));
  y=pair(c,y,m.unit,'Final median '+display(last.values[mid]))+16;
- const axis=Math.max(measure(display(min),smallText),measure(display(max),smallText))+11;
- const labels=axis<span*.34;
- const a=p+(labels?axis:5),b=p+span-5;
- const X=i=>a+i*(b-a)/(rows.length-1);
- const h=Math.max(124,Math.min(254,(b-a)*.53));
- const Y=v=>y+h*(max===min?.5:(max-v)/(max-min));
- for(const v of new Set([min,max])){
-  const top=Y(v);
-  stroke('M'+a+' '+top+'H'+b,rule,1);
-  if(labels)text(a-10,top+4,display(v),{...smallText,...end});
- }
- if(min<0&&max>0){
-  stroke('M'+a+' '+Y(0)+'H'+b,muted,1,'3 4');
-  if(labels&&Math.min(Y(0)-y,y+h-Y(0))>=21)text(a-10,Y(0)+4,'0',{...smallText,...end});
- }
- const points=k=>rows.map((r,i)=>X(i)+' '+Y(r.values[k]));
+ const {a,b,X,Y,points,after}=periods(c,rows,y,min,max);
  for(let j=0;j<mid;j++){
   const low=points(j),high=points(levels.length-1-j);
   c.draw('<path d="M'+low.concat(high.slice().reverse()).join('L')+'Z" fill="'+accent+'" opacity="'+(j ? .21 : .13)+'"/>');
@@ -86,8 +61,7 @@ export function fan(c,m,y){
  stroke('M'+points(mid).join('L'),ink,2.5);
  for(const [i,r] of rows.entries())if(!i||r===last||(b-a)/(rows.length-1)>15)
   c.dot(X(i),Y(r.values[mid]),r===last?4.5:3,r===last?ink:paper,ink);
- y+=h+12;
- y=Math.max(block(a,y,rows[0].name,(b-a)*.48,smallText),block(b,y,last.name,(b-a)*.48,{...smallText,...end}))+12;
+ y=after();
  const widest=Math.ceil(Math.max(...rows.flatMap(r=>r.values.map(v=>measure(display(v),smallNum))),measure('P90',smallText)))+13;
  const left=Math.max(span*.25,Math.min(span*.46,span-levels.length*widest));
  if(span-left>=levels.length*widest){

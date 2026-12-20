@@ -31,6 +31,11 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-forecast` | Compare repeated predictions against the same `yes:` rule. Give an `as-of:` date, then a forecast date, percentage and target for each prediction. Append results as you learn them. |
 | `volvelle-network` | Write a step per line. `Launch <- Permits, Team` needs both earlier steps. Stage equals one plus the latest prerequisite stage. Downstream totals count each reachable step once. Stages carry no durations. |
 | `volvelle-evidence` | Write the claim in `title:`. Prefix each observation with `+`, `-` or `?` for support, objection or open question. Append `\| source` for attribution. Evidence stays unweighted. |
+| `volvelle-stock` | Start with a `unit:` and an opening stock. Enter amounts added and removed during one period. |
+| `volvelle-behaviour` | Give a `unit:` and equally spaced observations for one to three series in the same unit. |
+| `volvelle-intervention` | Explain an `action:` with a `mechanism:` and an `outcome:`. Add a `risk:` or a `watch:` line to make the claim testable. |
+| `volvelle-hypotheses` | Name explanations on a `hypotheses:` line. Record one judgement per explanation for each piece of evidence. |
+| `volvelle-critical` | Set a `unit:` of time. Write `Task = duration <- A, B` to schedule work after both prerequisites finish. |
 
 Use up to 32 entries, each up to 240 characters, plus an optional `title:`, comments starting with `//`, and the usual `palette:`, `accent:`, `ink:`, `paper:` and local font settings. Copying preserves comments. Select the entire source editor to paste a single Markdown block of the same kind.
 
@@ -157,6 +162,102 @@ title: Are the busiest days predictable?
 The [plot](../diagrams.html#calibration) compares a predicted chance with the observed fraction of yes results. The 70% group met the target 25 times out of 40, or 62.5%. Below the diagonal, the event occurred less often than predicted.
 
 Enter 1–32 distinct probabilities with up to four decimal places before %. Each count must be a whole number. Use 1–1,000,000,000 resolved predictions per group. Omit unresolved and void cases. The overall observed rate divides all yes results by all resolved cases. Small groups, missing results and incompatible forecast criteria can make a pattern misleading.
+
+## Stock and flow
+
+```volvelle-stock
+title: How many buses will be ready?
+unit: buses
+Available this week = 18
++ Repaired = 4
++ Hired = 2
+- Due for service = 3
+- Returned = 1
+```
+
+The [weekly balance](../diagrams.html#stock) is 18 + 6 − 4 = 20 buses. A flow is the total added or removed during that period. If the input is a daily rate, multiply by the number of days before adding it. The diagram makes no assumptions about timing within the week or how future flows will behave.
+
+Use a signed opening balance and at least one flow. Put the direction before the name and a non-negative amount after `=`. A negative closing balance is allowed. For this diagram, the time series and the critical path, use up to six decimal places and 15 digits at their common precision, including calculated totals.
+
+## Behaviour over time
+
+```volvelle-behaviour
+title: Are waits getting shorter?
+unit: minutes at the stop
+series: West | East
+March = 16 | 10
+April = 18 | 11
+May = 15 | 14
+June = 11 | 12
+July = 8 | 13
+August = 7 | 11
+```
+
+[West and East](../diagrams.html#behaviour) are measured in minutes on the same scale. West goes from the longer wait in May to the shorter one in June. The connecting lines make the change visible. They cannot tell us the exact day the two lines crossed.
+
+For a single series omit `series:` and give one value per period. For a comparison give up to three names separated by `|` and keep the values in that order. Give at least two observations at equal intervals. The chart follows source order without sorting dates or filling gaps.
+
+## Intervention map
+
+```volvelle-intervention
+title: Could we make the last train?
+action: Move the last departure ten minutes earlier.
+mechanism: Riders have longer to change at the station.
+outcome: Fewer people miss the train home.
+risk: Late shifts may miss the bus instead.
+watch: Count missed connections and unserved shift workers.
+```
+
+[Moving the bus](../diagrams.html#intervention) could improve connections for some riders while making the service unusable for others. Write one action and one desired outcome. Put the proposed mechanism between them, using multiple `mechanism:` lines in sequence if needed. Repeat the optional `risk:` and `watch:` lines to name other harms and measures to check. The arrows are hypotheses about causes.
+
+## Competing hypotheses
+
+```volvelle-hypotheses
+title: Why are evening rides down?
+hypotheses: Fare rise | Earlier finish | Roadworks
+Daytime demand held steady = - | + | 0
+Losses began before works = 0 | 0 | -
+Pass holders still travel = + | ? | 0
+Stops near factories lost most = ? | + | ?
+```
+
+[Compare the explanations](../diagrams.html#hypotheses) against the same findings. If losses began before roadworks, that challenges roadworks as the original cause. The same observation may tell us nothing about fares.
+
+List two to six distinct explanations separated by `|`. Give one symbol for each explanation in the same order. Use `+` for support and `-` for a challenge. Use `0` for a finding you judge neutral and `?` when you cannot yet judge. The diagram gives no overall score. One reliable contradiction can matter more than several weak signs of support.
+
+## Critical path
+
+```volvelle-critical
+title: How soon can we launch?
+unit: days
+Approve route = 3
+Book buses = 2
+Train drivers = 4 <- Approve route, Book buses
+Print maps = 2 <- Approve route
+Brief the team = 1 <- Print maps, Train drivers
+Launch = 0 <- Brief the team
+```
+
+The [launch](../diagrams.html#critical) takes at least eight days. Training starts after the later of approval and booking, at day three. It finishes at day seven. Maps are ready on day five, so they have two days of slack before briefing must start. Booking can slip one day with no effect on launch.
+
+Durations must be non-negative. Use zero for milestones. Name prerequisites after `<-`, separated by commas. For each task, the earliest start is the latest finish of its prerequisites or zero if there are none. The finish is the start plus duration. The project ends when all tasks finish.
+
+Work backwards from that end. For each task, take the latest allowable start of every direct successor. The smallest of those times sets the task’s latest finish. A task with no successors can finish at the project end. Subtract the duration to find its latest start. Slack is latest start minus earliest start. Zero slack marks a critical task, including ties and parallel critical paths. The calculation assumes parallel capacity and one time scale. It makes no allowance for holidays, resource conflicts or uncertainty in durations.
+
+## Risk and return
+
+```volvelle-frontier
+title: Which service earns its risk?
+min: Chance of a loss (%)
+max: Expected surplus (£)
+Core = 5, 30
+Station = 15, 85
+Shuttle = 20, 60
+Market = 25, 101
+Express = 40, 130
+```
+
+Open the [trade-off frontier](../diagrams.html#frontier) and choose **Try risk and return**. Define risk explicitly. Here it means the percentage chance of losing money in one Saturday. Return means expected surplus for that Saturday. Supply both estimates for each option. Station dominates Shuttle because its chance of loss is lower and its return is higher. Choosing between Station and Market still depends on how much risk is acceptable.
 
 ## Host integration
 

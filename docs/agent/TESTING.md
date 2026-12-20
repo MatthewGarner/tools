@@ -53,7 +53,8 @@ an improvement. Keep broad timing cleanups separate from changes to selection.
 ## Volvelle text layout
 
 Run `node dev/volvelle-fit.mjs` from the root with the Playwright and Markdown
-build dependencies installed. Pass extra Markdown files to include more
+build dependencies installed. Use `--diagrams` for the standalone gallery
+examples and their reversible edits. Pass extra Markdown files to include more
 reading-layout fixtures. The offline check measures upright text in both
 engines and simulates opening a finished SVG without the local font. Inspect
 the actual drawings too, especially connectors, rotated labels and emphasis.

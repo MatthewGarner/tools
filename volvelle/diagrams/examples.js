@@ -106,14 +106,59 @@ Launch <- Brief the team`,
 + Late shifts account for 38 missed trips a week. | Staff diary, May
 + One in three riders asked for a later service. | Stop survey, June
 - The evening trial filled only six seats. | Ticket log, July
-? Did people know about the trial?`
+? Did people know about the trial?`,
+ 'volvelle-stock':`title: How many buses will be ready?
+unit: buses
+Available this week = 18
++ Repaired = 4
++ Hired = 2
+- Due for service = 3
+- Returned = 1`,
+ 'volvelle-behaviour':`title: Are waits getting shorter?
+unit: minutes at the stop
+series: West | East
+March = 16 | 10
+April = 18 | 11
+May = 15 | 14
+June = 11 | 12
+July = 8 | 13
+August = 7 | 11`,
+ 'volvelle-intervention':`title: Could we make the last train?
+action: Move the last departure ten minutes earlier.
+mechanism: Riders have longer to change at the station.
+outcome: Fewer people miss the train home.
+risk: Late shifts may miss the bus instead.
+watch: Count missed connections and unserved shift workers.`,
+ 'volvelle-hypotheses':`title: Why are evening rides down?
+hypotheses: Fare rise | Earlier finish | Roadworks
+Daytime demand held steady = - | + | 0
+Losses began before works = 0 | 0 | -
+Pass holders still travel = + | ? | 0
+Stops near factories lost most = ? | + | ?`,
+ 'volvelle-critical':`title: How soon can we launch?
+unit: days
+Approve route = 3
+Book buses = 2
+Train drivers = 4 <- Approve route, Book buses
+Print maps = 2 <- Approve route
+Brief the team = 1 <- Print maps, Train drivers
+Launch = 0 <- Brief the team`
 };
 
 export const prompts={
  loop:['Trace a change around a system. Does it compound or push back?', 'Close the loop with the first name. Use +> for a change in the same direction and -> for the opposite. Add a second > for a delay. Each name needs one incoming and one outgoing link.', 'Try crowding', examples['volvelle-loop'],'title: What holds back growth?\nRiders +> Crowding\nCrowding -> Comfort\nComfort +> Riders'],
  fermi:['Break a difficult estimate into smaller, checkable assumptions.', 'Write the result first. Combine two named inputs with +, -, * or / and spaces. Give each input one parent. Use a number, percentage or low .. high range for each leaf. Check the units yourself.', 'Raise uptake', '3% .. 5%', '5% .. 8%'],
  influence:['Separate choices from uncertain events and the outcome that matters.', 'Start each item with chance, decision or value. Add <- and the names it depends on, separated by commas. Inputs to decisions must be known then. Every path ends at a value.', 'Decide before the forecast','decision Dispatch <- Forecast','decision Dispatch'],
- frontier:['Compare two objectives without forcing them into a single score.', 'Start with two axes. Use min: when lower is better or max: when higher is better. List each option with its horizontal and vertical values separated by a comma. Use plain numbers with no grouping marks.', 'Cut Riverside cost', 'Riverside = 520','Riverside = 290'],
+ frontier:['Compare two objectives without forcing them into a single score.', 'Start with two axes. Use min: when lower is better or max: when higher is better. List each option with its horizontal and vertical values separated by a comma. Use plain numbers with no grouping marks.', 'Try risk and return',examples['volvelle-frontier'],
+  `title: Which service earns its risk?
+min: Chance of a loss (%)
+max: Expected surplus (£)
+Core = 5, 30
+Station = 15, 85
+Shuttle = 20, 60
+Market = 25, 101
+Express = 40, 130`,
+  {restore:'Restore routes',result:'Station earns £85 on average with a 15% chance of loss. That beats Shuttle on both measures. The frontier uses the supplied estimates.'}],
  boundary:['When would a different option win? Change the chance of a busy day to find out.', 'Use max: for a benefit or min: for a cost. On the chance: line, name both outcomes, with the chance of the first as a percentage or fraction. Enter two to six options, each with its values in the same order. Use one number for a constant. Assume the same chance for each option.', 'Try a quieter day', 'Busy 65%', 'Busy 40%',
   {restore:'Restore 65%',result:'At 40%, West expects 116 rides. East wins with 140. Both expect 140 when the chance of a busy day is exactly 4/7.'}],
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
@@ -132,5 +177,15 @@ export const prompts={
  forecast:['How did our forecasts turn out? Compare each prediction with the result.', 'Set one rule for yes and an as-of date. Forecast the chance of yes before each target day. Keep the same lead time where possible. Add a dated result with evidence once known. Use void with a reason for a day you can’t judge. The score averages squared errors across yes and no results only.', 'Try 518 rides', '489 rides', '489 rides\nresult 2027-03-27 yes on 2027-03-30 | 518 rides',
   {restore:'Remove trial result',result:'27 March met the target. The squared error is (0.65 − 1)² = 0.1225. The mean falls from 0.2175 to 0.19375.'}],
  network:['See which prerequisites hold up the greatest number of steps.', 'Write each step once. Add <- and the steps it needs, separated by commas. Each stage waits for all prerequisites. Circular dependencies need to be resolved before staging.', 'Train without a bus','Train drivers <- Approve route, Book buses','Train drivers <- Approve route'],
- evidence:['Give objections and unanswered questions a place alongside the claim.', 'Put the claim in the title. Begin each finding with + for support, - for a challenge or ? for an open question. Add | followed by the source when known. Include only notes you intend to share.', 'Record a finding','? Did people know about the trial?','+ Only five of 42 respondents knew about the trial. | Follow-up survey']
+ evidence:['Give objections and unanswered questions a place alongside the claim.', 'Put the claim in the title. Begin each finding with + for support, - for a challenge or ? for an open question. Add | followed by the source when known. Include only notes you intend to share.', 'Record a finding','? Did people know about the trial?','+ Only five of 42 respondents knew about the trial. | Follow-up survey'],
+ stock:['See what flows into and out of a single stock over one period.', 'Give a unit and the opening stock. Start each flow with + for an inflow or - for an outflow, then a space, a label and = amount. Use totals over the same period in the stock unit.', 'Delay two repairs', 'Repaired = 4', 'Repaired = 2',
+  {restore:'Restore repairs',result:'Four buses enter and four leave. The week closes with the same 18 buses it started with.'}],
+ behaviour:['Spot changes in direction or gaps between observations over time.', 'Give a unit. List equally spaced periods with a value for each. To compare up to three series, add series: with names separated by | and give each period the same number of values in order.', 'Try a summer delay','July = 8 | 13','July = 15 | 13',
+  {restore:'Remove delay',result:'West rises above East again in July. The August waits are unchanged.'}],
+ intervention:['Make an idea testable. Explain how the action might lead to the desired outcome.', 'Use one action:, one or more mechanism: lines in sequence, and one outcome:. List possible side effects with risk: and checks with watch:.', 'Add a check', 'unserved shift workers.', 'unserved shift workers.\nwatch: Compare taxi requests after each shift.',
+  {restore:'Remove check',result:'Taxi requests could reveal whether the change shifts costs onto late workers.'}],
+ hypotheses:['Challenge different explanations with the same evidence.', 'List two to six explanations on a hypotheses: line separated by |. For each finding, enter a judgement per explanation in order. Use + for support, - for a challenge, 0 for neutral or ? for unknown.', 'Check pass holders','Pass holders still travel = + | ? | 0','Pass holders still travel = + | - | 0',
+  {restore:'Restore uncertainty',result:'If pass holders work the same shifts, their steady use challenges the earlier finish as an explanation.'}],
+ critical:['Find the tasks that set the earliest finish date.', 'Give a time unit. Enter each task and duration, with 0 for milestones. Add <- followed by any prerequisites, separated by commas. A task waits for all of them to finish. Work can run in parallel.', 'Delay bus booking', 'Book buses = 2', 'Book buses = 5',
+  {restore:'Restore booking',result:'Booking uses its one day of slack and adds two days to the plan. Training can now start on day five.'}]
 };

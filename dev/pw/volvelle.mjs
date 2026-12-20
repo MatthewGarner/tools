@@ -240,6 +240,8 @@ try{
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.goto(url+'diagrams.html#sensitivity');
  const tornado=metric.locator('#drawing svg[data-tool=sensitivity]');
+ assert.ok((await tornado.boundingBox()).y<180,'The working figure should start just below the mobile picker');
+ assert.deepEqual(await metric.locator('#pick option').evaluateAll(options=>options.map(o=>o.value)),Object.keys(diagrams));
  assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
  await metric.getByRole('button',{name:'Narrow demand'}).press('Enter');
  assert.match(await tornado.getAttribute('aria-label'),/Fare.*Crew cost.*Riders.*span 80/);
@@ -333,7 +335,7 @@ try{
  assert.equal(await finder.inputValue(),'');
  await cold.locator('[data-do="filter:Explore"]').click();
  assert.equal(await cold.locator('button.sample').count(),3);
- assert.equal(await cold.locator('a.sample').count(),3);
+ assert.equal(await cold.locator('a.sample').count(),7);
  await cold.locator('[data-do="filter:Decide"]').click();
  const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
  assert.equal(await mini.count(),1);

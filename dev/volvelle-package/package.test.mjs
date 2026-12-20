@@ -130,6 +130,15 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    import {load,apiVersion} from '@tools-lab/volvelle/v1';
    import assert from 'node:assert/strict';
    import {parse as diagram,render as draw} from '@tools-lab/volvelle/diagrams';
+   import {readFileSync} from 'node:fs';
+   import {fences} from '@tools-lab/volvelle/diagrams';
+   const guide=readFileSync('downloads/Volvelle-bus-service.md','utf8');
+   for(const fence of fences){
+    const delimiter=String.fromCharCode(96).repeat(3);
+    const source=guide.split(delimiter+fence+'\\n')[1].split('\\n'+delimiter)[0];
+    const figure=diagram(fence,source);
+    assert.ok(draw(figure,320,'dark').includes('data-tool="'+figure.family+'"'));
+   }
    assert.match(draw(diagram('volvelle-network','Plan\\nBuild <- Plan'),360,'dark'),/<svg/);
    const plot=diagram('volvelle-sensitivity','base: 120\\nunit: £\\nCrew cost = £380: 180 | £530: 30');
    assert.equal(plot.rows[0].span,150);

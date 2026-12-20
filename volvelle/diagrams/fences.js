@@ -14,6 +14,11 @@ export const names={
  sensitivity:'Sensitivity chart',
  forecast:'Forecast record',
  network:'Dependency network',
- evidence:'Evidence map'
+ evidence:'Evidence map',
+ stock:'Stock and flow',
+ behaviour:'Behaviour over time',
+ intervention:'Intervention map',
+ hypotheses:'Competing hypotheses',
+ critical:'Critical path'
 };
 export const fences=Object.keys(names).map(key=>'volvelle-'+key);
