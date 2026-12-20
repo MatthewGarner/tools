@@ -30,6 +30,8 @@ In **Edit source**, Ctrl+Enter or ⌘+Enter updates the draft. If the parser rep
 
 ## Connect metric trees in the preview
 
+Select an underlined number in a named metric tree and choose **Review change**. Check the exact source line and follow the effects on live values, pinned comparisons, the decision and its pilot. **Apply to note** is available for an exact block in the active note. This writes a single input. Undo restores it. Use **Copy revised block** to keep the same identity and links, or copy standalone Markdown for an independent figure.
+
 Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
 
 The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle-decision` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
@@ -152,3 +154,5 @@ Run `node --test dev/volvelle-package/package.test.mjs` with unzip and the brows
 ## Test
 
 With the repository’s Playwright dependencies, Chromium and WebKit installed, run `npm --prefix dev/volvelle-markdown test`. It builds both packages and exercises them offline in both browsers using an Obsidian API stub. This test does not open the desktop application.
+
+After building, run `node dev/volvelle-note-speed.mjs` for a local comparison in a synthetic note. Optionally supply two paths to built main.js files. The probe alternates builds in fresh browser contexts. It reports registration, first decision, two-frame presentation times and how many figures were rebuilt after one changed input. Use `COPIES` to vary the number of six-figure models and `RUNS` to change the sample count. These measurements exclude disk I/O and native vault startup.

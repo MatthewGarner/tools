@@ -1,9 +1,7 @@
 import {fences} from '../../volvelle/diagrams/fences.js';
 import {Plugin,MarkdownRenderChild,Notice} from 'obsidian';
-import {tools} from '../../volvelle/library.js';
-import {metricReader} from './metrics.js';
+import {tools} from '../../assets/figure-fence.js';
 import {calculationInfo,calculationTypes} from '../../volvelle/metric-info.js';
-import {mount} from './figure.js';
 import {figureTarget,updateFigure} from './note.js';
 
 // The code block callback gives us the body only. Use this section's opener,
@@ -41,6 +39,17 @@ function offerUpdate(app,el,path,section,source,tool,readInfo){
  }};
 }
 
+// esbuild keeps both readers inside the single plugin download, but does
+// not initialise the drawing engines on vault startup. Register cleanup
+// synchronously so a disposed block cannot mount in a reused note pane.
+function attach(el,ctx,prepare){
+ const child=new MarkdownRenderChild(el);
+ let gone=false,dispose;
+ child.register(()=>{gone=true;dispose?.()});
+ ctx.addChild(child);
+ return prepare().then(paint=>{if(!gone)dispose=paint()});
+}
+
 export default class VolvellePlugin extends Plugin{
  onload(){
   const register=language=>this.registerMarkdownCodeBlockProcessor(language,(source,el,ctx)=>{
@@ -48,17 +57,19 @@ export default class VolvellePlugin extends Plugin{
    const info=infoString(language,section);
    const readInfo=fences.includes(language)?head=>head.trim()===language?{tool:language}:null:undefined;
    const review=tool=>offerUpdate(this.app,el,path,section,source,tool,readInfo);
-   const dispose=mount(el,info,source,review);
-   const child=new MarkdownRenderChild(el);
-   child.register(dispose);
-   ctx.addChild(child);
+   return attach(el,ctx,async()=>{
+    const {mount}=await import('./figure.js');
+    return ()=>mount(el,info,source,review);
+   });
   });
-  const readMetric=metricReader(this.app);
+  let readMetric;
   for(const tool of calculationTypes)this.registerMarkdownCodeBlockProcessor('volvelle-'+tool,(source,el,ctx)=>{
-   const child=new MarkdownRenderChild(el);
    const review=()=>offerUpdate(this.app,el,ctx.sourcePath,ctx.getSectionInfo(el),source,tool,calculationInfo);
-   child.register(readMetric(source,el,ctx,tool,review));
-   ctx.addChild(child);
+   return attach(el,ctx,async()=>{
+    const {metricReader}=await import('./metrics.js');
+    readMetric??=metricReader(this.app);
+    return ()=>readMetric(source,el,ctx,tool,review);
+   });
   });
   for(const fence of fences)register(fence);
   register('dsl');

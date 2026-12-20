@@ -75,6 +75,17 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const original=blocks(club);
   assert.deepEqual(original.map(f=>f.tool),['tree','roadmap']);
   assert.match(original[0].source,/p=0.6\)/);
+  const change={note:'Club',id:'renewal',row:'Chance',value:.6,
+   expectedSource:'id: renewal\ntitle: Chance of strong retention\nChance = 0.2'};
+  const request=JSON.stringify({notes:{Club:club},change});
+  const trial=JSON.parse(invoke(request,'trial'));
+  assert.equal(trial.impact.at(-1).after.choice,'Launch');
+  assert.equal(trial.impact.at(-1).before.choice,'Wait');
+  assert.equal(trial.markdown,undefined);
+  const revised=invoke(request,'trial','--markdown');
+  assert.equal(revised,club.replace('Chance = 0.2','Chance = 0.6'));
+  assert.throws(()=>invoke(JSON.stringify({notes:{Club:revised},change}),'trial','--markdown'),
+   e=>e.status===2&&e.stdout===''&&JSON.parse(e.stderr).error.includes('changed'));
   const live=check({Rota,Plan});
   assert.ok(live.verified);
   assert.equal(live.figures[0].usedBy[0].path,'Plan');

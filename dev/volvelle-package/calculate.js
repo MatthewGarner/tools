@@ -1,5 +1,6 @@
 import {calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
 export {calculationsIn,resolveCalculations,standaloneDecision,repairReference} from '../../volvelle/metric-decision.js';
+export {trialMarkdown,previewInput} from '../../volvelle/input-review.js';
 export {standalonePlan} from '../../volvelle/decision-options.js';
 export {standalone} from '../../volvelle/metrics.js';
 

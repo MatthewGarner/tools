@@ -1,4 +1,6 @@
 import {symbol,icon} from './art.js';
+import {scanFences} from '../assets/figure-fence.js';
+import {calculationInfo} from './metric-info.js';
 import {calculate,metricsIn} from './metrics.js';
 import {drawMetric} from './metric-view.js';
 
@@ -10,11 +12,37 @@ const pinned=$('#pinned');
 const defaults=source.defaultValue;
 let previous=source.value,drag=false,typing=false,reader,loading;
 const label=$('#status');
+const back=document.createElement('button');
+back.hidden=true;back.textContent='Back to figure ↑';label.before(back);
+function jump(i){
+ const article=chart.children[i]?.shadowRoot?.querySelector('article');
+ if(!article)return;
+ article.tabIndex=-1;article.focus({preventScroll:true});
+ article.scrollIntoView({block:'start'});
+}
+function sourceControl(host,index,markdown){
+ const box=host.shadowRoot.querySelector('article');
+ const link=document.createElement('button');
+ link.textContent='Find in source ↓';
+ link.style.display='block';
+ link.onclick=()=>{
+  if(source.value!==markdown)return;
+  const {blocks,lines}=scanFences(markdown,calculationInfo);
+  const block=blocks[index],line=block.start+1;
+  source.focus({preventScroll:true});
+  source.setSelectionRange(lines[line].index,Math.max(lines[line].index,lines[block.end].index-1));
+  back.hidden=false;back.onclick=()=>{jump(index);back.hidden=true};
+  label.textContent='Source lines '+(line+1)+'–'+block.end+'.';
+  source.scrollIntoView({block:'center'});
+  source.scrollTop=Math.max(0,line-2)*parseFloat(getComputedStyle(source).lineHeight);
+ };
+ box.append(link);
+}
 const sample=(n,pin)=>pinned?
  defaults.replace('6 days',n+' days').replace('live [[#busy]]',(pin?'pinned':'live')+' [[#busy]]'):
  defaults.replace('12 person',n+' person');
 function draw(){
- const shown=Array.from(chart.children,node=>node.shadowRoot?.querySelector('details')?.open);
+ const shown=Array.from(chart.children,node=>Array.from(node.shadowRoot?.querySelectorAll('details')??[],d=>d.open));
  chart.replaceChildren();
  label.textContent='';
  $('#undo').disabled=!history.length;
@@ -44,10 +72,31 @@ function draw(){
    const hours=entries[1].result.value;
    $('#balance').textContent=hours?'Now · '+Math.abs(hours)+' hours '+(hours>0?'spare':'short'):'Now · Exactly covered';
   }
+  const markdown=source.value;
+  const trial={markdown,label:'Apply to Markdown',scope:'Only the figures in this editor are included. One number will change.',
+   trace(info,ref){
+    if(ref.note)return;
+    const index=entries.findIndex(e=>e.model?.id===ref.id&&!e.error);
+    if(index<0)return;
+    const button=document.createElement('button');
+    button.textContent='Go to '+(entries[index].model.title||ref.id)+' →';
+    button.onclick=()=>jump(index);
+    info.append(button);
+   },
+   offer:()=>draft=>{
+    if(source.value!==markdown)throw Error('The Markdown changed. Review the latest source.');
+    source.value=draft.markdown;
+    save(false);
+    label.textContent='Updated line '+draft.noteLine+'. Undo restores the original text.';
+    chart.children[draft.block]?.shadowRoot?.querySelector('.try')?.focus({preventScroll:true});
+   }
+  };
   for(const [i,entry] of entries.entries()){
    const host=document.createElement('div');host.dataset.type=entry.tool??'metrics';chart.append(host);
-   (reader?.drawCalculation??drawMetric)(host,entry);
-   if(shown[i])host.shadowRoot.querySelector('details')?.setAttribute('open','');
+   if(reader)reader.drawCalculation(host,entry,{trial});
+   else drawMetric(host,entry,null,trial);
+   sourceControl(host,i,markdown);
+   host.shadowRoot.querySelectorAll('details').forEach((d,j)=>{d.open=!!shown[i]?.[j]});
   }
  }catch(error){label.textContent=error.message}
 }

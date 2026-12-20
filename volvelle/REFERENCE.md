@@ -196,6 +196,12 @@ An ID is local to one note. Use `[[#staffing]]` here or `[[Team/Rota#staffing]]`
 
 Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the text on the page. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `@tools-lab/volvelle/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.
 
+### Review a change before saving
+
+In the [metric editor](./metrics.html), choose an underlined input, change it and select **Review change**. The review shows the one source line and how results would move. Check **Live** and **Pinned**, then apply the edit or cancel. Choose **Find in source** to select the original block. A linked input names its source. Change the number there.
+
+In Obsidian, review covers calculations in the open notes and their explicit references. Unopened dependants outside this set are unknown. The plugin never searches the vault for them. Applying an edit updates only the active note. Other live figures recompute. Copies made with **Copy revised block** retain the original ID and links, so replace the original block instead of inserting a duplicate. An [agent can review the same edit](../dev/volvelle-package/AGENTS-API.md#try-one-measured-input) using selected Markdown.
+
 ## Linked decisions
 
 [Try a decision driven by a metric](./metric-decision.html). The frequency of busy days provides an estimate of future demand. This assumes the sample represents the coming weekend. Copy both blocks together.

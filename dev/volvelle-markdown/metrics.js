@@ -1,6 +1,17 @@
 import {references,calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
 import {drawCalculation} from '../../volvelle/metric-decision-view.js';
 
+// A mounted block's authored text is immutable. Its inputs, consumers and
+// repair suggestions can still change. Keep the DOM (and keyboard focus)
+// when the only event was a prose edit or an unrelated calculation.
+function presentation(entry,moved){
+ const links=entry.refs??[...entry.model?.rows.values()??[]].filter(r=>r.mode).map(r=>[
+  r.mode,r.result?.value,r.result?.issue,r.latest,r.retained,r.unverified,r.target?.model?.root,
+  moved.get(r.note)
+ ]);
+ return JSON.stringify([entry.source,entry.error,entry.usedBy,links,entry.refs?.map(r=>moved.get(r.note))]);
+}
+
 // Per-plugin, scoped to mounted trees. A missing path must never resolve to
 // another file with the same basename. Never enumerate the vault or fetch URLs.
 export function metricReader(app){
@@ -35,12 +46,44 @@ export function metricReader(app){
    }
   }
   const results=resolveCalculations(docs,session);
+  const identity=e=>JSON.stringify([e.path,e.tool,body(e.source)]);
+  const bySource=new Map(results.map(entry=>[identity(entry),entry]));
   for(const path of moved.keys())if(!watched.has(path))moved.delete(path);
   for(const item of current){
    // An unsaved edit must not inherit a neighbouring block's connections.
-   const entry=results.find(e=>e.path===item.path&&e.tool===item.tool&&body(e.source)===body(item.source))??
+   const entry=bySource.get(identity(item))??
     resolveCalculations(new Map([[item.path,[item]]]))[0];
-   drawCalculation(item.host,entry,{moved,review:item.review});
+   // The controls in a retained figure must use the latest calculation
+   // graph when starting a trial. A review already open keeps its ticket.
+   const trial=item.trial??={};
+   Object.assign(trial,{
+    documents:docs,label:'Apply to note',
+    scope:'This review covers open calculations and their linked notes. Applying it changes one number in this note.',
+    offer(){
+     if(revision!==ticket)throw Error('The inputs changed. Review the latest source.');
+     const offer=item.review?.();
+     if(!offer||offer.body!==entry.source)return;
+     return draft=>{
+      if(ticket!==revision||!active.has(item))throw Error('The inputs changed. Review the latest source.');
+      return offer.save(draft.source);
+     };
+    }
+   });
+   const stamp=presentation(entry,moved);
+   const panel=item.host.shadowRoot?.querySelector('.rehearse');
+   const interrupted=panel?.querySelector('input:not(:disabled)');
+   if(item.stamp===stamp&&(!panel||interrupted)){
+    panel?.dispatchEvent(new item.host.ownerDocument.defaultView.Event('calculations-changed'));
+    continue;
+   }
+   item.stamp=stamp;
+   drawCalculation(item.host,entry,{moved,review:item.review,trial});
+   if(interrupted){
+    const alert=item.host.ownerDocument.createElement('p');
+    alert.setAttribute('role','status');
+    alert.textContent='The open calculations changed. Review your trial value '+interrupted.value+' again before applying.';
+    item.host.shadowRoot.querySelector('article')?.prepend(alert);
+   }
   }
  }
  function subscribe(){

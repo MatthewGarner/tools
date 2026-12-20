@@ -22,4 +22,5 @@ import './volvelle-markdown/planning.test.mjs';
 import './volvelle-markdown/records.test.mjs';
 import '../volvelle/metrics.test.mjs';
 import '../volvelle/launch.test.mjs';
+import '../volvelle/input-review.test.mjs';
 import '../volvelle/diagrams/diagrams.test.mjs';
