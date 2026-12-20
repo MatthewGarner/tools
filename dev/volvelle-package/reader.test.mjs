@@ -1,3 +1,4 @@
+import {examples} from '../../volvelle/diagrams/examples.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {basename} from 'node:path';
@@ -171,6 +172,20 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  assert.equal(await page.locator('#slot [role=alert]').count(),1);
  await page.evaluate(()=>{stopCalcs();stopIsolated()});
  assert.equal(await page.locator('#connected code').count(),2);
+ assert.ok(![...loaded].some(name=>name.endsWith('/volvelle/diagrams/render.js')));
+ for(const [language,source] of Object.entries(examples)){
+  await page.evaluate(([language,source])=>{
+   window.stopDiagram=reader.mount(document.querySelector('#slot'),language,source);
+  },[language,source]);
+  await page.locator('#slot svg').waitFor();
+  await page.locator('#slot summary').first().click();
+  const editor=page.locator('#slot textarea');
+  await editor.fill(source+'\n// portable change');
+  await editor.press('Meta+Enter');
+  await page.locator('#slot').getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await editor.inputValue(),source);
+  await page.evaluate(()=>stopDiagram());
+ }
  assert.equal(await page.locator('#slot>div').count(),0);
  assert.deepEqual(errors,[]);
 });

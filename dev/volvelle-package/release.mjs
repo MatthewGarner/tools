@@ -10,6 +10,8 @@ import {fileURLToPath} from 'node:url';
 import {example,ids,lanternIds,specimen} from '../../volvelle/catalog.js';
 import {connect} from '../../volvelle/document.js';
 import {markdown} from '../../volvelle/notation.js';
+import {examples} from '../../volvelle/diagrams/examples.js';
+import {markdown as diagram} from '../../volvelle/diagrams/model.js';
 import {publish} from '../../volvelle/portable.js';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
@@ -51,6 +53,9 @@ try{
  writeFileSync(output('Volvelle-reading.md'),markdown(brief)+'\n');
  writeFileSync(output('Volvelle-reading.html'),await publish(brief,{today:'2027-01-05'},url=>readFile(url)));
 
+ const notes=Object.entries(examples).map(([info,source])=>diagram(info,source));
+ writeFileSync(output('Volvelle-bus-service.md'),'# Planning the Saturday bus service\n\n'+
+  'A fictional service, explored through seven independent diagrams. Changes in one example leave the others alone.\n\n'+notes.join('\n\n')+'\n');
  const checksums=readdirSync(out).sort().map(file=>
   createHash('sha256').update(readFileSync(output(file))).digest('hex')+'  '+file+'\n');
  writeFileSync(output('SHA256SUMS'),checksums.join(''));

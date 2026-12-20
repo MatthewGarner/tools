@@ -28,6 +28,6 @@ Use up to 32 entries, each up to 240 characters, plus an optional `title:`, comm
 
 ## Host integration
 
-Import `fences` from `./fences.js` for lightweight registration. For a recognised fence, load `./index.js` and call `mount(element, info, source)`. Here `info` is the one-word language and `source` is the body without delimiters. Call the returned disposer when the host removes the block. A trial stays local and cannot write to the note.
+Import `fences` from `./fences.js` for lightweight registration. For a recognised fence, load `./index.js` and call `mount(element, info, source)`. Here `info` is the one-word language and `source` is the body without delimiters. Call the returned disposer when the host removes the block. This standalone trial stays local. The Obsidian adapter also offers a reviewed edit when the source matches the active note.
 
 `parse(info, source)` returns a model or throws a diagnostic. `caption(model)` returns an accessible description. `render(model, width, mode, measure)` returns SVG, with a minimum width of 260 px. Mode is `light` or `dark`. Pass a text measurement function `(text, font) => width` for precise fitting. Without it the renderer estimates widths. Embed fonts separately for a portable copy. `markdown(info, source)` validates and wraps the source. `readSource(info, input)` unwraps one matching diagram or leaves bare text alone.

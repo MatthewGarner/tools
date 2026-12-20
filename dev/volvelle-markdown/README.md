@@ -14,6 +14,10 @@ Copy a single figure with **Copy Markdown**. In the matching Tools editor, choos
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
 
+## Try the seven bus service examples
+
+Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. The seven [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
+
 ## Style a figure or edit its source
 
 Open any of the nine figure editors and choose **Style**. Try a preset or choose local fonts and colours. **Save style** downloads just these settings. **Load style** accepts the same JSON file in another figure or in the web studio. **Apply style** changes the draft in one undoable step. Nothing is written into a note until you review the change.

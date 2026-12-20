@@ -16,7 +16,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.6.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.7.0.tgz
 cp node_modules/@tools-lab/volvelle/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -51,6 +51,20 @@ const dispose = mount(container, 'volvelle paths view=ripple', source);
 `enhance` finds rendered code blocks such as `<pre data-info="volvelle paths view=ripple"><code>…</code></pre>`. Put the fence info on the pre or code element. A `language-volvelle-map` class works when the host discards attributes. Ordinary code stays untouched. Call `restore()` to recover the original DOM. For one block, use `mount` or `mountFigure(host, figure)` and call the returned disposer before removing the host. Source stays visible while a figure loads and on failure.
 
 Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an existing document. The command lives at `node_modules/.bin/volvelle` after a local install.
+
+## More diagrams
+
+The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each core example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, scenarios, dependencies and evidence. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
+
+```js
+import {parse, render, caption} from '@tools-lab/volvelle/diagrams';
+
+const diagram = parse('volvelle-network', 'Approve route\\nLaunch <- Approve route');
+const svg = render(diagram, 660, 'light');
+const description = caption(diagram);
+```
+
+Use the [agent guide](AGENTS-API.md) for calculations. A Markdown host may pass a complete rendered article to `enhance(article)` to resolve links within that article. It cannot open files in a vault.
 
 ## Build from the repository
 

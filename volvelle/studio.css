@@ -62,7 +62,7 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .example p{max-width:31ch}
 .example .link{margin-top:6px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,2.7vw,48px) clamp(22px,2.1vw,40px);align-content:start}
-.sample{display:block;text-align:left;align-self:start}
+.sample{display:block;text-align:left;align-self:start;text-decoration:none;color:inherit}
 .print,.thumb{color:var(--ink);background:var(--tint);border-radius:5px}
 .print{display:block;padding:4.5% 5%;overflow:hidden;position:relative}
 .print:after,.thumb:after{content:"";border-radius:inherit;position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--color) 11%,transparent);pointer-events:none}
@@ -415,7 +415,7 @@ dialog.full{width:96vw;padding:18px}
 .review label{display:block;margin:14px 0}
 .review select{display:block;width:100%;margin-top:6px}
 .manual pre{overflow-wrap:anywhere;white-space:pre-wrap}
-@media(min-width:901px){.index{position:sticky;align-self:start;top:24px}.mobile-example{display:none}}
+@media(min-width:901px){.extensions a.learn{display:none}.index{position:sticky;align-self:start;top:24px}.mobile-example{display:none}}
 @media(max-width:900px){
  .categories{display:flex;justify-content:space-between;gap:16px;overflow:auto;margin:0;border-block:1px solid var(--rule)}
  .categories button{width:auto;white-space:nowrap;font-size:14px;padding:10px 0;justify-content:center;border-bottom:0}
@@ -424,7 +424,8 @@ dialog.full{width:96vw;padding:18px}
  .example{display:none}
  .mobile-example{justify-self:start;margin-top:-11px}
 }
-@media(max-width:395px){.categories{gap:12px}.categories button{font-size:13px}}
+@media(max-width:440px){.categories{gap:8px}.categories button{font-size:13px}.categories button:first-child{font-size:0;gap:0}.categories button:first-child:before{content:"All";font-size:13px}}
+@media(max-width:900px){.extensions{margin-top:-22px}}
 
 .native .edit-card{cursor:pointer;pointer-events:all}
 .native .edit-card:is(:hover,:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
