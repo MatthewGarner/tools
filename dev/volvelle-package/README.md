@@ -54,7 +54,7 @@ Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an exi
 
 ## More diagrams
 
-The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each core example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, decision boundaries, scenarios, waterfalls, probability distributions, fan charts, regret matrices, calibration plots, sensitivity charts, forecast records, dependencies, evidence, stock and flow, behaviour over time, intervention maps, competing hypotheses and critical paths. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
+The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, decision boundaries, scenarios, waterfalls, probability distributions, histograms, fan charts, regret matrices, calibration plots, sensitivity charts, forecast records, dependencies, evidence, stock and flow, behaviour over time, intervention maps, competing hypotheses and critical paths. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
 
 ```js
 import {parse, render, caption} from '@tools-lab/volvelle/diagrams';
@@ -63,6 +63,8 @@ const diagram = parse('volvelle-network', 'Approve route\nLaunch <- Approve rout
 const svg = render(diagram, 660, 'light');
 const description = caption(diagram);
 ```
+
+A [histogram](https://tools.matthewgarner.me/volvelle/diagrams.html#histogram) takes `unit:`, `start:`, a positive `width:` and a `counts:` line with whole counts separated by `|`. Each of its `rows` has exact decimal strings `low` and `high`, a numeric `count` and a boolean `includeHigh` that is true only for the last band. All bands include their lower edge. Use `total` for the number of observations. Grouped counts do not preserve exact percentiles.
 
 A [waterfall](https://tools.matthewgarner.me/volvelle/diagrams.html#waterfall) takes a unit, a starting value, one or more signed changes and a final line such as `Net = total`. The six-place decimal sum is returned in `total`, along with each row’s running `balance`. The [funding review](https://tools.matthewgarner.me/decisions/#review) shows a worked reconciliation.
 

@@ -140,6 +140,10 @@ test('a clean consumer can install the tarball offline and run the example',asyn
     assert.ok(draw(figure,320,'dark').includes('data-tool="'+figure.family+'"'));
    }
    assert.match(draw(diagram('volvelle-network','Plan\\nBuild <- Plan'),360,'dark'),/<svg/);
+   const bands=diagram('volvelle-histogram','unit: £\\nstart: -0.1\\nwidth: 0.1\\ncounts: 3 | 0 | 4');
+   assert.equal(bands.total,7);
+   assert.equal(bands.rows.at(-1).high,'0.2');
+   assert.match(draw(bands,260,'dark'),/0 inclusive to 0.1 exclusive, 0 observations.*0.1 inclusive to 0.2 inclusive, 4 observations/);
    const plot=diagram('volvelle-sensitivity','base: 120\\nunit: £\\nCrew cost = £380: 180 | £530: 30');
    assert.equal(plot.rows[0].span,150);
    assert.match(draw(plot,320,'light'),/£530 → 30.*£380 → 180/);

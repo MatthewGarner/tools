@@ -53,6 +53,11 @@ unit: £ per Saturday
 120 = 40%
 220 = 25%
 320 = 10%`,
+ 'volvelle-histogram':`title: How long did riders wait?
+unit: minutes
+start: 0
+width: 5
+counts: 8 | 24 | 38 | 27 | 13 | 7 | 3 | 0`,
  'volvelle-fan':`title: How could ridership grow?
 unit: rides each Saturday
 March = 520 | 520 | 520 | 520 | 520
@@ -164,6 +169,8 @@ Express = 40, 130`,
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
  distribution:['How likely is each outcome? Compare the average with the middle of the distribution.', 'Add a unit. Write one distinct numeric outcome per line, followed by = and its chance. The chances must total exactly 100%. Use up to four decimal places for percentages.', 'Reduce losses', '-220 = 10%\n-80 = 15%', '-220 = 5%\n-80 = 10%\n20 = 10%',
   {restore:'Restore losses',result:'The chance of a loss falls from 25% to 15%. The mean rises by £17 per Saturday.'}],
+ histogram:['How many of the 120 riders waited at least 20 minutes?', 'Give the unit, first edge (start) and positive band width. Separate whole counts with | and keep 0 for an empty band.', 'Shorten 12 waits', '27 | 13', '39 | 1',
+  {restore:'Restore original waits',result:'Twelve waits move from the 20–25 minute band into the 15–20 minute band. Now 11 riders waited at least 20 minutes, down from 23. We still have 120 riders.'}],
  fan:['How wide is the range of possible futures? Track the median and percentiles over time.', 'Start with a unit. Enter consecutive, equally spaced periods. Give each period three values in order (P10, P50, P90) or five (P10, P25, P50, P75, P90). Separate the values with |.', 'Tighten August range','455 | 530 | 610 | 665 | 750','510 | 565 | 610 | 650 | 685',
   {restore:'Restore August',result:'The August median stays at 610 rides. The gap between P10 and P90 narrows by 120 rides.'}],
  regret:['How much could we miss out on? Compare the gap to the best option in each possible future.', 'Choose max: for a benefit or min: for a cost. Name the unit on that line. List the states, separated by |. Enter the original results for each option in the same order. The diagram calculates regret.', 'Improve West on quiet days','200 | 60 | 180','200 | 120 | 180',
