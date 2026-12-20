@@ -1,5 +1,6 @@
 // Independent preview grammar. Metric links refer to the first equation's
 // output. They never give a citation (from=) a numerical meaning.
+import {validateBrand} from './brand.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 
@@ -40,12 +41,13 @@ export function metric(source){
  for(const [i,line] of lines.entries()){
   const raw=line.trim();
   if(!raw||raw.startsWith('//'))continue;
-  const header=/^(id|title|accent):\s*(.+)$/.exec(raw);
+  const header=/^(id|title|palette|paper|ink|accent):\s*(.+)$/.exec(raw);
   if(header){
    const [,key,value]=header;
    if(Object.hasOwn(settings,key))fail('Repeated '+key+' on line '+(i+1)+'.');
    if(key==='id'&&!identifier.test(value))fail('Give this figure a short ID starting with a letter.');
    if(key==='accent'&&!/^#[a-f\d]{6}$/i.test(value))fail('Use six hexadecimal digits for the accent colour.');
+   if(['palette','paper','ink'].includes(key))validateBrand({[key]:value});
    settings[key]=value;continue;
   }
   const pair=raw.split(/\s*=\s*/),[name,rhs]=pair;

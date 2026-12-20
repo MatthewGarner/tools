@@ -1,4 +1,4 @@
-import type {Figure, Engine, format} from './v1.js';
+import type {Brand, Figure, Engine, format} from './v1.js';
 
 export interface Connection {
   id: string;
@@ -18,3 +18,7 @@ export function editMarkdown(
   text: string, id: string, changes: ReadonlyArray<readonly [string, string]>,
   options?: {expectedSource?: string; today?: string}
 ): Omit<CheckedFigure, 'line'> & {markdown: string; connections: Connection[]};
+
+export function styleMarkdown(text:string,profile:Brand,options?:{expectedMarkdown?:string}):{
+  markdown:string; brand:Brand; figures:{line:number;tool:string;changed:boolean}[]; connections:Connection[];
+};

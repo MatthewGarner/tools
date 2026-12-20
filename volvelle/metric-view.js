@@ -1,3 +1,4 @@
+import {dressCalculation} from './calculation-style.js';
 import {standalone} from './metrics.js';
 
 const number=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:7});
@@ -5,13 +6,15 @@ const display=result=>number.format(result.value)+(result.unit==='1'?'':' '+(res
 const glyph={'+':'+','-':'−','*':'×','/':'÷'};
 const style=`
 :host{display:block;color:inherit;container-type:inline-size}
-article{height:100%;box-sizing:border-box;line-height:1.45;font-family:'DM Sans',system-ui,sans-serif;font-size:15px;overflow-wrap:anywhere;--rule:color-mix(in srgb,currentColor 24%,transparent);--accent:var(--interactive-accent,var(--brand,#7653ad));--tint:color-mix(in srgb,var(--accent) 10%,transparent);padding:18px clamp(14px,4cqw,28px);border:1px solid var(--rule);border-top:3px solid var(--accent);background:var(--background-primary,var(--paper,transparent))}
+article{height:100%;box-sizing:border-box;line-height:1.45;font-family:var(--calculation-body,'DM Sans',system-ui,sans-serif);font-size:15px;overflow-wrap:anywhere;--rule:color-mix(in srgb,currentColor 24%,transparent);--accent:var(--interactive-accent,var(--brand,#7653ad));--tint:color-mix(in srgb,var(--accent) 10%,transparent);padding:18px clamp(14px,4cqw,28px);border:1px solid var(--rule);border-top:3px solid var(--accent);background:var(--background-primary,var(--paper,transparent))}
+[hidden]{display:none}
 h3,p{margin:0}
-h3{font:500 clamp(24px,6cqw,32px)/1.15 'Instrument Serif',Georgia,serif;letter-spacing:-.025em;margin:6px 0 18px}
+strong,h3,output{overflow-wrap:anywhere;min-width:0}
+h3{font:500 clamp(24px,6cqw,32px)/1.15 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.025em;margin:6px 0 18px}
 small,.tag{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
 .root{display:flex;gap:2px 14px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding-bottom:9px}
 .root strong{font-size:18px}
-.root output{font:400 clamp(30px,9cqw,44px)/1.14 'Instrument Serif',Georgia,serif;letter-spacing:-.02em}
+.root output{font:400 clamp(30px,9cqw,44px)/1.14 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.02em}
 output{font-variant-numeric:tabular-nums;font-weight:650}
 .tree{padding-left:19px;position:relative}
 .tree:before{content:"";position:absolute;top:0;left:5px;height:100%;border-left:1px solid var(--rule)}
@@ -23,7 +26,7 @@ output{font-variant-numeric:tabular-nums;font-weight:650}
 .tag{margin-right:8px}
 .warn{border-color:currentColor;font-weight:600}
 footer{border-top:1px solid var(--rule);padding-top:6px;font-size:14px}
-button{background:none;border:0;min-height:44px;font:inherit;font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:4px;color:inherit;padding:0}
+button{background:none;border:0;min-height:44px;font:inherit;font-weight:650;max-width:100%;overflow-wrap:anywhere;cursor:pointer;text-decoration:underline;text-underline-offset:4px;color:inherit;padding:0}
 button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .try{text-decoration:none;border-bottom:1px dotted currentColor;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
 .try:hover,.try:focus-visible{text-decoration:underline}
@@ -31,7 +34,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .try output{cursor:pointer}
 .try:disabled{opacity:.65}
 textarea{width:100%;min-height:120px;box-sizing:border-box;font-size:16px}
-@container(max-width:355px){.tree{padding-left:14px}.row:before{left:-9px;width:6px}.row,.root{display:grid;gap:1px}.root{padding-top:4px}}
+@container(max-width:355px){.tree{padding-left:14px}.row:before{left:-9px;width:6px}.row,.root{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}.root{padding-top:4px}}
 `;
 
 export function metricCanvas(host,extra=''){
@@ -55,7 +58,7 @@ export function drawMetric(host,entry,repair,context){
   add(box,'p',error,'ref warn').setAttribute('role','alert');
   add(box,'pre',entry.source).style.whiteSpace='pre-wrap';return;
  }
- if(model.accent)box.style.setProperty('--accent',model.accent);
+ dressCalculation(box,entry);
  add(box,'small','Metric tree'+(model.id?'  /  '+model.id:''));
  if(model.title)add(box,'h3',model.title);
  if(result.issue)add(box,'p','Unverified · using an earlier input. '+result.issue,'ref warn');

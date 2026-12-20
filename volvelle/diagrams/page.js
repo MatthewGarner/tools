@@ -1,3 +1,4 @@
+import {blockStyle,withBlockStyle,withoutStyle} from '../block-style.js';
 import {isDark,measure,download} from '../../assets/app-common.js';
 import {loadChapterFonts,embedChapterFonts} from '../../assets/chapter-font-loader.js';
 import {SCHEME_NAMES} from '../../assets/palette-names.js';
@@ -48,7 +49,7 @@ function lock(){
  $('.edit').hidden=busy;
  $('#undo').disabled=busy||!draft.history.length;
  $('#reset').disabled=busy||draft.value===examples[info];
- palette.disabled=$('#svg').disabled=$('#copy').disabled=busy||!model;
+ $('#style').disabled=palette.disabled=$('#svg').disabled=$('#copy').disabled=busy||!model;
 }
 function draw(){
  const {value}=draft;
@@ -71,10 +72,14 @@ function draw(){
  source.setAttribute('aria-invalid',String(!model));
  const original=examples[info],trial=$('#try');
  const [,,action,before,after,feedback]=prompts[picker.value];
- const applied=feedback&&value===original.replace(before,after);
- trial.hidden=value!==original&&!applied;
+ const plain=withoutStyle(value);
+ const applied=feedback&&plain===original.replace(before,after);
+ trial.hidden=plain!==original&&!applied;
  trial.textContent=applied?feedback.restore:action+' →';
- trial.onclick=()=>change(applied?original:original.replace(before,after));
+ trial.onclick=()=>{
+  const revised=applied?original:original.replace(before,after);
+  change(plain===value?revised:withBlockStyle(revised,blockStyle(value,info),info));
+ };
  $('#trial-feedback').textContent=applied?feedback.result:'';
  $('#records').hidden=info!=='volvelle-forecast';
  if(!$('#records').hidden&&!records.dirty())records.sync();
@@ -130,6 +135,19 @@ source.onpaste=e=>{
 };
 $('#undo').onclick=()=>{if(draft.history.length)change(draft.history.pop(),true)};
 $('#reset').onclick=()=>change(examples[info]);
+$('#style').onclick=async()=>{
+ const original=draft,source=draft.value;
+ const current=()=>draft===original&&draft.value===source&&!$('#style').disabled;
+ try{
+  const {stylePanel}=await import('../note-style-panel.js');
+  await stylePanel({figures:[{source,tool:info}],current,
+   drawProof(host,next,{width,dark}){
+    host.innerHTML=render(parse(info,next.source),width,dark?'dark':'light',measure);
+   },
+   commit:profile=>change(withBlockStyle(source,profile,info))
+  });
+ }catch(e){status.textContent=e.message}
+};
 palette.onchange=()=>{
  const line='palette: '+palette.value;
  const field=/^[ \t]*palette:.+$/m;

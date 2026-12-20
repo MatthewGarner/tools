@@ -66,6 +66,13 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const before='---\ntags: [workshop]\n---\n'+read('strategy.md')+'\n<!-- context -->\n';
   assert.equal(invoke(before,'edit','--figure','waitlist','--set','decision.refill.owner=Front desk'),before.replace('owner: Product','owner: Front desk'));
   assert.equal(JSON.parse(invoke(before,'check')).figures[0].figure.id,'waitlist');
+  const style=JSON.parse(invoke(before,'style','--preset','Studio'));
+  assert.equal(style.figures[0].changed,true);
+  assert.equal(style.brand.palette,'ocean');
+  writeFileSync(join(cwd,'Studio.json'),JSON.stringify({format:'volvelle-style/1',brand:style.brand}));
+  const themed=invoke(before,'style','--file','Studio.json','--markdown');
+  assert.match(themed,/palette: ocean/);
+  assert.equal(invoke(themed,'style','--preset','Studio','--markdown'),themed);
   assert.match(invoke(before,'svg','--figure','waitlist'),/^<svg/);
   assert.ok(JSON.parse(invoke('','describe','paths')).views.ripple);
   const Rota=['```volvelle-metrics','id: share','Busy = 0.6','```'].join('\n');

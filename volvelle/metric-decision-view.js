@@ -1,3 +1,4 @@
+import {dressCalculation} from './calculation-style.js';
 import {decisionBoundary} from './decision-boundary.js';
 import {drawMetric,metricCanvas,standaloneButton} from './metric-view.js';
 import {repairReference,resolveCalculations,standaloneDecision} from './metric-decision.js';
@@ -8,14 +9,14 @@ const pct=n=>amount.format(n*100)+'%';
 const css=`
 .summary{padding:5px 0 13px}
 .context{font-weight:600;margin:8px 0 0}
-.choice{font:500 clamp(30px,8cqw,46px)/1.04 'Instrument Serif',Georgia,serif;letter-spacing:-.028em}
+.choice{font:500 clamp(30px,8cqw,46px)/1.04 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.028em}
 .change{font-size:14px}
 table{width:100%;font:inherit;text-align:right;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{font-weight:400;width:28%;padding:9px 0;border-top:1px solid var(--rule)}
 thead th{font-size:13px}
 th:first-child{width:44%;text-align:left;padding-right:6px}
 td.best{font-weight:700}
-td.best span{display:block;font:500 12px/1.4 system-ui,sans-serif}
+td.best span{display:block;font:500 12px/1.4 var(--calculation-body,system-ui,sans-serif)}
 .ref{margin:6px 0 10px}
 summary{cursor:pointer;line-height:44px;font-weight:600}
 details p{margin-bottom:12px}
@@ -25,12 +26,24 @@ summary:focus-visible{outline:2px solid currentColor}
 .band b{position:absolute;top:-4px;width:10px;height:10px;margin-left:-7px;background:var(--accent);border:2px solid currentColor;border-radius:100%}
 .band .saved{background:var(--background-primary,var(--paper,Canvas))}
 .band .current{background:currentColor}
-.scale{display:flex;justify-content:space-between;font-size:13px;margin-bottom:12px}
+.scale{display:flex;gap:4px;justify-content:space-between;font-size:13px;margin-bottom:12px}
+.scale span:nth-child(2){text-align:center}
+.scale span:first-child,.scale span:last-child{flex-shrink:0}
 .step{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--rule)}
 .test{border-top:1px solid var(--rule);margin:8px 0 14px;padding-top:12px}
 .test strong{display:block;font-size:17px}
 .test p{font-size:14px}
 .plan h4{font-size:16px;font-weight:600;margin:10px 0 4px}
+@container(max-width:510px){
+ table.wide thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ table.wide,table.wide tbody{display:block}
+ table.wide tr{display:grid;grid-template-columns:minmax(0,1fr)}
+ table.wide :is(td,th):nth-child(n){display:block;width:100%;box-sizing:border-box;text-align:left;padding:3px 0;border:0}
+ table.wide th:first-child{font-weight:650;padding-top:12px;border-top:1px solid var(--rule)}
+ table.wide td:before{content:attr(data-label)' · ';font-weight:400}
+ table.wide td:last-child{padding-bottom:12px}
+ table.wide td.best span{display:inline;margin-left:6px}
+}
 @container(max-width:355px){table{font-size:14px}th,td{width:30%}th:first-child{width:40%}}
 `;
 
@@ -88,7 +101,7 @@ function drawDecision(host,entry,repair,context){
  }
  const money=n=>(n<0&&Math.abs(n)>=.005?'−':'')+entry.currency+amount.format(Math.abs(n));
  const pinned=refs.every(r=>r.mode==='pinned');
- if(now.model.accent)box.style.setProperty('--accent',now.model.accent);
+ dressCalculation(box,entry);
  add(box,'small',unverified?'Decision · Unverified':pinned?'Decision · Pinned':'Linked decision');
  add(box,'p',entry.title,'context');
  if(unverified){
@@ -107,6 +120,8 @@ function drawDecision(host,entry,repair,context){
   add(tr,'th',current.label).scope='row';
   for(const option of [before.options[i],current]){
    const td=add(tr,'td',money(option.value),option.best?'best':'');
+   td.dataset.label=header.children[tr.children.length-1].textContent;
+   if(td.textContent.length>9)table.classList.add('wide');
    if(option.best)add(td,'span','Highest');
   }
  }
@@ -137,7 +152,7 @@ function drawDecision(host,entry,repair,context){
   const foot=add(box,'footer');
   standaloneButton(foot,add,()=>standaloneDecision(entry));
   const snapshot=decisionBoundary(entry);
-  if(snapshot)standaloneButton(foot,add,()=>snapshot,'Copy decision boundary','Copied the immediate choices as a fixed chart. Pilot costs are excluded.');
+  if(snapshot)standaloneButton(foot,add,()=>snapshot,'Copy decision boundary','Copied the immediate choices as a fixed chart.'+(entry.experiment?' Pilot costs are excluded.':''));
  }
 }
 

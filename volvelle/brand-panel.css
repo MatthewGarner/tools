@@ -81,3 +81,31 @@
  .style-body.is-expanded .style-paper{padding-bottom:10px}
  .style-panel .style-options{overflow:visible}
 }
+
+/* The same panel also opens outside the studio, without the editor shell. */
+dialog.note-style{--sheet:var(--bg);--rule:var(--border);--wash:color-mix(in srgb,var(--accent) 7%,var(--bg));border:1px solid var(--border);border-radius:8px;color:var(--ink);font:400 16px/1.4 var(--ui);overscroll-behavior:contain}
+.note-style::backdrop{background:rgba(26,20,40,.47)}
+.note-style :is(input,select){border:1px solid var(--border);border-radius:4px;color:inherit;background:var(--bg);padding:6px;font-family:inherit}
+.note-style input{min-width:0;width:100%}
+.note-style button{justify-content:center;letter-spacing:normal;text-align:center}
+.note-style button:not(.link){color:var(--ink)}
+.note-style .palettes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.note-style .palettes button{display:flex;flex-direction:column;border-radius:5px;border:1px solid var(--border)}
+.note-style .palettes span{display:flex;align-items:center;justify-content:center;width:100%;border-radius:3px}
+.note-style .palettes i{border-radius:50%}
+.note-style .palettes i+i{margin-left:-4px}
+.note-style .style-options svg{width:16px}
+.note-style .style-footer button.primary{color:var(--bg);background:var(--ink);border-radius:5px}
+.note-style .style-footer button.primary:hover{background:var(--accent)}
+.note-style :is(h2,p){margin:0}
+.note-style .style-proof{min-height:0}
+.style-panel .style-proof-bar select:not([hidden]){flex:1 1 0%;width:0}
+.style-panel .style-paper{grid-template-columns:minmax(0,1fr)}
+.style-panel .style-footer select{min-width:0}
+@media(max-width:380px){.style-panel .style-footer select{flex:1 1 0%;width:0}}
+.note-style .style-proof>div{width:100%}
+.note-style .spread h2{font:500 30px/1.08 var(--mg-serif);letter-spacing:-.03em}
+.note-style .spread .square{margin-left:auto}
+.note-style [hidden]{display:none}
+.note-style #issue:empty{display:none}
+@media(max-width:760px){dialog.note-style{border:0;border-radius:0}}

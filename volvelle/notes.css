@@ -1,7 +1,8 @@
 main{gap:42px 6%;margin-bottom:40px}
 main>section{min-width:0;overflow-wrap:anywhere}
 main>section:nth-child(n+3),footer{border-top:1px solid var(--border);padding-top:24px}
-.more{margin-top:16px}
+.more{margin-top:4px}
+.more:first-of-type{margin-top:14px}
 .snippet{align-self:center;background:color-mix(in srgb,var(--accent) 7%,transparent);padding:clamp(14px,3vw,28px)}
 pre,code{font:400 0.94em/1.6 ui-monospace,monospace;white-space:pre-wrap}
 pre{border-top:1px solid var(--border);padding:16px 0 0;font-size:16px;overflow-wrap:anywhere;margin-bottom:0}
@@ -11,3 +12,17 @@ p a{display:inline;font:inherit;color:inherit;text-decoration:underline;text-und
 section>p>a:only-child{display:inline-flex;color:var(--accent);font-weight:600}
 footer{padding-bottom:44px}
 @media(max-width:720px){main{gap:24px}}
+
+.styling{grid-column:1/-1}
+main>.styling{padding:0;border-bottom:1px solid var(--border)}
+main>.styling+section,main>.styling+section+section{border-top:none;padding-top:0}
+.styling>details{border:none;margin:0;padding:12px 0}
+.styling>details>summary{font:500 32px/1.1 var(--mg-serif);letter-spacing:-.025em}
+.styling :is(p,textarea){max-width:76ch}
+.styling .bar{flex-wrap:wrap;gap:0 20px;margin:8px 0}
+.styling textarea{display:block;min-height:148px;height:24vh;max-width:100%;resize:vertical}
+.styling #output{height:38vh}
+.styling #prepare{margin:14px 0;background:var(--ink);color:var(--bg);padding-inline:20px}
+.styling h3{margin:0}
+#feedback:empty{display:none}
+@media(max-width:720px){main>.styling+section+section{border-top:1px solid var(--border);padding-top:24px}}
