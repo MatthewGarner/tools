@@ -4,6 +4,8 @@ Open [the example](example.md) for a product decision with two editable diagrams
 
 For hosts that support multiple files, the [portable package](../volvelle-package/README.md) loads only the requested diagram families. Its `enhance` method can turn existing rendered code blocks into figures and restore the original DOM. The single-file options below include all families.
 
+Choose **View** above any figure with several layouts. In a roadmap, switch from Spotlight to Register to check each work item. **Preview** and **Reset** apply only to this reading of the figure. To change the opening layout, edit `style: focus` in the roadmap or put `view=register` on the fence. An explicit fence view takes precedence.
+
 Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
 To publish the same source on a static documentation site, follow the [host guide](../volvelle-package/HOSTS.md). The handbook example shows the figures without scripts and opens local trials on demand.

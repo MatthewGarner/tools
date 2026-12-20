@@ -40,7 +40,7 @@ export function observeFigure(host,f,render,paint){
   redraw=()=>{
    const result=render(previewFigure(f,preview),{width,dark});
    if(picker===undefined)picker=viewPicker(host.ownerDocument,f.tool,result.view,value=>{
-    preview=value;redraw();
+    preview=value;redraw?.();
    });
    paint(result,picker,{width,dark});
   };

@@ -290,6 +290,18 @@ owns its prose and the lifetime of mounted readers. Targeted edits keep the
 original Markdown outside the chosen figure. Package builds stay independent
 of the static site.
 
+For a shared figure, the gallery opens its Tools editor. A brief owns prose,
+ordering and the published view. A native workspace such as Planner can use
+the figure without being a publishable layout. The gallery and the language
+guide cover the same set of figures, including standalone grammars and linked
+calculations. Each example uses its own parser and Markdown spelling.
+
+A figure's declared views drive both the DSL and its selectors. An explicit
+fence view takes precedence over a body setting. Authoring a view goes
+through the same edit and undo path as changing its source. An interactive
+reader can preview another view and reset it independently. Reading cannot
+change the source, exports, another figure or a trial answer.
+
 Volvelle keeps briefs in tab storage. A visit to a specialist tool carries only the
 selected figure's source and supported view settings in the fragment. An opaque
 visit ID matches the returning figure to the original tab, draft, position and

@@ -17,6 +17,7 @@ export function fence(f,{language='volvelle'}={}){
 export function toolState(f){
  const state={t:f.source,e:0};
  if(f.tool==='why'||f.tool==='bets')state.v=f.view||(f.tool==='why'?'ost':'board');
+ if(f.tool==='paths'&&f.view==='ripple')state.view='ripple';
  if(f.tool==='timeline'&&f.view==='forecast')Object.assign(state,{view:'forecast',target:f.target,level:f.level});
  return state;
 }
@@ -24,6 +25,7 @@ export function fromState(id,state){
  if(!tools.includes(id))throw Error('Use a link from a supported Volvelle tool.');
  if(typeof state?.t!=='string')throw Error('This link has no readable diagram.');
  const f={tool:id,source:state.t};
+ if(id==='paths'&&state.view==='ripple')f.view='ripple';
  if(id==='why')f.view=state.v==='map'?'map':'ost';
  if(id==='bets')f.view=state.v==='quadrant'?'quadrant':'board';
  if(id==='timeline'&&state.view==='forecast')Object.assign(f,metadata({tool:id,view:'forecast',target:state.target,level:state.level}));

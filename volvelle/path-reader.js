@@ -85,7 +85,7 @@ export function mount(host,model,s,options={}){
  let body='';
  if(closed){
   body=`<div class="p-tools p-intro"><small>Decision paths</small>${action('open','Explore outcomes →')}</div>`+
-   (poster?'<div class="p-native">'+poster+'</div>':rippleSvg(ripple(model),ctx));
+   (poster?'<div class="p-native">'+poster+'</div>':options.ripplePoster||rippleSvg(ripple(model),ctx));
  }else{
   const page=s.page;
   body=`<div class="p-tabs" role="group" aria-label="Paths views">${Object.entries(tabs).map(([key,title])=>action('page:'+key,title,page===key)).join('')}${edit?`<select class="p-more" aria-label="More views" data-path-select="page"><option disabled ${['back','ripple'].includes(page)?'selected':''} value="">More</option>${Object.keys(tabs).slice(2).map(k=>`<option value="${k}" ${k===page?'selected':''}>${tabs[k]}</option>`).join('')}</select>`:action('close','Close ×')}</div>`;
@@ -184,6 +184,6 @@ export function reader(host,f,day,render){
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
  return observeFigure(host,f,(shown,ctx)=>render(shown,{...ctx,measure,today:day,article:true}),
   ({svg,view},picker,ctx)=>{
-   mount(host,model,s,{closed:!s.open,context:{...ctx,measure},picker,poster:view==='ripple'?null:svg});
+   mount(host,model,s,{closed:!s.open,context:{...ctx,measure},picker,poster:view==='ripple'?null:svg,ripplePoster:view==='ripple'?svg:null});
   });
 }

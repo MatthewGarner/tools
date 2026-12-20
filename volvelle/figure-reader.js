@@ -31,7 +31,7 @@ function reader(host,f,day,prefix,render,compare){
    </div>`:'');
   host.onchange=e=>{
    const i=e.target.dataset.index;
-   if(!questions[i])return;
+   if(i===undefined||!questions[i])return;
    const key=questions[i].id;
    if(e.target.value)answers.set(key,e.target.value);else answers.delete(key);
    draw({svg},picker);host.querySelectorAll('.try select')[i]?.focus({preventScroll:true});

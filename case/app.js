@@ -171,7 +171,7 @@ $('adoptreference').addEventListener('click',()=>{
 });
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>$(b.dataset.close).close());
 provide({shareMax: SHARE_MAX, blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => { selected = ''; editor.setText(ex.text); }}))});
-mountAssistantItems({tool: 'case', editor, reset: () => { selected = ''; }});
+mountAssistantItems({tool: 'case', editor, reset: f => { selected = ''; if(f?.view)return setConfig(f.source,'view',f.view); }});
 $('savesource').addEventListener('click',()=>download(slug()+'.case.txt',new Blob([editor.getText()],{type:'text/plain;charset=utf-8'})));
 $('opensource').addEventListener('change',async()=>{const file=$('opensource').files[0];if(!file)return;if(file.size>1000000){status('Source files can be up to 1 MB.');return;}editor.setText(await file.text());$('opensource').value='';status('Source opened.');});
 const modelLinkState = () => ({t: editor.getText(), ...ws.railHash()});

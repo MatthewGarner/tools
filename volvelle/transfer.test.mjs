@@ -13,7 +13,7 @@ test('only authored model fields cross the bridge for every native tool',async()
   const [,id,hash]=url.split('#')[1].split('/');
   assert.equal(id,tool);
   const payload=await decodeHash(hash);
-  assert.deepEqual(Object.keys(payload).sort(),['why','bets'].includes(tool)?['t','v']:['t']);
+  assert.deepEqual(Object.keys(payload).sort(),['why','bets'].includes(tool)?['t','v']:tool==='paths'?['t','view']:['t']);
   assert.ok(sameModel(f,nativeEdit(f,fromState(tool,payload))));
   assert.equal(payload.t,f.source);
  }
@@ -34,10 +34,11 @@ test('a visit only matches that exact figure in its original draft and position'
  assert.equal(destination([reopened],trip),null);
 });
 
-test('a returned edit preserves narrative, stable IDs, connections and the Volvelle-only Ripple view',()=>{
+test('a returned edit preserves narrative, stable IDs, connections and the selected Ripple view',()=>{
  const f={...specimen('paths'),id:'pilot',from:'discovery'};
- const state={t:f.source+'\n// recorded in the tool'};
+ const state={t:f.source+'\n// recorded in the tool',view:'ripple'};
  assert.deepEqual(nativeEdit(f,fromState('paths',state)),{...f,source:state.t});
+ assert.equal(nativeEdit(f,fromState('paths',{t:f.source})).view,undefined);
  assert.throws(()=>nativeEdit(f,fromState('case',state)),/same tool/);
 });
 

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium,webkit} from '../pw/node_modules/playwright/index.mjs';
-import {blocks,fence,tools,specimen,render} from '../../volvelle/api.js';
+import {blocks,fence,tools,specimen,render,describe} from '../../volvelle/api.js';
 
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const plugin=read('dist/volvelle-figures/main.js');
@@ -526,31 +526,33 @@ for(const engine of [chromium,webkit])test(engine.name()+' · switch embedded vi
  await page.evaluate(setup);
  await page.addScriptTag({content:plugin});
  await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
- for(const [tool,info,first,others] of [
-  ['roadmap',' view=focus','focus',['register','grid','board']],
-  ['timeline',' view=forecast level=90','forecast',['field','decisions','register','review']],
-  ['why',' view=ost','ost',['map']],
-  ['paths',' view=ripple','ripple',['tree','brief','conditions','agenda','question','plans']],
-  ['bets',' view=board','board',['quadrant']],
-  ['case',' view=brief','brief',['review','compare']]
- ]){
+ // Reader controls and Markdown must describe exactly the same public choices.
+ // Start from a real override, then revisit every alternative without a save.
+ const openers={roadmap:'focus',timeline:'forecast',why:'ost',paths:'ripple',bets:'board',case:'brief'};
+ for(const tool of tools){
+  const modes=Object.keys(describe(tool).views);
+  const first=openers[tool]??modes[0],others=modes.filter(id=>id!==first);
+  const info=first?' view='+first+(first==='forecast'?' level=90':''):'';
   const host=await editable(page,'switch-'+tool,'volvelle '+tool+info,specimen(tool).source);
   const img=host.locator('img');
   await img.waitFor();
   const initial=await img.getAttribute('src');
   const select=host.getByRole('combobox',{name:/ view$/i});
+  if(modes.length<2){assert.equal(await select.count(),0);continue}
   assert.equal(await select.inputValue(),first);
   assert.equal(await select.locator('option').count(),others.length+1);
   for(const view of others){
    await select.selectOption(view);
    assert.equal(await select.inputValue(),view);
-   assert.notEqual((await img.getAttribute('src'))===initial,true,tool+' · '+view);
+   await img.evaluate(el=>el.decode());
+   assert.ok((await img.getAttribute('src'))!==initial,tool+' · '+view);
    assert.ok(await host.locator('.controls').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   }
   await host.getByRole('button',{name:/Reset to/}).click();
   assert.equal(await select.inputValue(),first);
   assert.ok((await img.getAttribute('src'))===initial);
   assert.ok(await page.evaluate(()=>window.note===window.originalNote));
+  assert.equal(await select.evaluate(el=>el.getRootNode().activeElement===el),true);
  }
  assert.deepEqual(errors,[]);
 });

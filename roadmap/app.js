@@ -1097,7 +1097,8 @@ attachEditInPlace($('verdict').parentElement, {
 
 /* ---------- example + import chips ---------- */
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'roadmap', editor, pasteHost: $('cmhost'), loadEditor});   // Copy syntax for an assistant, Paste source, the unread-source line
+mountAssistantItems({tool: 'roadmap', editor, pasteHost: $('cmhost'), loadEditor,
+  reset:f => f?.view ? setStyle(f.source,f.view) : undefined});   // Copy syntax for an assistant, Paste source, the unread-source line
 provide({
   blank: () => { editor.setText(STARTER); ws.setCollapsed(true); },
   examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),

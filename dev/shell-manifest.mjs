@@ -59,7 +59,7 @@ export const VIEWPORTS = Object.freeze({
 const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id: 'paste-source', label: 'Paste source'}];
 /* Rank has a table to paste, not source: Copy syntax only (assets/assistant-target.js TABLE_TOOLS). */
 const COPY_ONLY = [ASSISTANT[0]];
-const VOLVELLE = {id: 'volvelle', label: 'Open in Volvelle'};
+const VOLVELLE = {id: 'volvelle', label: 'Use in a brief'};
 const FIGURE = [VOLVELLE, ...ASSISTANT];
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});

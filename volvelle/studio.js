@@ -105,7 +105,7 @@ function lens(f){
  const state=toolState(f);
  if(f.tool==='timeline')return state.view==='forecast'?
   ['Forecast',state.level&&state.level+'%',state.target!=null&&Math.abs(state.target)<=100000000&&new Date(state.target*86400000).toISOString().slice(0,10)].filter(Boolean).join(' · '):'Timeline';
- return views[f.tool][state.v]||'';
+ return figureViews(f.tool)[f.view||inspect(f).view]||'';
 }
 function reviewNative(before,next){
  const {line,removed,added}=changedLines(before.source,next.source);
@@ -126,9 +126,10 @@ function asNew(f){
 async function receive(tool,hash,id){
  if(!ids.includes(tool)||!hash||hash.length>24000)throw Error('Invalid figure link.');
  const incoming=fromState(tool,await decodeHash(hash));
+ if(!id)return newWork([{heading:'',body:'',caption:'',...incoming}],{brief:true,title:title(incoming)});
  const dest=destination(works,consume(id,tool));
  if(!dest){
-  if(id)msg('The original is unavailable or changed. Opened a new figure.');
+  msg('The original is unavailable or changed. Opened a new figure.');
   return asNew(incoming);
  }
  doc=dest.doc;idx=dest.index;mode='edit';tab='dsl';expanded=false;
@@ -1045,10 +1046,7 @@ export async function command(code){
 
  case 'close':return modal.close();
  case 'briefWith':{
-  // The sample story publishes Ripple. A fresh brief follows the same
-  // authored style as the gallery example in Tools.
   const figure=specimen(arg);
-  if(arg==='paths')delete figure.view;
   return newWork([figure],{brief:true,title:title(figure)});
  }
  case 'example':{
