@@ -1,4 +1,4 @@
-export {describeLinks,previewReference} from '../../volvelle/reference-review.js';
+export {describeLinks,linkTargets,previewReference} from '../../volvelle/reference-review.js';
 export {sensitivityNotes} from '../../volvelle/decision-ranges.js';
 import {calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
 export {calculationsIn,resolveCalculations,standaloneDecision,repairReference} from '../../volvelle/metric-decision.js';

@@ -1,7 +1,7 @@
 .note-editor.connections{width:min(860px,96vw);max-height:90dvh;overscroll-behavior:contain}
 .connections .locator:not([hidden]){display:flex;align-items:end;gap:16px}
 .connections .locator label{flex:1;min-width:0}
-.connections select{display:block;margin-top:6px;width:100%;min-width:0;max-width:100%;height:44px;font:400 16px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:8px}
+.connections select{display:block;text-overflow:ellipsis;margin-top:6px;width:100%;min-width:0;max-width:100%;height:44px;font:400 16px var(--ui);color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:8px}
 .connections .branch,.connections .sides>section,.connections .replacement,.connections .locator label{overflow-wrap:anywhere;min-width:0}
 .connections .focus{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;margin:18px 0;padding:14px 0 12px;border-top:2px solid var(--ink);border-bottom:1px solid var(--border)}
 .connections .focus>*{min-width:0}
@@ -27,3 +27,16 @@
 .connections .replacement pre{overflow-wrap:anywhere}
 @media(max-width:630px){.connections .sides{grid-template-columns:minmax(0,1fr)}.connections .locator:not([hidden]){gap:10px}}
 .connections .selected{font-size:15px;font-weight:600;margin-top:8px;color:var(--accent)}
+.connections .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;padding:0;border:0;margin:18px 0 8px}
+.connections .modes legend{font:600 15px var(--ui);padding:0;margin-bottom:8px}
+.connections .modes label{display:flex;align-items:start;gap:10px;cursor:pointer;padding:12px;border:1px solid var(--border);border-radius:4px;margin:0}
+.connections .modes label:has(:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.connections .modes input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:3px 0}
+.connections .modes label span span{display:block;font-size:14px;font-weight:400}
+.connections .impact{scroll-margin-block:16px}
+.connections .impact .bar{margin-top:12px}
+@media(max-width:550px){.connections .modes{grid-template-columns:minmax(0,1fr)}}
+
+.connections .proposal{margin-top:12px}
+.connections .impact h3:focus{outline:none}
+.connections .replacement textarea{overflow-wrap:anywhere}

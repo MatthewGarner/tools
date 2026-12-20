@@ -51,6 +51,18 @@ Use `volvelle links` with the same JSON object of notes to trace each value. The
 
 To repair a link, supply `volvelle relink` with `{"notes":{…},"change":{"note":"Plan","block":0,"input":0,"expectedSource":"…","replacement":"Team/Rota#share"}}`. Supply the complete, unindented calculation body as `expectedSource`. Review the changed line and affected results. Use `--markdown` for the proposed note. Confirm that all source notes still match before applying it. The command never edits files. The package exports `describeLinks(notes)` and `previewReference(notes, change)` from `@tools-lab/volvelle/calculate`.
 
+To create a link, choose a zero-based index from the figure’s `literals` list. These are unlinked metric values, decimal payoffs and fixed probabilities paired with a remainder. A `needsLink` decision is a draft whose saved figures supply the comparison. Choose a verified metric in the supplied notes with matching units. The package lists eligible sources with `linkTargets(figures, figure, figure.literals[0])` when `figure` belongs to the array returned by `describeLinks`. Use `#id` within one note. Use the same `relink` command or `previewReference` function with `literal` and an explicit `mode` in place of `input`.
+
+```json
+{
+  "note": "Plan", "block": 0, "literal": 0, "mode": "live",
+  "expectedSource": "id: budget\nHours = 40 hours",
+  "replacement": "Team/Rota#capacity"
+}
+```
+
+The proposed line is `Hours = 40 hours live [[Team/Rota#capacity]]`. The fallback remains 40. With `"mode": "pinned"` the calculation still uses 40. Cycles through either mode are rejected. To follow a trial or earlier proposal, put its returned Markdown in a copy of the notes, inspect the new `literals` and supply the revised body. Review each diff in order and compare every original note again before writing.
+
 ## Try one measured input
 
 Use `trialMarkdown(notes, change)` from `@tools-lab/volvelle/calculate`. The change names an exact note, a metric ID, one local numeric row, the new value in its original unit and the expected block body. The source guard compares the unindented body with LF line endings. Equations, link modes and units stay untouched. A missing source, duplicate ID, mismatch or invalid downstream calculation blocks the edit.
@@ -72,6 +84,12 @@ volvelle trial --markdown < trial.json > proposed.md
 The first command shows the changed line and the impact on the supplied notes. Include dependent notes in the request to see their results. The report follows live links and stops at pins. Several links to one decision give one comparison. A missing dependant outside the request cannot be discovered. The second command prints the revised target note only. It never writes through a link. A rejected request exits with status 2 and no Markdown.
 
 Review the change before applying. A host should compare every supplied note with its latest version before writing, reject stale reviews, and retain the original for Undo. Neither the CLI nor the library accesses a vault.
+
+## Hand a proposal to the author
+
+Give the author the original JSON request for `volvelle trial` or `volvelle relink`, with only `notes` and one `change`. Include only files they chose to share. The request contains the **entire text** of those notes, including private prose. Keep it local. Omit generated results, patches and suggested Markdown.
+
+In Tools, open the original notes together in the linked decision or metric editor. Choose **Trace connections → Review a proposed edit**. Tools compares the exact names and text of every open copy, including whitespace and line endings, then recalculates the changed line and its effects locally. If any copy has changed, regenerate the proposal. The author can cancel or apply one change to a working copy and undo it. Saving the result back to a note is a separate, deliberate step.
 
 ## Compare assumptions
 
