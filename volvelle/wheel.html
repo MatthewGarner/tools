@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A paper Moon · Volvelle</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="wheel.css">
+<script type="module" src="wheel.js"></script>
+</head>
+<body>
+<header>
+ <a href="./" class="wordmark" aria-label="Volvelle gallery">Volvelle</a>
+ <a href="./">← Gallery</a>
+ <button class="mg-appearance" aria-label="Appearance"></button>
+</header>
+<main>
+ <section class="intro">
+  <p class="folio">Behind the name</p>
+  <h1>A paper <em>Moon.</em></h1>
+  <p>A volvelle is a wheel bound into a book. The name comes from <em>volvere</em>, Latin for “to turn”.</p>
+ </section>
+ <figure>
+  <div class="dial" role="slider" tabindex="0" aria-label="Days since new moon" aria-valuemin="0" aria-valuemax="29" aria-valuenow="5" aria-describedby="turn">
+   <svg viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+  </div>
+  <figcaption>
+   <div class="control">
+    <button id="prev" aria-label="Previous day">−</button>
+    <output><span></span><strong></strong></output>
+    <button id="next" aria-label="Next day">+</button>
+   </div>
+   <p id="turn">Turn the wheel or use the buttons to change the day.</p>
+  </figcaption>
+ </figure>
+ <section class="story">
+  <p>In an English manuscript made after 1387, a reader could turn a disc and watch a golden Moon change shape through a little window. This wheel reimagines that instrument.</p>
+  <p>We borrowed the name because a diagram can still do work on the page. Change a probability in a decision tree and the choice it points to can change too.</p>
+  <a class="try" href="./#tree">Try a decision tree →</a>
+  <details>
+   <summary>How the wheel works</summary>
+   <p>Start at day 0, a new moon. One turn takes 29½ days in this model. The pointer marks whole days, so the last step back to 0 is half a day.</p>
+   <p>For a day <em>d</em>, the angle is 360° × <em>d</em> ÷ 29.5. The fraction of the visible disc in sunlight is (1 − cos angle) ÷ 2. Halfway around, the Moon looks full.</p>
+   <p>The drawing assumes a uniform orbit and a northern view. Real timing and orientation vary. This is an illustration for a typical month.</p>
+  </details>
+ </section>
+</main>
+<footer>
+ <span class="folio">Further reading</span>
+ <a href="https://www.cabinet.ox.ac.uk/node/8619">Bodleian lunar volvelle ↗</a>
+ <a href="https://library.si.edu/volvelles">Smithsonian volvelles ↗</a>
+ <a href="https://science.nasa.gov/moon/moon-phases/">NASA Moon phases ↗</a>
+ <button data-mg-theme-reset hidden>Use system appearance</button>
+</footer>
+</body>
+</html>

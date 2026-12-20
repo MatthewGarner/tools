@@ -43,6 +43,24 @@ try{
  assert.ok(scripts.has('/volvelle/gallery.js'));
  assert.ok(!scripts.has('/volvelle/studio.js'));
  assert.ok(![...scripts].some(path=>path.includes('/figures/')||path.endsWith('/editor.js')));
+ // The story is optional. Its wheel and clock must cost no gallery JS.
+ assert.ok(!scripts.has('/volvelle/wheel.js')&&!scripts.has('/volvelle/lunar.js'));
+ await cold.getByRole('link',{name:'Why Volvelle?'}).click();
+ const dial=cold.getByRole('slider',{name:'Days since new moon'});
+ await dial.waitFor();
+ assert.ok(scripts.has('/volvelle/wheel.js')&&scripts.has('/volvelle/lunar.js'));
+ assert.ok(!scripts.has('/volvelle/studio.js'));
+ await dial.press('Home');
+ assert.equal(await cold.locator('output strong').textContent(),'New moon');
+ await cold.getByRole('button',{name:'Previous day'}).click();
+ assert.equal(await dial.getAttribute('aria-valuenow'),'29');
+ await dial.press('ArrowLeft');
+ assert.equal(await dial.getAttribute('aria-valuenow'),'28');
+ const {width:diameter}=await dial.boundingBox();
+ await dial.click({position:{x:diameter/2,y:diameter*.9}});
+ assert.equal(await dial.getAttribute('aria-valuenow'),'15');
+ await cold.getByRole('link',{name:'Volvelle gallery'}).click();
+ await cold.locator('.sample').first().waitFor();
  await cold.locator('[data-do=example]:visible').click();
  await cold.locator('#section3').waitFor();
  assert.ok(scripts.has('/volvelle/studio.js'));

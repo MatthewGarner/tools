@@ -1,5 +1,7 @@
 # Volvelle
 
+[Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
+
 [Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
 
 ## Work with the original tools

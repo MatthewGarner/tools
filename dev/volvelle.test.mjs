@@ -1,5 +1,6 @@
 // Include the Volvelle library in the standard pure-module gate.
 import '../volvelle/api.test.mjs';
+import '../volvelle/lunar.test.mjs';
 import '../volvelle/spatial.test.mjs';
 import '../volvelle/planning-article.test.mjs';
 import '../volvelle/brief.test.mjs';

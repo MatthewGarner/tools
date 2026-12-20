@@ -44,7 +44,7 @@ function tiles(){
 }
 function gallery(){
  return `<div class="volvelle">
- <aside class="index"><div class="edition"><a href="/">${ic('back',16)} Tools</a>${small('Diagram library')}</div>
+ <aside class="index"><div class="edition"><a href="/">${ic('back',16)} Tools</a><a href="./wheel.html" class="link">Why Volvelle?</a></div>
  <h1>Visual <em>thinking.</em></h1><p>Draw a diagram in plain text. Take it into your notes or link several figures in a brief.</p>
  ${b('Read a strategy brief '+ic('arrow'),'example','link mobile-example')}
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
