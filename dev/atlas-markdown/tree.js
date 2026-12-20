@@ -1,10 +1,12 @@
 import {decision,control,move,working} from './tree-model.js';
 import {fence} from '../../atlas/notation.js';
+import {changeSpan,draftSource,lf} from './draft.js';
 export {default as css} from './tree.css';
 
 // The mounted figure is immutable. Each open gets a fresh local branch.
 // Paint the real reading layout with the edited source, including its warnings.
-export function mount(host,figure,paint){
+export function mount(host,figure,paint,review){
+ if(review)figure={...figure,source:review.body};
  const doc=host.ownerDocument;
  const el=(parent,name,text)=>{
   const node=doc.createElement(name);
@@ -40,13 +42,13 @@ export function mount(host,figure,paint){
  const maths=el(details,'div');
  const editor=el(more,'details');
  el(editor,'summary','Edit source');
+ el(editor,'p','Edit the source or paste one tree block. Copied Markdown includes comments.').className='sub';
  const input=el(editor,'textarea');input.spellcheck=false;input.rows=9;
  input.setAttribute('aria-label','Decision tree source');
  const error=el(editor,'div');error.setAttribute('role','alert');
  const apply=action(editor,'Update draft',()=>{
-  const text=input.value;
-  if(/^[ \t]*(?:\x60{3,}|~{3,})/m.test(text)){error.textContent='Enter the source without a Markdown fence.';return}
   try{
+   const text=draftSource(input.value,figure);
    const next=decision(text);
    const issues=next.warnings.filter(w=>!first.warnings.includes(w));
    if(issues.length){error.textContent=issues.join(' ');return}
@@ -74,6 +76,35 @@ export function mount(host,figure,paint){
   }
  });
  copy.className='copy';
+ let saved=false;
+ const reviewButton=review&&action(box,'Review changes',()=>{
+  const draft=source;
+  const {start,removed,added}=changeSpan(figure.source,draft);
+  changes.replaceChildren();
+  el(changes,'h4','Update this tree?');
+  el(changes,'p',first.choice+' '+first.amount+' → '+result.choice+' '+result.amount);
+  el(changes,'p','Changes from source line '+(start+1)+'. Only this tree will change.');
+  if(removed.length)el(changes,'pre',removed.map(s=>'− '+s).join('\n')).className='old';
+  if(added.length)el(changes,'pre',added.map(s=>'+ '+s).join('\n')).className='new';
+  const submit=action(changes,'Apply to note',async()=>{
+   if(changes.hidden||draft!==source||submit.disabled||!submit.isConnected)return;
+   submit.disabled=true;
+   try{
+    await review.save(draft);
+    saved=true;pending();
+    status.textContent='Tree updated.';
+   }catch{
+    changes.hidden=true;reviewButton.hidden=false;
+    status.textContent='Could not update safely. Check the active note for newer edits. You can still copy your draft.';
+   }
+  });
+  const cancel=action(changes,'Cancel',()=>{
+   changes.hidden=true;reviewButton.hidden=false;reviewButton.focus();
+  });
+  changes.hidden=false;reviewButton.hidden=true;
+  cancel.focus();
+ });
+ const changes=el(box,'div');changes.className='changes';changes.hidden=true;
  const status=el(box,'p');status.className='status';status.setAttribute('role','status');
  function remember(){
   if(undo.at(-1)!==source)undo.push(source);
@@ -81,7 +112,9 @@ export function mount(host,figure,paint){
  }
  function pending(){
   // Prevent an uncommitted source edit from being overwritten by the slider.
-  const dirty=input.value!==source.replace(/\r\n?/g,'\n');
+  const dirty=input.value!==lf(source);
+  changes.hidden=true;
+  if(reviewButton)reviewButton.hidden=saved||dirty||source===figure.source;
   select.disabled=slider.disabled=copy.disabled=dirty;
   back.disabled=dirty||!undo.length;
   reset.disabled=source===figure.source&&!dirty;

@@ -2,7 +2,7 @@
 // A stale completion or late disposer must never touch the new diagram.
 export function createReader(parseFence,prepare){
  const active=new WeakMap();
- function show(host,figure,issue){
+ function show(host,figure,issue,review){
   active.get(host)?.();
   let disposed=false,clear;
   function dispose(){
@@ -20,7 +20,7 @@ export function createReader(parseFence,prepare){
   const display=paint=>{
    if(disposed)return;
    clear?.();
-   clear=paint(host,figure,fail);
+   clear=paint(host,figure,fail,review);
   };
   try{
    if(issue!==undefined)fail(issue);
@@ -35,7 +35,7 @@ export function createReader(parseFence,prepare){
   }catch(error){fail(error)}
   return dispose;
  }
- function mount(host,info,source){
+ function mount(host,info,source,review){
   const header=info.trim();
   const family=header.match(/^(atlas|volvelle)\b/)?.[1];
   let meta;
@@ -43,7 +43,7 @@ export function createReader(parseFence,prepare){
   catch(error){return show(host,{source},error)}
   if(!meta)return show(host,{source},family?
    'Name the diagram in the fence. Use “'+family+'-paths” if this preview hides the fence attributes.':'');
-  return show(host,{...meta,source});
+  return show(host,{...meta,source},undefined,review);
  }
  return {mount,mountFigure:(host,figure)=>show(host,figure)};
 }

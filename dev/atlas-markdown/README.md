@@ -1,6 +1,6 @@
 # Atlas in Markdown
 
-Open [the example](example.md) for a product decision with two editable diagrams. The Markdown stays authoritative. Try a different answer in Paths or move a point in Map, then close the exploration to return to the original figure. Trial changes never edit the file.
+Open [the example](example.md) for a product decision with two editable diagrams. The Markdown stays authoritative. Try a different answer in Paths or move a point in Map, then close the exploration to return to the original figure. Trying a change leaves the file untouched.
 
 For hosts that support multiple files, the [portable package](../atlas-package/README.md) loads only the requested diagram families. Its `enhance` method can turn existing rendered code blocks into figures and restore the original DOM. The single-file options below include all families.
 
@@ -27,6 +27,8 @@ Hire?
 Choose **Explore decision** to test a probability or payoff. The figure updates as you drag a fixed input. Release the slider to rerun a simulation. **Show working** explains the result. **Edit source** lets you inspect comments and change branches or settings. **Undo** steps back through the draft. Closing it restores the original.
 
 **Copy Markdown** copies just this tree in a new Volvelle block, including comments and settings in the source. It omits the original block ID and the rest of the note.
+
+In Obsidian you can also paste one returned block into **Edit source**. Choose **Update draft**, then **Review changes**. Check the lines and the decision before choosing **Apply to note**. This preserves the original fence and ID. If the note has changed, copy your draft and reopen the current version before trying again. Use the editor’s Undo in Live Preview or **Undo update** in the temporary Reading view notice. A block without an exact location in the active note stays copy-only. The plugin never searches other files for a match.
 
 In a preview that hides the opener, use `volvelle-tree` as the language.
 If you installed the experimental pilot plugin, disable it before enabling

@@ -15,6 +15,7 @@ const setup=()=>{
  window.require=id=>{
   if(id!=='obsidian')throw Error('Unexpected dependency '+id);
   return {
+   Notice:class{constructor(text){if(typeof text!=='string')document.body.append(text)}hide(){}},
    Plugin:class{registerMarkdownCodeBlockProcessor(language,handler){handlers[language]=handler}},
    MarkdownRenderChild:class{register(fn){this.dispose=fn}}
   };
@@ -45,7 +46,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.setContent('<body class="theme-light" style="max-width:840px;margin:0 auto">');
  await page.evaluate(setup);
  await page.addScriptTag({content:plugin});
- await page.evaluate(()=>new module.exports.default().onload());
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
  const handlers=await page.evaluate(()=>Object.keys(window.handlers));
  for(const name of ['atlas','dsl',...tools.map(tool=>'atlas-'+tool)])assert.ok(handlers.includes(name),name);
  assert.equal(figures.length,2);
@@ -245,6 +246,55 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await staff.locator('output').textContent(),'£740');
  await page.locator('#shortTree .toggle').click();
  assert.match(await page.locator('#shortTree .trial').innerText(),/recalculate/);
+ assert.equal(await staff.getByRole('button',{name:'Review changes'}).count(),0);
+ // Use a real host callback with a complete section. Exercise the entire
+ // review path, including the case where a second edit arrives first.
+ await page.evaluate(source=>{
+  const host=document.createElement('section');host.id='return';document.body.append(host);
+  const file={path:'example.md'};
+  window.note=window.originalNote=['# Rota','```volvelle tree id=weekend',source,'```','After'].join('\n');
+  const view={file,containerEl:host,getMode:()=>'preview',getViewData:()=>note};
+  plugin.app={workspace:{activeLeaf:{view}},vault:{process:async(f,fn)=>{
+   if(file!==f)throw Error('Wrong target');
+   note=fn(note);
+  }}};
+  handlers.volvelle(source,host,{sourcePath:file.path,addChild:c=>children.push(c),
+   getSectionInfo:()=>({text:originalNote,lineStart:1,lineEnd:2+source.split('\n').length})});
+ },staffing);
+ const note=page.locator('#return');
+ const update=name=>note.getByRole('button',{name});
+ await update('Explore decision').click();
+ await note.getByText('Edit source').click();
+ const paste=note.getByLabel('Decision tree source');
+ await paste.fill('Other note\n'+copy);
+ await update('Update draft').click();
+ assert.match(await note.getByRole('alert').innerText(),/one decision tree/);
+ await paste.fill(copy);
+ await update('Update draft').click();
+ await update('Review changes').click();
+ await update('Cancel').click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+ await update('Review changes').click();
+ assert.match(await note.locator('.changes .old').innerText(),/60%/);
+ assert.match(await note.locator('.changes .new').innerText(),/p=0.3/);
+ for(const width of [320,390,900])for(const mode of ['light','dark']){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await page.waitForFunction(width=>document.querySelector('#return>div').shadowRoot.querySelector('img').naturalWidth===Math.min(width,840),width);
+  assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.ATLAS_SHOTS&&engine===chromium)await note.screenshot({path:process.env.ATLAS_SHOTS+'-review-'+width+'-'+mode+'.png'});
+ }
+ await page.evaluate(()=>window.note+='\nNew edit');
+ await update('Apply to note').click();
+ await note.getByText(/could not update safely/i).waitFor();
+ assert.equal(await page.evaluate(()=>note===originalNote+'\nNew edit'),true);
+ await page.evaluate(()=>window.note=originalNote);
+ await update('Review changes').click();
+ await update('Apply to note').click();
+ await page.getByRole('button',{name:'Undo update'}).waitFor();
+ assert.equal(await page.evaluate(()=>note===originalNote.replace('60%','0.3')),true);
+ await page.getByRole('button',{name:'Undo update'}).click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

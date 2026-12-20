@@ -93,7 +93,7 @@ function posterFor(face,figure,ctx,render,win){
 }
 
 // The editor and portable package share one rendering lifecycle.
-export function paint(host,figure,render,interaction,fail){
+export function paint(host,figure,render,interaction,fail,review){
  const doc=host.ownerDocument,win=doc.defaultView;
  const element=(name,text)=>{
   const node=doc.createElement(name);
@@ -224,7 +224,7 @@ export function paint(host,figure,render,interaction,fail){
     return interaction.mount(trial,figure,text=>{
      state.source=text;
      draw(true);
-    });
+    },review?.());
    }
   }
   draw(true);
