@@ -1,5 +1,6 @@
-import {analyse,defaults,fields,limit} from '../volvelle/buses-model.js';
-import {settings,readSettings,readValues,figures,switchChart,note,waiting,split,proofText,comparison,outcome} from '../volvelle/buses-note.js';
+import {assess,nextInput,describeChange,result,advice,signed,limitsText,pairOdds,serviceNote,crossover,working} from './service/assessment.js';
+import {defaults,fields,limit} from '../volvelle/buses-model.js';
+import {settings,readSettings,readValues,figures,switchChart,waiting,split,proofText,comparison,outcome} from '../volvelle/buses-note.js';
 import {markdown,parse} from '../volvelle/diagrams/model.js';
 import {surface} from '../volvelle/diagrams/mount.js';
 
@@ -7,7 +8,8 @@ const $=id=>document.getElementById(id);
 const write=(id,text)=>{$(id).textContent=text};
 const controls=[...document.querySelectorAll('input[data-key]')];
 const history=[];
-let model=analyse(defaults),group;
+const initial=assess(defaults);
+let model=initial,group;
 
 // A split moves one bus at a time. Show the actual number assigned to
 // each route, including an empty end when one route has no service.
@@ -74,18 +76,19 @@ function rowButton(west){
 }
 function alternatives(m){
  const {input:v,plans,selected:p}=m;
- write('comparison',comparison(m));
+ write('comparison',advice(m));
+ $('goal-jump').hidden=!!m.qualifying.length;
  const rule=v.coverage?'We allow up to '+v.wait+' min on each route.':'The wait limit is off, so one route may go unserved.';
- write('keys','Choose a split. We show the longer average wait. '+rule+' Odds are for '+v.target+' or more rides.');
+ write('keys','Choose a split. ✓ meets every limit. '+rule+' Odds are for '+v.target+' or more rides.');
  const options=$('options');
  if(options.childElementCount!==plans.length)options.replaceChildren(...plans.map(r=>rowButton(r.west)));
  for(const r of plans){
   const row=options.children[r.west];
   const risk=r.access?'Regret '+r.regret:'Outside limit';
   const time=r.service?waiting(r)+' wait':(r.west?'No East':'No West');
-  const values=[r.west+' / '+r.east,r.busy,r.quiet,r.mean,waiting(r),r.odds+'%',r.regret??'—',time+' · '+r.odds+'% odds · '+risk];
+  const values=[r.west+' / '+r.east+(r.meets?' ✓':''),r.busy,r.quiet,r.mean,waiting(r),r.odds+'%',r.regret??'—',time+' · '+r.odds+'% odds · '+risk];
   row.setAttribute('aria-pressed',String(r===p));
-  row.setAttribute('aria-label',split(r)+'. '+r.busy+' busy, '+r.quiet+' quiet, '+r.mean+' on average. '+time+'. '+r.odds+'% chance of target. '+risk+'.');
+  row.setAttribute('aria-label',split(r)+'. '+r.busy+' busy, '+r.quiet+' quiet, '+r.mean+' on average. '+time+'. '+r.odds+'% chance of target. '+risk+'. '+(r.meets?'Meets every limit.':'Outside service limits.'));
   values.forEach((value,i)=>{row.children[i].textContent=value});
  }
  const losses=[];
@@ -95,12 +98,77 @@ function alternatives(m){
  }
  write('selection','Selected '+split(p)+'. '+outcome(m)+(losses.length?' Rides lost against the best split for each day are '+losses.join(' and ')+'.':''));
 }
+function drawPair(m){
+ const {input:v,selected:a,pair:p}=m,b=p.alternative;
+ const current=$('current-split'),other=$('alternative');
+ if(current.options.length!==m.plans.length){
+  current.replaceChildren(...m.plans.map(r=>new Option(split(r),r.west)));
+  other.replaceChildren(...m.plans.map(r=>new Option(split(r),r.west)));
+ }
+ current.value=a.west;
+ other.value=b.west;
+ for(const option of other.options)option.disabled=+option.value===a.west;
+ write('allocation-size',v.total+(v.total===1?' departure':' departures'));
+ write('pair-direction',split(a)+' → '+split(b));
+ write('pair-result',result(p.delta));
+ write('pair-odds',pairOdds(p));
+ write('pair-math',working(p));
+ write('pair-pivot',crossover(p));
+ write('pair-probability',v.chance+'%');
+ const scale=Math.max(1,...p.days.map(d=>Math.abs(d.delta)));
+ for(const d of p.days){
+  const day=$('day-'+d.key);
+  day.classList.toggle('excluded',!d.chance);
+  day.querySelector('strong').textContent=(d.key==='busy'?'Busy':'Quiet')+' · '+d.chance+'%';
+  day.querySelector('span').textContent=d.from+' → '+d.to;
+  day.querySelector('b').textContent=signed(d.delta);
+  const bar=day.querySelector('i');
+  bar.style.width=50*Math.abs(d.delta)/scale+'%';
+  bar.classList.toggle('loss',d.delta<0);
+ }
+ write('pair-cost','Chance of '+v.target+'+ rides · '+a.odds+'% → '+b.odds+'%');
+ const wait=r=>r.service?waiting(r):'one route unserved';
+ write('pair-limits','Longer wait · '+wait(a)+' → '+wait(b)+'. '+
+  (a.meets&&b.meets?'Both splits meet every limit.':
+  a.meets?'Only the current split meets every limit.':
+  b.meets?'Only the alternative meets every limit.':'Neither meets every limit.'));
+ const changed=m.best&&(!m.best.meets||!m.robust.meets);
+ write('qualifying',changed?'Ignoring the ride targets, '+comparison(m):'');
+}
+function drawRepairs(m){
+ const host=$('repairs');
+ host.replaceChildren();
+ write('repair-status','');
+ for(const {patch,plan} of m.changes){
+  const row=document.createElement('div');
+  const apply=document.createElement('button');
+  apply.textContent='Try '+describeChange(patch)+' →';
+  apply.onclick=()=>{
+   update(patch);
+   $('minimum').focus({preventScroll:true});
+   $('minimum').scrollIntoView({block:'center'});
+   write('repair-status','Now using '+describeChange(patch)+'. Your split is unchanged.');
+  };
+  const proof=document.createElement('p');
+  proof.textContent=split(plan)+' · '+plan.mean+' average · '+plan.odds+'% chance of '+(patch.target??m.input.target)+'+ rides.';
+  row.append(apply,proof);
+  host.append(row);
+ }
+}
 function goals(m){
  const p=m.minimum;
- write('minimum',p?(p.total===1?'One departure is enough':p.total+' departures are enough'):'No split meets the limits');
+ write('minimum',p?(p.total===1?'One departure needed':p.total+' departures needed'):'No split meets the limits');
  write('solution',p?split(p)+' averages '+p.mean+' rides with a '+p.odds+'% chance of reaching '+m.input.target+'. '+(p.service?'The longer wait averages '+waiting(p):'The '+(p.west?'East line':'West loop')+' has no service')+'.':
   'We checked every split up to '+limit+' departures.');
  write('proof',proofText(m));
+ write('next-step',limitsText(m));
+ const safe=$('adopt-cautious');
+ safe.hidden=m.reliable===p;
+ if(!safe.hidden){
+  safe.disabled=m.reliable.total===m.input.total&&m.reliable.west===m.input.west;
+  safe.textContent=safe.disabled?'Lower regret selected':'Try '+split(m.reliable)+' ↑';
+ }
+ drawRepairs(m);
  $('adopt').hidden=!p;
  if(p){
   const active=p.total===m.input.total&&p.west===m.input.west;
@@ -146,19 +214,19 @@ function draw(){
  fleet(model.selected);
  drawLoads(model);
  write('trade',trade(model));
- alternatives(model);
+ drawPair(model);alternatives(model);
  goals(model);
  chart('frontier');chart('scenarios');chart('boundary');
- write('preview',note(model));
+ write('preview',serviceNote(model));
 }
 // Replace the fragment on committed edits. Slider motion can produce
 // many events per second, so wait for change before touching history.
 function remember(){
- const hash=settings(model.input)===settings(defaults)?'':'#'+new URLSearchParams(model.input);
+ const hash=settings(model.input)===settings(initial.input)?'':'#'+new URLSearchParams(model.input);
  window.history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function update(changes,origin){
- const next=analyse({...model.input,...changes});
+ const next=assess(nextInput(model.input,changes));
  if(settings(next.input)===settings(model.input))return;
  if(!origin||origin!==group){
   history.push(model.input);
@@ -203,15 +271,21 @@ $('trial').onclick=()=>update({chance:model.input.chance===90?65:90});
 $('coverage').onchange=event=>update({coverage:Number(event.target.checked)});
 $('hour').onclick=()=>update({wait:model.input.wait===60?120:60});
 $('stretch').onclick=()=>update({target:model.input.target===600?170:600});
-$('reset').onclick=()=>update(defaults);
+$('current-split').onchange=e=>update({west:+e.target.value});
+$('alternative').onchange=e=>update({other:+e.target.value});
+$('goal-jump').onclick=()=>{$('minimum').focus();$('minimum').scrollIntoView({block:'center'})};
+$('swap').onclick=()=>update({west:model.input.other});
+$('reset').onclick=()=>update(initial.input);
 $('undo').onclick=()=>{
  if(!history.length)return;
- model=analyse(history.pop());group=undefined;draw();
+ model=assess(history.pop());group=undefined;draw();
  remember();
 };
-$('adopt').onclick=()=>{
- const {total,west}=model.minimum;
- update({total,west});
+$('adopt').onclick=$('adopt-cautious').onclick=e=>{
+ const useMean=e.target.id==='adopt';
+ const {total,west}=useMean?model.minimum:model.reliable;
+ const other=useMean?model.reliable:model.minimum;
+ update(west===other.west?{total,west}:{total,west,other:other.west});
  showPlan();
 };
 function showPlan(){
@@ -252,9 +326,9 @@ function preview(){
  $('raw').disabled=true;
  if(!source.value.trim()){write('impact','Paste the note or its input block.');return}
  try{
-  const next=analyse(readSettings(source.value));
+  const next=assess(readSettings(source.value));
   const changed=settings(next.input)!==settings(model.input);
-  write('impact',changed?split(next.selected)+' · '+next.selected.mean+' expected rides. '+outcome(next):'The inputs match this page.');
+  write('impact',changed?split(next.selected)+' · '+next.selected.mean+' expected rides. '+outcome(next)+' Compare with '+split(next.pair.alternative)+'.':'The inputs match this page.');
   $('apply').disabled=!changed;
   $('raw').disabled=false;
   return next.input;
@@ -293,7 +367,7 @@ function loadLink(){
  let warning='';
  try{
   const v=location.hash.includes('=')?readValues(new URLSearchParams(location.hash.slice(1))):defaults;
-  model=analyse(v);
+  model=assess(v);
   history.length=0;group=undefined;
  }catch{warning='This link has invalid inputs. We kept the current split.'}
  draw();write('warning',warning);
