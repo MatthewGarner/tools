@@ -42,7 +42,7 @@ export function describeLinks(notes){
   for(const [input,ref] of inputs(entry).entries()){
    const upstream=source(entry,ref),target=index.get(upstream);
    const issue=inputIssue(ref)||problem(upstream??{})||(!upstream?'Missing or ambiguous source.':'');
-   row.inputs.push({name:ref.name,mode:ref.mode,line:row.line+ref.i+1,
+   row.inputs.push({name:ref.name,mode:ref.mode,probability:!!ref.prob,line:row.line+ref.i+1,
     note:ref.note||entry.path,id:ref.id,unit:ref.unit??ref.result?.unit,
     saved:ref.saved??ref.value,current:ref.current??ref.result?.value,
     latest:issue?undefined:upstream?.result?.value,issue,target});

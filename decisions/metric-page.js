@@ -286,10 +286,76 @@ async function useNotes(action){
 $('#open-notes').onclick=$('#add').onclick=()=>useNotes('open');
 $('#save').onclick=()=>useNotes('save');
 $('#combine').onclick=()=>useNotes('combine');
-draw();
+// Receive an independent copy only on fresh entry. A hash change in an
+// existing workspace must never discard a draft or replace open notes.
+async function firstDraw(){
+ const copy=location.hash.startsWith('#reading-club-copy=');
+ if(!pinned||(!copy&&location.hash!=='#reading-club'))return draw();
+ const fragment=location.hash,main=$('main'),message=document.createElement('p');
+ message.className='transfer';
+ message.setAttribute('role','status');
+ message.textContent='Opening the reading club decision…';
+ main.before(message);main.hidden=true;
+ try{
+  const [panel,model]=await Promise.all([
+   import('./local-note-panel.js'),
+   copy?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
+  ]);
+  if(location.hash!==fragment)throw Error('The link changed. Reopen the reading club decision.');
+  const draft=copy?await model.receiveReadingClub():model.readingClubSample();
+  local=panel;
+  path='Reading club';
+  notes=originals=new Map([[path,draft]]);
+  source.value=draft;
+  message.remove();
+ }catch(error){
+  message.textContent='The reading club note could not open. '+error.message;
+  const open=document.createElement('a');
+  open.href='./#open';open.textContent='Open downloaded Markdown →';
+  message.append(' ',open);
+  return;
+ }
+ main.hidden=false;
+ draw();
+}
+firstDraw();
 function route(){
  // Following the link from the same page need not reload the document.
  if(location.hash==='#open'&&!$('dialog[open]'))useNotes('open');
 }
 window.addEventListener('hashchange',route);
 route();
+
+// Trace only the calculations in this tab. Keep figures, files and edits
+// in the existing workspace. An inspected neighbour never becomes a draft.
+$('#connections').onclick=async()=>{
+ const snapshot=notes,here=path,entries=currentEntries;
+ const current=()=>snapshot===notes&&path===here;
+ try{
+  const {inspectNotes}=await import('./connections.js');
+  if(!current())return;
+  inspectNotes({notes,path,entries,current,
+   reveal(name,index,line){
+    openNote(name,index);
+    if(!line)return;
+    const raw=source.value.split('\n');
+    const offset=raw.slice(0,line-1).reduce((n,row)=>n+row.length+1,0);
+    source.focus({preventScroll:true});
+    source.setSelectionRange(offset,offset+raw[line-1].length);
+    source.scrollIntoView({block:'center'});
+    source.scrollTop=Math.max(0,line-3)*parseFloat(getComputedStyle(source).lineHeight);
+    back.hidden=false;back.onclick=()=>{jump(index);back.hidden=true};
+    label.textContent='Source line '+line+'.';
+   },
+   apply(draft){
+    remember(false);
+    path=draft.note;
+    notes=new Map(notes).set(path,draft.markdown);
+    source.value=active();
+    draw();
+    label.textContent='Updated the link on line '+draft.noteLine+'. Undo restores the previous source.';
+    jump(draft.block);
+   }
+  });
+ }catch(error){if(current())$('#warning').textContent=error.message}
+};

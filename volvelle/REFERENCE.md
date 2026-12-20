@@ -214,6 +214,10 @@ Obsidian reads up to 32 explicitly connected local Markdown files while these fi
 
 Follow **Go to** to see the source of a value and **Used by** to return to a decision. Select an underlined number to try an edit. **Pin saved value** uses the number written beside the link, which may differ from the current reading. Review the effects before applying. **Undo** restores the previous draft.
 
+Choose **Trace connections** in Tools to follow a calculation in either direction. **Inputs** lists its sources. **Used by** lists the open calculations that reference its output. Only explicit links between calculations count. Text citations have no effect. The saved value travels with the note. The current value can change while you work. A pin always uses the saved value.
+
+If a source moved, open its replacement and choose **Repair link**. To compare another source, choose **Change source**. Select a verified metric with matching units. Check the line and the effect on downstream results before choosing **Apply to copy**. A probability also has to fall between zero and one. A pin changes only where it looks for a comparison. **Show line** selects the reference in the original note. Use **Undo** to restore the previous link. The [agent commands](../dev/volvelle-package/AGENTS-API.md) support the same inspection and repair.
+
 Download each edited note before leaving. **Download .md** includes the full active note with its original prose. **Combine calculations** gathers its metrics and decisions plus their linked metrics, including pinned sources, into one portable note. It gives conflicting IDs distinct names and rewrites the links. It leaves out surrounding prose but keeps comments inside figures. Check the preview before sharing.
 
 ### Review a change before saving

@@ -1,3 +1,4 @@
+import {exerciseCohort} from './_launch-cohort.mjs';
 import {chromium} from 'playwright';
 import {pathToFileURL} from 'node:url';
 import {readFile} from 'node:fs/promises';
@@ -111,6 +112,7 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
+ await exerciseCohort(metric,decisions);
  await metric.goto(decisions+'launch/');
  assert.match(await metric.locator('#now').textContent(),/Launch leads by £19,200/);
  await metric.getByLabel('We chose').selectOption('Launch');
@@ -170,6 +172,32 @@ try{
    await metric.locator('.note-editor .close').click();
    return text;
   };
+  // A broken input can be redirected to a supplied note. Opening the
+  // preview must not edit the old link. Following a pin retains its value.
+  const fixed='~~~volvelle-metrics\nid: old\nRecord = .3 pinned [[Survey#rate]]\n~~~';
+  await open('linked',[upload('Brief.md',choiceNote),upload('Survey.md',busy),upload('History.md',fixed)]);
+  await accept();
+  const trace=metric.locator('.connections');
+  await press('Trace connections');
+  await press('Repair link');
+  assert.equal(await trace.locator('.locator').isVisible(),false);
+  await trace.locator('.replacement select').selectOption('Survey#rate');
+  assert.equal(await metric.locator('#source').inputValue(),choiceNote);
+  assert.match(await trace.locator('.impact').textContent(),/Unverified.*Hire/);
+  assert.equal(await trace.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await press('Apply to copy');
+  assert.equal(await choice(),'Hire');
+  assert.equal(await metric.locator('#source').inputValue(),choiceNote.replace('Area/Survey','Survey'));
+  await press('Trace connections');
+  await trace.locator('.live .follow').click();
+  assert.equal(await trace.locator('h3').textContent(),'Demand');
+  assert.match(await trace.locator('.live .reading').textContent(),/60%.*30%/);
+  assert.match(await trace.locator('.pinned .reading').textContent(),/0.3 pinned.*0.6/);
+  await press('← Back');
+  await press('Show line');
+  assert.equal(await metric.locator('#source').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd).trim()),'Busy (p=30% live [[Survey#rate]]): 2000');
+  await metric.locator('#undo').click();
+  assert.equal(await metric.locator('#source').inputValue(),choiceNote);
   await open('linked',[upload('Brief.md',choiceNote),upload('Survey.md',busy)]);
   const path=metric.locator('.note-editor input[type=text]').nth(1);
   await path.fill('Brief');

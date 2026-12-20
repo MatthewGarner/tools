@@ -108,6 +108,7 @@ test('trace repeated names and jump to individual lines without exposing unrelat
  assert.deepEqual(base.users,[{figure:2,input:0}]);
  assert.deepEqual(rate.users,[{figure:0,input:0},{figure:1,input:0}]);
  assert.equal(live.inputs[0].target,2);
+ assert.equal(live.inputs[0].probability,true);
  assert.equal(live.inputs[0].saved,.3);
  assert.equal(live.inputs[0].latest,.6);
  assert.equal(live.inputs[0].current,.6);
