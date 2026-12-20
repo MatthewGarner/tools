@@ -1,4 +1,5 @@
-import {references,calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
+import {references,resolveCalculations} from '../../volvelle/metric-decision.js';
+import {readBlocks,noteTrace} from './trace.js';
 import {drawCalculation,clearRanges} from '../../volvelle/metric-decision-view.js';
 
 // A mounted block's authored text is immutable. Its inputs, consumers and
@@ -27,14 +28,14 @@ export function metricReader(app){
   queueMicrotask(()=>{queued=false;if(active.size)run(revision)});
  }
  async function run(ticket){
-  const current=[...active],docs=new Map();
+  const current=[...active],docs=new Map(),places=[];
   watched=new Set(current.map(a=>a.path));
   for(const path of watched){
    if(ticket!==revision)return;
    const file=path&&app.vault.getFileByPath(path+'.md');
    let sources=[];
    if(file){
-    try{sources=calculationsIn(await app.vault.cachedRead(file))}
+    try{sources=readBlocks(await app.vault.cachedRead(file),file,places)}
     catch{/* An unreadable note supplies no verified inputs. */}
    }
    if(ticket!==revision)return;
@@ -46,12 +47,14 @@ export function metricReader(app){
    }
   }
   const results=resolveCalculations(docs,session);
+  const trace=noteTrace(app,results,places,docs,()=>ticket===revision);
   const identity=e=>JSON.stringify([e.path,e.tool,body(e.source)]);
   const bySource=new Map(results.map(entry=>[identity(entry),entry]));
   for(const path of moved.keys())if(!watched.has(path))moved.delete(path);
   for(const item of current){
    // An unsaved edit must not inherit a neighbouring block's connections.
-   const entry=bySource.get(identity(item))??
+   const saved=bySource.get(identity(item));
+   const entry=saved??
     resolveCalculations(new Map([[item.path,[item]]]))[0];
    // The controls in a retained figure must use the latest calculation
    // graph when starting a trial. A review already open keeps its ticket.
@@ -69,16 +72,24 @@ export function metricReader(app){
      };
     }
    });
-   const stamp=presentation(entry,moved);
+   const stamp=(saved?'':'draft:')+presentation(entry,moved);
    const panel=item.host.shadowRoot?.querySelector('.rehearse');
    const interrupted=panel?.querySelector('input:not(:disabled)');
    if(item.stamp===stamp&&(!panel||interrupted)){
+    trace(item,entry);
     const ranges=item.host.shadowRoot?.querySelector('.ranges');
     for(const section of [panel,ranges])section?.dispatchEvent(new item.host.ownerDocument.defaultView.Event('calculations-changed'));
     continue;
    }
    item.stamp=stamp;
-   drawCalculation(item.host,entry,{moved,review:item.review,trial});
+   item.inputs=[];
+   trial.trace=(el,ref)=>item.inputs.push({el,ref});
+   const unresolved=(el,ref)=>item.inputs.push({el,ref,problem:true});
+   // As in the local Markdown editor, replace the text-only footer with
+   // direct links to each verified location, including distinct pins.
+   const shown=entry.usedBy?.length?{...entry,usedBy:[]}:entry;
+   drawCalculation(item.host,shown,{moved,review:item.review,trial,unresolved});
+   trace(item,entry);
    if(interrupted){
     const alert=item.host.ownerDocument.createElement('p');
     alert.setAttribute('role','status');

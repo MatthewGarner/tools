@@ -231,6 +231,7 @@ export function drawCalculation(host,entry,context){
  clearRanges(host);
  const open=Array.from(host.shadowRoot?.querySelectorAll('details')??[],node=>node.open);
  const repair=context?.review?(el,ref)=>{
+  context.unresolved?.(el,ref);
   const offer=context.review();
   if(offer?.save)repairControl(entry,{...offer,moved:context.moved},el,ref);
  }:null;
