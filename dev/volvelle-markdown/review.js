@@ -15,7 +15,7 @@ export const action=(parent,text,fn)=>{
 
 // A draft never writes through the clipboard. Only an exact host section
 // has a save action, and the reviewed version must still be current.
-export function reviewActions(box,footer,figure,review,read,summary,portable){
+export function reviewActions(box,footer,figure,review,read,summary,portable,reset){
  const name=portable?'diagram':({wardley:'Wardley map',map:'map',paths:'plan',roadmap:'roadmap',timeline:'timeline',bets:'portfolio',case:'decision brief'})[figure.tool]??'tree';
  const copy=action(footer,'Copy Markdown',async()=>{
   const source=read();
@@ -54,7 +54,14 @@ export function reviewActions(box,footer,figure,review,read,summary,portable){
    if(changes.hidden||draft!==read()||submit.disabled||!submit.isConnected)return;
    submit.disabled=cancel.disabled=true;
    try{
-    await review.save(draft);
+    await review.save(draft,()=>{
+     // Reading view can coalesce the write and its immediate Undo without
+     // remounting this editor. Only roll back the untouched saved draft.
+     if(!box.isConnected)return;
+     saved=false;
+     if(!copy.disabled&&read()===draft)reset();
+     else refresh(copy.disabled,'Note restored. Your newer draft is still here.');
+    });
     saved=true;refresh(false);
     status.textContent='Note updated.';
    }catch{

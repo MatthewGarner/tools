@@ -477,6 +477,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
   assert.ok(await page.evaluate(()=>note.includes('palette: sage')&&note.includes('// local change')&&note.endsWith('After')));
   await page.getByText('Undo update',{exact:true}).last().click();
   assert.equal(await page.evaluate(()=>note===originalNote),true);
+  // A quick Undo can restore the file before Reading view has replaced
+  // the host. Its visible draft must agree with the file as well.
+  assert.equal(await input.inputValue(),source);
   await page.evaluate(()=>{children.pop().dispose();[...document.body.children].filter(n=>n.textContent==='Undo update').forEach(n=>n.remove())});
   await card.evaluate(node=>node.remove());
  }
