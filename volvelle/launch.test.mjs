@@ -2,7 +2,7 @@ import {decisionBoundary} from './decision-boundary.js';
 import {parse as diagram} from './diagrams/model.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {example,launch,change,note,record} from './launch-model.js';
+import {example,launch,change,note,record,cohortSource,pilotCohort,readingClubSample} from './launch-model.js';
 import {calculationsIn,resolveCalculations,repairReference,standaloneDecision} from './metric-decision.js';
 import {standalonePlan} from './decision-options.js';
 import {parse as roadmap} from '../roadmap/parse.js';
@@ -133,4 +133,60 @@ test('a single uncertain action can compete with multiple guaranteed payments',(
  assert.equal(chart.rows.length,3);
  assert.deepEqual(chart.winners,entry.now.winners);
  assert.equal(chart.switches[0].fraction,'3/8');
+});
+
+
+test('a complete cohort supplies a typed contribution and changes the decision and plan',()=>{
+ const before=launch(change(current,{high:125.5}));
+ const linked=launch(cohortSource(before,pilotCohort));
+ assert.equal(linked.cohort.payments,500);
+ assert.equal(linked.cohort.average,5);
+ assert.equal(linked.values.high,75);
+ assert.equal(linked.entries[0].result.unit,'£/people');
+ assert.deepEqual(linked.entries[0].usedBy.map(e=>e.id),['strong']);
+ assert.equal(linked.test.now.expected,-2400);
+ assert.equal(linked.decision.now.choice,'Wait');
+ assert.equal(linked.decision.plan[0],'Keep the waiting list');
+ near(linked.test.net,1840);
+ assert.equal(cohortSource(linked,null),before.source);
+ const revised=launch(cohortSource(linked,{...pilotCohort,monthly:24}));
+ assert.equal(revised.values.high,120);
+ assert.equal(revised.decision.now.choice,'Launch');
+ assert.equal(revised.decision.plan[0],'Open paid enrolment');
+ const report=calculateNotes({Club:note(revised.source)});
+ assert.equal(report.verified,true);
+ assert.equal(report.figures.at(-1).current.value,19200);
+ assert.equal(report.figures.at(-1).plan[0],'Open paid enrolment');
+});
+
+test('the original paid cohort and chosen plan stay fixed when the live cohort changes',()=>{
+ const md=readingClubSample();
+ const working=md.split('## Working model')[1];
+ assert.match(md,/2027-01-15 · Launch · Pinned/);
+ assert.match(md,/800 payments/);
+ assert.match(md,/Open paid enrolment/);
+ assert.equal(read(working).now.choice,'Wait');
+ assert.equal(read(working).plan[0],'Keep the waiting list');
+ assert.equal(calculateNotes({Review:md}).verified,true);
+ const changed=md.replace('Month 12 = 12 people','Month 12 = 0 people');
+ near(read(changed).experiment.now.expected,-3264);
+ assert.equal(changed.split('## Working model')[0],md.split('## Working model')[0]);
+});
+
+test('a cohort uses all twelve observed months, with no additions or fractional people',()=>{
+ const cohort=patch=>launch(cohortSource(current,{...pilotCohort,...patch}));
+ const values=n=>Array(12).fill(n);
+ assert.throws(()=>cohort({counts:values(0)}),/first month/);
+ assert.throws(()=>cohort({counts:values(2).slice(1)}),/12/);
+ assert.throws(()=>cohort({counts:values(2.2)}),/whole/);
+ assert.throws(()=>cohort({counts:[10,...values(11).slice(1)]}),/increase/);
+ assert.throws(()=>cohort({start:'2026-13'}),/month/);
+ assert.throws(()=>cohort({monthly:-1}),/non-negative/);
+ near(cohort({counts:values(1),monthly:2.35}).values.high,28.2);
+ near(cohort({counts:[8,...values(0).slice(1)]}).values.high,15);
+ const source=cohort({}).source.replaceAll('\n','\r\n');
+ const revised=cohortSource(launch(source),{...pilotCohort,monthly:15.75});
+ assert.equal(revised,source.replace('15 £/people','15.75 £/people'));
+ assert.throws(()=>launch(source.replace('Month 2 = 75','Month 2 = 101')),/increase/);
+ assert.throws(()=>launch(source.replace('Payments / Month 1','Payments * Month 1')),/equations/);
 });
