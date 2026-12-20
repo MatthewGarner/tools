@@ -1,3 +1,7 @@
+export const workshopSubject=method=>method==='Premortem'?'Risk':method==='Pairwise ranking'?'Contender':
+  ['Group estimates','Offline estimates'].includes(method)?'Question':null;
+export const dissentMarker=' Open question or disagreement — ';
+
 // A result can motivate a decision. Authorisation and past reviews stay empty.
 function line(text){
   const value = String(text ?? '').trim();
@@ -25,7 +29,7 @@ export function workshopSource(method, {label,detail,qualification,note,basis,qu
     'claim workshop: '+subject,
     '  basis: '+(basis==='model'?'model':'judgement'),
     '  detail: '+finding,
-    '  qualification: '+line(qualification)+(dissent?' Open question or disagreement — '+dissent:''),
+    '  qualification: '+line(qualification)+(dissent?dissentMarker+dissent:''),
     line(first) && 'option a: '+line(first),
     line(needsA) && '  requires: '+line(needsA),
     line(second) && 'option b: '+line(second),

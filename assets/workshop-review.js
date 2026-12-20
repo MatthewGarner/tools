@@ -1,8 +1,7 @@
-import {workshopSource} from './workshop-brief.js';
+import {workshopSource,workshopSubject} from './workshop-brief.js';
 import {markdownBlock} from './markdown-block.js';
 
-// Project a local snapshot into a single open claim. Do not read the source
-// URL here. It may grant access to a room or contain an entire risk register.
+// Never read the room or register URL into a brief.
 export function reviewBrief({method,picker,choices,manual=false,guidance}, destination){
   if(document.querySelector('#brief-review')) return;
   const dialog=document.createElement('dialog');
@@ -57,7 +56,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
     <label>Review by<input name="by" type="date"></label>
   </details>
   <details><summary>Preview Markdown</summary><textarea readonly rows="7" aria-label="Markdown for one open brief" spellcheck="false"></textarea></details>
-  <p>Remove sensitive details. A new tab keeps this text in its history. Anyone with the link can read it.</p>
+  <p>Remove sensitive details. The brief link holds this text in browser history. Anyone with it can read it.</p>
   <footer>
     <a target="_blank" rel="noopener noreferrer">Open decision brief ↗</a>
     <button type="button" class="copy">Copy Markdown</button>
@@ -65,8 +64,10 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
   </footer>
   <p role="alert"></p>
   <p role="status"></p>
+  ${workshopSubject(method)?`<p>Paste the Markdown in Decision record → Include a workshop finding. This shortcut sends no workshop data.</p>
+  <button type="button" class="linked">Open Linked decisions ↗</button>`:''}
 </form>`;
-  const get = selector=>dialog.querySelector(selector);
+  const get=s=>dialog.querySelector(s);
   const form=get('form'), select=get('select'), target=get('a'), preview=get('[readonly]');
   const {subject,note,finding}=form.elements;
   const copy=get('.copy'), save=get('.save'), error=get('[role=alert]'), status=get('[role=status]');
@@ -100,7 +101,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
     save.disabled=copy.disabled=false;
     let href;
     try{href=await destination(source);}catch{}
-    // A compression request can still be pending after another edit.
+    // An older link can finish later.
     if(current!==revision)return;
     if(href)target.href=href;
     else status.textContent='Could not make a link. Keep a Markdown copy instead.';
@@ -146,6 +147,8 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   };
+  const open=get('.linked');
+  if(open)open.onclick=()=>window.open('/decisions/linked/','_blank','noopener,noreferrer');
   document.body.append(dialog);
   dialog.showModal();
 }
