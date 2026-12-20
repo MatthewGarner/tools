@@ -312,6 +312,12 @@ Reopen the full note and its live sources. **Decision record** lists earlier cho
 
 **Forecasts across open notes** groups identical event definitions at the same lead time. Check the individual notes for comparability. A Brier score averages squared errors for resolved yes and no outcomes. Duplicate targets within a group are excluded. A calibration plot is offered for 20 or more resolved events, 2–32 distinct predicted probabilities and at least five observations at each probability. These are display thresholds. They do not establish statistical significance.
 
+### Review decisions across notes
+
+In Tools, open [Review past decisions](../decisions/register/) or [try July's register](../decisions/register/#example). Choose the records to include. The review queue uses the selected date. When comparing forecasts, check the evidence for each event before combining scores. A saved register is a fixed copy of selected fields. It leaves out workshop findings and note locations. A reason or assessment you typed can still identify someone. Reopen the original notes to record new evidence.
+
+See [what the register keeps and how it scores forecasts](../decisions/register/README.md).
+
 ## Review a funding decision
 
 In **Choose funding**, expand **Choose a different set**. For up to 64 feasible sets, choose a row. For larger comparisons, select the individual bets. A different plan still has to fit the same budget, required bets, exclusions, firm stakes and prerequisites. **Use model recommendation** returns to the highest expected net return. You can leave the budget unspent. A decision to fund nothing has no receipts to review.

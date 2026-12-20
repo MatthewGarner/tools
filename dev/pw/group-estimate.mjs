@@ -95,6 +95,21 @@ export async function workshopEstimate(browser,base,{width=390,theme='dark',shot
   await button('Cancel').click();
   await linked.locator('#undo').click();
   assert.equal(await note.inputValue(),original);
+  // Deliberately import the saved note into a second, optional workflow.
+  // The archive carries the decision, never the workshop material behind it.
+  // Service workers are disabled here. Fetch the register code from the test server.
+  await ctx.setOffline(false);
+  await linked.goto(new URL('/decisions/',base).href);
+  await linked.getByRole('link',{name:'Review past decisions'}).click();
+  await linked.locator('#paste').click();
+  await linked.locator('#source').fill(saved);
+  await linked.locator('#pasting button[type=submit]').click();
+  await linked.locator('#available input').first().check();
+  await linked.locator('#add').click();
+  await linked.locator('#save').click();
+  const archive=await linked.locator('#archive').textContent();
+  assert.match(archive,/Recent Saturdays are comparable/);
+  assert.doesNotMatch(archive,/workshop|school holidays|holiday weeks|Offline estimates|private-workshop/i);
   assert.deepEqual(sent,[]);assert.deepEqual(errors,[]);
  }finally{await ctx.close()}
 }

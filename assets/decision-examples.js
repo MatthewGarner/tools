@@ -10,6 +10,7 @@ const examples = [
   ['launch/', 'Launch or wait?', 'Find out whether a pilot is worth running.', 'price test product experiment value information reading club retention conversion assumptions'],
   ['service/', 'Plan a bus service', 'Balance the number of rides against waiting times.', 'saturday buses service planning routes allocation constraints waiting demand trade-offs regret frontier compare scenarios boundary'],
   ['#funding', 'Choose what to fund', 'Compare investments under a fixed budget.', 'funding bets portfolio allocation editions prerequisites'],
+  ['register/', 'Decision register', 'Review past decisions and compare forecasts across notes.', 'history register scoring brier predictions due dates outcomes calibration records judgement'],
   ['#review', 'Review a funding decision', 'Compare the original forecasts with receipts.', 'review outcomes spending waterfall editions'],
   ['linked/#simulation', 'Simulate uncertain inputs', 'See how often a decision changes when estimates move together.', 'monte carlo correlated risk seed histogram simulation expected regret'],
   ['linked/#target', 'Work backwards from a target', 'Find a tested level that holds up across scenarios.', 'goal seek limits feasibility robustness optimisation decision'],

@@ -23,7 +23,7 @@ const models = readFileSync(ROOT + 'models/index.html', 'utf8');
 
 test('a problem or figure finds its worked decision without including a search in the link', () => {
   assert.deepEqual(findExamples(''), []);
-  for (const [query, path] of [['bus service','service/'],['value of a pilot','launch/'],['Draw a metric tree','metrics/'],['Link evidence to a decision','linked/'],['funding','#funding'],['waterfall','#review'],['open linked notes','linked/#open']]) {
+  for (const [query, path] of [['bus service','service/'],['value of a pilot','launch/'],['Draw a metric tree','metrics/'],['Link evidence to a decision','linked/'],['funding','#funding'],['waterfall','#review'],['open linked notes','linked/#open'],['review past decisions','register/'],['compare forecasts','register/']]) {
     assert.ok(findExamples(query).some(item => item.href === '/decisions/' + path), query);
   }
 });

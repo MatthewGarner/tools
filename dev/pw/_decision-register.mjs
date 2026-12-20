@@ -10,6 +10,7 @@ export async function exerciseRegister(page,decisions){
  await el('.record').first().waitFor();
  assert.equal(await el('.record').count(),3);
  await view('compare');
+ assert.ok(await el('#group').evaluate(e=>e.offsetHeight>=44),'Event selection needs a full touch target');
  await el('#group').selectOption('0');
  await el('#all-eligible').click();
  assert.equal(await el('#compare').isDisabled(),true);
