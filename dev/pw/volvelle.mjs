@@ -1,3 +1,4 @@
+import {exerciseStudy} from './_decision-study.mjs';
 import {exerciseCohort} from './_launch-cohort.mjs';
 import {chromium} from 'playwright';
 import {pathToFileURL} from 'node:url';
@@ -112,6 +113,7 @@ try{
  await metric.locator('#undo').click();
  assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
+ await exerciseStudy(metric,decisions);
  await exerciseCohort(metric,decisions);
  await metric.goto(decisions+'launch/');
  assert.match(await metric.locator('#now').textContent(),/Launch leads by £19,200/);

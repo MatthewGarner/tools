@@ -100,3 +100,13 @@ test('the offline command reproduces the calculation and the independently reada
  assert.equal(bad.status,2);
  assert.equal(bad.stdout,'');
 });
+
+test('the study command can price one flat test on the same linked input',()=>{
+ const input=JSON.stringify({kind:'experiments',notes:launch.notes,dayCost:10,
+  tests:[{name:'Trial',accuracy:.8,secondAccuracy:.8,n:null,setup:2000,perUnit:0,days:1}]});
+ const run=spawnSync(process.execPath,['dev/decision-study.mjs'],{input,encoding:'utf8'});
+ assert.equal(run.status,0,run.stderr);
+ const report=JSON.parse(run.stdout);
+ assert.equal(report.action,'act');
+ assert.equal(Math.round(report.tests[0].net),-90);
+});
