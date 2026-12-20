@@ -418,10 +418,14 @@ try{
  await cold.goBack();
  await finder.waitFor();
  await cold.goto('about:blank');
+ scripts.clear();
  await cold.goto(url+'#paths');
  await cold.waitForURL('**/paths/#*');
  // The gallery, guide and brief all open Ripple. The underlying tree stays available.
  await cold.locator('.split.ripple').waitFor();
+ // A native sample used to wait for the entire Markdown import chain.
+ assert.ok(scripts.has('/volvelle/app.js')&&scripts.has('/paths/app.js'));
+ assert.ok(!scripts.has('/volvelle/notation.js'),'Opening the tool must not wait for the Markdown parser');
  await cold.locator('#workbench-bar [data-act="figures"]').click();
  await cold.locator('#workspace[data-surface="figures"]').waitFor();
  await cold.close();

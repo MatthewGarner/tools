@@ -86,6 +86,14 @@ native checks. Keep these checks in the existing suites.
 
 ## Volvelle speed
 
+Run `node dev/volvelle-handoff-speed.mjs` for the time from selecting a
+gallery example to its first drawing in the full Tools editor. Each sample
+uses a fresh browser context with service workers blocked. The handoff ends
+at navigation. Drawing time starts there. The frame estimate includes both
+and two animation frames. Check `ENGINE=webkit`, a desktop `WIDTH` and
+`MODULE_DELAY=65` to expose chains of module requests. Verify the initial
+model as well as speed. Keep folded readers free of editor downloads.
+
 Run `node dev/volvelle-speed.mjs` for the shared editors and a complete brief,
 or pass names such as `map paths brief`. Set `ENGINE=webkit` to compare
 with Chromium. Each phone-sized session starts from a loaded gallery or
