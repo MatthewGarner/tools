@@ -21,6 +21,14 @@ try{
  await metric.locator('#undo').click();
  assert.deepEqual(await totals(),['48 hours','6 hours','-2 hours']);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.block=t}}));
+ await metric.goto(url+'notes.html');
+ await metric.locator('#copy').click();
+ await metric.locator('#status').filter({hasText:'Markdown copied'}).waitFor();
+ const [example]=blocks(await metric.evaluate(()=>window.block));
+ assert.equal(example.tool,'tree');
+ assert.match(example.source,/Busy \(p=60%\)/);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.close();
  pass++;
  // Count page imports separately from the worker's deliberate offline installation.
