@@ -1,6 +1,6 @@
 # Standalone Volvelle diagrams
 
-[Try the bus service examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
+[Try the worked examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
 
 ```volvelle-fermi
 title: How many rides on Saturday?
@@ -32,6 +32,10 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-forecast` | Compare repeated predictions against the same `yes:` rule. Give an `as-of:` date, then a forecast date, percentage and target for each prediction. Append results as you learn them. |
 | `volvelle-network` | Write a step per line. `Launch <- Permits, Team` needs both earlier steps. Stage equals one plus the latest prerequisite stage. Downstream totals count each reachable step once. Stages carry no durations. |
 | `volvelle-evidence` | Write the claim in `title:`. Prefix each observation with `+`, `-` or `?` for support, objection or open question. Append `\| source` for attribution. Evidence stays unweighted. |
+| `volvelle-cascade` | Set an aim. Give a choice and a forgone alternative for the scope, approach, capability and management system. |
+| `volvelle-capability` | Compare current and required skill levels across teams, stages or periods. Keep unknowns explicit. |
+| `volvelle-allocation` | Set a capacity per resource. Add assigned work in one shared unit to see spare capacity and overruns. |
+| `volvelle-matrix` | Give preference ratings on a common scale with explicit weights. Name any vetoed options and the reasons separately. |
 | `volvelle-stock` | Start with a `unit:` and an opening stock. Enter amounts added and removed during one period. |
 | `volvelle-behaviour` | Give a `unit:` and equally spaced observations for one to three series in the same unit. |
 | `volvelle-intervention` | Explain an `action:` with a `mechanism:` and an `outcome:`. Add a `risk:` or a `watch:` line to make the claim testable. |
@@ -183,6 +187,77 @@ title: Are the busiest days predictable?
 The [plot](../diagrams.html#calibration) compares a predicted chance with the observed fraction of yes results. The 70% group met the target 25 times out of 40, or 62.5%. Below the diagonal, the event occurred less often than predicted.
 
 Enter 1–32 distinct probabilities with up to four decimal places before %. Each count must be a whole number. Use 1–1,000,000,000 resolved predictions per group. Omit unresolved and void cases. The overall observed rate divides all yes results by all resolved cases. Small groups, missing results and incompatible forecast criteria can make a pattern misleading.
+
+## Strategy choice cascade
+
+[Renewing a permit](../diagrams.html#cascade) should take two minutes on a phone. Can the team keep that promise if it requires a fresh document upload?
+
+```volvelle-cascade
+title: Parking permits
+aim: Renew from a phone in two minutes
+where: Returning residents | First-time applicants
+win: Confirm saved details | Complete a new form
+capability: Match existing records | Request fresh uploads
+system: Track two-minute renewals | Count portal visits
+```
+
+Write one aim, then four choices in order. Each pair reads **choose | set aside**. The first choice sets the scope, the second explains how to succeed there, the third names a capability the approach needs and the fourth names a way to manage it. Give two distinct alternatives at every step.
+
+Read back up from the measure. Tracking two-minute renewals tests the aim directly. Counting visits alone cannot tell us if the service is quick. The author supplies the links between choices. The figure leaves the judgement of whether they hold together to the reader.
+
+## Capability heatmap
+
+[Library branches](../diagrams.html#capability) compare their current skills with what each branch needs. A cell reads **current / required**.
+
+```volvelle-capability
+title: Library skills by branch
+columns: North | Central | East
+Book repair = 1/2 | 3/2 | 2/2
+Audio loans = 2/2 | 1/3 | ?/2
+Digitising = 0/3 | 2/2 | 1/2
+Home visits = 3/3 | 2/2 | 2/2
+```
+
+Give 1 to 6 columns such as teams, stages or periods, and 1 to 16 capability rows. In each cell use levels 0 (absent), 1 (ad hoc), 2 (repeatable) and 3 (reliable). Levels are ordered judgements. Avoid averaging them across teams.
+
+A triangle marks a shortfall. Its cell shade depends on the number of levels missing. A tick means the current level reaches or exceeds the target. For an unassessed skill use `?` before the slash and keep the target. East’s audio lending is unknown, so the chart counts four gaps and one unknown. Assessing that skill at level 1 reveals a fifth gap.
+
+## Resource allocation
+
+[The conservation team](../diagrams.html#allocation) has 45 ranger days for 45 days of work. Will the rota fit?
+
+```volvelle-allocation
+title: Spring conservation work
+unit: ranger days
+capacity: Marsh = 18 | Heath = 12 | Dunes = 15
+Surveys = 6 | 4 | 4
+Habitat work = 9 | 7 | 6
+Patrols = 3 | 4 | 2
+```
+
+Choose one unit and define 1 to 6 separate resource limits on the capacity line. Give 1 to 16 work items with one amount per resource in header order. Use explicit zeroes for unused resources. Enter non-negative plain amounts with up to six decimal places. Each column’s limits, amounts and totals must fit in 15 digits at that column’s shared decimal precision.
+
+Each total sums the work in that column. Subtract it from the limit to find spare capacity. A negative balance is the amount over capacity. The tick marks each limit. Bars share a scale unless a resource would be too small to read. In that case a note explains that the bars use separate scales. Heath needs 4 + 7 + 4 = 15 days against 12 available. Dunes has 3 spare. Moving 3 patrol days to Dunes fits all three limits, if the team can move that work. The figure never transfers capacity between resources.
+
+## Weighted decision matrix
+
+[The choir](../diagrams.html#matrix) needs a rehearsal space everyone can enter. Sound quality matters, but it cannot compensate for inaccessible steps.
+
+```volvelle-matrix
+title: Choir rehearsal spaces
+scale: 1 .. 5
+weights: Sound = 50% | Value = 30% | Travel = 20%
+Town hall = 4 | 3 | 5
+Arts centre = 3 | 5 | 4
+Old mill = 5 | 4 | 5
+veto: Old mill | No step-free entrance
+```
+
+Set a common inclusive scale with two increasing whole limits between 0 and 100. Use 2 to 6 criteria with positive percentage weights totalling exactly 100%. Weights allow two decimal places. Give 2 to 12 options with one whole rating per criterion in order. Higher always means better. Turn cost or travel time into a preference rating before entering it.
+
+Each score adds the products of ratings and weights. Town hall scores 4 × 0.5 + 3 × 0.3 + 5 × 0.2 = 3.9. The old mill scores 4.7 but lacks step-free access. Place each hard veto after the options as `veto: exact option name | reason`. Give at most one veto per option. The author checks this requirement separately from the ratings.
+
+A veto leaves the score intact and excludes the option. The highest remaining score leads. Equal leaders tie. The figure distinguishes one eligible option from none. Weights describe the trade-offs you accept. Check whether it makes sense for a higher rating on one criterion to offset a lower rating on another.
 
 ## Stock and flow
 

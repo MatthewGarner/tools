@@ -28,8 +28,9 @@ test('the Markdown grammar table lists every standalone diagram and its examples
  for(const [block,info] of doc.matchAll(/^```(volvelle-\w+)\n[\s\S]*?^```$/gm)){
   assert.ok(fences.includes(info),info);
   const source=readSource(info,block);
-  parse(info,source);
-  if(info==='volvelle-histogram')assert.equal(source.trim(),initial('histogram').source.trim());
+  const {family}=parse(info,source);
+  // These two reference sections intentionally show alternative trials.
+  if(!['sensitivity','frontier'].includes(family))assert.equal(source.trim(),initial(family).source.trim());
  }
 });
 

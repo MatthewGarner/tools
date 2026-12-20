@@ -18,6 +18,10 @@ export const additions={
  sensitivity:['Sensitivity chart','Which assumption moves our result most?','paths'],
  forecast:['Forecast record','How did our forecasts turn out?','why'],
  evidence:['Evidence map','What supports or challenges this claim?','why'],
+ cascade:['Strategy choice cascade','What will we choose, and what will we give up?','why'],
+ capability:['Capability heatmap','Where do our capabilities fall short?','map'],
+ allocation:['Resource allocation','Where does assigned work exceed capacity?','roadmap'],
+ matrix:['Weighted decision matrix','Which eligible option scores highest?','paths'],
  stock:['Stock and flow','How do inflows and outflows change the balance?','map'],
  behaviour:['Behaviour over time','When did the trend change direction?','roadmap'],
  intervention:['Intervention map','How could this change help or backfire?','why'],
@@ -32,6 +36,8 @@ const synonyms={
   map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'decision record memo approve',paths:'conditional if then plan',
   timeline:'dates delivery schedule',metrics:'kpi driver formula',decision:'calculation compare assumptions',loop:'feedback cause effect',frontier:'pareto tradeoff risk return',boundary:'threshold break even',
   sensitivity:'tornado what if',forecast:'brier predictions',network:'dependencies prerequisites',fermi:'market size',waterfall:'bridge difference variance',
+  cascade:'strategic choices tradeoffs trade offs where to play how to win',capability:'gaps heat map skills maturity readiness coverage',
+  allocation:'capacity utilisation workload staffing resources budget',matrix:'multi criteria multicriteria mcda weighted score veto scorecard',
   stock:'balance stock flow',behaviour:'behavior trends change over time',critical:'longest path dependencies schedule',hypotheses:'explanations evidence',intervention:'leverage impact'
 };
 const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

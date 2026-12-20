@@ -92,6 +92,36 @@ export function illustration(tool){
     const x=12+332*p,y=141-123*r;
     return path('M'+x+' '+(141-123*p)+'V'+y,'accent')+dot(x,y,5,'solid');
    }).join('');
+ }else if(tool==='cascade'){
+  artwork=text(10,19,'Renew in two minutes','label')+path('M13 38V80H35V123H57V153','accent')+
+   dot(13,48,6,'solid')+dot(35,96,6)+dot(57,143,6)+text(32,54,'Returning residents')+
+   text(54,102,'Confirm details')+text(77,149,'Match records')+
+   path('M218 34V162','grid')+text(232,19,'Set aside','fine')+
+   text(232,54,'New permits')+text(232,102,'Fresh form')+text(232,149,'Uploads');
+ }else if(tool==='capability'){
+  artwork=captions(['North','Central','East'],[137,208,303])+
+   ['Repair','Audio loans','Digitising','Home visits'].map((name,i)=>{
+    const y=30+i*36;
+    return text(4,y+23,name)+[['1/2','3/2','2/2'],['2/2','1/3','?/2'],['0/3','2/2','1/2'],['3/3','2/2','2/2']][i].map((v,j)=>{
+     const x=129+j*77,gap=v[2]-v[0];
+     return (gap===2?plate(x,y,71,32,'soft'):'')+plate(x,y,71,32,gap===3?'solid':gap>0?'soft':v[0]==='?'?'dashed':'grid')+
+      text(x+22,y+22,v,gap===3?'white':'');
+    }).join('');
+   }).join('');
+ }else if(tool==='allocation'){
+  artwork=text(4,20,'Ranger days','fine')+text(254,20,'Capacity','fine')+
+   [['Marsh',18,18],['Heath',15,12],['Dunes',12,15]].map(([name,used,limit],i)=>{
+    const y=52+47*i;
+    return text(4,y+6,name)+plate(76,y-7,180,14,'soft')+plate(76,y-7,used*10,14,'solid')+
+     path('M'+(76+limit*10)+' '+(y-16)+'v32')+text(275,y+6,used+' / '+limit,used>limit?'label':'');
+   }).join('');
+ }else if(tool==='matrix'){
+  artwork=captions(['50%','30%','20%','Score'],[122,176,229,300])+
+   [['Town hall',4,3,5,3.9],['Arts centre',3,5,4,3.8],['Old mill',5,4,5,4.7]].map(([name,a,b,c,score],i)=>{
+    const y=55+48*i;
+    return (i?'':plate(0,30,357,38,'soft'))+text(5,y,name,i?'':'label')+text(132,y,a)+text(186,y,b)+text(239,y,c)+
+     text(311,y,score,i?'':'label');
+   }).join('')+path('M4 117H355','grid')+text(77,151,'Veto','label');
  }else if(tool==='stock'){
   artwork=text(5,22,'Available buses','fine')+text(248,22,'Net +2','label')+
    plate(115,47,124,90,'soft')+path('M115 47V137H239V47','accent')+

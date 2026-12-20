@@ -34,7 +34,7 @@ function header(mode,doc){
  row('<a class="link guide" href="./guide.html">'+ic('code')+' DSL guide</a>',b(ic('upload')+' Import','import','primary'))}</div>
  </div>`;
 }
-const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence','hypotheses','intervention','stock','behaviour'],Decide:['paths','tree','bets','frontier','boundary','decision','regret'],Plan:['roadmap','timeline','case','network','critical','fan'],Estimate:['fermi','metrics','scenarios','sensitivity','distribution','histogram','forecast','calibration','waterfall']};
+const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence','hypotheses','intervention','stock','behaviour','capability'],Decide:['paths','tree','bets','frontier','boundary','decision','regret','cascade','matrix'],Plan:['roadmap','timeline','case','network','critical','fan','allocation'],Estimate:['fermi','metrics','scenarios','sensitivity','distribution','histogram','forecast','calibration','waterfall']};
 let group='All figures',query='';
 function search(){
  let count=0;

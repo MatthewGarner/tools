@@ -72,6 +72,10 @@ const meaning={
  forecast:'The Brier score is the average squared distance between a probability and its outcome, one for yes or zero for no. Lower is better.',
  network:'Each stage follows the latest prerequisite stage. A downstream task counts once however many paths lead to it. Stages have no durations.',
  evidence:'Support and objections reflect the writer’s judgement. Counting entries says nothing about their strength.',
+ cascade:'Read down from the aim to see the choices it requires. Read back up to test how each choice supports the one above. Each alternative records what you would give up.',
+ capability:'Use 0 for absent, 1 for ad hoc, 2 for repeatable and 3 for reliable. A gap means the current level is below the requirement for that cell. Unknowns count separately.',
+ allocation:'Add the work in each column. Capacity minus assigned work gives the spare amount. A negative result is an overrun. A surplus elsewhere cannot cancel it.',
+ matrix:'Multiply each rating by its share of the weight and add the results. Enter cost as value for money so higher remains better. A veto excludes an option without changing its score. Equal leaders tie.',
  stock:'Closing stock equals the opening amount plus inflows minus outflows. Express every flow as a total for this period.',
  behaviour:'Periods are spaced evenly in the order supplied. Use the same interval throughout so slopes stay comparable.',
  intervention:'The links describe a proposed mechanism. The checks give you a way to look for both benefits and side effects.',
@@ -93,6 +97,10 @@ export function referenceFor(tool){
  const hint=isNote(tool)?calculationHints[tool]:prompts[tool][1];
  const limits=tool==='metrics'?'Up to 100 rows per tree. Use matching units for addition and subtraction.':
   tool==='decision'?'Use fixed payoffs in one currency and fixed probabilities totalling 100% per chance.':
+  tool==='cascade'?'One aim followed by four choices. Give each a distinct alternative.':
+  tool==='capability'?'Use 1 to 6 columns and up to 16 capabilities. Each target must be known.':
+  tool==='allocation'?'Use 1 to 6 resources and up to 16 work items. Keep non-negative amounts and totals within 15 digits at each column’s precision, up to six decimal places.':
+  tool==='matrix'?'Use 2 to 6 criteria, weights with up to two decimal places and 2 to 12 options. Give whole ratings and scale limits between 0 and 100. Use at most one veto per option.':
   tool==='histogram'?'Use 1 to 32 bands totalling 1 to 1,000,000,000 observations. Give plain decimals with up to nine places. Keep edges within ±10¹⁵. The counts line can use 512 characters, other entries 240.':
   (tool==='forecast'?'Up to 32 forecasts.':'Up to 32 entries.')+' Up to 240 characters per entry and 12,000 per diagram.';
  return {name,question,hint,context:meaning[tool],limits,
