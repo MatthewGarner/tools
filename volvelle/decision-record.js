@@ -22,6 +22,45 @@ export const amount=(n,unit)=>unit==='1'?number.format(n*100)+'%':
  /^[£$€¥]$/.test(unit)?(n<0?'−':'')+unit+number.format(Math.abs(n)):number.format(n)+' '+unit;
 
 
+// A reviewed workshop finding stays beside the dated choice. Only these
+// plain fields travel. No source block, file name, participants or links.
+const fields={subject:'Question',finding:'Finding',qualification:'Limits',concern:'Concern',
+ response:'Response',stress:'What if'};
+function workshopLines(workshop,made){
+ if(!workshop)return '';
+ const {method,prepared}=workshop;
+ ensure(['Group estimates','Offline estimates'].includes(method)&&date(prepared)&&prepared<=made,
+  'Choose a decision date on or after the finding was prepared.');
+ const lines=['**Workshop judgement** · '+method+' · '+prepared];
+ for(const [key,label] of Object.entries(fields)){
+  const value=clean(workshop[key]);
+  if(!value&&key==='stress')continue;
+  ensure(value,'Complete the workshop finding, concern and response.');
+  ensure(!/https?:|www\.|\/(?:gauge|premortem|duel|rank)\/?(?:\?\S*)?#|\[\[|\]\]|@|[\p{Cf}\p{Cc}]/iu.test(value),
+   'Remove links, contact details and control characters from the workshop summary.');
+  lines.push('- '+label+' · '+literal(value));
+ }
+ return lines.join('\n');
+}
+
+function pastWorkshop(lines,i){
+ // Start immediately above this record's Inputs used. A neighbouring
+ // claim or another decision with the same title cannot supply its detail.
+ while(i>0&&!lines[i-1].text.trim())i--;
+ const end=i;
+ while(i>0&&lines[i-1].text.startsWith('- '))i--;
+ const match=/^\*\*Workshop judgement\*\* · (Group estimates|Offline estimates) · (\d{4}-\d\d-\d\d)$/.exec(lines[i-1]?.text);
+ if(!match||!date(match[2]))return;
+ const workshop={method:match[1],prepared:match[2]};
+ for(const [key,label] of Object.entries(fields)){
+  if(i===end&&key==='stress')break;
+  const prefix='- '+label+' · ';
+  if(i>=end||!lines[i].text.startsWith(prefix))return;
+  workshop[key]=read(lines[i++].text.slice(prefix.length));
+ }
+ if(i===end)return {workshop};
+}
+
 // Compare the exact input address and branch. A similar label in another
 // note, a moved branch or an ambiguous duplicate is never an automatic match.
 const refName=r=>literal(r.name)+' · ';
@@ -32,8 +71,8 @@ function pastInputs(lines,end,entry){
  let n=end-8;
  while(n>0&&!lines[n].text.trim())n--;
  while(n>=0&&lines[n].text.startsWith('- '))rows.push(lines[n--].text);
- if(lines[n]?.text!=='Inputs used')return [];
- return entry.refs.flatMap(r=>{
+ if(lines[n]?.text!=='Inputs used')return {inputs:[]};
+ const inputs=entry.refs.flatMap(r=>{
   const prefix='- '+refName(r),suffix=', '+refSource(r)+')';
   const found=rows.filter(line=>line.startsWith(prefix)&&line.endsWith(suffix));
   if(found.length!==1)return [];
@@ -41,9 +80,10 @@ function pastInputs(lines,end,entry){
   if(!value)return [];
   return [{name:r.name,source:read(refSource(r)),then:read(value[1]),mode:value[2],current:amount(r.current,r.unit),nowMode:r.mode}];
  });
+ return {inputs,...pastWorkshop(lines,n)};
 }
 
-export function recordDecision(text,entry,{made,review,action,reason,criterion,chance,event}){
+export function recordDecision(text,entry,{made,review,action,reason,criterion,chance,event,workshop}){
  ensure(entry.now&&!entry.unverified,'Resolve the live inputs first.');
  ensure(date(made)&&date(review)&&made<review,'Choose a decision date and a later review date.');
  const {now,source,currency}=entry,chosen=now.options.find(o=>o.label===action);
@@ -58,6 +98,7 @@ export function recordDecision(text,entry,{made,review,action,reason,criterion,c
   '## '+literal(entry.title)+' · '+made,
   'Expected values at the time · '+now.options.map(o=>literal(o.label)+' '+money(o.value)).join(' · ')+'.',
   'Model · '+literal(now.choice)+'. '+(chosen.best?'Selected one of the leading options.':'The choice gives up '+money(now.value-chosen.value)+' in expected value.'),
+  workshopLines(workshop,made),
   'Inputs used\n'+inputs.join('\n'),
   '**Choice** · '+literal(action)+'\n\n**Reason** · '+literal(reason)+'\n\n**Reconsider if** · '+literal(criterion)+'\n\n**Decision** · '+made+' · Review on '+review,
   standaloneDecision(entry),
@@ -92,7 +133,7 @@ export function records(text,entry){
    const row=model.rows.find(r=>r.made===made&&r.target===review);
    if(row)prediction={block:next,row,event:model.yes};
   }
-  result.push({block,before,action,inputs:pastInputs(lines,end,entry),reason:read(reason),criterion:read(criterion),made,review,prediction});
+  result.push({block,before,action,...pastInputs(lines,end,entry),reason:read(reason),criterion:read(criterion),made,review,prediction});
  }
  return result;
 }

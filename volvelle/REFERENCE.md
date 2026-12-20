@@ -288,6 +288,12 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 
 Open **Decision record** on a verified linked decision. Pick the option you actually chose, give the reason and a review condition, then add it to your note. Download the full note to keep the record. Combining calculations only exports the working models.
 
+To bring a group estimate into the choice, use [Gauge](../gauge/) and **Run offline** for a paper exercise or **Review for a brief** after revealing answers. Check one question, add the disagreement and remove identifying details. Choose **Copy Markdown** or **Download .md**. The shortcut to Linked decisions opens an example and passes no data.
+
+In **Decision record → Include a workshop finding**, paste that one block or choose the file. Review the summary, name a material concern if none was recorded and say how you’ll address it. The summary carries a judgement, never proof of accuracy or consensus. Check the wording for private details yourself. The transfer supplies no individual rows, session links, proposed options or automatic probability.
+
+For a live linked probability, **Try two chances** uses percentages you supply. Each scenario changes all live uses of that metric in this decision together. Pins and other inputs stay fixed. In Weekend cover, 20% favours Rotate and 80% favours Book cover. The two values only test those points. Your decision record keeps them separately from the group estimate. The model stays unchanged. Reopen the dated record and expand **Workshop judgement** to revisit the concern and your response.
+
 The record includes the input values and source paths, an independent decision tree and the chosen option’s plan if defined. The amounts are expected values. An optional prediction creates a `volvelle-forecast` block. You can score it in Obsidian or when reviewing the decision on the web.
 
 Reopen the full note and its live sources. **Decision record** lists earlier choices in that note with the same title and currency. Select the date and source line, check the original reasoning and compare it with today's model. **Compare recorded inputs** pairs a branch only with the same note path and metric ID. The previous reading comes from the recorded inputs in your Markdown. Keep the four labelled paragraphs immediately before the tree for automatic matching. A review adds your evidence and assessment. An outcome also advances the forecast's review date when necessary and appends the result. Undo restores the entire previous note.

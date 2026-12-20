@@ -58,6 +58,21 @@
  .working:not([hidden])~#figures:has(>:only-child)~section{grid-column:2}
  .working:not([hidden])~#figures:has(>:only-child)~.source textarea{min-height:290px}
 }
+
+.journal .estimate{overflow-wrap:anywhere}
+.journal .estimate :is(p,strong){display:block;margin:10px 0}
+.journal .estimate .origin{font:500 13px/1.5 var(--mg-mono)}
+.journal .estimate .finding{font:500 23px/1.2 var(--mg-serif)}
+.journal .estimate .concern{padding-left:12px;border-left:3px solid var(--accent)}
+.journal .estimate .chances{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.journal .estimate .chances label{margin:0}
+.journal .estimate .point-check:not(:empty){border-top:1px solid var(--border);margin-top:12px;padding-top:4px}
+.journal .point-check p{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between}
+.journal .point-check b{font-variant-numeric:tabular-nums}
+.journal .approve-estimate{display:flex;align-items:flex-start;gap:12px;padding:12px 0;cursor:pointer}
+.journal .approve-estimate input{min-height:20px;height:20px;width:20px;margin:0;flex-shrink:0;accent-color:var(--accent)}
+.journal .estimate [hidden]{display:none}
+
 .journal .subject{margin:8px 0 14px;font-weight:600}
 .journal :is(input,select,textarea){width:100%;display:block;min-width:0;min-height:44px;padding:9px 12px;font:400 16px/1.4 var(--ui);background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:3px}
 .journal label,.journal .main-action,.journal details{margin-top:12px}
