@@ -36,6 +36,12 @@
 .trial details{margin:0;font-size:15px}
 .trial p{margin:0 0 12px}
 .trial .copy{margin-left:auto}
+.trial .changes{border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:10px}
+.trial .changes h4{font-size:17px;margin:4px 0 8px}
+.trial .changes button{margin-right:22px}
+.trial .changes pre{padding:10px 12px;font:14px/1.55 ui-monospace,monospace;white-space:pre-wrap;margin:4px 0;background:color-mix(in srgb,currentColor 6%,transparent)}
+.trial .changes .new{border-inline-start:3px solid var(--accent,currentColor)}
+.trial .changes .old{border-inline-start:3px solid color-mix(in srgb,currentColor 30%,transparent)}
 @container(min-width:535px){
  .trial .inputs:not([hidden]){display:grid;grid-template-columns:2fr 3fr;column-gap:28px;align-items:end}
  .trial .inputs p{grid-column:2}
