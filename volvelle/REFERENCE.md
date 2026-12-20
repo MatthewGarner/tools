@@ -2,19 +2,25 @@
 
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
-[Learn the language with nine editable examples](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Try every figure in the interactive DSL guide](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.
 
-[Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
+[Choose a figure](./) to open its editor. For figures shared with Tools, **Use in a brief** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
 
 The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static handbook, host integration patterns, version policy and an offline conformance command.
 
 ## Work with the original tools
 
-In a tool, choose **File → Open in Volvelle** to start a figure with the current source. In Volvelle, open **Source → Edit in …** for the full tool. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
+Choose **File → Use in a brief** to bring the current source into a document. When working in a brief, choose **Edit in …** for the full editor. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
 
-For example, [Roadmap](../roadmap/) has a **Planner** for working through dependencies and scenarios. In a [Volvelle roadmap](./#roadmap), choose **Design → Figure view** for Time grid, Horizons, Spotlight or Register. The document version of Time grid draws bars and dependency lines to fit a note. Tools shows cards in the grid. A change of layout edits the same `style:` line.
+[Roadmap](./#roadmap) opens the same editor as [Tools](../roadmap/). Planner lets you explore dependencies and scenarios. Time grid, Horizons, Spotlight and Register are layouts you can publish. In a brief, choose **Opening view** above the figure. The [Roadmap guide](./guide.html#roadmap) shows the resulting DSL.
+
+## Switch views
+
+In a note, a brief you’re reading or an interactive HTML file, choose **View** above a figure to try another layout. **Preview** marks a temporary choice. **Reset** restores the author's opening view. Each figure has its own selection. The note, exports and other readers keep their original settings. Static PNG and SVG files capture one view.
+
+For a roadmap, `style: focus` opens Spotlight. A fence such as `volvelle roadmap view=register` overrides that setting for this block. Use **Opening view** while editing a brief to change what readers see first. A published view can live in the body or in the fence, so use **Copy Markdown** to keep both.
 
 Only the selected figure travels. Drafts stay in this tab. Download a Volvelle file before closing it. **Open a separate copy** keeps the studio open in its own tab. Use **Import** to bring that copy back.
 

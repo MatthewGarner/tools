@@ -19,6 +19,8 @@ One registry lists definitions. Metadata generated from it is the website's cata
 
 The shared host owns state cloning, validation, controls, reset, theme/resize/ready messages, accessible errors and full-tool links. Controls use a declared state path or named action, never arbitrary code or CSS selectors. The parent continues to own click-to-load, static fallback, print and article captions. Multiple examples remain independent.
 
+For diagrams with several layouts, use the shared figure view registry. A stateful view control travels with the full-tool link. An editable source can instead declare `layouts` on its view, return the DSL’s opening `layout` with the drawing and render `context.preview` on request. That preview belongs to one reader. It must leave the source, unapplied edits, handoff and poster intact. Hiding the source control also hides its layout preview.
+
 Article manifests carry `interface: 1`, tool, view, state, exposed controls, title, summary and local illustration/alt text. Tools have no versions. Existing Flow v1 manifests and URLs remain supported unchanged. The website consumes a checked-in, versioned metadata/validator export from Tools and needs no tool-specific implementation, Tools checkout or runtime fetch while building.
 
 The example command validates inputs, creates a matching illustration from the actual view and writes the article manifest and its corpus entry. The interactive view and image use identical state and the same live tool. Static images remain useful without JavaScript or when loading fails.

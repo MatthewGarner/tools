@@ -57,6 +57,32 @@ try{
       assert.deepEqual(await page.evaluate(()=>window.embedSideEffects),[],entry.id+' control side effects');
     }
   }
+  // Readers can try the same layouts as a note. The article's explicit
+  // controls still govern access, and neither the link nor a draft changes.
+  const roadmap=latest.find(entry=>entry.id==='roadmap');
+  const state={...roadmap.initialState,t:roadmap.initialState.t.replace('style: grid','style: focus')};
+  for(const controls of [['source'],[]]){
+    await page.goto('about:blank');
+    await page.goto(base+roadmap.route+embedFragment({state,view:'model',controls}));
+    await page.locator('.embed-stage [data-chapter-layout=focus]').waitFor();
+    const preview=page.locator('#layout');
+    assert.equal(await preview.count(),controls.length);
+    if(!controls.length)continue;
+    const href=await page.locator('.embed-footer a').getAttribute('href');
+    assert.equal(await preview.inputValue(),'focus');
+    await page.locator('.embed-source summary').click();
+    const source=page.locator('textarea');
+    const draft=state.t+'\n// Still drafting';
+    await source.fill(draft);
+    await preview.selectOption('register');
+    await page.locator('.embed-stage [data-chapter-layout=register]').waitFor();
+    assert.equal(await page.locator('.embed-footer a').getAttribute('href'),href);
+    assert.equal(await source.inputValue(),draft);
+    await page.getByRole('button',{name:'Reset example'}).click();
+    await page.locator('.embed-stage [data-chapter-layout=focus]').waitFor();
+    assert.equal(await preview.inputValue(),'focus');
+    assert.equal(await source.inputValue(),state.t);
+  }
   const flow=latest.find(entry=>entry.id==='flow');
   for(const state of ['#%FF',embedFragment({state:{...flow.initialState,d:999},view:flow.defaultView,controls:['demand']}),embedFragment({state:flow.initialState,view:'missing',controls:[]}),embedFragment({state:flow.initialState,view:flow.defaultView,controls:['missing']})]){
     // Fragments are boot inputs; a hash-only goto does not create a new document.

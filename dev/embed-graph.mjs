@@ -40,7 +40,7 @@ export function references(file,source){
   if(t.kind!=='word')continue;
   if(v==='import'){
    if(next==='.')continue;
-   if(next==='('){if(ts[i+2]?.kind!=='string'||ts[i+3]?.value!==')')throw Error(file+': unresolved dynamic import.');add(ts[i+2],'module');continue;}
+   if(next==='('){if(ts[i+2]?.kind!=='string'||ts[i+3]?.value!==')')throw Error(file+': unresolved dynamic import.');add(ts[i+2],'dynamic');continue;}
    if(ts[i+1]?.kind==='string'){add(ts[i+1],'module');continue;}
    let j=i+1;while(j<ts.length&&ts[j].value!=='from'&&ts[j].value!==';')j++;
    if(ts[j]?.value!=='from')throw Error(file+': unresolved module import.');add(ts[j+1],'module');
@@ -76,8 +76,8 @@ function resolve(root,from,specifier){
  if(!fs.statSync(real).isFile())throw Error(from+': dependency is not a file: '+rel);
  return rel;
 }
-export function frozenGraph(root,entries,{assets=[]}={}){
- const files=new Map();
+export function frozenGraph(root,entries,{assets=[],initial}={}){
+ const files=new Map(),deferred=[];
  function walk(file){
   if(files.has(file))return;
   if(file.startsWith('../')||path.isAbsolute(file)||blockedFile.test(file))throw Error('Disallowed model dependency: '+file);
@@ -88,21 +88,29 @@ export function frozenGraph(root,entries,{assets=[]}={}){
   }
   const source=bytes.toString('utf8');for(const ref of references(file,source)){
    const next=resolve(root,file,ref.specifier),ext=path.extname(next);
-   if(ref.kind==='module'&&!moduleExtensions.has(ext))throw Error(file+': unsupported module dependency '+next);
+   if(ref.kind!=='asset'&&!moduleExtensions.has(ext))throw Error(file+': unsupported module dependency '+next);
    if(ref.kind==='asset'&&!moduleExtensions.has(ext)&&!assetExtensions.has(ext))throw Error(file+': unsupported static asset '+next);
-   walk(next);
+   if(ref.kind==='dynamic')deferred.push(next);else walk(next);
   }
  }
  for(const file of [...entries,...assets])walk(file);
- // The pure registry deliberately builds font URLs from filenames. Treat this
- // declared finite resource list as data, not an unresolved runtime fetch.
- // Some native renderers name the registered families directly rather than
- // importing the typography helper. Freeze those faces before measuring too.
- if(!files.has('assets/chapter-fonts.js')&&[...files].some(([file,bytes])=>moduleExtensions.has(path.extname(file))&&/DM Sans|Instrument Serif/.test(bytes.toString('utf8'))))walk('assets/chapter-fonts.js');
- if(files.has('assets/chapter-fonts.js')){
-  const source=files.get('assets/chapter-fonts.js').toString('utf8');
-  for(const m of source.matchAll(/file:\s*'([^']+\.woff2)'/g))walk('assets/fonts/'+m[1]);
+ function addFonts(){
+  // The pure registry deliberately builds font URLs from filenames. Treat this
+  // declared finite resource list as data, not an unresolved runtime fetch.
+  // Some native renderers name the registered families directly rather than
+  // importing the typography helper. Freeze those faces before measuring too.
+  if(!files.has('assets/chapter-fonts.js')&&[...files].some(([file,bytes])=>moduleExtensions.has(path.extname(file))&&/DM Sans|Instrument Serif/.test(bytes.toString('utf8'))))walk('assets/chapter-fonts.js');
+  if(files.has('assets/chapter-fonts.js')){
+   const source=files.get('assets/chapter-fonts.js').toString('utf8');
+   for(const m of source.matchAll(/file:\s*'([^']+\.woff2)'/g))walk('assets/fonts/'+m[1]);
+  }
  }
+ addFonts();
+ if(initial)for(const file of files.keys())initial.add(file);
+ // Dynamic imports stay subject to the same purity and path checks. Only
+ // eager renderers should preload fonts for the opening illustration.
+ for(const file of deferred)walk(file);
+ if(deferred.length)addFonts();
  return new Map([...files].sort(([a],[b])=>a.localeCompare(b)));
 }
 export function graphDigest(files){return sha256([...files].map(([name,bytes])=>name+'\0'+sha256(bytes)+'\n').join(''));}

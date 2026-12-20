@@ -1,5 +1,5 @@
 import {esc,name,number,ink,plan,canTry,questionState,ripple,rippleSvg,status,itemNote,backwards} from './ripple.js';
-import {observeReader} from './reader-size.js';
+import {observeFigure} from './reader-size.js';
 import {faces} from './typography.js';
 
 export const action=(cmd,label,on,cls='')=>`<button type="button" data-path="${cmd}" class="${cls}" ${on==null?'':'aria-pressed="'+on+'"'}>${esc(label)}</button>`;
@@ -85,7 +85,7 @@ export function mount(host,model,s,options={}){
  let body='';
  if(closed){
   body=`<div class="p-tools p-intro"><small>Decision paths</small>${action('open','Explore outcomes →')}</div>`+
-   (poster?'<div class="p-native">'+poster+'</div>':rippleSvg(ripple(model),ctx));
+   (poster?'<div class="p-native">'+poster+'</div>':options.ripplePoster||rippleSvg(ripple(model),ctx));
  }else{
   const page=s.page;
   body=`<div class="p-tabs" role="group" aria-label="Paths views">${Object.entries(tabs).map(([key,title])=>action('page:'+key,title,page===key)).join('')}${edit?`<select class="p-more" aria-label="More views" data-path-select="page"><option disabled ${['back','ripple'].includes(page)?'selected':''} value="">More</option>${Object.keys(tabs).slice(2).map(k=>`<option value="${k}" ${k===page?'selected':''}>${tabs[k]}</option>`).join('')}</select>`:action('close','Close ×')}</div>`;
@@ -94,6 +94,7 @@ export function mount(host,model,s,options={}){
   body+=page==='ripple'?branches(r,s,ctx,edit,options.onRevise):page==='back'?reverse(r,s,edit):author.render(page,r,s,ctx);
  }
  host.innerHTML=`<div class="paths-ui" style="${style}">${body}</div>`;
+ if(closed&&options.picker)host.querySelector('.p-intro small').replaceWith(options.picker);
  const go=cmd=>{
   const [op,arg,val]=cmd.split(':'),n=Number(arg);
   if(op==='close'&&options.onClose)return options.onClose();
@@ -177,11 +178,12 @@ export function mount(host,model,s,options={}){
   if(el&&['Enter',' '].includes(e.key)){e.preventDefault();host.onclick({target:el})}
  };
 }
-export function reader(host,source,day,poster){
- const model=plan(source,day),s=newState();
- const measureCanvas=document.createElement('canvas').getContext('2d');
- return observeReader(host,(width,dark)=>{
-  const context={width,dark,measure:(t,font)=>{measureCanvas.font=font;return measureCanvas.measureText(t).width}};
-  mount(host,model,s,{closed:!s.open,context,poster:poster?.(context)});
- });
+export function reader(host,f,day,render){
+ const model=plan(f.source,day),s=newState();
+ const canvas=document.createElement('canvas').getContext('2d');
+ const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
+ return observeFigure(host,f,(shown,ctx)=>render(shown,{...ctx,measure,today:day,article:true}),
+  ({svg,view},picker,ctx)=>{
+   mount(host,model,s,{closed:!s.open,context:{...ctx,measure},picker,poster:view==='ripple'?null:svg,ripplePoster:view==='ripple'?svg:null});
+  });
 }

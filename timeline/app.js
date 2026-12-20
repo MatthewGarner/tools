@@ -611,6 +611,7 @@ mountAssistantItems({tool: 'timeline', editor, pasteHost: $('cmhost'), loadEdito
     if(!f)return;
     forecast.forget();
     forecast.select(null);
+    if(f.view&&f.view!=='forecast')return setConfig(f.source,'style',f.view);
     forecast.start({...f,t:f.source},false);
     queueMicrotask(refreshNow);
   }});

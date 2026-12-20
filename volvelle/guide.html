@@ -26,17 +26,11 @@
 <div class="book">
 <aside>
 <nav aria-label="Diagram examples">
-<small>Choose a figure</small>
+<input id="find" type="search" aria-label="Find a figure" placeholder="Find a figure" autocomplete="off">
 <div id="index"></div>
+<p id="empty" role="status" hidden>No matching figures</p>
 <select id="family" aria-label="Choose a figure"></select>
 </nav>
-<div class="extensions">
-<small>Preview grammars</small>
-<a href="./metrics.html">Metric trees <span>↗</span></a>
-<a href="./examples.html">Worked decisions <span>↗</span></a>
-<a href="./metric-decision.html">Linked decisions <span>↗</span></a>
-<a href="./diagrams.html">More diagrams <span>↗</span></a>
-</div>
 </aside>
 <main id="lesson" tabindex="-1">
 <div class="intro">
@@ -89,8 +83,10 @@
 <details id="settings">
 <summary>Syntax &amp; settings</summary>
 <p id="context"></p>
-<p>Use two spaces for each level of indentation. Put global settings above your content, one per line. For example, <code>palette: tide</code> changes the colours. A line starting with <code>//</code> is a comment. Set a local typeface with <code>// volvelle.display-font: Georgia</code>.</p>
+<p id="grammar"></p>
+<p id="coreRules">Use two spaces for each level of indentation. Put global settings above your content, one per line. For example, <code>palette: tide</code> changes the colours. A line starting with <code>//</code> is a comment. Set a local typeface with <code>// volvelle.display-font: Georgia</code>.</p>
 <dl id="fields"></dl>
+<p id="previewSupport" hidden>Copy the Markdown into a Volvelle note to reuse this example. Edit this example directly in Markdown. The v1 command line supports the nine core figures.</p>
 <a href="/DSL.md" id="language">Full syntax reference ↗</a>
 </details>
 <details id="automation">
@@ -110,6 +106,7 @@
 <footer>
 <a href="./">Gallery</a>
 <a href="./notes.html">Downloads</a>
+<a href="./examples.html">Worked decisions</a>
 <a href="./REFERENCE.md">Library reference</a>
 <button data-mg-theme-reset hidden>Use system appearance</button>
 </footer>

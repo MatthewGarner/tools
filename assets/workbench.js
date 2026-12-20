@@ -43,7 +43,7 @@ export function mountWorkbench(app,makeViews){
     workspace.classList.toggle('graphic',views.graphic(view));
     for(const tab of nav.querySelectorAll('[data-act]'))tab.setAttribute('aria-pressed',String(tab.dataset.act===view));
   }
-  function paint(){
+  function paint(opening){
     const model=app.model();
     if(!model)return;
     const text=editor.getText();
@@ -57,6 +57,9 @@ export function mountWorkbench(app,makeViews){
       if(nextStyle||views.graphic(mode))select(nextStyle==='agenda'?'learning':'figures');
       style=nextStyle;
     }
+    // A note can explicitly open a trial while retaining an authored style.
+    // Apply it once, after the new model has selected its default surface.
+    if(opening)select(opening);
     const figure=app.figure?.();
     summary.hidden=views.graphic(mode)||mode==='delivery';
     summary.textContent=figure?`Exports use the authored ${figure}. Rehearsal choices stay here.`:

@@ -1056,7 +1056,7 @@ async function writeHash(){
   }
 }
 
-let workbench;
+let workbench,openingSurface;
 // Resize and font loading can replace a focused question between Tab and
 // Enter. Remember its identity, never an element from the outgoing SVG.
 function focusedControl(){
@@ -1218,7 +1218,8 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) restoreFocus()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
-  workbench?.();
+  workbench?.(openingSurface);
+  openingSurface=undefined;
   rememberSource('paths-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
@@ -1690,7 +1691,8 @@ function selectedCloseOutReceiptSvg(){
 
 wireExports({
   buttons:{copypng:$('copypng'), dlpng:$('dlpng'), dlsvg:$('dlsvg')},
-  editable: {button:$('exportmd'), tool:'paths', read:() => editor.getText(), parse},
+  editable: {button:$('exportmd'), tool:'paths', read:() => editor.getText(), parse,
+    view:publishedView},
   getSvg:exportSvg,
   slug:() => slugify(model?.title, 'paths'),
 });
@@ -1784,6 +1786,7 @@ onThemeChange(rerender);
   await houseFontOrTimeout(300);
   // Restoring an expanded rail starts the editor and schedules a URL write.
   // Seed its document in the same task, even when the font takes time.
+  if(linked&&hash.view==='ripple')openingSurface='what';
   if(hash) ws.restoreRail(hash.e);
   /* the first plan is drawn in this task, from the source that is already known: one render */
   /* a link or a save made on another day holds the example with that day's dates: it is still the example, and not the reader's work */
@@ -1795,10 +1798,16 @@ onThemeChange(rerender);
 
 export {LANTERN};
 
+function publishedView(){ return $('workspace').dataset.surface==='what'?'ripple':undefined; }
 function modelLinkState(){ return targetHashState(
-    {t:editor.getText(), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
+    {t:editor.getText(), ...(publishedView()?{view:'ripple'}:{}), ...(sourceAutoFolded && ws.collapsed() ? {} : ws.railHash())}, inboundHandoff); }
 mountModelLink({getState: modelLinkState});
-const updateUnread = mountAssistantItems({tool: 'paths', editor, pasteHost:$('cmhost'), loadEditor:editor.load, parse, unreadLines});
+const updateUnread = mountAssistantItems({tool: 'paths', editor, pasteHost:$('cmhost'), loadEditor:editor.load, parse, unreadLines,
+  reset:f => {
+    openingSurface=f?.view==='ripple'?'what':undefined;
+    if(openingSurface)queueMicrotask(refreshNow);
+    else if(f?.view)return applyOps(f.source,setStyle(f.source,f.view));
+  }});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';

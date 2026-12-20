@@ -67,17 +67,24 @@ export function chapterFacts(model, item, {showLane = true, showRun = true, show
   return facts;
 }
 
-/* The squeezed authoring layout (a live render narrower than the plan's own width, not a phone): titles
-   step down a pixel at a time until no title word is cut, never below TITLE_FLOOR — 14px is still above
-   the 12.5px facts under it, so the title stays the loudest line on a card. Words that still break are
-   reported (`wordsBreak`) and the page keeps the natural width instead. Exports never take this path. */
+/* On a narrow canvas, shrink titles to fit whole words. Keep them larger
+   than the facts below. Fit uses wordsBreak to choose a natural width. */
 const TITLE_FLOOR = 14;
 const SQUEEZED_COLUMN_MIN = 170;   // a squeezed time grid gives up its side rail for lane names across the top below this column width
 export function layoutChapter(model, ctx = {}){
   const squeezed = !ctx.slide && !ctx.phone && ctx.width >= 520 && ctx.width < chapterNativeWidth(model) && !ctx.layoutProbe;
   if(!squeezed) return layoutOnce(model, ctx);
   let drop = 0, L = layoutOnce(model, {...ctx, titleDrop: 0});
-  while(L.brokenTitles && drop < 22 - TITLE_FLOOR) L = layoutOnce(model, {...ctx, titleDrop: ++drop});
+  // An embedded Register has no Fit controller to react to wordsBreak.
+  // Shrinking titles cannot repair a split column heading or metadata cell.
+  const table = L.style === 'register';
+  if(!table || !L.brokenOther){
+    while(L.brokenTitles && drop < 22 - TITLE_FLOOR) L = layoutOnce(model, {...ctx, titleDrop: ++drop});
+  }
+  if(table && (L.brokenTitles || L.brokenOther)){
+    L = layoutOnce(model, {...ctx, phone:true});
+    drop = 0;
+  }
   return {...L, wordsBreak: L.brokenTitles || L.brokenOther, titleDrop: drop};
 }
 function layoutOnce(model, ctx = {}){
@@ -317,7 +324,7 @@ function layoutOnce(model, ctx = {}){
         const groups=style==='register' && sectioned ? sectionGroups(model,items) : [...new Set(items.map(i=>i.lane || ''))].map(label=>({label,items:items.filter(i=>(i.lane||'')===label)}));
         for(const group of groups){
           const groupItems=group.items;
-          if(group.label){ const label=text(group.label,inner,meta,{weight:600});sections.push({name:group.label,x:margin,y,w:inner,h:label.step+12,label,horizon:h,small:true});y+=label.step+12; }
+          if(group.label){ const label=text(group.label,inner,meta,{weight:600});sections.push({name:group.label,x:margin,y,w:inner,h:label.lines.length*label.step+12,label,horizon:h,small:true});y+=label.lines.length*label.step+12; }
           y=list(groupItems,margin,y,inner,{showLane:false});
         }
       }else if(style === 'focus')y=phoneFocusList(h,y);
@@ -379,24 +386,30 @@ function layoutOnce(model, ctx = {}){
     const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
     const shares=hasKey&&hasOwner?[.33,.115,.11,.13,.115,.20]:hasKey?[.38,.115,.13,.115,.26]:hasOwner?[.38,.12,.13,.115,.255]:[.43,.13,.13,.31];
     const kinds=['title',...(hasKey?['key']:[]),...(hasOwner?['owner']:[]),'lane','horizon','status'];
-    /* a column is wide enough for its longest unbreakable piece at this set's type size (the title column gives up the
-       difference), so "Not planned", a key or "Workstream" is never split across two lines. The horizon name is kept whole
-       (one longer than a sixth of the table still wraps). Wide tables already clear this, so they do not move. */
+    // Borrow from the title for unbreakable words. Cap horizon names at a sixth.
     const word=(value,weight=400)=>measure(String(value),fontSpec(type.body,meta,weight));
     const longest=(values,weight)=>Math.max(0,...values.flatMap(v=>String(v||'').split(/\s+/)).map(w=>word(w,weight)));
-    const names0={key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon'};
+    const headings={title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'};
     kinds.forEach((kind,i)=>{
       if(i===0||kind==='status')return;
       const values=kind==='key'?sourceModel.items.map(x=>x.key):kind==='owner'?sourceModel.items.map(x=>x.owner):kind==='lane'?sourceModel.items.map(x=>x.lane||'—'):[];
       const body=kind==='horizon'?Math.max(0,...sourceModel.horizons.map(name=>word(name))):longest(values,400);
-      const need=(Math.max(body,word(names0[kind],600)))+28;
+      const need=(Math.max(body,word(headings[kind],600)))+28;
       if(need/inner>shares[i]){const take=Math.min(need/inner,kind==='horizon'?.17:.2)-shares[i];if(take>0){shares[i]+=take;shares[0]-=take;}}
     });
     const widths=shares.map(f=>inner*f);
-    const names=kinds.map(k=>({title:'Initiative & commentary',key:'Key',owner:'Owner',lane:'Workstream',horizon:'Horizon',status:'Status & condition'}[k]));
+    const names=kinds.map(k=>headings[k]);
     let cx=margin;
-    headerBand={y0:y-4,y1:y+38};
-    names.forEach((name,i)=>{const label=text(name,widths[i]-20,meta,{weight:600});sections.push({name,x:cx,y,w:widths[i],h:26,label,small:true});cx+=widths[i];});y+=38;
+    // Even when every word fits, a column title can need two lines.
+    // Keep both the first row and the repeated print heading clear of it.
+    const labels=names.map((name,i)=>text(name,widths[i]-20,meta,{weight:600}));
+    const band=Math.max(38,...labels.map(label=>label.lines.length*label.step+12));
+    headerBand={y0:y-4,y1:y+band};
+    labels.forEach((label,i)=>{
+      sections.push({name:names[i],x:cx,y,w:widths[i],h:band-12,label,small:true});
+      cx+=widths[i];
+    });
+    y+=band;
     if(ctx.slide && !sectioned){
       const empty=model.horizons.filter(name=>!sourceModel.items.some(i=>sourceModel.horizons[i.h]===name));
       if(empty.length){
@@ -421,7 +434,7 @@ function layoutOnce(model, ctx = {}){
         const label=text(String(index+1).padStart(2,'0'),60,24,{weight:400});
         sections.push({name:label.text,x:24,y:top+6,w:60,h:40,label,small:true,rail:true});
       }
-      if(sectioned){const label=text(group.label,inner,24,{family:type.display,weight:type.displayWeight});sections.push({name:group.label,x:margin,y,w:inner,h:label.step+18,label,small:true});y+=label.step+18;}
+      if(sectioned){const label=text(group.label,inner,24,{family:type.display,weight:type.displayWeight});sections.push({name:group.label,x:margin,y,w:inner,h:label.lines.length*label.step+18,label,small:true});y+=label.lines.length*label.step+18;}
       for(const item of items){
         const b=itemRow(item,widths[0]-28,{showLane:false,showRun:false});
         b.blocks=b.blocks.filter(t=>t.kind==='title'||t.kind==='note');

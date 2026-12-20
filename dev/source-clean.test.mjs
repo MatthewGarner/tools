@@ -67,3 +67,20 @@ test('returning a Volvelle figure preserves authored tabs, spaces, comments and 
   for(const other of [block+'\n'+block,'Prose\n'+block,block+'\nOther text',block.slice(0,-3)])
     await assert.rejects(noteFigure(other,'why'),/just one|Unclosed/);
 });
+
+test('the paste scanner keeps every declared override when it conflicts with the body',async()=>{
+  const {tools,specimen,describe,fence,check}=await import('../volvelle/api.js');
+  for(const tool of tools){
+    const modes=Object.keys(describe(tool).views);
+    if(modes.length<2)continue;
+    const {source}=specimen(tool);
+    for(const view of modes){
+      const f={tool,view,id:'team',source:source+'\n// Keep this note'};
+      const incoming=await noteFigure(fence(f),tool);
+      assert.equal(check(incoming).view,view,tool);
+      assert.equal(incoming.id,f.id);
+      assert.match(incoming.source,/\/\/ Keep this note$/);
+      assert.equal(incoming.source,f.source);
+    }
+  }
+});

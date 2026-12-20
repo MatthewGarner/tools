@@ -434,7 +434,8 @@ export function renderConditionsNarrow(overview, ctx = {}){
   }
   if(!count){ body += txt(NARROW_PAD, y + 20, 'No roadmap work yet', 11, C.muted); y += 48; }
   const health = modelHealthBlock(overview.modelHealth, NARROW_PAD, y + 4, inner, C, measure);
-  body += health.svg; y += 4 + health.height;
+  // An unclosed grid displays inline in HTML but breaks standalone SVG in notes.
+  body += '</g>' + health.svg; y += 4 + health.height;
   const height = Math.ceil(y + NARROW_PAD);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r2(width) + '" height="' + r2(height) +
     '" viewBox="0 0 ' + r2(width) + ' ' + r2(height) + '" data-theme="' + (ctx.dark ? 'dark' : 'light') +

@@ -1,15 +1,6 @@
 // Figure metadata and source ranges shared by note readers, agents and native paste.
-export const views={
- why:{ost:'Causal tree',map:'Delivery lens'},
- map:{},
- paths:{brief:'Brief',conditions:'Conditions',question:'Question lens',agenda:'Learning agenda',tree:'Tree',plans:'Possible plans'},
- roadmap:{grid:'Time grid',board:'Horizons',focus:'Spotlight',register:'Register'},
- timeline:{field:'Field',forecast:'Forecast',decisions:'Decisions',register:'Register',review:'Review'},
- tree:{tree:'Tree'},
- wardley:{map:'Map'},
- bets:{board:'Board',quadrant:'Quadrant'},
- case:{brief:'Brief',compare:'Compare',review:'Review'}
-};
+import {views,figureViews} from './figure-views.js';
+export {views,figureViews} from './figure-views.js';
 export const tools=Object.freeze(Object.keys(views));
 
 // The same info string travels in Markdown, the plugin and the CLI.
@@ -27,7 +18,7 @@ export function metadata(f){
   extra.from=from;
  }
  if(view!==undefined){
-  if(typeof view!=='string'||!(tool==='paths'&&view==='ripple'||Object.hasOwn(views[tool]||{},view)))throw Error('Unknown '+tool+' view “'+view+'”.');
+  if(typeof view!=='string'||!(Object.hasOwn(figureViews(tool),view)))throw Error('Unknown '+tool+' view “'+view+'”.');
   extra.view=view;
  }
  for(const key of ['target','level'])if(f[key]!==undefined){

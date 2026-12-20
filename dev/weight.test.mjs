@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {TOOL_DIRS} from './tool-dirs.mjs';
-import {STANDARD_REGISTRY} from './embed-registry.mjs';
+import {STANDARD_REGISTRY,loadDefinitions} from './embed-registry.mjs';
 import {FONT_FACES} from '../assets/chapter-fonts.js';
 import {COMPATIBILITY_MODULES, moduleGraph as walkModules, unalias} from './module-graph.mjs';
 
@@ -58,6 +58,10 @@ const FUNDING_NOTE='bets/funding-record.js';
 LAZY.add(FUNDING_NOTE);
 LAZY.add('bets/funding-inputs.js');
 LAZY.add('volvelle/funding-review-page.js');
+// A reader choosing another layout may ask for the rest of a renderer.
+// A worker is an opening cost only when the tool asks for one.
+const ARTICLE_CHUNKS={'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':82000,'embed/runtime/projector.js':3000};
+for(const file of Object.keys(ARTICLE_CHUNKS))LAZY.add(file);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -157,6 +161,25 @@ test('the editable Markdown export remains a small on-demand addition', () => {
     const extra=[...moduleGraph('assets/markdown-export.js')].filter(f=>!cold.has(f));
     const bytes=extra.reduce((n,f)=>n+size(f),0);
     assert.ok(bytes<=5500,tool+' Markdown export: '+bytes+' bytes');
+  }
+});
+
+test('article readers keep extra layouts and the optional worker off the default path',async()=>{
+  const definitions=await loadDefinitions(ROOT);
+  for(const {id,definition} of definitions){
+    const page='embed/'+id+'/index.html',cold=pageLoad(page);
+    for(const file of Object.keys(ARTICLE_CHUNKS))assert.ok(!cold.has(file),id+' eagerly imports '+file);
+    if(definition.worker){
+      const {bytes,limit}=measurePage(page,moduleGraph('embed/runtime/projector.js',cold));
+      assert.ok(bytes<=limit,id+' with worker adds up to '+bytes+' bytes');
+    }
+  }
+  for(const [entry,limit] of Object.entries(ARTICLE_CHUNKS)){
+    const tool=entry.split('/').pop().replace('.js','');
+    const cold=tool==='projector'?new Set():pageLoad('embed/'+tool+'/index.html');
+    const extra=[...moduleGraph(entry)].filter(f=>!cold.has(f));
+    const bytes=extra.reduce((sum,file)=>sum+size(file),0);
+    assert.ok(bytes<=limit,entry+' adds '+bytes+' bytes');
   }
 });
 

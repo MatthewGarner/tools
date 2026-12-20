@@ -24,7 +24,7 @@ export function previewMarkdown(tool, source, model, say, view){
     return;
   }
   const header = view?.view==='forecast' ? ' view=forecast target='+view.target+' level='+view.level
-    : view==='map'||view==='quadrant' ? ' view='+view : '';
+    : view==='map'||view==='quadrant'||view==='ripple' ? ' view='+view : '';
   const text = markdownBlock('volvelle '+tool+header, source);
   const dialog = document.createElement('dialog');
   dialog.className = 'model-link-dialog';

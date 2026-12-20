@@ -1,3 +1,4 @@
+import {previewFigure,viewPicker} from '../../volvelle/view-picker.js';
 import {today} from '../../volvelle/notation.js';
 import {embedFontCSS,FONT_FACES} from '../../assets/chapter-fonts.js';
 
@@ -124,6 +125,7 @@ summary{cursor:pointer}
 }
 .pan:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .controls{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;padding:4px clamp(16px,4.4%,40px);background:var(--paper,Canvas);color:var(--ink,CanvasText);border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.controls .vvl-picker{margin-right:auto}
 .controls span{font:600 12px 'DM Sans',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
 .controls .cue{font:14px 'DM Sans',Arial,sans-serif;letter-spacing:0;text-transform:none}
 .scale{border:0;min-height:44px;background:none;color:inherit;font:550 14px 'DM Sans',Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
@@ -144,7 +146,7 @@ function posterFor(face,figure,ctx,render,win){
  const key=JSON.stringify([tool,source,view,id,level,target,ctx.today,ctx.width,ctx.dark,ctx.article]);
  const cached=face.cache.get(key);
  if(cached)return cached;
- const {svg,warnings}=render(figure,ctx);
+ const {svg,warnings,view:resolved}=render(figure,ctx);
  const tree=new win.DOMParser().parseFromString(svg,'image/svg+xml');
  const el=tree.documentElement;
  if(el.localName!=='svg')throw Error('The diagram could not be rendered.');
@@ -152,7 +154,7 @@ function posterFor(face,figure,ctx,render,win){
  const result={
   alt:el.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Volvelle · '+tool,
   src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,posterFonts(el.textContent))),
-  width,height,warnings,layout:el.getAttribute('data-volvelle-layout'),
+  width,height,warnings,view:resolved,layout:el.getAttribute('data-volvelle-layout'),
   paper:el.querySelector('rect')?.getAttribute('fill'),
   ink:el.getAttribute('data-ink'),accent:el.getAttribute('data-accent')
  };
@@ -215,6 +217,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    }
   }
  }
+ let picker,preview;
  let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={};
  function draw(force=false,w=frame.clientWidth){
   const night=face.night();
@@ -236,8 +239,16 @@ export function paint(host,figure,render,interaction,fail,review,engine){
     toggle.textContent='Return to figure';
     return colours(...state.draw(ctx));
    }
-   const shown=(trial||inline)&&open?{...figure,source:state.source??source}:figure;
-   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout}=posterFor(face,shown,ctx,render,win);
+   const input=(trial||inline)&&open?{...figure,source:state.source??source}:figure;
+   const shown=previewFigure(input,preview);
+   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout,view}=posterFor(face,shown,ctx,render,win);
+   if(picker===undefined){
+    picker=viewPicker(doc,figure.tool,view,value=>{
+     preview=value;fit=false;
+     draw(true);
+    });
+    if(picker)bar.prepend(picker);
+   }
    colours(paper,ink,accent);
    const img=element('img');
    img.alt=alt;
@@ -247,8 +258,9 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    // Some desktop layouts have a fixed canvas. Keep labels at native
    // size and scroll inside the figure, with a full overview on request.
    const wide=nativeWidth>width+1;
+   label.hidden=!!picker&&!wide;
    edition.hidden=!full&&!layout&&!(isMap&&width>=520);
-   bar.hidden=!wide&&edition.hidden&&!draft&&!trial;
+   bar.hidden=!picker&&!wide&&edition.hidden&&!draft&&!trial;
    edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {trackErrors,report} from './_harness.mjs';
 import {openEditor,fileMenuItem} from './assistant-roundtrip-helpers.mjs';
 import {encodeHash} from '../../assets/series.js';
-import {tools,specimen,toolState,readBrand,links,blocks,fence} from '../../volvelle/api.js';
+import {tools,specimen,toolState,describe,check,readBrand,links,blocks,fence} from '../../volvelle/api.js';
+import {calculationTypes} from '../../volvelle/metric-info.js';
 import {names as diagrams} from '../../volvelle/diagrams/fences.js';
 
 const url=(process.env.BASE||'http://localhost:8087')+'/volvelle/';
@@ -358,8 +359,8 @@ try{
  assert.ok(await finder.evaluate(el=>document.activeElement===el));
  assert.equal(await finder.inputValue(),'');
  await cold.locator('[data-do="filter:Explore"]').click();
- assert.equal(await cold.locator('button.sample').count(),3);
- assert.equal(await cold.locator('a.sample').count(),7);
+ assert.equal(await cold.locator('.plate [data-do^="briefWith:"]').count(),3);
+ assert.equal(await cold.locator('a.sample').count(),10);
  await cold.locator('[data-do="filter:Decide"]').click();
  const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
  assert.equal(await mini.count(),1);
@@ -405,7 +406,75 @@ try{
  await cold.locator('.cm-content').waitFor();
  assert.ok(scripts.has('/assets/vendor/codemirror.js'));
  await checkMast();
+ await cold.locator('a.logo').click();
+ await finder.fill('roadmap');
+ const drafts=await cold.evaluate(()=>sessionStorage.getItem('volvelle:studio:1'));
+ await cold.evaluate(()=>localStorage.setItem('roadmap-src','title: Prior work'));
+ await finder.press('Enter');
+ await cold.waitForURL('**/roadmap/#*');
+ await cold.locator('[data-shell-ready]').waitFor();
+ assert.equal(await cold.evaluate(()=>sessionStorage.getItem('volvelle:studio:1')),drafts);
+ assert.equal(await cold.evaluate(()=>localStorage.getItem('roadmap-src')),'title: Prior work');
+ await cold.goBack();
+ await finder.waitFor();
+ await cold.goto('about:blank');
+ await cold.goto(url+'#paths');
+ await cold.waitForURL('**/paths/#*');
+ // The gallery, guide and brief all open Ripple. The underlying tree stays available.
+ await cold.locator('.split.ripple').waitFor();
+ await cold.locator('#workbench-bar [data-act="figures"]').click();
+ await cold.locator('#workspace[data-surface="figures"]').waitFor();
  await cold.close();
+ pass++;
+ // Use the actual fence registries. A guide and gallery derived from the
+ // same incomplete menu would agree while both omitted a new language.
+ const guideKeys=[...tools,...Object.keys(diagrams),...calculationTypes].sort();
+ const book=await browser.newPage({viewport:{width:320,height:800},serviceWorkers:'block'});
+ const bookErrors=trackErrors(book);
+ book.setDefaultTimeout(5000);
+ await book.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}));
+ await book.goto(url+'guide.html#frontier');
+ await book.locator('#index a[href="#frontier"][aria-current=page]').waitFor({state:'attached'});
+ assert.deepEqual(await book.locator('#index a').evaluateAll(a=>a.map(t=>t.hash.slice(1)).sort()),guideKeys);
+ assert.deepEqual(await book.locator('#family option').evaluateAll(a=>a.map(t=>t.value).sort()),guideKeys);
+ for(const tool of guideKeys){
+  await book.locator('#family').selectOption(tool);
+  await book.waitForFunction(id=>document.querySelector('#index a[aria-current=page]')?.hash==='#'+id,tool);
+  const linked=calculationTypes.includes(tool),core=tools.includes(tool);
+  if(linked)await book.locator('#plot article').first().waitFor();
+  else await book.locator('#plot img').evaluate(el=>el.decode());
+  assert.equal(await book.locator('#automation').evaluate(el=>el.hidden),!core,tool);
+  const choices=core?Object.keys(describe(tool).views):[];
+  assert.equal(await book.locator('#viewLabel').isVisible(),choices.length>1,tool);
+  if(choices.length>1)assert.deepEqual(await book.locator('#view option').evaluateAll(opts=>opts.map(o=>o.value)),choices);
+  const sample=await book.locator('#source').inputValue();
+  await book.locator('#try').click();
+  const changed=await book.locator('#source').inputValue();
+  assert.notEqual(changed,sample,tool);
+  await book.locator('#copy').click();
+  const copy=await book.evaluate(()=>window.copied);
+  if(core){
+   const [figure]=blocks(copy);
+   assert.equal(figure.tool,tool);
+   assert.equal(figure.source,changed);
+  }else{
+   assert.ok(copy.includes('volvelle-'+tool),tool);
+   assert.ok(copy.includes(changed.trim()),tool);
+  }
+  assert.ok(await book.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tool);
+  await book.locator('#try').click();
+  assert.equal(await book.locator('#source').inputValue(),sample,tool);
+ }
+ await book.setViewportSize({width:1280,height:900});
+ await book.locator('#index a[href="#roadmap"]').click();
+ await book.locator('#view').selectOption('focus');
+ await book.locator('#copy').click();
+ assert.equal(check(blocks(await book.evaluate(()=>window.copied))[0]).view,'focus');
+ await book.locator('#view').selectOption('register');
+ await book.locator('#copy').click();
+ assert.equal(check(blocks(await book.evaluate(()=>window.copied))[0]).view,'register');
+ assert.deepEqual(bookErrors,[]);
+ await book.close();
  pass++;
  // A note can return one editable figure without sharing its ID, references
  // or other prose. Preview, copy and download carry the same source.
@@ -422,7 +491,10 @@ try{
  ]){
   const toolPage=await browser.newPage({serviceWorkers:'block',hasTouch:true,viewport:{width:390,height:844}});
   const figure={tool,source,...(view?{view}:{}),...(view==='forecast'?{target:20868,level:90}:{})};
-  const incoming=fence({...figure,id:'local',from:'private'},{language:'volvelle'});
+  const override=tool==='roadmap'?{view:'focus'}:tool==='paths'?{view:'ripple'}:{};
+  const incoming=fence({...figure,...override,id:'local',from:'private'},{language:'volvelle'});
+  if(tool==='paths')figure.view='ripple';
+  if(tool==='roadmap')figure.source=source.replace('style: grid','style: focus');
   await toolPage.addInitScript(text=>Object.defineProperty(navigator,'clipboard',{value:{
    readText:async()=>text,writeText:async value=>{window.copied=value}
   }}),incoming);
@@ -433,6 +505,7 @@ try{
   await fileMenuItem(toolPage,'Paste source',true);
   await toolPage.locator('.tool-status').filter({hasText:/Source replaced/}).waitFor({state:'attached'});
   if(tool==='why')assert.equal(await toolPage.locator('#viewmap').getAttribute('aria-selected'),'true');
+  if(tool==='paths')await toolPage.locator('#workspace[data-surface=what] .split.ripple').waitFor();
   if(tool==='timeline')await toolPage.locator('#forecastTab[aria-pressed=true]').waitFor();
   if(tool!=='case')await toolPage.locator('summary').filter({hasText:/^Export$/}).click();
   assert.equal(loads.length,0);
@@ -494,7 +567,7 @@ try{
   await Promise.all([
    ...['volvelle/figures/map','map/editor','map/zone-map','volvelle/notation','volvelle/map-reader']
     .map(script=>direct.waitForRequest('**/'+script+'.js',{timeout:5000})),
-   direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())
+   direct.locator('[data-do="briefWith:map"]').evaluate(btn=>btn.click())
   ]);
  }finally{pendingEngine.resolve()}
  await direct.locator('.map-surface [data-pin]').first().waitFor();
@@ -507,7 +580,7 @@ try{
  // import completes. Reopening and choosing the same diagram adds one.
  const hold=Promise.withResolvers(),tree='**/volvelle/figures/tree.js';
  await direct.route(tree,async route=>{await hold.promise;await route.continue()});
- await direct.locator('.insert').click();
+ await direct.locator('[data-do="tab:order"]').click();
  await direct.locator('#margin [data-do=add]').click();
  await Promise.all([direct.waitForRequest(tree),direct.locator('[data-do="append:tree"]').click()]);
  await direct.keyboard.press('Escape');
@@ -576,18 +649,45 @@ try{
   const saved=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('volvelle:studio:1'))[0]);
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
-  assert.equal(await page.locator('button.sample').count(),tools.length);
+  assert.equal(await page.locator('.plate [data-do^="briefWith:"]').count(),tools.length);
  // A chart can be available to Markdown but missing from the gallery.
  assert.deepEqual((await page.locator('a.sample').evaluateAll(tiles=>tiles.map(t=>t.getAttribute('href')))).sort(),
-  [...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),'./metrics.html','./metric-decision.html'].sort());
+  [...tools.map(k=>'#'+k),...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),...calculationTypes.map(k=>k==='decision'?'./metric-decision.html':'./'+k+'.html')].sort());
   for(const tool of tools){
-   await press('start:'+tool);
+   await press('briefWith:'+tool);
    await page.locator('.cm-content').waitFor();
-   assert.equal((await saved()).figures[0].tool,tool);
+   assert.equal((await saved()).brief,true);
+   const model=specimen(tool);
+   assert.deepEqual((await saved()).figures,[model]);
    assert.equal(await page.locator('#status .ok').count(),1);
    if(tool!=='paths'&&tool!=='map')
     assert.equal(await page.locator('.native svg[data-volvelle-layout="article"]').count(),1,tool+' opens with its article drawing');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,tool+' fits the page');
+   // Every published projection must be reachable on the figure, without
+   // hunting through Design. Reading mode must leave even header-only DSL alone.
+   const controls=page.locator('#plot0 .vvl-picker select');
+   const modes=Object.keys(describe(tool).views);
+   assert.equal(await controls.count(),Number(modes.length>1),tool);
+   if(modes.length>1){
+    assert.deepEqual(await controls.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),modes);
+    const first=await controls.inputValue();
+    const next=tool==='roadmap'?'focus':modes.find(v=>v!==first);
+    await controls.selectOption(next);
+    const written=await saved();
+    assert.equal(check(written.figures[0]).view,next);
+    await press('read');
+    await page.locator('body[data-mode=read] .vvl-picker select').first().waitFor();
+    const alternative=tool==='roadmap'?'register':first;
+    await controls.selectOption(alternative);
+    assert.equal(await controls.inputValue(),alternative);
+    assert.deepEqual(await saved(),written);
+    await page.locator('#plot0 .vvl-picker button').click();
+    assert.equal(await controls.inputValue(),next);
+    await press('edit');
+    await page.locator('.cm-content').waitFor();
+    await press('undo');
+    assert.deepEqual((await saved()).figures,[model],tool+' restores authored view and text together');
+   }
    if(tool==='roadmap'&&width===390){
     await page.setViewportSize({width:320,height:660});
     // The toolbar itself can fit while a switch label breaks mid-word.
@@ -608,6 +708,16 @@ try{
     }
     await page.setViewportSize({width,height:850});
     pass++;
+   }
+   if(tool==='paths'){
+    await press('publishing:0');
+    const opening=page.locator('dialog .vvl-picker select');
+    assert.equal(await opening.inputValue(),'ripple');
+    await opening.selectOption('tree');
+    assert.equal(check((await saved()).figures[0]).view,'tree');
+    await opening.selectOption('ripple');
+    await press('close');
+    assert.equal((await saved()).figures[0].view,'ripple');
    }
    if(['case','paths','map'].includes(tool)&&width===390){
     const before=await saved();
@@ -777,6 +887,12 @@ try{
   await reader.goto(pathToFileURL(reviewPath).href);
   await reader.locator('#section3 .try select').first().selectOption('won');
   await reader.locator('#section3 .try li').first().waitFor();
+  const view=reader.locator('#section3 .vvl-picker select');
+  const authored=await view.inputValue();
+  await view.selectOption('register');
+  assert.equal(await reader.locator('#section3 .try select').first().inputValue(),'won');
+  await reader.locator('#section3 .vvl-picker button').click();
+  assert.equal(await view.inputValue(),authored);
   await reader.locator('#contents [data-jump="0"]').click();
   await reader.locator('#section0 [data-jump="1"]').click();
   await reader.locator('#section1 [data-notes]').click();
@@ -868,21 +984,31 @@ try{
   const [download]=await Promise.all([page.waitForEvent('download'),press('briefHTML')]);
   // Ordinary tool visits never offer a return target. Every File menu
   // must be able to start an independent Volvelle figure from live source.
-  if(width===390)for(const tool of tools){
-   const pageUrl=new URL('/'+tool+'/',url);
-   const model=specimen(tool);
-   if(tool==='bets')model.view='quadrant';
-   if(tool==='timeline')Object.assign(model,{view:'forecast',level:90,target:20900});
-   pageUrl.hash=await encodeHash(toolState(model));
-   await page.goto(pageUrl.href);
+  if(width===390)for(const model of [...tools.map(specimen),
+   {...specimen('bets'),view:'quadrant'},{...specimen('timeline'),view:'forecast',level:90,target:20900}]){
+   const {tool}=model;
+   if(model.view==='quadrant'||model.view==='forecast'){
+    const pageUrl=new URL('/'+tool+'/',url);
+    pageUrl.hash=await encodeHash(toolState(model));
+    await page.goto(pageUrl.href);
+   }else{
+    // The default gallery action opens the native editor with the exact
+    // starter. No document is created until the explicit File action.
+    const before=await saved();
+    await page.goto(url);
+    await page.locator('a.sample[href="#'+tool+'"]').click();
+    await page.waitForURL('**/'+tool+'/#*');
+    assert.deepEqual(await saved(),before);
+   }
    await page.locator('[data-shell-ready]').waitFor();
    assert.equal(await page.locator('[data-volvelle-return]').isVisible(),false);
-   await fileMenuItem(page,'Open in Volvelle',false);
+   await fileMenuItem(page,'Use in a brief',false);
    await page.locator('#margin').waitFor();
+   assert.equal((await saved()).brief,true);
    const [f]=(await saved()).figures;
    assert.equal(f.tool,tool);
    assert.equal(f.source,model.source);
-   if(['bets','timeline','why'].includes(tool))assert.deepEqual(toolState(f),toolState(model));
+   assert.deepEqual(toolState(f),toolState(model));
    pass++;
   }
   if(width===390){
@@ -910,6 +1036,9 @@ try{
   await page.goto(pathToFileURL(path).href);
   await page.locator('.map-ui').waitFor();
   assert.equal(await page.locator('[data-notes]').count(),0);
+  const pathViews=page.locator('.paths-ui .vvl-picker select').first();
+  await pathViews.selectOption('conditions');
+  await page.locator('.paths-ui .p-native svg').first().waitFor();
   await page.locator('.paths-ui [data-path="open"]').first().click();
   await page.locator('.paths-ui [data-path="close"]').first().waitFor();
   await page.locator('.try select').first().selectOption('won');

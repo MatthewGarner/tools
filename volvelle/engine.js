@@ -1,6 +1,6 @@
 // Both the synchronous studio registry and v1's on-demand loader use these
 // operations. Dependencies specific to one language live in its adapter.
-import {format,metadata,today,views} from './notation.js';
+import {format,metadata,today,views,figureViews} from './notation.js';
 import {setConfigLine} from '../assets/config-line.js';
 import {typeKeys,typography,setTypeface} from './typography.js';
 import {brandKeys,brandSettings,validateBrand} from './brand.js';
@@ -49,7 +49,7 @@ function diagnostics({m,p,warnings}){
 export function engine(tool,adapter){
  const {settings,itemFields,decisionFields}=adapter;
  function describe(){
-  return {format,tool,views:{...views[tool],...(tool==='paths'?{ripple:'Ripple'}:{})},settings:[...settings,...typeKeys],
+  return {format,tool,views:figureViews(tool),settings:[...settings,...typeKeys],
    ...(adapter.forecastFields?{forecastFields:[...adapter.forecastFields]}:{}),
    ...(decisionFields?{decisionFields:[...decisionFields]}:{}),...(itemFields?{itemFields:[...itemFields]}:{})};
  }

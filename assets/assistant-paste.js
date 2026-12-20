@@ -56,9 +56,12 @@ async function apply(editor, tool, text, reset, unreadLines, unreadWarnings, ove
   try{ figure = await noteFigure(text,tool); }
   catch(error){ status.textContent = error.message; return false; }
   if(view.state.doc !== before){ status.textContent = 'The source changed. Paste again to replace it.'; return false; }
-  const cleaned = figure?.source ?? (overAll ? stripFence(text.replace(/\r\n?/g,'\n')) : cleanSource(text, {tabs: INDENTED.has(tool)}));
+  let cleaned = figure?.source ?? (overAll ? stripFence(text.replace(/\r\n?/g,'\n')) : cleanSource(text, {tabs: INDENTED.has(tool)}));
   if(!cleaned.trim()){ document.querySelector('.tool-status').textContent = NOTHING; return false; }
-  reset?.(figure);
+  // Only the receiving editor knows how to turn a fence view into a
+  // body setting. Keep the whole paste, including that setting, undoable.
+  const authored = reset?.(figure);
+  if(figure?.view && typeof authored === 'string')cleaned = authored;
   if(overAll) view.dispatch({changes: {from: 0, to: before.length, insert: cleaned}, userEvent: 'input.paste', scrollIntoView: true});
   else replaceAll(editor, tool, cleaned, unreadLines, unreadWarnings);
   return true;

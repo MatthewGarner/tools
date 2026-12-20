@@ -75,14 +75,14 @@ export function operations(forTool,helpers){
   return setView(f,f.view);
  }
 
- // External lenses live outside the DSL. Paths' Ripple is Volvelle-only, and
- // native styles (like Roadmap's register) already travel in the source.
+ // A view can ride in the link (Ripple or Forecast) or already be
+ // written in the body (Register). Keep only the returned override.
  function nativeEdit(figure,incoming){
   if(incoming.tool!==figure.tool)throw Error('Choose a figure from the same tool.');
   if(sameModel(nativeFigure(figure),incoming))return figure;
   const next={...figure,source:incoming.source};
-  if(['roadmap','case','paths'].includes(figure.tool)&&figure.view!=='ripple')delete next.view;
-  if(['why','bets','timeline'].includes(figure.tool)){
+  if(['roadmap','case'].includes(figure.tool))delete next.view;
+  if(['why','bets','timeline','paths'].includes(figure.tool)){
    for(const key of ['view','target','level']){
     if(incoming[key]===undefined)delete next[key];
     else next[key]=incoming[key];

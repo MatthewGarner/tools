@@ -58,6 +58,11 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  assert.deepEqual(readers(),[]);
  const families=[...loaded].filter(name=>/\/volvelle\/figures\/(?!common\.js)[^.]+\.js$/.test(name));
  assert.deepEqual(families.map(file=>basename(file)),['why.js']);
+ const view=page.locator('#why .vvl-picker select');
+ assert.equal(await view.inputValue(),'map');
+ await view.selectOption('ost');
+ assert.doesNotMatch(await page.locator('#why img').getAttribute('alt'),/Delivery Lens/);
+ await page.locator('#why .vvl-picker button').click();
  await page.locator('#why .toggle').click();
  await page.locator('#why').getByLabel('Status').selectOption('holds');
  await page.locator('#why').getByRole('button',{name:'Update figure'}).click();

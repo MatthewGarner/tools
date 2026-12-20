@@ -36,6 +36,7 @@ export async function volvelleURL(tool,state,id){
  if(!/^[a-z]+$/.test(tool)||!state?.t?.trim())throw Error('Add source before opening this figure in Volvelle.');
  const payload={t:state.t};
  if(tool==='why'||tool==='bets')payload.v=state.v;
+ if(tool==='paths'&&state.view==='ripple')payload.view='ripple';
  if(tool==='timeline'&&state.view==='forecast')Object.assign(payload,{view:'forecast',target:state.target,level:state.level});
  const hash=await encodeHash(payload);
  if(hash.length>24000)throw Error('This figure is too large for a link. Download the source and import it in Volvelle.');

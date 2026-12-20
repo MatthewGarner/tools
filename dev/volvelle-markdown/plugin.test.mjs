@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium,webkit} from '../pw/node_modules/playwright/index.mjs';
-import {blocks,fence,tools,specimen,render} from '../../volvelle/api.js';
+import {blocks,fence,tools,specimen,render,describe} from '../../volvelle/api.js';
 
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const plugin=read('dist/volvelle-figures/main.js');
@@ -512,6 +512,48 @@ for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved dec
  await page.getByRole('button',{name:'Undo update'}).click();
  assert.equal(await page.evaluate(()=>note===original),true);
  assert.equal(await page.evaluate(()=>{children.pop().dispose();return events.size}),0);
+ assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' · switch embedded views without editing the note',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:820}});
+ page.setDefaultTimeout(3000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<body class="theme-light" style="margin:0">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
+ // Reader controls and Markdown must describe exactly the same public choices.
+ // Start from a real override, then revisit every alternative without a save.
+ const openers={roadmap:'focus',timeline:'forecast',why:'ost',paths:'ripple',bets:'board',case:'brief'};
+ for(const tool of tools){
+  const modes=Object.keys(describe(tool).views);
+  const first=openers[tool]??modes[0],others=modes.filter(id=>id!==first);
+  const info=first?' view='+first+(first==='forecast'?' level=90':''):'';
+  const host=await editable(page,'switch-'+tool,'volvelle '+tool+info,specimen(tool).source);
+  const img=host.locator('img');
+  await img.waitFor();
+  const initial=await img.getAttribute('src');
+  const select=host.getByRole('combobox',{name:/ view$/i});
+  if(modes.length<2){assert.equal(await select.count(),0);continue}
+  assert.equal(await select.inputValue(),first);
+  assert.equal(await select.locator('option').count(),others.length+1);
+  for(const view of others){
+   await select.selectOption(view);
+   assert.equal(await select.inputValue(),view);
+   await img.evaluate(el=>el.decode());
+   assert.ok((await img.getAttribute('src'))!==initial,tool+' · '+view);
+   assert.ok(await host.locator('.controls').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await host.getByRole('button',{name:/Reset to/}).click();
+  assert.equal(await select.inputValue(),first);
+  assert.ok((await img.getAttribute('src'))===initial);
+  assert.ok(await page.evaluate(()=>window.note===window.originalNote));
+  assert.equal(await select.evaluate(el=>el.getRootNode().activeElement===el),true);
+ }
  assert.deepEqual(errors,[]);
 });
 

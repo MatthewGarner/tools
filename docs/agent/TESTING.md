@@ -59,9 +59,29 @@ reading-layout fixtures. The offline check measures upright text in both
 engines and simulates opening a finished SVG without the local font. Inspect
 the actual drawings too, especially connectors, rotated labels and emphasis.
 
+## Volvelle figures and views
+
+A new diagram must be reachable from both the gallery and the DSL guide.
+Compare both with the Markdown registries, including calculations. A shared
+menu alone cannot detect an omitted grammar. Exercise the example, undo it
+and reopen the copied block with the real reader. Keep CLI instructions
+limited to supported operations.
+
+For a shared editor, follow the gallery link and start a brief separately.
+Both must open the same source and layout. Test a conflicting fence and body
+setting through native paste and export. Preview every declared view, reset,
+and check that another figure, trial answers and the note are unchanged.
+Decode the SVG as an image. HTML can silently repair invalid SVG that fails
+in Obsidian. Include a narrow pane and a desktop width in both themes.
+
+Run `dev/pw/volvelle.mjs` against the local server, `npm --prefix dev/volvelle-markdown test`
+and `node --test dev/volvelle-package/*.test.mjs` when changing a shared reader.
+Check offline HTML with the network disabled and use a sandbox vault for
+native checks. Keep these checks in the existing suites.
+
 ## Volvelle speed
 
-Run `node dev/volvelle-speed.mjs` for all nine diagrams and a complete brief,
+Run `node dev/volvelle-speed.mjs` for the shared editors and a complete brief,
 or pass names such as `map paths brief`. Set `ENGINE=webkit` to compare
 with Chromium. Each phone-sized session starts from a loaded gallery or
 draft shelf with the worker blocked. Compare medians on the same machine.

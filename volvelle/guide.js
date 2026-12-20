@@ -1,6 +1,6 @@
-import {load,fence} from './v1.js';
-import {catalog,ids,guide} from './catalog.js';
-import {commands,experiment,initial,lessons} from './guide-data.js';
+import {allFigures,figureMatches} from './gallery-index.js';
+import {commands,experiment,initial,lessons,guideMarkdown,isCore,isNote,referenceFor} from './guide-data.js';
+import {loadGuide} from './guide-preview.js';
 import {symbol,icon} from './art.js';
 import {loadChapterFonts,embedChapterFonts} from '../assets/chapter-font-loader.js';
 
@@ -24,14 +24,25 @@ function add(node,tag,label){
  const el=document.createElement(tag);
  el.textContent=label;node.append(el);return el;
 }
-for(const [i,tool] of ids.entries()){
- const name=catalog[tool].name;
+for(const [i,tool] of allFigures.entries()){
+ const name=referenceFor(tool).name;
  const a=add($('#index'),'a','');a.href='#'+tool;
  add(a,'span',short(i));a.append(name);
  const option=new Option(name,tool);
  $('#family').add(option);
  index.set(tool,{a,option});
 }
+const find=$('#find'),list=$('#index');
+function filter(){
+ for(const [id,{a}] of index)a.hidden=!figureMatches(id,find.value);
+ $('#empty').hidden=!!list.querySelector('a:not([hidden])');
+}
+find.oninput=filter;
+find.onkeydown=event=>{
+ if(event.isComposing)return;
+ if(event.key==='Enter')list.querySelector('a:not([hidden])')?.click();
+ if(event.key==='Escape'){find.value='';filter()}
+};
 function noStorage(){
  $('#storage').textContent='Tab storage is unavailable. Copy your Markdown before leaving this page.';
 }
@@ -42,8 +53,9 @@ function state(tool){
   try{
    const stored=JSON.parse(sessionStorage.getItem(storageKey(tool)));
    if(stored&&typeof stored.source==='string'){
-    const draft={tool,id:sample.id,source:stored.source,view:stored.view};
-    fence(draft);figure=draft;
+    const draft={...sample,source:stored.source};
+    if(isCore(tool))draft.view=stored.view;
+    guideMarkdown(draft);figure=draft;
    }
   }catch{noStorage()}
   drafts.set(tool,{figure,sample,past:[],future:[]});
@@ -54,10 +66,10 @@ function mark({sample,figure}){
  const {a,option}=index.get(figure.tool);
  const dirty=!same(sample,figure);
  a.classList.toggle('dirty',dirty);
- option.text=catalog[figure.tool].name+(dirty?' · Edited':'');
+ option.text=referenceFor(figure.tool).name+(dirty?' · Edited':'');
  return dirty;
 }
-for(const tool of ids)mark(state(tool));
+for(const tool of allFigures)mark(state(tool));
 function store(){
  const {figure}=current;
  const dirty=mark(current);
@@ -88,13 +100,14 @@ function controls(){
  $('#undo').disabled=!past.length;
  $('#redo').disabled=!future.length;
  $('#reset').disabled=same(figure,sample);
- const [,after,action,description]=lessons[figure.tool];
+ const [,,action,description,result]=lessons[figure.tool];
  const available=experiment(figure);
- if(trial===figure){
+ if(trial===figure&&past.length){
   button('#try','undo','Undo experiment');
-  const line=figure.source.split('\n').findIndex(s=>s.includes(after))+1;
-  $('#effect').textContent='See what changed on';
-  add($('#effect'),'button','line '+line).onclick=()=>reveal(line);
+  const prior=past.at(-1).source.split('\n');
+  const line=figure.source.split('\n').findIndex((row,i)=>row!==prior[i])+1;
+  $('#effect').textContent=result?result+' ':'';
+  add($('#effect'),'button','See change on line '+line).onclick=()=>reveal(line);
  }else if(available){
   button('#try','play',action);
   $('#effect').textContent=description;
@@ -103,8 +116,11 @@ function controls(){
   $('#effect').textContent='Your draft has changed. Reset the example to try the original exercise.';
  }
  // A pasted closing delimiter can require a longer opening fence.
- const code=fence(figure).split('\n');
- $('#opener').textContent=code[0];$('#closer').textContent=code.at(-1);
+ $('#opener').hidden=$('#closer').hidden=isNote(figure.tool);
+ if(!isNote(figure.tool)){
+  const code=guideMarkdown(figure).split('\n');
+  $('#opener').textContent=code[0];$('#closer').textContent=code.at(-1);
+ }
  cursor();
 }
 function clearStatus(){
@@ -152,7 +168,7 @@ editor.onkeydown=e=>{
  }
 };
 $('#try').onclick=()=>{
- if(current.trial===current.figure){restore('past','future');return}
+ if(current.trial===current.figure&&current.past.length){restore('past','future');return}
  const next=experiment(current.figure);
  if(!next||same(current.figure,next)){
   $('#settings').open=true;$('#settings summary').focus();return;
@@ -177,14 +193,14 @@ async function copy(text,notice,fallback,success){
   $(notice).textContent='Copy the selected text.';
  }
 }
-$('#copy').onclick=()=>copy(fence(current.figure),'#notice','#manualCopy','Markdown copied with source, settings and comments.');
+$('#copy').onclick=()=>copy(guideMarkdown(current.figure),'#notice','#manualCopy','Markdown copied with source, settings and comments.');
 $('#copyCommands').onclick=()=>copy($('#commands').textContent,'#commandStatus','#manualCommands','Commands copied.');
 
 function diagnostics(list){
  const box=$('#diagnostics');box.replaceChildren();
  for(const {message,line} of list){
   if(!line){add(box,'p',message);continue}
-  const jump=add(box,'button','Line '+line+' · '+message.replace(/^line \d+\s*:\s*/i,''));
+  const jump=add(box,'button','Line '+line+' · '+message.replace(/^line \d+\s*[:·]\s*/i,''));
   jump.onclick=()=>reveal(line);
  }
 }
@@ -195,6 +211,13 @@ function reference(info){
   if(!values?.length)return;
   add(fields,'dt',name);add(fields,'dd',values.join(', '));
  };
+ if(!info){
+  const {tool}=current.figure;
+  list('Markdown',isNote(tool)?(tool==='decision'?['volvelle-metrics','volvelle-decision']:['volvelle-metrics']):['volvelle-'+tool]);
+  list('Limits',[referenceFor(tool).limits]);
+  list('Style',['palette','paper','ink','accent']);
+  return;
+ }
  const keys=Object.keys(info.views);
  for(const key of keys)view.add(new Option(info.views[key],key));
  $('#viewLabel').hidden=keys.length<2;
@@ -223,14 +246,28 @@ function render(){
  $('#pan').hidden=true;
  try{
   if(!figure.source.trim())throw Error('Write a line of source or reset the example to begin.');
+  if(api.calculations){
+   const entries=api.calculations(figure.source);
+   diagnostics(entries.flatMap((entry,i)=>{
+    const issue=entry.error||entry.result?.issue||(entry.unverified&&'Check the linked inputs.');
+    return issue?[{message:'Block '+(i+1)+' · '+issue}]:[];
+   }));
+   const hosts=entries.map(entry=>{
+    const host=document.createElement('div');
+    api.draw(host,entry);
+    return host;
+   });
+   plot.replaceChildren(...hosts);
+   return;
+  }
   const out=api.render(figure,{width,article:true,today:day,measure,dark});
-  diagnostics(out.diagnostics);
-  view.value=out.view;
+  diagnostics(out.diagnostics||[]);
+  if(out.view)view.value=out.view;
   const svg=new DOMParser().parseFromString(out.svg,'image/svg+xml').documentElement;
   if(svg.localName!=='svg')throw Error('Check your source. The drawing could not be read.');
   // Keep pasted content isolated and let wide native views pan at full size.
   const image=new Image();
-  image.alt=svg.getAttribute('aria-label')||svg.querySelector('title')?.textContent||catalog[figure.tool].name;
+  image.alt=svg.getAttribute('aria-label')||svg.querySelector('title')?.textContent||referenceFor(figure.tool).name;
   image.width=svg.viewBox.baseVal.width||width;
   image.height=svg.viewBox.baseVal.height;
   if(image.width>width+1){plot.tabIndex=0;$('#pan').hidden=false}
@@ -239,8 +276,9 @@ function render(){
  }catch(error){
   plot.replaceChildren();add(plot,'p','Edit the source or reset the example to see this figure.');
   let issues=[];
-  try{issues=api.check(figure,{today:day}).diagnostics}catch{}
-  diagnostics(issues.length?issues:[{message:error.message}]);
+  if(api.check)try{issues=api.check(figure,{today:day}).diagnostics}catch{}
+  const line=/^Line (\d+) · /.exec(error.message)?.[1];
+  diagnostics(issues.length?issues:[{message:error.message,line:Number(line)}]);
  }
 }
 new ResizeObserver(()=>schedule()).observe(workspace);
@@ -255,14 +293,23 @@ async function open(tool){
   if(id===tool)a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');
  }
- const entry=catalog[tool];
+ if(index.get(tool).a.hidden){find.value='';filter()}
+ const link=index.get(tool).a;
+ if(link.offsetTop<list.scrollTop||link.offsetTop+link.offsetHeight>list.scrollTop+list.clientHeight)
+  list.scrollTop=link.offsetTop-list.clientHeight/2;
+ const entry=referenceFor(tool);
  document.title=entry.name+' · Volvelle language guide';
- $('#folio').textContent='DSL guide · '+short(ids.indexOf(tool))+' / '+short(ids.length-1);
+ $('#folio').textContent='DSL guide · '+short(allFigures.indexOf(tool))+' / '+short(allFigures.length-1);
  $('#heading').textContent=entry.name;
  $('#question').textContent=entry.question;
- $('#hint').textContent=guide[tool];
- $('#context').textContent=entry.body+' This example uses 5 January 2027 as its reporting date.';
- $('#language').href='/DSL.md#'+tool;
+ $('#hint').textContent=entry.hint;
+ $('#context').textContent=entry.context;
+ $('#coreRules').hidden=$('#automation').hidden=!isCore(tool);
+ $('#grammar').textContent=isCore(tool)?'':entry.hint;
+ $('#language').href=entry.reference;
+ $('#previewSupport').hidden=isCore(tool);
+ $('#sourceTitle').textContent=isNote(tool)?'Markdown':'Source';
+ plot.classList.toggle('calculations',isNote(tool));
  $('#commands').textContent=commands(tool);
  editor.value=current.figure.source;editor.scrollTop=0;
  editor.rows=Math.max(9,Math.min(18,current.figure.source.split('\n').length+2));
@@ -270,9 +317,9 @@ async function open(tool){
  plot.replaceChildren();add(plot,'p','Drawing '+entry.name.toLowerCase()+'…');
  diagnostics([]);clearStatus();controls();
  try{
-  const [loaded]=await Promise.all([load(tool),loadChapterFonts()]);
+  const [loaded]=await Promise.all([loadGuide(tool),loadChapterFonts()]);
   if(ticket!==sequence)return;
-  api=loaded;reference(api.describe());schedule();
+  api=loaded;reference(api.describe?.());schedule();
  }catch{
   if(ticket!==sequence)return;
   plot.replaceChildren();
@@ -283,8 +330,11 @@ async function open(tool){
 function route(){
  const requested=location.hash.slice(1);
  if(requested==='lesson'&&current)return;
- const tool=ids.includes(requested)?requested:ids[0];
- if(current?.figure.tool!==tool)open(tool);
+ const tool=allFigures.includes(requested)?requested:allFigures[0];
+ if(current?.figure.tool!==tool){
+  if(current)window.scrollTo(0,0);
+  open(tool);
+ }
 }
 $('#family').onchange=()=>{location.hash=$('#family').value};
 $('.mg-skip').onclick=e=>{e.preventDefault();$('#lesson').focus()};

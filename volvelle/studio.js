@@ -1,3 +1,4 @@
+import {viewPicker,previewFigure} from './view-picker.js';
 import {visit,remember,pending,consume,destination} from '../assets/volvelle-link.js';
 import {sameModel,changedLines,operations} from './operations.js';
 import {advancedSettings} from './design.js';
@@ -14,7 +15,7 @@ import {showFeedback,unhandled,annotate,forgetFeedback} from './feedback-inbox.j
 import {icon as ic,illustration} from './art.js';
 import {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle,displayPage} from './gallery.js';
 import {catalog,ids,lanternIds,example,specimen,guide} from './catalog.js';
-import {fromState,toolState,views,fence,today,markdown} from './notation.js';
+import {fromState,toolState,figureViews,views,fence,today,markdown} from './notation.js';
 import {encodeHash,decodeHash} from '/assets/series.js';
 import {assistantBrief} from '/assets/assistant-brief.js';
 import {themeColors,measure,download,svgToCanvas,slugify} from '/assets/app-common.js';
@@ -59,10 +60,9 @@ export async function route(){
   try{return await receive(id,hash,token)}
   catch{msg('Couldn’t open that figure. Import its source or model link.')}
  }
- if(to==='lantern'||ids.includes(to)||to==='open'){
+ if(to==='lantern'||to==='open'){
   history.replaceState(null,'',location.pathname+location.search);
   if(to==='lantern')return command('example');
-  if(to!=='open')return command('start:'+to);
   try{
    const {figures,meta}=cleanDraft(await decodeHash(id||''));
    return newWork(figures,meta,'read');
@@ -77,6 +77,7 @@ export async function route(){
   if(target!==location.hash)return;
  }
  if(doc!==next){idx=0;expanded=false;tab='dsl';trials=new WeakMap();explorations=new WeakSet();}
+ if(doc!==next||to==='edit')previews=new WeakMap();
  doc=next;
  mode=next&&['edit','read','present'].includes(to)?to:to==='drafts'?'drafts':'gallery';
  if(doc)idx=Math.min(idx,doc.figures.length-1);
@@ -104,7 +105,7 @@ function lens(f){
  const state=toolState(f);
  if(f.tool==='timeline')return state.view==='forecast'?
   ['Forecast',state.level&&state.level+'%',state.target!=null&&Math.abs(state.target)<=100000000&&new Date(state.target*86400000).toISOString().slice(0,10)].filter(Boolean).join(' · '):'Timeline';
- return views[f.tool][state.v]||'';
+ return figureViews(f.tool)[f.view||inspect(f).view]||'';
 }
 function reviewNative(before,next){
  const {line,removed,added}=changedLines(before.source,next.source);
@@ -125,9 +126,10 @@ function asNew(f){
 async function receive(tool,hash,id){
  if(!ids.includes(tool)||!hash||hash.length>24000)throw Error('Invalid figure link.');
  const incoming=fromState(tool,await decodeHash(hash));
+ if(!id)return newWork([{heading:'',body:'',caption:'',...incoming}],{brief:true,title:title(incoming)});
  const dest=destination(works,consume(id,tool));
  if(!dest){
-  if(id)msg('The original is unavailable or changed. Opened a new figure.');
+  msg('The original is unavailable or changed. Opened a new figure.');
   return asNew(incoming);
  }
  doc=dest.doc;idx=dest.index;mode='edit';tab='dsl';expanded=false;
@@ -330,7 +332,7 @@ function form(f){
  if(f.tool==='map'){
   layout=`<label>Map preset${select({'':'Custom axes',...Object.fromEntries(helpers.map.PRESET_NAMES.map(k=>[k,cap(k)]))},m.preset||'','data-setting="preset"')}</label>`;
  }else if(Object.keys(views[f.tool]).length>1){
-  layout=`<label>Figure view${select(views[f.tool],view,'data-setting="layout"')}</label>`;
+  layout=`<label>Figure view${select(figureViews(f.tool),f.view||view,'data-setting="layout"')}</label>`;
  }
  const text=(key,name)=>`<label>${name}${input(key==='date'?m.dateStr??m.date:key==='today'&&f.tool==='timeline'?f.source.match(/^today\s*:\s*([0-9-]+)/im)?.[1]||'':m[key]??'',key,'data-setting="'+key+'"')}</label>`;
  if(f.tool==='timeline'){
@@ -440,14 +442,42 @@ function context(width,minimum=310){
 }
 const trialsFor=f=>trials.get(f)||new Map();
 const hasInteraction=f=>f.tool==='roadmap'&&trial(f,trialsFor(f),asOf).questions.some(q=>!q.fixed&&!q.disabled);
+// A reader can look at a different projection without changing the document,
+// its exports, or the state used to explore outcomes.
+let previews=new WeakMap();
+function displayFigure(f){
+ return mode==='edit'?f:previewFigure(f,previews.get(f));
+}
+function figurePicker(f,n,saved,dialog){
+ const author=mode==='edit';
+ return viewPicker(document,f.tool,saved,value=>{
+  if(author){
+   if(idx!==n)activate(n,false,false);
+   revise('layout',value);
+  }else{
+   previews.set(f,value);
+   draw(n);
+  }
+  dialog?.(n);
+  const scope=dialog?modal:$('#plot'+n);
+  scope.querySelector('.vvl-picker select')?.focus({preventScroll:true});
+ },{author,current:author?saved:previews.get(f)||saved});
+}
+function enlarge(n){
+ const f=doc.figures[n],shown=displayFigure(f);
+ const {svg,view}=render(shown,context(Math.max(850,innerWidth*.88)));
+ openDialog(title(f),'<div class="large">'+svg+'</div>','full');
+ const picker=figurePicker(f,n,f.view||(!previews.has(f)?view:inspect(f).view),enlarge);
+ if(picker)modal.querySelector('.large').before(picker);
+}
 function canvas(f,n){
  try{
   const target=$('#plot'+n),width=target?.clientWidth||800;
   // On a 320px phone the paper inside the studio gutters is only 286px.
   // Measure the drawing there so the smallest labels retain their font size.
-  const {svg}=render(f,{...context(width,260),article:true,prefix:'figure-'+n,baseline:baseline(f)});
-  return `<div class="native">${svg}</div>`;
- }catch(e){return '<p class="bad">'+esc(e.message||'Review this figure in source.')+'</p>'}
+  const {svg,view}=render(displayFigure(f),{...context(width,260),article:true,prefix:'figure-'+n,baseline:baseline(f)});
+  return {html:`<div class="native">${svg}</div>`,view};
+ }catch(e){return {html:'<p class="bad">'+esc(e.message||'Review this figure in source.')+'</p>'}}
 }
 function scenario(f,n){
  const {questions,items,active,branches,index}=compare(f,trialsFor(f),asOf);
@@ -528,15 +558,17 @@ function pathsSurface(host,f,n){
  const {authorFor,receiptImage,mount}=helpers.paths;
  const editing=mode==='edit',ctx=context(host.clientWidth);
  const {model,s}=pathsFor(f);
- const label=f.view==='ripple'?'Ripple':views.paths[model.m.style]||views.paths[inspect(f).view];
+ const saved=f.view||inspect(f).view,shown=displayFigure(f);
+ const picker=figurePicker(f,n,saved);
  const title=b('Paths '+ic('edit',15),'editFig:'+n,'link');
  host.innerHTML=(editing?`<div class="path-head">${row(small('Fig. '+num(n)),title)}${row(
-  editing?b('Publish · '+label,'publishing:'+n,'link'):'',
+  b('Export','publishing:'+n,'link'),
   toolBtn('expand','enlarge:'+n,'View published figure'))}</div>`:'')+'<div class="p-surface"></div>';
  const surface=host.lastElementChild;
+ if(editing)host.querySelector('.path-head').lastElementChild.before(picker);
  const activateEditor=()=>{if(idx!==n)activate(n,false,false)};
  const api={
-  figure:f,model,message:msg,engine:forTool('paths'),
+  figure:nativeFigure(f),model,message:msg,engine:forTool('paths'),
   dialog(title,markup){openDialog(title,markup,'p-dialog');return modal},
   line(k){sourceLine(f,n,k)},
   write(text){
@@ -565,23 +597,23 @@ function pathsSurface(host,f,n){
   }
  };
  const options={context:ctx,closed:!editing&&!s.open,
-  author:editing?authorFor(api):null,poster:!editing&&f.view!=='ripple'?publishImage(f,ctx):null};
+  picker,author:editing?authorFor(api):null,poster:!editing&&shown.view!=='ripple'?publishImage(shown,{...ctx,article:true}):null};
  mount(surface,model,s,options);
 }
 function publishing(n){
- const f=doc.figures[n],layout=views.paths[inspect(f).view];
+ const f=doc.figures[n];
  openDialog('Publish a figure',`<p>Choose the opening figure for the brief, SVG and PNG. The published plan excludes temporary answers.</p>
- <div class="switch">${toggle('Ripple','poster:'+n+',ripple',f.view==='ripple')+toggle(layout,'poster:'+n+',native',f.view!=='ripple')}</div>
  <div class="p-proof">${publishImage(f,context(820))}</div>
  ${row(b('Save SVG','saveSvg:'+n,'outline'),b('Save PNG','savePng:'+n,'outline'),b('Copy PNG','copyImage:'+n,'link'))}
  <h4>Interactive HTML</h4><p>Download one HTML file or copy a self-contained embed. Both include the full plan source and work offline.</p>
  ${row(b('Open article preview ↗','article:'+n,'link'),b('Copy embed','embed:'+n,'outline'),b('Save HTML','portable:'+n,'primary'))}`,'p-dialog');
+ modal.querySelector('.p-proof').before(figurePicker(f,n,f.view||inspect(f).view,publishing));
 }
 async function exportInteractive(n,cmd){
  const f=doc.figures[n];
  if(cmd==='article'){
   const link=document.createElement('a');link.target='_blank';link.rel='noopener';
-  link.href='./article.html#'+await encodeHash({source:f.source,day:asOf,caption:f.caption});
+  link.href='./article.html#'+await encodeHash({source:f.source,view:f.view||inspect(f).view,day:asOf,caption:f.caption});
   return link.click();
  }
  const review=cmd==='reviewHTML',full=cmd==='briefHTML'||review;
@@ -673,9 +705,15 @@ function draw(n){
  const fork=hasInteraction(f),exploring=fork&&explorations.has(f);
  const label=esc(catalog[f.tool].name);
  const name=mode==='edit'&&doc.brief?b(label+ic('edit',14),'editFig:'+n,'figure-name','title="Edit this figure"'):label;
+ const drawing=exploring?null:canvas(f,n);
  target.innerHTML=`<div class="figurebar">${row(small('Fig. '+num(n)),name)}
  ${row(fork?`<div class="toggle">${toggle(ic('fork',15)+' Explore','explore:'+n,exploring)+toggle('Figure','figure:'+n,!exploring)}</div>`:'',toolBtn('expand','enlarge:'+n,'View full figure'))}</div>
- ${exploring?scenario(f,n):canvas(f,n)}`;
+ ${exploring?scenario(f,n):drawing.html}`;
+ if(drawing?.view){
+  const saved=f.view||(previews.has(f)?inspect(f).view:drawing.view);
+  const picker=figurePicker(f,n,saved);
+  if(picker)target.firstElementChild.lastElementChild.before(picker);
+ }
  const art=target.querySelector('.native svg[data-volvelle-layout="article"]');
  if(art){
   const bar=target.firstElementChild;
@@ -892,7 +930,8 @@ function revise(key,value){
  const f=current();
  if (key==='layout'){
   const next=setView(f,value);
-  if(f.tool==='paths')pathsFor(f).s.page='figures';
+  applied.set(f,{old:{...f},next});
+  if(f.tool==='paths')pathsFor(f).s.page=value==='ripple'?'ripple':'figures';
   setLens(f,next);
   write(f,next.source);save();
  }else if(key==='level'||key==='target'){
@@ -903,7 +942,7 @@ function revise(key,value){
  explorations.delete(f);
  // Blur fires change before the next field receives focus. Keep that field mounted.
  update(true);
- if(['layout','level','target','preset'].includes(key))refreshForm();
+ if($('#form')&&['layout','level','target','preset'].includes(key))refreshForm();
 }
 function editValue(el){
  const f=current();
@@ -1006,7 +1045,10 @@ export async function command(code){
  case 'gallery':case 'drafts':case 'read':case 'edit':case 'present':return navigate(cmd);
 
  case 'close':return modal.close();
- case 'start':return newWork([specimen(arg)]);
+ case 'briefWith':{
+  const figure=specimen(arg);
+  return newWork([figure],{brief:true,title:title(figure)});
+ }
  case 'example':{
   let figures=lanternIds.map(specimen);
   for(let j=1;j<figures.length;j++)figures=connect(figures,j-1,j);
@@ -1108,18 +1150,13 @@ export async function command(code){
   $('#issue').className='ok';$('#issue').textContent='PNG copied';return;
  }
  case 'publishing':return publishing(k);
- case 'poster':{
-  const [n,view]=arg.split(',');
-  if(view==='ripple')doc.figures[n].view='ripple';else delete doc.figures[n].view;
-  save();draw(+n);return publishing(+n);
- }
  case 'briefHTML':case 'reviewHTML':case 'article':case 'embed':case 'portable':return exportInteractive(k,cmd);
  case 'export':return exportsDialog();
  case 'downloadDsl':return download(slugify(title(f),f.tool)+'.dsl',new Blob([f.source],{type:'text/plain'}));
  case 'downloadDoc':return download(slugify(docTitle(doc),'strategy')+'.volvelle.json',new Blob([JSON.stringify(fileContent(doc),null,2)],{type:'application/json'}));
  case 'saveSvg':case 'savePng':return saveImage(k,cmd==='savePng');
  case 'print':return window.print();
- case 'enlarge':return openDialog(title(doc.figures[k]),'<div class="large">'+publishImage(doc.figures[k],context(Math.max(850,innerWidth*.88)))+'</div>','full');
+ case 'enlarge':return enlarge(k);
  case 'answer':{
   const [n,j,value]=arg.split(','),item=doc.figures[n];
   const {questions,active}=trial(item,trialsFor(item),asOf);

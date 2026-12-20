@@ -1,7 +1,6 @@
 // Studio-only controls. Reader exports never import this module or the editor.
 import {action as b,evidence,fact,picker} from './path-reader.js';
 import {esc,name,number} from './ripple.js';
-import {views} from './notation.js';
 import {planViews} from '../paths/workbench.js';
 import {field} from '../assets/workbench-ui.js';
 import {parse} from '../paths/parse.js';
@@ -140,12 +139,10 @@ export function authorFor(api){
   render(page,r,s,ctx){
    if(page==='learn')return learning(r);
    if(page==='roadmap')return delivery(r,s);
-   const {svg,view}=api.engine.renderFigure(f,{...ctx,selectedKey:r.d?.key,expandedGroups:s.expanded,live:true});
+   const {svg}=api.engine.renderFigure(f,{...ctx,selectedKey:r.d?.key,expandedGroups:s.expanded,live:true});
    const width=Number(svg.match(/viewBox="0 0 ([\d.]+)/)?.[1])||ctx.width;
    const zoom=width>ctx.width+2;
-   return `<div class="p-tools"><label class="p-choose">Figure <select data-path-select="style" aria-label="Figure layout">
-    ${Object.entries(views.paths).map(([k,v])=>`<option ${view===k?'selected':''} value="${k}">${v}</option>`).join('')}</select></label>
-    ${picker({...r,result:r.p,active:new Map()})}</div>
+   return `<div class="p-tools">${picker({...r,result:r.p,active:new Map()})}</div>
     ${zoom?`<div class="p-links">${b('zoom',s.fit?'Actual size':'Fit to width')}<span>Scroll to see the full figure.</span></div>`:''}
     <div class="p-native"><div style="min-width:${s.fit?0:width}px">${svg}</div></div>
     ${r.d?'<div class="p-links">'+decisionActions(r.p.decisions[r.index],r.index)+'</div>':''}`;
@@ -158,7 +155,6 @@ export function authorFor(api){
   act(op,n,r,s,arg){
    if(['record','decision','unrecord','closeout'].includes(op))s.focus=r.p.decisions[n].key;
    if(op==='line')return api.line(n);
-   if(op==='style')return api.write(api.engine.setting(f.source,'style',arg));
    if(op==='zoom'){s.fit=!s.fit;return api.draw()}
    if(op==='toggle'){
     s.expanded??=new Set();
