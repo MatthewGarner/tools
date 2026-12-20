@@ -12,6 +12,31 @@ const example=readFileSync(new URL('example/strategy.md',import.meta.url),'utf8'
 const assign=['decision.refill.owner','Front desk'];
 const run=(input,...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('cli.mjs',import.meta.url)),...args],{input,encoding:'utf8'});
 
+test('Volvelle trees share the full DSL and can be edited beside older blocks',()=>{
+ const f={tool:'tree',id:'staff',source:[
+  'title: Weekend cover','currency: £','// Include handover time','Hire?',
+  '  Book cover: -500','    Demand','      Busy (p=0.4-0.6): 2000','      Quiet (p=rest): 100',
+  '  Wait: 100','  Rotate: 250'
+ ].join('\n')};
+ const current=fence(f,{language:'volvelle'});
+ assert.ok(current.startsWith('```volvelle tree id=staff\n'));
+ assert.deepEqual(blocks(current),[f]);
+ const legacy=fence({...f,id:'other'});
+ assert.ok(legacy.startsWith('```atlas tree'));
+ const note=['# Decision',legacy,current,'Keep this.'].join('\n\n').replaceAll('\n','\r\n');
+ const result=editMarkdown(note,'staff',[['title','Weekend rota']],{expectedSource:f.source});
+ assert.equal(result.markdown,note.replace('id=staff\r\ntitle: Weekend cover','id=staff\r\ntitle: Weekend rota'));
+ assert.deepEqual(result.report.warnings,[]);
+ assert.throws(()=>editMarkdown(result.markdown,'staff',[['title','Stale']],{expectedSource:f.source}),/changed/);
+ assert.deepEqual(blocks(current.replace('volvelle tree','volvelle-tree')),[f]);
+ assert.deepEqual(blocks('```volvelle-docs\nunrelated\n```'),[]);
+ assert.throws(()=>fence(f,{language:'html'}),/language/);
+ for(const tool of tools){
+  const {source}=specimen(tool);
+  assert.deepEqual(blocks(fence({tool,source},{language:'volvelle'})),[{tool,source}]);
+ }
+});
+
 test('editing by ID leaves all other Markdown bytes intact, including nested fence examples',()=>{
  const sample=example.slice(example.indexOf('```'),example.lastIndexOf('```')+3);
  const lead=['\uFEFF---','note: |','  ```atlas paths id=waitlist','  ```','---','',

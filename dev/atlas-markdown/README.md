@@ -6,6 +6,29 @@ For hosts that support multiple files, the [portable package](../atlas-package/R
 
 Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
+## Try a Volvelle decision tree
+
+This reader also accepts Volvelle blocks. For example, paste this decision tree into a note.
+
+````md
+```volvelle tree id=weekend
+title: Weekend cover
+currency: £
+Hire?
+  Book cover: -500
+    Demand
+      Busy (p=60%): 2000
+      Quiet (p=rest): 100
+  Wait: 100
+  Rotate: 250
+```
+````
+
+In a preview that hides the opener, use `volvelle-tree` as the language.
+If you installed the experimental pilot plugin, disable it before enabling
+this reader. Both recognise that shorthand. Existing Atlas and DSL blocks
+can stay as written.
+
 ## Build the offline packages
 
 From the repository root, with Node and npm installed, run

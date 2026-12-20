@@ -17,9 +17,9 @@ export function enhance(root=document){
  const undo=[];
  for(const code of root.querySelectorAll('pre > code:only-child')){
   const pre=code.parentElement;
-  const alias=[...code.classList].find(c=>c.startsWith('language-atlas-'));
+  const alias=[...code.classList].find(c=>/^language-(?:volvelle|atlas)-/.test(c));
   const info=(code.dataset.info??pre.dataset.info??alias?.slice('language-'.length)??'').trim();
-  if(!/^(?:atlas(?:-|\s)|dsl\s+tool=)/.test(info))continue;
+  if(!/^(?:(?:volvelle|atlas)(?:-|\s)|dsl\s+tool=)/.test(info))continue;
   const host=code.ownerDocument.createElement('div');
   if(pre.id)host.id=pre.id;
   pre.replaceWith(host);

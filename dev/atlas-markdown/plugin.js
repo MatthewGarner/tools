@@ -21,9 +21,11 @@ export default class AtlasPlugin extends Plugin{
    child.register(dispose);
    ctx.addChild(child);
   });
-  register('atlas');
   register('dsl');
-  // Some embedded previews expose no section information.
-  for(const tool of tools)register('atlas-'+tool,'atlas '+tool);
+  for(const name of ['atlas','volvelle']){
+   register(name);
+   // The language alone is sufficient when an embed hides its opener.
+   for(const tool of tools)register(name+'-'+tool);
+  }
  }
 }
