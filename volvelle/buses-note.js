@@ -22,7 +22,7 @@ export function readValues(entries){
  }
  return validate(v);
 }
-export function readSettings(text){
+export function inputLines(text){
  if(text.length>100000)throw Error('Paste just the Saturday buses inputs.');
  let source=text.trim();
  if(!source.startsWith(title)){
@@ -33,7 +33,10 @@ export function readSettings(text){
  }
  const [header,...lines]=source.split(/\r\n?|\n/);
  if(header!==title)throw Error('Keep the Saturday buses heading.');
- return readValues(lines.filter(line=>line.trim()).map(line=>{
+ return {header,lines:lines.filter(line=>line.trim())};
+}
+export function readSettings(text){
+ return readValues(inputLines(text).lines.map(line=>{
   const [name,n,...extra]=line.split('=').map(s=>s.trim());
   if(extra.length||!n)throw Error('Use one name and one number on each input line.');
   return [keys.find(key=>fields[key][0]===name),n];
@@ -101,7 +104,7 @@ export function comparison({best,robust,allowed}){
  if(best===robust)return lead+' and minimises worst regret. It gives up at most '+best.regret+' rides.';
  return lead+'. '+split(robust)+' cuts worst regret from '+best.regret+' rides to '+robust.regret+'.';
 }
-export function note(model,{pair=[],limits=[]}={}){
+export function note(model,{pair=[],limits=[],inputs=settings(model.input)}={}){
  const {input:v,selected:p,minimum,plans}=model;
  const {frontier,scenarios}=figures(model);
  const boundary=switchChart(model);
@@ -133,7 +136,7 @@ export function note(model,{pair=[],limits=[]}={}){
   ...limits,
   '## Reproduce this comparison',
   'The diagrams above are independent snapshots. Paste this note into Edit inputs on the Saturday buses page in Tools to recalculate from the block below. Other edits stay in the note.',
-  markdownBlock('text',settings(v)),
+  markdownBlock('text',inputs),
   'Start with each route’s demand at four departures on that route. Add or subtract the stated demand per departure, with a floor of zero. For each route, rides are the smaller of demand and seats per departure × departures. Spare seats cannot move between routes. Unserved demand is lost. Set Check waits to 0 to allow a route without service.',
   'Calculate both routes together for a busy and a quiet Saturday, then weight those totals by their probabilities. A regular four-hour service gives an average scheduled wait of 120 ÷ departures in minutes for random arrivals. This excludes delays and missed buses.',
   'Try every whole split up to '+limit+' departures. At the smallest feasible total, prefer more expected rides, then less worst regret, then shorter waits on the less frequent route, then fewer West departures.'

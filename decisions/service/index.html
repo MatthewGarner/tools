@@ -26,6 +26,7 @@
 <div class="bar tools">
 <button id="undo" disabled>Undo</button><button id="reset">Reset</button><button id="edit">Edit inputs ↗</button>
 </div>
+<button id="check-link" hidden></button>
 <p id="warning" role="alert"></p>
 <section class="chapter" aria-labelledby="headline">
 <div>
@@ -126,7 +127,7 @@
 </section>
 <section class="chapter goals" aria-labelledby="minimum">
 <div>
-<small>Work backwards</small>
+<small id="minimum-label">Work backwards</small>
 <h2 id="minimum" tabindex="-1" aria-live="polite"></h2>
 <p id="solution"></p><p id="proof" class="hint"></p>
 <button id="adopt"></button>
@@ -155,6 +156,61 @@
 <div class="bar"><button id="hour">Limit waits to 60 min</button><button id="stretch">Aim for 600 rides</button></div>
 </div>
 </section>
+<details id="demand-check">
+<summary>Test demand estimates <span id="check-label"></span></summary>
+<div id="check-body" hidden>
+<div class="chapter estimates">
+<div>
+<small id="check-scope">One timetable</small>
+<h2 id="check-title" tabindex="-1" aria-live="polite">Will the same split work?</h2>
+<p id="check-explain">Keep the base estimate and add up to three alternatives.</p>
+<div id="check-answer" hidden>
+<div id="check-ceiling">
+<div class="cap-label"><strong>Highest target by estimate</strong><span id="check-goal-value"></span></div>
+<ul id="check-bars" aria-label="Maximum whole ride target for the proposed timetable"></ul>
+</div>
+<p id="check-binding"></p>
+<div class="bar"><button id="check-use"></button><button id="check-copy">Copy demand check</button></div>
+<div id="check-copy-status" role="status"></div>
+<p id="check-current"></p>
+<details><summary>Compare averages and chances</summary><table id="check-results"></table></details>
+</div>
+<p id="check-rules" class="hint"></p>
+</div>
+<div class="constraints">
+<h3>Demand estimates</h3>
+<p class="hint">Riders at four departures per route. Each busy chance applies only to its row.</p>
+<table id="check-cases" aria-label="Demand at four departures"></table>
+<div id="check-add">
+<p class="hint">Copy the base with a single change or set your own numbers.</p>
+<div class="bar">
+<button id="check-market">Test 25% busy</button>
+<button id="check-east">Test 105 East riders</button>
+</div>
+<button id="check-new">Add your own estimate +</button>
+</div>
+<p id="check-limit" class="hint" hidden>Three extra estimates included. Edit one to replace or remove it.</p>
+<form id="check-form" hidden novalidate>
+<h3 id="check-form-title"></h3>
+<p class="hint">Only saved estimates enter the comparison.</p>
+<div class="fields">
+<label>West if busy<input type="number" name="busy"></label>
+<label>West if quiet<input type="number" name="quiet"></label>
+<label>East on either day<input type="number" name="east"></label>
+<label>Busy chance (%)<input type="number" name="chance"></label>
+</div>
+<p id="check-error" class="error" role="alert"></p>
+<div class="bar"><button class="primary" type="submit">Save estimate</button><button type="button" id="check-cancel">Cancel</button><button type="button" id="check-remove">Remove</button></div>
+</form>
+<p class="hint" id="check-assumptions"></p>
+</div>
+</div>
+<details id="check-working"><summary>How the estimates fit together</summary>
+<div id="check-details"></div>
+</details>
+</div>
+<p id="check-loading" role="status"></p>
+</details>
 <section class="chapter" id="handoff" aria-labelledby="handoff-title">
 <div>
 <small>Keep your work</small>
@@ -176,7 +232,7 @@
 </main>
 <dialog aria-labelledby="editor-title">
 <form method="dialog" class="bar"><h2 id="editor-title">Edit inputs</h2><button>Cancel</button></form>
-<p>Edit the whole numbers or paste a saved note. We read only this input block. Both West counts must be different and fit the same total. Turning off the wait check allows a route without service.</p>
+<p>Edit the whole numbers or paste a saved note. We read only this input block. Both West counts must be different and fit the same total. Turning off the wait check allows a route without service. Extra estimates keep West busy, West quiet, East and busy chance in that order.</p>
 <textarea id="source" spellcheck="false" aria-label="Saturday buses inputs or Markdown note"></textarea>
 <p id="impact" role="status"></p>
 <div class="bar"><button id="apply" class="primary">Apply changes</button><button id="raw">Copy inputs</button></div>

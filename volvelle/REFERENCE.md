@@ -347,3 +347,7 @@ Record your evidence and what you would do with the information you had at the t
 [Split four hours of service](../decisions/service/) between the West loop and East line. Moving one of two West departures east raises expected rides from 179 to 183 but doubles the West wait to 120 minutes. Try a 90% chance of a busy market to separate the highest average from the smallest worst regret.
 
 **Work backwards** checks every split up to twelve departures against the average, the chance of reaching the target and the wait on each route. Clear **Keep both routes within the wait limit** to allow service on just one route. **Download Markdown** keeps the assumptions, a metric, the scenarios and the trade-off frontier. Each figure stands alone. Paste the note into **Edit inputs** to recalculate from its input block.
+
+[Test demand estimates](../decisions/service/#demand-check) checks a single timetable against the base and up to three alternatives. Try **Test 25% busy** and **Test 105 East riders**. Each works on its own with four departures but they need different splits. A fifth departure makes one timetable feasible for all three estimates. Each busy chance applies only within its row. Every row must meet the limits.
+
+At the smallest fleet, the check minimises the worst regret over all estimates and possible days. **Copy demand check** keeps the estimates, method and the inputs needed to reproduce it. Paste this note or the full comparison into **Edit inputs**. A copied figure on its own remains a snapshot.
