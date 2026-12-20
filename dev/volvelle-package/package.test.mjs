@@ -34,7 +34,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.deepEqual(members('Obsidian'),files.map(n=>plugin.id+'/'+n));
   assert.deepEqual(members('browser'),['volvelle-markdown.mjs',...notices].map(n=>'browser/'+n));
   for(const file of files)assert.equal(run('unzip','-p','downloads/'+zip('Obsidian'),plugin.id+'/'+file),read('downloads/'+file));
-  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
+  const names=[...files,tar,'Volvelle-bus-service.md','Volvelle-reading-club.md','Volvelle-reading.html','Volvelle-reading.md',zip('Obsidian'),zip('browser')].sort();
   assert.deepEqual(readdirSync(join(cwd,'downloads')).sort(),[...names,'SHA256SUMS'].sort());
   assert.equal(read('downloads/SHA256SUMS'),names.map(n=>
    createHash('sha256').update(readFileSync(join(cwd,'downloads',n))).digest('hex')+'  '+n+'\n').join(''));
@@ -66,6 +66,15 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const Plan=['```volvelle-decision','currency: £','Hire?','  Cover: -500','    Demand',
    '      Busy (p=30% live [[Rota#share]]): 2000','      Quiet (p=rest): 100','  Rotate: 250','```'].join('\n');
   const check=notes=>JSON.parse(invoke(JSON.stringify(notes),'calculate','--notes'));
+  const club=read('downloads/Volvelle-reading-club.md');
+  const decision=check({club}).figures.at(-1);
+  assert.equal(decision.baseline.choice,'Launch');
+  assert.equal(decision.current.choice,'Wait');
+  assert.equal(decision.plan[0],'Keep the waiting list');
+  assert.equal(Math.round(decision.experiment.net),1840);
+  const original=blocks(club);
+  assert.deepEqual(original.map(f=>f.tool),['tree','roadmap']);
+  assert.match(original[0].source,/p=0.6\)/);
   const live=check({Rota,Plan});
   assert.ok(live.verified);
   assert.equal(live.figures[0].usedBy[0].path,'Plan');
