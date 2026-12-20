@@ -4,6 +4,11 @@ Interactive tools for product work, energy and exploring uncertain situations. O
 
 Tools Lab lives at [tools.matthewgarner.me](https://tools.matthewgarner.me). The front door at `/` groups the tools by room (the old Product index address redirects to its Instruments) and `/explore/` is the full searchable catalogue; Product keeps its existing tool URLs; [Energy](https://energy.matthewgarner.me) keeps its original domain. Lab uses `/lab/`, including the archived prototypes. The consolidation’s implementation and publication status is recorded in [CONSOLIDATION.md](CONSOLIDATION.md).
 
+**Tools** helps people work through difficult decisions. [Volvelle](https://tools.matthewgarner.me/volvelle/)
+is the independent visual language for expressing that thinking in Markdown,
+Obsidian and other hosts. Read [Tools and Volvelle](ARCHITECTURE.md#tools-and-volvelle)
+for how a figure, its full editor and a document work together.
+
 ## Work locally
 
 ```sh

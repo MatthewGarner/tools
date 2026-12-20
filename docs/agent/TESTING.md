@@ -67,9 +67,14 @@ menu alone cannot detect an omitted grammar. Exercise the example, undo it
 and reopen the copied block with the real reader. Keep CLI instructions
 limited to supported operations.
 
-For a shared editor, follow the gallery link and start a brief separately.
-Both must open the same source and layout. Test a conflicting fence and body
-setting through native paste and export. Preview every declared view, reset,
+For a shared editor, follow each catalogue entry to the same full editor.
+Check the actual destination and an advanced action there. Matching pictures
+can hide different capabilities. Opening the example must leave existing drafts
+alone. Start a brief separately and verify the same source and layout. Return
+a change to the selected figure and test a stale return against a newer edit.
+
+Test a conflicting fence and body setting through native paste and export.
+Preview every declared view, reset,
 and check that another figure, trial answers and the note are unchanged.
 Decode the SVG as an image. HTML can silently repair invalid SVG that fails
 in Obsidian. Include a narrow pane and a desktop width in both themes.

@@ -8,6 +8,11 @@ working standards.
 
 ## First principles
 
+- **One full editor per task.** Read [Tools and Volvelle](ARCHITECTURE.md#tools-and-volvelle)
+  before designing a figure, editor, analysis or handoff. Tools owns the full
+  workflow. Volvelle owns the portable language. Extend the existing editor
+  and reuse its figure operations in hosts. Never build a competing workspace
+  in the gallery, guide, brief or plugin.
 - Work only on a feature branch in a linked worktree. Never make feature changes or
   push from `main`. Prepare a tested preview before seeking merge approval; Matt's
   explicit approval for the change already given in the conversation counts.
