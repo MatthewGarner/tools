@@ -42,6 +42,16 @@ try{
  assert.equal(example.tool,'tree');
  assert.match(example.source,/Busy \(p=60%\)/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.goto(url+'diagrams.html#sensitivity');
+ const tornado=metric.locator('#drawing svg[data-tool=sensitivity]');
+ assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
+ await metric.getByRole('button',{name:'Narrow demand'}).press('Enter');
+ assert.match(await tornado.getAttribute('aria-label'),/Fare.*Crew cost.*Riders.*span 80/);
+ await metric.locator('#copy').click();
+ assert.match(await metric.evaluate(()=>window.block),/^```volvelle-sensitivity[\s\S]*500 rides: 80/);
+ await metric.locator('#undo').click();
+ assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.close();
  pass++;
  // Count page imports separately from the worker's deliberate offline installation.
@@ -72,7 +82,7 @@ try{
  assert.equal(await cold.locator('a.sample').count(),3);
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios']);
+  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -185,16 +195,19 @@ try{
  const direct=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
  const requested=new Set();
  direct.on('request',r=>{if(r.resourceType()==='script')requested.add(new URL(r.url()).pathname)});
+ // While the top-level modules are in flight, start the dependencies
+ // that would otherwise hold up a third round of network requests.
  const pendingEngine=Promise.withResolvers();
- await direct.route('**/volvelle/engine.js',async route=>{await pendingEngine.promise;await route.continue()});
- await direct.route('**/volvelle/figures/map.js',async route=>{await pendingEngine.promise;await route.continue()});
+ for(const script of ['studio','engine','figures/map','map-studio'])
+  await direct.route('**/volvelle/'+script+'.js',async route=>{await pendingEngine.promise;await route.continue()});
  await direct.goto(url);
- // The engine's transitive imports should never serialise the chosen
- // language or drawing. Test the dependency order without a timing gate.
- await Promise.all([direct.waitForRequest('**/volvelle/figures/map.js'),direct.waitForRequest('**/map/editor.js'),
-  direct.waitForRequest('**/map/zone-map.js'),
-  direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())]);
- pendingEngine.resolve();
+ try{
+  await Promise.all([
+   ...['volvelle/figures/map','map/editor','map/zone-map','volvelle/notation','volvelle/map-reader']
+    .map(script=>direct.waitForRequest('**/'+script+'.js',{timeout:5000})),
+   direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())
+  ]);
+ }finally{pendingEngine.resolve()}
  await direct.locator('.map-surface [data-pin]').first().waitFor();
  await direct.locator('.cm-content').waitFor();
  const families=()=>tools.filter(tool=>requested.has('/volvelle/figures/'+tool+'.js'));
@@ -275,7 +288,7 @@ try{
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
   assert.equal(await page.locator('button.sample').count(),tools.length);
-  assert.equal(await page.locator('a.sample').count(),9);
+  assert.equal(await page.locator('a.sample').count(),10);
   for(const tool of tools){
    await press('start:'+tool);
    await page.locator('.cm-content').waitFor();

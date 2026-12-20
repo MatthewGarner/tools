@@ -7,16 +7,21 @@ import {modules} from './families.js';
 // are already static imports of that family, including in read-only mode.
 // Keep side effects, language support and other families out of this list.
 const article=()=>import('./article-drawing.js');
+const face=()=>import('/assets/face.js');
 const drawings={
- why:()=>[import('/why/causal-field.js'),article()],
- map:()=>[import('/map/zone-map.js')],
- paths:()=>[import('/paths/render-tree.js')],
- roadmap:()=>[import('/roadmap/chapter-svg.js'),article()],
- timeline:()=>[import('./instruments-forecast.js'),import('./timeline-article.js')],
- tree:()=>[import('/tree/render-density.js'),article()],
- wardley:()=>[import('/wardley/render-field.js'),article()],
- bets:()=>[import('/bets/render.js'),article()],
- case:()=>[import('./case-article.js'),import('/case/planning-context.js')]
+ why:()=>[article(),face(),import('/why/causal-shared.js'),import('/why/causal-field.js'),
+  import('/why/render-causal-field.js'),import('/why/render-delivery-lens.js')],
+ map:()=>[face(),import('/map/zone-map.js'),import('/map/readout.js'),import('./map-article.js'),import('./map-reader.js')],
+ paths:()=>[face(),import('/assets/verdict-svg.js'),import('/paths/render-tree.js'),
+  import('/paths/parse.js'),import('/paths/project.js'),import('/paths/explore.js')],
+ roadmap:()=>[article(),import('/roadmap/edit-targets.js'),import('/roadmap/chapter-layout.js'),
+  import('/roadmap/chapter-paint.js'),import('/roadmap/chapter-svg.js')],
+ timeline:()=>[article(),import('/timeline/observatory.js'),import('/timeline/render.js'),
+  import('/timeline/forecast/forecast.js'),import('/timeline/forecast/chart.js')],
+ tree:()=>[article(),face(),import('/tree/layout.js'),import('/tree/render.js'),import('/tree/render-density.js')],
+ wardley:()=>[article(),face(),import('/wardley/render-field.js')],
+ bets:()=>[article(),face(),import('/bets/format.js'),import('/bets/paint.js'),import('/bets/sim-memo.js'),import('/bets/render.js')],
+ case:()=>[article(),import('/case/planning-context.js'),import('/case/render.js')]
 };
 
 const languages={
@@ -57,7 +62,8 @@ export function prepare(tool,editing=false){
  const model=once(models,tool,async()=>{
   // The adapter itself reports an unavailable dependency.
   Promise.all(drawings[tool]?.()||[]).catch(()=>{});
-  const [{engine},{default:adapter,...fields},...extras]=await Promise.all([import('./engine.js'),modules[tool](),...features[tool]?.()||[]]);
+  const shared=features[tool]?.()||[];
+  const [{engine},{default:adapter,...fields},...extras]=await Promise.all([import('./engine.js'),modules[tool](),...shared]);
   engines.set(tool,engine(tool,adapter));
   if(adapter.diff)comparable.add(tool);
   Object.assign(api,fields,...extras);

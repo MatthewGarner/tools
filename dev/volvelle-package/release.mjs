@@ -55,7 +55,7 @@ try{
 
  const notes=Object.entries(examples).map(([info,source])=>diagram(info,source));
  writeFileSync(output('Volvelle-bus-service.md'),'# Planning the Saturday bus service\n\n'+
-  'A fictional service, explored through seven independent diagrams. Changes in one example leave the others alone.\n\n'+notes.join('\n\n')+'\n');
+  'Each diagram explores a different question about a fictional bus service. Changes in one example leave the others alone.\n\n'+notes.join('\n\n')+'\n');
  const checksums=readdirSync(out).sort().map(file=>
   createHash('sha256').update(readFileSync(output(file))).digest('hex')+'  '+file+'\n');
  writeFileSync(output('SHA256SUMS'),checksums.join(''));

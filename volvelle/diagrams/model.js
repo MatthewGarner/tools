@@ -151,6 +151,46 @@ function scenarios(lines){
  for(const r of rows)r.delta=r.value-rows[0].value;
  return {rows};
 }
+function sensitivity(lines,settings){
+ requireThat(settings.unit,'Add unit: with the common unit of the outcomes.');
+ requireThat(settings.base!==undefined,'Add base: with the unchanged outcome.');
+ let places=0;
+ function decimal(raw,n){
+  requireThat(/^-?(?:\d+(?:\.\d{1,9})?|\.\d{1,9})$/.test(raw),
+   'Use a plain outcome number with up to nine decimal places. Put its unit on the unit: line.',n);
+  places=Math.max(places,raw.split('.')[1]?.length||0);
+  return {raw,n};
+ }
+ const baseline=decimal(settings.base.raw,settings.base.n);
+ const rows=lines.map(({text,n})=>{
+  const [name,rhs]=labelled(text,n);
+  const parts=rhs.split('|');
+  requireThat(parts.length===2,'Separate two cases with |.',n);
+  const cases=parts.map(part=>{
+   const [label,value,...extra]=part.split(':').map(s=>s.trim());
+   requireThat(label&&value&&!extra.length,'Give each case a label and outcome, such as 420 rides: -80.',n);
+   return {label,amount:decimal(value,n)};
+  });
+  requireThat(cases[0].label!==cases[1].label,'Give the two cases different labels.',n);
+  return {name,n,cases};
+ });
+ distinct(rows);
+ // Subtract in shared decimal units. Otherwise equal spans such as
+ // 0.3−0.2 and 0.2−0.1 can rank differently in binary floating point.
+ const scale=10**places;
+ function ticks({raw,n}){
+  const [whole,fraction='']=raw.split('.');
+  const t=Number(whole+fraction.padEnd(places,'0'));
+  requireThat(Math.abs(t)<1e15,'Use smaller units of precision or rescale all outcomes together.',n);
+  return t||0;
+ }
+ for(const r of rows){
+  const values=r.cases.map(item=>ticks(item.amount));
+  r.span=Math.abs(values[0]-values[1])/scale;
+  r.cases=r.cases.map(({label},i)=>({label,value:values[i]/scale}));
+ }
+ return {base:ticks(baseline)/scale,rows:rows.sort((a,b)=>b.span-a.span)};
+}
 function evidence(lines){
  return {rows:lines.map(({text,n})=>{
   const match=/^([+?-])\s+(.+)$/.exec(text);
@@ -160,7 +200,8 @@ function evidence(lines){
   return {name,source,kind:match[1],n};
  })};
 }
-const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,scenarios,evidence};
+const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,scenarios,evidence,
+ sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
  requireThat(fences.includes(info),'Choose a supported Volvelle diagram.');
  requireThat(typeof source==='string'&&source.length<=12000,'Use up to 12,000 characters.');
@@ -171,7 +212,7 @@ export function parse(info,source){
   const text=raw.trim(),n=i+1;
   if(!text||text.startsWith('//'))continue;
   requireThat(text.length<=240&&!/[\x00-\x08\x0B-\x1F]/.test(text),'Use up to 240 printable characters per line.',n);
-  const field=/^(title|unit|palette|paper|ink|accent|min|max):\s*(.*)$/.exec(text);
+  const field=/^(title|unit|palette|paper|ink|accent|min|max|base):\s*(.*)$/.exec(text);
   if(!field){lines.push({text,n});continue}
   const [,key,value]=field;
   requireThat(value,'Add a value for '+key+'.',n);
@@ -179,15 +220,20 @@ export function parse(info,source){
    requireThat(family==='frontier'&&axes.length<2,'Axes apply only to a two-axis frontier.',n);
    axes.push({name:value,min:key==='min',key:axes.length?'y':'x'});continue;
   }
-  requireThat(key!=='unit'||family==='fermi'||family==='scenarios','Use unit: with Fermi estimates or scenarios.',n);
+  if(key==='base'){
+   requireThat(family==='sensitivity','Use base: with a sensitivity chart.',n);
+   requireThat(!settings.base,'Keep one base line.',n);
+   settings.base={raw:value,n};continue;
+  }
+  requireThat(key!=='unit'||['fermi','scenarios','sensitivity'].includes(family),'Use unit: with Fermi estimates, sensitivity charts or scenarios.',n);
   const target=['title','unit'].includes(key)?settings:brand;
   requireThat(!Object.hasOwn(target,key),'Keep one '+key+' line.',n);
   target[key]=value;
  }
- const min=['evidence','influence','fermi'].includes(family)?1:2;
+ const min=['evidence','influence','fermi','sensitivity'].includes(family)?1:2;
  requireThat(lines.length>=min&&lines.length<=32,'Use '+min+' to 32 entries.');
  if(family==='evidence')requireThat(settings.title,'Give the claim a title: line.');
- return {family,type,brand:validateBrand(brand),...settings,...project[family](lines,axes)};
+ return {family,type,brand:validateBrand(brand),...settings,...project[family](lines,axes,settings)};
 }
 export function markdown(info,source){
  parse(info,source);
@@ -208,6 +254,7 @@ export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
  if(family==='loop')opening.push(model.balancing?'Balancing':'Reinforcing');
  if(family==='frontier')opening.push(...model.axes.map(a=>(a.min?'Minimise ':'Maximise ')+a.name));
+ if(family==='sensitivity')opening.push('Base '+model.base+'. Vary one assumption at a time. Widest outcome span first');
  const sorted=rows.map(r=>{
   switch(family){
    case 'fermi':return r.name+' = '+(r.op?r.a+' '+r.op+' '+r.b+', '+interval(r):r.raw);
@@ -217,6 +264,7 @@ export function caption(model){
    case 'influence':return (r.kind==='step'?'Stage '+r.depth:r.kind)+' · '+r.name+(r.inputs.length?' depends on '+r.inputs.join(', '):'');
    case 'frontier':return r.name+' · '+r.x+', '+r.y+(r.dominated?' dominated':' on frontier');
    case 'scenarios':return r.name+' · '+r.value+(r===rows[0]?' baseline':'');
+   case 'sensitivity':return r.name+' · '+r.cases.map(item=>item.label+' gives '+item.value).join(', ')+', span '+r.span;
   }
  });
  return [...opening,...sorted].join('. ').replace(/([.?!])\. /g,'$1 ');

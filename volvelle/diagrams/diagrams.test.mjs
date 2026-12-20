@@ -73,6 +73,41 @@ test('scenarios compare to the first value, even if it is negative or the values
  assert.throws(()=>model('scenarios','A = 1\nA = 3'),/distinct/);
  assert.throws(()=>model('scenarios','A = 1\nB = bad'),/Line 2/);
 });
+test('tornado ranking compares decimal spans exactly and retains the authored labels',()=>{
+ const m=model('sensitivity',[
+  'unit: kg','base: 0',
+  'Order = smaller: 0.3 | larger: 0.2',
+  'Supply = one: .1 | two: .2',
+  'Demand = weak: -1 | strong: 2',
+  'Fees = extra: 0 | none: 0'
+ ].join('\n'));
+ assert.equal(m.base,0);
+ assert.deepEqual(m.rows.map(r=>[r.name,r.span]),[['Demand',3],['Order',.1],['Supply',.1],['Fees',0]]);
+ assert.deepEqual(m.rows[1].cases,[{label:'smaller',value:.3},{label:'larger',value:.2}]);
+ assert.match(caption(m),/Base 0.*Demand.*weak gives -1.*strong gives 2.*span 3.*smaller gives 0.3/);
+ const chart=render(m,960);
+ assert.match(chart,/larger → 0.2.*smaller → 0.3/);
+ assert.match(chart,/Span 0</);
+ assert.doesNotMatch(chart,/0\.09999/);
+});
+test('same-side bars end at the two cases, even when the base lies outside the range',()=>{
+ const chart=render(model('sensitivity','unit: rides\nbase: 0\nDemand = low: 20 | high: 30\nFare = low: -5 | high: -25'),600);
+ const bars=[...chart.matchAll(/<rect x="([^"]+)" y="[^"]+" width="([^"]+)" height="10"/g)];
+ assert.equal(bars.length,2);
+ assert.ok(Math.abs(Number(bars[0][2])/Number(bars[1][2])-2)<1e-10);
+ const flat=render(model('sensitivity','unit: hours\nbase: 0\nDays = one: 0 | two: 0'),260);
+ assert.match(flat,/<circle /);
+ assert.doesNotMatch(flat,/NaN|Infinity/);
+});
+test('tornado grammar requires a unit, a base and two labelled, comparable outcomes',()=>{
+ const row='Capacity = bus: 50 | van: 10';
+ assert.throws(()=>model('sensitivity','base: 0\n'+row),/unit/);
+ assert.throws(()=>model('sensitivity','unit: seats\n'+row),/base/);
+ for(const invalid of ['bus: 50','bus: 50 | van: 10 | car: 5','bus: 50 | bus: 5','bus: 50 | : 20',
+  'bus: 50 seats | van: 10','bus: 1.0000000001 | van: 10','bus: 100000000000000 | van: 0.01']){
+  assert.throws(()=>model('sensitivity','base: 20\nunit: seats\nCapacity = '+invalid),/Line 3/);
+ }
+});
 test('evidence keeps dissent, missing attribution and user text as inert text',()=>{
  const m=model('evidence','title: Enough room?\n+ <script>input</script> | "note"\n- Unknown\n? Sample size');
  const svg=render(m,390);

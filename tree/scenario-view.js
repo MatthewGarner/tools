@@ -58,6 +58,7 @@ const markup=`<style>`+css+`</style>
 <header>
   <h2 id="trial-title">Compare scenarios</h2>
   <button class="reset">Reset</button>
+  <button class="back" aria-label="Back to scenarios" hidden>← Back</button>
   <button class="close" autofocus>Close</button>
 </header>
 <div class="grid">
@@ -69,6 +70,8 @@ const markup=`<style>`+css+`</style>
   <p class="range"></p>
   <button class="sample"></button>
   <p class="warning" role="status"></p>
+  <button class="information">Value of information →</button>
+  <p class="information-error" role="alert"></p>
   <details><summary>How to read the comparison</summary>
     <p>Both columns include shared costs. A decision takes the largest expected value. A chance weights each outcome by its probability. The line joins the original value to the trial on a common scale. The small vertical mark is zero.</p>
     <p>The instant view uses the arithmetic midpoint of every range. A trial amount fixes that input. A trial probability fixes that split, leaving other splits independent.</p>
@@ -124,6 +127,33 @@ export function compareScenarios(model,results,focus){
   const menu=get('select'), amount=get('[name=amount]'), target=get('[name=target]');
   const pins=get('.pins'), chart=get('.chart'), sample=get('.sample'), use=get('.use');
   const changes=new Map();
+  const information=get('.information'), back=get('.back'), grid=get('.grid'), testSettings={};
+  information.onclick=async()=>{
+    if(!values||information.hasAttribute('aria-busy'))return;
+    information.setAttribute('aria-busy','true');
+    say('.information-error','');
+    try{
+      const {mountInformation}=await import('./information-view.js');
+      if(!dialog.open||!values)return;
+      const host=document.createElement('div'), scroll=dialog.scrollTop;
+      function editRange(line,prob){
+        const match=fields.find(f=>f.node.srcLine===line&&!!f.prob===prob);
+        if(match)return ()=>{back.click();choose(match);amount.focus()};
+      }
+      mountInformation(host,{scenario,currency:model.currency,trial:changes.size>0,testSettings,read,editRange});
+      dialog.append(host);
+      grid.hidden=get('.reset').hidden=true;
+      say('h2','Value of information');
+      back.hidden=false;back.focus();dialog.scrollTop=0;
+      back.onclick=()=>{
+        host.remove();back.hidden=true;back.onclick=null;
+        grid.hidden=get('.reset').hidden=false;
+        say('h2','Compare scenarios');
+        information.focus({preventScroll:true});dialog.scrollTop=scroll;
+      };
+    }catch{say('.information-error','Could not open the test. Try again.')}
+    finally{information.removeAttribute('aria-busy')}
+  };
   let field,worker,scenario,solution,values;
   fields.forEach(f=>menu.add(new Option(f.name)));
   const active=fields.find(f=>f.node.srcLine===focus?.line && (f.prob?'prob':'value')===focus.kind);
@@ -224,6 +254,7 @@ export function compareScenarios(model,results,focus){
   }
   function refresh(){
     stop();
+    information.disabled=false;
     say('.error','');
     redrawPins();
     try{
@@ -235,6 +266,7 @@ export function compareScenarios(model,results,focus){
   }
   function invalid(e){
     stop();
+    information.disabled=true;
     values=null;
     say('.error',e.message);
     say('.win','Check the trial value');

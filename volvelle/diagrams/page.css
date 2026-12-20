@@ -44,7 +44,7 @@ details{margin-top:14px;border-top:1px solid var(--border)}
 details+details{margin-top:0}
 details p{margin:0 0 14px}
 footer{margin:44px 0 24px;border-top:1px solid var(--border);padding-top:14px;color:var(--muted);font-size:14px}
-@media(max-width:1040px){
+@media(max-width:1170px){
  nav{display:none}
  #pick{display:block;margin-top:18px}
  .intro{margin:20px 0}

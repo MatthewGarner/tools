@@ -15,14 +15,22 @@ function loadStudio(cmd,activate){
   example?lanternIds.map(tool=>({tool})):draft?works.find(d=>d.id===id)?.figures:
   !cmd&&ids.includes(destination)?[{tool:destination}]:null;
  const edit=activate&&!example&&(!draft||destination==='edit');
- // All languages share one editor. Start resolving it at activation, rather
- // than waiting for the language module to request its largest dependency.
- return Promise.all([
-  import('./studio.js'),
+ // Start branches of the studio's static import graph in parallel. Otherwise
+ // even a single drawing waits for a third round trip (e.g. studio →
+ // notation → markdown-block). Keep the shared editor behind activation.
+ // Request dependencies before their parents so WebKit can reuse a
+ // completed request when it discovers the same static import.
+ const dependencies=[
+  import('/assets/work-metadata.js'),
+  import('/assets/chapter-font-loader.js'),
+  import('/assets/schemes.js'),
+  import('./feedback-inbox.js'),
+  import('./notation.js'),
   import('/assets/snapshots.js'),
   edit&&figures&&import('/assets/editor-common.js'),
   figures?.length&&prepare(figures[0].tool,edit)
- ]);
+ ];
+ return Promise.all([import('./studio.js'),...dependencies]);
 }
 // Start resolving the studio on a sustained hover or press. CodeMirror
 // waits for an edit command, even if a touch turns into a scroll.

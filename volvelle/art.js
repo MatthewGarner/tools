@@ -47,6 +47,13 @@ export function illustration(tool){
     const y=23+i*43,x=[241,196,279,333][i];
     return text(3,y+6,name,i===3?'label':'')+path('M114 '+y+'H'+x,i===3?'accent':'')+dot(x,y,5,i===3?'solid':'');
    }).join('');
+ }else if(tool==='sensitivity'){
+  artwork=text(3,19,'Surplus per Saturday','fine')+text(248,19,'Base £120','label')+
+   ['Riders','Fare','Crew cost','Extra trips'].map((name,i)=>{
+    const y=48+i*35,[a,b]=[[122,350],[177,295],[185,270],[179,208]][i];
+    return text(3,y+6,name,i===0?'label':'')+path('M122 '+y+'H350','grid')+
+     plate(a,y-6,Math.min(b,236)-a,12,'solid')+(b>236?plate(238,y-6,b-238,12):'');
+   }).join('')+path('M236 32V169','accent');
  }else if(tool==='evidence'){
   artwork=text(5,28,'A later service?','headline')+path('M5 48H350','grid')+
    ['38 missed trips a week','Six seats filled in the trial','Who knew about the trial?'].map((name,i)=>{

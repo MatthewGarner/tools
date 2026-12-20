@@ -136,7 +136,7 @@
       <p class="seam" id="seam" hidden></p>
       <div class="actions">
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
-        <button class="btn" type="button" id="scenarios" aria-haspopup="dialog" disabled>Compare scenarios</button>
+        <button class="btn" type="button" id="scenarios" aria-haspopup="dialog" title="Change assumptions, work backwards or value a test" disabled>Compare scenarios</button>
         <button class="btn primary" id="copypng" data-capability="presentationExports.png">Copy PNG</button>
         <details class="action-disclosure">
           <summary class="btn">Export</summary>
@@ -163,6 +163,7 @@
     <p>For uncertain probabilities, the tool estimates the average weight of each outcome across those runs. It limits each probability to 0–100% and gives any remainder to the branch marked <code>rest</code>. If the total exceeds 100% or there is no remainder branch, the tool divides each weight by the total. With zero total weight and no remainder branch, no outcome contributes.</p>
     <p>The tree rolls back a <em>policy</em>. At each decision node the tool chooses the option with the highest expected value. You decide once, and you do not decide again in each run. The value at each node is the distribution of expected value, given what you do not know.</p>
     <p>The verdict includes how often the recommended option beats the alternative across runs. A lead in expected value that wins in 55% of runs needs more care than one that wins in 95%. “Flip points” lists the probability threshold at which the recommendation changes, found by bisection. It also lists each payoff range that is wide enough to change the answer inside the range.</p>
+    <p>In <em>Compare scenarios</em>, open <em>Value of information</em> to see what you could pay to learn more before deciding. Compare one option with two possible outcomes against a certain alternative. Use fixed inputs or try the reading club example.</p>
     <h3>References</h3>
     <ul>
       <li>Ronald Howard, <a href="https://en.wikipedia.org/wiki/Decision_analysis" target="_blank" rel="noopener">decision analysis</a></li>
