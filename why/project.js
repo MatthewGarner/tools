@@ -133,11 +133,12 @@ export function whyVerdict(model, projection){
     else if(badges.includes('UNTESTED BET')) untested++;
   }
 
+  // A status is an authored judgement. It cannot predict whether a solution will work.
   if(broken){
     const fig = broken + ' of ' + committed;
     return {fig, line: nOfT(broken, committed, 'committed solution') + ' ' +
-      (broken === 1 ? 'rests' : 'rest') +
-      ' on a broken assumption. The tree says it will not work.'};
+      (broken === 1 ? 'depends' : 'depend') +
+      ' on an assumption marked broken. Check the evidence before proceeding.'};
   }
   if(p.noWhy.length){
     const fig = p.noWhy.length + ' of ' + committed;

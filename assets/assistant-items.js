@@ -24,7 +24,7 @@ export function mountAssistantItems({tool, editor, pasteHost, loadEditor = () =>
     const text = e.clipboardData?.getData('text/plain'), {doc, selection: {main}} = editor.view.state;
     if(!/```|~~~/.test(text || '') || (doc.length && (main.from || main.to < doc.length))) return;
     e.preventDefault(); e.stopPropagation();
-    loadPaste().then(m => m.pasteOverAll(editor, text, reset), () => editor.setText(text));
+    loadPaste().then(m => m.pasteOverAll(editor, text, reset, tool), failed);
   }, true);
   if(!warns) return;
   let revision = 0;

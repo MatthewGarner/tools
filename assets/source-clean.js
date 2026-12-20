@@ -34,3 +34,18 @@ export function cleanSource(text, {tabs = false} = {}){
   if(tabs) t = t.replace(/^[ \t]+/gm, lead => lead.replace(/\t/g, '  '));
   return t;
 }
+
+// A figure exported for a note already contains authored DSL. Only ask the
+// shared scanner for explicit note fences. Ordinary assistant replies keep
+// the existing whitespace cleanup and never load the document grammar.
+export async function noteFigure(text, tool){
+  if(!/^ {0,3}(?:`{3,}|~{3,})[ \t]*(?:volvelle|atlas)\b/m.test(text)) return null;
+  const {scanFences} = await import('./figure-fence.js');
+  const input = text.replace(/\r\n?/g, '\n');
+  const {blocks} = scanFences(input);
+  const item = blocks[0];
+  if(!item || blocks.length !== 1 || input.slice(0,item.index).trim() || input.slice(item.after).trim())
+    throw Error('Paste just one figure, including its opening and closing lines.');
+  if(item.figure.tool !== tool) throw Error('This figure belongs to a different tool. The source is unchanged.');
+  return item.figure;
+}

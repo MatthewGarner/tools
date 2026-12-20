@@ -3,7 +3,7 @@ import {markdownBlock} from './markdown-block.js';
 
 // Capture exactly the source present at activation. The preview, clipboard
 // and file share one immutable block, independent of history or trial state.
-export function previewMarkdown(tool, source, model, say){
+export function previewMarkdown(tool, source, model, say, view){
   if(document.getElementById('mdpreview')) return;
   const menu = document.getElementById('exportmd').closest('details');
   menu.open = false;
@@ -11,15 +11,17 @@ export function previewMarkdown(tool, source, model, say){
   say('');
   const spec = {
     tree: ['Tree', 'decision-tree', 'Paste this block into a note. Volvelle draws it as an editable tree.'],
+    why: ['Tree', 'opportunity-tree', 'Opens the '+(view==='map'?'Delivery Lens':'Causal Tree')+' with its branches and statuses. Saved comparisons stay here.'],
+    wardley: ['Map', 'wardley-map', 'Includes component positions and dependencies. Saved comparisons stay here.'],
     map: ['Map', 'map', 'Volvelle draws the current positions in your note. Saved comparisons stay here.'],
     paths: ['Plan', 'conditional-plan', 'Volvelle draws the plan in your note. Recorded answers and assumptions are included. Trial choices stay here.'],
   };
   const [name, fallback, explanation] = spec[tool];
-  if(!model.root && !model.items?.length && !model.decisions?.length){
-    say('Add '+({tree:'a decision', map:'a map item', paths:'a question or some work'}[tool])+' before exporting Markdown.');
+  if(!model.outcomes?.length && !model.components?.size && !model.root && !model.items?.length && !model.decisions?.length){
+    say('Add '+({why:'an outcome',wardley:'a component',tree:'a decision', map:'a map item', paths:'a question or some work'}[tool])+' before exporting Markdown.');
     return;
   }
-  const text = markdownBlock('volvelle '+tool, source);
+  const text = markdownBlock('volvelle '+tool+(tool==='why'&&view==='map'?' view=map':''), source);
   const dialog = document.createElement('dialog');
   dialog.className = 'model-link-dialog';
   dialog.id = 'mdpreview';
@@ -42,10 +44,10 @@ export function previewMarkdown(tool, source, model, say){
  #mdpreview textarea{font-size:16px}
  #mdpreview #mdcopy{width:100%}
 }
-@media(max-height:665px){
+@media(max-height:745px){
  #mdpreview{padding:14px;max-height:96dvh}
  #mdpreview p{font-size:14px;line-height:1.4;margin:4px 0 10px}
- #mdpreview textarea{min-height:100px;height:27dvh}
+ #mdpreview textarea{min-height:100px;height:clamp(100px,calc(100dvh - 413px),27dvh)}
 }
     </style>
     <h2 id="mdtitle" tabindex="-1" autofocus>Export Markdown</h2>

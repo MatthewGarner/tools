@@ -2,7 +2,7 @@
    non-breaking spaces and (for the tools whose syntax is indentation) tab indents. Pure. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanSource, stripFence, INDENTED} from '../assets/source-clean.js';
+import {cleanSource, stripFence, INDENTED, noteFigure} from '../assets/source-clean.js';
 
 const src = 'title: Lantern\nNow\n  Reading: Offline mode';
 test('plain text is unchanged', () => assert.equal(cleanSource(src), src));
@@ -55,3 +55,15 @@ test('tab indents become two spaces a level, only when asked', () => {
 test('the tools that take tab normalisation are the indentation-based ones', () =>
   assert.deepEqual([...INDENTED].sort(), ['bets', 'case', 'paths', 'proxy', 'tree', 'why']));
 test('stripFence alone does not touch line endings', () => assert.equal(stripFence('a\r\nb'), 'a\r\nb'));
+
+test('returning a Volvelle figure preserves authored tabs, spaces, comments and view', async()=>{
+  const body='outcome: Something\n\tOne\u00a0thing\n// Note';
+  const block='```volvelle why id=mine view=map\n'+body+'\n```';
+  assert.deepEqual(await noteFigure(block.replaceAll('\n','\r\n')+'\r\n','why'),
+    {tool:'why',id:'mine',view:'map',source:body});
+  assert.equal((await noteFigure('~~~atlas-wardley\nA @ .125\n~~~','wardley')).source,'A @ .125');
+  assert.equal(await noteFigure('```dsl\nA\n```','why'),null);
+  await assert.rejects(noteFigure(block,'wardley'),/different tool/);
+  for(const other of [block+'\n'+block,'Prose\n'+block,block+'\nOther text',block.slice(0,-3)])
+    await assert.rejects(noteFigure(other,'why'),/just one|Unclosed/);
+});

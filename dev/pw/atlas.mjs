@@ -36,13 +36,15 @@ try{
  pass++;
  // A note can return one editable figure without sharing its ID, references
  // or other prose. Preview, copy and download carry the same source.
- for(const [tool,filename,source] of [
+ for(const [tool,filename,source,view] of [
+  ['why','return-visit','title: Return visit\noutcome: People return\n\tMissed updates\n\t\tEmail [pilot]\n\t\t\t? Readers want email [broken]','map'],
+  ['wardley','return-map','title: Return map\nanchor: Reader\nEmail @ .38125  // trial\nReader -> Email'],
   ['map','digest-risks','title: Digest risks\npreset: assumptions\n// Pilot cohort\nReaders want updates @ 72.5,91 :: test: Run a small pilot\nAlerts feel welcome @ 39,71'],
   ['paths','pilot-plan','title: Pilot plan\nstyle: tree\n// First cohort\ndecision demand:\n  question: Is there demand?\n  owner: Product\n  signal: Signups\n  enough: At least 35 of 100\n  answer-by: 2027-02-01\n  assume: no 2027-02-08\n\nNOW\n  Team: Invite readers\nNEXT\n  Team: Expand [if demand]\n  Team: Pause [unless demand]'],
   ['tree','weekend-cover','title: Weekend cover\n// Rota assumptions\nHire?\n  Book: -500\n    Demand\n      Busy (p=60%): 2000\n      Quiet (p=rest): 100\n  Rotate: 250']
  ]){
- const toolPage=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
-  const figure={tool,source};
+  const toolPage=await browser.newPage({serviceWorkers:'block',hasTouch:true,viewport:{width:390,height:844}});
+  const figure={tool,source,...(view?{view}:{})};
   const incoming=fence({...figure,id:'local',from:'private'},{language:'volvelle'});
   await toolPage.addInitScript(text=>Object.defineProperty(navigator,'clipboard',{value:{
    readText:async()=>text,writeText:async value=>{window.copied=value}
@@ -51,8 +53,9 @@ try{
   toolPage.on('request',r=>{if(new URL(r.url()).pathname==='/assets/markdown-export.js')loads.push(r.url())});
   await toolPage.goto(new URL('/'+tool+'/',url).href);
   await toolPage.locator('[data-shell-ready]').waitFor();
-  await fileMenuItem(toolPage,'Paste source',false);
+  await fileMenuItem(toolPage,'Paste source',true);
   await toolPage.locator('.tool-status').filter({hasText:/Source replaced/}).waitFor({state:'attached'});
+  if(tool==='why')assert.equal(await toolPage.locator('#viewmap').getAttribute('aria-selected'),'true');
   await toolPage.locator('summary').filter({hasText:/^Export$/}).click();
   assert.equal(loads.length,0);
   await toolPage.locator('#exportmd').click();
@@ -61,7 +64,9 @@ try{
   assert.equal(loads.length,1);
   assert.deepEqual(blocks(text),[figure]);
   assert.equal(text,fence(figure,{language:'volvelle'}));
-  assert.ok(await md.evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await toolPage.setViewportSize({width:320,height:680});
+  assert.ok(await md.evaluate(d=>d.scrollWidth<=d.clientWidth&&
+   d.querySelector('#mdclose').getBoundingClientRect().bottom<=d.getBoundingClientRect().bottom),'all export actions fit a short phone');
   await md.getByRole('button',{name:'Copy Markdown'}).click();
   assert.equal(await toolPage.evaluate(()=>window.copied),text);
   const [file]=await Promise.all([toolPage.waitForEvent('download'),md.locator('#mdsave').click()]);
@@ -77,11 +82,21 @@ try{
   assert.equal(await md.locator('textarea').evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd)),text);
   await toolPage.keyboard.press('Escape');
   await md.waitFor({state:'hidden'});
-  if(tool==='map'){
+  if(tool==='why'){
+   const foreign=fence(specimen('wardley'),{language:'volvelle'});
+   await toolPage.evaluate(value=>navigator.clipboard.readText=async()=>value,foreign);
+   await fileMenuItem(toolPage,'Paste source',true);
+   await toolPage.locator('.tool-status').filter({hasText:/different tool/}).waitFor({state:'attached'});
+   assert.equal(await toolPage.locator('#viewmap').getAttribute('aria-selected'),'true');
+   await toolPage.locator('summary').filter({hasText:/^Export$/}).click();
+   await toolPage.locator('#exportmd').click();
+   assert.equal(await md.locator('textarea').inputValue(),text);
+  }
+  if(tool==='map'||tool==='wardley'){
    await toolPage.locator('summary').filter({hasText:/^Export$/}).click();
    await toolPage.locator('#copymd').click();
    await toolPage.waitForFunction(text=>window.copied&&window.copied!==text,text);
-   assert.match(await toolPage.evaluate(()=>window.copied),/Readers want updates/);
+   assert.match(await toolPage.evaluate(()=>window.copied),tool==='map'?/Readers want updates/:/Email/);
   }
   await toolPage.close();
   pass++;
