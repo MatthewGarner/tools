@@ -13,6 +13,7 @@ import '../volvelle/transfer.test.mjs';
 import '../volvelle/v1.test.mjs';
 import '../volvelle/brand.test.mjs';
 import '../volvelle/note-style.test.mjs';
+import '../volvelle/funding-review.test.mjs';
 import './volvelle-package/edit.test.mjs';
 import './volvelle-markdown/tree-model.test.mjs';
 import './volvelle-markdown/note.test.mjs';

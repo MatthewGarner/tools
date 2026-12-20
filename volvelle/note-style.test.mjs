@@ -22,8 +22,8 @@ const text=[preamble,native,diagrams,example,'After.'].join('\n\n').replaceAll('
 
 test('a style travels across all figure families without changing calculations or approving stale links',()=>{
  const next=styleMarkdown(text,styleSets.Studio,{expectedMarkdown:text});
- assert.equal(new Set(next.figures.map(f=>f.tool)).size,21);
- assert.equal(next.figures.length,25);
+ assert.equal(new Set(next.figures.map(f=>f.tool)).size,22);
+ assert.equal(next.figures.length,26);
  assert.ok(next.figures.every(f=>f.changed));
  assert.equal(next.connections[0].status,'reviewed');
  assert.ok(next.markdown.startsWith(preamble.replaceAll('\n','\r\n')));

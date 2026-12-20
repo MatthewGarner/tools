@@ -1,4 +1,4 @@
-# Ten Volvelle diagrams
+# Eleven Volvelle diagrams
 
 [Try the bus service examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
 
@@ -22,6 +22,7 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-frontier` | Write the horizontal axis then the vertical axis with `min:` or `max:` to set the preferred direction. Add `Name = x, y` rows with plain numbers. An option is dominated if another is at least as good on both axes and strictly better on one. Tied options stay together. The line between frontier points implies no extra options. |
 | `volvelle-boundary` | Pick one goal with `min:` or `max:`. Give two outcomes and the chance of the first. Supply an outcome pair per option to see where the best expected value changes. |
 | `volvelle-scenarios` | Write `unit:` and at least two `Name = number` rows. Every difference uses the first row as its baseline. Keep all numbers in one unit. |
+| `volvelle-waterfall` | Set `unit:` and a starting balance. Each change adds a signed amount. End with `Actual = total` for a calculated balance. Use up to six decimal places and keep balances and changes within ±10¹⁵. |
 | `volvelle-sensitivity` | Vary one input at a time. Use `base:` and `unit:`, then give two labelled cases per assumption. The chart ranks the absolute difference between their outcomes. |
 | `volvelle-forecast` | Compare repeated predictions against the same `yes:` rule. Give an `as-of:` date, then a forecast date, percentage and target for each prediction. Append results as you learn them. |
 | `volvelle-network` | Write a step per line. `Launch <- Permits, Team` needs both earlier steps. Stage equals one plus the latest prerequisite stage. Downstream totals count each reachable step once. Stages carry no durations. |

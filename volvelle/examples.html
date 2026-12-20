@@ -23,6 +23,7 @@
 <button class="mg-appearance" aria-label="Appearance"></button>
 </header>
 <main>
+<div id="journeys">
 <div class="opening">
 <div><small>Worked decisions</small>
 <h1>What would <em>change your mind?</em></h1></div>
@@ -101,15 +102,23 @@
 <button class="follow" id="compare">Inspect the risks →</button>
 </section>
 </div>
+<div class="return">
+<div><small>Six months later</small><h2>Was it a good call?</h2></div>
+<p>Revisit the editions you funded. Compare the receipts with your forecast, then decide what you’d do again.</p>
+<button id="demo" class="btn primary">Try the review →</button>
+</div>
 <details id="reopen">
 <summary>Reopen a funding note</summary>
 <p>Paste the two blocks under Original inputs, or the whole note. Only those two blocks go into the new calculation. Your board and any previous decisions stay unchanged. The text stays on this device.</p>
-<label for="source">Funding note in Markdown</label>
+<button id="browse">Open a Markdown file</button><input type="file" id="note-file" accept=".md,.markdown,.txt" hidden>
+<label for="source">Or paste your funding note</label>
 <textarea id="source" spellcheck="false" rows="8" autocomplete="off"></textarea>
-<button id="recalculate" class="btn primary">Recalculate</button>
-<button id="clear">Clear text</button>
+<div class="actions"><button id="outcomes" class="btn primary">Review outcomes</button>
+<button id="recalculate">Recalculate</button><button id="clear">Clear text</button></div>
 </details>
 <p id="warning" role="alert"></p>
+</div>
+<section id="assessment" hidden></section>
 <footer><a href="./">Browse individual figures →</a><a href="./notes.html">Use Volvelle in notes →</a><a href="/bets/">Build a funding model →</a></footer>
 </main>
 </body>

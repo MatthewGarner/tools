@@ -6,6 +6,7 @@ export const names={
  frontier:'Trade-off frontier',
  boundary:'Decision boundary',
  scenarios:'Scenario comparison',
+ waterfall:'Waterfall chart',
  sensitivity:'Sensitivity chart',
  forecast:'Forecast record',
  network:'Dependency network',

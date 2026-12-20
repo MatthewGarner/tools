@@ -55,6 +55,7 @@ LAZY.add(INFORMATION);
 const FUNDING='bets/funding-view.js';
 LAZY.add(FUNDING);
 LAZY.add('bets/funding-inputs.js');
+LAZY.add('volvelle/funding-review-page.js');
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
@@ -219,7 +220,10 @@ test('decision tree information and test settings stay in a small optional modul
 test('worked decisions defer funding and note imports until a reader requests a trial',()=>{
   const page='volvelle/examples.html', cold=pageLoad(page),full=pageLoad(page,new Set());
   assert.deepEqual([...cold].filter(f=>f.startsWith('bets/')),[]);
-  for(const file of [FUNDING,'bets/funding-inputs.js'])assert.ok(full.has(file));
+  for(const file of [FUNDING,'bets/funding-inputs.js','volvelle/funding-review-page.js','volvelle/funding-review.js']){
+    assert.ok(full.has(file));
+    assert.ok(!cold.has(file));
+  }
 });
 
 test('Bets funds a subset only on request and keeps the comparison small',()=>{

@@ -41,7 +41,8 @@ $('#budget').onchange=funding;
 window.addEventListener('pageshow',draw);
 draw();
 
-const input=$('#source');
+const input=$('#source'),file=$('#note-file');
+let raw=input.value,ticket=0;
 const warn=text=>{$('#warning').textContent=text};
 async function compare(fromNote){
  const button=fromNote?$('#recalculate'):$('#compare');
@@ -51,7 +52,7 @@ async function compare(fromNote){
   const [{openFunding},{editionTrial,readFundingNote}]=await Promise.all([
    import('../bets/funding-view.js'),import('../bets/funding-inputs.js')
   ]);
-  const trial=fromNote?readFundingNote(input.value):editionTrial($('#budget input:checked').value);
+  const trial=fromNote?readFundingNote(raw):editionTrial($('#budget input:checked').value);
   openFunding(trial.model,trial.source,trial.rules);
  }catch(error){
   warn(error instanceof TypeError?'Could not load the funding calculator. Check your connection and try again.':error.message);
@@ -60,6 +61,59 @@ async function compare(fromNote){
 }
 $('#compare').onclick=()=>compare(false);
 $('#recalculate').onclick=()=>compare(true);
-input.oninput=()=>warn('');
-$('#clear').onclick=()=>{input.value='';warn('');input.focus()};
+function update(value){
+ ticket++;
+ raw=value;
+ if(input.value!==value)input.value=value;
+ warn('');
+}
+input.oninput=()=>update(input.value);
+$('#clear').onclick=()=>{update('');input.focus()};
+$('#browse').onclick=()=>file.click();
+file.onchange=async()=>{
+ const selected=file.files[0],id=++ticket;
+ if(!selected)return;
+ file.value='';
+ try{
+  if(selected.size>800000)throw Error('Choose a shorter funding note.');
+  const value=new TextDecoder('utf-8',{ignoreBOM:true,fatal:true}).decode(await selected.arrayBuffer());
+  if(ticket===id)update(value);
+ }catch(e){if(ticket===id)warn(e instanceof TypeError?'Choose a UTF-8 Markdown file.':e.message)}
+};
+
+let dispose;
+async function review(sample){
+ const id=++ticket;
+ const opener=$(sample?'#demo':'#outcomes');
+ opener.setAttribute('aria-busy','true');
+ warn('Opening review…');
+ try{
+  const {prepare,showReview}=await import('./funding-review-page.js');
+  const budget=Number($('#budget input:checked').value);
+  const draft=await prepare(sample?null:raw,budget);
+  if(ticket!==id)return;
+  const slot=$('#assessment');
+  warn('');
+  $('#journeys').hidden=true;
+  slot.hidden=false;
+  dispose=showReview(slot,draft,own=>{
+   dispose?.();dispose=null;
+   slot.hidden=true;
+   $('#journeys').hidden=false;
+   if(location.hash==='#review')history.replaceState(null,'',location.pathname);
+   if(own)$('#reopen').open=true;
+   const back=own?input:opener;
+   back.focus({preventScroll:true});
+   back.scrollIntoView({block:'center'});
+  });
+ }catch(e){
+  if(ticket!==id)return;
+  $('#journeys').hidden=false;$('#assessment').hidden=true;
+  warn(e instanceof TypeError?'Could not load the review. Try again.':e.message);
+  $('#warning').scrollIntoView({block:'nearest'});
+ }finally{opener.removeAttribute('aria-busy')}
+}
+$('#outcomes').onclick=()=>review(false);
+$('#demo').onclick=()=>review(true);
 if(location.hash==='#reopen')$('#reopen').open=true;
+if(location.hash==='#review')review(true);

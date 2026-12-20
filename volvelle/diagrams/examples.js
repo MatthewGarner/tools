@@ -39,6 +39,13 @@ Rail closure = 780
 Free fares = 680
 Heavy rain = 350
 Festival = 920`,
+ 'volvelle-waterfall':`title: Where did the extra rides come from?
+unit: rides on Saturday
+Forecast = 520
+Rail closure = +120
+Rain = -75
+Late start = -20
+Actual = total`,
  'volvelle-sensitivity':`title: What moves our surplus?
 unit: £ per Saturday
 base: 120
@@ -82,6 +89,8 @@ export const prompts={
  boundary:['When would a different option win? Change the chance of a busy day to find out.', 'Use max: for a benefit or min: for a cost. On the chance: line, name both outcomes, with the chance of the first as a percentage or fraction. Enter two to six options, each with its values in the same order. Use one number for a constant. Assume the same chance for each option.', 'Try a quieter day', 'Busy 65%', 'Busy 40%',
   {restore:'Restore 65%',result:'At 40%, West expects 116 rides. East wins with 140. Both expect 140 when the chance of a busy day is exactly 4/7.'}],
  scenarios:['Measure how alternative futures differ from your baseline.', 'Start with a unit. Put your baseline first, then enter each scenario and its value on a new line in the same unit. Give each scenario a distinct name.', 'Raise the baseline','Usual service = 520','Usual service = 700'],
+ waterfall:['What explains the difference between two totals?', 'Start with a unit and an opening amount. Give each change a sign and finish with a label followed by = total. The chart adds the changes in order.', 'Start on time','Late start = -20','Late start = 0',
+  {restore:'Restore late start',result:'Recovering those 20 rides takes the total from 545 to 565.'}],
  sensitivity:['Which assumption matters most? A tornado chart puts the widest swings first.', 'Give the base outcome and its unit. Change one assumption at a time, holding the rest fixed. Write each assumption, = and two cases separated by |. Follow each case label with a colon and its calculated outcome in the same unit. Only the span is calculated here.', 'Narrow demand', '420 rides: -80 | 620 rides: 320', '500 rides: 80 | 540 rides: 160',
   {restore:'Restore demand',result:'The Riders span falls from £400 to £80. Fare now has the widest span at £208.'}],
  forecast:['How did our forecasts turn out? Compare each prediction with the result.', 'Set one rule for yes and an as-of date. Forecast the chance of yes before each target day. Keep the same lead time where possible. Add a dated result with evidence once known. Use void with a reason for a day you can’t judge. The score averages squared errors across yes and no results only.', 'Try 518 rides', '489 rides', '489 rides\nresult 2027-03-27 yes on 2027-03-30 | 518 rides',

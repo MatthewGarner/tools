@@ -106,6 +106,25 @@ try{
  assert.match(await metric.locator('#fund .return').textContent(),/\+£26k/);
  assert.equal(await metric.locator('#fund .existing .rule').count(),2);
  await metric.locator('#fund .close').click();
+ // A changed funding trial is safe to recompute but cannot silently
+ // replace a different funded set in a retrospective.
+ await metric.locator('#outcomes').click();
+ await metric.locator('#warning').filter({hasText:'disagree'}).waitFor();
+ await metric.locator('#source').fill(fundingNote);
+ await metric.locator('#outcomes').click();
+ await metric.locator('[data-bet="2"] [data-key="received"]').fill('20');
+ await metric.locator('#bridge svg[data-tool="waterfall"]').waitFor();
+ assert.match(await metric.locator('.score').textContent(),/1 of 3 resolved.*\+£16k/);
+ await metric.locator('.confirm input').check();
+ await metric.locator('#assessment [name=evidence]').fill('January receipts');
+ await metric.locator('#assessment [name=judgement]').last().check();
+ await metric.locator('#assessment [name=next]').fill('Review sales next month.');
+ await metric.locator('#append').click();
+ await metric.locator('#copy-review').click();
+ assert.match(await metric.evaluate(()=>window.block),/volvelle-waterfall[\s\S]*Audio"\] spent 4 received 20/);
+ await metric.locator('#restore').click();
+ await metric.locator('#back').click();
+ assert.equal(await metric.locator('#source').inputValue(),fundingNote);
  await metric.setViewportSize({width:1024,height:800});
  assert.ok(await metric.locator('.cases section').evaluateAll(list=>list.length===3&&list.every(s=>
   s.querySelector('.result').getBoundingClientRect().bottom<=s.querySelector('.follow').getBoundingClientRect().top)));

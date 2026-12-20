@@ -496,6 +496,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
    await window.handlers['volvelle-boundary'](source,host,{
     addChild:child=>{dispose=child.dispose},getSectionInfo:()=>null
    });
+   // A long note can attach this section after the initial timers run.
+   await new Promise(done=>setTimeout(done,36));
    document.body.append(host);
    await new Promise(done=>setTimeout(done,40));
    return !!host.firstElementChild?.shadowRoot?.querySelector('svg[data-tool=boundary]');
