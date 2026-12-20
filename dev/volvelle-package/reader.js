@@ -18,4 +18,3 @@ export const {mount,mountFigure,enhance}=createReader(parseFence,async tool=>{
  ]);
  return (host,figure,fail)=>paint(host,figure,engine.render,interaction,fail,null,engine);
 });
-
