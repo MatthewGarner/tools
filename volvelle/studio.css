@@ -34,7 +34,7 @@ small,.kicker{font:500 11px/1.45 var(--mg-mono);text-transform:uppercase;letter-
 .logo{font:600 37px/1 var(--book);letter-spacing:-.06em;padding-top:7px;min-height:44px}
 .symbol{color:var(--accent);margin-top:-8px}
 .top nav{flex:1;gap:30px;height:100%}
-.top nav a{white-space:nowrap;height:100%;min-height:44px;color:var(--muted);padding-top:2px;border-bottom:2px solid transparent}
+.top nav a{min-width:44px;white-space:nowrap;height:100%;min-height:44px;color:var(--muted);padding-top:2px;border-bottom:2px solid transparent}
 .top nav a.active,.top nav a:hover{border-color:var(--accent);color:var(--ink)}
 sup{font:11px var(--mg-mono);color:var(--accent)}
 .tools{gap:19px}
@@ -458,7 +458,7 @@ dialog.native-review{width:min(660px,94vw)}
  .top nav a:first-child{display:none}
  .top nav{justify-content:center}
 }
-@media(max-width:400px){.top .primary svg{display:none}}
+@media(max-width:400px){.top .primary svg{display:none}.top .tools .row{gap:4px}}
 @media(max-width:375px){.top .symbol{display:none}}
 @media(max-width:350px){
  .top .logo{font-size:26px}
