@@ -270,6 +270,11 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   renderRows(); render();
   return {
     state, render, schedule,
+    async finalPlan(){
+      if(timer){ clearTimeout(timer); timer = null; render(); }
+      await new Promise(done => pend.whenFinal(done));
+      if(!timer && $('uresultcard').dataset.sim === 'final') return last;
+    },
     pending: () => !!timer || !pend.isFinal(),
     /* the phone read-out: the row being edited first (the bar is one line and the end is what gets cut), then the headline */
     liveText(el){

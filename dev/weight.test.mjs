@@ -45,7 +45,9 @@ function moduleGraph(entry, seen = new Set(), skip = new Set()){
 // The Volvelle bridge loads on File > Open in Volvelle or an explicit return visit.
 // The editable Markdown dialog and its styles load on the first export.
 // The Volvelle browser suite checks this on every tool that offers the action.
-const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','premortem/brief.js'];
+// Rank defers assets/handoff.js too. Shared URL plumbing counts against its
+// page allowance here, keeping the same adapter budget across all four tools.
+const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','premortem/brief.js','rank/brief.js'];
 const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
@@ -199,7 +201,7 @@ test('the Your work panel chunk stays small', () => {
 });
 
 test('workshop review loads on demand with only its own adapter',()=>{
-  for(const tool of ['duel','gauge','premortem']){
+  for(const tool of ['duel','gauge','premortem','rank']){
     const page=tool+'/index.html', cold=pageLoad(page);
     for(const part of REVIEWS)assert.ok(!cold.has(part),tool+' loaded '+part);
     const full=pageLoad(page,new Set([...LAZY].filter(path=>!REVIEWS.includes(path))));

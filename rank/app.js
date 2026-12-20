@@ -377,6 +377,32 @@ function renderResults(){
 }
 
 /* ---------- copy for a doc ---------- */
+const brief = $('rankbrief');
+brief.onclick = async () => {
+  const at = mode;
+  brief.disabled = true;
+  const message = $(at === 'units' ? 'uexportstatus' : 'exportstatus');
+  message.hidden = true;
+  try{
+    const [{reviewBrief}, {priorityBrief}, {handoffHref,handoffMeta}] = await Promise.all([
+      import('../assets/workshop-review.js'), import('./brief.js'), import('../assets/handoff.js')
+    ]);
+    if(mode !== at) return;
+    const plan = at === 'units';
+    const result = plan ? await U.finalPlan() : timer || sliderDown ? simulate(state) : lastResult;
+    if(mode !== at) return;
+    if(!result || plan && !result.readable){
+      message.textContent = 'Wait for a current result before making a brief.';
+      message.hidden = false;
+      return;
+    }
+    reviewBrief(priorityBrief(result,plan ? null : state),
+      t => handoffHref('/case/',{t,e:0},handoffMeta('rank','priority-model','','/rank/')));
+  }catch{
+    message.textContent = 'Could not open the brief. Try again or copy the full table as Markdown.';
+    message.hidden = false;
+  }finally{ brief.disabled = false; }
+};
 let copyTimer = 0;
 $('copydoc').addEventListener('click', async () => {
   clearTimeout(timer); timer = null;
@@ -598,6 +624,7 @@ async function setMode(next){
   if(next === 'units') await ensureUnits();
   mode = next;
   const units = mode === 'units';
+  $(units ? 'ucopydoc' : 'copydoc').after(brief);
   $('pane-scores').hidden = units; $('resultcard').hidden = units; $('about-scores').hidden = units;
   const aboutUnits = document.getElementById('about-units'); if(aboutUnits) aboutUnits.hidden = !units;
   $('pane-units').hidden = !units; $('uresultcard').hidden = !units;
