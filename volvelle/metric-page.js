@@ -62,6 +62,25 @@ function sourceControl(host,index,entries){
   };
   row.append(style);
  }
+ if(entries[index].tool==='decision'&&entries[index].now&&!entries[index].unverified){
+  const history=document.createElement('button');
+  history.textContent='Decision record';
+  history.onclick=async()=>{
+   try{
+    const {showRecord}=await import('./decision-journal.js');
+    if(!current())return;
+    showRecord({notes,path,entry:entries[index],current,commit(draft){
+     save(draft);
+     source.focus({preventScroll:true});
+     source.setSelectionRange(source.value.length,source.value.length);
+     source.scrollTop=source.scrollHeight;
+     label.textContent='Added to this copy. Download the note to keep it, or undo to restore the previous text.';
+     label.scrollIntoView({block:'center'});
+    }});
+   }catch(e){label.textContent=e.message;label.scrollIntoView({block:'center'})}
+  };
+  row.prepend(history);
+ }
  box.append(row);
 }
 const sample=(n,pin)=>pinned?

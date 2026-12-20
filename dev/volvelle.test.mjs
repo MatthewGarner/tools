@@ -30,3 +30,5 @@ import '../volvelle/decision-ranges.test.mjs';
 import '../volvelle/buses.test.mjs';
 import '../volvelle/diagrams/diagrams.test.mjs';
 import '../volvelle/diagrams/uncertainty.test.mjs';
+import '../volvelle/diagrams/systems.test.mjs';
+import '../volvelle/decision-record.test.mjs';

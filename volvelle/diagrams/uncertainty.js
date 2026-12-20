@@ -1,22 +1,4 @@
-// Inputs to diagrams are already estimates or observations. Keep the
-// arithmetic deterministic and the model portable as ordinary JSON.
-function check(ok,message,n){
- if(!ok)throw Error((n?'Line '+n+' · ':'')+message);
-}
-function pair({text,n}){
- const [name,raw,...extra]=text.split('=').map(v=>v.trim());
- check(name&&raw&&!extra.length,'Separate one label and its values with =.',n);
- return [name,raw];
-}
-function parts(raw){return raw.split('|').map(t=>t.trim())}
-function unique(values,n){
- const seen=new Set();
- for(const row of values){
-  const key=row.name.toLowerCase();
-  check(key&&!seen.has(key),'Give every entry a distinct name.',row.n??n);
-  seen.add(key);
- }
-}
+import {check,pair,parts,unique,decimal,scaleFor,ticks,display} from './values.js';
 
 // Use millionths of a probability so e.g. three 33.3333% rows are
 // correctly rejected. Never rescale an incomplete distribution.
@@ -28,22 +10,6 @@ function probability(raw,n){
  check(ticks<=whole,'Enter a chance between 0% and 100%.',n);
  return ticks;
 }
-function decimal(raw,n){
- check(/^-?(?:\d+(?:\.\d{1,6})?|\.\d{1,6})$/.test(raw),'Use a plain amount with up to six decimal places.',n);
- return raw;
-}
-// Work in the smallest common authored unit. Exact subtraction matters
-// when two options tie for minimax regret, even at a decimal boundary.
-function scaleFor(amounts){
- return 10**Math.max(...amounts.map(value=>value.split('.')[1]?.length||0));
-}
-function ticks(raw,n,scale){
- const [a,b='']=raw.split('.');
- const value=Number(a+b.padEnd(String(scale).length-1,'0'));
- check(Math.abs(value)<1e15,'Rescale the amounts to at most 15 digits at their common precision.',n);
- return value||0;
-}
-
 export function distribution(lines,axes,{unit}){
  check(unit,'Add unit: with the unit of the outcomes.');
  const items=lines.map(line=>{
@@ -131,10 +97,7 @@ export function calibration(lines){
  return {rows,yes,total,observed:100*yes/total,expected:Number(forecast)/(total*10000)};
 }
 
-// Keep leading minus signs and the precision of input amounts. Tiny
-// nonzero rates should not read as zero after display rounding.
-const amount=new Intl.NumberFormat('en-GB',{maximumFractionDigits:12});
-export const display=value=>amount.format(value).replace('-','−');
+// Avoid presenting tiny nonzero rates as exact zeroes.
 export function rate(value){
  const rounded=Number(value.toFixed(2));
  if(rounded===0&&value>0)return '<0.01%';

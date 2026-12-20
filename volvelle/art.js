@@ -87,6 +87,40 @@ export function illustration(tool){
     const x=12+332*p,y=141-123*r;
     return path('M'+x+' '+(141-123*p)+'V'+y,'accent')+dot(x,y,5,'solid');
    }).join('');
+ }else if(tool==='stock'){
+  artwork=text(5,22,'Available buses','fine')+text(248,22,'Net +2','label')+
+   plate(115,47,124,90,'soft')+path('M115 47V137H239V47','accent')+
+   path('M5 91H105m-8-6 8 6 -8 6M249 91H350m-8-6 8 6 -8 6')+
+   text(23,78,'Inflow','fine')+text(41,117,'6','label')+text(143,77,'Closing','fine')+
+   text(156,113,'20','headline')+text(264,78,'Outflow','fine')+text(293,117,'4','label');
+ }else if(tool==='behaviour'){
+  artwork=text(3,20,'Wait (min)','fine')+text(212,20,'West','label')+text(298,20,'East')+
+   path('M9 39H340M9 88H340M9 137H340','grid')+path('M172 14H202M9 57L75 39L141 66L207 102L273 128L339 137','accent')+
+   path('M269 14H292M9 110L75 102L141 75L207 93L273 84L339 102','dashed')+
+   dot(339,137,4,'solid')+dot(339,102,4)+text(3,164,'March')+text(284,164,'August');
+ }else if(tool==='intervention'){
+  artwork=path('M14 32V133m-5-6 5 6 5-6','accent')+
+   dot(14,23,6,'solid')+dot(14,83,6)+dot(14,143,6,'solid')+
+   text(33,29,'Leave earlier','label')+text(33,89,'Longer transfer')+text(33,149,'Catch the train','label')+
+   path('M187 5V163','grid')+text(203,28,'Risk','fine')+text(203,56,'Late shifts miss')+text(203,80,'the bus')+
+   text(203,121,'Watch','fine')+text(203,149,'Taxi requests');
+ }else if(tool==='hypotheses'){
+  artwork=captions(['Fare','Shift','Works'],[152,217,284])+
+   ['Daytime use','Timing','Pass holders','Factories'].map((name,i)=>{
+    const y=48+35*i;
+    return text(3,y+6,name)+[...['−+0','00−','+?0','?+?'][i]].map((s,j)=>{
+     const x=170+70*j;
+     return (s==='−'||s==='+'?dot(x,y,13,s==='−'?'solid':''):'')+text(x-5,y+6,s,s==='−'?'white':'');
+    }).join('');
+   }).join('');
+ }else if(tool==='critical'){
+  artwork=text(3,20,'Earliest finish','fine')+text(264,20,'8 days','label')+
+   ['Route','Buses','Drivers','Maps','Brief'].map((name,i)=>{
+    const [start,finish,slack]=[[0,3,0],[0,2,1],[3,7,0],[3,5,2],[7,8,0]][i],y=45+28*i;
+    return text(3,y+6,name,slack?'':'label')+path('M99 '+y+'H339','grid')+
+     plate(99+30*start,y-5,30*(finish-start),10,slack?'':'solid')+
+     (slack?path('M'+(99+30*finish)+' '+y+'h'+(30*slack),'dashed'):'');
+   }).join('')+diamond(340,157,6);
  }else if(tool==='sensitivity'){
   artwork=text(3,19,'Surplus per Saturday','fine')+text(248,19,'Base £120','label')+
    ['Riders','Fare','Crew cost','Extra trips'].map((name,i)=>{

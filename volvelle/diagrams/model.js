@@ -1,4 +1,5 @@
 import {waterfall} from './waterfall.js';
+import {stock,behaviour,intervention,hypotheses,critical,systemsCaption} from './systems.js';
 import {distribution,fan,regret,calibration,uncertaintyCaption} from './uncertainty.js';
 import {fences,names} from './fences.js';
 import {scanFences} from '../../assets/figure-fence.js';
@@ -206,6 +207,7 @@ function evidence(lines){
 }
 const project={loop,fermi,influence:lines=>graph(lines,true),network:lines=>graph(lines,false),frontier,boundary,scenarios,waterfall,evidence,forecast,
  distribution,fan,regret,calibration,
+ stock,behaviour,intervention,hypotheses,critical:(lines,axes,settings)=>critical(lines,settings,graph),
  sensitivity:(lines,axes,settings)=>sensitivity(lines,settings)};
 export function parse(info,source){
  requireThat(fences.includes(info),'Choose a supported Volvelle diagram.');
@@ -231,7 +233,7 @@ export function parse(info,source){
    requireThat(!settings.base,'Keep one base line.',n);
    settings.base={raw:value,n};continue;
   }
-  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution'].includes(family),'This diagram does not take a unit: line.',n);
+  requireThat(key!=='unit'||['fermi','scenarios','sensitivity','waterfall','fan','distribution','stock','behaviour','critical'].includes(family),'This diagram does not take a unit: line.',n);
   const target=['title','unit'].includes(key)?settings:brand;
   requireThat(!Object.hasOwn(target,key),'Keep one '+key+' line.',n);
   target[key]=value;
@@ -286,6 +288,8 @@ export function readSource(info,input){
 }
 export function caption(model){
  const {family,rows,title,unit}=model,opening=[names[family],title,unit].filter(Boolean);
+ if(['stock','behaviour','intervention','hypotheses','critical'].includes(family))
+  return [...opening,...systemsCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(['distribution','fan','regret','calibration'].includes(family))
   return [...opening,...uncertaintyCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');
  if(family==='forecast')return [...opening,forecastCaption(model)].join('. ').replace(/([.?!])\. /g,'$1 ');

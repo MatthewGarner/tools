@@ -46,6 +46,30 @@ try{
  assert.equal(standalone.tool,'tree');
  assert.ok(standalone.source.includes('Busy (p=0.6)')&&!standalone.source.includes('[['));
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // A choice outside the recommendation keeps its own fixed tree on review.
+ const journal=metric.getByRole('button',{name:'Decision record',exact:true});
+ await journal.click();
+ const field=name=>metric.locator('.journal [name="'+name+'"]');
+ await field('action').selectOption('Rotate');
+ await field('reason').fill('Capacity is tight.');
+ await field('criterion').fill('Demand doubles.');
+ await field('made').fill('2027-01-01');
+ await field('review').fill('2027-01-08');
+ await metric.locator('.journal button[type=submit]').click();
+ const linked=metric.locator('#source');
+ const frozen=await linked.inputValue();
+ assert.match(frozen,/Choice\*\* · Rotate/);
+ await linked.fill(frozen.replace('6 days','2 days'));
+ await journal.click();
+ assert.match(await metric.locator('.record-summary').textContent(),/Model then · Book cover.*Model now · Rotate/);
+ await field('when').fill('2027-01-10');
+ await field('evidence').fill('Two busy days.');
+ await field('judgement').selectOption('Unsure');
+ await field('reflection').fill('Check seasonality.');
+ await metric.locator('.journal button[type=submit]').click();
+ assert.match(await linked.inputValue(),/Check seasonality/);
+ await metric.locator('#undo').click();
+ assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
  await metric.goto(url+'launch.html');
  assert.match(await metric.locator('#now').textContent(),/Launch leads by £19,200/);
@@ -240,6 +264,8 @@ try{
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.goto(url+'diagrams.html#sensitivity');
  const tornado=metric.locator('#drawing svg[data-tool=sensitivity]');
+ assert.ok((await tornado.boundingBox()).y<180,'The working figure should start just below the mobile picker');
+ assert.deepEqual(await metric.locator('#pick option').evaluateAll(options=>options.map(o=>o.value)),Object.keys(diagrams));
  assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
  await metric.getByRole('button',{name:'Narrow demand'}).press('Enter');
  assert.match(await tornado.getAttribute('aria-label'),/Fare.*Crew cost.*Riders.*span 80/);
@@ -333,7 +359,7 @@ try{
  assert.equal(await finder.inputValue(),'');
  await cold.locator('[data-do="filter:Explore"]').click();
  assert.equal(await cold.locator('button.sample').count(),3);
- assert.equal(await cold.locator('a.sample').count(),3);
+ assert.equal(await cold.locator('a.sample').count(),7);
  await cold.locator('[data-do="filter:Decide"]').click();
  const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
  assert.equal(await mini.count(),1);

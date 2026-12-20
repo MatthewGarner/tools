@@ -5,14 +5,22 @@ import {chromium,webkit} from './pw/node_modules/playwright/index.mjs';
 import {bundle} from './volvelle-markdown/bundle.mjs';
 import {fontCSS} from '../volvelle/portable.js';
 import {blocks,specimen,tools} from '../volvelle/api.js';
+import {examples,prompts} from '../volvelle/diagrams/examples.js';
+import {scanFences} from '../assets/figure-fence.js';
 
-const figures=tools.map(specimen);
-for(const file of process.argv.slice(2)){
- const extra=blocks(readFileSync(file,'utf8'));
+const standalone=process.argv.includes('--diagrams');
+const figures=standalone?Object.entries(examples).flatMap(([tool,source])=>{
+ const [,,,from,to]=prompts[tool.slice('volvelle-'.length)];
+ return [{tool,source},{tool,source:source.replace(from,to)}];
+}):tools.map(specimen);
+for(const file of process.argv.slice(2).filter(arg=>arg!=='--diagrams')){
+ const text=readFileSync(file,'utf8');
+ const extra=standalone?scanFences(text,info=>Object.hasOwn(examples,info.trim())?{tool:info.trim()}:null).blocks.map(b=>b.figure):blocks(text);
  if(!extra.length)throw Error('Expected at least one Volvelle block');
  figures.push(...extra);
 }
-const script=(await bundle({entryPoints:['volvelle/api.js'],format:'iife',globalName:'volvelle',write:false})).outputFiles[0].text;
+const entry=standalone?'volvelle/diagrams/index.js':'volvelle/api.js';
+const script=(await bundle({entryPoints:[entry],format:'iife',globalName:'volvelle',write:false})).outputFiles[0].text;
 const profiles=[null,'Arial Narrow','Times New Roman','Impact','Helvetica Neue','Baskerville','Gill Sans'];
 const widths=[260,286,342,390,511,579,610,660,980];
 
@@ -22,7 +30,7 @@ for(const engine of [chromium,webkit]){
   const page=await browser.newPage({offline:true,viewport:{width:1080,height:820}});
   await page.setContent('<style>'+await fontCSS(readFileSync)+'body{margin:0}svg{display:block}</style><main></main>');
   await page.addScriptTag({content:script});
-  const result=await page.evaluate(async({figures,profiles,widths})=>{
+  const result=await page.evaluate(async({figures,profiles,widths,standalone})=>{
    await Promise.all(['DM Sans','Instrument Serif'].map(f=>document.fonts.load('16px "'+f+'"')));
    const canvas=document.createElement('canvas').getContext('2d');
    const measure=(text,font)=>{canvas.font=font;return canvas.measureText(text).width};
@@ -54,10 +62,14 @@ for(const engine of [chromium,webkit]){
     }
    }
    for(const [index,name] of profiles.entries()){
-    const items=name?figures.map(f=>volvelle.withBrand(f,{'display-font':name,'body-font':name})):figures;
+    const items=name?figures.map(f=>standalone
+     ? {...f,source:'// volvelle.display-font: '+name+'\n// volvelle.body-font: '+name+'\n'+f.source}
+     : volvelle.withBrand(f,{'display-font':name,'body-font':name})):figures;
     for(const width of widths){
      const options={width,article:true,measure,dark:index%2===1,today:'2027-01-05'};
-     main.innerHTML=items.map((f,j)=>volvelle.render(f,{...options,prefix:'test'+j}).svg).join('');
+     main.innerHTML=items.map((f,j)=>standalone
+      ? volvelle.render(volvelle.parse(f.tool,f.source),width,options.dark?'dark':'light',measure)
+      : volvelle.render(f,{...options,prefix:'test'+j}).svg).join('');
      const review=mode=>[...main.children].forEach((svg,j)=>check(svg,width,{name,mode,index:j,tool:items[j].tool}));
      review('original');
      if(!name)continue;
@@ -71,7 +83,7 @@ for(const engine of [chromium,webkit]){
     }
    }
    return {count,labels,failures,examples};
-  },{figures,profiles,widths});
+  },{figures,profiles,widths,standalone});
   console.log(engine.name(),result);
   if(!result.labels||result.failures)process.exitCode=1;
  }finally{await browser.close()}
