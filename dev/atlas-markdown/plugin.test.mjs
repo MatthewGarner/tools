@@ -194,6 +194,57 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
   assert.equal(await img.getAttribute('alt'),await page.locator('#tree img').getAttribute('alt'));
  }
  assert.match(await page.locator('#hidden [role=alert]').innerText(),/volvelle-paths/);
+ const staffing=['title: Weekend cover','currency: £','// Weekend rota','Hire?',
+  '  Book cover: -500','    Demand','      Busy (p=60%): 2000','      Quiet (p=rest): 100',
+  '  Wait: 100','  Rotate: 250'].join('\n');
+ await page.evaluate(source=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>window.copied=value}});
+  add('staff','volvelle tree id=weekend',source);
+ },staffing);
+ const staff=page.locator('#staff');
+ const button=name=>staff.getByRole('button',{name});
+ const picture=staff.locator('img');
+ await picture.evaluate(img=>img.decode());
+ const initial=await picture.getAttribute('src');
+ await button('Explore decision').click();
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ const slider=staff.getByRole('slider');
+ await slider.fill('0.3');
+ assert.equal(await staff.locator('output').textContent(),'£250');
+ assert.equal(await staff.locator('strong').innerText(),'Rotate');
+ assert.notEqual(await picture.getAttribute('src'),initial);
+ await staff.getByText('Show working').click();
+ // The working lives in the shadow tree and is populated on the toggle event.
+ await staff.getByText(/30% × £2,000/).waitFor();
+ await button('Copy Markdown').click();
+ const copy=await page.evaluate(()=>window.copied);
+ assert.deepEqual(blocks(copy),[{tool:'tree',source:staffing.replace('60%','0.3')}]);
+ await button('Undo').click();
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ await staff.getByText('Edit source').click();
+ const field=staff.getByLabel('Decision tree source');
+ await field.fill('title: Missing');
+ await button('Update draft').click();
+ assert.ok(await staff.getByRole('alert').innerText());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await field.fill(staffing.replace('60%','80%'));
+ await button('Update draft').click();
+ assert.equal(await staff.locator('output').textContent(),'£1,120');
+ await staff.getByText('Show working').click();
+ for(const width of [320,390,900])for(const mode of ['dark','light']){
+  await page.setViewportSize({width,height:844});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await page.waitForFunction(width=>document.querySelector('#staff>div').shadowRoot.querySelector('img').complete&&
+    document.querySelector('#staff>div').shadowRoot.querySelector('img').naturalWidth===Math.min(width,840),width);
+  assert.ok(await staff.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.ATLAS_SHOTS&&engine===chromium)await staff.screenshot({path:process.env.ATLAS_SHOTS+'-tree-'+width+'-'+mode+'.png'});
+ }
+ await button('Close draft').click();
+ assert.match(await picture.getAttribute('alt'),/60%/);
+ await button('Explore decision').click();
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ await page.locator('#shortTree .toggle').click();
+ assert.match(await page.locator('#shortTree .trial').innerText(),/recalculate/);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

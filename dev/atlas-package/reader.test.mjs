@@ -102,6 +102,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  assert.equal(await page.locator('#paths code').textContent(),specimen('paths').source);
 
  // An old async render must not displace a replacement or leave fonts behind.
+ assert.ok(![...loaded].some(name=>name.endsWith('/atlas-markdown/tree.js')));
  await page.evaluate(sample=>{
   const slot=document.querySelector('#slot');
   const old=reader.mountFigure(slot,sample);
@@ -110,6 +111,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
   window.stopLoaded=reader.mountFigure(document.querySelector('section'),sample);
  },specimen('tree'));
  await page.locator('section img').evaluate(img=>img.decode());
+ await page.locator('section .toggle').click();
+ await page.locator('section .trial select').waitFor();
+ assert.ok([...loaded].some(name=>name.endsWith('/atlas-markdown/tree.js')));
  assert.match(await page.locator('#slot [role=alert]').innerText(),/Unknown diagram/);
  assert.equal(await page.locator('#slot code').textContent(),'<script>never()</script>');
  assert.equal(await page.locator('#slot script').count(),0);

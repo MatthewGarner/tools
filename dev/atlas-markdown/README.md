@@ -24,6 +24,10 @@ Hire?
 ```
 ````
 
+Choose **Explore decision** to test a probability or payoff. The figure updates as you drag a fixed input. Release the slider to rerun a simulation. **Show working** explains the result. **Edit source** lets you inspect comments and change branches or settings. **Undo** steps back through the draft. Closing it restores the original.
+
+**Copy Markdown** copies just this tree in a new Volvelle block, including comments and settings in the source. It omits the original block ID and the rest of the note.
+
 In a preview that hides the opener, use `volvelle-tree` as the language.
 If you installed the experimental pilot plugin, disable it before enabling
 this reader. Both recognise that shorthand. Existing Atlas and DSL blocks
