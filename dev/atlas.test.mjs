@@ -14,3 +14,4 @@ import '../atlas/brand.test.mjs';
 import './atlas-package/edit.test.mjs';
 import './atlas-markdown/tree-model.test.mjs';
 import './atlas-markdown/note.test.mjs';
+import './atlas-markdown/plan-model.test.mjs';

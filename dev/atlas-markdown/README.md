@@ -14,6 +14,14 @@ Choose **Explore positions**. Move a diamond, use the arrow keys or type both co
 
 In an active Obsidian note, **Review changes** shows the exact lines before you choose **Apply to note**. A newer edit prevents the write. The same undo and copy-only rules as for trees apply. Closing the exploration discards unapplied edits.
 
+## Revise a conditional plan
+
+Choose **Explore outcomes** and try an answer in Ripple, or select work to keep or avoid in **Work backwards**. These choices never enter the source. A branch appearing in a rehearsal does not mean it has been approved.
+
+In Ripple, select a question and choose **Edit question**. Revise the question, signal, latest reading, decision threshold, learning method, owner or answer date. **Update question** makes a single undoable edit. It clears the rehearsal and shows the evidence with the authored plan. The threshold is the author’s criterion. The reader never turns a reading into a recorded answer automatically.
+
+Use **Edit source** for conditions, assumptions, work, presentation settings or a returned plan. The review flags changes to explicit answers. **Copy Markdown** includes source comments and the selected figure view while omitting the note’s ID, links to other figures and all rehearsal choices. In Obsidian, **Apply to note** keeps the original block header. New warnings and conflicts must be resolved before saving.
+
 ## Try a Volvelle decision tree
 
 This reader also accepts Volvelle blocks. For example, paste this decision tree into a note.

@@ -16,7 +16,7 @@ export const action=(parent,text,fn)=>{
 // A draft never writes through the clipboard. Only an exact host section
 // has a save action, and the reviewed version must still be current.
 export function reviewActions(box,footer,figure,review,read,summary){
- const name=figure.tool==='map'?'map':'tree';
+ const name=figure.tool==='map'?'map':figure.tool==='paths'?'plan':'tree';
  const copy=action(footer,'Copy Markdown',async()=>{
   const source=read();
   const text=fence({tool:figure.tool,source,...(figure.view?{view:figure.view}:{})},{language:'volvelle'});
@@ -35,6 +35,7 @@ export function reviewActions(box,footer,figure,review,read,summary){
  const reviewButton=review&&action(box,'Review changes',()=>{
   const draft=read();
   const {start,removed,added}=changeSpan(figure.source,draft);
+  status.textContent='';
   changes.replaceChildren();
   el(changes,'h4','Update this '+name+'?');
   const description=summary?.();
