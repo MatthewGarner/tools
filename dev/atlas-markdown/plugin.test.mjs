@@ -178,6 +178,78 @@ async function planningReview(page,engine,tool){
  assert.ok(await page.evaluate(()=>note===originalNote));
 }
 
+async function recordReview(page,engine,tool){
+ const bets=tool==='bets';
+ const view=bets?'board':'brief';
+ const source=bets?
+  'unit: £k\nReading together\n  Private circles: stake 12, odds 40-55%, payoff 28-48  // pilot\n    kill: No lift\n  Reminders: stake 5, odds 30-45%, payoff 10-16':
+  'question: Invite readers?\nstatus: decided\ndecision: Test a private pilot. // signed\nunresolved: A wider launch.\nverdict: Review after six weeks.\nreview first: Limit invites\n  decision: Keep it private.';
+ const part=await editable(page,'record-'+tool,'volvelle '+tool+' id=original from=pilot view='+view,source);
+ const button=name=>part.getByRole('button',{name,exact:true});
+ const text=part.locator('details textarea');
+ const picker=part.getByRole('combobox',{name:bets?'Bet':'Section',exact:true});
+ const alert=part.locator('.selection [role=alert]');
+ await part.locator('.toggle').click();
+ let proposed;
+ if(bets){
+  const odds=part.getByLabel('Success odds (%)');
+  await odds.fill('30-101');
+  await button('Update figure').click();
+  assert.match(await alert.textContent(),/0 to 100%/);
+  await odds.fill('35-45');
+  await part.getByLabel('By date').fill('2027-02-29');
+  await button('Update figure').click();
+  assert.match(await alert.textContent(),/calendar date/);
+  await part.getByLabel('By date').fill('2027-02-26');
+  proposed=source.replace('40-55%','35-45%').replace('No lift','No lift by 2027-02-26');
+ }else{
+  await part.getByLabel('Still open').fill('An invitation limit.');
+  await button('Update figure').click();
+  assert.equal(await text.inputValue(),source.replace('A wider launch.','An invitation limit.'));
+  await button('Undo').click();
+  assert.equal(await text.inputValue(),source);
+  await picker.selectOption('review');
+  await part.getByLabel('Review title').fill('Retention');
+  await part.getByLabel('Review date').fill('2027-02-26');
+  await part.getByLabel('What changed').fill('More readers returned.');
+  await button('Add review to draft').click();
+  assert.match(await alert.textContent(),/what it means/);
+  await part.getByLabel('What this means').fill('Check a second cohort.');
+  proposed=source+'\n\nreview follow-up: Retention\n  date: 2027-02-26\n  change: More readers returned.\n  implication: Check a second cohort.';
+ }
+ assert.ok(await picker.isDisabled());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await page.setViewportSize({width:320,height:800});
+ await button(bets?'Update figure':'Add review to draft').click();
+ assert.equal(await text.inputValue(),proposed);
+ if(!bets){
+  assert.equal(await picker.inputValue(),'review:follow-up');
+  assert.match(await part.locator('.context').innerText(),/More readers returned.*\s+What this means · Check a second cohort/);
+  await picker.selectOption('review:first');
+  assert.match(await part.locator('.context').innerText(),/Keep it private/);
+  await picker.selectOption('review:follow-up');
+ }
+ await button('Review changes').click();
+ assert.match(await part.locator('.changes').innerText(),bets?/independent draws.*shared draw/:/original decision stays/);
+ assert.ok(await page.evaluate(()=>note===originalNote));
+ await reviewSizes(page,part,engine,tool);
+ await button('Cancel').click();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool,view,source:proposed}]);
+ await part.getByText('Edit source',{exact:true}).click();
+ await text.fill(proposed+(bets?'\n  Missing amounts':'\nclaim unfinished:'));
+ await button('Update draft').click();
+ assert.match(await part.locator('details [role=alert]').innerText(),/Bet has no|needs a label/);
+ await button('Discard typing').click();
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ const undo=page.getByRole('button',{name:'Undo update',disabled:false});
+ await undo.waitFor();
+ assert.equal(await page.evaluate(([a,b])=>note===originalNote.replace(a,b),[source,proposed]),true);
+ await undo.click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+}
+
 async function mapReview(page,engine){
  const source=figures[0].source.replace('missed','missed  // email @ 12,30');
  const map=await editable(page,'map-review','volvelle-map id=risks from=prior',source);
@@ -562,6 +634,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await planReview(page,engine);
  for(const tool of ['roadmap','timeline'])await planningReview(page,engine,tool);
  for(const tool of ['why','wardley'])await selectionReview(page,engine,tool);
+ for(const tool of ['bets','case'])await recordReview(page,engine,tool);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

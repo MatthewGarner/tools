@@ -233,7 +233,7 @@ export function paint(host,figure,render,interaction,fail,review){
    label.className=wide?'cue':'';
    label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':isMap?'Map':full?'Full figure':'Reading view';
    toggle.textContent=trial||inline?(open?'Close draft':inline||'Explore decision →'):isMap?'Explore positions →':'Explore outcomes →';
-   if((trial||inline)&&!wide)label.textContent=width<420?'':inline?({why:'Opportunity tree',wardley:'Wardley map',timeline:'Timeline',roadmap:'Roadmap'}[figure.tool]):'Decision tree';
+   if((trial||inline)&&!wide)label.textContent=width<420?'':inline?({why:'Opportunity tree',wardley:'Wardley map',timeline:'Timeline',roadmap:'Roadmap',bets:'Portfolio',case:'Decision brief'}[figure.tool]):'Decision tree';
    let poster=img;
    if(wide&&!fit){
     poster=element('div');

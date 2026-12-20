@@ -18,7 +18,7 @@ function offerUpdate(app,el,path,section,source,tool){
  if(!file||file.path!==path||!view.containerEl.contains(el))return;
  const target=figureTarget(section,source,tool);
  if(!target)return;
- const name=({wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline'})[tool]??'Tree';
+ const name=({wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
  return {body:target.body,save:async draft=>{
   const undo=await updateFigure(app,el,file,path,target,draft);
   if(!undo){new Notice(name+' updated. Use Undo in the editor to restore it.');return}

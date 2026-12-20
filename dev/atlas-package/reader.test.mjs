@@ -129,6 +129,18 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  assert.equal(await page.locator('#slot code').textContent(),'<script>never()</script>');
  assert.equal(await page.locator('#slot script').count(),0);
  await page.evaluate(()=>{stopNew();stopLoaded()});
+ for(const [tool,field,value] of [['bets','Stake · £k','12.5'],['case','Still open','Invite a second cohort']]){
+  const slot=page.locator('#slot');
+  const loadedEditor=()=>[...loaded].some(name=>name.endsWith('/atlas-markdown/'+tool+'.js'));
+  assert.equal(loadedEditor(),false);
+  await page.evaluate(sample=>{window.stopRecord=reader.mountFigure(document.querySelector('#slot'),sample)},specimen(tool));
+  await slot.locator('.toggle').click();
+  assert.equal(loadedEditor(),true);
+  await slot.getByLabel(field).fill(value);
+  await slot.getByRole('button',{name:'Update figure'}).click();
+  assert.ok((await slot.locator('textarea[aria-label]').inputValue()).includes(value));
+  await page.evaluate(()=>stopRecord());
+ }
  // If an asset is unavailable, preserve its DSL and keep the rest usable.
  await page.evaluate(([bad,good])=>{
   const slot=document.querySelector('#slot');

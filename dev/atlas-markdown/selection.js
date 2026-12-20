@@ -52,10 +52,11 @@ export function choice(parent,title,values,value){
 export function fields(grid,change){
  const inputs=[];
  function field(name,title,value='',options){
-  const input=options?choice(grid,title,options,value):el(el(grid,'label',title),'input');
+  const select=Array.isArray(options);
+  const input=select?choice(grid,title,options,value):el(el(grid,'label',title),options||'input');
   input.name=name;
   input.value=value;
-  input[options?'onchange':'oninput']=change;
+  input[select?'onchange':'oninput']=change;
   inputs.push({input,original:input.value});
   return input;
  }

@@ -18,3 +18,4 @@ import './atlas-markdown/plan-model.test.mjs';
 
 import './atlas-markdown/selection.test.mjs';
 import './atlas-markdown/planning.test.mjs';
+import './atlas-markdown/records.test.mjs';

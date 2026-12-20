@@ -11,6 +11,8 @@ export const {mount,mountFigure}=createReader(parseFence,async tool=>{
    tool==='wardley'?import('../atlas-markdown/wardley.js'):
    tool==='paths'?import('../atlas-markdown/paths.js'):
    tool==='map'?import('../atlas-markdown/map.js'):
+   tool==='bets'?import('../atlas-markdown/bets.js'):
+   tool==='case'?import('../atlas-markdown/case.js'):
    tool==='tree'?import('../atlas-markdown/tree.js'):null
  ]);
  return (host,figure,fail)=>paint(host,figure,render,interaction,fail);

@@ -36,6 +36,22 @@ Choose **Explore positions**. Move a diamond, use the arrow keys or type both co
 
 In an active Obsidian note, **Review changes** shows the exact lines before you choose **Apply to note**. A newer edit prevents the write. The same undo and copy-only rules as for trees apply. Closing the exploration discards unapplied edits.
 
+## Change a portfolio
+
+Choose **Edit bets** and select a bet by group and line. Enter a single amount or a range such as `12–18`. Odds use percentages. The stake is spent on every attempt and the payoff is received only on success. A stop condition and date flag when to reconsider, without changing the odds.
+
+The portfolio adds the outcomes of all bets with valid inputs. Its loss chance is the share of 40,000 seeded runs below zero. Enter the middle 90% of each input distribution. The chart shows the 10th, 50th and 90th percentiles of the results.
+
+The simulation samples each range independently. It uses a normal distribution for odds and clips them to 0–100%. Amounts use a lognormal distribution for positive ranges and a normal distribution with a floor of zero for ranges starting at zero. Each bet has its own draw for success in the baseline. A stress test uses one shared draw against each bet’s odds to show how much a common outcome could matter. Neither scenario measures actual correlation.
+
+## Revisit a decision brief
+
+Choose **Edit brief**. The **Section** picker separates the original decision from options, evidence and review conditions. Classify each claim by its basis. References stay in the source and the reader never follows them. Use **Edit source** to revise a field that spans several lines or to update a reference.
+
+Choose **Record a review** to append a date, what changed and what it means. **Add review to draft** keeps the original authorisation, unresolved questions and earlier reviews intact. Use **Section** to read any review, or set `view: review` in the source for the history.
+
+In either editor, **Undo** and **Reset draft** operate locally. **Copy Markdown** includes the figure’s source, comments and any links in it. Check them before sharing. In an active Obsidian note, **Review changes** shows the exact proposed edit before **Apply to note**.
+
 ## Revise a conditional plan
 
 Choose **Explore outcomes** and try an answer in Ripple, or select work to keep or avoid in **Work backwards**. These choices never enter the source. A branch appearing in a rehearsal does not mean it has been approved.
