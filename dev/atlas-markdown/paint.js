@@ -22,8 +22,10 @@ function acquireFonts(doc){
   doc.head.append(style);
   const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
   const win=doc.defaultView;
+  const soon=run=>win.queueMicrotask(run);
   entry={style,ready,count:0,cache:new Map(),
-   waiting:drawQueue(win,run=>win.queueMicrotask(run)),
+   first:drawQueue(win,soon,true),
+   waiting:drawQueue(win,soon),
    resizing:drawQueue(win,run=>win.requestAnimationFrame(run))};
   fonts.set(doc,entry);
  }
@@ -34,14 +36,18 @@ function acquireFonts(doc){
 // Measure before writing. Large notes otherwise make the first visible
 // image wait for every offscreen SVG to be encoded and decoded. Start near
 // the viewport, then yield between batches. Retain no cancelled callbacks.
-function drawQueue(win,defer){
+// Only stagger initial mounts. A resize or theme change must refresh all
+// existing posters together, or one can still show the previous pane size
+// while its neighbours are already interactive at the new width.
+function drawQueue(win,defer,initial=false){
  const pending=new Map();
+ const limit=initial?6:Infinity;
  let order=[],next=0,scheduled=false;
  function run(){
   const first=next===order.length;
   if(first){
    order=[...pending.keys()];next=0;
-   if(order.length>6){
+   if(order.length>limit){
     const height=win.innerHeight;
     order=order.map(host=>{
      const {top,bottom}=host.getBoundingClientRect();
@@ -50,7 +56,7 @@ function drawQueue(win,defer){
    }
   }
   const jobs=[];
-  while(next<order.length&&jobs.length<6){
+  while(next<order.length&&jobs.length<limit){
    const host=order[next++];
    if(pending.has(host))jobs.push([host,host.clientWidth,next]);
   }
@@ -60,7 +66,7 @@ function drawQueue(win,defer){
    pending.delete(host);
    draw?.(width);
    // A single simulation can take the whole frame budget.
-   if(win.performance.now()-start>=12){next=resume;break}
+   if(initial&&win.performance.now()-start>=12){next=resume;break}
   }
   if(pending.size){
    // A chain of zero-delay timers can still run before WebKit paints.
@@ -275,24 +281,26 @@ export function paint(host,figure,render,interaction,fail,review){
  // the pane settles, or sooner if it would shrink or grow by over 20%.
  const resize=new win.ResizeObserver(([entry])=>{
   const observed=Math.round(entry.contentRect.width);
-  if(!observed||!ready||observed===width||face.waiting.has(frame))return;
+  if(!observed||!ready||observed===width||face.first.has(frame)||face.waiting.has(frame))return;
   face.resizing.schedule(frame,w=>{
    // A fractional column can round differently at its two edges.
    if(Math.abs(w-observed)<=1||!width||open||Math.abs(w-width)>width*.2)draw(false,w);
   });
  });
- const change=()=>face.waiting.schedule(frame,w=>draw(false,w));
+ const paintAt=w=>draw(false,w);
+ const change=()=>{if(ready&&!face.first.has(frame))face.waiting.schedule(frame,paintAt)};
  const theme=new win.MutationObserver(change);
  resize.observe(ruler);
  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
  system.addEventListener('change',change);
- const print=()=>{if(face.waiting.has(frame)||face.resizing.has(frame))draw()};
+ const print=()=>{if(face.first.has(frame)||face.waiting.has(frame)||face.resizing.has(frame))draw()};
  win.addEventListener('beforeprint',print);
- face.ready.then(()=>{if(!disposed){ready=true;change()}});
+ face.ready.then(()=>{if(!disposed){ready=true;face.first.schedule(frame,paintAt)}});
  return ()=>{
   if(disposed)return;
   disposed=true;
   resize.disconnect();
+  face.first.delete(frame);
   face.waiting.delete(frame);
   face.resizing.delete(frame);
   theme.disconnect();

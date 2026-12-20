@@ -372,6 +372,21 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.ok(early.includes(24)&&early.length<30,'first batch was '+early.join(', '));
  await page.waitForFunction(()=>[...document.querySelectorAll('article>div')].filter(el=>el.shadowRoot.querySelector('img')).length===29);
  assert.equal(await page.evaluate(()=>cancelled.querySelector('img')===null),true);
+ // Switching theme while narrowing the pane should never expose an old
+ // desktop poster beside a new phone poster, even for a single batch.
+ const widths=await page.evaluate(()=>{
+  const roots=[...document.querySelectorAll('article>div')].map(el=>el.shadowRoot);
+  return new Promise(resolve=>{
+   const watch=new MutationObserver(()=>{
+    watch.disconnect();
+    resolve(roots.map(r=>r.querySelector('img').getAttribute('width')));
+   });
+   roots.forEach(root=>watch.observe(root,{childList:true,subtree:true}));
+   document.body.style.maxWidth='375px';
+   document.body.className='theme-light';
+  });
+ });
+ assert.deepEqual(widths,Array(29).fill('375'));
  await page.evaluate(()=>releaseAll());
  assert.equal(await page.locator('article>div').count(),0);
  assert.deepEqual(errors,[]);
