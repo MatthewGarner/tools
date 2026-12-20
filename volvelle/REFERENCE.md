@@ -14,6 +14,8 @@ The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static hand
 
 In a tool, choose **File → Open in Volvelle** to start a figure with the current source. In Volvelle, open **Source → Edit in …** for the full tool. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
 
+For example, [Roadmap](../roadmap/) has a **Planner** for working through dependencies and scenarios. In a [Volvelle roadmap](./#roadmap), choose **Design → Figure view** for Time grid, Horizons, Spotlight or Register. The document version of Time grid draws bars and dependency lines to fit a note. Tools shows cards in the grid. A change of layout edits the same `style:` line.
+
 Only the selected figure travels. Drafts stay in this tab. Download a Volvelle file before closing it. **Open a separate copy** keeps the studio open in its own tab. Use **Import** to bring that copy back.
 
 ## Write in Markdown
@@ -275,6 +277,16 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 **Plan** matches an exact option label and gives plain text for Now, Next and Later. Write one line for each option or omit them all. The plan follows the single leading immediate choice, even if a test would be worthwhile. Ties leave the plan open. An unverified live value withholds both the experiment and the plan. A pin retains its stated amount.
 
 **Copy roadmap Markdown** fixes the current plan as a separate editable roadmap. **Copy standalone Markdown** keeps the resolved decision tree without these optional instructions. To keep the live model, copy the full linked source. A dated record on the launch page keeps your actual choice, reasoning and fixed numbers even when you disagree with the immediate calculation.
+
+### Record a choice and revisit it
+
+Open **Decision record** on a verified linked decision. Pick the option you actually chose, give the reason and a review condition, then add it to your note. Download the full note to keep the record. Combining calculations only exports the working models.
+
+The record includes the input values and source paths, an independent decision tree and the chosen option’s plan if defined. The amounts are expected values. An optional prediction creates a `volvelle-forecast` block. You can score it in Obsidian or when reviewing the decision on the web.
+
+Reopen the full note and its live sources. **Decision record** lists earlier choices in that note with the same title and currency. Select the date and source line, check the original reasoning and compare it with today's model. **Compare recorded inputs** pairs a branch only with the same note path and metric ID. The previous reading comes from the recorded inputs in your Markdown. Keep the four labelled paragraphs immediately before the tree for automatic matching. A review adds your evidence and assessment. An outcome also advances the forecast's review date when necessary and appends the result. Undo restores the entire previous note.
+
+**Forecasts across open notes** groups identical event definitions at the same lead time. Check the individual notes for comparability. A Brier score averages squared errors for resolved yes and no outcomes. Duplicate targets within a group are excluded. A calibration plot is offered for 20 or more resolved events, 2–32 distinct predicted probabilities and at least five observations at each probability. These are display thresholds. They do not establish statistical significance.
 
 ## Review a funding decision
 

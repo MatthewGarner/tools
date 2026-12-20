@@ -46,6 +46,30 @@ try{
  assert.equal(standalone.tool,'tree');
  assert.ok(standalone.source.includes('Busy (p=0.6)')&&!standalone.source.includes('[['));
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // A choice outside the recommendation keeps its own fixed tree on review.
+ const journal=metric.getByRole('button',{name:'Decision record',exact:true});
+ await journal.click();
+ const field=name=>metric.locator('.journal [name="'+name+'"]');
+ await field('action').selectOption('Rotate');
+ await field('reason').fill('Capacity is tight.');
+ await field('criterion').fill('Demand doubles.');
+ await field('made').fill('2027-01-01');
+ await field('review').fill('2027-01-08');
+ await metric.locator('.journal button[type=submit]').click();
+ const linked=metric.locator('#source');
+ const frozen=await linked.inputValue();
+ assert.match(frozen,/Choice\*\* · Rotate/);
+ await linked.fill(frozen.replace('6 days','2 days'));
+ await journal.click();
+ assert.match(await metric.locator('.record-summary').textContent(),/Model then · Book cover.*Model now · Rotate/);
+ await field('when').fill('2027-01-10');
+ await field('evidence').fill('Two busy days.');
+ await field('judgement').selectOption('Unsure');
+ await field('reflection').fill('Check seasonality.');
+ await metric.locator('.journal button[type=submit]').click();
+ assert.match(await linked.inputValue(),/Check seasonality/);
+ await metric.locator('#undo').click();
+ assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
  await metric.goto(url+'launch.html');
  assert.match(await metric.locator('#now').textContent(),/Launch leads by £19,200/);

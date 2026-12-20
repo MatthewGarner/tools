@@ -38,7 +38,7 @@ textarea{font:400 16px/1.5 ui-monospace,monospace;width:100%;min-height:420px;pa
 #source::selection{color:var(--bg);background:var(--accent)}
 button[hidden]{display:none}
 details{margin-top:18px;border-top:1px solid var(--border)}
-summary:before{content:'+';margin-right:12px}details[open] summary:before{content:'−'}
+summary:before{content:'+';margin-right:12px}details[open]>summary:before{content:'−'}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:960px){#figures{grid-template-columns:repeat(2,minmax(0,1fr))}#figures>div:first-child{grid-column:1/-1}}
 @media(max-width:720px){main,#figures{grid-template-columns:minmax(0,1fr);gap:20px}main{margin:30px 0}.control{padding:14px 16px}.bar,header{gap:12px}.wordmark{font-size:26px}.wordmark svg{width:24px}.bar h2{font-size:26px}textarea{min-height:270px}}
@@ -84,3 +84,13 @@ summary:before{content:'+';margin-right:12px}details[open] summary:before{conten
  .working:not([hidden])~#figures:has(>:only-child)~section{grid-column:2}
  .working:not([hidden])~#figures:has(>:only-child)~.source textarea{min-height:290px}
 }
+.journal .subject{margin:8px 0 14px;font-weight:600}
+.journal :is(input,select,textarea){width:100%;display:block;min-width:0;min-height:44px;padding:9px 12px;font:400 16px/1.4 var(--ui);background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:3px}
+.journal label,.journal .main-action,.journal details{margin-top:12px}
+.note-editor .journal textarea{font:400 16px/1.4 var(--ui);min-height:74px}
+.journal p{font-size:15px}
+.journal p:empty{display:none}
+.record-summary{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);margin:16px 0;padding:12px 16px}
+.record-summary p{margin:3px 0}
+.journal details{border-top:1px solid var(--border)}
+.journal summary{display:flex;line-height:1.5;padding:11px 0}

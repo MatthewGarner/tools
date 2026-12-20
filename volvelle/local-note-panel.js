@@ -6,7 +6,7 @@ import {download} from '../assets/app-common.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from './metric-info.js';
 
-function dialog(title,content){
+export function dialog(title,content){
  const el=document.createElement('dialog');
  el.className='note-editor';
  el.setAttribute('aria-label',title);

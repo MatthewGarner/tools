@@ -82,7 +82,7 @@ export function references({tool,source}){
  return [...metric(source).rows.values()].filter(r=>r.mode);
 }
 
-function outcome(source,scanFlips=true){
+export function outcome(source,scanFlips=true){
  const model=parse(source),{root}=model;
  if(model.warnings.length)fail(model.warnings[0]);
  const result=evaluate(model,{scanFlips});
