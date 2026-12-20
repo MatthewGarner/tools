@@ -61,6 +61,8 @@ Choose **Save style** to download a small JSON file. It contains just the style 
 
 In a brief, choose **All figures** to preview the style on each section before applying it. You can undo the brief style until the figures, source or links change. Prose edits and reordering are independent. The synchronous API offers `withBriefBrand(figures, profile)` for the same operation. Previously reviewed links stay current across a style-only edit. Pending reviews remain open.
 
+A saved style travels between the studio and all nine Markdown editors. Choose **Style → Load style** in a draft. A saved JSON file includes typography and colours only.
+
 The nine reading layouts and Ripple share two type settings. Put each on its own comment line. Existing tools keep their native font and layout controls. The four colour fields are ordinary native settings.
 
 ```text

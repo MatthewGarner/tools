@@ -2,7 +2,7 @@ import {decision,control,move,working,styled} from './tree-model.js';
 import {compare} from './tree-compare.js';
 import {styleEditor} from './style.js';
 import {el,action,reviewActions} from './review.js';
-import {draftSource,lf} from './draft.js';
+import {draftSource,lf,sourceKeys} from './draft.js';
 import trialCSS from './tree.css';
 import compareCSS from './tree-compare.css';
 export const css=trialCSS+compareCSS;
@@ -47,10 +47,11 @@ export function mount(host,figure,paint,review){
    const text=draftSource(input.value,figure);
    const next=decision(text);
    const issues=next.warnings.filter(w=>!first.warnings.includes(w));
-   if(issues.length){error.textContent=issues.join(' ');return}
+   if(issues.length)throw Error(issues.join(' '));
    remember();selected=0;show(text,next);populate();editor.open=false;select.focus({preventScroll:true});
-  }catch(err){error.textContent=err.message}
+  }catch(err){showError(err)}
  });
+ const showError=sourceKeys(input,apply,error);
  const style=styleEditor(more,{el,action,pending,read:()=>result.brand(),commit:profile=>{
   const next=styled(source,profile);
   if(next!==source){remember();show(next);populate()}
@@ -142,7 +143,7 @@ export function mount(host,figure,paint,review){
   unit.hidden=!result.amount||result.choice==='Expected value';
   original.textContent=source===figure.source?'Local draft · The original stays unchanged.':
    'Original · '+first.choice+' '+first.amount;
-  input.value=source;error.textContent='';
+  input.value=source;input.removeAttribute('aria-invalid');error.textContent='';
   style.refresh();explain();pending();paint(source);
  }
  function choose(){

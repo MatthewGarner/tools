@@ -1,4 +1,4 @@
-import {parseFence,render} from '../../volvelle/api.js';
+import {parseFence,render,readBrand,withBrand} from '../../volvelle/api.js';
 import {createReader} from './reader.js';
 import {paint} from './paint.js';
 import * as roadmap from './roadmap.js';
@@ -14,4 +14,4 @@ import * as brief from './case.js';
 // Obsidian and the offline browser download are self-contained files.
 const interactions={map,paths,tree,why,wardley,roadmap,timeline,bets,case:brief};
 export const {mount,mountFigure}=createReader(parseFence,tool=>
- (host,figure,fail,review)=>paint(host,figure,render,interactions[tool],fail,review));
+ (host,figure,fail,review)=>paint(host,figure,render,interactions[tool],fail,review,{readBrand,withBrand}));

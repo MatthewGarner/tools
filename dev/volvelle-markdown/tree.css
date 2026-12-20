@@ -82,3 +82,18 @@
  .trial button{font-size:14px}
 }
 @media print{.trial{display:none}}
+
+.trial .looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 14px}
+.trial .looks button{font-size:13px;color:inherit;display:flex;flex-direction:column-reverse;align-items:stretch;gap:4px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);padding:3px 3px 5px;border-radius:6px}
+.trial .looks span{display:grid;place-items:center;border-radius:3px;height:44px;font-size:24px;font-weight:400}
+.trial .looks [aria-pressed=true]{border-color:var(--accent,currentColor);box-shadow:inset 0 0 0 1px var(--accent,currentColor)}
+.trial .look-actions{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px}
+.trial .look-actions:last-child{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.trial .look-actions input[hidden]{display:none}
+@container(max-width:310px){
+ .trial .looks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trial .looks button{flex-direction:row-reverse;align-items:center;justify-content:flex-end;padding:3px;gap:7px}
+ .trial .looks span{font-size:20px;width:36px;height:36px}
+}
+.trial textarea[aria-invalid=true]{border-color:currentColor}
+.trial .source-key{font-size:13px;color:inherit;font-weight:400;margin-left:12px}

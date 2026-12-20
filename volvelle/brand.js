@@ -30,3 +30,19 @@ export function validateBrand(profile){
  }
  return Object.fromEntries(entries);
 }
+
+export const styleSets={
+ Journal:{palette:'sage','display-font':'Instrument Serif','body-font':'DM Sans'},
+ Studio:{palette:'ocean','display-font':'DM Sans','body-font':'DM Sans'},
+ Press:{palette:'ember','display-font':'Georgia','body-font':'Arial'},
+ Ledger:{palette:'slate','display-font':'monospace','body-font':'DM Sans'}
+};
+
+export function readStyle(text){
+ if(text.length>4096)throw Error('Choose a saved Volvelle style.');
+ let file;
+ try{file=JSON.parse(text)}catch{}
+ if(file?.format!=='volvelle-style/1')throw Error('Choose a saved Volvelle style.');
+ return validateBrand(file.brand);
+}
+export const writeStyle=brand=>JSON.stringify({format:'volvelle-style/1',brand:validateBrand(brand)},null,2);

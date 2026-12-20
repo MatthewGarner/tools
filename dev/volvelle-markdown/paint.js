@@ -23,7 +23,31 @@ function acquireFonts(doc){
   const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
   const win=doc.defaultView;
   const soon=run=>win.queueMicrotask(run);
-  entry={style,ready,count:0,cache:new Map(),
+  // One subscription per document. Host applications frequently change
+  // unrelated body classes (focus, panes, dragging) in a long note.
+  const system=win.matchMedia('(prefers-color-scheme: dark)');
+  const night=()=>doc.body.classList.contains('theme-dark')||
+   (!doc.body.classList.contains('theme-light')&&system.matches);
+  const listeners=new Set();
+  let last=night();
+  function change(event){
+   const dark=night();
+   if(dark===last&&event?.type!=='pageshow'&&event?.type!=='visibilitychange')return;
+   last=dark;
+   for(const update of listeners)update();
+  }
+  const theme=new win.MutationObserver(change);
+  theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
+  system.addEventListener('change',change);
+  win.addEventListener('pageshow',change);
+  doc.addEventListener('visibilitychange',change);
+  function stop(){
+   theme.disconnect();
+   system.removeEventListener('change',change);
+   win.removeEventListener('pageshow',change);
+   doc.removeEventListener('visibilitychange',change);
+  }
+  entry={style,ready,count:0,cache:new Map(),listeners,night,stop,
    first:drawQueue(win,soon,true),
    waiting:drawQueue(win,soon),
    resizing:drawQueue(win,run=>win.requestAnimationFrame(run))};
@@ -140,7 +164,7 @@ function posterFor(face,figure,ctx,render,win){
 }
 
 // The editor and portable package share one rendering lifecycle.
-export function paint(host,figure,render,interaction,fail,review){
+export function paint(host,figure,render,interaction,fail,review,engine){
  const doc=host.ownerDocument,win=doc.defaultView;
  const element=(name,text)=>{
   const node=doc.createElement(name);
@@ -182,7 +206,6 @@ export function paint(host,figure,render,interaction,fail,review){
  host.replaceChildren(frame);
  const canvas=element('canvas').getContext('2d');
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
- const system=win.matchMedia('(prefers-color-scheme: dark)');
  function colours(paper,ink,accent){
   for(const [name,value] of Object.entries({paper,ink,accent})){
    for(const el of [bar,trial,draft]){
@@ -194,8 +217,7 @@ export function paint(host,figure,render,interaction,fail,review){
  }
  let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={};
  function draw(force=false,w=frame.clientWidth){
-  const classes=doc.body.classList;
-  const night=classes.contains('theme-dark')||(!classes.contains('theme-light')&&system.matches);
+  const night=face.night();
   // Obsidian also mounts hidden editor buffers. ResizeObserver draws them
   // when they acquire a real width, without rendering a discarded 760px copy.
   if(!w||!ready||disposed||(!force&&width===w&&dark===night))return;
@@ -271,7 +293,7 @@ export function paint(host,figure,render,interaction,fail,review){
   if(draft){
    draft.replaceChildren();
    panel.inert=false;
-   if(open)state=interaction.start(draft,panel,figure,review?.(figure.tool),()=>draw(true),day,()=>toggle.click());
+   if(open)state=interaction.start(draft,panel,figure,review?.(figure.tool),()=>draw(true),day,()=>toggle.click(),engine);
   }
   if(trial){
    trial.replaceChildren();
@@ -298,10 +320,8 @@ export function paint(host,figure,render,interaction,fail,review){
  });
  const paintAt=w=>draw(false,w);
  const change=()=>{if(ready&&!face.first.has(frame))face.waiting.schedule(frame,paintAt)};
- const theme=new win.MutationObserver(change);
  resize.observe(ruler);
- theme.observe(doc.body,{attributes:true,attributeFilter:['class']});
- system.addEventListener('change',change);
+ face.listeners.add(change);
  const print=()=>{if(face.first.has(frame)||face.waiting.has(frame)||face.resizing.has(frame))draw()};
  win.addEventListener('beforeprint',print);
  face.ready.then(()=>{if(!disposed){ready=true;face.first.schedule(frame,paintAt)}});
@@ -312,12 +332,11 @@ export function paint(host,figure,render,interaction,fail,review){
   face.first.delete(frame);
   face.waiting.delete(frame);
   face.resizing.delete(frame);
-  theme.disconnect();
-  system.removeEventListener('change',change);
+  face.listeners.delete(change);
   win.removeEventListener('beforeprint',print);
   // The host often replaces every section in one synchronous edit.
   if(!--face.count)win.queueMicrotask(()=>{
-   if(!face.count){face.style.remove();face.cache.clear();fonts.delete(doc)}
+   if(!face.count){face.stop();face.style.remove();face.cache.clear();fonts.delete(doc)}
   });
   frame.remove();
  };

@@ -2,7 +2,7 @@ import {parseFence,load} from '../../volvelle/v1.js';
 import {createReader} from '../volvelle-markdown/reader.js';
 
 export const {mount,mountFigure}=createReader(parseFence,async tool=>{
- const [{render},{paint},interaction]=await Promise.all([
+ const [engine,{paint},interaction]=await Promise.all([
   load(tool),
   import('../volvelle-markdown/paint.js'),
   tool==='roadmap'?import('../volvelle-markdown/roadmap.js'):
@@ -15,7 +15,7 @@ export const {mount,mountFigure}=createReader(parseFence,async tool=>{
    tool==='case'?import('../volvelle-markdown/case.js'):
    tool==='tree'?import('../volvelle-markdown/tree.js'):null
  ]);
- return (host,figure,fail)=>paint(host,figure,render,interaction,fail);
+ return (host,figure,fail)=>paint(host,figure,engine.render,interaction,fail,null,engine);
 });
 
 // Use the complete opening info string when available. Highlighters often
