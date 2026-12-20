@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scanFences} from '../../assets/figure-fence.js';
-import {fences,names,parse,render,markdown,caption,readSource} from './index.js';
+import {fences,names,parse,render,markdown,caption,readSource,appendForecast,appendResult} from './index.js';
+import {reviewRecord} from './forecast-controls.js';
 import {examples,prompts} from './examples.js';
 
 const model=(name,source)=>parse('volvelle-'+name,source);
@@ -107,6 +108,75 @@ test('tornado grammar requires a unit, a base and two labelled, comparable outco
   'bus: 50 seats | van: 10','bus: 1.0000000001 | van: 10','bus: 100000000000000 | van: 0.01']){
   assert.throws(()=>model('sensitivity','base: 20\nunit: seats\nCapacity = '+invalid),/Line 3/);
  }
+});
+const diary=examples['volvelle-forecast'];
+const forecast=body=>model('forecast',body);
+test('each binary outcome has equal weight, including misses and exact hits',()=>{
+ const series=forecast(diary);
+ assert.equal(series.scored,3);
+ assert.equal(series.brier,.2175);
+ assert.deepEqual(series.rows.map(r=>r.loss),[.04,.1225,.49,undefined,undefined]);
+ assert.deepEqual(series.rows.map(r=>r.status),['yes','no','no','overdue','open']);
+ assert.match(caption(series),/Brier score 0.2175.*70% for 20 Mar.*No on 22 Mar.*489 rides.*error 0.49/);
+ const complete=forecast(diary.replace('80%','100%').replace('35%','0%').replace('70%','100%'));
+ assert.deepEqual(complete.rows.slice(0,3).map(r=>r.loss),[0,0,1]);
+ assert.equal(complete.brier,1/3);
+ const reversed=forecast(diary.split('\n').reverse().join('\n'));
+ assert.equal(caption(reversed),caption(series));
+ assert.equal(series.mixedLead,false);
+ assert.match(render(forecast(diary.replace('2027-03-01','2027-02-28')),680),/Lead times differ/);
+});
+test('review dates, voids and unresolved targets stand apart from scored errors',()=>{
+ const body='yes: Open for service\nas-of: 2028-02-29\nforecast 2028-02-01 99.99% for 2028-02-29';
+ const due=forecast(body);
+ assert.equal(due.brier,null);
+ assert.equal(due.rows[0].status,'due');
+ assert.match(caption(due),/No score yet/);
+ const voided=forecast(body+'\nresult 2028-02-29 void on 2028-02-29 | Missing <log>');
+ assert.equal(voided.scored,0);
+ assert.equal(voided.brier,null);
+ assert.match(render(voided,260),/Void.*Missing &lt;log&gt;/);
+ const hit=forecast(body.replace('99.99','100')+'\nresult 2028-02-29 yes on 2028-02-29 | Open');
+ assert.equal(hit.brier,0);
+ assert.match(caption(hit),/Brier score 0 /);
+ const near=forecast(body+'\nresult 2028-02-29 yes on 2028-02-29 | Open');
+ assert.equal(near.brier,.00000001);
+ assert.doesNotMatch(caption(near),/Brier score 0 /);
+});
+test('append operations preserve original predictions and evidence and advance only the review date',()=>{
+ const raw='// retain this comment\r\n'+diary.replaceAll('\n','\r\n')+'\r\n';
+ const observed=appendResult(raw,{target:'2027-03-27',status:'yes',recorded:'2027-03-30',evidence:'518 rides'});
+ assert.equal(observed,raw+'result 2027-03-27 yes on 2027-03-30 | 518 rides');
+ assert.equal(forecast(observed).brier,.19375);
+ const next=appendForecast(observed,{made:'2027-04-05',target:'2027-04-10',percent:0});
+ assert.equal(next,observed.replace('as-of: 2027-03-30','as-of: 2027-04-05')+'\r\nforecast 2027-04-05 0% for 2027-04-10');
+ assert.equal(forecast(next).rows.at(-2).status,'overdue');
+ assert.match(reviewRecord(raw,next),/retained/);
+ for(const change of ['80%','signed','524 rides','2027-03-15']){
+  const edit=change==='80%'?'90%':change==='2027-03-15'?'2027-03-16':'redacted';
+  assert.match(reviewRecord(raw,next.replace(change,edit)),/Check the history/);
+ }
+ assert.throws(()=>appendResult(raw,{target:'2027-03-27',status:'yes',recorded:'2027-03-30',evidence:'ok\npalette: ocean'}),/single line/);
+ assert.throws(()=>appendResult(raw,{target:'2027-03-27',status:'no',recorded:'2027-03-30',evidence:'  '}),/evidence/);
+ assert.throws(()=>appendResult(raw,{target:'2027-03-27',status:'no',recorded:'2027-03-29 | extra',evidence:'Log'}),/entry date/);
+ assert.throws(()=>appendForecast(raw,{made:'2027-03-29',target:'2027-04-03',percent:55}),/original forecast/);
+});
+test('forecast records reject impossible, duplicated or ambiguous dates and invalid probabilities',()=>{
+ for(const body of [
+  diary.replace(/^as-of:.*$/m,''),diary.replace(/^yes:.*$/m,''),diary+'\nyes: Another rule',diary+'\nas-of: 2027-03-30',
+  diary.replace('2027-03-01','2027-02-29'),diary.replace('2027-03-01','2027-03-06'),
+  diary.replace('2027-03-30','2027-03-28'),diary.replace('on 2027-03-08','on 2027-03-05'),
+  diary.replace('on 2027-03-08','on 2027-04-08'),diary.replace('result 2027-03-06','result 2027-03-05'),
+  diary+'\nresult 2027-03-06 no on 2027-03-08 | contradictory',diary.replace('yes on','maybe on'),
+  diary.replace(' | 524 rides',''),...['-1%','100.01%','1.111%','0.3','80'].map(p=>diary.replace('80%',p))
+ ])assert.throws(()=>forecast(body));
+});
+test('32 forecasts can all be resolved before starting a new record',()=>{
+ const days=Array.from({length:32},(_,i)=>new Date(Date.UTC(2027,2,i+1)).toISOString().slice(0,10));
+ const body='as-of: 2027-04-02\nyes: Open\n'+days.map(target=>
+  'forecast 2027-02-28 50% for '+target+'\nresult '+target+' no on '+target+' | Shut').join('\n');
+ assert.equal(forecast(body).scored,32);
+ assert.throws(()=>forecast(body+'\nforecast 2027-03-02 40% for 2027-04-02'),/32 forecasts/);
 });
 test('evidence keeps dissent, missing attribution and user text as inert text',()=>{
  const m=model('evidence','title: Enough room?\n+ <script>input</script> | "note"\n- Unknown\n? Sample size');

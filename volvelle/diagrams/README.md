@@ -1,4 +1,4 @@
-# Eight Volvelle diagrams
+# Nine Volvelle diagrams
 
 [Try the bus service examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
 
@@ -22,6 +22,7 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-frontier` | Write the horizontal axis then the vertical axis with `min:` or `max:` to set the preferred direction. Add `Name = x, y` rows with plain numbers. An option is dominated if another is at least as good on both axes and strictly better on one. Tied options stay together. The line between frontier points implies no extra options. |
 | `volvelle-scenarios` | Write `unit:` and at least two `Name = number` rows. Every difference uses the first row as its baseline. Keep all numbers in one unit. |
 | `volvelle-sensitivity` | Vary one input at a time. Use `base:` and `unit:`, then give two labelled cases per assumption. The chart ranks the absolute difference between their outcomes. |
+| `volvelle-forecast` | Compare repeated predictions against the same `yes:` rule. Give an `as-of:` date, then a forecast date, percentage and target for each prediction. Append results as you learn them. |
 | `volvelle-network` | Write a step per line. `Launch <- Permits, Team` needs both earlier steps. Stage equals one plus the latest prerequisite stage. Downstream totals count each reachable step once. Stages carry no durations. |
 | `volvelle-evidence` | Write the claim in `title:`. Prefix each observation with `+`, `-` or `?` for support, objection or open question. Append `\| source` for attribution. Evidence stays unweighted. |
 
@@ -44,6 +45,32 @@ The [tornado chart](../diagrams.html#sensitivity) starts from 520 rides at £2 e
 Calculate each outcome separately, changing only the named input. Use one common outcome unit. State the base assumptions in comments if useful. Use plain numbers with at most nine decimal places. All outcomes must fit in 15 digits at the shared precision. The labels describe your inputs. They stay with their outcomes, even when higher inputs mean lower results. The base line uses the same scale throughout.
 
 Ties retain source order. Equal outcomes share a point. A wide bar can reflect a wider range of inputs. It tells you nothing about the likelihood of either case or the effect of varying assumptions together.
+
+## Forecast record
+
+Each Monday the scheduler predicts the chance of a busy Saturday. The [forecast record](../diagrams.html#forecast) keeps the original estimates beside the signed counts.
+
+```volvelle-forecast
+title: Did we reach 500 rides?
+as-of: 2027-03-30
+yes: At least 500 boardings on the target day in the signed depot log.
+
+forecast 2027-03-01 80% for 2027-03-06
+forecast 2027-03-08 35% for 2027-03-13
+forecast 2027-03-15 70% for 2027-03-20
+forecast 2027-03-22 65% for 2027-03-27
+forecast 2027-03-29 55% for 2027-04-03
+
+result 2027-03-06 yes on 2027-03-08 | 524 rides
+result 2027-03-13 no on 2027-03-15 | 463 rides
+result 2027-03-20 no on 2027-03-22 | 489 rides
+```
+
+Use one measurable rule and comparable lead times. Enter up to 32 forecasts, one per target date, made before that day. Give the chance of yes from 0% to 100% with up to two decimal places. `as-of:` is the review date. It determines which missing results are open, due or overdue, even when you reopen the file years later.
+
+Keep the original forecast. Choose **Record result** or append `result 2027-03-27 yes on 2027-03-30 | 518 rides`. The first date identifies the target. The second is when you recorded the evidence, on or after the target. An entry after the review date requires advancing `as-of:`. The controls do this for you. If the depot lost a log, record `void` with the reason. An overdue entry stays unscored until resolved. Keep a dated copy if you need to audit revisions to the source.
+
+The binary Brier score averages (probability − outcome)² over yes and no results, equally weighted. Yes counts as 1 and no as 0. In the example, (0.8 − 1)², (0.35 − 0)² and (0.7 − 0)² give 0.04, 0.1225 and 0.49. Their mean is 0.2175. Adding the 27 March result brings the mean to 0.19375. Zero is perfect. Predicting 50% every time scores 0.25. A few results cannot establish calibration, and missing results may bias the score.
 
 ## Host integration
 

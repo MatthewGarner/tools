@@ -5,6 +5,7 @@ import {icon,symbol} from '../art.js';
 import {parse,render,markdown,names,readSource} from './index.js';
 import {surface} from './mount.js';
 import {examples,prompts} from './examples.js';
+import {recordPanel} from './forecast-controls.js';
 
 const $=s=>document.querySelector(s);
 $('.wordmark').insertAdjacentHTML('afterbegin',symbol);
@@ -22,11 +23,22 @@ for(const [family,name] of Object.entries(names)){
 for(const key of SCHEME_NAMES)palette.add(new Option(key[0].toUpperCase()+key.slice(1),key));
 
 let draft,model,info,editing=false;
+const records=recordPanel($('#records'),{
+ read:()=>draft.value,
+ commit:({source})=>{change(source);records.sync();lock()},
+ lock
+});
+function lock(){
+ const busy=info==='volvelle-forecast'&&records.dirty();
+ source.disabled=$('#try').disabled=busy;
+ $('.edit').hidden=busy;
+ $('#undo').disabled=busy||!draft.history.length;
+ $('#reset').disabled=busy||draft.value===examples[info];
+ palette.disabled=$('#svg').disabled=$('#copy').disabled=busy||!model;
+}
 function draw(){
- const {value,history}=draft;
+ const {value}=draft;
  status.replaceChildren();error.textContent='';
- $('#undo').disabled=!history.length;
- $('#reset').disabled=value===examples[info];
  try{
   model=parse(info,value);
   plot.style.minHeight='';
@@ -50,7 +62,9 @@ function draw(){
  trial.textContent=applied?feedback.restore:action+' →';
  trial.onclick=()=>change(applied?original:original.replace(before,after));
  $('#trial-feedback').textContent=applied?feedback.result:'';
- palette.disabled=$('#svg').disabled=$('#copy').disabled=!model;
+ $('#records').hidden=info!=='volvelle-forecast';
+ if(!$('#records').hidden&&!records.dirty())records.sync();
+ lock();
 }
 function choose(){
  const id=location.hash.slice(1);

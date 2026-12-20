@@ -81,6 +81,30 @@ try{
  await metric.locator('#undo').click();
  assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.goto(url+'diagrams.html#forecast');
+ const log=metric.locator('#drawing svg[data-tool=forecast]');
+ const record=metric.locator('#records');
+ const snapshot=await metric.locator('#source').inputValue();
+ assert.match(await log.getAttribute('aria-label'),/Brier score 0.2175.*Overdue.*Open/);
+ await record.getByText('Record result',{exact:true}).press('Enter');
+ assert.ok(await metric.locator('#source').isDisabled());
+ await record.getByLabel('Outcome').selectOption('yes');
+ await record.getByLabel('Evidence or reason').fill('518 rides');
+ await record.getByText('Add result',{exact:true}).press('Enter');
+ assert.match(await log.getAttribute('aria-label'),/Brier score 0.19375.*Yes on 30 Mar.*518 rides/);
+ await metric.locator('#copy').click();
+ assert.equal(await metric.evaluate(()=>window.block),'```volvelle-forecast\n'+snapshot+'\nresult 2027-03-27 yes on 2027-03-30 | 518 rides\n```');
+ await metric.locator('#undo').click();
+ assert.equal(await metric.locator('#source').inputValue(),snapshot);
+ await record.getByText('New forecast',{exact:true}).click();
+ await record.getByLabel('Target day').fill('2027-04-10');
+ await record.getByLabel('Forecast made on').fill('2027-04-05');
+ await record.getByLabel('Chance of yes').fill('51.5');
+ await record.getByText('Add forecast',{exact:true}).click();
+ assert.match(await log.getAttribute('aria-label'),/As of 5 Apr 2027.*51.5% for 10 Apr 2027/);
+ await metric.locator('#undo').click();
+ assert.equal(await metric.locator('#source').inputValue(),snapshot);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.close();
  pass++;
  // Count page imports separately from the worker's deliberate offline installation.
@@ -111,7 +135,7 @@ try{
  assert.equal(await cold.locator('a.sample').count(),3);
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity']);
+  ['./diagrams.html#fermi','./metrics.html','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#forecast']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -317,7 +341,7 @@ try{
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
   assert.equal(await page.locator('button.sample').count(),tools.length);
-  assert.equal(await page.locator('a.sample').count(),10);
+ assert.equal(await page.locator('a.sample').count(),11);
   for(const tool of tools){
    await press('start:'+tool);
    await page.locator('.cm-content').waitFor();

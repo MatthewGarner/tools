@@ -180,6 +180,16 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
   await page.locator('#slot svg').waitFor();
   await page.locator('#slot summary').first().click();
   const editor=page.locator('#slot textarea');
+  if(language==='volvelle-forecast'){
+   const slot=page.locator('#slot');
+   await slot.getByRole('button',{name:'Record result'}).click();
+   await slot.getByRole('combobox',{name:'Outcome'}).selectOption('void');
+   await slot.getByLabel('Evidence or reason').fill('No signed log');
+   await slot.getByRole('button',{name:'Add result'}).click();
+   assert.match(await slot.locator('svg').getAttribute('aria-label'),/Brier score 0.2175.*Void.*No signed log/);
+   await slot.getByRole('button',{name:'Undo',exact:true}).click();
+   assert.equal(await editor.inputValue(),source);
+  }
   await editor.fill(source+'\n// portable change');
   await editor.press('Meta+Enter');
   await page.locator('#slot').getByRole('button',{name:'Undo',exact:true}).click();

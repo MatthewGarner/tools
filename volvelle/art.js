@@ -54,6 +54,14 @@ export function illustration(tool){
     return text(3,y+6,name,i===0?'label':'')+path('M122 '+y+'H350','grid')+
      plate(a,y-6,Math.min(b,236)-a,12,'solid')+(b>236?plate(238,y-6,b-238,12):'');
    }).join('')+path('M236 32V169','accent');
+ }else if(tool==='forecast'){
+  artwork=captions(['Target','No','Yes','Chance'],[4,85,234,281])+
+   ['6 Mar','13 Mar','20 Mar','27 Mar'].map((day,i)=>{
+    const y=47+i*35,chance=[80,35,70,65][i],x=94+chance*1.55,end=i===0?249:94;
+    return text(4,y+6,day)+path('M94 '+y+'H249','grid')+
+     (i===3?'':path('M'+x+' '+y+'H'+end+'m0 -9v18','accent'))+
+     dot(x,y,6,i===3?'':'solid')+text(286,y+6,chance+'%',i===3?'':'label');
+   }).join('');
  }else if(tool==='evidence'){
   artwork=text(5,28,'A later service?','headline')+path('M5 48H350','grid')+
    ['38 missed trips a week','Six seats filled in the trial','Who knew about the trial?'].map((name,i)=>{

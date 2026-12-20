@@ -428,6 +428,40 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
   const button=label=>card.getByRole('button',{name:label,exact:true});
   await card.locator('summary').first().click();
   const input=card.locator('textarea');
+  if(language==='volvelle-forecast'){
+   await button('Record result').click();
+   assert.ok(await input.isDisabled());
+   await page.setViewportSize({width:320,height:850});
+   await page.evaluate(()=>document.body.className='theme-dark');
+   await page.waitForFunction(()=>{
+    const host=document.getElementById('note-volvelle-forecast').firstElementChild;
+    return host.style.colorScheme==='dark'&&host.shadowRoot.querySelector('svg').width.baseVal.value===320;
+   });
+   assert.ok(await card.evaluate(el=>{
+    const root=el.firstElementChild.shadowRoot;
+    return getComputedStyle(root.querySelector('.trial')).backgroundColor===getComputedStyle(root.querySelector('svg rect')).fill&&
+     el.scrollWidth<=el.clientWidth;
+   }));
+   await page.evaluate(()=>document.body.className='theme-light');
+   await page.setViewportSize({width:900,height:840});
+   // The chart caption also describes the outcome in the scoring formula.
+   await card.getByRole('combobox',{name:'Outcome'}).selectOption('yes');
+   await card.getByLabel('Evidence or reason').fill('518 rides');
+   await button('Add result').press('Enter');
+   assert.match(await card.locator('svg').getAttribute('aria-label'),/Brier score 0.19375/);
+   await button('Review changes').click();
+   await card.locator('.changes').getByText(/previous results retained/).waitFor();
+   assert.equal(await page.evaluate(()=>note===originalNote),true);
+   await button('Cancel').click();
+   await button('Undo').click();
+   assert.equal(await input.inputValue(),source);
+   await input.fill(source.replace('80%','90%'));
+   await input.press('Control+Enter');
+   await button('Review changes').click();
+   await card.locator('.changes').getByText(/Check the history/).waitFor();
+   await button('Cancel').click();
+   await button('Undo').click();
+  }
   await input.fill('title: Incomplete');
   await input.press('Control+Enter');
   assert.equal(await input.getAttribute('aria-invalid'),'true');

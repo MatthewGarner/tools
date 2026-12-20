@@ -3,7 +3,7 @@ import {render} from './render.js';
 
 // A reader borrows its host's typography. It never fetches fonts or visits a
 // note path. A page with custom controls can reuse just the responsive drawing.
-export function surface(slot,measure){
+export function surface(slot,measure,onDraw){
  const doc=slot.ownerDocument,win=doc.defaultView;
  const system=win.matchMedia('(prefers-color-scheme: dark)');
  const ruler=doc.createElement('div');
@@ -27,6 +27,7 @@ export function surface(slot,measure){
   const svg=render(model,width,mode,measure);
   const chart=new win.DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
   if(chart.localName!=='svg')throw Error('Check the characters in this diagram.');
+  onDraw?.(chart,mode);
   chart.style.display='block';
   panel.replaceChildren(doc.importNode(chart,true));
  }

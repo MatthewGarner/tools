@@ -2,6 +2,8 @@ import {engine} from '../../volvelle/engine.js';
 import {names} from '../../volvelle/diagrams/fences.js';
 import {parse,readSource,markdown} from '../../volvelle/diagrams/model.js';
 import {surface} from '../../volvelle/diagrams/mount.js';
+import {recordPanel,reviewRecord} from '../../volvelle/diagrams/forecast-controls.js';
+import recordCSS from '../../volvelle/diagrams/forecast.css';
 import {draftPanel} from './editor.js';
 import {el} from './review.js';
 import draftCSS from './tree.css';
@@ -14,16 +16,26 @@ export function paintDiagram(host,figure,fail,review){
  const doc=host.ownerDocument;
  const frame=doc.createElement('div'),root=frame.attachShadow({mode:'open'});
  host.replaceChildren(frame);
- el(root,'style',draftCSS+`
- :host{display:block;max-width:100%;min-width:0}
+ const record=tool==='volvelle-forecast';
+ el(root,'style',draftCSS+(record?recordCSS:'')+`
+ :host{display:block;max-width:100%;min-width:0;background:var(--paper,Canvas);color:var(--ink,CanvasText)}
  summary{cursor:pointer;line-height:44px;font-size:16px}
  details[open]>summary{font-weight:600}
+ :host>details>summary{padding:0 clamp(16px,4.4%,40px);color:var(--accent,currentColor);font:600 15px/44px 'DM Sans',system-ui,sans-serif}
+ .draft .source-key{display:inline-block;margin:0 16px 0 0}
+ .draft:has(.forecast-actions fieldset:not([hidden]))>:not(.forecast-actions){display:none}
  :focus-visible{outline:2px solid currentColor}
  @media print{.draft,summary{display:none}}
  `);
  const panel=el(root,'div'),issue=el(root,'div');
  issue.setAttribute('role','alert');
- const slot=surface(panel);
+ // A dark note in a light OS (or a custom paper) must not leave the
+ // result editor using the OS colours. Reuse the chart's contrast guards.
+ const slot=surface(panel,undefined,(chart,mode)=>{
+  frame.style.colorScheme=mode;
+  frame.style.setProperty('--paper',chart.querySelector('rect').getAttribute('fill'));
+  for(const role of ['ink','accent'])frame.style.setProperty('--'+role,chart.getAttribute('data-'+role));
+ });
  const edit=el(root,'details');
  el(edit,'summary','Edit '+(name.startsWith('Fermi')?name:name.toLowerCase()));
  const validate=text=>parse(tool,text);
@@ -44,6 +56,7 @@ export function paintDiagram(host,figure,fail,review){
   if(!edit.open||draft)return;
   draft=draftPanel(edit,panel,figure,review?.(tool),{
    name,engine:style,validate,redraw,readSource:text=>readSource(tool,text),
+   ...(record?{controls:recordPanel,summary:reviewRecord}:{}),
    portable:text=>markdown(tool,text)
   });
   edit.querySelector('.draft details').open=true;

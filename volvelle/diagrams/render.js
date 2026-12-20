@@ -1,6 +1,8 @@
 import {article} from '../article-drawing.js';
 import {names} from './fences.js';
 import {caption,format,interval} from './model.js';
+import {forecast} from './forecast-view.js';
+import {day} from './forecast.js';
 
 const delta=n=>n<0?'−'+format(-n):n>0?'+'+format(n):'0';
 const ordinal=i=>i<26?String.fromCharCode(65+i):'A'+String.fromCharCode(65+i-26);
@@ -342,8 +344,9 @@ export function render(model,width=680,mode='light',measure=estimate){
  if(!Number.isFinite(width))throw Error('Choose a finite width.');
  const c=brush(article(model.brand,{width,measure,type:model.type,dark:mode==='dark'}));
  const side=model.family==='loop'?model.balancing?'Balancing':'Reinforcing':
-  model.family==='frontier'?model.rows.filter(r=>!r.dominated).length+' on the frontier':'';
+  model.family==='frontier'?model.rows.filter(r=>!r.dominated).length+' on the frontier':
+  model.family==='forecast'?'As of '+day(model.asOf):'';
  const y=c.header(names[model.family],model.title,side);
- const draw={loop,fermi,network:graph,influence:graph,frontier,scenarios,sensitivity,evidence}[model.family];
+ const draw={loop,fermi,network:graph,influence:graph,frontier,scenarios,sensitivity,forecast,evidence}[model.family];
  return c.finish(draw(c,model,y),caption(model),model.family);
 }
