@@ -46,6 +46,32 @@ test('200 generated trees of 2 to 20 options give results identical to the base 
   }
 });
 
+test('nested rollback preserves every result across odd draw counts and reused buffers', () => {
+  const text = [
+    'Choose?: -15 to 10',
+    '  Offer: 20 to 50',
+    '    Test',
+    '      Adopt (p=25-65%): 5 to 25',
+    '      Defer (p=rest): -70 to 5',
+    '    Hold: 0',
+    '  Wait',
+    '    Busy (p=0.15-0.45): 20 to 250',
+    '    Quiet (p=rest): 0',
+    '  Keep',
+    '    Always (p=1): 9',
+    '    Never (p=rest): 1 to 3'
+  ].join('\n');
+  const m = parse(text);
+  // No node should retain temporary simulation arrays, even mid-evaluation.
+  (function freeze(n){ n.children.forEach(freeze); Object.freeze(n); })(m.root);
+  for(const sims of [37, 4096, 8193, 10001]){
+    const options = {sims, seed: 7141};
+    const reference = parse(text);
+    assert.deepEqual(encodeResults(m.root, evaluate(m, options), []),
+      encodeResults(reference.root, evaluateBase(reference, options), []));
+  }
+});
+
 test('a tree of exactly 20 options is still compared in every pair', () => {
   const text = Array.from({length: 20}, (_, i) => 'Option ' + i + ': ' + (i * 10) + 'k to ' + (i * 10 + 50) + 'k').join('\n');
   const m = parse(text), r = evaluate(m, {sims: SIMS});
