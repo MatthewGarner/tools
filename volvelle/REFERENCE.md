@@ -304,11 +304,27 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 
 Open **Decision record** on a verified linked decision. Pick the option you actually chose, give the reason and a review condition, then add it to your note. Download the full note to keep the record. Combining calculations only exports the working models.
 
+Keep one judgement with a choice. In the workshop choose **Review for a brief**, remove identifying details and add any disagreement. Choose **Copy Markdown** or **Download .md**. **Open Linked decisions** takes you to the example without sending the finding. You can also keep the file and continue later.
+
+- [Group estimates](../gauge/) carries one revealed question and its summary. **Run offline** records a facilitator’s account of a paper exercise. Neither establishes accuracy or consensus.
+- [Premortem](../premortem/) carries one failure from **Risk register** and the number of actions. A scored risk keeps the workshop’s 90% range for its likelihood. An unscored risk stays unscored. Action details, owners and votes stay in the register.
+- [Pairwise ranking](../duel/) carries a single contender’s provisional position, wins minus losses and comparison count. Check for ties, loops and unresolved neighbours. The decision remains yours. Other names, criteria and voting history stay in the workshop.
+
+In **Decision record → Include a workshop finding**, paste that one block or choose the file. Check the wording for private details. Only the finding and concern travel into the record. The brief’s proposed options and plans stay separate. Name the concern if missing, give your response and say what would make you reconsider. For example, if cover might cancel, arrange a reserve and switch to Rotate if nobody confirms by Friday. Download the full note. Reopen its dated record and expand **Workshop judgement** to review what you did.
+
+The workshop never supplies a model input. For a group estimate and a live linked probability, **Try two chances** uses percentages you supply. Each scenario changes all live uses of that metric in this decision together. Pins and other inputs stay fixed. In Weekend cover, 20% favours Rotate and 80% favours Book cover. These checks apply only at those points. Your record keeps them separately from the estimate.
+
 The record includes the input values and source paths, an independent decision tree and the chosen option’s plan if defined. The amounts are expected values. An optional prediction creates a `volvelle-forecast` block. You can score it in Obsidian or when reviewing the decision on the web.
 
 Reopen the full note and its live sources. **Decision record** lists earlier choices in that note with the same title and currency. Select the date and source line, check the original reasoning and compare it with today's model. **Compare recorded inputs** pairs a branch only with the same note path and metric ID. The previous reading comes from the recorded inputs in your Markdown. Keep the four labelled paragraphs immediately before the tree for automatic matching. A review adds your evidence and assessment. An outcome also advances the forecast's review date when necessary and appends the result. Undo restores the entire previous note.
 
 **Forecasts across open notes** groups identical event definitions at the same lead time. Check the individual notes for comparability. A Brier score averages squared errors for resolved yes and no outcomes. Duplicate targets within a group are excluded. A calibration plot is offered for 20 or more resolved events, 2–32 distinct predicted probabilities and at least five observations at each probability. These are display thresholds. They do not establish statistical significance.
+
+### Review decisions across notes
+
+In Tools, open [Review past decisions](../decisions/register/) or [try July's register](../decisions/register/#example). Choose the records to include. The review queue uses the selected date. When comparing forecasts, check the evidence for each event before combining scores. A saved register is a fixed copy of selected fields. It leaves out workshop findings and note locations. A reason or assessment you typed can still identify someone. Reopen the original notes to record new evidence.
+
+See [what the register keeps and how it scores forecasts](../decisions/register/README.md).
 
 ## Review a funding decision
 

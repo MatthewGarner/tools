@@ -159,6 +159,16 @@ async function installAndWait(page){
   const [brief]=await Promise.all([ctx.waitForEvent('page'),p2.locator('#brief-review a[href]').click()]);
   check('Pixel 7: review a paper exercise and open its editable brief entirely offline',
     await until(async()=>/forecasts differ by a week/.test(await docText(brief)),{timeout:8000}));
+  const register=await ctx.newPage();
+  await register.goto(BASE+'/decisions/register/#example',{waitUntil:'domcontentloaded'});
+  check('Pixel 7: cold offline register reads the example notes and assembles a review queue',
+    await until(()=>register.locator('.record').count().then(n=>n===3),{timeout:8000}));
+  await register.locator('[data-view=compare]').click();
+  await register.locator('#group').selectOption('0');
+  await register.locator('#all-eligible').click();
+  await register.locator('#confirm').check();
+  await register.locator('#compare').click();
+  check('Pixel 7: compare selected forecasts offline',/0\.29667/.test(await register.locator('#score').innerText()));
   await ctx.close();
 }
 

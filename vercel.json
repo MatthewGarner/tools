@@ -585,6 +585,11 @@
       "permanent": false
     },
     {
+      "source": "/decisions/register",
+      "destination": "/decisions/register/",
+      "permanent": false
+    },
+    {
       "source": "/explore",
       "destination": "/explore/",
       "permanent": false
