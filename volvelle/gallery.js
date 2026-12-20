@@ -72,7 +72,7 @@ const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function search(){
  const words=clean(query).split(' ');
  let count=0;
- const cards=all('.tiles .sample');
+ const cards=all('.tiles .plate');
  cards.forEach((card,i)=>{
   const k=groups[group][i],t=catalog[k];
   const text=clean((t?[t.name,t.question,t.caption,t.label]:additions[k].slice(0,2)).join(' ')+' '+(synonyms[k]||''));
@@ -92,7 +92,7 @@ function setupSearch(){
   if(e.isComposing)return;
   if(e.key==='Escape'){field.value=query='';search()}
   if(e.key==='Enter'){
-   const first=$('.tiles .sample:not([hidden])');
+   const first=$('.tiles .plate:not([hidden]) .sample');
    if(first){e.preventDefault();first.click()}
   }
  };
@@ -102,13 +102,15 @@ function setupSearch(){
 function tiles(){
  return groups[group].map(k=>{
   const t=catalog[k],i=allFigures.indexOf(k);
-  if(!t){
-   const [name,question,colour,url]=additions[k];
-   return `<a class="sample ${colour}" href="./${url||'diagrams.html#'+k}"><span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; Preview')}${illustration(k)}</span>
-   <span class="sampletext"><span class="sample-name">${name} ${ic('out',22)}</span><span class="sample-question">${question}</span></span></a>`;
-  }
-  return b(`<span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; '+t.label)}${illustration(k)}</span>
-   <span class="sampletext"><span class="sample-name">${t.name} ${ic('out',22)}</span><span class="sample-question">${t.question}</span></span>`,'start:'+k,'sample '+k);
+  const [name,question,colour,url]=t?[t.name,t.question,k]:additions[k];
+  const href=t?'#'+k:'./'+(url||'diagrams.html#'+k);
+  return `<div class="plate ${colour}">
+   <a class="sample" href="${href}" aria-label="${name} · ${t?'Open in Tools':'Open diagram'}">
+    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; '+(t?'Open in Tools':'Diagram'))}${illustration(k)}</span>
+    <span class="sampletext"><span class="sample-name">${name} ${ic('out',22)}</span><span class="sample-question">${question}</span></span>
+   </a>
+   ${t?b(ic('book',16)+' Use in a brief','briefWith:'+k,'link',`aria-label="Use in a brief · ${name}"`):''}
+  </div>`;
  }).join('');
 }
 function gallery(){
@@ -128,11 +130,11 @@ function gallery(){
  <div class="foot"> <div class="edition"><a href="/">${ic('back',16)} Tools</a><a href="./wheel.html" class="link">Why Volvelle?</a></div>${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
 }
 function drafts(){
- return `<div class="shelf">${small('Your workspace')}${spread('<h1>My work</h1>',b(ic('plus')+' New figure','gallery','primary'))}
- <p>Drafts stay in this browser tab. Export the Volvelle file to keep a copy.</p>
+ return `<div class="shelf">${small('Volvelle')}${spread('<h1>My work</h1>',b(ic('grid')+' Browse figures','gallery','primary'))}
+ <p>Briefs and figure drafts stay in this tab. Export a Volvelle file to keep a copy.</p>
  ${works.map((d,i)=>`<div class="draft">
- ${b(`<span class="thumb ${d.figures[0].tool}">${illustration(d.figures[0].tool)}</span><span>${small(d.brief?d.figures.length+' figures · Brief':catalog[d.figures[0].tool].name)}<strong>${esc(docTitle(d))}</strong></span>`,'resume:'+i)}
- ${row(b('Read','readDraft:'+i,'link'),toolBtn('copy','duplicate:'+i,'Duplicate draft'),toolBtn('trash','removeDraft:'+i,'Remove draft'))}</div>`).join('')||'<p>No drafts yet. Start with a gallery figure or import a model.</p>'}</div>`;
+ ${b(`<span class="thumb ${d.figures[0].tool}">${illustration(d.figures[0].tool)}</span><span>${small(d.brief?'Brief · '+d.figures.length+(d.figures.length===1?' figure':' figures'):'Figure · '+catalog[d.figures[0].tool].name)}<strong>${esc(docTitle(d))}</strong></span>`,'resume:'+i)}
+ ${row(b('Read','readDraft:'+i,'link'),toolBtn('copy','duplicate:'+i,'Duplicate draft'),toolBtn('trash','removeDraft:'+i,'Remove draft'))}</div>`).join('')||'<p>Choose “Use in a brief” in the gallery or import a figure to start a draft.</p>'}</div>`;
 }
 // Back may restore an editor frozen before a later tab-local revision.
 window.addEventListener('pageshow',e=>{

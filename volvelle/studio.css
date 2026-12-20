@@ -56,7 +56,7 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .finder svg{position:absolute;left:12px;top:13px;color:var(--muted);pointer-events:none}
 .finder input{min-height:46px;font-size:16px;padding-left:42px;background:var(--bg);border-color:var(--border)}
 .finder input::placeholder{color:var(--muted)}
-.tiles .sample[hidden],.no-result[hidden]{display:none}
+.tiles .plate[hidden],.no-result[hidden]{display:none}
 .no-result{align-self:start;padding-block:10px}
 .no-result p{margin:12px 0 22px;font-size:16px}
 .no-result button{min-height:44px}
@@ -66,7 +66,9 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .categories span{font:14px var(--mg-mono);color:var(--muted)}
 .categories button[aria-pressed=true] span{color:var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,2.7vw,48px) clamp(22px,2.1vw,40px);align-content:start}
-.sample{display:block;text-align:left;align-self:start;text-decoration:none;color:inherit}
+.plate{align-self:start}
+.plate .link{min-height:44px;color:var(--color)}
+.sample{display:block;text-align:left;text-decoration:none;color:inherit}
 .print,.thumb{color:var(--ink);background:var(--tint);border-radius:5px}
 .print{display:block;padding:4.5% 5%;overflow:hidden;position:relative}
 .print:after,.thumb:after{content:"";border-radius:inherit;position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--color) 11%,transparent);pointer-events:none}

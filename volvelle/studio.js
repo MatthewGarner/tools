@@ -60,10 +60,9 @@ export async function route(){
   try{return await receive(id,hash,token)}
   catch{msg('Couldn’t open that figure. Import its source or model link.')}
  }
- if(to==='lantern'||ids.includes(to)||to==='open'){
+ if(to==='lantern'||to==='open'){
   history.replaceState(null,'',location.pathname+location.search);
   if(to==='lantern')return command('example');
-  if(to!=='open')return command('start:'+to);
   try{
    const {figures,meta}=cleanDraft(await decodeHash(id||''));
    return newWork(figures,meta,'read');
@@ -1045,7 +1044,13 @@ export async function command(code){
  case 'gallery':case 'drafts':case 'read':case 'edit':case 'present':return navigate(cmd);
 
  case 'close':return modal.close();
- case 'start':return newWork([specimen(arg)]);
+ case 'briefWith':{
+  // The sample story publishes Ripple. A fresh brief follows the same
+  // authored style as the gallery example in Tools.
+  const figure=specimen(arg);
+  if(arg==='paths')delete figure.view;
+  return newWork([figure],{brief:true,title:title(figure)});
+ }
  case 'example':{
   let figures=lanternIds.map(specimen);
   for(let j=1;j<figures.length;j++)figures=connect(figures,j-1,j);

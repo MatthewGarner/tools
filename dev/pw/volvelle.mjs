@@ -358,8 +358,8 @@ try{
  assert.ok(await finder.evaluate(el=>document.activeElement===el));
  assert.equal(await finder.inputValue(),'');
  await cold.locator('[data-do="filter:Explore"]').click();
- assert.equal(await cold.locator('button.sample').count(),3);
- assert.equal(await cold.locator('a.sample').count(),7);
+ assert.equal(await cold.locator('.plate [data-do^="briefWith:"]').count(),3);
+ assert.equal(await cold.locator('a.sample').count(),10);
  await cold.locator('[data-do="filter:Decide"]').click();
  const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
  assert.equal(await mini.count(),1);
@@ -405,6 +405,25 @@ try{
  await cold.locator('.cm-content').waitFor();
  assert.ok(scripts.has('/assets/vendor/codemirror.js'));
  await checkMast();
+ await cold.locator('a.logo').click();
+ await finder.fill('roadmap');
+ const drafts=await cold.evaluate(()=>sessionStorage.getItem('volvelle:studio:1'));
+ await cold.evaluate(()=>localStorage.setItem('roadmap-src','title: Prior work'));
+ await finder.press('Enter');
+ await cold.waitForURL('**/roadmap/#*');
+ await cold.locator('[data-shell-ready]').waitFor();
+ assert.equal(await cold.evaluate(()=>sessionStorage.getItem('volvelle:studio:1')),drafts);
+ assert.equal(await cold.evaluate(()=>localStorage.getItem('roadmap-src')),'title: Prior work');
+ await cold.goBack();
+ await finder.waitFor();
+ await cold.goto('about:blank');
+ await cold.goto(url+'#paths');
+ await cold.waitForURL('**/paths/#*');
+ // Native Paths honours the authored tree on a shared link. Ripple is
+ // available in What if without changing the published tree.
+ await cold.locator('#workspace[data-surface="figures"]').waitFor();
+ await cold.locator('#workbench-bar [data-act="what"]').click();
+ await cold.locator('.split.ripple').waitFor();
  await cold.close();
  pass++;
  // A note can return one editable figure without sharing its ID, references
@@ -494,7 +513,7 @@ try{
   await Promise.all([
    ...['volvelle/figures/map','map/editor','map/zone-map','volvelle/notation','volvelle/map-reader']
     .map(script=>direct.waitForRequest('**/'+script+'.js',{timeout:5000})),
-   direct.locator('[data-do="start:map"]').evaluate(btn=>btn.click())
+   direct.locator('[data-do="briefWith:map"]').evaluate(btn=>btn.click())
   ]);
  }finally{pendingEngine.resolve()}
  await direct.locator('.map-surface [data-pin]').first().waitFor();
@@ -507,7 +526,7 @@ try{
  // import completes. Reopening and choosing the same diagram adds one.
  const hold=Promise.withResolvers(),tree='**/volvelle/figures/tree.js';
  await direct.route(tree,async route=>{await hold.promise;await route.continue()});
- await direct.locator('.insert').click();
+ await direct.locator('[data-do="tab:order"]').click();
  await direct.locator('#margin [data-do=add]').click();
  await Promise.all([direct.waitForRequest(tree),direct.locator('[data-do="append:tree"]').click()]);
  await direct.keyboard.press('Escape');
@@ -576,14 +595,17 @@ try{
   const saved=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('volvelle:studio:1'))[0]);
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
-  assert.equal(await page.locator('button.sample').count(),tools.length);
+  assert.equal(await page.locator('.plate [data-do^="briefWith:"]').count(),tools.length);
  // A chart can be available to Markdown but missing from the gallery.
  assert.deepEqual((await page.locator('a.sample').evaluateAll(tiles=>tiles.map(t=>t.getAttribute('href')))).sort(),
-  [...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),'./metrics.html','./metric-decision.html'].sort());
+  [...tools.map(k=>'#'+k),...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),'./metrics.html','./metric-decision.html'].sort());
   for(const tool of tools){
-   await press('start:'+tool);
+   await press('briefWith:'+tool);
    await page.locator('.cm-content').waitFor();
-   assert.equal((await saved()).figures[0].tool,tool);
+   assert.equal((await saved()).brief,true);
+   const model=specimen(tool);
+   if(tool==='paths')delete model.view;
+   assert.deepEqual((await saved()).figures,[model]);
    assert.equal(await page.locator('#status .ok').count(),1);
    if(tool!=='paths'&&tool!=='map')
     assert.equal(await page.locator('.native svg[data-volvelle-layout="article"]').count(),1,tool+' opens with its article drawing');
@@ -608,6 +630,13 @@ try{
     }
     await page.setViewportSize({width,height:850});
     pass++;
+   }
+   if(tool==='paths'){
+    await press('publishing:0');
+    assert.equal(await page.locator('[data-do="poster:0,native"]').getAttribute('aria-pressed'),'true');
+    await press('poster:0,ripple');
+    await press('close');
+    assert.equal((await saved()).figures[0].view,'ripple');
    }
    if(['case','paths','map'].includes(tool)&&width===390){
     const before=await saved();
@@ -868,13 +897,22 @@ try{
   const [download]=await Promise.all([page.waitForEvent('download'),press('briefHTML')]);
   // Ordinary tool visits never offer a return target. Every File menu
   // must be able to start an independent Volvelle figure from live source.
-  if(width===390)for(const tool of tools){
-   const pageUrl=new URL('/'+tool+'/',url);
-   const model=specimen(tool);
-   if(tool==='bets')model.view='quadrant';
-   if(tool==='timeline')Object.assign(model,{view:'forecast',level:90,target:20900});
-   pageUrl.hash=await encodeHash(toolState(model));
-   await page.goto(pageUrl.href);
+  if(width===390)for(const model of [...tools.map(specimen),
+   {...specimen('bets'),view:'quadrant'},{...specimen('timeline'),view:'forecast',level:90,target:20900}]){
+   const {tool}=model;
+   if(model.view==='quadrant'||model.view==='forecast'){
+    const pageUrl=new URL('/'+tool+'/',url);
+    pageUrl.hash=await encodeHash(toolState(model));
+    await page.goto(pageUrl.href);
+   }else{
+    // The default gallery action opens the native editor with the exact
+    // starter. No document is created until the explicit File action.
+    const before=await saved();
+    await page.goto(url);
+    await page.locator('a.sample[href="#'+tool+'"]').click();
+    await page.waitForURL('**/'+tool+'/#*');
+    assert.deepEqual(await saved(),before);
+   }
    await page.locator('[data-shell-ready]').waitFor();
    assert.equal(await page.locator('[data-volvelle-return]').isVisible(),false);
    await fileMenuItem(page,'Open in Volvelle',false);

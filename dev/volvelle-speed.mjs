@@ -1,4 +1,4 @@
-// Local comparison, not a CI stopwatch. Each run starts without a worker,
+// Cold brief editor comparison, not a CI stopwatch. Each run starts without a worker,
 // HTTP cache, pointer hover or a previous document. All fixtures are fictional.
 import {chromium,webkit} from './pw/node_modules/playwright/index.mjs';
 import {spawn} from 'node:child_process';
@@ -33,7 +33,7 @@ try{
     ...example,brief:true,id:'sample',figures:ids.map(specimen)
    });
    await page.goto(url+(brief?'#drafts':''));
-   const button=page.locator('[data-do="'+(brief?'resume:0':'start:'+name)+'"]').first();
+   const button=page.locator('[data-do="'+(brief?'resume:0':'briefWith:'+name)+'"]').first();
    await button.waitFor();
    await page.evaluate(()=>document.fonts.ready);
    if(delay)await page.route('**/*.js',async route=>{
