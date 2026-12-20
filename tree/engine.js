@@ -158,7 +158,7 @@ function fillNormals(out, rng, lognormal, mu, sg){
   rng.state = state;
 }
 
-export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
+export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true} = {}){
   const warnings = [], noOutcome = new Map(), effectiveProbability = new Map();
   const policy = new Map(), stats = new Map();
   if(!model.root) return {policy, stats, headToHead: [], flips: [], warnings, noOutcome, effectiveProbability, worlds: sims};
@@ -346,7 +346,9 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
   }
 
   const flips = [];
-  if(model.root.kind === 'decision' && model.root.children.length > 1){
+  // A linked-input sweep already searches for changes in the winning
+  // option. Avoid a second, independent probability scan at every point.
+  if(scanFlips && model.root.kind === 'decision' && model.root.children.length > 1){
     const baseRun = evalDet(model), baseRec = baseRun.rec;
     const owner = new Map();
     model.root.children.forEach((option, i) => (function mark(node){ owner.set(node, i); node.children.forEach(mark); })(option));

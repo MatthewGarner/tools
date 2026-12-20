@@ -91,9 +91,8 @@ export function trialMarkdown(notes,change){
  return {...result,noteLine:number+1,markdown:text.slice(0,offset)+result.after+text.slice(offset+result.before.length)};
 }
 
-// Replace a validated local measurement in a trial copy shared by the
-// single-input review and the decision sensitivity calculation.
-export function withInput(documents,entry,input,value){
+// Replace a validated local measurement in a trial copy for review.
+function withInput(documents,entry,input,value){
  const note=entry.path;
  const lines=entry.model.lines.slice(),line=lines[input.i];
  const next=line.replace(/(=\s*)-?(?:\d+(?:\.\d+)?|\.\d+)/,(_,prefix)=>prefix+decimal(value));

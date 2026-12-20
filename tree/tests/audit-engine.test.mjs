@@ -8,6 +8,12 @@ import {exploreProbOps} from '../edit-targets.js';
 
 const PILOT = 'R\n  Pilot\n    Adopt (p=0.3): 1M\n    Reject (p=0.7): 0\n  Wait: 350k';
 
+test('a scenario sweep can skip branch flips without changing the rollback',()=>{
+  const tree=parse(PILOT), ordinary=evaluate(tree), quick=evaluate(tree,{scanFlips:false});
+  assert.ok(ordinary.flips.length);
+  assert.deepEqual(quick,{...ordinary,flips:[]});
+});
+
 /* ---------- TR-4: a flip is stated as the probability that would apply ---------- */
 test('TR-4: without a rest sibling the flip is the effective probability (0.35), not the raw input (0.38)', () => {
   const m = parse(PILOT), r = evaluate(m);

@@ -82,10 +82,10 @@ export function references({tool,source}){
  return [...metric(source).rows.values()].filter(r=>r.mode);
 }
 
-function outcome(source){
+function outcome(source,scanFlips=true){
  const model=parse(source),{root}=model;
  if(model.warnings.length)fail(model.warnings[0]);
- const result=evaluate(model);
+ const result=evaluate(model,{scanFlips});
  const mean=n=>result.stats.get(n).mean;
  const base=root.value?.lo||0;
  // At a break-even probability such as 1/3, cancellation of positive
@@ -109,6 +109,23 @@ function outcome(source){
  for(const o of options)o.best=o.value===value;
  const winners=options.filter(o=>o.best).map(o=>o.label);
  return {model,result,options,value,winners,choice:winners.length===1?winners[0]:'Tie · '+winners.join(' / ')};
+}
+
+// Range trials use the same parser, policy and tie handling as a saved edit.
+// Only the verified numeric inputs vary. A second branch scan here would
+// explore independent probabilities even where several share one source.
+export function decisionTrial(entry){
+ const settings=instructions(entry.source);
+ return value=>{
+  const refs=entry.refs.map(ref=>{
+   if(ref.mode==='pinned')return ref;
+   const current=value(ref);
+   if(ref.prob&&(current<0||current>1))fail('Use a decimal probability from 0 to 1.');
+   return {...ref,current};
+  });
+  const now=outcome(plain(settings.tree,refs),false);
+  return {now,...analyseDecision(settings,now,false)};
+ };
 }
 
 // The saved literal is both the baseline for comparison and the offline

@@ -240,6 +240,12 @@ The chart compares the selected option’s expected value with the best of the o
 
 **Copy sensitivity chart** creates an independent figure with the option, input labels and values. Note paths stay out of the chart. [Compare the same inputs offline](../dev/volvelle-package/AGENTS-API.md#compare-assumptions) from your own Markdown.
 
+To look for a switch, run the extra check below the comparison. It tries 17 evenly spaced settings per input, includes the current value if in range and halves observed changes of leader up to 12 times. Expand a switch to see the two values checked. A jump can cross a boundary and a narrow change can go undetected. The suggested input to check first is the one where your choice fell furthest behind. This measures exposure. The likelihood of that setting and the value of learning more remain separate questions.
+
+With two to eight inputs we also try every combination of low and high values. Each option’s regret is the best expected value in that case minus its own. The smallest maximum regret limits the shortfall across these cases. There are no probability weights. Check that the combinations make sense together and remember that intermediate values could do worse. An invalid combination blocks the joint ranking.
+
+**Price an experiment** works with one two-outcome option and one or more certain alternatives. It uses today’s inputs, including the highest certain payoff. Describe how often each true outcome would be reported correctly. For each possible report the calculator updates the odds and chooses the best response. It weights these payoffs by report probability, subtracts the value of acting now and deducts the fee and cost of waiting once. The break-even fee is the gain from better information less delay. Include delay only once, in money. The test must leave the outcomes and payoffs unchanged. This trial leaves your Markdown and any saved test untouched.
+
 ### Price an experiment and show a plan
 
 [Worked decisions](./examples.html) carries the selected values into each full calculation. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.

@@ -32,6 +32,8 @@ In **Edit source**, Ctrl+Enter or ⌘+Enter updates the draft. If the parser rep
 
 ## Connect metric trees in the preview
 
+Choose **Compare assumptions** in a linked decision to try a range, find switches and compare the worst shortfall for each option. With one two-outcome option and certain alternatives, **Price an experiment** compares acting now with waiting for a test. [How the comparison works](../../volvelle/REFERENCE.md#compare-assumptions). These checks stay local and leave your notes untouched.
+
 Select an underlined number in a named metric tree and choose **Review change**. Check the exact source line and follow the effects on live values, pinned comparisons, the decision and its pilot. **Apply to note** is available for an exact block in the active note. This writes a single input. Undo restores it. Use **Copy revised block** to keep the same identity and links, or copy standalone Markdown for an independent figure.
 
 Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
