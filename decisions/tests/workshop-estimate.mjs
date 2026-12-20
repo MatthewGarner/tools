@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {registerBrief} from '../../premortem/brief.js';
+import {rankingBrief} from '../../duel/brief.js';
 import {groupBrief} from '../../gauge/brief.js';
 import {workshopSource} from '../../assets/workshop-brief.js';
 import {markdownBlock} from '../../assets/markdown-block.js';
@@ -76,4 +78,65 @@ test('workshop judgement stays with its own frozen choice through later review a
  assert.doesNotMatch(reviewed.replaceAll('\r\n',''),/[\r\n]/);
  for(const change of [{response:''},{concern:''},{response:'/gauge/#session'},{prepared:'2027-01-01'}])
   assert.throws(()=>recordDecision(note,entry,{...choice,workshop:{...workshop,...change}}));
+});
+
+const reviewed=({method,choices},extra={},index=0)=>
+ markdownBlock('volvelle case',workshopSource(method,{...choices[index],...extra},prepared));
+
+test('a premortem keeps its risk and action count without applying a likelihood or carrying the register',()=>{
+ const entries=[{kind:'risk',text:'Cover cancels',p:[12.5,40],impact:[1,2],votes:4,
+  actions:[{text:'Private action',owner:'Private owner'}]},
+  {kind:'risk',text:'Private risk',p:[10,null],actions:[]},
+  {kind:'opportunity',text:'Success',essential:true,actions:[]}];
+ const risk=registerBrief({entries});
+ const handoff=reviewed(risk,{note:'No trained reserve.',first:'Private option',reconsider:'Private plan'});
+ const receipt=readFinding(handoff);
+ assert.match(receipt.finding,/12.5–40%.*1 action/);
+ assert.match(receipt.qualification,/judgement/);
+ assert.match(readFinding(reviewed(registerBrief({entries},true))).qualification,/Illustrative example/);
+ assert.match(readFinding(reviewed(risk,{},1)).finding,/Unscored/);
+ const workshop={...receipt,response:'Train a reserve.'};
+ const saved=recordDecision(note,entry,{...choice,workshop});
+ assert.match(saved,/- Risk · Cover cancels/);
+ assert.doesNotMatch(saved,/private|votes|What if/i);
+ const [record]=records(saved,entry);
+ assert.deepEqual(record.workshop,workshop);
+ assert.equal(record.criterion,choice.criterion);
+ assert.equal(record.inputs[0].then,'60%');
+ assert.equal(record.before.value,entry.now.value);
+ for(const invalid of [reviewed(registerBrief({entries,mode:'success'})),handoff.replace('Premortem','Group estimates'),
+  handoff.replace('12.5–40%','40–12.5%'),handoff.replace('12.5–40%','10–130%'),handoff.replace('1 action recorded.','Private owner')])
+  assert.throws(()=>readFinding(invalid),/reviewed finding/);
+ assert.throws(()=>recordDecision(note,entry,{...choice,workshop:{...workshop,stress:'80%'}}),/scenarios/);
+});
+
+test('a provisional ranking retains incomplete, tied or circular comparisons as context for a separate choice',()=>{
+ const items=['Rotate','Private option','Private fallback'];
+ const duels=[{a:0,b:1,w:0,tag:'Private criterion'}];
+ const initial=readFinding(reviewed(rankingBrief({items,duels})));
+ assert.match(initial.finding,/Adjacent positions remain unresolved/);
+ assert.match(initial.qualification,/1 pairwise comparison\./);
+ duels.push({a:1,b:2,w:1},{a:0,b:2,w:2});
+ const handoff=reviewed(rankingBrief({items,duels}));
+ const settled=rankingBrief({items,duels:[{a:0,b:1,w:0},{a:1,b:2,w:1}]});
+ assert.match(readFinding(reviewed(settled,{},2)).finding,/losses -1.*Direct comparisons support/);
+ const otherLoop=rankingBrief({items:[...items,'Elsewhere'],duels:[...duels,{a:3,b:2,w:3}]});
+ assert.match(readFinding(reviewed(otherLoop)).finding,/Other options form a loop/);
+ const receipt=readFinding(handoff);
+ assert.match(receipt.finding,/tied score.*in a loop/);
+ assert.match(receipt.qualification,/3 pairwise comparisons/);
+ assert.equal(receipt.concern,'');
+ const workshop={...receipt,concern:'The priorities conflict.',response:'Compare again on service quality alone.'};
+ const saved=recordDecision(note,entry,{...choice,workshop});
+ assert.match(saved,/- Contender · Rotate/);
+ assert.doesNotMatch(saved,/private|What if/i);
+ const [record]=records(saved,entry);
+ assert.deepEqual(record.workshop,workshop);
+ assert.equal(record.action.label,'Book cover');
+ assert.equal(record.before.value,entry.now.value);
+ for(const invalid of [handoff.replace('Pairwise ranking','Priority ranking'),handoff.replace('Provisional rank','Winner'),
+  handoff.replace('3 pairwise','0 pairwise'),handoff.replace('1 of 3','4 of 3'),handoff.replace('A separate decision is still needed.','Approved.')])
+  assert.throws(()=>readFinding(invalid),/reviewed finding/);
+ for(const patch of [{response:''},{concern:''},{stress:'50%'}])
+  assert.throws(()=>recordDecision(note,entry,{...choice,workshop:{...workshop,...patch}}));
 });

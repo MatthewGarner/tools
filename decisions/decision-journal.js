@@ -1,3 +1,4 @@
+import {workshopSubject} from '../assets/workshop-brief.js';
 import {dialog} from './local-note-panel.js';
 import {records,recordDecision,reviewDecision,forecastGroups,amount} from '../volvelle/decision-record.js';
 import {scoreText} from '../volvelle/diagrams/forecast.js';
@@ -34,7 +35,7 @@ function workshop(parent,entry){
 function showFinding(parent,item){
  const panel=add(parent,'details',null,'estimate');
  add(panel,'summary','Workshop judgement · '+item.prepared);
- add(panel,'strong',item.subject);
+ add(panel,'strong',workshopSubject(item.method)+' · '+item.subject);
  add(panel,'p',item.method+' · '+item.finding);
  add(panel,'p',item.qualification);
  add(panel,'p','Concern · '+item.concern,'concern');

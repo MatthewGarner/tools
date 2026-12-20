@@ -1,3 +1,4 @@
+import {workshopSubject} from '../assets/workshop-brief.js';
 import {readFinding,probabilities,checkPoints} from './workshop-estimate.js';
 import {amount} from '../volvelle/decision-record.js';
 
@@ -62,7 +63,7 @@ export function attachFinding(add,section,entry){
  const summary=section.querySelector('summary');
  const initial=summary.textContent;
  const stage=add(section,'div'),preview=add(section,'div');
- add(stage,'p','In Gauge, use Run offline or Review for a brief. Bring only the reviewed question. Leave out names, session links and individual answers.');
+ add(stage,'p','Bring one reviewed group estimate, premortem risk or pairwise ranking. In the workshop, choose Review for a brief or Run offline, then copy or download the Markdown. Leave out names, links and individual answers.');
  const raw=add(add(stage,'label','Paste the workshop Markdown'),'textarea');
  raw.rows=3;raw.spellcheck=false;
  const actions=add(stage,'div',null,'bar');
@@ -96,21 +97,27 @@ export function attachFinding(add,section,entry){
   try{item=readFinding(text)}
   catch(e){issue.textContent=e.message;raw.focus();return}
   clear();stage.hidden=true;summary.textContent='Review workshop finding';
-  const title=add(preview,'strong',item.subject);title.tabIndex=-1;
+  const kind=workshopSubject(item.method);
+  const title=add(preview,'strong',kind+' · '+item.subject);title.tabIndex=-1;
   add(preview,'p',item.method+' · prepared '+item.prepared,'origin');
   add(preview,'p',item.finding,'finding');
-  add(preview,'p',item.qualification+' The brief’s options and plans stay separate.');
+  add(preview,'p',item.qualification);
   function field(label){
    const el=add(add(preview,'label',label),'textarea');el.maxLength=500;el.rows=2;el.spellcheck=false;
    return el;
   }
   if(item.concern)add(preview,'p','Concern · '+item.concern,'concern');
-  const concern=!item.concern&&field('Which disagreement or uncertainty matters?');
-  const stress=scenarios(add,preview,entry);
-  const response=field('How will you address this concern?');
+  const [challenge,followUp]={
+   Risk:['How could this failure change your choice?','How will you reduce or detect this risk?'],
+   Contender:['Which trade-off could change the order?','How will you resolve it?'],
+   Question:['Which disagreement or uncertainty matters?','How will you address this concern?']
+  }[kind];
+  const concern=!item.concern&&field(challenge);
+  const stress=kind==='Question'&&scenarios(add,preview,entry);
+  const response=field(followUp);
   const label=add(preview,'label',null,'approve-estimate');
   const checked=add(label,'input');checked.type='checkbox';
-  add(label,'span','I’ve checked for identifying details. Keep this judgement and my response with the decision.');
+  add(label,'span','I’ve checked for identifying details. Keep this finding and my response.');
   button(add,preview,'Remove finding',()=>{clear();raw.focus()});
   function update(){
    summary.textContent=checked.checked?'Workshop finding · included':'Review workshop finding';
@@ -118,10 +125,10 @@ export function attachFinding(add,section,entry){
   preview.oninput=e=>{if(e.target!==checked)checked.checked=false;update()};
   capture=()=>{
    const reason=item.concern||concern.value.trim();
-   const check=stress();
+   const check=stress&&stress();
    if(!reason||!response.value.trim())throw Error('Describe the concern and how you will address it.');
    if(!checked.checked)throw Error('Check the workshop summary for identifying details or remove it.');
-   return {...item,concern:reason,response:response.value.trim(),stress:check};
+   return {...item,concern:reason,response:response.value.trim(),...(check&&{stress:check})};
   };
   title.focus();
  }

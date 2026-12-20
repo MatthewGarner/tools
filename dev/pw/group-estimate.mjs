@@ -1,9 +1,11 @@
 import {pathToFileURL} from 'node:url';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
+import {workshopResponses} from './workshop-responses.mjs';
 import {startServer} from './session.mjs';
 
 export async function workshopEstimate(browser,base,{width=390,theme='dark',shots}={}){
+ await workshopResponses(browser,base,{width,theme,shots});
  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width,height:840},
   hasTouch:true,colorScheme:theme,reducedMotion:'reduce'});
  const errors=[],sent=[];
@@ -122,7 +124,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    try{
     for(const width of [320,1344])for(const theme of ['light','dark']){
      await workshopEstimate(browser,server.base,{width,theme,shots:engine===chromium&&process.env.WORKSHOP_SHOTS});
-     console.log(engine.name(),width,theme,'· offline group estimate through decision review and undo passed');
+     console.log(engine.name(),width,theme,'· risk, ranking and group estimate through offline decision review passed');
     }
    }finally{await browser.close()}
   }

@@ -19,14 +19,8 @@ import {displayTitle} from './parse.js';
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export async function reviewGroup(model,first,second,round){
   const [{reviewBrief},{groupBrief}]=await Promise.all([import('../assets/workshop-review.js'),import('./brief.js')]);
-  const dialog=reviewBrief(groupBrief(model,first,second,round),
+  reviewBrief(groupBrief(model,first,second,round),
     t=>handoffHref('/case/',{t,e:0},handoffMeta('gauge','workshop-judgement','','/gauge/')));
-  if(!dialog)return;
-  const next=document.createElement('p'),open=document.createElement('button');
-  next.textContent='For an existing calculation, copy the Markdown. In Linked decisions, choose Decision record → Include a workshop finding. No answers travel when you open the page.';
-  open.type='button';open.textContent='Open Linked decisions ↗';
-  open.onclick=()=>window.open('/decisions/linked/','_blank','noopener,noreferrer');
-  dialog.querySelector('form').append(next,open);
 }
 
 const ENDED = 'This session has ended. A session lasts 24 hours.';
