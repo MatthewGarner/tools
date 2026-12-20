@@ -1187,3 +1187,103 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await page.locator('article>div').count(),0);
  assert.deepEqual(errors,[]);
 });
+
+for(const engine of [chromium,webkit])test(engine.name()+' · local jumps follow saved calculation lines and refuse stale or ambiguous sources',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:850}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<!doctype html><main id="profit"></main><main id="plan"></main><main id="pin"></main>');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{
+  const chance='id: busy\nShare = 0.6';
+  const profit='id: profit\n// Survey\nRevenue = 2000 £';
+  const plan='Launch?\n  Invite\n    Busy (p=30% live [[Ops/Demand#busy]]): 1500 live [[Ops/Demand#profit]]\n    Slow (p=rest): 0\n  Wait: 100';
+  const pin='id: budget\nBudget = 1450 £ pinned [[Ops/Demand#profit]]';
+  const source={path:'Ops/Demand.md'},choice={path:'Product/Plan.md'};
+  const block=s=>'~~~volvelle-metrics\n'+s+'\n~~~';
+  window.withoutProfit='# Forecast\r\n'+block(chance);
+  window.base=withoutProfit+'\r\n\r\n'+block(profit);
+  window.forecast=base;
+  window.proposal=['# Plan',block(pin),'','~~~volvelle-decision',plan,'~~~'].join('\n')
+   .replace(/^/gm,'  ').replaceAll('\n','\r\n');
+  const events=new Map();
+  window.jumps=[];window.tabs=[];window.reads=[];
+  const content=f=>f===source?forecast:proposal;
+  const workspace={getLeaf(type){
+   tabs.push(type);
+   return {async openFile(file,params){
+    const text=content(file).replace(/\r\n/g,'\n');
+    workspace.activeLeaf=this;
+    this.view={file,getMode:()=>params.state.mode,editor:{
+     getValue:()=>window.dirty?'unsaved\n'+text:text,
+     setCursor:({line,ch})=>jumps.push([file.path,line+1,text.split('\n')[line].slice(ch)]),
+     scrollIntoView(){},focus(){}
+    }};
+   }};
+  }};
+  const plugin=new module.exports.default();
+  plugin.app={workspace,vault:{
+   getFileByPath:path=>[source,choice].find(f=>f.path===path),
+   cachedRead:f=>{reads.push(f.path);return content(f)},
+   on:(name,cb)=>{events.set(name,cb);return name},offref:name=>events.delete(name)
+  }};
+  plugin.onload();
+  const mount=(id,file,tool,source)=>handlers['volvelle-'+tool](source,document.getElementById(id),{
+   sourcePath:file.path,addChild:c=>children.push(c),getSectionInfo:()=>null
+  });
+  mount('profit',source,'metrics',profit);mount('pin',choice,'metrics',pin);mount('plan',choice,'decision',plan);
+  window.change=next=>{forecast=next;events.get('modify')(source)};
+  window.duplicate=block(profit);
+ });
+ const profit=page.locator('#profit'),plan=page.locator('#plan'),pin=page.locator('#pin');
+ assert.equal(await plan.locator('.choice').textContent(),'Invite');
+ assert.deepEqual(await page.evaluate(()=>[...new Set(reads)].sort()),['Ops/Demand.md','Product/Plan.md']);
+ const button=plan.getByRole('button',{name:/Open source.*line 10/});
+ assert.equal(await button.count(),1,'the payoff links to its output row in the second calculation');
+ await button.press('Enter');
+ assert.deepEqual(await page.evaluate(()=>jumps),[['Ops/Demand.md',10,'Revenue = 2000 £']]);
+ await pin.getByRole('button',{name:/Open source/}).click();
+ await profit.getByText('Used by 2 inputs').click();
+ const users=profit.locator('details');
+ await users.getByText('Live',{exact:true}).waitFor();
+ await users.getByText('Pinned · source changed',{exact:true}).waitFor();
+ await users.getByRole('button',{name:/Product\/Plan.md.*block 2.*line 10/}).click();
+ await users.getByRole('button',{name:/Product\/Plan.md.*block 1.*line 4/}).click();
+ assert.deepEqual(await page.evaluate(()=>jumps.slice(-2)),[
+  ['Product/Plan.md',10,'[[Ops/Demand#profit]]'],['Product/Plan.md',4,'[[Ops/Demand#profit]]']
+ ]);
+ assert.deepEqual(await page.evaluate(()=>tabs),Array(4).fill('tab'));
+ for(const width of [320,900])for(const dark of [false,true]){
+  await page.setViewportSize({width,height:850});
+  await page.evaluate(dark=>document.body.style.cssText='color-scheme:'+(dark?'dark':'light')+';color:CanvasText;background:Canvas',dark);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await page.getByRole('button',{name:/^Open/}).evaluateAll(nodes=>nodes.every(el=>el.clientHeight>=44)));
+  if(process.env.VOLVELLE_SHOTS&&engine===chromium)
+   await page.screenshot({path:process.env.VOLVELLE_SHOTS+'-trace-'+width+'-'+(dark?'dark':'light')+'.png',fullPage:true});
+ }
+ await button.focus();
+ await page.evaluate(()=>change('More prose\r\n'+base));
+ const latest=plan.getByRole('button',{name:/Open source.*line 11/});
+ await latest.waitFor();
+ assert.ok(await latest.evaluate(el=>el.matches(':focus')),'relocating a line keeps keyboard focus');
+ await page.evaluate(()=>{forecast=base});
+ await latest.click();
+ assert.equal(await page.evaluate(()=>tabs.length),4,'a stale line must not open a tab');
+ await page.evaluate(()=>{forecast='More prose\r\n'+base;window.dirty=true});
+ await latest.click();
+ assert.equal(await page.evaluate(()=>tabs.length),5);
+ assert.equal(await page.evaluate(()=>jumps.length),4,'never move an editor with unsaved changes');
+ await page.evaluate(()=>change(base+'\n'+duplicate));
+ await plan.getByText(/Last verified in this session/).waitFor();
+ assert.match(await pin.locator('.ref').innerText(),/More than one/);
+ assert.equal(await pin.getByRole('button',{name:/Open source/}).count(),0);
+ await page.evaluate(()=>change(withoutProfit));
+ await pin.getByText(/No matching/).waitFor();
+ assert.equal(await plan.getByRole('button',{name:/Open source/}).count(),1,'the other input still leads to its source');
+ await page.evaluate(()=>children.splice(0).forEach(child=>child.dispose()));
+ assert.deepEqual(errors,[]);
+});
