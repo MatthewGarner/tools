@@ -1,6 +1,7 @@
 import {Plugin,MarkdownRenderChild,Notice} from 'obsidian';
 import {tools} from '../../volvelle/library.js';
 import {metricReader} from './metrics.js';
+import {calculationInfo,calculationTypes} from '../../volvelle/metric-info.js';
 import {mount} from './figure.js';
 import {figureTarget,updateFigure} from './note.js';
 
@@ -14,12 +15,12 @@ function infoString(language,section){
  return info?.split(/\s+/,1)[0]===language?info:language;
 }
 
-function offerUpdate(app,el,path,section,source,tool){
+function offerUpdate(app,el,path,section,source,tool,readInfo){
  const view=app?.workspace.activeLeaf?.view,file=view?.file;
  if(!file||file.path!==path||!view.containerEl.contains(el))return;
- const target=figureTarget(section,source,tool);
+ const target=figureTarget(section,source,tool,readInfo);
  if(!target)return;
- const name=({wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
+ const name=({metrics:'Metric',decision:'Decision',wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
  return {body:target.body,save:async draft=>{
   const undo=await updateFigure(app,el,file,path,target,draft);
   if(!undo){new Notice(name+' updated. Use Undo in the editor to restore it.');return}
@@ -49,9 +50,10 @@ export default class VolvellePlugin extends Plugin{
    ctx.addChild(child);
   });
   const readMetric=metricReader(this.app);
-  this.registerMarkdownCodeBlockProcessor('volvelle-metrics',(source,el,ctx)=>{
+  for(const tool of calculationTypes)this.registerMarkdownCodeBlockProcessor('volvelle-'+tool,(source,el,ctx)=>{
    const child=new MarkdownRenderChild(el);
-   child.register(readMetric(source,el,ctx));
+   const review=()=>offerUpdate(this.app,el,ctx.sourcePath,ctx.getSectionInfo(el),source,tool,calculationInfo);
+   child.register(readMetric(source,el,ctx,tool,review));
    ctx.addChild(child);
   });
   register('dsl');

@@ -7,6 +7,7 @@ import {handoffHref, handoffMeta, handoffReturnHref, targetHashState,
 import {toLink as premortemLink, fromLink as readPremortemLink} from '../premortem/links.js';
 
 const FLOWS = [
+  {from:'rank',to:'case',kind:'priority-model',safeRoot:true},
   ...['gauge','duel','premortem'].map(from=>({from,to:'case',kind:'workshop-judgement',safeRoot:true})),
   {from:'map', to:'gauge', kind:'question-set'},
   {from:'gauge', to:'fermi', kind:'range-estimate', safeRoot:true},

@@ -24,6 +24,10 @@ In **Edit source**, Ctrl+Enter or ⌘+Enter updates the draft. If the parser rep
 
 Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
 
+The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle-decision` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
+
+In either browser reader, call `enhance(article)` once per document to resolve local references across rendered code blocks, including a source further down the page. Call its disposer before re-rendering. A single `mount` is isolated. Neither browser reader looks outside its supplied blocks or reads other notes.
+
 ## Edit a roadmap or timeline
 
 Choose **Edit work** to see which items need the selected work. Rename it, change its lane, horizon, status or note, then choose **Update figure**. A rename follows existing references. If a change would silently point a dependency at different work, resolve it in **Edit source**.

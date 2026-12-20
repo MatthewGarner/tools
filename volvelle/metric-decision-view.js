@@ -1,0 +1,168 @@
+import {drawMetric,metricCanvas,standaloneButton} from './metric-view.js';
+import {repairReference,resolveCalculations,standaloneDecision} from './metric-decision.js';
+
+const amount=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
+const pct=n=>amount.format(n*100)+'%';
+const css=`
+.summary{padding:5px 0 13px}
+.context{font-weight:600;margin:8px 0 0}
+.choice{font:500 clamp(30px,8cqw,46px)/1.04 'Instrument Serif',Georgia,serif;letter-spacing:-.028em}
+.change{font-size:14px}
+table{width:100%;font:inherit;text-align:right;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{font-weight:400;width:28%;padding:9px 0;border-top:1px solid var(--rule)}
+thead th{font-size:13px}
+th:first-child{width:44%;text-align:left;padding-right:6px}
+td.best{font-weight:700}
+td.best span{display:block;font:500 12px/1.4 system-ui,sans-serif}
+.ref{margin:6px 0 10px}
+summary{cursor:pointer;line-height:44px;font-weight:600}
+details p{margin-bottom:12px}
+summary:focus-visible{outline:2px solid currentColor}
+.band{height:6px;margin:24px 9px 14px 9px;background:var(--rule);position:relative}
+.band i{position:absolute;top:-7px;height:20px;border-right:1.5px dashed currentColor}
+.band b{position:absolute;top:-4px;width:10px;height:10px;margin-left:-7px;background:var(--accent);border:2px solid currentColor;border-radius:100%}
+.band .saved{background:var(--background-primary,var(--paper,Canvas))}
+.band .current{background:currentColor}
+.scale{display:flex;justify-content:space-between;font-size:13px;margin-bottom:12px}
+@container(max-width:355px){table{font-size:14px}th,td{width:30%}th:first-child{width:40%}}
+`;
+
+function working(add,parent,now,money){
+ const {model,result}=now;
+ const mean=n=>money(result.stats.get(n).mean);
+ function walk(n){
+  n.children.forEach(walk);
+  if(!n.children.length)return;
+  const own=n.value?money(n.value.lo)+' + ':'';
+  const calculation=n.kind==='chance'?
+   n.children.map(c=>pct(result.effectiveProbability.get(c))+' × '+mean(c)+' ('+c.label+')').join(' + '):
+   'highest of ('+n.children.map(c=>c.label+' '+mean(c)).join(', ')+')';
+  add(parent,'p',n.label+' = '+own+calculation+' = '+mean(n));
+ }
+ walk(model.root);
+ add(parent,'p','Each option includes its own costs and any common cost. Use the highest expected value at each choice. A tie means equal expected values. Displayed amounts and percentages are rounded.');
+}
+
+function drawDecision(host,entry,repair){
+ const {box,add}=metricCanvas(host,css);
+ const {before,now,refs,unverified,thresholds}=entry;
+ if(entry.error){
+  add(box,'strong','Check this decision');
+  add(box,'p',entry.error,'ref warn').setAttribute('role','alert');
+  add(box,'pre',entry.source).style.whiteSpace='pre-wrap';
+  return;
+ }
+ const money=n=>(n<0?'−':'')+entry.currency+amount.format(Math.abs(n));
+ const pinned=refs.every(r=>r.mode==='pinned');
+ if(now.model.accent)box.style.setProperty('--accent',now.model.accent);
+ add(box,'small',unverified?'Decision · Unverified':pinned?'Decision · Pinned':'Linked decision');
+ add(box,'p',entry.title,'context');
+ if(unverified){
+  add(box,'p','Check the linked inputs before relying on this comparison. Earlier values are shown below.','ref warn').setAttribute('role','alert');
+ }
+ const heading=add(box,'div','','summary');
+ add(heading,'h3',now.choice,'choice').style.margin='0';
+ add(heading,'p',(unverified?'Provisional · ':'')+money(now.value)+' expected value','change');
+ const table=add(box,'table');
+ table.setAttribute('aria-label','Expected value of each option');
+ const header=add(add(table,'thead'),'tr');
+ for(const title of ['Option','Saved',unverified?'Earlier':pinned?'Pinned':'Now'])add(header,'th',title).scope='col';
+ const rows=add(table,'tbody');
+ for(const [i,current] of now.options.entries()){
+  const tr=add(rows,'tr');
+  add(tr,'th',current.label).scope='row';
+  for(const option of [before.options[i],current]){
+   const td=add(tr,'td',money(option.value),option.best?'best':'');
+   if(option.best)add(td,'span','Highest');
+  }
+ }
+ if(refs.length===1&&refs[0].prob&&thresholds.length){
+  const band=add(box,'div','','band');band.setAttribute('aria-hidden','true');
+  for(const n of thresholds)add(band,'i').style.left=(n*100)+'%';
+  for(const key of ['saved','current'])add(band,'b','',key).style.left=(refs[0][key]*100)+'%';
+  const axis=add(box,'div','','scale');
+  add(axis,'span','0%');add(axis,'span','Switch near '+thresholds.map(pct).join(', '));add(axis,'span','100%');
+ }
+ for(const ref of refs){
+  const info=add(box,'div','','ref'+(ref.issue?' warn':''));
+  const pin=ref.mode==='pinned',fmt=ref.prob?pct:money;
+  add(info,'span',pin?'Pinned':ref.issue?'Unverified':'Live','tag');
+  add(info,'strong',ref.name);
+  add(info,'p',(ref.note||'This note')+' › '+ref.id+(ref.measure?' › '+ref.measure:''));
+  add(info,'p','Saved '+fmt(ref.saved)+(ref.issue?'':pin?' · Source now '+fmt(ref.latest):' → Now '+fmt(ref.current)));
+  if(ref.issue){
+   add(info,'p',ref.issue+' '+(pin?'Kept the pinned value.':ref.retained?'Last verified in this session · '+fmt(ref.current)+'.':'Using the saved value.'));
+   repair?.(info,ref);
+  }
+ }
+ const details=add(box,'details');
+ add(details,'summary','Show working');
+ working(add,details,now,money);
+ if(!unverified)standaloneButton(add(box,'footer'),add,()=>standaloneDecision(entry));
+}
+
+// Editing a path is an explicit source change. A rename event can suggest
+// a new address, but only the author can accept it and permit the file read.
+function repairControl(entry,context,el,ref){
+ const doc=el.ownerDocument;
+ const button=text=>{const b=doc.createElement('button');b.type='button';b.textContent=text;return b};
+ const edit=button('Repair link');
+ el.append(edit);
+ edit.onclick=()=>{
+  const form=doc.createElement('form');
+  const label=doc.createElement('label'),input=doc.createElement('input');
+  label.textContent='Note path and figure ID';
+  input.style.cssText='font:inherit;font-size:16px;padding:6px;width:100%;min-height:44px;box-sizing:border-box;background:transparent;color:inherit;border:1px solid currentColor';
+  input.value=(context.moved?.get(ref.note)??ref.note)+'#'+ref.id;
+  input.autocomplete='off';input.spellcheck=false;
+  label.append(input);
+  const apply=button('Apply to note'),cancel=button('Cancel');
+  apply.type='submit';apply.style.marginRight='14px';
+  const review=doc.createElement('pre'),help=doc.createElement('p');
+  review.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
+  help.setAttribute('role','status');
+  form.append(label,review,help,apply,cancel);
+  edit.replaceWith(form);input.focus();
+  let draft;
+  input.oninput=()=>{
+   try{
+    draft=repairReference(entry,ref,input.value);
+    const row=s=>s.split(/\r?\n/)[ref.i];
+    review.textContent='− '+row(entry.source)+'\n+ '+row(draft);
+    help.textContent='Applying this change lets Volvelle read the named note and its linked inputs.';
+    apply.disabled=false;
+   }catch(error){review.textContent='';help.textContent=error.message;apply.disabled=true}
+  };
+  input.oninput();
+  cancel.onclick=()=>{form.replaceWith(edit);edit.focus()};
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   if(apply.disabled)return;
+   apply.disabled=input.disabled=cancel.disabled=true;
+   try{await context.save(draft);help.textContent='Updated. Waiting for the saved note.'}
+   catch(error){help.textContent=error.message;input.disabled=cancel.disabled=false}
+  };
+ };
+}
+
+export function drawCalculation(host,entry,context){
+ const open=host.shadowRoot?.querySelector('details')?.open;
+ const repair=context?.review?(el,ref)=>{
+  const offer=context.review();
+  if(offer?.save)repairControl(entry,{...offer,moved:context.moved},el,ref);
+ }:null;
+ if(entry.tool==='decision')drawDecision(host,entry,repair);
+ else drawMetric(host,entry,repair);
+ if(open)host.shadowRoot.querySelector('details')?.setAttribute('open','');
+}
+
+// Browser integrations scope references to one enhance() call. Separate
+// documents mounted on the same page must never resolve each other's IDs.
+export function paintCalculation(host,figure){
+ const {group,index}=figure;
+ group.entries??=resolveCalculations(new Map([['',group.records]]));
+ const slot=host.ownerDocument.createElement('div');
+ host.replaceChildren(slot);
+ drawCalculation(slot,group.entries[index]);
+ return ()=>slot.remove();
+}

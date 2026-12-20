@@ -59,6 +59,17 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.equal(JSON.parse(invoke(before,'check')).figures[0].figure.id,'waitlist');
   assert.match(invoke(before,'svg','--figure','waitlist'),/^<svg/);
   assert.ok(JSON.parse(invoke('','describe','paths')).views.ripple);
+  const Rota=['```volvelle-metrics','id: share','Busy = 0.6','```'].join('\n');
+  const Plan=['```volvelle-decision','currency: £','Hire?','  Cover: -500','    Demand',
+   '      Busy (p=30% live [[Rota#share]]): 2000','      Quiet (p=rest): 100','  Rotate: 250','```'].join('\n');
+  const check=notes=>JSON.parse(invoke(JSON.stringify(notes),'calculate','--notes'));
+  const live=check({Rota,Plan});
+  assert.ok(live.verified);
+  assert.equal(live.figures[0].usedBy[0].path,'Plan');
+  const tree=live.figures[1];
+  assert.deepEqual([tree.baseline.choice,tree.current.choice,tree.current.value],['Rotate','Cover',740]);
+  assert.equal(check({Rota,Plan:Plan.replace('live','pinned')}).figures[1].current.value,250);
+  assert.throws(()=>invoke(Plan,'calculate'),e=>e.status===1&&JSON.parse(e.stdout).figures[0].current===null);
   for(const name of ['v1','markdown','agent','volvelle'])assert.ok(read(installed+'/'+name+'.d.ts'));
  });
 

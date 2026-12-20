@@ -15,10 +15,11 @@ const contractList = [
     ['gauge', 'Gauge', 'groupbrief', 'revealed aggregate or offline finding', 'participant data and session keys'],
     ['duel', 'Duel', 'duelbrief', 'provisional rank, ties and loops', 'other contenders and criteria'],
     ['premortem', 'Premortem', 'registerbrief', 'one risk or opportunity', 'board, votes and action owners'],
+    ['rank', 'Rank', 'rankbrief', 'one ranking or capacity-plan result', 'other initiatives and the input table'],
   ].map(([tool, source, control, finding, privateData]) => ({
     id: tool+'-to-case', source, target:'Case', route:'/'+tool+'/ → /case/',
-    action:'Review for a brief', kind:'open workshop judgement',
-    retained:[finding, 'qualification', 'optional dissent'],
+    action:'Review for a brief', kind:tool==='rank'?'priority model':'open workshop judgement',
+    retained:[finding, 'qualification', 'optional dissent', 'authored question, options, review date and trigger'],
     omitted:[privateData, 'source URL'],
     confirmation:'Review a single outcome and open a separate draft or take the Markdown.',
     returnPath:'The workshop stays open in its original tab. Only its public root can travel with the draft.',
@@ -113,6 +114,11 @@ export const REQUIRED_CONTRACT_FIELDS = Object.freeze([
  * and the release test discovers those markers from the real UI source. A new
  * visible handoff therefore cannot be hidden by simply forgetting a contract. */
 const sourceActionList = [
+  {
+    contractId: 'rank-to-case', sourceActionId: 'rankbrief',
+    sourceFile: 'rank/index.html', launchFile: 'rank/app.js',
+    launchMarker: "handoffHref('/case/'",
+  },
   {
     contractId: 'gauge-to-case', sourceActionId: 'groupbrief',
     sourceFile: 'gauge/index.html', launchFile: 'gauge/session.js',

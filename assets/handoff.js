@@ -1,8 +1,8 @@
 import {encodeHash} from './series.js';
 
-const ORIGINS = new Set(['map', 'gauge', 'duel', 'premortem', 'timeline', 'roadmap', 'paths']);
+const ORIGINS = new Set(['map', 'gauge', 'duel', 'premortem', 'rank', 'timeline', 'roadmap', 'paths']);
 const KINDS = new Set(['question-set', 'range-estimate', 'risk-register',
-  'decision-plan', 'delivery-projection', 'workshop-judgement']);
+  'decision-plan', 'delivery-projection', 'workshop-judgement', 'priority-model']);
 const RETURN_PATH = /^\/([a-z0-9-]+)\/(?:\?[^#\s]*)?(?:#[^\s]*)?$/;
 const MAX_RETURN_PATH = 6000;
 

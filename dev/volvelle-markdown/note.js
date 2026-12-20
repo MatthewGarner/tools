@@ -6,14 +6,14 @@ const inactive='Return to the original note to apply this draft.';
 
 // Obsidian can also render a transclusion or a virtual section. Only offer
 // writes for an exact, unindented block in the active note itself.
-export function figureTarget(section,source,tool){
+export function figureTarget(section,source,tool,readInfo){
  if(!section)return null;
  const {lineStart:start,lineEnd:end,text}=section;
  if(!Number.isInteger(start)||start<0||!Number.isInteger(end)||end<=start)return null;
  const lines=lf(text).split('\n').slice(start,end+1);
  if(!/^(?:`{3,}|~{3,})/.test(lines[0]))return null;
  let block;
- try{[block]=scanFences(lines.join('\n')).blocks}catch{return null}
+ try{[block]=scanFences(lines.join('\n'),readInfo).blocks}catch{return null}
  if(!block||block.start!==0||block.end!==end-start||block.figure.tool!==tool)return null;
  const body=block.figure.source;
  if(lf(source)!==body&&lf(source)!==body+'\n')return null;

@@ -193,3 +193,31 @@ The first measurement is the output. Every other row must contribute to it. Use 
 An ID is local to one note. Use `[[#staffing]]` here or `[[Team/Rota#staffing]]` for a saved note at that exact path in the same vault. A live value follows a valid result. An open plugin session can retain the last verified value. On a fresh open the literal is the saved fallback. A pinned value always uses the literal and shows the latest result separately. Missing, renamed, ambiguous, circular or incompatible live sources mark the result unverified. Fix the path after a move. Copying an independent figure removes its ID and replaces links with the numbers used. Source comments remain.
 
 Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the text on the page. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `@tools-lab/volvelle/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.
+
+## Linked decisions
+
+[Try a decision driven by a metric](./metric-decision.html). The frequency of busy days provides an estimate of future demand. This assumes the sample represents the coming weekend. Copy both blocks together.
+
+```volvelle-metrics
+id: busy
+Busy share = Busy / Observed
+Busy = 6 days
+Observed = 10 days
+```
+
+```volvelle-decision
+title: Weekend cover
+Hire?
+  Book cover: -500
+    Demand
+      Busy (p=30% live [[#busy]]): 2000
+      Quiet (p=rest): 100
+  Rotate: 250
+  Wait: 100
+```
+
+The saved 30% makes booking worth £170, below the guaranteed £250 for rotating. With six busy days in ten, the live estimate gives −£500 + 0.6 × £2,000 + 0.4 × £100 = £740. Booking overtakes rotating near 34.21%. Change `live` to `pinned` to retain the reviewed 30% and see the latest source beside it.
+
+Use a decision with at least two distinctly named options and fixed values. Each link follows one plain number. A linked probability takes a unitless decimal from 0 through 1 and needs a single sibling with `p=rest`. For a linked payoff, `Rotate: 250 live [[#rota]]` requires a metric that produces the tree currency, for example `Payoff = 280 £`. A single linked probability can show approximate switching points using the decision tree sensitivity scan. **Show working** explains the rollback. **Copy standalone Markdown** fixes the current values and produces a normal tree where you can explore ranges or change assumptions independently.
+
+In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missing source leaves a live decision unverified and blocks independent copy. A pin remains usable with its saved value. Choose **Repair link** in the active note, review the old and new lines and apply the change. A move seen during this session can suggest the new address. The plugin waits for approval before following the replacement. The metric preview’s local scope, file limits and privacy rules apply to both kinds of figure.

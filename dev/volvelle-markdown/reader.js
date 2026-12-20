@@ -1,3 +1,5 @@
+import {calculationInfo} from '../../volvelle/metric-info.js';
+
 // A replacement owns the host immediately, even while its renderer loads.
 // A stale completion or late disposer must never touch the new diagram.
 export function createReader(parseFence,prepare){
@@ -37,6 +39,8 @@ export function createReader(parseFence,prepare){
  }
  function mount(host,info,source,review){
   const header=info.trim();
+  const calc=calculationInfo(header);
+  if(calc)return show(host,{tool:'calculation',source,index:0,group:{records:[{...calc,source}]}});
   const family=/^volvelle\b/.test(header);
   let meta;
   try{meta=header==='volvelle'?null:parseFence(header)}
@@ -45,7 +49,30 @@ export function createReader(parseFence,prepare){
    'Name the diagram in the fence. Use “volvelle-paths” if this preview hides the fence attributes.':'');
   return show(host,{...meta,source},undefined,review);
  }
- return {mount,mountFigure:(host,figure)=>show(host,figure)};
+ // Collect references before drawing. The offline adapter renders
+ // synchronously, so a decision may have to read a later block.
+ function enhance(root=document){
+  const undo=[],items=[],group={records:[]};
+  for(const code of root.querySelectorAll('pre > code:only-child')){
+   const pre=code.parentElement;
+   const alias=[...code.classList].find(c=>/^language-volvelle-/.test(c));
+   const info=(code.dataset.info??pre.dataset.info??alias?.slice('language-'.length)??'').trim();
+   if(!/^(?:volvelle(?:-|\s)|dsl\s+tool=)/.test(info))continue;
+   const source=code.textContent,calc=calculationInfo(info);
+   const index=calc?group.records.push({...calc,source})-1:-1;
+   items.push({pre,info,source,index});
+  }
+  for(const {pre,info,source,index} of items){
+   const host=pre.ownerDocument.createElement('div');
+   if(pre.id)host.id=pre.id;
+   pre.replaceWith(host);
+   const dispose=index<0?mount(host,info,source):show(host,{tool:'calculation',source,group,index});
+   // Restore the original highlighted DOM and any listeners on disposal.
+   undo.push(()=>{dispose();host.replaceWith(pre)});
+  }
+  return ()=>{for(const restore of undo.splice(0))restore()};
+ }
+ return {mount,mountFigure:(host,figure)=>show(host,figure),enhance};
 }
 
 function sourceBlock(host,source,message){

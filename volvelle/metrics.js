@@ -8,6 +8,8 @@ const identifier=/^[A-Za-z][\w-]{0,63}$/;
 const unit=/^[\p{L}£$€][\p{L}\d£$€_-]*$/u;
 const label=/^[\p{L}\d][\p{L}\d _.'’()-]*$/u;
 const number=/^(-?(?:\d+(?:\.\d+)?|\.\d+))(?:\s+([^\s]+))?(?:\s+(live|pinned) \[\[([^\[\]#|]*)#([\w-]+)\]\])?$/;
+export const validReference=(note,id)=>identifier.test(id)&&note===note.trim()&&
+ !note.split('/').some(p=>note&&(!p||p.startsWith('.')))&&!/[#|\[\]:\\\x00-\x1f]/.test(note);
 const clean=n=>Number.isFinite(n)&&Math.abs(n)<=Number.MAX_SAFE_INTEGER?n:fail('The result is outside the supported number range.');
 const merge=(a,b,sign=1)=>{
  const result=new Map(a);
@@ -55,7 +57,7 @@ export function metric(source){
   if(value){
    const [,amount,measure,mode,note,id]=value;
    if(!mode&&['live','pinned'].includes(measure))bad('Add a note and figure ID to the link.');
-   if(mode&&(!identifier.test(id)||note!==note.trim()||note.split('/').some(p=>note&&(!p||p.startsWith('.')))||/[:\\\x00-\x1f]/.test(note)))bad('Use a local note path and figure ID.');
+   if(mode&&!validReference(note,id))bad('Use a local note path and figure ID.');
    rows.set(name,{name,i,value:clean(Number(amount)),units:units(measure),mode,note,id});
   }else{
    const expr=rhs.split(/\s+([+*/-])\s+/);
@@ -174,16 +176,20 @@ export function calculate(documents,verified=new Map()){
  return entries;
 }
 
+// Expand scientific notation without changing the round-trip number.
+export function decimal(value){
+ const amount=value.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:17});
+ if(Number(amount)!==value)fail('Use a shorter decimal before copying this value.');
+ return amount;
+}
+
 export function standalone(entry){
  if(!entry.result||entry.result.issue)fail('Resolve unverified inputs before making an independent copy.');
  const {rows,lines}=entry.model;
  const body=lines.slice();
  for(const r of rows.values())if(r.mode){
   const {value,unit}=r.result;
-  // Expand scientific notation without changing the round-trip number.
-  const amount=value.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:17});
-  if(Number(amount)!==value)fail('Use a shorter decimal before copying this value.');
-  body[r.i]=r.name+' = '+amount+(unit==='1'?'':' '+unit);
+  body[r.i]=r.name+' = '+decimal(value)+(unit==='1'?'':' '+unit);
  }
  return markdownBlock('volvelle-metrics',body.filter(l=>!/^id:/.test(l.trim())).join('\n').trimEnd());
 }

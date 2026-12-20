@@ -31,7 +31,11 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
 #brief-review a{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--brand-on);padding:0 14px}
 #brief-review a:not([href]){background:var(--card);color:var(--muted);cursor:default}
 #brief-review [role=alert]{color:var(--err)}
-#brief-review details textarea{font-family:var(--mg-mono)}
+#brief-review [readonly]{font-family:var(--mg-mono)}
+#brief-review .plan{border-block:1px solid var(--border)}
+#brief-review .plan div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 12px}
+#brief-review .plan label{margin:0 0 12px;min-width:0}
+#brief-review input{box-sizing:border-box;min-width:0}
 @media(max-width:540px){#brief-review a{width:100%}}
 </style>
 <header><h2 id="brief-heading" tabindex="-1" autofocus>Review one finding</h2><button type="button">Close</button></header>
@@ -43,6 +47,15 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
   <p class="finding"></p>
   <p class="limit"></p>
   <label>Dissent or open question (optional)<input name="note" spellcheck="false"></label>
+  <details class="plan"><summary>Options and review<span></span></summary>
+    <label>What needs deciding?<input name="question"></label>
+    <div>
+      <section><label>Option A<input name="first"></label><label>What A needs<input name="needsA"></label></section>
+      <section><label>Option B<input name="second"></label><label>What B needs<input name="needsB"></label></section>
+    </div>
+    <label>What would change the choice?<input name="reconsider"></label>
+    <label>Review by<input name="by" type="date"></label>
+  </details>
   <details><summary>Preview Markdown</summary><textarea readonly rows="7" aria-label="Markdown for one open brief" spellcheck="false"></textarea></details>
   <p>Remove sensitive details. A new tab keeps this text in its history. Anyone with the link can read it.</p>
   <footer>
@@ -61,7 +74,8 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
   dialog.onclose=()=>dialog.remove();
   dialog.onkeydown=event=>event.stopPropagation();
   form.onsubmit=event=>event.preventDefault();
-  const date=new Date().toISOString().slice(0,10);
+  const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const plan=get('.plan'),fields=[...plan.querySelectorAll('input')];
   const revisions=choices.map(choice=>({...choice,note:''}));
   let revision=0;
   async function update(){
@@ -72,6 +86,9 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
     const choice=revisions[select.selectedIndex];
     choice.label=subject.value;
     choice.note=note.value;
+    for(const field of fields)choice[field.name]=field.value;
+    plan.querySelector('span').textContent=fields.some(f=>f.value.trim())?' · Included':'';
+    if(!form.elements.by.validity.valid){error.textContent='Finish the review date or clear it.';return;}
     if(manual){
       choice.detail=finding.value;
       if(!choice.detail.trim())return;
@@ -92,6 +109,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
     const item=revisions[select.selectedIndex];
     subject.value=item.label;
     note.value=item.note;
+    for(const field of fields)field.value=item[field.name]||'';
     if(manual)finding.value=item.detail;
     else get('.finding').textContent=item.detail;
     get('.limit').textContent=item.qualification;
@@ -105,7 +123,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
     select.parentElement.hidden=choices.length===1;
     finding.parentElement.hidden=!manual;
     select.onchange=pick;
-    for(const field of [subject,note,finding])field.oninput=update;
+    for(const field of [subject,note,finding,...fields])field.oninput=update;
     pick();
   }
   copy.onclick=async()=>{
@@ -115,7 +133,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
       if(current===revision)status.textContent='Brief copied as editable Markdown.';
     }catch{
       if(current!==revision)return;
-      get('details').open=true;
+      preview.closest('details').open=true;
       preview.focus();
       preview.select();
       status.textContent='Copy the selected Markdown manually.';

@@ -23,6 +23,9 @@ import {workshopSource} from '../assets/workshop-brief.js';
 import {groupBrief} from '../gauge/brief.js';
 import {rankingBrief} from '../duel/brief.js';
 import {registerBrief} from '../premortem/brief.js';
+import {priorityBrief} from '../rank/brief.js';
+import {simulate} from '../rank/engine.js';
+import {planUnits} from '../rank/units.js';
 
 function assertDeepFrozen(value, seen = new Set()){
   if(value == null || typeof value !== 'object' || seen.has(value)) return;
@@ -247,4 +250,58 @@ test('one register finding excludes identities, notes and votes, keeping risks s
 test('review text cannot add a field or hide commentary and room tokens',()=>{
   for(const note of ['More\nstatus: decided','abc // hidden','see https://example.test/gauge/#secret'])
     assert.throws(()=>workshopSource('Test',{label:'Question',detail:'Findings',qualification:'Caveat',note},'2026-12-20'));
+});
+
+test('a workshop can set out options and a review trigger without inventing a commitment or a past review',()=>{
+  const choice = rankingBrief({items:['Loan','private other'],duels:[{a:0,b:1,w:0}]}).choices[0];
+  const plan = {...choice, note:'New members may disagree.', question:'How should people borrow?',
+    first:'Add a desk',needsA:'Weekend cover',second:'Self-service',needsB:'Working scanners',
+    reconsider:'Queues exceed five minutes',by:'2027-04-01'};
+  const source = item=>workshopSource('Pairwise ranking',item,'2026-12-20');
+  const m = parseBrief(source(plan));
+  assert.deepEqual(m.warnings,[]);
+  assert.equal(m.status,'open');
+  assert.equal(m.decision,'');
+  assert.equal(m.question,plan.question);
+  assert.equal(m.reviewBy,plan.by);
+  assert.equal(m.reconsider,plan.reconsider);
+  assert.deepEqual(m.reviews,[]);
+  assert.deepEqual(m.options.map(o=>[o.label,o.requires]),[[plan.first,plan.needsA],[plan.second,plan.needsB]]);
+  assert.ok(m.claims[0].qualification.endsWith(plan.note));
+  assert.doesNotMatch(source(plan),/private/);
+  assert.throws(()=>source({...plan,first:''}),/Name the option/);
+  assert.throws(()=>source({...plan,by:'2027-02-29'}),/calendar date/);
+  assert.throws(()=>source({...plan,reconsider:'check -> /case/'}),/links/);
+  for(const key of ['question','first','second','needsA','needsB','reconsider','by']){
+    for(const payload of ['detail\nstatus: decided','/gauge/?x=1#secret','/premortem/#register','/duel/#data','/rank/#secret'])
+      assert.throws(()=>source({...plan,[key]:payload}));
+  }
+});
+
+test('Rank exports only one current model result, including tied ranks and incomplete searches',()=>{
+  const claimFor=receipt=>{
+    const src=workshopSource(receipt.method,receipt.choices[0],'2026-12-20');
+    const m=parseBrief(src);
+    assert.doesNotMatch(src,/private|https?:/i);
+    assert.deepEqual(m.warnings,[]);
+    assert.equal(m.status,'open');
+    assert.equal(m.decision,'');
+    assert.equal(m.claims[0].basis,'model');
+    return m.claims[0];
+  };
+  const scores={k:1,ww:0,sw:0,criteria:[{w:1,name:'private criterion'}],
+    items:['private name','private item'].map(name=>({name,s:[4],e:1}))};
+  const ranking=simulate(scores);
+  scores.items[0].name='Trial';
+  const rank=claimFor(priorityBrief(ranking,scores));
+  assert.equal(rank.label,'Trial');
+  assert.match(rank.detail,/top 1 of 2 in 50%.*Median rank 1.*1 to 2/);
+  assert.match(rank.qualification,/weights fixed.*Ties share/);
+  const plan=planUnits({cap:6,items:[{name:'Desk',v:'200',w:'6',needs:'private need'},{name:'private item',v:'1',w:'6'}]});
+  const detail=claimFor(priorityBrief(plan));
+  assert.equal(detail.label,'Desk');
+  assert.match(detail.detail,/central plan for 6 weeks.*8,000 simulated plans/);
+  assert.match(detail.qualification,/input warnings/);
+  plan.plan.cutShort=9;plan.plan.exact=false;
+  assert.match(claimFor(priorityBrief(plan)).qualification,/central search stopped early.*early in 9 runs/);
 });
