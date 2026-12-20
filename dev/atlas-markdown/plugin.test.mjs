@@ -55,7 +55,7 @@ async function reviewSizes(page,section,engine,label){
  for(const width of [320,390,900])for(const mode of ['light','dark']){
   await page.setViewportSize({width,height:900});
   await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
-  await section.locator('.changes .new').waitFor();
+  await section.locator(label==='question'?'.question input:first-of-type':'.changes .new').first().waitFor();
   await page.waitForFunction(([id,width,mode])=>{
    const root=document.getElementById(id).firstElementChild.shadowRoot;
    const sheet=root.querySelector('.trial');
@@ -71,7 +71,10 @@ async function reviewSizes(page,section,engine,label){
    });
   }),'the starting position must not cover a zone name');
   assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-  assert.ok(await section.locator('.changes pre').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)));
+  if(label==='question'){
+   assert.ok(await section.locator('.question legend').evaluate(el=>el.clientHeight>=24));
+   assert.ok(await section.locator('.p-ledger').isHidden());
+  }else assert.ok(await section.locator('.changes pre').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)));
   if(process.env.ATLAS_SHOTS&&engine===chromium)
    await section.screenshot({path:process.env.ATLAS_SHOTS+'-'+label+'-'+width+'-'+mode+'.png'});
  }
@@ -114,6 +117,58 @@ async function mapReview(page,engine){
  assert.ok(await page.evaluate(()=>note===originalNote));
  await button('Apply to note').click();
  assert.equal(await page.evaluate(()=>note),await page.evaluate(()=>originalNote.replace('30,85','72.5,91')));
+ await page.getByRole('button',{name:'Undo update'}).last().click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+}
+
+async function planReview(page,engine){
+ const source=figures[1].source.replace('100 sign up','100 sign up  // review in February');
+ const section=await editable(page,'plan-review','volvelle paths id=trial view=ripple',source);
+ const button=name=>section.getByRole('button',{name,exact:true});
+ const revised=source.replace('20 of 100','35 of 100');
+ await section.locator('[data-path=open]').click();
+ // Both the branch in the SVG and the form button can answer a trial.
+ await section.locator('button[data-path="try:yes"]').click();
+ await button('Reset answers').waitFor();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool:'paths',view:'ripple',source}]);
+ await button('Edit question').click();
+ const threshold=section.getByLabel('Decision threshold');
+ await threshold.fill('At least 35 of 100 sign up');
+ const date=section.getByLabel(/Answer by/);
+ await date.fill('2027-02-31');
+ await button('Update question').click();
+ assert.match(await section.locator('.question [role=alert]').innerText(),/answer-by/);
+ assert.ok(await section.locator('.copy').isDisabled());
+ await date.fill('2027-02-08');
+ await reviewSizes(page,section,engine,'question');
+ await button('Update question').click();
+ await section.locator('.p-facts').getByText('At least 35 of 100 sign up').waitFor();
+ assert.equal(await button('Reset answers').count(),0);
+ await button('Undo').click();
+ await section.locator('.p-facts').getByText('At least 20 of 100 sign up').waitFor();
+ await button('Edit question').click();
+ await threshold.fill('At least 35 of 100 sign up');
+ await button('Update question').click();
+ await button('Work backwards').click();
+ const keep=section.locator('button[data-path$=":keep"]').first();
+ await keep.click();
+ assert.equal(await keep.getAttribute('aria-pressed'),'true');
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool:'paths',view:'ripple',source:revised}]);
+ await button('Ripple').click();
+ await button('Review changes').click();
+ assert.match(await section.locator('.changes .new').innerText(),/35 of 100 sign up  \/\/ review/);
+ assert.match(await section.locator('.changes').innerText(),/Recorded answers are unchanged/);
+ await reviewSizes(page,section,engine,'plan');
+ await page.evaluate(()=>window.note+='\nA later edit');
+ await button('Apply to note').click();
+ await section.getByText(/could not update safely/i).waitFor();
+ assert.ok(await page.evaluate(()=>note===originalNote+'\nA later edit'));
+ await page.evaluate(()=>window.note=originalNote);
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ assert.equal(await page.evaluate(()=>note),await page.evaluate(()=>originalNote.replace('20 of 100','35 of 100')));
  await page.getByRole('button',{name:'Undo update'}).last().click();
  assert.ok(await page.evaluate(()=>note===originalNote));
 }
@@ -406,6 +461,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.getByRole('button',{name:'Undo update'}).click();
  assert.equal(await page.evaluate(()=>note===originalNote),true);
  await mapReview(page,engine);
+ await planReview(page,engine);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

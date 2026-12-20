@@ -190,7 +190,7 @@ export function paint(host,figure,render,interaction,fail,review){
    }
   }
  }
- let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={},pathsModel;
+ let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={};
  function draw(force=false,w=frame.clientWidth){
   const classes=doc.body.classList;
   const night=classes.contains('theme-dark')||(!classes.contains('theme-light')&&system.matches);
@@ -203,15 +203,12 @@ export function paint(host,figure,render,interaction,fail,review){
    // Even on a phone, the explicit wide action should open the actual board.
    // Keep it separate from the interaction, which needs the viewport width.
    const ctx={width:full&&!open&&width<520?960:width,dark,today:day,measure,article:!full};
-   if(open&&isPaths){
-    bar.hidden=true;
+   if(open&&draft){
+    bar.hidden=isPaths;
     notes.replaceChildren();
-    return interaction.mount(panel,pathsModel??=interaction.plan(source,day),state,{context:ctx,onClose:()=>toggle.click()});
-   }
-   if(open&&isMap){
     edition.hidden=scale.hidden=true;
     label.className='';
-    label.textContent='Map';
+    label.textContent=isMap?'Map':'Decision paths';
     toggle.textContent='Return to figure';
     return colours(...state.draw(ctx));
    }
@@ -267,12 +264,12 @@ export function paint(host,figure,render,interaction,fail,review){
  scale.onclick=()=>{fit=!fit;draw(true)};
  toggle.onclick=()=>{
   open=!open;
-  state=isPaths&&open?interaction.newState():{};
+  state={};
   toggle.setAttribute('aria-expanded',String(open));
   if(draft){
    draft.replaceChildren();
    panel.inert=false;
-   if(open)state=interaction.start(draft,panel,figure,review?.(figure.tool),()=>draw(true));
+   if(open)state=interaction.start(draft,panel,figure,review?.(figure.tool),()=>draw(true),day,()=>toggle.click());
   }
   if(trial){
    trial.replaceChildren();

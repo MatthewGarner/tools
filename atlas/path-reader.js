@@ -27,7 +27,7 @@ function ledger(r,edit){
     <div class="p-status">${before!==after?'<del>'+esc(before)+'</del> → ':''}${esc(after)}</div></div>`;
   }).join('')||'<p>No work in this period.</p>'}</section>`).join('')}</div>`;
 }
-function branches(r,s,ctx,edit){
+function branches(r,s,ctx,edit,canRevise){
  const d=r.d,i=r.index;
  const changed=r.rows.filter(t=>t.before!==t.after);
  const next=r.result.decisions.findIndex((q,j)=>i!==j&&canTry(q)&&!r.active.has(q.key));
@@ -38,7 +38,7 @@ function branches(r,s,ctx,edit){
  ${d?`<div class="p-actions">
  ${canTry(d)?`<div class="p-choice">${['','yes','no'].map((v,j)=>action('try:'+v,['As planned','Try yes','Try no'][j],(r.active.get(d.key)||'')===v)).join('')}</div>`:''}
  <div>${action('evidence',s.evidence?'Hide evidence':'Evidence',s.evidence)}
- ${edit?action('decision:'+i,'Edit question')+(r.p.decisions[i].availability==='active'&&!d.cycle?action('record:'+i,d.answer?'Edit answer':'Record answer'):'' ):''}</div></div>
+ ${edit?action('decision:'+i,'Edit question')+(r.p.decisions[i].availability==='active'&&!d.cycle?action('record:'+i,d.answer?'Edit answer':'Record answer'):'' ):canRevise?action('revise','Edit question'):''}</div></div>
  ${s.evidence?evidence(d)+(edit?action('line:'+d.srcLine,'Jump to source →'):''):''}`:''}
  <div class="p-summary" role="status">
  <strong>${r.active.size?`${r.delta} ${r.delta===1?'item changes':'items change'} in this rehearsal`:'The authored plan'}</strong>
@@ -91,12 +91,13 @@ export function mount(host,model,s,options={}){
   body=`<div class="p-tabs" role="group" aria-label="Paths views">${Object.entries(tabs).map(([key,title])=>action('page:'+key,title,page===key)).join('')}${edit?`<select class="p-more" aria-label="More views" data-path-select="page"><option disabled ${['back','ripple'].includes(page)?'selected':''} value="">More</option>${Object.keys(tabs).slice(2).map(k=>`<option value="${k}" ${k===page?'selected':''}>${tabs[k]}</option>`).join('')}</select>`:action('close','Close ×')}</div>`;
   const warnings=model.warnings||r.p.warnings;
   if(warnings.length)body+=`<details class="p-warnings"><summary>${warnings.length} source warnings</summary>${warnings.map(w=>edit?action('line:'+Math.max(0,w.line-1||0),w.message):'<p>'+esc(w.message)+'</p>').join('')}</details>`;
-  body+=page==='ripple'?branches(r,s,ctx,edit):page==='back'?reverse(r,s,edit):author.render(page,r,s,ctx);
+  body+=page==='ripple'?branches(r,s,ctx,edit,options.onRevise):page==='back'?reverse(r,s,edit):author.render(page,r,s,ctx);
  }
  host.innerHTML=`<div class="paths-ui" style="${style}">${body}</div>`;
  const go=cmd=>{
   const [op,arg,val]=cmd.split(':'),n=Number(arg);
   if(op==='close'&&options.onClose)return options.onClose();
+  if(op==='revise'&&options.onRevise)return options.onRevise(r.d.key);
   if(op==='page')s.page=arg;
   else if(op==='open'||op==='close'){options.closed=op==='close';s.page='ripple';if(options.closed){s.answers.clear();s.wants.clear();s.focus=''}}
   else if(op==='pick')s.focus=r.result.decisions[n].key;

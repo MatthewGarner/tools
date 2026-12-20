@@ -3,7 +3,7 @@ import {el,action,reviewActions} from './review.js';
 
 // Keep this outside the reflowing instrument. A resize must never discard a
 // half-written source edit or swap the version under an open review.
-export function draftPanel(host,panel,figure,review,{name,validate,redraw,controls}){
+export function draftPanel(host,panel,figure,review,{name,validate,redraw,controls,summary}){
  const original={source:review?.body??lf(figure.source)};
  let current=original;
  const history=[];
@@ -28,7 +28,8 @@ export function draftPanel(host,panel,figure,review,{name,validate,redraw,contro
   current=history.pop();sync();redraw();
  });
  const reset=action(footer,'Reset draft',()=>commit(original));
- const refresh=reviewActions(box,footer,{...figure,...original},review,()=>current.source);
+ const refresh=reviewActions(box,footer,{...figure,...original},review,()=>current.source,
+  ()=>summary?.(original.source,current.source));
  function lock(){
   const typing=input.value!==current.source;
   const editing=extra?.dirty()??false;
