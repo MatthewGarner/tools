@@ -50,7 +50,41 @@ const additions={
 };
 const allFigures=[...ids,...Object.keys(additions)];
 const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence'],Decide:['paths','tree','bets','frontier','boundary','decision'],Plan:['roadmap','timeline','case','network'],Estimate:['fermi','metrics','scenarios','sensitivity','forecast']};
-let group='All figures';
+let group='All figures',query='';
+const synonyms={
+  map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'decision record memo approve',paths:'conditional if then plan',timeline:'dates delivery schedule',metrics:'kpi driver formula',decision:'calculation compare assumptions',loop:'feedback cause effect',frontier:'pareto tradeoff',boundary:'threshold break even',sensitivity:'tornado what if',forecast:'brier predictions',network:'dependencies prerequisites',fermi:'market size',waterfall:'bridge difference variance',fan:'prediction intervals uncertainty',distribution:'uncertainty probability',calibration:'forecast accuracy'
+};
+const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function search(){
+ const words=clean(query).split(' ');
+ let count=0;
+ const cards=all('.tiles .sample');
+ cards.forEach((card,i)=>{
+  const k=groups[group][i],t=catalog[k];
+  const text=clean((t?[t.name,t.question,t.caption,t.label]:additions[k].slice(0,2)).join(' ')+' '+(synonyms[k]||''));
+  const matches=words.every(w=>text.includes(w));
+  card.hidden=!matches;
+  if(matches)count++;
+ });
+ const empty=$('.no-result');
+ empty.hidden=count>0;
+ $('.found').textContent=!count?'No matching figures in '+group+'.':query?count+(count===1?' figure':' figures')+' found.':'';
+}
+function setupSearch(){
+ const field=$('#find-figure');
+ field.value=query;
+ field.oninput=()=>{query=field.value;search()};
+ field.onkeydown=e=>{
+  if(e.isComposing)return;
+  if(e.key==='Escape'){field.value=query='';search()}
+  if(e.key==='Enter'){
+   const first=$('.tiles .sample:not([hidden])');
+   if(first){e.preventDefault();first.click()}
+  }
+ };
+ $('.no-result button').onclick=()=>{field.value=query='';filter('All figures');search();field.focus()};
+ if(query)search();
+}
 function tiles(){
  return groups[group].map(k=>{
   const t=catalog[k],i=allFigures.indexOf(k);
@@ -65,18 +99,19 @@ function tiles(){
 }
 function gallery(){
  return `<div class="volvelle">
- <aside class="index"><div class="edition"><a href="/">${ic('back',16)} Tools</a><a href="./wheel.html" class="link">Why Volvelle?</a></div>
- <h1>Visual <em>thinking.</em></h1><p>Draw a diagram in plain text. Take it into your notes or link several figures in a brief.</p>
- ${b('Read a strategy brief '+ic('arrow'),'example','link mobile-example')}
+ <aside class="index">
+ <h1 class="index-title">Figure gallery</h1>
+ <div class="finder" role="search">
+ <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+ <input id="find-figure" type="search" aria-label="Find a figure" placeholder="Find a figure" autocomplete="off" spellcheck="false">
+ <span class="found" role="status"></span>
+ </div>
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
- <div class="extensions"><a class="link learn" href="./guide.html">Learn the DSL ${ic('arrow')}</a><a class="link" href="./notes.html">Use in your notes ${ic('arrow')}</a><a class="link" href="./examples.html">Worked decisions ${ic('arrow')}</a></div>
- <section class="example">${small('A working example')}
- <h3>Should we read together?</h3>
- <p>See all four figures in Lantern’s strategy for the next quarter.</p>
- ${b('Read the brief '+ic('arrow'),'example','link')}</section>
+ <div class="extensions"><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="./notes.html">Markdown</a><a class="link" href="./examples.html">Worked decisions</a>${b('Sample brief','example','link')}</div>
  </aside>
+ <div class="no-result" hidden><h2>No matching figures</h2><p>Try a shorter search or choose another category.</p><button type="button" class="outline">Show all figures</button></div>
  <div class="tiles">${tiles()}</div></div>
- <div class="foot">${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
+ <div class="foot"> <div class="edition"><a href="/">${ic('back',16)} Tools</a><a href="./wheel.html" class="link">Why Volvelle?</a></div>${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
 }
 function drafts(){
  return `<div class="shelf">${small('Your workspace')}${spread('<h1>My work</h1>',b(ic('plus')+' New figure','gallery','primary'))}
@@ -93,15 +128,16 @@ window.addEventListener('pageshow',e=>{
 export {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle};
 export function displayPage(mode,doc,content){
  document.body.dataset.mode=mode;
- document.title=(doc?docTitle(doc):mode==='drafts'?'My work':'Visual thinking')+' · Volvelle';
+ document.title=(doc?docTitle(doc):mode==='drafts'?'My work':'Figure gallery')+' · Volvelle';
  mast.innerHTML=header(mode,doc);
  $('.tools').prepend(appearance);
  page.innerHTML=mode==='gallery'?gallery():mode==='drafts'?drafts():content;
+ if(mode==='gallery')setupSearch();
  $('.foot')?.prepend(reset);
 }
 export function filter(name){
  if(name===group)return;
  group=name;
  for(const button of all('.categories button'))button.setAttribute('aria-pressed',String(button.dataset.do==='filter:'+name));
- $('.tiles').innerHTML=tiles();
+ $('.tiles').innerHTML=tiles();search();
 }

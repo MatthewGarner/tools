@@ -260,6 +260,15 @@ try{
   await cold.setViewportSize({width:390,height:844});
  };
  await checkMast();
+ const finder=cold.getByRole('searchbox',{name:'Find a figure'});
+ await finder.fill('tornado');
+ assert.equal(await cold.locator('.sample:visible').count(),1);
+ assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./diagrams.html#sensitivity');
+ await finder.fill('unrecognised subject');
+ assert.equal(await cold.locator('.sample:visible').count(),0);
+ await cold.getByRole('button',{name:'Show all figures'}).click();
+ assert.ok(await finder.evaluate(el=>document.activeElement===el));
+ assert.equal(await finder.inputValue(),'');
  await cold.locator('[data-do="filter:Explore"]').click();
  assert.equal(await cold.locator('button.sample').count(),3);
  assert.equal(await cold.locator('a.sample').count(),3);
