@@ -40,7 +40,7 @@ export const SUITE_TOOLS = {
   'backup.mjs': all, 'suite.mjs': all, 'recent-work.mjs': all, 'templates.mjs': all, 'identity.mjs': all, 'front-door.mjs': all, 'lab-phone.mjs': all,
   'design-bar.mjs': all,
   'energy-design-bar.mjs': ENERGY_TOOL_DIRS.map(t => 'energy/' + t),
-  'workshop-design.mjs': ['flow','alarm','duel','premortem','gauge'],
+  'workshop-design.mjs': ['flow','alarm','duel','premortem','gauge','case'],
   'frequency.mjs': ['energy/frequency'],
   'check.mjs': ['roadmap'], 'chapter.mjs': ['roadmap','case'],
   'chapter-interactions.mjs': ['roadmap'], 'roadmap-planning.mjs': ['roadmap'], 'timeline.mjs': ['timeline'], 'export-fidelity.mjs': ['roadmap','timeline'],

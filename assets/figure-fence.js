@@ -56,7 +56,7 @@ export function parseFence(info){
 
 // The agent and the renderer must agree which blocks are live. Keep the
 // original line endings and indentation so a single edit can preserve other bytes.
-export function scanFences(text){
+export function scanFences(text,readInfo=parseFence){
  if(typeof text!=='string')throw Error('Supply Markdown text.');
  const lines=[],blocks=[];
  for(const m of text.matchAll(/([^\r\n]*)(\r\n?|\n|$)/g)){
@@ -81,7 +81,7 @@ export function scanFences(text){
   if(!open)continue;
   const [,indent,marker,info]=open;
   if(marker[0]==='`'&&info.includes('`'))continue;
-  const meta=parseFence(info),start=i;
+  const meta=readInfo(info),start=i;
   const close=new RegExp('^ {0,3}'+marker[0]+'{'+marker.length+',}[ \\t]*$');
   while(++i<lines.length&&!close.test(lines[i].text)){}
   if(!meta)continue;

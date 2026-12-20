@@ -6,6 +6,10 @@ Use `readBrand(figure)` to copy the authored palette, colours and type from one 
 
 For a strategy document, use `withBriefBrand(figures, profile)` to apply a style to the full list and preserve the review state of its connections. When all figures use one explicit profile, the Volvelle reader and exported HTML carry those settings through to the headings, contents and prose. Mixed collections keep the default document styling.
 
+## Choose a host
+
+The [host guide](HOSTS.md) walks through publishing a community handbook. Its diagrams and source work without JavaScript. Trying a change loads the requested reader locally. The guide covers API versions, new integrations and an executable conformance check for your own Markdown.
+
 ## Try the workshop review
 
 In an empty folder with Node 24 and Python 3, replace the tarball path below with your local copy.

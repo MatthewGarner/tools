@@ -6,11 +6,17 @@ For hosts that support multiple files, the [portable package](../volvelle-packag
 
 Each gallery example has a layout for the note. Trees keep their branches, maps show dependencies and timelines align dates on a common scale. Choose **Wide figure** or **Wide map** for the original drawing and **Reading view** to return. **Explore positions** lets you try moves. Paths opens with **Explore outcomes**. Explicit alternative views and very dense drawings can use the native compact layout.
 
+To publish the same source on a static documentation site, follow the [host guide](../volvelle-package/HOSTS.md). The handbook example shows the figures without scripts and opens local trials on demand.
+
 ## Take a figure into Tools and back
 
 Copy a single figure with **Copy Markdown**. In the matching Tools editor, choose **File → Paste source**. A portable block keeps its authored whitespace. An opportunity tree reopens in the Delivery Lens if that view was selected. The paste stops if you supply another diagram family or include surrounding prose with the portable block.
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
+
+## Connect metric trees in the preview
+
+Use the separate `volvelle-metrics` fence. [Metric tree syntax and privacy](../../volvelle/REFERENCE.md#metric-trees) describes how references work. This preview reads explicit local note paths and updates after a note is saved. It never writes the result into a note automatically. **Used by** lists references in the open calculation, including other open metric notes. A closed, unrelated note is never searched.
 
 ## Edit a roadmap or timeline
 
@@ -79,6 +85,10 @@ Hire?
 ````
 
 Choose **Explore decision** to test a probability or payoff. The figure updates as you drag a fixed input. Release the slider to rerun a simulation. **Show working** explains the result. **Edit source** lets you inspect comments and change branches or settings. **Undo** steps back through the draft. Closing it restores the original.
+
+Open **Compare outcomes** to compare one option with its strongest alternative. For the example above, cover earns −£400 on a quiet weekend and £1,500 on a busy one after costs. To match rotation at £250, cover needs £650 of that £1,900 difference. The choice changes at about 34.21% busy weekends. Try 25% or 45% to see the calculation in the draft. Undo restores each earlier version.
+
+The calculation assumes fixed inputs and a straight line between the two values tested. Other explicit probabilities share the balance proportionally. A single remainder takes the unused probability. For ranged inputs, a later decision on the same branch or an event with several outcomes and a remainder, use the slider and inspect **Show working**. A midpoint switch alone cannot establish the best choice under uncertainty.
 
 **Style** sets the palette, custom colours and local fonts. The samples show light and dark variants with contrast adjustments. Leave a colour blank to inherit it. Fonts are names, so a device without the font uses a fallback. The native wide layout keeps its own type. **Apply style** makes one undoable change to the draft.
 

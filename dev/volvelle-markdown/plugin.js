@@ -1,5 +1,6 @@
 import {Plugin,MarkdownRenderChild,Notice} from 'obsidian';
 import {tools} from '../../volvelle/library.js';
+import {metricReader} from './metrics.js';
 import {mount} from './figure.js';
 import {figureTarget,updateFigure} from './note.js';
 
@@ -45,6 +46,12 @@ export default class VolvellePlugin extends Plugin{
    const dispose=mount(el,info,source,review);
    const child=new MarkdownRenderChild(el);
    child.register(dispose);
+   ctx.addChild(child);
+  });
+  const readMetric=metricReader(this.app);
+  this.registerMarkdownCodeBlockProcessor('volvelle-metrics',(source,el,ctx)=>{
+   const child=new MarkdownRenderChild(el);
+   child.register(readMetric(source,el,ctx));
    ctx.addChild(child);
   });
   register('dsl');

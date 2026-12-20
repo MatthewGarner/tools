@@ -47,6 +47,8 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 /* Volvelle plates */
 .volvelle{display:grid;grid-template-columns:23% minmax(0,1fr);gap:6%;margin:clamp(40px,4vw,72px) auto 64px}
 .index{padding-top:2px}
+.extensions{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center}
+.extensions a.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:15px}
 .edition{display:flex;align-items:center;gap:16px}
 .edition a.link{color:var(--accent)}
 .index h1{font-size:clamp(54px,5.9vw,98px);font-weight:450;line-height:.91;letter-spacing:-.057em;margin:32px 0 17px}

@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+body{width:min(1180px,92%);margin:auto;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--ui)}
+header,.bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header{min-height:74px;border-bottom:1px solid var(--border)}
+a,button,summary{font:600 15px var(--ui);color:var(--accent);background:none;border:0;min-height:44px;cursor:pointer;padding:0;text-decoration:none;display:inline-flex;align-items:center}
+a:hover,button:hover,summary:hover{text-decoration:underline;text-underline-offset:4px}
+button[disabled]{opacity:.53;cursor:default}
+.wordmark{margin-right:auto;font:600 32px/1 var(--mg-serif);color:var(--ink);letter-spacing:-.05em;gap:7px}
+.wordmark svg{width:30px}
+.mg-appearance{width:44px;justify-content:center}
+main{display:grid;grid-template-columns:1.15fr 1fr;gap:32px 6%;margin:48px 0 80px}
+small{font:600 13px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+h1,h2{font:500 clamp(42px,5vw,72px)/1.03 var(--mg-serif);letter-spacing:-.045em;margin:12px 0}
+h1 em{color:var(--accent)}
+h2{font-size:31px;margin-right:auto}
+p{margin:10px 0 0}
+.control{align-self:center;background:color-mix(in srgb,var(--accent) 7%,transparent);padding:20px 24px}
+.control label{display:flex;align-items:center;justify-content:space-between;font-weight:550}
+.control p{font-size:15px;margin:0}
+#balance{display:block;color:var(--accent);font-weight:600;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.control output{font:500 42px/1 var(--mg-serif)}
+input{width:100%;min-height:44px;accent-color:var(--accent)}
+#figures{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}
+textarea{font:400 16px/1.5 ui-monospace,monospace;width:100%;min-height:420px;padding:16px;background:var(--bg);color:inherit;border:1px solid var(--border);margin-top:10px;resize:vertical}
+#status:empty{display:none}
+details{margin-top:18px;border-top:1px solid var(--border)}
+summary:before{content:'+';margin-right:12px}details[open] summary:before{content:'−'}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:960px){#figures{grid-template-columns:repeat(2,minmax(0,1fr))}#figures>div:first-child{grid-column:1/-1}}
+@media(max-width:720px){main,#figures{grid-template-columns:minmax(0,1fr);gap:20px}main{margin:30px 0}.control{padding:14px 16px}.bar,header{gap:12px}.wordmark{font-size:26px}.wordmark svg{width:24px}.bar h2{font-size:26px}textarea{min-height:270px}}

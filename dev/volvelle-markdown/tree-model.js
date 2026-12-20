@@ -53,15 +53,21 @@ export function control(result,field){
  const f=fields[field];
  if(!f)return null;
  const prob=f.kind==='prob',range=prob?f.node.p:f.node.value;
- const {lo,hi,flips}=sliderExtent(f,m);
+ let {lo,hi,flips}=sliderExtent(f,m);
  const mid=refMid(m,f);
+ // At a tie the search can return a window only a few floating-point
+ // steps wide. The DSL then rounds every point back to the same payoff.
+ if(!prob&&!result.ranged&&Number.isFinite(mid)&&Math.abs(hi-lo)<1e-9*Math.max(1,Math.abs(mid))){
+  const reach=Math.max(1,Math.abs(mid)/2);
+  lo=mid-reach;hi=mid+reach;
+ }
  if(!Number.isFinite(mid)||!(hi>lo))return null;
  const fmt=prob?pct:money;
  const text=x=>{
   const r=shiftRange(range,x,prob);
   return r.lo===r.hi?fmt(r.lo):fmt(r.lo)+' to '+fmt(r.hi);
  };
- return {lo,hi,mid,text,prob,marks:result.missing?[]:flips.boundaries.map(fmt)};
+ return {lo,hi,mid,text,prob,marks:result.missing?[]:flips.boundaries.map(x=>fmt(Math.abs(x)<1e-12?0:x))};
 }
 
 // All positions of one drag are relative to its starting tree. In particular,

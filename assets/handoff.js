@@ -1,14 +1,12 @@
 import {encodeHash} from './series.js';
 
-const ORIGINS = new Set(['map', 'gauge', 'timeline', 'roadmap', 'paths']);
+const ORIGINS = new Set(['map', 'gauge', 'duel', 'premortem', 'timeline', 'roadmap', 'paths']);
 const KINDS = new Set(['question-set', 'range-estimate', 'risk-register',
-  'decision-plan', 'delivery-projection']);
+  'decision-plan', 'delivery-projection', 'workshop-judgement']);
 const RETURN_PATH = /^\/([a-z0-9-]+)\/(?:\?[^#\s]*)?(?:#[^\s]*)?$/;
 const MAX_RETURN_PATH = 6000;
 
-/* A return is an internal, inert URL carried in the target URL. It is not a
-   callback and cannot write back to the source. Keep it source-scoped so a
-   crafted handoff cannot turn the return control into an open redirect. */
+// Return paths must stay inside the source tool. A URL can never write back.
 export function validHandoffReturn(value, from){
   if(typeof value !== 'string' || value.length > MAX_RETURN_PATH ||
      /[\u0000-\u0020\u007f<>"'\\]/.test(value)) return null;

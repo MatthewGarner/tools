@@ -94,6 +94,7 @@
       <div class="readcol" id="loopcol" hidden><h2>Loops</h2><div id="loopwrap"></div></div>
     </div>
     <div class="actions">
+      <button class="btn" id="duelbrief" data-handoff-contract="duel-to-case" disabled>Review for a brief</button>
       <button class="btn" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
       <span class="method">Score: wins minus losses. “Compared” means the item has a duel with each item next to it.</span>
     </div>
@@ -102,6 +103,7 @@
   <div class="about">
     <h2>Method</h2>
     <div class="prose">
+    <p>The comparisons stay on this device unless you share the page link or a copy. A link carries the full list and comparisons. Review for a brief takes one result into a separate decision record.</p>
     <p>Scores such as RICE or weighted grids need a number for each option. The numbers look more exact than the judgements behind them. A duel asks one question: which of these two comes first? The tool ranks the contenders by wins minus losses (the Copeland method). It shows the duels that give the most information first, so about 12 duels usually settle 8 contenders.</p>
     <p>A loop is a set of results such as A beats B, B beats C and C beats A. No consistent order exists for a loop. The duels in a loop probably used different criteria: A is cheaper, B ships sooner and C matters more. The tool finds each loop and asks you to name the criterion for each duel in it.</p>
     <p>An item marked “Not compared” has no duel with an item next to it in the order. The tool offers those duels next. The result is a record of a priority discussion. It is not an expected-value model, a decision record or a delivery plan. Use <a href="/tree/">Tree</a> for quantified choices, <a href="/paths/">Paths</a> for conditional investment and <a href="/roadmap/">Roadmap</a> for delivery commitments.</p>

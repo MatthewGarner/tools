@@ -4,6 +4,7 @@ import {mountRecentSave} from '../assets/recent-work.js';
 import {readLinkState, nextPair, minDuels, budget, active, impliedOrder, settledness, loops, loopCycle, verdictParts} from './engine.js';
 import {renderDuel, renderOrder, renderLoops, markdown} from './render.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {handoffHref,handoffMeta} from '../assets/handoff.js';
 import {unreadableLink} from '../assets/link-note.js';
 import {debounced} from '../assets/schedule.js';
 import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
@@ -38,7 +39,7 @@ function render(){
   const canFinish = !state.finished && active(state.duels).length >= minDuels(n());
   $('finish').hidden = !canFinish;
   $('keep').hidden = !(state.finished || (!curPair && active(state.duels).length < budget(n()) * 3));
-  $('undo').disabled = active(state.duels).length === 0;
+  $('duelbrief').disabled = $('undo').disabled = active(state.duels).length === 0;
 
   // readout
   const order = impliedOrder(n(), state.duels);
@@ -174,6 +175,10 @@ function reduelLoop(li){
 }
 
 /* ---------- exports ---------- */
+$('duelbrief').onclick=async()=>{
+  const [{reviewBrief},{rankingBrief}]=await Promise.all([import('../assets/workshop-review.js'),import('./brief.js')]);
+  reviewBrief(rankingBrief(state),t=>handoffHref('/case/',{t,e:0},handoffMeta('duel','workshop-judgement','','/duel/')));
+};
 $('copydoc').addEventListener('click', async () => {
   await writeHashState(state);           // exports must never race the debounced persistence path
   const md = markdown(state, location.href);

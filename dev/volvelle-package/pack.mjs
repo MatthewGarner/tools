@@ -15,7 +15,7 @@ const stage=mkdtempSync(join(tmpdir(),'volvelle-pack-'));
 try{
  const {metafile}=await bundle({
   absWorkingDir:dir,outdir:stage,metafile:true,splitting:true,
-  entryPoints:{volvelle:'../../volvelle/api.js',v1:'../../volvelle/v1.js',markdown:'reader.js',agent:'edit.js',cli:'cli.mjs'},
+  entryPoints:{metrics:'../../volvelle/metrics.js',volvelle:'../../volvelle/api.js',v1:'../../volvelle/v1.js',markdown:'reader.js',agent:'edit.js',cli:'cli.mjs'},
   external:['node:fs']
  });
  chmodSync(join(stage,'cli.js'),0o755);
@@ -23,7 +23,9 @@ try{
  copyFileSync(dir+'../../volvelle/volvelle-1.schema.json',join(stage,'volvelle-1.schema.json'));
  mkdirSync(join(stage,'example'));
  for(const file of ['index.html','prepare.mjs','strategy.md'])copyFileSync(dir+'example/'+file,join(stage,'example',file));
- for(const file of ['README.md','AGENTS-API.md','v1.d.ts','agent.d.ts','volvelle.d.ts','markdown.d.ts'])copyFileSync(dir+file,join(stage,file));
+ mkdirSync(join(stage,'handbook'));
+ for(const file of ['build.mjs','reader.js','style.css','saturday.md','conformance.mjs'])copyFileSync(dir+'handbook/'+file,join(stage,'handbook',file));
+ for(const file of ['README.md','AGENTS-API.md','HOSTS.md','v1.d.ts','agent.d.ts','volvelle.d.ts','markdown.d.ts'])copyFileSync(dir+file,join(stage,file));
  licences(stage+'/');
  const [pkg]=JSON.parse(execFileSync('npm',['pack','--offline','--ignore-scripts','--json','--pack-destination',dest],{cwd:stage}));
  console.log(pkg.id,join(dest,pkg.filename),pkg.size,'bytes packed');
