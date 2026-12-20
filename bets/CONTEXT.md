@@ -32,6 +32,12 @@ the two values either side of that stretch ("P50 −300 or −144"), never a poi
 The authored condition that says when a Bet should stop. It is an audit of one
 Bet, not a probability input.
 
+**Funding choice**:
+A temporary selection maximises the sum of mean net returns under a firm stake
+cap. Each ranged stake needs an explicit fixed commitment. A prerequisite buys
+another position in the same set regardless of how either bet resolves. The
+board’s median EV and both simulated loss rates remain separate readings.
+
 ## Projections
 
 **Allocation Field (Board)** is the editing and review surface: every Bet stays

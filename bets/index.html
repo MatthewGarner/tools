@@ -111,9 +111,12 @@
     </aside>
     <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
     <section class="stage">
-      <div class="viewtoggle segmented" id="viewtoggle" role="group" aria-label="View">
-        <button class="vtseg on" data-view="board" data-capability="views.field" aria-pressed="true">Board</button>
-        <button class="vtseg" data-view="quadrant" data-capability="views.plane" aria-pressed="false">Quadrant</button>
+      <div class="board-tools">
+        <div class="viewtoggle segmented" id="viewtoggle" role="group" aria-label="View">
+          <button class="vtseg on" data-view="board" data-capability="views.field" aria-pressed="true">Board</button>
+          <button class="vtseg" data-view="quadrant" data-capability="views.plane" aria-pressed="false">Quadrant</button>
+        </div>
+        <button class="btn" id="funding" type="button" aria-haspopup="dialog" disabled>Choose funding</button>
       </div>
       <div class="metrics" id="metrics" hidden></div>
       <div class="preview" id="preview"><p class="placeholder" data-boot>Start typing, or load an example.</p></div>
@@ -151,6 +154,7 @@
     <h2>About bets</h2>
     <div class="prose">
     <p>Write each initiative as a bet with a stake, odds, a payoff and a kill criterion.</p>
+    <p>Use <em>Choose funding</em> to compare up to 16 bets under a firm stake budget. Require or exclude bets and add prerequisites. The comparison checks every feasible set and maximises expected net return. It stays separate from the board and its exports. Review the Markdown note to keep the result.</p>
     <p>An initiative list hides claims. Every line looks equally certain. No line has a price for being wrong. No line ever ends, so the portfolio grows until a re-organisation clears it. A bet states the claim in one sentence: the stake, the odds, the payoff and the point to stop. A line that cannot complete this sentence needs a question.</p>
     <p>Each stake, odds and payoff is a 90% range (payoff is gross: what comes back on a win, before the stake is taken off). The tool makes <span data-runs>40,000</span> paired runs with a fixed seed. The band for each bet shows whether the bet is sound.</p>
     <p>The two portfolio readings show a dependence assumption that most plans hide. The <strong>independent baseline</strong> resolves every bet separately. The <strong>shared-outcome stress</strong> links only the realised wins and losses. Stake, odds and payoff ranges stay independent. It is a stress test. It is not a forecast and it is not an estimate of correlation.</p>

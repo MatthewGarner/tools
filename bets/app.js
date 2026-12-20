@@ -237,6 +237,7 @@ function drawPicture(){
   if(simError) warnings.push('The runs could not solve these numbers (' + simError + '). The figures show the last solution that worked');
   renderWarningList($('warns'), warnings.map(warningText));
   setActionsEnabled(!!lastSvg);
+  $('funding').disabled=!hasBets(model);
 }
 const refresh = rafBatched(doRefresh);
 const typed = debounced(refresh, 120);
@@ -402,6 +403,21 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
 
 /* ---------- example chips ---------- */
 provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
+
+// This trial owns its own risk runs and exports. Read the current document,
+// never an earlier simulation or the selected comparison snapshot.
+$('funding').onclick=async()=>{
+  const button=$('funding');
+  if(button.hasAttribute('aria-busy'))return;
+  button.setAttribute('aria-busy','true');
+  try{
+    const {openFunding}=await import('./funding-view.js');
+    const source=editor.getText();
+    openFunding(parse(source),source);
+  }catch{
+    announceExport('Could not open the funding comparison. Try again.');
+  }finally{button.removeAttribute('aria-busy')}
+};
 
 
 /* ---------- exports (always the wide artefact, whatever the screen) ---------- */

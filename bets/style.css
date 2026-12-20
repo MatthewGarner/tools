@@ -6,7 +6,8 @@
 
 /* Board / Quadrant — the shared .segmented control (Swiss 6c) supplies the
    whole visual language; .vtseg survives only as the suites' handle. */
-.viewtoggle{margin-bottom:12px}
+.board-tools{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px}
+@media(max-width:430px){.board-tools button{padding-inline:9px}}
 .method{color:var(--muted);font-size:12.5px}
 @media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
 

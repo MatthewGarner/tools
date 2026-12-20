@@ -1780,6 +1780,27 @@ for(const theme of FLOW_THEMES){
     svg.includes('data-bets-surface="allocation-field"') && !svg.includes('data-bet-card'));
   check('bets(' + theme + '): audits stamp the flagged bet', /NO KILL CRITERION/.test(svg) && /ODDS IMPLY CERTAINTY/.test(svg));
   check('bets(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
+  const editorSource=()=>page.locator('.cm-content').textContent();
+  const fullBoard=await editorSource();
+  const loadedFunding=()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/bets/funding-view.js')));
+  const cold=!(await loadedFunding());
+  await page.getByRole('button',{name:'Choose funding'}).click();
+  const trial=page.locator('#fund');
+  await trial.locator('#fund-budget').fill('260');
+  await trial.locator('.review:enabled').waitFor();
+  check('bets('+theme+'): optional funding trial loads on request',cold&&await loadedFunding());
+  check('bets('+theme+'): funding headline names the selected set on the visible surface',
+    await trial.locator('.summary .hero').innerText()==='Fund 2 of 5 bets'&&await trial.locator('.selected').count()===2);
+  await trial.locator('[name=project]').selectOption('0');
+  await trial.locator('[name=need]').selectOption('1');
+  await trial.locator('.add').click();
+  await trial.locator('.review:enabled').click();
+  const note=await trial.locator('.markdown').inputValue();
+  check('bets('+theme+'): a prerequisite blocks the unaffordable pair and preserves the original inputs',
+    note.includes('volvelle bets')&&!note.split('## Comparison')[0].includes('Referral flow v2')&&note.includes('Referral flow v2'));
+  await page.keyboard.press('Escape');
+  await trial.waitFor({state:'detached'});
+  check('bets('+theme+'): closing a trial leaves the editor unchanged',(await editorSource())===fullBoard);
   // view toggle: Board <-> Quadrant (view 2, read-only risk-return scatter)
   await page.getByRole('button', {name: 'Quadrant'}).click();
   await page.waitForTimeout(300);
