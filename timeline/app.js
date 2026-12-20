@@ -359,6 +359,7 @@ function deckSet(){
   return deckCache;
 }
 wireExports({
+  editable: {button:$('exportmd'), tool:'timeline', read:()=>editor.getText(), parse, view:forecast.link},
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   getSvg: () => svgString('native'),
   slug,
@@ -524,8 +525,7 @@ $('field').addEventListener('focusin',event=>{
 });
 $('field').addEventListener('focusout',()=>$('field').querySelector('[data-kbd-ring]')?.removeAttribute('data-kbd-ring'));
 
-/* Selection is a transient reading state. All authored changes remain one
-   undoable text transaction and exports always retain the complete timeline. */
+// Selection never changes the source or restricts exports.
 function selectedItem(){return model?.items.find(item=>item.identity===selectedKey);}
 function syncInspector(){
   const item=selectedItem(),panel=$('inspector');
@@ -606,10 +606,16 @@ $('inspector').addEventListener('keydown',event=>{
 });
 
 mountModelLink({getState: modelLinkState});
-mountAssistantItems({tool: 'timeline', editor, pasteHost: $('cmhost'), loadEditor});
+mountAssistantItems({tool: 'timeline', editor, pasteHost: $('cmhost'), loadEditor,
+  reset: f => {
+    if(!f)return;
+    forecast.forget();
+    forecast.select(null);
+    forecast.start({...f,t:f.source},false);
+    queueMicrotask(refreshNow);
+  }});
 
-/* On a phone the shared status note is fixed to the foot of the screen, where the milestone sheet also sits. Tell the
-   sheet how much room the note takes, so its last controls rest above the note rather than under it. */
+// Keep the phone inspector above the fixed status line.
 {
   const note = document.querySelector('.tool-status'), root = document.documentElement;
   const room = () => root.style.setProperty('--status-room', note.offsetHeight && getComputedStyle(note).position === 'fixed' ? note.offsetHeight + 12 + 'px' : '0px');

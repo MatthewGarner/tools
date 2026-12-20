@@ -139,7 +139,7 @@ function measurePage(page, files, label = page){
 }
 
 test('the editable Markdown export remains a small on-demand addition', () => {
-  for(const tool of ['map','paths','tree','why','wardley']){
+  for(const tool of ['map','paths','tree','why','wardley','roadmap','timeline','bets','case']){
     const cold=pageLoad(tool+'/index.html');
     const extra=[...moduleGraph('assets/markdown-export.js')].filter(f=>!cold.has(f));
     const bytes=extra.reduce((n,f)=>n+size(f),0);

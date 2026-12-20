@@ -7,7 +7,7 @@ export const css=draftCSS+`
 .selection [hidden]{display:none}
 .selection .fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 16px;margin:10px 0 2px}
 .selection .wide{grid-column:1/-1}
-.selection label,.selection .context{font:550 15px/1.4 'DM Sans',system-ui,sans-serif;min-width:0}
+.selection label,.selection .context{font:550 16px/1.4 'DM Sans',system-ui,sans-serif;min-width:0}
 .selection select{white-space:nowrap;text-overflow:ellipsis}
 .selection textarea,.selection input{font:400 16px/1.4 'DM Sans',system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
 .selection textarea{resize:vertical;field-sizing:content;max-height:10em}
@@ -16,6 +16,9 @@ export const css=draftCSS+`
 .selection .context span{font-weight:400}
 .selection .context b{font-weight:550}
 .selection .context p{margin:2px 0;font-size:14px}
+.selection .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;grid-column:1/-1}
+.selection .pair input{font-variant-numeric:tabular-nums;padding-inline:7px}
+@container(max-width:300px){.selection .pair{grid-template-columns:minmax(0,1fr)}}
 .selection .actions{display:flex;flex-wrap:wrap;gap:0 18px}
 
 @container(min-width:515px){
@@ -44,12 +47,29 @@ export function choice(parent,title,values,value){
  return select;
 }
 
+// A planning edit is a single undo step even when several fields and
+// dependent lines change. Keep unsubmitted typing outside the redraw.
+export function fields(grid,change){
+ const inputs=[];
+ function field(name,title,value='',options){
+  const input=options?choice(grid,title,options,value):el(el(grid,'label',title),'input');
+  input.name=name;
+  input.value=value;
+  input[options?'onchange':'oninput']=change;
+  inputs.push({input,original:input.value});
+  return input;
+ }
+ const dirty=()=>inputs.some(({input,original})=>input.value!==original);
+ const values=()=>Object.fromEntries(inputs.map(({input})=>[input.name,input.value]));
+ return {field,dirty,values};
+}
+
 export function selection({name,noun,rows,parse,editing,initial,empty,summary}){
  return (host,panel,figure,review,redraw)=>{
   let key;
   function validate(source,prior){
    const next=parse(source);
-   if(!rows(source).length)throw Error(empty);
+   if(!(next.items??rows(source)).length)throw Error(empty);
    validateWarnings(next.warnings,parse(prior).warnings);
   }
   function controls(box,{read,commit,lock}){
@@ -86,7 +106,7 @@ export function selection({name,noun,rows,parse,editing,initial,empty,summary}){
      picker.disabled=dirty;
      lock();
     }
-    fields=editing({selected,context,grid,actions,update,change});
+    fields=editing({selected,context,grid,actions,update,change,figure:{...figure,source:read()}});
     cancel.hidden=update.hidden=update.disabled=true;
    }
    return {sync,dirty:()=>fields?.dirty()??false,lock:typing=>{form.disabled=typing}};

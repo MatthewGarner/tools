@@ -450,6 +450,7 @@ $('copymd').addEventListener('click', () => {
   copyMarkdown({state, render: href => markdown(doc, results, href, {comparison}), say: announceExport});
 });
 wireExports({
+  editable: {button:$('exportmd'), tool:'bets', read:()=>editor.getText(), parse, view:()=>view},
   buttons: {...exportButtons, copymd: null},
   getSvg: nativeSvgString,
   getSlide: slideSvgString,
@@ -499,4 +500,10 @@ import {wireAppearance} from '../assets/palette-wiring.js';
 syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|unit|palette|accent|paper|ink)\s*:/i, getModel: () => model});
 
 mountModelLink({getState: modelLinkState});
-const updateUnread = mountAssistantItems({tool: 'bets', editor, parse, unreadLines});
+const updateUnread = mountAssistantItems({tool: 'bets', editor, parse, unreadLines,
+  reset: f => {
+    if(!f)return;
+    view=f.view||'board';
+    syncViewToggle();
+    lastSvg='';paint.reset();
+  }});

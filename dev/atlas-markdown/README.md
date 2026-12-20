@@ -10,7 +10,13 @@ Each gallery example has a layout for the note. Trees keep their branches, maps 
 
 Copy a single figure with **Copy Markdown**. In the matching Tools editor, choose **File → Paste source**. A portable block keeps its authored whitespace. An opportunity tree reopens in the Delivery Lens if that view was selected. The paste stops if you supply another diagram family or include surrounding prose with the portable block.
 
-In the opportunity tree, Wardley map, assumption map, conditional plan and decision tree tools, choose **Export → Editable Markdown**. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
+Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
+
+## Edit a roadmap or timeline
+
+Choose **Edit work** to see which items need the selected work. Rename it, change its lane, horizon, status or note, then choose **Update figure**. A rename follows existing references. If a change would silently point a dependency at different work, resolve it in **Edit source**.
+
+Choose **Edit dates** to change a forecast. P50 and P90 indicate a 50% and 90% chance of finishing by those dates. An actual start records something that happened. A dependent milestone keeps its duration and recalculates its finish. Set the preparation time on a fixed event to see when you need to decide. The review shows changed estimates or decision dates. A Markdown copy retains the target and confidence level of an explicit forecast.
 
 ## Edit an opportunity tree
 

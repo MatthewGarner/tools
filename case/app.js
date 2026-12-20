@@ -175,6 +175,11 @@ mountAssistantItems({tool: 'case', editor, reset: () => { selected = ''; }});
 $('savesource').addEventListener('click',()=>download(slug()+'.case.txt',new Blob([editor.getText()],{type:'text/plain;charset=utf-8'})));
 $('opensource').addEventListener('change',async()=>{const file=$('opensource').files[0];if(!file)return;if(file.size>1000000){status('Source files can be up to 1 MB.');return;}editor.setText(await file.text());$('opensource').value='';status('Source opened.');});
 const modelLinkState = () => ({t: editor.getText(), ...ws.railHash()});
+$('exportmd').onclick=async()=>{
+  const source=editor.getText();
+  try{(await import('../assets/markdown-export.js')).previewMarkdown('case',source,parse(source),status);}
+  catch{status('Could not open Markdown preview. Copy the source instead.');}
+};
 $('copymd').addEventListener('click', () => {
   const state = modelLinkState(), review = inspectReview(parse(state.t));
   copyMarkdown({state, maxLength: SHARE_MAX, say: status,

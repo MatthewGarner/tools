@@ -16,10 +16,11 @@ export const action=(parent,text,fn)=>{
 // A draft never writes through the clipboard. Only an exact host section
 // has a save action, and the reviewed version must still be current.
 export function reviewActions(box,footer,figure,review,read,summary){
- const name=figure.tool==='wardley'?'Wardley map':figure.tool==='map'?'map':figure.tool==='paths'?'plan':'tree';
+ const name=({wardley:'Wardley map',map:'map',paths:'plan',roadmap:'roadmap',timeline:'timeline'})[figure.tool]??'tree';
  const copy=action(footer,'Copy Markdown',async()=>{
   const source=read();
-  const text=fence({tool:figure.tool,source,...(figure.view?{view:figure.view}:{})},{language:'volvelle'});
+  const {tool,view,target,level}=figure;
+  const text=fence({tool,source,view,target,level},{language:'volvelle'});
   try{
    await box.ownerDocument.defaultView.navigator.clipboard.writeText(text);
    status.textContent='Markdown copied, including any source comments. The original is unchanged.'

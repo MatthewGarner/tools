@@ -6,18 +6,17 @@ const buttonText = (btn, fallback) => btn.textContent || fallback;
 const buttonDescriptions = new WeakMap();
 const restingLabels = new WeakMap(), restingWidths = new WeakMap(), flashTimers = new WeakMap();
 
-/* A confirmation ("Copied…") on a button for a moment. It returns to the label it first had; pressing again restarts the timer. */
+// Repeated taps restart the timer without changing the resting width.
 export function flashButton(btn, msg, ms = 2000){
   if(!flashTimers.has(btn)){
     restingLabels.set(btn, btn.textContent);
-    /* the button keeps its resting width for the whole confirmation, so the buttons beside it never move */
     const w = btn.getBoundingClientRect ? btn.getBoundingClientRect().width : 0;
     restingWidths.set(btn, btn.style ? btn.style.minWidth : '');
     if(w && btn.style) btn.style.minWidth = Math.ceil(w) + 'px';
   }
   const rest = restingLabels.get(btn);
   clearTimeout(flashTimers.get(btn));
-  /* a success shows the short word; the guidance after the first sentence is for screen readers (and the page's status line) */
+  // Announce the full message and show its first sentence.
   btn.textContent = /^(Copied|Saved)\b/.test(msg) ? msg.split('. ')[0].replace(/\.$/, '') : msg;
   if(btn.setAttribute) btn.setAttribute('aria-label', msg);
   flashTimers.set(btn, setTimeout(() => {
@@ -45,9 +44,7 @@ const describe = (btn, description) => {
   }
 };
 
-/* `getCopy` re-points Copy PNG at a different picture. `getSlide` + a `copyslide` button add one more clearly named row that copies a
-   presentation slide, while Copy PNG and Download PNG stay the same picture of the current view. */
-/* The page's export status line (#exportstatus), for a copy handler a page keeps for itself: says what happened, for a screen reader too. */
+// Announce page-specific copy results to screen readers.
 export function announceExport(text, line = typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null){
   if(line){ line.textContent = text || ''; line.hidden = !text; }
 }

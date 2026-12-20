@@ -37,6 +37,10 @@ try{
  // A note can return one editable figure without sharing its ID, references
  // or other prose. Preview, copy and download carry the same source.
  for(const [tool,filename,source,view] of [
+  ['roadmap','the-next-six-weeks',"title: The next six weeks\nstyle: grid\nNOW\nProduct: Reading circles pilot [doing] [bet: circles]\nTrust: Private invites [doing]\nNEXT\nProduct: Expand circles [needs: Reading circles pilot] [if circles]\nTrust: Review reports [needs: Reading circles pilot]\nLATER\nProduct: Club discovery [if circles]"],
+  ['timeline','evidence-for-the-february-review',"title: Evidence for the February review\ntoday: 2027-01-05\nstyle: field\nResearch: Retention analysis 2027-02-05 .. 2027-02-09 [started: 2027-01-04]\nTrust: Invitation audit [after: Retention analysis] [takes: 1w..2w]\nTeam: Review meeting 2027-02-19 [fixed] [lead: 3d]",'forecast'],
+  ['bets','retention-experiments',specimen('bets').source,'quadrant'],
+  ['case','private-reading-circles',specimen('case').source],
   ['why','return-visit','title: Return visit\noutcome: People return\n\tMissed updates\n\t\tEmail [pilot]\n\t\t\t? Readers want email [broken]','map'],
   ['wardley','return-map','title: Return map\nanchor: Reader\nEmail @ .38125  // trial\nReader -> Email'],
   ['map','digest-risks','title: Digest risks\npreset: assumptions\n// Pilot cohort\nReaders want updates @ 72.5,91 :: test: Run a small pilot\nAlerts feel welcome @ 39,71'],
@@ -44,7 +48,7 @@ try{
   ['tree','weekend-cover','title: Weekend cover\n// Rota assumptions\nHire?\n  Book: -500\n    Demand\n      Busy (p=60%): 2000\n      Quiet (p=rest): 100\n  Rotate: 250']
  ]){
   const toolPage=await browser.newPage({serviceWorkers:'block',hasTouch:true,viewport:{width:390,height:844}});
-  const figure={tool,source,...(view?{view}:{})};
+  const figure={tool,source,...(view?{view}:{}),...(view==='forecast'?{target:20868,level:90}:{})};
   const incoming=fence({...figure,id:'local',from:'private'},{language:'volvelle'});
   await toolPage.addInitScript(text=>Object.defineProperty(navigator,'clipboard',{value:{
    readText:async()=>text,writeText:async value=>{window.copied=value}
@@ -56,7 +60,8 @@ try{
   await fileMenuItem(toolPage,'Paste source',true);
   await toolPage.locator('.tool-status').filter({hasText:/Source replaced/}).waitFor({state:'attached'});
   if(tool==='why')assert.equal(await toolPage.locator('#viewmap').getAttribute('aria-selected'),'true');
-  await toolPage.locator('summary').filter({hasText:/^Export$/}).click();
+  if(tool==='timeline')await toolPage.locator('#forecastTab[aria-pressed=true]').waitFor();
+  if(tool!=='case')await toolPage.locator('summary').filter({hasText:/^Export$/}).click();
   assert.equal(loads.length,0);
   await toolPage.locator('#exportmd').click();
   const md=toolPage.locator('#mdpreview[open]');
