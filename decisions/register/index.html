@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decision register · Tools</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/pwa.js" defer></script>
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="/assets/figure-page.css">
+<link rel="stylesheet" href="/decisions/page.css">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
+<main>
+<div class="heading">
+<h1 tabindex="-1">Decision register</h1>
+<label id="as-of" hidden>As of <input type="date" id="date" required></label>
+</div>
+<div id="home">
+<p class="intro">Review decisions, funding outcomes and forecasts across your notes.</p>
+</div>
+<div class="bar actions" data-tool-header>
+<input id="files" type="file" multiple accept=".md,.markdown,.txt,.json" hidden>
+<button id="pick" class="primary">Open notes or register</button>
+<button id="paste">Paste Markdown</button>
+<strong id="example-label" hidden>Example</strong>
+<button id="undo" hidden>Undo</button>
+<button id="save" hidden>Save register</button>
+<button id="close" hidden>Close register</button>
+</div>
+<p class="muted" id="privacy">Choose individual records before adding them. Files stay on this device. Nothing is saved automatically.</p>
+<p id="status" role="status"></p>
+<form id="pasting" hidden>
+<label>Markdown to inspect<textarea id="source" rows="6" maxlength="1000000" autocomplete="off" spellcheck="false" required></textarea></label>
+<div class="bar"><button type="submit" class="primary">Review records</button><button id="cancel-paste" type="button">Cancel</button></div>
+</form>
+<section id="preview" hidden aria-labelledby="preview-title">
+<h2 id="preview-title" tabindex="-1">Choose what to add</h2>
+<p id="summary"></p>
+<button id="select-all">Select all records</button>
+<div id="available"></div>
+<div id="excluded"></div>
+<div class="bar"><button id="add" class="primary">Add selected</button><button id="cancel">Cancel</button></div>
+</section>
+<section id="intro" aria-label="Start a review">
+<div>
+<h2>What can I open?</h2>
+<p>Choose Markdown notes from <a href="/decisions/launch/">the reading club</a>, <a href="/decisions/linked/">Linked decisions</a>, <a href="/decisions/#reopen">Funding review</a> or <a href="/volvelle/diagrams.html#forecast">Forecasts</a>. Reopen a saved register here, too.</p>
+</div>
+<div class="sample">
+<small>Worked example</small>
+<h2>The July review</h2>
+<p>A reading club launch to revisit, one missing statement and a forecast due today.</p>
+<button id="sample">Try example notes →</button>
+</div>
+</section>
+<section id="register" hidden aria-labelledby="section-title">
+<nav id="views" aria-label="Register view">
+<button data-view="queue">Review queue</button>
+<button data-view="all">All records</button>
+<button data-view="compare">Compare forecasts</button>
+</nav>
+<h2 id="section-title" tabindex="-1"></h2>
+<div id="contents"></div>
+
+</section>
+<dialog aria-labelledby="save-title">
+<h2 id="save-title">Save a fixed copy</h2>
+<p id="included"></p>
+<p>Original files and source locations stay out. Check the wording of your reasons and evidence for private details.</p>
+<details><summary>Check the exact file</summary><pre id="archive"></pre></details>
+<div class="bar"><button id="download" class="primary">Download register</button><button id="cancel-save">Cancel</button></div>
+</dialog>
+</main>
+</body>
+</html>
