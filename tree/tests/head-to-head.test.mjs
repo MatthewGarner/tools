@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {parse} from '../parse.js';
-import {evaluate} from '../engine.js';
-import {evaluate as evaluateBase} from './fixtures/engine-c1ed66bd.js';
+import {evaluate, loadBearing} from '../engine.js';
+import {evaluate as evaluateBase, loadBearing as fullScan} from './fixtures/engine-c1ed66bd.js';
 import {encodeResults} from '../eval-wire.js';
 import {mulberry32} from '../../assets/series.js';
 import {STARTER} from '../starter.js';
@@ -43,6 +43,37 @@ test('200 generated trees of 2 to 20 options give results identical to the base 
   for(let seed = 1; seed <= 200; seed++){
     const text = generated(seed);
     assert.equal(run(evaluate, text), run(evaluateBase, text), 'seed ' + seed + '\n' + text);
+  }
+});
+
+test('single-input scans preserve full-tree tracks, ties, rankings and fallback margins', () => {
+  const cases = [
+    // Only the large negative payoff gives Zero enough reach to cross the tied leaders.
+    `Try
+  Zero (p=0.1): 0
+  Otherwise (p=rest): 0
+Keep: 100
+Keep: 100
+Long shot: -10000`,
+    `Choose: -20
+  Wait: 60
+  Test: -5
+    Measure
+      Yes (p=0.1-0.6): 110 to 130
+      No (p=0.4): 1
+    Pause: 60
+  Try: 61
+  Stay: 0`,
+    'First: 100 to 101\nSecond: 10 to 12\nThird: 6 to 7\nFourth: -2 to -1',
+    ...Array.from({length: 5}, (_, i) => generated(i + 1))
+  ];
+  for(const src of cases){
+    const m = parse(src);
+    assert.ok(m.root.children.length > 2);
+    const expected = fullScan(m);
+    if(src === cases[0]) assert.ok(expected.some(mark => mark.ref.line === 1 && mark.ref.kind === 'value'));
+    if(src === cases[2]) assert.equal(expected[0].degenerate, true);
+    assert.deepEqual(loadBearing(m), expected, src);
   }
 });
 

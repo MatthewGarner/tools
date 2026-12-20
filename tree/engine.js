@@ -548,6 +548,9 @@ export function treeScale(model){
   return m;
 }
 export function sliderExtent(ref, model){
+  return extentFor(ref, model);
+}
+function extentFor(ref, model, wholeScale){
   const node = findByLine(model, ref.line);
   const cur = refMid(model, ref);
   if(node === null || cur === null) return {...NO_EXTENT};   // resolution failure must never throw (C-1)
@@ -568,7 +571,7 @@ export function sliderExtent(ref, model){
   // point value: search a generous window for the flip, then tighten around it. When cur≈0 the
   // window must be sized by the TREE's scale, not an absolute unit (M-1: a "0" payoff still has a
   // flip somewhere in £M territory; a £4 reach or a ±£1 fallback would never see it).
-  const scale = treeScale(model);
+  const scale = wholeScale ?? treeScale(model);
   const reach = 4 * Math.max(Math.abs(cur), scale * 0.25, 1);
   const near = nearestBoundary(flipAlong(model, ref, {lo: cur - reach, hi: cur + reach}), cur);
   let lo, hi;
@@ -589,18 +592,29 @@ export function sliderExtent(ref, model){
    with no explanation. Returns [{ref, nearestFlip, distance, degenerate?}] . */
 export function loadBearing(model){
   if(!model.root || model.root.kind !== 'decision' || model.root.children.length < 2) return [];
+  // Moving one input can only change its own option. Keep the best fixed rival in source
+  // order (ties go to the first), but size the tracks against the entire tree.
+  const {root} = model, kids = root.children, base = evalDet(model).values, scale = treeScale(model);
+  const ranked = kids.length > 2 && base.every(Number.isFinite)
+    ? [...base.keys()].sort((a, b) => base[b] - base[a]) : null;
   const refs = [];
-  (function w(n){
+  (function w(n, scope){
     if(!n) return;
-    if(probabilityActionState(n).explorable) refs.push({kind: 'prob', line: n.srcLine});
-    if(n.value) refs.push({kind: 'value', line: n.srcLine});
-    n.children.forEach(w);
-  })(model.root);
+    const add = kind => refs.push({ref: {kind, line: n.srcLine}, scope});
+    if(probabilityActionState(n).explorable) add('prob');
+    if(n.value) add('value');
+    n.children.forEach((child, i) => {
+      if(n !== root || !ranked) return w(child, scope);
+      const j = ranked[0] === i ? ranked[1] : ranked[0];
+      w(child, {root: {...root, children: i < j ? [child, kids[j]] : [kids[j], child]}});
+    });
+  })(root, model);
 
   const marked = [];
-  for(const ref of refs){
-    const ext = sliderExtent(ref, model);
-    const cur = refMid(model, ref);
+  for(const entry of refs){
+    const {ref, scope} = entry;
+    const ext = entry.ext = extentFor(ref, scope, scale);
+    const cur = refMid(scope, ref);
     const nf = nearestBoundary(ext.flips, cur);
     if(nf !== null){
       const width = ext.hi - ext.lo;
@@ -617,10 +631,9 @@ export function loadBearing(model){
 
   // degenerate: no input flips the call — surface the one that moves the winning margin most
   const marginOf = vs => { const s = [...vs].sort((a, b) => b - a); return s.length > 1 ? s[0] - s[1] : Infinity; };
-  const baseMargin = marginOf(evalDet(model).values);
+  const baseMargin = marginOf(base);
   let widest = null, widestSwing = -Infinity;
-  for(const ref of refs){
-    const ext = sliderExtent(ref, model);
+  for(const {ref, ext} of refs){
     const node = findByLine(model, ref.line);
     let swing = 0;
     for(const x of [ext.lo, ext.hi]){
@@ -629,9 +642,9 @@ export function loadBearing(model){
         : evalDet(model, new Map(), new Map([[node, x]])).values;
       swing = Math.max(swing, Math.abs(marginOf(vs) - baseMargin));
     }
-    if(swing > widestSwing){ widestSwing = swing; widest = ref; }
+    if(swing > widestSwing){ widestSwing = swing; widest = {ref, extent: ext}; }
   }
-  return widest ? [{ref: widest, extent: sliderExtent(widest, model), nearestFlip: null, distance: Infinity, proximity: Infinity, degenerate: true}] : [];
+  return widest ? [{...widest, nearestFlip: null, distance: Infinity, proximity: Infinity, degenerate: true}] : [];
 }
 
 /* B3 — the priced-insistence readout's two no-flip cases (I4). loadBearing already only marks
