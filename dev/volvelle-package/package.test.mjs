@@ -79,6 +79,15 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   const Plan=['```volvelle-decision','currency: £','Hire?','  Cover: -500','    Demand',
    '      Busy (p=30% live [[Rota#share]]): 2000','      Quiet (p=rest): 100','  Rotate: 250','```'].join('\n');
   const check=notes=>JSON.parse(invoke(JSON.stringify(notes),'calculate','--notes'));
+  const graph=JSON.parse(invoke(JSON.stringify({Rota,Plan}),'links'));
+  assert.equal(graph[1].inputs[0].target,0);
+  assert.deepEqual(graph[0].users,[{figure:1,input:0}]);
+  const fix=JSON.stringify({notes:{Revised:Rota,Plan},change:{note:'Plan',block:0,input:0,
+   replacement:'Revised#share',expectedSource:Plan.split('\n').slice(1,-1).join('\n')}});
+  const patch=JSON.parse(invoke(fix,'relink'));
+  assert.equal(patch.impact[0].after.choice,'Cover');
+  assert.equal(patch.markdown,undefined);
+  assert.equal(invoke(fix,'relink','--markdown'),Plan.replace('Rota#share','Revised#share'));
   const cross={notes:{Rota,Plan},note:'Plan'};
   const listing=JSON.parse(invoke(JSON.stringify(cross),'sensitivity'));
   assert.equal(listing.inputs[0].note,'Rota');

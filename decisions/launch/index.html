@@ -69,9 +69,39 @@
 <div id="economy" class="fields" hidden>
 <label>Readers<input type="number" data-name="readers" min="0" step="1"></label>
 <label>Launch costs (£)<input type="number" data-name="setup" min="0" step="any"></label>
-<label>Strong (£ per member)<input type="number" data-name="high" min="0" step="any"></label>
+<label><span id="strong-label">Strong (£ per member)</span><input type="number" data-name="high" min="0" step="any"></label>
 <label>Weak (£ per member)<input type="number" data-name="low" min="0" step="any"></label>
 </div>
+<details id="cohort">
+<summary id="cohort-summary">Use a retention cohort for the strong case</summary>
+<div class="cohort-body">
+<div>
+<small id="cohort-mode">Illustrative cohort</small>
+<div id="cohort-result">
+<h3 id="cohort-title"></h3>
+<div id="cohort-chart" role="img"></div>
+<p class="ends note"><span id="cohort-initial"></span><span id="cohort-final"></span></p>
+<p id="cohort-math"></p>
+<p id="cohort-impact" role="status"></p>
+<a id="cohort-plan" href="#plan-name" hidden>See the updated plan ↓</a>
+</div>
+</div>
+<form id="cohort-form" novalidate>
+<div class="dates">
+<label>Month joined<input type="month" id="cohort-start" placeholder="YYYY-MM" required></label>
+<label>Net per payment (£)<input type="number" id="cohort-net" step="any" min="0" required></label>
+</div>
+<label>Paying members in months 1–12
+<textarea id="cohort-counts" rows="2" maxlength="400" aria-describedby="cohort-hint" required></textarea></label>
+<p class="note" id="cohort-hint">Try the example or paste 12 counts from a spreadsheet row or column. Count original members who kept paying every month. Exclude new and returning members.</p>
+<p id="cohort-error" role="alert"></p>
+<div class="bar"><button class="primary" id="use-cohort">Use this cohort</button><button type="button" id="direct" hidden></button></div>
+<p id="cohort-status" role="status"></p>
+</form>
+</div>
+<p class="note">Each member pays once per month at a constant contribution after running costs. This sample sets the strong margin only. Decide separately how likely it is to repeat and what the weak case earns.</p>
+<a href="/decisions/linked/#reading-club" target="_blank" rel="noopener">Open the example with a dated decision in Linked decisions ↗</a>
+</details>
 </section>
 <button id="compare-inputs">Which assumptions could change the decision? →</button>
 <div id="ranges" hidden></div>
@@ -119,8 +149,11 @@
 <div>
 <small>04 / Keep your work</small>
 <h2>Take the note with you</h2>
-<p>The Markdown keeps live links between figures. Dated decisions stay fixed. Nothing leaves this tab until you copy or download it. Reloading clears your changes.</p>
+<p>The Markdown keeps live links between figures. Dated decisions stay fixed. Your work stays in this tab until you choose to take a copy. Reloading clears your changes.</p>
 <div id="history"></div>
+<p id="copy-notice" class="note"></p>
+<button id="send-club" aria-describedby="copy-notice">Open a copy in Linked decisions ↗</button>
+<p id="sent" role="status"></p>
 </div>
 <div>
 <div class="bar"><button id="download" class="primary">Download Markdown</button><button id="copy">Copy note</button></div>
@@ -136,6 +169,7 @@
 <dialog aria-labelledby="edit-title">
 <form method="dialog" class="bar"><h2 id="edit-title">Working model</h2><button>Cancel</button></form>
 <p>Change the numbers or switch the probability between <b>live</b> and <b>pinned</b>. Use decimals for the join rate and retention chance. Copy the source into <a href="/decisions/linked/" target="_blank" rel="noopener">Linked decisions ↗</a> for free editing.</p>
+<p id="cohort-help" hidden>The strong margin follows the cohort. Edit its counts or net per payment. The amount before <code>live [[#cohort]]</code> is the direct estimate to restore when disconnected.</p>
 <textarea id="source" spellcheck="false" aria-label="Working Markdown"></textarea>
 <p id="impact" role="status"></p>
 <div class="bar"><button class="primary" id="apply">Apply changes</button><button id="raw">Copy source</button><span id="raw-status" role="status"></span></div>

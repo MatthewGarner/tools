@@ -67,11 +67,15 @@ export function previewInput(documents,{note='',id,row,value,expectedSource}){
 
 // A mode change also affects consumers of the edited calculation.
 // The caller has changed one token and kept every figure in position.
-export function reviewEffects(before,after,index){
- const impact=Array.from(effects(before,index),([i,mode])=>{
+export function affectedResults(before,after,index){
+ return Array.from(effects(before,index),([i,mode])=>{
   const old=before[i],title=old.title||old.model?.title||old.model?.root;
   return {note:old.path,tool:old.tool,id:old.model?.id,title,mode,before:summary(old),after:summary(after[i])};
  });
+}
+
+export function reviewEffects(before,after,index){
+ const impact=affectedResults(before,after,index);
  const problem=impact.find(item=>item.after.issue||item.before.issue);
  if(problem)throw Error('Check “'+problem.title+'” before applying. '+(problem.after.issue||problem.before.issue));
  return impact;

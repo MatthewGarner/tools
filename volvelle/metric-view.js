@@ -1,8 +1,8 @@
 import {dressCalculation} from './calculation-style.js';
-import {standalone} from './metrics.js';
+import {standalone,moneyPerPerson} from './metrics.js';
 
 const number=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:7});
-const display=result=>number.format(result.value)+(result.unit==='1'?'':' '+(result.unit==='person'&&result.value!==1?'people':result.unit));
+const display=result=>moneyPerPerson(result.value,result.unit,number.format)??number.format(result.value)+(result.unit==='1'?'':' '+(result.unit==='person'&&result.value!==1?'people':result.unit));
 const glyph={'+':'+','-':'−','*':'×','/':'÷'};
 const style=`
 :host{display:block;color:inherit;container-type:inline-size}

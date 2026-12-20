@@ -1,6 +1,6 @@
 import {prepareRanges} from './decision-ranges.js';
 import {showExploration,showExperiment} from './stress-panel.js';
-import {decimal} from './metrics.js';
+import {decimal,moneyPerPerson} from './metrics.js';
 import {parse} from './diagrams/model.js';
 import {surface} from './diagrams/mount.js';
 import {standaloneButton} from './metric-view.js';
@@ -68,7 +68,7 @@ const css=`
 @media print{.ranges .settings,.ranges .actions,.ranges button{display:none}}
 `;
 const display=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
-const value=(n,u)=>/^[£€$]$/.test(u)?u+n.toLocaleString('en-GB',{maximumSignificantDigits:17}):decimal(n)+(u==='1'?'':' '+u);
+const value=(n,u)=>moneyPerPerson(n,u,decimal)??(/^[£€$]$/.test(u)?u+n.toLocaleString('en-GB',{maximumSignificantDigits:17}):decimal(n)+(u==='1'?'':' '+u));
 const error=message=>{throw Error(message)};
 function read(input){
  const raw=input.value.trim();

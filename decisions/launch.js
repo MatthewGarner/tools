@@ -1,3 +1,5 @@
+import {mountCohort} from './launch-cohort.js';
+import {sendReadingClub} from './launch-transfer.js';
 import {decisionBoundary} from '../volvelle/decision-boundary.js';
 import {example,launch,change,record,note,amount,percent} from '../volvelle/launch-model.js';
 import {standalonePlan} from '../volvelle/decision-options.js';
@@ -12,6 +14,7 @@ let state={model:launch(example),records:[]};
 if(location.hash==='#cautious')state.model=launch(change(state.model,{chance:20}));
 const history=[];
 let comparing;
+const drawCohort=mountCohort($('#cohort'),model=>push({...state,model}));
 function draw(){
  const {model,records}=state;
  if(comparing&&comparing!==model.source)closeRanges('The model changed. Compare the new inputs to refresh the chart.');
@@ -29,6 +32,11 @@ function draw(){
   if(input.type==='range'||Number(input.value)!==n||!input.value)input.value=n;
   input.setCustomValidity('');
  }
+ drawCohort(model);
+ $('#cohort-help').hidden=!model.cohort;
+ $('[data-name=high]').readOnly=!!model.cohort;
+ write('#strong-label',model.cohort?'Strong (£ from cohort)':'Strong (£ per member)');
+ write('#copy-notice','This opens a separate copy in a new tab on this site. It includes the working model'+(records.length?' and '+records.length+' dated '+(records.length===1?'decision':'decisions')+', including your reasons':'')+'. Later edits stay separate.');
  $('#pin').checked=v.pin;
  write('#prior',percent(v.chance/100));
  write('#uptake',percent(v.conversion/100));
@@ -193,6 +201,16 @@ copy('#roadmap',()=>standalonePlan(state.model.decision),'#plan-status');
 copy('#boundary',()=>decisionBoundary(state.model.decision),'#status');
 copy('#tree',()=>standaloneDecision(state.model.decision),'#status');
 copy('#raw',()=>source.value,'#raw-status');
+$('#send-club').onclick=async()=>{
+ const snapshot=memo.textContent;
+ $('#send-club').disabled=true;
+ write('#sent','Opening an independent copy…');
+ try{
+  await sendReadingClub(snapshot);
+  write('#sent','Copy received. Later edits stay in this tab.');
+ }catch(error){write('#sent',error.message)}
+ finally{$('#send-club').disabled=false}
+};
 $('#download').onclick=()=>{
  const link=document.createElement('a');
  link.download='Reading club.md';
@@ -228,7 +246,8 @@ for(const button of document.querySelectorAll('#edit,[data-edit]')){
  button.onclick=()=>{
   source.value=state.model.source;
   write('#raw-status','');checkDraft();dialog.showModal();
-  const span=state.model.spans.find(s=>s.name===button.dataset.edit);
+  const field=state.model.cohort&&button.dataset.edit==='high'?'monthly':button.dataset.edit;
+  const span=state.model.spans.find(s=>s.name===field);
   source.focus();
   const start=span?.offset??0;
   source.setSelectionRange(start,start+(span?.length??0));

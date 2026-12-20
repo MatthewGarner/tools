@@ -45,6 +45,12 @@ The same report is available through `calculateNotes({Rota, Plan})` from `@tools
 
 A linked decision may include a `plan` for each option, a `test` specification or both. See the [worked model](https://tools.matthewgarner.me/decisions/launch/). When present in the report, `plan` gives the leading immediate option’s three steps. A tie leaves the plan unset. `experiment` reports the two conditional accuracies, cost, signal probabilities, updated probabilities for the first state, actions, perfect and sample information values (`evpi` and `evsi`) and `net` after cost. These fields are absent if a live input is unverified. Never treat a proposed plan as an author’s recorded choice.
 
+## Trace and repair a dependency
+
+Use `volvelle links` with the same JSON object of notes to trace each value. The array identifies each calculation by note, zero-based block within that note and one-based fence line. An input’s `target` points to the source’s array index. Each `users` item points back to a figure index and its input index. Follow live inputs when assessing effects. A pin keeps its saved value even when the latest reading is unavailable. Inspect issues before using a result. Indices apply only to this report.
+
+To repair a link, supply `volvelle relink` with `{"notes":{…},"change":{"note":"Plan","block":0,"input":0,"expectedSource":"…","replacement":"Team/Rota#share"}}`. Supply the complete, unindented calculation body as `expectedSource`. Review the changed line and affected results. Use `--markdown` for the proposed note. Confirm that all source notes still match before applying it. The command never edits files. The package exports `describeLinks(notes)` and `previewReference(notes, change)` from `@tools-lab/volvelle/calculate`.
+
 ## Try one measured input
 
 Use `trialMarkdown(notes, change)` from `@tools-lab/volvelle/calculate`. The change names an exact note, a metric ID, one local numeric row, the new value in its original unit and the expected block body. The source guard compares the unindented body with LF line endings. Equations, link modes and units stay untouched. A missing source, duplicate ID, mismatch or invalid downstream calculation blocks the edit.

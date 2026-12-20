@@ -2,7 +2,7 @@ import {scanFences} from '../assets/figure-fence.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {parse} from '../tree/parse.js';
 import {evaluate,findByLine,parentOf,flipAlong} from '../tree/engine.js';
-import {calculate,decimal,metric,validReference} from './metrics.js';
+import {calculate,decimal,metric,validReference,claimedID} from './metrics.js';
 
 import {analyseDecision,instructions} from './decision-options.js';
 import {calculationInfo} from './metric-info.js';
@@ -176,8 +176,10 @@ export function resolveCalculations(documents,session={}){
   metrics.set(path,sources);
  }
  const entries=calculate(metrics,session.metrics??=new Map()),targets=new Map();
- for(const entry of entries)if(entry.model?.id){
-  const key=JSON.stringify([entry.path,entry.model.id]);
+ for(const entry of entries){
+  const id=claimedID(entry);
+  if(!id)continue;
+  const key=JSON.stringify([entry.path,id]);
   targets.set(key,targets.has(key)?null:entry);
  }
  const known=session.decisions||new Map(),keep=session.decisions=new Map();
