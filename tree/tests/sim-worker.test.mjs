@@ -91,6 +91,8 @@ test('pending results are complete: a new node and a tree with no last result ar
 });
 
 test('the built-in examples are drawn from the evaluation at load; a large tree is drawn pending and filled in', () => {
+  // A persisted title-only draft opens in the editor before there is a root.
+  assert.equal(isSmall(parse('title: Summer opening')), true);
   for(const e of EXAMPLES) assert.equal(isSmall(parse(e.src)), true, e.name);
   assert.equal(isSmall(parse(treeLarge())), false);
 });

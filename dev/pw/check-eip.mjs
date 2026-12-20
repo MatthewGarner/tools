@@ -4140,18 +4140,18 @@ if(scope.wants("paths")){
   await p.setViewportSize({width:1280, height:900});
 
   await p.getByRole('button', {name:'Conditions'}).click();
-  check('paths: visible Conditions switch edits source and opens a connector-free parallel atlas', await until(async () => (/style: conditions/.test(await src()) &&
-    await p.locator('[data-kind="conditions-atlas"]').count() === 1 &&
+  check('paths: visible Conditions switch edits source and opens a connector-free parallel grid', await until(async () => (/style: conditions/.test(await src()) &&
+    await p.locator('[data-kind="conditions-grid"]').count() === 1 &&
     await p.locator('[data-kind="conditions-decision-header"]').count() >= 1 &&
     await p.locator('#preview path').count() === 0 &&
     await p.locator('#overview-receipt').isVisible() &&
     await p.locator('#overview-receipt .receipt-next').count() === 1)));
   await p.setViewportSize({width:390, height:844});
-  check('paths: phone Conditions becomes a readable agenda-style atlas with 44px questions', await until(async () => (await p.locator('[data-kind="conditions-narrow-atlas"]').count() === 1 &&
+  check('paths: phone Conditions becomes a readable agenda-style grid with 44px questions', await until(async () => (await p.locator('[data-kind="conditions-narrow-grid"]').count() === 1 &&
     await p.locator('[data-kind="conditions-narrow-decision"] [data-hit]').count() >= 1 &&
     await p.locator('#overview-receipt').isHidden())));
   await p.setViewportSize({width:1100, height:900});
-  check('paths: review folding gives Conditions its full readable audit, not cropped decision columns', await until(async () => (await p.locator('[data-kind="conditions-atlas"]').count() === 1 &&
+  check('paths: review folding gives Conditions its full readable audit, not cropped decision columns', await until(async () => (await p.locator('[data-kind="conditions-grid"]').count() === 1 &&
     await p.locator('#preview svg').evaluate(svg => svg.scrollWidth <= svg.clientWidth + 1))));
   await p.setViewportSize({width:1280, height:900});
   await p.waitForTimeout(400);

@@ -61,7 +61,7 @@ test('returning a Volvelle figure preserves authored tabs, spaces, comments and 
   const block='```volvelle why id=mine view=map\n'+body+'\n```';
   assert.deepEqual(await noteFigure(block.replaceAll('\n','\r\n')+'\r\n','why'),
     {tool:'why',id:'mine',view:'map',source:body});
-  assert.equal((await noteFigure('~~~atlas-wardley\nA @ .125\n~~~','wardley')).source,'A @ .125');
+  assert.equal((await noteFigure('~~~volvelle-wardley\nA @ .125\n~~~','wardley')).source,'A @ .125');
   assert.equal(await noteFigure('```dsl\nA\n```','why'),null);
   await assert.rejects(noteFigure(block,'wardley'),/different tool/);
   for(const other of [block+'\n'+block,'Prose\n'+block,block+'\nOther text',block.slice(0,-3)])

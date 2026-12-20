@@ -777,6 +777,23 @@ onThemeChange(rerender);
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
   else refresh();
+  // Discovery picks a control once, after the normal link/draft/example
+  // selection. Don't carry a navigation preference into a shared model.
+  const url = new URL(location.href);
+  const intent = url.searchParams.get('focus');
+  if(intent !== 'source' && intent !== 'compare') return;
+  url.searchParams.delete('focus');
+  try { history.replaceState(history.state, '', url); }catch {}
+  if(document.activeElement !== document.body) return;
+  if(intent === 'compare' && results?.hot?.length){
+    const [kind,line] = results.hot[0].split(':');
+    engageSlider({kind,line:Number(line)});
+    if(focus) return;
+  }
+  // An unfinished draft may have no input to compare yet.
+  ws.setCollapsed(false);
+  editor.view.focus();
+  $('cmhost').scrollIntoView({block:matchMedia('(max-width: 900px)').matches?'center':'nearest'});
 })();
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */

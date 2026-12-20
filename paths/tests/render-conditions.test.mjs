@@ -23,12 +23,12 @@ function wide(doc, extra = {}){
   return renderConditions(view(doc), {colors, measure, width:1160, ...extra});
 }
 
-test('atlas keeps work once in canonical period and lane groups against parallel decisions', () => {
+test('grid keeps work once in canonical period and lane groups against parallel decisions', () => {
   const svg = wide('title: Lantern choices\ndate: 2026-08-11\n' + decision('pricing') + decision('groups') +
     'NOW\n  Core: Shared\n  Growth: Price route [if pricing]\n' +
     'LATER\n  Core: Joint route [if pricing and groups]\n  Growth: Alternative [unless pricing]');
 
-  assert.match(svg, /data-kind="conditions-atlas"/);
+  assert.match(svg, /data-kind="conditions-grid"/);
   assert.match(svg, /PARALLEL QUESTIONS/);
   assert.match(svg, /Columns do not imply sequence/);
   assert.equal((svg.match(/data-kind="conditions-decision-header"/g) || []).length, 2);
@@ -41,12 +41,12 @@ test('atlas keeps work once in canonical period and lane groups against parallel
   assert.doesNotMatch(svg, /<path\b/);
 });
 
-test('atlas keeps the authored verdict in-plane, including the narrow review surface', () => {
+test('grid keeps the authored verdict in-plane, including the narrow review surface', () => {
   const doc = 'verdict: Next action: run the pilot before expanding.\n' + decision('pricing') +
     'NOW\n  Core: Pilot [if pricing]';
   for(const svg of [wide(doc), renderConditionsNarrow(view(doc), {colors, measure, width:390})]){
-    assert.match(svg, /CONDITIONS ATLAS/);
-    assert.doesNotMatch(svg, /VERDICT/, 'the atlas draws the verdict with no label above it');
+    assert.match(svg, /CONDITIONS GRID/);
+    assert.doesNotMatch(svg, /VERDICT/, 'the grid draws the verdict with no label above it');
     assert.match(svg, /Next action: run the pilot before expanding\./);
   }
 });
@@ -79,7 +79,7 @@ test('shared work is explicit and unused matrix cells do not invent a dependency
   assert.match(svg, /data-decision-key="groups" data-participation="none"/);
 });
 
-test('the atlas uses the full desktop plane with no decisions and expands for many parallel decisions', () => {
+test('the grid uses the full desktop plane with no decisions and expands for many parallel decisions', () => {
   const noDecisions = wide('NOW\n  Core: Shared');
   assert.match(noDecisions, /No decisions yet\. All work moves regardless\./);
   assert.match(noDecisions, /<rect x="36" y="[\d.]+" width="1088"/);
@@ -106,7 +106,7 @@ test('decision opening conditions are written separately without reordering sele
   assert.ok(groupsAt < pricingAt && pricingAt < expansionAt, 'selection does not impose a new decision order');
 });
 
-test('evaluator state, completed history and exact repair evidence survive into the atlas', () => {
+test('evaluator state, completed history and exact repair evidence survive into the grid', () => {
   const doc = decision('answered', '\n  answer: no 2026-08-10') +
     decision('assumed', '\n  assume: yes 2026-08-21') +
     'NOW\n  Core: History [done] [if answered]\n  Core: Excluded [if answered]\n' +
@@ -126,7 +126,7 @@ test('evaluator state, completed history and exact repair evidence survive into 
   }
 });
 
-test('narrow atlas preserves question, place, complete formulas and interactive targets', () => {
+test('narrow grid preserves question, place, complete formulas and interactive targets', () => {
   const overview = view(decision('pricing') + decision('groups') +
     'NOW\n  Core: Shared\n  Growth: Joint [if pricing and groups]\n' +
     'LATER\n  Core: Alternative [unless pricing]');
@@ -146,7 +146,7 @@ test('narrow atlas preserves question, place, complete formulas and interactive 
   assert.doesNotMatch(svg, /<path\b/);
 });
 
-test('wide and narrow atlas SVG remains well-formed with hostile and long authored text', () => {
+test('wide and narrow grid SVG remains well-formed with hostile and long authored text', () => {
   const hostile = '<script>alert(1)</script> & "quoted"';
   const overview = view('title: ' + hostile + '\ndecision hostile:\n  question: ' + hostile +
     '\n  signal: signal\n  reading: reading\n  owner: owner\n  answer-by: 2026-08-20\n' +
@@ -162,7 +162,7 @@ test('wide and narrow atlas SVG remains well-formed with hostile and long author
   }
 });
 
-test('the atlas closes its table: a rule runs under the last row, as every other row boundary has one', () => {
+test('the grid closes its table: a rule runs under the last row, as every other row boundary has one', () => {
   const svg = wide('title: Lantern choices\ndate: 2026-08-11\n' + decision('pricing') + decision('groups') +
     'NOW\n  Core: Shared\n  Growth: Price route [if pricing]\nLATER\n  Core: Joint route [if pricing and groups]');
   const rows = [...svg.matchAll(/<g data-kind="conditions-work-row"[^>]*>[\s\S]*?<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => ({x:+m[1], y:+m[2], w:+m[3], bottom:+m[2] + +m[4]}));

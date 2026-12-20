@@ -343,7 +343,7 @@ async function runLegibilityCase(name, contextOptions, screenshotPath){
 
   await selectAndInspect('Question lens', 'question-lens', 'groups', 'Should we continue groups?');
   await selectAndInspect('Learning agenda', 'agenda-section', 'pricing', 'Should we continue pricing?', true);
-  await selectAndInspect('Conditions', 'conditions-atlas|conditions-narrow-atlas', 'pricing', 'Should we continue pricing?');
+  await selectAndInspect('Conditions', 'conditions-grid|conditions-narrow-grid', 'pricing', 'Should we continue pricing?');
   const conditions = await visibleArtefactText(qualityPage);
   check(`${name} Conditions visibly renders authored conditionality`, conditions.conditionality);
 

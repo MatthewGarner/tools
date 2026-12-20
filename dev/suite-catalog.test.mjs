@@ -4,17 +4,17 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { TOOL_DIRS, ENERGY_TOOL_DIRS } from './tool-dirs.mjs';
 import { experiments } from '../lab/dist/shared/catalog.js';
-import { SUITE_CATALOG, filterCatalog, filtersToSearch, normaliseText, parseFilters, toolHref } from '../assets/suite-catalog.js';
+import { SUITE_CATALOG, filterCatalog, filtersToSearch, normaliseText, parseFilters, searchHref, toolHref } from '../assets/suite-catalog.js';
 
-test('Tools and Explore link to the Atlas library without a second catalogue entry or studio download', () => {
+test('Tools and Explore link to the Volvelle library without a second catalogue entry or studio download', () => {
   for (const page of ['home', 'explore']) {
     const html = fs.readFileSync(new URL(`../${page}/index.html`, import.meta.url), 'utf8');
-    const links = [...html.matchAll(/<a\b[^>]*href="\/atlas\/"[^>]*>([\s\S]*?)<\/a>/g)];
+    const links = [...html.matchAll(/<a\b[^>]*href="\/volvelle\/"[^>]*>([\s\S]*?)<\/a>/g)];
     assert.equal(links.length, 1);
-    assert.match(links[0][1].replace(/<[^>]+>/g, ''), /Atlas\s+Visual library/i);
-    assert.doesNotMatch(html, /(?:src|href)="\/atlas\/.+?\.js"/);
+    assert.match(links[0][1].replace(/<[^>]+>/g, ''), /Volvelle\s+Visual library/i);
+    assert.doesNotMatch(html, /(?:src|href)="\/volvelle\/.+?\.js"/);
   }
-  assert.ok(!SUITE_CATALOG.some(tool => toolHref(tool) === '/atlas/'));
+  assert.ok(!SUITE_CATALOG.some(tool => toolHref(tool) === '/volvelle/'));
 });
 
 test('catalogue represents every existing tool once, with stable routes and separate type and maturity', () => {
@@ -78,6 +78,23 @@ test('intent searches find relevant thinking jobs without matching every experim
   // Premortem already estimates risks; intent additions must retain that match.
   assert.deepEqual(filterCatalog({ q: 'estimate' }).map(t => t.id), ['product:premortem', 'product:fermi', 'product:gauge']);
   assert.deepEqual(filterCatalog({ q: 'test hypothesis', domain: 'systems' }).map(t => t.id), ['lab:interventions']);
+});
+
+test('problem and drawing requests address different controls on one decision tree', () => {
+  for(const [q,focus] of [['How do I draw a decision tree?', 'source'], ['Compare uncertain outcomes', 'compare']]){
+    const results = filterCatalog({ q });
+    assert.deepEqual(results.map(t => t.method), ['Decision tree']);
+    assert.equal(searchHref(results[0], q), '/tree/?focus=' + focus);
+  }
+  assert.deepEqual(filterCatalog({q:'figure'}).map(t=>t.route).sort(),
+    ['bets','case','map','paths','roadmap','timeline','tree','wardley','why']);
+  for(const [query, route] of [['Opportunity tree','why'],['Proxy Hunt','proxy'],['Gauge','gauge'],['pairwise comparison','duel'],
+    ['Work backwards','paths'],['Draw an assumption map','map'],['Estimate together','gauge'],['reframe a problem','reframe'],['feedback delay','delay']]){
+    assert.deepEqual(filterCatalog({q:query}).map(t=>t.route), [route],query);
+  }
+  assert.deepEqual(filterCatalog({q:'workshops'}).map(t=>t.route).sort(), ['duel','gauge','premortem']);
+  assert.equal(filterCatalog({q:'workbenches'}).length,7);
+  assert.ok(filterCatalog({q:'models'}).some(t=>t.route==='commitment'));
 });
 
 test('favourites compose with search and existing filters, keeping archived tools explicit', () => {

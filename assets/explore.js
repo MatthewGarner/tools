@@ -1,4 +1,4 @@
-import { SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, toolHref } from './suite-catalog.js';
+import { SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, searchHref } from './suite-catalog.js';
 import { FAVOURITE_PREFIX, readFavourites, writeFavourite, applyFavouriteChanges } from './catalogue-favourites.js';
 
 const form = document.querySelector('[data-explore-form]');
@@ -9,7 +9,7 @@ const domain = form.elements.domain;
 const rows = [...document.querySelectorAll('[data-catalog-id]')];
 const count = document.querySelector('[data-result-count]');
 const library = document.querySelector('.catalogue-library');
-const libraryText = normaliseText(library.textContent + ' diagrams figures gallery strategy brief DSL Markdown');
+const libraryText = normaliseText(library.textContent + ' diagrams figures product thinking gallery strategy brief DSL Markdown');
 const empty = document.querySelector('[data-empty-results]');
 const clear = form.querySelector('[data-clear-filters]');
 const archived = document.querySelector('[data-archive-list]');
@@ -58,10 +58,6 @@ function showFavouriteStatus(message = '') {
     : message;
 }
 
-for (const tool of SUITE_CATALOG) {
-  const link = document.querySelector(`[data-catalog-id="${tool.id}"] a`);
-  if (link) link.href = toolHref(tool, location.hostname);
-}
 for (const row of rows) {
   const button = row.querySelector('[data-favourite-toggle]');
   if (!button) continue;
@@ -80,11 +76,11 @@ for (const row of rows) {
       favourites = applyFavouriteChanges(savedFavourites, temporaryChanges);
     }
     render();
-    showFavouriteStatus(`${selected ? 'Added' : 'Removed'} ${toolsById.get(id).title} ${selected ? 'to' : 'from'} favourites. Saved in this browser.`);
+    showFavouriteStatus(`${selected ? 'Added' : 'Removed'} ${toolsById.get(id).method} ${selected ? 'to' : 'from'} favourites. Saved in this browser.`);
   });
 }
 
-// Atlas opens the visual library. It has no tool ID, maturity or star of its own.
+// Volvelle opens the visual library. It has no tool ID, maturity or star of its own.
 function showLibrary({ q, domain, type, maturity, favourites }) {
   if (favourites || maturity || (domain && domain !== 'product') || (type && type !== 'artefact')) return false;
   return normaliseText(q).trim().split(/\s+/).every(term => libraryText.includes(term));
@@ -97,10 +93,11 @@ function render() {
   for (const row of rows) {
     const id = row.dataset.catalogId;
     row.hidden = !visible.has(id);
+    if (!row.hidden) row.querySelector('a').href = searchHref(toolsById.get(id), filters.q, location.hostname);
     const button = row.querySelector('[data-favourite-toggle]');
     if (button) {
       const selected = favourites.has(id);
-      const label = `${selected ? 'Remove' : 'Add'} ${toolsById.get(id).title} ${selected ? 'from' : 'to'} favourites`;
+      const label = `${selected ? 'Remove' : 'Add'} ${toolsById.get(id).method} ${selected ? 'from' : 'to'} favourites`;
       button.setAttribute('aria-pressed', String(selected));
       button.setAttribute('aria-label', label);
       button.title = label;

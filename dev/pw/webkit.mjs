@@ -313,7 +313,7 @@ if(scope.wants('paths')){
   const pending=new Promise(resolve=>{release=resolve});
   try{
     await page.route('**/assets/fonts/dm-sans-*.woff2',async route=>{await pending;await route.continue()});
-    await page.goto(T+'/atlas/#lantern',{waitUntil:'domcontentloaded'});
+    await page.goto(T+'/volvelle/#lantern',{waitUntil:'domcontentloaded'});
     await page.locator('[data-do=edit]').click();
     // Reading and editing both contain the same diagram. The reader can
     // still be visible while the editor module loads, and has no menus.
@@ -333,8 +333,8 @@ if(scope.wants('paths')){
       return {fits:!!bounds&&bounds.x+bounds.width<=label.ownerSVGElement.viewBox.baseVal.width,
         targets:menus.length>0&&menus.every(s=>s.offsetHeight>=44)};
     });
-    ok(result.fits,'paths (webkit): the Atlas threshold fits after late font loading');
-    ok(result.targets,'paths (webkit): Atlas menus have full touch targets');
+    ok(result.fits,'paths (webkit): the Volvelle threshold fits after late font loading');
+    ok(result.targets,'paths (webkit): Volvelle menus have full touch targets');
     await page.locator('.dochead [data-do="feedback"]').click();
     const [copy]=await Promise.all([page.waitForEvent('download'),page.locator('[data-do="reviewHTML"]').click()]);
     const file=(await copy.path())+'.html';
@@ -352,7 +352,7 @@ if(scope.wants('paths')){
     await reader.waitForFunction(old=>document.querySelector('#section3 svg')?.getAttribute('width')!==old,width);
     ok(!errors.length&&await reader.locator('#section3 .try li').count()>0,
       'paths (webkit): offline review rotates and keeps the chosen outcome '+errors.join(', '));
-  }catch(e){ok(false,'paths (webkit): Atlas brief — '+String(e).split('\n')[0])}
+  }catch(e){ok(false,'paths (webkit): Volvelle brief — '+String(e).split('\n')[0])}
   finally{release();await ctx.close()}
 }
 // Observatory keeps source behind an explicit action in both themes on Safari.

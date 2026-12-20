@@ -40,9 +40,9 @@ export function parseFence(info){
  const [lang,...words]=info.trim().split(/\s+/);
  // A class-only Markdown host keeps the first word. Accept the same short
  // spelling for known figures in documents, including the pilot tree.
- const short=lang.match(/^(?:volvelle|atlas)-([a-z]+)$/)?.[1];
+ const short=lang.match(/^volvelle-([a-z]+)$/)?.[1];
  if(tools.includes(short))words.unshift(short);
- else if(lang!=='atlas'&&lang!=='volvelle'&&!(lang==='dsl'&&words[0]?.startsWith('tool=')))return null;
+ else if(lang!=='volvelle'&&!(lang==='dsl'&&words[0]?.startsWith('tool=')))return null;
  const tool=words.shift()?.replace(/^tool=/,'');
  if(!tools.includes(tool))throw Error('Unknown diagram type “'+(tool||'')+'”.');
  const f={tool};
@@ -76,7 +76,7 @@ export function scanFences(text){
    while(i<lines.length&&!lines[i].text.includes('-->'))i++;
    continue;
   }
-  // Skip *all* other code fences, including examples containing Atlas code.
+  // Skip *all* other code fences, including examples containing Volvelle code.
   const open=/^( {0,3})(`{3,}|~{3,})(.*)$/.exec(lines[i].text);
   if(!open)continue;
   const [,indent,marker,info]=open;
@@ -85,7 +85,7 @@ export function scanFences(text){
   const close=new RegExp('^ {0,3}'+marker[0]+'{'+marker.length+',}[ \\t]*$');
   while(++i<lines.length&&!close.test(lines[i].text)){}
   if(!meta)continue;
-  if(i===lines.length)throw Error('Unclosed Atlas fence at line '+(start+1)+'. Close the DSL fence before importing.');
+  if(i===lines.length)throw Error('Unclosed Volvelle fence at line '+(start+1)+'. Close the DSL fence before importing.');
   const body=lines.slice(start+1,i).map(({text,eol})=>{
    const prefix=text.match(/^ */)[0].slice(0,indent.length);
    return {prefix,code:text.slice(prefix.length),eol};

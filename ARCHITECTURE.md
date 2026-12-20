@@ -282,7 +282,7 @@ short text. They retain pending or stale judgments and separate predictions from
 observations; they do not infer a decision or establish a causal result. The full
 workspace export remains the editable record.
 
-Atlas has a single Markdown scanner and one adapter per figure family. The
+Volvelle has a single Markdown scanner and one adapter per figure family. The
 studio starts the requested families alongside the workspace. The editor
 language loads only for authoring. The versioned library loads each family
 on request. Both use the same pure engine to describe, edit, check and render a figure. A host
@@ -290,13 +290,13 @@ owns its prose and the lifetime of mounted readers. Targeted edits keep the
 original Markdown outside the chosen figure. Package builds stay independent
 of the static site.
 
-Atlas keeps briefs in tab storage. A visit to a specialist tool carries only the
+Volvelle keeps briefs in tab storage. A visit to a specialist tool carries only the
 selected figure's source and supported view settings in the fragment. An opaque
 visit ID matches the returning figure to the original tab, draft, position and
 content. Reviewing the change is explicit. A missing or stale match creates a new
 figure. No trial answers, saved comparisons or other sections cross the boundary.
 
-Atlas review copies carry the brief. Readers return notes separately, with
+Volvelle review copies carry the brief. Readers return notes separately, with
 section references and revision markers. The author previews feedback before
 importing it into a tab-local store separate from the model. Notes cannot change
 the DSL, mark a connection reviewed or enter an exported brief. A section

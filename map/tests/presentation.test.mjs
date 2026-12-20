@@ -15,7 +15,7 @@ const model = parse(source), resolved = resolve(model), ro = readout(model, reso
 test('presentation is fixed 1920×1080 and remains complete at plate scale', () => {
   const svg = renderMapPresentation(model, resolved, ro, {colors, measure});
   assert.match(svg, /^<svg[^>]+width="1920" height="1080" viewBox="0 0 1920 1080"/);
-  assert.match(svg, /data-map-layout="zone-atlas-plate"/);
+  assert.match(svg, /data-map-layout="zone-map-plate"/);
   assert.match(svg, /FIELD INDEX · SOURCE ORDER/);
   for(let i = 1; i <= 11; i++) assert.match(svg, new RegExp('Item ' + i));
   assert.doesNotMatch(svg, /SELECTION ·|FURTHER IN FULL SVG|DOWNLOAD SVG/);

@@ -1,0 +1,694 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {chromium,webkit} from '../pw/node_modules/playwright/index.mjs';
+import {blocks,fence,tools,specimen,render} from '../../volvelle/api.js';
+
+const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+const plugin=read('dist/volvelle-figures/main.js');
+const adapter=read('dist/browser/volvelle-markdown.mjs');
+const figures=blocks(read('example.md'));
+const setup=()=>{
+ window.handlers={};
+ window.children=[];
+ window.module={exports:{}};
+ window.require=id=>{
+  if(id!=='obsidian')throw Error('Unexpected dependency '+id);
+  return {
+   Notice:class{constructor(text){if(typeof text!=='string')document.body.append(text)}hide(){}},
+   Plugin:class{registerMarkdownCodeBlockProcessor(language,handler){handlers[language]=handler}},
+   MarkdownRenderChild:class{register(fn){this.dispose=fn}}
+  };
+ };
+ window.add=(id,info,source,noSection=false)=>{
+  const el=document.createElement('section');
+  el.id=id;
+  document.body.append(el);
+  handlers[info.split(' ')[0]](source,el,{
+   addChild:child=>children.push(child),
+   // Obsidian supplies the entire note and zero-based opening/closing
+   // lines, even when several blocks share a language or the same body.
+   getSectionInfo:()=>noSection?null:{
+    text:['# Review','```volvelle why','title: Other','```','','```'+info,source,'```'].join('\n'),
+    lineStart:5,lineEnd:6+source.split('\n').length
+   }
+  });
+ };
+};
+async function editable(page,id,info,source){
+ await page.evaluate(([id,info,source])=>{
+  const host=document.createElement('section');host.id=id;document.body.append(host);
+  const file={path:'example.md'};
+  window.note=window.originalNote=['# Review','```'+info,source,'```','After'].join('\n');
+  const view={file,containerEl:host,getMode:()=>'preview',getViewData:()=>note};
+  plugin.app={workspace:{activeLeaf:{view}},vault:{process:async(f,fn)=>{
+   if(file!==f)throw Error('Wrong target');
+   note=fn(note);
+  }}};
+  handlers[info.split(' ')[0]](source,host,{sourcePath:file.path,addChild:c=>children.push(c),
+   getSectionInfo:()=>({text:originalNote,lineStart:1,lineEnd:2+source.split('\n').length})});
+ },[id,info,source]);
+ return page.locator('#'+id);
+}
+
+async function reviewSizes(page,section,engine,label){
+ for(const width of [320,390,900])for(const mode of ['light','dark']){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await section.locator(label==='question'?'.question input:first-of-type':'.changes .new').first().waitFor();
+  await page.waitForFunction(([id,width,mode])=>{
+   const root=document.getElementById(id).firstElementChild.shadowRoot;
+   const sheet=root.querySelector('.trial');
+   const ui=root.querySelector('.map-ui,.paths-ui')??root.querySelector('.controls');
+   return root.host.style.colorScheme===mode&&sheet.clientWidth===Math.min(width,840)&&
+    getComputedStyle(sheet).backgroundColor===getComputedStyle(ui).backgroundColor;
+  },[await section.getAttribute('id'),width,mode]);
+  if(label==='map')assert.ok(await section.locator('.mp-field').evaluate(field=>{
+   const point=field.querySelector('.mp-trail circle').getBoundingClientRect();
+   return [...field.querySelectorAll('.mp-zone')].every(el=>{
+    const z=el.getBoundingClientRect();
+    return point.right<z.left||point.left>z.right||point.bottom<z.top||point.top>z.bottom;
+   });
+  }),'the starting position must not cover a zone name');
+  assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(label==='question'){
+   assert.ok(await section.locator('.question legend').evaluate(el=>el.clientHeight>=24));
+   assert.ok(await section.locator('.p-ledger').isHidden());
+  }else assert.ok(await section.locator('.changes pre').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)));
+  if(process.env.VOLVELLE_SHOTS&&engine===chromium)
+   await section.screenshot({path:process.env.VOLVELLE_SHOTS+'-'+label+'-'+width+'-'+mode+'.png'});
+ }
+}
+
+async function selectionReview(page,engine,tool){
+ const why=tool==='why';
+ const base=specimen(tool).source;
+ const source=why?base.replace('circles [testing]','circles [pilot]'):base.replace('Invitations @ product','Invitations @ product  // review next month');
+ const part=await editable(page,'draft-'+tool,'volvelle '+tool+' id=original from=pilot view='+(why?'ost':'map'),source);
+ const button=name=>part.getByRole('button',{name,exact:true});
+ const text=part.locator('details textarea');
+ await part.locator('.toggle').click();
+ // A wrapping label's raw text includes every option. Match the accessible name.
+ const selected=part.getByRole('combobox',{name:why?'Branch':'Component',exact:true});
+ if(why){
+  await selected.selectOption('3');
+  await button('Add assumption').click();
+  await part.getByLabel('New assumption').fill('Someone starts a conversation');
+  await button('Add to draft').click();
+  assert.match(await text.inputValue(),/      \? Someone starts a conversation\n  Hard to pick/);
+  await button('Undo').click();
+  await selected.selectOption('4');
+  assert.match(await part.locator('.context').innerText(),/No shared ritual/);
+  await part.getByLabel('Status').selectOption('broken');
+ }else{
+  await selected.selectOption('invitations');
+  assert.match(await part.locator('.context').innerText(),/Needs · Email delivery\s*Needed by · Private circle/);
+  await part.getByLabel('Evolution').selectOption('number');
+  const value=part.getByLabel('Position · 0 to 1');
+  await value.fill('1.2');
+  await button('Update figure').click();
+  assert.match(await part.locator('.selection [role=alert]').innerText(),/0 to 1/);
+  await value.fill('.38125');
+ }
+ assert.ok(await selected.isDisabled());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await page.setViewportSize({width:320,height:800});
+ await button('Update figure').click();
+ if(why)assert.match(await part.locator('.context').innerText(),/broken assumption/);
+ const proposed=why?source.replace('want company','want company [broken]'):source.replace('@ product','@ .38125');
+ assert.equal(await text.inputValue(),proposed);
+ await button('Review changes').click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+ await reviewSizes(page,part,engine,tool);
+ await button('Cancel').click();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool,source:proposed,view:why?'ost':'map'}]);
+ await part.getByText('Edit source',{exact:true}).click();
+ await text.fill('```volvelle '+tool+' id=other\n'+source+'\n```');
+ await button('Update draft').click();
+ assert.match(await part.locator('details [role=alert]').innerText(),/different ID/);
+ await text.fill(why?proposed+'\n   Bad indent':proposed+'\nOne -> Missing');
+ await button('Update draft').click();
+ assert.match(await part.locator('details [role=alert]').innerText(),/indent|undeclared/);
+ await button('Discard typing').click();
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ await page.getByRole('button',{name:'Undo update',disabled:false}).waitFor();
+ assert.equal(await page.evaluate(([a,b])=>note===originalNote.replace(a,b),[source,proposed]),true);
+ await page.getByRole('button',{name:'Undo update',disabled:false}).click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+}
+
+async function planningReview(page,engine,tool){
+ const dates=tool==='timeline',source=dates?"title: Evidence for the February review\ntoday: 2027-01-05\nstyle: field\nResearch: Retention analysis 2027-02-05 .. 2027-02-09 [started: 2027-01-04]\nTrust: Invitation audit [after: Retention analysis] [takes: 1w..2w]\nTeam: Review meeting 2027-02-19 [fixed] [lead: 3d]":"title: The next six weeks\nstyle: grid\nNOW\nProduct: Reading circles pilot [doing] [bet: circles]\nTrust: Private invites [doing]\nNEXT\nProduct: Expand circles [needs: Reading circles pilot] [if circles]\nTrust: Review reports [needs: Reading circles pilot]\nLATER\nProduct: Club discovery [if circles]";
+ const meta=dates?{view:'forecast',target:20868,level:90}:{};
+ const info='volvelle '+tool+' id=original from=pilot'+(dates?' view=forecast target=20868 level=90':'');
+ const part=await editable(page,'draft-'+tool,info,source);
+ const button=name=>part.getByRole('button',{name,exact:true});
+ await part.locator('.toggle').click();
+ const picker=part.getByRole('combobox',{name:dates?'Milestone':'Work item',exact:true});
+ assert.match(await part.locator('.context').innerText(),dates?/Invitation audit/:/Expand circles, Review reports/);
+ const input=part.locator(dates?'input[name=p90]':'input[name=title]');
+ await input.fill(dates?'2027-02-01':'');
+ await button('Update figure').click();
+ assert.ok(await part.locator('.selection [role=alert]').innerText());
+ assert.ok(await picker.isDisabled());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await input.fill(dates?'2027-02-12':'Weekend pilot');
+ await button('Update figure').click();
+ const proposed=dates?source.replace('02-09','02-12'):source.replaceAll('Reading circles pilot','Weekend pilot');
+ const draft=part.locator('details textarea');
+ assert.equal(await draft.inputValue(),proposed);
+ await button('Undo').click();
+ assert.equal(await draft.inputValue(),source);
+ await input.fill(dates?'2027-02-12':'Weekend pilot');
+ await button('Update figure').click();
+ await button('Review changes').click();
+ assert.match(await part.locator('.changes').innerText(),dates?/Invitation audit · revised estimate/:/dependencies for Expand circles, Review reports/);
+ await reviewSizes(page,part,engine,tool);
+ await button('Cancel').click();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool,source:proposed,...meta}]);
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ const undo=page.getByRole('button',{name:'Undo update',disabled:false});
+ await undo.waitFor();
+ assert.ok(await page.evaluate(([a,b])=>note===originalNote.replace(a,b),[source,proposed]));
+ await undo.click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+}
+
+async function recordReview(page,engine,tool){
+ const bets=tool==='bets';
+ const view=bets?'board':'brief';
+ const source=bets?
+  'unit: £k\nReading together\n  Private circles: stake 12, odds 40-55%, payoff 28-48  // pilot\n    kill: No lift\n  Reminders: stake 5, odds 30-45%, payoff 10-16':
+  'question: Invite readers?\nstatus: decided\ndecision: Test a private pilot. // signed\nunresolved: A wider launch.\nverdict: Review after six weeks.\nreview first: Limit invites\n  decision: Keep it private.';
+ const part=await editable(page,'record-'+tool,'volvelle '+tool+' id=original from=pilot view='+view,source);
+ const button=name=>part.getByRole('button',{name,exact:true});
+ const text=part.locator('details textarea');
+ const picker=part.getByRole('combobox',{name:bets?'Bet':'Section',exact:true});
+ const alert=part.locator('.selection [role=alert]');
+ await part.locator('.toggle').click();
+ let proposed;
+ if(bets){
+  const odds=part.getByLabel('Success odds (%)');
+  await odds.fill('30-101');
+  await button('Update figure').click();
+  assert.match(await alert.textContent(),/0 to 100%/);
+  await odds.fill('35-45');
+  await part.getByLabel('By date').fill('2027-02-29');
+  await button('Update figure').click();
+  assert.match(await alert.textContent(),/calendar date/);
+  await part.getByLabel('By date').fill('2027-02-26');
+  proposed=source.replace('40-55%','35-45%').replace('No lift','No lift by 2027-02-26');
+ }else{
+  await part.getByLabel('Still open').fill('An invitation limit.');
+  await button('Update figure').click();
+  assert.equal(await text.inputValue(),source.replace('A wider launch.','An invitation limit.'));
+  await button('Undo').click();
+  assert.equal(await text.inputValue(),source);
+  await picker.selectOption('review');
+  await part.getByLabel('Review title').fill('Retention');
+  await part.getByLabel('Review date').fill('2027-02-26');
+  await part.getByLabel('What changed').fill('More readers returned.');
+  await button('Add review to draft').click();
+  assert.match(await alert.textContent(),/what it means/);
+  await part.getByLabel('What this means').fill('Check a second cohort.');
+  proposed=source+'\n\nreview follow-up: Retention\n  date: 2027-02-26\n  change: More readers returned.\n  implication: Check a second cohort.';
+ }
+ assert.ok(await picker.isDisabled());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await page.setViewportSize({width:320,height:800});
+ await button(bets?'Update figure':'Add review to draft').click();
+ assert.equal(await text.inputValue(),proposed);
+ if(!bets){
+  assert.equal(await picker.inputValue(),'review:follow-up');
+  assert.match(await part.locator('.context').innerText(),/More readers returned.*\s+What this means · Check a second cohort/);
+  await picker.selectOption('review:first');
+  assert.match(await part.locator('.context').innerText(),/Keep it private/);
+  await picker.selectOption('review:follow-up');
+ }
+ await button('Review changes').click();
+ assert.match(await part.locator('.changes').innerText(),bets?/independent draws.*shared draw/:/original decision stays/);
+ assert.ok(await page.evaluate(()=>note===originalNote));
+ await reviewSizes(page,part,engine,tool);
+ await button('Cancel').click();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool,view,source:proposed}]);
+ await part.getByText('Edit source',{exact:true}).click();
+ await text.fill(proposed+(bets?'\n  Missing amounts':'\nclaim unfinished:'));
+ await button('Update draft').click();
+ assert.match(await part.locator('details [role=alert]').innerText(),/Bet has no|needs a label/);
+ await button('Discard typing').click();
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ const undo=page.getByRole('button',{name:'Undo update',disabled:false});
+ await undo.waitFor();
+ assert.equal(await page.evaluate(([a,b])=>note===originalNote.replace(a,b),[source,proposed]),true);
+ await undo.click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+}
+
+async function mapReview(page,engine){
+ const source=figures[0].source.replace('missed','missed  // email @ 12,30');
+ const map=await editable(page,'map-review','volvelle-map id=risks from=prior',source);
+ const button=name=>map.getByRole('button',{name,exact:true});
+ await map.locator('.toggle').click();
+ const x=map.locator('input[name=x]');
+ await x.fill('72.5');
+ await map.locator('input[name=y]').fill('91');
+ await button('Try move').click();
+ const proposed=source.replace('30,85','72.5,91');
+ await button('Review changes').click();
+ assert.match(await map.locator('.changes .new').innerText(),/72.5,91 :: test: .*missed  \/\/ email @ 12,30/);
+ await reviewSizes(page,map,engine,'map');
+ await map.locator('[data-pin="2"]').press('ArrowRight');
+ assert.equal(await x.inputValue(),'73.5');
+ assert.equal(await button('Apply to note').isVisible(),false);
+ await button('Undo').click();
+ assert.equal(await x.inputValue(),'72.5');
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool:'map',source:proposed}]);
+ await map.getByText('Edit source',{exact:true}).click();
+ const input=map.getByLabel('Map source');
+ await input.fill('```volvelle tree\nChoose?\n  Go: 2\n```');
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await button('Update draft').click();
+ assert.match(await map.getByRole('alert').innerText(),/one map/);
+ await button('Discard typing').click();
+ assert.equal(await input.inputValue(),proposed);
+ await button('Reset positions').click();
+ assert.equal(await input.inputValue(),source);
+ await input.fill(await page.evaluate(()=>copied));
+ await button('Update draft').click();
+ assert.equal(await x.inputValue(),'72.5');
+ await button('Review changes').click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+ await button('Apply to note').click();
+ assert.equal(await page.evaluate(()=>note),await page.evaluate(()=>originalNote.replace('30,85','72.5,91')));
+ await page.getByRole('button',{name:'Undo update'}).last().click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+}
+
+async function planReview(page,engine){
+ const source=figures[1].source.replace('100 sign up','100 sign up  // review in February');
+ const section=await editable(page,'plan-review','volvelle paths id=trial view=ripple',source);
+ const button=name=>section.getByRole('button',{name,exact:true});
+ const revised=source.replace('20 of 100','35 of 100');
+ await section.locator('[data-path=open]').click();
+ // Both the branch in the SVG and the form button can answer a trial.
+ await section.locator('button[data-path="try:yes"]').click();
+ await button('Reset answers').waitFor();
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool:'paths',view:'ripple',source}]);
+ await button('Edit question').click();
+ const threshold=section.getByLabel('Decision threshold');
+ await threshold.fill('At least 35 of 100 sign up');
+ const date=section.getByLabel(/Answer by/);
+ await date.fill('2027-02-31');
+ await button('Update question').click();
+ assert.match(await section.locator('.question [role=alert]').innerText(),/answer-by/);
+ assert.ok(await section.locator('.copy').isDisabled());
+ await date.fill('2027-02-08');
+ await reviewSizes(page,section,engine,'question');
+ await button('Update question').click();
+ await section.locator('.p-facts').getByText('At least 35 of 100 sign up').waitFor();
+ assert.equal(await button('Reset answers').count(),0);
+ await button('Undo').click();
+ await section.locator('.p-facts').getByText('At least 20 of 100 sign up').waitFor();
+ await button('Edit question').click();
+ await threshold.fill('At least 35 of 100 sign up');
+ await button('Update question').click();
+ await button('Work backwards').click();
+ const keep=section.locator('button[data-path$=":keep"]').first();
+ await keep.click();
+ assert.equal(await keep.getAttribute('aria-pressed'),'true');
+ await button('Copy Markdown').click();
+ assert.deepEqual(blocks(await page.evaluate(()=>copied)),[{tool:'paths',view:'ripple',source:revised}]);
+ await button('Ripple').click();
+ await button('Review changes').click();
+ assert.match(await section.locator('.changes .new').innerText(),/35 of 100 sign up  \/\/ review/);
+ assert.match(await section.locator('.changes').innerText(),/Recorded answers are unchanged/);
+ await reviewSizes(page,section,engine,'plan');
+ await page.evaluate(()=>window.note+='\nA later edit');
+ await button('Apply to note').click();
+ await section.getByText(/could not update safely/i).waitFor();
+ assert.ok(await page.evaluate(()=>note===originalNote+'\nA later edit'));
+ await page.evaluate(()=>window.note=originalNote);
+ await button('Review changes').click();
+ await button('Apply to note').click();
+ assert.equal(await page.evaluate(()=>note),await page.evaluate(()=>originalNote.replace('20 of 100','35 of 100')));
+ await page.getByRole('button',{name:'Undo update'}).last().click();
+ assert.ok(await page.evaluate(()=>note===originalNote));
+}
+
+for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:900,height:840}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+ await page.setContent('<body class="theme-light" style="max-width:840px;margin:0 auto">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
+ const handlers=await page.evaluate(()=>Object.keys(window.handlers));
+ for(const name of ['volvelle','dsl',...tools.map(tool=>'volvelle-'+tool)])assert.ok(handlers.includes(name),name);
+ assert.equal(figures.length,2);
+ for(const f of figures)assert.deepEqual(render(f).warnings,[]);
+ await page.evaluate(rows=>rows.forEach(([tool,info,source])=>add(tool,info,source)),
+  tools.map(tool=>{
+   const f=figures.find(f=>f.tool===tool)??specimen(tool);
+   const info=tool==='why'?'dsl tool=why view=map':tool==='roadmap'?'volvelle tool=roadmap':fence(f).split('\n')[0].slice(3);
+   return [tool,info,f.source];
+  }));
+ async function posters(){
+  await page.waitForFunction(n=>document.querySelectorAll('section>div').length>=n,tools.length);
+  const results=await page.locator('img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{
+   await img.decode();
+   return img.naturalHeight>0&&img.src.startsWith('data:image/svg+xml')&&decodeURIComponent(img.src).includes('data:font/woff2;base64,');
+  })));
+  assert.deepEqual(results,tools.map(()=>true));
+ }
+ await page.waitForFunction(n=>[...document.querySelectorAll('section')].filter(e=>e.querySelector('[role=alert],pre')||e.firstElementChild?.shadowRoot?.querySelector('img')).length===n,tools.length);
+ assert.deepEqual(await page.locator('[role=alert]').allTextContents(),[]);
+ await posters();
+ // Keep both faces for the required ranges. Bringing extended Latin back
+ // must work even when the previous render used only the basic subset.
+ const countFonts=id=>page.locator('#'+id+' img').evaluate(img=>
+  decodeURIComponent(img.src).split('data:font/woff2;base64,').length-1);
+ await page.evaluate(source=>{
+  add('basic','volvelle why',source);
+  add('extended','volvelle why',source.replace('return','return Č'));
+ },specimen('why').source);
+ assert.equal(await countFonts('basic'),2);
+ assert.equal(await countFonts('extended'),4);
+ await page.evaluate(()=>{children.pop().dispose();children.pop().dispose()});
+ const original=await page.locator('#paths img').getAttribute('src');
+ // Obsidian may mount a hidden copy of the editor before its reading pane.
+ // It must stay cheap while hidden and render with the correct view on reveal.
+ await page.evaluate(source=>{
+  add('buffer','volvelle paths view=ripple',source);
+  document.querySelector('#buffer').hidden=true;
+ },figures[1].source);
+ assert.equal(await page.locator('#buffer img').count(),0);
+ await page.locator('#buffer').evaluate(el=>el.hidden=false);
+ await page.locator('#buffer img').evaluate(img=>img.decode());
+ assert.equal(await page.locator('#buffer img').getAttribute('src'),original);
+ // A host plugin can decorate a note as it receives the image dimensions.
+ // Reflowing its height must not trigger a second resize of the Volvelle reader.
+ await page.locator('#buffer img').evaluate(img=>new Promise(resolve=>{
+  const observer=new ResizeObserver(()=>{
+   observer.disconnect();
+   img.getRootNode().querySelector('.controls').style.paddingBlock='32px';
+   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));
+  });
+  observer.observe(img);
+ }));
+ assert.deepEqual(errors,[]);
+ await page.evaluate(()=>children.pop().dispose());
+ // The shared pane should scale during a drag, then draw a crisp poster
+ // at the final width. Include fractional widths as in a split window.
+ const swaps=await page.locator('#map').evaluate(async host=>{
+  const root=host.firstElementChild.shadowRoot;
+  const posters=new Set(),next=()=>new Promise(done=>requestAnimationFrame(done));
+  for(let i=0;i<19;i++){
+   host.style.width=(780.25-i*4)+'px';
+   await next();
+   posters.add(root.querySelector('img'));
+  }
+  return posters.size;
+ });
+ assert.ok(swaps<=4,'replaced the figure during the drag '+swaps+' times');
+ await page.waitForFunction(()=>{
+  const el=document.querySelector('#map>div');
+  return el.shadowRoot.querySelector('img').naturalWidth===el.clientWidth;
+ });
+ await page.locator('#map').evaluate(el=>el.style.removeProperty('width'));
+ await page.setViewportSize({width:660,height:840});
+ await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).waitFor();
+ await posters();
+ assert.ok(await page.locator('img').evaluateAll(nodes=>nodes.every(img=>img.clientWidth<=660)));
+ await page.locator('#wardley').getByRole('button',{name:'Wide figure'}).click();
+ await page.locator('#wardley .pan').waitFor();
+ await page.locator('#wardley').getByRole('button',{name:'Reading view'}).click();
+ await page.locator('#wardley img.article').waitFor();
+ await page.setViewportSize({width:900,height:840});
+ await page.waitForFunction(src=>document.querySelector('#paths>div').shadowRoot.querySelector('img').src===src,original);
+ await page.locator('#paths [data-path=open]').click();
+ await page.locator('#paths button[data-path="try:yes"]').click();
+ await page.locator('#paths [data-path=reset]').waitFor();
+ await page.locator('#paths [data-path=close]').click();
+ assert.equal(await page.locator('#paths img').getAttribute('src'),original);
+ await page.locator('#map .toggle').click();
+ await page.locator('#map input[name=x]').fill('95');
+ await page.locator('#map form button').click();
+ await page.locator('#map [data-map=reset]').first().waitFor();
+ await page.locator('#map .toggle').click();
+ await page.locator('#map .toggle').click();
+ assert.equal(await page.locator('#map [data-map=reset]').count(),0);
+ await page.locator('#map .toggle').click();
+ await page.setViewportSize({width:375,height:820});
+ await page.evaluate(()=>document.body.className='theme-dark');
+ await page.waitForFunction(src=>document.querySelector('#paths>div').shadowRoot.querySelector('img').src!==src,original);
+ await posters();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ const sheet=page.locator('#wardley');
+ await sheet.locator('img.article').waitFor();
+ const inline=await sheet.locator('img').getAttribute('src');
+ await sheet.getByRole('button',{name:'Wide figure'}).click();
+ await sheet.locator('.pan img').evaluate(img=>img.decode());
+ assert.ok(await sheet.locator('img').evaluate(img=>img.width>900));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ await sheet.getByRole('button',{name:'Reading view'}).click();
+ assert.equal(await sheet.locator('img').getAttribute('src'),inline);
+ if(process.env.VOLVELLE_SHOTS&&engine===chromium){
+  for(const width of [375,900])for(const mode of ['dark','light']){
+   await page.setViewportSize({width,height:900});
+   await page.evaluate(mode=>{
+    document.body.className='theme-'+mode;
+    document.body.style.background=mode==='dark'?'#191918':'#fafaf8';
+    document.body.style.color=mode==='dark'?'#f0efee':'#121212';
+    document.body.style.font='16px system-ui';
+   },mode);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   await posters();
+   for(const id of ['paths','map']){
+    await page.locator('#'+id).screenshot({path:process.env.VOLVELLE_SHOTS+'-'+id+'-'+width+'-'+mode+'.png'});
+   }
+  }
+ }
+ await page.evaluate(source=>{
+  add('safe','volvelle unknown','<script>throw Error("executed")</script>');
+  add('other','dsl','plain text');
+  add('alias','volvelle-map',source,true);
+  add('missing','volvelle',source,true);
+ },figures[0].source);
+ assert.match(await page.locator('#safe [role=alert]').innerText(),/Unknown diagram/);
+ assert.equal(await page.locator('#safe script').count(),0);
+ assert.equal(await page.locator('#other pre').innerText(),'plain text');
+ assert.match(await page.locator('#missing [role=alert]').innerText(),/volvelle-paths/);
+ await page.locator('#alias img').waitFor();
+ await page.evaluate(source=>{
+  add('newTree','volvelle tree id=capacity',source);
+  add('shortTree','volvelle-tree',source,true);
+  add('hidden','volvelle',source,true);
+ },specimen('tree').source);
+ for(const id of ['newTree','shortTree']){
+  const img=page.locator('#'+id+' img');
+  await img.evaluate(el=>el.decode());
+  assert.equal(await img.getAttribute('alt'),await page.locator('#tree img').getAttribute('alt'));
+ }
+ assert.match(await page.locator('#hidden [role=alert]').innerText(),/volvelle-paths/);
+ const staffing=['title: Weekend cover','currency: £','// Weekend rota','Hire?',
+  '  Book cover: -500','    Demand','      Busy (p=60%): 2000','      Quiet (p=rest): 100',
+  '  Wait: 100','  Rotate: 250'].join('\n');
+ await page.evaluate(source=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>window.copied=value}});
+  add('staff','volvelle tree id=weekend',source);
+ },staffing);
+ const staff=page.locator('#staff');
+ const button=name=>staff.getByRole('button',{name});
+ const picture=staff.locator('img');
+ await picture.evaluate(img=>img.decode());
+ const initial=await picture.getAttribute('src');
+ await button('Explore decision').click();
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ const slider=staff.getByRole('slider');
+ await slider.fill('0.3');
+ assert.equal(await staff.locator('output').textContent(),'£250');
+ assert.equal(await staff.locator('strong').innerText(),'Rotate');
+ assert.notEqual(await picture.getAttribute('src'),initial);
+ await staff.getByText('Show working').click();
+ // The working lives in the shadow tree and is populated on the toggle event.
+ await staff.getByText(/30% × £2,000/).waitFor();
+ await button('Copy Markdown').click();
+ const copy=await page.evaluate(()=>window.copied);
+ assert.deepEqual(blocks(copy),[{tool:'tree',source:staffing.replace('60%','0.3')}]);
+ await button('Undo').click();
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ await staff.getByText('Edit source').click();
+ const field=staff.getByLabel('Decision tree source');
+ await field.fill('title: Missing');
+ await button('Update draft').click();
+ assert.ok(await staff.getByRole('alert').innerText());
+ assert.ok(await button('Copy Markdown').isDisabled());
+ await field.fill(staffing.replace('60%','80%'));
+ await button('Update draft').click();
+ assert.equal(await staff.locator('output').textContent(),'£1,120');
+ await staff.getByText('Show working').click();
+ for(const width of [320,390,900])for(const mode of ['dark','light']){
+  await page.setViewportSize({width,height:844});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await page.waitForFunction(width=>document.querySelector('#staff>div').shadowRoot.querySelector('img').complete&&
+    document.querySelector('#staff>div').shadowRoot.querySelector('img').naturalWidth===Math.min(width,840),width);
+  assert.ok(await staff.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.VOLVELLE_SHOTS&&engine===chromium)await staff.screenshot({path:process.env.VOLVELLE_SHOTS+'-tree-'+width+'-'+mode+'.png'});
+ }
+ await button('Close draft').click();
+ assert.match(await picture.getAttribute('alt'),/60%/);
+ await button('Explore decision').click();
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ await page.locator('#shortTree .toggle').click();
+ assert.match(await page.locator('#shortTree .trial').innerText(),/recalculate/);
+ assert.equal(await staff.getByRole('button',{name:'Review changes'}).count(),0);
+ // Styling is optional. Hidden controls should not cost any work in an
+ // ordinary reading session. A style edit is one undoable source change.
+ assert.equal(await staff.locator('fieldset').count(),0);
+ await staff.getByText('Style',{exact:true}).click();
+ const style=staff.locator('fieldset');
+ await style.getByLabel('Palette').selectOption('sage');
+ await style.getByLabel('Title font').fill('Georgia');
+ await style.getByLabel('Accent').fill('red');
+ assert.ok(await slider.isDisabled());
+ await button('Apply style').click();
+ assert.match(await style.getByRole('alert').innerText(),/hex/);
+ await style.getByLabel('Accent').fill('#275044');
+ for(const [width,mode] of [[320,'light'],[390,'dark'],[900,'light'],[900,'dark']]){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await page.waitForFunction(width=>document.querySelector('#staff>div').shadowRoot.querySelector('img').naturalWidth===Math.min(width,840),width);
+  assert.ok(await staff.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.VOLVELLE_SHOTS&&engine===chromium)await staff.screenshot({path:process.env.VOLVELLE_SHOTS+'-style-'+width+'-'+mode+'.png'});
+ }
+ await button('Apply style').click();
+ assert.ok(await slider.isEnabled());
+ assert.match(decodeURIComponent(await picture.getAttribute('src')),/Georgia/);
+ assert.equal(await staff.locator('output').textContent(),'£740');
+ await button('Copy Markdown').click();
+ const [branded]=blocks(await page.evaluate(()=>window.copied));
+ assert.match(branded.source,/palette: sage/);
+ assert.match(branded.source,/accent: #275044/);
+ assert.match(branded.source,/volvelle.display-font: Georgia/);
+ await button('Undo').click();
+ assert.equal(await field.inputValue(),staffing);
+ // Use a real host callback with a complete section. Exercise the entire
+ // review path, including the case where a second edit arrives first.
+ const note=await editable(page,'return','volvelle tree id=weekend',staffing);
+ const update=name=>note.getByRole('button',{name});
+ await update('Explore decision').click();
+ await note.getByText('Style',{exact:true}).click();
+ await note.getByLabel('Title font').fill('Georgia');
+ await note.getByLabel('Paper').fill('#faf7ef');
+ await update('Apply style').click();
+ await update('Review changes').click();
+ assert.match(await note.locator('.changes').innerText(),/Both versions show Book cover £740/);
+ assert.doesNotMatch(await note.locator('.changes .old').innerText(),/− title/);
+ await update('Cancel').click();
+ await update('Undo').click();
+ await note.getByText('Edit source').click();
+ const paste=note.getByLabel('Decision tree source');
+ await paste.fill('Other note\n'+copy);
+ await update('Update draft').click();
+ assert.match(await note.getByRole('alert').innerText(),/one decision tree/);
+ await paste.fill(copy);
+ await update('Update draft').click();
+ await update('Review changes').click();
+ await update('Cancel').click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+ await update('Review changes').click();
+ assert.match(await note.locator('.changes .old').innerText(),/60%/);
+ assert.match(await note.locator('.changes .new').innerText(),/p=0.3/);
+ for(const width of [320,390,900])for(const mode of ['light','dark']){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(mode=>document.body.className='theme-'+mode,mode);
+  await page.waitForFunction(width=>document.querySelector('#return>div').shadowRoot.querySelector('img').naturalWidth===Math.min(width,840),width);
+  assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.VOLVELLE_SHOTS&&engine===chromium)await note.screenshot({path:process.env.VOLVELLE_SHOTS+'-review-'+width+'-'+mode+'.png'});
+ }
+ await page.evaluate(()=>window.note+='\nNew edit');
+ await update('Apply to note').click();
+ await note.getByText(/could not update safely/i).waitFor();
+ assert.equal(await page.evaluate(()=>note===originalNote+'\nNew edit'),true);
+ await page.evaluate(()=>window.note=originalNote);
+ await update('Review changes').click();
+ await update('Apply to note').click();
+ await page.getByRole('button',{name:'Undo update'}).waitFor();
+ assert.equal(await page.evaluate(()=>note===originalNote.replace('60%','0.3')),true);
+ await page.getByRole('button',{name:'Undo update'}).click();
+ assert.equal(await page.evaluate(()=>note===originalNote),true);
+ await mapReview(page,engine);
+ await planReview(page,engine);
+ for(const tool of ['roadmap','timeline'])await planningReview(page,engine,tool);
+ for(const tool of ['why','wardley'])await selectionReview(page,engine,tool);
+ for(const tool of ['bets','case'])await recordReview(page,engine,tool);
+ await page.evaluate(()=>children.forEach(c=>c.dispose()));
+ assert.equal(await page.locator('img').count(),0);
+ await page.evaluate(async([code,source])=>{
+  const {mount}=await import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  window.dispose=mount(document.body,'volvelle map',source);
+ },[adapter,figures[0].source]);
+ await page.locator('img').waitFor();
+ await page.evaluate(()=>dispose());
+ assert.equal(await page.locator('img').count(),0);
+ // A late visible figure must reach the DOM before a long note finishes.
+ // Observe the first batch directly instead of relying on machine timings.
+ const early=await page.evaluate(async([code,source])=>{
+  const {mount}=await import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  const hosts=Array.from({length:30},()=>document.body.appendChild(document.createElement('article')));
+  const stops=hosts.map((host,i)=>{
+   host.style.minHeight='900px';
+   return mount(host,'volvelle tree',source.replace('Weekend cover','Shift '+i));
+  });
+  hosts[24].scrollIntoView();
+  const roots=hosts.map(el=>el.firstElementChild.shadowRoot);
+  return new Promise(resolve=>{
+   const watch=new MutationObserver(()=>{
+    const drawn=roots.flatMap((root,i)=>root.querySelector('img')?[i]:[]);
+    if(!drawn.length)return;
+    watch.disconnect();
+    // Disposal between batches must also cancel any delayed draw.
+    const cancel=roots.findIndex((_,i)=>!drawn.includes(i));
+    if(cancel>=0)stops[cancel]();
+    window.releaseAll=()=>stops.forEach(stop=>stop());
+    window.cancelled=roots[cancel];
+    resolve(drawn);
+   });
+   roots.forEach(root=>watch.observe(root,{childList:true,subtree:true}));
+  });
+ },[adapter,staffing]);
+ assert.ok(early.includes(24)&&early.length<30,'first batch was '+early.join(', '));
+ await page.waitForFunction(()=>[...document.querySelectorAll('article>div')].filter(el=>el.shadowRoot.querySelector('img')).length===29);
+ assert.equal(await page.evaluate(()=>cancelled.querySelector('img')===null),true);
+ // Switching theme while narrowing the pane should never expose an old
+ // desktop poster beside a new phone poster, even for a single batch.
+ const widths=await page.evaluate(()=>{
+  const roots=[...document.querySelectorAll('article>div')].map(el=>el.shadowRoot);
+  return new Promise(resolve=>{
+   const watch=new MutationObserver(()=>{
+    watch.disconnect();
+    resolve(roots.map(r=>r.querySelector('img').getAttribute('width')));
+   });
+   roots.forEach(root=>watch.observe(root,{childList:true,subtree:true}));
+   document.body.style.maxWidth='375px';
+   document.body.className='theme-light';
+  });
+ });
+ assert.deepEqual(widths,Array(29).fill('375'));
+ await page.evaluate(()=>releaseAll());
+ assert.equal(await page.locator('article>div').count(),0);
+ assert.deepEqual(errors,[]);
+});

@@ -8,7 +8,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
-import {SUITE_CATALOG, ROOMS, JOBS, TOOLS_DOOR, filterCatalog, parseFilters, toolHref} from '../assets/suite-catalog.js';
+import {SUITE_CATALOG, ROOMS, JOBS, filterCatalog, parseFilters, toolHref} from '../assets/suite-catalog.js';
+import {TOOLS_DOOR} from './door-catalogue.mjs';
 import {SHELL_MANIFEST} from './shell-manifest.mjs';
 import {SKETCHES} from './front-door-art.mjs';
 import {STATS} from './front-door-stats.mjs';
@@ -74,13 +75,14 @@ const linksOf = html => [...html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(m =
 const hrefs = linksOf(page), modelHrefs = linksOf(models);
 const section = (html, re) => (html.match(re) || [''])[0];
 
-test('`/` has three groups with seven cards, a "More tools" list of eight and three collections, written from TOOLS_DOOR', () => {
+test('`/` has three groups with seven cards, a "More tools" list of eight and five collections, written from TOOLS_DOOR', () => {
   const groups = [...page.matchAll(/<section class="tools-group"[\s\S]*?<\/section>/g)].map(m => m[0]);
   assert.deepEqual(groups.map(g => g.match(/<h2[^>]*>([^<]+)<\/h2>/)[1]), TOOLS_DOOR.groups.map(g => g.title));
-  assert.deepEqual(groups.map(g => [...g.matchAll(/<li><a class="tools-card" href="([^"]+)"/g)].length), [2, 3, 2]);
-  const cards = [...page.matchAll(/<li><a class="tools-card" href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(groups.map(g => [...g.matchAll(/class="tools-card"/g)].length), [2, 3, 2]);
+  const cards = groups.flatMap(g => [...new Set(linksOf(g).map(href => href.split('?')[0]))]);
   assert.deepEqual(cards, TOOLS_DOOR.groups.flatMap(g => g.tools.map(([id]) => toolHref(SUITE_CATALOG.find(t => t.id === id)))));
   assert.equal(cards.length, 7);
+  assert.ok(hrefs.includes('/tree/?focus=source') && hrefs.includes('/tree/?focus=compare'));
   const more = section(page, /<section class="tools-more"[\s\S]*?<\/section>/);
   assert.match(more, /<h2[^>]*>More tools<\/h2>/);
   const moreLinks = [...more.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><span>([^<]+)<\/span><\/li>/g)];
@@ -89,16 +91,17 @@ test('`/` has three groups with seven cards, a "More tools" list of eight and th
   const rows = [...page.matchAll(/<nav class="tools-links"[^>]*>([\s\S]*?)<\/nav>/g)];
   assert.equal(rows.length, 1, 'one collection navigation');
   assert.deepEqual([...rows[0][1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[2], m[1]]), TOOLS_DOOR.links.map(([label, href]) => [label, href]));
-  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/models/', '/models/#energy', '/explore/?type=scaffold']);
+  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/explore/?q=figure', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']);
   assert.equal(hrefs.filter(href => href === '/explore/').length, 1, 'Search has one destination');
-  assert.match(page, /<h1>Tools<\/h1>\s*<a class="tools-search" href="\/explore\/">/);
+  assert.match(page, /<h1>Tools<\/h1>/);
+  assert.match(page, /class="tools-search" href="\/explore\/"/);
   assert.ok(!page.includes('door-class') && !page.includes('data-door-rooms'), 'the character-select device lives on /models/ only');
 });
 
-test('every instrument is on `/` exactly once; every model and Energy tool is on `/models/`; workbenches are one link away', () => {
+test('every instrument appears on `/`; every model and Energy tool is on `/models/`; workbenches are one link away', () => {
   const instruments = current.filter(t => t.room === 'instrument');
   assert.equal(instruments.length, 15);
-  for (const tool of instruments) assert.equal(hrefs.filter(h => h === toolHref(tool)).length, 1, `${tool.id}: one link on /`);
+  for (const tool of instruments) assert.equal(hrefs.filter(h => h.split('?')[0] === toolHref(tool)).length, tool.route === 'tree' ? 2 : 1, tool.id);
   assert.deepEqual([...TOOLS_DOOR.groups.flatMap(g => g.tools), ...TOOLS_DOOR.more].map(([id]) => id).sort(), instruments.map(t => t.id).sort(), 'the groups and the list hold exactly the 15 instruments');
   assert.equal(hrefs.filter(h => /^\/(lab|energy)\//.test(h)).length, 0, 'no model is linked from /');
   const mods = current.filter(t => t.room === 'model');

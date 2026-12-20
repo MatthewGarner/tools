@@ -1,1 +1,1 @@
-location.replace('/atlas/'+location.search+location.hash);
+location.replace('/volvelle/'+location.search+location.hash);

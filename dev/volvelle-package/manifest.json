@@ -1,0 +1,29 @@
+{
+  "name": "@tools-lab/volvelle",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Volvelle figure rendering, source editing and Markdown integration.",
+  "exports": {
+    ".": {
+      "types": "./volvelle.d.ts",
+      "default": "./volvelle.js"
+    },
+    "./v1": {
+      "types": "./v1.d.ts",
+      "default": "./v1.js"
+    },
+    "./markdown": {
+      "types": "./markdown.d.ts",
+      "default": "./markdown.js"
+    },
+    "./agent": {
+      "types": "./agent.d.ts",
+      "default": "./agent.js"
+    },
+    "./schema": "./volvelle-1.schema.json"
+  },
+  "bin": {
+    "volvelle": "./cli.js"
+  }
+}

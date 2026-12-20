@@ -59,8 +59,8 @@ export const VIEWPORTS = Object.freeze({
 const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id: 'paste-source', label: 'Paste source'}];
 /* Rank has a table to paste, not source: Copy syntax only (assets/assistant-target.js TABLE_TOOLS). */
 const COPY_ONLY = [ASSISTANT[0]];
-const ATLAS = {id: 'atlas', label: 'Open in Atlas'};
-const FIGURE = [ATLAS, ...ASSISTANT];
+const VOLVELLE = {id: 'volvelle', label: 'Open in Volvelle'};
+const FIGURE = [VOLVELLE, ...ASSISTANT];
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});
 
@@ -68,7 +68,7 @@ export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   fermi: {...page('Fermi', '#results', {new: true, examples: true, templates: true, share: true}), shell: true},
   rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true, items: COPY_ONLY}), shell: true},
   // Keep Import markdown, Copy syntax and Paste source together.
-  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [ATLAS, {id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
+  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [VOLVELLE, {id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
   why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
   tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
   map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},

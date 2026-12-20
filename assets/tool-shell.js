@@ -40,19 +40,19 @@ function init(row){
   const menu = file.querySelector('.tool-menu'), status = row.querySelector('[role=status]');
   const list = row.querySelector('[data-shell-examples-list]'), toggle = row.querySelector('[data-act=examples]');
   const name = row.querySelector('h1').textContent, caps = {};
-  const back = row.querySelector('[data-atlas-return]');
+  const back = row.querySelector('[data-volvelle-return]');
   if(back){
-    const atlas = open => import('./atlas-link.js')
-      .then(m => m.wireAtlas(back, caps, status, open))
-      .catch(() => status.textContent = 'Reload to open Atlas.');
-    caps.items = {atlas: () => atlas(true)};
-    if(location.search.includes('atlas=')) atlas(false);
+    const volvelle = open => import('./volvelle-link.js')
+      .then(m => m.wireVolvelle(back, caps, status, open))
+      .catch(() => status.textContent = 'Reload to open Volvelle.');
+    caps.items = {volvelle: () => volvelle(true)};
+    if(location.search.includes('volvelle=')) volvelle(false);
   }
   const strip = header.querySelector(':scope > .series');
   if(strip) initStrip(strip);
   const need = {
     save: () => caps.save, new: () => caps.blank, 'new-template': () => caps.templates, template: () => caps.templates,
-    share: () => caps.getState || caps.getHash, examples: () => caps.examples, item: b => b.dataset.item === 'atlas' ? caps.getState && caps.items?.atlas : caps.items?.[b.dataset.item],
+    share: () => caps.getState || caps.getHash, examples: () => caps.examples, item: b => b.dataset.item === 'volvelle' ? caps.getState && caps.items?.volvelle : caps.items?.[b.dataset.item],
     work: () => 1, backup: () => 1,
   };
   const wire = () => {

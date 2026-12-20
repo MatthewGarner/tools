@@ -50,17 +50,17 @@ integration contracts. Targets are seconds for focused logic, under a minute for
 ordinary tool journeys and 2–3 minutes for an ordinary PR; measure before claiming
 an improvement. Keep broad timing cleanups separate from changes to selection.
 
-## Atlas text layout
+## Volvelle text layout
 
-Run `node dev/atlas-fit.mjs` from the root with the Playwright and Markdown
+Run `node dev/volvelle-fit.mjs` from the root with the Playwright and Markdown
 build dependencies installed. Pass extra Markdown files to include more
 reading-layout fixtures. The offline check measures upright text in both
 engines and simulates opening a finished SVG without the local font. Inspect
 the actual drawings too, especially connectors, rotated labels and emphasis.
 
-## Atlas speed
+## Volvelle speed
 
-Run `node dev/atlas-speed.mjs` for all nine diagrams and a complete brief,
+Run `node dev/volvelle-speed.mjs` for all nine diagrams and a complete brief,
 or pass names such as `map paths brief`. Set `ENGINE=webkit` to compare
 with Chromium. Each phone-sized session starts from a loaded gallery or
 draft shelf with the worker blocked. Compare medians on the same machine.

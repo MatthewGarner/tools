@@ -1,4 +1,4 @@
-/* Tools Lab front door (home/index.html at `/`): the character-select device over generated class lists. Without JS the lists read as plain cards. */
+/* Models (models/index.html): the character-select device over generated class lists. Without JS the lists read as plain cards. */
 .door { padding-bottom: 1.5rem; }
 .door [hidden] { display: none !important; }
 
@@ -20,19 +20,6 @@
   display: block; width: 100%; height: auto; overflow: visible;
   font-family: var(--mg-display, 'Oswald Variable', sans-serif);
 }
-
-/* ---- returning strip: only when this browser has saved or recent work ---- */
-.door-resume { padding-block: 1rem 1.25rem; border-top: 1px solid var(--mg-line, var(--border)); }
-.door-resume h2 { margin: 0 0 .5rem; font: 600 1rem/1.3 var(--mg-display, sans-serif); letter-spacing: .06em; text-transform: uppercase; color: var(--mg-muted, var(--muted)); }
-.door-resume-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 2rem; }
-.door-resume-list a { display: grid; gap: .1rem; min-height: 44px; padding-block: .5rem; border-top: 1px solid var(--mg-line, var(--border)); }
-.door-resume-list .door-name { font-size: 1.25rem; }
-.door-resume-list .door-line { font-size: .9375rem; }
-.door-resume-favourites, .door-resume-all { display: inline-block; margin: 0 1.5rem 0 0; font-size: 1rem; }
-.door-resume-favourites { padding-top: .25rem; color: var(--mg-muted, var(--muted)); }
-.door-resume-favourites a, .door-resume-all a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding-inline: .5rem; color: var(--mg-ink, var(--ink)); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-.door-resume-favourites a:first-child { padding-left: 0; }
-.door-resume-all a { margin-left: -.5rem; }
 
 /* ---- the lists (no JS) and the device ---- */
 .door-rooms { max-height: 40rem; overflow: hidden; visibility: hidden; animation: door-reveal 0s 2s forwards; }
@@ -125,17 +112,7 @@
   .door .catalogue-intro h1 { order: 0; font-size: 1.75rem; line-height: 1.1; padding-block: .5rem .25rem; margin: 0; }
   .door .catalogue-lede { order: 5; padding-block: 1.25rem .25rem; }
   .door .catalogue-lede > p { font-size: 1.125rem; line-height: 1.3; margin: 0; }
-  .door-resume { order: 1; display: flex; align-items: center; gap: .75rem; padding-block: 0; border-top: 0; }
-  .door-resume h2, .door-resume-favourites, .door-resume-list .door-line { display: none; }
-  .door-resume-list { display: block; flex: 1; min-width: 0; }
-  .door-resume-list li:not(:first-child) { display: none; }
-  .door-resume-list a { display: flex; align-items: center; min-height: 44px; padding-block: 0; border-top: 0; }
-  .door-resume-list .door-name { min-width: 0; font-size: 1.0625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .door-resume-list .door-name::before { content: 'Continue: '; font-weight: 400; color: var(--mg-muted, var(--muted)); }
-  .door-resume-list a::after { content: '\203A'; margin-left: .35rem; }
-  .door-resume-all { margin: 0; flex: none; }
   .door-rooms { order: 2; flex: 0 0 auto; max-height: none; display: flex; flex-direction: column; min-height: max(20rem, calc(100dvh - var(--door-mast) - 2.75rem - var(--door-bar-h) - env(safe-area-inset-bottom, 0px) - .5rem)); }
-  .door-resume:not([hidden]) ~ .door-rooms { min-height: max(18rem, calc(100dvh - var(--door-mast) - 5.5rem - var(--door-bar-h) - env(safe-area-inset-bottom, 0px) - .5rem)); }
   .door-foot { order: 6; margin-top: .25rem; }
   .door-device { flex: 1; min-height: 0; gap: 0; padding: 0; }
   .door-stage { display: flex; align-items: stretch; flex: 1; min-height: 0; margin-inline: -16px; }

@@ -1,0 +1,157 @@
+# Volvelle
+
+[Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
+
+[Choose a figure](./) or [read the Lantern strategy](./#lantern). Each diagram uses the original tool's language. Open **Source** for the whole model, **Design** to edit settings, or **Outline** to put figures in a brief. Read, present or export one figure independently.
+
+## Work with the original tools
+
+In a tool, choose **File → Open in Volvelle** to start a figure with the current source. In Volvelle, open **Source → Edit in …** for the full tool. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
+
+Only the selected figure travels. Drafts stay in this tab. Download a Volvelle file before closing it. **Open a separate copy** keeps the studio open in its own tab. Use **Import** to bring that copy back.
+
+## Write in Markdown
+
+Start with `volvelle tree` for a decision tree. Use `volvelle-tree` when a host keeps only the first word of a fence.
+The agent editor preserves the original spelling during an edit.
+
+Use a Volvelle fence with a tool name and optional attributes. An ID gives an agent a stable way to address a figure after you reorder a brief.
+
+````md
+```volvelle paths id=pilot view=ripple
+title: The pilot decision
+decision lift:
+  question: Do readers return more often?
+  owner: Discovery
+  signal: Week-four retention
+  enough: An increase of five percentage points
+
+NOW
+  Core: Run a private pilot
+NEXT
+  Core: Expand circles [if lift]
+  Core: Improve recaps [unless lift]
+```
+````
+
+The [DSL reference](../DSL.md) covers each language. Existing `dsl tool=paths` fences also work. Use [the Markdown adapter](../dev/volvelle-markdown/README.md) for offline Obsidian or browser rendering. The studio accepts native tool links, raw DSL, Markdown and [Volvelle JSON](./volvelle-1.schema.json).
+
+## Load just the figure you need
+
+For a browser module on this site, import [v1.js](./v1.js). Inside a project with the private Volvelle package installed, use `@tools-lab/volvelle/v1`. Both expose the same contract.
+
+```js
+import {load, blocks} from './volvelle/v1.js';
+
+const [figure] = blocks(markdownText);
+const renderer = await load(figure.tool);
+const {diagnostics} = renderer.check(figure);
+const {svg} = renderer.render(figure, {width: 720, prefix: 'plan'});
+```
+
+Loading is asynchronous and cached per family. The returned `describe`, `check`, `change` and `render` methods are synchronous. Use `renderer.describe()` to discover settings. For a Timeline forecast, set `view` to `forecast` before changing `level` or `target`. The edit takes a date as YYYY-MM-DD and stores it as an epoch day. Clear either field with an empty string.
+
+## Reuse a brand
+
+Open **Design → Type & colour** to try a starting point, choose a palette or enter your own fonts and colours. The preview shows your actual figure. **Try dark** and **Try light** affect just this preview. **Apply style** commits one undoable source edit. Cancel leaves your draft alone.
+
+Choose **Save style** to download a small JSON file. It contains just the style settings, so you can share it without sharing your diagram. **Load style** previews that file on another figure.
+
+In a brief, choose **All figures** to preview the style on each section before applying it. You can undo the brief style until the figures, source or links change. Prose edits and reordering are independent. The synchronous API offers `withBriefBrand(figures, profile)` for the same operation. Previously reviewed links stay current across a style-only edit. Pending reviews remain open.
+
+The nine reading layouts and Ripple share two type settings. Put each on its own comment line. Existing tools keep their native font and layout controls. The four colour fields are ordinary native settings.
+
+```text
+// volvelle.display-font: Georgia
+// volvelle.body-font: DM Sans
+palette: tide
+accent: #155c64
+ink: #162329
+paper: #fffcf6
+```
+
+Use one local family name per line, up to 64 letters, digits, spaces and hyphens. Volvelle fetches no third-party fonts. A recipient without your local face sees the bundled fallback. PNG preserves the appearance on your machine. Omit custom colours for a palette that follows light and dark mode. The reading layouts adjust low-contrast text without changing your source.
+
+```js
+const brand = renderer.readBrand(figure);
+const updated = renderer.withBrand(figure, {...brand, 'display-font': 'Georgia'});
+const {svg} = renderer.render(updated, {article: true, width: 375});
+```
+
+`withBrand` replaces all six brand fields and leaves the original figure intact. Pass `{}` to restore the defaults. For one setting use `change(figure, 'body-font', 'Verdana')`. Pass an empty string to clear it. Both the synchronous API and the on-demand engine support these operations.
+
+## Use the JavaScript library
+
+Import the ES modules directly in a browser or Node. No editor, account or build step is required.
+
+```js
+import {specimen, change, render, fence} from './volvelle/api.js';
+
+const before = specimen('paths');
+const after = change(before, 'decision.lift.owner', 'Research');
+const {svg, diagnostics} = render(after, {
+  width: 840, today: '2027-01-05', prefix: 'pilot'
+});
+console.log(fence(after), diagnostics);
+```
+
+- `tools` and `describe(tool)` list supported languages, views, writable headers and item fields. `inspect(figure, day)` returns the native model and projection. `check(figure, options)` reports the effective view and diagnostics with source lines where available.
+- `readSource(text, tool)` reads one model. `readDocument(text, tool)` returns `{figures, meta}` for a file, link or brief. Both are asynchronous. `blocks(markdown)` extracts the figures synchronously. `markdown({...meta, figures})` writes the brief. Keep the original Markdown if it contains formatting outside the Volvelle brief structure.
+- `change(figure, key, value)` returns a new figure. Use `decision.<name>.<field>` for Paths and `line.<number>.<field>` for Why, Map and Roadmap. Line numbers start at one in the DSL body. Read again after any edit that changes line positions. `view` changes a native style or selects an external lens. Forecast's optional `target` is an integer UTC epoch day and `level` a confidence percentage.
+- `render(figure, options)` returns `{svg, view, warnings, diagnostics}`. Set `prefix` per instance when inserting repeated SVGs. Set `dark` and `today` to pin a theme and clock. Pass `measure(text, font)` for exact metrics with loaded fonts. Node defaults to estimated widths. A supplied `baseline: {source, label}` enables comparisons in Why, Timeline, Roadmap, Wardley and the Bets board.
+- Pass `{article: true, width: 660}` to fit a column. Each gallery example has a reading layout. Explicit alternative views keep their tool's own rendering and oversized boards can use its narrow layout. Comparisons retain the original comparison drawing. Markdown readers enable reading layouts automatically. Omit `article` to use the native drawing.
+- `publish(figureOrDocument, options, load)` from `volvelle/portable.js` creates one HTML file with responsive figures, fonts, SVG fallbacks and local interactions. In Node pass `readFileSync` as `load`. In the browser it reads the site's own modules. `embed(html, title)` creates a sandboxed iframe for hosts that allow scripts in embedded HTML.
+
+When the studio shows a reading layout, **Save SVG** and **Save PNG** use the figure's current width. In **Export**, choose **Image layout** to draw it for a 375 px phone, a 660 px note or the original wide canvas. Changing the layout leaves the DSL and selected view intact.
+
+## Edit with an agent
+
+The private package includes a CLI for editing one named figure inside a larger Markdown file. It preserves the surrounding text, including comments, other figures and line endings. Use separate input and output paths. The `@tools-lab/volvelle/agent` functions `checkMarkdown` and `editMarkdown` support the same workflow with an optional source guard.
+
+```sh
+volvelle describe paths
+volvelle check --figure pilot < strategy.md
+volvelle edit --figure pilot --set decision.lift.owner=Research < strategy.md > review.md
+volvelle svg --figure pilot < review.md > pilot.svg
+```
+
+For whole Volvelle briefs, links and standalone HTML exports, use the repository command below.
+
+Start with `--describe`, inspect the source and target a stable decision or figure ID. Check the result before replacing a file. The CLI reads standard input. With no output flag it prints a JSON report. Exit code 1 indicates warnings or connections to review. Code 2 means invalid input or a failed operation. When emitting an artifact, diagnostics go to standard error.
+
+```sh
+node volvelle/volvelle.mjs --describe
+node volvelle/volvelle.mjs paths < pilot.dsl
+node volvelle/volvelle.mjs paths --set decision.lift.owner=Research --source < pilot.dsl
+node volvelle/volvelle.mjs paths --set view=ripple --width 920 --svg < pilot.dsl > pilot.svg
+node volvelle/volvelle.mjs document --figure pilot --set palette=sage --markdown < strategy.md
+node volvelle/volvelle.mjs document --html < strategy.md > strategy.html
+```
+
+Other outputs include `--json` for an editable document and `--link` for a Volvelle URL path. Use `--dark` and `--today YYYY-MM-DD` for the initial image. Interactive readers follow the reader's colour scheme. The JSON format is `volvelle/1`. Keep that file for a lossless copy of the surrounding prose, captions and configuration.
+
+## Compose a strategy
+
+Choose **Make a brief** on any figure. In **Shape the brief**, edit the opening, section headings, arguments, takeaways and closing. Move a section to try a different order. Its diagram, source and connections travel with it. Cancel discards the draft. **Undo composition** restores the previous prose and order until you edit the prose or change the section list again.
+
+In **Read**, choose a question in the contents or follow **Builds on** and **Informs** between figures. These links also work in offline HTML. A changed or missing source is flagged for the author.
+
+## Review connections
+
+In **Outline**, choose a figure that the current argument builds on. A Why assumption can supply a Map point label. A Map test can supply a Paths learning plan. In Paths, choose a delivery outcome and confirm its assumptions to make a separate Roadmap. The original plan remains editable.
+
+`connect(figures, fromIndex, toIndex)` returns a new array. `links(figures)` reports reviewed, changed or missing sources. Each `from` reference records a figure ID and a short revision marker of its DSL. Only mark a change reviewed after reading it. `choices` and `adopt` preview the available wording and produce the selected destination source. A missing source or a changed marker never triggers an edit. References survive reordering. Extracted figures are independent.
+
+## Ask for feedback
+
+In **Edit → Review**, copy the Volvelle link or save a review copy. Readers can try the figures and use **+ Note** on a section or **Leave feedback** on the whole brief. Notes stay in memory until the reader copies or downloads them. Send the resulting text or JSON file to the author separately. It includes the brief title, optional reviewer name, notes and section references. The diagram source and trial answers stay out of this file.
+
+In **Review**, paste the text or load the file. Preview it before adding notes to this tab. Follow a section to see its feedback beside the figure. Resolve or reopen a note in Review. Names are supplied by readers. Keep the returned files if you want to import them in another tab.
+
+Named figures keep their feedback after edits. For figures without IDs, Volvelle looks for a unique match to the reviewed content after a revision. Unmatched notes stay in Review. For lasting references, give each Markdown fence a distinct `id`.
+
+Generate an offline review copy with `node volvelle/volvelle.mjs document --review < strategy.md > review.html` or pass `{review:true}` to `publish`. Ordinary HTML exports omit the note controls. No exported brief includes received feedback.
+
+## Sharing and storage
+
+Drafts stay in this tab. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Volvelle files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure.

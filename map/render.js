@@ -1,3 +1,3 @@
-/* /map renderer: Zone Atlas. Pure. */
+/* /map renderer: Zone map. Pure. */
 export {nudge} from './layout.js';
-export {renderZoneAtlas as render} from './zone-atlas.js';
+export {renderZoneMap as render} from './zone-map.js';

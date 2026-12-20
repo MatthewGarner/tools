@@ -39,7 +39,7 @@ export function cleanSource(text, {tabs = false} = {}){
 // shared scanner for explicit note fences. Ordinary assistant replies keep
 // the existing whitespace cleanup and never load the document grammar.
 export async function noteFigure(text, tool){
-  if(!/^ {0,3}(?:`{3,}|~{3,})[ \t]*(?:volvelle|atlas)\b/m.test(text)) return null;
+  if(!/^ {0,3}(?:`{3,}|~{3,})[ \t]*volvelle\b/m.test(text)) return null;
   const {scanFences} = await import('./figure-fence.js');
   const input = text.replace(/\r\n?/g, '\n');
   const {blocks} = scanFences(input);

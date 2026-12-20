@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { experiments } from '../lab/dist/shared/catalog.js';
+import { TOOLS_DOOR } from './door-catalogue.mjs';
 import { sketch } from './front-door-art.mjs';
 import { STATS } from './front-door-stats.mjs';
-import { symbol } from '../atlas/art.js';
+import { symbol } from '../volvelle/art.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const check = process.argv.includes('--check');
@@ -36,14 +37,14 @@ const lab = experiments.map(experiment => ({
 const moduleFile = path.join(root, 'assets/suite-catalog.js');
 const original = fs.readFileSync(moduleFile, 'utf8');
 const moduleSource = original.replace(/\/\/ lab-catalogue:start[\s\S]*?\/\/ lab-catalogue:end/, `// lab-catalogue:start\nconst lab = [\n${lab.map(entry => '  ' + JSON.stringify(entry)).join(',\n')},\n];\n// lab-catalogue:end`);
-const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, JOBS, TOOLS_DOOR, toolHref, filtersToSearch, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
+const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, toolHref, searchHref, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
 
 function row(tool) {
   const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], MATURITIES[tool.maturity]].join(' · ');
-  return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.title)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a><button type="button" class="explore-favourite" data-favourite-toggle aria-label="Add ${escape(tool.title)} to favourites" aria-pressed="false" hidden><span aria-hidden="true">☆</span></button></li>`;
+  return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.method)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a><button type="button" class="explore-favourite" data-favourite-toggle aria-label="Add ${escape(tool.method)} to favourites" aria-pressed="false" hidden><span aria-hidden="true">☆</span></button></li>`;
 }
 // Stamp the same native mark and link on both pages without loading the studio.
-const libraryLink = `<a class="catalogue-library" href="/atlas/">${symbol}<strong>Atlas</strong> <span>Visual library<span> for product thinking</span></span></a>`;
+const libraryLink = `<a class="catalogue-library" href="/volvelle/">${symbol}<strong>Volvelle</strong> <span>Visual library<span> for decisions</span></span></a>`;
 const current = filterCatalog();
 const markup = `<!-- suite-catalog:start -->
   <div class="explore-summary">
@@ -62,25 +63,32 @@ ${SUITE_CATALOG.filter(t => t.maturity === 'archived').map(row).join('\n')}
   </details>
 <!-- suite-catalog:end -->`;
 
-// The front door (home/index.html, served at `/`) is "Tools": seven pictured tools in three jobs, a plain list and three collection links
-// (TOOLS_DOOR in assets/suite-catalog.js). The character-select device now lives on /models/ (models/index.html) with two classes.
+// The front door offers one route per tool, plus direct actions for the decision tree.
 const byId = new Map(SUITE_CATALOG.map(t => [t.id, t]));
 const inRoom = room => current.filter(t => t.room === room);
 const featuredFirst = tools => [...tools.filter(t => t.featured !== undefined).sort((a, b) => a.featured - b.featured), ...tools.filter(t => t.featured === undefined)];
 const toolCard = (id, line) => {
   const tool = byId.get(id);
-  return `      <li><a class="tools-card" href="${escape(toolHref(tool))}"><span class="tools-art" aria-hidden="true">${sketch(tool.route)}</span><span class="tools-text"><span class="tools-name">${escape(tool.title)}</span><span class="tools-line">${escape(line)}</span></span></a></li>`;
+  if(id === 'product:tree') {
+    const actions = ['Draw a decision tree', 'Compare uncertain outcomes'];
+    return `      <li class="tools-card"><span class="tools-art" aria-hidden="true">${sketch(tool.route)}</span><div class="tools-actions">${actions.map(action => `<a href="${searchHref(tool, action)}">${action}</a>`).join('')}</div></li>`;
+  }
+  return `      <li><a class="tools-card" href="${escape(toolHref(tool))}"><span class="tools-art" aria-hidden="true">${sketch(tool.route)}</span><span class="tools-text"><span class="tools-name">${escape(tool.method)}</span><span class="tools-line">${escape(line)}</span></span></a></li>`;
 };
-const moreItem = ([id, line]) => { const tool = byId.get(id); return `    <li><a href="${escape(toolHref(tool))}">${escape(tool.title)}</a><span>${escape(line)}</span></li>`; };
+const moreItem = ([id, line]) => { const tool = byId.get(id); return `    <li><a href="${escape(toolHref(tool))}">${escape(tool.method)}</a><span>${escape(line)}</span></li>`; };
 const collections = `<nav class="tools-links" aria-label="More ways in">${TOOLS_DOOR.links.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</nav>`;
 const toolsMarkup = `<!-- front-door:start -->
+<div class="destinations">
+${collections}
+${libraryLink}
+</div>
 <div class="tools-body">
 ${TOOLS_DOOR.groups.map((g, n) => `<section class="tools-group" aria-labelledby="tools-g${n}">
   <h2 id="tools-g${n}">${escape(g.title)}</h2>
   <ul class="tools-cards">
 ${g.tools.map(([id, line]) => toolCard(id, line)).join('\n')}
   </ul>
-</section>` + (n === 0 ? '\n' + libraryLink + '\n' + collections : '')).join('\n')}
+</section>`).join('\n')}
 <section class="tools-more" aria-labelledby="tools-more-h">
   <h2 id="tools-more-h">More tools</h2>
   <ul class="tools-more-list">
@@ -88,7 +96,6 @@ ${TOOLS_DOOR.more.map(moreItem).join('\n')}
   </ul>
 </section>
 </div>
-<script type="application/json" id="door-catalog">${JSON.stringify(Object.fromEntries(current.map(t => [t.id, [t.title, toolHref(t)]]))).replace(/</g, '\\u003c')}</script>
 <!-- front-door:end -->`;
 const doorFile = path.join(root, 'home/index.html');
 const doorOriginal = fs.readFileSync(doorFile, 'utf8');
@@ -105,9 +112,9 @@ const doorCard = tool => {
   return `    <li class="door-card" data-id="${escape(tool.id)}">
       <a class="door-art" href="${href}" tabindex="-1" aria-hidden="true">${sketch(tool.route)}</a>
       <div class="door-body">
-        <h3 class="door-name">${escape(tool.title)}</h3>
+        <h3 class="door-name">${escape(tool.method)}</h3>
         <p class="door-line">${escape(tool.description)}</p>
-        <a class="door-open" href="${href}" aria-label="Open ${escape(tool.title)}">Open</a>
+        <a class="door-open" href="${href}" aria-label="Open ${escape(tool.method)}">Open</a>
       </div>
     </li>`;
 };
