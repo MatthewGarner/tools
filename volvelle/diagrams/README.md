@@ -24,6 +24,7 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-scenarios` | Write `unit:` and at least two `Name = number` rows. Every difference uses the first row as its baseline. Keep all numbers in one unit. |
 | `volvelle-waterfall` | Set `unit:` and a starting balance. Each change adds a signed amount. End with `Actual = total` for a calculated balance. Use up to six decimal places and keep balances and changes within ±10¹⁵. |
 | `volvelle-distribution` | Enter exact outcomes and their probabilities. The total must equal 100%. |
+| `volvelle-histogram` | Count observations in equal-width bands. Give the first lower edge, the width and a count for every band. |
 | `volvelle-fan` | Give P10, P50 and P90 for each equally spaced period. Optionally include P25 and P75. |
 | `volvelle-regret` | Set one goal, then give the outcomes of each option in every state. Each regret compares against the best choice in that state. |
 | `volvelle-calibration` | Group comparable predictions by their probability. For each group, give the number of yes results and the total resolved. |
@@ -37,7 +38,7 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-hypotheses` | Name explanations on a `hypotheses:` line. Record one judgement per explanation for each piece of evidence. |
 | `volvelle-critical` | Set a `unit:` of time. Write `Task = duration <- A, B` to schedule work after both prerequisites finish. |
 
-Use up to 32 entries, each up to 240 characters, plus an optional `title:`, comments starting with `//`, and the usual `palette:`, `accent:`, `ink:`, `paper:` and local font settings. Copying preserves comments. Select the entire source editor to paste a single Markdown block of the same kind.
+Use up to 32 entries, each up to 240 characters, plus an optional `title:`, comments starting with `//`, and the usual `palette:`, `accent:`, `ink:`, `paper:` and local font settings. Histogram `counts:` lines can use up to 512 characters. Copying preserves comments. Select the entire source editor to paste a single Markdown block of the same kind.
 
 ## Decision boundary
 
@@ -116,6 +117,26 @@ unit: £ per Saturday
 In this [distribution](../diagrams.html#distribution), 25% of the probability lies below zero. The mean of £101 sums each amount multiplied by its chance. The median £120 is the first outcome where the running total reaches or exceeds 50%. Bar lengths are relative to the largest probability.
 
 Use 1–32 distinct amounts. Enter all chances explicitly, with up to four decimal places before %. A rounded total such as 99.9999% produces an error. Distribution, fan and regret amounts support up to six decimal places and 15 digits at the precision of the most precise amount.
+
+## Histogram
+
+[How long did riders wait?](../diagrams.html#histogram) The 120 recorded waits are grouped in five-minute bands.
+
+```volvelle-histogram
+title: How long did riders wait?
+unit: minutes
+start: 0
+width: 5
+counts: 8 | 24 | 38 | 27 | 13 | 7 | 3 | 0
+```
+
+Exactly 20 minutes belongs in the band from 20 up to 25. Add the counts from that band onwards to see how many riders waited at least 20 minutes. Here that’s 13 + 7 + 3 + 0 = 23. A wait of exactly 40 minutes would count in the last band.
+
+Give the measured `unit:`, the first lower edge in `start:`, a positive `width:` and one `counts:` line. Each band includes its lower edge. Only the final band includes its upper edge. Supply one whole count per band in increasing order of the edges. Enter `0` to retain an empty band. Use 1 to 32 bands with 1 to 1,000,000,000 observations in total.
+
+Write the start and width as plain decimals with up to nine fractional places. Keep all edges within ±10¹⁵. The chart shows exact counts. On a narrow screen it can turn sideways or number the bands from 1.
+
+Grouped counts cannot tell us the precise median or mean, or how many riders waited exactly 20 minutes. Keep the original measurements for those questions. Use a [probability distribution](../diagrams.html#distribution) when you know the probability of each exact outcome.
 
 ## Fan chart
 

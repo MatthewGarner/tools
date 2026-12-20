@@ -347,6 +347,29 @@ try{
  await metric.locator('#undo').click();
  assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await metric.goto(url+'diagrams.html#histogram');
+ const histogram=metric.locator('#drawing svg[data-tool=histogram]');
+ assert.match(await histogram.getAttribute('aria-label'),/120 observations.*20 inclusive to 25 exclusive, 13 observations/);
+ await metric.getByRole('button',{name:'Shorten 12 waits'}).click();
+ assert.match(await histogram.getAttribute('aria-label'),/120 observations.*20 inclusive to 25 exclusive, 1 observation/);
+ await metric.locator('#palette').selectOption('ocean');
+ await metric.locator('#copy').click();
+ const waits=await metric.evaluate(()=>window.block);
+ assert.match(waits,/^```volvelle-histogram\n/);
+ assert.match(waits,/counts: 8 \| 24 \| 38 \| 39 \| 1 /);
+ assert.match(waits,/palette: ocean/);
+ assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // A long counts line must produce 32 readable rows on a phone, even
+ // when the exact edges would leave no room for the bar lengths.
+ await metric.locator('#source').fill('// volvelle.body-font: Courier New\nunit: ms\nstart: -1000000000000000\nwidth: 62500000000000\ncounts: '+Array(32).fill(31250000).join(' | '));
+ await histogram.getByText('Band 1 starts',{exact:false}).waitFor({timeout:3000});
+ assert.equal(await histogram.getByText('31,250,000',{exact:true}).count(),32);
+ assert.ok(await histogram.evaluate(svg=>{
+  const boxes=[...svg.querySelectorAll('text')].map(t=>t.getBBox());
+  const {width,height}=svg.viewBox.baseVal;
+  return boxes.every(a=>a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height&&boxes.every(b=>
+   a===b||a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y));
+ }), 'Histogram labels must fit the note without overlapping');
  await metric.goto(url+'diagrams.html#forecast');
  assert.equal(await metric.locator('#worked').isVisible(),false);
  const log=metric.locator('#drawing svg[data-tool=forecast]');
@@ -432,6 +455,8 @@ try{
  };
  await checkMast();
  const finder=cold.getByRole('searchbox',{name:'Find a figure'});
+ await finder.fill('bins');
+ assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./diagrams.html#histogram');
  await finder.fill('tornado');
  assert.equal(await cold.locator('.sample:visible').count(),1);
  assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./diagrams.html#sensitivity');
@@ -454,7 +479,7 @@ try{
  }));
  await cold.locator('[data-do="filter:Estimate"]').click();
  assert.deepEqual(await cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-  ['./diagrams.html#fermi','/decisions/metrics/','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#distribution','./diagrams.html#forecast','./diagrams.html#calibration','./diagrams.html#waterfall']);
+  ['./diagrams.html#fermi','/decisions/metrics/','./diagrams.html#scenarios','./diagrams.html#sensitivity','./diagrams.html#distribution','./diagrams.html#histogram','./diagrams.html#forecast','./diagrams.html#calibration','./diagrams.html#waterfall']);
  await cold.locator('a[href="#drafts"]').click();
  await cold.locator('.shelf').waitFor();
  await cold.locator('a.logo').click();
@@ -1115,6 +1140,8 @@ try{
    await page.locator('#margin').waitFor();
    assert.equal(await page.locator('dialog[open]').count(),0);
    assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true);
+   await page.goto(url+'diagrams.html#histogram');
+   assert.match(await page.locator('#drawing svg[data-tool=histogram]').getAttribute('aria-label'),/120 observations/);
    pass++;
   }else await page.context().setOffline(true);
   // A raw Playwright download path has no suffix. Chromium reads it as
