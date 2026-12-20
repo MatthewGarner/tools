@@ -71,8 +71,10 @@ const cmTheme = EditorView.theme({
   '&.cm-focused': {outline: '2px solid var(--accent)', outlineOffset: '2px'},
   '.cm-activeLine': {backgroundColor: 'color-mix(in srgb, var(--ink) 4.5%, transparent)'},
   '.cm-cursor': {borderLeftColor: 'var(--ink)'},
-  '&.cm-focused .cm-selectionBackground, ::selection':
-    {backgroundColor: 'rgba(31,79,216,0.22)'},
+  // Match CodeMirror's focused layer specificity. Its default lavender
+  // background otherwise makes light text disappear in the dark theme.
+  '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
+    {backgroundColor: 'color-mix(in srgb, var(--accent-ink) 22%, var(--bg))'},
 });
 
 /* a change undo must not reach (the vendored bundle exports no Transaction) */
@@ -86,6 +88,7 @@ export function createEditorCore({parent, doc, langExtension, onChange, extraHig
   /* Tab indents, so the editor is a keyboard trap unless there is a way out: Escape, then Tab, moves focus on (the
      standard CodeMirror convention). It is stated in the editor's accessible description, and works whatever the
      vendored bundle's own tab-focus mode does: the flag is ours. */
+  let selectionListener, scrollMargins;
   let escaped = false;
   let fresh = true;
   const tabOut = EditorView.domEventHandlers({
@@ -110,7 +113,11 @@ export function createEditorCore({parent, doc, langExtension, onChange, extraHig
           ...defaultKeymap, ...historyKeymap]),
         cmTheme,
         EditorView.lineWrapping,
-        EditorView.updateListener.of(u => { if(u.docChanged){ fresh = false; onChange(); } }),
+        EditorView.scrollMargins.of(() => scrollMargins),
+        EditorView.updateListener.of(u => {
+          if(u.docChanged){ fresh = false; onChange(); }
+          if(u.docChanged || u.selectionSet || u.focusChanged) selectionListener?.();
+        }),
       ],
     }),
   });
@@ -132,6 +139,7 @@ export function createEditorCore({parent, doc, langExtension, onChange, extraHig
   }
   return {
     view,
+    onSelection(fn, margins){ selectionListener = fn; scrollMargins = margins; },
     getText: () => view.state.doc.toString(),
     /* the first text into an untouched, empty editor is the page loading: undo must not empty it */
     setText: (text, userEvent) => view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}, userEvent,

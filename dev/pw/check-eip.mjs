@@ -1,3 +1,4 @@
+import {sourceRoundTrip} from './_source-link.mjs';
 import {sourceBaseline} from './_harness.mjs';
 import {openExamples, openExportMenu} from './_harness.mjs';
 /* Edit-in-place browser checks (tree). */
@@ -125,6 +126,10 @@ async function tapCardMenu(p, box, line = null){
 }
 
 
+for(const tool of ['tree','roadmap']){
+  if(scope.wants(tool)) await sourceRoundTrip(browser, BASE, tool, check);
+}
+
 if(scope.wants('tree')){
   const page = await browser.newPage({viewport: {width: 1500, height: 1000}, reducedMotion: 'reduce'});
   const errors = trackErrors(page);
@@ -215,7 +220,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
 
   // decision node ("Submit bid", srcLine 4): Rename, Edit value, Add option, Remove branch
   await tapMarker(4);
-  check('tree: decision marker tap opens the menu with the expected rows', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit value…|Explore payoff…|＋ Add option|Remove branch')));
+  check('tree: decision marker tap opens the menu with the expected rows', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit value…|Explore payoff…|Show in source|＋ Add option|Remove branch')));
 
   await page.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('tree: decision menu Rename opens the label input prefilled', await until(async () => (await page.locator('.eip-input').inputValue() === 'Submit bid')));
@@ -259,7 +264,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
   // decision-kind, so "Edit probability…" is omitted outright (Part 2, the
   // unset-edit fix batch) — Rename and Remove branch still work.
   await tapMarker(5);
-  check('tree: chance marker tap opens the menu WITHOUT Edit probability… (its parent is decision-kind, not chance)', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|＋ Add outcome|Remove branch')));
+  check('tree: chance marker tap opens the menu WITHOUT Edit probability… (its parent is decision-kind, not chance)', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Show in source|＋ Add outcome|Remove branch')));
 
   await page.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('tree: chance menu Rename opens the label input prefilled', await until(async () => (await page.locator('.eip-input').inputValue() === 'Outcome')));
@@ -277,7 +282,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
   // leaf node ("Win", srcLine 6): Rename, Edit value, Add outcome, Remove — every row live
   await tapMarker(6);
   check('tree: leaf marker tap opens the menu with the expected rows', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') ===
-      'Rename…|Edit value…|Edit probability…|Explore odds…|Explore payoff…|＋ Add outcome|Remove')));
+      'Rename…|Edit value…|Edit probability…|Explore odds…|Explore payoff…|Show in source|＋ Add outcome|Remove')));
 
   await page.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('tree: leaf menu Rename opens the label input prefilled', await until(async () => (await page.locator('.eip-input').inputValue() === 'Win')));
@@ -349,7 +354,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
   }
 
   /* root node ("Bid decision", srcLine 3 — a DECISION root here): the explicit
-     root's card menu is reduced to Add-only — no Rename/Edit/Remove. Remove is
+     root shows Add and source navigation — no Rename/Edit/Remove. Remove is
      the whole-tree-deletion hazard (the root IS the tree); Rename/Edit were
      dead rows (the root marker has no incoming edge, so no label/value/prob
      tspan exists for it). The root's ＋ Add is the only way to add a top-level
@@ -357,7 +362,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
      label's noun tracks the root's kind (decision → option, chance/leaf →
      outcome), matching what childLineFor actually inserts. */
   await tapMarker(3);
-  check('tree: decision-root marker tap opens an Add-only menu (exactly "＋ Add option", no Rename/Edit/Remove)', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === '＋ Add option')));
+  check('tree: explicit decision root can open its source or add an option', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === '＋ Add option|Show in source')));
   check('tree: root menu offers no Remove (whole-tree deletion hazard closed)',
     await page.locator('.eip-pop button.danger').count() === 0);
 
@@ -371,7 +376,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
 
   // a non-root node still gets its full menu — the root change is scoped to the root only
   await tapMarker(4);
-  check('tree: a non-root (decision) marker still opens its full unchanged menu', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit value…|Explore payoff…|＋ Add option|Remove branch')));
+  check('tree: a non-root (decision) marker still opens its full unchanged menu', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit value…|Explore payoff…|Show in source|＋ Add option|Remove branch')));
   await page.keyboard.press('Escape');
 
   /* non-decision root: a FRESH single-line root ("Just a number: 5") parses as
@@ -391,7 +396,7 @@ check('label rename lands in text and diagram', await until(async () => ((await 
     (await page.locator('#preview svg g[data-edit="cardmenu-root-leaf"][data-line="0"]').count()) === 1);
 
   await tapMarker(0);
-  check('tree: leaf-root marker tap opens an Add-only menu reading exactly "＋ Add outcome" (not "option")', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === '＋ Add outcome')));
+  check('tree: explicit leaf root can open its source or add an outcome', await until(async () => ((await page.locator('.eip-pop button').allInnerTexts()).join('|') === '＋ Add outcome|Show in source')));
   check('tree: leaf-root menu offers no Remove',
     await page.locator('.eip-pop button.danger').count() === 0);
 
@@ -1119,7 +1124,7 @@ if(scope.wants("roadmap")){
   const undo = () => undoStep(p, () => focusRoadmapSource(p));
 
   await tapCard("Resume shield");
-  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Condition…|Move to…|Plan this item|Inspect item|Remove item')));
+  check('roadmap: card body tap opens the menu with the expected rows', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Show in source|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Condition…|Move to…|Plan this item|Inspect item|Remove item')));
 
   await p.locator('.eip-pop button', {hasText: 'Rename…'}).click();
   check('roadmap: menu Rename opens the title input prefilled', await until(async () => (await p.locator('.eip-input').inputValue() === 'Resume shield')));
@@ -1754,7 +1759,7 @@ if(scope.wants("roadmap")){
   // for coarse pointers that reroute in-card field taps ----
   await tapCard('Rename target');
   check('register: the card menu offers a Lane… row', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') ===
-      'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Lane…|Move to…|Runs until…|Plan this item|Inspect item|Remove item')));
+      'Rename…|Show in source|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Lane…|Move to…|Runs until…|Plan this item|Inspect item|Remove item')));
   await p.locator('.eip-pop button', {hasText: 'Lane…'}).click();
   check('register: Lane… opens the lane input prefilled with the current lane', await until(async () => (await p.locator('.eip-input').inputValue() === 'Core')));
   await p.locator('.eip-input').fill('Ops');
@@ -2071,7 +2076,7 @@ if(scope.wants("roadmap")){
   const line = await p.locator('#preview svg g[data-edit="cardmenu"]')
     .filter({hasText: 'Ship it'}).first().getAttribute('data-line');
   await tapCardMenu(p, p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]'), line);
-  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Move to…|Plan this item|Inspect item|Remove item')));
+  check('roadmap: the Lane… row does not appear on a chart (now/next/later) doc', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') === 'Rename…|Show in source|Edit note…|Status…|Needs…|Fixed date…|Owner…|Key…|Move to…|Plan this item|Inspect item|Remove item')));
 
   check('roadmap: no console/page errors (chart Lane… absence)', errs.length === 0);
   await p.close();

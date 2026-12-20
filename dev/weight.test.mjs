@@ -51,6 +51,8 @@ const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','pre
 const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 // Tree fetches this calculation and its controls on opening Value of information.
 const INFORMATION='tree/information-view.js';
+const ROADMAP_TEXT='roadmap/markdown.js';
+LAZY.add(ROADMAP_TEXT);
 LAZY.add(INFORMATION);
 const FUNDING='bets/funding-view.js';
 LAZY.add(FUNDING);
@@ -283,6 +285,13 @@ test('workshop review loads on demand with only its own adapter',()=>{
     const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
     assert.ok(bytes<=14000,tool+' brief review weighs '+bytes+' bytes');
   }
+});
+
+test('Roadmap defers the text export until Copy Markdown', () => {
+  const cold=pageLoad('roadmap/index.html');
+  const chunk=[...moduleGraph(ROADMAP_TEXT)].filter(file=>!cold.has(file));
+  assert.deepEqual(chunk,[ROADMAP_TEXT]);
+  assert.ok(size(ROADMAP_TEXT)<=5000);
 });
 
 test('the Roadmap importer chunk stays small', () => {

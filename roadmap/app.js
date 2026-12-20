@@ -34,7 +34,6 @@ const validateOwner = v => !v.trim() || (ownerOk(v.trim()) && !/[[\]]/.test(v));
 import {createPostDragClickGuard, moveCommit} from './interactions.js';
 import {previewableBet, betPhrase} from './cond-parts.js';
 import {roadmapConditionalityHealth} from './handoff-paths.js';
-import {roadmapToMarkdown} from './markdown.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {resolveBoardWindow, boardCapacityFor} from './board-window.js';
 import {inspectionFacts, inspectionIdentity} from './inspect-item.js';
@@ -637,6 +636,7 @@ function doRefresh(){
     }
     syncInspectionMark();
   }
+  sourceLink?.painted();
   clearDropChip();   // the repaint has the dragged card in its new slot (or nothing moved): the chip's job is done
   fadeNext = false;
   restoreWhatIfFocus(pv);
@@ -671,7 +671,24 @@ function refreshNow(){ typed.cancel(); refresh(); }
 // control change made in flight as its own transaction, in input order.
 const linkedText = typeof initialLink?.t === 'string' ? initialLink.t : '';
 const queued = [];
-let loading, live;
+let loading, live, sourceLink;
+function itemAt(line){
+  const item = !showingPlan() && model?.items.find(it => it.srcLine === line);
+  if(!item) return;
+  return {
+    h:item.h, label:item.title,
+    start(text){
+      let body = text.trimStart();
+      if(item.lane) body = body.slice(item.lane.length).replace(/^\s*:\s*/, '');
+      return text.length - body.replace(/^(?:\[[^\]]+\]\s*)+/, '').length;
+    },
+  };
+}
+function showHorizon({h}){
+  if(model.style !== 'board' || boardWindowFor(model).indices.includes(h)) return;
+  boardWindowStart = h;
+  doRefresh();
+}
 const editor = {
   get view(){ return live?.view; },
   getText: () => live ? live.getText() : queued.at(-1) ?? linkedText,
@@ -693,9 +710,12 @@ function showEditorError(){
   announceExport('The source editor could not load. Open Edit source to retry.');
 }
 function loadEditor(){
-  if(!loading) loading = import('./editor.js').then(({createEditor}) => {
+  if(!loading) loading = import('./editor.js').then(({createEditor,linkSource}) => {
     live = createEditor({parent: $('cmhost'), doc: linkedText, onChange: typed});
+    sourceLink = linkSource({editor:live, preview:previewEl, noun:'roadmap', itemAt, reveal:showHorizon,
+      open:openEditor, refresh(){ typed.cancel(); doRefresh(); }});
     if(model) live.setHorizons(model.horizons);
+    if(model && !queued.length) sourceLink.painted();
     wireSyntaxTry(document.querySelector('details.syntax'), live, [...KEYS.split('|'), 'links']);
     for(const text of queued.splice(0)) live.setText(text);
     return live;
@@ -802,11 +822,17 @@ $('railtab').addEventListener('click',e=>{
 },true);
 mountTouchUndo($('zoomctl').closest('.actions'), editor);
 let readingPosition;
+function openEditor(){
+  if(ws.collapsed() || ws.reading()) ws.setCollapsed(false);
+  // The phone editor scrolls internally. Reveal the panel in the outer page
+  // before CodeMirror positions the caret within it.
+  if(matchMedia('(max-width: 900px)').matches) $('workspace').scrollIntoView({block:'start'});
+}
 const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'), autoFold: true, initialCollapsed: true,
   async focusEditor(){
-    if(matchMedia('(max-width: 900px)').matches) $('workspace').scrollIntoView({block:'start'});
+    openEditor();
     const origin = document.activeElement;
     try{
       const {view} = await loadEditor();
@@ -858,11 +884,7 @@ $('pathsstarter').addEventListener('click', async () => {
   }
 });
 
-/* Card menu rows: the static base plus a dynamic "Move to…" submenu listing
-   the model's horizons (current one marked `on`) — the phone-friendly
-   replacement for dragging a card to another column. Resolved fresh from the
-   current model each time the menu opens (same idiom as why's solutionMenu),
-   keyed off the clicked card's own srcLine. */
+// Rebuild on open so the current horizons also work as touch drag alternatives.
 function itemMenu(m, srcLine, whatIfMap){
   const item = m && m.items.find(i => i.srcLine === srcLine);
   /* Resolve…: bet items only, rewrites the item's OWN [bet: …] token. `on`
@@ -876,11 +898,7 @@ function itemMenu(m, srcLine, whatIfMap){
     ...(item.bet.outcome ? [{label: 'reopen', on: false,
       commit: {kind: 'resolvebet', line: srcLine, oldRaw: item.bet.outcome, value: ''}}] : []),
   ]} : null;
-  /* What-if…: same bet items, but only while the bet is UNRESOLVED in text
-     (previewableBet — the same test the capsule hit-rect uses, so the menu
-     and the capsule can never disagree about whether a bet is previewable).
-     These rows do NOT dispatch a text edit — onCommit('whatif', …) mutates
-     the view-state whatIf map directly (spec §3/§4: view-state only). */
+  // Share the capsule's unresolved-bet test. What-if changes the view only.
   const whatIfName = item ? previewableBet(m && m.bets, item) : null;
   const whatIfRows = whatIfName ? [
     {label: 'What if: it pays off', on: (whatIfMap || {})[whatIfName] === 'won',
@@ -912,19 +930,10 @@ function itemMenu(m, srcLine, whatIfMap){
     label: h, on: m.horizons[item.h] === h,
     commit: {kind: 'movehorizon', line: srcLine, oldRaw: m.horizons[item.h], value: h},
   })) : [];
-  /* the coarse-pointer half of the edge drag: pick the column this item runs UNTIL.
-     Same submenu machinery as "Move to…" — no new interaction to learn or maintain.
-     Only on-board ends are offerable; an off-board span (x6 on a 4-column board) can
-     be shortened here but not lengthened past the board — that needs the DSL. Only on
-     a time axis, and only when there is more than one column to choose from: on a
-     now/next/later doc (m.timeAxis is false) the row must not appear at all. */
-  /* An item that runs PAST the board has no row to mark: its true end is not on this
-     list. Marking the last visible column `on` would be a lie — and, because an `on`
-     row is still clickable, tapping the row the menu itself calls "current" would
-     commit that column as the end and silently shorten the work (x6 -> x4 on a
-     4-column board). So off-board items get no mark, and every row is a real change.
-     Uses the PAINTED span for the mark, which is only ever the true end when the item
-     fits the board. */
+  // Touch equivalent of dragging the end of a dated span. An end beyond
+  // the board has no checked row. Checking the last visible column would
+  // let a tap on the 'current' value silently shorten the span (x6 to x4).
+  // Longer spans beyond this list remain editable in source.
   const untilRows = (item && m.timeAxis && item.h < m.datedCount)
     ? m.horizons.slice(item.h, m.datedCount).map((hName, k) => ({
         label: hName,
@@ -934,7 +943,7 @@ function itemMenu(m, srcLine, whatIfMap){
     : [];
   // Every Chapter item supports the same fields. Empty fields and coarse-pointer
   // cards use data-*-raw fallbacks, so supporting items need no hidden controls.
-  const rows = [{label: 'Rename…', opens: 'title'}, {label: 'Edit note…', opens: 'note'},
+  const rows = [{label: 'Rename…', opens: 'title'}, {label: 'Show in source', commit: {kind:'source', line:srcLine}}, {label: 'Edit note…', opens: 'note'},
     {label: 'Status…', opens: 'status'}, {label: 'Needs…', panel: () => import('./needs-menu.js').then(mod => mod.needsPanel(m, item))}, {label: 'Fixed date…', opens: 'fixed'},
     {label: 'Owner…', opens: 'owner'}, {label: 'Key…', opens: 'trackerkey'}];
   if(resolveRow) rows.push(resolveRow);
@@ -969,8 +978,16 @@ const eip = attachEditInPlace($('preview'), {
     story: {validate: v => !v.trim().startsWith('//')},
   },
   async onCommit(kind, lineNo, oldRaw, newValue, el){
+    const origin = document.activeElement;
     if(!live && kind !== 'inspect' && kind !== 'whatif'){
       try{ await loadEditor(); }catch{ showEditorError(); return; }
+    }
+    if(kind === 'source'){
+      // Dismissing an item menu may have restored its trigger while the
+      // editor loaded. Respect any other focus the reader has moved to.
+      if(!el.isConnected || (origin !== document.activeElement && document.activeElement !== el)) return;
+      sourceLink.show(lineNo);
+      return;
     }
     commitEdit(kind, lineNo, oldRaw, newValue, el);
     if(kind !== 'inspect') refreshNow();   // opening the review changes no source: nothing to repaint, and a repaint would rebuild the receipt that is taking focus
@@ -1238,7 +1255,7 @@ $('copymd').addEventListener('click', () => {
   const state = modelLinkState(), doc = parse(state.t);
   if(!doc.items.length) return;
   const includeStory = !!makeDiff(doc);
-  copyMarkdown({state, render: href => roadmapToMarkdown(doc, {href, includeStory}),
+  copyMarkdown({state, render: async href => (await import('./markdown.js')).roadmapToMarkdown(doc, {href, includeStory}),
     say: announceExport, copied: () => flashButton($('copymd'), 'Copied', 1500)});
 });
 

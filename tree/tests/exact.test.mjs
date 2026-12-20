@@ -138,11 +138,14 @@ test('too close to call still reads from the head-to-head share', () => {
   assert.match(treeVerdictParts(m, r).line, /too close to call/);
 });
 
-test('the page states the run count the engine uses, and says expected values are computed', async () => {
+test('the editor and DSL reference state the run count the engine uses', async () => {
   const {readFileSync} = await import('node:fs');
   const {WORLDS} = await import('../engine.js');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const reference = readFileSync(new URL('../../DSL.md', import.meta.url), 'utf8');
+  const tree = reference.split('\n## tree\n')[1].split('\n## ')[0];
   const count = WORLDS.toLocaleString('en-GB');
+  assert.ok(tree.includes(count + ' runs'), 'DSL.md names ' + count);
   assert.ok(html.includes(count + ' runs'), 'method line names ' + count);
   assert.ok(!/\b10,000\b/.test(html), 'no stale 10,000');
   // Ranged payoffs have analytic means. Ranged probabilities need the
