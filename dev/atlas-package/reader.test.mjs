@@ -16,9 +16,9 @@ const files=new Map(outputFiles.map(f=>[basename(f.path),f.text]));
 const inputs=new Map(Object.entries(metafile.outputs).map(([path,out])=>[basename(path),Object.keys(out.inputs)]));
 const origin='https://markdown.invalid';
 const html='<meta name="viewport" content="width=device-width"><style>:root{color-scheme:light dark;font:16px system-ui}</style>'+
- '<article><pre id="why" data-info="atlas why view=map"><code><span></span></code></pre>'+
+ '<article><pre id="why" data-info="volvelle why view=map"><code><span></span></code></pre>'+
  '<pre id="other"><code class="language-dsl">example</code></pre></article>'+
- '<section><pre id="paths"><code class="language-atlas-paths"></code></pre>'+
+ '<section><pre id="paths"><code class="language-volvelle-paths"></code></pre>'+
  '<pre id="map"><code data-info="dsl tool=map"></code></pre></section><div id="slot"></div>';
 
 for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered Markdown and restore source on disposal',{timeout:20000},async t=>{

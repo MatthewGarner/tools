@@ -36,12 +36,13 @@ export function createReader(parseFence,prepare){
   return dispose;
  }
  function mount(host,info,source){
-  const header=info.trim().replace(/^atlas-([a-z]+)\b/,'atlas $1');
+  const header=info.trim();
+  const family=header.match(/^(atlas|volvelle)\b/)?.[1];
   let meta;
-  try{meta=header==='atlas'?null:parseFence(header)}
+  try{meta=header===family?null:parseFence(header)}
   catch(error){return show(host,{source},error)}
-  if(!meta)return show(host,{source},/^atlas\b/.test(header)?
-   'Name the diagram in the fence. Use “atlas-paths” if this preview hides the fence attributes.':'');
+  if(!meta)return show(host,{source},family?
+   'Name the diagram in the fence. Use “'+family+'-paths” if this preview hides the fence attributes.':'');
   return show(host,{...meta,source});
  }
  return {mount,mountFigure:(host,figure)=>show(host,figure)};

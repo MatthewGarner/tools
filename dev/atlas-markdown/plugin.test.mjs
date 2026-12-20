@@ -183,6 +183,17 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await page.locator('#other pre').innerText(),'plain text');
  assert.match(await page.locator('#missing [role=alert]').innerText(),/atlas-paths/);
  await page.locator('#alias img').waitFor();
+ await page.evaluate(source=>{
+  add('newTree','volvelle tree id=capacity',source);
+  add('shortTree','volvelle-tree',source,true);
+  add('hidden','volvelle',source,true);
+ },specimen('tree').source);
+ for(const id of ['newTree','shortTree']){
+  const img=page.locator('#'+id+' img');
+  await img.evaluate(el=>el.decode());
+  assert.equal(await img.getAttribute('alt'),await page.locator('#tree img').getAttribute('alt'));
+ }
+ assert.match(await page.locator('#hidden [role=alert]').innerText(),/volvelle-paths/);
  await page.evaluate(()=>children.forEach(c=>c.dispose()));
  assert.equal(await page.locator('img').count(),0);
  await page.evaluate(async([code,source])=>{

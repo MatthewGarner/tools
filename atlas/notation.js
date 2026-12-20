@@ -43,7 +43,11 @@ export function metadata(f){
 }
 export function parseFence(info){
  const [lang,...words]=info.trim().split(/\s+/);
- if(lang!=='atlas'&&!(lang==='dsl'&&words[0]?.startsWith('tool=')))return null;
+ // A class-only Markdown host keeps the first word. Accept the same short
+ // spelling for known figures in documents, including the pilot tree.
+ const short=lang.match(/^(?:volvelle|atlas)-([a-z]+)$/)?.[1];
+ if(tools.includes(short))words.unshift(short);
+ else if(lang!=='atlas'&&lang!=='volvelle'&&!(lang==='dsl'&&words[0]?.startsWith('tool=')))return null;
  const tool=words.shift()?.replace(/^tool=/,'');
  if(!tools.includes(tool))throw Error('Unknown diagram type “'+(tool||'')+'”.');
  const f={tool};
@@ -54,13 +58,14 @@ export function parseFence(info){
  }
  return {tool,...metadata(f)};
 }
-export function fence(f){
+export function fence(f,{language='atlas'}={}){
+ if(language!=='atlas'&&language!=='volvelle')throw Error('Unsupported Markdown language.');
  if(!tools.includes(f.tool))throw Error('Unsupported diagram.');
  let length=3;
  for(const match of f.source.matchAll(/^ {0,3}`+/gm))length=Math.max(length,match[0].trimStart().length+1);
  const delimiter=tick.repeat(length);
  const attrs=Object.entries(metadata(f)).map(([k,v])=>' '+k+'='+v).join('');
- return delimiter+'atlas '+f.tool+attrs+'\n'+f.source+'\n'+delimiter;
+ return delimiter+language+' '+f.tool+attrs+'\n'+f.source+'\n'+delimiter;
 }
 // The agent and the renderer must agree which blocks are live. Keep the
 // original line endings and indentation so a single edit can preserve other bytes.
@@ -134,10 +139,10 @@ export async function readSource(text,tool){
  return {tool,source:text};
 }
 
-export function markdown(d){
- if(!d.brief)return fence(d.figures[0]);
+export function markdown(d,options){
+ if(!d.brief)return fence(d.figures[0],options);
  return [d.subtitle,'# '+d.title,d.lead,
-  ...d.figures.flatMap(f=>['## '+f.heading,f.body,fence(f),f.caption]),
+  ...d.figures.flatMap(f=>['## '+f.heading,f.body,fence(f,options),f.caption]),
   d.closing&&'<!-- atlas:closing -->\n'+d.closing].filter(Boolean).join('\n\n');
 }
 // Read only the prose around fenced ranges so heading-like lines in a model

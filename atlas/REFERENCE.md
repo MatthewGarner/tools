@@ -10,6 +10,13 @@ Only the selected figure travels. Drafts stay in this tab. Download an Atlas fil
 
 ## Write in Markdown
 
+Readers also accept `volvelle tree` and the other existing figure types under
+`volvelle`. The language inside the block stays the same. Use
+`fence(figure, {language: 'volvelle'})` or pass that option to `markdown`
+to write the new form. The default stays `atlas` for older readers.
+Use `volvelle-tree` when a host keeps only the first word of a fence.
+The agent editor preserves the original spelling during an edit.
+
 Use an Atlas fence with a tool name and optional attributes. An ID gives an agent a stable way to address a figure after you reorder a brief.
 
 ````md

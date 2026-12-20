@@ -70,8 +70,9 @@ export interface Engine<T extends Tool = Tool> {
 export function load<T extends Tool>(tool: T): Promise<Engine<T>>;
 export function parseFence(info: string): Omit<Figure, 'source'> | null;
 export function blocks(markdown: string): Figure[];
-export function fence(figure: Figure): string;
-export function markdown(document: Partial<Narrative> & {figures: readonly Figure[]}): string;
+type MarkdownOptions = {language?: 'atlas' | 'volvelle'};
+export function fence(figure: Figure, options?: MarkdownOptions): string;
+export function markdown(document: Partial<Narrative> & {figures: readonly Figure[]}, options?: MarkdownOptions): string;
 export function readBrief(text: string): {figures: Figure[]; meta: Narrative} | null;
 export function readSource(text: string, tool: Tool): Promise<Figure>;
 export function toolState(figure: Figure): {t: string; e: number; v?: string; view?: string; target?: number; level?: number};
