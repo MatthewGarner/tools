@@ -31,6 +31,30 @@ test('Chapter preserves notes and edit targets in all four layouts and phone vie
   assert.match(svg,/data-chapter-layout=/);assert.doesNotMatch(svg,/NaN|undefined/);
  }
 });
+test('Register reflows split words and reserves the measured heading band between a phone and a wide table',()=>{
+ const source='style: register\nNOW\nProduct: Reading circles pilot [doing]\nTrust: Private invites [doing]\nNEXT\nProduct: Expand circles';
+ for(const extras of ['', ' [key: PIC-42] [owner: Discovery]']){
+  const model=parse(source+extras);
+  let wrapped=false;
+  for(const width of [500,519,520,570,620,675,700,720,750,775,800,825,850,900,960,1010,1100,1200,1440]){
+   const layout=layoutChapter(model,{...ctx,width});
+   assert.equal(layout.width,width);
+   assert.equal(layout.rows.length,model.items.length);
+   assert.ok(!layout.brokenTitles&&!layout.brokenOther,'whole words at '+width);
+   if(width===570)assert.ok(layout.phone,'a narrow embed gets a single column');
+   if(width===1440)assert.ok(!layout.phone,'the full register remains tabular');
+   if(layout.phone)continue;
+   const {y0,y1}=layout.headerBand;
+   const headings=layout.sections.filter(s=>s.y>=y0&&s.y<y1);
+   for(const {label,y} of headings){
+    if(label.lines.length>1)wrapped=true;
+    assert.ok(y+label.lines.length*label.step+12<=y1,'room below headings at '+width);
+   }
+   assert.ok(y1<=layout.rows[0].y);
+  }
+  if(!extras)assert.ok(wrapped,'the test exercises a multi-line column heading');
+ }
+});
 test('complete slides retain every note fragment and every item at readable type sizes',()=>{
  const source=parse(fixture('crowded'));
  source.items[2].note='A long explanation of the review dependency. '.repeat(35).trim();
