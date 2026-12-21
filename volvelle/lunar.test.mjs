@@ -1,15 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayAt,lunarDay,month} from './lunar.js';
+import {ageAt,lunarDay,month,nearestDay,shortTurn,wrap} from './lunar.js';
 
 test('the paper dial maps each printed day to its own mark, including the short last step',()=>{
  for(let d=0;d<30;d++){
   const radians=d*2*Math.PI/month;
-  assert.equal(dayAt(Math.sin(radians),-Math.cos(radians)),d);
+  assert.equal(nearestDay(ageAt(Math.sin(radians),-Math.cos(radians))),d);
  }
- assert.equal(dayAt(0,0),null);
- assert.equal(dayAt(-.02,-1),0);
- assert.equal(dayAt(-.10,-1),29);
+ assert.equal(ageAt(0,0),null);
+ assert.equal(nearestDay(ageAt(-.02,-1)),0);
+ assert.equal(nearestDay(ageAt(-.10,-1)),29);
+});
+
+test('a turn stays continuous through the half day at the top of the dial',()=>{
+ assert.equal(ageAt(1,0),month/4);
+ assert.equal(shortTurn(29,0),.5);
+ assert.equal(shortTurn(0,29),-.5);
+ assert.equal(shortTurn(5,27),-7.5);
+ assert.equal(nearestDay(wrap(-.26)),29);
+ assert.equal(nearestDay(wrap(-.24)),0);
+ for(const age of [-59,-.01,0,14.75,29,29.49,59.6]){
+  const next=wrap(age+.05);
+  assert.ok(Math.abs(shortTurn(age,next)-.05)<1e-10);
+  assert.ok(Math.abs(shortTurn(next,age)+.05)<1e-10);
+ }
 });
 
 test('a new moon opens into a mirrored crescent on the return half of the turn',()=>{

@@ -1,3 +1,4 @@
+import {exerciseWheel} from './_lunar-wheel.mjs';
 import {galleryLinks,guideLinks} from './_guide-links.mjs';
 import {exerciseServiceRobustness} from './_service-robustness.mjs';
 import {experimentReports} from './experiment-reports.mjs';
@@ -562,6 +563,7 @@ try{
  await dial.waitFor();
  assert.ok(scripts.has('/volvelle/wheel.js')&&scripts.has('/volvelle/lunar.js'));
  assert.ok(!scripts.has('/volvelle/studio.js'));
+ await exerciseWheel(cold);
  await dial.press('Home');
  assert.equal(await cold.locator('output strong').textContent(),'New moon');
  await cold.getByRole('button',{name:'Previous day'}).click();
