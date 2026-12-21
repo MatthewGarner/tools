@@ -2,9 +2,9 @@ import {normaliseText,searchTerms} from './suite-catalog.js';
 
 // Catalogue metadata belongs to the two search pages. Keep both independent
 // of the decision workspaces, and never carry a search term to an example.
-export const workedDecisions = {href:'/decisions/',title:'Worked decisions',detail:'Try a launch, a service plan or a funding choice.'};
+export const workedDecisions = {href:'/decisions/',title:'Multi-part decisions',detail:'Start your own decision or try a launch, a service plan or a funding choice.'};
 const examples = [
-  ['', workedDecisions.title, workedDecisions.detail, 'examples cases'],
+  ['', workedDecisions.title, workedDecisions.detail, 'worked examples cases new multipart multiple figures'],
   ['linked/', 'Linked decisions', 'See when new evidence changes a decision.', 'assumptions notes metrics live pinned choices staffing book cover link evidence'],
   ['metrics/', 'Metric trees', 'Check whether a rota covers the hours you need.', 'build draw capacity volunteers staffing calculations linked inputs'],
   ['launch/', 'Launch or wait?', 'Find out whether a pilot is worth running.', 'price test product experiment value information reading club retention conversion assumptions'],

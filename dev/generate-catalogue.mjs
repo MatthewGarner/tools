@@ -6,6 +6,8 @@ import { TOOLS_DOOR } from './door-catalogue.mjs';
 import { sketch } from './front-door-art.mjs';
 import { STATS } from './front-door-stats.mjs';
 import { workedDecisions } from '../assets/decision-examples.js';
+import { allFigures,additions,lessonURL } from '../volvelle/gallery-index.js';
+import { catalog } from '../volvelle/catalog.js';
 import { symbol } from '../volvelle/art.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,22 +24,27 @@ const subjects={
 // The front door's tiers: scaffolds are workbenches, every other Lab page a model; four models are pictured.
 // Order numbers continue the product-side list in assets/suite-catalog.js (Flow 1, Alarm 2).
 const labFeatured={commitment:3,delay:4,teams:5,context:6};
-const lab = experiments.map(experiment => ({
-  id: `lab:${experiment.route}`, route: experiment.route, title: experiment.title,
-  description: experiment.question, type: experiment.kind,
-  keywords: `${experiment.route} ${experiment.caption}${['flexibility', 'accuracy'].includes(experiment.route) ? ' battery bess decisions energy' : ''}`,
-  domains: subjects[experiment.route] || ['ideas'],
-  maturity: ['archived', 'merged'].includes(experiment.status) ? 'archived' : 'experimental',
-  status: experiment.status ?? 'active', source: 'lab',
-  room: experiment.kind === 'scaffold' ? 'workbench' : 'model',
-  ...(labFeatured[experiment.route] ? { featured: labFeatured[experiment.route] } : {}),
-  ...(experiment.archiveReason ? { archiveReason: experiment.archiveReason } : {}),
-  ...(experiment.mergedInto ? { mergedInto: experiment.mergedInto } : {}),
-}));
+// Store each experiment's distinct fields once. The browser expands the
+// common metadata in labEntry without loading the Lab catalogue a second time.
+const lab = experiments.map(({route,title,question,kind,caption,status,archiveReason,mergedInto}) => {
+  const keywords = caption + (['flexibility','accuracy'].includes(route) ? ' battery bess decisions energy' : '');
+  const fields = [route,title,question,kind,keywords,subjects[route] || ['ideas']];
+  const extra = { featured:labFeatured[route], status, archiveReason, mergedInto };
+  if (Object.values(extra).some(Boolean)) fields.push(extra);
+  return '  labEntry(' + fields.map(value => JSON.stringify(value)).join(',') + ')';
+});
 
 const moduleFile = path.join(root, 'assets/suite-catalog.js');
 const original = fs.readFileSync(moduleFile, 'utf8');
-const moduleSource = original.replace(/\/\/ lab-catalogue:start[\s\S]*?\/\/ lab-catalogue:end/, `// lab-catalogue:start\nconst lab = [\n${lab.map(entry => '  ' + JSON.stringify(entry)).join(',\n')},\n];\n// lab-catalogue:end`);
+// Keep the homepage synchronous without importing samples, readers or editors.
+// Tools owns the core routes. The remaining titles come from the same gallery.
+const directory=allFigures.map(key=>{
+  if(catalog[key])return [key,catalog[key].name];
+  const [title,question,,editor]=additions[key];
+  return [key,title,editor||'/volvelle/'+lessonURL(key).slice(2),question];
+});
+const moduleSource = original.replace(/\/\/ figure-catalogue:start[\s\S]*?\/\/ figure-catalogue:end/,
+  '// figure-catalogue:start\nconst directory = {\n'+directory.map(([key,...values])=>'  '+key+': '+JSON.stringify(values)+',').join('\n')+'\n};\n// figure-catalogue:end').replace(/\/\/ lab-catalogue:start[\s\S]*?\/\/ lab-catalogue:end/, `// lab-catalogue:start\nconst lab = [\n${lab.join(',\n')},\n];\n// lab-catalogue:end`);
 const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, toolHref, searchHref, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
 
 function row(tool) {
@@ -56,8 +63,8 @@ const markup = `<!-- suite-catalog:start -->
   <ul class="explore-list" aria-label="Current tools">
 ${current.map(row).join('\n')}
   </ul>
-  <ul class="explore-list explore-decisions" aria-label="Worked decisions">
-    <li class="explore-row"><a href="${workedDecisions.href}"><h2>${escape(workedDecisions.title)}</h2><div class="explore-copy"><p>${escape(workedDecisions.detail)}</p><span class="explore-meta">Worked example</span></div><span class="explore-arrow" aria-hidden="true">→</span></a></li>
+  <ul class="explore-list explore-decisions" aria-label="Decisions and figures">
+    <li class="explore-row"><a href="${workedDecisions.href}"><h2>${escape(workedDecisions.title)}</h2><div class="explore-copy"><p>${escape(workedDecisions.detail)}</p><span class="explore-meta">Multi-part decision</span></div><span class="explore-arrow" aria-hidden="true">→</span></a></li>
   </ul>
   <details class="explore-archives" data-archive-list>
     <summary>Archived and merged experiments</summary>
@@ -80,13 +87,17 @@ const toolCard = (id, line) => {
   return `      <li><a class="tools-card" href="${escape(toolHref(tool))}"><span class="tools-art" aria-hidden="true">${sketch(tool.route)}</span><span class="tools-text"><span class="tools-name">${escape(tool.method)}</span><span class="tools-line">${escape(line)}</span></span></a></li>`;
 };
 const moreItem = ([id, line]) => { const tool = byId.get(id); return `    <li><a href="${escape(toolHref(tool))}">${escape(tool.method)}</a><span>${escape(line)}</span></li>`; };
-const collections = `<nav class="tools-links" aria-label="More ways in">${TOOLS_DOOR.links.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</nav>`;
+const [[start,href],...other]=TOOLS_DOOR.links;
+const connected = '<svg width="36" height="36" aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9v5q0 4 6 4h12q6 0 6 6v3M6 27v-5q0-4 6-4M24 18q6 0 6-4V9"/><circle cx="6" cy="6" r="4"/><circle cx="6" cy="30" r="4"/><circle cx="30" cy="6" r="4"/><circle cx="30" cy="30" r="4" fill="currentColor"/></svg>';
 const toolsMarkup = `<!-- front-door:start -->
-<div class="destinations">
-${collections}
-${libraryLink}
-</div>
 <div class="tools-body">
+<div class="destinations">
+<a class="catalogue-library start" href="/volvelle/">${symbol}<span><strong>Find a figure</strong><span>Volvelle visual library · ${allFigures.length} figures</span></span></a>
+<nav class="tools-links" aria-label="Work in Tools">
+<a class="start" href="${escape(href)}">${connected}<span><strong>${escape(start)}</strong><span>Test how evidence changes a choice.</span></span></a>
+<div class="collections">${other.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</div>
+</nav>
+</div>
 ${TOOLS_DOOR.groups.map((g, n) => `<section class="tools-group" aria-labelledby="tools-g${n}">
   <h2 id="tools-g${n}">${escape(g.title)}</h2>
   <ul class="tools-cards">

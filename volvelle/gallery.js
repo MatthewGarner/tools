@@ -95,7 +95,7 @@ function gallery(){
  <span class="found" role="status"></span>
  </div>
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
- <div class="extensions"><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="./notes.html">Markdown</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample brief','example','link')}</div>
+ <div class="extensions"><a class="link getting-started" href="./notes.html">Getting started</a><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample brief','example','link')}</div>
  </aside>
  <div class="no-result" hidden><h2>No matching figures</h2><p>Try a shorter search or choose another category.</p><button type="button" class="outline">Show all figures</button></div>
  <div class="tiles">${tiles()}</div></div>

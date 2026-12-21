@@ -28,6 +28,35 @@
 <body>
 <header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
 <main class="linked">
+<form id="starter" hidden autocomplete="off">
+<small>Multi-part decisions</small>
+<h1>Start with a question</h1>
+<p>Compare an uncertain outcome with a sure alternative. You can add more options and link other estimates in the next step.</p>
+<div class="pair">
+<label>What are you deciding?<input name="question" placeholder="Should we stay open later?" maxlength="120" required></label>
+<label>Currency<select name="currency"><option>£</option><option>$</option><option>€</option></select></label>
+</div>
+<p>Use net amounts after costs. Enter a negative amount for a loss.</p>
+<fieldset>
+<legend>Option with two outcomes</legend>
+<div class="pair">
+<label>Option name<input name="option" placeholder="Extend hours" maxlength="64" required></label>
+<label>Chance of success (%)<input type="number" inputmode="decimal" name="chance" min="0" max="100" step="0.01" placeholder="60" required></label>
+<label>If it succeeds<input type="number" step="0.01" name="win" placeholder="900" required></label>
+<label>If it fails<input type="number" step="0.01" name="loss" placeholder="−100" required></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Alternative with a fixed outcome</legend>
+<div class="pair">
+<label>Alternative name<input name="alternative" placeholder="Keep current hours" maxlength="64" required></label>
+<label>Fixed amount<input type="number" step="0.01" name="fixed" placeholder="300" required></label>
+</div>
+</fieldset>
+<p role="alert"></p>
+<button class="main-action" type="submit">Create decision →</button>
+<p>Your work stays in this tab. Download the Markdown to keep it.</p>
+</form>
 <section class="working" hidden>
 <small>Linked notes · Local copies</small>
 <h1 tabindex="-1" id="current"></h1>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Volvelle in your notes</title>
+<title>Getting started · Volvelle</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <script src="/assets/pwa.js" defer></script>
 <script type="module" src="/assets/identity/appearance.js"></script>
@@ -18,16 +18,35 @@
 <body>
 <header><a href="./" class="wordmark">Volvelle</a><a href="./">← Gallery</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
 <main>
-<section>
-<h1>Markdown and Obsidian</h1>
-<p>Copy this example into a note. Try changing the chance of a busy Saturday from 60% to 30%. Booking cover falls from £740 to £170 in expected value. Rotating the team still returns £250.</p>
+<section class="welcome">
+<h1>Get started with Volvelle</h1>
+<p><a href="./">Choose a figure</a> and edit it here in your browser. There’s nothing to install.</p>
+<p><b>Copy Markdown</b> gives you the text that describes a figure. To see the diagram in Obsidian, install the Volvelle Figures plugin. Other apps need a compatible reader.</p>
 <div class="bar note-actions">
 <a href="#obsidian">Set up Obsidian ↓</a>
-<a href="#style">Style a whole note ↓</a>
+<a href="#style">Style a note ↓</a>
+<a href="#sites">Use on a website ↓</a>
+<a href="#package">Code and agents ↓</a>
 </div>
+<section id="obsidian">
+<h2>Set up Obsidian</h2>
+<p>Volvelle Figures is a manual plugin download from GitHub. Start with a test vault. The plugin runs locally.</p>
+<a class="download" href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-Obsidian-0.23.0.zip">Download the plugin (.zip) ↓</a>
+<ol>
+<li>Unzip the file. Move the whole <code>volvelle-figures</code> folder into <code>.obsidian/plugins/</code> in your vault. If you can’t see <code>.obsidian</code>, show hidden files. Create the <code>plugins</code> folder if needed.</li>
+<li>Restart Obsidian. In <b>Settings → Community plugins</b>, enable <b>Volvelle Figures</b>. Only enable plugins you trust.</li>
+<li>On the <a href="#sample-title">Weekend cover example</a>, choose <b>Copy Markdown</b>. Paste the entire block into a new note, then switch to <b>Reading view</b>. You should see the Weekend cover tree.</li>
+</ol>
+<details><summary>Still seeing code?</summary>
+<p>Check the plugin is on in this vault. The file <code>.obsidian/plugins/volvelle-figures/manifest.json</code> should be directly inside the plugin folder. Check the opening line starts with three backticks followed by <code>volvelle tree</code> and the closing line has three backticks.</p>
+</details>
 </section>
-<section class="snippet">
-<div class="bar"><h2>Weekend cover</h2><button id="copy">Copy Markdown</button></div>
+</section>
+<section class="snippet" aria-labelledby="sample-title">
+<div class="bar"><h2 id="sample-title">Weekend cover</h2><button id="copy">Copy Markdown</button></div>
+<p role="status" id="status"></p>
+<div id="example"></div>
+<details id="source-example"><summary>See the Markdown</summary>
 <pre><code>```volvelle tree
 title: Weekend cover
 currency: £
@@ -38,7 +57,19 @@ Hire?
       Quiet (p=rest): 100
   Rotate: 250
 ```</code></pre>
-<p role="status" id="status"></p>
+</details>
+
+<section class="first-edit">
+<h2>Try your first change</h2>
+<p>In your note, change <code>60%</code> to <code>30%</code>. The expected value of booking cover falls from £740 to £170. Rotating the team still returns £250.</p>
+<p>Or choose <b>Explore decision</b> to try a change before you apply it. Undo restores the earlier version.</p>
+<a href="./guide.html#tree">Try a decision tree in your browser →</a>
+<details><summary>More examples and views</summary>
+<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-bus-service.md">Sample note with standalone diagrams ↓</a></p>
+<p>When a figure has several layouts, use <b>View</b> above it. Try Spotlight and Register in the <a href="./guide.html#roadmap">roadmap example</a>. In a note, switching views leaves the source unchanged. <b>Reset</b> restores the opening layout.</p>
+<p>Metric links can read explicitly connected notes in this vault. You can use every diagram without linking notes.</p>
+</details>
+</section>
 </section>
 <section class="styling">
 <details id="style">
@@ -62,21 +93,8 @@ Hire?
 </div>
 </details>
 </section>
-<section id="obsidian">
-<small>01 / Write</small>
-<h2>Obsidian</h2>
-<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-Obsidian-0.23.0.zip">Download the plugin preview ↓</a></p>
-<ol>
-<li>Unzip the download. Put the <code>volvelle-figures</code> folder in <code>.obsidian/plugins/</code> inside a test vault.</li>
-<li>Reload Obsidian. Enable <b>Volvelle Figures</b> in Community plugins. Paste the block and move the cursor outside it.</li>
-<li>Choose <b>Explore decision</b>. Review the changed lines before applying an edit. Undo restores the earlier version.</li>
-</ol>
-<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-bus-service.md">Sample note with standalone diagrams ↓</a></p>
-<p>When a figure has several layouts, use <b>View</b> above it. Try Spotlight and Register in the <a href="./guide.html#roadmap">roadmap example</a>. In a note, switching views leaves the source unchanged. <b>Reset</b> restores the opening layout.</p>
-<p>The plugin runs locally. Metric links can read explicitly connected notes in this vault. You can use every diagram without linking notes.</p>
-</section>
 <section id="tools">
-<small>02 / Decide</small>
+
 <h2>Tools</h2>
 <p>Copy one figure from your note. In the <a href="/tree/">decision tree editor</a>, choose <b>File → Paste source</b>. Use the controls to test assumptions and compare options.</p>
 <p>Choose <b>Export → Editable Markdown</b> to bring the source back. The block includes your comments. In a decision brief, the Markdown action sits below the figure.</p>
@@ -84,21 +102,26 @@ Hire?
 <a href="/decisions/linked/#open">Open linked notes in Tools →</a>
 <div class="bar"><a href="/decisions/metrics/">Try a metric tree →</a><a href="/decisions/linked/">Link demand to a decision →</a><a href="/decisions/">All worked decisions →</a></div>
 </section>
-<section>
-<small>03 / Publish</small>
+<section id="sites">
 <h2>Markdown sites</h2>
-<p>Render notes locally with the browser module or generate a static handbook that works with JavaScript off.</p>
+<p>A website needs to render the Markdown too. Add the browser reader for interactive figures, or generate a static handbook that works with JavaScript off.</p>
 <a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-browser-0.23.0.zip">Download browser reader ↓</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/HOSTS.md">Build a static handbook →</a>
 </section>
-<section>
-<small>04 / Automate</small>
+<section id="package">
 <h2>Code and agents</h2>
 <p>The package includes the CLI, schema and typed API. Check a named figure before editing it. Keep the original document and review the change.</p>
 <a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/tools-lab-volvelle-0.23.0.tgz">Download package ↓</a><br>
+<a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/README.md">Install and run the package →</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/AGENTS-API.md">Read the agent guide →</a>
 </section>
+<section>
+<h2>Just need a picture?</h2>
+<p>Export a static image for a document or slide. The people reading it won’t need Volvelle.</p>
+<a href="./diagrams.html">Style and export a diagram →</a>
+
+</section>
 </main>
-<footer><a href="./diagrams.html">Open the diagram editor →</a> · <a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.23.0">Release notes, examples and checksums →</a></footer>
+<footer><a href="https://github.com/MatthewGarner/tools/tree/main/dev/volvelle-markdown">Reader on GitHub →</a> · <a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.23.0">Release notes, examples and checksums →</a></footer>
 </body>
 </html>

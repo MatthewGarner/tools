@@ -73,6 +73,7 @@ textarea{width:100%;min-height:130px;display:block;resize:vertical;margin:9px 0;
 #plot img{display:block}
 #plot p{padding:20px 0;color:var(--muted)}
 #notice,#commandStatus{color:var(--accent);margin:0 0 10px}
+#notice a{display:inline;margin-left:.4em;color:inherit;text-decoration:underline;text-underline-offset:3px}
 #notice:empty,#commandStatus:empty,#diagnostics:empty{display:none}
 #diagnostics{border-block:1px solid var(--rule);padding:12px 0;color:var(--err);margin-top:16px;overflow-wrap:anywhere}
 #diagnostics button{color:inherit;display:flex;text-align:left}

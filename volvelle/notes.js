@@ -7,11 +7,35 @@ $('#copy').onclick=async()=>{
   await navigator.clipboard.writeText(block.textContent);
   $('#status').textContent='Markdown copied.';
  }catch{
+  $('#source-example').open=true;
   const range=document.createRange();range.selectNodeContents(block);
   const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
   $('#status').textContent='Copy the selected block.';
  }
 };
+
+// Show exactly the source the visitor will paste. Copying and setup work
+// even when the diagram reader is unavailable.
+async function example(){
+ const {load,blocks}=await import('./v1.js');
+ const [tree]=blocks($('pre code').textContent);
+ const api=await load(tree.tool);
+ const host=$('#example'),img=new Image();
+ const ctx=document.createElement('canvas').getContext('2d');
+ const measure=(text,font)=>{ctx.font=font;return ctx.measureText(text).width};
+ img.alt='Weekend cover. Book cover returns £740 in expected value. Rotate returns £250.';
+ function draw(){
+  const dark=document.documentElement.dataset.theme==='dark';
+  const out=api.render(tree,{width:host.clientWidth,article:true,dark,measure});
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out.svg);
+ }
+ draw();
+ host.replaceChildren(img);
+ let width=host.clientWidth;
+ new ResizeObserver(()=>{if(host.clientWidth!==width){width=host.clientWidth;draw()}}).observe(host);
+ new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+example().catch(()=>{$('#source-example').open=true});
 
 const editor=$('#note'),file=$('#file'),start=$('#prepare'),output=$('#output');
 let original,name,styled,version=0;

@@ -9,6 +9,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {SUITE_CATALOG, ROOMS, JOBS, filterCatalog, parseFilters, toolHref} from '../assets/suite-catalog.js';
+import {findFigures} from '../assets/suite-catalog.js';
+import {allFigures,additions,lessonURL} from '../volvelle/gallery-index.js';
+import {catalog} from '../volvelle/catalog.js';
 import {findExamples} from '../assets/decision-examples.js';
 import {TOOLS_DOOR} from './door-catalogue.mjs';
 import {SHELL_MANIFEST} from './shell-manifest.mjs';
@@ -98,7 +101,9 @@ test('`/` has three groups with seven cards, a "More tools" list of eight and fi
   assert.equal(moreLinks.length, 8);
   const rows = [...page.matchAll(/<nav class="tools-links"[^>]*>([\s\S]*?)<\/nav>/g)];
   assert.equal(rows.length, 1, 'one collection navigation');
-  assert.deepEqual([...rows[0][1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[2], m[1]]), TOOLS_DOOR.links.map(([label, href]) => [label, href]));
+  assert.deepEqual(linksOf(rows[0][1]), TOOLS_DOOR.links.map(([,href]) => href));
+  assert.ok(rows[0][1].includes('<strong>Start a multi-part decision</strong>'));
+  for(const [label,href] of TOOLS_DOOR.links.slice(1))assert.ok(rows[0][1].includes('<a href="'+href+'">'+label+'</a>'));
   assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/decisions/', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']);
   assert.equal(hrefs.filter(href => href === '/explore/').length, 1, 'Search has one destination');
   assert.match(page, /<h1>Tools<\/h1>/);
@@ -242,4 +247,21 @@ test('the front-door styles scope the critter tokens to the drawings; arrival sl
   assert.ok(css.includes('@keyframes door-slide') && /animation-timeline:\s*view\(inline\)/.test(css) && css.includes('@keyframes door-parallax'), 'wide screens slide, phones use a scroll-driven parallax');
   assert.ok(/\.door-art\s*\{\s*overflow:\s*clip;/.test(css), 'the art clips without becoming a scroller');
   assert.ok(!js.includes('pathLength'), 'no stroke-dash injection');
+});
+
+test('every gallery title is searchable from Tools with one route for each figure',()=>{
+  for(const key of allFigures){
+    if(catalog[key]){
+      const q=catalog[key].name;
+      assert.ok(filterCatalog({q}).some(t=>t.figure&&t.route===key),q);
+      assert.deepEqual(findFigures(q),[],q+' already has its own editor');
+    }else{
+      const [title,,,editor]=additions[key];
+      const expected=editor||new URL(lessonURL(key),'https://example.org/volvelle/').href.slice('https://example.org'.length);
+      assert.deepEqual(findFigures(title).map(f=>f.href),[expected],title);
+    }
+  }
+  assert.ok(page.includes(allFigures.length+' figures'));
+  for(const query of ['new decision','start a multi-part decision','multipart decisions','worked decisions'])
+    assert.equal(findExamples(query)[0].href,'/decisions/',query);
 });

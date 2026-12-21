@@ -27,7 +27,7 @@ export const TOOLS_DOOR = {
     ['product:proxy', 'See how chasing a target could hurt the goal.'],
   ],
   links: [
-    ['Decisions','/decisions/'],
+    ['Start a multi-part decision','/decisions/'],
     ['Workshops','/explore/?type=workshop'],
     ['Models','/models/'],
     ['Workbenches','/explore/?type=scaffold'],

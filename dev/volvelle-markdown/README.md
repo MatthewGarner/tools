@@ -1,5 +1,7 @@
 # Volvelle in Markdown
 
+For Obsidian, [download the plugin and try a first figure](https://tools.matthewgarner.me/volvelle/notes.html#obsidian). The GitHub release includes a ready-to-use plugin folder. Without a compatible reader the Markdown appears as code.
+
 Open [the example](example.md) for a product decision with two editable diagrams. The Markdown stays authoritative. Try a different answer in Paths or move a point in Map, then close the exploration to return to the original figure. Trying a change leaves the file untouched.
 
 For hosts that support multiple files, the [portable package](../volvelle-package/README.md) loads only the requested diagram families. Its `enhance` method can turn existing rendered code blocks into figures and restore the original DOM. The single-file options below include all families.

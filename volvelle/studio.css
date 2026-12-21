@@ -49,6 +49,8 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .index{padding-top:2px}
 .extensions{display:grid;justify-items:start;margin:16px 0}
 .extensions .link{min-height:44px;font-size:16px}
+.extensions .getting-started{font-weight:650}
+.extensions .getting-started::after{content:'→' / ''}
 .edition{display:flex;align-items:center;gap:16px}
 .edition a.link{color:var(--accent)}
 .index-title,.finder .found{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

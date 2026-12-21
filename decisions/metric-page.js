@@ -316,9 +316,37 @@ async function useNotes(action){
 $('#open-notes').onclick=$('#add').onclick=()=>useNotes('open');
 $('#save').onclick=()=>useNotes('save');
 $('#combine').onclick=()=>useNotes('combine');
-// Receive an independent copy only on fresh entry. A hash change in an
-// existing workspace must never discard a draft or replace open notes.
+// A starter makes a single local note and hands it to the existing editor.
+function starter(){
+ const form=$('#starter');
+ $('main').classList.add('starting');
+ form.hidden=false;
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector('button'),notice=form.querySelector('[role=alert]');
+  button.disabled=true;
+  try{
+   const [{startDecision},panel]=await Promise.all([import('./starter.js'),import('./local-note-panel.js')]);
+   const fields=Object.fromEntries([...new FormData(form)].map(([name,value])=>[name,value.trim()]));
+   const draft=startDecision(fields);
+   local=panel;
+   path='Decision';
+   notes=originals=new Map([[path,draft]]);
+   source.value=draft;
+   form.hidden=true;
+   $('main').classList.remove('starting');
+   form.reset();
+   draw();
+   $('#current').focus();
+  }catch(error){
+   notice.textContent=error instanceof TypeError?'The starter could not load. Try again.':error.message;
+  }finally{button.disabled=false}
+ };
+}
+
+// Open only on fresh entry. Hash changes must never replace open notes.
 async function firstDraw(){
+ if(pinned&&location.hash==='#new')return starter();
  const copy=location.hash.startsWith('#reading-club-copy=');
  const venue=location.hash==='#festival';
  if(!pinned||(!copy&&!venue&&location.hash!=='#reading-club'))return draw();

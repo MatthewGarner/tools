@@ -60,38 +60,90 @@ const energy = [
   ['merit-order', 'Merit order', 'A day of power prices: which plant sets each hour, and what a battery earns buying cheap and selling dear.', 'model', 'electricity market dispatch supply battery storage price'],
 ].map(([route, title, description, type, keywords]) => ({ id: `energy:${route}`, route, title, description, type, keywords, domains: ['energy'], maturity: 'established', status: 'active', source: 'energy', room: 'model' }));
 
+// figure-catalogue:start
+const directory = {
+  why: ["Opportunity tree"],
+  map: ["Assumption map"],
+  paths: ["Decision paths"],
+  roadmap: ["Conditional roadmap"],
+  timeline: ["Delivery forecast"],
+  tree: ["Decision tree"],
+  wardley: ["Wardley map"],
+  bets: ["Portfolio bets"],
+  case: ["Decision brief"],
+  loop: ["Causal loop","/volvelle/guide.html#loop","Does a change build on itself or push back?"],
+  fermi: ["Fermi estimate","/volvelle/guide.html#fermi","How many people might ride on Saturday?"],
+  frontier: ["Trade-off frontier","/volvelle/guide.html#frontier","Which options give more for less?"],
+  boundary: ["Decision boundary","/volvelle/guide.html#boundary","When would a different option win?"],
+  network: ["Dependency network","/volvelle/guide.html#network","What has to happen before we start?"],
+  influence: ["Influence diagram","/volvelle/guide.html#influence","What will we know before deciding?"],
+  scenarios: ["Scenario comparison","/volvelle/guide.html#scenarios","What could change the baseline?"],
+  waterfall: ["Waterfall chart","/volvelle/guide.html#waterfall","Why did the result differ from our forecast?"],
+  distribution: ["Probability distribution","/volvelle/guide.html#distribution","How likely is each outcome?"],
+  histogram: ["Histogram","/volvelle/guide.html#histogram","How many observations fall in each range?"],
+  fan: ["Fan chart","/volvelle/guide.html#fan","How wide could the forecast range become?"],
+  regret: ["Regret matrix","/volvelle/guide.html#regret","Which option limits the worst shortfall?"],
+  calibration: ["Calibration plot","/volvelle/guide.html#calibration","How often do our 70% forecasts come true?"],
+  sensitivity: ["Sensitivity chart","/volvelle/guide.html#sensitivity","Which assumption moves our result most?"],
+  forecast: ["Forecast record","/volvelle/guide.html#forecast","How did our forecasts turn out?"],
+  evidence: ["Evidence map","/volvelle/guide.html#evidence","What supports or challenges this claim?"],
+  cascade: ["Strategy choice cascade","/volvelle/guide.html#cascade","What will we choose, and what will we give up?"],
+  capability: ["Capability heatmap","/volvelle/guide.html#capability","Where do our capabilities fall short?"],
+  allocation: ["Resource allocation","/volvelle/guide.html#allocation","Where does assigned work exceed capacity?"],
+  matrix: ["Weighted decision matrix","/volvelle/guide.html#matrix","Which eligible option scores highest?"],
+  causal: ["Causal graph","/volvelle/guide.html#causal","What else could explain the effect?"],
+  sequence: ["Event sequence","/volvelle/guide.html#sequence","Who hands what to whom, in what order?"],
+  worlds: ["Scenario matrix","/volvelle/guide.html#worlds","How would our plan change across four futures?"],
+  options: ["Option windows","/volvelle/guide.html#options","Which choices expire while we wait?"],
+  stock: ["Stock and flow","/volvelle/guide.html#stock","How do inflows and outflows change the balance?"],
+  behaviour: ["Behaviour over time","/volvelle/guide.html#behaviour","When did the trend change direction?"],
+  intervention: ["Intervention map","/volvelle/guide.html#intervention","How could this change help or backfire?"],
+  hypotheses: ["Competing hypotheses","/volvelle/guide.html#hypotheses","Which explanations fit the evidence?"],
+  critical: ["Critical path","/volvelle/guide.html#critical","Which tasks set the earliest finish?"],
+  metrics: ["Metric tree","/decisions/metrics/","How do individual measures add up?"],
+  decision: ["Linked decision","/decisions/linked/","Would fresh evidence change our choice?"],
+};
+// figure-catalogue:end
+
+function labEntry(route,title,description,type,caption,domains,{status='active',...details}={}) {
+  return {
+    id:'lab:'+route, route, title, description, type, keywords:route+' '+caption, domains,
+    maturity:['archived','merged'].includes(status) ? 'archived' : 'experimental',
+    status, source:'lab', room:type==='scaffold' ? 'workbench' : 'model', ...details,
+  };
+}
 // lab-catalogue:start
 const lab = [
-  {"id":"lab:authority","route":"authority","title":"Decision authority","description":"Move information and authority. See which decisions wait or conflict.","type":"model","keywords":"authority KNOW → DECIDE → CONSEQUENCE","domains":["teams","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:context","route":"context","title":"Report context","description":"Carry facts through three reports. See which omission changes a decision.","type":"model","keywords":"context FACT → SUMMARY → DECISION","domains":["teams","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model","featured":6},
-  {"id":"lab:consistency","route":"consistency","title":"Team consistency","description":"Choose what teams standardise. Compare handoffs with local workarounds.","type":"model","keywords":"consistency LOCAL FIT / SHARED INTERFACES","domains":["teams","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:alignment","route":"alignment","title":"Plan alignment","description":"Disturb an agreed plan. See the different reasoning under it.","type":"model","keywords":"alignment SAME PLAN / DIFFERENT REASONS","domains":["teams","product"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:possibilities","route":"possibilities","title":"Work prerequisites","description":"Do available work, or remove what blocks better options. See the options change.","type":"model","keywords":"possibilities ENABLE → OPEN → DELIVER","domains":["teams","product"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:clocks","route":"clocks","title":"Organisation clocks","description":"Move discovery, review, funding and delivery windows. See when evidence can change work.","type":"model","keywords":"clocks LEARN → REVIEW → FUND → ACT","domains":["teams","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:commitment","route":"commitment","title":"Commitment spiral","description":"Test whether too many promises reduce the ability of a team to deliver.","type":"model","keywords":"commitment Demand → pressure → rework","domains":["teams","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model","featured":3},
-  {"id":"lab:teams","route":"teams","title":"Team boundaries","description":"Move capabilities across team boundaries. See the work take a different route.","type":"model","keywords":"teams Capability → boundary → work","domains":["teams"],"maturity":"experimental","status":"active","source":"lab","room":"model","featured":5},
-  {"id":"lab:exploration","route":"exploration","title":"Exploration versus delivery","description":"Spend limited effort learning about the problem or building a response.","type":"model","keywords":"exploration LEARN / BUILD","domains":["product","teams"],"maturity":"archived","status":"archived","source":"lab","room":"model","archiveReason":"This allocation model is being reconsidered around hypotheses and evidence."},
-  {"id":"lab:flexibility","route":"flexibility","title":"Battery flexibility","description":"Make battery promises before you see later prices and offers.","type":"model","keywords":"flexibility Power · energy · promises battery bess decisions energy","domains":["energy","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:delay","route":"delay","title":"Feedback delay","description":"Keep a level steady when the instrument shows an earlier level.","type":"model","keywords":"delay Move now → see later","domains":["systems"],"maturity":"experimental","status":"active","source":"lab","room":"model","featured":4},
-  {"id":"lab:exceptions","route":"exceptions","title":"Exception upkeep","description":"Accept an exception. See the upkeep it adds in later quarters.","type":"model","keywords":"exceptions TAILORED → STANDARD → RETIRED","domains":["teams","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:knowledge","route":"knowledge","title":"Specialist cover","description":"Move a coaching period before or after a specialist is absent.","type":"model","keywords":"knowledge Coach now / capacity later","domains":["teams"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:local","route":"local","title":"Local wins, collective losses","description":"Change one team’s action and watch who absorbs the consequences.","type":"model","keywords":"local OWN / SHARED / EFFECTS","domains":["teams","systems"],"maturity":"archived","status":"archived","source":"lab","room":"model","archiveReason":"The fixed payoff assumptions carry too much of the lesson in this version."},
-  {"id":"lab:predictions","route":"predictions","title":"Forecast feedback","description":"Participants act on a shared forecast. Their actions change the price it predicts.","type":"model","keywords":"predictions FORECAST → RESPONSE → PRICE","domains":["systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:accuracy","route":"accuracy","title":"Forecast accuracy","description":"Keep the forecast accuracy the same. Change the decisions.","type":"model","keywords":"accuracy SAME ERRORS / DIFFERENT LOSS battery bess decisions energy","domains":["energy","product"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:reliability","route":"reliability","title":"Dependency reliability","description":"Build a dependency map. See which failures a backup covers.","type":"model","keywords":"reliability Primary + backup → service","domains":["systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:adoption","route":"adoption","title":"Adoption network","description":"A change can be useful only when enough other people use it.","type":"model","keywords":"adoption WHO SWITCHES FIRST?","domains":["product","systems"],"maturity":"experimental","status":"active","source":"lab","room":"model"},
-  {"id":"lab:reframe","route":"reframe","title":"Reframing workbench","description":"Describe the same problem in different ways. See which next move each way gives.","type":"scaffold","keywords":"reframe One situation / several frames","domains":["ideas"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:mixer","route":"mixer","title":"Possibility mixer","description":"Combine ingredients and map your concepts. Find the spaces that you have not explored.","type":"scaffold","keywords":"mixer COMBINE → MAP → DEVELOP","domains":["ideas"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:constraints","route":"constraints","title":"Constraint playground","description":"Imagine that a limit changes. Bring the useful part back to the real situation.","type":"scaffold","keywords":"constraints REMOVE / REVERSE / EXAGGERATE","domains":["ideas"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:analogy","route":"analogy","title":"Analogy workshop","description":"Borrow a mechanism from another field. Find where the comparison fails.","type":"scaffold","keywords":"analogy Source ↔ situation","domains":["ideas"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:interventions","route":"interventions","title":"Intervention workbench","description":"Choose a causal relationship to change. State the observation that you expect.","type":"scaffold","keywords":"interventions CLAIM → TEST → LEARN","domains":["ideas","systems"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:answers","route":"answers","title":"Three genuinely different answers","description":"Generate alternatives with different mechanisms before comparing them.","type":"scaffold","keywords":"answers ANSWER A / B / WILDCARD","domains":["ideas"],"maturity":"archived","status":"merged","source":"lab","room":"workbench","archiveReason":"Three Answers now shares alternatives, borrowed strengths and comparison criteria in the Alternatives workbench.","mergedInto":"objections"},
-  {"id":"lab:objections","route":"objections","title":"Alternatives workbench","description":"Start with an idea, an objection or a disagreement. Compare different ways to make it work.","type":"scaffold","keywords":"objections OPTIONS → COMPARE → TEST","domains":["ideas"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:territory","route":"territory","title":"Unexplored territory","description":"Map ideas by needs and mechanisms. Investigate empty combinations.","type":"scaffold","keywords":"territory NEEDS × MECHANISMS","domains":["ideas"],"maturity":"archived","status":"merged","source":"lab","room":"workbench","archiveReason":"Territory now maps the same concepts that you generate and develop in Possibility mixer.","mergedInto":"mixer"},
-  {"id":"lab:scenes","route":"scenes","title":"Scene-first invention","description":"Invent for one person at one moment, with partial information.","type":"scaffold","keywords":"scenes BEFORE → MOMENT → AFTER","domains":["ideas"],"maturity":"experimental","status":"active","source":"lab","room":"workbench"},
-  {"id":"lab:family","route":"family","title":"Idea family tree","description":"Keep alternatives connected without losing their differences.","type":"scaffold","keywords":"family PARENT → BRANCH → COMBINATION","domains":["ideas"],"maturity":"archived","status":"merged","source":"lab","room":"workbench","archiveReason":"Branching and ancestry now live inside the working tools. Copy Family Tree work into Alternatives to keep developing its branches.","mergedInto":"objections"},
-  {"id":"lab:questions","route":"questions","title":"Questions before answers","description":"Expand the questions that could open different approaches.","type":"scaffold","keywords":"questions FACT / CAUSE / VALUE / DESIGN","domains":["ideas"],"maturity":"archived","status":"merged","source":"lab","room":"workbench","archiveReason":"Questions now connect directly to frames in the Reframing workbench.","mergedInto":"reframe"},
-  {"id":"lab:disagreement","route":"disagreement","title":"Productive disagreement","description":"Protect the useful intentions inside two opposing proposals.","type":"scaffold","keywords":"disagreement TWO BENEFITS / A NEW APPROACH","domains":["ideas"],"maturity":"archived","status":"merged","source":"lab","room":"workbench","archiveReason":"Disagreement now carries protected intentions into the shared Alternatives workbench.","mergedInto":"objections"},
+  labEntry("authority","Decision authority","Move information and authority. See which decisions wait or conflict.","model","KNOW → DECIDE → CONSEQUENCE",["teams","systems"]),
+  labEntry("context","Report context","Carry facts through three reports. See which omission changes a decision.","model","FACT → SUMMARY → DECISION",["teams","systems"],{"featured":6}),
+  labEntry("consistency","Team consistency","Choose what teams standardise. Compare handoffs with local workarounds.","model","LOCAL FIT / SHARED INTERFACES",["teams","systems"]),
+  labEntry("alignment","Plan alignment","Disturb an agreed plan. See the different reasoning under it.","model","SAME PLAN / DIFFERENT REASONS",["teams","product"]),
+  labEntry("possibilities","Work prerequisites","Do available work, or remove what blocks better options. See the options change.","model","ENABLE → OPEN → DELIVER",["teams","product"]),
+  labEntry("clocks","Organisation clocks","Move discovery, review, funding and delivery windows. See when evidence can change work.","model","LEARN → REVIEW → FUND → ACT",["teams","systems"]),
+  labEntry("commitment","Commitment spiral","Test whether too many promises reduce the ability of a team to deliver.","model","Demand → pressure → rework",["teams","systems"],{"featured":3}),
+  labEntry("teams","Team boundaries","Move capabilities across team boundaries. See the work take a different route.","model","Capability → boundary → work",["teams"],{"featured":5}),
+  labEntry("exploration","Exploration versus delivery","Spend limited effort learning about the problem or building a response.","model","LEARN / BUILD",["product","teams"],{"status":"archived","archiveReason":"This allocation model is being reconsidered around hypotheses and evidence."}),
+  labEntry("flexibility","Battery flexibility","Make battery promises before you see later prices and offers.","model","Power · energy · promises battery bess decisions energy",["energy","systems"]),
+  labEntry("delay","Feedback delay","Keep a level steady when the instrument shows an earlier level.","model","Move now → see later",["systems"],{"featured":4}),
+  labEntry("exceptions","Exception upkeep","Accept an exception. See the upkeep it adds in later quarters.","model","TAILORED → STANDARD → RETIRED",["teams","systems"]),
+  labEntry("knowledge","Specialist cover","Move a coaching period before or after a specialist is absent.","model","Coach now / capacity later",["teams"]),
+  labEntry("local","Local wins, collective losses","Change one team’s action and watch who absorbs the consequences.","model","OWN / SHARED / EFFECTS",["teams","systems"],{"status":"archived","archiveReason":"The fixed payoff assumptions carry too much of the lesson in this version."}),
+  labEntry("predictions","Forecast feedback","Participants act on a shared forecast. Their actions change the price it predicts.","model","FORECAST → RESPONSE → PRICE",["systems"]),
+  labEntry("accuracy","Forecast accuracy","Keep the forecast accuracy the same. Change the decisions.","model","SAME ERRORS / DIFFERENT LOSS battery bess decisions energy",["energy","product"]),
+  labEntry("reliability","Dependency reliability","Build a dependency map. See which failures a backup covers.","model","Primary + backup → service",["systems"]),
+  labEntry("adoption","Adoption network","A change can be useful only when enough other people use it.","model","WHO SWITCHES FIRST?",["product","systems"]),
+  labEntry("reframe","Reframing workbench","Describe the same problem in different ways. See which next move each way gives.","scaffold","One situation / several frames",["ideas"]),
+  labEntry("mixer","Possibility mixer","Combine ingredients and map your concepts. Find the spaces that you have not explored.","scaffold","COMBINE → MAP → DEVELOP",["ideas"]),
+  labEntry("constraints","Constraint playground","Imagine that a limit changes. Bring the useful part back to the real situation.","scaffold","REMOVE / REVERSE / EXAGGERATE",["ideas"]),
+  labEntry("analogy","Analogy workshop","Borrow a mechanism from another field. Find where the comparison fails.","scaffold","Source ↔ situation",["ideas"]),
+  labEntry("interventions","Intervention workbench","Choose a causal relationship to change. State the observation that you expect.","scaffold","CLAIM → TEST → LEARN",["ideas","systems"]),
+  labEntry("answers","Three genuinely different answers","Generate alternatives with different mechanisms before comparing them.","scaffold","ANSWER A / B / WILDCARD",["ideas"],{"status":"merged","archiveReason":"Three Answers now shares alternatives, borrowed strengths and comparison criteria in the Alternatives workbench.","mergedInto":"objections"}),
+  labEntry("objections","Alternatives workbench","Start with an idea, an objection or a disagreement. Compare different ways to make it work.","scaffold","OPTIONS → COMPARE → TEST",["ideas"]),
+  labEntry("territory","Unexplored territory","Map ideas by needs and mechanisms. Investigate empty combinations.","scaffold","NEEDS × MECHANISMS",["ideas"],{"status":"merged","archiveReason":"Territory now maps the same concepts that you generate and develop in Possibility mixer.","mergedInto":"mixer"}),
+  labEntry("scenes","Scene-first invention","Invent for one person at one moment, with partial information.","scaffold","BEFORE → MOMENT → AFTER",["ideas"]),
+  labEntry("family","Idea family tree","Keep alternatives connected without losing their differences.","scaffold","PARENT → BRANCH → COMBINATION",["ideas"],{"status":"merged","archiveReason":"Branching and ancestry now live inside the working tools. Copy Family Tree work into Alternatives to keep developing its branches.","mergedInto":"objections"}),
+  labEntry("questions","Questions before answers","Expand the questions that could open different approaches.","scaffold","FACT / CAUSE / VALUE / DESIGN",["ideas"],{"status":"merged","archiveReason":"Questions now connect directly to frames in the Reframing workbench.","mergedInto":"reframe"}),
+  labEntry("disagreement","Productive disagreement","Protect the useful intentions inside two opposing proposals.","scaffold","TWO BENEFITS / A NEW APPROACH",["ideas"],{"status":"merged","archiveReason":"Disagreement now carries protected intentions into the shared Alternatives workbench.","mergedInto":"objections"}),
 ];
 // lab-catalogue:end
 
@@ -162,6 +214,20 @@ export function searchTerms(query) {
   return terms;
 }
 
+// Include figures without a catalogue tool. Prefer a full editor when
+// one exists and otherwise open the figure's own lesson in Volvelle.
+export function findFigures(query) {
+  const terms=searchTerms(query).filter(term=>!['draw','find','sketch','visualise','visualize','figure','figures','diagram','diagrams'].includes(term));
+  if(!terms.length)return [];
+  const hits=[];
+  for(const [title,href,detail] of Object.values(directory)){
+    if(!href)continue;
+    const name=normaliseText(title);
+    if(terms.every(term=>name.includes(term)))hits.push({title,href,detail});
+  }
+  return hits;
+}
+
 export function filterCatalog(filters = DEFAULT_FILTERS, entries = SUITE_CATALOG, favourites = []) {
   const safe = parseFilters(new URLSearchParams(filters));
   const terms = searchTerms(safe.q);
@@ -171,7 +237,7 @@ export function filterCatalog(filters = DEFAULT_FILTERS, entries = SUITE_CATALOG
     if (safe.domain && !tool.domains.includes(safe.domain)) return false;
     if (safe.type && tool.type !== safe.type) return false;
     if (safe.maturity ? tool.maturity !== safe.maturity : tool.maturity === 'archived') return false;
-    const text = normaliseText([tool.method, tool.title, tool.description, tool.keywords, ...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type]].join(' '));
+    const text = normaliseText([tool.method, tool.figure ? directory[tool.route]?.[0] : '', tool.title, tool.description, tool.keywords, ...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type]].join(' '));
     return terms.every(term => {
       if (/^(draw|diagram|figure|visuali[sz]e|sketch)s?$/.test(term)) return tool.figure;
       if (/^workbench(es)?$/.test(term)) return tool.type === 'scaffold';

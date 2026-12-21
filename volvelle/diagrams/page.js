@@ -155,7 +155,10 @@ $('#copy').onclick=async()=>{
  const text=markdown(info,draft.value);
  try{
   await navigator.clipboard.writeText(text);
-  status.textContent='Markdown copied, including any comments.';
+  const setup=document.createElement('a');
+  setup.href='./notes.html';
+  setup.textContent='Show diagrams in your notes →';
+  status.replaceChildren('Markdown copied. ',setup);
  }catch{
   status.textContent='Copy this block into your note.';
   const field=document.createElement('textarea');
