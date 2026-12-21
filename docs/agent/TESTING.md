@@ -30,6 +30,10 @@ PR CI uses the same selection policy against the proposed merge. Owned tool edit
 include consumers and complete registered handoffs; shared code, infrastructure,
 deletions and uncertain scope select the full gate. Documentation has a narrow
 path allowlist. Non-documentation changes retain all Node checks and goldens.
+Check the real dependency graph as well as synthetic examples. For a computed
+import, account for every possible target or retain full coverage. A missing
+bound can make every code change run the full browser matrix. Keep an
+isolated edit and a shared consumer as controls for that regression.
 Main and manual CI runs always cover the complete catalogue. Selection lives in
 `dev/test-plan.mjs`; suite membership still comes from the executable browser chain.
 
@@ -49,6 +53,49 @@ Prefer pure-module tests for exhaustive logic cases and browser tests for actual
 integration contracts. Targets are seconds for focused logic, under a minute for
 ordinary tool journeys and 2–3 minutes for an ordinary PR; measure before claiming
 an improvement. Keep broad timing cleanups separate from changes to selection.
+
+## Calculation correctness
+
+For a new or changed method, name the objective, units, inputs, assumptions,
+precision, bounds and failure behaviour. Put the working and limitations where
+the person sees the answer. Preserve provenance and distinguish a saved fallback
+from a verified current result.
+
+Choose checks appropriate to the claim. Anchor the answer in at least one
+independently worked case. Use hand totals, a small enumeration or another
+independent derivation. Repeating the implementation in the test can repeat
+its error. Exercise these where applicable.
+
+- Test invariants such as conservation, valid bounds, stable results under
+  reordering and unchanged choices under a shared cost. Include both directions
+  of optimisation. For simulation, fix inputs and seeds and justify tolerances.
+- Include zero, endpoints, ties, nearby genuine differences, large common
+  terms, invalid units, impossible combinations and stale or missing links.
+  Compare before display rounding. A tolerance needs a scale and a reason.
+  Check advice, follow-up actions and exports as well as the numeric result.
+- Carry the same case through visual edits, DSL, the machine interface and
+  the independent reader. Verify live and pinned values and what survives a
+  round trip. Use a different, unfamiliar case to judge the overall journey.
+
+The shift example in `decisions/tests/decision-contract.mjs` and
+`dev/volvelle-package/reader.test.mjs` exercises a real false recommendation
+at break-even. Keep exhaustive arithmetic in Node and a small shared example
+in each applicable host.
+
+## Local comparison
+
+On Node 24 with browser and Markdown dependencies installed, run
+`node dev/quality-baseline.mjs save /tmp/before.json` on the base revision.
+Use a new filename. Run `node dev/quality-baseline.mjs compare /tmp/before.json`
+after editing, on the same idle machine. Keep browser versions, RUNS and WIDTH
+fixed. For a change to the probe itself, use the same probe on both revisions.
+
+The probe checks cold content and the result of a real interaction, then
+exercises the difficult figures in `dev/quality-baseline.md`. Investigate a
+median increase over both 20% and 16 ms. Record the comparison, any explanation
+and the decision. Keep timing comparisons local. The deterministic tests for
+the comparison run in the existing gate. Inspect actual drawings too. This
+browser sample cannot establish native startup, physical touch or usability.
 
 ## Product journeys
 
@@ -82,8 +129,11 @@ Compare both with the Markdown registries, including calculations. A shared
 menu alone cannot detect an omitted grammar. Exercise the example, undo it
 and reopen the copied block with the real reader. Keep CLI instructions
 limited to supported operations. Search by a term a reader would use. The union
-of gallery filters must include every figure exactly once. Include any new
-nested test module in the root test entry point so CI exercises it.
+of gallery filters must include every figure exactly once. New nested
+Volvelle `.test.mjs` files run automatically through `dev/volvelle.test.mjs`.
+The coverage check flags unregistered suites. Register a test that needs built
+packages or browser dependencies with the actual integration runner before
+excluding it from the pure suite.
 
 Search Tools for each gallery title. From the homepage, start a multi-part
 decision with your own question and reopen its Markdown. From a figure, copy

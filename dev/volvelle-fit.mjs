@@ -60,6 +60,7 @@ for(const engine of [chromium,webkit]){
      if(hit>=0)problem('overlap between labels '+hit+' and '+boxes.length);
      boxes.push({x,right,top,bottom});
     }
+    if(!boxes.length)problem('no readable labels');
    }
    for(const [index,name] of profiles.entries()){
     const items=name?figures.map(f=>standalone
@@ -70,6 +71,7 @@ for(const engine of [chromium,webkit]){
      main.innerHTML=items.map((f,j)=>standalone
       ? volvelle.render(volvelle.parse(f.tool,f.source),width,options.dark?'dark':'light',measure)
       : volvelle.render(f,{...options,prefix:'test'+j}).svg).join('');
+     if(main.childElementCount!==items.length)throw Error('Expected one drawing per figure at '+width+'px');
      const review=mode=>[...main.children].forEach((svg,j)=>check(svg,width,{name,mode,index:j,tool:items[j].tool}));
      review('original');
      if(!name)continue;

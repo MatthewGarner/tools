@@ -1,7 +1,7 @@
 import {dressCalculation} from './calculation-style.js';
 import {decisionBoundary} from './decision-boundary.js';
 import {drawMetric,metricCanvas,standaloneButton} from './metric-view.js';
-import {repairReference,resolveCalculations,standaloneDecision} from './metric-decision.js';
+import {followUpChoices,repairReference,resolveCalculations,standaloneDecision} from './metric-decision.js';
 import {standalonePlan} from './decision-options.js';
 
 const amount=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
@@ -128,9 +128,7 @@ function drawDecision(host,entry,repair,context){
  // Show the next action only on a leading path. Ties stay explicit.
  function follow(node,path){
   if(node.kind==='decision'&&node.children.length>1){
-   const target=now.result.policy.get(node);
-   const value=c=>now.result.stats.get(c).mean;
-   const winners=node.children.filter(c=>value(c)===value(target));
+   const winners=followUpChoices(node,now.result);
    add(box,'p',path+' → '+winners.map(c=>c.label).join(' / ')+(winners.length>1?' (tie)':''),'follow-up');
    for(const c of winners)follow(c,path+' › '+c.label);
   }else for(const c of node.children)follow(c,node.kind==='chance'?path+' › '+c.label:path);

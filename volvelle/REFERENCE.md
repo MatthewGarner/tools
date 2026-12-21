@@ -273,7 +273,12 @@ follow-up choice uses this same goal. Enter time spent as positive amounts.
 Each outcome contributes its probability times its amount, including any
 follow-up. A fixed copy with an explicit objective keeps its unit and direction
 in a self-contained `volvelle-decision` block. Test pricing requires a maximised
-benefit. Use the same reader version across devices (0.24 or later).
+benefit. A tie keeps all leading options visible and activates no plan.
+Computed results within floating-point round-off can tie even if their
+last digits differ. The comparison uses 32 machine epsilons times the
+larger of the two absolute branch values, capped at 0.00000001 units.
+It excludes shared costs. Two fixed amounts remain exact. Use the same
+reader version across devices (0.24.1 or later).
 
 ```volvelle-decision
 title: How much time will cover take?

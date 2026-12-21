@@ -85,3 +85,20 @@ test('flipCopy: a threshold outside 0 to 1 is not a flip', () => {
   assert.equal(flipCopy({label: 'Win', direction: '<', threshold: -0.2, regions: []}), null);
   assert.equal(flipCopy({label: 'Win', direction: '>', threshold: 0.35, regions: [{from: 0.35, to: 1}]}), 'flips if p(Win) > 0.35');
 });
+
+test('display a possible threshold at either end of the probability scale in every SVG', () => {
+  for(const [amount,direction] of [[1,'&lt;'],[9999,'&gt;']]){
+    const model=parse('Cover?\n  Call\n    Win (p=50%): 10000\n    Fail (p=rest): 0\n  Wait: '+amount);
+    const result=evaluate(model), threshold=amount/10000;
+    for(const intent of ['native','live-narrow','presentation']){
+      const svg=render(model,result,ctx({intent,width:390}));
+      const expected=intent==='presentation'?'probability at p='+threshold:'flips if p(Win) '+direction+' '+threshold;
+      assert.ok(svg.includes(expected),intent+' must show '+expected);
+    }
+  }
+});
+
+test('a narrow interval of probability flips keeps distinct boundaries', () => {
+  const words=flipCopy({label:'Win',regions:[{from:0.3001,to:0.3002}]});
+  assert.equal(words,'flips if p(Win) between 0.3001 and 0.3002');
+});

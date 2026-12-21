@@ -27,6 +27,8 @@ const ROOT = new URL('..', import.meta.url).pathname;
 /* Stable core docs plus tracked, self-discovered agent-guide leaves. */
 const CORE_DOCS = [
   'AGENTS.md',
+  'PRODUCT.md',
+  '.github/pull_request_template.md',
   'CLAUDE.md',
   'ARCHITECTURE.md',
   'README.md',
@@ -55,7 +57,11 @@ const clean = t => t.replace(/[.,;)]+$/, '');
 function candidatesIn(text){
   const out = new Set();
   for(const m of text.matchAll(/`([^`]+)`/g)) out.add(clean(m[1]));
-  for(const m of text.matchAll(/\]\(([^)]+)\)/g)) out.add(clean(m[1]));
+  for(const m of text.matchAll(/\]\(([^)]+)\)/g)){
+    const path=clean(m[1].split('#')[0]);
+    if(/^[\w.-]+\.md$/i.test(path))out.add('./'+path);
+    else out.add(path);
+  }
   return [...out].filter(looksLikePath);
 }
 

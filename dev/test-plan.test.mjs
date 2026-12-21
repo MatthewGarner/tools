@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {planChanges,dependencyEdges,changedPaths,expandTools,SUITES,SUITE_TOOLS,FILTER_TOOLS,toolPlan} from './test-plan.mjs';
+import {repositoryGraph,planChanges,dependencyEdges,changedPaths,expandTools,SUITES,SUITE_TOOLS,FILTER_TOOLS,toolPlan} from './test-plan.mjs';
 import {createScope} from './pw/_scope.mjs';
 import {matrixFor} from './ci-plan.mjs';
 
 test('documentation is a path allowlist, not a Markdown extension exemption', () => {
-  assert.equal(planChanges(['docs/agent/TESTING.md','README.md']).mode,'docs');
+  assert.equal(planChanges(['docs/agent/TESTING.md','README.md','PRODUCT.md','.github/pull_request_template.md']).mode,'docs');
   assert.equal(planChanges(['rank/README.md','energy/README.md']).mode,'docs');
   assert.equal(planChanges(['rank/example.md']).mode,'affected');
   const dsl = planChanges(['DSL.md']);
@@ -155,4 +155,30 @@ test('each source tool exercises its handoff to the shared Decisions page',()=>{
   for(const file of ['tree/app.js','map/app.js','decisions/linked/index.html','decisions/figure-entry.js'])
     assert.ok(planChanges([file],graph).suites.includes('volvelle.mjs'),file);
   assert.equal(planChanges(['decisions/linked/index.html'],graph).mode,'full');
+});
+
+// The synthetic tests above stayed green when a single real import made
+// every PR request the complete browser matrix, even a documentation edit.
+test('the shipped graph scopes local changes and still follows dynamic loads',()=>{
+ const graph=repositoryGraph();
+ assert.equal(graph.uncertain,undefined,graph.uncertain);
+ const owns=(source,consumer)=>graph.references.some(([a,b])=>a===source&&b===consumer);
+ assert.ok(owns('embed/definitions/energy-risk.js','embed/runtime/project-worker.js'));
+ assert.ok(owns('embed/definitions/lab-delay.js','lab/dist/shared/article-import.js'));
+ assert.ok(owns('timeline/forecast/dialogs.js','timeline/forecast/controller.js'));
+ const local=planChanges(['energy/risk/style.css'],graph);
+ assert.equal(local.mode,'affected');
+ assert.deepEqual(local.tools,['energy/risk']);
+ assert.ok(local.suites.length>0&&local.suites.length<SUITES.length);
+ assert.equal(planChanges(['energy/risk/deal.js'],graph).mode,'full','also used by an article');
+ assert.equal(planChanges(['PRODUCT.md'],graph).mode,'docs');
+});
+
+test('an extra dynamic load in a known caller still forces full verification',()=>{
+ for(const path of ['embed/runtime/project-worker.js','lab/dist/shared/article-import.js','timeline/forecast/controller.js']){
+  const source=readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  const graph=dependencyEdges([[path,source+'\nimport(unknown)'],['embed/definitions/lab-delay.js',''],['timeline/forecast/dialogs.js','']]);
+  assert.match(graph.uncertain,/computed/);
+  assert.equal(planChanges(['energy/risk/style.css'],graph).mode,'full');
+ }
 });

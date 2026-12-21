@@ -20,6 +20,8 @@ Edits stay in the tab until you copy or download them.
 
 ## Work locally
 
+Start with [product principles](PRODUCT.md) and [the contributor guide](AGENTS.md). Use Node 24.
+
 ```sh
 npm --prefix dev/pw ci
 node dev/serve.mjs 8087

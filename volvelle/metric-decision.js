@@ -122,17 +122,33 @@ export function references({tool,source}){
  return [...metric(source).rows.values()].filter(r=>r.mode);
 }
 
+// Compare only the two branches in question. A distant third option or a
+// shared setup cost must never erase a real difference. Leave authored
+// literals exact. For computed results allow the same bounded round-off
+// as cancellation at zero (e.g. 0.8 × 1 + (1 − 0.8) × 6 versus 2).
+const tolerance=scale=>Math.min(1e-8,32*Number.EPSILON*scale);
+function leads(branch,leader,stats){
+ const a=stats.get(branch).mean,b=stats.get(leader).mean;
+ if(a===b)return true;
+ if(branch.kind==='leaf'&&leader.kind==='leaf')return false;
+ return Math.abs(a-b)<=tolerance(Math.max(Math.abs(a),Math.abs(b)));
+}
+
+export function followUpChoices(node,{policy,stats}){
+ const leader=policy.get(node);
+ return node.children.filter(c=>leads(c,leader,stats));
+}
+
 export function outcome(source,scanFlips=true){
  const model=decisionTree(source),{root}=model;
  if(model.warnings.length)fail(model.warnings[0]);
  const result=evaluate(model,{scanFlips});
  const mean=n=>result.stats.get(n).mean;
- const base=root.value?.lo||0;
  // At a break-even probability such as 1/3, cancellation of positive
  // and negative terms can leave a tiny residue and activate a whole plan.
  // Measure round-off against the cancelling terms, never against the size
  // of an unrelated branch or a large, common cost.
- function net(c){
+ function net(c,base=0){
   const value=mean(c)+base;
   if(!Number.isFinite(value))fail('Check the magnitude of the payoffs.');
   let scale=Math.abs(base);
@@ -142,11 +158,23 @@ export function outcome(source,scanFlips=true){
   scale=Math.max(scale,Math.abs(c.value?.lo||0));
   if(c.kind==='chance')for(const child of c.children)
    scale=Math.max(scale,Math.abs(mean(child)*result.effectiveProbability.get(child)));
-  return Math.abs(value)<=Math.min(1e-8,32*Number.EPSILON*scale)?0:value;
+  return Math.abs(value)<=tolerance(scale)?0:value;
  }
- const options=root.children.map(c=>({label:c.label,value:net(c)}));
- const value=(model.min?Math.min:Math.max)(...options.map(o=>o.value));
- for(const o of options)o.best=o.value===value;
+ // Select before adding the common cost. Adding even 10 to two adjacent
+ // fixed amounts can round them to the same number.
+ const scores=root.children.map(c=>net(c));
+ const best=model.min?Math.min:Math.max;
+ const optimum=best(...scores);
+ const leader=root.children[scores.indexOf(optimum)];
+ // Use a single value for a tie so the sensitivity chart shows zero gap.
+ const fixed=root.children.filter(c=>c.kind==='leaf'&&leads(c,leader,result.stats));
+ const score=fixed.length?best(...fixed.map(mean)):optimum;
+ const base=root.value?.lo||0;
+ const value=net(root.children[scores.indexOf(score)],base);
+ const options=root.children.map((c,i)=>{
+  const best=scores[i]===score||(c.kind!=='leaf'&&leads(c,leader,result.stats));
+  return {label:c.label,value:best?value:net(c,base),best};
+ });
  const winners=options.filter(o=>o.best).map(o=>o.label);
  return {model,result,options,value,winners,choice:winners.length===1?winners[0]:'Tie · '+winners.join(' / ')};
 }

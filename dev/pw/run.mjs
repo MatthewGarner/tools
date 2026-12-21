@@ -5,7 +5,7 @@ import {mkdtempSync, writeFileSync, appendFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {SUITES, FILTER_TOOLS, ROOT, repositoryPlan, toolPlan, toolId} from '../test-plan.mjs';
+import {nodeArgs, SUITES, FILTER_TOOLS, ROOT, repositoryPlan, toolPlan, toolId} from '../test-plan.mjs';
 import {SUITE_SECONDS} from './shards.mjs';
 import {startServer, stopChild, own} from './session.mjs';
 
@@ -92,9 +92,7 @@ async function run(name, commandArgs, {cwd = ROOT, childEnv = env, timeout = 10*
 const servers = [];
 try{
   if(!options['browser-only'] && plan.mode !== 'none'){
-    const nodeArgs = plan.mode === 'docs' ? ['--test','dev/docs.test.mjs','dev/dsl-doc.test.mjs'] :
-      ['--test','--test-concurrency=1','dev/*.test.mjs','*/tests/*.mjs','energy/*/tests/*.mjs','lab/dist/*/*.test.js'];
-    await run('node', nodeArgs);
+    await run('node', plan.mode === 'docs' ? ['--test','dev/docs.test.mjs','dev/dsl-doc.test.mjs'] : nodeArgs);
     if(!failed && plan.mode !== 'docs') await run('goldens', ['dev/golden.mjs','verify']);
   }
   if(!failed && plan.suites.length){

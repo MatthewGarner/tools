@@ -1,6 +1,6 @@
 /* One conservative selection policy for local work and CI. Unknown scope is full. */
 import {execFileSync} from 'node:child_process';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync, existsSync, globSync} from 'node:fs';
 import {posix, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
@@ -9,6 +9,22 @@ import {HANDOFF_CONTRACTS} from './handoff-contracts.mjs';
 import {workers} from './gen-sw.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
+// Read the same simple node command used by npm and CI. Keep its globs
+// intact for Node's own test runner in the full local gate.
+const [node,...nodeArgs]=JSON.parse(readFileSync(join(ROOT,'package.json'))).scripts['test:node'].split(/\s+/);
+if(node!=='node'||nodeArgs[0]!=='--test')throw Error('Expected a direct node --test command');
+export {nodeArgs};
+
+// These three require installed browsers or a built package. All other
+// Volvelle tests run in the pure gate, however deeply nested.
+export const integrationTests=[
+  'dev/volvelle-markdown/plugin.test.mjs',
+  'dev/volvelle-package/package.test.mjs',
+  'dev/volvelle-package/reader.test.mjs',
+];
+export const volvelleTests=globSync(['volvelle/**/*.test.mjs','dev/volvelle-*/**/*.test.mjs'],
+  {cwd:ROOT,exclude:['**/node_modules/**','**/dist/**']})
+  .map(path=>path.replaceAll('\\','/')).filter(path=>!integrationTests.includes(path)).sort();
 export const CORE_TOOLS = [...TOOL_DIRS, ...ENERGY_TOOL_DIRS.map(t => 'energy/' + t)];
 export const TOOL_ROOTS = [...CORE_TOOLS, ...LAB_ROUTES.map(t => 'lab/dist/' + t)];
 export const SUITES = JSON.parse(readFileSync(new URL('./pw/package.json', import.meta.url))).scripts.verify
@@ -59,7 +75,7 @@ export function toolId(value){
   return name;
 }
 export function owner(path){ return TOOL_ROOTS.find(t => path.startsWith(t + '/')); }
-const DOCS = new Set(['AGENTS.md','CLAUDE.md','README.md','ARCHITECTURE.md','CONSOLIDATION.md','energy/README.md']);
+const DOCS = new Set(['AGENTS.md','CLAUDE.md','PRODUCT.md','.github/pull_request_template.md','README.md','ARCHITECTURE.md','CONSOLIDATION.md','energy/README.md']);
 export const isDocumentation = path => DOCS.has(path) || /^docs\/.*\.md$/.test(path) ||
   /^lab\/docs\/.*\.md$/.test(path) || (owner(path) && /\/(README|CONTEXT)\.md$/.test(path));
 
@@ -83,7 +99,25 @@ const JS_TRIVIA = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\r\n\u2028\u2029]*(?:[\r\n
 const IMPORT_CALL = new RegExp(String.raw`\bimport${JS_TRIVIA}*\(`, 'g');
 const WORKER_CALL = new RegExp(String.raw`\bnew${JS_TRIVIA}+Worker${JS_TRIVIA}*\(`, 'g');
 
+// Only expand loads with a bounded set of shipped targets. Match the
+// operand at this call site, not the filename alone. If the loader or its
+// guard changes, fall back to full coverage until the bound is reviewed.
+function dynamicTargets(file,source,operand,files){
+  if(file==='timeline/forecast/controller.js' &&
+      operand.startsWith("'./dialogs.js'+(tries?'?retry='+tries:''))"))
+    return files.filter(path=>path==='timeline/forecast/dialogs.js');
+  if(file==='lab/dist/shared/article-import.js' &&
+      operand.startsWith('`../../../embed/definitions/lab-${route}.js`)') &&
+      source.includes("if(!/^[a-z][a-z-]*$/.test(route))throw"))
+    return files.filter(path=>/^embed\/definitions\/lab-[a-z-]+\.js$/.test(path));
+  if(file==='embed/runtime/project-worker.js' && operand.startsWith('url.href)') &&
+      source.includes("if(url.origin!==location.origin || !url.pathname.includes('/embed/definitions/') || !url.pathname.endsWith('.js') || url.search || url.hash)"))
+    return files.filter(path=>('/'+path).includes('/embed/definitions/')&&path.endsWith('.js'));
+  return [];
+}
+
 export function dependencyEdges(sources){
+  const paths = Array.from(sources, ([path]) => path);
   const edges = [], references = [];
   for(const [file, source] of sources){
     // Release manifests enumerate every asset; they are generated dependents,
@@ -91,8 +125,11 @@ export function dependencyEdges(sources){
     if(['home/sw.js','energy/sw.js'].includes(file)) continue;
     for(const match of source.matchAll(IMPORT_CALL)){
       const operand = source.slice(match.index + match[0].length);
-      if(!/^\s*(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*\)/.test(operand))
-        return {edges, references, uncertain:file + ': computed or unrecognised import'};
+      if(!/^\s*(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*\)/.test(operand)){
+        const targets=dynamicTargets(file,source,operand,paths);
+        if(!targets.length)return {edges, references, uncertain:file + ': computed or unrecognised import'};
+        for(const target of targets)references.push([target,file]);
+      }
     }
     for(const match of source.matchAll(WORKER_CALL)){
       const operand = source.slice(match.index + match[0].length);
@@ -181,15 +218,20 @@ export function changedPaths({base = 'origin/main', head = 'HEAD', local = true,
   return [...new Set(files)];
 }
 
+export function repositoryGraph(files=[]){
+  const tracked = lines(git(['ls-files','-z']));
+  const sources = [...new Set([...tracked, ...files])].filter(file => !file.startsWith('dev/') && /\.(js|mjs|html|css)$/.test(file) &&
+    !file.includes('/tests/') && !/\.test\.m?js$/.test(file) && !file.includes('/vendor/'))
+    .map(file => [file, readFileSync(join(ROOT, file), 'utf8')]);
+  return dependencyEdges(sources);
+}
+
 export function repositoryPlan(options = {}){
   const files = changedPaths(options);
   const deleted = files.filter(file => !existsSync(join(ROOT, file)));
   if(deleted.length) return planChanges(files, {deleted});
-  const tracked = lines(git(['ls-files','-z']));
-  const sources = [...new Set([...tracked, ...files])].filter(file => !file.startsWith('dev/') && /\.(js|mjs|html|css)$/.test(file) &&
-    !file.includes('/tests/') && !file.endsWith('.test.js') && !file.includes('/vendor/'))
-    .map(file => [file, readFileSync(join(ROOT, file), 'utf8')]);
-  const graph = dependencyEdges(sources);
+  if(files.every(isDocumentation))return planChanges(files);
+  const graph = repositoryGraph(files);
   const generated = [];
   if(files.some(file => ['home/sw.js','energy/sw.js'].includes(file)) &&
       !files.some(file => ['dev/gen-sw.mjs','dev/sw-release.mjs'].includes(file))){

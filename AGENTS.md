@@ -8,6 +8,12 @@ working standards.
 
 ## First principles
 
+- Read [Product principles](PRODUCT.md) before substantial work. Record the
+  original outcome, the simplest useful path and what can be removed or reused.
+  Assess usefulness, clarity, coherence, craft and performance against that
+  outcome before claiming completion. Keep gaps visible.
+- For a calculation, apply the calculation correctness standard in
+  [Testing](docs/agent/TESTING.md). Verify advice as well as numbers.
 - **One full editor per task.** Read [Tools and Volvelle](ARCHITECTURE.md#tools-and-volvelle)
   before designing a figure, editor, analysis or handoff. Tools owns the full
   workflow. Volvelle owns the portable language. Extend the existing editor
@@ -41,7 +47,11 @@ reload, reopening and export. State any part of the original outcome still open.
 
 ## Canonical commands
 
-Run commands from the repository root:
+Use Node 24 from the repository root. Create a linked worktree before editing.
+The helper fetches the main branch and checks the exact GitHub verification.
+Read the new checkout's guidance even if the primary checkout is behind.
+For offline work or to repair a failed build, pass `--base <ref>` explicitly
+and state why. This bypasses the remote check. Reconcile with main before release.
 
 ```bash
 npm run test:node

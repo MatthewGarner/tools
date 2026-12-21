@@ -102,17 +102,30 @@ export function seamCopy(detLabel, mcLabel){
   return `With midpoint values, ${detLabel} is ahead. Across the full ranges, ${mcLabel} is ahead.`;
 }
 
+// A real flip can be closer than 0.005 to 0, 1 or another boundary.
+// Keep two decimals normally. At a collision retain two significant digits
+// of the gap so the displayed interval remains possible.
+export function flipProbability(value, neighbours = []){
+  const rounded = value.toFixed(2);
+  const collisions = [0, 1, ...neighbours].filter(v => v !== value && v.toFixed(2) === rounded);
+  if(!collisions.length) return rounded;
+  const gap = Math.min(...collisions.map(v => Math.abs(value - v)));
+  const places = 1 - Math.floor(Math.log10(gap));
+  return places > 17 ? String(value) : String(Number(value.toFixed(places)));
+}
+
 /* The printed words for one probability flip (TR-8): every stretch of [0,1] where the call differs
    from the base recommendation, e.g. "flips if p(X) < 0.08 or > 0.48". A stretch touching 0 or 1
    is open-ended; one in the middle reads "between a and b". `regions` comes from engine.js's
    evaluate(); a lone boundary reads exactly as it always did. */
 export function flipCopy(f){
-  const t = v => v.toFixed(2);
   /* a probability above 1 or below 0 is not a flip: a region (or a lone threshold) outside [0, 1] is left out, and with
      nothing left there is nothing to print */
   const all = f.regions || [];
   const regions = all.filter(r => r.to > 0 && r.from < 1);
   if(all.length && !regions.length) return null;
+  const borders = regions.flatMap(r => [r.from, r.to]);
+  const t = v => flipProbability(v, borders);
   const parts = regions.map(r => r.from <= 0 ? '< ' + t(r.to) : r.to >= 1 ? '> ' + t(r.from) : 'between ' + t(r.from) + ' and ' + t(r.to));
   if(!parts.length && !(f.threshold > 0 && f.threshold < 1)) return null;
   const text = parts.length ? parts.join(' or ') : f.direction + ' ' + t(f.threshold);
