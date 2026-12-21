@@ -1,9 +1,12 @@
 /* Case's source-backed native forms replace its former SVG edit-in-place surface.
    These flows cover the same phone/keyboard/undo contract plus reference history. */
 import {chromium} from 'playwright';
+import {SCHEMES} from '../../assets/schemes.js';
 import {EXAMPLES} from '../../case/examples.js';
 import {openExamples, trackErrors, report, tally, until, untilValue} from './_harness.mjs';
 const BASE=process.env.BASE||'http://localhost:8087';
+const [[lightPaper],[darkPaper]]=SCHEMES.house;
+const darkRGB='rgb('+darkPaper.slice(1).match(/../g).map(h=>parseInt(h,16)).join(', ')+')';
 const browser=await chromium.launch();
 const page=await browser.newPage({viewport:{width:1500,height:1000},colorScheme:'light',reducedMotion:'reduce'});
 const errors=trackErrors(page),results=[];
@@ -18,26 +21,26 @@ await saved.addInitScript(()=>{
 const themed=await saved.newPage();await themed.goto(BASE+'/case/');await themed.locator('#preview svg').waitFor();
 const paper=()=>themed.locator('#preview svg > rect').first().getAttribute('fill');
 const pageTheme=()=>themed.locator('html').getAttribute('data-theme');
-check('saved dark Case preserves shared light appearance',await pageTheme()==='light'&&await paper()==='#171A18');
+check('saved dark Case preserves shared light appearance',await pageTheme()==='light'&&await paper()===darkPaper);
 const sourceBefore=await themed.evaluate(()=>localStorage.getItem('case-src'));
 await themed.locator('.mg-appearance').click();await themed.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
 await themed.locator('.mg-appearance').click();await themed.waitForFunction(()=>document.documentElement.dataset.theme==='light');
 check('page appearance does not edit Case source',sourceBefore===await themed.evaluate(()=>localStorage.getItem('case-src')));
 await themed.getByRole('button',{name:'Compare',exact:true}).click();
 await themed.waitForFunction(()=>localStorage.getItem('case-src')?.includes('view: compare'));
-check('Case repaint preserves shared appearance and document palette',await pageTheme()==='light'&&await paper()==='#171A18'&&await themed.locator('#workspace').evaluate(el=>getComputedStyle(el).backgroundColor)==='rgb(23, 26, 24)');
+check('Case repaint preserves shared appearance and document palette',await pageTheme()==='light'&&await paper()===darkPaper&&await themed.locator('#workspace').evaluate(el=>getComputedStyle(el).backgroundColor)===darkRGB);
 await themed.getByRole('button',{name:'Export deck',exact:true}).click();await themed.locator('#deckcanvas svg').waitFor();
-check('Case export retains document dark on a light page',await themed.locator('#deckcanvas svg > rect').first().getAttribute('fill')==='#171A18');
+check('Case export retains document dark on a light page',await themed.locator('#deckcanvas svg > rect').first().getAttribute('fill')===darkPaper);
 await themed.getByRole('button',{name:'Close deck preview'}).click();
 await themed.locator('#appearance summary').click();await themed.getByLabel('Document theme',{exact:true}).selectOption('light');
-await themed.waitForFunction(()=>document.querySelector('#preview svg > rect')?.getAttribute('fill')==='#F6F3ED');
+await themed.waitForFunction(fill=>document.querySelector('#preview svg > rect')?.getAttribute('fill')===fill,lightPaper);
 await themed.locator('.mg-appearance').click();await themed.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
-check('explicit light document stays light on a dark page',await paper()==='#F6F3ED');
+check('explicit light document stays light on a dark page',await paper()===lightPaper);
 await themed.getByLabel('Document theme',{exact:true}).selectOption('system');
 await themed.waitForFunction(()=>localStorage.getItem('case-src')?.includes('theme: system'));
-check('Case system theme follows OS instead of explicit page dark',await paper()==='#F6F3ED');
+check('Case system theme follows OS instead of explicit page dark',await paper()===lightPaper);
 await themed.emulateMedia({colorScheme:'dark'});
-await themed.waitForFunction(()=>document.querySelector('#preview svg > rect')?.getAttribute('fill')==='#171A18');
+await themed.waitForFunction(fill=>document.querySelector('#preview svg > rect')?.getAttribute('fill')===fill,darkPaper);
 check('Case system theme responds to OS changes without rewriting source',await pageTheme()==='dark'&&(await themed.evaluate(()=>localStorage.getItem('case-src'))).includes('theme: system'));
 await saved.close();
 await page.goto(BASE+'/case/',{waitUntil:'networkidle'});
@@ -73,11 +76,12 @@ await untilValue(doc,d=>d.includes('view: compare'));
 check('view picker edits the DSL',(await doc()).includes('view: compare'));
 check('comparison exposes conditions and downside',(await page.locator('#preview').textContent()).includes('What must be true'));
 await page.locator('#appearance summary').click();
-await page.getByLabel('Typography',{exact:true}).selectOption('dm-sans');
+await page.getByLabel('Display',{exact:true}).fill('DM Sans');
+await page.getByLabel('Display',{exact:true}).press('Enter');
 await untilValue(doc,d=>d.includes('font: dm-sans'));
 await page.getByLabel('Document theme',{exact:true}).selectOption('dark');
 await untilValue(doc,d=>d.includes('theme: dark'));
-check('font and theme use the same source',(await doc()).includes('font: dm-sans')&&(await page.locator('#preview svg > rect').first().getAttribute('fill'))==='#171A18');
+check('font and theme use the same source',(await doc()).includes('font: dm-sans')&&(await page.locator('#preview svg > rect').first().getAttribute('fill'))===darkPaper);
 await page.locator('#appearance summary').click();
 await page.getByRole('button',{name:'Brief',exact:true}).click();
 await untilValue(doc,d=>d.includes('view: brief'));
@@ -145,7 +149,7 @@ await page.emulateMedia({media:'screen'});await page.evaluate(()=>document.body.
 await page.emulateMedia({media:'print'});
 const printed=await page.evaluate(()=>{const v=document.querySelector('#printview'),r=v.getBoundingClientRect(),svg=v.querySelector('svg');return {shown:getComputedStyle(v).display!=='none'&&r.height>100,fill:svg.querySelector('rect').getAttribute('fill'),chrome:[...document.querySelectorAll('.mg-masthead,#workspace,#inspector,.mg-footer')].every(el=>el.getBoundingClientRect().height===0)};});
 check('Case source is dark while print is light: '+(await doc()).includes('theme: dark'),(await doc()).includes('theme: dark'));
-check('print media shows the brief on the light theme with the site chrome and editor hidden',printed.shown&&printed.fill==='#F6F3ED'&&printed.chrome);
+check('print media shows the brief on the light theme with the site chrome and editor hidden',printed.shown&&printed.fill===lightPaper&&printed.chrome);
 const pagePdf=await page.pdf({format:'A4'});await wf(tmp+'/page.pdf',pagePdf);
 let pdfText='';try{pdfText=execFileSync('pdftotext',[tmp+'/page.pdf','-'],{encoding:'utf8'});}catch{pdfText=null;}
 const question=(await doc()).match(/^question:\s*(.+)$/m)?.[1]||'';const verdictLine=(await doc()).match(/^headline:\s*(.+)$/m)?.[1]||(await doc()).match(/^verdict:\s*(.+)$/m)?.[1]||'';   // the page leads with the headline when there is one, else the verdict

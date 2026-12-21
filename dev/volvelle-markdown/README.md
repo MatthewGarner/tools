@@ -38,6 +38,16 @@ In **Edit forecast record**, choose **Record result**. Select 27 March, choose Y
 
 Open any of the nine figure editors and choose **Style**. Try a preset or choose local fonts and colours. **Save style** downloads just these settings. **Load style** accepts the same JSON file in another figure or in the web studio. **Apply style** changes the draft in one undoable step. Nothing is written into a note until you review the change.
 
+To style any figure, including standalone diagrams and calculations, put any of these lines inside its Markdown block above the content.
+
+```text
+// volvelle.display-font: Georgia
+// volvelle.body-font: Arial
+// volvelle.number-font: monospace
+```
+
+Headings use Instrument Serif by default. Labels and prose use DM Sans. Values follow the body font unless you choose a number font. A note carries local font names. Someone without the font sees a fallback.
+
 In **Edit source**, Ctrl+Enter or ⌘+Enter updates the draft. If the parser reports a line in the raw source, the editor selects it for correction. Pasting an entire fenced block keeps its surrounding code visible for review.
 
 ## Connect metric trees in the preview
@@ -130,7 +140,7 @@ Open **Compare outcomes** to compare one option with its strongest alternative. 
 
 The calculation assumes fixed inputs and a straight line between the two values tested. Other explicit probabilities share the balance proportionally. A single remainder takes the unused probability. For ranged inputs, a later decision on the same branch or an event with several outcomes and a remainder, use the slider and inspect **Show working**. A midpoint switch alone cannot establish the best choice under uncertainty.
 
-**Style** sets the palette, custom colours and local fonts. The samples show light and dark variants with contrast adjustments. Leave a colour blank to inherit it. Fonts are names, so a device without the font uses a fallback. The native wide layout keeps its own type. **Apply style** makes one undoable change to the draft.
+**Style** sets the palette, custom colours and local fonts for reading and wide layouts. The samples show light and dark variants with contrast adjustments. Leave a colour blank to inherit it. **Apply style** makes one undoable change to the draft.
 
 **Copy Markdown** copies just this tree in a new Volvelle block, including comments and settings in the source. It omits the original block ID and the rest of the note.
 

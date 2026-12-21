@@ -1,3 +1,6 @@
+import {visualPaint as themeColors} from '../assets/visual-paint.js';
+import {visualType} from '../assets/tool-visual-type.js';
+import {setFaces} from './face.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* DOM shell: sliders + threshold drag → classify the 1,000-dot population → the
    distribution SVG, the gate canvas, the natural-frequency verdict. Engine, layout
@@ -6,7 +9,7 @@ import {population, classify, derived, verdicts, fromClaim, markdown} from './en
 import {renderDistributions, renderBox, renderArtefact, tFromSvgX} from './render.js';
 import {layoutFlow, makeDriver} from './gate-canvas.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {themeColors, onThemeChange} from '../assets/app-common.js';
+import {onThemeChange} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
 import {mountMotion} from '../assets/motion.js';
 import {REVEAL} from './motion-spec.js';
@@ -244,6 +247,7 @@ const modelHref = () => location.origin + location.pathname + '#' + btoa(JSON.st
 const slug = () => 'alarm-b' + (lastParams ? Math.round(lastParams.baseRate * 1000) : 'x');
 wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   getSvg: () => lastParams && houseFontReady() ? embedHouseFont(renderArtefact(lastParams, lastCounts, verdicts(lastCounts, lastParams), derived(lastParams), themeColors(), modelHref(), 'native')) : null, slug});
+visualType({setFaces, redraw: () => { lastDistSvg = lastBoxHtml = ''; if(booted) doRefresh(); }});
 loadHouseFont().then(() => { useHouseLive(); lastDistSvg = ''; lastBoxHtml = ''; if(booted) doRefresh(); }, () => {
   const line = $('exportstatus');
   line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

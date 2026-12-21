@@ -1,3 +1,6 @@
+import {visualPaint as themeColors} from '../assets/visual-paint.js';
+import {visualType} from '../assets/tool-visual-type.js';
+import {setFaces} from './face.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* /signal-vs-noise — the only DOM-touching layer. State machine:
    play (judge quarter) → reveal (how your calls landed, no truth) → … → done
@@ -5,7 +8,7 @@ import {mountRecentSave} from '../assets/recent-work.js';
    comes from the pure, seeded engine. URL carries {seed, params, calls}. */
 import {makeScenario, verdict, revealFor, funnelRatio, AUTHORED_SEED} from './engine.js';
 import {renderGrid, renderCollapse} from './render.js';
-import {themeColors, onThemeChange, slugify} from '../assets/app-common.js';
+import {onThemeChange, slugify} from '../assets/app-common.js';
 import {wireExports} from '../assets/exports.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {debounced} from '../assets/schedule.js';
@@ -224,6 +227,7 @@ wireExports({
   getMarkdown: markdown,
   slug: () => slugify('signal-vs-noise-' + seed, 'signal-vs-noise')
 });
+visualType({setFaces, redraw: render});
 loadHouseFont().then(() => { useHouseLive(); render(); }, () => {
   const line = $('exportstatus');
   line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

@@ -2,7 +2,7 @@
    the spread and the method line), as an SVG string. Pure: colours and text measure come from ctx, the face from face.js. The PNG is this SVG
    rasterised at 2x, so Copy PNG and Download PNG are one picture, drawn the same on every device. No link text. */
 import {esc, wrapText} from '../assets/svg.js';
-import {SANS, FIG, txt, useFace} from './face.js';
+import {SANS, MONO_FONT, SERIF, FIG, txt, useFace} from './face.js';
 
 const W = 800, PAD = 36, CW = W - 2 * PAD, CHART_H = 150, PAD_T = 30, PAD_B = 22;
 export const RESULT_CW = CW;
@@ -28,16 +28,16 @@ export function renderResultCard(m, ctx){
   const F = (w, s) => w + ' ' + s + 'px ' + SANS;
   const out = [];
   let y = PAD;
-  const block = (text, size, weight, fill, {gap = 6, lead = 1.32, x = PAD, w = CW} = {}) => {
-    for(const line of wrapText(text, F(weight, size), w, measure)){
+  const block = (text, size, weight, fill, {gap = 6, lead = 1.32, x = PAD, w = CW, family = SANS} = {}) => {
+    for(const line of wrapText(text, weight + ' ' + size + 'px ' + family, w, measure)){
       y += size * lead * 0.82;
-      out.push(txt(x, y, line, size, fill, {weight}));
+      out.push(txt(x, y, line, size, fill, {weight, family}));
       y += size * lead * 0.18;
     }
     y += gap;
   };
   /* heading: the question (else the formula), then what the numbers are in */
-  block(m.question || m.formula, 21, 600, c.ink, {gap: 4});
+  block(m.question || m.formula, 26, 400, c.ink, {gap: 4, family: SERIF});
   if(m.unit) block('Results in ' + m.unit, 13, 400, c.muted, {gap: 4});
   if(m.compare) block('Variant ' + m.compare.active + ' is filled' + (m.compare.other ? ', ' + m.compare.other + ' is outlined' : '') + '.', 12.5, 400, c.muted, {gap: 4});
   y += 10;
@@ -45,13 +45,13 @@ export function renderResultCard(m, ctx){
   const cols = [['P10 · low', m.p10Text, PAD], ['P50 · ' + (m.split ? 'middle run' : 'median'), m.p50Text, PAD + CW / 2], ['P90 · high', m.p90Text, PAD + CW]];
   const anchors = ['start', 'middle', 'end'];
   cols.forEach(([label, value, x], i) => {
-    out.push(txt(x, y + 11, label.toUpperCase(), 10.5, c.muted, {weight: 600, tracking: '0.08em', anchor: anchors[i]}));
+    out.push(txt(x, y + 11, label.toUpperCase(), 12, c.muted, {weight: 600, tracking: '0.08em', anchor: anchors[i]}));
     const big = i === 1;
     if(big){
-      const vw = measure(value, F(700, 36));
+      const vw = measure(value, '700 36px ' + MONO_FONT);
       out.push('<rect x="' + f2(x - vw / 2 - 6) + '" y="' + f2(y + 20) + '" width="' + f2(vw + 12) + '" height="42" fill="' + c.accent + '" fill-opacity="0.16"/>');
     }
-    out.push(txt(x, y + (big ? 54 : 50), value, big ? 36 : 27, c.ink, {weight: big ? 700 : 600, anchor: anchors[i]}));
+    out.push(txt(x, y + (big ? 54 : 50), value, big ? 36 : 27, c.ink, {family: MONO_FONT, weight: big ? 700 : 600, anchor: anchors[i]}));
   });
   y += 82;
   /* the verdict */
@@ -77,12 +77,12 @@ export function renderResultCard(m, ctx){
     for(const k of marks) out.push('<line x1="' + f2(k.x) + '" y1="' + f2(top + PAD_T - 4) + '" x2="' + f2(k.x) + '" y2="' + f2(base) + '" stroke="' + c.ink + '" stroke-width="' + (k.name === 'P50' ? 1.5 : 1) + '"' + (k.name === 'P50' ? '' : ' stroke-dasharray="3 3"') + '/>');
     const widths = marks.map(k => measure(k.name, F(600, 11)));
     const left = placeLabels(marks.map(k => k.x), widths, {min: PAD, max: PAD + CW});
-    marks.forEach((k, i) => out.push(txt(left[i], top + PAD_T - 9, k.name, 11, c.ink, {weight: 600})));
+    marks.forEach((k, i) => out.push(txt(left[i], top + PAD_T - 9, k.name, 12, c.ink, {weight: 600})));
     if(tv !== null && tv >= L.lo && tv <= L.hi){
       const x = PAD + L.px(tv);
       out.push('<line x1="' + f2(x) + '" y1="' + f2(top + PAD_T - 4) + '" x2="' + f2(x) + '" y2="' + f2(base) + '" stroke="' + c.err + '" stroke-width="1.5"/>');
     }
-    out.push(txt(PAD, base + 16, m.loText, 11, c.muted), txt(PAD + CW, base + 16, m.hiText, 11, c.muted, {anchor: 'end'}));
+    out.push(txt(PAD, base + 16, m.loText, 12, c.muted), txt(PAD + CW, base + 16, m.hiText, 12, c.muted, {anchor: 'end'}));
   } else {
     /* a point estimate has no spread: draw the one value, marked, not an empty chart */
     const x = PAD + CW / 2;

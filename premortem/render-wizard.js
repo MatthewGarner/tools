@@ -130,6 +130,6 @@ function vote(doc){
     '<button class="vstep" data-vote="1" data-id="' + a.eid + '" data-ai="' + a.ai + '" aria-label="More dots">+</button></div>').join('');
   return '<div class="phase" data-phase="VOTE"><h2>Votes</h2>' +
     '<label class="fl inlinelabel">People in the group <input type="number" min="1" max="30" data-field="people" value="' + people + '"></label>' +
-    '<p class="phint">Pool: <b>' + pool + '</b> dots (' + people + ' × 3) · <b>' + (pool - used) + '</b> left. Spend the dots on the actions to do first.</p>' +
+    '<p class="phint">Pool: <b class="votes">' + pool + '</b> dots (' + people + ' × 3) · <b class="votes">' + (pool - used) + '</b> left. Spend the dots on the actions to do first.</p>' +
     (rows || '<p class="phint">No actions to vote on. Add actions in the previous step.</p>') + '</div>';
 }

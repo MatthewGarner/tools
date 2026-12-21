@@ -34,7 +34,7 @@
   .selection-tools{align-items:stretch;flex-direction:column}
   .selection-tools .btn{width:100%}
   .actions .method{flex-basis:100%}
-  .action-disclosure{position:static}
+  .action-disclosure:not(#appearance){position:static}
   .action-menu{left:10px;right:10px;min-width:0}
 }
 

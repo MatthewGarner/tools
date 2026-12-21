@@ -12,7 +12,7 @@ export const TREE_GEOM = {
   rowGap: 20,
   labelSize: 13,
   labelLeading: 17,
-  detailSize: 10.5,
+  detailSize: 12,
   detailLeading: 14,
   registerW: 1180,
   registerGap: 34,
@@ -86,8 +86,7 @@ function rawRange(node){
 export {clipLines};
 
 /* `evRows(node)`: how many detail rows the expected-value block of this card takes (the renderer owns that text) */
-function cardFor(node, measure, {maxLines = 2, evRows} = {}){
-  const g = TREE_GEOM;
+function cardFor(node, measure, {maxLines = 2, evRows, g = TREE_GEOM} = {}){
   const full = wrapText(node.label, font(g.labelSize), g.cardW - g.cardPad * 2, measure);
   const {lines, clipped} = clipLines(full, maxLines, font(g.labelSize), g.cardW - g.cardPad * 2, measure);
   const detailRows = (node.p !== null && node.p !== undefined ? 1 : 0) + (node.value ? 1 : 0) + (evRows ? evRows(node) : 1);
@@ -100,15 +99,14 @@ function cardFor(node, measure, {maxLines = 2, evRows} = {}){
   };
 }
 
-function layoutBranch(root, included, measure, evRows){
-  const g = TREE_GEOM;
+function layoutBranch(root, included, measure, evRows, g){
   const items = [];
   const edges = [];
   let deepest = 0;
 
   function place(node, depth, top){
     deepest = Math.max(deepest, depth);
-    const card = cardFor(node, measure, {evRows});
+    const card = cardFor(node, measure, {evRows,g});
     const children = node.children.filter(c => included.has(c));
     if(!children.length){
       const item = {node, depth, x: depth * (g.cardW + g.colGap), y: top, ...card};
@@ -148,7 +146,7 @@ function registerRows(entries, measure, width){
   let y = g.registerHeadH;
   return entries.map((entry, index) => {
     const path = entry.path.join('  ›  ');
-    const lines = wrapText(path, font(11.5), pathW - g.registerPad * 2, measure);
+    const lines = wrapText(path, font(12), pathW - g.registerPad * 2, measure);
     const h = Math.max(48, 21 + lines.length * 15);
     const row = {...entry, id: 'T' + String(index + 1).padStart(2, '0'), path, pathLines: lines, y, h};
     y += h + g.registerRowGap;
@@ -168,7 +166,7 @@ function narrowRows(entries, measure, width, policy){
        of making deep siblings look as though they share one parent. */
     const ancestry = entry.depth > 3 ? entry.path.slice(0, -1).join(' › ') : '';
     const ancestryLines = ancestry
-      ? wrapText('Continues from · ' + ancestry, font(9.5), rowW - 32, measure)
+      ? wrapText('Continues from · ' + ancestry, font(12), rowW - 32, measure)
       : [];
     const ancestryH = ancestryLines.length ? ancestryLines.length * 14 + 4 : 0;
     const h = 54 + ancestryH + lines.length * 19 +
@@ -190,7 +188,16 @@ export function layoutTree(model, results, {measure, intent = 'native', width = 
   const selected = policySelection(model.root, results);
   const depth = maxDepth(model.root);
   const leaves = leafCount(model.root);
-  const hasLong = entries.some(({node}) => cardFor(node, measure, {evRows}).clipped);
+  // Use the connector gaps before taking room from labels. At the
+  // minimum cell width keep the tree pannable, with full-size edit targets.
+  let g = TREE_GEOM;
+  if(intent==='live-wide'&&width>0&&depth){
+    const available=width-g.pad*2;
+    const colGap=Math.max(32,Math.min(g.colGap,Math.floor((available-(depth+1)*g.cardW)/depth)));
+    const cardW=Math.max(196,Math.min(g.cardW,Math.floor((available-depth*colGap)/(depth+1))));
+    g={...g,colGap,cardW};
+  }
+  const hasLong = entries.some(({node}) => cardFor(node, measure, {evRows,g}).clipped);
   const dense = depth > 3 || leaves > 8 || hasLong;
 
   if(intent === 'live-narrow'){
@@ -205,7 +212,7 @@ export function layoutTree(model, results, {measure, intent = 'native', width = 
   }
 
   const included = intent === 'presentation' || dense ? selected : new Set(entries.map(e => e.node));
-  const branch = layoutBranch(model.root, included, measure, evRows);
+  const branch = layoutBranch(model.root, included, measure, evRows, g);
   const shownSourceLines = new Set(branch.items.filter(i => !i.node.implicit).map(i => i.node.srcLine));
   const continuation = entries.filter(e => !e.node.implicit && !shownSourceLines.has(e.node.srcLine)).length;
   const registerNeeded = dense && intent !== 'presentation';

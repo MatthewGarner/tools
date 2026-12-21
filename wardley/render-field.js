@@ -11,7 +11,7 @@ import {resolveVerdict} from '../assets/verdict-core.js';
 import {diffItems} from '../assets/diff-items.js';
 import {STAGES, stageOf} from './parse.js';
 import {layoutMap} from './layout.js';
-import {SANS, SERIF, FIG, useFace} from './face.js';
+import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 
 export const GEOM = {w:1200, pad:56};
 export const NARROW = 520;
@@ -174,13 +174,13 @@ function strategicDiff(model, compare){
   return {label:compare.label || 'snapshot', facts};
 }
 
-function comparisonReceipt(diff, x, y, width, c, measure, size = 11){
+function comparisonReceipt(diff, x, y, width, c, measure, size = 12){
   if(!diff) return {svg:'', height:0};
   const all = diff.facts.length ? diff.facts : ['NO CHANGES'];
   const rendered = [];
   let cursor = y;
   rendered.push('<g data-strategic-diff="" aria-label="Comparison with ' + esc(diff.label) + '">');
-  rendered.push('<text x="' + x + '" y="' + cursor + '" font-size="10" font-weight="700" letter-spacing="1.5" fill="' + c.muted + '">COMPARE · ' + esc(diff.label.toUpperCase()) + '</text>');
+  rendered.push('<text x="' + x + '" y="' + cursor + '" font-size="12" font-weight="700" letter-spacing="1.5" fill="' + c.muted + '">COMPARE · ' + esc(diff.label.toUpperCase()) + '</text>');
   cursor += 18;
   for(const fact of all){
     for(const line of lines(fact, '600 ' + size + 'px ' + SANS, width, measure)){
@@ -216,7 +216,7 @@ function labelPlane(node, relations, c, edit = false, drag = false){
   node.lines.forEach((line, index) => {
     inner.push('<text x="' + r(x+12) + '" y="' + r(lineY+index*16) + '" font-size="13" font-weight="650" fill="' + (node.ghost ? c.muted : c.ink) + '" pointer-events="none">' + esc(line) + '</text>');
   });
-  if(!node.anchor) inner.push('<text x="' + r(x+w-10) + '" y="' + r(y+h-8) + '" text-anchor="end" font-size="9" font-weight="700" letter-spacing=".9" fill="' + c.muted + '" pointer-events="none">' + esc(detail) + '</text>');
+  if(!node.anchor) inner.push('<text font-family="' + MONO_FONT + '" x="' + r(x+w-10) + '" y="' + r(y+h-8) + '" text-anchor="end" font-size="12" font-weight="700" letter-spacing=".9" fill="' + c.muted + '" pointer-events="none">' + esc(detail) + '</text>');
   if(node.anchor) return '<g class="strategic-anchor" data-source-line="' + node.srcLine + '" aria-label="' + esc(accessible) + '">' + inner.join('') + '</g>';
   const raw = node.stage || (node.x === null ? '' : String(node.x));
   const stageHit = !edit || node.ghost ? '' : '<rect data-stage-hit="" data-edit="stage" data-line="' + node.srcLine + '" data-raw="' + esc(raw) +
@@ -249,7 +249,7 @@ function addZone(stage, y, width, pad, c){
   const x = pad + stage.mid * (width - 2*pad);
   return '<g data-edit="additem" data-stage="' + stage.name + '" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component in ' + stage.name + '">' +
     '<rect x="' + r(x-46) + '" y="' + r(y-16) + '" width="92" height="32" fill="none" stroke="' + c.border + '" stroke-dasharray="3 4"/>' +
-    '<text x="' + r(x) + '" y="' + r(y+4) + '" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="' + c.muted + '" pointer-events="none">ADD</text>' +
+    '<text x="' + r(x) + '" y="' + r(y+4) + '" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.2" fill="' + c.muted + '" pointer-events="none">ADD</text>' +
     '<rect x="' + r(x-54) + '" y="' + r(y-22) + '" width="108" height="44" fill="' + c.bg + '" fill-opacity="0" data-hit=""/></g>';
 }
 
@@ -268,11 +268,11 @@ function ruler(layout, c){
   const {w,pad,axisY} = layout;
   const fragments = ['<g data-evolution-ruler="">',
     '<line x1="' + pad + '" y1="' + axisY + '" x2="' + (w-pad) + '" y2="' + axisY + '" stroke="' + c.ink + '" stroke-width="1.2"/>',
-    '<text x="' + pad + '" y="' + (axisY+30) + '" font-size="10" font-weight="700" letter-spacing="1.4" fill="' + c.muted + '">EVOLUTION →</text>'];
+    '<text x="' + pad + '" y="' + (axisY+49) + '" font-size="12" font-weight="700" letter-spacing="1.4" fill="' + c.muted + '">EVOLUTION →</text>'];
   for(const stage of STAGES){
     const x = pad + stage.mid * (w-2*pad);
     fragments.push('<line x1="' + x + '" y1="' + (axisY-7) + '" x2="' + x + '" y2="' + (axisY+7) + '" stroke="' + c.ink + '" stroke-width="1"/>');
-    fragments.push('<text x="' + x + '" y="' + (axisY+30) + '" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">' + stage.name.toUpperCase() + '</text>');
+    fragments.push('<text x="' + x + '" y="' + (axisY+30) + '" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">' + stage.name.toUpperCase() + '</text>');
   }
   fragments.push('</g>');
   return fragments.join('');
@@ -283,13 +283,13 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
   let layout = suppliedLayout;
   const {w,pad} = layout;
   const relations = relationIndex(model);
-  const title = lines(model.title || 'Wardley map', '700 ' + (presentation ? 36 : 24) + 'px ' + SERIF, w-pad*2-100, measure);
+  const title = lines(model.title || 'Wardley map', '400 ' + (presentation ? 36 : 24) + 'px ' + SERIF, w-pad*2-100, measure);
   const diff = strategicDiff(model, opts.compare);
   const components = layout.nodes.filter(node => !node.anchor);
   const header = [];
   let y = presentation ? 64 : 38;
   title.forEach((line, index) => header.push('<text x="' + pad + '" y="' + (y+index*(presentation?38:28)) + '" font-family="' + SERIF +
-    '" font-size="' + (presentation?36:24) + '" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'));
+    '" font-size="' + (presentation?36:24) + '" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
   y += title.length*(presentation?38:28) + (presentation?16:10);
   /* The document palette has one deliberate job in this restrained system:
      a short inspection rule. It never re-colours evolution positions. */
@@ -297,18 +297,18 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
      never bisect the first factual metric line at the plate's text baseline. */
   const accentY = y - (presentation ? 24 : 16);
   header.push('<line data-document-accent="" x1="' + pad + '" y1="' + accentY + '" x2="' + (pad+(presentation?34:24)) + '" y2="' + accentY + '" stroke="' + c.accent + '" stroke-width="2"/>');
-  if(typeof ctx.today === 'string') header.push('<text x="' + (w-pad) + '" y="' + (presentation?52:26) + '" text-anchor="end" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' + esc(ctx.today) + '</text>');
+  if(typeof ctx.today === 'string') header.push('<text font-family="' + MONO_FONT + '" x="' + (w-pad) + '" y="' + (presentation?52:26) + '" text-anchor="end" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' + esc(ctx.today) + '</text>');
   header.push('<text x="' + pad + '" y="' + y + '" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' +
     'Horizontal positions are current claims.</text>');
   y += presentation ? 24 : 20;
-  const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure, presentation ? 12 : 11);
+  const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure);
   header.push(receipt.svg); y += receipt.height;
   y += presentation ? 30 : 22;
   const fieldTop = y;
   const plane = ['<g data-wardley-strategic-field="" data-dependency-projection="" transform="translate(0 ' + fieldTop + ')">',
     ];
   for(const edge of layout.links) plane.push(edgePath(edge, c));
-  for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="9" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
+  for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
   plane.push('<g data-strategic-inventory="" data-components="' + components.length + '" data-dependencies="' + model.edges.length + '">');
   for(const node of layout.nodes){
     if(opts.edit && !presentation && !node.anchor){
@@ -336,11 +336,11 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
     layout = {...layout, fieldControlBottom:bottom+28};
   }
   plane.push(ruler(layout, c), '</g>');
-  const fieldH = Math.max(opts.edit ? layout.h+36 : 0, layout.fieldControlBottom || 0, layout.axisY+46);   // the room under the axis is for the live add row; an export ends a normal gap under the labels
+  const fieldH = Math.max(opts.edit ? layout.h+36 : 0, layout.fieldControlBottom || 0, layout.axisY+65);   // the room under the axis is for the live add row; an export ends a normal gap under the labels
   const readout = mapReadout(model, layout, {exported: !opts.edit});
   const readTop = fieldTop + fieldH + (presentation?14:10);
   const read = ['<line x1="' + pad + '" y1="' + readTop + '" x2="' + (w-pad) + '" y2="' + readTop + '" stroke="' + c.border + '"/>'];
-  const verdict = svgVerdict({x:pad, y:readTop+(presentation?26:24), width:w-pad*2, line:readout.verdict, fig:readout.fig,
+  const verdict = svgVerdict({numberFont:String(MONO_FONT), x:pad, y:readTop+(presentation?26:24), width:w-pad*2, line:readout.verdict, fig:readout.fig,
     ink:c.ink, muted:c.muted, brandText:c.ink, font:SANS, measure, size:presentation?24:20,
     scale:presentation?1.1:1, edit:opts.edit&&!presentation ? {raw:model.verdict ?? ''} : undefined});
   read.push(verdict.svg);
@@ -354,16 +354,16 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
 
 function presentationRefusal(model, ctx, reason){
   const c = ctx.colors, measure = ctx.measure, W=1920, pad=84;
-  const title = lines(model.title || 'Wardley map', '700 38px ' + SERIF, W-pad*2, measure), shown=title.slice(0,4), hidden=title.length>shown.length;
+  const title = lines(model.title || 'Wardley map', '400 38px ' + SERIF, W-pad*2, measure), shown=title.slice(0,4), hidden=title.length>shown.length;
   const body = ['<rect width="1920" height="1080" fill="' + c.bg + '"/>','<text x="84" y="70" font-size="12" font-weight="700" letter-spacing="1.8" fill="' + c.muted + '">WARDLEY MAP · SLIDE NOT POSSIBLE</text>'];
-  shown.forEach((line,i) => body.push('<text x="84" y="' + (132+i*44) + '" font-family="' + SERIF + '" font-size="38" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>'));
+  shown.forEach((line,i) => body.push('<text x="84" y="' + (132+i*44) + '" font-family="' + SERIF + '" font-size="38" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
   body.push('<line x1="84" y1="360" x2="1836" y2="360" stroke="' + c.border + '"/>','<text x="84" y="420" font-size="24" font-weight="700" fill="' + c.ink + '">COPY PNG IS NOT AVAILABLE</text>','<text x="84" y="464" font-size="18" fill="' + c.muted + '">The full map does not fit on the slide at a readable text size.</text>','<text x="84" y="502" font-size="18" fill="' + c.muted + '">Download the SVG to get every component, dependency and warning.</text>','<text x="84" y="930" font-size="14" font-weight="700" letter-spacing="1.4" fill="' + c.err + '">' + esc(reason) + '</text>','<text x="84" y="1010" font-size="12" fill="' + c.muted + '">' + count(model.components.size, 'COMPONENT') + ' · ' + count(model.edges.length, 'DEPENDENCY', 'DEPENDENCIES') + (hidden ? ' · THE TITLE CONTINUES IN THE SVG' : '') + '</text>');
   return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation-refusal="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"' + FIG + '>' + body.join('') + '</svg>';
 }
 
 function renderPresentation(model, ctx, opts){
   const W=1920, pad=72, measure=ctx.measure;
-  const layout = layoutMap(model, {measure, intent:'presentation', geom:{w:W, pad, rowGap:96}});
+  const layout = layoutMap(model, {measure, type:ctx.type, intent:'presentation', geom:{w:W, pad, rowGap:96}});
   const field = fieldWide(model, layout, ctx, {...opts, edit:false}, true);
   /* No fit-by-scaling and no “representative spine”: this is the exact
      physical plate. A field that cannot keep 24px verdict / 13px labels above
@@ -378,24 +378,30 @@ function ledgerRow(node, relations, c, measure, W, pad, y, opts){
   const inner=W-pad*2,key=norm(node.name),need=(relations.needs.get(key)||[]).map(relations.label),by=(relations.neededBy.get(key)||[]).map(relations.label),from=relations.ancestors(key);
   const title=lines(node.name,'650 16px '+SANS,inner-70,measure),facts=node.anchor?['USER NEED']:[stageText(node),need.length?'NEEDS · '+need.join(' · '):'NEEDS · —',by.length?'NEEDED BY · '+by.join(' · '):'NEEDED BY · —',from.length?'FROM · '+from.join(' · '):'FROM · —'];
   if(node.ghost)facts.unshift('UNPLACED: TAP RULER TO PLACE');
-  const factLines=facts.flatMap(f=>lines(f,'11px '+SANS,inner-28,measure)),h=30+title.length*19+factLines.length*16+(node.anchor?4:32)+18;
+  const factLines=facts.flatMap(f=>{
+    const family=!node.anchor && f===stageText(node)?MONO_FONT:SANS;
+    return lines(f,'600 12px '+family,inner-28,measure).map(text=>({text,family}));
+  }),h=30+title.length*19+factLines.length*16+(node.anchor?4:32)+18;
   const row=['<g data-strategic-row="'+node.srcLine+'"'+(!node.anchor&&opts.edit?' data-drag="evo" data-strip="" data-name="'+esc(node.name)+'" data-line="'+node.srcLine+'"':'')+' aria-label="'+esc(node.name+'. '+facts.join('. '))+'">','<rect x="'+pad+'" y="'+y+'" width="'+inner+'" height="'+h+'" fill="'+c.bg+'" stroke="'+(node.ghost?c.muted:c.border)+'" stroke-width="1"'+(node.ghost?' stroke-dasharray="4 3"':'')+'/>'];
   const titleKind=node.anchor?'anchor':'name',titleHitH=Math.max(44,title.length*19+12),titleHitW=Math.max(44,inner-68);
   if(opts.edit) row.push('<rect data-title-hit="" data-edit="'+titleKind+'" data-line="'+node.srcLine+'" data-raw="'+esc(node.name)+'" x="'+(pad+8)+'" y="'+(y+6)+'" width="'+titleHitW+'" height="'+titleHitH+'" fill="'+c.bg+'" fill-opacity="0" tabindex="0" role="button" aria-label="Rename '+(node.anchor?'user need':'component')+': '+esc(node.name)+'"/>');
   title.forEach((line,index)=>row.push('<text x="'+(pad+14)+'" y="'+(y+25+index*19)+'" font-size="16" font-weight="650" fill="'+(node.ghost?c.muted:c.ink)+'" pointer-events="none">'+esc(line)+'</text>'));
-  let factY=y+31+title.length*19;factLines.forEach(f=>{row.push('<text x="'+(pad+14)+'" y="'+factY+'" font-size="11" font-weight="600" fill="'+c.muted+'" pointer-events="none">'+esc(f)+'</text>');factY+=16;});
+  let factY=y+31+title.length*19;factLines.forEach(({text:f,family})=>{row.push('<text font-family="'+family+'" x="'+(pad+14)+'" y="'+factY+'" font-size="12" font-weight="600" fill="'+c.muted+'" pointer-events="none">'+esc(f)+'</text>');factY+=16;});
   if(!node.anchor){const tx=pad+14,tw=inner-28,ty=y+h-22,dot=node.x===null?tx:tx+node.x*tw;row.push('<line x1="'+tx+'" y1="'+ty+'" x2="'+(tx+tw)+'" y2="'+ty+'" stroke="'+c.ink+'" stroke-width="1"/>');for(const stage of STAGES){const sx=tx+stage.mid*tw;row.push('<line x1="'+sx+'" y1="'+(ty-4)+'" x2="'+sx+'" y2="'+(ty+4)+'" stroke="'+c.muted+'" stroke-width="1"/>');}row.push('<rect data-track="" data-x0="'+tx+'" data-w="'+tw+'" x="'+tx+'" y="'+(ty-22)+'" width="'+tw+'" height="44" fill="'+c.bg+'" fill-opacity="0"/><circle data-dot="" cx="'+dot+'" cy="'+ty+'" r="5" fill="'+(node.ghost?c.bg:c.ink)+'" stroke="'+c.ink+'" stroke-width="1.4"'+(node.ghost?' stroke-dasharray="2 2"':'')+'/>');/* Phone has one unambiguous menu plane; exact evolution is edited on the ruler, so a second stage plane would overlap it. */if(opts.edit)row.push('<g data-edit="componentmenu" data-line="'+node.srcLine+'" data-raw="'+esc(node.name)+'" tabindex="0" role="button" aria-label="More options: '+esc(node.name)+'"><rect data-hit="" x="'+(pad+inner-52)+'" y="'+(y+8)+'" width="44" height="44" fill="'+c.bg+'" fill-opacity="0"/><text x="'+(pad+inner-30)+'" y="'+(y+37)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+c.muted+'" pointer-events="none">⋯</text></g>');}
   row.push('</g>');return {svg:row.join(''),h};
 }
 
 function renderNarrow(model, layout, ctx, opts){
   const c=ctx.colors,measure=ctx.measure,W=Math.max(280,Math.round(ctx.width||390)),pad=16,relations=relationIndex(model),diff=strategicDiff(model,opts.compare),parts=[];let y=32;
-  for(const line of lines(model.title||'Wardley map','700 22px '+SERIF,W-pad*2,measure)){parts.push('<text x="'+pad+'" y="'+y+'" font-family="'+SERIF+'" font-size="22" font-weight="700" fill="'+c.ink+'">'+esc(line)+'</text>');y+=27;}
-  parts.push('<text x="'+pad+'" y="'+y+'" font-size="11" fill="'+c.muted+'">STRATEGIC LEDGER · SOURCE ORDER · DEPENDENCY FACTS</text>');y+=25;
-  const receipt=comparisonReceipt(diff,pad,y,W-pad*2,c,measure,11);parts.push(receipt.svg);y+=receipt.height;parts.push('<g data-strategic-ledger="">');
+  for(const line of lines(model.title||'Wardley map','400 22px '+SERIF,W-pad*2,measure)){parts.push('<text x="'+pad+'" y="'+y+'" font-family="'+SERIF+'" font-size="22" font-weight="400" fill="'+c.ink+'">'+esc(line)+'</text>');y+=27;}
+  for(const line of lines('STRATEGIC LEDGER · SOURCE ORDER · DEPENDENCY FACTS','12px '+SANS,W-pad*2,measure)){
+    parts.push('<text x="'+pad+'" y="'+y+'" font-size="12" fill="'+c.muted+'">'+esc(line)+'</text>');y+=16;
+  }
+  y+=9;
+  const receipt=comparisonReceipt(diff,pad,y,W-pad*2,c,measure,12);parts.push(receipt.svg);y+=receipt.height;parts.push('<g data-strategic-ledger="">');
   for(const node of [...layout.nodes].sort(sourceOrder)){const row=ledgerRow(node,relations,c,measure,W,pad,y,opts);parts.push(row.svg);y+=row.h+8;}parts.push('</g>');
   if(opts.edit){parts.push('<g data-edit="additem" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component"><rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="none" stroke="'+c.border+'" stroke-dasharray="3 4"/><text x="'+(W/2)+'" y="'+(y+27)+'" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.1" fill="'+c.muted+'" pointer-events="none">ADD COMPONENT</text><rect data-hit="" x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/></g>');y+=60;}
-  const read=mapReadout(model,layout,{narrow:true,exported:!opts.edit});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'11px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="11" fill="'+c.err+'">'+esc(line)+'</text>');}
+  const read=mapReadout(model,layout,{narrow:true,exported:!opts.edit});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({numberFont:String(MONO_FONT), x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'12px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="12" fill="'+c.err+'">'+esc(line)+'</text>');}
   const H=Math.ceil(y+24);return '<svg xmlns="http://www.w3.org/2000/svg" data-narrow="" data-strategic-ledger="" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+c.bg+'"/>'+parts.join('')+'</svg>';
 }
 
@@ -437,7 +443,7 @@ export function toMarkdown(model, layout, href, compare = null){
 
 export function renderMap(model, layout, ctx, opts = {}){
   const intent=opts.intent||ctx.intent||(ctx.width&&ctx.width<NARROW?'live-narrow':'native');
-  useFace(intent);
+  ctx = useFace(ctx, model);
   if(intent==='presentation') return renderPresentation(model,ctx,opts);
   if(intent==='live-narrow'||ctx.width&&ctx.width<NARROW) return renderNarrow(model,layout,ctx,opts);
   const field=fieldWide(model,layout,ctx,opts,false);

@@ -3,7 +3,7 @@
 import {SCHEMES,schemeRoles,guard} from '../assets/schemes.js';
 import {download} from '../assets/app-common.js';
 import {brandKeys,readStyle,writeStyle,styleSets as sets} from './brand.js';
-import {faces} from './typography.js';
+import {faces,typeKeys} from './typography.js';
 import {icon} from './art.js';
 import {esc} from './text.js';
 
@@ -24,7 +24,7 @@ const names=['Instrument Serif','DM Sans','Arial','Avenir Next','Georgia','Helve
 const pigments=['accent','paper','ink'];
 const cap=name=>name[0].toUpperCase()+name.slice(1);
 const command=(action,name,cls='')=>`<button type="button" class="${cls}" data-style="${action}">${name}</button>`;
-const font=(key,label)=>`<label>${label}<input aria-label="${label} font" autocomplete="off" data-type="${key}" list="local-faces" placeholder="Default" maxlength="64"></label>`;
+const font=(key,label,placeholder)=>`<label>${label}<input aria-label="${label} font" autocomplete="off" data-type="${key}" list="local-faces" placeholder="${placeholder}" maxlength="64"></label>`;
 const pigment=key=>`<label>${cap(key)}
  <span class="colour-value"><input type="color" aria-label="Pick ${key}" data-pick="${key}">
  <input type="text" aria-label="${cap(key)} hex" data-hex="${key}" autocomplete="off" spellcheck="false" maxlength="7"></span></label>`;
@@ -56,7 +56,7 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
     command('set:'+name,`<span style="font-family:${faces(p).serif}" aria-hidden="true">Aa<i></i></span>${name}`)
    ).join('')}</div>
    <h4>Typography</h4>
-   <div class="style-fonts">${font('display-font','Display')+font('body-font','Body')}</div>
+   <div class="style-fonts">${font('display-font','Display','Instrument Serif')+font('body-font','Body','DM Sans')+font('number-font','Number','Use body font')}</div>
    <datalist id="local-faces">${names.map(name=>`<option value="${name}"></option>`).join('')}</datalist>
    <div class="style-advice" role="status"></div>
    <h4>Palette</h4>
@@ -90,9 +90,8 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
    else proof.innerHTML=engine.render(next,ctx).svg;
    const art=proof.firstElementChild;
    edge();
-   const inline=art.localName!=='svg'||art.dataset.tool||art.dataset.volvelleLayout==='article'||art.dataset.mapLayout==='article'||sample.view==='ripple';
-   const fallback=[profile['display-font'],profile['body-font']].filter(missing);
-   find('.style-advice').textContent=!inline?'This view uses its native typography. Font choices apply to reading layouts.':
+   const fallback=typeKeys.map(k=>profile[k]).filter(missing);
+   find('.style-advice').textContent=
     fallback.length?'Using a fallback here for '+[...new Set(fallback)].join(', ')+'.':'Type a local font name. Other devices can use the bundled fonts.';
    const roles=schemeRoles(profile,night);
    const printed={paper:art.dataset.paper||art.firstElementChild?.getAttribute('fill'),ink:art.dataset.ink,accent:art.dataset.accent};
@@ -109,7 +108,7 @@ export function showStyle({figure,figures,forTool,toolNames,context,openDialog,a
    button('theme').querySelector('span').textContent=night?'Try light':'Try dark';
    for(const [key,variants] of Object.entries(SCHEMES)){
     const node=button('palette:'+key),[paper,ink,accent]=variants[+night];
-    node.setAttribute('aria-pressed',profile.palette===key);
+    node.setAttribute('aria-pressed',(profile.palette||'house')===key);
     node.firstElementChild.style.background=paper;
     node.querySelector('i').style.background=accent;
     node.querySelector('i+i').style.background=ink;

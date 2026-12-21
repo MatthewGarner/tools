@@ -1,19 +1,33 @@
 /* A tool's Appearance button: the palette menu loads when it first opens, then follows every refresh. */
 import {isDark, themeColors} from './app-common.js';
 import {setConfigLine} from './config-line.js';
+import {faces} from './typography.js';
 import {chartColors} from './accent.js';
-import {chosen} from './schemes.js';
-/* what a chart paints with: a chosen palette, else the page's colours (plain: unwashed) */
-export const chartPaint = (m, dark = isDark(), plain = false) => plain && !chosen(m) ? themeColors() : chartColors(m, {dark, colors: themeColors()});
-export function wireAppearance({editor, refresh, configRe, getModel, plain = false, pageDefault = true, dark = isDark, colors = (m, d) => chartPaint(m, d, plain),
+export const chartPaint = (m, dark = isDark()) => chartColors(m, {dark, colors: themeColors()});
+// Secondary HTML charts share the selected document type with the main SVG.
+// Scope the variables to the result, leaving navigation and the editor alone.
+export function applyFigureType(surface, model){
+  const {sans,serif,number} = faces(model?.type,model);
+  for(const [token,value] of Object.entries({ui:sans,'mg-serif':serif,'mg-display':serif,'figure-number':number}))
+    surface.style.setProperty('--'+token,value);
+  surface.style.fontFamily = sans;
+}
+
+export function wireAppearance({editor, refresh, configRe, getModel, pageDefault = true, dark = isDark, colors = chartPaint,
   setKey = (text, key, value) => setConfigLine(text, key, value, configRe)}){
   const box = document.getElementById('appearance');
-  let sync = () => {}, load = null;
-  box && box.addEventListener('toggle', () => {
-    if(box.open && !load) load = import('./appearance-menu.js').then(({mountAppearance}) => {
+  // A native disclosure may already be open when the editor arrives. Check
+  // on the first model paint too, without loading a menu for a closed panel.
+  let sync, load;
+  function update(model){
+    if(!model) return;
+    if(sync) return sync(model);
+    if(!box?.open || load) return;
+    load = import('./appearance-menu.js').then(({mountAppearance}) => {
       sync = mountAppearance(document.getElementById('palettemenu'), {editor, refresh, isDark: dark, pageDefault, colors, setKey});
       sync(getModel());
     }).catch(() => { load = null; });
-  });
-  return model => sync(model);
+  }
+  box?.addEventListener('toggle', () => { if(box.open && !sync) update(getModel()); });
+  return update;
 }

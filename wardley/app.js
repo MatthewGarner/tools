@@ -11,7 +11,6 @@ import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
   addComponent, addedComponentTarget, removeComponent, addEdge, removeEdge, CONFIG_LINE} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {chartColors} from '../assets/accent.js';
-import {chosen} from '../assets/schemes.js';
 import {wireAppearance} from '../assets/palette-wiring.js';
 import {applyLineOps} from '../assets/editor-common.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
@@ -36,7 +35,7 @@ const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
 const todayISO = () => new Date().toISOString().slice(0, 10);
 /* a palette, paper, ink or accent repaints the whole map; with none, the map keeps the page's own colours */
-const colorsFor = (m, dark, base = themeColors()) => chosen(m) ? chartColors(m, {dark, colors: base}) : base;
+const colorsFor = (m, dark, base = themeColors()) => chartColors(m, {dark, colors: base});
 let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 
 const EXAMPLES = [
@@ -470,7 +469,7 @@ fontsLoaded.then(() => {
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 
-syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: CONFIG_LINE, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, configRe: CONFIG_LINE, getModel: () => model});
 
 mountModelLink({getState: modelLinkState});
 mountAssistantItems({tool: 'wardley', editor, unreadWarnings: source => parse(source).warnings});

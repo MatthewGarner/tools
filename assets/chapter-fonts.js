@@ -1,7 +1,8 @@
+import {faces, typeKeys} from './typography.js';
 // Canonical names are DSL values. Family names deliberately match the embedded fonts.
 export const TYPOGRAPHIES = Object.freeze({
-  Chapter: Object.freeze({body: 'DM Sans', display: 'Instrument Serif', displayWeight: 400}),
-  'DM Sans': Object.freeze({body: 'DM Sans', display: 'DM Sans', displayWeight: 700}),
+  Chapter: Object.freeze({body: 'DM Sans', number: 'DM Sans', display: 'Instrument Serif', displayWeight: 400}),
+  'DM Sans': Object.freeze({body: 'DM Sans', number: 'DM Sans', display: 'DM Sans', displayWeight: 700}),
 });
 
 const LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
@@ -16,8 +17,10 @@ export const FONT_FACES = Object.freeze([
 // An SVG's font-family always ends in a generic family, so a viewer without the embedded face still falls back sensibly.
 export const fontStack = family => /,/.test(family) ? family : `${family}, ${/serif/i.test(family) && !/sans/i.test(family) ? 'serif' : 'sans-serif'}`;
 
-export function resolveTypography(model = {}) {
-  return Object.hasOwn(TYPOGRAPHIES, model.font) ? TYPOGRAPHIES[model.font] : TYPOGRAPHIES.Chapter;
+export function resolveTypography(model = {}, type = model.type) {
+  if(!typeKeys.some(key=>type?.[key])) return model.font === 'DM Sans' || model.font === 'dm-sans' ? TYPOGRAPHIES['DM Sans'] : TYPOGRAPHIES.Chapter;
+  const {sans,serif,number,plain} = faces(type,model);
+  return {body:sans, display:serif, number, displayWeight:plain ? 700 : 400};
 }
 
 // source(face) returns a local URL for live SVG, or a data URL for portable SVG.

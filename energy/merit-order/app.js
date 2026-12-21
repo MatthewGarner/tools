@@ -17,7 +17,8 @@ import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from 
 import {offer as provide} from '../../assets/recent-ui.js';
 import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
-import {useHouseLive, SANS, GENERIC} from './face.js';
+import {visualType} from '../../assets/tool-visual-type.js';
+import {useHouseLive, SANS, GENERIC, setFaces, SERIF, MONO_FONT} from './face.js';
 
 const HOURS = Array.from({length: 24}, (_, h) => h);
 const fmt = (v, d = 0) => (+v).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
@@ -151,7 +152,7 @@ async function boot(){
   function draw(){
     if(!W || !frame) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintCanvas(ctx, scene(day, view(), {width: W, height: H, C, P, measure, font: String(SANS)}));
+    paintCanvas(ctx, scene(day, view(), {width: W, height: H, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}));
   }
   let lastLive = '';
   function readouts(){
@@ -270,8 +271,8 @@ async function boot(){
   const exportSvg = () => {
     if(!houseFontReady()) return null;
     const c = themeColors(), h = Math.round(S.tT), label = sceneOf(S.scene).label;
-    const svg = toSVG(scene(day, restingView(day, h), {width: 1200, height: 520, C, P, measure, font: String(SANS)}), {title: 'Merit order: ' + summary(day, h), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: summary(day, h), date: exportDate(), colors: c}),
+    const svg = toSVG(scene(day, restingView(day, h), {width: 1200, height: 520, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Merit order: ' + summary(day, h), bg: c.bg});
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: summary(day, h), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(day, label), limitation: 'A teaching model: one illustrative day, a uniform price, perfect foresight, no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
@@ -283,6 +284,7 @@ async function boot(){
 
   /* ---- theme and font ---- */
   onThemeChange(() => { colours(); draw(); });
+  visualType({setFaces, redraw: draw});
   loadHouseFont().then(() => { useHouseLive(); draw(); }, () => {
     const line = $('exportstatus');
     line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

@@ -6,7 +6,7 @@ import {parse} from '../map/parse.js';
 import {resolve,zoneFor,effectiveBoundaries,labelAnchors} from '../map/zones.js';
 import {readout} from '../map/readout.js';
 import {sourceItems} from '../map/layout.js';
-import {chartColors} from '../assets/accent.js';
+import {chartColors,houseColors} from '../assets/accent.js';
 import {esc} from '../assets/svg.js';
 
 // A rehearsal projects a fresh model. Index by source line so even repeated
@@ -25,17 +25,16 @@ export function projection(source,moves=new Map()){
  const zone=item=>item.x==null?'Unplaced':zoneFor(zones,item.x,item.y).name;
  return {model,zones,ro,zone,records,changes};
 }
-const light={bg:'#fbfaf6',card:'#ffffff',border:'#cfcec5',ink:'#28262f',muted:'#626064',accent:'#23624d',err:'#ae3827'};
-const night={bg:'#1d1d22',card:'#242429',border:'#52525b',ink:'#f9f8f2',muted:'#c3c2ce',accent:'#99dcb7',err:'#ffa89a'};
 function style(model,ctx){
- const palette=chartColors(model,{...ctx,colors:{...(ctx.dark?night:light),...ctx.colors}});
- return Object.keys(light).map(k=>'--mp-'+k+':'+(k==='accent'?palette.accentInk||palette.accent:palette[k])).join(';');
+ const palette=chartColors(model,{...ctx,colors:{err:ctx.colors?.err??houseColors(ctx.dark).err}});
+ return ['bg','card','border','ink','muted','accent','err']
+  .map(k=>'--mp-'+k+':'+(k==='accent'?palette.accentInk:palette[k])).join(';');
 }
 const button=(cmd,label)=>`<button type="button" data-map="${cmd}">${esc(label)}</button>`;
 const coords=t=>t.x==null?'Unplaced':t.x+', '+t.y;
 const description=(r,t)=>t.x==null?'Unplaced':r.zone(t)+' · '+coords(t);
 const point=(x,y)=>[x,100-y].join(',');
-function plane(r,selected,width,measure,edit,baseline,sans){
+function plane(r,selected,width,measure,edit,baseline,sans,number){
  const font='600 13px '+sans;
  const {zones,records,changes}=r;
  const w=Math.max(140,width),h=Math.round(Math.min(520,Math.max(270,w*.56)));
@@ -73,7 +72,7 @@ function plane(r,selected,width,measure,edit,baseline,sans){
   <line x1="${X(from.x)}" y1="${Y(from.y)}" x2="${X(item.x)}" y2="${Y(item.y)}"/><circle cx="${X(from.x)}" cy="${Y(from.y)}" r="5"/></g>`).join('');
  // Group only the printed keys. Every pin keeps its real coordinates,
  // independent focus target and source line, including coincident pins.
- const keys=dense?placeMapKeys(plan.records,{w,h,measure,font,obstacles}):null;
+ const keys=dense?placeMapKeys(plan.records,{w,h,measure,font:'600 13px '+number,obstacles}):null;
  const pins=plan.records.map(({cx,cy,id,item,lines,x,y,w:span,h:height,flagged})=>{
   const active=item===selected;
   const key=keys?.labels.get(id);
@@ -208,7 +207,7 @@ function wirePlane(ui,r,selected,pick,move){
 // for actual moves without turning a resize or a selection into an edit.
 export function mount(host,source,state,ctx,author){
  const edit=!!author;
- const type=typography(source),{sans,serif}=faces(type);
+ const type=typography(source),{sans,serif,number}=faces(type);
  if(source!==state.source||edit!==state.edit)Object.assign(state,{source,edit,moves:new Map()});
  const measure=ctx.measure||((canvas)=>(text,font)=>{canvas.font=font;return canvas.measureText(text).width})(document.createElement('canvas').getContext('2d'));
  const draw=()=>{
@@ -216,7 +215,7 @@ export function mount(host,source,state,ctx,author){
   const selected=records[state.index]?.item||records[0]?.item;
   const warnings=[...model.warnings,...zones.warnings];
   const baseline=author?.baseline(r);
-  host.innerHTML=`<div class="map-ui" style="${style(model,ctx)};--mp-body:${sans};--mp-title:${type['display-font']?serif:sans}">
+  host.innerHTML=`<div class="map-ui" style="${style(model,ctx)};--mp-body:${sans};--mp-title:${serif};--mp-number:${number}">
    <div class="mp-top"><h3>${esc(model.title||'Assumption map')}</h3>
    <div class="mp-row">${edit?button('axes','Axes & preset')+button('zones','Zones')+button('add','+ Item'):
     (state.moves.size?button('reset','Reset positions'):'<small>Try moving a point</small>')}</div></div>
@@ -229,7 +228,7 @@ export function mount(host,source,state,ctx,author){
   </div>`;
   const ui=host.firstElementChild,body=ui.querySelector('.mp-body');
   const width=body.clientWidth-2*parseFloat(getComputedStyle(body).paddingLeft)-46;
-  const field=plane(r,selected,width,measure,edit,baseline,sans);
+  const field=plane(r,selected,width,measure,edit,baseline,sans,number);
   body.innerHTML=field.html;
   ui.querySelector('.mp-report').outerHTML=audit(r,state.audit,edit,field.near);
   baseline?.wire(ui,draw);

@@ -113,7 +113,7 @@ export function mountPour(histCanvas, wrapEl, {onState} = {}){
       octx.fillRect(0, 0, cw, H); octx.globalAlpha = 1;
       octx.strokeStyle = C.line; octx.lineWidth = 1; octx.strokeRect(0.5, 0.5, cw - 1, H - 1);
       // spout
-      octx.fillStyle = C.faint; octx.font = '11px ' + String(MONO_FONT); octx.textAlign = 'center';
+      octx.fillStyle = C.faint; octx.font = '12px ' + String(SANS); octx.textAlign = 'center';
       octx.fillText('One number: the point estimate', spoutX, spoutY - 8);
       octx.fillStyle = C.ink; octx.globalAlpha = 0.5; octx.fillRect(spoutX - 14, spoutY - 3, 28, 3); octx.globalAlpha = 1;
       // row labels + faint bands
@@ -121,7 +121,7 @@ export function mountPour(histCanvas, wrapEl, {onState} = {}){
         if(isD){ octx.fillStyle = C.accent; octx.globalAlpha = 0.10; octx.fillRect(6, y - 15, cw - 12, 30); octx.globalAlpha = 1; }
         octx.fillStyle = isD ? C.ink : C.muted; octx.font = (isD ? '600 ' : '') + '12px ' + String(SANS); octx.textAlign = 'left';
         octx.fillText(n.replace(/_/g, ' '), 12, y - 3);
-        octx.fillStyle = isD ? C.accent : C.faint; octx.font = '11px ' + String(SANS); octx.textAlign = 'right';
+        octx.fillStyle = isD ? C.accent : C.faint; octx.font = '12px ' + String(MONO_FONT); octx.textAlign = 'right';
         octx.fillText(Math.round((rows[i] ? rows[i].share : 0) * 100) + '%', cw - 12, y - 3);
         // residue strip in kick-space: a faint origin tick at the spout, then the accumulated ink
         // ticks. Shared origin ⇒ kick spreads compare row-to-row; a flat driver = a dense dash on

@@ -160,7 +160,7 @@ export function worlds(c,m,y){
 
 export function options(c,m,y){
  const {p,span,accent,muted,ink,block,tag,smallText,stroke}=c;
- y=pair(c,y,'As of '+day(m.asOf),m.rows.length+(m.rows.length===1?' option':' options'))+13;
+ y=pair(c,y,'As of '+day(m.asOf),m.rows.length+(m.rows.length===1?' option':' options'),c.valueTag,c.smallValue)+13;
  const first=Math.min(...m.rows.map(r=>r.starts)),last=Math.max(...m.rows.map(r=>r.ends));
  const start=p+4,range=span-8;
  const x=value=>last===first?start+range/2:start+range*(value-first)/(last-first);
@@ -168,8 +168,8 @@ export function options(c,m,y){
  for(const r of m.rows){
   const active=r.starts<=0&&r.ends>=0,color=active?accent:r.ends<0?muted:ink;
   c.ruleAt(y);
-  y=pair(c,y+11,r.name,windowState(r),label,{...tag,fill:color})+6;
-  y=block(p,y,day(r.open)+(r.open===r.close?' only':' – '+day(r.close)),span,smallText)+20;
+  y=pair(c,y+11,r.name,windowState(r),label,{...c.valueTag,fill:color})+6;
+  y=block(p,y,day(r.open)+(r.open===r.close?' only':' – '+day(r.close)),span,c.smallValue)+20;
   stroke('M'+start+' '+y+'h'+range,c.rule,2);
   const left=x(r.starts),right=x(r.ends);
   if(left!==right)stroke('M'+left+' '+y+'H'+right,color,6);
@@ -179,7 +179,7 @@ export function options(c,m,y){
    stroke('M'+x(0)+' '+(y-11)+'v22',ink,1.5);
    c.dot(x(0),y,4,c.paper,ink);
   }
-  y=block(p,y+17,'Hold · '+r.cost,span,smallText)+4;
+  y=block(p,y+17,'Hold · '+r.cost,span,/\d/.test(r.cost)?c.smallValue:smallText)+4;
   y=block(p,y,'Act if '+r.signal,span,{size:15})+17;
  }
  return c.note(y,(marker?'The ring marks '+day(m.asOf)+'. ':'')+'All windows use the same calendar scale. Both dates count. Holding costs are supplied by the author.');

@@ -155,3 +155,21 @@ test('the page keeps its sources: the inertia floor, the limit\'s report and Ofg
   assert.match(html, /minimum inertia requirement is 120 GVA·s\. In May 2026 Ofgem approved a reduction to 102 GVA·s/);
   assert.ok(html.includes('The 49.2 Hz line is the lower bound in the Frequency Risk and Control Report 2025 policy, which Ofgem approved on 28 May 2026.'));
 });
+
+test('a quantity and a label are measured and drawn in their respective families', () => {
+  const R = S('stack'), calls = new Map();
+  const output = scene(R,restingView(R),{width:370,height:580,C,P:palette(false),
+    font:'Verdana',numberFont:'monospace',measure(text,font){
+      calls.set(String(text),font);
+      return measure(text,font);
+    }});
+  const tick = output.items.find(it => it.k==='text' && /^\d+\.\d$/.test(it.s));
+  const unit = output.items.find(it => it.k==='text' && it.s==='Hz');
+  assert.equal(tick.family,'monospace');
+  assert.ok(calls.get(String(tick.s)).endsWith('px monospace'));
+  assert.equal(unit.family,'Verdana');
+  assert.ok(calls.get('Hz').endsWith('px Verdana'));
+  const svg = toSVG(output);
+  assert.match(svg,/<svg [^>]*font-family="Verdana"/);
+  assert.match(svg,/<text [^>]*font-family="monospace"[^>]*>\d+\.\d<\/text>/);
+});

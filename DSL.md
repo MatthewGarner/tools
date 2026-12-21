@@ -44,8 +44,18 @@ The grammars share conventions, with tool-specific details in each section:
   `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
   replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
   This holds on `roadmap`, `timeline`, `case`, `bets`, `tree`, `paths`, `proxy`, `map`, `wardley`, `why` and `gauge`, whose
-  Appearance menu writes these lines; with none of them a chart keeps the page's own colours (`roadmap`: `house`;
-  `timeline` and `case`: their Chapter colours).
+  Appearance menu writes these lines. The default is `house`.
+- **Typefaces** travel with a figure. Put any of these lines above the content, inside the figure block.
+
+  ```text
+  // volvelle.display-font: Georgia
+  // volvelle.body-font: Arial
+  // volvelle.number-font: monospace
+  ```
+
+  Display sets headings and conclusions, Body sets labels and prose, and Numbers sets values.
+  Numbers follows Body until specified. Use a single local font name on each line. If a font
+  is unavailable the reader uses a fallback. A display override takes precedence over `font:`.
 - **`title:`** is free text on every tool.
 - **`verdict:`** decides whose words lead the artefact, on the five tools whose verdict
   is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`). Leave it out and the tool writes the line, as it
@@ -476,7 +486,7 @@ Billing: Manual outreach fallback [unless retention]
 vertical position *derived* from the dependency edges (anchors at the top).
 
 **Config keys** (`title` / `palette` / `accent` must come before any content):
-- `title:` / `palette:` / `accent:` — as above. With neither `palette:` nor `accent:`, the map uses the site accent.
+- `title:` / `palette:` / `accent:` — as above.
 - `verdict:` — `off` to carry no verdict at all, or your own line to replace the tool's. Omit it and the tool writes it, as before.
 - `anchor:` a user-need name at the top of the chain. This behaves like content (you can
   have several), and **a map needs at least one** — omit it and the parser adds "User need"
@@ -666,7 +676,7 @@ Conference 2026-12-15 [fixed] [lead: 6w]
 **`/map`** — a generic positioning matrix (assumptions, stakeholders, futures, risk, skills,
 RAG): items placed at x,y on a plane, with method presets, custom axes and named zones.
 
-**Config keys** (order-free): `title:`, `palette:`, `accent:` (with neither, the map uses the site accent), plus:
+**Config keys** (order-free): `title:`, `palette:`, `accent:`, plus:
 - `preset:` one of `assumptions`, `stakeholders`, `futures`, `risk`, `skills`, `rag` — sets
   axes and zones for that method.
 - `x:` / `y:` custom axis label, optionally with end labels: `x: Effort (low → high)`.
@@ -743,7 +753,7 @@ Bid decision
 **`/why`** — an opportunity-solution tree: outcomes → opportunities → solutions →
 assumptions, which also projects into a now/next/later roadmap view.
 
-**Config keys** (before any node): `title:`, `palette:`, `accent:`. With neither `palette:` nor `accent:`, the chart uses the site accent.
+**Config keys** (before any node): `title:`, `palette:`, `accent:`.
 
 **Node syntax** (2-space indentation = one level deeper; kind is inferred from the prefix):
 - `outcome: Label` — a root outcome.

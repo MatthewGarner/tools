@@ -1,3 +1,5 @@
+import {visualType} from '../assets/tool-visual-type.js';
+visualType();
 import {toSnapshotLink, toShareLink} from './links.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide} from '../assets/recent-ui.js';

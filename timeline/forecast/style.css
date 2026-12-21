@@ -19,7 +19,9 @@
 #fcInfo{border:none;background:none}
 .forecast-ui{
   --sub:color-mix(in srgb,var(--border) 60%,var(--bg));--soft:color-mix(in srgb,var(--accent) 9%,var(--bg));
-  --sans:'DM Sans',system-ui,sans-serif;--display:var(--observatory-display),Georgia,serif;
+  --sans:var(--observatory-body,'DM Sans',sans-serif);--display:var(--observatory-display,'Instrument Serif',Georgia,serif);
+  --numbers:var(--observatory-number,var(--sans));
+  #fcToday,#by,#confDay,#distance,.confidence select,.impact strong,#shiftValue,#test-score,.item-label .item-range{font-family:var(--numbers)}
   --gap:clamp(22px,2.5cqi,46px);--first:clamp(215px,20cqi,310px);--end:44px;
   color:var(--ink);font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums;
   *{box-sizing:border-box}
@@ -75,7 +77,7 @@ input[type=range]:disabled{cursor:default}
 .kicker{font-size:11.5px;text-transform:uppercase;font-weight:670;letter-spacing:.115em;color:var(--muted);gap:0}
 .kicker .icon{width:16px}
 .kicker .square{margin-block:-12px;margin-left:-3px}
-#prob{font:400 clamp(78px,7.6cqi,118px)/1.08 var(--display);letter-spacing:-.046em;color:var(--accent);white-space:nowrap}
+#prob{font:400 clamp(64px,6.2cqi,96px)/1.08 var(--numbers);letter-spacing:-.046em;color:var(--accent);white-space:nowrap}
 #prob:has(+.by){margin:5px 0 0}
 .by{gap:7px;height:44px;padding:0;font-size:clamp(18px,1.45cqi,23px);letter-spacing:-.035em;font-weight:430}
 .by strong{border-bottom:1px dotted var(--muted)}
@@ -127,7 +129,7 @@ input[type=range]:disabled{cursor:default}
 .bar.ghost{color:var(--muted);height:1px;opacity:.62;top:21px}
 .bar.ghost:before{height:5px;width:5px;left:-2px}
 .bar.ghost:after{height:7px;width:1px}
-.track em{position:absolute;transform:translate(-50%,-11px);font:600 11px var(--sans);color:var(--accent)}
+.track em{position:absolute;transform:translate(-50%,-11px);font:600 11px var(--numbers);color:var(--accent)}
 .ruler{position:absolute;inset:0 var(--end) 0 var(--first);pointer-events:none}
 .ruler i,.ruler b{position:absolute;height:100%;border-left:1px dashed var(--sub);z-index:-1}
 .ruler b{left:var(--marker);border-color:var(--ink);opacity:.52;z-index:0}

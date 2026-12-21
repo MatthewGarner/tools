@@ -20,7 +20,8 @@ import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from 
 import {offer as provide} from '../../assets/recent-ui.js';
 import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
-import {useHouseLive, SANS, GENERIC} from './face.js';
+import {visualType} from '../../assets/tool-visual-type.js';
+import {useHouseLive, SANS, GENERIC, setFaces, SERIF, MONO_FONT} from './face.js';
 
 const gwText = v => v ? v.toFixed(1) + ' GW' : 'None';
 /* The controls, by tab. Each row names an input of grid.js; its range comes from RANGES. */
@@ -137,7 +138,7 @@ async function boot(){
   function draw(){
     if(!W || !disp.init) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, live: true, font: String(SANS)}));
+    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, live: true, font: String(SANS), numberFont: String(MONO_FONT)}));
   }
   let lastLive = null;
   function readouts(){
@@ -257,8 +258,8 @@ async function boot(){
   const exportSvg = () => {
     if(!houseFontReady()) return null;
     const c = themeColors(), t = S.tT, label = sceneOf(S.scene).label;
-    const svg = toSVG(scene(R, restingView(R, t), {width: 1200, height: 640, C, P, measure, font: String(SANS)}), {title: 'Frequency & inertia: ' + outcome(R), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: outcome(R), date: exportDate(), colors: c}),
+    const svg = toSVG(scene(R, restingView(R, t), {width: 1200, height: 640, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Frequency & inertia: ' + outcome(R), bg: c.bg});
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: outcome(R), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one grid with one frequency, illustrative constants, no network and no forecast.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
@@ -270,6 +271,7 @@ async function boot(){
 
   /* ---- theme and font ---- */
   onThemeChange(() => { colours(); draw(); });
+  visualType({setFaces, redraw: draw});
   loadHouseFont().then(() => { useHouseLive(); draw(); }, () => {
     const line = $('exportstatus');
     line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

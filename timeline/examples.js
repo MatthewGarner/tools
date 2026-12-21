@@ -1,6 +1,5 @@
 export const gallery = `title: East Wing reopening
 today: 2026-12-15
-palette: tide
 font: Chapter
 style: field
 

@@ -82,7 +82,7 @@ function table(c,y,names,rows,min,paint){
 
 export function capability(c,m,y){
  const {p,span,accent,ink,muted,smallText,stroke,text}=c;
- y=pair(c,y,gapLabel(m),'Current / needed',label,smallText)+12;
+ y=pair(c,y,gapLabel(m),'Current / needed',{...label,face:c.number},smallText)+12;
  // Each shade has a second, non-colour encoding. A question mark
  // remains distinct from zero and never enters a gap count.
  const shades=[c.paper,...[.16,.38,.68].map(t=>mix(c.paper,accent,t))];
@@ -91,7 +91,7 @@ export function capability(c,m,y){
   const dx=w/2-2,dy=h/2-3;
   if(gap)rect(c,x-dx,cy-dy,2*dx,2*dy,shades[gap]);
   const color=gap===null?muted:colors[gap];
-  text(gap===null?x:x-6,cy+5,(current??'?')+'/'+required,{...mid,...label,fill:color});
+  text(gap===null?x:x-6,cy+5,(current??'?')+'/'+required,{...mid,...label,face:c.number,fill:color});
   const mark=x+13;
   if(gap===null)stroke('M'+(x-dx)+' '+(cy-dy)+'h'+(2*dx)+'v'+(2*dy)+'h-'+(2*dx)+'Z',muted,1,'3 4');
   else if(gap)c.draw('<path d="M'+mark+' '+(cy-2)+'h8l-4 6Z" fill="'+color+'"/>');
@@ -111,7 +111,7 @@ export function allocation(c,m,y){
  const amount=r=>display(r.used)+' of '+display(r.capacity);
  // Reserve one label column for all resources. Sizing each track by
  // its own digits would put equal quantities at different positions.
- const w=Math.max(...m.resources.map(r=>c.measure(amount(r),smallText)))+5;
+ const w=Math.max(...m.resources.map(r=>c.measure(amount(r),c.smallValue)))+5;
  const compact=span-w<125;
  const length=compact?span-4:span-w-23;
  const separate=m.resources.some(r=>{
@@ -121,15 +121,15 @@ export function allocation(c,m,y){
  y=(separate?pair(c,y,m.unit,'Each bar uses its own scale',tag,smallText):block(p,y,m.unit,span,tag))+12;
  for(const r of m.resources){
   const over=r.remaining<0;
-  y=pair(c,y,r.name,balance(r),bold,over?tag:smallText)+4;
-  if(compact)y=block(p,y,amount(r),span,smallText)+4;
+  y=pair(c,y,r.name,balance(r),bold,over?c.valueTag:c.smallValue)+4;
+  if(compact)y=block(p,y,amount(r),span,c.smallValue)+4;
   const scale=separate?Math.max(r.capacity,r.used,1e-6):limit;
   const cut=p+2+length*r.capacity/scale,cy=y+11;
   rect(c,p+2,cy-5,length,10,c.wash);
   if(r.used&&r.capacity)rect(c,p+2,cy-5,length*Math.min(r.used,r.capacity)/scale,10,ink,.64);
   if(over)rect(c,cut,cy-5,length*(-r.remaining)/scale,10,accent);
   stroke('M'+cut+' '+(cy-9)+'v18',ink,2);
-  if(!compact)c.text(p+span,cy+4,amount(r),{...smallText,...end,fill:muted});
+  if(!compact)c.text(p+span,cy+4,amount(r),{...c.smallValue,...end,fill:muted});
   y+=35;
  }
  ruleAt(y);

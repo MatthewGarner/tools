@@ -289,8 +289,8 @@ test('metrics row is gone without a title (the minimal header keeps its own shap
 test('verdict block: no label above it and one restrained shared key figure', () => {
   const svg = run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
   assert.doesNotMatch(svg, />VERDICT</);
-  assert.match(svg, /font-size="24" font-weight="700"/);
-  assert.match(svg, /<tspan class="vfig" fill="#D62015">2 of 3<\/tspan>/,
+  assert.match(svg, /font-size="24" font-weight="400"/);
+  assert.match(svg, /<tspan class="vfig" fill="#594278"[^>]*>2 of 3<\/tspan>/,
     'the verdict may carry exactly one shared key figure, never decorative field chrome');
   assert.match(svg, /assumptions are in test first/);
 });

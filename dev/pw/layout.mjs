@@ -638,7 +638,7 @@ if(scope.wants('/roadmap/')){
     check(tag + ': Fit is selected', m.fit === 'true');
     if(cols <= 7 || vw === 1440){
       check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
-      if(cols >= 5) check(tag + ': the smallest text is at least 12px (' + m.minText.toFixed(1) + 'px)', m.minText >= 12);
+      check(tag + ': the smallest text is at least 12px (' + m.minText.toFixed(1) + 'px)', m.minText >= 12);
       check(tag + ': no too-wide note', !m.note);
     } else {
       check(tag + ': cannot fit, and the note says how many do and what to do (' + m.noteText.slice(0, 60) + ')', m.note && m.pans > 1 && /\d+ fit at a readable size/.test(m.noteText) && /100%/.test(m.noteText));

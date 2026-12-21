@@ -1,30 +1,32 @@
 /* Measured Chapter reading surfaces. Selection is a lens; edits belong to source. */
 import {esc, wrapText} from '../assets/svg.js';
-import {chapterColors} from '../assets/chapter-colors.js';
 import {schemeColors} from '../assets/chapter-schemes.js';
-import {chosen} from '../assets/schemes.js';
 import {project,toolName} from './review-model.js';
-import {TYPOGRAPHIES} from '../assets/chapter-fonts.js';
+import {isNumberLabel, portableMeasure} from '../assets/typography.js';
+import {fontStack, resolveTypography} from '../assets/chapter-fonts.js';
 
 const e=v=>esc(String(v??''));
 const fallback=(s,f)=>String(s).length*(Number(f.match(/([\d.]+)px/)?.[1])||16)*.51;
 /* The review is typeset in the registered Chapter faces, so it imports the registry that names them: the embed bundle then
    carries the fonts because this module reaches them, not because a string in it happens to match. */
-export function reviewTypography(model){const dm=/^(dm-sans|DM Sans)$/.test(model.font);return {body:TYPOGRAPHIES.Chapter.body,display:dm?TYPOGRAPHIES['DM Sans'].display:TYPOGRAPHIES.Chapter.display,weight:dm?600:400};}
-/* palette:, paper:, ink: or accent: draw the whole scheme (schemes.js); with none, the Chapter colours on Case's sage */
-export function reviewColors(model,ctx={}){return chosen(model)?schemeColors(model,ctx):chapterColors({...model,accent:'#526F65'},ctx);}
+export function reviewTypography(model,type){
+  const t=resolveTypography(model,type);
+  return {...t,weight:t.displayWeight};
+}
+/* All Chapter views inherit House unless the source specifies colours. */
+export function reviewColors(model,ctx={}){return schemeColors(model,ctx);}
 export function renderReview(input,ctx={},opts={}){
-  const m=project(input),W=Math.max(280,ctx.width||960),phone=W<600,P=phone?16:28,I=W-P*2;
-  const c=reviewColors(m,ctx),t=reviewTypography(m),measure=ctx.measure||fallback,parts=[];
+  const m=project(input),W=Math.max(260,ctx.width||960),phone=W<600,P=phone?16:28,I=W-P*2;
+  const c=reviewColors(m,ctx),t=reviewTypography(m,ctx.type),measure=portableMeasure(ctx.measure||fallback,ctx.type??m.type),parts=[];
   const line=(y,x=P,w=I)=>parts.push(`<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y}" stroke="${c.border}"/>`);
-  const block=(value,x,y,w,size=16,{color=c.ink,display=false,weight=400,tracking=0}={})=>{
+  const block=(value,x,y,w,size=16,{color=c.ink,display=false,number=false,weight=400,tracking=0}={})=>{
     if(!value)return y;
-    const family=display?t.display:t.body,fw=display?t.weight:weight;
-    const rows=wrapText(String(value),`${fw} ${size}px "${family}"`,Math.max(20,w),measure),step=Math.ceil(size*1.28);
-    rows.forEach((s,i)=>parts.push(`<text x="${x}" y="${y+size+i*step}" font-family="${family}" font-weight="${fw}" font-size="${size}" fill="${color}"${tracking?` letter-spacing="${tracking}"`:''}>${e(s)}</text>`));
+    const family=display?t.display:number||isNumberLabel(value)?t.number:t.body,fw=display?t.weight:weight;
+    const rows=wrapText(String(value),`${fw} ${size}px ${fontStack(family)}`,Math.max(20,w),tracking ? (s,font)=>measure(s,font)+s.length*tracking : measure),step=Math.ceil(size*1.28);
+    rows.forEach((s,i)=>parts.push(`<text x="${x}" y="${y+size+i*step}" font-family="${fontStack(family)}" font-weight="${fw}" font-size="${size}" fill="${color}"${tracking?` letter-spacing="${tracking}"`:''}>${e(s)}</text>`));
     return y+rows.length*step;
   };
-  const micro=(v,x,y,w=I)=>block(v,x,y,w,11,{color:c.accent,weight:600,tracking:1.4});
+  const micro=(v,x,y,w=I)=>block(v,x,y,w,12,{color:c.accent,weight:600,tracking:1.4});
   const hit=(kind,id,label,y,h)=>{
     if(!opts.live)return;
     parts.push(`<g role="button" tabindex="0" data-kind="${e(kind)}" data-id="${e(id)}" aria-label="Inspect ${e(label)}" aria-pressed="${opts.selected===kind+':'+id}"><rect x="${P}" y="${y}" width="${I}" height="${Math.max(44,h)}" fill="transparent" class="case-hit"/></g>`);
@@ -35,13 +37,15 @@ export function renderReview(input,ctx={},opts={}){
   y=block(headline,P,y,I,phone?40:W<800?48:64,{display:true})+22;
   if(m.question&&m.view!=='compare'&&m.question!==headline)y=block(m.question,P,y,I,17,{color:c.muted})+24;
   if(!m.headline&&m.verdict&&m.verdict!=='off')y=block(m.verdict,P,y,I,20)+24;
-  if(m.decision||m.unresolved){
+  if(m.decision||m.unresolved||m.date){
     const start=y;y+=16;
     const insert=parts.length;
-    const decision=[m.decision,m.date].filter(Boolean).join(' · ');
-    const fits=!phone&&measure(decision,'600 16px "DM Sans"')+measure(m.unresolved||'','400 15px "DM Sans"')+68<I;
-    y=block(decision,P+16,y,I-32,16,{weight:600});
-    if(m.unresolved)y=fits?Math.max(y,block(m.unresolved,P+40+measure(decision,'600 16px "DM Sans"'),start+16,I-measure(decision,'600 16px "DM Sans"')-56,15,{color:c.muted})):block(m.unresolved,P+16,y+8,I-32,15,{color:c.muted});
+    const decisionWidth=measure(m.decision||'',`600 16px ${fontStack(t.body)}`);
+    const fits=!phone&&decisionWidth+measure(m.unresolved||'',`400 15px ${fontStack(t.body)}`)+68<I;
+    if(m.date)y=block(m.date,P+16,y,I-32,14,{color:c.muted,number:true})+5;
+    const decisionY=y;
+    y=block(m.decision,P+16,y,I-32,16,{weight:600});
+    if(m.unresolved)y=fits?Math.max(y,block(m.unresolved,P+40+decisionWidth,decisionY,I-decisionWidth-56,15,{color:c.muted})):block(m.unresolved,P+16,y+8,I-32,15,{color:c.muted});
     y+=16;parts.splice(insert,0,`<rect x="${P}" y="${start}" width="${I}" height="${y-start}" fill="${c.band}"/>`);y+=30;
   }
   if(m.view==='compare'){
@@ -107,7 +111,7 @@ export function renderReview(input,ctx={},opts={}){
   }
   if(m.constraints){y+=12;line(y);y=micro('NON-NEGOTIABLE',P,y+20)+10;y=block(m.constraints,P,y,I,17)+24;}
   const H=Math.ceil(y+24);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(m.title||'Decision brief review')}" font-family="DM Sans"><rect width="${W}" height="${H}" fill="${c.bg}"/>${parts.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(m.title||'Decision brief review')}" font-family="${fontStack(t.body)}"><rect width="${W}" height="${H}" fill="${c.bg}"/>${parts.join('')}</svg>`;
 }
 
 export const render = renderReview;

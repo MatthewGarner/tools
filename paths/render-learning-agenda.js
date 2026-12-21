@@ -1,14 +1,17 @@
 /* Pure SVG for the Learning Agenda. Decisions are parallel, never causal order;
    authored learning contracts and evaluator-backed consequences stay separate. */
 
-import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {btnAttrs, esc, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, FIG, useFace} from './face.js';
+import {SANS, SERIF, txt, FIG, useFace} from './face.js';
 import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const MIN_READABLE_SCALE = 0.9;
+// A 12px DM Sans line can occupy a 16px text box on Linux. Keep the
+// measured height and the baseline spacing the same in notes and receipts.
+const NOTE_LEADING = 17;
 const RESULT_BASIS = 'The changes follow from the current conditions on the evaluation date. They are not a delivery commitment.';
 
 const nameOf = decision => displayName(decision);
@@ -78,7 +81,7 @@ function dossierTone(entry, C){
 }
 
 function dossierBlock(value, width, measure, narrow, strong = false){
-  const size = narrow ? 14 : strong ? 12 : 11;
+  const size = narrow ? 14 : 12;
   const weight = strong ? 700 : 500;
   const lineHeight = narrow ? 19 : strong ? 16 : 15;
   const lines = wrapped(value || '—', Math.max(24, width), measure, `${weight} ${size}px ${SANS}`);
@@ -89,7 +92,7 @@ function dossierBlock(value, width, measure, narrow, strong = false){
 function dossierField(label, value, width, measure, narrow, {strong = false, tone = 'normal'} = {}){
   const body = dossierBlock(value, width, measure, narrow, strong);
   /* a long label ("DIRECT · <work title>") wraps inside its own column instead of running past it */
-  const labelSize = narrow ? 10 : 8;
+  const labelSize = 12;
   const labelLines = wrapped(label, Math.max(24, width * 0.9), measure, `800 ${labelSize}px ${SANS}`);
   return {label, labelLines:labelLines.length ? labelLines : [label], labelSize, body, tone,
     height:(narrow ? 27 : 22) + (Math.max(1, labelLines.length) - 1) * (labelSize + 3) + body.height + (narrow ? 12 : 9)};
@@ -180,15 +183,15 @@ function dossierDrawFields(fields, x, y, C, narrow){
 }
 
 function dossierLayer(x, y, label, C){
-  return txt(x, y + 9, label, 8, C.accentInk, {weight:800, tracking:0.9});
+  return txt(x, y + 9, label, 12, C.accentInk, {weight:800, tracking:0.9});
 }
 
 function dossierBody(entry, x, y, width, C, measure, narrow, selected){
   const L = dossierLayout(entry, width, measure, narrow), left = x + L.inset;
   let cursor = y + L.inset;
-  let svg = txt(left, cursor + 8, dossierGroupLabel(dossierGroup(entry), entry), 8, dossierTone(entry, C),
+  let svg = txt(left, cursor + 8, dossierGroupLabel(dossierGroup(entry), entry), 12, dossierTone(entry, C),
     {weight:800, tracking:0.8});
-  if(selected) svg += txt(x + width - L.inset, cursor + 8, 'SELECTED', 8, C.accentInk,
+  if(selected) svg += txt(x + width - L.inset, cursor + 8, 'SELECTED', 12, C.accentInk,
     {weight:800, tracking:0.8, anchor:'end'});
   cursor += 31;
   for(const value of L.question.lines){
@@ -204,14 +207,14 @@ function dossierBody(entry, x, y, width, C, measure, narrow, selected){
   svg += line(left, cursor - 2, x + width - L.inset, cursor - 2, C.border, 1);
   svg += dossierLayer(left, cursor, '3 · WHAT THE RESULT CHANGES', C); cursor += 27;
   if(narrow){
-    svg += txt(left, cursor + 9, 'IF YES', 9, C.accentInk, {weight:800, tracking:0.8}); cursor += 22;
+    svg += txt(left, cursor + 9, 'IF YES', 12, C.accentInk, {weight:800, tracking:0.8}); cursor += 22;
     const yes = dossierDrawFields(L.yes, left, cursor, C, narrow); svg += yes.svg; cursor += yes.height + 19;
-    svg += txt(left, cursor + 9, 'IF NO', 9, C.muted, {weight:800, tracking:0.8}); cursor += 22;
+    svg += txt(left, cursor + 9, 'IF NO', 12, C.muted, {weight:800, tracking:0.8}); cursor += 22;
     svg += dossierDrawFields(L.no, left, cursor, C, narrow).svg;
   } else {
     const noX = left + L.armWidth + L.armGap;
-    svg += txt(left, cursor + 9, 'IF YES', 9, C.accentInk, {weight:800, tracking:0.8});
-    svg += txt(noX, cursor + 9, 'IF NO', 9, C.muted, {weight:800, tracking:0.8}); cursor += 22;
+    svg += txt(left, cursor + 9, 'IF YES', 12, C.accentInk, {weight:800, tracking:0.8});
+    svg += txt(noX, cursor + 9, 'IF NO', 12, C.muted, {weight:800, tracking:0.8}); cursor += 22;
     svg += dossierDrawFields(L.yes, left, cursor, C, narrow).svg;
     svg += dossierDrawFields(L.no, noX, cursor, C, narrow).svg;
   }
@@ -227,7 +230,7 @@ function dossierFocus(entry, x, y, width, C, measure, narrow){
   const height = body.height + 31;
   return {height, svg:`<g data-kind="agenda-dossier" data-decision-key="${esc(entry.key)}">` +
     rect(x, y, width, height, wash(C.accent, '08'), {stroke:C.accent, sw:1.5}) +
-    txt(x + (narrow ? 15 : 22), y + 20, 'FOCUS DOSSIER', 9, C.accentInk, {weight:800, tracking:1}) +
+    txt(x + (narrow ? 15 : 22), y + 20, 'FOCUS DOSSIER', 12, C.accentInk, {weight:800, tracking:1}) +
     body.svg + '</g>'};
 }
 
@@ -238,7 +241,7 @@ function parallelEntries(agenda){
 
 function parallelRoster(agenda, x, y, width, C, measure, narrow, selectedKey, interactive){
   const entries = parallelEntries(agenda);
-  if(!entries.length) return {height:44, svg:txt(x, y + 24, 'No unanswered decisions are open.', 11, C.muted)};
+  if(!entries.length) return {height:44, svg:txt(x, y + 24, 'No unanswered decisions are open.', 12, C.muted)};
   const cols = narrow ? 2 : 3, gap = narrow ? 8 : 12, cardWidth = (width - gap * (cols - 1)) / cols;
   const cards = entries.map(entry => {
     const question = dossierBlock(questionFragment(entry), cardWidth - 24, measure, false, true);
@@ -258,10 +261,10 @@ function parallelRoster(agenda, x, y, width, C, measure, narrow, selectedKey, in
         selected ? wash(C.accent, '0D') : C.surface, {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1});
     if(selected) svg += rect(cx, rowY, 4, h, C.accent);
     let ty = rowY + 18;
-    svg += txt(cx + 12, ty, dossierGroupLabel(dossierGroup(card.entry), card.entry), 7, dossierTone(card.entry, C),
+    svg += txt(cx + 12, ty, dossierGroupLabel(dossierGroup(card.entry), card.entry), 12, dossierTone(card.entry, C),
       {weight:800, tracking:0.65}); ty += 19;
     for(const value of card.question.lines){ svg += txt(cx + 12, ty, value, 12, C.ink, {weight:700}); ty += 16; }
-    for(const value of card.state.lines){ svg += txt(cx + 12, ty, value, 10, dossierTone(card.entry, C), {weight:600}); ty += 13; }
+    for(const value of card.state.lines){ svg += txt(cx + 12, ty, value, 12, dossierTone(card.entry, C), {weight:600}); ty += card.state.lineHeight; }
     if(interactive) svg += `<rect data-hit="" x="${cx}" y="${rowY}" width="${cardWidth}" height="${h}" fill="${C.bg}" fill-opacity="0"/>`;
     svg += '</g>';
   }
@@ -269,7 +272,7 @@ function parallelRoster(agenda, x, y, width, C, measure, narrow, selectedKey, in
 }
 
 function registerCell(label, value, width, measure, narrow, strong = false){
-  const size = narrow ? 11 : 10, lineHeight = narrow ? 15 : 14;
+  const size = 12, lineHeight = narrow ? 15 : 14;
   const body = wrapped(value || '—', Math.max(24, width), measure,
     `${strong ? 700 : 550} ${size}px ${SANS}`);
   return {label, body:body.length ? body : ['—'], size, lineHeight,
@@ -316,7 +319,7 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
   if(narrow){
     let cursor = y + L.inset;
     for(const field of L.fields){
-      svg += txt(x + L.inset, cursor + 8, field.label, 8, C.muted, {weight:800, tracking:0.65});
+      svg += txt(x + L.inset, cursor + 8, field.label, 12, C.muted, {weight:800, tracking:0.65});
       cursor += 26;   // the value's first baseline sits 18 under the label's, as at full width
       for(const value of field.body){ svg += txt(x + L.inset, cursor, value, field.size, C.ink, {weight:field.weight}); cursor += field.lineHeight; }
       cursor += 8;
@@ -325,7 +328,7 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
     let cursor = x + L.inset;
     for(let index = 0; index < L.fields.length; index++){
       const field = L.fields[index];
-      svg += txt(cursor, y + L.inset + 8, field.label, 8, C.muted, {weight:800, tracking:0.65});
+      svg += txt(cursor, y + L.inset + 8, field.label, 12, C.muted, {weight:800, tracking:0.65});
       let ty = y + L.inset + 26;
       for(const value of field.body){ svg += txt(cursor, ty, value, field.size, C.ink, {weight:field.weight}); ty += field.lineHeight; }
       cursor += L.widths[index] + L.gap;
@@ -335,21 +338,31 @@ function registerEntry(entry, group, x, y, width, C, measure, narrow, selected, 
   return {svg:svg + '</g>', height:L.height};
 }
 
+// Reserve the count column separately, including tracking in the measured
+// heading. The longest group names need two lines in narrow note columns.
+function countedHeading(x,y,width,label,count,colour,C,measure){
+  const fit = (value,font) => measure(value,font) + value.length;
+  const rows = wrapped(label,width-36,fit,`800 12px ${SANS}`);
+  let svg = txt(x + width,y,String(count),12,C.muted,{weight:700,anchor:'end'});
+  rows.forEach((row,i) => { svg += txt(x,y+i*16,row,12,colour,{weight:800,tracking:1}); });
+  return {svg,extra:(rows.length-1)*16};
+}
+
 function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, interactive, selectedInRoster){
   let svg = `<g data-kind="agenda-section" data-section="${section.group}">`;
   const tone = section.group === 'not-ready' ? C.urgent :
     section.group === 'active' || section.group === 'assumption' ? C.accentInk : C.muted;
-  svg += txt(x, y + 11, section.label.toUpperCase(), 9, tone, {weight:800, tracking:1});
+  const heading = countedHeading(x,y+11,width,section.label.toUpperCase(),section.entries.length,tone,C,measure);
+  svg += heading.svg;
   const entries = section.entries.filter(entry => entry.key !== selectedKey || narrow && !selectedInRoster);
   const selectedAbove = section.entries.length !== entries.length;
-  svg += txt(x + width, y + 11, String(section.entries.length), 11, C.muted, {weight:700, anchor:'end'});
   const note = selectedAbove ? `${section.note} Selected decision is shown above.` : section.note;
-  const noteLines = wrapped(note, width, measure, `500 10px ${SANS}`), more = (noteLines.length - 1) * 13;   // a long note wraps and pushes the rule down
-  noteLines.forEach((value, i) => { svg += txt(x, y + 31 + i * 13, value, 10, C.muted, {weight:500}); });
+  const noteLines = wrapped(note, width, measure, `500 12px ${SANS}`), more = heading.extra + (noteLines.length - 1) * NOTE_LEADING;   // a long note wraps and pushes the rule down
+  noteLines.forEach((value, i) => { svg += txt(x, y + heading.extra + 31 + i * NOTE_LEADING, value, 12, C.muted, {weight:500}); });
   svg += line(x, y + 43 + more, x + width, y + 43 + more, C.border, 1);
   let cursor = y + 55 + more;
   if(!entries.length) return {height:70 + more, svg:svg + txt(x + 14, cursor + 16,
-    selectedAbove ? 'Selected decision shown above.' : 'None.', 11, C.muted) + '</g>'};
+    selectedAbove ? 'Selected decision shown above.' : 'None.', 12, C.muted) + '</g>'};
   for(const entry of entries){
     const drawn = registerEntry(entry, section.group, x, cursor, width, C, measure, narrow,
       entry.key === selectedKey, interactive);
@@ -360,8 +373,10 @@ function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, i
 
 function dossierHeader(agenda, x, y, width, C, measure, narrow){
   const notes = (ty, svg) => {
-    svg += txt(x, ty, 'Moves run in parallel. They are not a sequence.', 10, C.muted, {weight:600}); ty += 17;
-    for(const value of wrapped(RESULT_BASIS, width, measure, `600 9px ${SANS}`)){ svg += txt(x, ty, value, 9, C.muted, {weight:600}); ty += 13; }
+    for(const value of wrapped('Moves run in parallel. They are not a sequence.', width, measure, `600 12px ${SANS}`)){
+      svg += txt(x, ty, value, 12, C.muted, {weight:600}); ty += NOTE_LEADING;
+    }
+    for(const value of wrapped(RESULT_BASIS, width, measure, `600 12px ${SANS}`)){ svg += txt(x, ty, value, 12, C.muted, {weight:600}); ty += NOTE_LEADING; }
     return {svg:svg + line(x, ty, x + width, ty, C.border, 1) + '</g>', height:ty - y + 18};
   };
   const evaluated = agenda.today && agenda.today !== agenda.date;
@@ -371,13 +386,14 @@ function dossierHeader(agenda, x, y, width, C, measure, narrow){
     return notes(head.ruleY + 6, '<g data-kind="agenda-header">' + head.svg);
   }
   const titleSize = 24;
-  const title = {lines:wrapped(agenda.title || UNTITLED, width, measure, `700 ${titleSize}px ${SANS}`)};
+  const title = {lines:wrapped(agenda.title || UNTITLED, width, measure, `400 ${titleSize}px ${SERIF}`)};
   const verdict = verdictOf(agenda), verdictLines = verdict ? dossierBlock(verdict, width, measure, false, true) : null;
-  let svg = `<g data-kind="agenda-header">` + txt(x, y + 9, 'LEARNING AGENDA', 9, C.accentInk, {weight:800, tracking:1.2});
-  let ty = y + (agenda.date && evaluated ? 52 : 40);
-  for(const value of title.lines){ svg += txt(x, ty, value, titleSize, C.ink, {weight:700}); ty += 29; }
-  if(agenda.date) svg += txt(x + width, y + 9, agenda.date, 9, C.muted, {weight:700, tracking:0.7, anchor:'end'});
-  if(evaluated || (agenda.today && !agenda.date)) svg += txt(x + width, y + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 8, C.muted,
+  let svg = `<g data-kind="agenda-header">` + txt(x, y + 9, 'LEARNING AGENDA', 12, C.accentInk, {weight:800, tracking:1.2});
+  const dateOffset = width < 330 && (agenda.date || agenda.today) ? 17 : 0;
+  let ty = y + dateOffset + (agenda.date && evaluated ? 52 : 40);
+  for(const value of title.lines){ svg += txt(x, ty, value, titleSize, C.ink, {family:SERIF, weight:400}); ty += 29; }
+  if(agenda.date) svg += txt(x + width, y + dateOffset + 9, agenda.date, 12, C.muted, {weight:700, tracking:0.7, anchor:'end'});
+  if(evaluated || (agenda.today && !agenda.date)) svg += txt(x + width, y + dateOffset + (agenda.date ? 24 : 9), `EVALUATED ${agenda.today}`, 12, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
   if(verdictLines){
     ty += 11;
@@ -388,13 +404,11 @@ function dossierHeader(agenda, x, y, width, C, measure, narrow){
 
 function renderDossierAgenda(agenda, ctx, narrow){
   const C = palette(ctx?.colors || {}), measure = ctx?.measure || (value => String(value).length * 7);
-  const width = narrow ? Math.max(300, Number(ctx?.width) || 390) : Math.max(840, Number(ctx?.width) || 1160);
+  const width = narrow ? Math.max(260, Number(ctx?.width) || 390) : Math.max(840, Number(ctx?.width) || 1160);
   const pad = narrow ? 14 : 36, contentWidth = width - pad * 2;
   const selected = selectedDecision(agenda, ctx), selectedKey = selected?.key || '';
   const selectedInRoster = !!selected && parallelEntries(agenda).some(entry => entry.key === selected.key);
   const header = dossierHeader(agenda, pad, pad, contentWidth, C, measure, narrow);
-  const roster = parallelRoster(agenda, pad, 0, contentWidth, C, measure, narrow, selectedKey, !!ctx?.interactive);
-  const focusHeight = selected && !narrow ? dossierFocus(selected, pad, 0, contentWidth, C, measure, false).height : 0;
   const sections = [
     {group:'assumption', label:'Working to an assumption', note:'Still unanswered. Test the assumed direction.', entries:agenda.assumptions || []},
     {group:'active', label:'Do next', note:'Open learning contracts. Work on them in parallel.', entries:agenda.active || []},
@@ -402,28 +416,26 @@ function renderDossierAgenda(agenda, ctx, narrow){
     {group:'not-ready', label:'Not ready', note:'Add the missing parts before you treat these as learning moves.', entries:agenda.notReady || []},
     {group:'settled', label:'Settled / no longer applies', note:'Answered decisions and decisions that no longer apply. They stay as history.', entries:agenda.settled || []},
   ];
-  const sectionHeights = sections.map(section => {
-    const entries = section.entries.filter(entry => entry.key !== selectedKey || narrow && !selectedInRoster);
-    return entries.length ? 55 + entries.reduce((sum, entry) =>
-      sum + registerLayout(entry, contentWidth, measure, narrow).height + 12, 0) : 70;
-  });
-  const rosterHeadHeight = narrow ? 66 : 53;
-  const total = pad + header.height + rosterHeadHeight + roster.height + 22 + (selected ? focusHeight + 26 : 0) +
-    sectionHeights.reduce((sum, h) => sum + h + 20, 0) + pad;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="__H__" viewBox="0 0 ${width} __H__" ` +
     `font-family="${SANS}"${FIG} ${rootRole(ctx)} data-kind="learning-agenda${narrow ? '-narrow' : ''}" data-layout="${narrow ? 'dossier-stack' : 'dossier-board'}" ` +
     `data-min-readable-scale="${MIN_READABLE_SCALE}">` + dossierHead(agenda, selected) + `<rect x="0" y="0" width="${width}" height="__H__" fill="${C.bg}"/>` + header.svg;
   let y = pad + header.height;
-  svg += txt(pad, y + 10, 'PARALLEL LEARNING MOVES', 9, C.accentInk, {weight:800, tracking:1});
-  svg += txt(width - pad, y + 10, String(parallelEntries(agenda).length), 11, C.muted, {weight:700, anchor:'end'});
-  const countLines = narrow
-    ? [`${agenda.assumptions.length} ASSUMED · ${agenda.active.length} DO NEXT · ${agenda.notReady.length} NOT READY`,
-      `${agenda.blocked.length} BLOCKED · ${agenda.settled.length} SETTLED`]
-    : [`${agenda.assumptions.length} ASSUMED · ${agenda.active.length} DO NEXT · ${agenda.notReady.length} NOT READY · ` +
-      `${agenda.blocked.length} BLOCKED · ${agenda.settled.length} SETTLED`];
-  for(let index = 0; index < countLines.length; index++) svg += txt(pad, y + 29 + index * 15,
-    countLines[index], narrow ? 8 : 9, C.muted, {weight:700, tracking:0.35});
-  y += narrow ? 56 : 43;
+  const heading = countedHeading(pad,y+10,contentWidth,'PARALLEL LEARNING MOVES',parallelEntries(agenda).length,C.accentInk,C,measure);
+  svg += heading.svg;
+  y += heading.extra;
+  const countLines = [];
+  let row = '';
+  for(const part of [`${agenda.assumptions.length} ASSUMED`, `${agenda.active.length} DO NEXT`,
+    `${agenda.notReady.length} NOT READY`, `${agenda.blocked.length} BLOCKED`, `${agenda.settled.length} SETTLED`]){
+    const next = row ? row + ' · ' + part : part;
+    if(row && measure(next,`700 12px ${SANS}`) + next.length * 0.35 > contentWidth){
+      countLines.push(row);
+      row = part;
+    } else row = next;
+  }
+  countLines.push(row);
+  countLines.forEach((value,i) => { svg += txt(pad, y + 29 + i * 15,value,12,C.muted,{weight:700,tracking:0.35}); });
+  y += 28 + countLines.length * 15;
   const drawnRoster = parallelRoster(agenda, pad, y, contentWidth, C, measure, narrow, selectedKey, !!ctx?.interactive);
   svg += drawnRoster.svg; y += drawnRoster.height + 22;
   if(selected && !narrow){
@@ -437,25 +449,24 @@ function renderDossierAgenda(agenda, ctx, narrow){
     svg += drawn.svg; inkEnd = y + drawn.height - (drawn.trail || 0); y += drawn.height + 20;
   }
   /* the picture ends a house margin below its last ink, the same distance as its top margin: no band of empty paper */
-  void total;
   return (svg + '</svg>').replaceAll('__H__', String(Math.ceil(inkEnd + pad)));
 }
 
-export function renderLearningAgenda(agenda, ctx = {}){ useFace(ctx); return renderDossierAgenda(agenda, ctx, false); }
-export function renderLearningAgendaNarrow(agenda, ctx = {}){ useFace(ctx); return renderDossierAgenda(agenda, ctx, true); }
+export function renderLearningAgenda(agenda, ctx = {}){ ctx = useFace(ctx); return renderDossierAgenda(agenda, ctx, false); }
+export function renderLearningAgendaNarrow(agenda, ctx = {}){ ctx = useFace(ctx); return renderDossierAgenda(agenda, ctx, true); }
 
 export function renderLearningAgendaReceipt(agenda, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   const C = palette(ctx?.colors || {}), measure = ctx?.measure || (value => String(value).length * 7);
   const entry = selectedDecision(agenda, ctx);
   if(!entry) return '';
   const width = Math.max(620, Number(ctx?.width) || 760), pad = 32, inner = width - pad * 2;
-  const headingLines = wrapped(agenda.title || UNTITLED, inner - 150, measure, `700 22px ${SANS}`);
+  const headingLines = wrapped(agenda.title || UNTITLED, inner - 150, measure, `400 22px ${SERIF}`);
   const heading = {lines:headingLines.length ? headingLines : [UNTITLED], lineHeight:28, height:Math.max(1, headingLines.length) * 28};
   const introLines = wrapped('Receipt for one decision. The full learning agenda has all decisions.',
-    inner, measure, `600 10px ${SANS}`);
-  const basisLines = wrapped(RESULT_BASIS, inner, measure, `600 9px ${SANS}`);
-  const headerHeight = 34 + heading.height + 12 + introLines.length * 14 + 8 + basisLines.length * 13 + 18;
+    inner, measure, `600 12px ${SANS}`);
+  const basisLines = wrapped(RESULT_BASIS, inner, measure, `600 12px ${SANS}`);
+  const headerHeight = 34 + heading.height + 12 + (introLines.length + basisLines.length) * NOTE_LEADING + 8 + 18;
   const body = dossierBody(entry, pad, pad + headerHeight, inner, C, measure, false, true);
   const total = pad + headerHeight + body.height + pad - 36;   // the dossier's own trailing inset is not ink
   const title = `${entry.question || nameOf(entry)} — selected decision receipt`;
@@ -467,14 +478,14 @@ export function renderLearningAgendaReceipt(agenda, ctx = {}){
     `<title id="paths-agenda-receipt-name">${esc(title)}</title>` +
     `<desc id="paths-agenda-receipt-description">${esc(description)}</desc>` + rect(0, 0, width, total, C.bg);
   let y = pad;
-  svg += txt(pad, y + 9, 'DECISION RECEIPT · ONE DECISION', 9, C.accentInk, {weight:800, tracking:1.1}); y += 34;
-  if(agenda.today) svg += txt(width - pad, pad + 9, `EVALUATED ${agenda.today}`, 8, C.muted,
+  svg += txt(pad, y + 9, 'DECISION RECEIPT · ONE DECISION', 12, C.accentInk, {weight:800, tracking:1.1}); y += 34;
+  if(agenda.today) svg += txt(width - pad, pad + 9, `EVALUATED ${agenda.today}`, 12, C.muted,
     {weight:700, tracking:0.6, anchor:'end'});
-  for(const value of heading.lines){ svg += txt(pad, y, value, 22, C.ink, {weight:700}); y += heading.lineHeight; }
+  for(const value of heading.lines){ svg += txt(pad, y, value, 22, C.ink, {family:SERIF, weight:400}); y += heading.lineHeight; }
   y += 12;
-  for(const value of introLines){ svg += txt(pad, y, value, 10, C.muted, {weight:600}); y += 14; }
+  for(const value of introLines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += NOTE_LEADING; }
   y += 8;
-  for(const value of basisLines){ svg += txt(pad, y, value, 9, C.muted, {weight:600}); y += 13; }
+  for(const value of basisLines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += NOTE_LEADING; }
   svg += line(pad, y + 6, width - pad, y + 6, C.border, 1) + body.svg;
   return svg + '</svg>';
 }

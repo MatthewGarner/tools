@@ -6,7 +6,7 @@ import {styleSets,readStyle,writeStyle} from './brand.js';
 import {load} from './v1.js';
 
 const brand=Object.freeze({palette:'tide',paper:'#fbffff',ink:'#142231',accent:'#743041',
- 'display-font':'Avenir Next','body-font':'Segoe UI'});
+ 'display-font':'Avenir Next','body-font':'Segoe UI','number-font':'Value Face'});
 const opts={article:true,today:'2027-01-05',width:342};
 test('a brief style preserves reviewed, stale and missing references independently',()=>{
  const figures=connect(connect(['why','map','paths'].map(specimen),0,2),1,2);
@@ -42,7 +42,7 @@ for(const tool of tools)test('brand settings travel with '+tool+' and restore th
  assert.equal(blocks(fence(figure))[0].source,figure.source);
  const measured=new Set();
  const {svg}=engine.render(figure,{...opts,measure:(s,f)=>{measured.add(f);return estimate(s,f)}});
- for(const name of ['Avenir Next','Segoe UI']){
+ for(const name of ['Avenir Next','Segoe UI','Value Face']){
   assert.ok([...measured].some(f=>f.includes(name)),'measures '+name);
   assert.ok(svg.includes('font-family="\''+name+'\','),'uses '+name);
  }
@@ -68,12 +68,14 @@ test('invalid local names cannot inject markup, CSS, font lists or other source 
  assert.equal(readBrand(withBrand(f,{'display-font':'游明朝'}))['display-font'],'游明朝');
 });
 
-test('a local type override leaves native wide settings, CRLF, prose and comments intact',()=>{
+test('one override reaches both layouts and leaves the native setting, CRLF, prose and comments intact',()=>{
  const f=change(specimen('roadmap'),'font','DM Sans');
  f.source='// Cover\r\n'+f.source.replaceAll('\n','\r\n');
- const next=change(f,'display-font','Georgia');
- assert.ok(render(next,opts).svg.includes("'Georgia'"));
- assert.equal(render(next,{...opts,article:false}).svg.includes("'Georgia'"),false);
+ const next=change(f,'display-font','Book Face');
+ for(const article of [true,false]){
+  const svg=render(next,{...opts,article}).svg;
+  assert.match(svg,/font-family="(?:&#39;|')Book Face(?:&#39;|'),/);
+ }
  assert.deepEqual(change(next,'display-font',''),f);
  assert.deepEqual(withBrand(withBrand(f,brand),{}),f);
 });

@@ -3,7 +3,7 @@
    day one so #105 (survivorship: many gates) rides it — v1 uses a single stage:
    pass = ALARM (top-right bin), fail = quiet (bottom-right). */
 
-import {SANS} from './face.js';
+import {SANS, MONO_FONT} from './face.js';
 const PAD = 8, LABEL_H = 22;
 
 /* pack `items` (already ordered) into a square-ish grid inside rect; returns each
@@ -81,11 +81,15 @@ export function makeDriver(canvas, {dpr = (globalThis.devicePixelRatio || 1)} = 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W / dpr, H / dpr);
     // faint bin frames + labels
-    ctx.font = '600 12px ' + SANS;
     ctx.textBaseline = 'top';
     for(const b of layout.bins){
       ctx.fillStyle = colors.binLabel;
-      ctx.fillText(b.label + ' · ' + b.count, b.x + 2, b.y + 4);
+      const label = b.label + ' · ';
+      ctx.font = '600 12px ' + SANS;
+      ctx.fillText(label, b.x + 2, b.y + 4);
+      const width = ctx.measureText(label).width;
+      ctx.font = '600 12px ' + MONO_FONT;
+      ctx.fillText(String(b.count), b.x + 2 + width, b.y + 4);
     }
     const r = layout.dotR || 3;
     for(const p of layout.positions){

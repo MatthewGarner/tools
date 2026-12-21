@@ -36,7 +36,7 @@ export function stock(c,m,y){
  }
  flowArrow(p+1,left-8,'Inflow',m.inflow);
  flowArrow(left+w+8,right-1,'Outflow',m.outflow);
- y=pair(c,y+h+14,'Opening '+display(m.opening),'Net change '+signed(m.net),smallText,tag)+13;
+ y=pair(c,y+h+14,'Opening '+display(m.opening),'Net change '+signed(m.net),c.smallValue,c.valueTag)+13;
  function flows(kind,x,width){
   const rows=m.rows.filter(r=>r.kind===kind),input=kind==='in';
   const local={...c,p:x,span:width};
@@ -200,7 +200,7 @@ export function hypotheses(c,m,y){
 export function critical(c,m,y){
  const {p,span,accent,ink,muted,tag,smallText,block,stroke}=c;
  const {rows,duration}=m;
- y=pair(c,y,'Earliest finish',display(duration)+' '+m.unit,smallText,{...tag,size:18})+10;
+ y=pair(c,y,'Earliest finish',display(duration)+' '+m.unit,smallText,{...c.valueTag,size:18})+10;
  const split=span>=510;
  const label=split?Math.max(245,span*.46):span;
  const left=split?p+label+16:p+6,right=p+span-6;
@@ -211,9 +211,9 @@ export function critical(c,m,y){
   c.ruleAt(y);
   const top=y;
   const times=display(r.start)+(r.duration?' → '+display(r.finish):'');
-  y=pair(opts,y+10,r.name,times,{size:15,weight:650,fill:color},entry);
+  y=pair(opts,y+10,r.name,times,{size:15,weight:650,fill:color},{...entry,face:c.number});
   const slack=r.critical?'Critical':'Slack '+display(r.slack);
-  y=pair(opts,y+2,r.inputs.length?'After '+r.inputs.join(', '):'Can start now',slack,smallText,r.critical?tag:smallText);
+  y=pair(opts,y+2,r.inputs.length?'After '+r.inputs.join(', '):'Can start now',slack,smallText,r.critical?tag:c.smallValue);
   const cy=split?(top+y+10)/2:y+13;
   const a=X(r.start),b=X(r.finish);
   c.ruleAt(cy,left,right);

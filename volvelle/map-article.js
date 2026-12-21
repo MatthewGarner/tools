@@ -7,6 +7,7 @@ import {mix} from '../assets/series.js';
 import {esc} from '../assets/svg.js';
 import {headlineLines} from './headlines.js';
 import {faces,portableMeasure} from './typography.js';
+import {articleVerdict} from './article-drawing.js';
 const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const num=n=>Math.round(n*10)/10;
 
@@ -65,10 +66,10 @@ export function mapLayout(placed,small,options){
 
 export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
  const measure=portableMeasure(metric,type);
- const {sans,serif,plain}=faces(type,model);
+ const {sans,serif,number,plain}=faces(type,model);
  const font=(size,weight=500,face=sans)=>weight+' '+size+'px '+face;
  const W=Math.max(260,Math.round(width)),small=W<510,p=small?16:Math.round(Math.min(40,W*.045)),span=W-2*p;
- const scheme=schemeRoles({...model,palette:model.palette||'sage'},dark);
+ const scheme=schemeRoles(model,dark);
  const paper=scheme.paper,ink=guard(scheme.ink,[paper]),accent=guard(scheme.accent,[paper]);
  const muted=guard(mix(paper,ink,.63),[paper]),rule=mix(paper,ink,.23);
  const alert=guard(schemeRoles({palette:'ember'},dark).accent,[paper]);
@@ -127,8 +128,8 @@ export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
    r.lines.forEach((part,j)=>say(r.x+8*labelSize/12,r.y+labelSize+3+j*(labelSize+2),part,labelSize,ink,600,'start',sans,halo));
   }
  }
- const keys=keyed?placeMapKeys(points,{w,h,x:p,y:top,measure,font:font(12,650)}):null;
- if(keys)for(const {x,y,key} of keys.labels.values())say(x,y,key,12,ink,650,'start',sans,halo);
+ const keys=keyed?placeMapKeys(points,{w,h,x:p,y:top,measure,font:font(12,650,number)}):null;
+ if(keys)for(const {x,y,key} of keys.labels.values())say(x,y,key,12,ink,650,'start',number,halo);
  const occupied=keys?keys.occupied:[...pins,...points];
  const anchors=labelAnchors(zones);
  for(const zone of zones.zones){
@@ -158,8 +159,8 @@ export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
   const {item,id,flagged,zone}=record;
   line(p,top,W-p,top);
   const color=flagged||zone?.tone==='bad'?alert:accent;
-  const indent=Math.max(45,measure(id,font(12,650))+12);
-  say(p,top+24,id,12,color,650);
+  const indent=Math.max(45,measure(id,font(12,650,number))+12);
+  say(p,top+24,id,12,color,650,'start',number);
   top+=11;
   const detail=position(record),detailW=small?0:span*.49;
   const start=top;
@@ -167,17 +168,15 @@ export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
    say(p+indent,top+14,part,15,ink,600);top+=20;
   }
   let row=small?top:start+1;
-  for(const part of lines(detail,13,500,sans,detailW||span-indent)){
-   say(small?p+indent:W-p,row+13,part,13,muted,500,small?'start':'end');row+=18;
+  const detailFace=zone?number:sans;
+  for(const part of lines(detail,13,500,detailFace,detailW||span-indent)){
+   say(small?p+indent:W-p,row+13,part,13,muted,500,small?'start':'end',detailFace);row+=18;
   }
   top=Math.max(top,row)+12;
  }
  if(ro.verdict){
   line(p,top,W-p,top);top+=16;
-  const size=small?23:27;
-  for(const part of lines(ro.verdict,size,400,serif)){
-   say(p,top+size*.82,part,size,accent,400,'start',serif);top+=size+4;
-  }
+  top=articleVerdict(mark=>marks.push(mark),measure,serif,number,p,top,span,ro.verdict,ro.verdictFig,small?23:27,accent);
  }
  const H=top+p;
  const description=[title,ro.verdict,axes(zones.x,'→'),axes(zones.y,'↑'),

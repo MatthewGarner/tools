@@ -7,15 +7,13 @@ import {cardTag} from '../roadmap/cond-parts.js';
 import {roadmapVerdict,wipBreaches} from '../roadmap/parse.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
-export function roadmapArticle(m,ctx,source){
- // Roadmap's parser fills in house even when the author left palette unset.
- const theme=/^\s*palette\s*:/im.test(source)?m:{...m,palette:'ocean'};
- const {p,span,small,ink,muted,accent,paper,rule,serif,
-  draw,block,text,lines,header,measure,ruleAt,finish}=article(theme,ctx);
+export function roadmapArticle(m,ctx){
+ const {p,span,small,ink,muted,accent,paper,rule,answer,number,
+  draw,block,text,lines,header,measure,ruleAt,finish}=article(m,ctx);
  const date=m.dateStr==='off'?'':m.dateStr||ctx.today;
  const title=m.headline||m.title||'Roadmap';
  let y=header(m.headline&&m.title?m.title:title==='Roadmap'?'':'Roadmap',title,date);
- const caption={size:13,fill:muted},column={size:small?12:14,weight:650,fill:muted,anchor:'middle'};
+ const caption={size:13,fill:muted},column={size:small?12:14,weight:650,fill:muted,anchor:'middle',face:m.timeAxis?number:undefined};
  const desc=[m.headline&&m.title,title,date],marks=new Map();
  // A projected plan is conditional on the answers and assumptions in Paths.
  if(m.basis){
@@ -50,7 +48,7 @@ export function roadmapArticle(m,ctx,source){
   const periods=m.horizons.slice(0,m.datedCount);
   const range=periods[0]+' – '+periods.at(-1);
   const endWidth=undated?measure('No date',caption)+6:0;
-  bottom=block(X(0),y,range,cell*count-endWidth,caption);
+  bottom=block(X(0),y,range,cell*count-endWidth,{...caption,face:number});
   if(undated)text(p+span,y+12,'No date',{...caption,anchor:'end'});
   const names=periods.map(period=>period.split(' ')[0]);
   const stride=Math.ceil((Math.max(...names.map(s=>measure(s,short)))+5)/cell);
@@ -71,7 +69,7 @@ export function roadmapArticle(m,ctx,source){
  }
  if(today){
   const x=X(today.index+today.fraction);
-  const label={...caption,fill:accent,weight:600};
+  const label={...caption,fill:accent,weight:600,face:number};
   const labelX=Math.max(p,Math.min(p+span-measure(today.label,label)-5,x-measure(today.label,label)/2));
   bottom=block(labelX,bottom+2,today.label,span,label)+4;
   draw(`<path d="M${x} ${bottom-2}v8" stroke="${accent}" stroke-width="2"/>`);
@@ -178,10 +176,10 @@ export function roadmapArticle(m,ctx,source){
   }
   y+=6;
  }
- const verdict=resolveVerdict(m.verdict,roadmapVerdict(m)||{line:''}).line;
+ const {line:verdict,fig}=resolveVerdict(m.verdict,roadmapVerdict(m)||{line:''});
  const warnings=wipBreaches(m).filter(s=>s!==verdict);
  if(warnings.length||verdict){ruleAt(y);y+=14}
  for(const warning of warnings)y=block(p,y,warning,span,caption)+6;
- if(verdict)y=block(p,y,verdict,span,{size:small?23:27,face:serif,weight:400,fill:accent});
+ if(verdict)y=answer(y,verdict,fig);
  return finish(y,[...desc,...warnings,verdict].filter(Boolean).join('. '),'roadmap');
 }

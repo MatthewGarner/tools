@@ -1,7 +1,8 @@
 import {toolName} from './review-model.js';
 /* A deck is a measured reading projection of the authored Case. Every field is
    carried into a text block; continuations spend pages rather than shrink type. */
-import {resolveTypography} from '../assets/chapter-fonts.js';
+import {isNumberLabel, portableMeasure} from '../assets/typography.js';
+import {fontStack, resolveTypography} from '../assets/chapter-fonts.js';
 
 export const CASE_SLIDE = Object.freeze({width:1600,height:900,margin:72,top:142,bottom:794});
 const graphemes = text => typeof Intl?.Segmenter === 'function'
@@ -9,8 +10,8 @@ const graphemes = text => typeof Intl?.Segmenter === 'function'
 const fallbackMeasure = (text,font) => graphemes(String(text)).reduce((n,ch)=>n+(/\s/.test(ch)?.33:/[ilI.,'!:;]/.test(ch)?.3:/[MW@#%]/.test(ch)?.95:/[^\u0000-\u024f]/.test(ch)?1:.6),0)*(+font.match(/([\d.]+)px/)?.[1]||24);
 const present = value => value !== null && value !== undefined && String(value).trim() !== '';
 const valueText = value => Array.isArray(value) ? value.map(valueText).join('; ') : typeof value === 'object' && value ? Object.entries(value).map(([k,v])=>`${k}: ${valueText(v)}`).join('; ') : String(value ?? '');
-export function caseTypography(model={}) {
-  return resolveTypography({...model,font:/^(dm[ -]sans)$/i.test(model.font||'')?'DM Sans':'Chapter'});
+export function caseTypography(model={},type=model.type) {
+  return resolveTypography({...model,font:/^(dm[ -]sans)$/i.test(model.font||'')?'DM Sans':'Chapter'},type);
 }
 export function wrapCaseText(value,width,font,measure=fallbackMeasure) {
   const lines=[];
@@ -67,18 +68,19 @@ export function caseDeckRecords(model) {
 }
 
 export function exportCasePages(model,ctx={}) {
-  const type=caseTypography(model),measure=ctx.measure||fallbackMeasure;
+  const type=caseTypography(model,ctx.type),measure=portableMeasure(ctx.measure||fallbackMeasure,ctx.type??model.type);
+  const textFamily=f=>f.display?type.display:isNumberLabel(f.text)?type.number:type.body;
   const {width,height,margin,top,bottom}=CASE_SLIDE;
   const pages=[],coverage=new Set();
   const makePage=(section,continued=false)=>{const page={section,title:section,index:pages.length,width,height,blocks:[],rules:[],continued,geometryComplete:true};pages.push(page);return page;};
-  const font=(size,weight=400,family=type.body)=>`${weight} ${size}px "${family}"`;
+  const font=(size,weight=400,family=type.body)=>`${weight} ${size}px ${fontStack(family)}`;
   const block=(text,x,y,w,{size=24,weight=400,family=type.body,role='ink',key,href,step=Math.ceil(size*1.32)}={})=>({text,lines:wrapCaseText(text,w,font(size,weight,family),measure),x,y,w,size,step,weight,family,role,key,href});
   const put=(page,b)=>{page.blocks.push(b);if(b.key)coverage.add(b.key);return b.y+b.lines.length*b.step;};
   // A single field may span several slides. Its continuation carries a visible
   // source label and identical key, so neither completeness nor attribution is inferred.
   function flowFields(fields,{x,w,page,y=top,continuedPage}) {
     for(const f of fields.filter(Boolean)) {
-      const size=f.size||24,weight=f.weight||400,family=f.display?type.display:type.body;
+      const size=f.size||24,weight=f.weight||400,family=textFamily(f);
       let lines=wrapCaseText(f.text,w,font(size,weight,family),measure),part=0;
       while(lines.length) {
         const label=f.label?(part?`${f.label} · continued`:f.label):part?'Continued':'';
@@ -118,7 +120,7 @@ export function exportCasePages(model,ctx={}) {
   const quiet=!records.claims.length&&!records.options.length&&!records.reviews.length&&records.exhibits.length<=2&&overviewPages.length===1;
   if(quiet&&records.exhibits.length) {
     const fields=records.exhibits.flatMap(r=>[field(r.key+'.label','Exhibit',r.label,{size:24,weight:600}),...r.fields]);
-    const required=fields.reduce((sum,f)=>sum+(f.label?25:0)+wrapCaseText(f.text,970,font(f.size||24,f.weight||400),measure).length*Math.ceil((f.size||24)*1.32)+20,0);
+    const required=fields.reduce((sum,f)=>sum+(f.label?25:0)+wrapCaseText(f.text,970,font(f.size||24,f.weight||400,textFamily(f)),measure).length*Math.ceil((f.size||24)*1.32)+20,0);
     if(left.y+required<=bottom){left=flowFields(fields,{x:margin,w:970,page:overview,y:left.y,continuedPage:newOverview});records.exhibits=[];}
   }
   function addRecords(section,rows) {
@@ -127,7 +129,7 @@ export function exportCasePages(model,ctx={}) {
     for(const row of rows) {
       const labelLines=wrapCaseText(row.label,350,font(34,type.displayWeight,type.display),measure);
       const titleHeight=labelLines.length*45;
-      const proseHeight=row.fields.reduce((sum,f)=>sum+(f.label?25:0)+wrapCaseText(f.text,1044,font(f.size||24,f.weight||400),measure).length*Math.ceil((f.size||24)*1.32)+20,0)-20;
+      const proseHeight=row.fields.reduce((sum,f)=>sum+(f.label?25:0)+wrapCaseText(f.text,1044,font(f.size||24,f.weight||400,textFamily(f)),measure).length*Math.ceil((f.size||24)*1.32)+20,0)-20;
       const rowHeight=Math.max(titleHeight,proseHeight);
       // Keep a record together when it fits a fresh page. Only intrinsically
       // long records split, preventing an orphan source link on the next slide.

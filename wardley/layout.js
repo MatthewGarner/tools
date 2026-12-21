@@ -41,7 +41,7 @@ function labelWrap(text, font, width, measure){
 }
 
 export function layoutMap(model, options = {}){
-  useFace({intent: optionsOf(options).intent});
+  options = useFace(options, model);
   const {measure,intent,geom}=optionsOf(options),w=geom.w||1200,pad=geom.pad??56,rowGap=geom.rowGap||ROW_GAP;
   const px=x=>pad+x*(w-2*pad);
   const names=new Map(),anchorKeys=new Set(model.anchors.map(a=>a.name.toLowerCase()));

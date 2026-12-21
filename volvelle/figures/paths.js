@@ -17,7 +17,7 @@ import {ripple,rippleSvg} from '../ripple.js';
 import {warnings} from './common.js';
 
 function pathFigure(m,p,style,ctx){
- const width=ctx.width,narrow=width<520;
+ const width=ctx.width,narrow=ctx.compact||width<520;
  const c={...ctx,projection:p,today:p.today,colors:chartColors(m,ctx)};
  if(style==='plans')return (narrow?renderPlansNarrow:renderPlans)(p,c);
  if(style==='tree'){
@@ -28,10 +28,10 @@ function pathFigure(m,p,style,ctx){
  const key=p.decisionByName[ctx.selectedKey]?.key||ov.initialSelection?.key;
  const impact=key?decisionImpactProjection(m,p,key):null;
  Object.assign(c,{impact,selectedKey:key,expandedGroups:ctx.expandedGroups||new Set()});
- if(style==='question')return (width<720?renderQuestionLensNarrow:renderQuestionLens)(ov,c);
- if(style==='conditions')return (width<720?renderConditionsNarrow:renderConditions)(ov,c);
+ if(style==='question')return (narrow||width<720?renderQuestionLensNarrow:renderQuestionLens)(ov,c);
+ if(style==='conditions')return (narrow||width<720?renderConditionsNarrow:renderConditions)(ov,c);
  if(style==='agenda')return (narrow?renderLearningAgendaNarrow:renderLearningAgenda)(ov,c);
- return (narrow?renderOverviewNarrow:renderOverview)(ov,c);
+ return narrow?renderOverviewNarrow(ov,c):renderOverview(ov,{...c,fit:ctx.article});
 }
 
 const setters={question:setQuestion,signal:setSignal,enough:setEnough,learn:setLearn,owner:setOwner,answerBy:setAnswerBy};

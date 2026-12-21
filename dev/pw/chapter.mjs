@@ -48,6 +48,19 @@ try{
  await waitChapterSource(cold,sample);
  await cold.close();
 
+ // Native details can be opened while the initial editor is still loading.
+ // The first tap must suffice, even when the toggle precedes app wiring.
+ const early=await browser.newPage({serviceWorkers:'block',isMobile:true,hasTouch:true,
+   viewport:{width:390,height:844},reducedMotion:'reduce'});
+ const gate=Promise.withResolvers();
+ await early.route('**/roadmap/editor.js',async route=>{await gate.promise;await route.continue();});
+ await early.goto(base+'/roadmap/',{waitUntil:'domcontentloaded'});
+ await early.locator('#appearance summary').tap();
+ await early.locator('#appearance[open]').waitFor();
+ gate.resolve();
+ await early.locator('[data-typeface="number-font"]').waitFor({timeout:5000});
+ await early.close();
+
  // Force two edits while the module is in flight. They must survive as
  // separate undoable transactions on the loaded document.
  const slow=await browser.newPage({serviceWorkers:'block', reducedMotion:'reduce'});

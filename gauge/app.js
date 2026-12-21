@@ -1,3 +1,4 @@
+import {styleVisuals} from '../assets/visual-type.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {workToken} from '../assets/work-reference.js';
 import {mountRecentSave} from '../assets/recent-work.js';
@@ -34,7 +35,7 @@ import {BLANK} from './starter.js';
 import {wireRankPicks} from './rank-form.js';
 import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
 import './face-house.js';
-import {useHouseLive} from './face.js';
+import {useHouseLive, setFaces} from './face.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
@@ -311,6 +312,7 @@ async function initCompose(hash){
     if(!booted) return;   // nothing is drawn or saved before the start-up text is in the editor
     const text = editor.getText();
     model = parse(text);
+    styleVisuals(model.type, setFaces);
     syncAppearance(model);
     const pv = $('preview');
     let out;
@@ -343,8 +345,8 @@ async function initCompose(hash){
     hashTimer = setTimeout(writeHash, 400);
   }
   const refresh = rafBatched(doRefresh);
-  /* Appearance: the eight palettes and custom colours, written into the source; with none, the page's own colours */
-  syncAppearance = wireAppearance({editor, refresh, plain: true, configRe: /^(title|names|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});
+  /* Appearance: the eight palettes and custom colours, written into the source; House when omitted */
+  syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|names|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});
 
   /* view toggle */
   function setView(v){
@@ -522,7 +524,9 @@ async function initCompose(hash){
   if(mode === 'compose') return initCompose(hash);
   withdraw();   // participants and the console see the title alone: no File, no Share
   const {initConsole, initParticipant} = await import('./session.js');
-  const deps = {model: parse(hash.t || ''), text: hash.t || '', relay, ctx, nat, sealed, onFont, $, wireFormEvents};
+  const model = parse(hash.t || '');
+  styleVisuals(model.type, setFaces);
+  const deps = {model, text: hash.t || '', relay, ctx, nat, sealed, onFont, $, wireFormEvents};
   if(mode === 'console') initConsole({...deps, id: hash.id, key: hash.key});
   else initParticipant({...deps, id: hash.id});
 })();

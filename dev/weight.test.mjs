@@ -66,7 +66,7 @@ LAZY.add('rank/challenge.js');
 LAZY.add('assets/figure-entry-dialog.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
-const ARTICLE_CHUNKS={'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':82000,'embed/runtime/projector.js':3000};
+const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':86000,'embed/runtime/projector.js':3000};
 for(const file of Object.keys(ARTICLE_CHUNKS))LAZY.add(file);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
@@ -90,8 +90,9 @@ function pageLoad(page, skip = LAZY){
   if(page.startsWith('embed/')){
     // The article host uses CSS imports and frozen FontFace URLs in its entry.
     for(const file of files){if(file.endsWith('.css'))for(const m of read(file).matchAll(/@import\s+['"]([^'"]+)['"]/g))files.add(resolveRef(file.split('/').slice(0,-1).join('/'),m[1]));}
-    // The live entry names the required faces itself, as files under assets/fonts.
-    if([...files].some(f=>f==='assets/chapter-fonts.js'))for(const face of FONT_FACES)files.add('assets/fonts/'+face.file);
+    // The live entry declares required local fonts even when a renderer
+    // receives its faces through a helper rather than importing the registry.
+    if(files.has('assets/chapter-fonts.js')||[...files].some(f=>f.endsWith('/entry.js')&&read(f).includes('fonts:[')))for(const face of FONT_FACES)files.add('assets/fonts/'+face.file);
   }
   return files;
 }
@@ -125,10 +126,10 @@ const PAGES = {
   'energy/cycles/index.html': 190_000, // 2026-12: the life instrument; no editor or worker (was 598_800)
   'energy/frequency/index.html': 154_000, // 2026-12: the trip instrument, with the shared instrument sheet (was 144_100)
   'energy/merit-order/index.html': 202_000, // 2026-12: the day instrument, plus Intraday's daylight and evening peak
-  'paths/index.html': 1_058_200,
+  'paths/index.html': 1_061_000,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
-const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:209000,bets:198500,tree:171500};
+const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:216000,bets:198500,tree:171500};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -139,7 +140,21 @@ function effectiveLimit(page, files){
     ['assets/work-metadata.js', 8_000],
     ['assets/template-ui.js', 10_000],
     ['assets/tool-shell.js', 25_000],
+    // The older Chapter pages already count both fonts in their base page
+    // allowance. Other tools formerly counted just DM Sans (56k).
     ['assets/identity-tools.css', files.has('assets/chapter-font-loader.js') ? 0 : 56_000],
+    ['assets/house-font.js', 79_000],
+    ['assets/visual-type.css', files.has('assets/chapter-font-loader.js')?4_000:27_000],
+    ['assets/face.js', 2_200],
+    ['assets/workspace.js', 1_000],
+    ['assets/palette-wiring.js', 1_500],
+    ['assets/visual-paint.js', 1_000],
+    ['assets/instrument-scene.js', 1_500],
+    // Live articles now name both typefaces, even without importing the
+    // Chapter helper. Charge their four files once and cap the total here.
+    ['embed/runtime/mount.js', files.has('assets/chapter-fonts.js')?0:79_000],
+    ['assets/typography.js', 5_000],
+    ['assets/visual-type.js', 6_000],
     ['assets/schemes.js', 6_000],
   ];
   return allowances.reduce((total, [file, bytes]) => total + (files.has(file) ? bytes : 0), PAGES[page]);
@@ -182,7 +197,7 @@ test('article readers keep extra layouts and the optional worker off the default
   }
   for(const [entry,limit] of Object.entries(ARTICLE_CHUNKS)){
     const tool=entry.split('/').pop().replace('.js','');
-    const cold=tool==='projector'?new Set():pageLoad('embed/'+tool+'/index.html');
+    const cold=entry.startsWith('embed/runtime/')?moduleGraph('embed/runtime/mount.js',new Set(),LAZY):pageLoad('embed/'+tool+'/index.html');
     const extra=[...moduleGraph(entry)].filter(f=>!cold.has(f));
     const bytes=extra.reduce((sum,file)=>sum+size(file),0);
     assert.ok(bytes<=limit,entry+' adds '+bytes+' bytes');
@@ -199,7 +214,8 @@ test('per-page load stays under budget', () => {
 });
 
 test('Paths and Proxy Hunt defer the editor and bound the complete authoring load',()=>{
-  for(const [tool,extra] of [['paths',10000],['proxy',36000]]){
+  // Proxy's wrapped receipt header and measured number labels add <1 kB to the full path.
+  for(const [tool,extra] of [['paths',18000],['proxy',37000]]){
     const page=tool+'/index.html';
     const cold=pageLoad(page);
     assert.ok(!cold.has('assets/vendor/codemirror.js'));
@@ -295,7 +311,7 @@ test('Roadmap defers the text export until Copy Markdown', () => {
   const cold=pageLoad('roadmap/index.html');
   const chunk=[...moduleGraph(ROADMAP_TEXT)].filter(file=>!cold.has(file));
   assert.deepEqual(chunk,[ROADMAP_TEXT]);
-  assert.ok(size(ROADMAP_TEXT)<=5000);
+  assert.ok(size(ROADMAP_TEXT)<=5200); // includes the type directives for Markdown round trips
 });
 
 test('the Roadmap importer chunk stays small', () => {
@@ -318,8 +334,9 @@ test('the Appearance menu stays a small lazy chunk on every page that has it', (
   for(const page of pages){
     const chunk = [...moduleGraph('assets/appearance-menu.js')].filter(f => !pageLoad(page).has(f));
     const bytes = chunk.reduce((a, f) => a + size(f), 0);
-    /* 2026-12-11: the palette swatches, the three custom colours and the guard note, fetched when Appearance first opens. Actual 4.7k. */
-    assert.ok(bytes <= 6_000, page + ' Appearance chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+    // Palette plus the three editable type roles, still fetched only on demand.
+    assert.ok(chunk.reduce((n,f)=>n+transfer(f),0) <= 5_000, page + ' Appearance transfer');
+    assert.ok(bytes <= 13_000, page + ' Appearance chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
   }
 });
 

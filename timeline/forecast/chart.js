@@ -1,3 +1,4 @@
+import {faces, portableMeasure} from '../../assets/typography.js';
 import {fmtItemDay} from '../parse.js';
 import {monthIndex,chance,dateAt,short,fmtDay,pc,delta,signed,scope,label} from './forecast.js';
 import {esc,icon,button} from './ui.js';
@@ -95,33 +96,42 @@ export function rows(base,doc,span,selected){
   const before=new Map(base.model.items.map(i=>[i.srcLine,i]));
   return doc.model.items.map(i=>{
     const old=before.get(i.srcLine),moved=old&&(old.p50!==i.p50||old.p90!==i.p90);
-    const meta=[i.lane,i.status==='fixed'?'Fixed':i.status==='risk'?'At risk':i.status==='done'?'Done':i.started!=null?'Started':'',range(i)].filter(Boolean).join(' · ');
+    const when=range(i),meta=[i.lane,i.status==='fixed'?'Fixed':i.status==='risk'?'At risk':i.status==='done'?'Done':i.started!=null?'Started':'',when].filter(Boolean).join(' · ');
     const tooltip=[i.label,meta,i.note,i.after?.length?'After '+i.after.map(a=>a.label).join(', '):''].filter(Boolean).join(' / ');
     return `<div class="item ${i.srcLine===selected?'selected':''}" data-match="${esc((i.label+' '+meta+' '+(i.note??'')).toLowerCase())}">
-      ${button('select:'+i.srcLine,`<span class="item-label"><strong>${esc(i.label)}${i.derived?icon('branch',14):''}</strong><small>${esc(meta)}</small></span>
+      ${button('select:'+i.srcLine,`<span class="item-label"><strong>${esc(i.label)}${i.derived?icon('branch',14):''}</strong><small>${esc(meta.slice(0,meta.length-when.length))}<span class="item-range">${esc(when)}</span></small></span>
         <span class="track" aria-hidden="true">${moved?bar(old,span,true):''}${bar(i,span)}${moved?`<em style="left:${pos(span,i.p50)}">${i.month.p50?signed(monthIndex(i.p50)-monthIndex(old.p50))+'mo':signed(i.p50-old.p50)+'d'}</em>`:''}</span>`,'item-body',`title="${esc(tooltip)}"`)}
       ${button('edit:'+i.srcLine,icon('edit',16),'edit',`aria-label="Edit ${esc(label(doc,i))}"`)}
     </div>`;
   }).join('');
 }
 
+export function scopeFits(f,text,measure){
+  const body=faces(f.model.type,f.model).sans;
+  return portableMeasure(measure,f.model.type)(text,'28px '+body)<=1736;
+}
 export function brief(f,base,span,target,level,c,measure){
+  const {sans,serif,number}=faces(f.model.type,f.model);
+  c={...c,axisFont:number};
+  const measured=portableMeasure(measure,f.model.type);
   const w=930,{svg}=density(f,base,span,w,c);
-  const fit=(s,max,size)=>{if(measure(s,size+'px DM Sans')<=max)return esc(s);let a=s;while(a.length>1&&measure(a+'…',size+'px DM Sans')>max)a=a.slice(0,-1);return esc(a+'…');};
+  const fit=(s,max,size,family=sans)=>{const font=size+'px '+family;if(measured(s,font)<=max)return esc(s);let a=s;while(a.length>1&&measured(a+'…',font)>max)a=a.slice(0,-1);return esc(a+'…');};
+  const value=score(f,target), size=f.stats.sharedWork?122:158;
+  const fitSize=Math.min(size, Math.floor(size*552/Math.max(1,measured(value,size+'px '+number))));
   const day=dateAt(f,level),sc=scope(f),whole=leftLine(sc);
-  const left=!whole?'':measure(whole,'28px DM Sans')<=1736?whole:'Left out: '+leftCount(f,sc)+', listed after this summary';
+  const left=!whole?'':scopeFits(f,whole,measure)?whole:'Left out: '+leftCount(f,sc)+', listed after this summary';
   const whose=sc.modelled*2<sc.total?'chance modelled work finishes':'chance of finishing';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
   <rect width="1920" height="1080" fill="${c.bg}"/>
-  <g font-family="DM Sans,sans-serif" fill="${c.ink}">
-    <text x="92" y="105" font-size="31" font-weight="600">${fit(f.model.title||'Timeline',1190,31)}</text>
-    <text x="1828" y="105" text-anchor="end" font-size="30">Forecast as of ${fmtDay(f.today)}</text>
+  <g font-family="${esc(sans)}" fill="${c.ink}">
+    <text x="92" y="105" font-size="38" font-family="${esc(serif)}">${fit(f.model.title||'Timeline',1190,38,serif)}</text>
+    <text x="1828" y="105" text-anchor="end" font-size="30">Forecast as of <tspan font-family="${esc(number)}">${fmtDay(f.today)}</tspan></text>
     <path d="M92 153H1828 M92 815H1828" stroke="${c.border}" stroke-width="2"/>
-    <text x="88" y="442" font-size="${f.stats.sharedWork?122:158}" fill="${c.accent}" letter-spacing="-6">${esc(score(f,target))}</text>
+    <text x="88" y="442" font-size="${fitSize}" font-family="${esc(number)}" fill="${c.accent}" letter-spacing="-6">${esc(value)}</text>
     <text x="92" y="534" font-size="39">${whose}</text>
-    <text x="92" y="601" font-size="49" font-weight="600">by ${fmtDay(target)}</text>
+    <text x="92" y="601" font-size="49" font-weight="600" font-family="${esc(number)}">by ${fmtDay(target)}</text>
     <g transform="translate(686 325) scale(1.22)">${svg.replaceAll('"mass"','"slide-mass"').replaceAll('#mass)','#slide-mass)').replaceAll('"fade"','"slide-fade"').replaceAll('#fade)','#slide-fade)').replace('id="filled" height','height').replace('width="0"',`width="${w*ratio(span,target)}"`)}${cursor(span,target,w,c)}</g>
-    <text x="92" y="896" font-size="44">${level}% confidence by ${day!=null?fmtDay(day):'—'}${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
+    <text x="92" y="896" font-size="44"><tspan font-family="${esc(number)}">${level}%</tspan> confidence by <tspan font-family="${esc(number)}">${day!=null?fmtDay(day):'—'}</tspan>${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
     <text x="92" y="958" font-size="28" fill="${c.muted}">${esc(sc.line)} · ${f.stats.sharedWork?'Lower bound with shared work':'Assumes independent workstreams'} · Individual deadlines assessed separately</text>
     ${left?`<text x="92" y="1002" font-size="28" fill="${c.ink}">${fit(left,1736,28)}</text>`:''}
   </g></svg>`;

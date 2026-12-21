@@ -1,3 +1,6 @@
+import {visualPaint as sharedThemeColors} from '../assets/visual-paint.js';
+import {visualType} from '../assets/tool-visual-type.js';
+import {setFaces} from './face.js';
 /* Formula parsing + Monte Carlo + sensitivity live in ./engine.js (pure, tested);
    this script owns the DOM. */
 import {parseNum, tokenize, parse, collectVars, evalNode,
@@ -16,7 +19,7 @@ import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisor
   estimateMethod, rangeAria, nothingPlausible, cashflowMethod, pctProb} from './words.js';
 import {simulateCashflow} from './cashflow.js';
 import {renderCashflow, cashflowMarkdown} from './render-cashflow.js';
-import {measure, download, onThemeChange, themeColors as sharedThemeColors} from '../assets/app-common.js';
+import {measure, download, onThemeChange} from '../assets/app-common.js';
 import {wireExports, flashButton} from '../assets/exports.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {renderResultCard, RESULT_CW} from './result-card.js';
@@ -896,9 +899,10 @@ $('viewtree').addEventListener('click', () => setView('tree', $('viewtree')));
 const treeSlug = () => 'drivers-' + ($('formula').value.trim().split(/[^A-Za-z0-9_]/)[0] || 'model');
 /* ---------- exports: the house face, embedded ---------- */
 const exportLine = $('exportstatus');
-/* The house face (DM Sans) loads once the page is idle, or at the first sign of an export (a hover, a
+/* The house faces load once the page is idle, or at the first sign of an export (a hover, a
    touch, the export row scrolling into view): a Copy PNG press has to build its picture in the click itself. */
 let fontsLoading = null;
+visualType({setFaces, redraw: () => { warmFonts(); redrawAll(); }});
 function warmFonts(){
   return fontsLoading ||= loadHouseFont().then(() => { useHouseLive(); redrawAll(); },   // the page's own charts take the house face once it is there
     () => { fontsLoading = null; exportLine.textContent = 'Fonts for exports could not load, so Copy PNG, PNG and SVG are unavailable. Reload to try again.'; exportLine.hidden = false; });
@@ -969,7 +973,7 @@ function drawHist(hoverIdx, output = null){
   ctx.stroke();
 
   /* percentile markers */
-  ctx.font = '600 11px ' + String(SANS);
+  ctx.font = '600 12px ' + String(SANS);
   for(const [v, name] of [[r.p10, 'P10'], [r.p50, 'P50'], [r.p90, 'P90']]){
     const x = px(v);
     if(x < 0 || x > cw) continue;
@@ -1037,7 +1041,7 @@ function drawHist(hoverIdx, output = null){
   }
   /* axis end labels */
   ctx.fillStyle = C.muted;
-  ctx.font = '11px ' + String(MONO_FONT);
+  ctx.font = '12px ' + String(MONO_FONT);
   ctx.textAlign = 'left';
   ctx.fillText(fmt(lo), 2, ch - 5);
   ctx.textAlign = 'right';
@@ -1623,7 +1627,7 @@ function cfPaint(){
     cfSvg = '';
   }
   $('cfmethod').textContent = cashflowMethod(cfSpec, cfResult.horizon, CF_N, cfResult.bandN);
-  const cfW = $('cfwrap').clientWidth, svg = renderCashflow(cfResult, cfSpec, cfW && cfW < 640 ? {colors: themeColors(), measure, width: cfW} : {colors: themeColors()});   // a phone gets a drawing laid out for it
+  const cfW = $('cfwrap').clientWidth, svg = renderCashflow(cfResult, cfSpec, {colors: themeColors(), measure, width: cfW});   // a phone gets a drawing laid out for it
   if(svg !== cfSvg){ $('cfwrap').innerHTML = svg; cfSvg = svg; }
   $('cfwarn').textContent = parsed.debtErrors.length ? 'Debt sizing is paused: ' + parsed.debtErrors.join(' ') : '';
   // debt sizing only makes sense for an investment (money out then in)

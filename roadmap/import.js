@@ -2,6 +2,7 @@
    spreadsheet paste — and write Roadmap source. Pure text in, text out. Every line that does not become a card is
    named in the report, so nothing disappears silently; every guess is a note. The tool's own Markdown export is
    one of the shapes it reads (see roadmapToMarkdown), so the round trip stays whole. */
+import {typeDirective} from '../assets/typography.js';
 import {parse, KEYS, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES, parseFixedDate} from './parse.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -197,6 +198,8 @@ function tokenise(lines){
     if(!t) continue;
     let m;
     // the tool's own export: `key: value` lines, one > story, one _headline_, and a footer link nobody needs back
+    const line = t.replace(/^`|`$/g, '');
+    if(typeDirective.test(line)){ blocks.push({type:'config', ln, line}); continue; }
     if((m = t.match(CONFIG))){ blocks.push({type: 'config', ln, line: m[1].toLowerCase() + ': ' + m[2].trim().replace(/`$/, '')}); continue; }
     if(/^_\[Live roadmap\]/.test(t)) continue;
     if(!story && (m = t.match(/^>\s+(.*)$/))){ story = true; blocks.push({type: 'config', ln, line: 'story: ' + m[1].trim()}); continue; }

@@ -6,3 +6,16 @@
 .pin input{min-height:20px;height:20px;width:20px;flex-shrink:0;margin:0}
 #source{white-space:pre;overflow:auto}
 #source::selection{color:var(--bg);background:var(--accent)}
+
+/* Portable calculations own their own type in Markdown. Host analysis uses
+   the same three roles on its own output, leaving controls and source alone. */
+.decision-header + main :is(.chapter,.control,.policy-report,.results,.point-check,.finding,.rate,.report,.ledger,#register,.first-look,.futures,.challenge,.experiments,.stopping){
+  font-family:var(--visual-body);--ui:var(--visual-body);--mg-display:var(--visual-display);--mg-serif:var(--visual-display)
+}
+.decision-header + main :is(.chapter,.control,#register,.first-look,.futures,.experiments) :is(h2,h3){
+  font-family:var(--visual-display);font-weight:var(--visual-weight);letter-spacing:0
+}
+.decision-header + main :is(.chapter,#register,.control,.first-look,.results,.policy-report,.futures,.experiments)
+  :is(.outcomes strong,#strong,#weak,.load span:last-child,.endpoints span,#rides,.result strong,.limit strong,.ledger .row>strong,.day span,.day b,#allocation-size,.rate b,.group span,.values strong,output,[data-visual-value]){
+  font-family:var(--visual-number);font-variant-numeric:tabular-nums
+}

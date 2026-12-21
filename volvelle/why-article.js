@@ -6,7 +6,7 @@ import {guard,schemeRoles} from '../assets/schemes.js';
 // capacity, use one continuous stem per parent, never an abbreviated tree.
 export function articleWhy(m,projection,ctx){
  if(!m.outcomes.length)return null;
- const {p,span,small,ink,accent,muted,rule,paper,serif,draw,lines,measure,block,header,ruleAt,finish}=article(m,ctx);
+ const {p,span,small,ink,accent,muted,rule,paper,serif,draw,lines,measure,block,header,answer,ruleAt,finish}=article(m,ctx);
  const alert=guard(schemeRoles({palette:'ember'},ctx.dark).accent,[paper]);
  const description=[m.title];
  const {ost}=projection;
@@ -117,10 +117,10 @@ export function articleWhy(m,projection,ctx){
    }
   }
  }
- const verdict=whyVerdict(m,projection)?.line;
+ const {line:verdict,fig}=whyVerdict(m,projection)??{};
  if(verdict){
   y+=17;ruleAt(y);
-  y=block(p,y+14,verdict,span,{size:small?22:26,face:serif,weight:400,fill:ost.broken.size?alert:accent});
+  y=answer(y+14,verdict,fig,small?22:26,ost.broken.size?alert:accent);
   description.push(verdict);
  }
  return finish(y,description.filter(Boolean).join('. '),'why');

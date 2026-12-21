@@ -88,7 +88,7 @@ try{
     if(style==='focus'){
       // Two deliberate controls are two undo steps even inside CM's typing group delay.
       await page.locator('#appearance summary').tap();
-      await page.locator('#fontchoice').selectOption('DM Sans');
+      await page.locator('[data-typeface=display-font]').fill('DM Sans');await page.locator('[data-typeface=display-font]').press('Enter');
       await page.locator('#palette-accent').evaluate(el=>{el.value='#663b59';el.dispatchEvent(new Event('change',{bubbles:true}));});
       await page.locator('#appearance summary').tap();
       const changed=src.replace('font: Chapter','font: DM Sans').replace('#254C3D','#663b59');
@@ -97,6 +97,27 @@ try{
       await saved(src.replace('font: Chapter','font: DM Sans'));
       await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(src);
       console.log('independent typography and accent undo');
+      // Independent local families affect the actual title, labels and dateline.
+      await page.locator('#appearance summary').tap();
+      const roles=[['display','Georgia'],['body','Verdana'],['number','Courier New']];
+      let styled=src;
+      for(const [key,name] of roles){
+        const field=page.locator('[data-typeface='+key+'-font]');
+        await field.fill(name);await field.press('Enter');
+        styled='// volvelle.'+key+'-font: '+name+'\n'+styled;
+        await saved(styled);
+      }
+      await page.waitForFunction(names=>{
+        const faces=Array.from(document.querySelectorAll('#preview svg text'),text=>getComputedStyle(text).fontFamily);
+        return names.every(name=>faces.some(f=>f.includes(name)));
+      },roles.map(([,name])=>name));
+      await page.locator('.pal-reset').tap();await saved(src);
+      await page.locator('#appearance summary').tap();
+      await page.getByRole('button',{name:'Undo',exact:true}).tap();await saved(styled);
+      await page.locator('#appearance summary').tap();
+      await page.locator('.pal-reset').tap();await saved(src);
+      await page.locator('#appearance summary').tap();
+      console.log('custom display, body and number faces reset in one undoable edit');
       /* the palette half of Appearance (2026-12-11): eight swatches a thumb can hit, a swatch clears custom colours,
          Back to palette, and the line that says when the guard moved a custom colour */
       const text=()=>page.evaluate(()=>[...document.querySelectorAll('.cm-line')].map(l=>l.textContent).join('\n'));

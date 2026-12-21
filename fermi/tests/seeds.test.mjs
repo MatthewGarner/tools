@@ -10,7 +10,7 @@ test('the stream constants are what saved links were made with', () => {
 
 test('app.js and the golden harness both take them from the one module', () => {
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  const golden = readFileSync(new URL('../../dev/golden.mjs', import.meta.url), 'utf8');
+  const golden = readFileSync(new URL('../../dev/golden-figures.mjs', import.meta.url), 'utf8');
   assert.match(app, /from '\.\/seeds\.js'/);
   assert.match(golden, /fermi\/seeds\.js/);
   assert.doesNotMatch(app, /0x5EED|0xCA5F|const N = 20000/);

@@ -82,7 +82,7 @@ function renderersOnDisk(){
   return sorted(out);
 }
 
-const importRefs = src => [...src.matchAll(/(?:import\(|from\s+)\s*['"]([^'"]+\.js)['"]/g)].map(m => m[1]);
+const importRefs = src => [...src.matchAll(/(?:import\(|from\s+)\s*['"]([^'"]+\.m?js)['"]/g)].map(m => m[1]);
 const repoRel = abs => normalize(relative(ROOT, abs)).split(sep).join('/');
 function reachableModules(entry){
   const seen = new Set();

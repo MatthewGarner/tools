@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /why DSL → model. No DOM. Spec §1. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
@@ -46,7 +47,7 @@ export function findStatusTag(line){
 const KIND_LABEL = {opportunity: /^opportunity\s*:\s*/i, solution: /^solution\s*:\s*/i, assumption: /^assumption\s*:\s*/i};
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, paper: null, ink: null, outcomes: [], warnings: []};
+  const model = {...figureType(text), title: '', palette: '', accent: null, paper: null, ink: null, outcomes: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}
   const seen = new Map();   // parent node (null for outcomes) -> folded label -> first line

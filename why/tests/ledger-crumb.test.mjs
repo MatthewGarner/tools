@@ -15,9 +15,9 @@ for(const width of [undefined, 390, 360]) test(`Delivery Lens ${width || 'wide'}
   const rows = [...svg.matchAll(/<g data-readiness-node[^>]*>([\s\S]*?)<\/g>/g)].map(r => [...r[1].matchAll(/<text[^>]*>/g)].map(t => ({y: attr(t[0], ' y'), size: attr(t[0], 'font-size')})));
   let checked = 0;
   for(const texts of rows){
-    const crumbs = texts.filter(t => t.size === 10 && t === texts[0]), title = texts.find(t => t.size === 15);
+    const crumbs = texts.filter(t => t.size === 12 && t === texts[0]), title = texts.find(t => t.size === 15);
     if(!crumbs.length || !title) continue;
-    const lastCrumb = texts.filter(t => t.size === 10 && t.y < title.y).pop();
+    const lastCrumb = texts.filter(t => t.size === 12 && t.y < title.y).pop();
     assert.ok(title.y - lastCrumb.y >= 19, `gap ${title.y - lastCrumb.y} under 19`);
     checked++;
   }

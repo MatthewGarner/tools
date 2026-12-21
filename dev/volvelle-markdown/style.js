@@ -42,15 +42,17 @@ export function styleEditor(host,{el,action,read,commit,pending}){
   sample.setAttribute('aria-label','Light and dark colours');
   for(const mode of ['Light','Dark']){
    const strip=el(sample,'div');
-   el(strip,'span','Aa');el(strip,'span',mode);
+   const title=el(strip,'span','A');
+   el(title,'span','2');
+   el(strip,'span',mode);
   }
   const swatch=()=>{
-   const model={palette:palette.value||'ember'};
+   const model={palette:palette.value||'house'};
    for(const key of ['paper','ink','accent']){
     const color=fields[key].value.trim();
     if(hex(color))model[key]=color;
    }
-   const settings=values(),{sans,serif}=faces(settings);
+   const settings=values(),{sans,serif,number}=faces(settings);
    for(const {button,profile,mark} of buttons){
     const dark=host.getRootNode().host?.style.colorScheme==='dark';
     const {paper,accent}=schemeRoles(profile,dark);
@@ -61,6 +63,7 @@ export function styleEditor(host,{el,action,read,commit,pending}){
     const {paper,ink,accent}=schemeRoles(model,!!i);
     Object.assign(row.style,{backgroundColor:paper,color:guard(ink,[paper]),fontFamily:sans});
     Object.assign(row.firstChild.style,{color:guard(accent,[paper]),fontFamily:serif});
+    row.firstChild.firstElementChild.style.fontFamily=number;
    }
   };
   function field(key,title,placeholder){
@@ -70,9 +73,10 @@ export function styleEditor(host,{el,action,read,commit,pending}){
   field('accent','Accent','Auto');
   field('ink','Ink','Auto');
   field('paper','Paper','Auto');
-  field('display-font','Title font','Instrument Serif');
+  field('display-font','Display font','Instrument Serif');
   field('body-font','Body font','DM Sans');
-  el(form,'p','Leave colours blank or enter hex codes like #216454. The preview adjusts contrast. Local fonts apply in reading view.').className='sub';
+  field('number-font','Number font','Use body font');
+  el(form,'p','Leave colours blank or enter hex codes like #216454. The preview adjusts contrast. Type the name of a local font.').className='sub';
   issue=el(form,'div');issue.setAttribute('role','alert');
   const actions=el(form,'div');actions.className='look-actions';
   apply=action(actions,'Apply style',()=>{

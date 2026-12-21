@@ -27,7 +27,7 @@ export function context(ctx,minWidth=320){
     width:Math.max(minWidth,Math.min(1200,ctx.width || 720)), measure:ctx.measure || ((s,font='16px') => String(s).length * (parseFloat(String(font).match(/([\d.]+)px/)?.[1]) || 16)*.52)};
 }
 export const sourceSummary = (name, model, detail) => name + ': ' + detail + (model.warnings?.length ? ' The source has warnings: '+model.warnings.join(' ') : '') + ' The model is illustrative.';
-export const htmlStyle = '<style>.embed-classic{font:16px/1.5 system-ui,sans-serif;color:var(--ink);overflow-x:auto}.embed-classic table{border-collapse:collapse;width:100%}.embed-classic th,.embed-classic td{padding:10px;text-align:left;border-bottom:1px solid var(--border)}.embed-classic button,.embed-classic input{font:inherit;min-height:44px}.embed-classic .note{color:var(--muted);font-size:13px}</style>';
+export const htmlStyle = '<style>.embed-classic{font:16px/1.5 var(--ui,sans-serif);color:var(--ink);overflow-x:auto}.embed-classic table{border-collapse:collapse;width:100%}.embed-classic th,.embed-classic td{padding:10px;text-align:left;border-bottom:1px solid var(--border)}.embed-classic button,.embed-classic input{font:inherit;min-height:44px}.embed-classic .note{color:var(--muted);font-size:13px}</style>';
 
 // Bound decoded model complexity too: a short DSL can contain huge numeric ranges.
 export function boundedModel(model){

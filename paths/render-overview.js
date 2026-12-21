@@ -1,10 +1,10 @@
 /* Pure SVG for the parallel roadmap overview. All semantic labels and group
    membership arrive in overviewProjection; this file only lays them out. */
 
-import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {btnAttrs, esc, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, SERIF, FIG, useFace} from './face.js';
+import {SANS, txt, SERIF, FIG, useFace} from './face.js';
 import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
@@ -91,14 +91,14 @@ function rootRole(ctx){
 
 function narrowHeader(overview, width, C, measure){
   const pad = NARROW_PAD, size = 22;
-  const font = `700 ${size}px ${SERIF}`;
+  const font = `400 ${size}px ${SERIF}`;
   let y = pad + size, svg = '<g data-kind="artifact-header">';
   for(const title of wrapped(titleOf(overview), width - pad * 2, measure, font)){
     svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF +
-      '" font-size="' + size + '" font-weight="700" fill="' + C.ink + '">' + esc(title) + '</text>';
+      '" font-size="' + size + '" font-weight="400" fill="' + C.ink + '">' + esc(title) + '</text>';
     y += size + 5;
   }
-  if(overview.date){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 17; }
+  if(overview.date){ svg += txt(pad, y, String(overview.date), 12, C.muted); y += 17; }
   y += 6;
   svg += line(pad, y, width - pad, y, C.border, 1) + '</g>';
   return {svg, height:y + 14};
@@ -128,9 +128,9 @@ function attentionRow(decision, x, y, width, C, measure, selected, ctx, kind = '
   const question = wrapped(decision.question || decisionName(decision), width - 28, measure, '700 12px ' + SANS);
   const owner = decision.owner ? `Owner: ${decision.owner}` : 'Owner needs repair';
   const state = decision.currentState?.sentence || 'Unanswered';
-  const meta = wrapped(`${owner} · ${state}`, width - 28, measure, '600 9px ' + SANS);
+  const meta = wrapped(`${owner} · ${state}`, width - 28, measure, '600 12px ' + SANS);
   const impact = wrapped(decision.impactSummary || 'No work depends on this yet', width - 28,
-    measure, '600 9px ' + SANS);
+    measure, '600 12px ' + SANS);
   const height = Math.max(72, 26 + question.length * 15 + meta.length * 13 + impact.length * 13);
   const stroke = selected ? C.accent : decision.currentState?.kind === 'overdue' ? C.urgent : C.border;
   let svg = '<g data-kind="' + kind + '" data-state="' + esc(decision.currentState?.kind || 'open') + '"' +
@@ -139,9 +139,9 @@ function attentionRow(decision, x, y, width, C, measure, selected, ctx, kind = '
     rect(x, y, 4, height, stroke);
   let ty = y + 18;
   for(const text of question){ svg += txt(x + 14, ty, text, 12, C.ink, {weight:700}); ty += 15; }
-  for(const text of meta){ svg += txt(x + 14, ty + 2, text, 9,
+  for(const text of meta){ svg += txt(x + 14, ty + 2, text, 12,
     decision.currentState?.kind === 'overdue' ? C.urgent : C.muted, {weight:600}); ty += 13; }
-  for(const text of impact){ svg += txt(x + 14, ty + 4, text, 9, C.muted, {weight:600}); ty += 13; }
+  for(const text of impact){ svg += txt(x + 14, ty + 4, text, 12, C.muted, {weight:600}); ty += 13; }
   if(ctx?.interactive) svg += '<rect data-hit="" x="' + x + '" y="' + y + '" width="' + width +
     '" height="' + height + '" fill="transparent"/>';
   return {svg:svg + '</g>', height};
@@ -155,7 +155,7 @@ const GROUPS = [
 function stateGroups(overview, selected, x, y, width, C, measure, ctx, narrow = false){
   let svg = '<g data-kind="decision-state-groups">';
   const start = y;
-  svg += txt(x, y + 11, 'OTHER DECISION STATES', 9, C.muted, {weight:700, tracking:0.9});
+  svg += txt(x, y + 11, 'OTHER DECISION STATES', 12, C.muted, {weight:700, tracking:0.9});
   y += 24;
   for(const [key, label] of GROUPS){
     const decisions = overview.groups?.[key] || [];
@@ -171,8 +171,8 @@ function stateGroups(overview, selected, x, y, width, C, measure, ctx, narrow = 
     svg += '<g data-kind="decision-state-group"' + attrs + '><title>' +
       esc(names ? `${label}: ${names}` : `${label}: none`) + '</title>' +
       rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
-      txt(x + 12, y + 23, label, narrow ? 10 : 11, C.ink, {weight:700}) +
-      txt(x + width - 12, y + 23, String(decisions.length), 10, C.muted, {weight:700, anchor:'end'});
+      txt(x + 12, y + 23, label, 12, C.ink, {weight:700}) +
+      txt(x + width - 12, y + 23, String(decisions.length), 12, C.muted, {weight:700, anchor:'end'});
     if(ctx?.interactive) svg += '<rect data-hit="" x="' + x + '" y="' + y + '" width="' + width +
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>'; y += height;
@@ -216,20 +216,21 @@ function receipt(decision, impact, x, y, width, C, measure){
     ...receiptSection('COMPLETED HISTORY', narrative.completedHistory),
     ...receiptSection('REPAIR EVIDENCE', narrative.repairEvidence),
   ] : [{label:'IMPACT', values:[decision.impactSummary || 'No work depends on this yet']}];
-  const rows = [...facts, ...sections].map(row => ({label:row.label,
-    lines:row.values.flatMap(value => wrapped(value, width - 28, measure, '600 10px ' + SANS))}));
+  const rows = [...facts, ...sections].map(row => ({labels:wrapped(row.label, width - 30,
+    (s,f)=>measure(s,f)+s.length*.7, '700 12px ' + SANS),
+    lines:row.values.flatMap(value => wrapped(value, width - 28, measure, '600 12px ' + SANS))}));
   const height = 46 + names.length * 17 + rows.reduce((sum, row) =>
-    sum + 18 + Math.max(1, row.lines.length) * 13, 0);
+    sum + 4 + 14 * row.labels.length + Math.max(1, row.lines.length) * 13, 0);
   let svg = '<g data-kind="overview-receipt" data-decision-key="' + esc(decision.key) + '"><title>' +
     esc(`Selected decision: ${decisionName(decision)}`) + '</title>' +
     rect(x, y, width, height, C.surface, {stroke:C.accent, sw:2}) + rect(x, y, 5, height, C.accent) +
-    txt(x + 15, y + 20, 'SELECTED DECISION', 9, C.accentInk, {weight:700, tracking:0.9});
+    txt(x + 15, y + 20, 'SELECTED DECISION', 12, C.accentInk, {weight:700, tracking:0.9});
   let ty = y + 40;
   for(const name of names){ svg += txt(x + 15, ty, name, 14, C.ink, {weight:700}); ty += 17; }
   ty += 4;
   for(const row of rows){
-    svg += txt(x + 15, ty, row.label, 8, C.muted, {weight:700, tracking:0.7}); ty += 14;
-    for(const value of row.lines){ svg += txt(x + 15, ty, value, 10, C.ink, {weight:600}); ty += 13; }
+    for(const label of row.labels){ svg += txt(x + 15, ty, label, 12, C.muted, {weight:700, tracking:0.7}); ty += 14; }
+    for(const value of row.lines){ svg += txt(x + 15, ty, value, 12, C.ink, {weight:600}); ty += 13; }
     ty += 4;
   }
   return {svg:svg + '</g>', height};
@@ -243,9 +244,9 @@ function decisionStage(overview, selected, x, y, width, C, measure, ctx){
   const groupsW = ctx?.fit ? width - gap - attentionW : showReceipt ? 270 : Math.max(270, width - attentionW - gap);
   const receiptW = selected && showReceipt ? Math.max(300, width - attentionW - groupsW - gap * 2) : 0;
   let attentionY = y + 28, attentionSvg = '<g data-kind="overview-attention">' +
-    txt(x, y + 11, 'DECISIONS NEEDING ATTENTION', 9, C.muted, {weight:700, tracking:0.9});
+    txt(x, y + 11, 'DECISIONS NEEDING ATTENTION', 12, C.muted, {weight:700, tracking:0.9});
   if(!overview.attention?.length){
-    attentionSvg += txt(x, attentionY + 18, 'No active unanswered decisions', 11, C.muted, {weight:600});
+    attentionSvg += txt(x, attentionY + 18, 'No active unanswered decisions', 12, C.muted, {weight:600});
     attentionY += 44;
   }
   for(const decision of overview.attention || []){
@@ -265,8 +266,8 @@ function decisionStage(overview, selected, x, y, width, C, measure, ctx){
 function itemCard(item, x, y, width, C, measure, selectedKey){
   const inner = width - 24;
   const titleLines = wrapped(item.title || 'Untitled item', inner, measure, '700 12px ' + SANS);
-  const stateLines = wrapped(item.displayState?.sentence || 'Logic needs repair', inner, measure, '600 9px ' + SANS);
-  const noteLines = item.note ? wrapped(item.note, inner, measure, '400 9px ' + SANS) : [];
+  const stateLines = wrapped(item.displayState?.sentence || 'Logic needs repair', inner, measure, '600 12px ' + SANS);
+  const noteLines = item.note ? wrapped(item.note, inner, measure, '400 12px ' + SANS) : [];
   const status = statusLabel(item);
   const related = !!selectedKey && !!item.condition?.terms?.some(term => term.key === selectedKey);
   const notPursuing = item.displayState?.kind === 'not-pursuing' || item.displayState?.kind === 'set-aside';
@@ -277,10 +278,10 @@ function itemCard(item, x, y, width, C, measure, selectedKey){
     esc(`${item.title || 'Untitled item'}: ${item.displayState?.sentence || 'Logic needs repair'}`) + '</title>' +
     rect(x, y, width, height, C.surface, {stroke, sw:related ? 2 : 1, dash:notPursuing ? '4 3' : null});
   let ty = y + 18;
-  if(status){ svg += txt(x + 12, ty, status, 8, C.muted, {weight:700}); ty += 14; }
+  if(status){ svg += txt(x + 12, ty, status, 12, C.muted, {weight:700}); ty += 14; }
   for(const text of titleLines){ svg += txt(x + 12, ty, text, 12, C.ink, {weight:700}); ty += 15; }
-  for(const text of stateLines){ svg += txt(x + 12, ty + 1, text, 9, C.muted, {weight:600}); ty += 13; }
-  for(const text of noteLines){ svg += txt(x + 12, ty + 3, text, 9, C.muted); ty += 13; }
+  for(const text of stateLines){ svg += txt(x + 12, ty + 1, text, 12, C.muted, {weight:600}); ty += 13; }
+  for(const text of noteLines){ svg += txt(x + 12, ty + 3, text, 12, C.muted); ty += 13; }
   return {svg:svg + '</g>', height};
 }
 
@@ -299,11 +300,11 @@ function roadmapGrid(overview, x, y, C, measure, selectedKey, available = 0, geo
       txt(x, y + 22, 'No roadmap work yet', 12, C.muted, {weight:600}) + '</g>', width, height:54};
   }
   const cells = cellMap(overview);
-  const periodLabels = periods.map(period => wrapped(period.name, PW - 24, measure, '700 11px ' + SANS));
+  const periodLabels = periods.map(period => wrapped(period.name, PW - 24, measure, '700 12px ' + SANS));
   const headerHeight = Math.max(52, 22 + Math.max(1, ...periodLabels.map(lines => lines.length)) * 14);
   const layouts = [];
   for(const lane of lanes){
-    const laneLines = wrapped(lane, LANE_W - 24, measure, '700 11px ' + SANS);
+    const laneLines = wrapped(lane, LANE_W - 24, measure, '700 12px ' + SANS);
     const cellLayouts = periods.map(period => {
       const cards = (cells.get(`${period.name}\u0000${lane}`) || []).map(item =>
         itemCard(item, 0, 0, PW - 20, C, measure, selectedKey));
@@ -316,13 +317,13 @@ function roadmapGrid(overview, x, y, C, measure, selectedKey, available = 0, geo
   const height = headerHeight + layouts.reduce((sum, lane) => sum + lane.height, 0);
   let svg = '<g data-kind="roadmap-grid">' + rect(x, y, width, height, C.bg, {stroke:C.border, sw:1}) +
     rect(x, y, LANE_W, headerHeight, wash(C.accent, '08')) +
-    txt(x + 12, y + 20, 'ROADMAP', 9, C.muted, {weight:700, tracking:0.9});
+    txt(x + 12, y + 20, 'ROADMAP', 12, C.muted, {weight:700, tracking:0.9});
   periods.forEach((period, index) => {
     const px = x + LANE_W + index * PW;
     svg += '<g data-kind="period-header"><title>' + esc(period.name) + '</title>' +
       rect(px, y, PW, headerHeight, wash(C.accent, index % 2 ? '06' : '0A'));
     periodLabels[index].forEach((label, lineIndex) => {
-      svg += txt(px + 12, y + 25 + lineIndex * 14, label, 11, C.ink, {weight:700, tracking:0.5});
+      svg += txt(px + 12, y + 25 + lineIndex * 14, label, 12, C.ink, {weight:700, tracking:0.5});
     });
     svg += '</g>' +
       line(px, y, px, y + height, C.border, 1);
@@ -332,7 +333,7 @@ function roadmapGrid(overview, x, y, C, measure, selectedKey, available = 0, geo
     svg += '<g data-kind="roadmap-lane"><title>' + esc(lane.lane) + '</title>' +
       rect(x, rowY, LANE_W, lane.height, laneIndex % 2 ? wash(C.muted, '06') : C.bg) +
       lane.laneLines.map((label, lineIndex) =>
-        txt(x + 12, rowY + 22 + lineIndex * 14, label, 11, C.ink, {weight:700})).join('') + '</g>' +
+        txt(x + 12, rowY + 22 + lineIndex * 14, label, 12, C.ink, {weight:700})).join('') + '</g>' +
       line(x, rowY, x + width, rowY, C.border, 1);
     for(const [periodIndex, cell] of lane.cells.entries()){
       const cellX = x + LANE_W + periodIndex * PW;
@@ -359,18 +360,18 @@ function modelHealth(overview, x, y, width, C, measure){
   const warnings = overview.modelHealth || [];
   if(!warnings.length) return {svg:'', height:0};
   let svg = '<g data-kind="overview-model-health">' +
-    txt(x, y + 10, 'WARNINGS · ' + warnings.length, 9, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'WARNINGS · ' + warnings.length, 12, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 31;
   for(const warning of warnings){
-    const lines = wrapped(warning.message || String(warning), width, measure, '600 10px ' + SANS);
-    for(const text of lines){ svg += txt(x, ty, text, 10, C.ink, {weight:600}); ty += 14; }
+    const lines = wrapped(warning.message || String(warning), width, measure, '600 12px ' + SANS);
+    for(const text of lines){ svg += txt(x, ty, text, 12, C.ink, {weight:600}); ty += 14; }
     ty += 4;
   }
   return {svg:svg + '</g>', height:ty - y + 4};
 }
 
 export function renderOverview(overview, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   if(Number(ctx.width) > 0 && Number(ctx.width) < 520) return renderOverviewNarrow(overview, ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
@@ -401,10 +402,17 @@ export function renderOverview(overview, ctx = {}){
 }
 
 function narrowDecisions(overview, selected, x, y, width, C, measure, ctx){
-  let svg = '<g data-kind="overview-attention">' +
-    txt(x, y + 11, 'DECISIONS NEEDING ATTENTION', 9, C.muted, {weight:700, tracking:0.8});
-  let rowY = y + 26;
-  if(!overview.attention?.length){ svg += txt(x, rowY + 17, 'No active unanswered decisions', 11, C.muted); rowY += 44; }
+  let svg = '<g data-kind="overview-attention">';
+  const lines = wrapped('DECISIONS NEEDING ATTENTION', width,
+    (s,font) => measure(s,font) + s.length * 0.8, '700 12px ' + SANS);
+  lines.forEach((s,i) => { svg += txt(x, y + 11 + i * 16, s, 12, C.muted, {weight:700, tracking:0.8}); });
+  let rowY = y + 10 + lines.length * 16;
+  if(!overview.attention?.length){
+    for(const s of wrapped('No active unanswered decisions',width,measure,'12px ' + SANS)){
+      svg += txt(x, rowY + 17, s, 12, C.muted); rowY += 16;
+    }
+    rowY += 28;
+  }
   for(const decision of overview.attention || []){
     const row = attentionRow(decision, x, rowY, width, C, measure, selected?.key === decision.key, ctx);
     svg += row.svg; rowY += row.height + 8;
@@ -417,20 +425,20 @@ function narrowAgenda(overview, x, y, width, C, measure, selectedKey){
   let svg = '<g data-kind="roadmap-agenda">';
   const start = y;
   for(const period of overview.periods || []){
-    const periodLines = wrapped(period.name, width - 24, measure, '700 11px ' + SANS);
+    const periodLines = wrapped(period.name, width - 24, measure, '700 12px ' + SANS);
     const periodHeight = 18 + periodLines.length * 14;
     svg += '<g data-kind="agenda-period"><title>' + esc(period.name) + '</title>' +
       rect(x, y, width, periodHeight, wash(C.accent, '0A'));
     periodLines.forEach((label, index) => {
-      svg += txt(x + 12, y + 23 + index * 14, label, 11, C.ink, {weight:700, tracking:0.5});
+      svg += txt(x + 12, y + 23 + index * 14, label, 12, C.ink, {weight:700, tracking:0.5});
     });
     svg += '</g>'; y += periodHeight;
     for(const lane of overview.lanes || []){
       const items = cells.get(`${period.name}\u0000${lane}`) || [];
       if(!items.length) continue;
-      const laneLines = wrapped(lane, width - 8, measure, '700 10px ' + SANS);
+      const laneLines = wrapped(lane, width - 8, measure, '700 12px ' + SANS);
       svg += '<g data-kind="agenda-lane"><title>' + esc(lane) + '</title>' +
-        laneLines.map((label, index) => txt(x + 4, y + 18 + index * 13, label, 10, C.muted,
+        laneLines.map((label, index) => txt(x + 4, y + 18 + index * 13, label, 12, C.muted,
           {weight:700, tracking:0.5})).join('') + '</g>';
       y += 16 + laneLines.length * 13;
       for(const item of items){
@@ -442,17 +450,17 @@ function narrowAgenda(overview, x, y, width, C, measure, selectedKey){
     y += 12;
   }
   if(!(overview.periods || []).length){
-    svg += txt(x, y + 20, 'No roadmap work yet', 11, C.muted, {weight:600}); y += 48;
+    svg += txt(x, y + 20, 'No roadmap work yet', 12, C.muted, {weight:600}); y += 48;
   }
   return {svg:svg + '</g>', height:y - start};
 }
 
 export function renderOverviewNarrow(overview, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const selected = selectedDecision(overview, ctx);
-  const width = Math.max(280, Math.min(520, Number(ctx.width) || 360));
+  const width = Math.max(260, Number(ctx.width) || 360);
   const inner = width - NARROW_PAD * 2;
   const head = narrowHeader(overview, width, C, measure);
   let y = head.height;

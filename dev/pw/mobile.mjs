@@ -1416,10 +1416,21 @@ if(scope.wants('paths')){
   for(const [label, text, group] of cases){
     const pctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
     const page = await pctx.newPage();
+    // A later ResizeObserver can conceal a first draw at the export width.
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const svg = document.querySelector('#preview svg');
+        if(!svg || !svg.parentElement.clientWidth) return;
+        window.firstPlanWidth = svg.viewBox.baseVal.width;
+        observer.disconnect();
+      });
+      observer.observe(document,{childList:true,subtree:true});
+    });
     await page.goto(T + '/paths/#' + await encodeHash({t:text, e:0}), {waitUntil:'networkidle'});
     if(!await page.locator('#preview svg').isVisible())await page.getByRole('button',{name:'Figures',exact:true}).click();
     await page.waitForSelector('#preview svg');
-    await page.waitForTimeout(500);
+    const initialWidth = await page.evaluate(() => window.firstPlanWidth);
+    ok(initialWidth > 0 && initialWidth <= 390, `paths phone ${label}: narrow from the first draw (${initialWidth}px)`);
     const overlaps = await page.evaluate(group => {
       const out = [];
       for(const g of document.querySelectorAll('#preview svg [data-kind="' + group + '"]')){

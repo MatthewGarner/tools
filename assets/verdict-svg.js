@@ -57,7 +57,7 @@ export function svgMetrics({x, y, model, counts, ink, muted, font, scale = 1}){
 
 /* Wrapped display line with ONE brand tspan.
    Returns {svg, height}: height is the block's full advance from `y` so callers can lay out beneath it. */
-export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
+export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font, numberFont,
                             measure, size = 24, scale = 1, edit, copyTap}){
   const s = String(line ?? '').trim();
   if(!s) return {svg: '', height: 0};
@@ -66,17 +66,28 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
   const advance = Math.round(vSize * 4 / 3);          // 32px at 24px, 23px at 17px
   const maxW = Math.min(width, 820 * scale);
 
-  const lines = wrapText(s, '700 ' + vSize + 'px ' + font, maxW, measure);
-  /* Colour by character range, not per-line search: a multi-word fig that
-     wraps ("18 days") is invisible to an indexOf on any single line, and the
-     one brand figure silently rendered plain. Lines re-joined with single
-     spaces reproduce wrapText's normalised input, so a cursor into that
-     string maps the fig's range onto each line — a straddling fig keeps its
-     red on both sides of the break. */
-  const sN = lines.join(' ');
+  const weight = String(font).startsWith("'Instrument Serif'") ? 400 : 700;
+  const body = weight + ' ' + vSize + 'px ' + font;
+  // The highlighted phrase is sometimes a name, sometimes an amount.
+  // Only quantities change family. Reserve their actual width during wrap.
+  const numeric = numberFont && String(numberFont) !== String(font) && /\d/.test(fig);
+  const amount = weight + ' ' + vSize + 'px ' + numberFont;
+  // A value can straddle a break, even inside a long amount. Keep its
+  // original range while measuring candidate lines and drawing the result.
+  const sN = s.replace(/\s+/g, ' ');
   const figText = markFigure(sN, fig).find(r => r.fig)?.t ?? '';
   const fs = figText ? sN.indexOf(figText) : -1;       // mark the FIRST occurrence only
   const fe = fs + figText.length;
+  const widthOf = numeric && fs >= 0 ? text => {
+    const at = sN.lastIndexOf(text, fe - 1);
+    if(at < 0 || at + text.length <= fs) return measure(text, body);
+    const a = Math.max(0, fs - at), b = Math.min(text.length, fe - at);
+    const mixed = (a ? measure(text.slice(0, a), body) : 0) + measure(text.slice(a, b), amount) +
+      (b < text.length ? measure(text.slice(b), body) : 0);
+    // The same word can also occur outside the highlighted phrase.
+    return Math.max(mixed, measure(text, body));
+  } : measure;
+  const lines = wrapText(sN, body, maxW, widthOf);
   const out = [];
   /* the page shows no label above the verdict, so the export draws none: the first line's capitals start where the
      label's capitals used to (0.7 of the label size above `y`, the label's baseline) */
@@ -89,12 +100,13 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
     else {
       const pre = ln.slice(0, a - cursor), mid = ln.slice(a - cursor, b - cursor), post = ln.slice(b - cursor);
       body = esc(pre) +
-        '<tspan class="vfig" fill="' + brandText + '">' + esc(mid) + '</tspan>' +
+        '<tspan class="vfig" fill="' + brandText + '"' + (numeric ? ' font-family="' + normFont(numberFont) + '"' : '') + '>' + esc(mid) + '</tspan>' +
         esc(post);
     }
-    out.push(textOpen(x, by, font, vSize, 700, -0.015 * vSize, ink) + body + '</text>');
+    out.push(textOpen(x, by, font, vSize, weight, -0.015 * vSize, ink) + body + '</text>');
     by += advance;
-    cursor += ln.length + 1;                            // +1: the space the wrap consumed
+    cursor += ln.length;
+    if(sN[cursor] === ' ') cursor++;                    // hard breaks consume no space
   }
   /* live-preview affordances only — exports and goldens never pass these.
      `edit` ({raw}) lays an invisible hit rect over the block (menu-first target,

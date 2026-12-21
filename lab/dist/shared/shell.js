@@ -1,3 +1,4 @@
+import {readoutType} from '/assets/visual-readouts.js';
 import{mountShell as mountLegacyShell}from'./legacy-shell.js?v=0.26.0';
 import{experiments}from'./catalog.js?v=0.21.0';
 export function mountShell({active}={}) {
@@ -19,7 +20,9 @@ export function mountShell({active}={}) {
       const guide=document.createElement('div');guide.id='lab-tool-guide';guide.className='lab-tool-guide';guide.hidden=true;guide.setAttribute('role','region');guide.setAttribute('aria-label',`${item.title} guide`);
       for(const text of [item.move,item.limits]){const p=document.createElement('p');p.textContent=text;guide.append(p);}
       toggle.addEventListener('click',()=>{guide.hidden=!guide.hidden;toggle.setAttribute('aria-expanded',String(!guide.hidden));});
-      nav.append(toggle,guide);
+      nav.append(toggle);
+      readoutType({toolbar:nav});
+      nav.append(guide);
     }
     header.after(nav);
   }

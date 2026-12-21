@@ -116,11 +116,21 @@ the check that would have prevented the regression.
 ## Volvelle text layout
 
 Run `node dev/volvelle-fit.mjs` from the root with the Playwright and Markdown
-build dependencies installed. Use `--diagrams` for the standalone gallery
-examples and their reversible edits. Pass extra Markdown files to include more
+build dependencies installed. This covers each shared view, named preset and
+grouping in the reader, plus mixed display, body and number faces on both
+reading and native drawings. Use `--diagrams` for the standalone gallery
+examples and their reversible edits. Run with `--fixtures` to redraw the
+golden examples with real font metrics, including slides, comparisons and
+secondary outputs. Pass extra Markdown files in either reader mode to include more
 reading-layout fixtures. The offline check measures upright text in both
 engines and simulates opening a finished SVG without the local font. Inspect
 the actual drawings too, especially connectors, rotated labels and emphasis.
+
+The Node identity tests enumerate shared views, map presets, spotlight
+horizons, register groups and standalone drawings. Keep variant fixtures in
+`dev/figure-variants.mjs` derived from the owning parsers and view menus.
+Use a real browser to check zoom, edge clipping and font loading. The
+Node assertions protect the SVG contract only.
 
 ## Volvelle figures and views
 

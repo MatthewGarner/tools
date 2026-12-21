@@ -10,7 +10,7 @@ const css=`
 .summary{padding:5px 0 13px}
 .context{font-weight:600;margin:8px 0 0}
 .choice{font:500 clamp(30px,8cqw,46px)/1.04 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.028em}
-.change{font-size:14px}
+.change{font-size:14px} .scale,td{font-family:var(--calculation-number);font-variant-numeric:tabular-nums}
 table{width:100%;font:inherit;text-align:right;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{font-weight:400;width:28%;padding:9px 0;border-top:1px solid var(--rule)}
 thead th{font-size:13px}
@@ -40,7 +40,7 @@ summary:focus-visible{outline:2px solid currentColor}
  table.wide tr{display:grid;grid-template-columns:minmax(0,1fr)}
  table.wide :is(td,th):nth-child(n){display:block;width:100%;box-sizing:border-box;text-align:left;padding:3px 0;border:0}
  table.wide th:first-child{font-weight:650;padding-top:12px;border-top:1px solid var(--rule)}
- table.wide td:before{content:attr(data-label)' · ';font-weight:400}
+ table.wide td:before{font-family:var(--calculation-body);content:attr(data-label)' · ';font-weight:400}
  table.wide td:last-child{padding-bottom:12px}
  table.wide td.best span{display:inline;margin-left:6px}
 }
@@ -57,7 +57,7 @@ function working(add,parent,now,money){
   const calculation=n.kind==='chance'?
    n.children.map(c=>pct(result.effectiveProbability.get(c))+' × '+mean(c)+' ('+c.label+')').join(' + '):
    (model.min?'lowest':'highest')+' of ('+n.children.map(c=>c.label+' '+mean(c)).join(', ')+')';
-  add(parent,'p',n.label+' = '+own+calculation+' = '+mean(n));
+  add(parent,'p',n.label+' = '+own+calculation+' = '+mean(n),'numeric');
  }
  walk(model.root);
  add(parent,'p','Each option includes its own costs and any common cost. Use the '+(model.min?'lowest':'highest')+' expected value at each choice. A tie means equal expected values. Displayed amounts and percentages are rounded.');
@@ -109,7 +109,9 @@ function drawDecision(host,entry,repair,context){
  }
  const heading=add(box,'div','','summary');
  add(heading,'h3',now.choice,'choice').style.margin='0';
- add(heading,'p',(unverified?'Provisional · ':'')+money(now.value)+(entry.min?' · lowest expected value':' expected value'),'change');
+ const expected=add(heading,'p',unverified?'Provisional · ':'','change');
+ add(expected,'span',money(now.value),'numeric');
+ expected.append(entry.min?' · lowest expected value':' expected value');
  const table=add(box,'table');
  table.setAttribute('aria-label','Expected value of each option');
  const header=add(add(table,'thead'),'tr');

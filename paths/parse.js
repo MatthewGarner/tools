@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /paths DSL -> parsed model. Pure; no DOM and no clock. */
 
 import {
@@ -476,7 +477,7 @@ function itemFollows(lines, index){
 }
 
 export function parse(text){
-  const model = {title:'', dateStr:null, today:null, style:'brief', verdict:null,
+  const model = {...figureType(text), title:'', dateStr:null, today:null, style:'brief', verdict:null,
     palette:'', accent:null, paper:null, ink:null, decisions:[], decisionByName:nameMap(), periods:[], items:[], warnings:[]};
   const add = warningSink(model);
   const lines = String(text ?? '').replace(/\r/g, '').split('\n');

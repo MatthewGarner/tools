@@ -2,6 +2,7 @@
    Everything here is generated from the definitions; the website consumes only embed/portable. */
 import fs from 'node:fs';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {frozenGraph,sha256} from './embed-graph.mjs';
 import {loadDefinitions,STANDARD_REGISTRY} from './embed-registry.mjs';
 import {selectView,validateControls,upgradeState,validateCatalogue} from '../embed/core/definition.js';
@@ -24,9 +25,12 @@ export function portableFiles(root,catalogue){
 /* Entries load every module through /embed/src/ (see dev/origins.mjs), so an installed offline cache cannot serve them an older copy.
    Fonts the tool's own module graph asks for are live files under assets/fonts. */
 async function fontFaces(root,file){
- const initial=new Set(),graph=frozenGraph(root,[file],{initial});
+ const initial=new Set();
+ frozenGraph(root,[file],{initial});
  if(!initial.has('assets/chapter-fonts.js'))return [];
- const module=await import('data:text/javascript;base64,'+graph.get('assets/chapter-fonts.js').toString('base64'));
+ // The registry depends on the shared typography resolver. Preserve the
+ // module base URL after the complete dependency graph has been validated.
+ const module=await import(pathToFileURL(path.join(root,'assets/chapter-fonts.js')));
  return module.FONT_FACES;
 }
 export function routeFiles(tool,faces=[]){

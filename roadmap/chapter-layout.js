@@ -6,13 +6,14 @@ import {cardTag, betPhrase, previewableBet, splitColumnZones, registerOutcomeGro
 import {needsFacts} from './needs-parts.js';
 /* status and fixed-date facts read semibold; the rest stay regular */
 const factWeight = fact => fact.kind === 'status' || fact.kind === 'fixed' ? 600 : 400;
-import {resolveTypography} from '../assets/chapter-fonts.js';
+import {isNumberLabel, portableMeasure} from '../assets/typography.js';
+import {fontStack, resolveTypography} from '../assets/chapter-fonts.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
 export const CHAPTER_SLIDE = {width:1440, height:810};
 export const CHAPTER_TYPE = {item:24, note:18, meta:15, section:38};
 const defaultMeasure = (text, font) => String(text).length * (+font.match(/([\d.]+)px/)?.[1] || 18) * .53;
-const fontSpec = (family, size, weight = 400) => `${weight} ${size}px "${family}"`;
+const fontSpec = (family, size, weight = 400) => `${weight} ${size}px ${fontStack(family)}`;
 export function chapterNativeWidth(model){
   if(model.horizons.length<=3 || !['grid','board'].includes(model.style || 'grid'))return 1440;
   return Math.max(1440,model.horizons.length*400+96+(model.style==='board' ? Math.max(0,model.horizons.length-1)*36 : 210));
@@ -88,8 +89,8 @@ export function layoutChapter(model, ctx = {}){
   return {...L, wordsBreak: L.brokenTitles || L.brokenOther, titleDrop: drop};
 }
 function layoutOnce(model, ctx = {}){
-  const measure = ctx.measure || defaultMeasure;
-  const type = resolveTypography(model);
+  const measure = portableMeasure(ctx.measure || defaultMeasure, ctx.type ?? model.type);
+  const type = resolveTypography(model, ctx.type);
   const style = ctx.style || model.style || 'grid';
   const width = ctx.width || (ctx.slide ? 1440 : chapterNativeWidth(model));
   const phone = width < 520 || !!ctx.phone;   // ctx.phone: the phone's single column at a width of the pane's own choosing (Fit, live)
@@ -135,7 +136,7 @@ function layoutOnce(model, ctx = {}){
   const railXFurniture = headerRail ? margin + railShare + gap : null;
   const railX = hasRail ? margin + heroWidth + gap : null;
   const railWidth = hasRail ? width - railX : 0;
-  const text = (value, maxWidth, size, {family = type.body, weight = 400} = {}) => {
+  const text = (value, maxWidth, size, {family = isNumberLabel(value) ? type.number : type.body, weight = 400} = {}) => {
     const font = fontSpec(family, size, weight);
     let lines = wrapText(String(value || ''), font, Math.max(20, maxWidth), measure);
     /* a fixed date is read whole: when the line must break it breaks after "Fixed", and inside the date only as a last resort */
@@ -173,7 +174,7 @@ function layoutOnce(model, ctx = {}){
   headerText(mainTitle, mainWidth, mainSize,
     {family:type.display, weight:type.displayWeight, role:'ink', edit:model.headline ? 'headline' : null});
   y += phone ? 12 : compactSlide ? 8 : 20;
-  headerText([date, ctx.diff?.since ? 'Compared with ' + ctx.diff.since : ''].filter(Boolean).join(' · '), headerWidth, metaBase, {role:'muted'});
+  headerText([date, ctx.diff?.since ? 'Compared with ' + ctx.diff.since : ''].filter(Boolean).join(' · '), headerWidth, metaBase, {role:'muted', family:type.number});
   if(ctx.diff?.any && model.story){ y += 14; headerText(model.story, headerWidth, noteBase, {role:'muted'}); }
   if(model.basis){
     y += 16;

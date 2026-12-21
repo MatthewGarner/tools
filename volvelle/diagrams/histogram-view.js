@@ -23,7 +23,7 @@ export function histogram(c,m,y){
  const step=(stop-start)/rows.length;
  const vertical=step>=Math.max(countWidth,...widths)+6;
  const color=r=>r.count===peak?accent:ink;
- y=pair(c,y,m.unit,display(total)+(total===1?' observation':' observations'))+14;
+ y=pair(c,y,m.unit,display(total)+(total===1?' observation':' observations'),c.tag,c.smallValue)+14;
  if(vertical){
   const h=Math.round(Math.min(248,Math.max(120,span*.40)));
   const bottom=y+h+20;

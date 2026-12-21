@@ -1,3 +1,4 @@
+import {typeKeys, typeDirective, setTypeface} from '../../assets/typography.js';
 import {parse, parseHorizonSpec} from '../parse.js';
 import {setConfigKey, setStyle, renameKeepingNeeds, setLane, setNote, addStatus, clearStatus, setSpan, validators, resolveBet, setCondition, clearCondition} from '../edit-targets.js';
 import {setOwner, setFixed, setNeeds, validateFixed, validateOwner} from '../edit-links.js';
@@ -7,7 +8,7 @@ export const layouts={grid:'Time grid',board:'Horizons',focus:'Spotlight',regist
 export const groups={lane:'Lane',owner:'Owner',outcome:'Outcome',status:'Status'};
 export const appearance=['style','focus','group','headline','date','story','verdict','palette','accent','paper','ink','font'];
 export function values(m){
-  return {...Object.fromEntries(appearance.map(k=>[k,m[k]||''])),date:m.dateStr||'',style:m.style||'grid'};
+  return {...Object.fromEntries(typeKeys.map(k=>[k,m.type?.[k]||''])),...Object.fromEntries(appearance.map(k=>[k,m[k]||''])),date:m.dateStr||'',style:m.style||'grid'};
 }
 
 export function audienceViews(m,s){
@@ -26,7 +27,7 @@ export function sameRevision(a,b){
   const decorative=new RegExp('^\\s*('+appearance.join('|')+')\\s*:', 'i');
   // A recipient may have received the source without the author's private notes.
   // Scheduling depends on the actual work, capacity and protections.
-  const project=p=>JSON.stringify({pins:p.pins,text:p.text.split(/\r?\n/).filter(l=>!decorative.test(l)).join('\n')});
+  const project=p=>JSON.stringify({pins:p.pins,text:p.text.split(/\r?\n/).filter(l=>!decorative.test(l)&&!typeDirective.test(l)).join('\n')});
   return project(a)===project(b);
 }
 
@@ -60,7 +61,8 @@ export function configure(text,settings){
   for(const [key,value] of Object.entries(settings)){
     if(!Object.hasOwn(old,key)||String(old[key])===String(value))continue;
     if(/[\r\n]/.test(value))throw Error('Keep each setting on a single line.');
-    if(key==='style')text=setStyle(text,value);
+    if(typeKeys.includes(key))text=setTypeface(text,key,value);
+    else if(key==='style')text=setStyle(text,value);
     else text=setConfigKey(text,key,key==='group'&&value==='lane'?'':value);
   }
   return text;

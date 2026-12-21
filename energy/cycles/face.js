@@ -1,4 +1,4 @@
 import {createFace} from '../../assets/face.js';
-const F = createFace({sans: "'Helvetica Neue',Helvetica,'Segoe UI',Roboto,sans-serif", serif: 'sans-serif'});
-export const {SANS, FIG, txt, useFace, registerHouseFace, useHouseLive} = F;
-export const GENERIC = F.SERIF;   /* the receipt's measuring stack */
+const F = createFace();
+export const {SANS, FIG, txt, useFace, registerHouseFace, setFaces, SERIF, MONO_FONT, useHouseLive} = F;
+export const GENERIC = F.SANS;   /* the receipt's measuring stack */

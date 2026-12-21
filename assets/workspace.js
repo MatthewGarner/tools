@@ -88,6 +88,21 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
   }
 
   function svgEl(){ return preview.querySelector('svg'); }
+  // Fit may take spare space out of a large poster, but should never
+  // miniaturise its labels to satisfy the landing height. This runs once
+  // per new drawing and reads attributes only (no per-label layout).
+  const scales = new WeakMap();
+  function readableScale(svg){
+    if(scales.has(svg))return scales.get(svg);
+    let scale = Number(svg.getAttribute('data-min-readable-scale')) || 0;
+    for(const t of svg.querySelectorAll('text[font-size]')){
+      const size = parseFloat(t.getAttribute('font-size'));
+      if(size > 0)scale = Math.max(scale, Math.min(1, 12 / size));
+      if(scale >= 1)break;
+    }
+    scales.set(svg, scale);
+    return scale;
+  }
   function naturalWidth(svg){
     const w = svg.getAttribute('width');
     return w ? parseFloat(w) : svg.viewBox.baseVal.width;
@@ -165,9 +180,9 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     if(zoom === 'fit'){
       const cap = fitCap(svg);
       const pane=paneWidth(),fitWidth=cap?Math.min(pane,cap):pane;
-      const declared=svg.getAttribute('data-min-readable-scale');
+      const declared=readableScale(svg);
       const decision=fitReadabilityDecision({naturalWidth:naturalWidth(svg),fitWidth,declaredMinScale:declared});
-      const guard=!matchMedia('(pointer: coarse)').matches&&decision.guard;
+      const guard=decision.guard;
       if(!initialReading && autoFold) dropFold();   // the landing fold was this decision, made on the first artefact
       if(!initialReading && autoFold && guard && !workspace.classList.contains('collapsed') && !reading && !editorFocused() && manualRail !== false){
         setCollapsed(true, {auto:true});
@@ -263,7 +278,7 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     const cap = fitCap(svg, {pane:expandedPane, forExpanded:true});
     const fitWidth = cap ? Math.min(expandedPane, cap) : expandedPane;
     const decision = fitReadabilityDecision({naturalWidth:naturalWidth(svg), fitWidth,
-      declaredMinScale:svg.getAttribute('data-min-readable-scale')});
+      declaredMinScale:readableScale(svg)});
     readingResolved = true;
     workspace.classList.remove('reading-pending');
     dropFold();

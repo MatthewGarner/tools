@@ -40,11 +40,24 @@ try{
   /* an instrument's headline and chart stick to the top on a phone: a reader scrolls Export to just below them (a click's own
      scroll centres it, which on a phone is under the stuck instrument) */
   const below=sel=>page.locator(sel).evaluate(e=>{const t=document.getElementById('top');scrollBy(0,e.getBoundingClientRect().top-(parseFloat(getComputedStyle(t).top)||0)-t.offsetHeight-16);});
+  // An independently chosen number font must survive the whole scene.
+  const before = await page.locator('#cv').evaluate(canvas => canvas.toDataURL());
+  await page.locator('[data-shell-file] summary').first().click();
+  await page.locator('[data-item="figure-fonts"]').click();
+  for(const [role,font] of [['display','Georgia'],['body','Verdana'],['number','monospace']]){
+    const field = page.locator('[data-typeface="'+role+'-font"]');
+    await field.fill(font); await field.press('Tab');
+  }
+  await page.locator('.visual-type-dialog > button').click();
+  assert.notEqual(await page.locator('#cv').evaluate(canvas => canvas.toDataURL()),before);
   await below('#actions'); await page.getByText('Export',{exact:true}).click();
   await below('#dlsvg');
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#dlsvg').click()]);
   const stream=await download.createReadStream();let svg='';for await(const chunk of stream) svg+=chunk;
   if(tool==='frequency'){ assert.match(svg,/80 GVA·s of spinning inertia/); assert.match(svg,/= 100 GVA·s effective inertia/); }
+  assert.match(svg,/<svg [^>]*font-family="[^"]*Verdana/);
+  assert.match(svg,/<text [^>]*font-family="[^"]*Georgia/);
+  assert.match(svg,/<text [^>]*font-family="monospace"/);
   assert.match(svg,/data-receipt="true"/); assert.match(svg,/ILLUSTRATIVE MODEL/);
   assert.match(svg,/href="https:\/\/energy.matthewgarner.me\//);
   assert.deepEqual(errors,[]); console.log(`PASS Energy ${tool}: edit controls, phone feedback, recipient and complete SVG receipt`);

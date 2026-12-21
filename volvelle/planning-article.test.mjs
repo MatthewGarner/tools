@@ -89,7 +89,8 @@ Test
 
 // The screen reader's description can contain dates and labels even when
 // there is no corresponding visible text. Check each surface independently.
-const labels=svg=>[...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m=>m[1]);
+// A highlighted value is a tspan inside the same visible line.
+const labels=svg=>[...svg.matchAll(/<text [^>]*>(.*?)<\/text>/g)].map(m=>m[1].replace(/<\/?tspan\b[^>]*>/g,''));
 const alt=svg=>svg.match(/aria-label="([^"]*)"/)[1];
 
 test('a conditional bet names both its gate and the bet it opens',()=>{

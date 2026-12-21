@@ -17,7 +17,8 @@ import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from 
 import {offer as provide, store as savedCopies} from '../../assets/recent-ui.js';
 import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
-import {useHouseLive, SANS, GENERIC} from './face.js';
+import {visualType} from '../../assets/tool-visual-type.js';
+import {useHouseLive, SANS, GENERIC, setFaces, SERIF, MONO_FONT} from './face.js';
 
 const fmt = v => (+v).toLocaleString('en-GB', {maximumFractionDigits: 0});
 const feeText = p => k => p[k] ? k$(p[k]) + ' a year' : 'None';
@@ -147,7 +148,7 @@ async function boot(){
   function draw(){
     if(!W || !disp.init) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, font: String(SANS)}));
+    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}));
   }
   let lastLive = '';
   function readouts(){
@@ -272,8 +273,8 @@ async function boot(){
   const exportSvg = () => {
     if(!houseFontReady()) return null;
     const c = themeColors(), r = Math.round(S.tT * 100) / 100, label = sceneOf(S.scene).label;
-    const svg = toSVG(scene(R, restingView(R, r), {width: 1200, height: 540, C, P, measure, font: String(SANS)}), {title: 'Risk transfer: ' + summary(R, r), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E2 · RISK', title: 'Risk transfer', sub: summary(R, r), date: exportDate(), colors: c}),
+    const svg = toSVG(scene(R, restingView(R, r), {width: 1200, height: 540, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Risk transfer: ' + summary(R, r), bg: c.bg});
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E2 · RISK', title: 'Risk transfer', sub: summary(R, r), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one representative year on a lognormal range, no counterparty credit, no availability terms, deductibles or basis risk.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
@@ -285,6 +286,7 @@ async function boot(){
 
   /* ---- theme and font ---- */
   onThemeChange(() => { colours(); draw(); });
+  visualType({setFaces, redraw: draw});
   loadHouseFont().then(() => { useHouseLive(); draw(); }, () => {
     const line = $('exportstatus');
     line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

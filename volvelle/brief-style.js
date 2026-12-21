@@ -24,10 +24,11 @@ export function briefAppearance(figures){
   const next=profile(f);
   if(!next||brandKeys.some(k=>next[k]!==p[k]))return '';
  }
- const {serif,sans}=faces(p);
+ const {serif,sans,number}=faces(p);
  const style=[];
  if(p['display-font'])style.push('--title-face:'+serif);
  if(p['body-font'])style.push('--body-face:'+sans);
+ if(p['number-font'])style.push('--number-face:'+number);
  const colored=p.palette||p.ink||p.accent||p.paper;
  if(colored){
   for(const dark of [false,true]){

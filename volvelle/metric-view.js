@@ -11,11 +11,11 @@ article{height:100%;box-sizing:border-box;line-height:1.45;font-family:var(--cal
 h3,p{margin:0}
 strong,h3,output{overflow-wrap:anywhere;min-width:0}
 h3{font:500 clamp(24px,6cqw,32px)/1.15 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.025em;margin:6px 0 18px}
-small,.tag{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+small,.tag{font:600 12px/1.5 var(--calculation-body);letter-spacing:.06em;text-transform:uppercase}
 .root{display:flex;gap:2px 14px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding-bottom:9px}
 .root strong{font-size:18px}
-.root output{font:400 clamp(30px,9cqw,44px)/1.14 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.02em}
-output{font-variant-numeric:tabular-nums;font-weight:650}
+.root output{font:400 clamp(30px,9cqw,44px)/1.14 var(--calculation-number);letter-spacing:-.02em}
+output,.numeric{font-family:var(--calculation-number);font-variant-numeric:tabular-nums;font-weight:650}
 .tree{padding-left:19px;position:relative}
 .tree:before{content:"";position:absolute;top:0;left:5px;height:100%;border-left:1px solid var(--rule)}
 .tree:last-child:before{height:20px}
@@ -30,7 +30,7 @@ button{background:none;border:0;min-height:44px;font:inherit;font-weight:650;max
 button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .try{text-decoration:none;border-bottom:1px dotted currentColor;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
 .try:hover,.try:focus-visible{text-decoration:underline}
-.try:after{content:" ↗";font:500 14px/1.2 system-ui;vertical-align:middle}
+.try:after{content:" ↗";font:500 14px/1.2 var(--calculation-body);vertical-align:middle}
 .try output{cursor:pointer}
 .try:disabled{opacity:.65}
 textarea{width:100%;min-height:120px;box-sizing:border-box;font-size:16px}

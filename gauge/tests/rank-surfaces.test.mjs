@@ -134,7 +134,7 @@ test('camps overlay: two camp lines inside the panel, no bracket or split text, 
     const svg = renderOverlay(SEVEN_Q, stats, ctx, {width});
     assert.doesNotMatch(svg, /split \d/);
     assert.doesNotMatch(svg, /stroke="#9A6A00" stroke-width="1.5"/);
-    const flat = [...svg.matchAll(/<text x="0" y="[\d.]+" font-size="12" fill="#222">([^<]*)<\/text>/g)].map(m => m[1]);
+    const flat = [...svg.matchAll(/<text x="0" y="[\d.]+" font-size="12" fill="#[0-9a-fA-F]{6}">([^<]*)<\/text>/g)].map(m => m[1]);
     const joined = flat.join(' ');
     assert.ok(joined.includes('4 people: Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget'));
     assert.ok(joined.includes('3 people: Book clubs, Reading goals, Home screen widget, Offline reading, Sync engine rewrite, Publisher data export'));

@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* Decision-tree DSL → model. No DOM. Spec: docs/superpowers/specs/2026-07-04-decision-tree-design.md §1 */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
@@ -75,7 +76,7 @@ export const wideRangeSentence = (label, raw) =>
 export const isWideRange = v => !!v && v.lo > 0 && v.hi / v.lo > WIDE_RATIO;
 
 export function parse(text){
-  const model = {title: '', currency: '£', palette: '', accent: null, paper: null, ink: null, verdict: null,
+  const model = {...figureType(text), title: '', currency: '£', palette: '', accent: null, paper: null, ink: null, verdict: null,
     root: null, warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}

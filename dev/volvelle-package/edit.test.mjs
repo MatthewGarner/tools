@@ -133,16 +133,18 @@ test('CLI separates JSON, Markdown, SVG and errors without adding a trailing lin
 
 test('line edits refer to the original model even when a new header shifts every point',()=>{
  const model={...specimen('map'),id:'risk'};
- const changes=[['palette','ocean'],['body-font','Courier New'],['line.4.x','73']];
+ const changes=[['palette','ocean'],['body-font','Courier New'],['number-font','Value Face'],['line.4.x','73']];
  const result=editMarkdown(fence(model),'risk',changes);
  assert.match(result.figure.source,/Invites feel welcome @ 73,79/);
  assert.match(result.figure.source,/Readers want company @ 19,88/);
  assert.match(result.figure.source,/^palette: ocean$/m);
  assert.match(result.figure.source,/^\/\/ volvelle\.body-font: Courier New$/m);
+ assert.match(result.figure.source,/^\/\/ volvelle\.number-font: Value Face$/m);
  const svg=run(fence(result.figure),'svg','--figure','risk','--article','--width','375');
  assert.equal(svg.status,0);
  assert.match(svg.stdout,/data-map-layout="article"/);
  assert.match(svg.stdout,/Courier New/);
+ assert.match(svg.stdout,/Value Face/);
 });
 
 test('agents can discover the editable fields before reading any private source',()=>{

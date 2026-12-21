@@ -66,6 +66,7 @@ main>.brief-index:has(details:not([open]))+section[id^=section],
 .brief-index .joined:before,.brief-index li:has(+.joined):after{content:'';position:absolute;left:16px;top:-1px;bottom:50%;border-left:1px solid var(--accent);pointer-events:none}
 .brief-index li:has(+.joined):after{top:50%;bottom:0}
 .brief-index .brief-num,.brief-index .brief-tool,.brief-index em,.brief-index a>span:last-child{color:var(--accent);font:500 13px/1.4 var(--ui);letter-spacing:normal}
+.brief-index .brief-num{font-family:var(--number-face,var(--ui))}
 .brief-index .brief-tool{color:var(--muted)}
 .brief-index a>span:nth-child(2){text-wrap:balance}
 .brief-index em{display:block}

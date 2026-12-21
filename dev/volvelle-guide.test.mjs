@@ -8,6 +8,21 @@ import {allFigures,additions} from '../volvelle/gallery-index.js';
 import {fences,names,parse,readSource} from '../volvelle/diagrams/index.js';
 import {calculationTypes} from '../volvelle/metric-info.js';
 import {loadGuide} from '../volvelle/guide-preview.js';
+import {typeKeys,typography} from '../volvelle/typography.js';
+
+test('every styling guide shows working portable directives for all type roles',()=>{
+ for(const file of ['../DSL.md','../volvelle/REFERENCE.md','../volvelle/guide.html',
+  '../volvelle/diagrams.html','../volvelle/diagrams/README.md',
+  'volvelle-markdown/README.md','volvelle-package/AGENTS-API.md']){
+  const doc=readFileSync(new URL(file,import.meta.url),'utf8');
+  // The core syntax paragraph is hidden for calculation and standalone lessons.
+  const shared=doc.replace(/<p id="coreRules">.*?<\/p>/,'');
+  const lines=shared.match(/\/\/ volvelle\.[a-z-]+-font: [\p{L}\d -]+/gu)||[];
+  const {warnings,...type}=typography(lines.join('\n'));
+  assert.deepEqual(warnings,[],file);
+  assert.deepEqual(Object.keys(type).sort(),typeKeys.toSorted(),file);
+ }
+});
 
 test('the guide covers every gallery entry and every Markdown grammar once',()=>{
  const grammars=[...tools,...Object.keys(names),...calculationTypes].sort();

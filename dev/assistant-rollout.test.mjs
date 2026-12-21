@@ -28,7 +28,7 @@ test('every tool with a section in DSL.md offers Copy syntax, and no other tool 
   assert.deepEqual(offering, sections.map(manifestKey).sort());
   const pasting = Object.entries(SHELL_MANIFEST).filter(([, e]) => e.items.some(i => i.id === 'paste-source')).map(([dir]) => dir).sort();
   assert.deepEqual(pasting, sections.filter(s => !COPY_ONLY.includes(s)).map(manifestKey).sort(), 'Paste source on every section but the copy-only ones');
-  assert.deepEqual(SHELL_MANIFEST.rank.items, [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}], 'Rank: Copy syntax and nothing else');
+  assert.deepEqual(SHELL_MANIFEST.rank.items, [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id:'figure-fonts', label:'Figure fonts…'}], 'Rank: Copy syntax, local figure fonts and no Paste source');
   for(const dir of offering.filter(d => !COPY_ONLY.includes(d))){
     const ids = SHELL_MANIFEST[dir].items.map(i => i.id), at = ids.indexOf('copy-syntax');
     assert.equal(ids[at + 1], 'paste-source', dir + ': Paste source sits directly after Copy syntax');

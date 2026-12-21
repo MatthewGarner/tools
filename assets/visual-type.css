@@ -1,0 +1,43 @@
+/* HTML figures use the same locally served display family as SVG. The
+   selectors here name output regions, keeping navigation and editors apart. */
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin.woff2) format('woff2')}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+dialog.visual-type-dialog{
+  --bg:var(--mg-paper);--border:var(--mg-line);--ink:var(--mg-ink);--muted:var(--mg-muted);--accent:var(--mg-accent);
+  width:min(370px,calc(100vw - 32px));max-height:90dvh;padding:20px;box-sizing:border-box;
+  margin:auto;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:0;
+  font:400 15px/1.45 var(--ui);text-align:left
+}
+.visual-type-dialog::backdrop{background:color-mix(in srgb,var(--mg-ink) 20%,transparent)}
+.visual-type-dialog>p{margin:12px 0 18px;font:400 14px/1.45 var(--ui)}
+.visual-type-dialog>button,.decision-header>.visual-type-button,.lab-tool-switch>.visual-type-button{font:500 15px/1.2 var(--ui);background:var(--mg-paper);border:1px solid var(--mg-ink);color:var(--mg-ink);border-radius:0;min-height:44px;padding:0 12px;cursor:pointer}
+.visual-type-dialog>button{width:100%;background:var(--mg-ink);color:var(--mg-paper)}
+.lab-tool-switch:has(.visual-type-button){grid-template-columns:minmax(0,1fr) auto auto}
+.decision-header:has(.visual-type-button){flex-wrap:wrap}
+@media(max-width:560px){
+  .lab-tool-switch .lab-tool-choice label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .lab-tool-switch .visual-type-button,.lab-tool-switch .lab-tool-guide-toggle{padding:0 8px}
+  .decision-header>.visual-type-button{margin-left:auto}
+}
+@media print{.visual-type-button,.visual-type-dialog{display:none!important}}
+
+/* Numeric roles are explicit. A name containing a digit is still a name. */
+:is(#results,#cfresults,#cmp,#resultreview,#uresults,#odrows,#odverdict,#duelwrap,#readoutcard,.regplane,#boardpanel,#phasepanel,
+    #boxwrap,#verdictMiss,#verdictFine,.verdict-block,#reveal,.receipt,.ins-top,.formpreview,#pform,#presult,#coverlay,.headline,.metrics,
+    .striplegend,.quick-result,.readout,.cardintro,.core-transfer,.khead,.gform){
+  font-family:var(--visual-body);--ui:var(--visual-body);--mg-display:var(--visual-display)
+}
+:is(.verdict-block .vline,.framing,.regsubject,.register-conclusion,#phasepanel h2,#readoutcard h2,.qtitle,.qtext,#reveal h3,.receipt h2,
+    #boardpanel .bcolh,#resultreviewtitle,#results h2,#uresults h2,.headline,.readout h2,.lesson-card h2,.khead h2,.stripcard h2,.readcard h2,.card:has(>#gatewrap) h2){
+  font-family:var(--visual-display);font-weight:var(--visual-weight);letter-spacing:0
+}
+:is(#results,#uresults,#odrows,#cmp,#readoutcard,#duelwrap,.regplane,#boardpanel,#phasepanel,#boxwrap,.verdict-block,
+    .ins-top,.formpreview,.gform,.metrics) :is(.tv,.fig,.pos,.ptop,.score,.uval,.ucap,.ppct,.rank,.oscore,.rnum,.rexp,.rp,.bandtext,.actcount,.fq-cell b,.cap,.qnum,.count,.countdown,output,.metric strong),
+.ins-top #verdict b,.ins-top #verdict b span,.quick-result strong,main output,.lesson-card .ctl b,.striplegend b,.portfolio b,.portfolio .range,.phint .votes,
+body main [data-visual-value]{
+  font-family:var(--visual-number);font-variant-numeric:tabular-nums
+}
+.readcard .queue-status,.lesson-card .queue-status,#boxwrap .cap i,.ins-top #verdict b small{font-family:var(--visual-body)}
+main.fermi-sheet,body.mg-site main .card,main .regplane,main .formpreview{background:var(--mg-paper);box-shadow:none}
+#results .tile.mid .tv .smear{background:transparent;color:var(--accent-ink);padding:0}

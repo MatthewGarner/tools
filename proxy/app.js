@@ -37,7 +37,7 @@ const CONFIG_RE = /^(title|date|outcome|proxy|action|mode|optimisation-pressure|
 
 function liveSvg(){
   if(!hunt) return '';
-  const ctx = {colors:themeColors(), dark:isDark(), measure, interactive:true};
+  const ctx = {type:model.type, colors:themeColors(), dark:isDark(), measure, interactive:true};
   const width = narrowWidth(preview);
   return width ? renderHuntNarrow(hunt, {...ctx, width}) : renderHunt(hunt, ctx);
 }
@@ -45,7 +45,7 @@ function fullSvg(){
   if(!model || !hunt || !houseFontReady()) return null;
   /* Static full exports are invariant to the transient live selection. */
   return embedHouseFont(renderHunt(fullHuntProjection(model),
-    {colors:themeColors(), dark:isDark(), measure, interactive:false, intent:'native'}));
+    {type:model.type, colors:themeColors(), dark:isDark(), measure, interactive:false, intent:'native'}));
 }
 /* Print: the full hunt in light colours, read in one turn (no frame painted), then the page's theme put back. */
 function printSvg(){
@@ -55,7 +55,7 @@ function printSvg(){
   const colors = themeColors();
   if(was === undefined) delete root.dataset.theme; else root.dataset.theme = was;
   // The live drawing owns the title and description ids; a second copy must not repeat them.
-  return printBlocks(renderHunt(fullHuntProjection(model), {colors, dark:false, measure, interactive:false, intent:'native'})
+  return printBlocks(renderHunt(fullHuntProjection(model), {type:model.type, colors, dark:false, measure, interactive:false, intent:'native'})
     .replace(/ id="proxy-hunt-[a-z-]+"/g, '').replace(/ aria-labelledby="[^"]*"/, ''));
 }
 /* One print block per failure theory: a card never splits across pages. */
@@ -65,7 +65,7 @@ function printBlocks(svg){
 }
 function receiptSvg(){
   if(!hunt?.selectedReceipt || !houseFontReady()) return null;
-  return embedHouseFont(renderHuntReceipt(hunt, {colors:themeColors(), dark:isDark(), measure, intent:'native'}));
+  return embedHouseFont(renderHuntReceipt(hunt, {type:model.type, colors:themeColors(), dark:isDark(), measure, intent:'native'}));
 }
 let sourceAutoFolded = true;
 function modelLinkState(){

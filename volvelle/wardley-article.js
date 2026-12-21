@@ -18,8 +18,8 @@ function crosses({a,b},box,gap=0){
 // several labels want the same space, only their vertical level can change.
 export function articleWardley(m,layout,ctx){
  if(layout.droppedEdges.length||layout.nodes.some(n=>n.ghost))return null;
- const {w,p,span,small,ink,accent,muted,paper,rule,serif,lines,measure,draw,text,block,header,ruleAt,finish}=article(m,ctx,'tide');
- const {verdict}=mapReadout(m,layout);
+ const {w,p,span,small,ink,accent,muted,paper,rule,answer,lines,measure,draw,text,block,header,ruleAt,finish}=article(m,ctx);
+ const {verdict,fig}=mapReadout(m,layout);
  const title=m.title||'Wardley map';
  const left=p+6,right=w-p-6,xAt=x=>left+x*(right-left);
  const label={size:small?14:16,weight:600,halo:true};
@@ -188,7 +188,7 @@ export function articleWardley(m,layout,ctx){
  }
  if(verdict){
   y+=14;ruleAt(y);
-  y=block(p,y+14,verdict,span,{size:small?22:26,face:serif,weight:400,fill:accent});
+  y=answer(y+14,verdict,fig,small?22:26);
   description.push(verdict);
  }
  return finish(y,description.join('. '),'wardley');

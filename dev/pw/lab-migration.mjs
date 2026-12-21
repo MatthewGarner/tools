@@ -57,6 +57,17 @@ try{
   assert.equal(await page.getByRole('textbox',{name:'Problem',exact:true}).inputValue(),activeSession(work).problem,'actual tool opens imported workspace');
   const oldPage=await context.newPage();await oldPage.goto(old+'/reframe/');
   assert.deepEqual(await oldPage.evaluate(()=>JSON.parse(localStorage.getItem('thinking-lab:reframe:v1'))),work,'original work remains in place');
+  // The picker and export fonts load lazily. A working home page alone
+  // cannot detect a missing import in the flattened standalone package.
+  await page.goto(old+'/clocks/');
+  await page.locator('.visual-type-button').click();
+  const number=page.locator('[data-typeface="number-font"]');
+  await number.fill('monospace');await number.press('Tab');
+  await page.locator('.visual-type-dialog > button').click();
+  await page.locator('.experiment-files summary').click();
+  const [figure]=await Promise.all([page.waitForEvent('download'),page.locator('#experiment-svg').click()]);
+  const svg=readFileSync(await figure.path(),'utf8');
+  assert.match(svg,/monospace/);assert.match(svg,/data-chapter-fonts="embedded"/);
   assert.deepEqual(errors,[]);await context.close();
   console.log('PASS original Lab package, cached old HTML with current assets, preserved paths, appearance migration/reset, actual cross-origin workspace download/import and old copy retained');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));rmSync(temporary,{recursive:true,force:true});}

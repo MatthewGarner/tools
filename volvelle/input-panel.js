@@ -7,7 +7,7 @@ import {previewInput,trialMarkdown} from './input-review.js';
 const styles=`
 .rehearse{border-block:1px solid var(--rule);padding:14px 0;margin:8px 0 16px;font:400 15px/1.45 var(--calculation-body,'DM Sans',system-ui,sans-serif)}
 .rehearse label{display:block;font-weight:600}
-.rehearse input{appearance:none;width:100%;min-height:44px;font:inherit;font-size:16px;color:inherit;background:transparent;box-sizing:border-box;border:1px solid currentColor;border-radius:3px;margin:8px 0 0;padding:8px}
+.rehearse input{appearance:none;width:100%;min-height:44px;font:inherit;font-family:var(--calculation-number);font-size:16px;color:inherit;background:transparent;box-sizing:border-box;border:1px solid currentColor;border-radius:3px;margin:8px 0 0;padding:8px}
 .rehearse input:focus-visible{outline-offset:2px;outline:2px solid var(--accent)}
 .rehearse pre{font:400 14px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .rehearse .change{border-left:3px solid var(--accent);padding:7px 10px;background:var(--tint);margin:10px 0}

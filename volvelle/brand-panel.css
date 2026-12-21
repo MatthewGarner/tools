@@ -25,7 +25,8 @@
 .style-panel .palettes button{padding:4px;gap:2px;font-size:12px}
 .style-panel .palettes span{min-height:23px}
 .style-panel .palettes i{width:12px;height:12px}
-.style-fonts,.style-colours{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.style-fonts,.style-colours{display:grid;gap:6px;grid-template-columns:1fr}
+.style-fonts label{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center}
 .style-colours{grid-template-columns:1fr;gap:6px}
 .style-colours label{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center}
 .style-options label{font-size:12px;font-weight:550;min-width:0}

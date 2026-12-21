@@ -2,7 +2,7 @@
    out, colours/measure from ctx. The fan is undiscounted cumulative cash; NPV
    and IRR are the discounted numbers in the verdict. */
 import {esc, tint, wrapText} from '../assets/svg.js';
-import {SANS, FIG, txt, useFace} from './face.js';
+import {SANS, MONO_FONT, SERIF, FIG, txt, useFace} from './face.js';
 import {fmt} from './engine.js';
 import {pctProb, pctOne, cashflowMethod, moneyTrio} from './words.js';
 import {mdEscape} from './md.js';
@@ -95,23 +95,23 @@ export function renderCashflow(r, spec, ctx){
   let y = PAD - 16 + TOP;
   if(ctx.title){
     let shown = ctx.title;
-    while(shown.length > 1 && measure(shown, '600 17px ' + SANS) > W - PAD * 2) shown = shown.slice(0, -2).trimEnd() + '…';
-    s.push(txt(PAD, PAD + 8, shown, 17, c.ink, {weight: 600}));
+    while(shown.length > 1 && measure(shown, '400 22px ' + SERIF) > W - PAD * 2) shown = shown.slice(0, -2).trimEnd() + '…';
+    s.push(txt(PAD, PAD + 8, shown, 22, c.ink, {weight: 400, family: SERIF}));
   }
   /* one line at the wide width; broken to the stage's width on a phone, `lh` a line and `tail` after the last */
   const para = (text, size, fill, lh, tail, o) => {
-    for(const ln of nw ? wrapText(text, (o?.weight || 400) + ' ' + size + 'px ' + SANS, W - PAD * 2, measure) : [text]){ s.push(txt(PAD, y, ln, size, fill, o)); y += lh; }
+    for(const ln of nw || ctx.measure ? wrapText(text, (o?.weight || 400) + ' ' + size + 'px ' + (o?.family || SANS), W - PAD * 2, measure) : [text]){ s.push(txt(PAD, y, ln, size, fill, o)); y += lh; }
     y += tail;
   };
   s.push(txt(PAD, y + 14, r.framing === 'runway' ? 'RUNWAY' : 'CASHFLOW',
-    10, c.muted, {weight: 600, tracking: 1}));
+    12, c.muted, {weight: 600, tracking: 1}));
   y += 38;
   const v = verdictLines(r);
-  para(v.head, 19, c.ink, 24, 0, {weight: 600});
+  para(v.head, 22, c.ink, 26, 0, {weight: 400, family: SERIF});
   para(v.sub, 12.5, c.muted, nw ? 17 : 26, nw ? 9 : 0);
 
   /* fan chart: cumulative cash, undiscounted */
-  if(nw) y += 12;   // room for the caption's second line
+  if(nw) y += 16;   // room for the caption's second line
   const chW = W - PAD * 2 - GUTTER, chH = 190, top = y;
   const H = r.horizon;
   let lo = Math.min(0, ...r.band.map(b => b.p10));
@@ -135,18 +135,18 @@ export function renderCashflow(r, spec, ctx){
       '" stroke="' + c.err + '" stroke-width="1" stroke-dasharray="3 3"/>');
     /* its label sits below the plot on the period row, centred on the line and kept off the year labels */
     const evLabel = (r.period.kind === 'cashout' ? 'cash out' : 'payback') + ' P50';
-    const evW = ctx.measure ? ctx.measure(evLabel, '600 10.5px ' + SANS) : evLabel.length * 6;
-    s.push(txt(Math.min(Math.max(ex, PAD + 70 + evW / 2), PAD + chW - 70 - evW / 2), top + chH - 10, evLabel, 10.5, c.err, {weight: 600, anchor: 'middle'}));
+    const evW = ctx.measure ? ctx.measure(evLabel, '600 12px ' + SANS) : evLabel.length * 6;
+    s.push(txt(Math.min(Math.max(ex, PAD + 70 + evW / 2), PAD + chW - 70 - evW / 2), top + chH - 10, evLabel, 12, c.err, {weight: 600, anchor: 'middle'}));
   } else {
     s.push('<g data-event="" display="none"></g>');
   }
-  s.push(txt(PAD, top + chH - 10, periodWord(r.grain, 0), 10, c.muted));
-  s.push(txt(PAD + chW, top + chH - 10, periodWord(r.grain, H), 10, c.muted, {anchor: 'end'}));
+  s.push(txt(PAD, top + chH - 10, periodWord(r.grain, 0), 12, c.muted));
+  s.push(txt(PAD + chW, top + chH - 10, periodWord(r.grain, H), 12, c.muted, {anchor: 'end'}));
   const cap = 'CUMULATIVE CASH (UNDISCOUNTED) · P10–P90 BAND, P50 LINE';
-  (nw ? cap.split(' · ') : [cap]).reverse().forEach((t, i) => s.push(txt(PAD, top - 6 - i * 12, t, 9.5, c.muted, {weight: 600, tracking: 1})));
+  (nw ? cap.split(' · ') : [cap]).reverse().forEach((t, i) => s.push(txt(PAD, top - 6 - i * 16, t, 12, c.muted, {weight: 600, tracking: .35})));
   /* the axis end values stand in the gutter to the right of the plot, level with the top and bottom of the axis */
-  s.push(txt(W - PAD, Y(hi - padSpan) + 4, money(hi - padSpan), 10, c.muted, {anchor: 'end'}));
-  s.push(txt(W - PAD, Y(lo + padSpan) + 4, money(lo + padSpan), 10, c.muted, {anchor: 'end'}));
+  s.push(txt(W - PAD, Y(hi - padSpan) + 4, money(hi - padSpan), 12, c.muted, {anchor: 'end'}));
+  s.push(txt(W - PAD, Y(lo + padSpan) + 4, money(lo + padSpan), 12, c.muted, {anchor: 'end'}));
   y = top + chH + 8;
 
   /* financing card — appended only when debt is sized, so existing renders
@@ -158,13 +158,13 @@ export function renderCashflow(r, spec, ctx){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    s.push(txt(PAD, y, 'FINANCING', 10, c.muted, {weight: 600, tracking: 1}));
+    s.push(txt(PAD, y, 'FINANCING', 12, c.muted, {weight: 600, tracking: 1}));
     y += 22;
     para(fv.head, 18, c.ink, 22, 0, {weight: 600});
     for(const ln of wrapText(fv.sub, '12.5px ' + SANS, W - PAD * 2, measure)){ s.push(txt(PAD, y, ln, 12.5, c.muted)); y += 17; }
     y += 16;
 
-    // paired PROJECT vs EQUITY IRR range bars on a shared axis
+    // Keep the 12px paired-caption baselines 16px apart, including at the narrowest stage.
     const chW2 = W - PAD * 2, nn = x => x != null && isFinite(x);
     const pool = [0, d.costOfDebt];
     for(const qd of [d.unlevIrr, d.levIrr]) for(const k of ['p10', 'p90']) if(nn(qd[k])) pool.push(qd[k]);
@@ -172,18 +172,18 @@ export function renderCashflow(r, spec, ctx){
     const axSpan = (axHi - axLo) || 0.1; axLo -= axSpan * 0.06; axHi += axSpan * 0.06;
     const axX0 = PAD + 90;   // the axis starts right of the row names: no rule runs under a label
     const XI = irr => axX0 + (irr - axLo) / (axHi - axLo) * (W - PAD - axX0);
-    for(const t of nw ? ['PROJECT vs EQUITY IRR', 'P10–P90 BAND, P50 MARK'] : ['PROJECT vs EQUITY IRR · P10–P90 BAND, P50 MARK']){ s.push(txt(PAD, y, t, 9.5, c.muted, {weight: 600, tracking: 1})); y += 12; }
+    for(const t of nw ? ['PROJECT vs EQUITY IRR', 'P10–P90 BAND, P50 MARK'] : ['PROJECT vs EQUITY IRR · P10–P90 BAND, P50 MARK']){ s.push(txt(PAD, y, t, 12, c.muted, {weight: 600, tracking: .35})); y += 16; }
     y -= 4;
     const grid = [[0, '0%'], [d.costOfDebt, 'debt ' + pct1(d.costOfDebt)]].filter(([gx]) => gx >= axLo && gx <= axHi).sort((p, q) => p[0] - q[0]);
     const gridAt = s.length, shut = [];   // the gridlines are drawn after the rows, in two or more pieces where a value label stands
     grid.forEach(([gx, lbl], i) => {
-      const xx = XI(gx), lw = measure(lbl, '9px ' + SANS);
+      const xx = XI(gx), lw = measure(lbl, '12px ' + MONO_FONT);
       const flip = xx + 3 + lw > W - PAD || i < grid.length - 1 && XI(grid[i + 1][0]) - xx < lw + 10;   // read leftward at the right end, or when the next line is close
-      s.push(txt(flip ? xx - 3 : xx + 3, y + 9, lbl, 9, c.muted, flip ? {anchor: 'end'} : {}));
+      s.push(txt(flip ? xx - 3 : xx + 3, y + 9, lbl, 12, c.muted, {family: MONO_FONT, anchor: flip ? 'end' : undefined}));
     });
     let ry = y + 10;
     for(const [name, qd, col] of [['UNLEVERED', d.unlevIrr, c.muted], ['LEVERED', d.levIrr, c.accent]]){
-      s.push(txt(PAD, ry + 14, name, 10, c.ink, {weight: 600, tracking: 0.5}));
+      s.push(txt(PAD, ry + 14, name, 12, c.ink, {weight: 600, tracking: 0.5}));
       const bx = PAD + 82;
       if(nn(qd.p10) && nn(qd.p90)){
         const x0 = Math.max(bx, XI(qd.p10)), x1 = XI(qd.p90);
@@ -191,14 +191,14 @@ export function renderCashflow(r, spec, ctx){
         if(nn(qd.p50)){
           const xm = XI(qd.p50);
           s.push('<line x1="' + f1(xm) + '" y1="' + f1(ry + 1) + '" x2="' + f1(xm) + '" y2="' + f1(ry + 23) + '" stroke="' + col + '" stroke-width="2.5"/>');
-          const vx = Math.min(W - PAD - 20, Math.max(PAD + 20, xm)), vw = measure(pct1(qd.p50), '600 11px ' + SANS);
-          s.push(txt(vx, ry + 36, pct1(qd.p50), 11, col, {weight: 600, anchor: 'middle'}));
+          const vx = Math.min(W - PAD - 20, Math.max(PAD + 20, xm)), vw = measure(pct1(qd.p50), '600 12px ' + MONO_FONT);
+          s.push(txt(vx, ry + 36, pct1(qd.p50), 12, col, {weight: 600, anchor: 'middle'}));
           shut.push([vx - vw / 2, vx + vw / 2, ry + 26, ry + 40]);
         }
       } else {
         const un = 'undefined (' + Math.round((qd.undefinedShare || 0) * 100) + '% of runs)';
-        s.push(txt(bx, ry + 15, un, 11, c.muted));
-        shut.push([bx, bx + measure(un, '11px ' + SANS), ry + 5, ry + 18]);
+        s.push(txt(bx, ry + 15, un, 12, c.muted));
+        shut.push([bx, bx + measure(un, '12px ' + SANS), ry + 5, ry + 18]);
       }
       ry += 40;
     }
@@ -217,12 +217,17 @@ export function renderCashflow(r, spec, ctx){
       ['UNDER COVER', Math.round(d.coverShortfall * 100) + '%'],
       ['WORST-YEAR DSCR', d.minDscr.p10 != null ? dscrF(d.minDscr.p10) + '×' : '—']];
     if(d.levIrr.undefinedShare >= 0.01) stats.push(['LEV IRR UNDEF', Math.round(d.levIrr.undefinedShare * 100) + '%']);
-    stats.forEach(([lbl, val], i) => {   // one row at the wide width, two columns on a phone
-      const sx = nw ? PAD + (i % 2) * (W - PAD * 2) / 2 : PAD + i * 158, sy = y + (nw ? (i >> 1) * 46 : 0);
-      s.push(txt(sx, sy + 11, lbl, 8.5, c.muted, {weight: 600, tracking: 0.5}));
-      s.push(txt(sx, sy + 28, val, 15, c.ink, {weight: 600}));
+    const minCell = Math.max(...stats.flatMap(([lbl,val]) => [
+      measure(lbl, '600 12px ' + SANS) + lbl.length * 0.5, measure(val, '600 15px ' + MONO_FONT)
+    ])) + 12;
+    const columns = Math.max(1, Math.min(nw ? 2 : stats.length, Math.floor((W - PAD * 2) / minCell)));
+    const cell = (W - PAD * 2) / columns;
+    stats.forEach(([lbl, val], i) => {
+      const sx = PAD + (i % columns) * cell, sy = y + Math.floor(i / columns) * 46;
+      s.push(txt(sx, sy + 11, lbl, 12, c.muted, {weight: 600, tracking: 0.5}));
+      s.push(txt(sx, sy + 30, val, 15, c.ink, {weight: 600, family: MONO_FONT}));
     });
-    y += nw ? Math.ceil(stats.length / 2) * 46 : 40;
+    y += Math.ceil(stats.length / columns) * 46;
   } else if(r.debt && !r.debt.ok){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');

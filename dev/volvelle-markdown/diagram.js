@@ -1,4 +1,4 @@
-import {noteQueues} from './paint-queue.js';
+import {acquireFonts,releaseFonts,readerType} from './fonts.js';
 import {engine} from '../../volvelle/engine.js';
 import {names} from '../../volvelle/diagrams/fences.js';
 import {parse,readSource,markdown} from '../../volvelle/diagrams/model.js';
@@ -25,7 +25,7 @@ export function paintDiagram(host,figure,fail,review){
  svg[data-volvelle-layout]{width:100%;height:auto;min-width:260px}
  summary{cursor:pointer;line-height:44px;font-size:16px}
  details[open]>summary{font-weight:600}
- :host>details>summary{padding:0 clamp(16px,4.4%,40px);color:var(--accent,currentColor);font:600 15px/44px 'DM Sans',system-ui,sans-serif}
+ :host>details>summary{padding:0 clamp(16px,4.4%,40px);color:var(--accent,currentColor);font:600 15px/44px var(--vvl-body)}
  .draft .source-key{display:inline-block;margin:0 16px 0 0}
  .draft:has(.forecast-actions fieldset:not([hidden]))>:not(.forecast-actions){display:none}
  .draft:has(.boundary-trial[data-preview])>details{display:none}
@@ -36,7 +36,7 @@ export function paintDiagram(host,figure,fail,review){
  issue.setAttribute('role','alert');
  // A dark note in a light OS (or a custom paper) must not leave the
  // result editor using the OS colours. Reuse the chart's contrast guards.
- const {first,watch}=noteQueues(doc);
+ const {first,watch,ready}=acquireFonts(doc);
  const slot=surface(panel,undefined,(chart,mode)=>{
   frame.style.colorScheme=mode;
   frame.style.setProperty('--paper',chart.querySelector('rect').getAttribute('fill'));
@@ -55,7 +55,11 @@ export function paintDiagram(host,figure,fail,review){
  });
  let draft,trial;
  const redraw=width=>{
-  try{slot.set(validate(draft?.read().source??source),width);issue.textContent=''}
+  try{
+   const model=validate(draft?.read().source??source);
+   readerType(frame,model.type);
+   slot.set(model,width);issue.textContent='';
+  }
   catch(e){slot.set(null);issue.textContent=e.message;edit.open=true}
  };
  // Printing or opening an editor must work even before its turn arrives.
@@ -74,10 +78,10 @@ export function paintDiagram(host,figure,fail,review){
   });
   edit.querySelector('.draft details').open=true;
  };
- first.schedule(frame,redraw);
+ first.schedule(frame,redraw,ready);
  doc.defaultView.addEventListener('beforeprint',flush);
  return ()=>{
   doc.defaultView.removeEventListener('beforeprint',flush);
-  edit.ontoggle=null;slot.dispose();frame.remove();
+  edit.ontoggle=null;slot.dispose();releaseFonts(doc);frame.remove();
  };
 }

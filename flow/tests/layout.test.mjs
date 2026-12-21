@@ -42,7 +42,7 @@ test('readout: the WIP knee label sits inside the throughput plot with a gap to 
     const result = simulate(p), sweep = wipSweep(p), knee = kneeWip(sweep);
     const svg = renderReadout(result, sweep, knee, p, {...ctx, width: 860});
     const texts = svgTexts(svg, (t, size) => textW(t, size));
-    const label = texts.find(t => t.text === 'WIP ' + knee && t.size === 10 && t.y0 > 300);
+    const label = texts.find(t => t.text === 'WIP ' + knee && t.size >= 12 && t.y0 > 300);
     const frames = svgRects(svg).filter(r => /fill="none"/.test(r.a) && /stroke="#ddd"/.test(r.a));
     const frame = frames[0];
     assert.ok(label, 'label found');

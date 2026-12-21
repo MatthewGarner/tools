@@ -1,5 +1,5 @@
 import {faces,typography} from './typography.js';
-import {schemeRoles,guard,contrast,luminance,chosen} from '../assets/schemes.js';
+import {schemeRoles,guard,contrast,luminance} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
 
 export function calculationColours(profile,night){
@@ -15,10 +15,10 @@ export function dressCalculation(box,entry){
  const model=entry.now?.model??entry.model;
  if(!model)return;
  const type=typography(entry.source);
- const {serif,sans}=faces(type);
- if(type['body-font'])box.style.setProperty('--calculation-body',sans);
- if(type['display-font'])box.style.setProperty('--calculation-display',serif);
- if(!chosen(model))return;
+ const {serif,sans,number}=faces(type);
+ box.style.setProperty('--calculation-body',sans);
+ box.style.setProperty('--calculation-display',serif);
+ box.style.setProperty('--calculation-number',number);
  const day=calculationColours(model,false),night=calculationColours(model,true);
  // Follow the host's colour scheme, including changes after mount. No
  // observer or global stylesheet per figure, and no remote font request.

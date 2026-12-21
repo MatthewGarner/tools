@@ -81,18 +81,21 @@ export async function mountExperiment({route,definition,render,bind,describe}) {
       commit(next,'Experiment imported. Undo restores the previous state.');
     }catch(error){report('Import rejected. Your experiment is unchanged. '+error.message);}finally{input.value='';}
   };
-  function figure(){
+  async function figure(){
     const css=getComputedStyle(document.documentElement),get=name=>css.getPropertyValue('--'+name).trim();
     const colors=Object.fromEntries(['paper','card','ink','muted','line','accent','warn','bad','good','border','bg','grid'].map(name=>[name,get(name)]));
     const result=definition.views[definition.defaultView].render(validateState(definition,copy(session.state)),{width:1100,theme:document.documentElement.dataset.theme||'light',dark:document.documentElement.dataset.theme==='dark',colors});
     if(typeof result.svg!=='string')throw Error('This view does not supply an SVG. Export notes instead.');
-    return result.svg;
+    const family = role => get('visual-'+role);
+    const families = {sans:family('body'), serif:family('display'), number:family('number')};
+    const {readoutExport}=await import('./export.js');
+    return readoutExport(result.svg, families);
   }
-  app.querySelector('#experiment-svg').onclick=()=>{try{downloadText(route+'-experiment.svg',figure(),'image/svg+xml');report('SVG exported from the current model.');}catch(error){report(error.message);}};
+  app.querySelector('#experiment-svg').onclick=async()=>{try{downloadText(route+'-experiment.svg',await figure(),'image/svg+xml');report('SVG exported from the current model.');}catch(error){report(error.message);}};
   app.querySelector('#experiment-png').onclick=async()=>{
     let url;
     try{
-      url=URL.createObjectURL(new Blob([figure()],{type:'image/svg+xml'}));const img=new Image();img.src=url;await img.decode();
+      url=URL.createObjectURL(new Blob([await figure()],{type:'image/svg+xml'}));const img=new Image();img.src=url;await img.decode();
       const canvas=document.createElement('canvas');const scale=Math.min(2,4000/Math.max(img.width,img.height));canvas.width=Math.ceil(img.width*scale);canvas.height=Math.ceil(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('The image export failed. Use SVG instead.');
       const download=URL.createObjectURL(blob),a=document.createElement('a');a.href=download;a.download=route+'-experiment.png';a.click();setTimeout(()=>URL.revokeObjectURL(download),1000);report('PNG exported from the current model.');

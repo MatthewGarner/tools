@@ -397,7 +397,7 @@ function colorsFor(current){
 }
 
 function context(current, extra = {}){
-  return {colors:colorsFor(current), measure, dark:isDark(), today:projection?.today || todayString,
+  return {type:current?.type, colors:colorsFor(current), measure, dark:isDark(), today:projection?.today || todayString,
     projection, ...extra};
 }
 
@@ -1114,6 +1114,10 @@ function doRefresh(){
     ? ` Selected question: ${overviewImpact.decision.question || overviewImpact.decision.name}. ${(selectedAgendaEntry?.currentState || overviewImpact.currentState).sentence}.`
     : '';
   $('summary').textContent = `${model.title || UNTITLED}. ${counts}${readout?.line ? `. ${readout.line}` : ''}${selectedStatus}`;
+  // A shared link can open any figure. Reveal its panel before measuring,
+  // otherwise a hidden 0px preview gets the 1160px export layout on phones.
+  workbench?.(openingSurface);
+  openingSurface=undefined;
   const surfaceMetrics = overviewSurfaceMetrics();
   /* A wide rail is part of the Brief composition. At laptop widths, begin with
      the roadmap fully visible; a decision click is the deliberate reveal. */
@@ -1149,7 +1153,7 @@ function doRefresh(){
       const interactive = {interactive:true, selectedKey:selectedDecision?.key || null};
       svg = narrow
         ? renderOutline(topology, context(model, {width, ...interactive}))
-        : renderTree(topology, treeLayout(topology, {width:width || 1160, measure}),
+        : renderTree(topology, treeLayout(topology, {type:model.type, width:width || 1160, measure}),
           context(model, interactive));
     } else if(questionView){
       const interactive = {interactive:true, selectedKey:selectedOverviewDecision?.key || null,
@@ -1218,8 +1222,6 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) restoreFocus()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
-  workbench?.(openingSurface);
-  openingSurface=undefined;
   rememberSource('paths-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
@@ -1670,7 +1672,7 @@ function wideSvg(){
   if(style === 'conditions') return renderConditions(overview, context(model, overviewSelection));
   if(style === 'agenda') return renderLearningAgenda(overview, context(model, overviewSelection));
   if(!topology) return null;
-  const layout = treeLayout(topology, {width:1160, measure});
+  const layout = treeLayout(topology, {type:model.type, width:1160, measure});
   return legibleExport(renderTree(topology, layout, context(model, {intent:'native', selectedKey:selectedDecision?.key || null})));
 }
 const embedded = svg => svg && houseFontReady() ? embedHouseFont(svg) : null;

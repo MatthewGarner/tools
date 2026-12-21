@@ -70,6 +70,13 @@ try{
     if(!controls.length)continue;
     const href=await page.locator('.embed-footer a').getAttribute('href');
     assert.equal(await preview.inputValue(),'focus');
+    await page.locator('.embed-type summary').click();
+    const body=page.locator('[data-typeface="body-font"]');
+    await body.fill('Verdana');
+    await body.press('Enter');
+    await page.locator('.embed-stage text[font-family*="Verdana"]').first().waitFor();
+    assert.equal(await page.locator('.embed-footer a').getAttribute('href'),href);
+    await page.locator('.embed-type summary').click();
     await page.locator('.embed-source summary').click();
     const source=page.locator('textarea');
     const draft=state.t+'\n// Still drafting';

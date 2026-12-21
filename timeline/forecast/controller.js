@@ -1,6 +1,7 @@
 import {forecast,project,byId,movable,initialTarget,increment,parseDate,fmtDay,dateAt,dayToISO,scope} from './forecast.js';
 import {setConfig,editDates,editTakes,setStatus,editNote,setLane,renameMilestone,removeItemLine} from '../edit-targets.js';
-import {windowFor,brief,leftLine} from './chart.js';
+import {faces} from '../../assets/typography.js';
+import {windowFor,brief,leftLine,scopeFits} from './chart.js';
 import {row,form} from './ui.js';
 import {$,display,impact,scrub,filterRows,statusText} from './workspace.js';
 import {localDay} from '../clock.js';
@@ -325,7 +326,6 @@ return {
     }
   },
   sync(text,colors){
-    s.c=colors;
     if(s.base?.text!==text||fresh){
       // Apply's edit, a carried edit, then Undo/Redo memory; any other open test is offered back.
       const own=nextPlan?.text===text?nextPlan:null,kept=own||fresh?null:carried(text);
@@ -340,6 +340,7 @@ return {
       nextPlan=null;fresh=false;
       if(!active()&&!dirty())s.view=null;
     }
+    s.c={...colors,axisFont:faces(s.doc.model.type,s.doc.model).number};
     if(active()){analyse();if(s.doc.valid&&scope(s.doc).names.length>2)fetchPages();}
     for(const area of document.querySelectorAll('.forecast-ui'))area.dataset.font=s.doc.model.font;
     if(active()||dirty())display(s);
@@ -370,7 +371,7 @@ return {
   // undefined: a page is needed and still loading.
   scopePage(measure,colors=s.c){
     const whole=active()&&s.doc?.valid?leftLine(scope(s.doc)):'';
-    if(!whole||measure(whole,'28px DM Sans')<=1736)return null;
+    if(!whole||scopeFits(s.doc,whole,measure))return null;
     if(pages)return pages.scopePage(s.doc,colors,measure);
     fetchPages();
   }

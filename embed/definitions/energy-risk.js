@@ -1,3 +1,4 @@
+import {faces} from '../../assets/typography.js';
 import {SCENES, DEFAULTS, RANGES, KINDS, runDeal, normalise, sceneOf} from '../../energy/risk/deal.js';
 import {scene, restingView, toSVG, palette, summary} from '../../energy/risk/instrument.js';
 import {decodeState} from '../../energy/risk/state.js';
@@ -25,7 +26,7 @@ export const definition = base('energy-risk', 'Risk transfer', 'See what a floor
       const c = context(ctx), k = c.colors ?? {}, R = runDeal(state.p), r = state.r / 100;
       const C = {ink: k.ink, muted: k.muted, bg: k.bg || k.card, line: k.border, hair: mix(k.border, k.bg || k.card, .55), accent: k.accent, accentInk: k.accentInk || k.accent};
       const width = c.width, height = width < 560 ? 340 : Math.round(Math.min(500, Math.max(380, width * .44)));
-      const sc = scene(R, restingView(R, r), {width, height, C, P: palette(c.dark), measure: c.measure, font: 'system-ui,sans-serif'});
+      const sc = scene(R, restingView(R, r), {width, height, C, P: palette(c.dark), measure: c.measure, font: faces(c.type).sans, numberFont: faces(c.type).number});
       return {svg: toSVG(sc, {title: 'Risk transfer: ' + summary(R, r)}), summary: summary(R, r) + ' The model is illustrative: one representative year on a lognormal range, and no counterparty credit.'};
     }}});
 definition.views.deal.defaultControls = ['year', 'kind', 'debt'];

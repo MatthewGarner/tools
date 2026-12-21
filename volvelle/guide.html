@@ -103,7 +103,12 @@
 <summary>Syntax &amp; settings</summary>
 <p id="context"></p>
 <p id="grammar"></p>
-<p id="coreRules">Use two spaces for each level of indentation. Put global settings above your content, one per line. For example, <code>palette: tide</code> changes the colours. A line starting with <code>//</code> is a comment. Set a local typeface with <code>// volvelle.display-font: Georgia</code>.</p>
+<p id="coreRules">Use two spaces for each level of indentation. Put global settings above your content, one per line. For example, <code>palette: tide</code> changes the colours. A line starting with <code>//</code> is a comment.</p>
+<p>To change the type, try adding one of these lines above the figure content. In Markdown, put it inside the code block. Use a font installed on your device.</p>
+<pre><code>// volvelle.display-font: Georgia
+// volvelle.body-font: Arial
+// volvelle.number-font: monospace</code></pre>
+<p>Display sets headings, Body sets labels and prose, and Numbers sets values. By default headings use Instrument Serif and labels use DM Sans. Numbers follow the body font. Only the font names travel with your figure. Readers without a font see a fallback.</p>
 <dl id="fields"></dl>
 <p id="previewSupport" hidden>Copy the Markdown into a Volvelle note to reuse this example. Edit this example directly in Markdown. The v1 command line supports the nine core figures.</p>
 <a href="/DSL.md" id="language">Full syntax reference ↗</a>

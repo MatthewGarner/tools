@@ -107,6 +107,16 @@ test('svgVerdict keeps the red when the figure wraps across lines', () => {
   }
 });
 
+test('svgVerdict measures a wide number face through hard breaks and preserves every digit', () => {
+  const fig = '1234567890';
+  const {svg} = svgVerdict({x: 0, y: 0, width: 50, line: 'Result ' + fig + ' today',
+    fig, ...C, font: FONT, numberFont: 'Value Face',
+    measure: (text, font) => text.length * (font.includes('Value Face') ? 10 : 3)});
+  const runs = [...svg.matchAll(/<tspan [^>]*font-family="Value Face">([^<]+)<\/tspan>/g)].map(m => m[1]);
+  assert.equal(runs.join(''), fig);
+  assert.ok(runs.every(run => run.length <= 5));
+});
+
 test('svgVerdict escapes the model text and holds the spaces around the figure', () => {
   const {svg} = svgVerdict({x: 0, y: 0, width: 4000,
     line: 'A & B <s> hold 5 of 9 slots', fig: '5 of 9', ...C, font: FONT, measure});

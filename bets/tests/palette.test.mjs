@@ -1,5 +1,5 @@
 /* Bets palettes (2026-12-12): palette:, paper:, ink: or accent: repaint the board, the quadrant and the presentation, in the
-   page, exports and embeds alike; a board with none keeps the colours it is handed. */
+   page, exports and embeds alike; the house palette is the default. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
@@ -19,9 +19,9 @@ const run = (head, dark = false) => { const m = parse(head + BODY); const s = si
   return {m, ctx, board: renderBoard(m, s, ctx), quad: renderQuadrant(m, s, ctx), deck: renderBetsPresentation(m, s, {colors, measure})}; };
 const paper = svg => /<rect[^>]*width="[\d.]+"[^>]*height="[\d.]+"[^>]*fill="(#[0-9a-fA-F]{6})"/.exec(svg)?.[1]?.toUpperCase();
 
-test('with no colour chosen the board, quadrant and slide keep the colours they are handed', () => {
+test('with no colour chosen the board, quadrant and slide use house paper', () => {
   const {board, quad, deck} = run('title: Q3\n');
-  for(const svg of [board, quad, deck]) assert.ok(svg.includes(colors.bg), 'the handed paper is drawn');
+  for(const svg of [board, quad, deck]) assert.equal(paper(svg), SCHEMES.house[0][0]);
   for(const svg of [board, quad, deck]) assert.ok(!svg.includes(SCHEMES.sage[0][0]), 'no palette paper appears');
 });
 

@@ -14,7 +14,7 @@ const TABLE=[
   ['F1F6F4 0F1F1D 0F766E','0F1917 E8F3F0 5EC4B6'],['FFFFFF 141414 141414','0E0E0E F5F5F5 F5F5F5']];
 export const SCHEMES=Object.fromEntries(SCHEME_NAMES.map((n,i)=>[n,TABLE[i].map(f=>f.split(' ').map(h=>'#'+h))]));
 export const hex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
-/* true when the document chose any colour: otherwise a tool keeps its own */
+/* True for an authored choice, including an explicit House palette */
 export const chosen=m=>!!m&&(!!SCHEMES[m.palette]||hex(m.paper)||hex(m.ink)||hex(m.accent));
 /* A lone accent tints its own paper; a custom paper picks the light or dark form by its darkness */
 export function schemeRoles(model,dark){

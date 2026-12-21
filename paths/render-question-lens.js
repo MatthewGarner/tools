@@ -3,11 +3,11 @@
    deliberately no graph edges: complete authored conditions travel with the
    work they govern. */
 
-import {btnAttrs, esc, txt, wash} from '../assets/svg.js';
+import {btnAttrs, esc, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {clipQuoted} from '../assets/input-clip.js';
-import {SANS, SERIF, FIG, useFace} from './face.js';
+import {SANS, txt, SERIF, FIG, useFace} from './face.js';
 import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
@@ -63,13 +63,13 @@ function accessibleHead(overview, decision, impact){
 function narrowHeader(overview, width, C, measure){
   const pad = NARROW_PAD;
   let y = pad + 22, svg = '<g data-kind="question-lens-header">';
-  for(const title of wrapped(titleOf(overview), width - pad * 2, measure, `700 22px ${SERIF}`)){
-    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="22" font-weight="700" fill="' +
+  for(const title of wrapped(titleOf(overview), width - pad * 2, measure, `400 22px ${SERIF}`)){
+    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="22" font-weight="400" fill="' +
       C.ink + '">' + esc(title) + '</text>';
     y += 27;
   }
-  if(overview.date){ svg += txt(pad, y, String(overview.date), 10, C.muted); y += 18; }
-  svg += txt(pad, y + 3, 'QUESTION LENS', 9, C.accentInk, {weight:700, tracking:0.9});
+  if(overview.date){ svg += txt(pad, y, String(overview.date), 12, C.muted); y += 18; }
+  svg += txt(pad, y + 3, 'QUESTION LENS', 12, C.accentInk, {weight:700, tracking:0.9});
   y += 23;
   const verdict = typeof overview.verdict === 'string' ? overview.verdict : overview.verdict?.line;
   if(verdict){
@@ -100,21 +100,21 @@ function receipt(decision, x, y, width, C, measure, narrow){
     esc(`${nameOf(decision)}: ${state}`) + '</title>';
   if(narrow){
     const inner = width - inset * 2;
-    const questionLines = wrapped(question, inner, measure, `700 19px ${SERIF}`);
-    const stateLines = wrapped(state, inner, measure, `700 10px ${SANS}`);
+    const questionLines = wrapped(question, inner, measure, `400 19px ${SERIF}`);
+    const stateLines = wrapped(state, inner, measure, `700 12px ${SANS}`);
     let ty = y + 25;
-    svg += rect(x, y, width, 10, C.accent) + txt(x + inset, ty, nameOf(decision).toUpperCase(), 9,
+    svg += rect(x, y, width, 10, C.accent) + txt(x + inset, ty, nameOf(decision).toUpperCase(), 12,
       C.accentInk, {weight:700, tracking:0.8});
     ty += 23;
-    for(const value of questionLines){ svg += txt(x + inset, ty, value, 19, C.ink, {weight:700, family:SERIF}); ty += 23; }
+    for(const value of questionLines){ svg += txt(x + inset, ty, value, 19, C.ink, {weight:400, family:SERIF}); ty += 23; }
     ty += 3;
-    for(const value of stateLines){ svg += txt(x + inset, ty, value, 10,
+    for(const value of stateLines){ svg += txt(x + inset, ty, value, 12,
       decision.currentState?.kind === 'repair' ? C.urgent : C.muted, {weight:700}); ty += 13; }
     ty += 12;
     for(const [label, value] of receiptFacts(decision)){
-      const lines = wrapped(value, inner, measure, `600 10px ${SANS}`);
-      svg += txt(x + inset, ty, label, 8, C.muted, {weight:700, tracking:0.65}); ty += 13;
-      for(const lineValue of lines){ svg += txt(x + inset, ty, lineValue, 10, C.ink, {weight:600}); ty += 13; }
+      const lines = wrapped(value, inner, measure, `600 12px ${SANS}`);
+      svg += txt(x + inset, ty, label, 12, C.muted, {weight:700, tracking:0.65}); ty += 13;
+      for(const lineValue of lines){ svg += txt(x + inset, ty, lineValue, 12, C.ink, {weight:600}); ty += 13; }
       ty += 8;
     }
     const height = ty - y + 4;
@@ -126,30 +126,30 @@ function receipt(decision, x, y, width, C, measure, narrow){
   const factsWidth = width - questionWidth - 48;
   const factGap = 20;
   const factWidth = (factsWidth - factGap) / 2;
-  const questionLines = wrapped(question, questionWidth - inset * 2, measure, `700 22px ${SERIF}`);
-  const stateLines = wrapped(state, questionWidth - inset * 2, measure, `700 10px ${SANS}`);
+  const questionLines = wrapped(question, questionWidth - inset * 2, measure, `400 22px ${SERIF}`);
+  const stateLines = wrapped(state, questionWidth - inset * 2, measure, `700 12px ${SANS}`);
   const factLayouts = receiptFacts(decision).map(([label, value], index) => ({label,
-    lines:wrapped(value, factWidth, measure, `600 10px ${SANS}`), column:index % 2, row:Math.floor(index / 2)}));
+    lines:wrapped(value, factWidth, measure, `600 12px ${SANS}`), column:index % 2, row:Math.floor(index / 2)}));
   const rowHeights = [0, 1, 2].map(row => Math.max(44, ...factLayouts.filter(fact => fact.row === row)
     .map(fact => 19 + fact.lines.length * 13)));
   const questionHeight = 59 + questionLines.length * 27 + stateLines.length * 13;
   const factsHeight = rowHeights.reduce((sum, value) => sum + value + 9, 0);
   const height = Math.max(174, 34 + questionHeight, 26 + factsHeight);
   svg = rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
-    rect(x, y, 7, height, C.accent) + svg + txt(x + inset, y + 25, nameOf(decision).toUpperCase(), 9,
+    rect(x, y, 7, height, C.accent) + svg + txt(x + inset, y + 25, nameOf(decision).toUpperCase(), 12,
       C.accentInk, {weight:700, tracking:0.8});
   let qy = y + 55;
-  for(const value of questionLines){ svg += txt(x + inset, qy, value, 22, C.ink, {weight:700, family:SERIF}); qy += 27; }
+  for(const value of questionLines){ svg += txt(x + inset, qy, value, 22, C.ink, {weight:400, family:SERIF}); qy += 27; }
   qy += 6;
-  for(const value of stateLines){ svg += txt(x + inset, qy, value, 10,
+  for(const value of stateLines){ svg += txt(x + inset, qy, value, 12,
     decision.currentState?.kind === 'repair' ? C.urgent : C.muted, {weight:700}); qy += 13; }
   let rowY = y + 27;
   for(let row = 0; row < 3; row++){
     for(const fact of factLayouts.filter(entry => entry.row === row)){
       const fx = factsX + fact.column * (factWidth + factGap);
-      svg += txt(fx, rowY, fact.label, 8, C.muted, {weight:700, tracking:0.65});
+      svg += txt(fx, rowY, fact.label, 12, C.muted, {weight:700, tracking:0.65});
       fact.lines.forEach((value, index) => {
-        svg += txt(fx, rowY + 17 + index * 13, value, 10, C.ink, {weight:600});
+        svg += txt(fx, rowY + 17 + index * 13, value, 12, C.ink, {weight:600});
       });
     }
     rowY += rowHeights[row] + 9;
@@ -176,12 +176,16 @@ function compactState(decision){
 
 function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narrow){
   const questions = overview.decisions || [];
-  let svg = '<g data-kind="parallel-question-register">' +
-    txt(x, y + 10, 'PARALLEL QUESTIONS · NOT SEQUENCED', 9, C.muted, {weight:700, tracking:0.8});
-  y += 24;
+  let svg = '<g data-kind="parallel-question-register">';
+  const labels = wrapped('PARALLEL QUESTIONS · NOT SEQUENCED', width, (s,f)=>measure(s,f)+s.length*.8, '700 12px ' + SANS);
+  for(const line of labels){
+    svg += txt(x, y + 10, line, 12, C.muted, {weight:700, tracking:0.8});
+    y += 16;
+  }
+  y += 8;
   const start = y;
   if(!questions.length){
-    svg += txt(x, y + 20, 'No questions yet', 11, C.muted, {weight:600});
+    svg += txt(x, y + 20, 'No questions yet', 12, C.muted, {weight:600});
     return {svg:svg + '</g>', height:48};
   }
   const columns = narrow ? 1 : Math.min(4, questions.length);
@@ -189,7 +193,7 @@ function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narr
   const cardWidth = (width - gap * (columns - 1)) / columns;
   const rowHeights = [];
   const layouts = questions.map((question, index) => {
-    const nameLines = wrapped(nameOf(question), cardWidth - 24, measure, `700 11px ${SANS}`).slice(0, 2);
+    const nameLines = wrapped(nameOf(question), cardWidth - 24, measure, `700 12px ${SANS}`).slice(0, 2);
     const height = Math.max(52, 28 + nameLines.length * 14);
     const row = Math.floor(index / columns);
     rowHeights[row] = Math.max(rowHeights[row] || 0, height);
@@ -212,15 +216,15 @@ function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narr
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1}) + rect(qx, qy, selected ? 4 : 2, height,
         selected ? C.accent : C.border);
     layout.nameLines.forEach((value, index) => {
-      svg += txt(qx + 12, qy + 19 + index * 14, value, 11, C.ink, {weight:700});
+      svg += txt(qx + 12, qy + 19 + index * 14, value, 12, C.ink, {weight:700});
     });
-    svg += txt(qx + cardWidth - 10, qy + height - 10, compactState(layout.question), 7.5, stateColor,
+    svg += txt(qx + cardWidth - 10, qy + height - 10, compactState(layout.question), 12, stateColor,
       {weight:700, tracking:0.35, anchor:'end'});
     if(ctx?.interactive) svg += '<rect data-hit="" x="' + r2(qx) + '" y="' + r2(qy) +
       '" width="' + r2(cardWidth) + '" height="' + r2(height) + '" fill="transparent"/>';
     svg += '</g>';
   }
-  return {svg:svg + '</g>', height:top - start};
+  return {svg:svg + '</g>', height:top - start + (labels.length - 1) * 16};
 }
 
 function termDirection(term){
@@ -259,13 +263,13 @@ function workCardMeasure(entry, direction, width, measure){
   const item = entry.item;
   const inner = width - 24;
   const place = wrapped(`${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`, inner, measure,
-    `700 8px ${SANS}`);
-  const condition = wrapped(conditionCopy(item), inner, measure, `700 8px ${SANS}`);
+    `700 12px ${SANS}`);
+  const condition = wrapped(conditionCopy(item), inner, measure, `700 12px ${SANS}`);
   const title = wrapped(item.title || 'Untitled item', inner, measure, `700 12px ${SANS}`);
-  const note = item.note ? wrapped(item.note, inner, measure, `400 9px ${SANS}`) : [];
-  const outcome = wrapped(branchSentence(entry, direction), inner, measure, `600 9px ${SANS}`);
+  const note = item.note ? wrapped(item.note, inner, measure, `400 12px ${SANS}`) : [];
+  const outcome = wrapped(branchSentence(entry, direction), inner, measure, `600 12px ${SANS}`);
   const current = item.displayState?.sentence && item.displayState.sentence !== branchSentence(entry, direction)
-    ? wrapped(`Now: ${item.displayState.sentence}`, inner, measure, `600 8px ${SANS}`) : [];
+    ? wrapped(`Now: ${item.displayState.sentence}`, inner, measure, `600 12px ${SANS}`) : [];
   const height = 29 + place.length * 11 + condition.length * 11 + title.length * 15 + note.length * 13 +
     outcome.length * 12 + current.length * 11 + 14;
   return {place, condition, title, note, outcome, current, height};
@@ -282,14 +286,14 @@ function renderWorkCard(entry, direction, x, y, width, C, measure){
     rect(x, y, width, layout.height, C.surface, {stroke:inactive ? C.muted : C.border, sw:1,
       dash:inactive ? '4 3' : null}) + rect(x, y, 4, layout.height, inactive ? C.muted : C.accent);
   let ty = y + 17;
-  for(const value of layout.place){ svg += txt(x + 12, ty, value, 8, C.muted, {weight:700, tracking:0.45}); ty += 11; }
-  for(const value of layout.condition){ svg += txt(x + 12, ty, value, 8, C.accentInk, {weight:700, tracking:0.35}); ty += 11; }
+  for(const value of layout.place){ svg += txt(x + 12, ty, value, 12, C.muted, {weight:700, tracking:0.45}); ty += 11; }
+  for(const value of layout.condition){ svg += txt(x + 12, ty, value, 12, C.accentInk, {weight:700, tracking:0.35}); ty += 11; }
   ty += 4;
   for(const value of layout.title){ svg += txt(x + 12, ty, value, 12, C.ink, {weight:700}); ty += 15; }
-  for(const value of layout.note){ svg += txt(x + 12, ty + 1, value, 9, C.muted); ty += 13; }
+  for(const value of layout.note){ svg += txt(x + 12, ty + 1, value, 12, C.muted); ty += 13; }
   ty += 3;
-  for(const value of layout.outcome){ svg += txt(x + 12, ty, value, 9, inactive ? C.muted : C.ink, {weight:700}); ty += 12; }
-  for(const value of layout.current){ svg += txt(x + 12, ty + 1, value, 8, C.muted, {weight:600}); ty += 11; }
+  for(const value of layout.outcome){ svg += txt(x + 12, ty, value, 12, inactive ? C.muted : C.ink, {weight:700}); ty += 12; }
+  for(const value of layout.current){ svg += txt(x + 12, ty + 1, value, 12, C.muted, {weight:600}); ty += 11; }
   return {svg:svg + '</g>', height:layout.height};
 }
 
@@ -315,17 +319,17 @@ function prerequisiteBarrier(decision, x, y, width, C, measure){
   const copy = decision.currentState?.kind === 'moot'
     ? 'This question does not apply in the current plan. The outcomes do not show.'
     : 'This question cannot be answered yet. The outcomes show after the opening condition is met.';
-  const requirementLines = wrapped(requirement, width - 32, measure, `700 10px ${SANS}`);
-  const copyLines = wrapped(copy, width - 32, measure, `600 10px ${SANS}`);
+  const requirementLines = wrapped(requirement, width - 32, measure, `700 12px ${SANS}`);
+  const copyLines = wrapped(copy, width - 32, measure, `600 12px ${SANS}`);
   const height = 44 + requirementLines.length * 13 + 8 + copyLines.length * 13 + 16;
   let svg = '<g data-kind="question-prerequisite-barrier" data-availability="' +
     esc(decision.availability || 'dormant') + '"><title>' + esc(`${nameOf(decision)} — ${state}. ${requirement}`) +
     '</title>' + rect(x, y, width, height, wash(C.urgent, '08'), {stroke:C.urgent, sw:1}) +
-    rect(x, y, 5, height, C.urgent) + txt(x + 16, y + 22, state, 9, C.urgent, {weight:700, tracking:0.8});
+    rect(x, y, 5, height, C.urgent) + txt(x + 16, y + 22, state, 12, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 42;
-  for(const value of requirementLines){ svg += txt(x + 16, ty, value, 10, C.accentInk, {weight:700, tracking:0.25}); ty += 13; }
+  for(const value of requirementLines){ svg += txt(x + 16, ty, value, 12, C.accentInk, {weight:700, tracking:0.25}); ty += 13; }
   ty += 8;
-  for(const value of copyLines){ svg += txt(x + 16, ty, value, 10, C.ink, {weight:600}); ty += 13; }
+  for(const value of copyLines){ svg += txt(x + 16, ty, value, 12, C.ink, {weight:600}); ty += 13; }
   return {svg:svg + '</g>', height};
 }
 
@@ -352,15 +356,17 @@ function outcomeSection(impact, direction, x, y, width, C, measure){
   const label = direction === 'yes' ? 'IF YES' : 'IF NO';
   const summary = `${entries.length} affected ${entries.length === 1 ? 'work item' : 'work items'}` +
     (changes.length ? ` · ${changes.length} ${changes.length === 1 ? 'question changes' : 'questions change'}` : '');
+  const lines = wrapped(summary, width - 32, measure, '600 12px ' + SANS);
+  const h = 42 + 16 * lines.length;
   let svg = '<g data-kind="question-outcome" data-outcome="' + direction + '">' +
-    rect(x, y, width, 58, direction === 'yes' ? wash(C.accent, '10') : wash(C.muted, '09')) +
-    rect(x, y, 5, 58, direction === 'yes' ? C.accent : C.ink) +
-    txt(x + 16, y + 24, label, 11, direction === 'yes' ? C.accentInk : C.ink,
-      {weight:700, tracking:0.85}) + txt(x + 16, y + 43, summary, 9, C.muted, {weight:600});
-  let ty = y + 70;
+    rect(x, y, width, h, direction === 'yes' ? wash(C.accent, '10') : wash(C.muted, '09')) +
+    rect(x, y, 5, h, direction === 'yes' ? C.accent : C.ink) +
+    txt(x + 16, y + 24, label, 12, direction === 'yes' ? C.accentInk : C.ink,
+      {weight:700, tracking:0.85}) + lines.map((s,i)=>txt(x + 16, y + 43 + i * 16, s, 12, C.muted, {weight:600})).join('');
+  let ty = y + h + 12;
   if(!entries.length){
     svg += rect(x, ty, width, 58, C.surface, {stroke:C.border, sw:1}) +
-      txt(x + 12, ty + 25, 'No work changes under this answer', 10, C.muted, {weight:600});
+      txt(x + 12, ty + 25, 'No work changes under this answer', 12, C.muted, {weight:600});
     ty += 70;
   }else{
     for(const entry of entries){
@@ -371,18 +377,18 @@ function outcomeSection(impact, direction, x, y, width, C, measure){
   }
   if(changes.length){
     svg += '<g data-kind="question-changes" data-outcome="' + direction + '">' +
-      txt(x, ty + 10, 'OTHER QUESTIONS', 8, C.muted, {weight:700, tracking:0.7});
+      txt(x, ty + 10, 'OTHER QUESTIONS', 12, C.muted, {weight:700, tracking:0.7});
     ty += 23;
     for(const change of changes){
-      const lines = wrapped(`${change.question}: ${change.sentence}`, width - 24, measure, `600 9px ${SANS}`);
-      const requirement = wrapped(change.requirement || '', width - 24, measure, `700 8px ${SANS}`);
+      const lines = wrapped(`${change.question}: ${change.sentence}`, width - 24, measure, `600 12px ${SANS}`);
+      const requirement = wrapped(change.requirement || '', width - 24, measure, `700 12px ${SANS}`);
       const height = Math.max(44, 20 + lines.length * 12 + requirement.length * 11);
       svg += rect(x, ty, width, height, wash(C.accent, '07'), {stroke:C.border, sw:1});
       lines.forEach((value, index) => {
-        svg += txt(x + 12, ty + 18 + index * 12, value, 9, C.ink, {weight:index === 0 ? 700 : 600});
+        svg += txt(x + 12, ty + 18 + index * 12, value, 12, C.ink, {weight:index === 0 ? 700 : 600});
       });
       requirement.forEach((value, index) => {
-        svg += txt(x + 12, ty + 20 + lines.length * 12 + index * 11, value, 8, C.accentInk,
+        svg += txt(x + 12, ty + 20 + lines.length * 12 + index * 11, value, 12, C.accentInk,
           {weight:700, tracking:0.35});
       });
       ty += height + 7;
@@ -396,20 +402,20 @@ function historyBlock(impact, x, y, width, C, measure){
   const entries = impact?.completedHistory || [];
   if(!entries.length) return {svg:'', height:0};
   let svg = '<g data-kind="question-history">' +
-    txt(x, y + 10, 'RECORDED HISTORY', 9, C.muted, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'RECORDED HISTORY', 12, C.muted, {weight:700, tracking:0.8});
   let ty = y + 24;
   for(const entry of entries){
     const item = entry.item;
     const label = `${item.title}: ${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`;
-    const lines = wrapped(label, width - 24, measure, `600 10px ${SANS}`);
-    const condition = wrapped(conditionCopy(item), width - 24, measure, `700 8px ${SANS}`);
+    const lines = wrapped(label, width - 24, measure, `600 12px ${SANS}`);
+    const condition = wrapped(conditionCopy(item), width - 24, measure, `700 12px ${SANS}`);
     const height = 25 + lines.length * 13 + condition.length * 11;
     svg += rect(x, ty, width, height, C.surface, {stroke:C.border, sw:1, dash:'4 3'});
     condition.forEach((value, index) => {
-      svg += txt(x + 12, ty + 17 + index * 11, value, 8, C.accentInk, {weight:700, tracking:0.35});
+      svg += txt(x + 12, ty + 17 + index * 11, value, 12, C.accentInk, {weight:700, tracking:0.35});
     });
     lines.forEach((value, index) => {
-      svg += txt(x + 12, ty + 21 + condition.length * 11 + index * 13, value, 10, C.ink, {weight:600});
+      svg += txt(x + 12, ty + 21 + condition.length * 11 + index * 13, value, 12, C.ink, {weight:600});
     });
     ty += height + 7;
   }
@@ -434,14 +440,14 @@ function healthBlock(overview, impact, x, y, width, C, measure){
   const messages = healthMessages(overview, impact);
   if(!messages.length) return {svg:'', height:0};
   let svg = '<g data-kind="question-model-health">' +
-    txt(x, y + 10, 'WARNINGS', 9, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'WARNINGS', 12, C.urgent, {weight:700, tracking:0.8});
   let ty = y + 25;
   for(const message of messages){
-    const lines = wrapped(message, width - 24, measure, `600 9px ${SANS}`);
+    const lines = wrapped(message, width - 24, measure, `600 12px ${SANS}`);
     const height = Math.max(38, 16 + lines.length * 12);
     svg += rect(x, ty, width, height, wash(C.urgent, '09'), {stroke:C.border, sw:1});
     lines.forEach((value, index) => {
-      svg += txt(x + 12, ty + 18 + index * 12, value, 9, C.ink, {weight:600});
+      svg += txt(x + 12, ty + 18 + index * 12, value, 12, C.ink, {weight:600});
     });
     ty += height + 7;
   }
@@ -451,12 +457,12 @@ function healthBlock(overview, impact, x, y, width, C, measure){
 function emptyState(x, y, width, C){
   return '<g data-kind="question-lens-empty">' + rect(x, y, width, 82, C.surface, {stroke:C.border, sw:1}) +
     txt(x + 16, y + 31, 'No questions yet', 14, C.ink, {weight:700}) +
-    txt(x + 16, y + 54, 'Add a decision to compare the answers.', 10, C.muted,
+    txt(x + 16, y + 54, 'Add a decision to compare the answers.', 12, C.muted,
       {weight:600}) + '</g>';
 }
 
 export function renderQuestionLens(overview, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   if(Number(ctx.width) > 0 && Number(ctx.width) < 520) return renderQuestionLensNarrow(overview, ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
@@ -507,10 +513,10 @@ export function renderQuestionLens(overview, ctx = {}){
 }
 
 export function renderQuestionLensNarrow(overview, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
-  const width = Math.max(280, Math.min(520, Number(ctx.width) || 360));
+  const width = Math.max(260, Number(ctx.width) || 360);
   const inner = width - NARROW_PAD * 2;
   const decision = selectedDecision(overview, ctx);
   const impact = selectedImpact(decision, ctx);

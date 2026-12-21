@@ -34,5 +34,5 @@ test('hostile source remains escaped text in every view',()=>{
  for(const view of ['brief','compare','review']){const svg=render(parse(source+'\nview: '+view),{...ctx,width:390},{live:true});assert.doesNotMatch(svg,/<script>|<img|<b>|<i>/);assert.ok(svg.includes('&lt;script&gt;'));}
 });
 test('DM Sans and dark theme change the actual renderer',()=>{
- const svg=render(parse(DEFAULT_TEXT+'\nfont: dm-sans'),{...ctx,dark:true});assert.match(svg,/fill="#171A18"/);assert.doesNotMatch(svg,/Instrument Serif/);
+ const svg=render(parse(DEFAULT_TEXT+'\nfont: dm-sans'),{...ctx,dark:true});assert.match(svg,/fill="#24212C"/);assert.doesNotMatch(svg,/Instrument Serif/);
 });

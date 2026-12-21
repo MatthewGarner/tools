@@ -8,8 +8,8 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Hello</text></svg>';
 
 test('typography selection changes headings and retains the bundled body family', () => {
   assert.deepEqual(Object.keys(TYPOGRAPHIES), ['Chapter', 'DM Sans']);
-  assert.deepEqual(resolveTypography(), {body: 'DM Sans', display: 'Instrument Serif', displayWeight: 400});
-  assert.deepEqual(resolveTypography({font: 'DM Sans'}), {body: 'DM Sans', display: 'DM Sans', displayWeight: 700});
+  assert.deepEqual(resolveTypography(), {body: 'DM Sans', number: 'DM Sans', display: 'Instrument Serif', displayWeight: 400});
+  assert.deepEqual(resolveTypography({font: 'DM Sans'}), {body: 'DM Sans', number: 'DM Sans', display: 'DM Sans', displayWeight: 700});
   assert.equal(resolveTypography({font: 'Unknown'}), TYPOGRAPHIES.Chapter);
   assert.equal(resolveTypography({font: '__proto__'}), TYPOGRAPHIES.Chapter);
 });

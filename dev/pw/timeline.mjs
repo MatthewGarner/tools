@@ -53,7 +53,7 @@ try{
    assert.equal(await page.locator('#preview [data-field-item]').count(),6);
    await page.screenshot({path:`${out}/${theme}-${phone?'phone':'desktop'}-${style}.png`,fullPage:false});
   }
-  await page.locator('.appearance summary').click();await page.locator('#fontchoice').selectOption('DM Sans');
+  await page.locator('.appearance summary').click();await page.locator('[data-typeface=display-font]').fill('DM Sans');await page.locator('[data-typeface=display-font]').press('Enter');
   await page.waitForFunction(()=>document.querySelector('#preview svg')?.dataset.font==='DM Sans');
   await page.locator('#themechoice').selectOption(theme==='light'?'dark':'light');
   await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme==='light'?'dark':'light');
@@ -277,7 +277,7 @@ try{
   /* a font change undone keeps the test in hand, not the older test remembered for that source */
   await at('#fcBanner [data-action=reset]').click();await click('−1 week');await at('.fc-draft').waitFor();
   const inHand=await at('.fc-draft').innerText();assert.notEqual(inHand,tested);
-  await at('#appearance summary').click();await at('#fontchoice').selectOption('DM Sans');
+  await at('#appearance summary').click();await at('[data-typeface=display-font]').fill('DM Sans');await at('[data-typeface=display-font]').press('Enter');
   await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');await at('#appearance summary').click();
   await click('Undo');await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font!=='DM Sans');
   assert.equal(await at('.fc-draft').innerText(),inHand,'Undo keeps the test in hand');
@@ -316,7 +316,7 @@ try{
   await at('#shift').press('ArrowLeft');await at('.fc-draft').waitFor();
   await click('Decisions');await at('#field [data-field-item]').first().waitFor();await click('Forecast');await at('#scrub').waitFor();
   assert.equal(await at('#by').innerText(),'20 Mar 2027');assert.equal(await at('.fc-draft').count(),1,'and so does the test');
-  await at('#appearance summary').click();await at('#fontchoice').selectOption('DM Sans');
+  await at('#appearance summary').click();await at('[data-typeface=display-font]').fill('DM Sans');await at('[data-typeface=display-font]').press('Enter');
   await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');
   assert.equal(await at('#by').innerText(),'20 Mar 2027');assert.equal(await at('.fc-draft').count(),1,'a typography change keeps both');
   await at('#appearance summary').click();

@@ -4,9 +4,9 @@ export function waterfall(c,m,y){
  const {p,span,measure,block,ruleAt,stroke,dot,ink,accent,muted,rule,paper}=c;
  const {rows}=m;
  const low=Math.min(0,...rows.map(r=>r.to)),high=Math.max(0,...rows.map(r=>r.to));
- const money={size:16,weight:650,anchor:'end'};
+ const money={face:c.number,size:16,weight:650,anchor:'end'};
  const figures=rows.map(r=>r.amount);
- const valueWidth=Math.ceil(Math.max(...figures.map(s=>measure(s,money)),...rows.map(r=>measure('→ '+r.balance,c.smallText))))+8;
+ const valueWidth=Math.ceil(Math.max(...figures.map(s=>measure(s,money)),...rows.map(r=>measure('→ '+r.balance,c.smallValue))))+8;
  const nameWidth=Math.round(span*.28);
  const wide=span-nameWidth-valueWidth>=260&&span>=520;
  const left=p+(wide?nameWidth+15:0)+7,right=p+span-(wide?valueWidth+15:0)-7;
@@ -25,7 +25,7 @@ export function waterfall(c,m,y){
   const start=y+10;
   const labelEnd=block(p,start,r.name,width,title);
   let end=block(p+span,split?labelEnd:start,value,wide?valueWidth:span,amount);
-  if(wide&&r.step)end=block(p+span,end,'→ '+r.balance,valueWidth+12,{...c.smallText,anchor:'end'});
+  if(wide&&r.step)end=block(p+span,end,'→ '+r.balance,valueWidth+12,{...c.smallValue,anchor:'end'});
   end=Math.max(end,labelEnd);
   const cy=wide?(start+end)/2:end+14;
   const from=X(r.from),to=X(r.to),zero=X(0);

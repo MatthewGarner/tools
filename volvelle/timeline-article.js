@@ -11,8 +11,8 @@ import {dueLines} from '../timeline/deadline.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
 export function timelineArticle(m,today,ctx,prediction){
- const {w,p,span,small,ink,muted,accent,paper,rule,serif,sans,
-  draw,text,block,header,measure,ruleAt,finish}=article(m,ctx,'slate');
+ const {w,p,span,small,ink,muted,accent,paper,rule,answer,number,
+  draw,text,block,header,measure,ruleAt,finish}=article(m,ctx);
  const title=m.title||'Milestones';
  const count=m.items.length+(m.unplaced?.length||0);
  const risks=m.items.filter(it=>it.status==='risk').length;
@@ -40,7 +40,7 @@ export function timelineArticle(m,today,ctx,prediction){
  if(prediction){
   const labelWidth=compact?span:Math.min(270,Math.round(span*.36));
   const chartX=compact?p:p+labelWidth+22;
-  const panel=forecastPanel(prediction,w-p-chartX,{bg:paper,muted,border:rule,ink,accent,axisFont:sans});
+  const panel=forecastPanel(prediction,w-p-chartX,{bg:paper,muted,border:rule,ink,accent,axisFont:number});
   const top=y;
   const [scope,assumption,deadlines]=panel.notes;
   const shared=prediction.stats.sharedWork;
@@ -51,12 +51,13 @@ export function timelineArticle(m,today,ctx,prediction){
   y+=compact?0:12;
   if(shared)y=block(p,y,assumption,labelWidth,{...caption,weight:650})+4;
   y=block(p,y,probability,labelWidth,
-   {size:compact?48:54,weight:400,face:serif,fill:accent});
-  y=block(p,y,panel.label,labelWidth,{size:16});
-  y=block(p,y,panel.by,labelWidth,{size:16,weight:650});
+   {size:compact?44:50,weight:400,face:number,fill:accent});
+  // Allow for the large number face’s descent before the smaller caption.
+  y=block(p,y+6,panel.label,labelWidth,{size:16});
+  y=block(p,y,panel.by,labelWidth,{size:16,weight:650,face:number});
   const chartTop=compact?y+16:top;
   draw(`<g transform="translate(${chartX} ${chartTop})">${panel.chart}</g>`);
-  const emphasis={size:16,weight:650};
+  const emphasis={size:16,weight:650,face:number};
   y=Math.max(y,chartTop+195)+10;
   const confidence=measure(panel.confidence,emphasis)>span-3?panel.confidence.split(/ (?=by )/):[panel.confidence];
   for(const line of confidence)y=block(p,y,line,span,emphasis);
@@ -70,7 +71,7 @@ export function timelineArticle(m,today,ctx,prediction){
  const rail=compact?0:Math.min(Math.round(span*.45),342);
  const col=compact?span:rail-18,left=p+rail+7,right=w-p-7;
  const X=day=>left+(right-left)*(day-lo)/(hi-lo);
- const tick={size:12,fill:muted,weight:550};
+ const tick={size:12,fill:muted,weight:550,face:number};
  // Bare months are plotted at their midpoint. Don't turn that plotting
  // convention into a publication date on the ruler.
  const monthly=rows.every(({item:i,clock})=>i.month?.p50&&i.month.p90&&i.started==null&&!clock&&!i.deadline);
@@ -93,7 +94,7 @@ export function timelineArticle(m,today,ctx,prediction){
   if(n===1)stagger=true;
  }
  function ruler(){
-  if(!compact)text(p,y+12,'Milestone',tick);
+  if(!compact)text(p,y+12,'Milestone',{...tick,face:undefined});
   for(const [i,day] of ticks.entries()){
    const anchor=ticks.length===1?'middle':i===0?'start':i===ticks.length-1?'end':'middle';
    text(X(day),y+12+(stagger&&i?16:0),tickLabel(day),{...tick,anchor});
@@ -137,7 +138,8 @@ export function timelineArticle(m,today,ctx,prediction){
   const single=it.status==='fixed'?it.p50<today?'Fixed · overdue':'Fixed':it.status==='done'?'Done':'Range needed';
   const when=it.startBy?[]:it.single?[single+' · '+date(it)]:['P50 '+date(it),'P90 '+date(it,'p90')];
   const range=when.join('   ·   ');
-  const dateRows=measure(range,caption)>col-3?when:[range];
+  const dateStyle={...caption,face:number};
+  const dateRows=measure(range,dateStyle)>col-3?when:[range];
   const lane=[it.lane,it.status==='risk'?'At risk':''].filter(Boolean).join(' · ');
   const due=dueLines(it,today);
   // Attach the target to its date before the comparison with the original odds.
@@ -152,10 +154,10 @@ export function timelineArticle(m,today,ctx,prediction){
    ...due,it.note].filter(Boolean);
   if(lane)y=block(p,y,lane,col,{...caption,fill:accent,weight:650});
   y=block(p,y,it.label,col,{size:small?16:17,weight:600})+2;
-  for(const d of details)y=block(p,y,d,col,caption);
+  for(const d of details)y=block(p,y,d,col,dateRows.includes(d)||due.includes(d)?dateStyle:caption);
   const clockText=clock&&(m.verdict!=null||it!==lead?.it)?'Decide by '+fmtDay(clock.day)+' · '+leadDuration(clock.leadDays)+' lead'+
    (clock.state==='closed'?' · Window closed':clock.state==='today'?' · Due today':''):'';
-  if(clockText)y=block(p,y,clockText,col,{...caption,fill:accent,weight:600});
+  if(clockText)y=block(p,y,clockText,col,{...dateStyle,fill:accent,weight:600});
   desc.push([lane,it.label,...details,clockText].filter(Boolean).join(' · '));
   if(compact){plot(row,y+18);y+=34}
   else plot(row,(start+y+12)/2);
@@ -182,8 +184,8 @@ export function timelineArticle(m,today,ctx,prediction){
   const automatic=!lead?'':lead.state==='closed'?
    'Decision window closed on '+fmtDay(lead.day)+'. '+lead.it.label+' needs '+leadDuration(lead.leadDays)+' of lead time.':
    (lead.state==='today'?'Decision due today, ':'Decide by ')+fmtDay(lead.day)+' to allow '+leadDuration(lead.leadDays)+' before '+lead.it.label+'.';
-  const verdict=resolveVerdict(m.verdict,{line:automatic,fig:''}).line;
-  if(verdict)y=block(p,y+14,verdict,span,{size:small?23:27,weight:400,face:serif,fill:accent});
+  const {line:verdict,fig}=resolveVerdict(m.verdict,{line:automatic,fig:lead?fmtDay(lead.day):''});
+  if(verdict)y=answer(y+14,verdict,fig);
   return finish(y,[...desc,verdict].filter(Boolean).join('. '),'timeline');
  }
 }

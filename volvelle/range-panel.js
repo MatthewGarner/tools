@@ -46,7 +46,7 @@ const css=`
 .ranges .ticks{height:2px;background:var(--rule);margin:16px 6px 10px;position:relative}
 .ranges .ticks i{display:block;position:absolute;top:50%;transform:translate(-50%,-50%);width:3px;height:16px;background:currentColor}
 .ranges .ticks .present{width:11px;height:11px;border-radius:50%;background:var(--accent)}
-.ranges .marks{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.ranges input,.ranges .marks,.ranges .regret summary b{font-family:var(--calculation-number);font-variant-numeric:tabular-nums}.ranges .marks{display:flex;justify-content:space-between;gap:12px;font-size:13px}
 .ranges .regret{padding:0}
 .ranges .regret summary{cursor:pointer;min-height:44px;line-height:1.3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-content:center;gap:6px 12px;padding:12px 0}
 .ranges .regret summary::-webkit-details-marker{display:none}

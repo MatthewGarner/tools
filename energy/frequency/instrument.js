@@ -1,3 +1,4 @@
+import {sceneFace} from '../../assets/instrument-scene.js';
 /* The instrument: one trip, two panels on one time axis. Above, the frequency over the 30 seconds
    after the trip, against the 49.2 Hz limit and the 48.8 Hz line where demand starts to be cut.
    Below, what covers the lost power at each moment, stacked: inertia covers the initial loss and turns negative
@@ -62,8 +63,9 @@ function keyLayout(R, width, g, tw){
 
 /* Build the scene. view: restingView's shape (or the page's gliding copy of it).
    C: {ink, muted, bg, line, hair, accent, accentInk}; P: palette(); measure(text, font). */
-export function scene(R, view, {width, height, C, P, measure, live = false, font = 'sans-serif'}){
-  const items = [], fontOf = (size, weight) => `${weight} ${size}px ${font}`, tw = (s, size = 13, weight = 400) => measure(s, fontOf(size, weight));
+export function scene(R, view, {width, height, C, P, measure, live = false, font = 'sans-serif', numberFont = font}){
+  const face = sceneFace(font, numberFont);
+  const items = [], fontOf = (s, size, weight) => `${weight} ${size}px ${face(s)}`, tw = (s, size = 13, weight = 400) => measure(s, fontOf(s, size, weight));
   const ax = across(width), {narrow, l, w} = ax, n = view.f.length;
   const key = keyLayout(R, width, ax, tw), keyH = key.rows.length * 19;
   const top = narrow ? 30 : 34, bottom = (narrow ? 38 : 44) + keyH, gap = narrow ? 18 : 26, ih = height - top - bottom, hf = Math.round((ih - gap) * .56);
@@ -81,7 +83,7 @@ export function scene(R, view, {width, height, C, P, measure, live = false, font
   const text = (s, tx, ty, {size = 12, weight = 400, fill = C.muted, align = 'left', halo = false} = {}) => {
     const tw0 = tw(s, size, weight), x0 = align === 'right' ? tx - tw0 : align === 'center' ? tx - tw0 / 2 : tx;
     if(x0 < 2) tx += 2 - x0; else if(x0 + tw0 > width - 2) tx -= x0 + tw0 - width + 2;
-    items.push({k: 'text', s, x: tx, y: ty, size, weight, fill, align, w: tw0, halo: halo ? C.bg : null});
+    items.push({k: 'text', family: face(s), s, x: tx, y: ty, size, weight, fill, align, w: tw0, halo: halo ? C.bg : null});
   };
   const boxOf = t => { const x0 = t.align === 'right' ? t.x - t.w : t.align === 'center' ? t.x - t.w / 2 : t.x; return [x0, t.y - t.size * .8, x0 + t.w, t.y + t.size * .25]; };
   const line = (x1, y1, x2, y2, stroke, lw = 1, dash = null, alpha = 1) => items.push({k: 'line', x1, y1, x2, y2, stroke, w: lw, dash, alpha});

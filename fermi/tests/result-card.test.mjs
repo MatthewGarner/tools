@@ -21,7 +21,7 @@ test('the card carries the question, the three figures, the verdict, the spread 
 test('no link text, a font stack ending in a generic family, and text wrapped at spaces', () => {
   const svg = renderResultCard({...base, question: 'Does the unlocking of cohorts ' + 'word '.repeat(40)}, ctx);
   assert.ok(!/https?:\/\/(?!www\.w3\.org)|#z:|Reopen/.test(svg));
-  assert.match(svg, /font-family="'DM Sans',sans-serif"/);
+  assert.match(svg, /font-family="'DM Sans',Arial,sans-serif"/);
   for(const line of texts(svg)) assert.ok(!/^[a-z]{1,3}$/.test(line) || line.length > 0);
   assert.ok(texts(svg).filter(l => /^word/.test(l)).length > 1, 'wrapped to several lines');
 });

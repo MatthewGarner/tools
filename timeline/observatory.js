@@ -2,9 +2,8 @@
    Starts are observations; only the P50–P90 whisker describes finish uncertainty. */
 import {esc, wrapText, btnAttrs} from '../assets/svg.js';
 import {mix} from '../assets/series.js';
-import {chapterColors} from '../assets/chapter-colors.js';
 import {schemeColors} from '../assets/chapter-schemes.js';
-import {chosen} from '../assets/schemes.js';
+import {isNumberLabel, portableMeasure} from '../assets/typography.js';
 import {resolveTypography,fontStack} from '../assets/chapter-fonts.js';
 import {fmtDay, fmtItemDay, dayToISO} from './parse.js';
 import {timingFacts} from './timing.js';
@@ -20,10 +19,10 @@ const rect=(x,y,w,h,fill,extra={})=>`<rect${attrs({...extra,x:n(x),y:n(y),width:
 const line=(x,y,x2,y2,stroke,extra={})=>`<line${attrs({...extra,x1:n(x),y1:n(y),x2:n(x2),y2:n(y2),stroke,'stroke-width':extra['stroke-width']||1})}/>`;
 const circle=(x,y,r,fill,extra={})=>`<circle${attrs({...extra,cx:n(x),cy:n(y),r,fill})}/>`;
 const key=it=>it.identity||it.key||(it.lane+'|'+it.label).toLowerCase().replace(/\s+/g,' ').trim();
-const font=(family,size,weight=400)=>`${weight} ${size}px "${family}"`;
+const font=(family,size,weight=400)=>`${weight} ${size}px ${fontStack(family)}`;
 const fallback=(s,f)=>String(s).length*(Number(f.match(/([\d.]+)px/)?.[1])||16)*.55;
 /* palette:, paper:, ink: or accent: draw the whole scheme (schemes.js); with none, the Chapter colours */
-export const observatoryColors=(model,ctx={})=>{const c=(chosen(model)?schemeColors:chapterColors)(model,ctx);return {...c,err:c.status.blocked,card:c.bg};};
+export const observatoryColors=(model,ctx={})=>{const c=schemeColors(model,ctx);return {...c,err:c.status.blocked,card:c.bg};};
 const text=(x,y,value,size,fill,extra={})=>`<text${attrs({x:n(x),y:n(y),'font-size':size,fill,...extra})}>${e(value)}</text>`;
 const date=(it,end='p50')=>it.unplaced?(end==='p50'?'not placed':''):it.startBy?(end==='p50'?'No forecast':''):fmtItemDay(it,end);
 const finish=it=>it.unplaced?'not placed':it.status==='fixed'?`${date(it)} · Fixed`:it.status==='done'?`${date(it)} · Done`:it.single?`${date(it)} · Range needed`:date(it)===date(it,'p90')?`Finish ${date(it)}`:`Finish ${date(it)} – ${date(it,'p90')}`;
@@ -34,7 +33,7 @@ const signed=days=>`${days>0?'+':'−'}${Math.abs(days)} ${Math.abs(days)===1?'d
 // The register's two date columns; their wrapped height is part of the row.
 const p90Label=it=>it.unplaced||it.startBy?'':it.single?it.status==='fixed'?'Fixed':it.status==='done'?'Done':'Range needed':date(it,'p90');
 function state(it,today){return it.status==='fixed'&&it.p50<today?'OVERDUE':it.status==='risk'?'RISK':it.ghost?'DROPPED':'';}
-function block(value,w,size,type,measure,{weight=400,family=type.body,kind='text'}={}){
+function block(value,w,size,type,measure,{weight=400,family=isNumberLabel(value)?type.number:type.body,kind='text'}={}){
   const lines=wrapText(String(value||''),font(family,size,weight),Math.max(20,w),measure);
   return {lines,size,step:Math.ceil(size*1.25),weight,family,kind};
 }
@@ -58,7 +57,7 @@ export function observatoryDomain(model,today,diff){
 const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const AXIS_STEPS=[1,2,3,6,12,24,60,120,240,600,1200,2400,6000,12000,24000,60000,120000];   // months; past a decade, 20 years, 50, a century... so a span of any length thins to labels that clear each other
 function axisTicks(domain,width,measure,type,size){
-  const f=font(type.body,size),span=domain.hi-domain.lo;
+  const f=font(type.number,size),span=domain.hi-domain.lo;
   let result=null;
   for(const step of AXIS_STEPS){
     const list=[];
@@ -95,8 +94,8 @@ function entryList(model,diff,style){
 export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entries,domain}={}){
   intent=intent||ctx.intent||(ctx.width&&ctx.width<520?'live-narrow':'live-wide');
   const slide=intent==='presentation',phone=!slide&&intent!=='native'&&(intent==='live-narrow'||ctx.width<520);
-  const W=slide?1920:phone?Math.max(280,ctx.width||390):intent==='native'?1442:Math.max(760,ctx.width||1442);
-  const M=slide?64:phone?20:32,type=resolveTypography(model),measure=ctx.measure||fallback;
+  const W=slide?1920:phone?Math.max(260,ctx.width||390):intent==='native'?1442:Math.max(760,ctx.width||1442);
+  const M=slide?64:phone?20:32,type=resolveTypography(model,ctx.type),measure=portableMeasure(ctx.measure||fallback,ctx.type??model.type);
   const style=model.style||'field',today=model.today??ctx.today??Math.floor(Date.now()/DAY);
   // One scale per slide set: the rows' type and spacing scale, the title block, axis and footer keep their size.
   const k=slide?ctx.scale||1:1,q=v=>slide?Math.round(v*k*4)/4:v,sp=v=>slide?Math.round(v*k):v;
@@ -111,7 +110,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
   // A date column is as wide as its widest date at this size, so a date never wraps (a P50/P90 column, F6).
   let dateW=register?(slide?sp(172):136):0;
   if(register){
-    const f=font(type.body,noteSize),allItems=[...model.items,...(diff?.droppedItems||[])];
+    const f=font(type.number,noteSize),allItems=[...model.items,...(diff?.droppedItems||[])];
     const widest=Math.max(0,...allItems.flatMap(it=>[date(it),p90Label(it)]).map(t=>measure(t,f)),...(model.unplaced?.length?[measure('not placed',f)]:[]));
     if(extras){
       /* After, Takes and the deadline are quiet lines under the label, in the Milestone column: whole lines need about
@@ -123,7 +122,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
   }
   /* a deadline's lines need room to stay whole: widen the label column to the longest, but never past 42% of the width */
   if(!phone&&!slide&&!register&&model.items.some(it=>it.deadline)){
-    const f=font(type.body,noteSize),need=Math.max(...model.items.flatMap(it=>dueLines(it,today)).map(t=>measure(t,f)))+64;
+    const f=font(type.number,noteSize),need=Math.max(...model.items.flatMap(it=>dueLines(it,today)).map(t=>measure(t,f)))+64;
     rail=Math.max(rail,Math.min(need,inner*.42));
   }
   const plotX=M+rail+dateW*2+ (phone?0:28),plotW=phone?inner:W-M-plotX;
@@ -149,10 +148,11 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     }
     const blocks=[],push=(value,kind,fs=noteSize,opts={})=>{
       if(!value)return;
-      const b=block(value,labelW,fs,type,measure,{kind,...opts});blocks.push(b);
+      const family=['dates','takes','deadline','started','clock','change'].includes(kind)?type.number:type.body;
+      const b=block(value,labelW,fs,type,measure,{kind,family,...opts});blocks.push(b);
       // A line that is one line in the picture is one line on the slide, or the scale comes down.
       if(slide){
-        const native=wrapText(String(value),font(opts.family||type.body,kind==='label'?17:14,opts.weight||400),register?420:292,measure).length;
+        const native=wrapText(String(value),font(b.family,kind==='label'?17:14,opts.weight||400),register?420:292,measure).length;
         if(b.lines.length>native)overwraps++;
       }
     };
@@ -304,12 +304,12 @@ function paint(model,L,ctx,diff,page){
   for(const b of L.header)s.push(paintBlock(b,b.x,b.y,b.kind==='title'?C.ink:C.muted));
   const X=d=>L.plotX+(d-L.domain.lo)/(L.domain.hi-L.domain.lo)*L.plotW;
   const axis=axisTicks(L.domain,L.plotW,L.measure,L.type,L.meta);
-  for(const t of axis.ticks){const x=X(t.day);s.push(text(x,L.rulerY,t.label,L.meta,C.muted,{'data-axis':'tick'}));if(t.yearLabel)s.push(text(x,L.yearY,t.yearLabel,L.meta,C.muted,{'data-axis':'year'}));if(!L.phone)s.push(line(x,L.top,x,L.bodyBottom,C.border,{'stroke-dasharray':'2 4'}));}
+  for(const t of axis.ticks){const x=X(t.day);s.push(text(x,L.rulerY,t.label,L.meta,C.muted,{'data-axis':'tick','font-family':L.type.number}));if(t.yearLabel)s.push(text(x,L.yearY,t.yearLabel,L.meta,C.muted,{'data-axis':'year','font-family':L.type.number}));if(!L.phone)s.push(line(x,L.top,x,L.bodyBottom,C.border,{'stroke-dasharray':'2 4'}));}
   if(L.register){s.push(text(L.M,L.rulerY,'Milestone',L.meta,C.muted),text(L.M+L.rail,L.rulerY,'P50',L.meta,C.muted),text(L.M+L.rail+L.dateW,L.rulerY,'P90',L.meta,C.muted));}
   const todayX=X(L.today);s.push(line(todayX,L.todayY+6,todayX,L.phone?L.top-2:L.bodyBottom,C.accent,{'data-today':''}));
   /* the axis names the year under its months; once it counts in whole years there is no such line, so Today says its own */
   const todayLabel='Today · '+(axis.step>=12?fmtDay(L.today):fmtDay(L.today).replace(/ \d{4}$/,''));
-  s.push(text(Math.max(L.plotX,Math.min(L.W-L.M-L.measure(todayLabel,font(L.type.body,L.meta)),todayX+6)),L.todayY,todayLabel,L.meta,C.accent,{'data-axis':'today'}));
+  s.push(text(Math.max(L.plotX,Math.min(L.W-L.M-L.measure(todayLabel,font(L.type.number,L.meta)),todayX+6)),L.todayY,todayLabel,L.meta,C.accent,{'data-axis':'today','font-family':L.type.number}));
   for(const g of L.sections){s.push(`<g data-lane-heading="${e(g.lane)}">`,rect(L.M,g.y,L.inner,g.h,C.band,{'data-lane':g.lane}),line(L.M,g.y,L.W-L.M,g.y,C.border),line(L.M,g.y+g.h,L.W-L.M,g.y+g.h,C.border),paintBlock(g.b,L.M+12,g.y+10,C.muted),'</g>');if(L.edit&&!g.notPlaced)s.push(addRoute(g.lane,L,C,g.y));}
   // Draw order: lane bands, the selected row's tint, then the links, then each row's text, halos and marks.
   for(const row of L.rows)if(ctx.selectedKey===key(row.it)&&!row.it.ghost)s.push(rect(row.x,row.y,row.w,row.h,C.tint,{'data-selection-tint':''}));

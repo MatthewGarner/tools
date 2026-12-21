@@ -9,7 +9,7 @@ import {evalDet} from '../tree/engine.js';
 // event shares a span with that event, so even a phone can show two forks.
 export function articleTree(m,results,ctx){
  const root=m.root;
- const {p,span,small,ink,accent,muted,paper,serif,draw,text,lines,block,header,ruleAt,finish}=article(m,ctx,'ember');
+ const {p,span,small,ink,accent,muted,paper,answer,number,draw,text,lines,block,header,ruleAt,finish}=article(m,ctx);
  const money=n=>(n<0?'−':'')+(m.currency||'£')+fmtBig(Math.abs(n));
  const amount=n=>n.noValue?'No value':!n.value?'':n.value.lo===n.value.hi?money(n.value.lo):
   money(n.value.lo)+' to '+money(n.value.hi);
@@ -29,7 +29,7 @@ export function articleTree(m,results,ctx){
   const total=results.worlds.toLocaleString('en-GB');
   return count===results.worlds?'None of '+total+' runs had an outcome':count.toLocaleString('en-GB')+' of '+total+' runs had no outcome';
  }
- const verdict=treeVerdictParts(m,results).line;
+ const {line:verdict,fig}=treeVerdictParts(m,results);
  const noValues=unvalued(m),neutral=noValues||!!closeCall(m,results);
  const description=[m.title,root.label,amount(root),missing(root)];
  const follows=(parent,node)=>parent.kind==='chance'?results.effectiveProbability.get(node)>0:results.policy.get(parent)===node;
@@ -54,14 +54,14 @@ export function articleTree(m,results,ctx){
  let folded=column<(depth>2?112:80);
  const indent=Math.min(small?21:27,(span-130)/depth);
  if(folded&&indent<11)return null;
- const name={size:small?14:17,weight:650},value={size:small?14:16,weight:600},sub={size:small?12:14,weight:550};
+ const name={size:small?14:17,weight:650},value={face:number,size:small?14:16,weight:600},sub={size:small?12:14,weight:550};
  const gapY=small?22:32;
  function pack(b){
   const max=column-5,above=[],below=[];
   function add(target,s,style){
    if(s)for(const str of lines(s,max,style))target.push({str,style});
   }
-  add(above,b.odds,{...sub,fill:b.active?accent:muted});
+  add(above,b.odds,{...sub,face:number,fill:b.active?accent:muted});
   const meta=above.length;
   add(above,b.node.label,name);
   if(above.length-meta>4)folded=true;
@@ -107,7 +107,7 @@ export function articleTree(m,results,ctx){
    y=block(tx,y,node.label,width,{size:small?15:17,weight:650});
    const ev=node.children.length&&!noValues?'EV '+money(results.stats.get(node).mean):'';
    const detail=[b.odds,amount(node),ev].filter(Boolean).join(' · ');
-   if(detail)y=block(tx,y+1,detail,width,{size:small?13:14,weight:600,fill:c});
+   if(detail)y=block(tx,y+1,detail,width,{size:small?13:14,weight:600,face:number,fill:c});
    if(node!==end)y=block(tx,y+1,end.label,width,{...sub,fill:muted});
    if(missing(end))y=block(tx,y+1,missing(end),width,{...sub,fill:muted});
    draw('</g>');
@@ -133,7 +133,7 @@ export function articleTree(m,results,ctx){
   }
  }
  let y=header(m.title||'Decision tree',root.label,ctx.today);
- if(root.value)y=block(p,y,amount(root),span,{weight:600,fill:accent})+10;
+ if(root.value)y=block(p,y,amount(root),span,{weight:600,face:number,fill:accent})+10;
  if(missing(root))y=block(p,y,missing(root),span,{size:14,fill:muted})+10;
  const stack=folded?null:packChildren(branches);
  if(branches.length&&folded){
@@ -147,13 +147,13 @@ export function articleTree(m,results,ctx){
  }
  if(verdict){
   y+=small?19:24;ruleAt(y);
-  y=block(p,y+14,verdict,span,{size:small?24:29,weight:400,fill:accent,face:serif});
+  y=answer(y+14,verdict,fig,small?24:29);
   description.push(verdict);
   const stats=results.stats.get(root);
   if(stats&&m.verdict==null&&root.kind==='decision'&&stats.p10!==stats.p90&&!noValues){
    const [a,b]=sharedStep(stats.p10,stats.p90);
    const range='Expected value across runs · P10 '+money(a)+' · P90 '+money(b);
-   y=block(p,y+5,range,span,{size:13,fill:muted});description.push(range);
+   y=block(p,y+5,range,span,{size:13,face:number,fill:muted});description.push(range);
   }
  }
  // These refer to midpoint inputs, which can prefer a different option

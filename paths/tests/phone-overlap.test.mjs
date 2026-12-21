@@ -45,7 +45,7 @@ test('P16: a long period heading is clipped so it never runs under the status ta
     const all = texts(svg);
     const done = all.find(t => t.text === 'DONE');
     assert.ok(done, 'the status tag is drawn');
-    const sameLine = all.filter(t => t !== done && Math.abs(t.y - done.y) < 2 && t.anchor === 'start' && t.size === 8);
+    const sameLine = all.filter(t => t !== done && Math.abs(t.y - done.y) < 2 && t.anchor === 'start' && t.size === 12);
     assert.ok(sameLine.length, 'the period label shares the line');
     for(const label of sameLine){
       assert.ok(label.x + measure(label.text) < done.x - measure('DONE') - 4,

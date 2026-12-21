@@ -1,6 +1,7 @@
 import {references,resolveCalculations} from '../../volvelle/metric-decision.js';
 import {readBlocks,noteTrace} from './trace.js';
 import {drawCalculation,clearRanges} from '../../volvelle/metric-decision-view.js';
+import {acquireFonts,releaseFonts} from './fonts.js';
 
 // A mounted block's authored text is immutable. Its inputs, consumers and
 // repair suggestions can still change. Keep the DOM (and keyboard focus)
@@ -112,6 +113,7 @@ export function metricReader(app){
   }
  }
  return (source,el,ctx,tool,review)=>{
+  acquireFonts(el.ownerDocument);
   const host=el.ownerDocument.createElement('div');
   el.replaceChildren(host);
   if(!active.size)subscribe();
@@ -119,6 +121,7 @@ export function metricReader(app){
   active.add(item);refresh();
   return ()=>{
    clearRanges(item.host);
+   releaseFonts(el.ownerDocument);
    active.delete(item);
    if(active.size){refresh();return}
    revision++;watched.clear();moved.clear();session={};

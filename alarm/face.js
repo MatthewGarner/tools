@@ -1,2 +1,2 @@
 import {createFace} from '../assets/face.js';
-export const {SANS, FIG, txt, useFace, registerHouseFace, useHouseLive} = createFace({sans: 'system-ui,-apple-system,sans-serif'});
+export const {SANS, SERIF, MONO_FONT, FIG, txt, useFace, registerHouseFace, setFaces, useHouseLive} = createFace();

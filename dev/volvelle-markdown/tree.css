@@ -1,5 +1,5 @@
 .trial{
- font:400 15px/1.45 'DM Sans',system-ui,sans-serif;
+ font:400 15px/1.45 var(--vvl-body);
  color:var(--ink,CanvasText);background:var(--paper,Canvas);
  padding:16px clamp(16px,4.4%,40px) 12px;
  border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent);
@@ -11,9 +11,9 @@
 .trial header{justify-content:space-between;align-items:baseline}
 .trial header span{display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap;flex-direction:row-reverse;margin-left:auto}
 .trial small{font-size:13px}
-.trial strong,.trial output{font:400 32px/1.08 'Instrument Serif',Georgia,serif}
-.trial output{color:var(--accent,currentColor);font-variant-numeric:tabular-nums}
-.trial .sub,.trial .status{font:400 14px/1.4 'DM Sans',system-ui,sans-serif;margin:5px 0 0}
+.trial strong,.trial output{font:400 32px/1.08 var(--vvl-display)}
+.trial output{font-family:var(--vvl-number);color:var(--accent,currentColor);font-variant-numeric:tabular-nums}
+.trial .sub,.trial .status{font:400 14px/1.4 var(--vvl-body);margin:5px 0 0}
 .trial .status:empty{display:none}
 .trial button,.trial summary,.trial select,.trial textarea,.trial input{font:inherit;min-height:44px;color:inherit;cursor:pointer}
 .trial button,.trial summary{padding:0;border:none;background:transparent;color:var(--accent,currentColor);font-weight:650}
@@ -31,7 +31,7 @@
 .trial details legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .trial .style-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:4px 0 12px}
 .trial .style-grid>*{grid-column:span 3}
-.trial .style-grid>:nth-child(n+3):nth-child(-n+5){grid-column:span 2}
+.trial .style-grid>:nth-child(n+3){grid-column:span 2}
 .trial .style-grid label{min-width:0}
 .trial .style-grid input::placeholder{color:inherit;opacity:.65}
 .trial .style-grid input{cursor:text;font-weight:400}
@@ -47,7 +47,7 @@
 .trial .track{gap:12px;margin-top:4px}
 .trial .track[hidden]{display:none}
 .trial input{flex:1;min-width:80px;accent-color:var(--accent,currentColor);margin:0}
-.trial .track b{font-variant-numeric:tabular-nums}
+.trial .track b{font-family:var(--vvl-number);font-variant-numeric:tabular-nums}
 .trial footer{border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);margin-top:14px;gap:0 18px}
 .trial details{margin:0;font-size:15px}
 .trial p{margin:0 0 12px}

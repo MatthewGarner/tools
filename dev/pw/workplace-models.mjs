@@ -29,7 +29,19 @@ export async function verifyWorkplaceModels(browser,base,out){
   const original=await page.evaluate(key=>localStorage.getItem(key),key);
   await page.locator('#experiment-import').setInputFiles({name:'wrong.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,format:'different'}))});
   await page.getByRole('status').filter({hasText:'Import rejected'}).waitFor();assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),original);
+  await page.locator('.visual-type-button').click();
+  for(const [role,name] of [['display','Georgia'],['body','Verdana'],['number','monospace']]){
+   const input=page.locator('[data-typeface="'+role+'-font"]');
+   await input.fill(name);await input.press('Tab');
+  }
+  await page.locator('.visual-type-dialog > button').click();
+  if(!await page.locator('#experiment-svg').isVisible())await page.locator('.experiment-files summary').click();
   const svgDownload=page.waitForEvent('download');await page.locator('#experiment-svg').click();const svg=fs.readFileSync(await(await svgDownload).path(),'utf8');assert.match(svg,/<svg/);assert.doesNotMatch(svg,/\b(?:NaN|Infinity|undefined)\b/);
+  assert.match(svg,/data-chapter-fonts="embedded"/,route+' carries both fallback faces');
+  assert.match(svg,/Georgia/,route+' carries selected title face');
+  assert.match(svg,/Verdana/,route+' carries selected body face');
+  assert.match(svg,/monospace/,route+' carries the selected number face, including mixed quantity rows');
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),original,'type is a local preference, separate from the saved experiment');
   const pngDownload=page.waitForEvent('download');await page.locator('#experiment-png').click();const png=fs.readFileSync(await(await pngDownload).path());assert.equal(png.subarray(1,4).toString(),'PNG');assert.ok(png.length>1000);
   await page.locator('#experiment-share').click();const link=await page.evaluate(()=>navigator.clipboard.readText());assert.ok(link.includes('#article:'));
   const shared=await context.newPage();await shared.goto(link);await shared.locator('#app[data-experiment-ready=true]').waitFor();

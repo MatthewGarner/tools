@@ -56,6 +56,7 @@ export interface Brand {
   ink?: string;
   'display-font'?: string;
   'body-font'?: string;
+  'number-font'?: string;
 }
 export interface Engine<T extends Tool = Tool> {
   readonly tool: T;

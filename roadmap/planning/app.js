@@ -1,4 +1,6 @@
 import {encodeHash,decodeHash} from '../../assets/series.js';
+import {faces, typeKeys} from '../../assets/typography.js';
+import {mountTypefaces} from '../../assets/appearance-menu.js';
 import {stripEmbeddedFonts} from '../../assets/chapter-fonts.js';
 import {download} from '../../assets/app-common.js';
 import {begin,resume,packetFor} from './session.js';
@@ -200,7 +202,11 @@ function render(){
   const colors=schemeColors(m,{dark:isDark()});
   top.style.setProperty('--chosen',colors.accent);
   top.style.setProperty('--chosen-bg',colors.bg);
-  top.dataset.type=m.font;
+  const type=faces(m.type,m);
+  top.dataset.type=type.plain?'DM Sans':'Chapter';
+  top.style.setProperty('--ui',type.sans);
+  top.style.setProperty('--serif',type.serif);
+  top.style.setProperty('--numbers',type.number);
   let body;
   if(s.present)body=present(s,m);
   else if(native)body='';
@@ -303,6 +309,15 @@ modal.addEventListener('close',()=>{if(!modal.open)clearEditor();});
 function open(html){
   clearEditor();modal.classList.remove('showDraft');
   modal.innerHTML=html;
+  const typePanel=modal.querySelector('[data-planner-type]');
+  if(typePanel){
+    // Customise stages every field until Apply. Discarding the dialog
+    // leaves both the plan and the selected audience view untouched.
+    const model=parse(s.p.text);
+    let type={...model.type};
+    if(model.font==='DM Sans')type['display-font']||='DM Sans';
+    typePanel.append(mountTypefaces({styleRoot:scope,getType:()=>type,setType:next=>{type=next;}}).node);
+  }
   for(const [name,stack] of [['undo',undo],['redo',redo]]){
     const button=modal.querySelector('[data-do='+name+']');
     if(button)button.disabled=!stack.length;
@@ -459,7 +474,11 @@ async function submit(form){
   if(kind==='custom'){
     const image=get('cover')==='image'?(d.get('art').size?await readImage(d.get('art')):s.image):null;
     if(get('cover')==='image'&&!image)throw Error('Select a header image first.');
-    const settings=Object.fromEntries(['title','headline','date','story','verdict','palette','font','accent','ink','paper','wip'].map(k=>[k,get(k)]));
+    const settings=Object.fromEntries(['title','headline','date','story','verdict','palette',...typeKeys,'accent','ink','paper','wip'].map(k=>[k,get(k)]));
+    if(settings['display-font']==='DM Sans'&&!m.type?.['display-font']){
+      settings.font='DM Sans';
+      settings['display-font']='';
+    }else if(!settings['display-font'])settings.font='Chapter';
     const axisChanged=axisSpec(text,m)!==get('horizons');
     let next=configure(text,settings);
     if(axisChanged)next=reframe(next,parse(next),get('horizons'));

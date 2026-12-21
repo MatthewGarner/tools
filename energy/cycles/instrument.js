@@ -1,3 +1,4 @@
+import {sceneFace} from '../../assets/instrument-scene.js';
 /* The instrument: this year's chances to cycle (left) and the battery's life (right) on one
    shared £/MWh axis, joined by the cycle's price. Left, every chance in the year, best first:
    those that beat the price are taken. Right, each year's price, split into the part wear sets
@@ -53,15 +54,16 @@ export const yearAtX = (g, x, years) => Math.max(0, Math.min(years - 1, (x - g.d
 
 /* Build the scene. view: restingView's shape (or the page's gliding copy of it).
    C: {ink, muted, bg, line, hair, accent, accentInk}; P: palette(); measure(text, font). */
-export function scene(R, view, {width, height, C, P, measure, font = 'sans-serif'}){
+export function scene(R, view, {width, height, C, P, measure, font = 'sans-serif', numberFont = font}){
+  const face = sceneFace(font, numberFont);
   const H = R.Y.length, g = geometry(width, height, H), {l, top, sw, dx0, dw, bw, ih, narrow} = g, {hi, lo} = view, items = [];
   const y = v => top + ih * (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo), z = y(0), base = top + ih;
-  const fontOf = (size, weight) => `${weight} ${size}px ${font}`;
-  const tw = (s, size = 13, weight = 400) => measure(s, fontOf(size, weight));
+  const fontOf = (s, size, weight) => `${weight} ${size}px ${face(s)}`;
+  const tw = (s, size = 13, weight = 400) => measure(s, fontOf(s, size, weight));
   const text = (s, x, yy, {size = 13, weight = 400, fill = C.muted, align = 'left', halo = false} = {}) => {
     const w = tw(s, size, weight), x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
     if(x0 < 2) x += 2 - x0; else if(x0 + w > width - 2) x -= x0 + w - width + 2;   // never past the picture's edge
-    items.push({k: 'text', s, x, y: yy, size, weight, fill, align, w, halo: halo ? C.bg : null});
+    items.push({k: 'text', family: face(s), s, x, y: yy, size, weight, fill, align, w, halo: halo ? C.bg : null});
   };
   const line = (x1, y1, x2, y2, stroke, w = 1, dash = null, alpha = 1) => items.push({k: 'line', x1, y1, x2, y2, stroke, w, dash, alpha});
   const rect = (x, yy, w, h, fill, alpha = 1) => items.push({k: 'rect', x, y: yy, w, h, fill, alpha});
