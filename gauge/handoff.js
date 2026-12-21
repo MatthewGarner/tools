@@ -59,7 +59,7 @@ function handoffIssue(model, stats, delphi){
   const sourceIssue = receiptIssue(model);
   if(sourceIssue) return sourceIssue;
   const ranges = rangeReceipts(model);
-  if(!ranges.length) return 'Fermi review unavailable: this Gauge has no range questions.';
+  if(!ranges.length) return 'Fermi review unavailable: this set has no range questions.';
   for(const {question} of ranges){
     const index = model.questions.indexOf(question), stat = stats?.[index], dstat = delphi?.[index];
     const aggregate = dstat ? dstat : stat;

@@ -3,7 +3,7 @@ import {esc, wrapText} from '../assets/svg.js';
 import {chapterColors} from '../assets/chapter-colors.js';
 import {schemeColors} from '../assets/chapter-schemes.js';
 import {chosen} from '../assets/schemes.js';
-import {project} from './review-model.js';
+import {project,toolName} from './review-model.js';
 import {TYPOGRAPHIES} from '../assets/chapter-fonts.js';
 
 const e=v=>esc(String(v??''));
@@ -30,7 +30,7 @@ export function renderReview(input,ctx={},opts={}){
     parts.push(`<g role="button" tabindex="0" data-kind="${e(kind)}" data-id="${e(id)}" aria-label="Inspect ${e(label)}" aria-pressed="${opts.selected===kind+':'+id}"><rect x="${P}" y="${y}" width="${I}" height="${Math.max(44,h)}" fill="transparent" class="case-hit"/></g>`);
   };
   let y=24;
-  y=micro((m.title||'Case')+' / '+({brief:'DECISION REVIEW',compare:'OPTIONS',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
+  y=micro((m.title||'Decision brief')+' / '+({brief:'DECISION REVIEW',compare:'OPTIONS',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
   const headline=m.view==='compare'?(m.question||'Compare the options'):m.view==='review'?'How the decision changed':m.headline||m.title||'Decision';
   y=block(headline,P,y,I,phone?40:W<800?48:64,{display:true})+22;
   if(m.question&&m.view!=='compare'&&m.question!==headline)y=block(m.question,P,y,I,17,{color:c.muted})+24;
@@ -81,7 +81,7 @@ export function renderReview(input,ctx={},opts={}){
     for(const claim of m.claims){
       const start=y,selected=opts.selected==='claim:'+claim.id,insert=parts.length;y+=17;
       const qWidth=phone?0:Math.min(245,I*.29),mainW=I-(qWidth?qWidth+30:0);
-      y=micro([claim.basis||'basis not stated',claim.reference?.tool||claim.tool||claim.lane].filter(Boolean).join(' / ').toUpperCase(),P+12,y,mainW-24)+8;
+      y=micro([claim.basis||'basis not stated',toolName(claim.reference?.tool||claim.tool)||claim.lane].filter(Boolean).join(' / ').toUpperCase(),P+12,y,mainW-24)+8;
       y=block(claim.label,P+12,y,mainW-24,phone?29:32,{display:true})+10;
       if(claim.detail)y=block(claim.detail,P+12,y,mainW-24,16)+8;
       const qualification=[claim.qualification,claim.captureQualification].filter(Boolean).join(' ');
@@ -89,7 +89,7 @@ export function renderReview(input,ctx={},opts={}){
       else if(qualification)y=block(qualification,P+12,y+8,I-24,15,{color:c.muted})+8;
       if(claim.planningContext||claim.reference?.planningContext||claim.planning){
         const p=claim.planningContext||claim.reference?.planningContext||claim.planning;y=block(`${p.role} · ${p.scope}`,P+12,y+8,I-24,13,{color:c.accent})+5;
-        if(p.basis){y=block(`From Paths: ${p.basis.source}`,P+12,y,I-24,13,{color:c.muted})+5;
+        if(p.basis){y=block(`From Conditional plan: ${p.basis.source}`,P+12,y,I-24,13,{color:c.muted})+5;
           for(const [label,entries] of [['Known',p.basis.known],['Assumed',p.basis.assumed]])if(entries?.length)y=block(label+': '+entries.map(a=>`${a.key}=${a.direction} @ ${a.date}`).join(', '),P+12,y,I-24,13,{color:c.muted})+4;}
       }
       y+=17;if(selected)parts.splice(insert,0,`<rect x="${P}" y="${start}" width="${I}" height="${y-start}" fill="${c.tint}"/>`);
@@ -107,7 +107,7 @@ export function renderReview(input,ctx={},opts={}){
   }
   if(m.constraints){y+=12;line(y);y=micro('NON-NEGOTIABLE',P,y+20)+10;y=block(m.constraints,P,y,I,17)+24;}
   const H=Math.ceil(y+24);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(m.title||'Case review')}" font-family="DM Sans"><rect width="${W}" height="${H}" fill="${c.bg}"/>${parts.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(m.title||'Decision brief review')}" font-family="DM Sans"><rect width="${W}" height="${H}" fill="${c.bg}"/>${parts.join('')}</svg>`;
 }
 
 export const render = renderReview;

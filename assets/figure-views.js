@@ -1,5 +1,17 @@
+// Display names for fenced figures. The keys remain stable in notes and links.
+export const figureNames={
+ why:'Opportunity tree',
+ map:'Assumption map',
+ paths:'Conditional plan',
+ roadmap:'Roadmap',
+ timeline:'Timeline',
+ tree:'Decision tree',
+ wardley:'Wardley map',
+ bets:'Portfolio of bets',
+ case:'Decision brief'
+};
 export const views={
- why:{ost:'Causal tree',map:'Delivery lens'},
+ why:{ost:'Branches',map:'Delivery lens'},
  map:{},
  paths:{brief:'Brief',conditions:'Conditions',question:'Question lens',agenda:'Learning agenda',tree:'Tree',plans:'Possible plans'},
  roadmap:{grid:'Time grid',board:'Horizons',focus:'Spotlight',register:'Register'},

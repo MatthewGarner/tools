@@ -222,7 +222,7 @@ function renderProjectionPanel(){
   const body = node('div', 'projection-body');
   const choicesHost = node('fieldset', 'projection-choices'); choicesHost.appendChild(node('legend', '', 'Exact outcomes'));
   const {choices, problem} = projectionChoices();
-  if(!choices.length) choicesHost.appendChild(node('p', 'projection-empty', problem || 'The current Paths source has no exact outcome.'));
+  if(!choices.length) choicesHost.appendChild(node('p', 'projection-empty', problem || 'This conditional plan has no exact outcome.'));
   for(const choice of choices){
     const label = node('label', 'projection-choice'); label.dataset.available = String(choice.inspected.ok);
     const radio = node('input', ''); radio.type = 'radio'; radio.name = 'roadmap-projection-world'; radio.value = choice.key;
@@ -234,7 +234,7 @@ function renderProjectionPanel(){
     copy.appendChild(node('span', 'projection-choice-state', choice.inspected.ok ? 'Ready to confirm' : `Unavailable: ${choice.inspected.reason}`));
     label.appendChild(copy); choicesHost.appendChild(label);
   }
-  choicesHost.appendChild(node('p', 'projection-scope', 'Select one ready outcome. Only decisions that affect delivery show here. Other questions stay in Paths.'));
+  choicesHost.appendChild(node('p', 'projection-scope', 'Select one ready outcome. Only decisions that affect delivery show here. Other questions stay in the conditional plan.'));
   body.appendChild(choicesHost);
   const selected = choices.find(choice => choice.key === selectedProjectionKey && choice.inspected.ok && choice.inspected.fingerprint === selectedProjectionFingerprint);
   if(!selected){
@@ -244,7 +244,7 @@ function renderProjectionPanel(){
   if(selected){
     const receipt = selected.inspected.receipt, confirmation = node('section', 'projection-confirmation');
     confirmation.setAttribute('aria-live', 'polite'); confirmation.appendChild(node('h3', '', 'Confirm this delivery basis'));
-    confirmation.appendChild(projectionLedger('Known from Paths', receipt.known, 'No open decision has a recorded answer in Paths.', entry => {
+    confirmation.appendChild(projectionLedger('Recorded answers', receipt.known, 'No open decision has a recorded answer in the conditional plan.', entry => {
       const item = node('li', ''); item.append(node('strong', '', answerLabel(entry.key, entry.direction)), node('span', '', `Answered ${entry.date}`)); return item;
     }));
     confirmation.appendChild(projectionLedger('Assumed for this delivery projection', receipt.assumed, 'This outcome needs no assumption.', entry => {
@@ -256,7 +256,7 @@ function renderProjectionPanel(){
     confirmation.appendChild(projectionLedger('Not part', receipt.omitted, 'Every relevant decision is open in this outcome.', entry => {
       const item = node('li', ''); item.append(node('strong', '', entry.name), node('span', '', receiptReason(entry))); return item;
     }));
-    const foot = node('div', 'projection-foot'); foot.appendChild(node('p', 'projection-separation', 'This creates a new Roadmap. It does not change Paths.'));
+    const foot = node('div', 'projection-foot'); foot.appendChild(node('p', 'projection-separation', 'This creates a new Roadmap. It does not change the conditional plan.'));
     if(projectionPanelMessage){ const message = node('p', 'projection-message', projectionPanelMessage); message.setAttribute('role', 'status'); foot.appendChild(message); }
     const create = node('button', 'btn primary projection-create', 'Create Roadmap with this basis'); create.type = 'button'; create.id = 'createroadmap'; create.dataset.createRoadmap = ''; create.dataset.handoffContract = 'paths-to-roadmap-projection';
     create.disabled = !receipt.assumed.every(entry => acceptedProjectionAssumptions.has(entry.key)); foot.appendChild(create); confirmation.appendChild(foot); body.appendChild(confirmation);
@@ -592,7 +592,7 @@ function renderLearningCloseOutDetail(host, {sheet = false} = {}){
   host.appendChild(node('p', 'closeout-guidance', closeOutCurrencyCopy(receipt)));
   const boundary = node('p', 'closeout-boundary', receipt?.qualifier ||
     'The author states these contents. They do not certify the evidence, the cause or the research quality.');
-  boundary.appendChild(document.createTextNode(' The close-out does not change the answer, the Paths plan or a Roadmap projection.'));
+  boundary.appendChild(document.createTextNode(' The close-out does not change the answer, the conditional plan or a Roadmap projection.'));
   host.appendChild(boundary);
 
   const truth = node('section', 'closeout-truth');
@@ -1310,7 +1310,7 @@ $('roadmap-projection').addEventListener('click', async event => {
   const source = editor.getText(), latest = parse(source);
   const inspected = inspectRoadmapProjection(latest, todayString, selectedProjectionAnswers);
   if(!inspected.ok || inspected.assignmentKey !== selectedProjectionKey || inspected.fingerprint !== selectedProjectionFingerprint){
-    resetProjectionChoice(); projectionPanelMessage = inspected.ok ? 'Paths changed. Choose the exact outcome again.' : inspected.reason;
+    resetProjectionChoice(); projectionPanelMessage = inspected.ok ? 'The conditional plan changed. Choose the exact outcome again.' : inspected.reason;
     renderProjectionPanel(); return;
   }
   if(!inspected.receipt.assumed.every(entry => acceptedProjectionAssumptions.has(entry.key))) return;
@@ -1325,7 +1325,7 @@ $('roadmap-projection').addEventListener('click', async event => {
   if(source !== editor.getText() || !href){
     const changed = source !== editor.getText();
     resetProjectionChoice(); projectionPanelMessage = changed
-      ? 'Paths changed while the Roadmap was in preparation. Choose the outcome again.'
+      ? 'The conditional plan changed while the Roadmap was in preparation. Choose the outcome again.'
       : 'This projection is too large for a Roadmap link that can also return here.';
     renderProjectionPanel(); return;
   }

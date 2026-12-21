@@ -27,18 +27,20 @@ function snapshotFields(){
 }
 function choiceFields(chance){
  return '<p data-input></p>'+field('question','What are you deciding?','Should we launch?')+
- field('option',chance?'Option with two outcomes':'Option earning this amount','Launch')+
- (chance?'<label>Currency<select name="currency"><option>£</option><option>€</option><option>$</option></select></label><div class="pair">'+amount('win','If it succeeds','900')+amount('loss','If it fails','−100')+'</div>':'')+
+ field('option',chance?'Option with two outcomes':'Option using this estimate','Launch')+
+ (chance?'<label>Unit<select name="currency"><option>£</option><option>€</option><option>$</option><option>hours</option><option>days</option><option>people</option><option>points</option></select></label><div class="pair">'+amount('win','If it succeeds','900')+amount('loss','If it fails','−100')+'</div>':'')+
  '<div class="pair">'+field('alternative','Other option','Wait')+amount('fixed','Fixed amount','0')+'</div>'+
- '<p class="hint">Use net amounts after costs. The estimate stays live in this note. Later changes can change the comparison.</p>';
+ '<div class="pair"><label>Goal<select name="goal"><option value="max">Higher is better</option><option value="min">Lower is better</option></select></label>'+
+ '<label>Estimate<select name="mode"><option value="live">Live</option><option value="pinned">Pinned</option></select></label></div>'+
+ '<p class="hint">A live estimate follows changes. Pin it to keep today’s value and its source.</p>';
 }
 
 // New work and changes to a working copy share the same form and grammar.
 // A dry run checks that the new block resolves against the exact open notes.
-export function buildEstimate({start,choice,entry,entries,notes,path,commit,engine}){
+export function buildEstimate({start,choice,assumption,entry,entries,notes,path,commit,engine}){
  const kind=estimateUse(entry);
  const snapshot=choice==='snapshot';
- const heading=snapshot?'Compare a copy':choice?'Use in a decision':entry?'Calculate from this':start?'Build an estimate':'Add an estimate';
+ const heading=assumption?'Measure an assumption':snapshot?'Compare a copy':choice?'Use in a decision':entry?'Calculate from this':start?'Build an estimate':'Add an estimate';
  const content='<form class="build-estimate structure-editor" autocomplete="off">'+
   (snapshot?snapshotFields():choice?choiceFields(kind==='chance'):estimateFields(!!entry))+
   '<output class="estimate-result" aria-live="polite"></output><button type="submit" class="main-action">'+
@@ -46,18 +48,23 @@ export function buildEstimate({start,choice,entry,entries,notes,path,commit,engi
  let el,warn,cancel;
  if(start){
   el=start;
-  el.innerHTML='<h1>'+heading+'</h1><p>Use a number you know or work it out from two inputs. You can connect the result to a decision later.</p>'+content+'<p role="alert"></p><a href="/decisions/">← Other starting points</a>';
+  el.innerHTML='<h1>'+heading+'</h1><p>Use a number you know or work it out from two inputs. New estimates autosave in this browser.</p>'+content+'<p role="alert"></p><a href="/decisions/">← Other starting points</a>';
   warn=message=>el.querySelector('[role=alert]').textContent=message;
   cancel=()=>el.remove();
  }else{
   ({el,warn,cancel}=dialog(heading,content));
  }
  const form=el.querySelector('form'),result=form.querySelector('output');
+ if(assumption){
+  form.elements.title.maxLength=Math.max(assumption.length,90);
+  form.elements.title.value=assumption;
+  form.querySelector('.hint').textContent='Use a count or divide successes by trials for a probability. You can link the result to an outcome after you add it.';
+ }
  if(entry){
   const {value,unit}=entry.result;
   if(snapshot)form.elements.alternative.value=(entry.model.title||entry.model.root).slice(0,90);
   form.querySelector('[data-input]').textContent=(entry.model.title||entry.model.root)+' · '+
-   (snapshot?notation(value,unit)+' · Fixed copy':choice&&kind==='chance'?'Use '+Number((value*100).toPrecision(7))+'% as the chance of success.':notation(value,unit)+' · Live');
+   (snapshot?notation(value,unit)+' · Fixed copy':choice&&kind==='chance'?'Use '+Number((value*100).toPrecision(7))+'% as the chance of success.':notation(value,unit)+(choice?'':' · Live'));
  }
  const text=notes.get(path);
  const inputs=new Map(Array.from(notes,([name,note])=>[name,engine?engine.calculationsIn(note):metricsIn(note)]));
@@ -83,7 +90,7 @@ export function buildEstimate({start,choice,entry,entries,notes,path,commit,engi
   if(choice){
    if(e.title!==fields.question||e.now.options[0]?.label!==fields.option||e.now.options[1]?.label!==fields.alternative)
     throw Error('Choose plain option names without amounts or settings.');
-   result.textContent=e.now.choice+' · '+e.currency+Number(e.now.value.toFixed(2))+' expected value';
+   result.textContent=e.now.choice+' · '+notation(Number(e.now.value.toFixed(2)),e.currency)+' expected value';
   }else result.textContent=fields.title+' · '+notation(e.result.value,e.result.unit);
   return next;
  }

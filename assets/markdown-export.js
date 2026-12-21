@@ -8,17 +8,18 @@ export function previewMarkdown(tool, source, model, say, view){
   menu?.querySelector('summary').focus({preventScroll:true});
   say('');
   const spec = {
-    roadmap: ['Roadmap','roadmap','Includes authored work and dependencies. Private planning notes and trials stay here.'],
-    timeline: ['Timeline','timeline','Includes authored dates'+(view?.view?' and forecast settings':'')+'. Trial shifts stay here.'],
-    bets: ['Portfolio','portfolio','Includes the stakes, odds and payoffs used to model the portfolio.'],
-    case: ['Brief','decision-brief','Includes the decision, reviews and any reference links. Check them before sharing.'],
-    tree: ['Tree', 'decision-tree', 'Paste this block into a note. Volvelle draws it as an editable tree.'],
-    why: ['Tree', 'opportunity-tree', 'Opens the '+(view==='map'?'Delivery Lens':'Causal Tree')+' with its branches and statuses. Saved comparisons stay here.'],
-    wardley: ['Map', 'wardley-map', 'Includes component positions and dependencies. Saved comparisons stay here.'],
-    map: ['Map', 'map', 'Volvelle draws the current positions in your note. Saved comparisons stay here.'],
-    paths: ['Plan', 'conditional-plan', 'Volvelle draws the plan in your note. Recorded answers and assumptions are included. Trial choices stay here.'],
+    roadmap: ['roadmap','Includes authored work and dependencies. Private planning notes and trials stay here.'],
+    timeline: ['timeline','Includes authored dates'+(view?.view?' and forecast settings':'')+'. Trial shifts stay here.'],
+    bets: ['portfolio','Includes the stakes, odds and payoffs used to model the portfolio.'],
+    case: ['decision-brief','Includes the decision, reviews and any reference links. Check them before sharing.'],
+    tree: ['decision-tree', 'Paste this block into a note. Volvelle draws it as an editable tree.'],
+    why: ['opportunity-tree', 'Opens '+(view==='map'?'Delivery lens':'Branches')+' with the current statuses. Saved comparisons stay here.'],
+    wardley: ['wardley-map', 'Includes component positions and dependencies. Saved comparisons stay here.'],
+    map: ['map', 'Volvelle draws the current positions in your note. Saved comparisons stay here.'],
+    paths: ['conditional-plan', 'Volvelle draws the plan in your note. Recorded answers and assumptions are included. Trial choices stay here.'],
   };
-  const [name, fallback, explanation] = spec[tool];
+  const name=document.querySelector('[data-shell-row] h1').textContent;
+  const [fallback, explanation] = spec[tool];
   if(!model.groups?.some(g=>g.bets.length) && !(tool==='case'&&source.trim()) && !model.outcomes?.length && !model.components?.size && !model.root && !model.items?.length && !model.decisions?.length){
     say('Add '+({case:'a decision',bets:'a bet',timeline:'a milestone',roadmap:'work',why:'an outcome',wardley:'a component',tree:'a decision', map:'a map item', paths:'a question or some work'}[tool])+' before exporting Markdown.');
     return;

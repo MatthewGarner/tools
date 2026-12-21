@@ -3,7 +3,7 @@
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from './metric-info.js';
 import {validReference} from './metrics.js';
-import {decisionDraft,repairReference,resolveCalculations} from './metric-decision.js';
+import {calculationBlocks,decisionDraft,repairReference,resolveCalculations} from './metric-decision.js';
 import {connections} from './local-notes.js';
 import {affectedResults,reviewEffects} from './input-review.js';
 
@@ -17,7 +17,7 @@ function analyse(notes){
  for(const [name,text] of Object.entries(notes)){
   const scan=scanFences(text,calculationInfo);
   scans.set(name,scan);
-  documents.set(name,scan.blocks.map(b=>b.figure));
+  documents.set(name,calculationBlocks(scan));
  }
  const entries=resolveCalculations(documents).map(e=>{
   const draft=decisionDraft(e);
@@ -29,7 +29,7 @@ function analyse(notes){
 // Keep source coordinates private. A reviewed insertion is identified by
 // position among the eligible values of one exact, unchanged block.
 function literals(entry){
- if(problem(entry))return [];
+ if(entry.recorded||problem(entry))return [];
  if(entry.tool==='metrics'){
   return [...entry.model.rows.values()].filter(r=>!r.mode&&!r.op).map(r=>({
    i:r.i,end:entry.model.lines[r.i].trimEnd().length,name:r.name,

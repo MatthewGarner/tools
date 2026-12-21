@@ -290,7 +290,7 @@ function causalLimitBand(hunt, x, y, width, C, measure, narrow){
   return {height, svg:svg + '</g>'};
 }
 
-function semanticHead(hunt, suffix = 'Proxy Hunt'){
+function semanticHead(hunt, suffix = 'Metric pressure test'){
   const theorySummary = (hunt.failureTheories || []).map(theory =>
     `${theory.id}: ${theory.route?.mechanism || 'mechanism not written'}; status ${theory.registerLabel}.`).join(' ');
   const pattern = hunt.reportedPattern ? ` ${hunt.reportedPattern.caveat}` : '';
@@ -310,7 +310,7 @@ function semanticHead(hunt, suffix = 'Proxy Hunt'){
 const labelLead = size => Math.ceil(size * .72) + 6;
 
 function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'WHOLE HUNT', kicker = '', limitBelow = false} = {}){
-  const titleLines = textLines(hunt.title || 'Proxy Hunt', width, measure, narrow ? 22 : 25, 700);
+  const titleLines = textLines(hunt.title || 'Metric pressure test', width, measure, narrow ? 22 : 25, 700);
   const verdictLines = textLines(hunt.verdict?.line || 'No verdict available.', width, measure, narrow ? 16 : 18, 750);
   /* Small print: the causal limit, and in a full export the bookkeeping and scope. Never the headline. */
   /* A full export and a receipt carry the causal limit in their own band, so it is not said twice. */
@@ -504,7 +504,7 @@ export function renderHuntReceipt(hunt, ctx = {}){
   const receipt = receiptPanel(hunt.selectedReceipt, pad, y, content, C, measure,
     {narrow, label:'FAILURE THEORY RECEIPT'}); y += receipt.height + 24;
   const height = y;
-  const title = `${hunt.title || 'Proxy Hunt'} — selected failure theory receipt`;
+  const title = `${hunt.title || 'Metric pressure test'} — selected failure theory receipt`;
   const description = `Receipt for ${hunt.selectedReceipt?.id || 'no selected theory'}. ` +
     `Review state from the tool: ${(hunt.verdict?.line || '').replace(/\.+$/, '')}. ` +
     `${hunt.authoredVerdict?.line ? `Author-stated note for the whole hunt, not a conclusion about one theory: ${hunt.authoredVerdict.line}. ` : ''}` +

@@ -6,7 +6,7 @@ export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const MAX_VALUE_BYTES = 5 * 1024 * 1024;
 export const MAX_BACKUP_ITEMS = 500;
 const encoder = new TextEncoder();
-import {SOURCE_TOOLS as sources, NAMED_TOOLS as saved, BASELINE_TOOLS as snapshots, LAB_TITLES as lab} from './saved-work-keys.js';
+import {SOURCE_TOOLS as sources, NAMED_TOOLS as saved, BASELINE_TOOLS as snapshots, LAB_TITLES as lab, FILE_TITLES, FILE_KEY} from './saved-work-keys.js';
 import {WORK_META_KEY} from './work-metadata.js';
 import {templateKeyInfo} from './template-store.js';
 import {RECENT_TOOLS} from './recent-store.js';
@@ -25,7 +25,7 @@ const plans = new WeakMap();
 export class BackupError extends Error {
   constructor(message, code = 'invalid', details = {}) { super(message); this.name = 'BackupError'; this.code = code; Object.assign(this, details); }
 }
-export const isOwnedKey = key => typeof key === 'string' && (exact.has(key) || registerKey.test(key) || recentKey.test(key) || WORK_META_KEY.test(key) || !!templateInfo(key));
+export const isOwnedKey = key => typeof key === 'string' && (exact.has(key) || FILE_KEY.test(key) || registerKey.test(key) || recentKey.test(key) || WORK_META_KEY.test(key) || !!templateInfo(key));
 const bytes = text => encoder.encode(text).length;
 const plain = object => object !== null && typeof object === 'object' && !Array.isArray(object) &&
   [Object.prototype, null].includes(Object.getPrototypeOf(object));
@@ -114,6 +114,13 @@ export function serializeArchive(archive) {
 }
 
 export function keyLabel(key, raw) {
+  const file=FILE_KEY.exec(key);
+  if(file){
+    const title=FILE_TITLES[file[1]];
+    let name;
+    try{name=JSON.parse(raw)?.name}catch{}
+    return title+' · '+(typeof name==='string'&&name?name.slice(0,120):file[2].slice(0,8));
+  }
   const template=templateInfo(key);
   if(template)return `${template.scope==='lab'?lab[template.tool]:RECENT_TOOLS[template.scope][template.tool]} · ${template.isDefault?'default template':'personal template'}`;
   if(WORK_META_KEY.test(key))return 'Your work · name, pin, archive and saved-change date';

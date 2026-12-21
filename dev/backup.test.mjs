@@ -186,3 +186,32 @@ test('preview is immutable and does not trust a title as markup or rewrite origi
   assert.equal(store.getItem('premortem:example-lantern'), raw);
   assert.equal({}.polluted, undefined);
 });
+
+test('every browser document round trips through Your work and Backup with the same name, location and content',async()=>{
+ const {FILE_TITLES}=await import('../assets/saved-work-keys.js');
+ const {readNativeWork}=await import('../assets/work-store.js');
+ const {writeFile,loadFile}=await import('../assets/browser-work.js');
+ const store=memory(),target=memory(),id='ac'.repeat(16);
+ for(const kind of Object.keys(FILE_TITLES)){
+  const key='mg:file:1:'+kind+':'+id;
+  const data={version:1,kind,name:'Cover',savedAt:1,body:{text:'private detail'}};
+  const raw=writeFile(store,key,null,data);
+  assert.equal(writeFile(store,key,null,{...data,name:'Stale'}),null);
+  assert.deepEqual(loadFile(store.getItem(key),kind),data);
+  assert.throws(()=>loadFile(raw,'unexpected'));
+  assert.equal(keyLabel(key,raw),FILE_TITLES[kind]+' · Cover');
+ }
+ for(const invalid of ['mg:file:1:other:'+id,'mg:file:1:linked:'+id+'0','mg:file:1:linked:../note','volvelle:studio:1'])
+  store.setItem(invalid,'private');
+ const archive=exportArchive(store,metadata);
+ assert.equal(archive.entries.length,Object.keys(FILE_TITLES).length);
+ applyImport(target,previewImport(target,archive));
+ const {records,unreadable}=readNativeWork(target);
+ assert.deepEqual(unreadable,[]);
+ assert.equal(records.length,archive.entries.length);
+ for(const record of records){
+  assert.equal(record.toolName,FILE_TITLES[record.tool]);
+  assert.equal(record.href,(record.tool==='document'?'/volvelle/':'/decisions/'+record.tool+'/')+'#work='+id);
+  assert.equal(target.getItem(record.key),store.getItem(record.key));
+ }
+});

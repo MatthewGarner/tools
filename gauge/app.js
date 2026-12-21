@@ -485,7 +485,7 @@ async function initCompose(hash){
   let text = inbound ? inbound.text : (!invalidImport && hash && typeof hash.t === 'string' ? hash.t : '');
   const linked = text !== '';
   if(inbound){
-    $('handofftitle').textContent = 'Draft from Map' + (inbound.meta.label ? ' · ' + inbound.meta.label : '');
+    $('handofftitle').textContent = 'Draft from Assumption map' + (inbound.meta.label ? ' · ' + inbound.meta.label : '');
     if(inbound.meta.returnTo){
       $('returnsource').href = inbound.meta.returnTo;
       $('returnsource').hidden = false;

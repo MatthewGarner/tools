@@ -2,7 +2,7 @@
 
 Interactive tools for product work, energy and exploring uncertain situations. One repository and one searchable catalogue, with domain, interaction-type and maturity filters. Matthew’s [website identity](https://www.matthewgarner.me) ties the collection together; each tool keeps its own model and working surface.
 
-Tools Lab lives at [tools.matthewgarner.me](https://tools.matthewgarner.me). The front door at `/` groups the tools by room (the old Product index address redirects to its Instruments) and `/explore/` is the full searchable catalogue; Product keeps its existing tool URLs; [Energy](https://energy.matthewgarner.me) keeps its original domain. Lab uses `/lab/`, including the archived prototypes. The consolidation’s implementation and publication status is recorded in [CONSOLIDATION.md](CONSOLIDATION.md).
+[Tools](https://tools.matthewgarner.me) highlights common tasks. [All tools](https://tools.matthewgarner.me/explore/) counts the active tools in the catalogue, including [Energy](https://energy.matthewgarner.me). The [model tour](https://tools.matthewgarner.me/models/) groups Energy tools separately. [Lab experiments](https://tools.matthewgarner.me/lab/) shows experimental models and workbenches with an archive. Volvelle counts figures independently. See [CONSOLIDATION.md](CONSOLIDATION.md) for delivery status.
 
 **Tools** helps people work through difficult decisions. [Volvelle](https://tools.matthewgarner.me/volvelle/)
 is the independent visual language for expressing that thinking in Markdown,
@@ -42,7 +42,7 @@ For focused demonstrations inside writing, follow [the article embed guide](embe
 
 ## State and maintenance
 
-Models can live in URLs, local drafts, named saves or Lab workspaces. `/backup/` exports this browser origin’s saved work and previews an import before changing it. Existing items are kept by default; replacement requires a pre-import recovery copy. Export on the old address first. Product and Lab work can move to Tools Lab; Energy work stays on Energy. Mixed files import the compatible items and link to the remaining destinations. Keep share links for work held only in a URL. Backup transports damaged saved values too; it does not repair them.
+Tools saves new decisions and estimates in this browser. Reopen them from Your work. Imported notes and registers start in this tab. Save a browser copy to include them in Your work and Backup. Volvelle’s Export saves a snapshot or downloads a file. Planner history and artwork have their own backup in Roadmap. `/backup/` exports this browser origin’s saved work and previews an import before changing it. Existing items are kept by default; replacement requires a pre-import recovery copy. Export on the old address first. Product and Lab work can move to Tools Lab; Energy work stays on Energy. Mixed files import the compatible items and link to the remaining destinations. Keep share links for work held only in a URL. Backup transports damaged saved values too; it does not repair them.
 
 Tools and Energy retain their complete offline releases. Lab still requires a connection and is not silently added to either collection’s precache. Keep the original Lab address available while saved work moves. `node dev/package-lab.mjs /tmp/new-lab-release` prepares that Site from the same source, including the common identity and backup page; follow the existing Site’s audience and release settings.
 

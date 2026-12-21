@@ -37,10 +37,10 @@ export function decisionBoundary(entry){
  if([...options.map(n=>n.label),first,second].some(s=>/[|=\n\r]/.test(s)||/^(?:\/\/|\w+:)/.test(s)))return null;
  const unit=entry.currency||'value';
  const lines=['chance: '+first+' '+chance+'% | '+second,option+' = '+x+' | '+y,...pairs.map(r=>r.alternative+' = '+r.fallback)];
- const source=['title: '+entry.title,'max: '+unit,...lines];
+ const source=['title: '+entry.title,(entry.min?'min: ':'max: ')+unit,...lines];
  if(source.some(s=>s.length>240||/[\x00-\x1f]/.test(s)))return null;
  try{
-  const result=boundary(lines.map((text,i)=>({text,n:i+3})),[{min:false,name:unit}]);
+  const result=boundary(lines.map((text,i)=>({text,n:i+3})),[{min:!!entry.min,name:unit}]);
   const winners=entry.now.winners;
   if(result.winners.length!==winners.length||!result.winners.every(name=>winners.includes(name)))return null;
  }catch{return null}

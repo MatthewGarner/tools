@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paths — Matthew Garner</title>
+<title>Conditional plan — Matthew Garner</title>
 <meta name="description" content="Plan work that depends on questions you have not answered yet.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛤️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
@@ -50,8 +50,8 @@
 <div class="wrap">
   <header data-tool-header data-shell>
     <!-- shell:start -->
-    <div class="tool-titlerow" data-shell-row>
-      <h1>Paths</h1>
+    <div class="tool-titlerow" data-shell-row data-long-name>
+      <h1>Conditional plan</h1>
       <button type="button" data-volvelle-return hidden aria-label="Return to Volvelle" disabled>← Volvelle</button>
       <details class="tool-file" data-shell-file>
         <summary>File</summary>
@@ -63,7 +63,7 @@
           <div class="tool-examples" data-shell-examples-list hidden></div>
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
-          <button type="button" data-act="item" data-item="volvelle" disabled>Use in a brief</button>
+          <button type="button" data-act="item" data-item="volvelle" disabled>Use in a Volvelle document</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
           <button type="button" data-act="item" data-item="paste-source" disabled>Paste source</button>
           <a href="/backup/" data-act="backup">Backup and restore</a>
@@ -79,7 +79,7 @@
 <main id="main" tabindex="-1">
 <div class="workspace landing-fold" id="workspace">
   <aside class="rail">
-    <div id="cmhost" aria-label="Paths source editor"></div>
+    <div id="cmhost" aria-label="Conditional plan source editor"></div>
     <ul id="warns"></ul>
     <details class="syntax">
       <summary>Syntax reference</summary>
@@ -165,13 +165,13 @@
   <button class="railtab" id="railtab" aria-label="Show or hide the editor panel">‹</button>
   <section class="stage">
     <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
-      <p class="handoff-copy"><strong id="handofftitle">Decision-plan starter from Roadmap</strong><small>This is a separate Paths plan. Edits here do not update Roadmap.</small></p>
+      <p class="handoff-copy"><strong id="handofftitle">Decision-plan starter from Roadmap</strong><small>This is a separate conditional plan. Edits here do not update Roadmap.</small></p>
       <div class="handoff-actions"><a class="btn" id="handoffreturn" href="/roadmap/">Return to Roadmap</a></div>
     </div>
     <p class="sr-only" id="summary" role="status" aria-live="polite" aria-atomic="true"></p>
-    <nav class="paths-views" aria-label="Paths view">
+    <nav class="paths-views" aria-label="Conditional plan view">
       <span class="paths-views-label">View</span>
-      <div class="segmented" role="group" aria-label="Paths view">
+      <div class="segmented" role="group" aria-label="Conditional plan view">
         <button class="btn" type="button" data-paths-view="brief" data-capability="views.brief" aria-pressed="false">Brief</button>
         <button class="btn" type="button" data-paths-view="agenda" data-capability="views.learning-agenda" aria-pressed="false">Learning agenda</button>
         <button class="btn" type="button" data-paths-view="question" data-capability="views.question-lens" aria-pressed="false">Question lens</button>
@@ -235,7 +235,7 @@
   <section class="about">
     <h2>Purpose</h2>
     <div class="prose">
-    <p>A decision plan covers all outcomes. Use Paths when the work depends on answers you do not have yet. A question can stop work, change its direction or add to it. Paths shows each possible plan until evidence answers the question.</p>
+    <p>A conditional plan covers all outcomes. Use it when the work depends on answers you do not have yet. A question can stop work, change its direction or add to it. You can see each possible plan until evidence answers the question.</p>
     </div>
   </section>
 </div>

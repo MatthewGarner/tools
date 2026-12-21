@@ -443,8 +443,8 @@ test('an untitled source gets neutral visible provenance and can represent an em
   const inspected = inspectRoadmapProjection(source, '2026-08-12', {continue:'no'});
   assert.equal(inspected.ok, true);
   const target = parseRoadmap(buildRoadmapProjection(source, '2026-08-12', {continue:'no'}, acceptance(inspected)).text);
-  assert.equal(target.title, 'Paths decision plan — delivery projection');
-  assert.equal(target.basis.source, 'Paths decision plan');
+  assert.equal(target.title, 'Conditional plan — delivery projection');
+  assert.equal(target.basis.source, 'Conditional plan');
   assert.equal(target.items.length, 0, 'ending investment is a valid exact outcome');
   assert.deepEqual(target.horizons, ['Now', 'Next', 'Later']);
 });

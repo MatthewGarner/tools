@@ -2,7 +2,9 @@
 .door { padding-bottom: 1.5rem; }
 .door [hidden] { display: none !important; }
 
-.door .catalogue-intro { grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 1.5rem; }
+.door .catalogue-intro { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: 2rem 1.5rem; }
+.door .catalogue-intro a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mg-accent); }
+.door .catalogue-intro a:hover { text-decoration: underline; }
 .door .catalogue-intro h1 { font-size: clamp(2.5rem, 5vw, 4rem); white-space: nowrap; }
 .door .catalogue-lede > p { font-size: clamp(1.15rem, 1.8vw, 1.5rem); }
 
@@ -108,7 +110,7 @@
   :root { --door-mast: 109px; --door-bar-h: 92px; --page-gutter: 16px; }
   .door { display: flex; flex-direction: column; width: 100%; box-sizing: border-box; padding-inline: 16px; padding-bottom: .5rem; }
   body:has(.door-rooms.is-device) { padding-bottom: calc(var(--door-bar-h) + env(safe-area-inset-bottom, 0px)); }
-  .door .catalogue-intro { display: contents; }
+  .door .catalogue-intro { padding-block: 0; }
   .door .catalogue-intro h1 { order: 0; font-size: 1.75rem; line-height: 1.1; padding-block: .5rem .25rem; margin: 0; }
   .door .catalogue-lede { order: 5; padding-block: 1.25rem .25rem; }
   .door .catalogue-lede > p { font-size: 1.125rem; line-height: 1.3; margin: 0; }
@@ -168,7 +170,7 @@
   .door-rooms.is-device .door-art .sketch { height: auto; max-height: 5.5rem; }
   .door-body { flex: 1 1 auto; min-width: 0; }
   :root { --door-bar-h: 48px; }
-  .door .catalogue-intro h1 { display: none; }
+  .door .catalogue-intro { display: none; }
   .door-rooms { min-height: 17rem; }
   .door-nav { right: 50%; bottom: 0; height: calc(48px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .door-classes { left: 50%; }

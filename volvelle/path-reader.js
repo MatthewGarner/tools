@@ -84,11 +84,11 @@ export function mount(host,model,s,options={}){
  const tabs=edit?{ripple:'Ripple',back:'Work backwards',learn:'Learning',figures:'Figures',roadmap:'Roadmap'}:{ripple:'Ripple',back:'Work backwards'};
  let body='';
  if(closed){
-  body=`<div class="p-tools p-intro"><small>Decision paths</small>${action('open','Explore outcomes →')}</div>`+
+  body=`<div class="p-tools p-intro"><small>Conditional plan</small>${action('open','Explore outcomes →')}</div>`+
    (poster?'<div class="p-native">'+poster+'</div>':options.ripplePoster||rippleSvg(ripple(model),ctx));
  }else{
   const page=s.page;
-  body=`<div class="p-tabs" role="group" aria-label="Paths views">${Object.entries(tabs).map(([key,title])=>action('page:'+key,title,page===key)).join('')}${edit?`<select class="p-more" aria-label="More views" data-path-select="page"><option disabled ${['back','ripple'].includes(page)?'selected':''} value="">More</option>${Object.keys(tabs).slice(2).map(k=>`<option value="${k}" ${k===page?'selected':''}>${tabs[k]}</option>`).join('')}</select>`:action('close','Close ×')}</div>`;
+  body=`<div class="p-tabs" role="group" aria-label="Conditional plan views">${Object.entries(tabs).map(([key,title])=>action('page:'+key,title,page===key)).join('')}${edit?`<select class="p-more" aria-label="More views" data-path-select="page"><option disabled ${['back','ripple'].includes(page)?'selected':''} value="">More</option>${Object.keys(tabs).slice(2).map(k=>`<option value="${k}" ${k===page?'selected':''}>${tabs[k]}</option>`).join('')}</select>`:action('close','Close ×')}</div>`;
   const warnings=model.warnings||r.p.warnings;
   if(warnings.length)body+=`<details class="p-warnings"><summary>${warnings.length} source warnings</summary>${warnings.map(w=>edit?action('line:'+Math.max(0,w.line-1||0),w.message):'<p>'+esc(w.message)+'</p>').join('')}</details>`;
   body+=page==='ripple'?branches(r,s,ctx,edit,options.onRevise):page==='back'?reverse(r,s,edit):author.render(page,r,s,ctx);

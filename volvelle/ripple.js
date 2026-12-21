@@ -103,7 +103,7 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
   return `<g role="button" tabindex="0" data-path="${action}" aria-label="${esc(label)}" ${pressed==null?'':'aria-pressed="'+pressed+'"'}><rect x="${x}" y="${y}" width="${b}" height="${Math.max(h,44)}" fill="transparent" stroke="transparent"/>${visual}</g>`;
  }
  const date=m.dateStr==='off'?'':m.dateStr||p.today;
- const top=wrap(m.title||'Decision paths',span-(date?92:0),13,sans,650);
+ const top=wrap(m.title||'Conditional plan',span-(date?92:0),13,sans,650);
  parts.push(block(g,height+11,top,13,accent,650));
  if(date)parts.push(draw(w-g,height+11,date,12,muted,500,sans,'text-anchor="end"'));
  height+=top.length*19+12;

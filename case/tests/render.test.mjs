@@ -20,7 +20,7 @@ test('every view wraps phone content and retains its reading purpose',()=>{
 });
 test('legacy exhibits retain the full Paths assumption receipt',()=>{
  const model=parse('title: Legacy case\nDecision: Projection -> /roadmap/#x // Conditional only');
- model.exhibits[0].planning={role:'Delivery projection',scope:'One exact Paths outcome',basis:{source:'Growth <review>',known:[],assumed:[{key:'value',direction:'yes',date:'2026-09-05'}]}};
+ model.exhibits[0].planning={role:'Delivery projection',scope:'One exact conditional plan outcome',basis:{source:'Growth <review>',known:[],assumed:[{key:'value',direction:'yes',date:'2026-09-05'}]}};
  const svg=render(model,ctx);assert.match(svg,/Assumed: value=yes @ 2026-09-05/);assert.match(svg,/Growth &lt;review&gt;/);assert.match(svg,/BASIS NOT STATED/);
 });
 test('selection controls have named keyboard targets and 44px hit areas',()=>{

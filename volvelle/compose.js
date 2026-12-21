@@ -11,7 +11,7 @@ const moves=['up','down'].map(dir=>`<button type="button" class="square" data-mo
 function section(f,i,count){
  return `<li data-index="${i}">
   <div class="compose-id" tabindex="-1">
-   <small class="${f.tool}"><span></span> · ${catalog[f.tool].toolName}</small>
+   <small class="${f.tool}"><span></span> · ${catalog[f.tool].name}</small>
    <div>${esc(title(f))}</div>
   </div>
   ${count>1?`<div class="compose-moves">${moves}</div>`:''}
@@ -54,7 +54,7 @@ function renumber(rows,figures,edges){
 
 export function compose(doc,{modal,openDialog,apply}){
  const {figures}=doc,edges=links(figures);
- openDialog('Shape the brief',`<form>
+ openDialog('Shape the document',`<form>
   <div class="compose-scroll">
    ${bookend('title','Opening',field('subtitle','Subtitle','Organisation / Period')+
       field('title','Strategy title','Strategy title')+field('lead','Introduction','What decision do you want to make?'))}

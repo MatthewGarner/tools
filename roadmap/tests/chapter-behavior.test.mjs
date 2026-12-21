@@ -87,7 +87,7 @@ test('Paths provenance is visible and dated in each live and export composition'
   for(const style of styles){
     const m=parse(`style: ${style}\n${basis}\nNOW\nCore: Work`);
     for(const svg of [renderChapter(m,ctx),renderChapter(m,{...ctx,width:360}),renderChapterPages(m,ctx).pages.join('')]){
-      const text=visible(svg);assert.match(text,/Delivery projection.*From Paths/);
+      const text=visible(svg);assert.match(text,/Delivery projection.*From Conditional plan/);
       assert.match(text,/Growth &amp; retention/);assert.match(text,/Known:/);assert.match(text,/Assumed:/);
       assert.match(text,/pricing.*yes.*2026-08-03/);assert.match(text,/groups.*no.*2026-08-12/);
       const desc=svg.match(/<desc>([\s\S]*?)<\/desc>/)?.[1];

@@ -8,7 +8,18 @@ import {analyseDecision,instructions} from './decision-options.js';
 import {calculationInfo} from './metric-info.js';
 
 export function calculationsIn(markdown){
- return scanFences(markdown,calculationInfo).blocks.map(({figure})=>figure);
+ return calculationBlocks(scanFences(markdown,calculationInfo));
+}
+export function calculationBlocks({blocks,lines}){
+ return blocks.map(({figure,start})=>{
+  if(figure.tool!=='decision')return figure;
+  // Keep a saved objective in its original position for source navigation,
+  // but never offer a dated snapshot as another live decision to edit.
+  let at=start;
+  while(at&&!lines[at-1].text.trim())at--;
+  const recorded=/^\*\*Decision\*\* · \d{4}-\d\d-\d\d · Review on \d{4}-\d\d-\d\d$/.test(lines[at-1]?.text);
+  return recorded?{...figure,recorded:true}:figure;
+ });
 }
 
 const fail=message=>{throw Error(message)};
@@ -26,6 +37,21 @@ function plain(source,refs){
  return body.join('\n');
 }
 
+// Objectives are part of the decision block. Keep the empty line in
+// the tree projection so literal edits and references keep their offsets.
+function decisionTree(source){
+ let goal;
+ const tree=lines(source).map(line=>{
+  const m=/^(min|max):\s*(.*)$/.exec(line);
+  if(!m)return line;
+  const unit=m[2].trim();
+  if(goal||!/^([\p{L}]{1,24}|[£$€])$/u.test(unit))fail('Give a single objective such as min: hours or max: people.');
+  goal={min:m[1]==='min',currency:unit,objective:true};
+  return '';
+ }).join('\n');
+ if(goal&&/^\s*currency\s*:/im.test(tree))fail('Choose either an objective or a currency.');
+ return Object.assign(parse(tree),goal);
+}
 function linkedTree(source,allowDraft=false){
  const settings=instructions(source);
  source=settings.tree;
@@ -46,7 +72,7 @@ function linkedTree(source,allowDraft=false){
   });
   if(rest.includes('[[')||rest.includes(']]'))bad('Use a number, live or pinned, then [[Note#figure]].');
  }
- const saved=plain(source,refs),model=parse(saved),root=model.root;
+ const saved=plain(source,refs),model=decisionTree(saved),root=model.root;
  if(model.warnings.length)fail(model.warnings[0]);
  if(root?.kind!=='decision'||root.children.length<2)fail('Start with a choice between at least two options.');
  if(new Set(root.children.map(c=>c.label)).size!==root.children.length)fail('Give the options different names.');
@@ -63,7 +89,7 @@ function linkedTree(source,allowDraft=false){
   for(const child of node.children)walk(child,node===root?[]:[...path,node.label]);
  }
  walk(root,[]);
- if(!refs.length&&!allowDraft)fail('Link a fixed number, for example (p=30% live [[#demand]]), or use a regular tree.');
+ if(!refs.length&&!allowDraft&&!model.objective)fail('Link a fixed number, for example (p=30% live [[#demand]]), or use a regular tree.');
  for(const ref of refs){
   const node=findByLine(model,ref.i),parent=parentOf(root,node);
   if(!node||(ref.prob?node.pRaw:node.valueRaw)!==ref.literal)fail('Line '+(ref.i+1)+' · Attach a link to one fixed number.');
@@ -84,7 +110,7 @@ export function decisionDraft(entry){
   const {saved,refs,title,currency,settings}=linkedTree(entry.source,true);
   if(refs.length)return;
   const now=outcome(saved,false);
-  return {title,currency,refs,before:now,now,...analyseDecision(settings,now,false)};
+  return {title,currency,min:!!now.model.min,refs,before:now,now,...analyseDecision(settings,now,false)};
  }catch{
   // Leave an invalid decision with the reader’s error.
  }
@@ -97,7 +123,7 @@ export function references({tool,source}){
 }
 
 export function outcome(source,scanFlips=true){
- const model=parse(source),{root}=model;
+ const model=decisionTree(source),{root}=model;
  if(model.warnings.length)fail(model.warnings[0]);
  const result=evaluate(model,{scanFlips});
  const mean=n=>result.stats.get(n).mean;
@@ -119,7 +145,7 @@ export function outcome(source,scanFlips=true){
   return Math.abs(value)<=Math.min(1e-8,32*Number.EPSILON*scale)?0:value;
  }
  const options=root.children.map(c=>({label:c.label,value:net(c)}));
- const value=Math.max(...options.map(o=>o.value));
+ const value=(model.min?Math.min:Math.max)(...options.map(o=>o.value));
  for(const o of options)o.best=o.value===value;
  const winners=options.filter(o=>o.best).map(o=>o.label);
  return {model,result,options,value,winners,choice:winners.length===1?winners[0]:'Tie · '+winners.join(' / ')};
@@ -174,7 +200,7 @@ function decide(record,targets,known,keep){
  // Never imply that varying a single branch captures the combined change.
  const thresholds=refs.length===1&&refs[0].prob?
   flipAlong(now.model,{kind:'prob',line:refs[0].i},{lo:0,hi:1}).boundaries:[];
- return {...record,title,currency,refs,unverified,before,now,thresholds,resolved,...analyseDecision(settings,now,unverified)};
+ return {...record,title,currency,...(now.model.min?{min:true}:{}),refs,unverified,before,now,thresholds,resolved,...analyseDecision(settings,now,unverified)};
 }
 
 // Metrics may depend on other metrics. Decisions consume their outputs but
@@ -183,9 +209,9 @@ export function resolveCalculations(documents,session={}){
  const metrics=new Map(),records=[];
  for(const [path,blocks] of documents){
   const sources=[];
-  for(const {tool,source} of blocks){
+  for(const {tool,source,recorded} of blocks){
    if(tool==='metrics')sources.push(source);
-   records.push({path,tool,source});
+   records.push({path,tool,source,...(recorded&&{recorded:true})});
   }
   metrics.set(path,sources);
  }
@@ -200,14 +226,17 @@ export function resolveCalculations(documents,session={}){
  let next=0;
  return records.map(record=>{
   if(record.tool==='metrics')return {...entries[next++],tool:'metrics'};
-  try{return decide(record,targets,known,keep)}
+  try{
+   if(record.recorded&&record.source.includes('[['))fail('A decision record must contain a fixed copy without links.');
+   return decide(record,targets,known,keep);
+  }
   catch(error){return {...record,error:error.message}}
  });
 }
 
 export function standaloneDecision(entry){
  if(!entry.now||entry.unverified)fail('Resolve unverified inputs before copying this decision.');
- return markdownBlock('volvelle tree',entry.resolved.trimEnd());
+ return markdownBlock(entry.now.model.objective?'volvelle-decision':'volvelle tree',entry.resolved.trimEnd());
 }
 
 // Replace one explicit reference only, even if the same target supplies

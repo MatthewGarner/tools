@@ -47,9 +47,10 @@ test('counts on the index are computed from the catalogue, never typed', () => {
   assert.match(js, /note-small/, 'gallery.js writes the intro counts from the catalogue');
 });
 
-test('the index names itself Models and workbenches, and keeps no old name as a title', () => {
-  assert.match(index, /<title>Models and workbenches — Matthew Garner<\/title>/);
-  assert.match(index, /<h1>Models and workbenches<\/h1>/);
+test('the Lab identifies its subset and links to the full catalogue', () => {
+  assert.match(index, /<title>Lab experiments — Matthew Garner<\/title>/);
+  assert.match(index, /<h1>Lab experiments<\/h1>/);
+  assert.ok(index.includes('href="https://tools.matthewgarner.me/explore/"'));
   for(const old of ['THE THINKING BENCH', 'The thinking bench', 'A bench of models and thinking tools', 'Thinking Lab'])
     assert.ok(!index.includes(old), `retired name still on the index: ${old}`);
   assert.ok(index.includes('Change one thing. See what happens.'), 'the instruction stays as a supporting line');

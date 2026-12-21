@@ -1,10 +1,6 @@
-/* Rank in pounds and weeks: a pure engine, separate from engine.js.
-
-   Each initiative has a value a year and weeks of effort (one figure, or a 90% range), and may need other
-   initiatives finished first. One pool of weeks (the capacity) is spent in order of value per week, an
-   item's unfinished needs counting towards its weeks and its value. The same rule gives the central plan
-   (medians) and the plan of every simulated run, so "in N% of runs" is the plan rule's own answer, not a
-   second opinion.
+/* Prioritisation in pounds and weeks, separate from engine.js.
+   The same value-per-week rule governs the median plan and all simulated runs.
+   An initiative consumes its own effort plus any unmet prerequisites.
 
    Random draws: every readable row owns a stream (mulberry32 seeded from SEED and the row's place) and
    in every run draws exactly two standard normals from it, value then weeks, whatever its cells hold. So
@@ -259,7 +255,7 @@ export function planUnits({items = [], cap} = {}){
     const bad = !r.v && !r.w ? 'value and weeks' : !r.v ? 'value' : 'weeks';
     const typed = [!r.v && !isBlank(r.src.v) ? String(r.src.v).trim() : '', !r.w && !isBlank(r.src.w) ? String(r.src.w).trim() : ''].filter(Boolean);
     warnings.push({kind: 'unreadable', i: r.row, name: r.name, field: bad,
-      text: typed.length ? r.name + ': Rank cannot read the ' + bad + ' (' + typed.join('; ') + ').' : r.name + ': the ' + bad + (bad === 'value' ? ' is' : ' are') + ' empty.'});
+      text: typed.length ? r.name + ': cannot read the ' + bad + ' (' + typed.join('; ') + ').' : r.name + ': the ' + bad + (bad === 'value' ? ' is' : ' are') + ' empty.'});
   });
   const symbol = live.map(r => r.v.symbol).find(Boolean) || '£';
   const capOk = Number.isFinite(+cap) && +cap > 0;
@@ -274,18 +270,18 @@ export function planUnits({items = [], cap} = {}){
   live.forEach((r, j) => {
     const rd = readNeeds(r.src.needs, names, r.row);
     rd.unknown.forEach(u => warnings.push({kind: 'unknown-need', i: r.row, name: r.name, text: u.text, reason: u.reason,
-      message: r.name + ': Rank ignores “' + u.text + '” (' + u.reason + ').'}));
+      message: r.name + ': The calculation ignores “' + u.text + '” (' + u.reason + ').'}));
     rd.ambiguous.forEach(a => warnings.push({kind: 'ambiguous-need', i: r.row, name: r.name, text: a.text,
-      message: r.name + ': “' + a.text + '” matches more than one initiative. Rank ignores it.'}));
+      message: r.name + ': “' + a.text + '” matches more than one initiative. The calculation ignores it.'}));
     rd.idx.forEach(x => {
       if(place.has(x)) directNeeds[j].push(place.get(x));
       else warnings.push({kind: 'need-unreadable', i: r.row, name: r.name, text: names[x],
-        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks. Rank ignores the need.'});
+        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks. The calculation ignores the need.'});
     });
   });
   const g = graph(m, directNeeds);
   g.groups.forEach(grp => warnings.push({kind: 'cycle', names: grp.map(j => live[j].name),
-    message: 'These initiatives need each other: ' + grp.map(j => live[j].name).join(', ') + '. Rank ignores their needs.'}));
+    message: 'These initiatives need each other: ' + grp.map(j => live[j].name).join(', ') + '. The calculation ignores their needs.'}));
 
   /* central plan */
   const dV = live.map(r => dist(r.v.lo, r.v.hi)), dW = live.map(r => dist(r.w.lo, r.w.hi));
@@ -629,7 +625,7 @@ export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [
   else if(bad.length || ignored.length || unmatched.length || notes.length || notRows) parts.push({t: items.length + ' imported.', kind: 'info'});
   notes.forEach(t => parts.push({t, kind: 'info'}));
   if(ignored.length) parts.push({t: 'Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.', kind: 'info'});
-  if(notRows) parts.push({t: notRows === 1 ? '1 other line is not a table row. Rank ignores it.' : notRows + ' other lines are not table rows. Rank ignores them.', kind: 'info'});
+  if(notRows) parts.push({t: notRows === 1 ? '1 other line is not a table row. The calculation ignores it.' : notRows + ' other lines are not table rows. The calculation ignores them.', kind: 'info'});
   if(bad.length) parts.push({t: 'Skipped lines: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.', kind: 'attention'});
   if(unmatched.length) parts.push({t: 'Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.', kind: 'attention'});
   return parts;

@@ -26,9 +26,9 @@ const appearance=$('.mg-appearance');
 const reset=$('[data-mg-theme-reset]');
 function header(mode,doc){
  return `<div class="top">
- <a class="logo" href="#gallery" aria-label="Volvelle gallery">${symbol}Volvelle</a>
+ <div class="suite-trail"><a href="/" class="suite-home">Tools</a><a class="logo" href="#gallery" aria-label="Volvelle gallery">${symbol}Volvelle</a></div>
  <nav aria-label="Library"><a href="#gallery" class="${mode==='gallery'?'active':''}">Gallery</a>
- <a href="#drafts" class="${mode==='drafts'?'active':''}">My work${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
+ <a href="#drafts" class="${mode==='drafts'?'active':''}">Drafts${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
  <div class="tools">
  ${doc?row(b(ic('code')+' <span>Export</span>','export','outline','aria-label="Export"'),mode==='edit'?b(ic('book')+' Read','read','primary'):b(ic('edit')+' Edit','edit','primary')):
  row('<a class="link guide" href="./guide.html">'+ic('code')+' DSL guide</a>',b(ic('upload')+' Import','import','primary'))}</div>
@@ -81,7 +81,7 @@ function tiles(){
     <span class="sampletext"><span class="sample-name">${name} ${ic('arrow',22)}</span><span class="sample-question">${question}</span></span>
    </a>
    ${standalone?`<a class="link" href="./diagrams.html#${k}" aria-label="Style and export · ${name}">${ic('tune',16)} Style and export</a>`:''}
-   ${t?b(ic('book',16)+' Use in a brief','briefWith:'+k,'link',`aria-label="Use in a brief · ${name}"`):''}
+   ${t?b(ic('book',16)+' Use in a document','briefWith:'+k,'link',`aria-label="Use in a document · ${name}"`):''}
   </div>`;
  }).join('');
 }
@@ -95,18 +95,18 @@ function gallery(){
  <span class="found" role="status"></span>
  </div>
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
- <div class="extensions"><a class="link getting-started" href="./notes.html">Getting started</a><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample brief','example','link')}</div>
+ <div class="extensions"><a class="link getting-started" href="./notes.html">Getting started</a><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample document','example','link')}</div>
  </aside>
  <div class="no-result" hidden><h2>No matching figures</h2><p>Try a shorter search or choose another category.</p><button type="button" class="outline">Show all figures</button></div>
  <div class="tiles">${tiles()}</div></div>
- <div class="foot"> <div class="edition"><a href="/">${ic('back',16)} Tools</a><a href="./wheel.html" class="link">Why Volvelle?</a></div>${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
+ <div class="foot"> <div class="edition"><a href="./wheel.html" class="link">Why Volvelle?</a></div>${b(ic('code')+' Work with the DSL','guide','link')}<a href="./REFERENCE.md">Library reference ↗</a></div>`;
 }
 function drafts(){
- return `<div class="shelf">${small('Volvelle')}${spread('<h1>My work</h1>',b(ic('grid')+' Browse figures','gallery','primary'))}
- <p>Briefs and figure drafts stay in this tab. Export a Volvelle file to keep a copy.</p>
+ return `<div class="shelf">${small('Volvelle')}${spread('<h1>Drafts</h1>',b(ic('grid')+' Browse figures','gallery','primary'))}
+ <p>Documents and figure drafts stay in this tab. Choose Export to save a snapshot in <a href="/explore/#recent-work">Your work</a> or download a file.</p>
  ${works.map((d,i)=>`<div class="draft">
- ${b(`<span class="thumb ${d.figures[0].tool}">${illustration(d.figures[0].tool)}</span><span>${small(d.brief?'Brief · '+d.figures.length+(d.figures.length===1?' figure':' figures'):'Figure · '+catalog[d.figures[0].tool].name)}<strong>${esc(docTitle(d))}</strong></span>`,'resume:'+i)}
- ${row(b('Read','readDraft:'+i,'link'),toolBtn('copy','duplicate:'+i,'Duplicate draft'),toolBtn('trash','removeDraft:'+i,'Remove draft'))}</div>`).join('')||'<p>Choose “Use in a brief” in the gallery or import a figure to start a draft.</p>'}</div>`;
+ ${b(`<span class="thumb ${d.figures[0].tool}">${illustration(d.figures[0].tool)}</span><span>${small(d.brief?'Document · '+d.figures.length+(d.figures.length===1?' figure':' figures'):'Figure · '+catalog[d.figures[0].tool].name)}<strong>${esc(docTitle(d))}</strong></span>`,'resume:'+i)}
+ ${row(b('Read','readDraft:'+i,'link'),toolBtn('copy','duplicate:'+i,'Duplicate draft'),toolBtn('trash','removeDraft:'+i,'Remove draft'))}</div>`).join('')||'<p>Choose “Use in a document” in the gallery or import a figure to start a draft.</p>'}</div>`;
 }
 // Back may restore an editor frozen before a later tab-local revision.
 window.addEventListener('pageshow',e=>{
@@ -116,7 +116,7 @@ window.addEventListener('pageshow',e=>{
 export {$,all,modal,esc,num,b,toolBtn,small,row,spread,toggle,key,works,msg,title,docTitle};
 export function displayPage(mode,doc,content){
  document.body.dataset.mode=mode;
- document.title=(doc?docTitle(doc):mode==='drafts'?'My work':'Figure gallery')+' · Volvelle';
+ document.title=(doc?docTitle(doc):mode==='drafts'?'Drafts':'Figure gallery')+' · Volvelle';
  mast.innerHTML=header(mode,doc);
  $('.tools').prepend(appearance);
  page.innerHTML=mode==='gallery'?gallery():mode==='drafts'?drafts():content;

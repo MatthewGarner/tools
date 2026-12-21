@@ -3,7 +3,7 @@
 const steps=16,refinements=12;
 const different=(a,b)=>a.winners.length!==b.winners.length||a.winners.some((w,i)=>w!==b.winners[i]);
 const regret=(best,value)=>{
- const delta=best-value;
+ const delta=Math.abs(best-value);
  if(!Number.isFinite(delta))throw Error('Rescale the option values.');
  return delta;
 };

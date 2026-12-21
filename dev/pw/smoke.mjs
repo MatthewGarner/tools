@@ -742,11 +742,11 @@ if(scope.wants("duel")){
     window.__copied = null;
     navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); };
   });
-  // the duel count is the progress note "Duel N of M": N is the duels made plus one,
+  // the duel count is the progress note "Pair N of M": N is the duels made plus one,
   // while pairs remain to be duelled (true here)
   const readDuelCount = async pg => {
     const text = await pg.locator('#duelwrap .pnote').innerText();
-    const m = /duel\s+(\d+)\s+of\b/i.exec(text);   // .innerText() reflects the CSS text-transform: uppercase
+    const m = /pair\s+(\d+)\s+of\b/i.exec(text);   // .innerText() reflects the CSS text-transform: uppercase
     return m ? parseInt(m[1], 10) - 1 : NaN;
   };
   const beforeN = await readDuelCount(page);
@@ -1274,7 +1274,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   // problems
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('soon');
   await until(async () => await page.locator('#urows tr').nth(2).locator('.ucw input').getAttribute('aria-invalid') === 'true' && /weeks cannot be read/.test(await page.locator('#uproblems').innerText()));
-  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: Rank cannot read the weeks/.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'an unreadable cell is marked and listed under the table', /Resume position: cannot read the weeks/.test(await page.locator('#uproblems').innerText()));
   await page.locator('#urows tr').nth(2).locator('.ucw input').fill('2-3');
   // paste four rows with a header
   await page.locator('#upastebtn').click();
@@ -1362,7 +1362,7 @@ if(scope.wants("rank")) for(const scheme of ['light', 'dark']){
   });
   check(tag + 'what was imported is ordinary text, not the error colour, and the row to fix is in the warning colour (' + JSON.stringify(colours) + ')', colours.info && colours.att && colours.info !== colours.att && colours.infoRatio >= 4.5 && colours.attRatio >= 4.5);
   await until(async () => /Gift subscriptions/.test(await page.locator('#uproblems').innerText()));
-  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: Rank cannot read the value \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
+  check(tag + 'the imported row keeps TBC as typed, marked invalid, and is listed under the table', await page.locator('#urows tr').nth(7).locator('.ucv input').inputValue() === 'TBC' && await page.locator('#urows tr').nth(7).locator('.ucv input').getAttribute('aria-invalid') === 'true' && /Gift subscriptions: cannot read the value \(TBC\)\./.test(await page.locator('#uproblems').innerText()));
   await page.locator('#ucap').fill('26');
   await until(async () => /26 weeks/.test(await page.locator('#uverdict .vline').innerText()));
   const plannedNames = await page.locator('#urrows .urow:not(.out) .nmtext').allInnerTexts();
@@ -1492,7 +1492,7 @@ for(const theme of FLOW_THEMES){
   check('why(' + theme + '): Delivery Lens derives factual readiness without claiming an operating roadmap',
     lens.includes('data-readiness-ledger="why"') && lens.includes('DELIVERING') && lens.includes('TESTING') && lens.includes('UNADDRESSED') &&
     !/\bNOW\b|\bNEXT\b|\bLATER\b/.test(lens) && lens.includes('Resume where you left off') &&
-    (await page.locator('#viewnote').textContent()).includes('does not show delivery capacity or a plan'));
+    (await page.locator('#viewnote').textContent()).includes('Check capacity separately before making a commitment'));
   check('why(' + theme + '): Delivery Lens preserves the causal path for unaddressed discovery',
     lens.includes('Improve 90-day retention → Progress feels invisible'));
   check('why(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));

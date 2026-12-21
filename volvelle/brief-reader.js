@@ -48,7 +48,7 @@ export function mountBrief(root,plan,state={author:'',notes:[]}){
   const section=find('[name=section]'),kind=find('[name=kind]'),body=find('textarea'),name=find('input');
   const preview=find('ol'),status=find('[role=status]');
   const current=()=>state.notes.findIndex(n=>n.edition===plan.edition&&(n.section?.at??-1)===+section.value);
-  const labels=['Whole brief',...plan.sections.map((s,i)=>(i+1)+' · '+s.label)];
+  const labels=['Whole document',...plan.sections.map((s,i)=>(i+1)+' · '+s.label)];
   labels.forEach((label,i)=>section.add(new Option(label,String(i-1))));
   for(const k of kinds)kind.add(new Option(k,k));
   section.value=index||'-1';

@@ -1,3 +1,4 @@
+import {workingCopy} from '../assets/browser-work.js';
 import {analysisControls,offerChallenge} from './analysis-controls.js';
 import {withoutStyle} from '../volvelle/block-style.js';
 import {scanFences} from '../assets/figure-fence.js';
@@ -10,6 +11,27 @@ const $=selector=>document.querySelector(selector);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
 const pinned=$('#pinned');
 const defaults=source.defaultValue;
+const locationBar=document.createElement('div');
+locationBar.className='location-bar';
+$('.working small').replaceWith(locationBar);
+const copy=workingCopy(pinned?'linked':'metrics',locationBar);
+function persist(scope){
+ const text=active();
+ const name=text.match(/^title:\s*(.+)$/m)?.[1]||path||'Calculations';
+ copy.save(name,{path,notes:[...notes]},scope);
+}
+function draftFields(form,map){
+ const fields=Object.fromEntries(new FormData(form));
+ copy.save('Unfinished decision',{form:fields,map:map&&{kind:'map',items:map.items,title:map.title}},'tab');
+}
+function restoreForm(form,fields){
+ form.before(locationBar);
+ if(fields)for(const [name,v] of Object.entries(fields)){
+  const item=form.elements.namedItem(name);
+  if(item&&typeof v==='string'&&item.matches('input,select'))item.value=v;
+ }
+ form.addEventListener('input',()=>draftFields(form,form._map));
+}
 let startAnalysis=pinned&&['#simulation','#target','#experiments'].includes(location.hash)?location.hash.slice(1):'';
 let path='',notes=new Map([['',source.value]]),originals=notes;
 let drag=false,typing=false,reader,loading,local,festival,currentEntries=[];
@@ -49,7 +71,7 @@ function selectLine(index,line){
  back.hidden=false;back.onclick=()=>{jump(index);back.hidden=true};
  label.textContent='Source line '+(line+1)+'.';
 }
-async function addEstimate({start,entry,choice=false}={}){
+async function addEstimate({start,assumption,entry,choice=false}={}){
  const snapshot=notes,here=path;
  const current=()=>snapshot===notes&&here===path;
  try{
@@ -58,14 +80,14 @@ async function addEstimate({start,entry,choice=false}={}){
   if(!current())return;
   local=panel;
   const index=start?0:currentEntries.filter(e=>e.path===path).length;
-  buildEstimate({start,choice,entry,entries:currentEntries,engine,
+  buildEstimate({start,assumption,choice,entry,entries:currentEntries,engine,
    notes:start?new Map([['Estimate','']]):notes,path:start?'Estimate':path,
    commit(next){
     if(!current())return false;
     if(start){
      path='Estimate';
      notes=originals=new Map([[path,next]]);
-     source.value=next;draw();
+     source.value=next;copy.forget();persist('browser');draw();
     }else save(next);
     if(start)requestAnimationFrame(()=>$('#current').focus());
     else if(choice==='snapshot')Promise.resolve(boundaryLoading).then(()=>{if(path===here&&active()===next)jump(chart.children.length-1)});
@@ -74,6 +96,11 @@ async function addEstimate({start,entry,choice=false}={}){
     return true;
    }
   });
+  if(start){
+   const form=start.querySelector('form');
+   restoreForm(form,start._fields);
+   if(start._fields)form.dispatchEvent(new Event('input'));
+  }
  }catch(error){
   const out=start??($('.working').hidden?label:$('#warning'));
   out.textContent='Unable to open the calculation. '+error.message;
@@ -101,6 +128,11 @@ function sourceControl(host,index,entries,draft){
  const row=document.createElement('div');
  row.style.cssText='display:flex;gap:0 18px;flex-wrap:wrap';
  const entry=entries[index];
+ if(entry.recorded){
+  row.append('Fixed decision record',link);
+  box.append(row);
+  return;
+ }
  if(entry.tool==='metrics'&&entry.model?.id&&!entry.error&&entry.result&&!entry.result.issue){
   const actions=document.createElement('div');
   actions.style.cssText='display:flex;gap:0 18px;flex-wrap:wrap';
@@ -110,8 +142,18 @@ function sourceControl(host,index,entries,draft){
    b.onclick=()=>{if(current())addEstimate({entry,choice})};
    actions.append(b);
   }
-  if(estimateUse(entry))next('Use in a decision',true);
-  else if(/^\p{L}{1,24}$/u.test(entry.result.unit))next('Compare a copy in '+entry.result.unit,'snapshot');
+  const kind=estimateUse(entry);
+  if(kind){
+   if(currentEntries.some(e=>e.tool==='decision'&&!e.recorded&&e.now&&
+      (kind==='chance'?e.refs.some(r=>r.prob)||e.now.model.root.children.some(n=>n.children.length):e.currency===entry.result.unit))){
+    const use=document.createElement('button');
+    use.textContent='Link to existing decision';
+    use.onclick=()=>{if(current())trace(entry,null,true)};
+    actions.append(use);
+   }
+   next(actions.childElementCount?'Start another decision':'Use in a decision',true);
+  }
+  if(/^\p{L}{1,24}$/u.test(entry.result.unit))next('Compare a copy in '+entry.result.unit,'snapshot');
   next('Calculate from this',false);
   box.querySelector('footer').before(actions);
  }
@@ -154,7 +196,7 @@ function sourceControl(host,index,entries,draft){
   };
   import('./structure.js').then(({mountStructure})=>{
    if(!current())return;
-   mountStructure(target,{entry:entries[index],entries:currentEntries,notes,path,
+   mountStructure(target,{entry:entries[index],entries:currentEntries,notes,path,trace,
     showSource:line=>{if(current())selectLine(index,line)},
     commit
    });
@@ -175,7 +217,7 @@ function sourceControl(host,index,entries,draft){
      source.focus({preventScroll:true});
      source.setSelectionRange(source.value.length,source.value.length);
      source.scrollTop=source.scrollHeight;
-     label.textContent='Added to this copy. Download the note to keep it, or undo to restore the previous text.';
+     label.textContent='Added to this copy. Download to update your file or undo to restore the previous text.';
      label.scrollIntoView({block:'center'});
     }});
    }catch(e){label.textContent=e.message;label.scrollIntoView({block:'center'})}
@@ -191,6 +233,7 @@ function openNote(name,index){
  if(name!==path){
   path=name;
   source.value=active();
+  if(copy.active)persist();
   draw();
  }
  if(index!==undefined)jump(index);
@@ -207,6 +250,7 @@ function save(text,group=false,reviewIndex){
  remember(group);
  notes=new Map(notes).set(path,text);
  if(!group&&source.value!==text.replace(/\r\n?/g,'\n'))source.value=text;
+ persist();
  draw(reviewIndex);
 }
 
@@ -220,7 +264,7 @@ function workspace(example){
  if(example)return;
  const select=$('#note');
  select.parentElement.hidden=notes.size===1;
- $('#edits').textContent=notes.size===1&&active()!==originals.get(path)?'Edited · Download to keep your changes':'';
+ $('#edits').textContent=notes.size===1&&active()!==originals.get(path)?'Edited · Download to update your own file':'';
  $('#up-undo').hidden=!history.length;
  $('#up-undo').textContent=history.at(-1)?.originals!==originals?'Undo opening':'Undo edit';
  // A single note may also contain private prose. Keep the calculations-only
@@ -236,7 +280,35 @@ function workspace(example){
  $('#overview').textContent='Edit the Markdown to add a metric or linked decision.';
 }
 
+// Keep the result reachable while the author works further down the note.
+// The figure owns its formatting. Never recompute a decision for the bar.
+const returnBar=document.createElement('aside');
+returnBar.className='return-to-result';
+returnBar.hidden=true;
+chart.before(returnBar);
+function followAnswer(entries){
+ const choices=entries.filter(e=>e.tool==='decision'&&!e.recorded);
+ if(choices.length!==1||!choices[0].now||choices[0].unverified)return;
+ const index=entries.indexOf(choices[0]),host=chart.children[index];
+ const summary=host.shadowRoot.querySelector('.summary');
+ if(!summary||!window.IntersectionObserver)return;
+ const back=document.createElement('button'),undo=document.createElement('button');
+ back.textContent='↑ '+choices[0].now.choice+' · '+summary.querySelector('.change').textContent;
+ back.title=back.textContent;
+ back.onclick=()=>jump(index);
+ undo.textContent='Undo';
+ undo.hidden=!history.length;
+ undo.onclick=()=>$('#undo').click();
+ returnBar.replaceChildren(back,undo);
+ const watch=new IntersectionObserver(([entry])=>{
+  if(summary.isConnected)returnBar.hidden=entry.boundingClientRect.bottom>=0;
+ });
+ watch.observe(summary);
+ dispose.push(()=>watch.disconnect());
+}
+
 function draw(reviewIndex){
+ returnBar.hidden=true;
  for(const end of dispose)end();
  dispose=[];
  const shown=Array.from(chart.children,node=>Array.from(node.shadowRoot?.querySelectorAll('details')??[],d=>d.open));
@@ -250,6 +322,8 @@ function draw(reviewIndex){
  const pin=source.value.includes('pinned [[#busy]]');
  const example=!path&&n&&withoutStyle(source.value)===sample(n,pin)&&+n>=+slider.min&&+n<=+slider.max;
  workspace(example);
+ if(example)$('.lead').append(locationBar);
+ else if(!$('.working').contains(locationBar))$('.working').prepend(locationBar);
  if(example){slider.value=n;$('#count').value=n;if(pinned)pinned.checked=pin}
  try{
   // A plain metric does not need a decision engine. Redraw from the latest
@@ -287,7 +361,7 @@ function draw(reviewIndex){
     mapReview($('.working'),active(),(next,index)=>{
      if(snapshot!==notes||here!==path)return;
      save(next,false,index);
-    },reviewIndex);
+    },reviewIndex,assumption=>{if(snapshot===notes&&here===path)addEstimate({assumption})});
    }).catch(()=>{$('#warning').textContent='Read the assumptions in the Markdown.'});
   }
   chart.classList.toggle('has-choice',entries.some(e=>e.tool==='decision'));
@@ -386,6 +460,7 @@ function draw(reviewIndex){
    host.shadowRoot.querySelectorAll('details').forEach((d,j)=>{d.open=!!shown[i]?.[j]});
   }
   extras.forEach((block,i)=>drawBoundary(block,entries.length+i));
+  if(!example)followAnswer(entries);
  }catch(error){(example?label:$('#warning')).textContent=error.message}
 }
 
@@ -410,6 +485,8 @@ source.onblur=()=>{typing=false};
 $('#undo').onclick=()=>{
  if(!history.length)return;
  ({path,notes,originals}=history.pop());
+ if(!path&&active()===defaults&&!copy.saved)copy.forget();
+ else persist();
  source.value=active();
  draw();
 };
@@ -422,7 +499,8 @@ $('#copy').onclick=async()=>{
 $('#note').onchange=e=>openNote(e.target.value);
 $('#edit').onclick=()=>source.focus();
 $('#clear-notes').onclick=()=>{
- if(!confirm('Discard the open copies and their undo history? Download any edits you want to keep first.'))return;
+ if(!confirm(copy.saved?'Close this decision and its undo history? Your browser copy stays in Your work.':'Clear the open copies and their undo history? Download any edits you want to keep first.'))return;
+ copy.forget();
  history.length=0;path='';source.value=defaults;
  notes=originals=new Map([['',defaults]]);
  draw();$('#open-notes').focus();
@@ -450,6 +528,8 @@ async function useNotes(action){
    remember(false);
    originals=path?new Map([...updated,...originals]):updated;
    notes=updated;path=focus;
+   // Adding a private file must never extend an existing durable draft.
+   persist('tab');
    source.value=active();
    draw();
   }});
@@ -459,10 +539,12 @@ $('#open-notes').onclick=$('#add').onclick=()=>useNotes('open');
 $('#save').onclick=()=>useNotes('save');
 $('#combine').onclick=()=>useNotes('combine');
 // A starter makes a single local note and hands it to the existing editor.
-function starter(map){
+function starter(map,fields){
  const form=$('#starter');
  $('main').classList.add('starting');
  form.hidden=false;
+ form._map=map;
+ restoreForm(form,fields);
  import('./starter-preview.js').then(({preview})=>preview(form)).catch(()=>{$('#try-case').hidden=true});
  if(map){
   const intro=document.createElement('aside');
@@ -489,6 +571,8 @@ function starter(map){
    local=panel;
    path='Decision';
    notes=originals=new Map([[path,draft]]);
+   copy.forget();
+   persist('browser');
    source.value=draft;
    form.hidden=true;
    $('main').classList.remove('starting');
@@ -509,19 +593,43 @@ function starter(map){
  };
 }
 
+function originalFromCopy(restored,here){
+  path=here;
+  notes=originals=restored;
+  source.value=active();
+}
 // Open only on fresh entry. Hash changes must never replace open notes.
 async function firstDraw(){
- if(location.hash==='#new'){
-  if(pinned)return starter();
+ const stored=copy.recover();
+ if(stored&&!stored.form){
+  try{
+   if(!Array.isArray(stored.notes)||!stored.notes.length||stored.notes.length>32||
+     stored.notes.some(row=>!Array.isArray(row)||row.length!==2||row.some(v=>typeof v!=='string')))throw Error();
+   const restored=new Map(stored.notes);
+   if(!restored.has(stored.path)||restored.size!==stored.notes.length)throw Error();
+   local=await import('./local-note-panel.js');
+   const {notePath}=await import('../volvelle/local-notes.js');
+   for(const name of restored.keys())if(name&&notePath(name)!==name)throw Error();
+   originalFromCopy(restored,stored.path);
+   startAnalysis='';
+   return draw();
+  }catch{copy.unavailable();return draw()}
+ }
+ if(location.hash==='#new'||stored?.form){
+  if(pinned){
+   const map=stored?.map?(await import('./figure-entry.js')).readFigure(stored.map):null;
+   return starter(map,stored?.form);
+  }
   const start=document.createElement('section');
+  start._fields=stored?.form;
   start.className='new-estimate';
   $('main').prepend(start);
   return addEstimate({start});
  }
  const figure=location.hash.startsWith('#figure-copy=');
- const copy=location.hash.startsWith('#reading-club-copy=');
+ const shared=location.hash.startsWith('#reading-club-copy=');
  const venue=location.hash==='#festival',evening=location.hash==='#switch';
- if(!pinned||(!figure&&!copy&&!venue&&!evening&&location.hash!=='#reading-club'))return draw();
+ if(!pinned||(!figure&&!shared&&!venue&&!evening&&location.hash!=='#reading-club'))return draw();
  const fragment=location.hash,main=$('main'),message=document.createElement('p');
  message.className='transfer';
  message.setAttribute('role','status');
@@ -531,7 +639,7 @@ async function firstDraw(){
  try{
   const [panel,model]=await Promise.all([
    import('./local-note-panel.js'),
-   figure?import('./figure-entry.js'):evening?import('./switch-example.js'):venue?import('./experiment-festival.js'):copy?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
+   figure?import('./figure-entry.js'):evening?import('./switch-example.js'):venue?import('./experiment-festival.js'):shared?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
   ]);
   if(location.hash!==fragment)throw Error('The link changed. Reopen the '+subject+' decision.');
   const pending=figure?model.receiveFigure():null;
@@ -540,20 +648,22 @@ async function firstDraw(){
   if(location.hash!==waitingHash)throw Error('The link changed. Reopen the original figure.');
   if(received?.kind==='map'){
    message.remove();main.hidden=false;
-   return starter(received);
+   starter(received);
+   return draftFields($('#starter'),received);
   }
   if(figure){
    const status=document.createElement('p');
    status.textContent='This is a separate copy. Your original tree stays open.';
    $('#overview').after(status);
   }
-  const draft=figure?received.markdown:evening?model.eveningNote:venue?model.festivalNote:copy?await model.receiveReadingClub():model.readingClubSample();
+  const draft=figure?received.markdown:evening?model.eveningNote:venue?model.festivalNote:shared?await model.receiveReadingClub():model.readingClubSample();
   local=panel;
   if(venue){festival=model;startAnalysis='experiments'}
   if(evening)startAnalysis='switch';
   path=evening?'Evening service':figure?'Decision':venue?'Festival':'Reading club';
   notes=originals=new Map([[path,draft]]);
   source.value=draft;
+  if(figure||shared)persist('tab');
   message.remove();
  }catch(error){
   message.textContent='The '+subject+' note could not open. '+error.message;
@@ -565,10 +675,10 @@ async function firstDraw(){
  main.hidden=false;
  draw();
 }
-firstDraw();
-function route(){
+firstDraw().catch(()=>{copy.unavailable();draw()});
+function route(event){
  // Following the link from the same page need not reload the document.
- if(location.hash==='#open'&&!$('dialog[open]'))useNotes('open');
+ if(location.hash==='#open'&&!$('dialog[open]')&&(event||!copy.active))useNotes('open');
 }
 window.addEventListener('hashchange',route);
 route();
@@ -576,13 +686,13 @@ route();
 // Trace only the calculations in this tab. Keep figures, files and edits
 // in the existing workspace. An inspected neighbour never becomes a draft.
 $('#connections').onclick=()=>trace();
-async function trace(start,row){
+async function trace(start,row,useEstimate=false){
  const snapshot=notes,here=path,entries=currentEntries;
  const current=()=>snapshot===notes&&path===here&&source.value===active().replace(/\r\n?/g,'\n');
  try{
   const {inspectNotes}=await import('./connections.js');
   if(!current())return;
-  inspectNotes({notes,path,entries,current,start,row,addNotes:()=>useNotes('extend'),
+  inspectNotes({notes,path,entries,current,start,row,useEstimate,addNotes:()=>useNotes('extend'),
    reveal(name,index,line){
     openNote(name,index);
     if(!line)return;
@@ -592,6 +702,7 @@ async function trace(start,row){
     remember(false);
     path=draft.note;
     notes=new Map(notes).set(path,draft.markdown);
+    persist();
     source.value=active();
     draw();
     label.textContent='Updated the '+(draft.id?'value':'link')+' on line '+draft.noteLine+'. Undo restores the previous source.';

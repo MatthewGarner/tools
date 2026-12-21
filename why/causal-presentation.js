@@ -5,13 +5,13 @@ import {project} from './project.js';
 import {renderCausalField} from './causal-field.js';
 import {causalDims, svgInner, causalColours, wrapCausal} from './causal-shared.js';
 const measureFor = ctx => ctx.measure || (text => String(text).length * 7);
-const heading = (model, ctx, size) => wrapCausal(model.title || 'Causal Tree', '700 ' + size + 'px ' + SANS, 1450, measureFor(ctx));
+const heading = (model, ctx, size) => wrapCausal(model.title || 'Opportunity tree', '700 ' + size + 'px ' + SANS, 1450, measureFor(ctx));
 
 function titleRefusal(model, ctx, c){
   const title = heading(model, ctx, 42).slice(0, 2);
   return '<svg xmlns="http://www.w3.org/2000/svg" data-causal-presentation="refusal" data-causal-title-refusal="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"' + FIG + '><rect width="1920" height="1080" fill="' + c.bg + '"/>' +
     title.map((line, i) => '<text x="100" y="' + (130 + i * 48) + '" font-size="42" font-weight="700" fill="' + c.ink + '">' + esc(line) + '</text>').join('') +
-    '<line x1="100" y1="226" x2="1820" y2="226" stroke="' + c.ink + '" stroke-width="2"/><text x="100" y="322" font-size="16" font-weight="700" letter-spacing="1.7" fill="' + c.err + '">THE TITLE IS TOO LONG FOR THE SLIDE</text><text x="100" y="388" font-size="25" fill="' + c.ink + '">The Causal Tree SVG has the full title and every item.</text><text x="100" y="936" font-size="17" fill="' + c.muted + '">COPY PNG DOES NOT CROP THE SOURCE · EXPORT THE CAUSAL TREE SVG</text></svg>';
+    '<line x1="100" y1="226" x2="1820" y2="226" stroke="' + c.ink + '" stroke-width="2"/><text x="100" y="322" font-size="16" font-weight="700" letter-spacing="1.7" fill="' + c.err + '">THE TITLE IS TOO LONG FOR THE SLIDE</text><text x="100" y="388" font-size="25" fill="' + c.ink + '">The Opportunity tree SVG has the full title and every item.</text><text x="100" y="936" font-size="17" fill="' + c.muted + '">COPY PNG DOES NOT CROP THE SOURCE · EXPORT THE CAUSAL TREE SVG</text></svg>';
 }
 
 function refusal(model, ctx, c, title){

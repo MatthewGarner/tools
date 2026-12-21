@@ -1,7 +1,8 @@
+import {productNames} from './tool-names.js';
 /* One key per snapshot: saving in another tab cannot overwrite the whole shelf.
    Storage is origin-local, with separate scopes for the combined preview origin. */
 export const RECENT_TOOLS = {
-  tools: {fermi:'Fermi',rank:'Rank',roadmap:'Roadmap',why:'Why',tree:'Tree',map:'Map',gauge:'Gauge',flow:'Flow',timeline:'Timeline',wardley:'Wardley',alarm:'Alarm',duel:'Duel',premortem:'Premortem',bets:'Bets','signal-vs-noise':'Signal vs noise',case:'Case',paths:'Paths',proxy:'Proxy'},
+  tools: productNames,
   energy: {cycles:'Cycles',risk:'Risk',frequency:'Frequency','merit-order':'Merit order'},
 };
 const MOVED = {intraday: 'merit-order'};

@@ -60,7 +60,7 @@ test('a valid Roadmap basis enriches the claim with exact known and assumed ledg
     return {t:text};
   }});
   assert.deepEqual(context, {
-    kind:'roadmap', role:'Delivery projection', scope:'One exact Paths outcome',
+    kind:'roadmap', role:'Delivery projection', scope:'One exact conditional plan outcome',
     basis:{
       source:'Lantern growth decisions',
       known:[{key:'pricing', direction:'yes', date:'2026-08-03'}],

@@ -19,7 +19,7 @@ export function roadmapArticle(m,ctx,source){
  const desc=[m.headline&&m.title,title,date],marks=new Map();
  // A projected plan is conditional on the answers and assumptions in Paths.
  if(m.basis){
-  const source='Delivery projection from Paths · '+m.basis.source;
+  const source='Delivery projection from Conditional plan · '+m.basis.source;
   desc.push(source);
   y=block(p,y,source,span,{...caption,fill:accent,weight:650});
   for(const [key,label] of [['answered','Known'],['assumed','Assumed']]){

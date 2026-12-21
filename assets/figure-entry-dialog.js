@@ -38,10 +38,18 @@ function chooseTree(form,model,source){
  select.onchange=()=>{const field=fields[select.value];explanation.textContent='“'+field.name+'” on line '+(field.line+1)+' becomes a live estimate. Your tree and comments travel with it.'};
  select.onchange();
  const values={};
+ const ranges=fields.filter(f=>f.fixed===null&&f.linkable);
+ let keep;
+ if(ranges.length&&ranges.length<=30){
+  const group=add(form,'label','Other ranges');
+  keep=add(group,'select');
+  keep.add(new Option('Keep as live estimates','live'));
+  keep.add(new Option('Fix at the values below','fixed'));
+ }
  if(fields.some(f=>f.fixed===null)){
   const group=add(form,'fieldset');
   add(group,'legend','Choose one case');
-  add(group,'p','Use one value per range in the copy.');
+  add(group,'p','Choose starting values for this case. You can revisit live estimates in the decision. Any probability without a single remaining outcome stays fixed.');
   const quick=add(group,'button','Use midpoints');
   quick.type='button';
   const cases=[];
@@ -57,7 +65,7 @@ function chooseTree(form,model,source){
   });
   quick.onclick=()=>cases.forEach(set=>set());
  }
- return ()=>({kind:'tree',source,input:Number(select.value),
+ return ()=>({kind:'tree',source,input:Number(select.value),keepRanges:keep?.value==='live',
   values:Object.fromEntries(Object.entries(values).map(([i,input])=>[i,input.valueAsNumber]))});
 }
 

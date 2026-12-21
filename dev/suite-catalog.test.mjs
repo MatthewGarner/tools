@@ -17,6 +17,27 @@ test('Tools and Explore link to the Volvelle library without a second catalogue 
   assert.ok(!SUITE_CATALOG.some(tool => toolHref(tool) === '/volvelle/'));
 });
 
+test('the directory counts the active tools, and READMEs point to the live inventory', () => {
+  const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const visible = read('explore/index.html').match(/data-result-count>([^<]+)</)?.[1];
+  assert.equal(visible, filterCatalog().length + ' tools');
+  for (const file of ['README.md','lab/README.md']) {
+    const intro = read(file).split('\n## ')[0];
+    assert.ok(intro.includes('https://tools.matthewgarner.me/explore/'), file);
+    assert.doesNotMatch(intro, /\b\d+\s+(?:active\s+)?(?:tools|models|workbenches|figures|experiments)\b/i,
+      file + ' should link to the generated counts');
+  }
+});
+
+test('workbench links use the public name, including after a search or returning via an old bookmark', () => {
+  const link = '?type=workbench';
+  const original = parseFilters('?type=scaffold');
+  assert.deepEqual(parseFilters(link), original);
+  assert.equal(filtersToSearch(original), link);
+  assert.equal(filtersToSearch({ ...original, q: 'plan' }), '?q=plan&type=workbench');
+  assert.deepEqual(filterCatalog(parseFilters(link)), filterCatalog().filter(tool => tool.room === 'workbench'));
+});
+
 test('catalogue represents every existing tool once, with stable routes and separate type and maturity', () => {
   assert.equal(new Set(SUITE_CATALOG.map(t => t.id)).size, SUITE_CATALOG.length);
   assert.equal(new Set(SUITE_CATALOG.map(t => toolHref(t))).size, SUITE_CATALOG.length);

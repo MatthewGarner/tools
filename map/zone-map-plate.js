@@ -16,7 +16,7 @@ function block(text,font,width,measure){return measuredLines(text||'',font,width
 export function renderZoneMapPlate(model,resolved,ro,ctx={},diff=null){
   useFace(ctx);
   const measure=ctx.measure,C=colors(model,ctx),records=sourceItems(model,ro),flags=new Set(ro.flagged.map(f=>f.item.srcLine));
-  const title=block(model.title||model.preset||'Map','700 44px '+SERIF,1170,measure);
+  const title=block(model.title||model.preset||'Assumption map','700 44px '+SERIF,1170,measure);
   if(title.length>2||records.length>12)return null;
   for(const record of records)if(block(record.item.label,'650 18px '+SANS,470,measure).length>2)return null;
   const W=1920,H=1080,fx=100,metricsY=172+Math.max(0,title.length-1)*50,fy=Math.max(212,metricsY+32),fw=1160,fh=862-fy,mx=1334,mw=470,out=[];

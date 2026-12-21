@@ -61,7 +61,7 @@ test('the opportunity tree keeps every editable claim and direct parent, includi
  }
  // A Delivery Lens is a separate projection even in the same column.
  const lens=render({...f,view:'map'},{article:true,width:320}).svg;
- assert.match(lens,/Delivery Lens/);
+ assert.match(lens,/Delivery lens/);
  assert.doesNotMatch(lens,/data-causal-node=/);
 });
 

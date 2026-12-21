@@ -33,7 +33,7 @@ function trial(study,axes,values){
  });
  const {now}=study.trial(changes);
  const options=now.options.map(({label,value})=>{
-  const loss=now.value-value;
+  const loss=Math.abs(now.value-value);
   if(!Number.isFinite(loss))throw Error('Rescale these amounts before comparing.');
   return {label,value,loss};
  });
@@ -78,6 +78,7 @@ export function contrastOptions(base,other){
 export async function replayContrast({notes,note='',title,ranges,values,probability,test}){
  const docs=new Map(Object.entries(notes).map(([path,text])=>[path,calculationsIn(text)]));
  const study=prepareRanges(docs,{note,title});
+ if(study.catalogue.min)throw Error('Pricing a test requires a maximised benefit.');
  const grid=caseMap(study,ranges);
  const other=grid.at(values);
  const {analyseFutures,futuresMarkdown}=await import('./two-futures.js');

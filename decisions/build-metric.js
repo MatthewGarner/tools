@@ -72,25 +72,27 @@ export function appendCalculation(markdown,block){
 export function estimateUse(entry){
  if(!entry?.model?.id||entry.error||!entry.result||entry.result.issue)return '';
  const {unit,value}=entry.result;
- if(['£','$','€'].includes(unit))return 'amount';
+ if(/^(?:[£$€]|\p{L}{1,24})$/u.test(unit))return 'amount';
  return unit==='1'&&value>=0&&value<=1?'chance':'';
 }
 
 export function comparisonBlock(entry,fields){
  const kind=estimateUse(entry);
- if(!kind)throw Error('Link a monetary amount or a chance between 0 and 1.');
+ if(!kind)throw Error('Link an amount with a unit or a chance between 0 and 1.');
  const question=cleanText(fields.question),option=cleanText(fields.option),alternative=cleanText(fields.alternative);
  const {value,unit}=entry.result;
  const currency=kind==='amount'?unit:fields.currency;
- if(!['£','$','€'].includes(currency))throw Error('Choose a currency.');
+ const moneyUnit=/^[£$€]$/.test(currency);
+ if(!moneyUnit&&!/^\p{L}{1,24}$/u.test(currency||''))throw Error('Choose a unit.');
+ const objective=fields.goal==='min'?'min':moneyUnit?'currency':'max';
  if(option===alternative)throw Error('Give the options different names.');
  if([option,alternative].some(x=>/\[|\]|:|\(p=|^\/\//i.test(x)))throw Error('Name each option without payoff or probability settings.');
  const money=x=>{
   if(!/^-?\d+(?:\.\d{1,2})?$/.test(String(x))||Math.abs(Number(x))>Number.MAX_SAFE_INTEGER/100)throw Error('Enter a net amount with up to two decimal places.');
   return decimal(Number(x));
  };
- const link=decimal(value)+' live [[#'+entry.model.id+']]';
- const rows=['title: '+question,'currency: '+currency,'Choose'];
+ const link=decimal(value)+(fields.mode==='pinned'?' pinned':' live')+' [[#'+entry.model.id+']]';
+ const rows=['title: '+question,objective+': '+currency,'Choose'];
  if(kind==='chance')rows.push('  '+option,'    Outcome','      Success (p='+link+'): '+money(fields.win),'      Otherwise (p=rest): '+money(fields.loss));
  else rows.push('  '+option+': '+link);
  rows.push('  '+alternative+': '+money(fields.fixed));

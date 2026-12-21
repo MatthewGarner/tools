@@ -1,10 +1,5 @@
-/* The front door's returning strip: "Pick up where you left off". It reads the same stores and
-   applies the same organisation as the catalogue's Your work shelf (assets/your-work.js), but lists
-   only what the visitor chose to keep: saved copies, drafts and anything pinned. Premortem and most
-   Lab pages store a workspace the moment they load, and nothing marks one as edited, so an unpinned
-   workspace is not offered as work to pick up. At most three, plus any favourites. With nothing stored the section stays hidden and takes no space. It deliberately
-   does not import the work library, the work actions or the template editor: opening, renaming and
-   removing work stay in Your work. Text only; storage values never reach innerHTML. */
+/* Resume saved copies, drafts and pinned work only. Some Lab workspaces
+   exist from first load. Never offer those until pinned. */
 import {findFigures, filterCatalog, normaliseText, searchHref, toolHref, TYPES} from './suite-catalog.js';
 import {findExamples} from './decision-examples.js';
 import {scope,store} from './recent-ui.js';

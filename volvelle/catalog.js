@@ -1,6 +1,7 @@
+import {figureNames} from '../assets/figure-views.js';
 // Starter text and gallery labels are plain data. Browsing needs no diagram engines.
 export const catalog={
- why:{name:'Opportunity tree',toolName:'Why',label:'Discover',question:'Why would readers come back?',caption:'Two ways to help a reader return, each with an assumption we need to test.',body:'Three of the eight readers we interviewed missed having someone to talk to about a book. Others had lost the thread of the story. We could start with company or with a recap.',source:`title: The return visit
+ why:{name:figureNames.why,label:'Discover',question:'Why would readers come back?',caption:'Two ways to help a reader return, each with an assumption we need to test.',body:'Three of the eight readers we interviewed missed having someone to talk to about a book. Others had lost the thread of the story. We could start with company or with a recap.',source:`title: The return visit
 outcome: More readers return in week four
   No shared ritual
     Private reading circles [testing]
@@ -9,14 +10,14 @@ outcome: More readers return in week four
   Hard to pick up the story
     Chapter recaps [candidate]
       ? A short recap is enough`},
- map:{name:'Assumption map',toolName:'Map',label:'Prioritise',question:'Which belief should we test first?',caption:'Interest in reading together matters most and has the thinnest evidence. These positions are the team’s judgements.',body:'Joining a group and coming back to read are different behaviours. Test demand before we invest in discovery or public profiles.',source:`title: What has to be true
+ map:{name:figureNames.map,label:'Prioritise',question:'Which belief should we test first?',caption:'Interest in reading together matters most and has the thinnest evidence. These positions are the team’s judgements.',body:'Joining a group and coming back to read are different behaviours. Test demand before we invest in discovery or public profiles.',source:`title: What has to be true
 preset: assumptions
 Readers want company @ 19,88 :: test: Offer a private pilot
 Invites feel welcome @ 65,79 :: test: Count unwanted invites
 Small groups last @ 35,43
 Sync is reliable @ 84,24
 Recaps help @ 61,31`},
- paths:{name:'Decision paths',toolName:'Paths',label:'Decide',question:'What changes if the pilot fails?',caption:'The same pilot supports two plans. We can commit to the test while keeping both outcomes open.',body:'Offer private circles to a random group of new readers and compare their week-four retention with a solo group. A five-point lift earns a safety review. We need both results before expanding.',source:`title: The pilot decision
+ paths:{name:figureNames.paths,label:'Decide',question:'What changes if the pilot fails?',caption:'The same pilot supports two plans. We can commit to the test while keeping both outcomes open.',body:'Offer private circles to a random group of new readers and compare their week-four retention with a solo group. A five-point lift earns a safety review. We need both results before expanding.',source:`title: The pilot decision
 style: tree
 palette: ember
 today: 2027-01-05
@@ -45,7 +46,7 @@ NEXT
   Core: Expand circles [if lift and trust]
   Trust: Redesign invitations [if lift and not trust]
   Core: Improve recaps [unless lift]`},
- roadmap:{name:'Conditional roadmap',toolName:'Roadmap',label:'Plan',question:'What can the team commit to?',caption:'If the pilot clears both thresholds, we can expand. Otherwise keep the investment small and revisit the alternative.',body:'We are asking for one product team and support from Trust for six weeks. Hold the remaining capacity until the February review. A wider launch will need a separate decision.',source:`title: The next six weeks
+ roadmap:{name:figureNames.roadmap,label:'Plan',question:'What can the team commit to?',caption:'If the pilot clears both thresholds, we can expand. Otherwise keep the investment small and revisit the alternative.',body:'We are asking for one product team and support from Trust for six weeks. Hold the remaining capacity until the February review. A wider launch will need a separate decision.',source:`title: The next six weeks
 headline: Pilot first. Expand only with evidence.
 style: grid
 date: 2027-01-05
@@ -63,7 +64,7 @@ Product: Club discovery [if circles]`}
 export const lanternIds=Object.keys(catalog);
 const additional={
  timeline:{
- toolName:'Timeline',label:'Forecast',name:'Delivery forecast',
+ label:'Forecast',name:figureNames.timeline,
  question:'Will the evidence be ready for the review?',
  body:'The retention analysis and the invitation audit can run in parallel. We need both before we can make a recommendation at the end of February.',
  caption:'Ranges show median and 90th percentile finish dates. The fixed meeting gives us a deadline for preparing the decision.',
@@ -75,7 +76,7 @@ Discovery: Retention analysis 2027-02-16 .. 2027-02-22
 Trust: Invitation audit 2027-02-19 .. 2027-02-25
 Team: Review meeting 2027-02-26 [fixed] [lead: 3d]`},
  tree:{
- toolName:'Tree',label:'Compare',name:'Decision tree',
+ label:'Compare',name:figureNames.tree,
  question:'What would make the pilot worth funding?',
  body:'A six-week pilot costs £12,000. We can stop there if it fails. If it clears both checks, we estimate the extra margin over the next year at £28,000 to £48,000 after rollout costs.',
  caption:'The expected value depends on our estimate of the chance of clearing both checks.',
@@ -89,7 +90,7 @@ Fund a pilot?
       Stop (p=rest): 0
   Keep solo reading: 0`},
  wardley:{
- toolName:'Wardley',label:'Position',name:'Wardley map',
+ label:'Position',name:figureNames.wardley,
  question:'Which parts should we build ourselves?',
  body:'A private reading circle needs a shared place in the book and a way to invite a friend. We can test the reading ritual without building a messaging service.',
  caption:'The team places each component by how established it is. Each line connects a need to something it depends on.',
@@ -104,7 +105,7 @@ Email delivery @ commodity
 Reader -> Private circle -> Shared progress -> Book catalogue
 Private circle -> Invitations -> Email delivery`},
  bets:{
- toolName:'Bets',label:'Allocate',name:'Portfolio bets',
+ label:'Allocate',name:figureNames.bets,
  question:'How much could we lose if the bets fail together?',
  body:'Several experiments rely on readers returning after a break. If the same readers ignore every prompt, the bets could fail together. Compare that risk with the independent estimate before setting a budget.',
  caption:'Each stake buys a separate experiment. Payoffs are conditional on success and expressed in thousands of pounds.',
@@ -120,7 +121,7 @@ Reading alone
   Chapter recaps: stake 8, odds 50-70%, payoff 14-24
     kill: No increase in chapters finished`},
  case:{
- toolName:'Case file',label:'Record',name:'Decision brief',
+ label:'Record',name:figureNames.case,
  question:'What exactly are we approving?',
  body:'The decision today covers the pilot only. Discovery will bring the retention comparison and invitation reports back to the team in February.',
  caption:'The record separates the pilot commitment from the conditions for a wider launch.',

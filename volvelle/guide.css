@@ -18,6 +18,7 @@ code,textarea{font:400 16px/1.54 var(--mg-mono);letter-spacing:-.035em}
 header,footer,.bar,.rail,.intro,.mode{display:flex;align-items:center;gap:14px}
 header,footer{min-height:76px;gap:min(2vw,26px)}
 header{border-bottom:1px solid var(--rule)}
+header .suite-trail{margin:0}
 header>span{color:var(--muted);border-left:1px solid var(--rule);padding-left:min(2vw,26px)}
 .wordmark{font:600 35px/1 var(--mg-serif);letter-spacing:-.05em;color:inherit}
 .wordmark svg{width:31px;color:var(--accent)}
@@ -139,3 +140,6 @@ footer{border-top:1px solid var(--rule);flex-wrap:wrap;padding:12px 0 22px;gap:2
  dd{margin:2px 0 12px}
  footer{gap:4px 18px}
 }
+
+@media(max-width:420px){.wordmark svg{display:none}.wordmark{font-size:24px}}
+@media(max-width:355px){header{gap:4px}.notes{font-size:13px}}

@@ -173,7 +173,7 @@ export function mount(key, $, isExample, read, plan){
     other.open=false;
     scores.replaceChildren();
     document.body.classList.toggle('ratings',rating);
-    title.textContent=units?'Capacity':rating?'Choices':'Rank';
+    title.textContent=units?'Capacity':rating?'Choices':'Prioritisation';
     document.title=title.textContent+' · Tools';
     tip.textContent=units ?
       (offers?'':example)+'Choose work for one team. Set the available weeks and compare annual value, including prerequisites.' :

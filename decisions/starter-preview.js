@@ -11,8 +11,13 @@ export function preview(form){
  function paint(){
   box.hidden=true;
   const moneyUnit=['£','$','€'].includes(currency.value);
-  form.querySelector('.unit-guide').textContent=moneyUnit?'Use net amounts after costs. Enter a negative amount for a loss.':
-   'Higher is better. Compare '+currency.value+(currency.value==='hours'||currency.value==='days'?' saved':currency.value==='people'?' reached':' gained')+'. All options use the same two outcomes in a decision boundary.';
+  const goal=form.elements.goal;
+  goal.querySelector('[value=shared]').hidden=moneyUnit;
+  if(moneyUnit&&goal.value==='shared')goal.value='max';
+  form.querySelector('.unit-guide').textContent=goal.value==='shared'?
+   'Compare all options across the same two outcomes. The shared event has one chance you can vary.':
+   (goal.value==='min'?'Compare costs or time spent. The lowest expected value leads.':
+    moneyUnit?'Use net amounts after costs. Enter a negative amount for a loss.':'Compare '+currency.value+(currency.value==='people'?' reached':currency.value==='points'?' gained':' saved')+'. You can add different outcomes for each option.');
   const fields=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
   sample.hidden=map||(!filled&&Object.keys(trial).some(k=>fields[k]));
   sample.textContent=filled?'Clear example':moneyUnit?'Try an evening service':'Try an example';
@@ -39,8 +44,8 @@ export function preview(form){
  sample.onclick=()=>{
   filled=!filled;
   for(const [key,value] of Object.entries(currency.value==='hours'||currency.value==='days'?time:trial))form.elements[key].value=filled?value:'';
-  paint();
+  paint();form.dispatchEvent(new Event('input',{bubbles:true}));
  };
- form.oninput=()=>{filled=false;paint()};
+ form.oninput=e=>{if(e.target!==form)filled=false;paint()};
  paint();
 }

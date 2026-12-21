@@ -29,8 +29,8 @@ export const TOOLS_DOOR = {
   links: [
     ['Start a multi-part decision','/decisions/'],
     ['Workshops','/explore/?type=workshop'],
-    ['Models','/models/'],
-    ['Workbenches','/explore/?type=scaffold'],
-    ['Energy','/models/#energy'],
+    ['Models','/explore/?type=model'],
+    ['Workbenches','/explore/?type=workbench'],
+    ['Energy','https://energy.matthewgarner.me/'],
   ],
 };

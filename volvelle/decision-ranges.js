@@ -31,7 +31,7 @@ const requireVerified=entry=>{
 // driver is varied once, even if several branches consume the result.
 export function prepareRanges(documents,{note='',source,title}={}){
  const entries=resolveCalculations(documents);
- const matches=entries.filter(e=>e.path===note&&e.tool==='decision'&&
+ const matches=entries.filter(e=>e.path===note&&e.tool==='decision'&&!e.recorded&&
   (source===undefined||e.source===source)&&(title===undefined||e.title===title));
  if(!matches.length)fail('Choose a linked decision in the supplied note.');
  if(matches.some(e=>e.source!==matches[0].source))fail('Choose one decision by its title or exact source.');
@@ -55,10 +55,10 @@ export function prepareRanges(documents,{note='',source,title}={}){
  }
  for(const ref of entry.refs)visit(note,ref);
  const options=entry.now.options.map(o=>o.label);
- const pairs=alternatives(entry);
+ const pairs=entry.min?null:alternatives(entry);
  const best=pairs?.reduce((a,b)=>a.fallback>=b.fallback?a:b);
  const test=best&&{...best,alternative:pairs.filter(p=>p.fallback===best.fallback).map(p=>p.alternative).join(' / ')};
- const catalogue={note,title:entry.title,currency:entry.currency,inputs,pinned:[...pins],options,test};
+ const catalogue={note,title:entry.title,currency:entry.currency,...(entry.min?{min:true}:{}),inputs,pinned:[...pins],options,test};
  const price=settings=>planTest(test,settings);
  const paths=new Set([note,...Array.from(seen,k=>metrics.get(k).path)]);
  const project=decisionTrial(entry);
@@ -77,8 +77,8 @@ export function prepareRanges(documents,{note='',source,title}={}){
    requireVerified(e);
    const chosen=e.now.options.find(o=>o.label===option);
    const others=e.now.options.filter(o=>o!==chosen);
-   const best=Math.max(...others.map(o=>o.value));
-   const gap=chosen.value-best;
+   const best=(entry.min?Math.min:Math.max)(...others.map(o=>o.value));
+   const gap=entry.min?best-chosen.value:chosen.value-best;
    if(!Number.isFinite(gap))fail('Rescale the option values.');
    return {gap,choice:e.now.choice,rivals:others.filter(o=>o.value===best).map(o=>o.label),
     value:chosen.value,other:best,...(e.experiment&&{testGain:e.experiment.net})};

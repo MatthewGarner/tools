@@ -1,3 +1,4 @@
+import {figureNames} from '../../assets/figure-views.js';
 import {fences} from '../../volvelle/diagrams/fences.js';
 import {Plugin,MarkdownRenderChild,Notice} from 'obsidian';
 import {tools} from '../../assets/figure-fence.js';
@@ -19,7 +20,7 @@ function offerUpdate(app,el,path,section,source,tool,readInfo){
  if(!file||file.path!==path||!view.containerEl.contains(el))return;
  const target=figureTarget(section,source,tool,readInfo);
  if(!target)return;
- const name=fences.includes(tool)?'Diagram':({metrics:'Metric',decision:'Decision',wardley:'Wardley map',map:'Map',paths:'Plan',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'})[tool]??'Tree';
+ const name=figureNames[tool]??({metrics:'Metric tree',decision:'Linked decision'})[tool]??'Diagram';
  return {body:target.body,save:async(draft,restored)=>{
   const undo=await updateFigure(app,el,file,path,target,draft);
   if(!undo){new Notice(name+' updated. Use Undo in the editor to restore it.');return}

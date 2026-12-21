@@ -12,7 +12,7 @@
 
 - In a decision tree, choose **Use in a decision**. Choose a specific case for every range, then select a chance or amount to vary. The new tab holds an independent copy. The chosen input becomes a live estimate inside it.
 - In an assumption map, select the assumptions to keep. Only the map title and selected wording travel. Supply your own probabilities. The positions express judgements.
-- [Build an estimate](https://tools.matthewgarner.me/decisions/metrics/#new) with one number or two inputs. Multiply 16 people by 8 £/people to get £128. Add or subtract matching units. **Calculate from this** uses the current result as a live input. For a monetary result or a ratio from 0 to 1, **Use in a decision** links it as a net amount or a chance you explicitly choose. An observed fraction may be a poor forecast.
+- [Build an estimate](https://tools.matthewgarner.me/decisions/metrics/#new) with one number or two inputs. Multiply 16 people by 8 £/people to get £128. Add or subtract matching units. **Calculate from this** uses the current result as a live input. Choose **Use in a decision** to link an amount in a single unit or use a ratio from 0 to 1 as a chance. Choose **Live** or **Pinned**. An observed fraction may be a poor forecast.
 
 ## Develop and keep your work
 
@@ -20,4 +20,10 @@
 
 Use **Show in source** for advanced branches and **Trace connections** to follow an input to its source. Edit shared or calculated values there. When a test or plan refers to an option, adjust the names and rules together in Markdown. [Compare assumptions](FUTURES.md) or [price a test](EXPERIMENTS.md) when the decision supports it.
 
-Download each changed note before leaving. The app works on copies in this tab. Use **Open your notes** to reopen the Markdown with its dependencies. **Copy standalone Markdown** fixes one figure at its current values. Capacity and preference tables have their own Markdown export with a link to reopen the editor. A Volvelle snapshot accompanies the table when the data fits that figure exactly. Review links before sharing them. A [compatible reader](https://tools.matthewgarner.me/volvelle/notes) displays the figures in a note.
+Download each changed note to update your own files. Use **Open your notes** to reopen the Markdown with its dependencies. **Copy standalone Markdown** fixes one figure at its current values. Capacity and preference tables have their own Markdown export with a link to reopen the editor. A Volvelle snapshot accompanies the table when the data fits that figure exactly. Review links before sharing them. A [compatible reader](https://tools.matthewgarner.me/volvelle/notes) displays the figures in a note.
+
+## Working on your own decision
+
+Start with the question, goal and unit. Select an option to change its outcomes or add a later choice. A split adds two outcomes at a time. Existing larger branches keep their values and chances. When copying a tree, pick a starting value for each range. Keep the linkable ranges as named estimates to revisit later or fix the others at the chosen values. Under each assumption, Estimate starts a calculation with the statement as its title. Choose **Link to existing decision**, select the probability or amount and review the effect before applying it. Existing pins keep their original value. Reviewing a statement has no numerical effect. Inspect linked inputs to check the source, dependants and pins before changing a shared value.
+
+New decisions and estimates autosave locally. Reopen from Your work. Imported notes stay in this tab through reloads. Select the save status to keep a browser copy. Download Markdown for Obsidian. The register stores only records you selected. See the [recovery rules](../ARCHITECTURE.md#saving-and-recovery).

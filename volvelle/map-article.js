@@ -80,7 +80,7 @@ export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
  const line=(x,y,u,v,color=rule,attrs='')=>marks.push(`<path d="M${num(x)} ${num(y)}L${num(u)} ${num(v)}" stroke="${color}" ${attrs}/>`);
  const lines=(value,size,weight,face,max=span)=>measuredLines(value,font(size,weight,face),max-3,measure);
  let top=p;
- const title=model.title||'Map',display=plain?(small?24:31):small?30:38,weight=plain?650:400;
+ const title=model.title||'Assumption map',display=plain?(small?24:31):small?30:38,weight=plain?650:400;
  for(const part of headlineLines(title,font(display,weight,serif),span-3,measure)){
   say(p,top+display*.84,part,display,ink,weight,'start',serif);top+=display+4;
  }

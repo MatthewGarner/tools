@@ -34,6 +34,7 @@ export function instructions(source){
 export function analyseDecision({plans,test},now,unverified){
  if(plans.size&&(plans.size!==now.options.length||now.options.some(o=>!plans.has(o.label))))
   throw Error('Give every option a plan using its exact name, or remove all plan lines.');
+ if(test&&now.model.min)throw Error('Test fees require a maximised benefit. Use hours saved instead of hours spent.');
  const choice=test&&fixedChoice(now.model);
  // No active plan under a tie. No recommendations from a stale fallback.
  if(unverified)return {};

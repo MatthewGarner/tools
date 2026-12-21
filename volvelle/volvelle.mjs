@@ -54,7 +54,7 @@ async function run(){
  case '--markdown':console.log(markdown(doc));break;
  case '--link':console.log('/volvelle/#open/'+await encodeHash(doc));break;
  case '--review':
-  if(!doc.brief)throw Error('Use --review with a strategy brief.');
+  if(!doc.brief)throw Error('Use --review with a document.');
   opts.review=true;
   // fall through
  case '--html':console.log(await publish(doc,opts,load));break;

@@ -52,6 +52,27 @@ fresh, named case at the relevant calculation. Leave the original draft
 open and send none of its contents. Reserve **Open in Tools** for the
 figure’s own full editor.
 
+### Discovery and names
+
+Use a single public name for a method in headings, instructions, controls,
+accessibility text, exports and search results. Route keys, historical search
+aliases and Markdown keywords are machine identifiers. Keep them usable as
+addresses without asking the reader to learn them. A view describes how the
+same information is displayed. A different calculation deserves a description
+of its inputs and result. For example, a metric tree calculates a value while
+a metric pressure test examines the incentives it creates.
+
+Use the product name registry in `assets/tool-names.js` and shared figure
+labels in `assets/figure-views.js`. Derive each total from the collection
+being displayed. Never use a figure count as a tool count. Check the same
+method from search through the editor, its help, the saved item and the export.
+
+Home starts tasks. Explore owns the searchable tool catalogue. Workshops,
+workbenches and models use public filters on that catalogue. The illustrated
+tour and Lab are scoped views. Energy has its own front door. Keep a visible
+route to Tools from a Volvelle lesson and a breadcrumb back to Decisions from
+each step of a decision. A return link must work even when there is no saved work.
+
 ### What travels
 
 - Keep the language, rendering and portable calculations usable offline
@@ -222,6 +243,28 @@ The searchable catalogue is also static first; JavaScript progressively adds
 URL-backed filters. Subject domains, interaction type and maturity are distinct;
 source collection is provenance, not a navigation category.
 
+### Saving and recovery
+
+Show the scope beside the work. **Saved in this browser** means the user can
+reload, return through Your work and recover the same revision through Backup.
+Use one opaque identifier per document. Reopening a second tab must never
+silently replace a newer revision. If a save fails, report the actual fallback
+or warn before leaving. A downloaded file is a portable copy.
+
+**This tab only** covers unfinished forms, imported notes, selected register
+entries and Volvelle drafts. Preserve edits across reloads. Keep the contents
+out of the URL, durable storage, Your work and Backup until the author
+explicitly saves them. Adding private material to saved work starts a separate
+tab copy. A Volvelle snapshot is a fixed copy and opens as a fresh draft.
+Planner’s private history and artwork require the dedicated Planner archive.
+Explain that boundary at Backup. A new storage exception needs a documented
+reason and a recovery test.
+
+Exercise creation, partial input, reload, stale concurrent edits, explicit
+retention and removal, unavailable storage and backup contents. Use a new
+browser context to prove isolation. A successful storage write by itself
+does not prove a recovery journey.
+
 Backup reads only known saved-work keys on the current origin. It preserves raw
 values, validates the transport before writes, defaults to keeping conflicts and
 requires a recovery download before replacement. Premortem's index and registers
@@ -380,7 +423,7 @@ through the same edit and undo path as changing its source. An interactive
 reader can preview another view and reset it independently. Reading cannot
 change the source, exports, another figure or a trial answer.
 
-Volvelle keeps briefs in tab storage. A visit to a specialist tool carries only the
+Volvelle keeps document drafts in tab storage. Only explicit snapshots enter the browser library. A visit to a specialist tool carries only the
 selected figure's source and supported view settings in the fragment. An opaque
 visit ID matches the returning figure to the original tab, draft, position and
 content. Reviewing the change is explicit. A missing or stale match creates a new

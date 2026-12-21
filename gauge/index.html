@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gauge — Matthew Garner</title>
+<title>Group estimates — Matthew Garner</title>
 <meta name="description" content="Ask a group estimate questions. Each person answers privately. Reveal all answers together to compare the spread.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌡️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
@@ -49,8 +49,8 @@
 <div class="wrap">
   <header data-tool-header data-shell>
     <!-- shell:start -->
-    <div class="tool-titlerow" data-shell-row data-workspaces="Question sets">
-      <h1>Gauge</h1>
+    <div class="tool-titlerow" data-shell-row data-workspaces="Question sets" data-long-name>
+      <h1>Group estimates</h1>
       <details class="tool-file" data-shell-file>
         <summary>File</summary>
         <div class="tool-menu">
@@ -77,7 +77,7 @@
 <div id="compose">
   <div class="workspace" id="workspace">
     <aside class="rail">
-      <div id="cmhost" aria-label="Question source editor"></div>
+      <div id="cmhost" aria-label="Group estimates source editor"></div>
       <div class="chips" id="savedrow"></div>
       <p class="errline" id="saveerror" role="status" aria-live="polite"></p>
       <ul id="warns"></ul>
@@ -114,8 +114,8 @@
     <button class="railtab" id="railtab" aria-label="Show or hide the editor">‹</button>
     <section class="stage">
       <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
-        <p class="handoff-copy"><strong id="handofftitle">Draft from Map</strong><small>This is a separate Gauge draft. Changes to it do not update Map.</small></p>
-        <div class="handoff-actions"><button class="btn" id="saveimport">Save as new</button><a class="btn" id="returnsource" href="/map/" hidden>Return to Map</a><button class="btn" id="returncurrent">Return to current Gauge</button></div>
+        <p class="handoff-copy"><strong id="handofftitle">Draft from Assumption map</strong><small>This is a separate group estimate draft. Changes to it do not update the source.</small></p>
+        <div class="handoff-actions"><button class="btn" id="saveimport">Save as new</button><a class="btn" id="returnsource" href="/map/" hidden>Return to Assumption map</a><button class="btn" id="returncurrent">Return to current questions</button></div>
       </div>
       <div class="workshop-state" aria-label="Facilitator · setup">Facilitator · setup</div>
       <div class="compose-toolbar">
@@ -208,8 +208,8 @@
       </div>
     </details>
     <button class="btn" id="groupbrief" data-handoff-contract="gauge-to-case">Review for a brief</button>
-    <button class="btn" id="tofermi" data-handoff-contract="gauge-to-fermi-review-needed" hidden title="Open the group's ranges as a Fermi draft for review">Draft Fermi inputs</button>
-    <span class="method" id="fermiDraftNote" hidden>A group range is an elicited assumption. It is not a calibrated 90% belief. Fermi asks you to restate or adopt every range before it runs.</span>
+    <button class="btn" id="tofermi" data-handoff-contract="gauge-to-fermi-review-needed" hidden title="Open the group's ranges as a Fermi estimation draft for review">Draft Fermi inputs</button>
+    <span class="method" id="fermiDraftNote" hidden>A group range is an elicited assumption. It is not a calibrated 90% belief. Fermi estimation asks you to restate or adopt every range before it runs.</span>
   </div>
   <p class="export-status" id="exportstatus2" role="status" aria-live="polite" hidden></p>
   <div class="session-end" id="cendarea" hidden>
@@ -223,10 +223,10 @@
     <h2>Method</h2>
     <div class="prose">
     <p>Group estimates go wrong in a known way. The first number spoken anchors every later number. Disagreeing with the group has a social cost. A crowd gives a good estimate only when its members judge independently. The Delphi method collects estimates before discussion for this reason.</p>
-    <p>Gauge follows the same steps. The facilitator writes the questions and shares a link. Each person answers privately. The facilitator reveals all answers together, and the spread is the result.</p>
+    <p>The facilitator writes the questions and shares a link. Each person answers privately. The facilitator reveals all answers together, and the spread is the result.</p>
     <p>If the group splits, the facilitator can open round 2. The group discusses the spread, each person revises, and the tool shows how far the group converged. If all ranges overlap, commit to the overlap. If the group splits into clusters, discuss the split.</p>
     <p>A probability question uses a slider from 0 to 100% with labels at 5%, 50% and 95%. A quantity question uses a 90% range. The reveal shows every range, the overlap of all ranges (if any), the medians and the clusters. Each question has one headline.</p>
-    <p>A pooled group range is an elicited judgement. It is not a calibrated forecast or evidence. Fermi can receive it only as an input for review: you restate or adopt it.</p>
+    <p>A pooled group range is an elicited judgement. It is not a calibrated forecast or evidence. In Fermi estimation, review each range and choose whether to restate or adopt it.</p>
     <p>Online sessions keep questions in the link. The server stores an answer ID, numbers and any enabled display name for 24 hours after activity. End session deletes the room immediately. Your browser can keep your draft after the session ends.</p>
     <h3>References</h3>
     <ul>

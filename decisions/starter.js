@@ -16,12 +16,13 @@ export function previewDecision(input){
  if(numbers.some(s=>!s.trim()||!Number.isFinite(+s)||Math.abs(+s)>Number.MAX_SAFE_INTEGER/100||Number((+s).toFixed(2))!==+s))
   throw Error('Use amounts and percentages with up to two decimal places.');
  if(+chance<0||+chance>100)throw Error('Use a chance from 0 to 100%.');
- if(!money)return outcomePreview(input);
+ if(input.goal==='shared')return outcomePreview(input);
+ const goal=input.goal==='min'?'min':money?'currency':'max';
  const evidence=markdownBlock('volvelle-metrics',`id: success
 title: Chance of success (0 to 1)
 Chance = ${Number((Number(chance)/100).toFixed(4))}`);
  const tree=markdownBlock('volvelle-decision',`title: ${question}
-currency: ${currency}
+${goal}: ${currency}
 Choose
   ${option}
     Outcome

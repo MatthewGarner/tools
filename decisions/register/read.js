@@ -8,7 +8,7 @@ import {snapshot,validDate,limit,openRegister} from './model.js';
 
 const literal=s=>s.replace(/\\(.)/g,'$1');
 const forecast='volvelle-forecast';
-const tree=tool=>tool==='volvelle tree'||tool==='volvelle-tree';
+const tree=tool=>tool==='volvelle-decision'||tool==='volvelle tree'||tool==='volvelle-tree';
 const expected=before=>before.options.map(o=>o.label+' '+amount(o.value,before.model.currency)).join(' · ');
 
 // Only inspect review prose outside examples, YAML, comments and code.
@@ -41,10 +41,10 @@ function choice(block,lead,text,lines){
  if(!lead.includes('**Decision** · '))return;
  // Isolate this saved tree. A broken live reference elsewhere cannot rewrite
  // or hide a past decision, and private input paths do not enter the register.
- const model=readTree(source);
+ const model=block.figure.tool==='volvelle-decision'?outcome(source,false).model:readTree(source);
  const title=model.title||model.root?.label;
  const snippet=text.slice(lines[Math.max(0,block.start-9)].index,block.after);
- const [record]=records(snippet,{title,currency:model.currency,refs:[]});
+ const [record]=records(snippet,{title,currency:model.currency,min:model.min,refs:[]});
  if(!record)throw Error('Check the choice, reason, dates and reconsideration condition beside the saved tree.');
  return {kind:'linked',title,made:record.made,due:record.review,choice:record.action.label,
   reason:record.reason,condition:record.criterion,expected:expected(record.before)};

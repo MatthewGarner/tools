@@ -38,8 +38,8 @@ export const allFigures=[...ids,...Object.keys(additions)];
 export const lessonURL=tool=>'./guide.html#'+tool;
 const synonyms={
   regret:'maximin minimax downside',distribution:'risk chance probability',histogram:'bands bins counts grouped frequency samples simulations wait times',fan:'uncertainty forecast prediction intervals',calibration:'forecast probability accuracy',
-  map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'decision record memo approve',paths:'conditional if then plan',
-  timeline:'dates delivery schedule',metrics:'kpi driver formula',decision:'calculation compare assumptions',loop:'feedback cause effect',frontier:'pareto tradeoff risk return',boundary:'threshold break even',
+  why:'causal tree',roadmap:'conditional roadmap',map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'case file decision record memo approve',paths:'decision paths conditional if then plan',
+  timeline:'dates delivery forecast schedule',metrics:'kpi driver formula',decision:'calculation compare assumptions',loop:'feedback cause effect',frontier:'pareto tradeoff risk return',boundary:'threshold break even',
   sensitivity:'tornado what if',forecast:'brier predictions',network:'dependencies prerequisites',fermi:'market size',waterfall:'bridge difference variance',
   cascade:'strategic choices tradeoffs trade offs where to play how to win',capability:'gaps heat map skills maturity readiness coverage',
   allocation:'capacity utilisation workload staffing resources budget',matrix:'multi criteria multicriteria mcda weighted score veto scorecard',
@@ -54,6 +54,6 @@ const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export function figureMatches(tool,query){
  const t=catalog[tool];
  const labels=t?[t.name,t.question,t.caption,t.label]:additions[tool].slice(0,2);
- const text=clean([...labels,synonyms[tool]||''].join(' '));
+ const text=clean([...labels,tool,synonyms[tool]||''].join(' '));
  return clean(query).split(' ').every(word=>text.includes(word));
 }

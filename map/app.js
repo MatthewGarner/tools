@@ -386,7 +386,7 @@ $('togauge').addEventListener('click', async () => {
   const href = await handoffHref('/gauge/', {t: doc},
     handoffMeta('map', 'question-set', model.title || 'Assumption check', returnTo));
   if(href) location.href = href;
-  else $('handoffstatus').textContent = 'This map is too large to send to Gauge. Remove some flagged items and try again.';
+  else $('handoffstatus').textContent = 'This map is too large to send to Group estimates. Remove some flagged items and try again.';
 });
 
 function rerender(){ lastSvg = ''; paint.reset(); refresh(); }

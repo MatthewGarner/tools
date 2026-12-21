@@ -15,7 +15,7 @@ export function packNotes(title,author,notes){
 
 export function locate(plan,{edition,section}){
  const revised=edition!==plan.edition;
- if(!section)return {status:revised?'Brief revised':'Whole brief'};
+ if(!section)return {status:revised?'Document revised':'Whole document'};
  const matches=s=>s.tool===section.tool&&(section.id?s.id===section.id:s.stamp===section.stamp);
  // Position is only meaningful within the exact edition. After changes
  // never guess between identical anonymous figures, even at the old index.
@@ -23,7 +23,7 @@ export function locate(plan,{edition,section}){
  const at=!revised&&found.includes(section.at)?section.at:found.length===1?found[0]:undefined;
  if(at==null)return {status:'No unique match'};
  const changed=plan.sections[at].stamp!==section.stamp;
- return {at,status:changed?'Section changed':revised?'Brief revised':'Current'};
+ return {at,status:changed?'Section changed':revised?'Document revised':'Current'};
 }
 
 function parseNote(n){
@@ -47,7 +47,7 @@ export function previewNotes(raw,plan,existing=[]){
   throw Error('Choose a Volvelle feedback file or paste the copied notes.');
  const notes=data.notes.map(n=>({...parseNote(n),author:data.author.trim()}));
  if(data.title!==plan.title&&!notes.some(n=>n.edition===plan.edition||plan.sections.some(s=>s.stamp===n.section?.stamp)))
-  throw Error('These notes belong to another brief. Open the original and try again.');
+  throw Error('These notes belong to another document. Open the original and try again.');
  const seen=new Set(existing.map(key));
  const fresh=notes.filter(n=>{
   const k=key(n);
@@ -55,6 +55,6 @@ export function previewNotes(raw,plan,existing=[]){
   seen.add(k);
   return true;
  });
- if(!fresh.length)throw Error('All these notes are already in this brief.');
+ if(!fresh.length)throw Error('All these notes are already in this document.');
  return {title:data.title,notes:fresh};
 }

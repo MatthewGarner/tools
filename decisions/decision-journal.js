@@ -95,7 +95,7 @@ export function showRecord({notes,path,entry,current,commit}){
    choice.onchange=()=>{
     const option=entry.now.options.find(o=>o.label===choice.value);
     cost.textContent=!option?'':option.best?'This is a leading option.':
-     'This gives up '+fmt(entry.now.value-option.value)+' in expected value.';
+     'This gives up '+fmt(Math.abs(entry.now.value-option.value))+' in expected value.';
    };
    finding=workshop(form,entry);
    field('reason','Why this choice?','textarea');

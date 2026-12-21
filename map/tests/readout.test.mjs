@@ -76,7 +76,7 @@ test('markdown export: method, axes, verdict, exact placement, zones, fields, an
   assert.match(md, /\*\*Verdict:\*\* 1 of 1 assumption is in test first/);
   assert.match(md, /- \*\*A\*\*: @ 20,80\n  - Zone: test first\n  - Fields: none\n  - Flag: no test designed/);
   assert.match(md, /- \*\*B\*\*: unplaced\n  - Zone: unplaced/);
-  assert.match(md, /_Source: local Map source snapshot\._\n$/);
+  assert.match(md, /_Source: local assumption map source snapshot\._\n$/);
 });
 
 test('markdown export treats hostile authored and comparison text as literals', () => {
@@ -106,7 +106,7 @@ test('markdown export keeps the current map when duplicate labels pause comparis
   const {m, ro} = run('preset: assumptions\nSame @ 20,80\n  same @ 70,20');
   const baseline = parse('preset: assumptions\nEarlier @ 30,70');
   const md = toMarkdown(ro, m, {comparison: {model: baseline, label: 'Prior'}});
-  assert.match(md, /## Map/);
+  assert.match(md, /## Assumption map/);
   assert.match(md, /\*\*Same\*\*/);
   assert.doesNotMatch(md, /### Comparison with|Earlier|Prior/);
 });

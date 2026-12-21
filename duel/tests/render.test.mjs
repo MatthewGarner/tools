@@ -8,7 +8,7 @@ test('duel view: two cards, escaped labels, progress', () => {
   const h = renderDuel({q: 'Q', items: ['<b>X</b>', 'Y'], duels: []}, [0, 1]);
   assert.ok(h.includes('data-pick="0"') && h.includes('data-pick="1"'));
   assert.ok(!h.includes('<b>X</b>') && h.includes('&lt;b&gt;X&lt;/b&gt;'));
-  assert.match(h, /Duel 1 of/);
+  assert.match(h, /Pair 1 of/);
   assert.equal((h.match(/class="ckick"/g) || []).length, 2, 'a CONTENDER kicker on each card');
   assert.equal((h.match(/class="cpick"/g) || []).length, 2, 'a PICK affordance on each card');
 });
@@ -16,17 +16,17 @@ test('duel view: two cards, escaped labels, progress', () => {
 test('progress meter: exact denominator + honest note at n ≤ 7, estimate above it', () => {
   // 3 items ⇒ full round robin, budget 3. Nothing fought yet ⇒ 0%.
   const start = renderDuel({q: 'Q', items: ['A', 'B', 'C'], duels: []}, [0, 1]);
-  assert.match(start, /Duel 1 of 3 · each pair meets once/);
+  assert.match(start, /Pair 1 of 3 · each pair meets once/);
   assert.match(start, /0% complete/);
   assert.match(start, /class="pfill" style="width:0%"/);
   // two fought of three ⇒ 67%
   const mid = renderDuel({q: 'Q', items: ['A', 'B', 'C'], duels: [{a:0,b:1,w:0}, {a:1,b:2,w:1}]}, [0, 2]);
-  assert.match(mid, /Duel 3 of 3/);
+  assert.match(mid, /Pair 3 of 3/);
   assert.match(mid, /67% complete/);
   assert.match(mid, /width:67%/);
   // 10 items ⇒ budget is an estimate (~25), and the note must not claim a round robin
   const big = renderDuel({q: 'Q', items: Array.from({length: 10}, (_, i) => 'I' + i), duels: []}, [0, 1]);
-  assert.match(big, /Duel 1 of ~25 · the pairs with most information come first/);
+  assert.match(big, /Pair 1 of ~25 · the pairs with most information come first/);
   assert.ok(!big.includes('each pair meets once'));
 });
 

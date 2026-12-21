@@ -294,8 +294,8 @@ function syncConditionalityHealth(m){
   pathsStarterRevision++;
   host.hidden = health.items === 0;
   $('conditionalitymsg').textContent = health.message + (health.items && !pathsStarter
-    ? ' This roadmap needs a Paths plan. The tool cannot convert it automatically.' : '') +
-    (health.dropsTags ? ' Keys and owners stay in this roadmap. The Paths copy does not include them.' : '');
+    ? ' Start a conditional plan for these items. This roadmap cannot convert automatically.' : '') +
+    (health.dropsTags ? ' Keys and owners stay in this roadmap. The conditional plan does not include them.' : '');
   $('pathsstarter').hidden = !pathsStarter;
 }
 function renderWarnings(m){
@@ -878,7 +878,7 @@ $('pathsstarter').addEventListener('click', async () => {
        the refreshed CTA represents the new eligible source. */
     if(revision !== pathsStarterRevision || starter !== pathsStarter) return;
     if(href) location.href = href;
-    else $('conditionalitymsg').textContent = 'This Roadmap is too large to send to Paths with a safe return link.';
+    else $('conditionalitymsg').textContent = 'This roadmap is too large to send to Conditional plan with a safe return link.';
   } finally {
     button.disabled = false;
   }
@@ -1712,7 +1712,7 @@ prepareTypography();
     text = state.t;
     inboundHandoff = validHandoffMeta(state.x, {from:'paths', kind:'delivery-projection'});
     if(inboundHandoff?.returnTo){
-      $('handofftitle').textContent = 'Delivery projection from ' + (inboundHandoff.label || 'Paths');
+      $('handofftitle').textContent = 'Delivery projection from ' + (inboundHandoff.label || 'Conditional plan');
       $('handoffreturn').href = inboundHandoff.returnTo;
       $('handoffstrip').hidden = false;
     }

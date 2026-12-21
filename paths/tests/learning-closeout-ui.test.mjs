@@ -48,7 +48,7 @@ test('full exports retain their established selected-decision context while Clos
 
 test('author-stated boundary and canonical source editing are present in the focused layer', () => {
   assert.match(app, /do not certify the evidence, the cause or the research quality/);
-  assert.match(app, /does not change the answer, the Paths plan or a Roadmap projection/);
+  assert.match(app, /does not change the answer, the conditional plan or a Roadmap projection/);
   assert.match(app, /setCloseOutField\(editor\.getText\(\)/);
   assert.match(app, /Reviews and retirements are append-only source events/);
 });

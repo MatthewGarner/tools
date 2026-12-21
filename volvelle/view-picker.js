@@ -1,6 +1,4 @@
-import {figureViews} from '../assets/figure-views.js';
-
-const names={why:'Opportunity tree',paths:'Decision paths',roadmap:'Roadmap',timeline:'Timeline',bets:'Portfolio',case:'Decision brief'};
+import {figureViews,figureNames} from '../assets/figure-views.js';
 
 // A preview is local to one mounted reader. Only the original Forecast owns
 // its target and confidence. Switching back restores the exact input object.
@@ -30,7 +28,7 @@ export function viewPicker(doc,tool,saved,choose,{author=false,current=saved}={}
  bar.className='vvl-picker';
  style.textContent=css;
  const text=doc.createTextNode('');
- select.setAttribute('aria-label',names[tool]+' view');
+ select.setAttribute('aria-label',figureNames[tool]+' view');
  select.title=author?'Set the published view':'Preview a different view without changing the source';
  for(const [value,name] of Object.entries(options)){
   const option=el('option');

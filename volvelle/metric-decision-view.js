@@ -56,11 +56,11 @@ function working(add,parent,now,money){
   const own=n.value?money(n.value.lo)+' + ':'';
   const calculation=n.kind==='chance'?
    n.children.map(c=>pct(result.effectiveProbability.get(c))+' × '+mean(c)+' ('+c.label+')').join(' + '):
-   'highest of ('+n.children.map(c=>c.label+' '+mean(c)).join(', ')+')';
+   (model.min?'lowest':'highest')+' of ('+n.children.map(c=>c.label+' '+mean(c)).join(', ')+')';
   add(parent,'p',n.label+' = '+own+calculation+' = '+mean(n));
  }
  walk(model.root);
- add(parent,'p','Each option includes its own costs and any common cost. Use the highest expected value at each choice. A tie means equal expected values. Displayed amounts and percentages are rounded.');
+ add(parent,'p','Each option includes its own costs and any common cost. Use the '+(model.min?'lowest':'highest')+' expected value at each choice. A tie means equal expected values. Displayed amounts and percentages are rounded.');
 }
 
 function nextSteps(add,box,entry,money){
@@ -99,32 +99,43 @@ function drawDecision(host,entry,repair,context){
   add(box,'pre',entry.source).style.whiteSpace='pre-wrap';
   return;
  }
- const money=n=>(n<0&&Math.abs(n)>=.005?'−':'')+entry.currency+amount.format(Math.abs(n));
+ const money=n=>/^[£$€]$/.test(entry.currency)?(n<0&&Math.abs(n)>=.005?'−':'')+entry.currency+amount.format(Math.abs(n)):amount.format(n)+' '+entry.currency;
  const pinned=refs.every(r=>r.mode==='pinned');
  dressCalculation(box,entry);
- add(box,'small',unverified?'Decision · Unverified':pinned?'Decision · Pinned':'Linked decision');
+ add(box,'small',unverified?'Decision · Unverified':!refs.length?'Decision · Fixed':pinned?'Decision · Pinned':'Linked decision');
  add(box,'p',entry.title,'context');
  if(unverified){
   add(box,'p','Check the linked inputs before relying on this comparison. Earlier values are shown below.','ref warn').setAttribute('role','alert');
  }
  const heading=add(box,'div','','summary');
  add(heading,'h3',now.choice,'choice').style.margin='0';
- add(heading,'p',(unverified?'Provisional · ':'')+money(now.value)+' expected value','change');
+ add(heading,'p',(unverified?'Provisional · ':'')+money(now.value)+(entry.min?' · lowest expected value':' expected value'),'change');
  const table=add(box,'table');
  table.setAttribute('aria-label','Expected value of each option');
  const header=add(add(table,'thead'),'tr');
- for(const title of ['Option','Saved',unverified?'Earlier':pinned?'Pinned':'Now'])add(header,'th',title).scope='col';
+ for(const title of ['Option',...(refs.length?['In note']:[]),!refs.length?'Fixed':unverified?'Earlier':pinned?'Pinned':'Now'])add(header,'th',title).scope='col';
  const rows=add(table,'tbody');
  for(const [i,current] of now.options.entries()){
   const tr=add(rows,'tr');
   add(tr,'th',current.label).scope='row';
-  for(const option of [before.options[i],current]){
+  for(const option of refs.length?[before.options[i],current]:[current]){
    const td=add(tr,'td',money(option.value),option.best?'best':'');
    td.dataset.label=header.children[tr.children.length-1].textContent;
    if(td.textContent.length>9)table.classList.add('wide');
-   if(option.best)add(td,'span','Highest');
+   if(option.best)add(td,'span',entry.min?'Lowest':'Highest');
   }
  }
+ // Show the next action only on a leading path. Ties stay explicit.
+ function follow(node,path){
+  if(node.kind==='decision'&&node.children.length>1){
+   const target=now.result.policy.get(node);
+   const value=c=>now.result.stats.get(c).mean;
+   const winners=node.children.filter(c=>value(c)===value(target));
+   add(box,'p',path+' → '+winners.map(c=>c.label).join(' / ')+(winners.length>1?' (tie)':''),'follow-up');
+   for(const c of winners)follow(c,path+' › '+c.label);
+  }else for(const c of node.children)follow(c,node.kind==='chance'?path+' › '+c.label:path);
+ }
+ if(!unverified)for(const [i,c] of now.model.root.children.entries())if(now.options[i].best)follow(c,c.label);
  if(refs.length===1&&refs[0].prob&&thresholds.length){
   const band=add(box,'div','','band');band.setAttribute('aria-hidden','true');
   for(const n of thresholds)add(band,'i').style.left=(n*100)+'%';

@@ -323,8 +323,6 @@ dialog>.vvl-picker{margin-bottom:14px}
  .tools,.tools .row,.top nav,[data-mode=edit] .tools .row,[data-mode=read] .tools .row{gap:10px}
  .top .outline,.top .primary,.docbar .outline{padding:8px 10px;gap:5px}
  .top sup,.tools .outline span,.top nav a.active:not(:first-child) sup{display:none}
- /* Collapse the masthead's Gallery link only. Brief navigation also starts with links. */
- :is([data-mode=edit],[data-mode=read],[data-mode=present]) .top nav a:first-child{display:none}
  .sampletext{margin-top:14px}
  .volvelle{margin:16px auto 30px;gap:19px}
  .foot small{width:100%}
@@ -342,8 +340,9 @@ dialog>.vvl-picker{margin-bottom:14px}
  .impactrow span{grid-column:span 2;font-size:10px;color:var(--muted)}
  .impactrow>div{font-size:12px}
  .impactrow del,.impactrow svg{display:none}
- .piece>.spread .row{gap:9px}
- .piece>.spread button{font-size:12px;white-space:nowrap}
+ .piece>.spread .row{gap:9px;flex-shrink:0}
+ .piece>.spread button{font-size:12px}
+ .piece>.spread>button{min-width:0;white-space:normal;text-align:left}
  .docbar{padding:10px 0}
  .kicker{letter-spacing:.04em}
  .h1,.standalone h1{font-size:42px}
@@ -474,14 +473,33 @@ dialog.native-review{width:min(660px,94vw)}
 }
 /* On small phones the wordmark already offers the Gallery link. Keep
    room for the appearance and export controls at full touch size. */
-@media(max-width:425px){
+@media(max-width:520px){
  .top nav a:first-child{display:none}
  .top nav{justify-content:center}
 }
 @media(max-width:400px){.top .primary svg{display:none}.top .tools .row{gap:4px}}
-@media(max-width:375px){.top .symbol{display:none}}
+@media(max-width:450px){.top .symbol{display:none}.top .primary svg{display:none}}
 @media(max-width:350px){
  .top .logo{font-size:26px}
  .top{gap:6px}
  .top .tools,.top .tools .row{gap:4px}
+}
+
+@media(max-width:740px){
+ /* Keep Export legible when the logo already leads to the gallery. */
+ :is([data-mode=edit],[data-mode=read],[data-mode=present]) .top nav a:first-child{display:none}
+}
+/* Put actions on their own line before any of the touch targets shrink. */
+@media(max-width:440px){
+ :is([data-mode=edit],[data-mode=read],[data-mode=present]) .top{display:grid;grid-template-columns:1fr auto;gap:4px;height:auto;padding-block:5px}
+}
+@media(max-width:365px){
+ .top{display:grid;grid-template-columns:1fr auto;gap:4px;height:auto;padding-block:5px}
+ .top nav{justify-content:start}
+}
+@media(max-width:440px){
+ .top .tools{display:contents}
+ .top .mg-appearance{grid-area:1/2;justify-self:end}
+ :is([data-mode=edit],[data-mode=read],[data-mode=present]) .top nav{justify-content:start}
+ .top .tools .row{justify-self:end}
 }

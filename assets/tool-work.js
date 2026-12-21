@@ -1,6 +1,4 @@
-/* Your work in {tool}: saved copies, templates, baselines. Loaded on first use by
-   tool-shell.js. Title and Close stay pinned; the body scrolls; focus never falls
-   to <body> while the dialog is open. */
+/* Lazy panel. Keep focus in the dialog while its body repaints. */
 import {scope, tool, el, button, store, failure} from './recent-ui.js';
 import {readNativeWork} from './work-store.js';
 import {decorateWork, workId, itemId, saveTrackedWork} from './work-metadata.js';
@@ -26,7 +24,6 @@ export function openWork({name, caps, opener, status, section: wanted, workspace
   const watch = new MutationObserver(() => { if(status.textContent) alert.textContent = status.textContent; });
   watch.observe(status, {childList: true, characterData: true, subtree: true});
 
-  /* ---- focus: remember where it was, put it back after every repaint ---- */
   let memo = null;
   const key = t => {
     const li = t.closest('li[data-rid]'), sec = t.closest('section[data-sec]');
@@ -55,7 +52,6 @@ export function openWork({name, caps, opener, status, section: wanted, workspace
   document.addEventListener('close', afterNested, true);
   dialog.addEventListener('focusout', e => { if(!e.relatedTarget) setTimeout(() => { if(dialog.open && document.activeElement === document.body) restore(); }, 0); });
 
-  /* ---- content ---- */
   const refresh = () => { paint(); restore(); };
   function paint(){
     const problems = new Set(), sections = [];

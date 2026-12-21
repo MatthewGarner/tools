@@ -104,7 +104,7 @@ test('`/` has three groups with seven cards, a "More tools" list of eight and fi
   assert.deepEqual(linksOf(rows[0][1]), TOOLS_DOOR.links.map(([,href]) => href));
   assert.ok(rows[0][1].includes('<strong>Start a multi-part decision</strong>'));
   for(const [label,href] of TOOLS_DOOR.links.slice(1))assert.ok(rows[0][1].includes('<a href="'+href+'">'+label+'</a>'));
-  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/decisions/', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']);
+  assert.deepEqual(TOOLS_DOOR.links.map(l => l[1]), ['/decisions/', '/explore/?type=workshop', '/explore/?type=model', '/explore/?type=workbench', 'https://energy.matthewgarner.me/']);
   assert.equal(hrefs.filter(href => href === '/explore/').length, 1, 'Search has one destination');
   assert.match(page, /<h1>Tools<\/h1>/);
   assert.match(page, /class="tools-search" href="\/explore\/"/);
@@ -126,12 +126,16 @@ test('every instrument appears on `/`; every model and Energy tool is on `/model
   }
   assert.equal([...models.matchAll(/<li class="door-card"/g)].length, mods.length);
   assert.equal(current.filter(t => t.room === 'workbench').length, 7);
-  assert.ok(hrefs.includes('/explore/?type=scaffold'), 'the seven workbenches are reached through the Workbenches link');
+  assert.ok(hrefs.includes('/explore/?type=workbench'), 'the seven workbenches are reached through the Workbenches link');
 });
 
 test('`/models/` has two classes, Models (19) and Energy (4), in the catalogue\'s order with the flagship models first', () => {
   const sections = Object.fromEntries([...models.matchAll(/<section class="door-class" id="(\w+)"[\s\S]*?<\/section>/g)].map(m => [m[1], [...m[0].matchAll(/<li class="door-card" data-id="([^"]+)"/g)].map(x => x[1])]));
   assert.deepEqual(Object.keys(sections), ['models', 'energy']);
+  // The tour has a separate Energy tab (including its calculator). Every
+  // other model must appear in both the tour and the filtered catalogue.
+  const chosen = filterCatalog(parseFilters('?type=model'));
+  assert.deepEqual(new Set(sections.models), new Set(chosen.filter(t=>t.source!=='energy').map(t=>t.id)));
   assert.deepEqual(Object.values(sections).map(l => l.length), [19, 4]);
   assert.deepEqual(sections.models.slice(0, 6), ['product:flow', 'product:alarm', 'lab:context', 'lab:commitment', 'lab:teams', 'lab:delay'].sort((a, b) => current.find(t => t.id === a).featured - current.find(t => t.id === b).featured));
   assert.deepEqual(new Set(sections.energy), new Set(current.filter(t => t.source === 'energy').map(t => t.id)));
@@ -154,6 +158,7 @@ test('every active catalogue entry has a sketch and all three stats; the stats s
 });
 
 test('`/models/` links back to Tools, and `/` links on to Models, Energy, Workbenches and Search', () => {
+  assert.ok(modelHrefs.includes('/explore/?type=model'), 'the tour links to the complete list of models');
   assert.ok(modelHrefs.includes('/'), 'the foot of /models/ links to /');
   assert.match(models, /<p class="door-foot"><a href="\/">Tools<\/a><\/p>/);
   assert.ok(models.includes('<script src="/assets/front-door-device.js"></script>'), '/models/ loads the device');

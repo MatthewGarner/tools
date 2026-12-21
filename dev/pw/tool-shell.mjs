@@ -603,11 +603,13 @@ for(const dir of SHELLS){
     const anatomy = await page.evaluate(() => {
       const header = document.querySelector('[data-tool-header]'), r = el => el.getBoundingClientRect();
       const h1 = header.querySelector('h1'), row = header.querySelector('.tool-titlerow');
-      return {header: r(header).height, kickers: header.querySelectorAll('.kicker').length, row: r(row).height, h1: getComputedStyle(h1).fontSize, h1Text: h1.textContent,
+      return {header: r(header).height, kickers: header.querySelectorAll('.kicker').length, row: r(row).height, h1: getComputedStyle(h1).fontSize, h1Text: h1.textContent, fits: h1.scrollWidth<=h1.clientWidth+1 && h1.scrollHeight<=row.clientHeight+1,
         crumb: !!header.querySelector('.crumb'), tagline: !!header.querySelector('.tagline')};
     });
     ok(anatomy.header === 76 && anatomy.row === 48, `${where}: header 76px = title row 48 + 16 above + 12 below (got ${anatomy.header}/${anatomy.row})`);
-    ok(anatomy.h1 === (vp === 'phone' ? '28px' : '32px'), `${where}: h1 is ${vp === 'phone' ? 28 : 32}px (got ${anatomy.h1})`);
+    // Descriptive names may need the second line allowed by the manifest.
+    const titleSize=vp==='phone'?(entry.longName?24:28):32;
+    ok(anatomy.h1 === titleSize+'px'&&anatomy.fits,`${where}: the full title fits at ${titleSize}px (got ${anatomy.h1})`);
     ok(anatomy.h1Text === entry.name, `${where}: h1 reads the manifest name ${JSON.stringify(entry.name)} (got ${JSON.stringify(anatomy.h1Text)})`);
     ok(anatomy.kickers === 0 && !anatomy.crumb && !anatomy.tagline, `${where}: header holds the title row only, with no kicker line (${anatomy.kickers} kickers)`);
     const summary = page.locator('[data-shell-file] summary'), share = page.locator('[data-act=share]');

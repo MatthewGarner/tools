@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {TOOL_DIRS,ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
 import {SUITE_PAGES} from './suite-pages.mjs';
@@ -25,5 +25,30 @@ test('catalogue rows preserve the complete tool inventory',()=>{
     const html=readFileSync(new URL('../'+file,import.meta.url),'utf8');
     const links=[...html.matchAll(/<a class="tool catalogue-row" href="\/?([a-z-]+)\/"/g)].map(m=>m[1]);
     assert.deepEqual(links.sort(),[...dirs].sort(),file);
+  }
+});
+
+test('Decisions and Volvelle keep a short route home on every page, including new ones',()=>{
+  const root=new URL('..',import.meta.url);
+  const read=path=>readFileSync(new URL(path,root),'utf8');
+  const header=(html,file)=>{
+    const mast=html.match(/<header\b[\s\S]*?<\/header>/)?.[0]||'';
+    assert.match(mast,/<a\b[^>]*href="\/"[^>]*>Tools<\/a>/,file+' has a direct Tools link in the header');
+    return mast;
+  };
+  for(const file of readdirSync(new URL('decisions/',root),{recursive:true}).filter(path=>path.endsWith('index.html'))){
+    const html=read('decisions/'+file), mast=header(html,file);
+    if(file==='index.html'){
+      assert.match(mast,/aria-current="page"[^>]*>Decisions</);
+      assert.match(mast,/href="\/explore\/"[^>]*>All tools</);
+      assert.match(html,/href="\/explore\/#recent-work"[^>]*>Your work</);
+    }else assert.match(mast,/href="\/decisions\/"[^>]*>Decisions</,file);
+  }
+  for(const file of readdirSync(new URL('volvelle/',root)).filter(path=>path.endsWith('.html'))){
+    const html=read('volvelle/'+file);
+    // A sample article and redirects have no navigation. The gallery header
+    // is rendered in gallery.js and checked in the browser in every mode.
+    if(file==='article.html'||file==='index.html'||html.includes('/volvelle/decision-link.js'))continue;
+    assert.match(header(html,file),/href="\.\/"[^>]*aria-label="Volvelle gallery"/,file);
   }
 });

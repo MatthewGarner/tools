@@ -130,13 +130,13 @@ async function gauge(api,source,{model,ro}){
  const back=await handoffReturnHref('/map/',{t:source});
  const link=back&&await handoffHref('/gauge/',{t:doc},handoffMeta('map','question-set',model.title||'Assumption check',back));
  if(link)location.href=link;
- else api.message('This map is too large for Gauge. Split it into smaller maps.');
+ else api.message('This map is too large for Group estimates. Split it into smaller maps.');
 }
 function footer({model,ro}){
  if(model.preset!=='assumptions'||!ro.flagged.length)return '';
  const issue=gaugeHandoffIssue(model,ro);
  return `<div class="mp-row mp-gauge"><p>${esc(issue||'Ask for independent estimates on untested assumptions. These judgements still need a test.')}</p>
- ${issue?'':'<button type="button" data-map="gauge">Open in Gauge →</button>'}</div>`;
+ ${issue?'':'<button type="button" data-map="gauge">Open in Group estimates →</button>'}</div>`;
 }
 export function mountMap(host,source,options){
  const state=options.state||{};
@@ -155,7 +155,7 @@ export function mountMap(host,source,options){
    if(cmd==='verdict')verdict(api,source,r);
    if(cmd==='zones')zones(api,source,r);
    if(cmd==='add'||cmd==='item')item(api,source,r,cmd==='item'?t:null);
-   if(cmd==='gauge')gauge(api,source,r).catch(()=>api.message('Gauge could not open this map.'));
+   if(cmd==='gauge')gauge(api,source,r).catch(()=>api.message('Group estimates could not open this map.'));
   }
  }:null);
 }

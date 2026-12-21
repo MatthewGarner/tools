@@ -821,7 +821,7 @@ function compactReceiptSummary(names = currentVarNames){
   for(const name of names){
     const base = normalizeReceipt(varState.get(name)?.base);
     const label = !base ? 'Stated here'
-      : base.kind === 'gauge' ? (base.status === 'adopted' ? 'Gauge adopted' : 'Gauge review needed')
+      : base.kind === 'gauge' ? (base.status === 'adopted' ? 'Group estimates adopted' : 'Group estimates review needed')
       : base.kind === 'snapshot' ? 'Data snapshot' : "One person's estimate";
     groups.set(label, (groups.get(label) || 0) + 1);
   }
@@ -1430,7 +1430,7 @@ document.addEventListener('keydown', event => {
 const boot = await readHash();
 inboundHandoff = validHandoffMeta(boot?.x, {from:'gauge', kind:'range-estimate'});
 if(inboundHandoff?.returnTo){
-  $('handofftitle').textContent = 'Draft from ' + (inboundHandoff.label || 'Gauge');
+  $('handofftitle').textContent = 'Draft from ' + (inboundHandoff.label || 'Group estimates');
   $('returnsource').href = inboundHandoff.returnTo;
   $('handoffstrip').hidden = false;
 }

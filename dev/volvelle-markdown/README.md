@@ -12,6 +12,8 @@ Each gallery example has a layout for the note. Trees keep their branches, maps 
 
 To publish the same source on a static documentation site, follow the [host guide](../volvelle-package/HOSTS.md). The handbook example shows the figures without scripts and opens local trials on demand.
 
+In a linked decision, use `min: hours` for time spent or `max: people` for reach in place of currency. Use the same unit for every payoff and linked amount. [See the worked example](../../volvelle/REFERENCE.md#linked-decisions).
+
 ## Take a figure into Tools and back
 
 Copy a single figure with **Copy Markdown**. In the matching Tools editor, choose **File → Paste source**. A portable block keeps its authored whitespace. An opportunity tree reopens in the Delivery Lens if that view was selected. The paste stops if you supply another diagram family or include surrounding prose with the portable block.

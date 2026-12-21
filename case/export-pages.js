@@ -1,3 +1,4 @@
+import {toolName} from './review-model.js';
 /* A deck is a measured reading projection of the authored Case. Every field is
    carried into a text block; continuations spend pages rather than shrink type. */
 import {resolveTypography} from '../assets/chapter-fonts.js';
@@ -46,7 +47,7 @@ const planningContext = item => item?.planningContext || item?.reference?.planni
 const matchesExhibit = (claim,exhibit) => claim.legacy && (Number.isInteger(claim.srcLine) && claim.srcLine === exhibit.srcLine || claim.url === exhibit.url && claim.label === exhibit.label);
 function planningFields(planning,key) {
   if(!planning)return [];
-  return [field(key+'.role','Model role',planning.role),field(key+'.scope','Scope',planning.scope),field(key+'.known','Recorded answers',planning.basis?.known),field(key+'.assumed','Planning assumptions',planning.basis?.assumed),field(key+'.source','From Paths',planning.basis?.source)].filter(Boolean);
+  return [field(key+'.role','Model role',planning.role),field(key+'.scope','Scope',planning.scope),field(key+'.known','Recorded answers',planning.basis?.known),field(key+'.assumed','Planning assumptions',planning.basis?.assumed),field(key+'.source','From Conditional plan',planning.basis?.source)].filter(Boolean);
 }
 export function caseDeckRecords(model) {
   const authoredClaims=(model.claims||[]).map((claim,i)=>({claim,i})).filter(({claim})=>!(model.exhibits||[]).some(exhibit=>matchesExhibit(claim,exhibit)));
@@ -60,7 +61,7 @@ export function caseDeckRecords(model) {
     field(`review.${i}.date`,'Date',review.date),field(`review.${i}.change`,'What changed',review.change),field(`review.${i}.implication`,'Implication',review.implication),field(`review.${i}.decision`,'Decision',review.decision),field(`review.${i}.previous`,'Previous review',/^(https?:\/\/|\/)/.test(review.previous||'')?caseLinkLabel(review.previous):review.previous,{href:/^(https?:\/\/|\/)/.test(review.previous||'')?review.previous:undefined}),field(`review.${i}.url`,'Exhibit',review.url?caseLinkLabel(review.url):'',{href:review.url}),
   ].filter(Boolean)}));
   const exhibits=(model.exhibits||[]).map((exhibit,i)=>({key:`exhibit.${i}`,label:exhibit.label||`Exhibit ${i+1}`,fields:[
-    field(`exhibit.${i}.lane`,'Group',exhibit.lane),field(`exhibit.${i}.tool`,'Tool',exhibit.tool),field(`exhibit.${i}.note`,'Reading',exhibit.note),field(`exhibit.${i}.url`,'Open model',exhibit.url?caseLinkLabel(exhibit.url):'',{href:exhibit.url}),field(`exhibit.${i}.captureQualification`,'Reference qualification',exhibit.captureQualification||(model.claims||[]).find(claim=>matchesExhibit(claim,exhibit))?.captureQualification),...planningFields(planningContext(exhibit)||planningContext((model.claims||[]).find(claim=>matchesExhibit(claim,exhibit))),`exhibit.${i}.planning`),
+    field(`exhibit.${i}.lane`,'Group',exhibit.lane),field(`exhibit.${i}.tool`,'Tool',toolName(exhibit.tool)),field(`exhibit.${i}.note`,'Reading',exhibit.note),field(`exhibit.${i}.url`,'Open model',exhibit.url?caseLinkLabel(exhibit.url):'',{href:exhibit.url}),field(`exhibit.${i}.captureQualification`,'Reference qualification',exhibit.captureQualification||(model.claims||[]).find(claim=>matchesExhibit(claim,exhibit))?.captureQualification),...planningFields(planningContext(exhibit)||planningContext((model.claims||[]).find(claim=>matchesExhibit(claim,exhibit))),`exhibit.${i}.planning`),
   ].filter(Boolean)}));
   return {claims,options,reviews,exhibits};
 }
@@ -95,7 +96,7 @@ export function exportCasePages(model,ctx={}) {
   }
   const overview=makePage('Decision review');
   const overviewFields=[
-    field('title','',model.title||'Untitled Case',{display:!model.headline,size:model.headline?20:56,role:model.headline?'accent':'ink'}),
+    field('title','',model.title||'Untitled decision brief',{display:!model.headline,size:model.headline?20:56,role:model.headline?'accent':'ink'}),
     field('headline','',model.headline,{display:true,size:64}),
     field('question','Question',model.question,{size:25}),
     field('decision','Authorised',model.decision,{size:30}),
@@ -175,7 +176,7 @@ export function exportCasePages(model,ctx={}) {
   addRecords('Supporting exhibits',records.exhibits);
   for(const page of pages){
     page.total=pages.length;
-    page.sourceTitle=abbreviateCaseText(model.title||'Untitled Case',930,font(16),measure);
+    page.sourceTitle=abbreviateCaseText(model.title||'Untitled decision brief',930,font(16),measure);
     page.geometryComplete=page.blocks.every(b=>b.y+b.lines.length*b.step<=bottom&&b.x>=margin&&b.x+b.w<=width-margin&&b.lines.every(line=>measure(line,font(b.size,b.weight,b.family))<=b.w+0.01));
   }
   return {sourceModel:model,pages,coverage,complete:pages.every(p=>p.geometryComplete),type};

@@ -58,7 +58,7 @@ try{
   });
   const consoleBare = await bare(pageF);
   check('console: header shows the title alone, no File and no Share',
-    !consoleBare.file && !consoleBare.share && consoleBare.title === 'Gauge' && consoleBare.kickers === 0 && consoleBare.ready === 1);
+    !consoleBare.file && !consoleBare.share && consoleBare.title === 'Group estimates' && consoleBare.kickers === 0 && consoleBare.ready === 1);
 
   /* The console generates the compressed participant URL asynchronously.
      Waiting on its value—not an incidental button state—keeps this check
@@ -114,7 +114,7 @@ try{
     /Submitted/.test(await B.page.locator('#pstatus').innerText()));
   const partBare = await bare(A.page);
   check('participant: header shows the title alone, no File and no Share',
-    !partBare.file && !partBare.share && partBare.title === 'Gauge' && partBare.kickers === 0 && partBare.ready === 1);
+    !partBare.file && !partBare.share && partBare.title === 'Group estimates' && partBare.kickers === 0 && partBare.ready === 1);
   await A.page.reload({waitUntil: 'networkidle'});
   check('participant: reload restores the local draft before relay status can repaint it',
     await A.page.locator('.q[data-q="0"] input[type=range]').inputValue() === '80' &&
@@ -252,7 +252,7 @@ try{
       const reviews = await pageF.locator('.vreceipt').allInnerTexts();
       const placeholder = await pageF.locator('#ph').innerText().catch(() => '');
       return formula === '' && reviews.length === 2 &&
-        reviews.every(review => /Gauge → review needed/.test(review)) &&
+        reviews.every(review => /Group estimates → review needed/.test(review)) &&
         /It is not your own 90% range/.test(placeholder);
     })());
     await pageF.goBack();

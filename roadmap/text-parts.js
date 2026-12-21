@@ -23,7 +23,7 @@ function basisDescription(basis){
   const descriptions = [];
   if(basis.answered && basis.answered.length) descriptions.push('Known: ' + describe(basis.answered, 'answered'));
   if(basis.assumed && basis.assumed.length) descriptions.push('Assumed: ' + describe(basis.assumed, 'assumed'));
-  return 'Delivery projection from Paths: ' + String(basis.source || '').trim() + '. ' + descriptions.join('. ') + '.';
+  return 'Delivery projection from Conditional plan: ' + String(basis.source || '').trim() + '. ' + descriptions.join('. ') + '.';
 }
 
 /* wrapText keeps whole words, which is normally the right editorial rule. A

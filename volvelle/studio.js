@@ -29,7 +29,7 @@ const fonts=Promise.all([loadChapterFonts(),loadHouseFont()]).then(()=>document.
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const select=(options,v,attr)=>`<select ${attr}>${Object.entries(options).map(([key,label])=>`<option value="${esc(key)}" ${key===String(v)?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
 const input=(text,key,opts='')=>`<input data-key="${key}" value="${esc(text)}" ${opts}>`;
-const tools=Object.fromEntries(ids.map(id=>[id,catalog[id].toolName]));
+const tools=Object.fromEntries(ids.map(id=>[id,catalog[id].name]));
 let doc,idx=0,mode=document.body.dataset.mode||'gallery',tab='dsl',pendingFrame;
 const editorsByFigure=new WeakMap();
 let trials=new WeakMap(),explorations=new WeakSet();
@@ -52,6 +52,18 @@ function navigate(to,id=doc?.id){
 export async function route(){
  const target=location.hash;
  const [to,id,hash,token]=target.slice(1).split('/');
+ if(/^#work=[a-f0-9]{32}$/.test(target)){
+  try{
+   const {loadFile}=await import('../assets/browser-work.js');
+   if(target!==location.hash)return;
+   const raw=localStorage.getItem('mg:file:1:document:'+target.slice(6));
+   const {figures,meta}=cleanDraft(loadFile(raw,'document').body);
+   history.replaceState(null,'',location.pathname+location.search);
+   newWork(figures,meta);
+   msg('Opened a separate tab draft. Export to save another copy.');
+   return;
+  }catch{msg('Could not open this copy. Check Your work or Backup.')}
+ }
  if(to==='from'){
   const original=destination(works,pending(token,id));
   if(ids.includes(id))await prepareDocument(original?.doc.figures||[{tool:id}],true);
@@ -110,7 +122,7 @@ function lens(f){
 function reviewNative(before,next){
  const {line,removed,added}=changedLines(before.source,next.source);
  const lines=(rows,tag,sign)=>rows.map(s=>`<${tag}>${sign} ${esc(s)}</${tag}>`).join('');
- const message=doc.brief?'Only this figure will change. The rest of your brief stays as written.':'Review the changes before updating your figure.';
+ const message=doc.brief?'Only this figure will change. The rest of your document stays as written.':'Review the changes before updating your figure.';
  const diagnostics=check(next,{today:asOf}).warnings;
  proposal={before,next};
  openDialog('Changes from '+tools[next.tool],`<p>${message}</p>
@@ -179,7 +191,7 @@ function imports(how='import'){
  <label>Language for plain text${select(tools,tool,'name="tool" '+(replacing?'disabled':''))}</label>
  <textarea id="raw" name="source" rows="10" placeholder="Paste source or a tool link…" aria-label="Import source" spellcheck="false"></textarea>
  ${spread(`<label class="loadfile">${ic('upload')} Choose file<input type="file" id="file" accept=".txt,.dsl,.md,.json"></label>`,`<button class="primary">${replacing?'Apply to figure':'Import'} ${ic('arrow')}</button>`)}
- </form>${how==='import'?'<p class="quiet">You can also reopen a complete .volvelle.json file or Volvelle Markdown brief.</p>':''}`);
+ </form>${how==='import'?'<p class="quiet">You can also reopen a complete .volvelle.json file or Volvelle Markdown document.</p>':''}`);
 }
 async function append(f){
  const owner=doc,picker=modal.firstElementChild;
@@ -357,7 +369,7 @@ function form(f){
  ${f.tool==='roadmap'?text('date','Date')+text('wip','Work in progress limit')+`<label>Register grouping${select({lane:'Lane',outcome:'Outcome',status:'Status',owner:'Owner'},m.group,'data-setting="group"')}</label>`:''}
  ${advancedSettings(f,inspection)}
  ${isExtension?'<p>'+guide[f.tool]+'</p>':contents(f,m)}
-  <p class="quiet">Settings edit the DSL. ${f.tool==='why'?'The Why view travels with the Markdown block and Volvelle file. ':''}Use Source for the full syntax.</p>
+  <p class="quiet">Settings edit the DSL. ${f.tool==='why'?'The opportunity tree view travels with the Markdown block and Volvelle file. ':''}Use Source for the full syntax.</p>
  </div>`;
 }
 function status(f){
@@ -369,7 +381,7 @@ function margin(){
  const f=current(),t=catalog[f.tool];
  return `<aside id="margin">
  ${b(ic("up")+" Back to figure","jump","mobile link")}
- ${spread(b('Edit in '+t.toolName+' '+ic('arrow',15),'tool','link native-edit','title="Review changes on return to Volvelle"'),row(toolBtn('undo','undo','Undo source edit'),toolBtn('expand','wide','Expand source')))}
+ ${spread(b('Edit in '+t.name+' '+ic('arrow',15),'tool','link native-edit','title="Review changes on return to Volvelle"'),row(toolBtn('undo','undo','Undo source edit'),toolBtn('expand','wide','Expand source')))}
  <div class="switch">${toggle(ic('code')+' Source','tab:dsl',tab==='dsl')+toggle(ic('tune')+' Design','tab:design',tab==='design')+toggle(ic('list')+' Outline','tab:order',tab==='order')}</div>
  ${tab==='order'?outline():`<div id="editor" ${tab!=='dsl'?'hidden':''}></div>
  <div id="form">${tab==='design'?form(f):''}</div>
@@ -379,10 +391,10 @@ function margin(){
  </div>
  <details class="agent"><summary>Write with an assistant</summary>
  <p>Copy the grammar and current source. Paste the revised block via Import. No data is sent from Volvelle.</p>
- ${b('Copy assistant brief','agent','outline')}
+ ${b('Copy assistant prompt','agent','outline')}
  </details>
  ${f.tool==='paths'?b(ic('plus')+' Start a new plan','ownPlan','link'):''}
- <p class="quiet">Choose Edit in ${t.toolName} for all its controls. Return with ← Volvelle to review changes. Only source and figure settings travel.</p>
+ <p class="quiet">Choose Edit in ${t.name} for all its controls. Return with ← Volvelle to review changes. Only source and figure settings travel.</p>
  ${b('Open a separate copy '+ic('out',15),'toolCopy','link')}`}
  </aside>`;
 }
@@ -417,7 +429,7 @@ function review(from,to){
  <label>From ${tools[a.tool]}${select(options(handoff.values),0,'id="give"')}</label>
  <label>Replace in ${tools[f.tool]}${select(options(handoff.targets),0,'id="take"')}</label>
  ${b('Apply wording and connect','accept:'+from+','+to+',apply','primary')}`:''}
- <p>${a.tool==='paths'&&f.tool==='roadmap'?'Use the Roadmap action in Paths to create a separate delivery outcome. ':''}Keep the current wording to track changes without copying anything.</p>
+ <p>${a.tool==='paths'&&f.tool==='roadmap'?'Use the Roadmap action in Conditional plan to create a separate delivery outcome. ':''}Keep the current wording to track changes without copying anything.</p>
  ${row(b(existing?'Mark reviewed':'Connect only','accept:'+from+','+to,'outline'),b('View source','follow:'+from,'link'))}`,'review');
 }
 function accept(from,to,apply){
@@ -430,11 +442,11 @@ function separate(f){const {from,id,...copy}=f;return copy}
 function outline(){
  return `<div class="outline-list">${doc.brief?briefActions():''}${doc.figures.map((v,k)=>`<div class="outline-entry ${k===idx?'here':''}">
  ${b(small(num(k))+'<span>'+esc(title(v))+'</span>','select:'+k)}
- ${row(k?toolBtn('up','earlier:'+k,'Move figure earlier'):'',k<doc.figures.length-1?toolBtn('down','later:'+k,'Move figure later'):'',doc.figures.length>1?toolBtn('trash','detach:'+k,'Remove from brief'):'')}
+ ${row(k?toolBtn('up','earlier:'+k,'Move figure earlier'):'',k<doc.figures.length-1?toolBtn('down','later:'+k,'Move figure later'):'',doc.figures.length>1?toolBtn('trash','detach:'+k,'Remove from document'):'')}
  </div>`).join('')}
  ${b(ic('plus')+' Add figure','add','outline')}${references()}
- ${doc.brief?b('Copy selected figure to My work','extract','link'):''}
- ${doc.brief?b('Present as slides '+ic('play'),'present','link'):b('Make a strategy brief','brief','link')}
+ ${doc.brief?b('Copy selected figure to Drafts','extract','link'):''}
+ ${doc.brief?b('Present as slides '+ic('play'),'present','link'):b('Make a document','brief','link')}
  </div>`;
 }
 function context(width,minimum=310){
@@ -538,7 +550,7 @@ function mapSurface(host,f,n){
  const edit=mode==='edit';
  let parts=mapSessions.get(f);
  if(!parts){parts={edit:{},read:{}};mapSessions.set(f,parts)}
- host.innerHTML=`<div class="figurebar">${row(small('Fig. '+num(n)),edit?b('Map '+ic('edit',14),'editFig:'+n,'figure-name'):'Map')}
+ host.innerHTML=`<div class="figurebar">${row(small('Fig. '+num(n)),edit?b(tools[f.tool]+' '+ic('edit',14),'editFig:'+n,'figure-name'):tools[f.tool])}
  ${toolBtn('expand','enlarge:'+n,'View full figure')}</div><div class="map-surface"></div>`;
  helpers.map.mountMap(host.lastElementChild,f.source,{edit,context:context(host.clientWidth),state:edit?parts.edit:parts.read,message:msg,
   dialog(title,markup){openDialog(title,markup,'mp-dialog');return modal},
@@ -560,7 +572,7 @@ function pathsSurface(host,f,n){
  const {model,s}=pathsFor(f);
  const saved=f.view||inspect(f).view,shown=displayFigure(f);
  const picker=figurePicker(f,n,saved);
- const title=b('Paths '+ic('edit',15),'editFig:'+n,'link');
+ const title=b(tools[f.tool]+' '+ic('edit',15),'editFig:'+n,'link');
  host.innerHTML=(editing?`<div class="path-head">${row(small('Fig. '+num(n)),title)}${row(
   b('Export','publishing:'+n,'link'),
   toolBtn('expand','enlarge:'+n,'View published figure'))}</div>`:'')+'<div class="p-surface"></div>';
@@ -602,7 +614,7 @@ function pathsSurface(host,f,n){
 }
 function publishing(n){
  const f=doc.figures[n];
- openDialog('Publish a figure',`<p>Choose the opening figure for the brief, SVG and PNG. The published plan excludes temporary answers.</p>
+ openDialog('Publish a figure',`<p>Choose the opening figure for the document, SVG and PNG. The published plan excludes temporary answers.</p>
  <div class="p-proof">${publishImage(f,context(820))}</div>
  ${row(b('Save SVG','saveSvg:'+n,'outline'),b('Save PNG','savePng:'+n,'outline'),b('Copy PNG','copyImage:'+n,'link'))}
  <h4>Interactive HTML</h4><p>Download one HTML file or copy a self-contained embed. Both include the full plan source and work offline.</p>
@@ -645,7 +657,7 @@ function bindCards(target,f,n){
   card.setAttribute('role','button');card.setAttribute('tabindex','0');
   card.setAttribute('aria-label','Edit '+label);
   card.classList.add('edit-card');
-  // Native posters leave text inert. In a narrow Why outline, assumptions
+  // Native posters leave text inert. In a narrow opportunity tree outline, assumptions
   // contain only text and sit on top of the solution's larger background.
   if(tree){
    const {x,y,width,height}=bounds.get(card);
@@ -786,7 +798,7 @@ function applyBriefStyle(profile){
  if(!edits.some(e=>e.before.source!==e.next.source))return modal.close();
  styleUndo.set(doc,edits);
  replaceStyles(edits);
- msg('Styled '+edits.length+' figures. Undo brief style is available.');
+ msg('Styled '+edits.length+' figures. Undo document style is available.');
 }
 function undoBriefStyle(){
  const edits=undoableStyle();
@@ -797,9 +809,9 @@ function undoBriefStyle(){
 }
 function briefActions(edges=links(doc.figures)){
  const n=unhandled(doc),pending=edges.filter(e=>e.status!=='reviewed').length;
- return `<div class="brief-actions">${b('Shape the brief','compose')}${b('Review'+(pending?' · '+pending+' link'+(pending===1?'':'s'):'')+(n?' · '+n+' open':''),'feedback')}
+ return `<div class="brief-actions">${b('Shape the document','compose')}${b('Review'+(pending?' · '+pending+' link'+(pending===1?'':'s'):'')+(n?' · '+n+' open':''),'feedback')}
  ${compositionUndo.has(doc)?b('Undo composition','undoCompose'):''}
- ${undoableStyle()?b('Undo brief style','undoStyle'):''}</div>`;
+ ${undoableStyle()?b('Undo document style','undoStyle'):''}</div>`;
 }
 function refreshActions(edges){
  for(const el of all('.brief-actions'))el.outerHTML=briefActions(edges);
@@ -827,7 +839,7 @@ function panel(f,k,plan){
  ${story&&editing?related(f,k):''}<figure><div id="plot${k}" class="plot"></div>
  <figcaption>${prose(f.caption,'caption','Add a takeaway…','caption',k)}</figcaption></figure>
  ${plan?sectionNav(plan,k,true):''}
- ${editing?spread(b(k===idx?'Editing '+catalog[f.tool].toolName+' source':ic('edit',15)+' Edit this figure','editFig:'+k,'link'),
+ ${editing?spread(b(k===idx?'Editing '+catalog[f.tool].name+' source':ic('edit',15)+' Edit this figure','editFig:'+k,'link'),
  row(b('Save SVG','saveSvg:'+k,'link'),b('Save PNG','savePng:'+k,'link'))):''}
  </section>`;
 }
@@ -842,13 +854,13 @@ function paper(plan){
  </div>`:edit?'':`<h1>${esc(title(current()))}</h1>`}
  ${doc.figures.map((f,k)=>panel(f,k,plan)).join('')}
  ${story?prose(doc.closing,'closing','Decision, owner and next review…','bodytext closing'):''}
- ${edit?b(ic('plus')+(story?' Add figure':' Build a brief from this figure'),story?'add':'brief','insert'):''}
+ ${edit?b(ic('plus')+(story?' Add figure':' Build a document from this figure'),story?'add':'brief','insert'):''}
  </article>`;
 }
 function toolbar(){
  return `<div class="docbar">
- ${row(doc.brief?small(doc.figures.length+(doc.figures.length===1?' figure':' figures')):b(ic('back')+' My work','drafts','link'),'<span class="slash">/</span>',`<strong id="crumb">${esc(docTitle(doc))}</strong>`)}
- ${row(mode==='edit'?b(ic('code',15)+' Source','editFig:'+idx,'mobile link'):'',doc.brief?b(ic('play',15)+' Present','present','link'):mode==='edit'?b(ic('stack')+' Make a brief','brief','link'):'',
+ ${row(doc.brief?small(doc.figures.length+(doc.figures.length===1?' figure':' figures')):b(ic('back')+' Drafts','drafts','link'),'<span class="slash">/</span>',`<strong id="crumb">${esc(docTitle(doc))}</strong>`)}
+ ${row(mode==='edit'?b(ic('code',15)+' Source','editFig:'+idx,'mobile link'):'',doc.brief?b(ic('play',15)+' Present','present','link'):mode==='edit'?b(ic('stack')+' Make a document','brief','link'):'',
    mode==='edit'&&doc.brief?b(ic('plus')+' Add figure','add','outline'):'',
    mode==='read'?b('Print','print','outline'):'')}
  </div>`;
@@ -856,7 +868,7 @@ function toolbar(){
 function present(){
  const f=current();
  return `<div class="show">
- ${spread(b(ic('left')+' Return to brief','read','link'),small(num(idx)+' / '+num(doc.figures.length-1)))}
+ ${spread(b(ic('left')+' Return to document','read','link'),small(num(idx)+' / '+num(doc.figures.length-1)))}
  <section><div>${small(esc(doc.title))}<h1>${esc(f.heading||title(f))}</h1><p>${esc(f.body)}</p></div>
  <figure><div id="plot${idx}" class="plot"></div><figcaption class="caption">${esc(f.caption)}</figcaption></figure></section>
  <div class="pager">${toolBtn('left','prev','Previous slide')}${doc.figures.map((_,k)=>toggle(num(k),'slide:'+k,k===idx)).join('')}${toolBtn('right','next','Next slide')}</div></div>`;
@@ -974,9 +986,11 @@ function exportsDialog(){
  ${option('Vector image · .svg','saveSvg:'+idx)+option('Image · .png','savePng:'+idx)}
  ${current().tool==='paths'?b('Choose opening view '+ic('out'),'publishing:'+idx,'option'):''}
  ${option('Standalone figure · .html','portable:'+idx)+b('Copy offline embed '+ic('copy'),'embed:'+idx,'option')}
- <p>${doc.brief?'Entire brief':'Figure with settings'}</p>
+ <p>${doc.brief?'Entire document':'Figure with settings'}</p>
+ <p class="quiet">This tab only. Save a snapshot in <a href="/explore/#recent-work">Your work</a> and Backup. Later edits stay in this tab.</p>
+ ${b('Save browser snapshot','snapshot','option')}
  ${option('Copy Volvelle link','copyLink')+option('Copy Markdown with DSL','copyMd')+option('Save editable Volvelle file · .json','downloadDoc')}
- ${doc.brief?option('Offline strategy brief · .html','briefHTML')+option('Review copy with feedback · .html','reviewHTML'):''}
+ ${doc.brief?option('Offline document · .html','briefHTML')+option('Review copy with feedback · .html','reviewHTML'):''}
  <p class="quiet">Links, Markdown, HTML and embeds contain the source. Trial answers stay private. Use the Volvelle file to keep all settings and prose.</p>`);
 }
 async function imageForExport(k){
@@ -1003,8 +1017,8 @@ function language(tool){
  openDialog('DSL guide',`<div class="switch">${ids.map(id=>toggle(tools[id],'guide:'+id,id===tool)).join('')}</div>
  <p>${guide[tool]} <a href="./guide.html#${tool}" target="_blank" rel="noopener">Try a worked example ↗</a></p>
  <pre>${esc(fence(f))}</pre>
- ${row(b(ic('copy')+' Copy block','block:'+tool,'outline'),b('Copy assistant brief','agent:'+tool,'primary'))}
- <p>The brief includes the grammar and the model above. Revise the text with an assistant, then import the returned block.</p>
+ ${row(b(ic('copy')+' Copy block','block:'+tool,'outline'),b('Copy assistant prompt','agent:'+tool,'primary'))}
+ <p>The prompt includes the grammar and the model above. Revise the text with an assistant, then import the returned block.</p>
  <h4>From the repository</h4><pre>node volvelle/volvelle.mjs ${tool} &lt; figure.dsl
 node volvelle/volvelle.mjs ${tool} --describe
 node volvelle/volvelle.mjs ${tool} --set palette=sage --source &lt; figure.dsl
@@ -1023,7 +1037,7 @@ async function agent(f){
  const brief=assistantBrief(await response.text(),{tool:f.tool,name:tools[f.tool],url:location.origin+'/'+f.tool+'/'});
  if(!brief)throw Error('Could not find the grammar.');
  const styles=f.tool==='paths'?'Supported style values here are '+Object.keys(views.paths).join(', ')+'.\n':'';
- return copy(brief+styles+fence(f)+'\nKeep the opening Volvelle fence, unrelated settings, comments and IDs. Return one complete source block.\nChange requested:\n','Assistant brief');
+ return copy(brief+styles+fence(f)+'\nKeep the opening Volvelle fence, unrelated settings, comments and IDs. Return one complete source block.\nChange requested:\n','Assistant prompt');
 }
 let commandNumber=0;
 export async function command(code){
@@ -1153,6 +1167,15 @@ export async function command(code){
  case 'briefHTML':case 'reviewHTML':case 'article':case 'embed':case 'portable':return exportInteractive(k,cmd);
  case 'export':return exportsDialog();
  case 'downloadDsl':return download(slugify(title(f),f.tool)+'.dsl',new Blob([f.source],{type:'text/plain'}));
+ case 'snapshot':{
+  const body=structuredClone(fileContent(doc)),name=docTitle(doc);
+  try{
+   cleanDraft(body);
+   const {saveSnapshot}=await import('../assets/browser-work.js');
+   saveSnapshot(name,body);modal.close();msg('Saved a copy in Your work. Later edits stay in this tab.');
+  }catch{msg('Could not save. Check the figure or download the Volvelle file.')}
+  return;
+ }
  case 'downloadDoc':return download(slugify(docTitle(doc),'strategy')+'.volvelle.json',new Blob([JSON.stringify(fileContent(doc),null,2)],{type:'application/json'}));
  case 'saveSvg':case 'savePng':return saveImage(k,cmd==='savePng');
  case 'print':return window.print();

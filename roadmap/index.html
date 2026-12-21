@@ -68,7 +68,7 @@
           <button type="button" data-act="work" disabled>Your work…</button>
           <button type="button" data-act="save" disabled>Save a copy…</button>
           <button type="button" data-act="template" disabled>Save as template…</button>
-          <button type="button" data-act="item" data-item="volvelle" disabled>Use in a brief</button>
+          <button type="button" data-act="item" data-item="volvelle" disabled>Use in a Volvelle document</button>
           <button type="button" data-act="item" data-item="planning-archives" disabled>Planning archives…</button>
           <button type="button" data-act="item" data-item="import-markdown" disabled>Import markdown</button>
           <button type="button" data-act="item" data-item="copy-syntax" disabled>Copy syntax for an assistant</button>
@@ -117,7 +117,7 @@
           <dt><code data-try="">title: Trading roadmap</code></dt>
           <dd>The title. It is optional. <code>date:</code> replaces today's date. <code>date: off</code> hides the date.</dd>
           <dt><code data-try="">basis: paths &quot;Growth decisions&quot;; answered pricing=yes@2026-08-03; assumed groups=no@2026-08-12</code></dt>
-          <dd>The Paths world that this delivery projection uses. <code>answered</code> records written answers. <code>assumed</code> records choices that are accepted for planning only. Omit it on an ordinary roadmap.</dd>
+          <dd>The scenario from the conditional plan used for this projection. <code>answered</code> records written answers. <code>assumed</code> records choices that are accepted for planning only. Omit it on an ordinary roadmap.</dd>
           <dt><code data-try="">horizons: Q3, Q4, 2027</code></dt>
           <dd>Names the columns. Use 2 to 8 names. The default is Now, Next, Later.</dd>
           <dt><code data-try="">horizons: quarterly from Q3 2026 x4</code></dt>
@@ -170,7 +170,7 @@
           <dt><code data-try="">Growth: Referral loop [bet: referrals]</code></dt>
           <dd>Marks the item as a <em>bet</em>: a fork that the plan depends on. Click its capsule, or use the card menu, to see each world. When the result is known, write it in the text: <code>[bet: referrals won]</code> or <code>[bet: referrals lost]</code>.</dd>
           <dt><code data-try="">Personalisation [if referrals]</code></dt>
-          <dd>The item happens only if the bet pays off. <code>[unless referrals]</code> marks the fallback if the bet does not pay off. A conditional item keeps its condition while the fork is open. When the fork closes, work that is not needed stays visible with a struck-through title. If the fork can move and the plan keeps its meaning, the conditional-work summary can start an incomplete <a href="/paths/">Paths</a> decision plan for you to finish.</dd>
+          <dd>The item happens only if the bet pays off. <code>[unless referrals]</code> marks the fallback if the bet does not pay off. A conditional item keeps its condition while the fork is open. When the fork closes, work that is not needed stays visible with a struck-through title. If the fork can move and the plan keeps its meaning, the conditional-work summary can open a <a href="/paths/">Conditional plan</a> for you to finish.</dd>
           <dt><code data-try="">Offline downloads [needs: Sync engine rewrite]</code></dt>
           <dd>The item depends on another item. Use the title of the other item. Repeat the tag for more than one.<br>The card shows what it needs. The other card shows how many items wait on it. A need that is at risk or blocked shows its status. The Needs… card menu writes the tag.</dd>
           <dt><code data-try="">Offline downloads [key: LAN-114] [owner: Sam]</code></dt>
@@ -189,8 +189,8 @@
     <button class="railtab" id="railtab" aria-label="Edit source" title="Edit source" aria-expanded="false" aria-controls="cmhost">Edit source</button>
     <section class="stage">
       <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
-        <p class="handoff-copy"><strong id="handofftitle">Delivery projection from Paths</strong><small>This is a separate Roadmap. Edits here do not update Paths.</small></p>
-        <div class="handoff-actions"><a class="btn" id="handoffreturn" href="/paths/">Return to Paths</a></div>
+        <p class="handoff-copy"><strong id="handofftitle">Delivery projection from Conditional plan</strong><small>This is a separate Roadmap. Edits here do not update the source.</small></p>
+        <div class="handoff-actions"><a class="btn" id="handoffreturn" href="/paths/">Return to Conditional plan</a></div>
       </div>
       <div class="stage-head">
       <div class="metrics" id="metrics" hidden></div>
@@ -286,7 +286,7 @@
     <h2>Method</h2>
     <div class="prose">
     <p>Write the roadmap as plain text on the left. The tool draws a now/next/later chart on the right. When you change the text, the chart changes.</p>
-    <p>Roadmap is for committed work. Use it for work you are prepared to carry. The first horizon is the commitment. Items in later horizons are shaped: the plan describes them, but does not commit to them. If an open question can stop, pivot or expand investment, design the decision plan in <a href="/paths/">Paths</a> first.</p>
+    <p>Roadmap is for committed work. Use it for work you are prepared to carry. The first horizon is the commitment. Items in later horizons are shaped: the plan describes them, but does not commit to them. If an open question can stop, pivot or expand investment, start with a <a href="/paths/">Conditional plan</a>.</p>
     <p>A roadmap goes out of date when changes are hard to make. With plain text, a change is one line and the tool does the layout. Text also compares well. Paste two versions into git or a document to see what moved between planning cycles.</p>
     <p>The default form is now/next/later, not a date-based Gantt chart. People read dates on a roadmap as commitments, and they negotiate them. Horizons show sequence and intent, and they show the uncertainty. If your organisation plans in calendar time, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
     <p>Open <strong>Planner</strong> to try moving work, plan backwards from a deadline or see what depends on a cut. Review the changes before applying them. The editor treats an accepted scenario as one undoable change.</p>

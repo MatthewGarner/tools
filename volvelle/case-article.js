@@ -1,5 +1,5 @@
 import {article} from './article-drawing.js';
-import {project} from '../case/review-model.js';
+import {project,toolName} from '../case/review-model.js';
 
 const sentence=value=>value.charAt(0).toUpperCase()+value.slice(1);
 
@@ -7,7 +7,7 @@ const sentence=value=>value.charAt(0).toUpperCase()+value.slice(1);
 // treats a URL with a fragment as a verified capture of a model.
 function claimRecord(claim){
  const ref=claim.reference;
- const origin=ref?.tool?sentence(ref.tool):claim.tool||claim.lane;
+ const origin=toolName(ref?.tool||claim.tool)||claim.lane;
  const source=!claim.url?'':ref?.kind==='external'?'External reference':
   ref?.kind==='invalid'?'Invalid link':ref?.capture==='missing'?'No saved model':
   ref?.capture==='unverified'?'Unverified model':'';

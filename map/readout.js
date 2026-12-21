@@ -76,7 +76,7 @@ function portableLiteral(value){
 }
 
 /* Values remain literals in their heading, inline, or list context. */
-const headingLiteral = value => portableLiteral(value) || 'Map';
+const headingLiteral = value => portableLiteral(value) || 'Assumption map';
 const inlineLiteral = value => portableLiteral(value) || '—';
 const listLiteral = value => portableLiteral(value) || '—';
 const axisEnd = value => value == null || String(value).trim() === '' ? 'not specified' : inlineLiteral(value);
@@ -111,7 +111,7 @@ export function toMarkdown(ro, model, {comparison = null} = {}){
   const flagsByLine = new Map(ro.flagged.map(flag => [flag.item.srcLine, flag.msg]));
   const verdict = ro.verdict || (model.verdict != null ? 'Off' : '—');
   const out = [
-    '## ' + headingLiteral(model.title || 'Map'),
+    '## ' + headingLiteral(model.title || 'Assumption map'),
     '',
     '**Method:** ' + inlineLiteral(model.preset || 'custom'),
     '**X axis:** ' + inlineLiteral(x.label || 'X') + ' (' + axisEnd(x.low) + ' → ' + axisEnd(x.high) + ')',
@@ -135,6 +135,6 @@ export function toMarkdown(ro, model, {comparison = null} = {}){
   if(comparison?.model && comparisonSafety(comparison.model, model).safe){
     out.push('', ...comparisonMarkdown(comparison.model, model, comparison.label));
   }
-  out.push('', '_Source: local Map source snapshot._');
+  out.push('', '_Source: local assumption map source snapshot._');
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }

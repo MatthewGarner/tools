@@ -45,7 +45,7 @@ async function writeHash(){
   const ok=await writeHashState({t:editor.getText(),...ws.railHash()},SHARE_MAX);
   oversize=!ok;warnings();return ok;
 }
-function warnings(){renderWarningList($('warns'),[...(model?.warnings||[]),...(oversize?['This Case exceeds the link limit. The URL has not been updated; save the complete source instead.']:[])]);}
+function warnings(){renderWarningList($('warns'),[...(model?.warnings||[]),...(oversize?['This decision brief exceeds the link limit. The URL has not been updated; save the complete source instead.']:[])]);}
 function chooseDefault(){
   const kind=model.view==='compare'?'option':model.view==='review'?'review':'claim';
   const entries=model[kind==='claim'?'claims':kind==='option'?'options':'reviews']||[];
@@ -97,7 +97,7 @@ function paintInspector(){
       const ref=item.reference||{},p=item.planningContext||ref.planningContext;
       if(p)html+=`<p>${e(p.role+' · '+p.scope)}</p>`;
       if(ref.kind==='tool')html+=`<p>${ref.capture==='captured'?'URL-carried inputs are preserved. The owning tool interprets the model.':ref.capture==='unverified'?'Checking the URL-carried state…':'This link does not carry a readable model. Replace it with the full tool URL.'}</p>`;
-      if(ref.kind==='external')html+='<p>External reference. Its content is not captured in this Case.</p>';
+      if(ref.kind==='external')html+='<p>External reference. Its content is not captured in this decision brief.</p>';
       if(ref.safe)html+=link(item.url,ref.kind==='external'?'Open external reference':ref.capture==='captured'?'Open captured model':'Open tool');
       if(item.url&&!ref.safe)html+='<p>Reference cannot be opened safely. Its authored text remains in source.</p>';
       html+=`<div><button id="editselected">${actionIcon('edit')}Edit reason</button>${item.url?'<button id="replaceselected">Replace reference</button>':''}</div>`;

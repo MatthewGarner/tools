@@ -62,3 +62,17 @@ test('map wording cannot turn into an embed, a block or a link to a private note
   assert.throws(()=>readFigure({...data,items}));
  assert.throws(()=>readFigure({...data,title:'A'.repeat(270000)}));
 });
+
+test('both ranges on a single line can be revised independently without erasing the original case',()=>{
+ const source=catalog.tree.source,fields=treeInputs(source);
+ const input=fields.findIndex(f=>f.prob),price=fields.findIndex(f=>f.raw==='28k to 48k');
+ const {markdown}=readFigure({source,kind:'tree',input,values:{[input]:50,[price]:36000},keepRanges:true});
+ const entry=resolve(markdown);
+ assert.equal(entry.refs.length,2);
+ assert.equal(entry.now.value,6000);
+ const revised=resolve(markdown.replace('Amount = 36000','Amount = 40000').replace('Chance = 0.5','Chance = 0.55'));
+ assert.equal(revised.before.value,6000);
+ assert.ok(revised.now.value>6000);
+ assert.deepEqual(revised.refs.map(ref=>ref.current),[0.55,40000]);
+ assert.match(markdown,/title: Amount .*28k to 48k/);
+});

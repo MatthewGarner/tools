@@ -15,6 +15,10 @@ Jump to a tool: [proxy](#proxy) · [paths](#paths) · [roadmap](#roadmap) · [wa
 
 ---
 
+### Linked decision objectives
+
+In a `volvelle-decision`, one explicit goal such as `min: hours` or `max: people` replaces the currency declaration. Compare expected values in the same direction at every decision, including follow-ups. Preserve that goal in fixed exports. A likelihood is always unitless. [See the linked decision examples](volvelle/REFERENCE.md#linked-decisions).
+
 ## Shared conventions
 
 The grammars share conventions, with tool-specific details in each section:

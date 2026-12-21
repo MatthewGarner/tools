@@ -30,7 +30,6 @@ function number(parent,name,title,data={}){
  input.inputMode='decimal';
  input.step='any';
  input.readOnly=!!data.readOnly;
- if(data.label)add(input.parentNode,'span',data.label,'origin');
  return input;
 }
 const pair=parent=>add(parent,'div','','pair');
@@ -38,42 +37,67 @@ const fmt=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 
 export function editOptions(host,context,action,optionIndex=0){
  const {entry,showSource,commit}=context;
- const {options,literals,restricted,preview}=structureModel(context);
+ const {options,literals,chances,restricted,test,preview}=structureModel(context);
  const {el,get,cancel,warn}=dialog(action==='add'?'Add option':'Edit options','<form class="structure-editor" autocomplete="off"></form>');
  const form=get('form');
- const money=n=>(n<0?'−':'')+entry.currency+fmt.format(Math.abs(n));
+ const unit=entry.currency,monetary=['£','$','€'].includes(unit);
+ const money=n=>(n<0?'−':'')+(monetary?unit:'')+fmt.format(Math.abs(n))+(monetary?'':' '+unit);
+ const best=entry.min?'lowest':'highest';
+ const measure=monetary?'Net amount ('+unit+')':'Amount ('+unit+')';
  const inputArea=add(form,'div');
- const submit=add(form,'button','Preview change','main-action');
+ const submit=add(add(form,'div','','tree-submit'),'button','Preview change','main-action');
  const result=add(el,'div','','impact structure-result');
  result.hidden=true;
  function showLine(line){cancel();showSource(line)}
+ function chanceFields(area,key,first,second){
+  const sources=chances();
+  let source;
+  if(sources.length===1){
+   const [only]=sources;
+   const opt=add(area,'label','','single-source');
+   source=add(opt,'input');
+   source.type='checkbox';source.name='source';source.value=only.reference;
+   add(opt,'span','Use '+fmt.format(only.value*100)+'% from '+only.title+' · '+only.reference);
+  }else if(sources.length){
+   source=field(area,'source','Chance from','',[
+    ['','New assumption in this note'],
+    ...sources.map(s=>[s.reference,fmt.format(s.value*100)+'% · '+s.title+' · '+s.reference])
+   ]);
+   source.required=false;
+  }
+  const row=add(area,'fieldset','','pair');
+  const title=field(row,'assumption','Assumption');
+  title.placeholder='Friday demand';
+  const p=number(row,key,'Chance (%)');
+  p.min=0;p.max=100;
+  const help=add(area,'p','','branch-help');
+  function explain(){
+   const live=source&&(source.type!=='checkbox'||source.checked)&&sources.find(s=>s.reference===source.value);
+   row.hidden=row.disabled=!!live;
+   const percent=live?live.value*100:p.value&&p.validity.valid?p.valueAsNumber:null;
+   const share=percent===null?'the remaining chance':fmt.format(100-percent)+'%';
+   const event=first.value.trim()||'First outcome',other=second.value.trim()||'Other outcome';
+   help.textContent=(live?'The selected estimate stays live. ':'')+'“'+event+'” takes '+
+    (percent===null?'the chance you enter':fmt.format(percent)+'%')+'. “'+other+'” takes '+share+'.';
+  }
+  for(const input of [p,first,second,source])if(input)input.addEventListener('input',explain);
+  explain();
+ }
  function fillOption(){
   field(inputArea,'option','Option name').placeholder='Fridays only';
   const kind=field(inputArea,'kind','Outcome','fixed',[['fixed','One fixed amount'],['chance','Two possible amounts']]);
   const body=add(inputArea,'div');
   const fixed=number(body,'fixed','Fixed amount ('+entry.currency+')');
-  add(body,'p','Use the amount after costs. Enter a negative number for a loss.');
+  add(body,'p',monetary?'Use the amount after costs. Enter a negative number for a loss.':'Use '+unit+' throughout. The '+best+' expected value wins.');
   const chance=add(inputArea,'fieldset');
   const names=[];
   for(const [key,label,payoff] of [['first','Success','win'],['second','Otherwise','loss']]){
    const row=pair(chance);
    names.push(field(row,key,key==='first'?'First outcome':'Other outcome',label));
-   const amount=number(row,payoff,'Net amount ('+entry.currency+')');
-   amount.setAttribute('aria-label',(key==='first'?'First outcome':'Other outcome')+' net amount ('+entry.currency+')');
+   const amount=number(row,payoff,measure);
+   amount.setAttribute('aria-label',(key==='first'?'First outcome':'Other outcome')+' '+measure.toLowerCase());
   }
-  const row=pair(chance);
-  const title=field(row,'assumption','Assumption');
-  title.placeholder='Friday demand';
-  const p=number(row,'chance','Chance (%)');
-  p.min=0;p.max=100;
-  const help=add(chance,'p');
-  function explain(){
-   const first=names[0].value.trim()||'First outcome',other=names[1].value.trim()||'Other outcome';
-   const share=p.value&&p.validity.valid?Number((100-p.valueAsNumber).toFixed(2))+'%':'the remaining chance';
-   help.textContent='The live estimate sets the chance of “'+first+'”. “'+other+'” takes '+share+'.';
-  }
-  chance.oninput=explain;
-  explain();
+  chanceFields(chance,'chance',...names);
   kind.onchange=()=>{
    const certain=kind.value==='fixed';
    body.hidden=fixed.disabled=!certain;
@@ -116,39 +140,138 @@ export function editOptions(host,context,action,optionIndex=0){
   source.onchange();source.focus();
  }
  function fillEdit(){
+  el.classList.add('edit-tree');
   const picker=field(inputArea,'index','Which option?',String(optionIndex),options.map((o,i)=>[i,o.option]));
-  const body=add(inputArea,'div');
-  const footer=add(inputArea,'div','','bar');
+  const body=add(inputArea,'div','','tree-body');
+  const footer=add(inputArea,'div','','bar branch-tools');
   const list=literals();
   let selected=picker.value;
-  const clean=()=>[...body.querySelectorAll('input')].every(input=>input.value===input.defaultValue)||
+  const clean=()=>!body.querySelector('.branch-growth')&&[...body.querySelectorAll('input')].every(input=>input.value===input.defaultValue)||
    confirm('Discard the edits to this option?');
   button(footer,'Show in source',()=>{if(clean())showLine(options[+picker.value].line)});
+  if(list.length)button(footer,'Create assumption',()=>{if(clean())fillAssumption(list,+picker.value)});
+  if(list.length&&context.trace)button(footer,'Link an estimate',()=>{
+   if(!clean())return;
+   const current=options[+picker.value],next=options[+picker.value+1];
+   const field=list.find(r=>r.line>current.line&&(!next||r.line<=next.line));
+   cancel();context.trace(entry,field?.name);
+  });
   if(!restricted&&options.length>2)button(footer,'Remove option',()=>{
    if(clean())review({action:'remove',index:+picker.value});
   });
-  if(list.length)button(footer,'Create assumption',()=>{if(clean())fillAssumption(list,+picker.value)});
+
+  function expand(parent,node,kind,opener){
+   const panel=add(parent,'fieldset','','branch-growth');
+   const choice=kind==='decision';
+   for(const [name,value] of [['grow',kind],['parent',node.i]]){
+    const marker=add(panel,'input');marker.type='hidden';marker.name=name;marker.value=value;
+   }
+   const name=form.elements[node.title],value=form.elements[node.amount];
+   const header=add(panel,'div','','bar');
+   const title=add(header,'h3',choice?'Decide next':'Two outcomes');
+   button(header,'Cancel step',()=>{
+    panel.remove();body.oninput=null;opener.focus();
+   });
+   const advice=add(panel,'p');
+   const row=pair(panel);
+   const first=field(row,'a',choice?'First action':'First outcome',choice?'Carry on':'Success');
+   const keep=add(row,'p','','inherit');
+   const extra=pair(panel);
+   const second=field(extra,'b',choice?'Other action':'Other outcome',choice?'':'Otherwise');
+   if(choice)second.placeholder='Find cover';
+   number(extra,'otherValue',measure);
+   function refresh(){
+    if(!panel.isConnected)return;
+    const event=name.value.trim()||'this outcome';
+    advice.textContent=choice?'After “'+event+'”, choose the action with the '+best+' expected value.':
+     'For “'+event+'”, weight each outcome by its chance.';
+    keep.textContent='Keeps '+(value.value?money(value.valueAsNumber):'the amount above');
+   }
+   body.oninput=refresh;
+   if(!choice)chanceFields(panel,'splitChance',first,second);
+   refresh();
+   first.focus({preventScroll:true});
+   first.select();
+   title.scrollIntoView({block:'start'});
+  }
+
+  function drawStep(parent,node,fields){
+   const root=node.depth===0,observed=node.role==='chance';
+   const item=add(parent,'div','','branch-node');
+   const row=add(item,'div','','branch-row');
+   const label=root?'Option name':observed?'Outcome':'Next action';
+   const name=field(row,node.title,label,node.label);
+   name.readOnly=node.nameAt===undefined||test||restricted&&root;
+   function bound(key,title){
+    const data=fields[key],input=number(row,key,title,data);
+    if(data.label){
+     const source=add(item,'span',title+' · '+data.label,'origin');
+     source.id='ref-'+key;
+     input.setAttribute('aria-describedby',source.id);
+    }
+    return input;
+   }
+   if(node.chance){
+    const input=bound(node.chance,'Chance (%)');
+    input.min=0;input.max=100;
+   }else if(node.remainder){
+    add(row,'output','','remainder').setAttribute('aria-label','Remaining chance');
+   }
+   if(node.amount){
+    const title=node.kind!=='leaf'?'Up front ('+unit+')':root?'Fixed amount ('+unit+')':measure;
+    bound(node.amount,title);
+   }
+   const links=add(item,'div','','bar branch-links');
+   if(!test&&node.kind==='leaf'){
+    function grow(title,kind){
+     const open=button(links,title,()=>expand(item,node,kind,open));
+     open.className='grow';
+     open.setAttribute('aria-label',title+' · '+node.label);
+    }
+    grow('Add outcomes','chance');
+    if(observed)grow('Decide next','decision');
+   }
+   if(!root){
+    const jump=button(links,'Line '+(node.line+1),()=>{if(clean())showLine(node.line)});
+    jump.setAttribute('aria-label','Show '+node.label+' in source');
+   }
+   if(!node.children.length)return;
+   const [child]=node.children;
+   // A single wrapper is a common result of moving a standalone tree
+   // into a decision. It has no choice to make or amount to edit.
+   const bare=node.children.length===1&&node.kind==='decision'&&!child.amount&&child.label==='Outcome';
+   const next=bare?child:node;
+   const group=add(item,'div','','branch-group');
+   if(next.children.length>1)add(group,'p',next.kind==='chance'?'Possible outcomes':'Next choice · '+best+' expected value','branch-heading');
+   for(const c of next.children)drawStep(group,c,fields);
+   const rest=group.querySelector(':scope > .branch-node > .branch-row > .remainder');
+   if(rest){
+    const inputs=next.children.filter(c=>c.chance).map(c=>form.elements[c.chance]);
+    function remaining(){
+     const left=100-inputs.reduce((sum,input)=>sum+input.valueAsNumber,0);
+     rest.value=left>=-1e-8&&inputs.every(input=>input.validity.valid)?fmt.format(Math.max(0,left))+'% left':'Check chances';
+    }
+    for(const input of inputs)input.addEventListener('input',remaining);
+    remaining();
+   }
+  }
   picker.onchange=()=>{
    if(!clean()){picker.value=selected;return}
    selected=picker.value;
-   const {option,fields,first,second}=options[+picker.value];
-   body.replaceChildren();warn('');
+   const {root,fields}=options[+picker.value];
+   body.replaceChildren();body.oninput=null;warn('');
    submit.hidden=false;
-   field(body,'option','Option name',option).readOnly=restricted;
-   if(fields.fixed)number(body,'fixed','Fixed amount ('+entry.currency+')',fields.fixed);
-   else if(fields.chance){
-    const p=number(body,'chance','Chance of “'+first+'” (%)',fields.chance);
-    p.min=0;p.max=100;
-    const row=pair(body);
-    number(row,'win',first+' ('+entry.currency+')',fields.win);
-    number(row,'loss',second+' ('+entry.currency+')',fields.loss);
-    add(body,'p','“'+second+'” takes the remaining chance. Separate costs stay in place.');
-   }else add(body,'p','This branch has more steps. Edit the outcomes in its Markdown.');
-   if(Object.values(fields).some(f=>f.readOnly))add(body,'p','Use the linked source or Markdown to change a read-only value.');
-   if(Object.values(fields).some(f=>f.target))add(body,'p','Changing a live estimate updates its source in this note and keeps its saved fallback.');
+   drawStep(body,root,fields);
+   const values=Object.values(fields);
+   if(values.some(f=>f.readOnly))add(body,'p','A shared, calculated or pinned value can be reviewed at its source.');
+   if(values.some(f=>f.target))add(body,'p','Editing a live estimate here updates its source and preserves its saved fallback.');
+   if(values.some(f=>f.label)&&context.trace)button(body,'Inspect linked inputs',()=>{
+    if(clean()){cancel();context.trace(entry,null)}
+   });
    if(restricted){
-    add(body,'p','This decision includes a plan or test. Edit names and add options in the Markdown.');
-    submit.hidden=!Object.values(fields).some(f=>!f.readOnly);
+    add(body,'p',test?'This test needs one uncertain option and one fixed alternative. The test and option names stay in place.':
+     'The plan follows these option names. Changes below an option keep its plan intact.');
+    submit.hidden=!body.querySelector('input:not([readonly]),.grow');
    }
    for(const input of body.querySelectorAll('input'))input.defaultValue=input.value;
   };
@@ -179,6 +302,8 @@ export function editOptions(host,context,action,optionIndex=0){
     add(row,option.best?'strong':'span',option.label);
     add(row,'span',(!before?'New · ':before.value!==option.value?money(before.value)+' → ':'')+money(option.value));
    });
+   if(draft.follow) add(result,'p',draft.follow.length>1?'After “'+draft.after+'”, either action gives the same result.':'After “'+draft.after+'”, choose “'+draft.follow[0]+'”.','branch-answer');
+   if(fields.source)add(result,'p','Using the live chance from '+fields.source+'. A change to the source updates all its live uses.');
    if(draft.linked){
     const {prob,current,saved}=draft.linked;
     const value=n=>prob?fmt.format(n*100)+'%':money(n);

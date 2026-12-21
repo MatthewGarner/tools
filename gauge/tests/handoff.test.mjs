@@ -146,11 +146,11 @@ test('gaugeHandoff: nothing flagged → null', () => {
 
 test('gaugeHandoff: refusal reasons are explicit and oversized drafts never truncate in Gauge', () => {
   const risk = mparse('preset: risk\nSevere unowned @ 90,90');
-  assert.match(gaugeHandoffIssue(risk, readout(risk, resolve(risk))), /Only an assumption Map/);
+  assert.match(gaugeHandoffIssue(risk, readout(risk, resolve(risk))), /Choose the assumptions preset/);
   const overflow = mparse('preset: assumptions\n' +
     Array.from({length:21}, (_, index) => `Flag ${index + 1} @ 20,80`).join('\n'));
   const report = readout(overflow, resolve(overflow));
-  assert.match(gaugeHandoffIssue(overflow, report), /20 questions at most/);
+  assert.match(gaugeHandoffIssue(overflow, report), /up to 20 questions/);
   assert.equal(gaugeHandoff(overflow, report), null);
 });
 

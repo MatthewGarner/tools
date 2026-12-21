@@ -8,33 +8,40 @@ import {checkCopy,treeFields} from '../assets/decision-fields.js';
 
 export const treeInputs=source=>treeFields(parseTree(source),source);
 
-function treeNote({source,values,input}){
+function treeNote({source,values,input,keepRanges}){
  const fields=treeInputs(source);
  const chosen=fields[input];
  if(!Number.isInteger(input)||!chosen?.linkable)throw Error('Choose the input you want to vary.');
  const lines=source.split(/\r?\n/),snapshot=[];
- let amount;
+ const estimates=[];
  for(const [i,f] of fields.entries()){
   const range=f.fixed===null;
   if(!range&&i!==input)continue;
   const x=range?values?.[i]:f.lo;
   if(!Number.isFinite(x)||x<f.lo||x>f.hi)throw Error('Choose a value inside the range for '+f.name+'.');
-  const link=i===input?' live [[#estimate]]':'';
+  const id=i===input?'estimate':keepRanges&&range&&f.linkable?'range-'+(i+1):null;
+  const link=id?' live [[#'+id+']]':'';
   // Do not round-trip a fixed probability through the percentage UI.
   // Its display precision is lower than the grammar's decimal precision.
   const literal=range?decimal(x)+(f.prob?'%':''):decimal(f.fixed);
   if(range)snapshot.push('- '+prose(f.name)+' · '+prose(f.raw)+' → '+prose(f.prob?literal:f.unit+literal));
-  if(i===input)amount=f.fixed??(f.prob?x/100:x);
+  if(id){
+   const amount=f.fixed??(f.prob?x/100:x);
+   const title=f.name+(range?' · '+f.raw:'')+(f.prob?' (0 to 1)':'');
+   const equation=(f.prob?'Chance':'Amount')+' = '+decimal(amount)+(f.prob?'':' '+f.unit);
+   estimates.push({id,f,amount,block:markdownBlock('volvelle-metrics','id: '+id+'\ntitle: '+title+'\n'+equation)});
+  }
   lines[f.line]=applies[f.prob?'prob':'value'](lines[f.line],f.raw,literal+link);
  }
- const title=chosen.name+(chosen.prob?' (0 to 1)':'');
- const equation=(chosen.prob?'Chance':'Amount')+' = '+decimal(amount)+(chosen.prob?'':' '+chosen.unit);
- const metric=markdownBlock('volvelle-metrics','id: estimate\ntitle: '+title+'\n'+equation);
- const text=markdownBlock('volvelle-decision',lines.join('\n'))+'\n\n'+metric+'\n';
- const [decision,estimate]=resolveCalculations(new Map([['Decision',calculationsIn(text)]]));
- const ref=decision?.refs?.[0];
- if(!ref||decision.unverified||ref.i!==chosen.line||ref.prob!==chosen.prob||ref.saved!==amount||ref.current!==amount||estimate?.result?.value!==amount)
-  throw Error(decision?.error||'This input could not be linked. Use a plain amount at the end of the line.');
+ if(estimates.length>31)throw Error('Choose one live input and fix the remaining ranges.');
+ estimates.sort((a,b)=>Number(b.id==='estimate')-Number(a.id==='estimate'));
+ const text=[markdownBlock('volvelle-decision',lines.join('\n')),...estimates.map(e=>e.block)].join('\n\n')+'\n';
+ const [decision,...metrics]=resolveCalculations(new Map([['Decision',calculationsIn(text)]]));
+ for(const {id,f,amount} of estimates){
+  const ref=decision?.refs?.find(r=>r.id===id);
+  if(!ref||decision.unverified||ref.i!==f.line||ref.prob!==f.prob||ref.saved!==amount||ref.current!==amount||metrics.find(m=>m.model?.id===id)?.result?.value!==amount)
+   throw Error(decision?.error||'This input could not be linked. Use a plain amount at the end of the line.');
+ }
  const record=snapshot.length?'\n## Ranges in the original tree\n\nFixed snapshot of the values chosen when copying. Later changes leave this record unchanged.\n\n'+snapshot.join('\n')+'\n':'';
  return {kind:'tree',markdown:text+record};
 }
