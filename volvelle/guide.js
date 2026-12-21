@@ -108,8 +108,16 @@ function store(){
   else sessionStorage.removeItem(storageKey(figure.tool));
  }catch{noStorage()}
 }
+// Offer the same explicit handoff under whichever pane the reader sees.
+function placeCopy(){
+ const preview=mobile.matches&&workspace.dataset.pane==='preview';
+ $(preview?'#pan':'#hint').after($('#editorCopy'));
+}
+mobile.addEventListener('change',placeCopy);
+placeCopy();
 function pane(name){
  workspace.dataset.pane=name;
+ placeCopy();
  $('#showPreview').setAttribute('aria-pressed',name==='preview');
  $('#showEditor').setAttribute('aria-pressed',name==='editor');
  schedule();

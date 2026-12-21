@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import {tools,fromState} from '../../volvelle/notation.js';
 import {load} from '../../volvelle/v1.js';
+import {calculationTypes} from '../../volvelle/metric-info.js';
+import {names as diagrams} from '../../volvelle/diagrams/fences.js';
 import {decodeHash} from '../../assets/series.js';
+
+// Derive the list from the supported languages, independently of the cards.
+// Clicking the picture and pressing Enter must never bypass the lesson.
+export async function galleryLinks(page,url){
+ const keys=[...tools,...Object.keys(diagrams),...calculationTypes].sort();
+ const tiles=page.locator('a.sample');
+ await tiles.first().waitFor();
+ assert.deepEqual(await tiles.evaluateAll(links=>links.map(a=>a.href).sort()),
+  keys.map(k=>url+'guide.html#'+k).sort(),'Every figure opens its own Volvelle lesson');
+ assert.deepEqual(await page.locator('.plate a[href*="diagrams.html#"]').evaluateAll(links=>links.map(a=>a.hash.slice(1)).sort()),
+  Object.keys(diagrams).sort(),'Standalone styling and SVG export remain reachable');
+}
 
 // The guide is a language lesson. Every opening view must survive the
 // trip to the full editor without requiring a draft, project or account.

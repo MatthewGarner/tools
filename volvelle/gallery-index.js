@@ -35,6 +35,7 @@ export const additions={
  decision:['Linked decision','Would fresh evidence change our choice?','paths','/decisions/linked/']
 };
 export const allFigures=[...ids,...Object.keys(additions)];
+export const lessonURL=tool=>'./guide.html#'+tool;
 const synonyms={
   regret:'maximin minimax downside',distribution:'risk chance probability',histogram:'bands bins counts grouped frequency samples simulations wait times',fan:'uncertainty forecast prediction intervals',calibration:'forecast probability accuracy',
   map:'risk assumptions priority',tree:'expected value probability outcome cost',wardley:'strategy evolution value chain',bets:'invest allocate funding risk',case:'decision record memo approve',paths:'conditional if then plan',

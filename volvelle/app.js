@@ -1,5 +1,6 @@
 import {$,modal,displayPage,filter,msg,works} from './gallery.js';
-import {lanternIds,ids,specimen} from './catalog.js';
+import {lanternIds} from './catalog.js';
+import {allFigures,lessonURL} from './gallery-index.js';
 import {prepare} from './editors.js';
 
 // The gallery and draft shelf work immediately. A deep link or an action
@@ -59,22 +60,16 @@ async function launch(btn){
   window.scrollTo(0,0);
   return;
  }
- const tool=!cmd&&ids.includes(hash.slice(1))?hash.slice(1):null;
- const opening=tool||!studio||(!btn&&hash.startsWith('#edit/'));
+ // Bookmarked figure names follow the same route as a gallery tile.
+ // Replace this fragment so Back cannot bounce through it a second time.
+ if(!cmd&&allFigures.includes(hash.slice(1)))return location.replace(lessonURL(hash.slice(1)));
+ const opening=!studio||(!btn&&hash.startsWith('#edit/'));
  const indicator=opening&&setTimeout(()=>{
   if(request!==sequence)return;
   $('#page').setAttribute('aria-busy','true');
   if(!$('#toast').textContent)$('#toast').textContent='Opening Volvelle…';
  },130);
  try{
-  if(tool){
-   // A linked example opens the same editor as Tools. Replace only this
-   // fragment entry so Back returns to the gallery without redirecting.
-   const [{toolState},{encodeHash}]=await Promise.all([import('./tool-state.js'),import('/assets/series.js')]);
-   const state=await encodeHash(toolState(specimen(tool)));
-   if(request===sequence&&hash===location.hash)location.replace('/'+tool+'/#'+state);
-   return;
-  }
   if(!studio){
    // Load the editor in parallel when the destination is already known.
    const [app]=await loadStudio(cmd,true);
@@ -86,11 +81,7 @@ async function launch(btn){
   if(!btn.isConnected&&/^(answer|figure|explore|tab|palette):/.test(cmd))
    document.querySelector('[data-do="'+cmd+'"]')?.focus({preventScroll:true});
  }catch(err){
-  if(tool&&request===sequence&&hash===location.hash){
-   history.replaceState(null,'','#gallery');
-   displayPage('gallery');
-   msg('Could not open the example in Tools. Try again.');
-  }else if(modal.open){$('#issue').className='bad';$('#issue').textContent=err.message}
+  if(modal.open){$('#issue').className='bad';$('#issue').textContent=err.message}
   else msg(studio?err.message:'Could not open the studio. Reload Volvelle and try again.');
  }finally{
   if(indicator){

@@ -1,6 +1,6 @@
 import {icon as ic,symbol,illustration} from './art.js';
 import {catalog} from './catalog.js';
-import {additions,allFigures,figureMatches} from './gallery-index.js';
+import {additions,allFigures,figureMatches,lessonURL} from './gallery-index.js';
 
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const mast=$('#mast'),page=$('#page'),modal=$('#modal');
@@ -35,7 +35,11 @@ function header(mode,doc){
  </div>`;
 }
 const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence','hypotheses','intervention','stock','behaviour','capability','causal','worlds'],Decide:['paths','tree','bets','frontier','boundary','decision','regret','cascade','matrix','options'],Plan:['roadmap','timeline','case','network','critical','fan','allocation','sequence'],Estimate:['fermi','metrics','scenarios','sensitivity','distribution','histogram','forecast','calibration','waterfall']};
-let group='All figures',query='';
+// Returning from a lesson should restore this gallery entry, without putting
+// the search in the URL or applying it to a new visit.
+const previous=history.state?.figureSearch;
+let group=Object.hasOwn(groups,previous?.group)?previous.group:'All figures';
+let query=typeof previous?.query==='string'?previous.query:'';
 function search(){
  let count=0;
  const cards=all('.tiles .plate');
@@ -49,6 +53,9 @@ function search(){
  $('.found').textContent=!count?'No matching figures in '+group+'.':query?count+(count===1?' figure':' figures')+' found.':'';
 }
 function setupSearch(){
+ $('.tiles').onclick=event=>{
+  if(event.target.closest('a'))history.replaceState({...history.state,figureSearch:{group,query}},'');
+ };
  const field=$('#find-figure');
  field.value=query;
  field.oninput=()=>{query=field.value;search()};
@@ -66,14 +73,14 @@ function setupSearch(){
 function tiles(){
  return groups[group].map(k=>{
   const t=catalog[k],i=allFigures.indexOf(k);
-  const [name,question,colour,url]=t?[t.name,t.question,k]:additions[k];
-  const href=t?'#'+k:url||'./diagrams.html#'+k;
-  const inTools=t||url;
+  const [name,question,colour,calculation]=t?[t.name,t.question,k]:additions[k];
+  const standalone=!t&&!calculation;
   return `<div class="plate ${colour}">
-   <a class="sample" href="${href}" aria-label="${name} · ${inTools?'Open in Tools':'Open diagram'}">
-    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; '+(inTools?'Open in Tools':'Diagram'))}${illustration(k)}</span>
-    <span class="sampletext"><span class="sample-name">${name} ${ic('out',22)}</span><span class="sample-question">${question}</span></span>
+   <a class="sample" href="${lessonURL(k)}" aria-label="${name} · DSL guide">
+    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; DSL guide')}${illustration(k)}</span>
+    <span class="sampletext"><span class="sample-name">${name} ${ic('arrow',22)}</span><span class="sample-question">${question}</span></span>
    </a>
+   ${standalone?`<a class="link" href="./diagrams.html#${k}" aria-label="Style and export · ${name}">${ic('tune',16)} Style and export</a>`:''}
    ${t?b(ic('book',16)+' Use in a brief','briefWith:'+k,'link',`aria-label="Use in a brief · ${name}"`):''}
   </div>`;
  }).join('');

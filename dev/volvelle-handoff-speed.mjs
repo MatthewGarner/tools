@@ -1,4 +1,4 @@
-// Time the actual gallery handoff, including the fragment redirect. Fresh
+// Time the explicit handoff once the selected lesson has loaded. Fresh
 // contexts, no service worker or hover. Optional JS delay models dependency
 // depth, not packet loss, device speed or a particular connection.
 import {chromium,webkit} from './pw/node_modules/playwright/index.mjs';
@@ -23,12 +23,13 @@ try{
   for(let i=0;i<runs;i++){
    const p=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
    const errors=[];
-   p.on('pageerror',e=>errors.push(e.message));
-   if(delay)await p.route('**/*.js',async r=>{
+   const context=p.context();
+   context.on('weberror',e=>errors.push(e.error().message));
+   if(delay)await context.route('**/*.js',async r=>{
     await new Promise(done=>setTimeout(done,delay));
     await r.continue();
    });
-   await p.addInitScript(()=>{
+   await context.addInitScript(()=>{
     // Observe the drawing itself. The first SVG on the page can be an icon.
     const observer=new MutationObserver(()=>{
      const svg=document.querySelector('#preview svg');
@@ -41,21 +42,24 @@ try{
     observer.observe(document,{subtree:true,childList:true});
    });
    await p.goto(server.base+'/volvelle/');
-   const link=p.locator('a.sample[href="#'+name+'"]');
+   await p.locator('a.sample[href="./guide.html#'+name+'"]').click();
+   await p.waitForURL(server.base+'/volvelle/guide.html#'+name);
+   await p.locator('#plot img').evaluate(el=>el.decode());
+   const link=p.locator('#openTool[href]');
    await link.waitFor();
-   const start=await link.evaluate(btn=>{
+   const [editor,start]=await Promise.all([p.waitForEvent('popup'),link.evaluate(btn=>{
     const start=performance.timeOrigin+performance.now();
     btn.click();
     return start;
-   });
-   await p.waitForURL('**/'+name+'/#*');
-   await p.waitForFunction(()=>window.paintTime!==undefined);
-   const {drawn,frame,zero}=await p.evaluate(()=>window.paintTime);
+   })]);
+   await editor.waitForURL('**/'+name+'/#*');
+   await editor.waitForFunction(()=>window.paintTime!==undefined);
+   const {drawn,frame,zero}=await editor.evaluate(()=>window.paintTime);
    assert.deepEqual(errors,[]);
-   const initial=await p.evaluate(()=>performance.getEntriesByType('navigation')[0].name);
+   const initial=await editor.evaluate(()=>performance.getEntriesByType('navigation')[0].name);
    assert.deepEqual(await decodeHash(new URL(initial).hash.slice(1)),toolState(specimen(name)));
    rows.push({handoff:zero-start,drawn,frame:zero-start+frame});
-   await p.close();
+   await context.close();
   }
   const median=key=>rows.map(r=>r[key]).sort((a,b)=>a-b)[Math.floor(runs/2)];
   console.log(engine.name(),name,width,'px,',delay,'ms/module,',runs,'runs, medians in ms',

@@ -69,10 +69,15 @@ limited to supported operations. Search by a term a reader would use. The union
 of gallery filters must include every figure exactly once. Include any new
 nested test module in the root test entry point so CI exercises it.
 
-For a shared editor, follow each catalogue entry to the same full editor.
-Check the actual destination and an advanced action there. Matching pictures
-can hide different capabilities. Opening the example must leave existing drafts
-alone. Start a brief separately and verify the same source and layout. Return
+Check every gallery card against its own DSL guide URL. Try a card, Enter
+in filtered search and a bookmarked figure fragment. All stay in Volvelle.
+Back should restore the filtered gallery. Check the separate styling and
+SVG export route for standalone diagrams.
+
+For a shared editor, follow **Open in Tools** from the guide and compare
+the destination with direct entry from Tools. Verify the selected view,
+source and an advanced action there. Neither step should change prior drafts.
+Start a brief separately and verify the same source and layout. Return
 a change to the selected figure and test a stale return against a newer edit.
 
 For a worked decision, try a problem search and a related figure. Follow the
@@ -106,7 +111,8 @@ editor must not fetch the solver or test designer. Check that a chart
 which arrives after an edit cannot restore a discarded result.
 
 Run `node dev/volvelle-handoff-speed.mjs` for the time from selecting a
-gallery example to its first drawing in the full Tools editor. Each sample
+guide’s **Open in Tools** link to the first drawing in the full editor.
+The probe opens the lesson through the gallery before timing. Each sample
 uses a fresh browser context with service workers blocked. The handoff ends
 at navigation. Drawing time starts there. The frame estimate includes both
 and two animation frames. Check `ENGINE=webkit`, a desktop `WIDTH` and

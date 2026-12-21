@@ -67,7 +67,7 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .categories button[aria-pressed=true] span{color:var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,2.7vw,48px) clamp(22px,2.1vw,40px);align-content:start}
 .plate{align-self:start}
-.plate .link{min-height:44px;color:var(--color)}
+.plate .link{width:fit-content;min-height:44px;color:var(--color)}
 .sample{display:block;text-align:left;text-decoration:none;color:inherit}
 .print,.thumb{color:var(--ink);background:var(--tint);border-radius:5px}
 .print{display:block;padding:4.5% 5%;overflow:hidden;position:relative}
@@ -77,10 +77,9 @@ sup{font:11px var(--mg-mono);color:var(--accent)}
 .sample-name{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 clamp(26px,2.25vw,39px)/1.12 var(--book);letter-spacing:-.035em}
 .sample-name svg{color:var(--color);transition:transform .16s}
 .sample:is(:hover,:focus-visible){color:var(--color)}
-.sample:is(:hover,:focus-visible) .sample-name svg{transform:translate(2px,-2px)}
+.sample:is(:hover,:focus-visible) .sample-name svg{transform:translateX(3px)}
 .sample-question{display:block;color:var(--muted);margin-top:4px;font-size:clamp(15px,1.1vw,17px);line-height:1.4;font-weight:400}
 .tools .guide,.tools button,.foot a,.foot button{min-height:44px}
-#page[aria-busy=true] .sample:focus .sample-name{color:var(--color);text-decoration:underline;text-underline-offset:5px}
 .why{--color:#66428a;--tint:#eae4f3}
 .map{--color:#276451;--tint:#dfebe1}
 .paths{--color:#9d3f1c;--tint:#f5e4d6}

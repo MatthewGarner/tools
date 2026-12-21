@@ -30,17 +30,22 @@ or directory where a feature first appeared.
 | Analyse alternatives, plan, simulate, optimise or decide together | Tools | Test a delivery plan against constraints and compare proposals in Planner. |
 | Write around a figure or try a local change | The host, using Volvelle | Reorder figures in a brief or preview a different assumption in an Obsidian note. |
 
-If a full Tools editor exists, **extend it once**. Both catalogues lead to
-that editor with the same source, settings and capabilities. A question and
-a diagram name can focus different controls on the same work. Opening a
-figure must never create a parallel draft or require a brief.
+If a full Tools editor exists, **extend it once**. Tools opens the working
+editor directly. Choosing a figure in Volvelle opens its interactive DSL
+guide. Someone browsing the language can try a view, change the source or
+take the Markdown away without opening Tools or creating a brief.
+
+Keep the handoff explicit. **Open in Tools** takes the selected figure,
+settings and source into the same editor reached from Tools. Opening the
+lesson must leave existing drafts alone. Give each gallery card the same
+primary action, including standalone diagrams and linked calculations.
 
 Volvelle can teach the DSL and offer lightweight standalone authoring for a
 figure without a tool. Keep the gallery, guide, brief and plugin focused on
 their own tasks. Reuse figure operations for inline edits. If a proposed
 control needs its own scenario manager, planning history or multi-step
 analysis, put that workflow in Tools. When a figure gains a full editor,
-route existing entry points there and preserve the author's work.
+connect the guide to it and preserve the author's work.
 
 A figure can illustrate a different problem. **Tools example** opens a
 fresh, named case at the relevant calculation. Leave the original draft
