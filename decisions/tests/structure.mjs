@@ -129,3 +129,14 @@ test('a linked scalar outside this note is read-only, including on a fixed-only,
  assert.equal(next.now.choice,'One evening');
  assert.equal(next.markdown,raw.replace('Wait: 240','Wait: 240\nOne evening: 520.5'));
 });
+
+test('remove an alternative without deleting estimates, comments or the only remaining link',()=>{
+ const added=read(starter).preview(uncertain).markdown;
+ const before=added.replace('    Full','    // Keep the survey\n    Full').replaceAll('\n','\r\n');
+ const remove={action:'remove',index:2};
+ const after=read(before).preview(remove);
+ assert.equal(after.now.choice,'Extend');
+ assert.equal(after.markdown,before.split('\r\n').filter(s=>!/^  One evening|^    (Full|Quiet)/.test(s)).join('\r\n'));
+ assert.throws(()=>read(after.markdown).preview(remove),/two options/);
+ assert.throws(()=>read(read(starter).preview(fixed).markdown).preview({...remove,index:0}),/last linked input/);
+});

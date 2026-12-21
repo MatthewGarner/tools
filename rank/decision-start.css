@@ -48,3 +48,5 @@ body.mg-site.from-decision [data-tool-header][data-shell] h1{font-family:var(--m
  .decision-scores button{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;gap:8px}
 }
 @media print{.decision-scores,.from-decision #main details{display:none}}
+.rank-check{width:100%}
+.rank-check summary{cursor:pointer;min-height:44px;padding:11px 0;font:600 16px/1.4 var(--ui);color:var(--accent-ink)}

@@ -102,13 +102,14 @@ function overview(container,mode,data,state){
     if(!units&&value===list[0][2])row.className='highest';
     row.addEventListener('click',()=>{
       const target=document.querySelectorAll((units?'#urows':'#rows')+' .iname')[i];
-      target?.focus();target?.select();
+      target?.focus({preventScroll:true});target?.select();
+      target?.scrollIntoView({block:'center'});
     });
     container.append(row);
   }
 }
 
-export function mount(key, $, isExample){
+export function mount(key, $, isExample, read, plan){
   const css=document.createElement('link');
   css.rel='stylesheet';
   css.href=new URL('./decision-start.css',import.meta.url).href;
@@ -124,7 +125,12 @@ export function mount(key, $, isExample){
   intro.innerHTML='<button type="button"></button><button type="button"></button><p></p>';
   const scores=document.createElement('div');
   scores.className='decision-scores';
-  intro.append(scores);
+  const check=document.createElement('details');
+  check.className='rank-check';
+  check.innerHTML='<summary>What could change this?</summary><div></div>';
+  check.ontoggle=()=>{if(check.open) import('./challenge.js').then(m=>m.mount(check,read,plan))
+    .catch(()=>check.lastChild.textContent='Close and reopen to retry.');};
+  intro.append(scores,check);
   $('main').before(intro);
   // Each mode has its own table. Keep the other one available without
   // presenting a second, unrelated decision before the person's own data.
@@ -161,6 +167,7 @@ export function mount(key, $, isExample){
   }
   function show(units){
     const rating=offers&&!units;
+    check.hidden=!units&&!rating;
     edit.hidden=units;
     if(other.open)action.focus({preventScroll:true});
     other.open=false;
@@ -180,5 +187,5 @@ export function mount(key, $, isExample){
       el.scrollIntoView({block:units?'center':'start'});
     };
   }
-  return {show,result:(mode,data,state)=>overview(scores,mode,data,state)};
+  return {show,invalidate:()=>check.invalidate?.(),result:(mode,data,state)=>overview(scores,mode,data,state)};
 }

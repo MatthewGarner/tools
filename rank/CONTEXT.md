@@ -44,6 +44,16 @@ effort. Both are snapshots. The full table and comparison link carry the
 assumptions and the simulation. If a snapshot would need to round inputs or
 drop rows, copy the complete Markdown table and link alone.
 
+## What could change this?
+
+The preview holds all other inputs fixed. For a preference weight it checks
+first place at every non-negative weight with a positive total. A crossing
+between two lower-ranked options is irrelevant. Ties at boundaries count,
+including a weight of zero that the multiplicative trials cannot reach.
+For capacity it reruns the central search with the same medians and needs.
+Neither preview reruns uncertainty trials. The two Markdown links carry the
+active table only, excluding pasted orders and the other scoring method.
+
 ## Pounds and weeks
 
 A second mode (`units.js`) plans one pool of effort instead of ranking scores. It

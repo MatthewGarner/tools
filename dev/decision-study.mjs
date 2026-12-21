@@ -8,7 +8,8 @@ try{
  if(flags.length&&(flags.length!==1||flags[0]!=='--markdown'))throw Error('Use node dev/decision-study.mjs [--markdown] < request.json');
  const request=JSON.parse(readFileSync(0,'utf8'));
  const {notes,...settings}=request;
- let result=request.kind==='experiments'||request.kind==='followup'?
+ let result=request.kind==='contrast'?await (await import('../decisions/switch-model.js')).replayContrast(request):
+  request.kind==='experiments'||request.kind==='followup'?
   (await import('../decisions/experiment-model.js')).compareExperiments(notes,settings):
   futures(request);
  if(request.kind==='followup'){

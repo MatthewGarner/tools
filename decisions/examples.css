@@ -20,7 +20,8 @@ main :is(a,button,summary):hover,.mast a:hover{text-decoration:underline;text-un
 .questions svg .thick{stroke-width:8}
 .starts{padding:8px 0;gap:0 22px;border-block:1px solid var(--border)}
 .starts b{margin-right:auto;font-weight:600}
-h2.worked{margin:34px 0 16px;font-size:28px}
+.worked{display:flex;align-items:center;gap:0 16px;justify-content:space-between;flex-wrap:wrap;margin:30px 0 12px}
+.worked h2{margin:0;font-size:28px}
 @media(max-width:800px){
  .questions{grid-template-columns:minmax(0,1fr)}
  .questions a{grid-template-rows:auto;align-items:center;grid-template-columns:16% 1fr auto;gap:12px;padding:16px 0;font-size:15px}

@@ -44,6 +44,18 @@ export async function figureEntry(page,base){
     assert.match(note,/Assumptions to check[\s\S]*Readers want company/);
     assert.doesNotMatch(note,/Offer a private pilot|Invites feel welcome|19,88/);
     assert.match(note,/Chance = 0\.25/);
+    const item=copy.getByRole('checkbox',{name:'Readers want company'});
+    await item.press('Space');
+    await copy.waitForFunction(()=>document.activeElement?.matches('.working .context input:checked'));
+    assert.ok(await item.isChecked());
+    const marked=await copy.locator('#source').inputValue();
+    assert.equal(marked,note.replace('- [ ] Readers','- [x] Readers'));
+    await copy.locator('#up-undo').click();
+    assert.equal(await copy.locator('#source').inputValue(),note);
+    await copy.locator('#source').fill(marked);
+    await copy.locator('.working .context input:checked').waitFor({state:'attached'});
+    await copy.locator('.working .context summary').click();
+    await item.waitFor();
    }
    assert.equal(copy.url(),base+'/decisions/linked/');
    assert.equal(await copy.evaluate(()=>window.opener),null);

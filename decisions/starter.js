@@ -1,3 +1,4 @@
+import {outcomePreview} from './outcome.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {calculationsIn,resolveCalculations} from '../volvelle/metric-decision.js';
 
@@ -9,11 +10,13 @@ export function previewDecision(input){
  const labels=[question,option,alternative];
  if(labels.some(s=>!s.trim()||/[\r\n]/.test(s)))throw Error('Enter a question and two option names.');
  if(option===alternative)throw Error('Give the options different names.');
- if(!['£','$','€'].includes(currency))throw Error('Choose a currency.');
+ const money=['£','$','€'].includes(currency);
+ if(!money&&!['hours','days','people','points'].includes(currency))throw Error('Choose an outcome unit.');
  const numbers=[chance,win,loss,fixed];
  if(numbers.some(s=>!s.trim()||!Number.isFinite(+s)||Math.abs(+s)>Number.MAX_SAFE_INTEGER/100||Number((+s).toFixed(2))!==+s))
   throw Error('Use amounts and percentages with up to two decimal places.');
  if(+chance<0||+chance>100)throw Error('Use a chance from 0 to 100%.');
+ if(!money)return outcomePreview(input);
  const evidence=markdownBlock('volvelle-metrics',`id: success
 title: Chance of success (0 to 1)
 Chance = ${Number((Number(chance)/100).toFixed(4))}`);

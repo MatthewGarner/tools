@@ -4,17 +4,22 @@ import {previewDecision} from './starter.js';
 export function preview(form){
  const sample=form.querySelector('#try-case'),map=!!form.querySelector('.context');
  const box=form.querySelector('.first-look'),rows=box.querySelector('.values');
+ const currency=form.elements.currency;
+ const time={question:'Would automating the rota save time?',option:'Automate',alternative:'Use a template',chance:'60',win:'12',loss:'-3',fixed:'4'};
  const trial={question:'Should we open in the evening?',option:'Extend hours',alternative:'Keep hours',chance:'60',win:'900',loss:'-100',fixed:'300'};
  let filled=false;
  function paint(){
   box.hidden=true;
+  const moneyUnit=['£','$','€'].includes(currency.value);
+  form.querySelector('.unit-guide').textContent=moneyUnit?'Use net amounts after costs. Enter a negative amount for a loss.':
+   'Higher is better. Compare '+currency.value+(currency.value==='hours'||currency.value==='days'?' saved':currency.value==='people'?' reached':' gained')+'. All options use the same two outcomes in a decision boundary.';
   const fields=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
   sample.hidden=map||(!filled&&Object.keys(trial).some(k=>fields[k]));
-  sample.textContent=filled?'Clear example':'Try an evening service';
+  sample.textContent=filled?'Clear example':moneyUnit?'Try an evening service':'Try an example';
   if(!Object.values(fields).every(Boolean))return;
   let choice;
   try{({choice}=previewDecision(fields))}catch{return}
-  const money=value=>(value<0?'−':'')+fields.currency+Math.abs(value).toLocaleString('en-GB',{maximumFractionDigits:2});
+  const money=value=>(value<0?'−':'')+(moneyUnit?fields.currency:'')+Math.abs(value).toLocaleString('en-GB',{maximumFractionDigits:2})+(moneyUnit?'':' '+currency.value);
   box.querySelector('h2').textContent=choice.choice;
   rows.replaceChildren();
   const values=choice.options.map(o=>o.value);
@@ -33,7 +38,7 @@ export function preview(form){
  }
  sample.onclick=()=>{
   filled=!filled;
-  for(const [key,value] of Object.entries(trial))form.elements[key].value=filled?value:'';
+  for(const [key,value] of Object.entries(currency.value==='hours'||currency.value==='days'?time:trial))form.elements[key].value=filled?value:'';
   paint();
  };
  form.oninput=()=>{filled=false;paint()};

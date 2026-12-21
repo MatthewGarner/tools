@@ -32,13 +32,13 @@
 <form id="starter" hidden autocomplete="off">
 <small>Uncertain outcomes</small>
 <h1>Is it worth the risk?</h1>
-<p>Compare a risk with a sure thing. Add more options and connect estimates after this first comparison.</p>
+<p>Compare a risk with a sure thing. Choose what to measure, then add more options.</p>
 <div class="starter-actions"><button type="button" id="try-case" hidden>Try an evening service</button><a href="/decisions/">Other starting points</a></div>
 <div class="pair">
 <label>What are you deciding?<input name="question" placeholder="Should we stay open later?" maxlength="120" required></label>
-<label>Currency<select name="currency"><option>£</option><option>$</option><option>€</option></select></label>
+<label>Unit<select name="currency"><option>£</option><option>$</option><option>€</option><option>hours</option><option>days</option><option>people</option><option>points</option></select></label>
 </div>
-<p>Use net amounts after costs. Enter a negative amount for a loss.</p>
+<p class="unit-guide">Use net amounts after costs. Enter a negative amount for a loss.</p>
 <fieldset>
 <legend>Option with two outcomes</legend>
 <div class="pair">
@@ -57,7 +57,7 @@
 </fieldset>
 <div class="first-look" aria-live="polite" hidden>
 <small>Expected value</small><h2></h2><div class="values"></div>
-<details><summary>How it works</summary><p>Multiply each outcome by its chance and add the two amounts. Compare that average with the fixed option. A single attempt can still lose money.</p></details>
+<details><summary>How it works</summary><p>Multiply each outcome by its chance and add the two amounts. Compare that average with the fixed option. An average can hide a serious loss.</p></details>
 </div>
 <p role="alert"></p>
 <button class="main-action" type="submit">Create decision →</button>
@@ -119,6 +119,7 @@ Hire?
 <section class="guide">
 <div class="scope" hidden>
 <h2>Working on a copy</h2>
+<p class="boundary-tip">The slider previews a change. Apply it to your working copy, then download the note to keep it. Each option uses the same pair of outcomes.</p>
 <p>Only the notes open here can affect each other. Review changes by selecting an underlined number. Live values follow edits. Pinned values keep the recorded number.</p>
 <p>Download each edited note before leaving. Its full text includes prose and comments. Files on disk are never changed. For a single portable model choose <b>Combine calculations</b>.</p>
 <button id="clear-notes">Clear notes</button>

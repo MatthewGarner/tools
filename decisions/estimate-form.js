@@ -1,3 +1,4 @@
+import {outcomePreview} from './outcome.js';
 import {dialog} from './local-note-panel.js';
 import {metricBlock,comparisonBlock,estimateUse,nextID,appendCalculation} from './build-metric.js';
 import {calculate,metricsIn,decimal} from '../volvelle/metrics.js';
@@ -17,6 +18,13 @@ function estimateFields(linked){
  '<p class="hint">Leave units blank for plain numbers. For example, 16 people × 8 £/people gives £128. Use matching units for addition or subtraction.</p>';
 }
 
+function snapshotFields(){
+ return '<p data-input></p>'+field('question','What are you deciding?','Could we save more time?')+
+ field('alternative','Name for the fixed option','Current process')+
+ field('option','Option with two outcomes','Automate')+amount('chance','Chance of success (%)','60')+
+ '<div class="pair">'+amount('win','If it succeeds','12')+amount('loss','If it fails','-3')+'</div>'+
+ '<p class="hint">Higher is better. Both options use the same unit. This is a separate copy. Later edits to the estimate leave it unchanged.</p>';
+}
 function choiceFields(chance){
  return '<p data-input></p>'+field('question','What are you deciding?','Should we launch?')+
  field('option',chance?'Option with two outcomes':'Option earning this amount','Launch')+
@@ -29,9 +37,10 @@ function choiceFields(chance){
 // A dry run checks that the new block resolves against the exact open notes.
 export function buildEstimate({start,choice,entry,entries,notes,path,commit,engine}){
  const kind=estimateUse(entry);
- const heading=choice?'Use in a decision':entry?'Calculate from this':start?'Build an estimate':'Add an estimate';
+ const snapshot=choice==='snapshot';
+ const heading=snapshot?'Compare a copy':choice?'Use in a decision':entry?'Calculate from this':start?'Build an estimate':'Add an estimate';
  const content='<form class="build-estimate structure-editor" autocomplete="off">'+
-  (choice?choiceFields(kind==='chance'):estimateFields(!!entry))+
+  (snapshot?snapshotFields():choice?choiceFields(kind==='chance'):estimateFields(!!entry))+
   '<output class="estimate-result" aria-live="polite"></output><button type="submit" class="main-action">'+
   (choice?'Create decision':start?'Create estimate':'Add estimate')+' →</button></form>';
  let el,warn,cancel;
@@ -46,14 +55,22 @@ export function buildEstimate({start,choice,entry,entries,notes,path,commit,engi
  const form=el.querySelector('form'),result=form.querySelector('output');
  if(entry){
   const {value,unit}=entry.result;
+  if(snapshot)form.elements.alternative.value=(entry.model.title||entry.model.root).slice(0,90);
   form.querySelector('[data-input]').textContent=(entry.model.title||entry.model.root)+' · '+
-   (choice&&kind==='chance'?'Use '+Number((value*100).toPrecision(7))+'% as the chance of success.':notation(value,unit)+' · Live');
+   (snapshot?notation(value,unit)+' · Fixed copy':choice&&kind==='chance'?'Use '+Number((value*100).toPrecision(7))+'% as the chance of success.':notation(value,unit)+' · Live');
  }
  const text=notes.get(path);
  const inputs=new Map(Array.from(notes,([name,note])=>[name,engine?engine.calculationsIn(note):metricsIn(note)]));
  function preview(){
   const fields=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
   let block;
+  if(snapshot){
+   const {value,unit}=entry.result;
+   const copy=outcomePreview({...fields,currency:unit,fixed:decimal(value)});
+   const leader=copy.choice.options.find(row=>row.best);
+   result.textContent=copy.choice.choice+' · '+notation(Number(leader.value.toFixed(2)),unit)+' expected';
+   return appendCalculation(text,copy.text.trimEnd())+'\nFixed comparison copied from estimate '+entry.model.id+'. Later edits to that estimate leave this copy unchanged.\n';
+  }
   if(choice)block=comparisonBlock(entry,fields);
   else{
    if(entry)Object.assign(fields,{first:entry.model.root,value:decimal(entry.result.value),unit:entry.result.unit,from:entry.model.id});
