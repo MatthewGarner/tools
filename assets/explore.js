@@ -1,4 +1,4 @@
-import { SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, searchHref } from './suite-catalog.js';
+import { findFigures, SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, searchHref } from './suite-catalog.js';
 import {findExamples,workedDecisions} from './decision-examples.js';
 import { FAVOURITE_PREFIX, readFavourites, writeFavourite, applyFavouriteChanges } from './catalogue-favourites.js';
 
@@ -120,17 +120,20 @@ function render() {
   // Keep a route into the examples when browsing. Show specific cases
   // when searching, after tools, so a name still leads to its editor.
   const filtered = filters.domain || filters.type || filters.favourites || filters.maturity;
-  const cases = filtered ? [] : filters.q.trim() ? findExamples(filters.q) : [workedDecisions];
-  decisions.hidden = !cases.length;
-  decisions.replaceChildren(...cases.map(item => {
+  const figures = filtered ? [] : findFigures(filters.q);
+  const cases = filtered ? [] : filters.q.trim() ? findExamples(filters.q).filter(c=>!figures.some(f=>f.href===c.href)) : [workedDecisions];
+  decisions.hidden = !cases.length && !figures.length;
+  decisions.replaceChildren(...[...figures,...cases].map(item => {
     const row = exampleRow.cloneNode(true);
     row.querySelector('a').href = item.href;
     row.querySelector('h2').textContent = item.title;
     row.querySelector('p').textContent = item.detail;
+    row.querySelector('.explore-meta').textContent = figures.includes(item) ? 'Figure' : item.href===workedDecisions.href ? 'Multi-part decision' : 'Worked example';
     return row;
   }));
   const counts = [];
   if(matches.length) counts.push(matches.length+(matches.length===1?' tool':' tools'));
+  if(figures.length) counts.push(figures.length+(figures.length===1?' figure':' figures'));
   if(filters.q.trim() && cases.length) counts.push(cases.length+(cases.length===1?' example':' examples'));
   if(!counts.length && !library.hidden) counts.push('1 library');
   count.textContent = counts.join(' · ') || '0 tools';

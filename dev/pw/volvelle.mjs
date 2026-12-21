@@ -1,3 +1,4 @@
+import {getStarted,startFromTools} from './_getting-started.mjs';
 import {exerciseWheel} from './_lunar-wheel.mjs';
 import {galleryLinks,guideLinks} from './_guide-links.mjs';
 import {exerciseServiceRobustness} from './_service-robustness.mjs';
@@ -328,7 +329,8 @@ try{
  assert.ok(await metric.locator('.cases section').evaluateAll(list=>list.length===3&&list.every(s=>
   s.querySelector('.result').getBoundingClientRect().bottom<=s.querySelector('.follow').getBoundingClientRect().top)));
  await metric.setViewportSize({width:320,height:740});
- await metric.goto(url+'notes.html');
+ await startFromTools(metric,new URL('/',url).origin);
+ await getStarted(metric,url);
  await metric.locator('#copy').click();
  await metric.locator('#status').filter({hasText:'Markdown copied'}).waitFor();
  const [example]=blocks(await metric.evaluate(()=>window.block));
@@ -338,7 +340,7 @@ try{
  await metric.getByRole('link',{name:'Set up Obsidian ↓'}).click();
  assert.equal(await metric.evaluate(()=>location.hash),'#obsidian');
  assert.ok(await metric.locator('#obsidian').getByRole('link',{name:/Download the plugin/}).isVisible());
- await metric.getByRole('link',{name:'Style a whole note ↓'}).click();
+ await metric.getByRole('link',{name:'Style a note ↓'}).click();
  await metric.locator('#style[open]').waitFor();
  await metric.locator('#sample').click();
  const originalNote=await metric.locator('#note').inputValue();
@@ -365,6 +367,7 @@ try{
  await metric.getByRole('button',{name:'Narrow demand'}).press('Enter');
  assert.match(await tornado.getAttribute('aria-label'),/Fare.*Crew cost.*Riders.*span 80/);
  await metric.locator('#copy').click();
+ assert.equal(await metric.locator('#status a').getAttribute('href'),'./notes.html');
  assert.match(await metric.evaluate(()=>window.block),/^```volvelle-sensitivity[\s\S]*500 rides: 80/);
  await metric.locator('#undo').click();
  assert.match(await tornado.getAttribute('aria-label'),/Riders.*span 400.*Fare.*span 208/);

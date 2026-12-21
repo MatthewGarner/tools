@@ -5,7 +5,7 @@
    workspace is not offered as work to pick up. At most three, plus any favourites. With nothing stored the section stays hidden and takes no space. It deliberately
    does not import the work library, the work actions or the template editor: opening, renaming and
    removing work stay in Your work. Text only; storage values never reach innerHTML. */
-import {filterCatalog, normaliseText, searchHref, toolHref, TYPES} from './suite-catalog.js';
+import {findFigures, filterCatalog, normaliseText, searchHref, toolHref, TYPES} from './suite-catalog.js';
 import {findExamples} from './decision-examples.js';
 import {scope,store} from './recent-ui.js';
 import {RECENT_TOOLS,recentRoute} from './recent-store.js';
@@ -84,7 +84,13 @@ function showMatches() {
     list.appendChild(document.createElement('li')).append(link);
   }
   if (normaliseText(q).split(/\s+/).every(part => normaliseText(library.textContent+' diagrams gallery DSL Markdown').includes(part)))
-    add(library.href,library.querySelector('strong').textContent,'Draw and export figures for your notes.','Library');
+    add(library.href,'Volvelle','Draw and export figures for your notes.','Library');
+  const figures=findFigures(q);
+  const cases=findExamples(q);
+  const multi=cases.find(item=>item.href==='/decisions/');
+  if(multi)add(multi.href,multi.title,multi.detail,'Decision');
+  const figure=f=>add(f.href,f.title,f.detail,f.href.startsWith('/volvelle/')?'Volvelle figure':'Figure');
+  for(const f of figures.filter(exact))figure(f);
   for(const tool of entries) {
     const href = searchHref(tool,q,location.hostname);
     const detail = tool.id === 'product:tree'
@@ -92,7 +98,8 @@ function showMatches() {
       : tool.description;
     add(href,tool.method,detail,tool.figure ? 'Figure' : TYPES[tool.type]);
   }
-  for(const item of findExamples(q)) add(item.href,item.title,item.detail,'Decision');
+  for(const f of figures.filter(item=>!exact(item)))figure(f);
+  for(const item of cases)if(item!==multi&&!figures.some(f=>f.href===item.href))add(item.href,item.title,item.detail,'Decision');
   const n = list.children.length;
   results.querySelector('[role=status]').textContent = n ? n+' '+(n===1?'result':'results') : 'No matches. Try a shorter phrase or browse all tools.';
 }

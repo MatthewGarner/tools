@@ -69,6 +69,12 @@ limited to supported operations. Search by a term a reader would use. The union
 of gallery filters must include every figure exactly once. Include any new
 nested test module in the root test entry point so CI exercises it.
 
+Search Tools for each gallery title. From the homepage, start a multi-part
+decision with your own question and reopen its Markdown. From a figure, copy
+Markdown and follow setup to the published reader. In Obsidian Sandbox,
+inspect the visible Reading view. A hidden Live Preview can contain a second,
+zero-width copy of the same block.
+
 Check every gallery card against its own DSL guide URL. Try a card, Enter
 in filtered search and a bookmarked figure fragment. All stay in Volvelle.
 Back should restore the filtered gallery. Check the separate styling and

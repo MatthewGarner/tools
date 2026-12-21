@@ -5,13 +5,16 @@ body{margin:0 auto;width:min(1200px,92%);background:var(--bg);color:var(--ink);f
 main :is(a,button,summary),.mast a{display:inline-flex;align-items:center;cursor:pointer;min-height:44px;border:0;padding:0;background:none;color:var(--accent);font:600 16px/1.35 var(--ui);text-decoration:none}
 main :is(a,button,summary):hover,.mast a:hover{text-decoration:underline;text-underline-offset:4px}
 .mast .wordmark{min-width:44px;color:var(--ink);font:600 32px/1 var(--mg-display);letter-spacing:-.05em;margin-right:auto;gap:7px}
-.starts{display:flex;align-items:center;gap:0 24px;flex-wrap:wrap}
+.starts{display:grid;justify-items:start;align-content:center;min-width:0}
 .starts a{font-size:15px}
-.starts a:last-child{padding-left:20px;border-left:1px solid var(--border)}
-@media(max-width:950px){.starts{column-gap:16px}.starts a:last-child{padding:0;border:0}}
+.begin{display:flex;gap:0 20px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.begin a:first-child{padding:0 16px;border-radius:4px;background:var(--accent);color:var(--bg)}
 .mg-appearance{width:44px;min-height:44px;display:grid;place-items:center;background:none;border:0;cursor:pointer;color:var(--ink)}
-.opening{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 20px;padding:18px 0}
-.opening h1{font-size:clamp(29px,3vw,36px);margin:0}
+.opening{display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:14px 6%;padding:32px 0}
+.opening h1{font-size:clamp(38px,4.8vw,60px);margin:0}
+.opening p{max-width:52ch;font-size:clamp(16px,1.5vw,19px)}
+h2.worked{margin:0 0 14px;font-size:28px}
+@media(max-width:800px){.opening{grid-template-columns:1fr;padding:22px 0}.starts{display:flex;flex-wrap:wrap;gap:0 18px;border-top:1px solid var(--border)}}
 small{font:600 13px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.075em;color:var(--accent)}
 h1,h2{font:500 clamp(48px,5vw,76px)/1.02 var(--mg-serif);letter-spacing:-.045em;margin:12px 0 0;text-wrap:balance}
 h1 em{color:var(--accent)}
@@ -75,7 +78,10 @@ footer{margin-bottom:40px}
  .mast{gap:0 20px}
  .mast a{font-size:14px}
  .mast .wordmark{font-size:27px;gap:4px}
- .starts{display:grid;grid-template-columns:1fr;margin-top:8px}.starts a{justify-content:space-between}
+ .starts{display:grid;grid-template-columns:1fr}
+ .starts a{justify-content:space-between;width:100%}
+ .starts a::after{content:'→' / ''}
+ .begin{gap:4px 14px}.begin a{font-size:15px}
  .print{padding:2px 12px}
  h1{font-size:clamp(42px,11.5vw,58px)}
  footer{display:grid;gap:0}

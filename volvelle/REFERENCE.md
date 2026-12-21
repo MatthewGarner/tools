@@ -1,5 +1,7 @@
 # Volvelle
 
+[Get started with Volvelle](./notes.html). Try a figure in the browser without installing anything. To see a diagram when you paste Markdown into a note, set up a compatible reader first.
+
 [Turn a lunar wheel](./wheel.html) to discover how a rotating page gave the language its name.
 
 Trace [strategic choices](./diagrams.html#cascade), check [capability gaps](./diagrams.html#capability), review [resource commitments](./diagrams.html#allocation) or compare options in a [weighted decision matrix](./diagrams.html#matrix). See the [worked examples and calculations](./diagrams/README.md#strategy-choice-cascade).

@@ -252,14 +252,20 @@ async function copy(text,notice,fallback,success){
  clearStatus();
  try{
   await navigator.clipboard.writeText(text);
-  if(before===current.figure)$(notice).textContent=success;
+  if(before===current.figure){
+   $(notice).textContent=success;
+   if(notice==='#notice'){
+    const setup=add($(notice),'a','Show diagrams in your notes →');
+    setup.href='./notes.html';
+   }
+  }
  }catch{
   if(before!==current.figure)return;
   const area=$(fallback);area.hidden=false;area.value=text;area.focus();area.select();
   $(notice).textContent='Copy the selected text.';
  }
 }
-$('#copy').onclick=()=>copy(guideMarkdown(current.figure),'#notice','#manualCopy','Markdown copied with source, settings and comments.');
+$('#copy').onclick=()=>copy(guideMarkdown(current.figure),'#notice','#manualCopy','Markdown copied.');
 $('#copyCommands').onclick=()=>copy($('#commands').textContent,'#commandStatus','#manualCommands','Commands copied.');
 
 function diagnostics(list){

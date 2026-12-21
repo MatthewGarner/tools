@@ -113,3 +113,14 @@ test('guide commands address a stable ID and keep private edits outside the shel
  }
  assert.throws(()=>commands('no such family'));
 });
+
+test('getting started offers the current manual plugin, browser reader and package',()=>{
+ const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+ const {id,version,name}=JSON.parse(read('dev/volvelle-markdown/manifest.json'));
+ const page=read('volvelle/notes.html');
+ for(const file of ['Volvelle-Obsidian-'+version+'.zip','Volvelle-browser-'+version+'.zip','tools-lab-volvelle-'+version+'.tgz'])
+  assert.ok(page.includes('https://github.com/MatthewGarner/tools/releases/download/volvelle-v'+version+'/'+file),file);
+ assert.ok(page.includes('.obsidian/plugins/'+id+'/manifest.json'));
+ assert.ok(page.includes(name));
+ assert.match(page,/Reading view/);
+});

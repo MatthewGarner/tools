@@ -70,7 +70,12 @@ figure’s own full editor.
 ### Discovery
 
 Start with the problem and keep direct access by figure or method. Use clear
-task names. Workshops help people think together, Models explain how systems
+task names. Tools offers both single figures and multi-part decisions at the
+front door. A decision starter creates portable Markdown for the same editor
+that opens existing notes. Volvelle teaches the language and how to set up a
+reader wherever the figure will be used.
+
+Workshops help people think together, Models explain how systems
 behave and Workbenches help people develop new thinking. Each can use
 Volvelle where a figure helps. Energy keeps its own specialist destination.
 
