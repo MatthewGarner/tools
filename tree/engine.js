@@ -1,23 +1,13 @@
-/* Monte Carlo rollback for decision trees. Pure — no DOM.
-   Semantics (spec §2):
-   - Ranges are 90% intervals (log-normal when lo>0, normal otherwise; probabilities
-     clamped to [0,1] and sibling-normalised per simulation).
-   - EXPECTED values are computed, not sampled: a leaf's mean is exact (a point is itself, a normal
-     range its midpoint, a log-normal range exp(mu + sigma^2/2)); a node adds its own; a chance node
-     is the sum of E[q_i] x E[V_i] (exact because probabilities are drawn independently of the
-     subtrees; E[q_i] is exact when every probability at the node is a point, otherwise its mean
-     over the simulated worlds, a bounded quantity with tiny noise).
-   - Policy, not hindsight: each decision node picks the child with the highest EXACT mean, once
-     (ties to the first); the policy is frozen across worlds and free of seed noise.
-   - Sampling stays for what is a spread: the per-node distribution is the distribution of expected
-     value under parameter uncertainty (chance nodes weight children by sampled probabilities),
-     over WORLDS simulated worlds — its P10/P90 and the head-to-head share. */
+/* Decision tree rollback. Ranges are 90% intervals, log-normal if
+   positive. Clamp probabilities and normalise siblings per world.
+   E[q] × E[V] follows from independence. Leaf means and fixed weights
+   are exact. For uncertain weights estimate E[q] across worlds.
+   Choose once by expected value (min if requested, otherwise max,
+   first on ties). Freeze that policy for spreads and pairwise wins. */
 import {isWideRange, wideRangeSentence} from './parse.js';
 
 const Z90 = 1.6448536;
-/* coarse scan resolution for probability-flip search: the bisection that
-   follows refines to the same threshold regardless of this value (verified
-   identical to 4dp down to ~24 steps); 30 is a safe margin. */
+// Coarse scan brackets flips for bisection.
 const COARSE = 30;
 
 export const WORLDS = 60000;
@@ -224,10 +214,10 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
       arr = own; mean = ownMean;
     } else if(node.kind === 'decision'){
       const childArrs = node.children.map(evalArr);
-      let best = 0, bestMean = -Infinity;
+      let best = 0, bestMean = model.min ? Infinity : -Infinity;
       node.children.forEach((c, i) => {
         const m = exact.get(c);
-        if(m > bestMean){ bestMean = m; best = i; }
+        if(model.min ? m < bestMean : m > bestMean){ bestMean = m; best = i; }
       });
       policy.set(node, node.children[best]);
       mean = ownMean + bestMean;
@@ -339,7 +329,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
         if(focus && kids[i] !== focus && kids[j] !== focus) continue;
         const A = rootOptions[i], B = rootOptions[j];
         let wins = 0;
-        for(let s = 0; s < sims; s++) wins += A[s] > B[s] ? 1 : (A[s] === B[s] ? 0.5 : 0);
+        for(let s = 0; s < sims; s++) wins += (model.min ? A[s] < B[s] : A[s] > B[s]) ? 1 : (A[s] === B[s] ? 0.5 : 0);
         headToHead.push({a: kids[i].label, b: kids[j].label, aNode:kids[i], bNode:kids[j], aShare: wins / sims});
       }
     }
@@ -409,7 +399,7 @@ export function evalDet(model, pOver = new Map(), vOver = new Map(), known = nul
   function walk(node){
     const own = vOver.has(node) ? vOver.get(node) : (node.value ? mid(node.value) : 0);
     if(node.kind === 'leaf') return own;
-    if(node.kind === 'decision') return own + Math.max(...node.children.map(walk));
+    if(node.kind === 'decision') return own + (model.min ? Math.min : Math.max)(...node.children.map(walk));
     const explicit = node.children.filter(c => c.p !== 'rest');
     const restChild = node.children.find(c => c.p === 'rest');
     const ps = new Map(explicit.map(c => [c, pOver.has(c) ? Math.min(1, Math.max(0, pOver.get(c))) : pmid(c.p)]));
@@ -437,8 +427,8 @@ export function evalDet(model, pOver = new Map(), vOver = new Map(), known = nul
   /* `known` = {values, owner}: an override changes only the options that contain an overridden node, so only those are walked again */
   const touched = known && new Set([...pOver.keys(), ...vOver.keys()].map(node => known.owner.get(node)));
   const values = model.root.children.map((c, i) => touched && !touched.has(i) ? known.values[i] : base + walk(c));
-  let best = null, bestV = -Infinity;
-  model.root.children.forEach((c, i) => { if(values[i] > bestV){ bestV = values[i]; best = c; } });
+  let best = null, bestV = model.min ? Infinity : -Infinity;
+  model.root.children.forEach((c, i) => { if(model.min ? values[i] < bestV : values[i] > bestV){ bestV = values[i]; best = c; } });
   return {rec: best, values};
 }
 

@@ -12,7 +12,7 @@ A [causal graph](./diagrams.html#causal) shows proposed causes, including shared
 
 Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.
 
-[Choose a figure](./) to open its interactive DSL guide. For standalone diagrams, **Style and export** beneath the gallery example opens the palette, type and SVG controls. For figures shared with Tools, **Use in a brief** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
+[Choose a figure](./) to open its interactive DSL guide. For standalone diagrams, **Style and export** beneath the gallery example opens the palette, type and SVG controls. For figures shared with Tools, **Use in a document** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
 
 The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static handbook, host integration patterns, version policy and an offline conformance command.
 
@@ -20,15 +20,15 @@ The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static hand
 
 In the [DSL guide](./guide.html), search by task or figure. On smaller screens choose **Find**. Try a view, edit the example and choose **Open in Tools** when a full editor is available. The new tab gets a separate copy through its URL, including source comments. Changes there stay separate from the lesson. A link labelled **Tools example** opens a related public example with its own inputs.
 
-Choose **File → Use in a brief** to bring the current source into a document. When working in a brief, choose **Edit in …** for the full editor. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
+Choose **File → Use in a Volvelle document** to bring the current source into a document. When working in a document, choose **Edit in …** for the full editor. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
 
-Try [Roadmap in Volvelle](./guide.html#roadmap). Choose **Open in Tools** to continue in the [Roadmap editor](../roadmap/). Planner lets you explore dependencies and scenarios. Time grid, Horizons, Spotlight and Register are layouts you can publish. In a brief, choose **Opening view** above the figure.
+Try [Roadmap in Volvelle](./guide.html#roadmap). Choose **Open in Tools** to continue in the [Roadmap editor](../roadmap/). Planner lets you explore dependencies and scenarios. Time grid, Horizons, Spotlight and Register are layouts you can publish. In a document, choose **Opening view** above the figure.
 
 ## Switch views
 
-In a note, a brief you’re reading or an interactive HTML file, choose **View** above a figure to try another layout. **Preview** marks a temporary choice. **Reset** restores the author's opening view. Each figure has its own selection. The note, exports and other readers keep their original settings. Static PNG and SVG files capture one view.
+In a note, a document you’re reading or an interactive HTML file, choose **View** above a figure to try another layout. **Preview** marks a temporary choice. **Reset** restores the author's opening view. Each figure has its own selection. The note, exports and other readers keep their original settings. Static PNG and SVG files capture one view.
 
-For a roadmap, `style: focus` opens Spotlight. A fence such as `volvelle roadmap view=register` overrides that setting for this block. Use **Opening view** while editing a brief to change what readers see first. A published view can live in the body or in the fence, so use **Copy Markdown** to keep both.
+For a roadmap, `style: focus` opens Spotlight. A fence such as `volvelle roadmap view=register` overrides that setting for this block. Use **Opening view** while editing a document to change what readers see first. A published view can live in the body or in the fence, so use **Copy Markdown** to keep both.
 
 Only the selected figure travels. Drafts stay in this tab. Download a Volvelle file before closing it. **Open a separate copy** keeps the studio open in its own tab. Use **Import** to bring that copy back.
 
@@ -37,7 +37,7 @@ Only the selected figure travels. Drafts stay in this tab. Download a Volvelle f
 Start with `volvelle tree` for a decision tree. Use `volvelle-tree` when a host keeps only the first word of a fence.
 The agent editor preserves the original spelling during an edit.
 
-Use a Volvelle fence with a tool name and optional attributes. An ID gives an agent a stable way to address a figure after you reorder a brief.
+Use a Volvelle fence with a tool name and optional attributes. An ID gives an agent a stable way to address a figure after you reorder a document.
 
 ````md
 ```volvelle paths id=pilot view=ripple
@@ -79,7 +79,7 @@ Open **Design → Type & colour** to try a starting point, choose a palette or e
 
 Choose **Save style** to download a small JSON file. It contains just the style settings, so you can share it without sharing your diagram. **Load style** previews that file on another figure.
 
-In a brief, choose **All figures** to preview the style on each section before applying it. You can undo the brief style until the figures, source or links change. Prose edits and reordering are independent. The synchronous API offers `withBriefBrand(figures, profile)` for the same operation. Previously reviewed links stay current across a style-only edit. Pending reviews remain open.
+In a document, choose **All figures** to preview the style on each section before applying it. You can undo the document style until the figures, source or links change. Prose edits and reordering are independent. The synchronous API offers `withBriefBrand(figures, profile)` for the same operation. Previously reviewed links stay current across a style-only edit. Pending reviews remain open.
 
 Use [Style a Markdown note](notes.html#style) to open or paste a note, preview a figure and apply colours and fonts to one figure or the whole note. Copy or download the result. The original file stays on your device and remains unchanged. A preview only sees the note you supply. It cannot verify a live value in another note. Fonts use local fallbacks where unavailable.
 
@@ -122,7 +122,7 @@ console.log(fence(after), diagnostics);
 ```
 
 - `tools` and `describe(tool)` list supported languages, views, writable headers and item fields. `inspect(figure, day)` returns the native model and projection. `check(figure, options)` reports the effective view and diagnostics with source lines where available.
-- `readSource(text, tool)` reads one model. `readDocument(text, tool)` returns `{figures, meta}` for a file, link or brief. Both are asynchronous. `blocks(markdown)` extracts the figures synchronously. `markdown({...meta, figures})` writes the brief. Keep the original Markdown if it contains formatting outside the Volvelle brief structure.
+- `readSource(text, tool)` reads one model. `readDocument(text, tool)` returns `{figures, meta}` for a file, link or document. Both are asynchronous. `blocks(markdown)` extracts the figures synchronously. `markdown({...meta, figures})` writes the document. Keep the original Markdown if it contains formatting outside the Volvelle document structure.
 - `change(figure, key, value)` returns a new figure. Use `decision.<name>.<field>` for Paths and `line.<number>.<field>` for Why, Map and Roadmap. Line numbers start at one in the DSL body. Read again after any edit that changes line positions. `view` changes a native style or selects an external lens. Forecast's optional `target` is an integer UTC epoch day and `level` a confidence percentage.
 - `render(figure, options)` returns `{svg, view, warnings, diagnostics}`. Set `prefix` per instance when inserting repeated SVGs. Set `dark` and `today` to pin a theme and clock. Pass `measure(text, font)` for exact metrics with loaded fonts. Node defaults to estimated widths. A supplied `baseline: {source, label}` enables comparisons in Why, Timeline, Roadmap, Wardley and the Bets board.
 - Pass `{article: true, width: 660}` to fit a column. Each gallery example has a reading layout. Explicit alternative views keep their tool's own rendering and oversized boards can use its narrow layout. Comparisons retain the original comparison drawing. Markdown readers enable reading layouts automatically. Omit `article` to use the native drawing.
@@ -141,7 +141,7 @@ volvelle edit --figure pilot --set decision.lift.owner=Research < strategy.md > 
 volvelle svg --figure pilot < review.md > pilot.svg
 ```
 
-For whole Volvelle briefs, links and standalone HTML exports, use the repository command below.
+For whole Volvelle documents, links and standalone HTML exports, use the repository command below.
 
 Start with `--describe`, inspect the source and target a stable decision or figure ID. Check the result before replacing a file. The CLI reads standard input. With no output flag it prints a JSON report. Exit code 1 indicates warnings or connections to review. Code 2 means invalid input or a failed operation. When emitting an artifact, diagnostics go to standard error.
 
@@ -156,9 +156,11 @@ node volvelle/volvelle.mjs document --html < strategy.md > strategy.html
 
 Other outputs include `--json` for an editable document and `--link` for a Volvelle URL path. Use `--dark` and `--today YYYY-MM-DD` for the initial image. Interactive readers follow the reader's colour scheme. The JSON format is `volvelle/1`. Keep that file for a lossless copy of the surrounding prose, captions and configuration.
 
-## Compose a strategy
+## Compose a document
 
-Choose **Make a brief** on any figure. In **Shape the brief**, edit the opening, section headings, arguments, takeaways and closing. Move a section to try a different order. Its diagram, source and connections travel with it. Cancel discards the draft. **Undo composition** restores the previous prose and order until you edit the prose or change the section list again.
+A Volvelle document combines figures with your own text. A **Decision brief** is one figure you can include in it. It records a decision, the evidence and a verdict.
+
+Choose **Make a document** on any figure. In **Shape the document**, edit the opening, section headings, arguments, takeaways and closing. Move a section to try a different order. Its diagram, source and connections travel with it. Cancel discards the draft. **Undo composition** restores the previous prose and order until you edit the prose or change the section list again.
 
 In **Read**, choose a question in the contents or follow **Builds on** and **Informs** between figures. These links also work in offline HTML. A changed or missing source is flagged for the author.
 
@@ -170,17 +172,17 @@ In **Outline**, choose a figure that the current argument builds on. A Why assum
 
 ## Ask for feedback
 
-In **Edit → Review**, copy the Volvelle link or save a review copy. Readers can try the figures and use **+ Note** on a section or **Leave feedback** on the whole brief. Notes stay in memory until the reader copies or downloads them. Send the resulting text or JSON file to the author separately. It includes the brief title, optional reviewer name, notes and section references. The diagram source and trial answers stay out of this file.
+In **Edit → Review**, copy the Volvelle link or save a review copy. Readers can try the figures and use **+ Note** on a section or **Leave feedback** on the whole document. Notes stay in memory until the reader copies or downloads them. Send the resulting text or JSON file to the author separately. It includes the document title, optional reviewer name, notes and section references. The diagram source and trial answers stay out of this file.
 
 In **Review**, paste the text or load the file. Preview it before adding notes to this tab. Follow a section to see its feedback beside the figure. Resolve or reopen a note in Review. Names are supplied by readers. Keep the returned files if you want to import them in another tab.
 
 Named figures keep their feedback after edits. For figures without IDs, Volvelle looks for a unique match to the reviewed content after a revision. Unmatched notes stay in Review. For lasting references, give each Markdown fence a distinct `id`.
 
-Generate an offline review copy with `node volvelle/volvelle.mjs document --review < strategy.md > review.html` or pass `{review:true}` to `publish`. Ordinary HTML exports omit the note controls. No exported brief includes received feedback.
+Generate an offline review copy with `node volvelle/volvelle.mjs document --review < strategy.md > review.html` or pass `{review:true}` to `publish`. Ordinary HTML exports omit the note controls. No exported document includes received feedback.
 
 ## Sharing and storage
 
-Drafts stay in this tab. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Volvelle files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure.
+Drafts stay in this tab. **Export → Save browser snapshot** keeps a fixed copy in Tools’ **Your work** and **Backup**. Opening it starts a fresh tab draft. Export again to keep later changes. Explicit baseline saves use the corresponding tool's snapshot store on this device. Baseline selection stays in the editor. Reader trials never overwrite the source. Links, Markdown, Volvelle files, offline HTML and embeds include the model text, including comments. Review that text before sharing. SVG and PNG show the authored figure.
 
 ## Metric trees
 
@@ -218,7 +220,7 @@ Obsidian reads up to 32 explicitly connected local Markdown files while these fi
 
 ### Work with your own notes
 
-[Open your notes](../decisions/linked/#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. The editor keeps copies in this tab. It has no vault access and writes nothing back to disk.
+[Open your notes](../decisions/linked/#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. Imported copies survive a reload in this tab. Choose **This tab only → Save in this browser** to include all the open notes in Your work and Backup. It has no vault access and writes nothing back to disk.
 
 Follow **Go to** to see the source of a value and **Used by** to return to a decision. Select an underlined number to try an edit. **Pin saved value** uses the number written beside the link, which may differ from the current reading. Review the effects before applying. **Undo** restores the previous draft.
 
@@ -228,7 +230,7 @@ For a change suggested by a script or an agent, choose **Trace connections → R
 
 To add a link, choose **Link a value** under **Trace connections**. Pick a saved value, a metric with an ID in an open note, then **Live** to follow it or **Pinned** to keep your number and compare. Only compatible units appear. A source cannot depend on this figure, even through a pin. The proposed line retains your exact number as its fallback. Check all affected open calculations before choosing **Apply to copy**. **Undo** restores the previous text.
 
-You can also choose **Link to metric** from an underlined value. A new `volvelle-decision` with fixed values and no links opens as a draft in Tools. Choose **Link a value** on the draft to compare the first link with those saved values. Use a plain decimal for a payoff, or a probability such as `(p=30%)` with one sibling marked `(p=rest)`. A decision needs at least one link to work in a reader. Use a regular `volvelle tree` for independent choices.
+You can also choose **Link to metric** from an underlined value. A currency-only `volvelle-decision` with fixed values and no links opens as a draft in Tools. Choose **Link a value** on the draft to compare the first link with those saved values. Use a plain decimal for a payoff, or a probability such as `(p=30%)` with one sibling marked `(p=rest)`. A currency-only decision needs a link. A decision with an explicit minimum or maximum can stand alone. Use a regular `volvelle tree` for independent choices.
 
 If a source moved, open its replacement and choose **Repair link**. To compare another source, choose **Change source**. Select a verified metric with matching units. Check the line and the effect on downstream results before choosing **Apply to copy**. A probability also has to fall between zero and one. A pin changes only where it looks for a comparison. **Show line** selects the reference in the original note. Use **Undo** to restore the previous link. The [agent commands](../dev/volvelle-package/AGENTS-API.md) support the same inspection and repair.
 
@@ -264,7 +266,31 @@ Hire?
 
 The saved 30% makes booking worth £170, below the guaranteed £250 for rotating. With six busy days in ten, the live estimate gives −£500 + 0.6 × £2,000 + 0.4 × £100 = £740. Booking overtakes rotating near 34.21%. Change `live` to `pinned` to retain the reviewed 30% and see the latest source beside it.
 
-Use a decision with at least two distinctly named options and fixed values. Each link follows one plain number. A linked probability takes a unitless decimal from 0 through 1 and needs a single sibling with `p=rest`. For a linked payoff, `Rotate: 250 live [[#rota]]` requires a metric that produces the tree currency, for example `Payoff = 280 £`. A single linked probability can show approximate switching points using the decision tree sensitivity scan. **Show working** explains the rollback. **Copy standalone Markdown** fixes the current values and produces a normal tree where you can explore ranges or change assumptions independently.
+Choose one objective per decision. The default compares money and favours
+the largest expected value. Replace the currency line with `min: hours` for
+time spent or `max: people` for reach. Use one unit throughout. Every
+follow-up choice uses this same goal. Enter time spent as positive amounts.
+Each outcome contributes its probability times its amount, including any
+follow-up. A fixed copy with an explicit objective keeps its unit and direction
+in a self-contained `volvelle-decision` block. Test pricing requires a maximised
+benefit. Use the same reader version across devices (0.24 or later).
+
+```volvelle-decision
+title: How much time will cover take?
+min: hours
+Choose
+  Volunteers
+    Available
+      Ready (p=70%): 2
+      Short (p=rest)
+        Call in help: 6
+        Work late: 9
+  Regular shift: 4
+```
+
+Call in help if short. The volunteer option averages 3.2 hours against 4.
+
+Use a decision with at least two distinctly named options and fixed values. Each link follows one plain number. A linked probability takes a unitless decimal from 0 through 1 and needs a single sibling with `p=rest`. For a linked payoff, `Rotate: 250 live [[#rota]]` requires a metric that produces the exact objective unit, for example `Payoff = 280 £`. A single linked probability can show approximate switching points using the decision tree sensitivity scan. **Show working** explains the rollback. **Copy standalone Markdown** fixes the current values and removes the links. Decisions using the default currency become ordinary trees.
 
 In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missing source leaves a live decision unverified and blocks independent copy. A pin remains usable with its saved value. Choose **Repair link** in the active note, review the old and new lines and apply the change. A move seen during this session can suggest the new address. The plugin waits for approval before following the replacement. The metric preview’s local scope, file limits and privacy rules apply to both kinds of figure.
 

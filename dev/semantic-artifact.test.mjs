@@ -141,6 +141,6 @@ test('Fermi Driver Tree exposes its verdict, numerical result and assumption bas
   assert.match(outline.description, /Research .* first|No single input dominates/);
   assert.match(outline.description, /Median .* P10 .* P90 .* spread/i);
   assert.match(outline.description, /Input sources/);
-  assert.match(outline.description, /Gauge.*review needed/);
+  assert.match(outline.description, /Group estimates.*review needed/);
   assert.deepEqual(outline.liveInteractionMarkup, []);
 });

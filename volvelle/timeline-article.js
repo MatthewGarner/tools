@@ -16,7 +16,7 @@ export function timelineArticle(m,today,ctx,prediction){
  const title=m.title||'Milestones';
  const count=m.items.length+(m.unplaced?.length||0);
  const risks=m.items.filter(it=>it.status==='risk').length;
- const summary=m.title?count+' milestone'+(count===1?'':'s')+(risks?' · '+risks+' at risk':''):'Delivery forecast';
+ const summary=m.title?count+' milestone'+(count===1?'':'s')+(risks?' · '+risks+' at risk':''):'Timeline';
  let y=header(summary,title,'As of '+fmtDay(today));
  const desc=[title,summary,'As of '+fmtDay(today)],caption={size:13,fill:muted};
  const lead=primaryDecisionLead(m,today);

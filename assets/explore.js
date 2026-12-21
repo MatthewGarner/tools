@@ -1,4 +1,4 @@
-import { findFigures, SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, searchHref } from './suite-catalog.js';
+import { findFigures, TYPES, SUITE_CATALOG, DEFAULT_FILTERS, parseFilters, filtersToSearch, filterCatalog, normaliseText, searchHref } from './suite-catalog.js';
 import {findExamples,workedDecisions} from './decision-examples.js';
 import { FAVOURITE_PREFIX, readFavourites, writeFavourite, applyFavouriteChanges } from './catalogue-favourites.js';
 
@@ -7,6 +7,15 @@ const search = form.elements.q;
 const type = form.elements.type;
 const maturity = form.elements.maturity;
 const domain = form.elements.domain;
+const title = document.querySelector('.explore-intro h1');
+const description = document.querySelector('.explore-intro p');
+const tour = document.querySelector('.model-tour');
+const defaultIntro = [title.textContent, description.textContent, search.placeholder];
+const collections = {
+  model: ['Models', 'See how a system reacts to a change.', 'Try feedback or team boundaries'],
+  workshop: ['Workshops', 'Make decisions together.', 'Try a premortem or group estimates'],
+  scaffold: ['Workbenches', 'Find a new angle on a problem.', 'Try reframing or constraints'],
+};
 const rows = [...document.querySelectorAll('[data-catalog-id]')];
 const count = document.querySelector('[data-result-count]');
 const library = document.querySelector('.catalogue-library');
@@ -117,6 +126,14 @@ function render() {
   archived.open = filters.maturity === 'archived';
   archived.hidden = filters.maturity !== 'archived';
   library.hidden = !showLibrary(filters);
+  const [heading, intro, placeholder] = collections[filters.type] || defaultIntro;
+  if (title.textContent !== heading) {
+    title.textContent = heading;
+    description.textContent = intro;
+    search.placeholder = placeholder;
+    document.title = heading + ' — Matthew Garner';
+  }
+  tour.hidden = filters.type !== 'model' || Boolean(filters.domain || filters.favourites || filters.maturity || filters.q.trim());
   // Keep a route into the examples when browsing. Show specific cases
   // when searching, after tools, so a name still leads to its editor.
   const filtered = filters.domain || filters.type || filters.favourites || filters.maturity;
@@ -132,7 +149,12 @@ function render() {
     return row;
   }));
   const counts = [];
-  if(matches.length) counts.push(matches.length+(matches.length===1?' tool':' tools'));
+  if(matches.length){
+    const unit = filters.type
+      ? (matches.length === 1 ? TYPES[filters.type] : type.selectedOptions[0].text).toLowerCase()
+      : (matches.length === 1 ? 'tool' : 'tools');
+    counts.push(matches.length+' '+unit);
+  }
   if(figures.length) counts.push(figures.length+(figures.length===1?' figure':' figures'));
   if(filters.q.trim() && cases.length) counts.push(cases.length+(cases.length===1?' example':' examples'));
   if(!counts.length && !library.hidden) counts.push('1 library');

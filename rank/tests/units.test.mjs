@@ -275,7 +275,7 @@ test('paste: a row with a cell that cannot be read is kept as typed and flagged;
 test('K2: a kept row with a bad cell is listed under the table as typed and is left out of the plan until fixed', () => {
   const r = plan([['Gift subscriptions', 'TBC', '3'], ['Soon', '4k', 'soon'], ['Neither', '', 'x'], ['Good', '10k', '2']], 10);
   assert.deepEqual(r.warnings.filter(w => w.kind === 'unreadable').map(w => w.text), [
-    'Gift subscriptions: Rank cannot read the value (TBC).', 'Soon: Rank cannot read the weeks (soon).', 'Neither: Rank cannot read the value and weeks (x).']);
+    'Gift subscriptions: cannot read the value (TBC).', 'Soon: cannot read the weeks (soon).', 'Neither: cannot read the value and weeks (x).']);
   assert.deepEqual(r.items.map(x => x.name), ['Good']);
 });
 test('paste: a header without a value or weeks column is an error that names it; nothing imported', () => {
@@ -320,7 +320,7 @@ test('markdown: title, verdict, the six-column table in order, then the rule and
   const items = rows([['A|b', '£80k', '3', ''], ['Needs *A*', '£10k', '2', 'A|b'], ['Later', '£1k', '30', '']]);
   const r = planUnits({items, cap: 6}), md = unitsMarkdown({result: r, verdict: unitsVerdict(r), items, link: 'https://x.test/rank/#z:abc'});
   const lines = md.split('\n');
-  assert.match(lines[0], /^\*\*Rank in pounds and weeks: capacity 6 weeks/);
+  assert.match(lines[0], /^\*\*Prioritisation in pounds and weeks · capacity 6 weeks/);
   assert.ok(lines[2].startsWith('2 of 3 fit in 6 weeks.'));
   assert.ok(lines.includes('| Initiative | Value a year | Weeks | Needs | Value per week | In plan |'));
   const table = lines.filter(l => /^\| (A|Needs|Later)/.test(l));
@@ -539,7 +539,7 @@ test('K1: a run that hits the search cap is counted and the plan says so', () =>
 });
 test('K4: the Markdown title is about this mode and carries no rank-stability parenthesis', () => {
   const r = plan(UNITS_EXAMPLES[0].items, 26), md = unitsMarkdown({result: r, verdict: unitsVerdict(r), items: rows(UNITS_EXAMPLES[0].items)});
-  assert.equal(md.split('\n')[0], '**Rank in pounds and weeks: capacity 26 weeks**');
+  assert.equal(md.split('\n')[0], '**Prioritisation in pounds and weeks · capacity 26 weeks**');
   assert.doesNotMatch(md, /rank stability/);
 });
 test('K1: the footnote and the rule say what the plan is; a cut-short search is named in plain words; the embed and Markdown print the same sentences', async () => {
@@ -642,7 +642,7 @@ test('a whole assistant reply imports the table rows only, and says how many oth
   assert.deepEqual(r.items.map(i => i.name), ['Offline reading', 'Sync engine rewrite']);
   assert.deepEqual([r.bad, r.fix, r.unmatched], [[], [], []]);
   assert.equal(r.notRows, 4);
-  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines are not table rows. Rank ignores them.');
+  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines are not table rows. The calculation ignores them.');
 });
 test('the same table with no fence: lines without the header row\'s separator are not rows', () => {
   const r = parseUnitsPaste(REPLY.split('\n').filter(l => !l.startsWith('```')).join('\n'));
@@ -652,7 +652,7 @@ test('the same table with no fence: lines without the header row\'s separator ar
   const tabs = parseUnitsPaste('From the planning sheet:\nInitiative\tAnnual benefit\tWeeks\nOffline reading\t£180k\t8\nWe have one quarter, two engineers.');
   assert.deepEqual(tabs.items.map(i => i.name), ['Offline reading']);
   assert.deepEqual([tabs.bad, tabs.fix], [[], []]);
-  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines are not table rows. Rank ignores them.');
+  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines are not table rows. The calculation ignores them.');
 });
 test('a fenced comma table keeps the notes outside the fence out, and a plain paste is read as before', () => {
   const r = parseUnitsPaste('```csv\nInitiative,Value,Weeks\nOffline reading,£180k,8\n```\nNote: value is a guess, weeks from Sam, check both.');
@@ -663,5 +663,5 @@ test('a fenced comma table keeps the notes outside the fence out, and a plain pa
   assert.equal(plain.bad.length, 1, 'with no header and no fence a short line is still reported as skipped');
   assert.equal(plain.notRows, 0);
   const one = parseUnitsPaste('| Initiative | Value | Weeks |\n| A | £1k | 1 |\nnote');
-  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line is not a table row. Rank ignores it.');
+  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line is not a table row. The calculation ignores it.');
 });

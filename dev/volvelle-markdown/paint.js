@@ -1,3 +1,4 @@
+import {figureNames} from '../../assets/figure-views.js';
 import {noteQueues} from './paint-queue.js';
 import {previewFigure,viewPicker} from '../../volvelle/view-picker.js';
 import {today} from '../../volvelle/notation.js';
@@ -153,7 +154,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
     notes.replaceChildren();
     edition.hidden=scale.hidden=true;
     label.className='';
-    label.textContent=isMap?'Map':'Decision paths';
+    label.textContent=isMap?'Map':'Conditional plan';
     toggle.textContent='Return to figure';
     return colours(...state.draw(ctx));
    }
@@ -183,9 +184,9 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';
    label.className=wide?'cue':'';
-   label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Decision paths':isMap?'Map':full?'Full figure':'Reading view';
+   label.textContent=wide?(fit?'Full figure':'↔ Scroll across'):isPaths?'Conditional plan':isMap?'Map':full?'Full figure':'Reading view';
    toggle.textContent=trial||inline?(open?'Close draft':inline||'Explore decision →'):isMap?'Explore positions →':'Explore outcomes →';
-   if((trial||inline)&&!wide)label.textContent=width<420?'':inline?({why:'Opportunity tree',wardley:'Wardley map',timeline:'Timeline',roadmap:'Roadmap',bets:'Portfolio',case:'Decision brief'}[figure.tool]):'Decision tree';
+   if((trial||inline)&&!wide)label.textContent=width<420?'':inline?figureNames[figure.tool]:'Decision tree';
    let poster=img;
    if(wide&&!fit){
     poster=element('div');

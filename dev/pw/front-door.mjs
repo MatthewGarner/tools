@@ -9,6 +9,7 @@
 import {chromium} from 'playwright';
 import {report, tally, until, trackErrors} from './_harness.mjs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS} from '../tool-dirs.mjs';
+import {filterCatalog, parseFilters} from '../../assets/suite-catalog.js';
 import {LAB_ROUTES} from '../suite-pages.mjs';
 import {encodeHash} from '../../assets/series.js';
 
@@ -293,13 +294,31 @@ try {
     /* the links on the page go where their labels say, and a tap on a card opens its tool */
     const c = await context({viewport: LAPTOP}), page = await c.newPage();
     await page.goto(T + '/'); await stripReady(page);
-    ok('links: direct routes to decisions, workshops, models, workbenches and Energy', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/decisions/', '/explore/?type=workshop', '/models/', '/explore/?type=scaffold', '/models/#energy']));
+    ok('links: direct routes to decisions, workshops, models, workbenches and Energy', JSON.stringify(await page.locator('.tools-search, .tools-links a').evaluateAll(as => as.map(a => a.getAttribute('href')))) === JSON.stringify(['/explore/', '/decisions/', '/explore/?type=workshop', '/explore/?type=model', '/explore/?type=workbench', '/energy/']));
     await page.locator('.tools-card').first().click(); await page.waitForURL(u => u.pathname === '/rank/');
     ok('cards: the first card opens Rank', new URL(page.url()).pathname === '/rank/');
-    await page.goto(T + '/'); await page.getByRole('link', {name: 'Energy', exact: true}).click(); await ready(page);
-    ok('links: Energy opens the Energy class on /models/', new URL(page.url()).pathname === '/models/' && (await where(page)).cls === 'Energy');
-    await page.goto(T + '/explore/?type=scaffold'); await page.locator('[data-explore-form]').waitFor({state: 'visible'});
-    ok('links: Workbenches opens the catalogue filtered to the workbenches', new URL(page.url()).search === '?type=scaffold' && await page.locator('[data-result-count]').textContent() === '7 tools');
+    await page.goto(T + '/'); await page.getByRole('link', {name: 'Energy', exact: true}).click();
+    await page.locator('.catalogue-energy h1').waitFor();
+    ok('links: Energy goes to the specialist site', new URL(page.url()).pathname === '/energy/');
+    for(const [name, type] of [['Workshops','workshop'], ['Models','model'], ['Workbenches','workbench']]){
+      await page.goto(T + '/'); await page.getByRole('link', {name, exact: true}).click();
+      await page.locator('[data-explore-form]').waitFor();
+      const query = '?type=' + type;
+      const expected = filterCatalog(parseFilters(query)).map(t=>t.id);
+      const actual = await page.locator('[data-catalog-id]:visible').evaluateAll(rows=>rows.map(row=>row.dataset.catalogId));
+      ok(name + ': home opens the same filtered catalogue, with the collection title, count and rows',
+        page.url()===T+'/explore/'+query && await page.locator('h1').textContent()===name &&
+        await page.locator('[data-result-count]').textContent()===expected.length+' '+name.toLowerCase() &&
+        JSON.stringify(expected)===JSON.stringify(actual));
+      if(type==='model'){
+        await page.locator('.model-tour').click(); await ready(page);
+        await page.getByRole('link',{name:/All models/}).click();
+        await page.locator('[data-explore-form]').waitFor();
+        ok('the illustrated tour returns to the complete model list',page.url()===T+'/explore/'+query);
+      }
+      await page.locator('[data-clear-filters]').click();
+      ok(name + ': clearing the filter returns to all tools', await page.locator('h1').textContent()==='All tools' && await page.locator('.model-tour').isHidden());
+    }
     await c.close();
   }
 

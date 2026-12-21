@@ -85,12 +85,12 @@ const meaning={
  intervention:'The links describe a proposed mechanism. The checks give you a way to look for both benefits and side effects.',
  hypotheses:'The symbols record judgements. A challenge can distinguish explanations without assigning a probability to either.',
  critical:'The longest chain of prerequisites sets the earliest finish. Slack shows how long a task can slip before it delays that finish.',
- metrics:'The first equation publishes the result. Each live input follows its linked result, while a pin keeps the number written beside the link. This guide resolves only blocks in the same note.',
- decision:'The metric provides a probability between 0 and 1. Each choice adds its cost to the probability-weighted payoffs. The largest expected value leads. Only the blocks in this note can supply inputs.'
+ metrics:'A metric tree shows how measures combine. Use a metric pressure test in Tools to explore how chasing a target changes behaviour. The first equation publishes the result. Each live input follows its linked result, while a pin keeps the number written beside the link. This guide resolves only blocks in the same note.',
+ decision:'The metric provides a probability between 0 and 1. Each choice adds its cost to the probability-weighted payoffs. The largest expected value leads here. A minimum target reverses the comparison at every choice. Only the blocks in this note can supply inputs.'
 };
 const calculationHints={
  metrics:'Give each tree a unique id: and write the output first. Use spaces around +, -, * or /. Give numbers units such as hours/person. Link to a tree with a saved value and live [[#id]] or pinned [[#id]].',
- decision:'Put a metric and a decision in the same note. Indent by two spaces per level. Write (p=30% live [[#busy]]) for a linked chance or use pinned to keep the saved 30%. Use p=rest for the remaining probability.'
+ decision:'Put a metric and a decision in the same note. Indent by two spaces per level. Write (p=30% live [[#busy]]) for a linked chance or use pinned to keep the saved 30%. Use p=rest for the remaining probability. Replace the currency line with min: hours or max: people to choose a unit and goal.'
 };
 export const isNote=tool=>calculationTypes.includes(tool);
 export const isCore=tool=>Object.hasOwn(catalog,tool);
@@ -100,7 +100,7 @@ export function referenceFor(tool){
  const [name,question]=additions[tool];
  const hint=isNote(tool)?calculationHints[tool]:prompts[tool][1];
  const limits=tool==='metrics'?'Up to 100 rows per tree. Use matching units for addition and subtraction.':
-  tool==='decision'?'Use fixed payoffs in one currency and fixed probabilities totalling 100% per chance.':
+  tool==='decision'?'Use fixed amounts in one unit and fixed probabilities totalling 100% per chance.':
   tool==='causal'?'Use a connected graph without cycles. To describe feedback over time, use a causal loop.':
   tool==='sequence'?'Use two to six actors and up to 31 messages. Keep each message on one line.':
   tool==='worlds'?'Use two different uncertainties, two possible states of each, and one scenario for every combination.':

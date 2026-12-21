@@ -30,7 +30,7 @@ const place=f=>(f.note||'This note')+' · Line '+f.line;
 const address=(r,owner)=>(r.note===owner.note?'':r.note)+'#'+r.id;
 const refName=(r,owner)=>'[['+address(r,owner)+']]';
 
-export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,addNotes}){
+export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,useEstimate,addNotes}){
  const text=Object.fromEntries(notes);
  const figures=describeLinks(text);
  // Integer note names sort ahead of other object keys. Keep each link
@@ -140,6 +140,12 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
 
  function present(review,draft,scope){
   showImpact(add,review,draft,scope);
+  if(useEstimate){
+   const change=review.querySelector('.change');
+   const detail=add(review,'details');
+   add(detail,'summary','Review Markdown');
+   detail.append(change);
+  }
   const buttons=add(review,'div','','bar');
   const applyButton=action(buttons,'Apply to copy',()=>{
    if(!el.open||!applyButton.isConnected)return;
@@ -150,18 +156,56 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
   review.scrollIntoView({block:'nearest'});
  }
 
- function offer(review,change,selected,scope){
+ function offer(review,change,selected,scope,owner=index){
   review.replaceChildren();warn('');
   if(!change)return;
   try{
-   const f=figures[index];
-   const draft=previewReference(text,{note:f.note,block:f.block,expectedSource:ordered[index].source,...change});
+   const f=figures[owner];
+   const draft=previewReference(text,{note:f.note,block:f.block,expectedSource:ordered[owner].source,...change});
    if(selected)add(review,'p',selected,'selected');
    present(review,draft,scope);
   }catch(e){
    warn(e.message);
    get('[role=alert]').scrollIntoView({block:'nearest'});
   }
+ }
+
+ // Start at the measured evidence. Use the same eligibility and one-line
+ // preview as starting from the decision, including cross-note paths.
+ function connectEstimate(target){
+  openPanel(get('.pick'),'Link to existing decision');
+  add(panel,'p',target.title+' · '+display(target)+' · '+place(target),'selected');
+  const pick=add(add(panel,'label','Which value should use this estimate?'),'select');
+  pick.add(new Option('Choose an input…',''));
+  const options=[];
+  for(const [owner,f] of figures.entries()){
+   if(f.tool!=='decision'||ordered[owner].recorded)continue;
+   function addTarget(field,change){
+    if(field.target===index||!linkTargets(figures,f,field).includes(target))return;
+    const ref=field.mode?' · '+field.mode+' '+refName(field,f):' · fixed';
+    const label=field.name+' · '+f.title+ref+' · '+place(f);
+    pick.add(new Option(label,options.length));
+    options.push({owner,label,change:{...change,replacement:address(target,f)}});
+   }
+   f.inputs.forEach((field,input)=>addTarget(field,{input}));
+   f.literals.forEach((field,literal)=>addTarget(field,{literal,mode:'live'}));
+  }
+  if(!options.length){
+   pick.parentNode.remove();
+   add(panel,'p','This estimate is already used wherever it fits. Add an option or a compatible outcome to link it elsewhere.');
+   return;
+  }
+  const review=add(panel,'div','','impact');
+  pick.onchange=()=>{
+   const selected=options[pick.value];
+   if(!selected){review.replaceChildren();warn('');return}
+   const {owner,label,change}=selected;
+   const pinned=figures[owner].inputs[change.input]?.mode==='pinned';
+   const ref=figures[owner].inputs[change.input]??figures[owner].literals[change.literal];
+   const using=ref.probability?amount(target.value*100,'')+'%':display(target);
+   offer(review,change,ref.name+' ← '+target.title+' · '+using,pinned?'The pin keeps its value. Only its comparison source changes.':'The selected input will follow this estimate. Undo restores its previous source.',owner);
+  };
+  pick.focus();
  }
 
  function changeTarget(f,ref,j,from){
@@ -300,5 +344,6 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
  select.onchange=()=>visit(+select.value);
  prior.onclick=()=>{if(trail.length)visit(trail.pop(),true)};
  draw();el.showModal();
- if(start)get('.focus .main-action')?.click();
+ if(useEstimate)return connectEstimate(figures[index]);
+ if(start&&row!==null)get('.focus .main-action')?.click();
 }

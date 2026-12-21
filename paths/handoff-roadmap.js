@@ -50,7 +50,7 @@ export function assignmentKey(answers){
 }
 
 function sourceLabel(model){
-  const source = model.title === '' ? 'Paths decision plan' : model.title;
+  const source = model.title === '' ? 'Conditional plan' : model.title;
   if(!clean(source) || source.length > MAX_BASIS_SOURCE || /[";\r\n\t]|\/\//.test(source)) return null;
   return source;
 }
@@ -127,10 +127,10 @@ export function roadmapProjectionWorlds(model, injectedDate){
   if(model.items.some(item => item.condition?.terms.some(term => !model.decisionByName[term.key])))
     return refusal('invalid-item-condition', 'A delivery-item condition names a decision that does not exist.');
   const relevant = relevantDecisions(model);
-  if(!relevant.length) return refusal('no-relevant-decisions', 'No delivery item depends on a Paths decision.');
+  if(!relevant.length) return refusal('no-relevant-decisions', 'No delivery item depends on a decision in the conditional plan.');
   const enumeration = deliveryEnumeration(model, date, relevant);
   if(enumeration.worlds?.refused)
-    return refusal('enumeration-refused', enumeration.worlds.reason || 'Paths cannot list the exact delivery bases.');
+    return refusal('enumeration-refused', enumeration.worlds.reason || 'Cannot list the exact delivery bases.');
   const assignments = [], seen = new Set();
   for(const plan of enumeration.worlds?.plans || []) for(const assignment of plan.assignments || []){
     const answers = cloneNames(assignment.answers);
@@ -173,26 +173,26 @@ function hasWhenCycle(decisions){
 function safeStructure(model, source){
   if(!record(model) || !Array.isArray(model.periods) || !Array.isArray(model.items) ||
      !Array.isArray(model.decisions) || !record(model.decisionByName))
-    return refusal('invalid-source-model', 'Paths source is not a complete parsed model.');
+    return refusal('invalid-source-model', 'The conditional plan source is not a complete parsed model.');
   if(source == null)
-    return refusal('unsafe-source-title', `The Paths title is too long for the projection basis that the Roadmap shows.`);
+    return refusal('unsafe-source-title', `The conditional plan title is too long for the projection basis that the Roadmap shows.`);
   if(model.periods.length < 2 || model.periods.length > 8)
-    return refusal('unsupported-period-count', 'A Roadmap projection needs 2 to 8 Paths periods.');
+    return refusal('unsupported-period-count', 'A Roadmap projection needs 2 to 8 periods.');
   if(!model.periods.every(period => record(period) && safePeriod(period.name)))
-    return refusal('unsafe-period', 'Roadmap cannot show a Paths period name as written.');
+    return refusal('unsafe-period', 'Roadmap cannot show a period name as written.');
   if(new Set(model.periods.map(period => period.name.toLowerCase())).size !== model.periods.length)
-    return refusal('duplicate-period', 'Each Paths period name must be unique for a Roadmap projection.');
+    return refusal('duplicate-period', 'Each period name must be unique for a Roadmap projection.');
   if(model.palette && !ROADMAP_PALETTES.has(model.palette))   // unset: Roadmap's own default, which is what Paths wrote before it had none
-    return refusal('unsupported-palette', 'Roadmap does not have the Paths palette.');
+    return refusal('unsupported-palette', 'Roadmap does not have this palette.');
   if(model.accent != null && !/^#[0-9a-f]{6}$/i.test(model.accent))
-    return refusal('unsafe-accent', 'Roadmap cannot show the Paths accent as written.');
+    return refusal('unsafe-accent', 'Roadmap cannot show this accent as written.');
 
   const decisionKeys = new Set(model.decisions.map(decision => decision?.key));
   if(decisionKeys.size !== model.decisions.length || Object.keys(model.decisionByName).length !== decisionKeys.size ||
      !model.decisions.every(decision => record(decision) && typeof decision.key === 'string' &&
        model.decisionByName[decision.key] === decision && validConditionShape(decision.when)) ||
      Object.keys(model.decisionByName).some(key => !decisionKeys.has(key)))
-    return refusal('invalid-source-model', 'Paths decisions are not a complete parsed model.');
+    return refusal('invalid-source-model', 'The decisions are not a complete parsed model.');
   if(hasWhenCycle(model.decisionByName))
     return refusal('when-cycle', 'Two or more questions wait on each other (a "when:" cycle). None of them can open. Break the cycle in the plan first.');
   if(model.decisions.some(decision => decision.when?.terms.some(term => !model.decisionByName[term.key])))
@@ -202,11 +202,11 @@ function safeStructure(model, source){
   for(const item of model.items){
     if(!record(item) || !Number.isInteger(item.periodIndex) || item.periodIndex < 0 ||
        item.periodIndex >= model.periods.length || item.period !== model.periods[item.periodIndex].name)
-      return refusal('invalid-item-period', 'A Paths item is not in a period that Roadmap can show.');
+      return refusal('invalid-item-period', 'An item is not in a period that Roadmap can show.');
     if(item.periodIndex < lastPeriod)
-      return refusal('nonmonotonic-period-order', 'Paths returns to an earlier period. Roadmap cannot keep both the horizon order and the source order.');
+      return refusal('nonmonotonic-period-order', 'The conditional plan returns to an earlier period. Roadmap cannot keep both the horizon order and the source order.');
     if(!validConditionShape(item.condition))
-      return refusal('invalid-source-model', 'A Paths item condition is not a complete parsed condition.');
+      return refusal('invalid-source-model', 'An item condition is not a complete parsed condition.');
     lastPeriod = item.periodIndex;
   }
   return {ok:true};
@@ -216,9 +216,9 @@ function safeIncludedItems(items, periods){
   for(const item of items){
     if(!safeLane(item.lane) || !safeTitle(item.title, item.lane !== '', periods) ||
        !safeNote(item.note || '') || !safeUrl(item.url))
-      return refusal('unsafe-item-text', `Roadmap cannot show the included Paths item ${JSON.stringify(item.title || '')} as written.`);
+      return refusal('unsafe-item-text', `Roadmap cannot show the included item ${JSON.stringify(item.title || '')} as written.`);
     if(item.status != null && !STATUSES.has(item.status))
-      return refusal('unsupported-status', `The included Paths item ${JSON.stringify(item.title)} has a status that Roadmap cannot show.`);
+      return refusal('unsupported-status', `The included item ${JSON.stringify(item.title)} has a status that Roadmap cannot show.`);
   }
   return {ok:true};
 }
@@ -302,19 +302,19 @@ export function inspectRoadmapProjection(model, injectedDate, answers){
   const selectedKey = assignmentKey(answers);
   const selectedAnswers = normalizedAnswers(answers);
   if(selectedKey == null || !selectedAnswers)
-    return refusal('invalid-assignment', 'Choose one exact set of Paths answers.');
+    return refusal('invalid-assignment', 'Choose one exact set of answers.');
   if(model.items.some(item => item.condition?.terms.some(term => !model.decisionByName[term.key])))
     return refusal('invalid-item-condition', 'A delivery-item condition names a decision that does not exist.');
   const relevant = relevantDecisions(model);
   if(!relevant.length)
-    return refusal('no-relevant-decisions', 'No delivery item depends on a Paths decision.');
+    return refusal('no-relevant-decisions', 'No delivery item depends on a decision in the conditional plan.');
   /* Membership is checked against the same delivery-scoped enumeration the
      stage selector displays. Unrelated document questions cannot make an exact
      delivery world stale, and a caller still cannot fabricate an answer map. */
   const worlds = roadmapProjectionWorlds(model, date);
   if(!worlds.ok) return worlds;
   if(!new Set(worlds.assignments.map(entry => entry.assignmentKey)).has(selectedKey))
-    return refusal('stale-assignment', 'That exact set of answers is no longer a current Paths world.');
+    return refusal('stale-assignment', 'That exact set of answers is no longer a current outcome of the conditional plan.');
   if(relevant.some(decision => decision.when && !decision.when.valid))
     return refusal('invalid-decision-condition', 'Fix every relevant decision dependency before you create a Roadmap projection.');
   if(relevant.some(decision => decision.cycle ||
@@ -327,18 +327,18 @@ export function inspectRoadmapProjection(model, injectedDate, answers){
     return !relevantKeys.has(key) || !sourceDecision || sourceDecision.answer?.direction || sourceDecision.cycle ||
       (sourceDecision.when && !sourceDecision.when.valid);
   }))
-    return refusal('stale-assignment', 'That exact set of answers is no longer a current Paths world.');
+    return refusal('stale-assignment', 'That exact set of answers is no longer a current outcome of the conditional plan.');
   /* An authored answer is part of current source truth even if a caller
      mutates a parsed model instead of producing a fresh parse object. */
   if(relevant.some(sourceDecision => sourceDecision.answer?.direction &&
      selectedAnswers[sourceDecision.key] != null && selectedAnswers[sourceDecision.key] !== sourceDecision.answer.direction))
-    return refusal('stale-assignment', 'That exact set of answers conflicts with a current Paths answer.');
+    return refusal('stale-assignment', 'That exact set of answers conflicts with a recorded answer.');
 
   let projected;
   try {
     projected = evaluate(model, date, selectedAnswers);
   } catch {
-    return refusal('invalid-source-model', 'Paths source is not a complete parsed model.');
+    return refusal('invalid-source-model', 'The conditional plan source is not a complete parsed model.');
   }
   /* The selected map is a current exact member of the scoped Possible Plans
      matrix. Active keys must resolve exactly; dormant/moot mechanical arms are
@@ -349,7 +349,7 @@ export function inspectRoadmapProjection(model, injectedDate, answers){
     return decision?.availability === 'active' && !sourceDecision.answer?.direction &&
       selectedAnswers[sourceDecision.key] !== decision.effectiveAnswer;
   }))
-    return refusal('stale-assignment', 'That exact set of answers is no longer a current Paths world.');
+    return refusal('stale-assignment', 'That exact set of answers is no longer a current outcome of the conditional plan.');
   const known = [], assumed = [], omitted = [];
   for(const sourceDecision of relevant){
     if(!Array.isArray(sourceDecision.answers) || sourceDecision.answers.length > 1 ||
@@ -358,7 +358,7 @@ export function inspectRoadmapProjection(model, injectedDate, answers){
        (sourceDecision.answers.length === 0 && sourceDecision.answer != null))
       return refusal('invalid-authored-answer', `Decision ${JSON.stringify(sourceDecision.name)} has an answer that is malformed, repeated or in conflict.`);
     const decision = projected.decisionByName[sourceDecision.key];
-    if(!decision) return refusal('missing-relevant-decision', 'Paths cannot evaluate a relevant decision.');
+    if(!decision) return refusal('missing-relevant-decision', 'Cannot evaluate a relevant decision.');
     if(decision.availability === 'dormant' || decision.availability === 'moot'){
       const reason = decision.availability === 'moot'
         ? {kind:'moot', hostKey:decision.mootReason?.hostKey || null,

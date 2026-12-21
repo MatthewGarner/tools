@@ -1,6 +1,10 @@
 # Thinking Lab roadmap
 
-Updated 14 December 2026. This is the working plan for improving the suite, incorporating Matthew’s portfolio review and the subsequent cutting decisions. Update it as implementation and feedback change the plan; earlier delivery records describe what shipped at the time.
+Updated 21 December 2026. This is the working plan for improving the suite, incorporating Matthew’s portfolio review and the subsequent cutting decisions. Update it as implementation and feedback change the plan; earlier delivery records describe what shipped at the time.
+
+## Finding experiments
+
+Implemented 21 December 2026, awaiting publication. The Lab identifies its experimental subset and links to the full Tools catalogue. [Delivery evidence](ROADMAP-DELIVERY.md#finding-experiments)
 
 ## Teams on phones
 
@@ -29,7 +33,7 @@ Matthew approved this next pass on 3 October, starting from the latest main. No 
 The 3 October audit corrected catalogue resume in Constraint playground and
 Analogy workshop; the fix is implemented and awaiting release ([evidence](REGULAR-WORK-DELIVERY.md)).
 
-Published starting point: 24 experiments. Current published release has 17 active experiences, two archived models and five earlier scaffolds. Target: approximately 17 distinct experiences, achieved by retiring two prototypes and absorbing five standalone tools. The roadmap is delivered and published as of 2 October 2026. The table links each completed change to its evidence. Pause new experiments while Matthew reviews the improved collection.
+Published starting point: 24 experiments. The 2 October release had 17 active experiences, two archived models and five earlier scaffolds. Target: approximately 17 distinct experiences, achieved by retiring two prototypes and absorbing five standalone tools. The roadmap is delivered and published as of 2 October 2026. The table links each completed change to its evidence. Pause new experiments while Matthew reviews the improved collection.
 
 ## Build order
 
@@ -135,4 +139,4 @@ Next: deliver the approved regular-personal-use pass above; retain the published
 
 ## Completion review
 
-All build-order and subsequent-improvement requirements have delivery evidence. The current catalogue has 17 active experiences (10 models, 7 scaffolds), 2 archived models and 5 consolidated scaffolds. All 24 original routes remain; the 26 pages retain the shared website theme and valid local assets/links. The full suite passes 246 tests. Each changed journey has desktop/phone and portable-work evidence in [Roadmap delivery](ROADMAP-DELIVERY.md). Final publication succeeded at 20:33 UK on 2 October 2026, release 0.20.0. The next milestone is Matthew’s review, not another expansion pass.
+All build-order and subsequent-improvement requirements have delivery evidence. The 2 October catalogue had 17 active experiences (10 models, 7 scaffolds), 2 archived models and 5 consolidated scaffolds. All 24 original routes remain; the 26 pages retain the shared website theme and valid local assets/links. The suite passed 246 tests at that point. Each changed journey has desktop/phone and portable-work evidence in [Roadmap delivery](ROADMAP-DELIVERY.md). Final publication succeeded at 20:33 UK on 2 October 2026, release 0.20.0. The next milestone is Matthew’s review, not another expansion pass.

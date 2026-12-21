@@ -51,7 +51,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
   window.stopArticle=reader.enhance(document.querySelector('article'));
  },['why','map','paths'].map(specimen));
  await page.locator('#why img').evaluate(img=>img.decode());
- assert.match(await page.locator('#why img').getAttribute('alt'),/Delivery Lens/);
+ assert.match(await page.locator('#why img').getAttribute('alt'),/Delivery lens/);
  assert.equal(await page.locator('#other code').innerText(),'example');
  assert.equal(await page.locator('#map code').count(),1);
  const readers=()=>[...loaded].filter(name=>/\/volvelle\/(?:path|map)-reader\.js$/.test(name)).map(file=>basename(file)).sort();
@@ -61,13 +61,13 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  const view=page.locator('#why .vvl-picker select');
  assert.equal(await view.inputValue(),'map');
  await view.selectOption('ost');
- assert.doesNotMatch(await page.locator('#why img').getAttribute('alt'),/Delivery Lens/);
+ assert.doesNotMatch(await page.locator('#why img').getAttribute('alt'),/Delivery lens/);
  await page.locator('#why .vvl-picker button').click();
  await page.locator('#why .toggle').click();
  await page.locator('#why').getByLabel('Status').selectOption('holds');
  await page.locator('#why').getByRole('button',{name:'Update figure'}).click();
  assert.match(await page.locator('#why textarea[aria-label]').inputValue(),/company \[holds\]/);
- assert.match(await page.locator('#why img').getAttribute('alt'),/Delivery Lens/);
+ assert.match(await page.locator('#why img').getAttribute('alt'),/Delivery lens/);
  assert.equal(await page.locator('#why button').filter({hasText:'Review changes'}).count(),0);
  await page.evaluate(sample=>{window.stopLandscape=reader.mountFigure(document.querySelector('#slot'),sample)},specimen('wardley'));
  await page.locator('#slot .toggle').click();

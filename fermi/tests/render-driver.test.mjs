@@ -84,11 +84,11 @@ test('driver tree: every input carries a readable provenance receipt', () => {
     ['meeting_hours', {kind: 'person', label: 'Operations lead'}],
   ]);
   const svg = renderDriverTree({...meeting, bases}, ctx);
-  assert.match(svg, /Gauge · review needed/);
+  assert.match(svg, /Group estimates · review needed/);
   assert.match(svg, /Data snapshot · May finance export/);
   assert.match(svg, /One person&#39;s estimate · Operations lead/);
   assert.match(svg, /Stated here/); // weeks_per_year has no receipt
-  assert.match(svg, /Gauge → review needed · Gauge room envelope · people · 7 responses · round 1 · room envelope/);
+  assert.match(svg, /Group estimates → review needed · Gauge room envelope · people · 7 responses · round 1 · room envelope/);
   assert.match(svg, /Input sources/);
 });
 

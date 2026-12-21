@@ -16,7 +16,7 @@ const eol=text=>text.match(/\r\n?|\n/)?.[0]||'\n';
 const join=(before,paragraphs)=>before+('\n\n'+paragraphs.filter(Boolean).join('\n\n')+'\n').replaceAll('\n',eol(before));
 const scan=text=>scanFences(text,info=>{
  const lang=info.trim();
- if(lang===forecast||lang==='volvelle tree'||lang==='volvelle-tree')return {tool:lang};
+ if(lang===forecast||lang==='volvelle-decision'||lang==='volvelle tree'||lang==='volvelle-tree')return {tool:lang};
 });
 const number=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:12});
 export const amount=(n,unit)=>unit==='1'?number.format(n*100)+'%':
@@ -105,9 +105,9 @@ export function recordDecision(text,entry,{made,review,action,reason,criterion,c
  const draft=join(text,[
   '## '+literal(entry.title)+' · '+made,
   'Expected values at the time · '+now.options.map(o=>literal(o.label)+' '+money(o.value)).join(' · ')+'.',
-  'Model · '+literal(now.choice)+'. '+(chosen.best?'Selected one of the leading options.':'The choice gives up '+money(now.value-chosen.value)+' in expected value.'),
+  'Model · '+literal(now.choice)+'. '+(chosen.best?'Selected one of the leading options.':'The choice gives up '+money(Math.abs(now.value-chosen.value))+' in expected value.'),
   workshopLines(workshop,made),
-  'Inputs used\n'+inputs.join('\n'),
+  inputs.length&&'Inputs used\n'+inputs.join('\n'),
   '**Choice** · '+literal(action)+'\n\n**Reason** · '+literal(reason)+'\n\n**Reconsider if** · '+literal(criterion)+'\n\n**Decision** · '+made+' · Review on '+review,
   standaloneDecision(entry),
   forecastBlock&&markdown(forecast,'as-of: '+made+'\nyes: '+clean(event)+'\nforecast '+made+' '+clean(chance)+'% for '+review),
@@ -129,8 +129,9 @@ export function records(text,entry){
   const match=/^\*\*Choice\*\* · (.+)\n\n\*\*Reason\*\* · (.+)\n\n\*\*Reconsider if\*\* · (.+)\n\n\*\*Decision\*\* · (\d{4}-\d\d-\d\d) · Review on (\d{4}-\d\d-\d\d)$/.exec(lead);
   if(!match)continue;
   const [,choice,reason,criterion,made,review]=match;
+  ensure(!block.figure.source.includes('[['),'A decision record cannot include live or pinned links.');
   const before=outcome(block.figure.source,false);
-  if((before.model.title||before.model.root.label)!==entry.title||before.model.currency!==entry.currency)continue;
+  if((before.model.title||before.model.root.label)!==entry.title||before.model.currency!==entry.currency||!!before.model.min!==!!entry.min)continue;
   const matching=before.options.filter(o=>literal(o.label)===choice);
   const action=matching.length===1&&matching[0];
   ensure(action&&date(made)&&date(review)&&made<review,'Check the recorded dates and choice at line '+(block.start+1)+'.');

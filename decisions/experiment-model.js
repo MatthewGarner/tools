@@ -28,6 +28,7 @@ function winningRates(test,rows){
 // supplies conditional report accuracy for that exact sample size. Counts
 // affect cost only. No independence, learning curve or retesting model.
 export function priceDesigns(study,{tests,dayCost}={}){
+ if(study.catalogue.min)throw Error('Test fees require a maximised benefit. Use hours saved instead of hours spent.');
  const {title,currency,test:binary}=study.catalogue;
  const choice=binary||reportChoice(study.trial([]).now);
  if(!choice)fail('Use one two-outcome or larger chance branch with distinctly named uncertain outcomes. Keep all alternatives certain.');

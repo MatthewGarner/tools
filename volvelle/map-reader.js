@@ -217,7 +217,7 @@ export function mount(host,source,state,ctx,author){
   const warnings=[...model.warnings,...zones.warnings];
   const baseline=author?.baseline(r);
   host.innerHTML=`<div class="map-ui" style="${style(model,ctx)};--mp-body:${sans};--mp-title:${type['display-font']?serif:sans}">
-   <div class="mp-top"><h3>${esc(model.title||'Map')}</h3>
+   <div class="mp-top"><h3>${esc(model.title||'Assumption map')}</h3>
    <div class="mp-row">${edit?button('axes','Axes & preset')+button('zones','Zones')+button('add','+ Item'):
     (state.moves.size?button('reset','Reset positions'):'<small>Try moving a point</small>')}</div></div>
    ${warnings.length?`<details><summary>${warnings.length} map warning${warnings.length===1?'':'s'}</summary>${warnings.map(s=>'<p>'+esc(s)+'</p>').join('')}</details>`:''}

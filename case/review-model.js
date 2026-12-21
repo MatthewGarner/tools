@@ -4,6 +4,10 @@ import {classifyReference} from './parse.js';
 import {inspectPlanningContext} from './planning-context.js';
 import {decodeHash} from '../assets/series.js';
 
+import {productNames} from '../assets/tool-names.js';
+
+export const toolName = tool => Object.hasOwn(productNames,tool) ? productNames[tool] : tool ? tool[0].toUpperCase()+tool.slice(1).replace(/-/g,' ') : '';
+
 export function project(model){
   const claims = (model.claims || []).map(claim => ({...claim, reference: claim.reference || classifyReference(claim.url)}));
   for(const exhibit of model.exhibits || []){

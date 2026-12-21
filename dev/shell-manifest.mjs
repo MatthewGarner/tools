@@ -19,10 +19,9 @@
      shell      the page's header is stamped by dev/sync-shell.mjs (File, Share)
      anchor     CSS selector for where the working surface starts, visible on
                 first load with no interaction
-   `name` equals the catalogue title (assets/suite-catalog.js);
-   dev/shell-manifest.test.mjs asserts it. Today's page h1s differ on several
-   tools; stamping the header from this field is what fixes that. */
+   Public product names and routes come from assets/tool-names.js. */
 
+import {productNames} from '../assets/tool-names.js';
 import {ENERGY_TOOL_DIRS, BINDERS} from './tool-dirs.mjs';
 
 /* Spec section 2. Positions are CSS px from the top of the document. */
@@ -59,31 +58,31 @@ export const VIEWPORTS = Object.freeze({
 const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {id: 'paste-source', label: 'Paste source'}];
 /* Rank has a table to paste, not source: Copy syntax only (assets/assistant-target.js TABLE_TOOLS). */
 const COPY_ONLY = [ASSISTANT[0]];
-const VOLVELLE = {id: 'volvelle', label: 'Use in a brief'};
+const VOLVELLE = {id: 'volvelle', label: 'Use in a Volvelle document'};
 const FIGURE = [VOLVELLE, ...ASSISTANT];
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});
 
 export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
-  fermi: {...page('Fermi', '#results', {new: true, examples: true, templates: true, share: true}), shell: true},
-  rank: {...page('Rank', '#tbl', {new: true, examples: true, templates: true, share: true, items: COPY_ONLY}), shell: true},
+  fermi: {...page(productNames.fermi, '#results', {new: true, examples: true, templates: true, share: true, longName: true}), shell: true},
+  rank: {...page(productNames.rank, '#tbl', {new: true, examples: true, templates: true, share: true, items: COPY_ONLY, longName: true}), shell: true},
   // Keep Import markdown, Copy syntax and Paste source together.
-  roadmap: {...page('Roadmap', '#preview', {new: true, examples: true, templates: true, share: true, items: [VOLVELLE, {id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
-  why: {...page('Why', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
-  tree: {...page('Tree', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
-  map: {...page('Map', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
-  gauge: {...page('Gauge', '#preview', {new: true, examples: true, templates: true, share: false, workspaces: 'Question sets', ownLink: true, items: ASSISTANT}), shell: true},
-  flow: {...page('Flow', '#strip', {new: false, examples: false, templates: false, share: true}), shell: true},
-  timeline: {...page('Timeline', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
-  wardley: {...page('Wardley', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
-  alarm: {...page('Alarm', '#distwrap', {new: false, examples: false, templates: false, share: true}), shell: true},
-  duel: {...page('Duel', '#setupcard', {new: false, examples: false, templates: true, share: true}), shell: true},
-  premortem: {...page('Premortem', '#wizardview', {new: true, examples: false, templates: true, share: true, workspaces: 'Registers'}), shell: true},
-  bets: {...page('Bets', '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
-  'signal-vs-noise': {...page('Signal vs noise', '#stage', {new: false, examples: false, templates: false, share: true}), shell: true},
-  case: {...page('Case file', '#preview', {new: true, examples: true, templates: false, share: true, items: FIGURE}), shell: true},
-  paths: {...page('Paths', '#workbench-panel', {new: true, examples: true, templates: false, share: true, items: FIGURE}), shell: true},
-  proxy: {...page('Proxy Hunt', '#workbench-panel', {new: true, examples: true, templates: true, share: true, items: ASSISTANT}), shell: true},
+  roadmap: {...page(productNames.roadmap, '#preview', {new: true, examples: true, templates: true, share: true, items: [VOLVELLE, {id: 'planning-archives', label: 'Planning archives…'}, {id: 'import-markdown', label: 'Import markdown'}, ...ASSISTANT]}), shell: true},
+  why: {...page(productNames.why, '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE, longName: true}), shell: true},
+  tree: {...page(productNames.tree, '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE, longName: true}), shell: true},
+  map: {...page(productNames.map, '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE, longName: true}), shell: true},
+  gauge: {...page(productNames.gauge, '#preview', {new: true, examples: true, templates: true, share: false, workspaces: 'Question sets', ownLink: true, items: ASSISTANT, longName: true}), shell: true},
+  flow: {...page(productNames.flow, '#strip', {new: false, examples: false, templates: false, share: true}), shell: true},
+  timeline: {...page(productNames.timeline, '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
+  wardley: {...page(productNames.wardley, '#preview', {longName: true, new: true, examples: true, templates: true, share: true, items: FIGURE}), shell: true},
+  alarm: {...page(productNames.alarm, '#distwrap', {new: false, examples: false, templates: false, share: true}), shell: true},
+  duel: {...page(productNames.duel, '#setupcard', {new: false, examples: false, templates: true, share: true, longName: true}), shell: true},
+  premortem: {...page(productNames.premortem, '#wizardview', {new: true, examples: false, templates: true, share: true, workspaces: 'Registers'}), shell: true},
+  bets: {...page(productNames.bets, '#preview', {new: true, examples: true, templates: true, share: true, items: FIGURE, longName: true}), shell: true},
+  'signal-vs-noise': {...page(productNames['signal-vs-noise'], '#stage', {new: false, examples: false, templates: false, share: true}), shell: true},
+  case: {...page(productNames.case, '#preview', {new: true, examples: true, templates: false, share: true, items: FIGURE, longName: true}), shell: true},
+  paths: {...page(productNames.paths, '#workbench-panel', {new: true, examples: true, templates: false, share: true, items: FIGURE, longName: true}), shell: true},
+  proxy: {...page(productNames.proxy, '#workbench-panel', {new: true, examples: true, templates: true, share: true, items: ASSISTANT, longName: true}), shell: true},
   cycles: {...page('Cycle budget', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
   risk: {...page('Risk transfer', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
   frequency: {...page('Frequency & inertia', '#chartwrap', {new: false, examples: true, templates: false, share: true, longName: true}), shell: true},

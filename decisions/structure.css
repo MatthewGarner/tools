@@ -6,7 +6,7 @@
 .structure-editor select{height:46px}
 .structure-editor label{min-width:0;display:block;font:550 16px/1.35 var(--ui);margin-top:14px}
 .structure-editor fieldset{padding:0;margin:0;min-width:0;border:0}
-.structure-editor .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
+.structure-editor .pair:where(:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
 .structure-editor p,.structure-result p{font-size:15px}
 .structure-editor .origin{display:block;font:500 14px/1.45 var(--ui);margin-top:4px}
 .structure-editor input[readonly]{border-style:dashed;background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -21,3 +21,48 @@
 .structure-result .outcome span:last-child{margin-left:auto}
 .structure-result .outcomes{border-bottom:1px solid var(--border);margin-bottom:16px}
 @media(max-width:380px){.structure-editor .pair{gap:0 10px}.structure-editor :is(input,select){padding:8px 6px}}
+
+.note-editor.edit-tree{width:min(650px,96vw);max-width:96vw;scroll-padding:14px 0 70px}
+.structure-editor .single-source{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.structure-editor .single-source input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--accent);flex-shrink:0}
+.edit-tree .branch-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 14px;align-items:end}
+.branch-row label:only-child{grid-column:1/-1}
+.branch-row:has(>:nth-child(3)){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.1fr)}
+.branch-row .remainder{padding-block:11px;font:550 15px/1.35 var(--ui)}
+.branch-group{position:relative;padding-left:20px}
+.branch-group::before{position:absolute;top:12px;bottom:0;left:1px;content:"";border-left:1px solid var(--border)}
+.branch-group>.branch-node{position:relative}
+.branch-group>.branch-node::before{position:absolute;content:"";left:-19px;top:26px;width:12px;border-top:1px solid var(--border)}
+.branch-group>.branch-node:last-child::after{position:absolute;content:"";top:27px;bottom:0;left:-20px;width:4px;background:var(--bg)}
+.branch-node .branch-heading,.branch-growth .bar h3,.branch-answer{font:500 23px/1.2 var(--mg-serif);letter-spacing:-.02em}
+.branch-node .branch-heading{margin:14px 0 0}
+.branch-node .branch-links{margin:0}
+.branch-node .branch-links button:last-child:not(.grow){margin-left:auto}
+.branch-links button{font-size:14px}
+.edit-tree form:has(.branch-growth) :is(.branch-tools,.branch-links,.tree-body>p,.tree-body>button),.branch-links:empty{display:none}
+.branch-node .branch-growth{margin:12px 0 20px;padding:8px 0 14px;border-block:2px solid var(--accent)}
+.branch-growth .bar{margin-top:0}
+.branch-growth .bar h3{margin:0 auto 0 0}
+.branch-growth .pair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.branch-growth .inherit{padding-block:10px;margin:0}
+.branch-growth .branch-help,.structure-editor .origin{font-size:14px}
+.branch-tools{border-top:1px solid var(--border)}
+.edit-tree .tree-submit{position:sticky;bottom:0;z-index:1;background:var(--bg);margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.edit-tree:has([role=alert]:empty) .tree-submit{box-shadow:0 28px var(--bg)}
+.edit-tree:has(.branch-growth) .tree-submit{border:0;padding-top:0}
+.edit-tree .tree-submit .main-action{margin:0}
+.branch-group .branch-group .branch-group{padding-left:0}
+.branch-group .branch-group .branch-group::before,
+.branch-group .branch-group .branch-group>.branch-node::before,
+.branch-group .branch-group .branch-group>.branch-node::after{display:none}
+@media(max-width:600px){
+ .branch-row:has(>:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .branch-row:has(>:nth-child(3)) label:first-child{grid-column:1/-1}
+ .branch-row .remainder{order:2}
+ .branch-group{padding-left:14px}
+ .branch-group>.branch-node::before{left:-13px;width:8px}
+ .branch-group>.branch-node:last-child::after{left:-14px}
+ .branch-node .branch-links{gap:0 12px}
+ .branch-node .branch-links button{font-size:14px}
+}
+@media(max-height:450px){.edit-tree .tree-submit{position:static}}

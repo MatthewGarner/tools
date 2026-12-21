@@ -168,7 +168,7 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
 }
 
 function narrow(model,resolved,ro,ctx,C,diff){
-  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=titleLines(model.title||model.preset||'Map','700 22px '+SERIF,W-p*2,measure);
+  const W=Math.max(300,Math.min(519,Math.round(ctx.width)||390)),p=18,measure=ctx.measure,edit=!!ctx.edit,out=[],title=titleLines(model.title||model.preset||'Assumption map','700 22px '+SERIF,W-p*2,measure);
   let y=32;
   out.push('<svg data-map-layout="zone-map-phone" data-narrow="" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="1" viewBox="0 0 '+W+' 1" font-family="'+SANS+'"'+FIG+'>','<rect width="'+W+'" height="1" fill="'+C.bg+'"/>');
   title.forEach((line,index)=>out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y+index*25)+'" font-family="'+SERIF+'" font-size="22" font-weight="700" fill="'+C.ink+'">'+esc(line)+'</text>'));

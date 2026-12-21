@@ -24,7 +24,7 @@ export function calculateNotes(notes){
   if(e.tool==='decision'){
    const inputs=e.refs.map(({name,note,id,unit,mode,saved,current,latest,issue})=>
     ({name,note:note||e.path,id,unit,mode,saved,current,latest,issue}));
-   return {...base,title:e.title,verified:!e.unverified,unit:e.currency,inputs,
+   return {...base,title:e.title,verified:!e.unverified,unit:e.currency,inputs,...(e.now.model.objective&&{goal:e.min?'min':'max'}),
     baseline:summary(e.before),current:e.unverified?null:summary(e.now),
     ...(e.plan&&{plan:e.plan}),...(e.experiment&&{experiment:e.experiment})};
   }

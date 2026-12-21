@@ -347,7 +347,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
       /* Never embed a facilitator key from the live-session URL in a Fermi
          link that may be copied. The return stays useful without widening
          access to the source session. */
-      handoffMeta('gauge', 'range-estimate', displayTitle(model, 'Gauge ranges'), '/gauge/'));
+      handoffMeta('gauge', 'range-estimate', displayTitle(model, 'Group estimates'), '/gauge/'));
     if(href) location.href = href;
     else sessionStatus($, 'This result is too large to open in Fermi. Export it.');
   });

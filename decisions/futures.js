@@ -55,8 +55,8 @@ function evaluate(study,axes,values,option){
  const {now}=study.trial(axes.map((a,i)=>[a.input,values[i]]));
  const selected=now.options.find(o=>o.label===option);
  const rivals=now.options.filter(o=>o!==selected);
- const other=Math.max(...rivals.map(o=>o.value));
- const gap=selected.value-other;
+ const other=(study.catalogue.min?Math.min:Math.max)(...rivals.map(o=>o.value));
+ const gap=study.catalogue.min?other-selected.value:selected.value-other;
  if(!Number.isFinite(gap))fail('Rescale the payoffs.');
  return {now,gap,rivals:rivals.filter(o=>o.value===other).map(o=>o.label)};
 }
@@ -115,7 +115,7 @@ export function* simulate(study,settings){
   const delta=gap-mean;
   mean+=delta/(i+1);sumSquares+=delta*(gap-mean);
   now.options.forEach((o,j)=>{
-   const row=options[j],regret=now.value-o.value;
+   const row=options[j],regret=Math.abs(now.value-o.value);
    if(o.best)row[now.winners.length===1?'wins':'ties']++;
    row.mean+=(o.value-row.mean)/(i+1);
    row.meanRegret+=(regret-row.meanRegret)/(i+1);
@@ -127,7 +127,7 @@ export function* simulate(study,settings){
   fail('Rescale the payoffs before comparing futures.');
  gaps.sort((a,b)=>a-b);
  const interval=[.1,.5,.9].map(q=>quantile(gaps,q));
- const max=Math.max(...options.map(o=>o.mean));
+ const max=(study.catalogue.min?Math.min:Math.max)(...options.map(o=>o.mean));
  return {kind:'simulation',title:study.catalogue.title,option,currency,axes,baseline,seed,draws,options,mean,interval,
   leading:options.filter(o=>o.mean===max).map(o=>o.label),
   standardError:Math.sqrt(sumSquares/(draws*(draws-1))),

@@ -81,7 +81,7 @@ export function parse(text){
    word boundary. Everything that shows a title (header, participant view, exports, the
    share text) goes through here so none of them ever says "Untitled". */
 export const TITLE_MAX = 60;
-export function displayTitle(model, fallback = 'Gauge'){
+export function displayTitle(model, fallback = 'Group estimates'){
   if(model.title) return model.title;
   const q = model.questions[0];
   if(!q) return fallback;

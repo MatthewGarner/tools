@@ -124,7 +124,7 @@ export function showRanges(box,add,entry,trial,close){
  const paper=add(report,'div','','paper');
  const rest=add(report,'div');
  const list=[];
- const money=n=>(n<0?'−':'')+catalogue.currency+(n&&Math.abs(n)<.01?Number(Math.abs(n).toPrecision(3)):display.format(Math.abs(n)));
+ const money=n=>!/^[£$€]$/.test(catalogue.currency)?value(n,catalogue.currency):(n<0?'−':'')+catalogue.currency+(n&&Math.abs(n)<.01?Number(Math.abs(n).toPrecision(3)):display.format(Math.abs(n)));
  function offerTest(container){
   if(!catalogue.test||trial.compareTests)return;
   const open=make(container,'Price an experiment',()=>{

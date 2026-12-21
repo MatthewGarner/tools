@@ -134,8 +134,8 @@ export function receiptLabel(receipt){
   if(!r) return 'Stated here';
   if(r.kind === 'snapshot') return 'Data snapshot · ' + r.label;
   if(r.kind === 'person') return "One person's estimate · " + r.label;
-  const source = r.status === 'adopted' ? 'Gauge → adopted'
-    : r.status === 'not-used' ? 'Gauge → not used' : 'Gauge → review needed';
+  const source = r.status === 'adopted' ? 'Group estimates → adopted'
+    : r.status === 'not-used' ? 'Group estimates → not used' : 'Group estimates → review needed';
   const pooling = r.pooling === 'median-endpoints' ? 'median endpoints' : 'room envelope';
   return source + ' · ' + r.label + (r.unit ? ' · ' + r.unit : '') +
     ' · ' + r.responses + ' responses · round ' + r.round + ' · ' + pooling;
@@ -147,8 +147,8 @@ export function receiptChipLabel(receipt){
   if(!r) return 'Stated here';
   if(r.kind === 'snapshot') return 'Data snapshot · ' + r.label;
   if(r.kind === 'person') return "One person's estimate · " + r.label;
-  return r.status === 'adopted' ? 'Gauge · adopted'
-    : r.status === 'not-used' ? 'Gauge · not used' : 'Gauge · review needed';
+  return r.status === 'adopted' ? 'Group estimates · adopted'
+    : r.status === 'not-used' ? 'Group estimates · not used' : 'Group estimates · review needed';
 }
 
 /* replaced, not edited: both formulas name variables and share none. Pure. */

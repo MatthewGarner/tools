@@ -1,3 +1,4 @@
+@import url("../../assets/browser-work.css");
 body{width:min(1100px,91%);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 main{display:block;margin-top:clamp(24px,4vw,54px)}

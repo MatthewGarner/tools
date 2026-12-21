@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proxy Hunt — Matthew Garner</title>
+<title>Metric pressure test — Matthew Garner</title>
 <meta name="description" content="Test whether pressure on a metric can harm the outcome you want or an outcome you must protect. A pattern that moves with the metric is not proof of cause.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔎</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
@@ -48,8 +48,8 @@
 <div class="wrap">
   <header data-tool-header data-shell>
     <!-- shell:start -->
-    <div class="tool-titlerow" data-shell-row>
-      <h1>Proxy Hunt</h1>
+    <div class="tool-titlerow" data-shell-row data-long-name>
+      <h1>Metric pressure test</h1>
       <details class="tool-file" data-shell-file>
         <summary>File</summary>
         <div class="tool-menu">
@@ -76,7 +76,7 @@
 <main id="main" tabindex="-1">
 <div class="workspace" id="workspace">
   <aside class="rail">
-    <div id="cmhost" aria-label="Proxy Hunt source editor"></div>
+    <div id="cmhost" aria-label="Metric pressure test source editor"></div>
     <ul id="warns"></ul>
     <details class="syntax">
       <summary>Syntax reference</summary>
@@ -162,9 +162,10 @@
     <div class="prose">
     <p>Before a metric becomes a target, find how pressure on it can damage the outcome you want. Keep the intended theory, the failure theories, the reported readings and the causal limits separate.</p>
     <p>An operating measure moves sooner than the outcome. This makes it a risky target. A team can improve the number with behaviour that does not improve the goal. The behaviour can also damage an outcome that the product must protect.</p>
-    <p>Proxy Hunt makes the challenge visible. The intended route and each failure route contain only actions, mechanisms and outcomes. The proxy and the reported readings sit outside those routes, so a line in the chart does not claim a cause. A pattern that moves together can justify an investigation. It cannot show why the outcomes moved.</p>
+    <p>A metric pressure test explores how chasing a target changes behaviour. To see how measures add up, use a <a href="/decisions/metrics/">Metric tree</a>.</p>
+    <p> The intended route and each failure route contain only actions, mechanisms and outcomes. The proxy and the reported readings sit outside those routes, so a line in the chart does not claim a cause. A pattern that moves together can justify an investigation. It cannot show why the outcomes moved.</p>
     <p>The result is a guardrail decision. An unfinished hunt stays unfinished. A speculative concern stays speculative. A reasoned mechanism names the evidence that weakens it.</p>
-    <p>Use <a href="/gauge/">Gauge</a> to collect the judgement of a group. Use <a href="/fermi/">Fermi</a> to test a calculation. Use <a href="/paths/">Paths</a> when new knowledge changes the work.</p>
+    <p>Use <a href="/gauge/">Group estimates</a> to collect the judgement of a group. Use <a href="/fermi/">Fermi estimation</a> to test a calculation. Use <a href="/paths/">Conditional plan</a> when new knowledge changes the work.</p>
     </div>
   </section>
 </div>

@@ -56,7 +56,7 @@ export function renderReadinessLedger(model, projection, ctx, diff = null){
   const narrow = !!(ctx.width && ctx.width < 520), W = narrow ? ctx.width : 1216, pad = narrow ? 22 : 44;
   const starts = narrow ? [pad] : [44, 436, 828], colW = narrow ? W - pad * 2 : 344;
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-readiness-ledger="why" data-readiness-layout="' +
-    (narrow ? 'stack' : 'ledger') + '" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Delivery Lens, derived discovery readiness" width="' + W +
+    (narrow ? 'stack' : 'ledger') + '" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Delivery lens, derived discovery readiness" width="' + W +
     '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="HEIGHT" fill="' + colours.bg + '"/>'];
   let y = ctx.bare ? 28 : 34;
   if(!ctx.bare){

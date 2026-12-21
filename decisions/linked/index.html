@@ -36,7 +36,8 @@
 <div class="starter-actions"><button type="button" id="try-case" hidden>Try an evening service</button><a href="/decisions/">Other starting points</a></div>
 <div class="pair">
 <label>What are you deciding?<input name="question" placeholder="Should we stay open later?" maxlength="120" required></label>
-<label>Unit<select name="currency"><option>£</option><option>$</option><option>€</option><option>hours</option><option>days</option><option>people</option><option>points</option></select></label>
+<div class="goals"><label>Unit<select name="currency"><option>£</option><option>$</option><option>€</option><option>hours</option><option>days</option><option>people</option><option>points</option></select></label>
+<label>Goal<select name="goal"><option value="max">Higher is better</option><option value="min">Lower is better</option><option value="shared" hidden>One shared event</option></select></label></div>
 </div>
 <p class="unit-guide">Use net amounts after costs. Enter a negative amount for a loss.</p>
 <fieldset>
@@ -61,7 +62,7 @@
 </div>
 <p role="alert"></p>
 <button class="main-action" type="submit">Create decision →</button>
-<p>Your work stays in this tab. Download the Markdown to keep it.</p>
+<p>Created decisions autosave in this browser. Download Markdown for a portable copy.</p>
 </form>
 <section class="working" hidden>
 <small>Decisions · Local copy</small>
@@ -121,7 +122,7 @@ Hire?
 <h2>Working on a copy</h2>
 <p class="boundary-tip">The slider previews a change. Apply it to your working copy, then download the note to keep it. Each option uses the same pair of outcomes.</p>
 <p>Only the notes open here can affect each other. Review changes by selecting an underlined number. Live values follow edits. Pinned values keep the recorded number.</p>
-<p>Download each edited note before leaving. Its full text includes prose and comments. Files on disk are never changed. For a single portable model choose <b>Combine calculations</b>.</p>
+<p>Check the save status above. Download each note to keep its prose and comments in your own files. Files on disk are never changed. For a single portable model choose <b>Combine calculations</b>.</p>
 <button id="clear-notes">Clear notes</button>
 </div>
 <div class="example-intro"><h2>From evidence to a decision</h2>
@@ -145,7 +146,7 @@ Hire?
 <details><summary>Write your own linked decision</summary>
 <p>Use fixed values. With your notes open, choose <b>Trace connections</b>, then <b>Link a value</b>. Pick an input and a metric with the same units. See the effects of following it live or keeping your saved number pinned before applying.</p>
 <p>To write a link by hand, give a linked probability an explicit fallback, a mode and a reference inside the brackets. Give its other branch <code>(p=rest)</code>. The source must return a unitless ratio from zero to one.</p>
-<p>For a linked payoff write <code>Rotate: 250 live [[#rota]]</code>. Its metric must return the currency of the tree, such as <code>Payoff = 280 £</code>. There are no exchange rates or implicit conversions.</p>
+<p>For a linked payoff write <code>Rotate: 250 live [[#rota]]</code>. Its metric must return the exact unit of the tree, such as <code>Payoff = 280 £</code>. For time, reach or other measurements use <code>min: hours</code> or <code>max: people</code> in place of currency. There are no exchange rates or implicit conversions.</p>
 <p>Use <code>pinned</code> in place of <code>live</code> to hold the recorded input. Saved values supply the original comparison and serve as fallbacks. To change this example freely, edit the Markdown. Undo restores an earlier draft.</p></details>
 <details><summary>Keep a workshop finding with your choice</summary>
 <p>Take one question from <a href="/gauge/" target="_blank" rel="noopener noreferrer">Group estimates</a>, one risk from a <a href="/premortem/" target="_blank" rel="noopener noreferrer">Premortem</a> register or one contender from a <a href="/duel/" target="_blank" rel="noopener noreferrer">pairwise ranking</a>. Choose <b>Review for a brief</b> or <b>Run offline</b> for a paper estimate. Remove identifying details and copy the Markdown.</p>

@@ -1,3 +1,4 @@
+import {figureNames} from '../assets/figure-views.js';
 import {links,revision} from './document.js';
 import {esc,number} from './text.js';
 
@@ -25,14 +26,14 @@ export function contentsList(plan,feedback){
   const joined=incoming.some(e=>e.from===i-1);
   return `<li${joined?' class="joined"':''}><a href="#section${i}" data-jump="${i}">
    <span class="brief-num">${number(i)}</span><span>${esc(label)}${state?'<em>'+state+'</em>':''}</span>
-   <span class="brief-tool">${esc(tool)}</span><span aria-hidden="true">↘</span></a></li>`;
+   <span class="brief-tool">${esc(figureNames[tool]??tool)}</span><span aria-hidden="true">↘</span></a></li>`;
  }).join('')}</ol>`;
  // Long indexes must not bury the opening argument. Never hide a
  // missing or stale connection behind a closed disclosure.
  const fold=sections.length>4&&edges.every(e=>e.status==='reviewed');
- return `<nav class="brief-index" id="contents" tabindex="-1" aria-label="In this brief">
+ return `<nav class="brief-index" id="contents" tabindex="-1" aria-label="In this document">
  ${fold?`<div class="brief-line">${notes}</div><details><summary><span>Contents <span>${sections.length} sections</span></span></summary>${list}</details>`:
-  `<div class="brief-line"><strong>In this brief</strong>${notes}</div>${list}`}</nav>`;
+  `<div class="brief-line"><strong>In this document</strong>${notes}</div>${list}`}</nav>`;
 }
 
 export function sectionNav(plan,i,feedback){

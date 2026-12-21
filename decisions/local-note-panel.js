@@ -1,5 +1,5 @@
 // Local working copies only. Selecting a file grants no access to siblings.
-// No selected paths, names or source text are written to browser storage.
+// Only the host can retain accepted notes. File selection never saves them.
 import {addNotes,collectFigures,notePath} from '../volvelle/local-notes.js';
 export {connections,editText} from '../volvelle/local-notes.js';
 import {download} from '../assets/app-common.js';
@@ -15,7 +15,19 @@ export function dialog(title,content){
  get('h2').textContent=title;
  const cancel=()=>el.close();
  get('.close').onclick=cancel;
- el.addEventListener('close',()=>el.remove(),{once:true});
+ // The working copy contains applied edits only. An option under review
+ // must not silently disappear, or change the calculation, on a reload.
+ function pending(event){
+  if(!el.open)return;
+  event.preventDefault();event.returnValue=true;
+ }
+ el.querySelector('.structure-editor')?.addEventListener('input',()=>{
+  window.addEventListener('beforeunload',pending);
+ },{once:true});
+ el.addEventListener('close',()=>{
+  window.removeEventListener('beforeunload',pending);
+  el.remove();
+ },{once:true});
  document.body.append(el);
  return {el,get,cancel,warn:message=>get('[role=alert]').textContent=message};
 }

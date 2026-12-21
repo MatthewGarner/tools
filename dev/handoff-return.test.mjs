@@ -63,15 +63,15 @@ test('Premortem target codec retains the Timeline return in a direct copied URL'
 
 test('each target exposes an honest return control and no-writeback statement', () => {
   for(const [file, control, source] of [
-    ['gauge/index.html', 'returnsource', 'Map'],
-    ['fermi/index.html', 'returnsource', 'Gauge'],
+    ['gauge/index.html', 'returnsource', 'Assumption map'],
+    ['fermi/index.html', 'returnsource', 'Group estimates'],
     ['premortem/index.html', 'returntosource', 'Timeline'],
     ['paths/index.html', 'handoffreturn', 'Roadmap'],
-    ['roadmap/index.html', 'handoffreturn', 'Paths'],
+    ['roadmap/index.html', 'handoffreturn', 'Conditional plan'],
   ]){
     const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     assert.match(html, new RegExp(`id="${control}"[^>]*>Return to ${source}`), file);
-    assert.match(html, /do(?:es)? not update (?:the source|Map|Gauge|Roadmap|Paths)/, file);
+    assert.match(html, /do(?:es)? not update (?:the source|Roadmap)/, file);
   }
 });
 

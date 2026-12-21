@@ -10,7 +10,7 @@ export const mdCell = s => mdEscape(String(s ?? '').replace(/\r?\n/g, ' '));
 export function rankMarkdown(d){
   const k = d.k, n = d.items.length, lines = [];
   const item=d.ratings?'Option':'Initiative';
-  lines.push(d.ratings?'**Weighted options · shortlist '+k+' of '+n+'**':'**Rank: the top ' + k + ' of ' + n + ' initiative' + (n === 1 ? '' : 's') + ' make the cut**', '');
+  lines.push(d.ratings?'**Weighted options · shortlist '+k+' of '+n+'**':'**Prioritisation · the top ' + k + ' of ' + n + ' initiative' + (n === 1 ? '' : 's') + ' make the cut**', '');
   lines.push('Criteria and weights: ' + d.criteria.map(c => mdEscape(c.name) + ' ' + c.w).join(' · ') + (d.ratings?'':' · ÷ ' + mdEscape(d.effort.name) + ' ' + d.effort.w), '');
   lines.push('| # | '+item+' | Median rank | 90% rank range | Runs in top ' + k + ' | Status |');
   lines.push('|---|---|---|---|---|---|');

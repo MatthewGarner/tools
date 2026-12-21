@@ -50,6 +50,22 @@ integration contracts. Targets are seconds for focused logic, under a minute for
 ordinary tool journeys and 2–3 minutes for an ordinary PR; measure before claiming
 an improvement. Keep broad timing cleanups separate from changes to selection.
 
+## Product journeys
+
+Recreate the failure from a real entry point. Compare the outcome with the
+original roadmap priority, including a blank case outside the tutorial. Keep
+the check that would have prevented the regression.
+
+- Follow a search alias to the canonical title, then check the accessible
+  name and export. Derive catalogue totals from the records actually shown.
+- Exercise Tools → editor and Volvelle → lesson → same editor. Switch views
+  in the reader. Opening a lesson alone must leave drafts untouched.
+- Change one source and verify the live result, an unchanged pin, a dated
+  record and Undo. Follow the same Markdown into the independent reader.
+- For saving, test reload halfway through, after an edit and with storage
+  blocked. Try a second tab and import a private note. Restore a backup to
+  an empty store and reopen from Your work. Check excluded content too.
+
 ## Volvelle text layout
 
 Run `node dev/volvelle-fit.mjs` from the root with the Playwright and Markdown

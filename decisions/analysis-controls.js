@@ -21,6 +21,7 @@ export function analysisControls(example=false,initial=''){
     }
    },
    async compareTests({form,settings,report,controls,issue,add,make,entry,study,money}){
+    if(study.catalogue.min)return;
     let choice=study.catalogue.test;
     if(!choice){
      try{

@@ -96,13 +96,13 @@ test('receiptLabel is explicit about source without certifying authority', () =>
   assert.equal(receiptLabel(null), 'Stated here');
   assert.equal(receiptLabel({kind: 'snapshot', label: 'May data'}), 'Data snapshot · May data');
   assert.equal(receiptLabel({...gauge, status: 'adopted'}),
-    'Gauge → adopted · Gauge room envelope · weeks · 7 responses · round 2 · median endpoints');
+    'Group estimates → adopted · Gauge room envelope · weeks · 7 responses · round 2 · median endpoints');
   assert.equal(receiptLabel(gauge),
-    'Gauge → review needed · Gauge room envelope · weeks · 7 responses · round 2 · median endpoints');
+    'Group estimates → review needed · Gauge room envelope · weeks · 7 responses · round 2 · median endpoints');
   assert.equal(receiptLabel({...gauge, status: 'not-used'}),
-    'Gauge → not used · Gauge room envelope · weeks · 7 responses · round 2 · median endpoints');
-  assert.equal(receiptChipLabel(gauge), 'Gauge · review needed');
-  assert.equal(receiptChipLabel({...gauge, status: 'adopted'}), 'Gauge · adopted');
+    'Group estimates → not used · Gauge room envelope · weeks · 7 responses · round 2 · median endpoints');
+  assert.equal(receiptChipLabel(gauge), 'Group estimates · review needed');
+  assert.equal(receiptChipLabel({...gauge, status: 'adopted'}), 'Group estimates · adopted');
 });
 
  test('authored result question and unit round-trip independently of formula and receipts', () => {

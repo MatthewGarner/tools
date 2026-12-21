@@ -157,7 +157,9 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
  if(options.length<=6)for(const [i,axis] of axes.entries()){
   if(!editable[i])continue;
   const at=q=>grid.at(base.values.map((v,j)=>i===j?q:v));
-  const result=analyseFutures({options:contrastOptions(at(0),at(1)),probability:axis.input.value});
+  const rows=contrastOptions(at(0),at(1));
+  if(study.catalogue.min)for(const r of rows){r.a=-r.a;r.b=-r.b}
+  const result=analyseFutures({options:rows,probability:axis.input.value});
   for(const s of result.switches){
    const below=result.intervals.find(b=>b.to.fraction===s.fraction);
    const above=result.intervals.find(b=>b.from.fraction===s.fraction);
@@ -222,7 +224,8 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
     return;
    }
    const settings=keys.map(({name,display},i)=>name+' · '+display(base.values[i])+' → '+display(values[i]));
-   button(answer,'Would a test help? →',()=>{
+   if(study.catalogue.min)add(answer,'p','Lower values win. To price a test, compare benefits such as hours saved.');
+   else button(answer,'Would a test help? →',()=>{
     const back=()=>{body.hidden=false;evidence.remove();el.scrollTop=0;answer.querySelector('button').focus({preventScroll:true})};
     body.hidden=true;
     const evidence=add(el,'div','','sw-body');

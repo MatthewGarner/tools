@@ -11,12 +11,13 @@
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/identity/identity.css">
 <link rel="stylesheet" href="/assets/identity-tools.css">
+<link rel="stylesheet" href="navigation.css">
 <link rel="stylesheet" href="/assets/figure-page.css">
 <link rel="stylesheet" href="notes.css">
 <script type="module" src="notes.js"></script>
 </head>
 <body>
-<header><a href="./" class="wordmark">Volvelle</a><a href="./">← Gallery</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
+<header><div class="suite-trail"><a href="/" class="suite-home">Tools</a><a class="wordmark" href="./" aria-label="Volvelle gallery">Volvelle</a></div><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
 <main>
 <section class="welcome">
 <h1>Get started with Volvelle</h1>
@@ -31,7 +32,7 @@
 <section id="obsidian">
 <h2>Set up Obsidian</h2>
 <p>Volvelle Figures is a manual plugin download from GitHub. Start with a test vault. The plugin runs locally.</p>
-<a class="download" href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-Obsidian-0.23.0.zip">Download the plugin (.zip) ↓</a>
+<a class="download" href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.24.0/Volvelle-Obsidian-0.24.0.zip">Download the plugin (.zip) ↓</a>
 <ol>
 <li>Unzip the file. Move the whole <code>volvelle-figures</code> folder into <code>.obsidian/plugins/</code> in your vault. If you can’t see <code>.obsidian</code>, show hidden files. Create the <code>plugins</code> folder if needed.</li>
 <li>Restart Obsidian. In <b>Settings → Community plugins</b>, enable <b>Volvelle Figures</b>. Only enable plugins you trust.</li>
@@ -65,7 +66,7 @@ Hire?
 <p>Or choose <b>Explore decision</b> to try a change before you apply it. Undo restores the earlier version.</p>
 <a href="./guide.html#tree">Try a decision tree in your browser →</a>
 <details><summary>More examples and views</summary>
-<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-bus-service.md">Sample note with standalone diagrams ↓</a></p>
+<p><a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.24.0/Volvelle-bus-service.md">Sample note with standalone diagrams ↓</a></p>
 <p>When a figure has several layouts, use <b>View</b> above it. Try Spotlight and Register in the <a href="./guide.html#roadmap">roadmap example</a>. In a note, switching views leaves the source unchanged. <b>Reset</b> restores the opening layout.</p>
 <p>Metric links can read explicitly connected notes in this vault. You can use every diagram without linking notes.</p>
 </details>
@@ -105,13 +106,13 @@ Hire?
 <section id="sites">
 <h2>Markdown sites</h2>
 <p>A website needs to render the Markdown too. Add the browser reader for interactive figures, or generate a static handbook that works with JavaScript off.</p>
-<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/Volvelle-browser-0.23.0.zip">Download browser reader ↓</a><br>
+<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.24.0/Volvelle-browser-0.24.0.zip">Download browser reader ↓</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/HOSTS.md">Build a static handbook →</a>
 </section>
 <section id="package">
 <h2>Code and agents</h2>
 <p>The package includes the CLI, schema and typed API. Check a named figure before editing it. Keep the original document and review the change.</p>
-<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.23.0/tools-lab-volvelle-0.23.0.tgz">Download package ↓</a><br>
+<a href="https://github.com/MatthewGarner/tools/releases/download/volvelle-v0.24.0/tools-lab-volvelle-0.24.0.tgz">Download package ↓</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/README.md">Install and run the package →</a><br>
 <a href="https://github.com/MatthewGarner/tools/blob/main/dev/volvelle-package/AGENTS-API.md">Read the agent guide →</a>
 </section>
@@ -122,6 +123,6 @@ Hire?
 
 </section>
 </main>
-<footer><a href="https://github.com/MatthewGarner/tools/tree/main/dev/volvelle-markdown">Reader on GitHub →</a> · <a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.23.0">Release notes, examples and checksums →</a></footer>
+<footer><a href="https://github.com/MatthewGarner/tools/tree/main/dev/volvelle-markdown">Reader on GitHub →</a> · <a href="./guide.html">Interactive language guide →</a> · <a href="https://github.com/MatthewGarner/tools/releases/tag/volvelle-v0.24.0">Release notes, examples and checksums →</a></footer>
 </body>
 </html>

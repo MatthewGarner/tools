@@ -37,7 +37,7 @@ test('review deck retains authored decisions, qualifications, alternatives and o
   for(const key of ['title','headline','question','decision','verdict','unresolved','owner','date','reviewBy','constraints','reconsider'])assert.equal(clean(fieldContent(plan,key)),clean(base[key]),key);
   for(const [plural,singular] of [['claims','claim'],['options','option'],['reviews','review'],['exhibits','exhibit']])for(const [index,item] of base[plural].entries())for(const [key,value] of Object.entries(item)){
     if(['id','url'].includes(key))continue;
-    assert.equal(clean(fieldContent(plan,`${singular}.${index}.${key}`)),clean(value),`${singular}.${index}.${key}`);
+    assert.equal(clean(fieldContent(plan,`${singular}.${index}.${key}`)),clean(key==='tool'?'Fermi estimation':value),`${singular}.${index}.${key}`);
   }
   const svg=plan.pages.map(p=>p.svg).join('');
   for(const url of [base.claims[0].url,base.reviews[0].url,base.exhibits[0].url])assert.ok(svg.includes(`href="${url}"`),url);
@@ -72,7 +72,7 @@ test('unbroken and multi-codepoint text wraps without dropping characters',()=>{
 });
 
 test('projected legacy claims export once and retain inspected Paths planning assumptions',()=>{
-  const planning={role:'Delivery projection',scope:'One exact Paths outcome',basis:{source:'Lantern — invitation decision',known:[{key:'measurement',direction:'yes',date:'2026-09-05'}],assumed:[{key:'value',direction:'yes',date:'2026-09-07'}]}};
+  const planning={role:'Delivery projection',scope:'One exact conditional plan outcome',basis:{source:'Lantern — invitation decision',known:[{key:'measurement',direction:'yes',date:'2026-09-05'}],assumed:[{key:'value',direction:'yes',date:'2026-09-07'}]}};
   const exhibit={label:'Conditional delivery',note:'Assumed scenario, not an approved rollout.',url:'https://tools.matthewgarner.me/roadmap/#abc',srcLine:7};
   for(const extra of [{planningContext:planning},{reference:{planningContext:planning}},{planning}]){
     const model={title:'Lantern',exhibits:[exhibit],claims:[{label:'Authored reason',detail:'Retained value matters.',srcLine:3},{...exhibit,legacy:true,detail:exhibit.note,...extra,captureQualification:'URL inputs preserved; the owning tool interprets the model.'}]};

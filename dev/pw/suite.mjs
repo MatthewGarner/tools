@@ -105,6 +105,13 @@ try {
     if(phone)await library.tap();else await library.click();
     await page.waitForURL(u=>u.pathname==='/volvelle/');
     await page.getByRole('navigation',{name:'Library'}).waitFor({timeout:5000});
+    // A visitor should never need Back or a footer to get home from Volvelle.
+    await page.locator('header').getByRole('link',{name:'Tools',exact:true}).click();
+    await page.waitForURL(base+'/');
+    await page.getByRole('link',{name:/Start a multi-part decision/i}).click();
+    await page.getByRole('link',{name:'Your work',exact:true}).click();
+    await page.locator('#recent-work details.work-disclosure[open]').waitFor();
+    assert.equal(page.url(),base+'/explore/#recent-work','An explicit visit opens Your work even when it is empty');
     await context.close();
   }
   const tablet=await browser.newContext({viewport:{width:900,height:1000},colorScheme:'light',reducedMotion:'reduce',serviceWorkers:'block'});
@@ -153,6 +160,19 @@ try {
   console.log('PASS all '+LAB_ROUTES.length+' Lab routes on desktop/phone in both themes, real assets and CSP');
   const routes=await browser.newContext({serviceWorkers:'block'}),rp=await routes.newPage();
   await rp.goto(base+'/lab/');
+  const labTools=SUITE_CATALOG.filter(tool=>tool.source==='lab'&&tool.status==='active');
+  for(const kind of ['model','scaffold']){
+    const count=labTools.filter(tool=>tool.type===kind).length;
+    const filter=rp.locator('[data-filter="'+kind+'"]');
+    await filter.click();
+    assert.equal(await filter.textContent(),(kind==='model'?'Models':'Workbenches')+' · '+count);
+    assert.equal(await rp.locator('.experiment:visible').count(),count);
+  }
+  await rp.getByRole('link',{name:/Browse all tools/}).click();
+  await rp.locator('[data-explore-form]').waitFor();
+  assert.equal(new URL(rp.url()).pathname,'/explore/');
+  assert.equal(await rp.locator('[data-result-count]').textContent(),currentCount+' tools');
+  await rp.goBack();
   const labHomeLink=rp.locator('.mg-nav [data-suite-link="explore"]');
   assert.equal(await labHomeLink.textContent(),'Tools Lab');
   assert.equal(await labHomeLink.getAttribute('aria-current'),null);

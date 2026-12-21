@@ -1,3 +1,5 @@
+import {FILE_KEY} from './saved-work-keys.js';
+import {workToken} from './work-reference.js';
 import {readNativeWork, filterWork, WORK_KINDS} from './work-store.js';
 import {encodeHash} from './series.js';
 import {decorateWork} from './work-metadata.js';
@@ -28,7 +30,11 @@ export function mountWorkLibrary(shelf,scope,onFilter,headingText='Your work'){
       link.dataset.workKind=item.kind;
       const date=item.savedAt?' · Updated '+new Date(item.savedAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):' · Date unavailable';
       link.append(node('span',(item.pinned?'★ ':'')+item.name,'recent-name'),node('span',`${item.toolName} · ${WORK_KINDS[item.kind]}${date}`,'recent-meta'));row.append(link);list.append(row);
-      mountWorkActions(row,item,{refresh:()=>onFilter(filters()),announce});
+      mountWorkActions(row,item,{refresh:()=>onFilter(filters()),announce,remove:FILE_KEY.test(item.key)?()=>{
+        const raw=localStorage.getItem(item.key);
+        if(!raw||item.fingerprint!==workToken(JSON.parse(raw)))throw Error('This item changed. Reopen Your work.');
+        localStorage.removeItem(item.key);
+      }:undefined});
       if(item.state){
         // Prevent navigation until the portable copy is ready, including modifier
         // clicks. Failed encoding leaves the item visible without a misleading URL.

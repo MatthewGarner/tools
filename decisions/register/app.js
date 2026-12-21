@@ -1,3 +1,4 @@
+import {workingCopy} from '../../assets/browser-work.js';
 import {download} from '../../assets/app-common.js';
 import {esc} from '../../volvelle/text.js';
 
@@ -9,6 +10,19 @@ const today=()=>{
 };
 let items=[],asOf=today(),previous=null,example=false,view='queue',pending=null;
 let model,render,loading=false;
+const store=workingCopy('register',$('.heading').parentNode);
+$('#privacy').before(store.panel);
+async function resume(){
+ const saved=store.recover();
+ if(!saved)return;
+ try{
+  [model,render]=await Promise.all([import('./model.js'),import('./view.js')]);
+  const {asOf:date,entries}=model.openRegister(saved.text);
+  items=entries.map(record=>({record,origin:'Saved register'}));
+  view=['queue','all','compare'].includes(saved.view)?saved.view:'queue';
+  asOf=date;draw(false);
+ }catch{store.unavailable()}
+}
 function focus(el){
  el.focus({preventScroll:true});
  const rect=el.getBoundingClientRect();
@@ -31,11 +45,15 @@ function ready(){
  $('#close').textContent=example?'Leave example':'Close register';
  $('#as-of').hidden=empty||editing;
  $('#date').value=asOf;
- $('#privacy').textContent=empty?'Choose individual records before adding them. Files stay on this device. Nothing is saved automatically.':
-  'Fixed copies in this tab. Save to return later. Originals stay unchanged.';
+ $('#privacy').textContent=empty?'Choose individual records before adding them. Files stay on this device. Selected records stay in this tab unless you save a browser copy.':
+  'Fixed copies. Download a register to move it to another device. Originals stay unchanged.';
  $('#preview').hidden=!pending;
 }
-function draw(){
+function draw(changed=true,scope){
+ if(changed&&!example&&model){
+  if(items.length)store.save(items[0].record.title,{text:model.saveRegister(items.map(i=>i.record),asOf),view},scope);
+  else store.forget();
+ }
  ready();
  $('#contents').replaceChildren();
  if(!items.length)return;
@@ -155,7 +173,8 @@ $('#add').onclick=()=>{
  if(!items.length&&pending.savedDate)asOf=pending.savedDate;
  items=[...items,...chosen];
  view=items.some(i=>model.inQueue(model.stateOn(i.record,asOf)))?'queue':'all';
- leavePreview();draw();status('Added '+render.plural(chosen.length,'record')+'.');focus($('#section-title'));
+ // Adding imported evidence always needs a fresh retention choice.
+ leavePreview();draw(true,'tab');status('Added '+render.plural(chosen.length,'record')+'.');focus($('#section-title'));
 };
 $('#date').onchange=e=>{
  if(!model.validDate(e.target.value)){e.target.value=asOf;status('Choose a valid date.');return}
@@ -171,6 +190,7 @@ $('#contents').addEventListener('click',async e=>{
  if(!details||loading)return;
  const index=Number(details.dataset.index);
  if(e.target.matches('.remove')){
+  if(items.length===1&&store.saved&&(!confirm('Remove the last record and its saved register from this browser?')||!store.remove()))return;
   remember();
   items=items.filter((_,i)=>i!==index);
   draw();status('Removed one fixed copy. The original is unchanged.');focus($('#undo'));
@@ -193,7 +213,8 @@ $('#undo').onclick=()=>{
  draw();status('Restored the previous register.');focus(items.length?$('#section-title'):$('#pick'));
 };
 $('#close').onclick=()=>{
- if(!example&&!confirm('Close the register? Only downloaded copies will remain.'))return;
+ if(!example&&!confirm(store.saved?'Close the register? Your browser copy stays in Your work.':'Close the register? Only downloaded copies will remain.'))return;
+ store.forget();
  items=[];previous=null;example=false;asOf=today();view='queue';
  if(['#example','#forecasts'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  draw();status('');focus($('h1'));
@@ -211,4 +232,5 @@ $('#download').onclick=()=>{
 };
 dialog.onclose=()=>$('#archive').textContent='';
 if(location.hash==='#example')open([],true);
-if(location.hash==='#forecasts')open([],true,'compare');
+else if(location.hash==='#forecasts')open([],true,'compare');
+else resume();

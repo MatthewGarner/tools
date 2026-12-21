@@ -17,7 +17,7 @@ const ok = (name, pass) => { results.push((pass ? 'PASS ' : 'FAIL ') + name); if
 const TOOLS = [
   {section: 'roadmap', path: BASE + '/roadmap/', name: 'Roadmap', url: 'https://tools.matthewgarner.me/roadmap/'},
   {section: 'timeline', path: BASE + '/timeline/', name: 'Timeline', url: 'https://tools.matthewgarner.me/timeline/'},
-  {section: 'why', path: BASE + '/why/', name: 'Why', url: 'https://tools.matthewgarner.me/why/'},
+  {section: 'why', path: BASE + '/why/', name: 'Opportunity tree', url: 'https://tools.matthewgarner.me/why/'},
 ];
 const CONTEXTS = [
   ['1280', {viewport: {width: 1280, height: 800}}, false],
@@ -160,9 +160,9 @@ for(const [view, options, phone] of CONTEXTS){
    ink), and the status says so; its own source does not. The five tools whose parsers can say "not read". ---- */
 {
   const SEVEN = [
-    ['proxy', BASE + '/proxy/', 'Proxy Hunt'], ['roadmap', BASE + '/roadmap/', 'Roadmap'], ['timeline', BASE + '/timeline/', 'Timeline'],
-    ['gauge', BASE + '/gauge/', 'Gauge'],
-    ['case', BASE + '/case/', 'Case file'],
+    ['proxy', BASE + '/proxy/', 'Metric pressure test'], ['roadmap', BASE + '/roadmap/', 'Roadmap'], ['timeline', BASE + '/timeline/', 'Timeline'],
+    ['gauge', BASE + '/gauge/', 'Group estimates'],
+    ['case', BASE + '/case/', 'Decision brief'],
   ];
   const note = `# Q2 build choice\n\nStatus: we are leaning to build.\n\n## Options\n- Build in house: 8 weeks, risky\n- Buy a vendor tool: 3 weeks, costs money\n- Do nothing\n\nOwner: Sam\nReview in March, see notes.\n`;
   const shots = process.env.SHOT_DIR;
@@ -204,7 +204,7 @@ for(const [view, options, phone] of CONTEXTS){
           const b = p.getBoundingClientRect(), vw = document.documentElement.clientWidth; return {text: p.innerText, shown: p.checkVisibility() && b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= vw + 0.5}; });
         ok(`${where}: the block carries the pointer at File > Copy syntax for an assistant, on screen (${pointer?.text})`, !!pointer && pointer.shown && pointer.text === line(name));
         ok(`${where}: each warning reads as the source list's, in its order (${mirror?.items.length} of ${warnings})`, !!mirror && warnings > 0 && mirror.items.length === warnings && mirror.items.join('|') === mirror.source.join('|'));
-        ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). The tool did not read most of it as Gauge syntax. Undo restores the earlier source. ${warnings} warnings.`);
+        ok(`${where}: the status is the exact sentence, the list being on screen ("${said}")`, said === `Source replaced (11 lines). The tool did not read most of it as Group estimates syntax. Undo restores the earlier source. ${warnings} warnings.`);
         if(shots){ await page.locator('[data-warnings-mirror]').scrollIntoViewIfNeeded(); await page.screenshot({path: `${shots}/gauge-390-warnings.png`}); }
         ok(`${where}: no console or page errors`, errors.length === 0);
         await page.close(); continue;
@@ -272,7 +272,7 @@ for(const [view, options, phone] of CONTEXTS){
     await fileMenuItem(page, 'Paste source', false);
     await page.waitForTimeout(1500);   // KEPT SETTLE: as above
     const warnings = await page.locator('#warns li').count();
-    ok(`why (the source closed, a control called "Edit source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). The tool did not read most of it as Why syntax. Undo restores the earlier source. ${warnings} warnings: open the source to read them.`);
+    ok(`why (the source closed, a control called "Edit source"): "${await status(page)}"`, (await status(page)) === `Source replaced (11 lines). The tool did not read most of it as Opportunity tree syntax. Undo restores the earlier source. ${warnings} warnings: open the source to read them.`);
     await context.close();
   }
 }
@@ -282,7 +282,7 @@ for(const [view, options, phone] of CONTEXTS){
    editor, gets the line and the status sentence; each tool's own example does not. ---- */
 {
   const email = `Hi all,\n\nQuick update on the project. We are behind on the migration because the vendor was late.\nThe team is tired but positive.\nNext week we plan to finish testing and then decide on launch.\nLet me know if you have any questions or concerns about this.\n\nThanks,\nSam\n`;
-  for(const [section, path, name] of [['bets', BASE + '/bets/', 'Bets'], ['map', BASE + '/map/', 'Map']]){
+  for(const [section, path, name] of [['bets', BASE + '/bets/', 'Portfolio of bets'], ['map', BASE + '/map/', 'Assumption map']]){
     for(const [view, options, phone] of CONTEXTS){
       const where = `${section} at ${view}`, context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
       const page = await context.newPage(), errors = trackErrors(page);
@@ -325,7 +325,7 @@ for(const [view, options, phone] of CONTEXTS){
     map: 'title: Lantern\nReader trust\nOffline mode\nSearch\nPayments\nBookmarks\n',
   };
   const meeting = `Reading app sync, Tuesday\n\nAttendees: Priya, Tom, Aisha\n\nWe talked about the offline library. Priya thinks the download queue is the main risk.\nTom will look at the sync bug before the next release.\nAisha wants to cut the bookmarks redesign for now.\n\nNext steps\n- Priya to write up the queue problem\n- Tom to fix sync\n- Revisit bookmarks in the spring\n`;
-  for(const [section, path, name] of [['paths', BASE + '/paths/', 'Paths'], ['wardley', BASE + '/wardley/', 'Wardley'], ['tree', BASE + '/tree/', 'Tree'], ['why', BASE + '/why/', 'Why'], ['map', BASE + '/map/', 'Map']]){
+  for(const [section, path, name] of [['paths', BASE + '/paths/', 'Conditional plan'], ['wardley', BASE + '/wardley/', 'Wardley map'], ['tree', BASE + '/tree/', 'Decision tree'], ['why', BASE + '/why/', 'Opportunity tree'], ['map', BASE + '/map/', 'Assumption map']]){
     for(const [view, options, phone] of CONTEXTS){
       const where = `${section} at ${view}`, context = await browser.newContext({...options, reducedMotion: 'reduce', serviceWorkers: 'block'});
       const page = await context.newPage(), errors = trackErrors(page);
@@ -396,7 +396,7 @@ for(const [view, options, phone] of CONTEXTS){
       await fileMenuItem(page, 'Copy syntax for an assistant', phone);
       await page.waitForFunction(() => window.clip.written, null, {timeout: 8000});
       const brief = await page.evaluate(() => window.clip.written);
-      ok(`${where}, ${mode} mode: Copy syntax puts the Rank brief, with its table, on the clipboard`, brief.startsWith('Write a table for the Rank tool at https://tools.matthewgarner.me/rank/, for its Pounds and weeks mode.') && brief.includes(table));
+      ok(`${where}, ${mode} mode: Copy syntax puts the Rank brief, with its table, on the clipboard`, brief.startsWith('Write a table for the Prioritisation tool at https://tools.matthewgarner.me/rank/, for its Pounds and weeks mode.') && brief.includes(table));
       ok(`${where}, ${mode} mode: the brief ends by saying where the table goes`, brief.endsWith('“Paste from spreadsheet” box, in Pounds and weeks mode.'));
       ok(`${where}, ${mode} mode: the status says where to paste the table ("${await status(page)}")`, (await status(page)).includes('Paste from spreadsheet box, in Pounds and weeks mode.'));
       ok(`${where}, ${mode} mode: File has no Paste source`, await page.locator('[data-shell-file]').getByRole('button', {name: 'Paste source', exact: true}).count() === 0);

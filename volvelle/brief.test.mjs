@@ -42,7 +42,7 @@ test('only a matching explicit profile colours the surrounding brief',async()=>{
  }
 });
 
-test('the brief index survives Markdown and reports real links after a reorder or missing source',async()=>{
+test('the document index survives Markdown and reports real links after a reorder or missing source',async()=>{
  const doc=lantern(),{meta,figures}=await readDocument(markdown(doc));
  assert.deepEqual(readingPlan({...meta,figures}),readingPlan(doc));
  const [a,b,c,d]=figures;
@@ -97,11 +97,11 @@ test('feedback carries only the note, reviewer, title and revision references',(
  const {notes}=previewNotes(raw,plan);
  assert.equal(notes.length,2);
  assert.deepEqual(locate(plan,notes[0]),{at:1,status:'Current'});
- assert.deepEqual(locate(plan,notes[1]),{status:'Whole brief'});
+ assert.deepEqual(locate(plan,notes[1]),{status:'Whole document'});
  assert.throws(()=>previewNotes(raw,plan,notes.map(n=>({...n,done:true}))),/already/);
  assert.equal(previewNotes(packNotes(plan.title,'Lee',[a]),plan,notes).notes.length,1);
  assert.throws(()=>previewNotes(packNotes(plan.title,'Alex',[a,{}]),plan),/invalid/);
- assert.throws(()=>previewNotes(raw,readingPlan({title:'Elsewhere',figures:[specimen('case')]})),/another brief/);
+ assert.throws(()=>previewNotes(raw,readingPlan({title:'Elsewhere',figures:[specimen('case')]})),/another document/);
 });
 
 test('notes follow a named section after revision without attaching to a reused position',()=>{
@@ -109,7 +109,7 @@ test('notes follow a named section after revision without attaching to a reused 
  const n=noteFor(plan,0,'Suggestion','Check with the solo group');
  doc.figures.reverse();
  const revised=()=>locate(readingPlan(doc),n);
- assert.deepEqual(revised(),{at:3,status:'Brief revised'});
+ assert.deepEqual(revised(),{at:3,status:'Document revised'});
  doc.figures[3].view='map';
  assert.deepEqual(revised(),{at:3,status:'Section changed'});
  doc.figures[3].view='ost';

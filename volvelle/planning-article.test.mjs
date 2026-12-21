@@ -44,7 +44,7 @@ Core: Go [unless opt]`};
  assert.doesNotMatch(inline(change(f,'verdict','off')),/plan forks/);
  const projection={...f,source:'basis: paths "Pilot"; answered fit=yes@2027-01-02; assumed demand=no@2027-01-04\n'+f.source};
  const projected=inline(projection);
- for(const label of ['Delivery projection from Paths','Known · fit = yes','Assumed · demand = no','Today · 5 Jan'])assert.ok(projected.includes(label),label);
+ for(const label of ['Delivery projection from Conditional plan','Known · fit = yes','Assumed · demand = no','Today · 5 Jan'])assert.ok(projected.includes(label),label);
  assert.doesNotMatch(inline(change(projection,'date','off')),/Today · /);
  assert.doesNotMatch(inline(change(f,'view','register')),/data-volvelle-layout="article"/);
 });
@@ -275,7 +275,7 @@ review later: After the pilot
   const svg=inline(f,width);
   for(const surface of [labels(svg).join(' '),alt(svg)]){
    for(const detail of ['Should we lend tools?', 'Check monthly', 'One site', 'A staffed desk', 'Timeline', 'No saved model',
-    'Paths', 'Unverified model',
+    'Conditional plan', 'Unverified model',
     'Lending', 'Staff cover', 'Breakages', 'Members only', 'Stop if the desk closes'])assert.ok(surface.includes(detail),detail);
    assert.doesNotMatch(surface,/Start again|trialmodel/);
   }

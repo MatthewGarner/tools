@@ -23,7 +23,7 @@ export function renderDuel(state, pair){
     '<span class="cpick">Pick</span></button>';
   return '<p class="framing">' + esc(state.q || 'Which comes first?') + '</p>' +
     '<div class="duelcards">' + card(pair[0]) + '<span class="vs">vs</span>' + card(pair[1]) + '</div>' +
-    '<div class="progress"><span class="pnote">Duel ' + (activeCount + 1) + ' of ' +
+    '<div class="progress"><span class="pnote">Pair ' + (activeCount + 1) + ' of ' +
       (exact ? '' : '~') + total + ' · ' +
       (exact ? 'each pair meets once' : 'the pairs with most information come first') + '</span>' +
       '<span class="ppct">' + pct + '% complete</span></div>' +
@@ -81,7 +81,7 @@ export function markdown(state, href){
   const remaining = Math.max(0, minDuels(n) - active(state.duels).length);
   const verdict = verdictParts(order, settled, ls, remaining);
   const text = value => String(value || '').replace(/([\\`*_[\]<>])/g, '\\$1');
-  const out = ['# ' + text(state.q || 'Duel'), '',
+  const out = ['# ' + text(state.q || 'Pairwise ranking'), '',
     '## Result', '', verdict.line, '',
     '## Order', ''];
   order.forEach((o, pos) => out.push(o.rank + '. ' + text(state.items[o.idx]) + ': ' +
@@ -94,6 +94,6 @@ export function markdown(state, href){
       out.push('- ' + cycleMembers.map(x => text(state.items[x])).join(' → ') + ' → ' + text(state.items[cycleMembers[0]]));
     });
   }
-  if(href) out.push('', '[Open in Duel](' + href + ')');
+  if(href) out.push('', '[Open in Pairwise ranking](' + href + ')');
   return out.join('\n') + '\n';
 }

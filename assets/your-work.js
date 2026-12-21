@@ -41,7 +41,7 @@ if(shelf){
     if(count)count.textContent=library.hasIssue()||copyReadFailed?'Needs attention':`${total} saved`;
     library.setCompact(!library.hasWork()&&records.length<=3);
     const wasHidden=shelf.hidden;
-    shelf.hidden=!records.length&&!library.hasWork()&&!library.hasIssue()&&!organised.unreadable.length&&!copyReadFailed;
+    shelf.hidden=location.hash!=='#recent-work'&&!records.length&&!library.hasWork()&&!library.hasIssue()&&!organised.unreadable.length&&!copyReadFailed;
     if(shelf.hidden){
       if(disclosure)disclosure.open=false;
       if(useDisclosure&&shelf.contains(document.activeElement))document.querySelector('#explore-query')?.focus({preventScroll:true});
@@ -69,5 +69,5 @@ if(shelf){
   heading.tabIndex=-1;more.addEventListener('click',()=>{expanded=!expanded;refresh();});
   // Refresh after another tab saves, and after Back restores a cached catalogue.
   document.addEventListener('click',event=>{for(const menu of shelf.querySelectorAll('details.recent-manage[open]'))if(!menu.contains(event.target))menu.open=false;});
-  window.addEventListener('storage',refresh);window.addEventListener('pageshow',refresh);if(useDisclosure)window.addEventListener('hashchange',openForAnchor);refresh();
+  window.addEventListener('storage',refresh);window.addEventListener('pageshow',refresh);if(useDisclosure)window.addEventListener('hashchange',refresh);refresh();
 }

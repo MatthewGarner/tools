@@ -1,3 +1,5 @@
+import {branching} from './_branching.mjs';
+import {decisionRecovery} from './_decision-recovery.mjs';
 import {reopenTable} from './_reopen-table.mjs';
 import {exerciseChallenge} from './_challenge.mjs';
 import {figureEntry} from './_figure-entry.mjs';
@@ -339,6 +341,8 @@ try{
  await exerciseChallenge(metric,origin);
  await figureEntry(metric,origin);
  await exerciseStructure(metric,origin);
+ await branching(metric,origin);
+ await decisionRecovery(browser,origin);
  await estimateJourney(metric,origin);
  await startFromTools(metric,origin);
  await getStarted(metric,url);
@@ -503,13 +507,15 @@ try{
  // the page itself still fits. Exercise both sides of the icon cutoffs.
  const checkMast=async()=>{
   await cold.evaluate(()=>document.fonts.ready);
-  for(const width of [320,376,390,401,426]){
+  for(const width of [320,366,376,390,401,426,441,521,641,741]){
    await cold.setViewportSize({width,height:844});
+   assert.equal(await cold.locator('header .suite-home:visible').getAttribute('href'),'/');
+   assert.equal(await cold.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No clipped actions at '+width);
    assert.deepEqual(await cold.locator('.top').evaluate(top=>{
     const edge=top.getBoundingClientRect().right;
     return [...top.querySelectorAll('a,button')].filter(item=>{
      const {width,height,right}=item.getBoundingClientRect();
-     return width&&(width<44||height<44||right>edge+1);
+     return width&&(width<44||height<44||right>edge+1||item.scrollWidth>width+2);
     }).map(el=>el.getAttribute('aria-label')||el.textContent);
    }),[],'Masthead fits at '+width);
   }
@@ -563,8 +569,9 @@ try{
   const others=labels.filter(l=>l!==edge&&l.getAttribute('y')===edge.getAttribute('y'));
   return others.length>0&&others.every(l=>l.getBBox().x+l.getBBox().width+4<=edge.getBBox().x);
  }));
- await cold.locator('a[href="#drafts"]').click();
+ await cold.getByRole('link',{name:'Drafts',exact:true}).click();
  await cold.locator('.shelf').waitFor();
+ assert.equal(await cold.locator('.shelf h1').textContent(),'Drafts');
  await cold.locator('a.logo').click();
  await cold.locator('.sample').first().waitFor();
  assert.ok(scripts.has('/volvelle/gallery.js'));
@@ -722,6 +729,8 @@ try{
   assert.equal(loads.length,0);
   await toolPage.locator('#exportmd').click();
   const md=toolPage.locator('#mdpreview[open]');
+  const title=await toolPage.locator('[data-shell-row] h1').textContent();
+  assert.equal((await md.locator('label').textContent()).trim(),title+' source, including comments');
   const text=await md.locator('textarea').inputValue();
   assert.equal(loads.length,1);
   assert.deepEqual(blocks(text),[figure]);
@@ -1213,7 +1222,7 @@ try{
    }
    await native.locator('[data-shell-ready]').waitFor();
    assert.equal(await native.locator('[data-volvelle-return]').isVisible(),false);
-   await fileMenuItem(native,'Use in a brief',false);
+   await fileMenuItem(native,'Use in a Volvelle document',false);
    await native.locator('#margin').waitFor();
    const brief=await saved(native);
    if(native!==page)await native.close();

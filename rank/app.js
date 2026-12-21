@@ -2,7 +2,6 @@ import {rankResultRows, pctStr} from './render.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountRecentSave} from '../assets/recent-work.js';
-/* Simulation + verdict copy live in ./engine.js (pure, tested); this script owns the DOM. */
 import {simulate, verdictCopy, flipAnalysis, flipCopy, orderDiff, orderDiffCopy, perRowKnife, sliderScale,
   readWeight, readWobbleWeights, readWobbleScores, readLinkItems, linkShape, parsePaste, pasteMessage, weightWobbleText, wobbleFactorText, NSIM_TEXT} from './engine.js';
 import {readHashState, writeHashState, encodeHash, fmt} from '../assets/series.js';
@@ -13,7 +12,6 @@ import {STARTER} from './starter.js';
 import {rankMarkdown} from './md.js';
 import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 
-/* the run count on the page is the engine's constant */
 for(const el of document.querySelectorAll('[data-runs]')) el.textContent = NSIM_TEXT;
 
 /* ---------- state ---------- */
@@ -45,7 +43,6 @@ const clampScore = value => Math.max(1, Math.min(10, value));
 // toPrecision scrubs binary float tails (0.6000000000000001) off slider arithmetic
 const clampWeight = value => Math.max(0, Number(value.toPrecision(12)));
 
-/* examples + default weights live in ./examples.js (pure, invariant-tested) */
 
 /* the two sentences about the grid follow its actual criteria: their count and their names */
 const andList = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
@@ -472,7 +469,7 @@ async function readHash(){
       state.ratings=via==='offers';
       intro=journey.mount(via,$,initial,hashState,()=>U.finalPlan());
     }
-    if(shape.left) note('This link has ' + (shape.rows.length + shape.left) + ' initiatives. Rank keeps the first ' + shape.rows.length + '.');
+    if(shape.left) note('This link has ' + (shape.rows.length + shape.left) + ' initiatives. Showing the first ' + shape.rows.length + '.');
     state.criteria = s.c.map(p => ({name:String(p[0]), w:readWeight(p[1])}));
     if(Array.isArray(s.e)) state.effort = {name:String(s.e[0]), w:+s.e[1] || 1};
     /* the same bounds as the controls: scores 1-10, weight wobble 0-200, score wobble 0-5; an

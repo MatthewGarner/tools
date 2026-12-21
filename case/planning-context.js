@@ -75,7 +75,7 @@ export async function inspectPlanningContext(url, {decode = decodeHash} = {}){
   if(!state || typeof state !== 'object' || Array.isArray(state) || !Object.hasOwn(state, 't') || typeof state.t !== 'string') return generic;
   const basis = parseRoadmapBasis(state.t);
   return basis ? {
-    kind:'roadmap', role:'Delivery projection', scope:'One exact Paths outcome', basis,
+    kind:'roadmap', role:'Delivery projection', scope:'One exact conditional plan outcome', basis,
   } : generic;
 }
 

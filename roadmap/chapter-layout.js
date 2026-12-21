@@ -178,7 +178,7 @@ function layoutOnce(model, ctx = {}){
   if(model.basis){
     y += 16;
     const basis = model.basis;
-    headerText('Delivery projection · From Paths: ' + basis.source, headerWidth, metaBase, {weight:600,role:'accent'});
+    headerText('Delivery projection · From Conditional plan: ' + basis.source, headerWidth, metaBase, {weight:600,role:'accent'});
     for(const kind of ['answered','assumed']){
       const entries = basis[kind] || [];
       if(entries.length) headerText((kind === 'answered' ? 'Known: ' : 'Assumed: ') + entries.map(e => `${e.key} = ${e.direction} (${e.date})`).join('; '), headerWidth, metaBase, {role:'muted'});

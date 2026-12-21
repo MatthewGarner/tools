@@ -30,6 +30,15 @@ working standards.
 If `AGENTS.local.md` exists, read it after this file. It is an optional private
 overlay and is intentionally not versioned.
 
+## Changes that cross surfaces
+
+Read the ownership, discovery and saving rules in `ARCHITECTURE.md` before adding
+an editor, route, public label, catalogue, export or store. Extend the existing
+owner. When consolidating behaviour, record the decision beside its owner and
+add a regression that exercises the old failure across the affected surfaces.
+Check the full journey from each relevant start, including a blank case,
+reload, reopening and export. State any part of the original outcome still open.
+
 ## Canonical commands
 
 Run commands from the repository root:

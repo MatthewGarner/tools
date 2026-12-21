@@ -106,5 +106,5 @@ export function library(list,fromLink){
   ${list.length?list.slice().reverse().map(({id,name,kind,at})=>`<div class="audienceRow">${btn('loadCopy:'+id,`<span>${esc(name)}<small>${esc(kind)} · ${esc(at)}</small></span>${icon('right')}`,'record')}
     ${ib('removeCopy:'+id,'x','Delete '+name)}</div>`).join(''):'<p class="muted">No saved plans yet.</p>'}
   <div class="flow">${btn('backup','Download backup','outline')}${btn('restore','Restore backup','outline')}</div>
-  <small>Backups include the active plan, planning notes, history, proposals, saved views and local artwork. Keep them private.</small>`);
+  <small>This separate backup keeps your active plan, planning notes, history, proposals, saved views and local artwork. Tools Backup excludes this private archive.</small>`);
 }

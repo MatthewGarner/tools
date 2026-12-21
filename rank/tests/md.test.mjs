@@ -24,7 +24,7 @@ const base = {
 };
 test('the heading states the capacity, the criteria carry their weights, every initiative its scores and effort', () => {
   const md = rankMarkdown(base);
-  assert.match(md.split('\n')[0], /^\*\*Rank: the top 2 of 3 initiatives/);
+  assert.match(md.split('\n')[0], /^\*\*Prioritisation · the top 2 of 3 initiatives/);
   assert.match(md, /Value 3 · Time \\<crit\\> 2 · ÷ Effort 1/);
   assert.match(md, /\| Initiative \| Value \| Time \\<crit\\> \| Effort \|/);
   assert.match(md, /\| Alpha \\\*one\\\* \| 8 \| 7 \| 4 \|/);

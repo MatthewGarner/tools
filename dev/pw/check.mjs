@@ -988,11 +988,11 @@ Core: Already underway [doing] [if x]`;
   /* the health line REWORDS when the starter stops being safe; waiting for the new
      wording is what makes the isHidden() negative below land after the repaint */
   await until(() => p.locator('#conditionalitymsg').innerText()
-    .then(t => t.includes('cannot convert it automatically')));
+    .then(t => t.includes('cannot convert automatically')));
   check('roadmap -> paths: health remains visible when a truthful starter is unavailable',
     await p.locator('#conditionality').isVisible() &&
     (await p.locator('#conditionalitymsg').innerText()) ===
-      '1 unfinished delivery item is directly conditional on 1 open fork. This roadmap needs a Paths plan. The tool cannot convert it automatically.');
+      '1 unfinished delivery item is directly conditional on 1 open fork. Start a conditional plan for these items. This roadmap cannot convert automatically.');
   check('roadmap -> paths: unsafe source has no handoff action', await action.isHidden());
   check('roadmap -> paths: 390px handoff state has no console/page errors', handoffErrors.length === 0);
   await p.close();

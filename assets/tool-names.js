@@ -1,0 +1,21 @@
+// Route keys are stable in saved work, Markdown and links. Show their names to readers.
+export const productNames = {
+  fermi:'Fermi estimation',
+  rank:'Prioritisation',
+  roadmap:'Roadmap',
+  why:'Opportunity tree',
+  tree:'Decision tree',
+  map:'Assumption map',
+  gauge:'Group estimates',
+  flow:'Flow',
+  timeline:'Timeline',
+  wardley:'Wardley map',
+  alarm:'Alarm',
+  duel:'Pairwise ranking',
+  premortem:'Premortem',
+  bets:'Portfolio of bets',
+  'signal-vs-noise':'Signal vs noise',
+  case:'Decision brief',
+  paths:'Conditional plan',
+  proxy:'Metric pressure test',
+};

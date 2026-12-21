@@ -24,7 +24,7 @@ export function checklist(text){
  }
  return items;
 }
-export function mapReview(host,text,apply,active){
+export function mapReview(host,text,apply,active,measure){
  const items=checklist(text);
  if(!items.length)return;
  const box=document.createElement('details');
@@ -45,7 +45,13 @@ export function mapReview(host,text,apply,active){
   const row=document.createElement('label'),tick=document.createElement('input');
   tick.type='checkbox';tick.checked=checked;
   tick.onchange=()=>apply(change(),i);
-  row.append(tick,name);box.append(row);
+  row.append(tick,name);
+  const group=document.createElement('div'),estimate=document.createElement('button');
+  group.className='assumption-row';
+  estimate.type='button';estimate.textContent='Estimate';
+  estimate.setAttribute('aria-label','Estimate · '+name);
+  estimate.onclick=()=>measure(name);
+  group.append(row,estimate);box.append(group);
  });
  // Only collapse a completed list when entering the note. During an
  // edit the lazy import can resolve after a frame. Restore focus here.

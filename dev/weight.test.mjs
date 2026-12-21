@@ -404,7 +404,9 @@ test('the Rank pounds-and-weeks chunk stays small', () => {
 
 test('no orphaned shipped modules', () => {
   const reachable = new Set();
-  for(const page of Object.keys(PAGES)) for(const f of pageLoad(page, new Set())) reachable.add(f);
+  // The note readers and Volvelle gallery have their own startup checks.
+  const entries=[...Object.keys(PAGES),'decisions/linked/index.html','decisions/metrics/index.html','decisions/register/index.html','volvelle/index.html'];
+  for(const page of entries) for(const f of pageLoad(page, new Set())) reachable.add(f);
   ['home/sw.js', 'energy/sw.js', 'assets/pwa.js'].forEach(f => reachable.add(f));
   for(const file of COMPATIBILITY_MODULES) moduleGraph(file, reachable);
   // Explicit authoring and portable-export roots are consumed by the release

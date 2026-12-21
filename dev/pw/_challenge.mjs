@@ -25,6 +25,7 @@ export async function exerciseChallenge(p,url){
  await p.goto(url+'/decisions/linked/#new');
  await l('#try-case').waitFor();
  await l('[name=currency]').selectOption('hours');
+ await l('[name=goal]').selectOption('shared');
  assert.equal(await txt('#try-case'),'Try an example');
  await tap('#try-case');
  assert.match(await txt('.first-look'),/Automate.*6 hours/s);

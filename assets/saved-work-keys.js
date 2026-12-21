@@ -15,3 +15,7 @@ export const LAB_TITLES = {
   territory:'Unexplored territory', scenes:'Scene-first invention', family:'Idea family tree', questions:'Questions before answers', disagreement:'Productive disagreement',
 };
 export const REGISTER_KEY = /^premortem:(?:[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}|d\d{10,16}|imp\d{10,16}[a-z\d]{4}|example-lantern)$/i;
+
+// Generated identifiers only. A tab recovery copy never enters a backup.
+export const FILE_TITLES={linked:'Linked decision',metrics:'Metric tree',register:'Decision register',document:'Volvelle document'};
+export const FILE_KEY=new RegExp('^mg:file:1:('+Object.keys(FILE_TITLES).join('|')+'):([0-9a-f]{32})$');

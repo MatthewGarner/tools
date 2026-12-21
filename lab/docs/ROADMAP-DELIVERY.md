@@ -1,5 +1,9 @@
 # Roadmap delivery
 
+## Finding experiments
+
+21 December 2026. The Lab reports its own experiment and archive totals. The [catalogue journey](../../dev/pw/suite.mjs) checks each active filter against the Lab entries in Tools, then opens All tools. [Index tests](../../dev/lab-index.test.mjs) check the static cards and archive against the same catalogue.
+
 ## Teams on phones
 
 14 December 2026. At 390 × 844, the first “Move Product to team” selector started 1,106px down the page. Workload editing, arrangement presets and reset now open from Setup. The workload, Pin and Undo remain visible. The [phone journey](../../dev/pw/lab-phone.mjs) verifies the selector fits on the opening screen, follows the moved card with focus, and supports Undo. All 376 phone checks passed, including menu containment at 320px.

@@ -1,6 +1,6 @@
 # Thinking Lab
 
-Seventeen active thinking experiments and seven earlier prototypes in the consolidated Tools repository. The root AGENTS.md owns the release workflow; CONSOLIDATION.md records the current migration. Use plain HTML, CSS and ES modules in `dist/`; no build step, externally fetched fonts, runtime libraries, live AI or employer data. Read the applicable route README and current code before changing a model. `dist/shared/catalog.js` is the collection map, using original idea-bank IDs M01–M12 and S01–S12.
+The consolidated Tools repository includes active thinking experiments and archived prototypes. The root AGENTS.md owns the release workflow; CONSOLIDATION.md records the current migration. Use plain HTML, CSS and ES modules in `dist/`; no build step, externally fetched fonts, runtime libraries, live AI or employer data. Read the applicable route README and current code before changing a model. `dist/shared/catalog.js` is the collection map, using original idea-bank IDs M01–M12 and S01–S12.
 
 Read `docs/ROADMAP.md` before planning improvements. Keep its scope, priorities, progress and feedback current as work proceeds. Distinguish planned, implemented and published changes; link completed work to its dated delivery evidence. Historical delivery records do not override the current roadmap.
 

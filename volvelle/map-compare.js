@@ -35,7 +35,7 @@ export function baselineView(r,api,source){
   <button type="button" name="copy">Copy comparison as Markdown</button>`:'';
  const html=`<details class="mp-compare" ${state.compareOpen?'open':''}>
   <summary>Compare positions${selected?' · '+esc(selected.label):''}</summary>
-  <p>Baselines stay in this browser and are shared with Map. Compare by item name, with coordinates rounded to one decimal place.</p>
+  <p>Baselines stay in this browser and are shared with Assumption map. Compare by item name, with coordinates rounded to one decimal place.</p>
   <div class="mp-row">
    <select aria-label="Compare with baseline"><option value="">No baseline</option>${choices.join('')}</select>
    <button type="button" name="save" ${r.records.length?'':'disabled'}>Save baseline</button>
@@ -49,8 +49,8 @@ export function baselineView(r,api,source){
   select.onchange=()=>choose(select.value);
   panel.querySelector('[name=save]').onclick=()=>{
    const current=snapshots();
-   if(current.length>=20)return api.message('Map stores 20 baselines. Delete a baseline to make space.');
-   const label=new Date().toISOString().slice(0,19).replace('T',' ')+' UTC · '+(r.model.title||'Map').slice(0,48);
+   if(current.length>=20)return api.message('Assumption map stores 20 baselines. Delete a baseline to make space.');
+   const label=new Date().toISOString().slice(0,19).replace('T',' ')+' UTC · '+(r.model.title||'Assumption map').slice(0,48);
    const row={label,src:source};
    const token=workToken(row);
    if(current.some(v=>workToken(v)===token))return choose(token);

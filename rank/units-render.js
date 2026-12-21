@@ -35,7 +35,7 @@ export function unitsResultRows(r){
 /* d: {result, verdict: {headline, body}, items: the typed rows, link}. The table is in plan order, then what was left out. */
 export function unitsMarkdown(d){
   const r = d.result, lines = [];
-  lines.push('**Rank in pounds and weeks: capacity ' + fmtWeeks(r.cap) + ' weeks**', '');
+  lines.push('**Prioritisation in pounds and weeks · capacity ' + fmtWeeks(r.cap) + ' weeks**', '');
   lines.push(mdEscape((d.verdict.headline + d.verdict.body).trim()), '');
   lines.push('| Initiative | Value a year | Weeks | Needs | Value per week | In plan |', '|---|---|---|---|---|---|');
   for(const x of r.rows){

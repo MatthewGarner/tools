@@ -2,7 +2,7 @@
    label (no source keys), absolute links, and the author's own classifications kept
    as the author's: a basis is how the author classified a reason, never an endorsement. */
 import {classifyReference} from './parse.js';
-import {project} from './review-model.js';
+import {project,toolName} from './review-model.js';
 
 export const SUITE_ORIGIN = 'https://tools.matthewgarner.me';
 export const BASIS_WORDS = {observation: 'observation', assumption: 'assumption', model: 'model output', judgement: 'judgement', '': 'not stated'};
@@ -10,7 +10,6 @@ const STATUS_WORDS = {open: 'Open', decided: 'Decided', parked: 'Parked'};
 
 const text = value => String(value ?? '').replace(/\s*\r?\n\s*/g, ' ').replace(/[\\|*_`[\]<>]/g, '\\$&').trim();
 const href = value => String(value).replace(/\\/g, '%5C').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\s/g, '%20');
-const toolName = tool => tool ? tool[0].toUpperCase() + tool.slice(1).replace(/-/g, ' ') : '';
 export const absoluteUrl = value => String(value).startsWith('/') ? SUITE_ORIGIN + value : String(value);
 const shown = model => ({
   verdict: model.verdict && String(model.verdict).trim() && String(model.verdict).trim().toLowerCase() !== 'off' ? String(model.verdict).trim() : '',
@@ -26,7 +25,7 @@ function referenceLine(label, value, ref, role){
 export function caseMarkdown(input, {href: liveHref = ''} = {}){
   const m = project(input), out = [], {verdict} = shown(m);
   const facts = [['Status', STATUS_WORDS[m.status] || m.status], ['Decision owner', m.owner], ['Decision date', m.date]].filter(([, v]) => v);
-  out.push('# ' + text(m.title || 'Case'), '');
+  out.push('# ' + text(m.title || 'Decision brief'), '');
   out.push(facts.map(([k, v]) => '**' + k + ':** ' + text(v)).join(' · '), '');
   if(m.headline) out.push('_' + text(m.headline) + '_', '');
   if(verdict) out.push('**Verdict:** ' + text(verdict), '');
@@ -70,6 +69,6 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     if(r.previous) links.push(referenceLine(r.label, r.previous, r.previousReference || classifyReference(r.previous), 'previous reference'));
   }
   if(links.length) out.push('## Links', '', ...links, '');
-  if(liveHref) out.push('_[Open this case in Case](' + href(liveHref) + ')_', '');
+  if(liveHref) out.push('_[Open this decision brief](' + href(liveHref) + ')_', '');
   return out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '') + '\n';
 }

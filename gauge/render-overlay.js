@@ -369,7 +369,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
     head.push(pill(W - PAD, PAD - 4, 'Delphi round 2', c.accent, measure));
     y += 24;
   }
-  const title = displayTitle(model, 'Gauge');
+  const title = displayTitle(model, 'Group estimates');
   /* a long title wraps inside the panel; past four lines it is cut at a word and ends in an ellipsis */
   const titleW = panelW - (delphi && !narrow ? 180 : 0), titleFont = '700 22px ' + SERIF;
   const titleLines = clipLines(wrapText(title, titleFont, titleW, measure), 4, titleFont, titleW, measure).lines;
@@ -466,7 +466,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
      safe (it never hides interactive descendants); the same headline is
      also mirrored as HTML next to this overlay (session.js/app.js) */
   const svgLabel = (sample ? 'Sample data, not participant data. ' : '') +
-    displayTitle(model, 'Gauge') + (vv.line ? ': ' + vv.line : '');
+    displayTitle(model, 'Group estimates') + (vv.line ? ': ' + vv.line : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
     '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' +
     esc(svgLabel) + '">' +

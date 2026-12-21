@@ -45,12 +45,12 @@ const btn=(label,action,cls='')=>`<button type="button" data-action="${action}" 
 
 function item(plan,n,i,preview){
  const {at,status}=locate(plan,n);
- const to=at!=null?number(at)+' · '+esc(plan.sections[at].label):n.section?'Originally '+number(n.section.at):'Whole brief';
+ const to=at!=null?number(at)+' · '+esc(plan.sections[at].label):n.section?'Originally '+number(n.section.at):'Whole document';
  const anchor=!preview&&at!=null?btn(to,'jump:'+at):to;
  return `<div class="feedback-item">
   <strong>${esc(n.author||'Anonymous')} · ${esc(n.kind)}</strong>
   <p>${esc(n.text)}</p>
-  <div class="brief-line">${anchor}${status==='Whole brief'?'':'<span>'+status+'</span>'}
+  <div class="brief-line">${anchor}${status==='Whole document'?'':'<span>'+status+'</span>'}
    ${preview?'':btn(n.done?'Reopen':'Resolve','toggle:'+i)}
   </div></div>`;
 }
@@ -72,7 +72,7 @@ export function showFeedback(doc,{modal,openDialog,update,jump}){
    'Missing source · '+esc(e.id)+' → '+number(e.to):
    'Review '+number(e.from)+' → '+number(e.to)+' · '+esc(plan.sections[e.to].label),
    e.from==null?'repair:'+e.to:'link:'+e.from+','+e.to)).join('');
-  openDialog('Review the brief',`
+  openDialog('Review the document',`
    <div class="inbox">
    ${changed?'<p>Check these connections before sharing.</p>'+changed:''}
    <p>Share the Volvelle link or a review copy. Both include the full source. Readers return their notes as text or a file.</p>
@@ -83,7 +83,7 @@ export function showFeedback(doc,{modal,openDialog,update,jump}){
     <textarea aria-label="Returned notes" placeholder="Or paste copied notes…" rows="3"></textarea>
     ${btn('Preview feedback','preview')}
    </details>
-   <p>Notes stay in this tab, separate from the brief. Keep the files to reopen them later.</p>
+   <p>Notes stay in this tab, separate from the document. Keep the files to reopen them later.</p>
    ${notes.length?'<h3>'+unhandled(doc)+' open</h3>'+group(false):''}
    ${done?'<details><summary>Resolved · '+done+'</summary>'+group(true)+'</details>':''}
    </div>`,'feedback');

@@ -66,7 +66,7 @@ test('a text client reaches the same choice and test value offline',async()=>{
 });
 
 test('non-financial decisions are self-contained and survive the independent reader',()=>{
- const input={question:'Save time?',option:'Automate',alternative:'Keep template',chance:'60',win:'12',loss:'-3',fixed:'4',currency:'hours'};
+ const input={goal:'shared',question:'Save time?',option:'Automate',alternative:'Keep template',chance:'60',win:'12',loss:'-3',fixed:'4',currency:'hours'};
  for(const currency of ['hours','people','days','points']){
   const md=startDecision({...input,currency});
   const [{figure}]=scanFences(md,tool=>({tool})).blocks;

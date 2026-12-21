@@ -45,7 +45,9 @@ const directory=allFigures.map(key=>{
 });
 const moduleSource = original.replace(/\/\/ figure-catalogue:start[\s\S]*?\/\/ figure-catalogue:end/,
   '// figure-catalogue:start\nconst directory = {\n'+directory.map(([key,...values])=>'  '+key+': '+JSON.stringify(values)+',').join('\n')+'\n};\n// figure-catalogue:end').replace(/\/\/ lab-catalogue:start[\s\S]*?\/\/ lab-catalogue:end/, `// lab-catalogue:start\nconst lab = [\n${lab.join(',\n')},\n];\n// lab-catalogue:end`);
-const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, toolHref, searchHref, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
+// A data URL has no base for the catalogue’s relative import.
+const executable=moduleSource.replace("'./tool-names.js'",JSON.stringify(new URL('../assets/tool-names.js',import.meta.url).href));
+const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, toolHref, searchHref, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(executable).toString('base64')}`);
 
 function row(tool) {
   const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], MATURITIES[tool.maturity]].join(' · ');
@@ -58,6 +60,7 @@ const markup = `<!-- suite-catalog:start -->
   <div class="explore-summary">
     <p class="explore-result-count" role="status" aria-live="polite" aria-atomic="true" data-result-count>${current.length} tools</p>
     ${libraryLink}
+    <a class="model-tour" href="/models/#models" hidden>Illustrated tour →</a>
   </div>
   <div class="explore-empty" data-empty-results hidden><p>No tools match these filters.</p><button type="button" class="explore-clear" data-empty-clear>Clear filters</button></div>
   <ul class="explore-list" aria-label="Current tools">

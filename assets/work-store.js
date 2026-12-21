@@ -1,4 +1,4 @@
-import {SOURCE_TOOLS, NAMED_TOOLS, BASELINE_TOOLS, LAB_TITLES, REGISTER_KEY} from './saved-work-keys.js';
+import {SOURCE_TOOLS, NAMED_TOOLS, BASELINE_TOOLS, LAB_TITLES, REGISTER_KEY, FILE_TITLES, FILE_KEY} from './saved-work-keys.js';
 import {RECENT_TOOLS} from './recent-store.js';
 import {workToken} from './work-reference.js';
 import {workId,itemId} from './work-metadata.js';
@@ -32,36 +32,42 @@ export function readNativeWork(storage, {scope = 'tools', pathname = '/'} = {}) 
     const key = `${tool}-src`, source = read(key, false);
     if (typeof source === 'string' && source.trim()) add({key, tool, toolName:titles[tool], kind:'draft', name:label(sourceTitle(source), titles[tool]), href:route(tool), savedAt:null},source);
   }
-  for (const tool of NAMED_TOOLS.filter(tool => Object.hasOwn(titles, tool))) {
-    const key = `${tool}-saved`, items = read(key);
-    if (items !== null && !Array.isArray(items)) { unreadable.push(key); continue; }
-    for (const [i, item] of (items || []).entries()) {
-      if (!object(item) || typeof item.src !== 'string') { unreadable.push(key); continue; }
-      // Gauge named question sets remain editable records, unlike the other
-      // tools' load-a-copy lists. Reopen through its native selection path.
-      if(tool==='gauge'){
-        add({key,localId:itemId(item),tool,toolName:titles[tool],kind:'workspace',name:label(item.name,'Untitled questions'),href:route(tool)+'?work='+workToken(item),savedAt:date(item.savedAt)},item);
-        continue;
+  for (const [suffix,tools] of [['saved',NAMED_TOOLS],['snaps',BASELINE_TOOLS]]) {
+    for (const tool of tools.filter(t=>Object.hasOwn(titles,t))) {
+      const key=tool+'-'+suffix, items=read(key);
+      if(items===null)continue;
+      if(!Array.isArray(items)){unreadable.push(key);continue}
+      for(const item of items){
+        const baseline=suffix==='snaps', toolName=titles[tool];
+        if(!object(item)||typeof item.src!=='string'||baseline&&typeof item.label!=='string'){unreadable.push(key);continue}
+        const row={key,localId:itemId(item),tool,toolName,href:route(tool),savedAt:date(item.savedAt)};
+        if(baseline)add({...row,kind:'baseline',name:label(item.label,toolName),href:row.href+'?baseline='+workToken(item)},item);
+        // Gauge reopens the editable set. Other named saves open as copies.
+        else if(tool==='gauge')add({...row,kind:'workspace',name:label(item.name,'Untitled questions'),href:row.href+'?work='+workToken(item)},item);
+        else add({...row,kind:'copy',name:label(item.name,sourceTitle(item.src)||toolName),
+          state:{t:item.src,...(tool==='proxy'&&typeof item.selectedTheoryId==='string'?{s:item.selectedTheoryId}:{})}},item);
       }
-      add({key, localId:itemId(item), tool, toolName:titles[tool], kind:'copy', name:label(item.name, sourceTitle(item.src) || titles[tool]),
-        href:route(tool), state:{t:item.src, ...(tool === 'proxy' && typeof item.selectedTheoryId === 'string' ? {s:item.selectedTheoryId} : {})}, savedAt:date(item.savedAt)},item);
-    }
-  }
-  for (const tool of BASELINE_TOOLS.filter(tool => Object.hasOwn(titles, tool))) {
-    const key = `${tool}-snaps`, items = read(key);
-    if (items !== null && !Array.isArray(items)) { unreadable.push(key); continue; }
-    for (const [i, item] of (items || []).entries()) {
-      if (!object(item) || typeof item.src !== 'string' || typeof item.label !== 'string') { unreadable.push(key); continue; }
-      add({key, localId:itemId(item), tool, toolName:titles[tool], kind:'baseline', name:label(item.label, titles[tool]), href:route(tool) + '?baseline=' + workToken(item), savedAt:date(item.savedAt)},item);
     }
   }
   if (scope === 'tools') {
+    for(let i=0;i<storage.length;i++){
+      const key=storage.key(i), file=FILE_KEY.exec(key);
+      if(!file)continue;
+      const [,kind,id]=file, data=read(key);
+      if(!object(data)||data.version!==1||data.kind!==kind||typeof data.name!=='string'||!object(data.body)){
+        unreadable.push(key);
+        continue;
+      }
+      const toolName=FILE_TITLES[kind];
+      const base=kind==='document'?'/volvelle/':'/decisions/'+kind+'/';
+      add({key,tool:kind,toolName,kind:kind==='document'?'copy':'draft',name:label(data.name,toolName),href:base+'#work='+id,savedAt:date(data.savedAt)},data);
+    }
     const estimates = read('fermi-models');
     if (estimates !== null && !Array.isArray(estimates)) unreadable.push('fermi-models');
-    for (const [i, item] of (Array.isArray(estimates) ? estimates : []).entries()) {
+    for (const item of Array.isArray(estimates) ? estimates : []) {
       if (!object(item) || typeof item.f !== 'string' || !object(item.v)) { unreadable.push('fermi-models'); continue; }
       const {name, ...state} = item;
-      add({key:'fermi-models', localId:itemId(item), tool:'fermi', toolName:'Fermi', kind:'copy', name:label(name, item.q || item.f), href:'/fermi/', state, savedAt:date(item.savedAt)},item);
+      add({key:'fermi-models', localId:itemId(item), tool:'fermi', toolName:titles.fermi, kind:'copy', name:label(name, item.q || item.f), href:'/fermi/', state, savedAt:date(item.savedAt)},item);
     }
     const registers = read('premortem:index');
     if (registers !== null && !Array.isArray(registers)) unreadable.push('premortem:index');

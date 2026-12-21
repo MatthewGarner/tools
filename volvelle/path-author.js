@@ -55,10 +55,10 @@ function delivery(r,s){
   const text=inspected.ok?[...inspected.receipt.known,...inspected.receipt.assumed].map(label).join('  /  ')||'Current answered plan':esc(inspected.reason);
   return `<button class="p-outcome" data-path="outcome:${j}" aria-pressed="${choice?.inspected===inspected}" ${inspected.ok?'':'disabled'}>${number(j)}　${text}</button>`;
  }).join('');
- return `<div class="p-copy"><h3>Choose one delivery outcome</h3><p>A new Roadmap keeps only the work in this outcome. The original Paths plan stays here.</p>
+ return `<div class="p-copy"><h3>Choose one delivery outcome</h3><p>A new Roadmap keeps only the work in this outcome. The original conditional plan stays here.</p>
  ${s.problem?'<p>'+esc(s.problem)+'</p>':''}${copy}
  ${receipt?`<h4>Included work</h4><p>${choice.inspected.candidate.includedItems.map(t=>esc(t.title)).join(' · ')||'None'}</p>
- ${category('Recorded in Paths',receipt.known,t=>'<p>'+label(t)+' · '+esc(t.date)+'</p>')}
+ ${category('Recorded answers',receipt.known,t=>'<p>'+label(t)+' · '+esc(t.date)+'</p>')}
  ${category('Accept each assumption for this copy',receipt.assumed,(t,i)=>`<label class="p-check"><input type="checkbox" data-path-select="accept" value="${i}" ${s.accepted.has(i)?'checked':''}>${label(t)} · ${esc(t.date)}</label>`)}
  ${category('Outside this outcome',receipt.omitted,t=>'<p>'+esc(t.key+' · '+(t.reason?.kind||'not needed'))+'</p>')}
  <button class="p-create" data-path="create" ${receipt.assumed.every((_,i)=>s.accepted.has(i))?'':'disabled'}>Create Roadmap copy →</button>`:''}

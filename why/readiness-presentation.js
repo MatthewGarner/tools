@@ -12,7 +12,7 @@ const inner = svg => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
 function refusal(model, ctx, c, title, {titleOverflow = false} = {}){
   const reason = titleOverflow ? 'THE TITLE IS TOO LONG FOR THE SLIDE' : 'THE DELIVERY LENS IS TOO LARGE FOR THE SLIDE';
   const body = titleOverflow
-    ? 'The Delivery Lens SVG has the full title and every readiness row.'
+    ? 'The Delivery lens SVG has the full title and every readiness row.'
     : 'Copy PNG makes one complete slide. This view needs the SVG export.';
   const footer = titleOverflow
     ? 'COPY PNG DOES NOT CROP THE SOURCE · EXPORT THE DELIVERY LENS SVG'
@@ -25,7 +25,7 @@ function refusal(model, ctx, c, title, {titleOverflow = false} = {}){
 export function renderReadinessPresentation(model, projection, ctx, diff = null){
   useFace(ctx);
   const c = causalColours(model, ctx);
-  const title = wrapCausal(model.title || 'Delivery Lens', '700 42px ' + SANS, 1450,
+  const title = wrapCausal(model.title || 'Delivery lens', '700 42px ' + SANS, 1450,
     ctx.measure || (text => String(text).length * 7));
   if(title.length > 2) return refusal(model, ctx, c, title.slice(0, 2), {titleOverflow:true});
   const diffLines = diff ? wrapCausal(diff.narrative, '600 16px ' + SANS, 1480, ctx.measure || (text => String(text).length * 7)) : [];

@@ -10,7 +10,7 @@ const destination=process.argv[2]&&resolve(process.argv[2]);
 if(!destination||existsSync(destination))throw Error('Pass a new output directory: node dev/package-lab.mjs /tmp/lab-release');
 mkdirSync(destination,{recursive:true});
 cpSync(join(root,'lab/dist'),destination,{recursive:true,filter:path=>!path.endsWith('.test.js')&&!path.endsWith('.md')});
-const shared=['identity','identity-lab.css','identity-tools.css','suite-navigation.js','tokens.css','page.css','backup-store.js','saved-work-keys.js','backup-ui.js','backup-ui.css','template-store.js','template-ui.js','template-ui.css','work-metadata.js','work-reference.js','recent-store.js','fonts/dm-sans-latin.woff2','fonts/dm-sans-latin-ext.woff2'];
+const shared=['identity','identity-lab.css','identity-tools.css','suite-navigation.js','tokens.css','page.css','backup-store.js','saved-work-keys.js','backup-ui.js','backup-ui.css','template-store.js','template-ui.js','template-ui.css','work-metadata.js','work-reference.js','recent-store.js','tool-names.js','fonts/dm-sans-latin.woff2','fonts/dm-sans-latin-ext.woff2'];
 mkdirSync(join(destination,'assets/fonts'),{recursive:true});
 for(const file of shared)cpSync(join(root,'assets',file),join(destination,'assets',file),{recursive:true});
 cpSync(join(root,'backup'),join(destination,'backup'),{recursive:true});

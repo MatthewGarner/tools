@@ -22,7 +22,7 @@ export function betsArticle(m,sim,ctx){
  const {baseline,stress}=conditionReadings(sim),scenarios=[baseline,stress];
  const rows=sourceBets(m,sim),valid=rows.filter(r=>r.rec.scoreable);
  const total=valid.reduce((sum,{b})=>sum+(b.stake[0]+b.stake[1])/2,0);
- const title=m.title||'Portfolio bets';
+ const title=m.title||'Portfolio of bets';
  const units=m.unit?'Values in '+m.unit:'';
  const ranged=valid.some(({b})=>b.stake[0]!==b.stake[1]);
  const stakeLabel=valid.length===rows.length?'Total stake':'Scored stake';

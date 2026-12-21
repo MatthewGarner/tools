@@ -31,7 +31,7 @@ function pickScope(options,room,measure,small){
   return list.find(t=>width(t)<=room)||list.at(-1)||'';
 }
 // The projection's provenance in words, for the picture's own description.
-const basisSummary=basis=>basis?['Delivery projection from Paths: '+basis.source,...['answered','assumed'].filter(k=>(basis[k]||[]).length).map(k=>(k==='answered'?'Known: ':'Assumed: ')+basis[k].map(x=>`${x.key} = ${x.direction} (${x.date})`).join('; '))].join('. '):'';
+const basisSummary=basis=>basis?['Delivery projection from Conditional plan: '+basis.source,...['answered','assumed'].filter(k=>(basis[k]||[]).length).map(k=>(k==='answered'?'Known: ':'Assumed: ')+basis[k].map(x=>`${x.key} = ${x.direction} (${x.date})`).join('; '))].join('. '):'';
 export function renderChapter(model,ctx={}){
   const layout=ctx.layout || layoutChapter(model,ctx),C=(ctx.paint||chapterColors)(model,ctx);
   const {width:W,height:H,margin:M}=layout;
