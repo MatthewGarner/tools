@@ -4,7 +4,7 @@ import {scanFences} from '../assets/figure-fence.js';
 import {metricBlock,nextID} from './build-metric.js';
 import {calculationInfo} from '../volvelle/metric-info.js';
 import {decimal} from '../volvelle/metrics.js';
-import {calculationsIn,resolveCalculations} from '../volvelle/metric-decision.js';
+import {followUpChoices,calculationsIn,resolveCalculations} from '../volvelle/metric-decision.js';
 import {trialMarkdown} from '../volvelle/input-review.js';
 import {describeLinks,linkTargets,previewReference} from '../volvelle/reference-review.js';
 
@@ -290,9 +290,7 @@ export function structureModel({entry,entries,notes,path}){
   const linked=id&&next.refs.find(r=>!r.note&&r.id===id);
   let follow;
   if(expanded?.kind==='decision'){
-   const {stats,policy}=next.now.result;
-   const value=stats.get(policy.get(expanded)).mean;
-   follow=expanded.children.filter(n=>stats.get(n).mean===value).map(n=>n.label);
+   follow=followUpChoices(expanded,next.now.result).map(n=>n.label);
   }
   return {markdown,now:next.now,id,linked,update,follow,after:expanded?.label};
  }

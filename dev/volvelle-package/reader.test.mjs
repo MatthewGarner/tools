@@ -1,3 +1,5 @@
+import {shift} from '../../decisions/tests/fixtures/shift.mjs';
+import {calculationsIn} from '../../volvelle/metric-decision.js';
 import {examples} from '../../volvelle/diagrams/examples.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -177,6 +179,29 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  assert.equal(await page.locator('#slot [role=alert]').count(),1);
  await page.evaluate(()=>{stopCalcs();stopIsolated()});
  assert.equal(await page.locator('#connected code').count(),2);
+ // Replay the same note checked by the visual editor and agent tests.
+ for(const [ready,choice,total] of [[9,'Local',1.5],[8,'Tie · Local / Agency',2]]){
+  await page.evaluate(records=>{
+   const article=document.querySelector('#connected');
+   article.replaceChildren(...records.map(({tool,source})=>{
+    const pre=document.createElement('pre'),code=document.createElement('code');
+    code.dataset.info='volvelle-'+tool;
+    code.textContent=source;
+    pre.append(code);
+    return pre;
+   }));
+   window.stopCalcs=reader.enhance(article);
+  },calculationsIn(shift.replace('Count = 9','Count = '+ready)));
+  const decision=page.locator('#connected > div').first();
+  assert.equal(await decision.locator('.choice').textContent(),choice);
+  assert.equal(await decision.locator('.change').textContent(),total+' hours · lowest expected value');
+  assert.match(await decision.locator('.follow-up').textContent(),/Short → Reserve/);
+  const agency=decision.getByRole('row',{name:/Agency/}).getByRole('cell').last();
+  assert.equal((await agency.innerText()).replace(/\s+/g,' '),ready===8?'2 hours Lowest':'2 hours');
+  await decision.getByText('Show working',{exact:true}).click();
+  assert.match(await decision.locator('details[open]').innerText(),/Short = lowest of .*Reserve 6 hours.*Overtime 8 hours/);
+  await page.evaluate(()=>stopCalcs());
+ }
  assert.ok(![...loaded].some(name=>name.endsWith('/volvelle/diagrams/render.js')));
  for(const [language,source] of Object.entries(examples)){
   await page.evaluate(([language,source])=>{

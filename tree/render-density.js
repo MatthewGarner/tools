@@ -8,7 +8,7 @@ import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
 import {SANS, SERIF, FIG, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
 import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
-import {flipCopy, seamCopy, sharePct, sharedStep} from './format.js';
+import {flipCopy, flipProbability, seamCopy, sharePct, sharedStep} from './format.js';
 
 export const NARROW = 520;
 const T = {pad:32, bottom:24};
@@ -252,9 +252,11 @@ function presentation(model,results,ctx,C,layout,verdictParts){
     out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">MIDPOINT SENSITIVITY · '+e(left.lines[0])+'</text></g>',
       '<g data-sensitivity-column="right"><text x="1848" y="'+(sectionY+28)+'" text-anchor="end" font-size="13" font-weight="650" fill="'+C.muted+'">'+e(right.lines[0])+'</text></g>');
   }else if(flip){
-    const threshold=flip.kind==='prob'?'p='+n2(flip.threshold):v.money(flip.threshold);
+    const {lo,hi}=flip.authored;
+    const compact=(value,peers)=>Number(flipProbability(value,peers));
+    const threshold=flip.kind==='prob'?'p='+compact(flip.threshold):v.money(flip.threshold);
     const authored=flip.kind==='prob'
-      ? 'p='+n2(flip.authored.lo)+(flip.authored.lo===flip.authored.hi?'':'–'+n2(flip.authored.hi))
+      ? 'p='+compact(lo,[hi])+(lo===hi?'':'–'+compact(hi,[lo]))
       : v.range(flip.authored);
     const rangeState=flip.insideAuthoredRange?'INSIDE THE 90% RANGE':'OUTSIDE THE 90% RANGE';
     const left=clippedLines('CLOSEST DECISION FLIP · '+flip.label+' '+(flip.kind==='prob'?'probability':'payoff')+' at '+threshold,
