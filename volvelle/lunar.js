@@ -17,10 +17,19 @@ export function lunarDay(age){
  const lit=age===0?'':`M0 -38 A38 38 0 0 ${+waxing} 0 38 A${rx} 38 0 0 ${+(waxing!==(cosine>0))} 0 -38Z`;
  return {angle,name,percent,lit};
 }
-export function dayAt(x,y){
+
+// Drag angles need the whole arc between the printed marks.
+export function wrap(age){
+ return ((age%month)+month)%month;
+}
+export function shortTurn(from,to){
+ return wrap(to-from+month/2)-month/2;
+}
+export function ageAt(x,y){
  if(Math.hypot(x,y)<.12)return null;
- const turn=Math.atan2(x,-y)/(Math.PI*2);
- const age=(turn+1)%1*month;
+ return wrap(Math.atan2(x,-y)*month/(Math.PI*2));
+}
+export function nearestDay(age){
  // The final half-day is a short interval between day 29 and day 0.
  return age>=29.25?0:Math.round(age);
 }
