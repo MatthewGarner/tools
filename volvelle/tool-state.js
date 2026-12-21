@@ -1,4 +1,4 @@
-// Opening a gallery example needs no Markdown parser, editor or renderer.
+// A guide example and a brief open the same full editor state.
 export function toolState(f){
  const state={t:f.source,e:0};
  if(f.tool==='why'||f.tool==='bets')state.v=f.view||(f.tool==='why'?'ost':'board');

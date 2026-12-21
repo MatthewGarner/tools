@@ -49,7 +49,7 @@ test('every standalone exercise redraws and copies a real single-word fence',asy
  }
 });
 
-test('the gallery opens the full Tools workflow for each linked calculation',()=>{
+test('each linked calculation has a separate worked example in Tools',()=>{
  const home=readFileSync(new URL('../home/index.html',import.meta.url),'utf8');
  assert.match(home,/href="\/decisions\/"/,'worked decisions must be reachable without entering Volvelle');
  for(const tool of calculationTypes){

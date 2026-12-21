@@ -1,4 +1,4 @@
-import {guideLinks} from './_guide-links.mjs';
+import {galleryLinks,guideLinks} from './_guide-links.mjs';
 import {exerciseServiceRobustness} from './_service-robustness.mjs';
 import {experimentReports} from './experiment-reports.mjs';
 import {exerciseProposal} from './_proposed-edit.mjs';
@@ -46,10 +46,14 @@ try{
   await switchTheme();
  }
  await legacy.goto(url);
- await legacy.getByRole('link',{name:'Linked decision · Open in Tools',exact:true}).click();
- await legacy.locator('#pinned').check();
- assert.equal(legacy.url(),decisions+'linked/');
- assert.equal(await legacy.locator('.choice').textContent(),'Rotate');
+ await legacy.getByRole('link',{name:'Linked decision · DSL guide',exact:true}).click();
+ await legacy.locator('#plot article').first().waitFor();
+ assert.equal(legacy.url(),url+'guide.html#decision');
+ const [calculation]=await Promise.all([legacy.waitForEvent('popup'),legacy.locator('#worked').click()]);
+ await calculation.locator('#pinned').check();
+ assert.equal(calculation.url(),decisions+'linked/');
+ assert.equal(await calculation.locator('.choice').textContent(),'Rotate');
+ await calculation.close();
  assert.deepEqual(errors,[]);
  await legacy.close();
  // A change in supply must not revise the pinned decision or its stored fallback.
@@ -349,7 +353,9 @@ try{
  assert.equal(styledNote.split('volvelle-boundary')[0],originalNote.split('volvelle-boundary')[0]);
  assert.equal(await metric.locator('#note').inputValue(),originalNote);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await metric.goto(url+'diagrams.html#sensitivity');
+ await metric.goto(url);
+ await metric.getByRole('link',{name:'Style and export · Sensitivity chart',exact:true}).click();
+ await metric.waitForURL(url+'diagrams.html#sensitivity');
  assert.equal(await metric.locator('#worked').getAttribute('href'),'/decisions/launch/#ranges');
  const tornado=metric.locator('#drawing svg[data-tool=sensitivity]');
  assert.ok((await tornado.boundingBox()).y<180,'The working figure should start just below the mobile picker');
@@ -498,7 +504,7 @@ try{
  const finder=cold.getByRole('searchbox',{name:'Find a figure'});
  for(const [term,family] of [['how to win','cascade'],['heat map','capability'],['workload','allocation'],['mcda','matrix'],['confounding','causal'],['actors','sequence'],['quadrant','worlds'],['expiry','options']]){
   await finder.fill(term);
-  const match=cold.locator('.sample:visible[href="./diagrams.html#'+family+'"]');
+  const match=cold.locator('.sample:visible[href="./guide.html#'+family+'"]');
   assert.equal(await match.count(),1,term);
   if(family==='cascade'){
    // The miniature's alternatives must not run into the chosen approach.
@@ -509,10 +515,10 @@ try{
   }
  }
  await finder.fill('bins');
- assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./diagrams.html#histogram');
+ assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./guide.html#histogram');
  await finder.fill('tornado');
  assert.equal(await cold.locator('.sample:visible').count(),1);
- assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./diagrams.html#sensitivity');
+ assert.equal(await cold.locator('.sample:visible').getAttribute('href'),'./guide.html#sensitivity');
  await finder.fill('unrecognised subject');
  assert.equal(await cold.locator('.sample:visible').count(),0);
  await cold.getByRole('button',{name:'Show all figures'}).click();
@@ -520,7 +526,7 @@ try{
  assert.equal(await finder.inputValue(),'');
  // New registrations must appear in exactly one problem group as well
  // as the complete gallery. Counts alone hid missing or duplicate entries.
- const routes=()=>cold.locator('.tiles a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+ const routes=()=>cold.locator('.tiles a.sample').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
  const complete=await routes(),included=[];
  for(const [group,expected] of Object.entries({
   Explore:['capability','causal','worlds'],Plan:['allocation','sequence'],Estimate:['fermi','sensitivity','distribution','histogram','forecast','calibration','waterfall'],
@@ -529,12 +535,12 @@ try{
   await cold.locator('[data-do="filter:'+group+'"]').click();
   const selected=await routes();
   included.push(...selected);
-  for(const key of expected)assert.ok(selected.includes('./diagrams.html#'+key),key+' in '+group);
+  for(const key of expected)assert.ok(selected.includes('./guide.html#'+key),key+' in '+group);
   if(group==='Explore')assert.equal(await cold.locator('.plate [data-do^="briefWith:"]').count(),3);
-  if(group==='Estimate')assert.ok(selected.includes('/decisions/metrics/'));
+  if(group==='Estimate')assert.ok(selected.includes('./guide.html#metrics'));
  }
  assert.deepEqual(included.sort(),complete.sort());
- const mini=cold.locator('.tiles a[href="./diagrams.html#boundary"]');
+ const mini=cold.locator('.tiles a[href="./guide.html#boundary"]');
  assert.equal(await mini.count(),1);
  assert.ok(await mini.locator('svg text').evaluateAll(labels=>{
   // The monospace probability title used to run into the 100% tick.
@@ -576,27 +582,37 @@ try{
  assert.ok(scripts.has('/assets/vendor/codemirror.js'));
  await checkMast();
  await cold.locator('a.logo').click();
+ await cold.locator('[data-do="filter:Plan"]').click();
  await finder.fill('roadmap');
  const drafts=await cold.evaluate(()=>sessionStorage.getItem('volvelle:studio:1'));
  await cold.evaluate(()=>localStorage.setItem('roadmap-src','title: Prior work'));
  await finder.press('Enter');
- await cold.waitForURL('**/roadmap/#*');
- await cold.locator('[data-shell-ready]').waitFor();
+ await cold.waitForURL(url+'guide.html#roadmap');
+ await cold.locator('#plot img').evaluate(el=>el.decode());
+ assert.equal(await cold.locator('#family').inputValue(),'roadmap');
+ assert.ok(!scripts.has('/roadmap/app.js'),'The guide does not open a Tools workspace');
  assert.equal(await cold.evaluate(()=>sessionStorage.getItem('volvelle:studio:1')),drafts);
  assert.equal(await cold.evaluate(()=>localStorage.getItem('roadmap-src')),'title: Prior work');
  await cold.goBack();
  await finder.waitFor();
+ assert.equal(await finder.inputValue(),'roadmap');
+ assert.equal(await cold.locator('[data-do="filter:Plan"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await cold.locator('.sample:visible').count(),1);
  await cold.goto('about:blank');
  scripts.clear();
  await cold.goto(url+'#paths');
- await cold.waitForURL('**/paths/#*');
- // The gallery, guide and brief all open Ripple. The underlying tree stays available.
- await cold.locator('.split.ripple').waitFor();
- // A native sample used to wait for the entire Markdown import chain.
- assert.ok(scripts.has('/volvelle/app.js')&&scripts.has('/paths/app.js'));
- assert.ok(!scripts.has('/volvelle/notation.js'),'Opening the tool must not wait for the Markdown parser');
- await cold.locator('#workbench-bar [data-act="figures"]').click();
- await cold.locator('#workspace[data-surface="figures"]').waitFor();
+ // A bookmarked gallery fragment also stays in Volvelle. A deliberate
+ // handoff opens the same full editor and keeps the original lesson.
+ await cold.waitForURL(url+'guide.html#paths');
+ await cold.locator('#plot img').evaluate(el=>el.decode());
+ assert.equal(await cold.locator('#view').inputValue(),'ripple');
+ assert.ok(scripts.has('/volvelle/app.js')&&!scripts.has('/paths/app.js'));
+ const [pathsPage]=await Promise.all([cold.waitForEvent('popup'),cold.locator('#openTool[href]').click()]);
+ await pathsPage.locator('.split.ripple').waitFor();
+ await pathsPage.locator('#workbench-bar [data-act="figures"]').click();
+ await pathsPage.locator('#workspace[data-surface="figures"]').waitFor();
+ await pathsPage.close();
+ assert.equal(cold.url(),url+'guide.html#paths');
  await cold.close();
  pass++;
  // Use the actual fence registries. A guide and gallery derived from the
@@ -825,13 +841,11 @@ try{
   const errors=trackErrors(page);
   page.setDefaultTimeout(8000);
   const press=name=>page.locator('[data-do="'+name+'"]:visible').first().click();
-  const saved=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('volvelle:studio:1'))[0]);
+  const saved=(tab=page)=>tab.evaluate(()=>JSON.parse(sessionStorage.getItem('volvelle:studio:1'))[0]);
   await page.goto(url);
   await page.locator('.sample').first().waitFor();
   assert.equal(await page.locator('.plate [data-do^="briefWith:"]').count(),tools.length);
- // A chart can be available to Markdown but missing from the gallery.
- assert.deepEqual((await page.locator('a.sample').evaluateAll(tiles=>tiles.map(t=>t.getAttribute('href')))).sort(),
-  [...tools.map(k=>'#'+k),...Object.keys(diagrams).map(k=>'./diagrams.html#'+k),...calculationTypes.map(k=>k==='decision'?'/decisions/linked/':'/decisions/'+k+'/')].sort());
+  await galleryLinks(page,url);
   for(const tool of tools){
    await press('briefWith:'+tool);
    await page.locator('.cm-content').waitFor();
@@ -1166,25 +1180,29 @@ try{
   if(width===390)for(const model of [...tools.map(specimen),
    {...specimen('bets'),view:'quadrant'},{...specimen('timeline'),view:'forecast',level:90,target:20900}]){
    const {tool}=model;
+   let native=page;
    if(model.view==='quadrant'||model.view==='forecast'){
     const pageUrl=new URL('/'+tool+'/',url);
     pageUrl.hash=await encodeHash(toolState(model));
     await page.goto(pageUrl.href);
    }else{
-    // The default gallery action opens the native editor with the exact
-    // starter. No document is created until the explicit File action.
+    // The lesson opens first. Only a deliberate action sends a copy
+    // into Tools. Opening either page must leave prior work in place.
     const before=await saved();
     await page.goto(url);
-    await page.locator('a.sample[href="#'+tool+'"]').click();
-    await page.waitForURL('**/'+tool+'/#*');
+    await page.locator('a.sample[href="./guide.html#'+tool+'"]').click();
+    await page.waitForURL(url+'guide.html#'+tool);
+    [native]=await Promise.all([page.waitForEvent('popup'),page.locator('#openTool[href]').click()]);
     assert.deepEqual(await saved(),before);
    }
-   await page.locator('[data-shell-ready]').waitFor();
-   assert.equal(await page.locator('[data-volvelle-return]').isVisible(),false);
-   await fileMenuItem(page,'Use in a brief',false);
-   await page.locator('#margin').waitFor();
-   assert.equal((await saved()).brief,true);
-   const [f]=(await saved()).figures;
+   await native.locator('[data-shell-ready]').waitFor();
+   assert.equal(await native.locator('[data-volvelle-return]').isVisible(),false);
+   await fileMenuItem(native,'Use in a brief',false);
+   await native.locator('#margin').waitFor();
+   const brief=await saved(native);
+   if(native!==page)await native.close();
+   assert.equal(brief.brief,true);
+   const [f]=brief.figures;
    assert.equal(f.tool,tool);
    assert.equal(f.source,model.source);
    assert.deepEqual(toolState(f),toolState(model));

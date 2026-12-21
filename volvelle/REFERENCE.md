@@ -10,17 +10,17 @@ A [causal graph](./diagrams.html#causal) shows proposed causes, including shared
 
 Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.
 
-[Choose a figure](./) to open its editor. For figures shared with Tools, **Use in a brief** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
+[Choose a figure](./) to open its interactive DSL guide. For standalone diagrams, **Style and export** beneath the gallery example opens the palette, type and SVG controls. For figures shared with Tools, **Use in a brief** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
 
 The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static handbook, host integration patterns, version policy and an offline conformance command.
 
 ## Work with the original tools
 
-In the [DSL guide](./guide.html), search by task or figure. On smaller screens choose **Find**. Try a view, edit the example and choose **Source → Open in Tools** when a full editor is available. The new tab gets a separate copy through its URL, including source comments. Changes there stay separate from the lesson. A link labelled **Tools example** opens a related public example with its own inputs.
+In the [DSL guide](./guide.html), search by task or figure. On smaller screens choose **Find**. Try a view, edit the example and choose **Open in Tools** when a full editor is available. The new tab gets a separate copy through its URL, including source comments. Changes there stay separate from the lesson. A link labelled **Tools example** opens a related public example with its own inputs.
 
 Choose **File → Use in a brief** to bring the current source into a document. When working in a brief, choose **Edit in …** for the full editor. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
 
-[Roadmap](./#roadmap) opens the same editor as [Tools](../roadmap/). Planner lets you explore dependencies and scenarios. Time grid, Horizons, Spotlight and Register are layouts you can publish. In a brief, choose **Opening view** above the figure. The [Roadmap guide](./guide.html#roadmap) shows the resulting DSL.
+Try [Roadmap in Volvelle](./guide.html#roadmap). Choose **Open in Tools** to continue in the [Roadmap editor](../roadmap/). Planner lets you explore dependencies and scenarios. Time grid, Horizons, Spotlight and Register are layouts you can publish. In a brief, choose **Opening view** above the figure.
 
 ## Switch views
 
