@@ -1114,6 +1114,10 @@ function doRefresh(){
     ? ` Selected question: ${overviewImpact.decision.question || overviewImpact.decision.name}. ${(selectedAgendaEntry?.currentState || overviewImpact.currentState).sentence}.`
     : '';
   $('summary').textContent = `${model.title || UNTITLED}. ${counts}${readout?.line ? `. ${readout.line}` : ''}${selectedStatus}`;
+  // A shared link can open any figure. Reveal its panel before measuring,
+  // otherwise a hidden 0px preview gets the 1160px export layout on phones.
+  workbench?.(openingSurface);
+  openingSurface=undefined;
   const surfaceMetrics = overviewSurfaceMetrics();
   /* A wide rail is part of the Brief composition. At laptop widths, begin with
      the roadmap fully visible; a decision click is the deliberate reveal. */
@@ -1218,8 +1222,6 @@ function doRefresh(){
     if(!ae || ae === document.body || !ae.isConnected) restoreFocus()?.focus({preventScroll:true});   // never from a reader who moved on
   }
   setActionsEnabled(!!lastSvg);
-  workbench?.(openingSurface);
-  openingSurface=undefined;
   rememberSource('paths-src', text);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);

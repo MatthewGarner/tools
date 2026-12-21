@@ -16,12 +16,18 @@ export function applyFigureType(surface, model){
 export function wireAppearance({editor, refresh, configRe, getModel, pageDefault = true, dark = isDark, colors = chartPaint,
   setKey = (text, key, value) => setConfigLine(text, key, value, configRe)}){
   const box = document.getElementById('appearance');
-  let sync = () => {}, load = null;
-  box && box.addEventListener('toggle', () => {
-    if(box.open && !load) load = import('./appearance-menu.js').then(({mountAppearance}) => {
+  // A native disclosure may already be open when the editor arrives. Check
+  // on the first model paint too, without loading a menu for a closed panel.
+  let sync, load;
+  function update(model){
+    if(!model) return;
+    if(sync) return sync(model);
+    if(!box?.open || load) return;
+    load = import('./appearance-menu.js').then(({mountAppearance}) => {
       sync = mountAppearance(document.getElementById('palettemenu'), {editor, refresh, isDark: dark, pageDefault, colors, setKey});
       sync(getModel());
     }).catch(() => { load = null; });
-  });
-  return model => sync(model);
+  }
+  box?.addEventListener('toggle', () => { if(box.open && !sync) update(getModel()); });
+  return update;
 }

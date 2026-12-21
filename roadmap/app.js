@@ -27,6 +27,7 @@ import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, STATUSES as EDIT_STATUSES, addItemLine, removeItemLine, moveHorizon, setStyle, setHeadline, setStory, setFocus, setGroup, setSpan, setSpanStart, setLane, addNote, addStatus, ensureHorizonHeader, renameKeepingNeeds, CONFIG_KEYS, setConfigKey} from './edit-targets.js';
 import {resolveBet, setCondition, clearCondition} from './edit-targets.js';
+import {wireAppearance} from '../assets/palette-wiring.js';
 import {schemeColors} from '../assets/chapter-schemes.js';
 import {parseFixedDate, keyOk, ownerOk} from './parse.js';
 const validateKey = v => !v.trim() || keyOk(v.trim());
@@ -657,7 +658,6 @@ function saveSource(text){
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
 }
-let syncAppearance = () => {}, appearanceLoad = null;   // the palette menu's hooks, set when Appearance first opens
 const refresh = rafBatched(doRefresh);
 
 const typed = debounced(refresh, 120);
@@ -1189,11 +1189,9 @@ $('changepreview').addEventListener('click', () => openSlidePreview(true));
 /* clicking a chip COMMITS style: as a text edit (one transaction, one undo
    step, URL-coherent) — the doc stays the only source of truth, the normal
    refresh loop re-syncs the active chip */
-/* the palette controls load the first time Appearance opens; once there, every refresh keeps them in step with the source */
-$('appearance').addEventListener('toggle',()=>{
-  if($('appearance').open && !appearanceLoad) appearanceLoad = import('../assets/appearance-menu.js').then(({mountAppearance}) => {
-    syncAppearance = mountAppearance($('palettemenu'), {editor, refresh, isDark, setKey: setConfigKey, colors: (m, dark) => schemeColors(m, {dark})}); syncAppearance(model);
-  }).catch(() => { appearanceLoad = null; });
+const syncAppearance = wireAppearance({
+  editor, refresh, getModel: () => model, pageDefault: false, dark: isDark,
+  setKey: setConfigKey, colors: (m, dark) => schemeColors(m, {dark}),
 });
 $('exportdeck').addEventListener('click',()=>showingPlan()?enterPlanner('export'):openSlidePreview());
 function zoomSlide(zoom){

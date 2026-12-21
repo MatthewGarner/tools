@@ -118,6 +118,20 @@ const slide = (page, id, v) => page.locator('#k-' + id).evaluate((el, v) => { el
     await page.locator('#close').click();
     await page.waitForFunction(() => !document.getElementById('knobs').classList.contains('open'));
     check('frequency phone: the sheet closes', true);
+    await page.setViewportSize({width:320,height:568});
+    await page.locator('[data-shell-file] summary').first().click();
+    await page.locator('[data-item="figure-fonts"]').click();
+    for(const role of ['body','number']){
+      const field=page.locator('[data-typeface="'+role+'-font"]');
+      await field.fill('monospace');
+      await field.press('Tab');
+    }
+    await page.locator('.visual-type-dialog > button').click();
+    check('frequency phone: wide local fonts leave Replay on screen at 320px',await page.evaluate(()=>{
+      const button=document.querySelector('#play').getBoundingClientRect();
+      return getComputedStyle(document.querySelector('#fnow')).fontFamily.startsWith('monospace') &&
+        button.right<=innerWidth && button.width>=44 && document.documentElement.scrollWidth<=innerWidth;
+    }));
     check('frequency phone: no console errors', errors.length === 0);
   }catch(error){ check('frequency phone: reports instead of crashing (' + error.message + ')', false); }
   await ctx.close();

@@ -9,6 +9,9 @@ import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 const MIN_READABLE_SCALE = 0.9;
+// A 12px DM Sans line can occupy a 16px text box on Linux. Keep the
+// measured height and the baseline spacing the same in notes and receipts.
+const NOTE_LEADING = 17;
 const RESULT_BASIS = 'The changes follow from the current conditions on the evaluation date. They are not a delivery commitment.';
 
 const nameOf = decision => displayName(decision);
@@ -261,7 +264,7 @@ function parallelRoster(agenda, x, y, width, C, measure, narrow, selectedKey, in
     svg += txt(cx + 12, ty, dossierGroupLabel(dossierGroup(card.entry), card.entry), 12, dossierTone(card.entry, C),
       {weight:800, tracking:0.65}); ty += 19;
     for(const value of card.question.lines){ svg += txt(cx + 12, ty, value, 12, C.ink, {weight:700}); ty += 16; }
-    for(const value of card.state.lines){ svg += txt(cx + 12, ty, value, 12, dossierTone(card.entry, C), {weight:600}); ty += 13; }
+    for(const value of card.state.lines){ svg += txt(cx + 12, ty, value, 12, dossierTone(card.entry, C), {weight:600}); ty += card.state.lineHeight; }
     if(interactive) svg += `<rect data-hit="" x="${cx}" y="${rowY}" width="${cardWidth}" height="${h}" fill="${C.bg}" fill-opacity="0"/>`;
     svg += '</g>';
   }
@@ -354,8 +357,8 @@ function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, i
   const entries = section.entries.filter(entry => entry.key !== selectedKey || narrow && !selectedInRoster);
   const selectedAbove = section.entries.length !== entries.length;
   const note = selectedAbove ? `${section.note} Selected decision is shown above.` : section.note;
-  const noteLines = wrapped(note, width, measure, `500 12px ${SANS}`), more = heading.extra + (noteLines.length - 1) * 13;   // a long note wraps and pushes the rule down
-  noteLines.forEach((value, i) => { svg += txt(x, y + heading.extra + 31 + i * 13, value, 12, C.muted, {weight:500}); });
+  const noteLines = wrapped(note, width, measure, `500 12px ${SANS}`), more = heading.extra + (noteLines.length - 1) * NOTE_LEADING;   // a long note wraps and pushes the rule down
+  noteLines.forEach((value, i) => { svg += txt(x, y + heading.extra + 31 + i * NOTE_LEADING, value, 12, C.muted, {weight:500}); });
   svg += line(x, y + 43 + more, x + width, y + 43 + more, C.border, 1);
   let cursor = y + 55 + more;
   if(!entries.length) return {height:70 + more, svg:svg + txt(x + 14, cursor + 16,
@@ -371,9 +374,9 @@ function dossierSection(section, x, y, width, C, measure, narrow, selectedKey, i
 function dossierHeader(agenda, x, y, width, C, measure, narrow){
   const notes = (ty, svg) => {
     for(const value of wrapped('Moves run in parallel. They are not a sequence.', width, measure, `600 12px ${SANS}`)){
-      svg += txt(x, ty, value, 12, C.muted, {weight:600}); ty += 17;
+      svg += txt(x, ty, value, 12, C.muted, {weight:600}); ty += NOTE_LEADING;
     }
-    for(const value of wrapped(RESULT_BASIS, width, measure, `600 12px ${SANS}`)){ svg += txt(x, ty, value, 12, C.muted, {weight:600}); ty += 13; }
+    for(const value of wrapped(RESULT_BASIS, width, measure, `600 12px ${SANS}`)){ svg += txt(x, ty, value, 12, C.muted, {weight:600}); ty += NOTE_LEADING; }
     return {svg:svg + line(x, ty, x + width, ty, C.border, 1) + '</g>', height:ty - y + 18};
   };
   const evaluated = agenda.today && agenda.today !== agenda.date;
@@ -463,7 +466,7 @@ export function renderLearningAgendaReceipt(agenda, ctx = {}){
   const introLines = wrapped('Receipt for one decision. The full learning agenda has all decisions.',
     inner, measure, `600 12px ${SANS}`);
   const basisLines = wrapped(RESULT_BASIS, inner, measure, `600 12px ${SANS}`);
-  const headerHeight = 34 + heading.height + 12 + introLines.length * 14 + 8 + basisLines.length * 13 + 18;
+  const headerHeight = 34 + heading.height + 12 + (introLines.length + basisLines.length) * NOTE_LEADING + 8 + 18;
   const body = dossierBody(entry, pad, pad + headerHeight, inner, C, measure, false, true);
   const total = pad + headerHeight + body.height + pad - 36;   // the dossier's own trailing inset is not ink
   const title = `${entry.question || nameOf(entry)} — selected decision receipt`;
@@ -480,9 +483,9 @@ export function renderLearningAgendaReceipt(agenda, ctx = {}){
     {weight:700, tracking:0.6, anchor:'end'});
   for(const value of heading.lines){ svg += txt(pad, y, value, 22, C.ink, {family:SERIF, weight:400}); y += heading.lineHeight; }
   y += 12;
-  for(const value of introLines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += 14; }
+  for(const value of introLines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += NOTE_LEADING; }
   y += 8;
-  for(const value of basisLines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += 13; }
+  for(const value of basisLines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += NOTE_LEADING; }
   svg += line(pad, y + 6, width - pad, y + 6, C.border, 1) + body.svg;
   return svg + '</svg>';
 }
