@@ -7,7 +7,7 @@ import {esc, editTarget, btnAttrs} from '../assets/svg.js';
 import {clipLines} from '../assets/clip-lines.js';
 import {effectiveBoundaries, labelAnchors} from './zones.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
-import {layoutPlaced, measuredLines, sourceItems} from './layout.js';
+import {layoutPlaced, measuredLines, sourceItems, placeMapKeys, indexDetail} from './layout.js';
 
 const n = value => (Math.round(value * 100) / 100).toString();
 const upper = value => String(value || '').toUpperCase();
@@ -87,15 +87,16 @@ function drawPlane(out, model, resolved, C, x, y, w, h, edit, measure){
   return {px,py,obstacles};
 }
 
-function drawPlaced(out, plan, flags, C, edit, diff){
-  const newly = label => !!diff?.newLabels?.has(String(label).toLowerCase().replace(/\s+/g, ' ').trim());
-  if(plan.mode === 'keyed') for(const record of plan.records){
-    out.push(marker(record.cx,record.cy,flags.has(record.item.srcLine),C));
-    if(newly(record.item.label)) out.push('<circle cx="'+n(record.cx)+'" cy="'+n(record.cy)+'" r="8" fill="none" stroke="'+C.ink+'" stroke-width="1"/><text x="'+n(record.cx+11)+'" y="'+n(record.cy-7)+'" font-size="12" font-weight="650" letter-spacing=".7" fill="'+C.muted+'">NEW</text>');
-    out.push('<text font-family="'+MONO_FONT+'" pointer-events="none" x="'+n(record.cx+9)+'" y="'+n(record.cy+4)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+record.id+'</text>');
-    continue;
+function drawPlaced(out, plan, flags, C, edit, newly){
+  if(plan.keys){
+    for(const record of plan.records){
+      out.push('<g><title>'+esc(record.id+' · '+record.item.label)+'</title>',marker(record.cx,record.cy,flags.has(record.item.srcLine),C),'</g>');
+      if(newly(record.item.label)) out.push('<circle cx="'+n(record.cx)+'" cy="'+n(record.cy)+'" r="8" fill="none" stroke="'+C.ink+'" stroke-width="1"/>');
+    }
+    for(const {x,y,key} of plan.keys.labels.values())
+      out.push('<text font-family="'+MONO_FONT+'" pointer-events="none" x="'+n(x)+'" y="'+n(y)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+esc(key)+'</text>');
+    return;
   }
-  if(plan.mode === 'keyed') return;
   for(const record of plan.records){
     const middle = record.y + record.h/2;
     const hitH = Math.max(44,record.h);
@@ -114,7 +115,7 @@ function priority(ro){
   return ro.zones.filter(entry=>entry.items.length||entry.advice).slice().sort((a,b)=>Number(b.zone.tone==='bad')-Number(a.zone.tone==='bad')||b.items.length-a.items.length)[0] || null;
 }
 
-function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
+function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff, newly){
   let cy=y;
   const text=(value,size=12,fill=C.ink,weight='',tracking='')=>out.push('<text x="'+n(x)+'" y="'+n(cy)+'" font-size="'+size+'"'+(weight?' font-weight="'+weight+'"':'')+(tracking?' letter-spacing="'+tracking+'"':'')+' fill="'+fill+'">'+esc(value)+'</text>');
   out.push('<line x1="'+n(x-14)+'" y1="'+n(y-2)+'" x2="'+n(x-14)+'" y2="'+n(y+34)+'" stroke="'+C.ink+'" stroke-width="2"/>');
@@ -132,12 +133,16 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
   }
   if(plan.mode==='keyed'){
     text('FIELD INDEX · SOURCE ORDER',12,C.muted,'600','1.25'); cy+=18;
+    const offset=plan.records.reduce((width,{id})=>Math.max(width,Math.ceil(measure(id,'650 12px '+MONO_FONT)+id.length*.5+8)),32);
     for(const record of plan.records){
-      const item=record.item,label=lines(item.label,'600 12px '+SANS,w-34,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine),rowH=Math.max(44,label.length*14+14);
+      const item=record.item,label=lines(item.label,'600 12px '+SANS,w-offset-2,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine);
+      const detail=lines(indexDetail(record,plan.keys,newly(item.label)),'500 12px '+MONO_FONT,w-offset-2,measure);
+      const rowH=Math.max(44,label.length*14+detail.length*16+14);
       out.push(cardOpen(item,edit).replace('>', ' data-display-id="'+record.id+'">'));
       if(edit) out.push('<rect data-hit="" x="'+n(x-4)+'" y="'+n(cy-16)+'" width="'+n(w+4)+'" height="'+rowH+'" fill="'+C.card+'" fill-opacity="0"/>');
       out.push('<text font-family="'+MONO_FONT+'" pointer-events="none" x="'+n(x)+'" y="'+n(cy)+'" font-size="12" font-weight="650" letter-spacing=".5" fill="'+(bad?C.err:C.muted)+'">'+record.id+'</text>');
-      label.forEach((line,index)=>out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+32)+'" y="'+n(cy+index*14)+'" font-size="12" font-weight="600" fill="'+(bad?C.err:C.ink)+'"'+(edit?(index?' pointer-events="none"':btnAttrs('Rename: '+item.label)):'')+'>'+esc(line)+'</text>'));
+      label.forEach((line,index)=>out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+offset)+'" y="'+n(cy+index*14)+'" font-size="12" font-weight="600" fill="'+(bad?C.err:C.ink)+'"'+(edit?(index?' pointer-events="none"':btnAttrs('Rename: '+item.label)):'')+'>'+esc(line)+'</text>'));
+      detail.forEach((line,index)=>out.push('<text pointer-events="none" font-family="'+MONO_FONT+'" x="'+n(x+offset)+'" y="'+n(cy+label.length*14+2+index*16)+'" font-size="12" font-weight="500" fill="'+C.muted+'">'+esc(line)+'</text>'));
       out.push('</g>'); cy+=rowH;
     }
     cy+=10;
@@ -227,8 +232,10 @@ export function renderZoneMap(model,resolved,ro,ctx,diff=null){
   /* When 44px menus would collide, the factual source index is the only honest
      disambiguation: do not quietly make the editable targets smaller. */
   if(plan.mode==='direct' && directMenuOverlap(plan.records)) plan=layoutPlaced(records,{...planArgs,forceKeyed:true});
-  drawPlaced(out,plan,flags,C,edit,diff);
-  const marginEnd=drawMargin(out,model,ro,C,marginX,y+14,marginW,measure,edit,plan,diff),verdictY=Math.max(y+planeH+72,marginEnd+24);let end=verdictY+12;
+  const newly=label=>!!diff?.newLabels?.has(String(label).toLowerCase().replace(/\s+/g,' ').trim());
+  if(plan.mode==='keyed')plan.keys=placeMapKeys(plan.records,{x:planeX,y,w:planeW,h:planeH,measure,font:'650 12px '+MONO_FONT,obstacles:geom.obstacles});
+  drawPlaced(out,plan,flags,C,edit,newly);
+  const marginEnd=drawMargin(out,model,ro,C,marginX,y+14,marginW,measure,edit,plan,diff,newly),verdictY=Math.max(y+planeH+72,marginEnd+24);let end=verdictY+12;
   if(ro.verdict){const block=svgVerdict({numberFont:String(MONO_FONT), x:p,y:verdictY,width:W-p*2,line:ro.verdict,fig:ro.verdictFig,ink:C.ink,muted:C.muted,brandText:C.brandText||C.ink,font:SERIF,measure,size:24,scale:1,edit:edit?{raw:model.verdict??''}:undefined});out.push(block.svg);end=verdictY+block.height+24;}
   const H=Math.ceil(end),slideScale=ctx.slide?1.35:1,physicalW=Math.round(W*slideScale),physicalH=Math.round(H*slideScale),start=['<svg data-map-layout="zone-map" xmlns="http://www.w3.org/2000/svg" width="'+physicalW+'" height="'+physicalH+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'>','<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>'];
   title.forEach((line,index)=>start.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+(36+index*27)+'" font-family="'+SERIF+'" font-size="24" font-weight="400" fill="'+C.ink+'">'+esc(line)+'</text>'));

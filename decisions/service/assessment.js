@@ -1,5 +1,6 @@
 import {demandSection} from './check-note.js';
-import {checkDemand,supported,serviceSettings} from './robustness.js';
+import {checkDemand,supported} from './robustness.js';
+import {workingSettings,comparisonText} from './trial.js';
 import {analyse,fields,average,cautious} from '../../volvelle/buses-model.js';
 import {note,split,waiting} from '../../volvelle/buses-note.js';
 
@@ -106,6 +107,8 @@ export function advice(m){
  if(m.allowed.length===1)return split(least)+' meets every limit. Regret is zero because the wait limit rules out every other split.';
  if(m.qualifying.length===1)return 'Only '+split(least)+' meets all the limits. Its worst regret is '+rides(least.regret)+'.';
  const leader=m.qualifying.toSorted(average)[0];
+ const tied=m.qualifying.filter(p=>p.mean===leader.mean);
+ if(tied.length>1)return tied.length+' qualifying splits tie at '+rides(leader.mean)+' on average. The lowest worst regret among all qualifying splits is '+rides(least.regret)+'.';
  if(leader===least)return 'Among qualifying splits, '+split(leader)+' has the highest average ('+rides(leader.mean)+') and lowest worst regret ('+rides(least.regret)+').';
  return split(leader)+' gives the best qualifying average. '+trade(leader,least);
 }
@@ -132,7 +135,7 @@ export function limitsText({minimum,reliable,changes,input:v,proof}){
  if(first.target&&proof.reason==='rides'&&first.target<Math.floor(proof.ceiling))return 'Busy days cover only '+v.chance+'%. The quiet day must also reach the target, so the most you can require with these seats is '+rides(first.target)+'.';
  return changes.length===1?'This is the smallest change to one setting that works.':'Any one of these changes works. Each is the smallest possible change to that setting.';
 }
-export function serviceNote(m){
+export function serviceNote(m,live){
  const {input:v,selected:a,pair:p}=m,b=p.alternative;
  const longest=p=>p.service?waiting(p):(p.west?'No East':'No West');
  const row=(label,first,second)=>'| '+label+' | '+first+' | '+second+' |';
@@ -149,5 +152,6 @@ export function serviceNote(m){
   advice(m)
  ];
  const limits=[limitsText(m),'Regret is measured against the best split for each possible day with the same total and wait rule. To minimise that loss, only consider splits meeting every limit.',...m.changes.map(({patch,plan})=>'- '+describeChange(patch)+' → '+split(plan)+' ('+plan.mean+' average, '+plan.odds+'% chance).')];
- return note(m,{pair,limits:[...limits,...demandSection(m)],inputs:serviceSettings(v)});
+ const banner=live?'> Trial only · The figures below use the trial. Your live timetable is unchanged.\n\n':'';
+ return banner+note(m,{pair:live?[...comparisonText(m,live),...pair]:pair,limits:[...limits,...demandSection(m)],inputs:workingSettings(v,live?.input)});
 }

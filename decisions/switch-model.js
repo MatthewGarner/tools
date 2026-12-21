@@ -1,7 +1,7 @@
 // A grid is a set of deterministic trials. Its spacing carries no probability
 // and only a reviewed edit can change the open copy.
 import {trialMarkdown} from '../volvelle/input-review.js';
-import {prepareRanges} from '../volvelle/decision-ranges.js';
+import {prepareTrial} from '../volvelle/decision-trial.js';
 import {calculationsIn} from '../volvelle/metric-decision.js';
 
 export function directChance(entry,input){
@@ -77,7 +77,7 @@ export function contrastOptions(base,other){
 // never grants access to any note outside this request.
 export async function replayContrast({notes,note='',title,ranges,values,probability,test}){
  const docs=new Map(Object.entries(notes).map(([path,text])=>[path,calculationsIn(text)]));
- const study=prepareRanges(docs,{note,title});
+ const study=prepareTrial(docs,{note,title});
  if(study.catalogue.min)throw Error('Pricing a test requires a maximised benefit.');
  const grid=caseMap(study,ranges);
  const other=grid.at(values);

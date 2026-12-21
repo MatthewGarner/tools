@@ -1,6 +1,6 @@
 // An inline map needs its own measured field. Shrinking the wide plate
 // makes the labels unreadable, while panning hides the opposing positions.
-import {layoutPlaced,MAP_DIRECT_CAPACITY,measuredLines,sourceItems} from '../map/layout.js';
+import {layoutPlaced,MAP_DIRECT_CAPACITY,measuredLines,sourceItems,overlaps,pinBoxes,placeMapKeys} from '../map/layout.js';
 import {zoneFor,labelAnchors,effectiveBoundaries} from '../map/zones.js';
 import {schemeRoles,guard} from '../assets/schemes.js';
 import {mix} from '../assets/series.js';
@@ -8,52 +8,8 @@ import {esc} from '../assets/svg.js';
 import {headlineLines} from './headlines.js';
 import {faces,portableMeasure} from './typography.js';
 import {articleVerdict} from './article-drawing.js';
-const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+export {placeMapKeys};
 const num=n=>Math.round(n*10)/10;
-
-// Combine keys, never coordinates. Bound the entire group so a chain of
-// neighbours cannot turn into a single label spanning the field.
-function keyGroups(points,reach){
- const groups=[];
- for(const r of points){
-  const {cx,cy}=r;
-  let group=groups.find(g=>cx>=g.right-reach&&cx<=g.left+reach&&cy>=g.bottom-reach&&cy<=g.top+reach);
-  if(!group){
-   group={left:cx,right:cx,top:cy,bottom:cy,items:[]};
-   groups.push(group);
-  }
-  group.items.push(r);
-  group.left=Math.min(group.left,cx);group.right=Math.max(group.right,cx);
-  group.top=Math.min(group.top,cy);group.bottom=Math.max(group.bottom,cy);
- }
- return groups.sort((a,b)=>b.items.length-a.items.length);
-}
-
-const pinBoxes=points=>points.map(({cx,cy})=>({x:cx-9,y:cy-9,w:18,h:18}));
-
-// Points are in source order. A label belongs to the first ID in a group.
-// Coordinates are the text baseline, ready to use in both SVG surfaces.
-export function placeMapKeys(points,{w,h,measure,font,obstacles=[],x:p=0,y:top=0}){
- const occupied=[...pinBoxes(points),...obstacles],labels=new Map(),near=new Map();
- for(const g of keyGroups(points,Math.min(44,w*.09))){
-  const first=g.items[0],last=g.items.at(-1),extra=g.items.length-1;
-  const consecutive=last.sourceOrder-first.sourceOrder===extra;
-  const key=first.id+(!extra?'':consecutive?'–'+last.id:' +'+extra);
-  const tw=measure(key,font)+6;
-  const x=Math.max(p+2,Math.min((g.left+g.right-tw)/2,p+w-tw-2));
-  // The 18 px label box already includes breathing room around the ink.
-  // Keep the last band available beside a corner pin on a short phone field.
-  const y=Math.max(top,Math.min((g.top+g.bottom)/2-9,top+h-18));
-  const candidates=[[g.right+12,y],[g.left-tw-12,y],[x,g.bottom+12],[x,g.top-30]]
-   .map(([x,y])=>({x,y,w:tw,h:18})).filter(b=>b.x>=p&&b.x+tw<=p+w&&b.y>=top&&b.y+18<=top+h&&!occupied.some(a=>overlaps(a,b)));
-  // An ID between two diamonds can read as belonging to the wrong one.
-  const box=candidates.find(b=>!points.some(r=>r.cx>b.x-18&&r.cx<b.x+tw+18&&r.cy>b.y-18&&r.cy<b.y+36&&!g.items.includes(r)))||candidates[0];
-  if(!box)continue;
-  occupied.push(box);labels.set(first.id,{x:box.x+3,y:box.y+13,key});
-  if(!consecutive)for(const {id,cx,cy} of g.items.slice(1))near.set(id,(cx===first.cx&&cy===first.cy?'with ':'near ')+first.id);
- }
- return {labels,near,occupied};
-}
 
 // The printed and interactive maps both use a separate source index in
 // narrow or crowded fields. Never wrap every name just to discard it.

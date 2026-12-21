@@ -399,3 +399,23 @@ test('probability labels round for reading while edit targets retain the exact s
   assert.match(svg,/data-raw="0\.631578947368421"/);
   assert.match(svg,/does not give the probability of/);
 });
+
+test('a memo measures each policy heading and recommendation with the active body face', () => {
+  const choice='Arrange a longer pilot before changing the whole evening schedule';
+  const measure=(s,font)=>s.length*(font.includes('Verdana')?8:6);
+  const m=parse('// volvelle.body-font: Verdana\nChoose\n  '+choice+': 20\n  Wait: 0');
+  for(const edit of [true,false]){
+    const svg=render(m,evaluate(m),ctx({measure,intent:'live-narrow',width:260,edit}));
+    const width=+svg.match(/<svg[^>]*width="(\d+)"/)[1];
+    const header=svg.split('<g data-memo-row=')[0].split('RECOMMENDED PATH</text>')[1];
+    const lines=[...header.matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map(m=>m[1]);
+    assert.equal(lines.join(' '),choice);
+    for(const line of lines)assert.ok(line.length*8<=width-60,'recommendation exceeds its frame');
+    const wait=svg.split('data-memo-row="3"')[1].split('</g>')[0];
+    const card=+wait.match(/<rect [^>]*width="(\d+)"/)[1];
+    const heading=[...wait.split('font-size="14"')[0].matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map(m=>m[1]);
+    assert.equal(heading.join(' ').replaceAll(' · ',' '),'T03 ALTERNATIVE PATH OUTCOME');
+    assert.ok(heading.every(line=>!/^·|·$/.test(line)));
+    for(const line of heading)assert.ok(line.length*8<=card-14-44,'memo text overlaps the menu or edge');
+  }
+});

@@ -43,7 +43,7 @@ export function preview(form){
  }
  sample.onclick=()=>{
   filled=!filled;
-  for(const [key,value] of Object.entries(currency.value==='hours'||currency.value==='days'?time:trial))form.elements[key].value=filled?value:'';
+  for(const [key,value] of Object.entries(['minutes','hours','days'].includes(currency.value)?time:trial))form.elements[key].value=filled?value:'';
   paint();form.dispatchEvent(new Event('input',{bubbles:true}));
  };
  form.oninput=e=>{if(e.target!==form)filled=false;paint()};

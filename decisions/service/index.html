@@ -22,17 +22,71 @@
 <header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><button id="take">Take a copy ↓</button><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
 <main>
 <div class="opening">
-<h1>Saturday <em>buses</em></h1>
-<p>Split four hours of service before you know how busy the market will be.</p>
+<small>Saturday buses</small>
+<h1>How should we split <em id="departures">four departures?</em></h1>
 </div>
 <div class="bar tools">
 <button id="undo" disabled>Undo</button><button id="reset">Reset</button><button id="edit">Edit inputs ↗</button>
 </div>
 <button id="check-link" hidden></button>
 <p id="warning" role="alert"></p>
+<section class="chapter decision" aria-label="Compare expected rides">
+<div>
+<div class="read-label"><b id="draft" tabindex="-1"></b><button id="review-trial" hidden>Review trial ↓</button><span>Expected rides in four hours</span></div>
+<div id="splits" role="group" aria-label="Inspect a split"></div>
+<p id="verdict" role="status"></p>
+<p class="hint" id="tip"></p>
+<p class="hint" id="scope"></p>
+<div class="bar"><button id="hour-trial">Try 60 min</button><button id="short-trial">Try 45 min</button><button id="show-all">All splits ↓</button></div>
+</div>
+<div class="try">
+<div class="read-label"><h2>Try a change</h2><span>Live stays fixed</span></div>
+<div class="rails">
+<div>
+<label class="range" for="chance">Chance of a busy market <output for="chance" id="probability"></output></label>
+<input id="chance" type="range" data-key="chance" data-try>
+</div>
+<div>
+<label class="range" for="seat-range">Seats per departure <output for="seat-range" id="seat-total"></output></label>
+<input id="seat-range" type="range" data-key="seats" data-try>
+</div>
+</div>
+<div class="fields">
+<label>Wait limit per route (min)<input type="number" data-key="wait" data-try></label>
+<label>East demand at 4 trips<input type="number" data-key="east" data-try></label>
+</div>
+<p class="error" id="trial-error" role="alert"></p>
+<button id="trial">Try 90% busy</button>
+<p class="hint" id="trial-next"></p>
+<button id="trial-select" hidden></button>
+</div>
+</section>
+<div class="trial-bar" id="trial-bar" hidden>
+<div>
+<p id="live-result" tabindex="-1"></p>
+<p id="trial-result"></p>
+<details id="differences"><summary>Review changes</summary><ul id="changed"></ul></details>
+</div>
+<div class="bar"><button id="discard">Discard</button><button class="primary" id="apply-trial">Apply trial</button></div>
+</div>
+<div class="questions">
+<button id="see-switch">When does the lead change? ↓</button>
+<button id="see-target"></button>
+<details id="survey">
+<summary>Survey riders first?</summary>
+<p id="survey-rule"></p>
+<div id="survey-copy">
+<div id="survey-example" role="status"></div>
+<p>To try your own test, copy the decision and choose <b>Paste a note</b> in <a href="/decisions/linked/#open" target="_blank" rel="noopener">Linked decisions ↗</a>. The copy keeps one market chance for every split.</p>
+<button id="copy-survey">Copy survey decision</button>
+<div id="survey-status" role="status"></div>
+</div>
+</details>
+</div>
 <section class="chapter" aria-labelledby="headline">
 <div>
-<h2 id="headline" aria-live="polite"><strong id="rides"></strong> <span id="unit">rides</span> <span id="chances"></span></h2>
+<small id="inspecting"></small>
+<h2 id="headline" tabindex="-1" aria-live="polite"><strong id="rides"></strong> <span id="unit">rides</span> <span id="chances"></span></h2>
 <div class="line">
 <h3>West loop</h3><p id="west-service"></p>
 </div>
@@ -58,9 +112,6 @@
 <p id="trade" aria-live="polite"></p>
 <label class="range" for="total">Departures in four hours <output for="total" id="count"></output></label>
 <input id="total" type="range" data-key="total">
-<label class="range" for="chance">Chance of a busy market <output for="chance" id="probability"></output></label>
-<input id="chance" type="range" data-key="chance">
-<button id="trial">Try a 90% chance</button>
 <details id="demand"><summary>Change seats and demand</summary>
 <p>Start with demand at four departures on each route. Add or subtract riders for each departure above or below four. Demand cannot fall below zero.</p><p id="response"></p>
 <div class="fields">
@@ -218,7 +269,7 @@
 <small>Keep your work</small>
 <h2 id="handoff-title" tabindex="-1">Take the comparison with you</h2>
 <p>Share both splits by link, or keep a Markdown note with editable diagrams and the numbers behind them. In Obsidian with Volvelle, try another market chance in the expected rides calculation.</p>
-<p class="hint">The diagrams are independent snapshots. To recalculate the whole service, paste your saved note into Edit inputs. Only the input block is read.</p>
+<p class="hint" id="saved-scope"></p>
 <div class="bar"><button id="reopen">Paste a saved note ↗</button><a href="/volvelle/notes.html">Using Volvelle in notes →</a></div>
 </div>
 <div>
@@ -234,7 +285,7 @@
 </main>
 <dialog aria-labelledby="editor-title">
 <form method="dialog" class="bar"><h2 id="editor-title">Edit inputs</h2><button>Cancel</button></form>
-<p>Edit the whole numbers or paste a saved note. We read only this input block. Both West counts must be different and fit the same total. Turning off the wait check allows a route without service. Extra estimates keep West busy, West quiet, East and busy chance in that order.</p>
+<p>Edit the whole numbers or paste a saved note. We read only this input block. A trial follows the live settings under its own heading. Removing that section discards the trial. Both West counts must be different and fit the same total. Turning off the wait check allows a route without service. Extra estimates keep West busy, West quiet, East and busy chance in that order.</p>
 <textarea id="source" spellcheck="false" aria-label="Saturday buses inputs or Markdown note"></textarea>
 <p id="impact" role="status"></p>
 <div class="bar"><button id="apply" class="primary">Apply changes</button><button id="raw">Copy inputs</button></div>

@@ -9,7 +9,6 @@ import {render} from './render.js';
 import {renderMapPresentation} from './render-presentation.js';
 import {createEditor} from './editor.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {handoffHref, handoffMeta, handoffReturnHref} from '../assets/handoff.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
@@ -378,13 +377,24 @@ $('togauge').addEventListener('click', async () => {
   if(!model || !ro) return;
   const doc = gaugeHandoff(model, ro);
   if(!doc) return;
-  const returnTo = await handoffReturnHref('/map/', {t:editor.getText(), ...ws.railHash()});
+  const source = editor.getText(), title = model.title || 'Assumption check';
+  const links = await import('../assets/handoff.js').catch(() => null);
+  if(!links){
+    $('handoffstatus').textContent = 'Couldn’t load the link controls. Try again when connected.';
+    return;
+  }
+  const {handoffHref, handoffMeta, handoffReturnHref} = links;
+  const returnTo = await handoffReturnHref('/map/', {t:source, ...ws.railHash()});
   if(!returnTo){
     $('handoffstatus').textContent = 'The return link is too long for this map. Remove some items and try again.';
     return;
   }
   const href = await handoffHref('/gauge/', {t: doc},
-    handoffMeta('map', 'question-set', model.title || 'Assumption check', returnTo));
+    handoffMeta('map', 'question-set', title, returnTo));
+  if(source !== editor.getText()){
+    $('handoffstatus').textContent = 'The map changed. Send the updated questions again.';
+    return;
+  }
   if(href) location.href = href;
   else $('handoffstatus').textContent = 'This map is too large to send to Group estimates. Remove some flagged items and try again.';
 });

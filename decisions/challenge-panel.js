@@ -84,7 +84,7 @@ function modal(open,title){
  return {el,body};
 }
 
-export async function showChallenge(open,{study,ranges,entry,entries,notes,current,example,commit}){
+export async function showChallenge(open,{study,ranges,entry,entries,notes,current,example,commit,onTrial,initial,fromTrial=false}){
  await styles();
  if(!open.isConnected||current&&!current())return;
  if(!study){
@@ -94,6 +94,7 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
  }
  const grid=caseMap(study,ranges);
  const {base,axes,points,risks,robust}=grid;
+ const origin=fromTrial?'the displayed trial':'your note';
  const {currency,inputs,options,note,title,pinned}=study.catalogue;
  const money=n=>amount(n,currency);
  const {el,body}=modal(open,'What could change this?');
@@ -101,7 +102,7 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
  const letter=i=>String(i+1);
  const keys=axes.map(({input,label})=>{
   const chance=entry&&directChance(entry,input);
-  const name=chance?chance.name.split(' › ')[0]:input.title?input.title+' · '+input.row:label;
+  const name=chance?(input.title||chance.name.split(' › ')[0]):input.title?input.title+' · '+input.row:label;
   return {name,chance,display:n=>chance?pct(n):amount(n,input.unit)};
  });
  if(keys.length===2&&keys[0].name===keys[1].name)keys.forEach((k,i)=>k.name+=' · '+(i+1));
@@ -170,10 +171,10 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
  if(single.length){
   const section=add(left,'details');
   add(section,'summary','Where does the choice change?');
-  add(section,'p','Change just one chance. Hold the others at the values in your note.');
+  add(section,'p','Change just one chance. Hold the others at the values in '+origin+'.');
   for(const name of single)add(section,'p',name,'sw-axis');
  }
- add(left,'p','Select a square to compare its winner with your note. Each square is a trial. Area says nothing about likelihood.','sw-help');
+ add(left,'p','Select a square to compare its winner with '+origin+'. Each square is a trial. Area says nothing about likelihood.','sw-help');
  const limits=add(left,'details');
  add(limits,'summary','Which choice limits the loss?');
  if(!risks.length)add(limits,'p','× marks an impossible case. Resolve it before comparing worst losses.');
@@ -194,7 +195,7 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
  add(assumptions,'p','Each trial recalculates all the options together. Other inputs and pins stay fixed. Results are expected values. Tests and plans come later. A switch may lie between squares.');
  if(pinned.length)add(assumptions,'p','Pinned · '+pinned.join(', '));
  if(inputs.length>axes.length)add(assumptions,'p','Choose other inputs and ranges under Compare assumptions.');
- add(right,'small','A · Your note');
+ add(right,'small',fromTrial?'A · Displayed trial':'A · Your note');
  add(right,'h3',leader(base.winners)+' · '+money(base.best));
  add(right,'p',keys.map((k,i)=>k.name+' '+k.display(base.values[i])).join(' · '),'sw-help');
  add(right,'small','B · Try different inputs','trial-start');
@@ -224,13 +225,14 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
     return;
    }
    const settings=keys.map(({name,display},i)=>name+' · '+display(base.values[i])+' → '+display(values[i]));
-   if(study.catalogue.min)add(answer,'p','Lower values win. To price a test, compare benefits such as hours saved.');
+   if(study.catalogue.min)add(answer,'p','Lower values win. Check the value of a report on the decision itself.');
    else button(answer,'Would a test help? →',()=>{
     const back=()=>{body.hidden=false;evidence.remove();el.scrollTop=0;answer.querySelector('button').focus({preventScroll:true})};
     body.hidden=true;
     const evidence=add(el,'div','','sw-body');
-    learn(el,evidence,{options,currency,settings,example,back,request:{kind:'contrast',note,title,ranges,values}});
+    learn(el,evidence,{options,currency,settings,example,back,origin,request:fromTrial?null:{kind:'contrast',note,title,ranges,values}});
    },'sw-next');
+   if(onTrial)button(answer,'Try these inputs on the decision',()=>{onTrial(axes,values);el.close()});
    const snapshot=['## Two settings',...settings.map(esc),...options.map(o=>esc(o.label+' · '+money(o.a)+' → '+money(o.b)))];
    copyButton(answer,'Copy comparison',()=>snapshot.join('\n\n'));
    if(commit&&values.every((v,i)=>v===base.values[i]||editable[i]&&axes[i].input.note===note)){
@@ -261,7 +263,7 @@ export async function showChallenge(open,{study,ranges,entry,entries,notes,curre
  const distance=p=>p.values.reduce((s,v,i)=>s+Math.abs(v-base.values[i])/(axes[i].high-axes[i].low),0);
  const changed=valid.filter(p=>!p.winners.some(w=>base.winners.includes(w))).sort((a,b)=>distance(a)-distance(b));
  const first=changed[0]??valid.sort((a,b)=>distance(b)-distance(a))[0]??points[0];
- pick(example?[.75,.25]:first.values);
+ pick(initial??(example?[.75,.25]:first.values));
 }
 
 export async function priceBoundary(open,model){
@@ -273,12 +275,12 @@ export async function priceBoundary(open,model){
   settings:['A · '+second,'B · '+first],probability:probability.chance});
 }
 
-function learn(el,body,{options,currency,settings,back,example,request,probability}){
+function learn(el,body,{options,currency,settings,back,example,request,probability,origin}){
  const left=add(body,'section'),right=add(body,'section');
  if(back)button(left,'← Back to map',back);
  add(left,'h3','What is evidence worth?');
  settings.forEach(item=>add(left,'p',item,'sw-axis'));
- add(left,'p',back?'Suppose only two settings are possible. A uses your note and B uses the trial. The chance below is for the whole setting, separate from the chances inside it.':'Choose after one report. The test can give the wrong answer in either direction.');
+ add(left,'p',back?'Suppose only two settings are possible. A uses '+origin+' and B uses the new inputs. The chance below is for the whole setting, separate from the chances inside it.':'Choose after one report. The test can give the wrong answer in either direction.');
  const p=field(left,'probability','Chance of B (%)',example?40:probability===undefined?undefined:Number((probability*100).toPrecision(15)),true);
  const slider=add(left,'input');
  slider.type='range';slider.min=0;slider.max=100;slider.step='.1';slider.setAttribute('aria-label','Adjust chance of B');

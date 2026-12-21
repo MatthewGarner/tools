@@ -14,6 +14,7 @@ import {exerciseProposal} from './_proposed-edit.mjs';
 import {exerciseCompletion} from './_reference-completion.mjs';
 import {exerciseRegister} from './_decision-register.mjs';
 import {workshopEstimate} from './group-estimate.mjs';
+import {onDecision} from './_on-decision.mjs';
 import {exerciseStudy} from './_decision-study.mjs';
 import {exerciseCohort} from './_launch-cohort.mjs';
 import {chromium} from 'playwright';
@@ -138,6 +139,7 @@ try{
  await exerciseRegister(metric,decisions);
  await workshopEstimate(browser,url);
  await exerciseStudy(metric,decisions);
+ await onDecision(browser,decisions);
  await exerciseServiceRobustness(metric,decisions);
  await experimentReports(browser,url);
  await exerciseCohort(metric,decisions);

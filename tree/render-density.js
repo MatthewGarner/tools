@@ -4,7 +4,7 @@ import {chartColors} from '../assets/accent.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 import {esc, btnAttrs, wrapText} from '../assets/svg.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
-import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
+import {layoutTree, TREE_GEOM, clipLines, status} from './layout.js';
 import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
 import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
@@ -39,17 +39,6 @@ function topLines(root){
   const out = new Map();
   root.children.forEach(option => (function walk(node){ out.set(node, option.srcLine); node.children.forEach(walk); })(option));
   return out;
-}
-function status(node, root, policy, results, neutral){
-  if(node === root) return root.kind === 'chance' ? 'CHANCE' : 'DECISION';
-  if(node.p !== null && node.p !== undefined){
-    const effective = results.effectiveProbability?.get(node);
-    const authoredZero = node.p !== 'rest' && node.p.lo === 0 && node.p.hi === 0;
-    if(effective === 0 || (effective === undefined && authoredZero)) return 'EXCLUDED · ZERO PROBABILITY';
-    return 'POSSIBLE OUTCOME';
-  }
-  if(policy.has(node)) return node.kind === 'leaf' ? 'CHOSEN OUTCOME' : 'ON POLICY';
-  return node.kind === 'leaf' ? 'OUTCOME' : neutral ? 'OPTION' : 'ALTERNATIVE';
 }
 function field(kind, node, raw, text, label, edit, hot = false){
   return '<tspan' + (edit ? ' data-edit="' + kind + '" data-line="' + node.srcLine + '" data-raw="' + e(raw || '') + '"' +
@@ -192,9 +181,20 @@ function wide(model,results,ctx,C,layout,verdictParts){
 }
 
 function narrow(model,results,ctx,C,layout,verdictParts){
-  const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,rec=model.root.kind==='decision'?results.policy.get(model.root):null,lead=rec?48:0,start=h.h+lead+4,seam=seamLine(model,results),f=flips(results,v,C,x0,start+layout.height+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(start+layout.height+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
-  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg]; if(rec) out.push('<rect x="'+x0+'" y="'+h.h+'" width="'+(W-x0*2)+'" height="38" fill="none" stroke="'+C.accent+'"/><text x="'+(x0+12)+'" y="'+(h.h+15)+'" font-size="12" font-weight="650" letter-spacing="1.4" fill="'+C.accent+'">RECOMMENDED PATH</text><text x="'+(x0+12)+'" y="'+(h.h+30)+'" font-size="12" font-weight="650" fill="'+C.ink+'">'+e(rec.label)+'</text>');
-  layout.rows.forEach(row=>{const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse,pathState=row.onPolicy||ctx.neutral?status(node,model.root,layout.policy,results,ctx.neutral):'ALTERNATIVE PATH · '+status(node,model.root,layout.policy,results);out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.card+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.muted)+'" stroke-width="3"/><text x="'+(x+14)+'" y="'+(y+18)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+e(row.id+' · '+pathState)+'</text>');let ty=y+42;if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="12" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=results.stats.get(node);if(st)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="12" font-weight="650" fill="'+C.ink+'"'+(ctx.edit?' data-mc=""':'')+'>EV '+e(v.money(st.mean))+'</text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});out.push(f.svg,'</svg>');return out.join('');
+  const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,rec=model.root.kind==='decision'?results.policy.get(model.root):null,
+    choice=rec?wrapText(rec.label,'650 12px '+SANS,W-x0*2-24,ctx.measure):[],
+    lead=rec?48+(choice.length-1)*16:0,start=h.h+lead+4,seam=seamLine(model,results),f=flips(results,v,C,x0,start+layout.height+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(start+layout.height+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
+  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg];
+  if(rec){
+    out.push('<rect x="'+x0+'" y="'+h.h+'" width="'+(W-x0*2)+'" height="'+(lead-10)+'" fill="none" stroke="'+C.accent+'"/><text x="'+(x0+12)+'" y="'+(h.h+15)+'" font-size="12" font-weight="650" letter-spacing="1.4" fill="'+C.accent+'">RECOMMENDED PATH</text>');
+    choice.forEach((line,i)=>out.push('<text x="'+(x0+12)+'" y="'+(h.h+30+i*16)+'" font-size="12" font-weight="650" fill="'+C.ink+'">'+e(line)+'</text>'));
+  }
+  layout.rows.forEach(row=>{
+    const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse;
+    out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.card+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.muted)+'" stroke-width="3"/>');
+    row.heading.forEach((line,i)=>out.push('<text x="'+(x+14)+'" y="'+(y+18+i*16)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+e(line)+'</text>'));
+    let ty=y+42+(row.heading.length-1)*16;
+    if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="12" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=results.stats.get(node);if(st)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="12" font-weight="650" fill="'+C.ink+'"'+(ctx.edit?' data-mc=""':'')+'>EV '+e(v.money(st.mean))+'</text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});out.push(f.svg,'</svg>');return out.join('');
 }
 
 function presentation(model,results,ctx,C,layout,verdictParts){

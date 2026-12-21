@@ -1,4 +1,5 @@
-import {serviceSettings,readServiceSettings,serviceParams,readServiceParams} from './service/robustness.js';
+import {workingSettings,readWorkingSettings,workingParams,readWorkingParams,surveyDecision} from './service/trial.js';
+import {showReview,readout} from './service/review.js';
 import {badge} from './service/check-note.js';
 import {assess,nextInput,describeChange,result,advice,signed,limitsText,pairOdds,serviceNote,crossover,working} from './service/assessment.js';
 import {defaults,fields,limit} from '../volvelle/buses-model.js';
@@ -11,7 +12,10 @@ const write=(id,text)=>{$(id).textContent=text};
 const controls=[...document.querySelectorAll('input[data-key]')];
 const history=[];
 const initial=assess(defaults);
-let model=initial,group;
+let model=initial,live,group;
+const settings=()=>workingSettings(model.input,live?.input);
+const waitTrial=({best,input:v})=>!best&&v.total>1?Math.ceil(120/Math.floor(v.total/2)):v.wait===60&&v.coverage?120:60;
+const params=()=>workingParams(model.input,live?.input);
 
 // A split moves one bus at a time. Show the actual number assigned to
 // each route, including an empty end when one route has no service.
@@ -56,6 +60,8 @@ function drawLoads({input:v,selected:p,plans}){
 function trade({selected:p,best,allowed}){
  if(!best)return 'No split keeps both waits within the limit at this total.';
  if(!p.access)return split(best)+' meets the wait limit and averages '+best.mean+' rides.';
+ if(p.mean===best.mean&&allowed.some(other=>other!==p&&other.mean===p.mean))
+  return 'This split shares the highest average. Compare the waits and worst regret below.';
  const other=best===p?allowed.filter(r=>r.service>p.service).sort((a,b)=>b.service-a.service||b.mean-a.mean)[0]:best;
  if(!other)return 'This split leads on average and offers the best available access.';
  const delta=Number((other.mean-p.mean).toFixed(2));
@@ -231,6 +237,30 @@ function updateChecks(){
  displayChecks();
 }
 
+let surveyModule;
+async function quoteSurvey(){
+ if(!$('survey').open||model.allowed.length<2)return;
+ const current=model;
+ const target=$('survey-example');
+ try{
+  if(!surveyModule){
+   target.textContent='Comparing responses…';
+   surveyModule=await import('./service/survey.js');
+  }
+  if(model!==current||!$('survey').open)return;
+  const lines=surveyModule.describeSurvey(current);
+  target.replaceChildren(...lines.map((text,i)=>{
+   const el=document.createElement(i?'p':'h3');readout(el,text);return el;
+  }));
+ }catch{
+  if(model===current)target.textContent='The example could not be priced. You can still copy the decision.';
+ }
+}
+$('survey').ontoggle=quoteSurvey;
+$('review-trial').onclick=()=>{
+ $('live-result').focus({preventScroll:true});
+ $('trial-bar').scrollIntoView({block:'center'});
+};
 function draw(){
  const v=model.input;
  for(const el of controls){
@@ -238,14 +268,18 @@ function draw(){
   el.removeAttribute('aria-invalid');
  }
  for(const el of document.querySelectorAll('.error,[id$="-status"],#status,#warning'))el.textContent='';
- $('undo').disabled=!history.length;
+ $('undo').disabled=!history.length&&!live;
+ showReview(model,live,west=>{update({west});showPlan()});
+ quoteSurvey();
  write('count',v.total);
  write('probability',v.chance+'%');
  $('chance').setAttribute('aria-valuetext',v.chance+'%');
  $('total').setAttribute('aria-valuetext',v.total+' total, '+split(model.selected));
- write('trial',v.chance===90?'Return to a 65% chance':'Try a 90% chance');
+ write('trial',v.chance===90?'Try 65% busy':'Try 90% busy');
+ write('hour-trial',(!model.best&&v.total>1?'Allow ':'Try ')+waitTrial(model)+' min');
+ write('short-trial',v.wait===45&&v.coverage?'Try 120 min':'Try 45 min');
  $('coverage').checked=!!v.coverage;
- document.querySelector('[data-key=wait]').disabled=$('hour').disabled=!v.coverage;
+ for(const input of document.querySelectorAll('[data-key=wait],#hour'))input.disabled=!v.coverage;
  write('hour','Limit waits to '+(v.wait===60?120:60)+' min');
  write('stretch','Aim for '+(v.target===600?170:600)+' rides');
  fleet(model.selected);
@@ -254,25 +288,48 @@ function draw(){
  drawPair(model);alternatives(model);
  goals(model);updateChecks();
  chart('frontier');chart('scenarios');chart('boundary');
- write('preview',serviceNote(model));
+ write('preview',serviceNote(model,live));
 }
 // Replace the fragment on committed edits. Slider motion can produce
 // many events per second, so wait for change before touching history.
 function remember(){
- const hash=serviceSettings(model.input)===serviceSettings(initial.input)?'':'#'+serviceParams(model.input);
+ const hash=settings()===workingSettings(initial.input)?'':'#'+params();
  window.history.replaceState(null,'',location.pathname+location.search+hash);
 }
-function update(changes,origin,replace=false){
- const next=assess(replace?changes:nextInput(model.input,changes));
- if(serviceSettings(next.input)===serviceSettings(model.input))return;
+// The entire page follows a trial, including targets, alternative demand
+// estimates and exports. Its frozen baseline is never changed by a slider.
+function replace(next,baseline,origin){
+ if(workingSettings(next.input,baseline?.input)===settings())return;
  if(!origin||origin!==group){
-  history.push(model.input);
+  history.push({input:model.input,live:live?.input});
   if(history.length>60)history.shift();
  }
  group=origin;
  model=next;
+ live=baseline;
  draw();
  if(!origin)remember();
+}
+function update(changes,origin){
+ const next=assess(nextInput(model.input,changes));
+ replace(next,live,origin);
+}
+function tryChange(changes,origin){
+ const next=assess(nextInput(model.input,changes));
+ if(workingSettings(next.input)===workingSettings(model.input))return;
+ replace(next,live??model,origin);
+}
+function finishTrial(apply){
+ // Applying a trial is one edit. Undo always restores the exact live
+ // timetable even if the trial was reopened after a reload.
+ while(history.at(-1)?.live)history.pop();
+ if(history.length&&workingSettings(history.at(-1).input)===workingSettings(live.input))history.pop();
+ if(apply)history.push({input:live.input});
+ else model=live;
+ group=live=undefined;
+ draw();remember();
+ $('draft').focus({preventScroll:true});
+ document.querySelector('.decision').scrollIntoView({block:'start'});
 }
 for(const el of controls){
  const key=el.dataset.key,[name,min,max]=fields[key];
@@ -284,7 +341,8 @@ for(const el of controls){
   const change={[key]:value};
   if(key==='total')change.west=Math.min(model.input.west,value);
   try{
-   update(change,el);
+   if(el.hasAttribute('data-try'))tryChange(change,el);
+   else update(change,el);
    el.removeAttribute('aria-invalid');
    if(error)error.textContent='';
   }catch(e){
@@ -304,7 +362,19 @@ for(const el of controls){
 }
 $('west').onclick=()=>update({west:model.input.west+1});
 $('east').onclick=()=>update({west:model.input.west-1});
-$('trial').onclick=()=>update({chance:model.input.chance===90?65:90});
+$('trial').onclick=()=>tryChange({chance:model.input.chance===90?65:90});
+$('hour-trial').onclick=()=>tryChange({coverage:1,wait:waitTrial(model)});
+$('short-trial').onclick=()=>tryChange({coverage:1,wait:model.input.wait===45&&model.input.coverage?120:45});
+$('apply-trial').onclick=()=>finishTrial(true);
+$('discard').onclick=()=>finishTrial(false);
+$('trial-select').onclick=()=>update({west:model.best.west});
+$('show-all').onclick=()=>{$('current-split').focus({preventScroll:true});$('compare-title').scrollIntoView()};
+$('see-target').onclick=()=>{$('goal-jump').click()};
+$('see-switch').onclick=()=>{
+ $('switch').open=true;
+ $('switch').querySelector('summary').focus({preventScroll:true});
+ $('switch').scrollIntoView();
+};
 $('coverage').onchange=event=>update({coverage:Number(event.target.checked)});
 $('hour').onclick=()=>update({wait:model.input.wait===60?120:60});
 $('stretch').onclick=()=>update({target:model.input.target===600?170:600});
@@ -312,10 +382,13 @@ $('current-split').onchange=e=>update({west:+e.target.value});
 $('alternative').onchange=e=>update({other:+e.target.value});
 $('goal-jump').onclick=()=>{$('minimum').focus();$('minimum').scrollIntoView({block:'center'})};
 $('swap').onclick=()=>update({west:model.input.other});
-$('reset').onclick=()=>update(initial.input,null,true);
+$('reset').onclick=()=>replace(initial);
 $('undo').onclick=()=>{
- if(!history.length)return;
- model=assess(history.pop());group=undefined;draw();
+ if(!history.length){if(live)finishTrial(false);return}
+ const saved=history.pop();
+ model=assess(saved.input);
+ live=saved.live&&assess(saved.live);
+ group=undefined;draw();
  remember();
 };
 $('adopt').onclick=$('adopt-cautious').onclick=e=>{
@@ -326,8 +399,8 @@ $('adopt').onclick=$('adopt-cautious').onclick=e=>{
  showPlan();
 };
 function showPlan(){
- $('total').focus({preventScroll:true});
- document.querySelector('main').scrollIntoView();
+ $('headline').focus({preventScroll:true});
+ $('headline').closest('.chapter').scrollIntoView();
 }
 $('take').onclick=()=>$('handoff-title').focus();
 function copy(id,provide,status='status'){
@@ -347,7 +420,8 @@ function copy(id,provide,status='status'){
 }
 copy('copy-boundary',()=>markdown('volvelle-boundary',switchChart(model).source),'boundary-status');
 copy('copy',()=>$('preview').textContent);
-copy('link',()=>location.origin+location.pathname+'#'+serviceParams(model.input));
+copy('link',()=>location.origin+location.pathname+'#'+params());
+copy('copy-survey',()=>surveyDecision(model),'survey-status');
 for(const name of ['frontier','scenarios'])copy('copy-'+name,()=>markdown('volvelle-'+name,figures(model)[name]),name+'-status');
 $('download').onclick=()=>{
  const link=document.createElement('a');
@@ -363,33 +437,42 @@ function preview(){
  $('raw').disabled=true;
  if(!source.value.trim()){write('impact','Paste the note or its input block.');return}
  try{
-  const next=assess(readServiceSettings(source.value));
-  const changed=serviceSettings(next.input)!==serviceSettings(model.input);
-  write('impact',changed?split(next.selected)+' · '+next.selected.mean+' expected rides. '+outcome(next)+' Compare with '+split(next.pair.alternative)+'.'+(next.study?' Demand check · '+badge(next)+'.':''):'The inputs match this page.');
+  const values=readWorkingSettings(source.value);
+  const next=assess(values.input),baseline=values.live&&assess(values.live);
+  const changed=workingSettings(next.input,baseline?.input)!==settings();
+  const scope=baseline?'Reopen a trial. Live · '+split(baseline.selected)+'. Trial · ':live?'Replace the trial and live timetable. ':'';
+  write('impact',changed?scope+split(next.selected)+' · '+next.selected.mean+' expected rides. '+outcome(next)+' Compare with '+split(next.pair.alternative)+'.'+(next.study?' Demand check · '+badge(next)+'.':''):'The inputs match this page.');
   $('apply').disabled=!changed;
   $('raw').disabled=false;
-  return next.input;
+  return {next,baseline};
  }catch(error){write('impact',error.message)}
 }
 $('edit').onclick=$('reopen').onclick=event=>{
  const paste=event.currentTarget.id==='reopen';
- source.value=paste?'':serviceSettings(model.input);
+ source.value=paste?'':settings();
  write('raw-status','');
  preview();dialog.showModal();source.focus();
  // Selecting every line scrolls narrow editors to the trailing value.
  // Start on the first editable number and leave the labels in view.
  if(!paste){
-  const start=source.value.indexOf('= ')+2;
+  const start=source.value.indexOf('= ',source.value.lastIndexOf('Saturday buses · inputs'))+2;
   source.setSelectionRange(start,start+String(model.input.total).length);
  }
  source.scrollTo(0,0);
 };
 source.oninput=preview;
 $('apply').onclick=()=>{
- const next=preview();
- if(next){update(next,null,true);dialog.close();if(model.study)checks.open=true;showPlan()}
+ const reviewed=preview();
+ if(!reviewed)return;
+ replace(reviewed.next,reviewed.baseline);
+ dialog.close();
+ if(model.study)checks.open=true;
+ document.querySelector('main').scrollIntoView();
 };
-copy('raw',()=>serviceSettings(readServiceSettings(source.value)),'raw-status');
+copy('raw',()=>{
+ const {input,live}=readWorkingSettings(source.value);
+ return workingSettings(input,live);
+},'raw-status');
 
 function loadLink(){
  // A figure link opens the corresponding comparison without resetting
@@ -403,8 +486,11 @@ function loadLink(){
  }
  let warning='';
  try{
-  const v=location.hash.includes('=')?readServiceParams(new URLSearchParams(location.hash.slice(1))):defaults;
-  model=assess(v);
+  const {input,live:base}=location.hash==='#wait-limit'?{input:{...defaults,wait:60},live:defaults}:
+   location.hash.includes('=')?readWorkingParams(new URLSearchParams(location.hash.slice(1))):{input:defaults};
+  const next=assess(input);
+  live=base&&assess(base);
+  model=next;
   if(model.study)checks.open=true;
   history.length=0;group=undefined;
  }catch{warning='This link has invalid inputs. We kept the current split.'}

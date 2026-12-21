@@ -25,7 +25,7 @@ export function mountStructure(host,context){
  if(!restricted)action('Add option','add');
  action('Edit options','edit');
  // Select the row itself to edit that option, including on a narrow phone.
- host.previousElementSibling.querySelectorAll('tbody th').forEach((th,i)=>{
+ context.table.querySelectorAll('tbody th').forEach((th,i)=>{
   const name=th.textContent;
   th.replaceChildren();
   const b=action(name,'edit',th,i);

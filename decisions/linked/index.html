@@ -6,6 +6,8 @@
 <title>Linked decisions · Tools</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="modulepreload" href="/decisions/metric-page.js">
+<link rel="modulepreload" href="/decisions/linked/comparison.js">
+<link rel="modulepreload" href="/volvelle/decision-trial.js">
 <link rel="modulepreload" href="/volvelle/metric-decision-view.js">
 <link rel="modulepreload" href="/volvelle/metric-decision.js">
 <link rel="modulepreload" href="/volvelle/calculation-style.js">
@@ -38,7 +40,7 @@
 <div class="starter-actions"><button type="button" id="try-case" hidden>Try an evening service</button><a href="/decisions/">Other starting points</a></div>
 <div class="pair">
 <label>What are you deciding?<input name="question" placeholder="Should we stay open later?" maxlength="120" required></label>
-<div class="goals"><label>Unit<select name="currency"><option>£</option><option>$</option><option>€</option><option>hours</option><option>days</option><option>people</option><option>points</option></select></label>
+<div class="goals"><label>Unit<select name="currency"><option>£</option><option>$</option><option>€</option><option>minutes</option><option>hours</option><option>days</option><option>people</option><option>points</option></select></label>
 <label>Goal<select name="goal"><option value="max">Higher is better</option><option value="min">Lower is better</option><option value="shared" hidden>One shared event</option></select></label></div>
 </div>
 <p class="unit-guide">Use net amounts after costs. Enter a negative amount for a loss.</p>
@@ -70,33 +72,35 @@
 <small>Decisions · Local copy</small>
 <h1 tabindex="-1" id="current"></h1>
 <p id="overview"></p><small id="edits"></small>
-<div class="bar">
+<div class="bar note-tools">
 <label>Active note<select id="note"></select></label>
 <select id="jump" aria-label="Go to a calculation" hidden></select>
-<button id="estimate">Add estimate</button>
 <button id="up-undo" hidden>Undo edit</button>
+<button id="save" class="main-action">Download .md</button>
+</div>
+<div class="bar secondary-tools">
+<button id="estimate">Add estimate</button>
 <button id="add">Add notes</button>
 <button id="edit">Edit Markdown ↓</button>
 <button id="connections">Trace connections</button>
 <button id="combine">Combine calculations</button>
-<button id="save" class="main-action">Download .md</button>
 </div>
 <p id="warning" role="alert"></p>
 </section>
 <section class="lead">
 <small>Linked decisions</small>
 <h1>Should we book <em>cover?</em></h1>
-<p>We planned for three busy Saturdays in ten. Try an underlined number to see when booking an extra crew beats rotating the team. Choose <b>Compare assumptions</b> to see what would change the decision.</p>
-<a href="/decisions/metrics/" target="_blank" rel="noopener">Try a metric tree on its own ↗</a>
 <div class="bar"><button class="main-action" id="open-notes">Open your notes</button><a href="#source">Edit Markdown ↓</a></div>
 </section>
+<div id="figures"></div>
 <section class="control">
+<h2>Change the original estimate</h2>
+<p>We planned for three busy Saturdays in ten. The slider updates the note directly. Pin the original 30% to see how the decision changes when you ignore newer evidence.</p>
 <label for="busy">Busy Saturdays <span><output id="count" for="busy">6</output> of 10</span></label>
 <input type="range" id="busy" min="0" max="10" value="6" step="1">
 <label class="pin"><input type="checkbox" id="pinned"> Pin the chance at 30%</label>
 <strong id="balance" aria-live="polite"></strong>
 </section>
-<div id="figures"></div>
 <section class="source">
 <div class="bar"><h2>Your Markdown</h2><button id="copy">Copy all</button><button id="undo" disabled>Undo</button></div>
 <p id="status" role="status"></p>
@@ -122,12 +126,16 @@ Hire?
 <section class="guide">
 <div class="scope" hidden>
 <h2>Working on a copy</h2>
+<details><summary>Keep or revisit a trial</summary>
+<p>Change an input beside the decision to try a different answer. The comparison is temporary until you apply it or pin it. A pin adds a fixed comparison and its calculation sources to this note. Download each changed note to keep it outside this browser.</p>
+<p>Open the note again to compare that result with today’s inputs. The fixed comparison stays readable without a plugin. A Volvelle reader calculates the live figures. Standalone Markdown keeps one figure with fixed values.</p></details>
 <p class="boundary-tip">The slider previews a change. Apply it to your working copy, then download the note to keep it. Each option uses the same pair of outcomes.</p>
 <p>Only the notes open here can affect each other. Review changes by selecting an underlined number. Live values follow edits. Pinned values keep the recorded number.</p>
 <p>Check the save status above. Download each note to keep its prose and comments in your own files. Files on disk are never changed. For a single portable model choose <b>Combine calculations</b>.</p>
 <button id="clear-notes">Clear notes</button>
 </div>
 <div class="example-intro"><h2>From evidence to a decision</h2>
+<a href="/decisions/metrics/" target="_blank" rel="noopener">Try a metric tree on its own ↗</a>
 <p>The fraction of busy days estimates the chance of another busy day. This assumes the ten days represent the coming weekend. A small sample can be misleading.</p>
 <p>Booking costs £500. A busy day earns £2,000 and a quiet day earns £100 before this cost. Rotate guarantees £250. Wait guarantees £100. Compare the expected values, then open <b>Show working</b> to check them.</p>
 <p><b>Copy all</b> keeps both figures and their links. Paste into a note with Volvelle Figures. <b>Copy standalone Markdown</b> on the decision gives you an ordinary decision tree with the numbers fixed. Open it in <a href="/tree/" target="_blank" rel="noopener">Decision tree</a> via File → Paste source.</p></div>

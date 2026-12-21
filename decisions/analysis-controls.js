@@ -21,12 +21,11 @@ export function analysisControls(example=false,initial=''){
     }
    },
    async compareTests({form,settings,report,controls,issue,add,make,entry,study,money}){
-    if(study.catalogue.min)return;
     let choice=study.catalogue.test;
     if(!choice){
      try{
-      const {reportChoice}=await import('./experiment-signals.js');
-      if(!form.isConnected||!(choice=reportChoice(entry.now)))return;
+      const {testChoice}=await import('./experiment-signals.js');
+      if(!form.isConnected||!(choice=testChoice(study,entry)))return;
      }catch{issue.textContent='Could not check this decision for experiments.';return}
     }
     const open=make(controls,'Compare experiments',async()=>{
@@ -75,7 +74,7 @@ export function offerChallenge(control,context){
  const open=document.createElement('button');
  open.type='button';
  open.style.marginRight='18px';
- open.textContent='Explore two futures';
+ open.textContent='Explore two futures';open.className='explore-map';
  open.setAttribute('aria-haspopup','dialog');
  const status=document.createElement('div');
  status.setAttribute('role','status');

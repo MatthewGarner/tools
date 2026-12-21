@@ -1,7 +1,19 @@
-// Only one action may depend on the unknown state. Matching labels on
-// independent chance nodes would not tell us their joint distribution.
-export function reportChoice(now){
- const {model:{root},result,options}=now;
+import {references} from '../volvelle/metric-decision.js';
+
+// The UI and the replay API must agree about the report being priced.
+// A duplicated percentage is not evidence of an event shared by options.
+export function testChoice(study,entry){
+ if(entry&&(entry.error||entry.unverified||!entry.now))return null;
+ const {test,note}=study.catalogue;
+ const now=entry?.now??study.trial([]).now;
+ if(test)return {...test,options:now.options.map(({label:name,value})=>
+  name===test.option?{name,x:test.x,y:test.y}:{name,x:value,y:value})};
+ const refs=entry?.refs??references({tool:'decision',source:study.source});
+ return reportChoice(now,refs,note)??null;
+}
+
+export function reportChoice(now,refs=[],note=''){
+ const {model:{root,min=false},result,options}=now;
  function path(node){
   let total=0;
   while(node.kind==='decision'&&node.children.length===1){
@@ -11,22 +23,55 @@ export function reportChoice(now){
   return {node,total:total+(node.value?.lo??0)};
  }
  const paths=root.children.map(path);
- const i=paths.findIndex(x=>x.node.kind==='chance');
- if(i<0||paths.some(({node},j)=>i!==j&&(node.kind!=='leaf'||node.noValue)))return;
- const {node,total}=paths[i];
- if(node.children.length<3)return;
- const base=(root.value?.lo??0)+total;
- const outcomes=node.children.map(child=>{
-  const branch=path(child);
-  if(branch.node.kind!=='leaf'||branch.node.noValue)return;
-  return {name:child.label,p:result.effectiveProbability.get(child),payoff:base+branch.total};
- });
- if(outcomes.some(o=>!o||!Number.isFinite(o.payoff))||
-    new Set(outcomes.map(o=>o.name)).size!==outcomes.length)return;
- const fixed=options.filter((_,j)=>j!==i);
- const fallback=Math.max(...fixed.map(o=>o.value));
- const alternative=fixed.filter(o=>o.value===fallback).map(o=>o.label).join(' / ');
- return {option:options[i].label,alternative,fallback,outcomes};
+ const uncertain=paths.filter(x=>x.node.kind==='chance');
+ if(!uncertain.length||paths.some(({node})=>node.kind==='decision'||node.noValue))return;
+ const common=root.value?.lo??0;
+ function outcomes({node,total}){
+  const states=node.children.map(child=>{
+   const branch=path(child);
+   if(branch.node.kind!=='leaf'||branch.node.noValue)return;
+   return {name:child.label,p:result.effectiveProbability.get(child),payoff:common+total+branch.total};
+  });
+  if(states.length<2||states.some(o=>!o||!Number.isFinite(o.payoff))||
+     new Set(states.map(o=>o.name)).size!==states.length)return;
+  return states;
+ }
+ if(uncertain.length===1&&uncertain[0].node.children.length>2){
+  const states=outcomes(uncertain[0]);
+  if(!states)return;
+  const i=paths.indexOf(uncertain[0]),fixed=options.filter((_,j)=>j!==i);
+  const fallback=(min?Math.min:Math.max)(...fixed.map(o=>o.value));
+  const alternative=fixed.filter(o=>o.value===fallback).map(o=>o.label).join(' / ');
+  return {option:options[i].label,alternative,fallback,outcomes:states,min};
+ }
+ const shared=uncertain.length>1,rows=[];
+ let event,source;
+ for(const [i,branch] of paths.entries()){
+  const {label:name,value}=options[i];
+  if(branch.node.kind==='leaf'){
+   rows.push({name,x:value,y:value});continue;
+  }
+  const states=outcomes(branch);
+  if(states?.length!==2)return;
+  // Align by the linked state, including when one option puts p=rest first.
+  if(shared){
+   const children=branch.node.children;
+   const index=children.findIndex(c=>c.p!=='rest');
+   const link=refs.find(r=>r.prob&&r.i===children[index]?.srcLine);
+   if(link?.mode!=='live'||link.issue||children[1-index]?.p!=='rest')return;
+   const key=JSON.stringify([link.note||note,link.id]);
+   if(source&&source!==key)return;
+   source=key;
+  }
+  // Read the author's probability directly. Rounding 1 − p first and
+  // treating that spelling as exact can break a tie at the original p.
+  if(branch.node.children[0].p==='rest')states.reverse();
+  const [a,b]=states;
+  if(event&&(event.first!==a.name||event.second!==b.name||event.p!==a.p))return;
+  event={first:a.name,second:b.name,p:a.p};
+  rows.push({name,x:a.payoff,y:b.payoff});
+ }
+ return {...event,options:rows,min,shared};
 }
 
 const total=values=>values.reduce((s,x)=>s+x,0);
@@ -43,7 +88,8 @@ export function difference(a,b){
 // reports conditional on each true state. A posterior may be passed back as
 // the prior for a different test specified for that particular history.
 export function assessReports(choice,{reports,conditionals},prior=choice.outcomes.map(o=>o.p)){
- const {outcomes,option,alternative,fallback}=choice;
+ const {outcomes,option,alternative,fallback,min}=choice;
+ const direction=min?-1:1;
  const invalid=(message,row,column)=>{throw Object.assign(Error(message),{row,column})};
  const names=new Set();
  if(!Array.isArray(reports)||reports.length<2)invalid('Name at least two possible reports.');
@@ -73,13 +119,13 @@ export function assessReports(choice,{reports,conditionals},prior=choice.outcome
   const chance=total(weights);
   if(!chance)return {chance:0,posterior:null,action:null,expected:null,best:null,gap:0,remaining:null};
   const posterior=weights.map(x=>x/chance);
-  const terms=weights.map((x,i)=>finite(x*(outcomes[i].payoff-fallback)));
+  const terms=weights.map((x,i)=>finite(direction*x*(outcomes[i].payoff-fallback)));
   const upside=finite(total(terms.map(x=>Math.max(x,0))));
   const downside=finite(total(terms.map(x=>Math.max(-x,0))));
   const gap=difference(upside,downside);
-  const expected=finite(fallback+gap/chance);
+  const expected=finite(fallback+direction*gap/chance);
   const action=gap>0?option:gap<0?alternative:null;
-  return {chance,posterior,action,expected,best:Math.max(expected,fallback),gap,
+  return {chance,posterior,action,expected,best:(min?Math.min:Math.max)(expected,fallback),gap,
    remaining:finite(Math.min(upside,downside)/chance)};
  }
  const start=distribution(prior,outcomes.length);

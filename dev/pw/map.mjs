@@ -25,6 +25,9 @@ const page = await browser.newPage({viewport: {width: 1500, height: 1000}});
 const errors = trackErrors(page);
 await page.goto(BASE + '/map/', {waitUntil: 'networkidle'});
 
+check('Group estimates loads link code only on request', await page.evaluate(() =>
+  performance.getEntriesByType('resource').some(r => r.name.endsWith('/map/app.js')) &&
+  !performance.getEntriesByType('resource').some(r => r.name.endsWith('/assets/handoff.js'))));
 const doc = () => page.evaluate(() => localStorage.getItem('map-src'));
 const inputOpen = () => until(() => page.locator('.eip-input').count());
 /* Switching examples: the doc text always changes, so "storage is no longer what it

@@ -21,6 +21,20 @@ The note’s named input block is authoritative for reopening a calculation.
 Its figures and comparison table are independent snapshots. A reader can
 edit those snapshots without silently changing the service assumptions.
 
+The opening comparison asks which split serves the most rides for this
+fleet under the wait rule. It deliberately ignores the two ride targets.
+Keep every joint leader. The selected timetable can be different, even
+outside the wait rule, so inspection cannot imply endorsement. A trial
+must have a wait-eligible selection before it can be applied. The
+smallest service search below still honours all three limits.
+
+During a trial every calculation uses its inputs. Preserve the entire
+live timetable separately inside the same named block and URL fragment.
+Reopen by recalculating both, with the trial still pending. A survey
+decision is an independent copy of only the wait-eligible splits. It
+shares one market chance across all of them. Service counts and both
+outcomes stay fixed when that chance changes.
+
 ## Several estimates
 
 The base estimate stays live. Up to three explicit alternatives each

@@ -140,3 +140,23 @@ test('a very long title is cut at four lines with an ellipsis, on the plane and 
     assert.match(lines[3][2], /…$/);
   }
 });
+
+test('crowded coordinates share measured keys while the index retains each exact placement', () => {
+  const positions=['2,98','3,97','4,99','98,2','60,10','40,12','20,20','70,80','80,50','30,45'];
+  const m=parse('// volvelle.number-font: Courier New\npreset: risk\n'+positions.map((p,i)=>'Risk '+i+' @ '+p).join('\n'));
+  const r=resolve(m),summary=readout(m,r);
+  const measure=(s,font)=>s.length*(font.includes('Courier New')?10:7);
+  const few=parse('preset: risk\nOne @ 2,98\nTwo @ 3,97\nThree @ 4,99'),zones=resolve(few);
+  assert.match(renderMapPresentation(few,zones,readout(few,zones),{...ctx,measure}),/>M01–M03<\/text>/);
+  for(const draw of [render,renderMapPresentation]){
+    const svg=draw(m,r,summary,{...ctx,measure,edit:true});
+    const [field,index]=svg.split('FIELD INDEX · SOURCE ORDER');
+    assert.equal((field.match(/rotate\(45 /g)||[]).length,positions.length);
+    assert.ok(field.includes('>M01–M03</text>'),'three neighbouring keys would obscure one another');
+    assert.doesNotMatch(field,/>M0[123]<\/text>/);
+    for(const [i,p] of positions.entries()){
+      assert.ok(index.includes('>Risk '+i+'</text>'));
+      assert.ok(index.includes('@ '+p.replace(',',', ')));
+    }
+  }
+});

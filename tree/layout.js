@@ -73,7 +73,7 @@ function onPolicySet(root, results){
 }
 
 function rawProbability(node){
-  if(node.p === null || node.p === undefined) return '—';
+  if(node.p == null) return '—';
   if(node.p === 'rest') return 'rest';
   return node.p.lo === node.p.hi ? String(node.p.lo) : node.p.lo + '–' + node.p.hi;
 }
@@ -89,7 +89,7 @@ export {clipLines};
 function cardFor(node, measure, {maxLines = 2, evRows, g = TREE_GEOM} = {}){
   const full = wrapText(node.label, font(g.labelSize), g.cardW - g.cardPad * 2, measure);
   const {lines, clipped} = clipLines(full, maxLines, font(g.labelSize), g.cardW - g.cardPad * 2, measure);
-  const detailRows = (node.p !== null && node.p !== undefined ? 1 : 0) + (node.value ? 1 : 0) + (evRows ? evRows(node) : 1);
+  const detailRows = (node.p != null ? 1 : 0) + (node.value ? 1 : 0) + (evRows ? evRows(node) : 1);
   return {
     lines,
     clipped,
@@ -154,24 +154,40 @@ function registerRows(entries, measure, width){
   });
 }
 
-function narrowRows(entries, measure, width, policy){
+export function status(node, root, policy, results, neutral){
+  if(node === root) return root.kind === 'chance' ? 'CHANCE' : 'DECISION';
+  if(node.p != null){
+    const effective = results.effectiveProbability?.get(node);
+    const zero = node.p.lo === 0 && node.p.hi === 0;
+    if(effective === 0 || (effective === undefined && zero)) return 'EXCLUDED · ZERO PROBABILITY';
+    return 'POSSIBLE OUTCOME';
+  }
+  if(policy.has(node)) return node.kind === 'leaf' ? 'CHOSEN OUTCOME' : 'ON POLICY';
+  return node.kind === 'leaf' ? 'OUTCOME' : neutral ? 'OPTION' : 'ALTERNATIVE';
+}
+
+function narrowRows(entries, measure, width, policy, results, neutral){
   const g = TREE_GEOM;
   let y = 0;
   return entries.map((entry, index) => {
     const indent = Math.min(entry.depth, 3) * 16;
     const rowW = width - indent;
-    const lines = wrapText(entry.node.label, font(14), rowW - 32, measure);
-    /* Once indentation is capped, position alone can no longer distinguish a
-       node's parent. Keep the complete authored ancestry in the row instead
-       of making deep siblings look as though they share one parent. */
+    const lines = wrapText(entry.node.label, '650 14px ' + SANS, rowW - 32, measure);
+    const id = 'T' + String(index + 1).padStart(2, '0');
+    const state = status(entry.node, entries[0].node, policy, results, neutral);
+    const prefix = policy.has(entry.node) || neutral ? '' : 'ALTERNATIVE PATH · ';
+    // Reserve the same 44px menu space in both the editable and saved memo.
+    const heading = wrapText(id + ' · ' + prefix + state, '650 12px ' + SANS, rowW - 62, measure)
+      .map(line => line.replace(/^· | ·$/g, ''));
+    // Beyond the indent cap, only the full path distinguishes parents.
     const ancestry = entry.depth > 3 ? entry.path.slice(0, -1).join(' › ') : '';
     const ancestryLines = ancestry
       ? wrapText('Continues from · ' + ancestry, font(12), rowW - 32, measure)
       : [];
     const ancestryH = ancestryLines.length ? ancestryLines.length * 14 + 4 : 0;
-    const h = 54 + ancestryH + lines.length * 19 +
-      ((entry.node.p !== null && entry.node.p !== undefined) ? 16 : 0) + (entry.node.value ? 16 : 0);
-    const row = {...entry, id: 'T' + String(index + 1).padStart(2, '0'), x: indent, y, w: rowW, h,
+    const h = 54 + (heading.length - 1) * 16 + ancestryH + lines.length * 19 +
+      ((entry.node.p != null) ? 16 : 0) + (entry.node.value ? 16 : 0);
+    const row = {...entry, id, heading, x: indent, y, w: rowW, h,
       labelLines: lines, ancestry, ancestryLines, indentCapped: entry.depth > 3,
       onPolicy: policy.has(entry.node)};
     y += h + g.narrowGap;
@@ -202,7 +218,7 @@ export function layoutTree(model, results, {measure, intent = 'native', width = 
 
   if(intent === 'live-narrow'){
     const innerW = Math.max(284, Math.min(480, width || 480) - TREE_GEOM.narrowPad * 2);
-    const rows = narrowRows(entries, measure, innerW, policy);
+    const rows = narrowRows(entries, measure, innerW, policy, results, neutral);
     return {
       intent, mode: 'memo', entries, rows, policy,
       width: innerW + TREE_GEOM.narrowPad * 2,

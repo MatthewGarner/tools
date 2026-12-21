@@ -69,6 +69,9 @@ LAZY.add('assets/figure-entry-dialog.js');
 const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':86000,'embed/runtime/projector.js':3000};
 for(const file of Object.keys(ARTICLE_CHUNKS))LAZY.add(file);
 function pageLoad(page, skip = LAZY){
+  // Map creates the return URL only on Send to Group estimates. Keep counting
+  // the shared URL adapter against the workshop review budgets above.
+  if(page === 'map/index.html' && skip === LAZY) skip = new Set([...skip,'assets/handoff.js']);
   const dir = page.split('/').slice(0, -1).join('/');
   const html = read(page);
   const files = new Set([page]);
