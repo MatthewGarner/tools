@@ -46,7 +46,7 @@ export function readFigure(data){
  checkCopy(data);
  if(data.kind==='tree')return treeNote(data);
  const {kind,title,items}=data;
- const context='## Assumptions to check\n\nFrom '+prose(title)+' · Judgements copied from the map.\n\n'+items.map(s=>'- '+prose(s)).join('\n')+'\n';
+ const context='## Assumptions to check\n\nFrom '+prose(title)+' · Judgements copied from the map.\n\n'+items.map(s=>'- [ ] '+prose(s)).join('\n')+'\n';
  return {kind,title,items,context};
 }
 

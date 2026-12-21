@@ -36,7 +36,7 @@ function number(parent,name,title,data={}){
 const pair=parent=>add(parent,'div','','pair');
 const fmt=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 
-export function editOptions(host,context,action){
+export function editOptions(host,context,action,optionIndex=0){
  const {entry,showSource,commit}=context;
  const {options,literals,restricted,preview}=structureModel(context);
  const {el,get,cancel,warn}=dialog(action==='add'?'Add option':'Edit options','<form class="structure-editor" autocomplete="off"></form>');
@@ -116,7 +116,7 @@ export function editOptions(host,context,action){
   source.onchange();source.focus();
  }
  function fillEdit(){
-  const picker=field(inputArea,'index','Which option?','0',options.map((o,i)=>[i,o.option]));
+  const picker=field(inputArea,'index','Which option?',String(optionIndex),options.map((o,i)=>[i,o.option]));
   const body=add(inputArea,'div');
   const footer=add(inputArea,'div','','bar');
   const list=literals();
@@ -124,6 +124,9 @@ export function editOptions(host,context,action){
   const clean=()=>[...body.querySelectorAll('input')].every(input=>input.value===input.defaultValue)||
    confirm('Discard the edits to this option?');
   button(footer,'Show in source',()=>{if(clean())showLine(options[+picker.value].line)});
+  if(!restricted&&options.length>2)button(footer,'Remove option',()=>{
+   if(clean())review({action:'remove',index:+picker.value});
+  });
   if(list.length)button(footer,'Create assumption',()=>{if(clean())fillAssumption(list,+picker.value)});
   picker.onchange=()=>{
    if(!clean()){picker.value=selected;return}
@@ -155,18 +158,23 @@ export function editOptions(host,context,action){
  else fillEdit();
 
  form.onsubmit=e=>{
-  e.preventDefault();warn('');
+  e.preventDefault();
+  const fields=Object.fromEntries(new FormData(form));
+  review({...fields,action,index:+fields.index,literal:+fields.literal});
+ };
+ function review(fields){
+  warn('');
   try{
-   const fields=Object.fromEntries(new FormData(form));
-   const draft=preview({...fields,action,index:+fields.index,literal:+fields.literal});
+   const draft=preview(fields);
    form.hidden=true;
    result.hidden=false;
    result.replaceChildren();
+   if(fields.action==='remove')add(result,'p','Remove “'+options[fields.index].option+'” and its outcomes? Supporting estimates stay in your note.');
    add(result,'p','Expected value after this change');
    const headline=add(result,'h3',draft.now.choice+' · '+money(draft.now.value));
    const rows=add(result,'div','','outcomes');
    draft.now.options.forEach((option,i)=>{
-    const before=entry.now.options[i];
+    const before=fields.action==='remove'?entry.now.options.find(o=>o.label===option.label):entry.now.options[i];
     const row=add(rows,'div','','outcome');
     add(row,option.best?'strong':'span',option.label);
     add(row,'span',(!before?'New · ':before.value!==option.value?money(before.value)+' → ':'')+money(option.value));

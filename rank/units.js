@@ -223,7 +223,7 @@ export function bestPlan(val, wk, tcOrder, cap, pulled, rates, bundled, info){
 
 /* ---------- the model ---------- */
 const isBlank = s => !String(s ?? '').trim();
-function graph(m, directNeeds){
+export function graph(m, directNeeds){
   /* cyclic items: reachable from themselves. Their needs are dropped. */
   const reach = i => { const seen = new Set(), stack = [...directNeeds[i]]; while(stack.length){ const j = stack.pop(); if(seen.has(j)) continue; seen.add(j); stack.push(...directNeeds[j]); } return seen; };
   const cyclic = Array.from({length: m}, (_, i) => reach(i).has(i));

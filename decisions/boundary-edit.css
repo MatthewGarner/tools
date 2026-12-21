@@ -1,0 +1,20 @@
+.boundary-edit{container-type:inline-size;border:1px solid var(--border);border-top:3px solid var(--accent);min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.boundary-edit [hidden],.boundary-edit p:empty{display:none}
+.boundary-edit .be-controls{padding:14px clamp(14px,4cqw,26px) 6px}
+.boundary-edit .be-track{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:12px;font-weight:600}
+.boundary-edit .be-track b{font:500 clamp(25px,6cqw,32px)/1.1 var(--mg-serif);letter-spacing:-.02em}
+.boundary-edit input[type=range]{grid-column:1/-1;cursor:pointer;margin:0}
+.boundary-edit .be-outcome{font-variant-numeric:tabular-nums}
+.boundary-edit .bar{gap:0 18px}
+.boundary-edit .be-pair,.boundary-edit .be-option{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;border-top:1px solid var(--border);padding:14px 0;align-items:end}
+.boundary-edit .be-editor label{min-width:0;font-size:14px;font-weight:550}
+.boundary-edit .be-name{display:flex;gap:14px;align-items:end;grid-column:1/-1}
+.boundary-edit .be-name label{flex:1}
+.boundary-edit .be-editor p{margin:0 0 12px}
+.boundary-edit .be-pair label:last-child{grid-column:1/-1}
+.boundary-edit input[type=text]{color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:3px;font:400 16px/1.3 var(--ui);padding:8px 10px;margin-top:4px}
+.boundary-edit .be-issue{font-weight:600}
+.boundary-edit .be-review{margin:6px 0 12px;padding:12px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.boundary-edit .be-review p{margin:0 0 10px;font-size:14px}
+.boundary-edit .be-chart,.boundary-edit footer{border-top:1px solid var(--border)}
+.boundary-edit footer{padding-inline:clamp(14px,4cqw,26px)}

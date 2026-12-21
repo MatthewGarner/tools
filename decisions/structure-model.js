@@ -111,6 +111,24 @@ export function structureModel({entry,entries,notes,path}){
    }
    const position=lines[block.end].index;
    edits.push({start:position,end:position,value:rows.join(eol)+eol});
+  }else if(action==='remove'){
+   check(!restricted&&options.length>2,'Keep at least two options and preserve any test or plan.');
+   option=data.index;
+   const node=entry.before.model.root.children[option];
+   check(node,'Choose an option.');
+   // Use the parser's coordinates. Preserve comments, other branches,
+   // supporting estimates and any decisions that refer to them.
+   const selected=new Set();
+   function remove(child){
+    if(!child.implicit)selected.add(child.srcLine);
+    for(const c of child.children)remove(c);
+   }
+   remove(node);
+   check(entry.refs.some(r=>!selected.has(r.i)),'Link another option to an estimate before removing the last linked input.');
+   for(const i of selected){
+    const {index:start,text,eol}=lines[line(i)];
+    edits.push({start,end:start+text.length+eol.length,value:''});
+   }
   }else if(action==='assume'){
    const field=literals()[data.literal];
    check(field,'Choose an unlinked amount or chance.');
@@ -153,7 +171,11 @@ export function structureModel({entry,entries,notes,path}){
   const docs=new Map([...notes].map(([key,text])=>[key,calculationsIn(key===path?markdown:text)]));
   const next=resolveCalculations(docs)[record];
   check(next?.now&&!next.unverified,next?.error||'The edited decision could not be verified. Check its inputs.');
-  if(action!=='assume'){
+  if(action==='remove'){
+   const keep=entry.now.options.filter((_,i)=>i!==option);
+   check(next.now.options.length===keep.length&&keep.every((row,i)=>row.label===next.now.options[i].label&&row.value===next.now.options[i].value),
+    'Check the remaining options in Markdown.');
+  }else if(action!=='assume'){
    check(next.now.options.length===options.length+Number(action==='add')&&next.now.options[option]?.label===checkLabel,
     'Use a plain option name without an amount or a setting.');
    if(action==='add'&&data.kind==='chance'){

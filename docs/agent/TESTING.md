@@ -93,6 +93,16 @@ A named search for an existing task should keep its original destination.
 Check that cancelled transfers leave both source and destination intact.
 A metric alone should never fetch the decision engine.
 
+For a phase review, compare the delivered experience with each original
+priority. Start from a blank problem beyond the worked examples, including
+a non-financial one. Start again from each promised figure and return from
+a saved note. Record where someone must retype information, understand
+syntax, hunt for a control or make an independent copy. Check which inputs
+really update the answer, what stays fixed, and whether a person can
+reverse a mistake. A passing example alone cannot establish ease of use.
+Report production, preview and unverified outcomes separately. Keep gaps
+in the roadmap until someone can complete those journeys.
+
 For a worked decision, try a problem search and a related figure. Follow the
 example to its actual comparison. Keep the source tab intact and check that
 the destination URL contains no draft or search text. Open an existing note

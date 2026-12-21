@@ -62,6 +62,7 @@ LAZY.add('bets/funding-inputs.js');
 LAZY.add('decisions/funding-review-page.js');
 // Only when arriving with a specific problem or developing an existing figure.
 LAZY.add('rank/decision-start.js');
+LAZY.add('rank/challenge.js');
 LAZY.add('assets/figure-entry-dialog.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
@@ -378,10 +379,20 @@ test('the Timeline Due before… panel stays a small lazy chunk', () => {
 
 test('Rank decision examples stay optional and small',()=>{
   const file='rank/decision-start.js',cold=pageLoad('rank/index.html');
-  const extras=[...moduleGraph(file)].filter(f=>!cold.has(f));
+  const extras=[...moduleGraph(file,new Set(),new Set(['rank/challenge.js']))].filter(f=>!cold.has(f));
   assert.ok(!cold.has(file));
   const bytes=extras.reduce((n,f)=>n+size(f),0);
   assert.ok(bytes<=14_000,'Optional examples weigh '+bytes+' bytes ('+extras.join(', ')+')');
+});
+
+test('decision challenges stay off the opening path',()=>{
+  const entry='rank/challenge.js';
+  const base=moduleGraph('rank/decision-start.js',pageLoad('rank/index.html'),new Set([entry]));
+  moduleGraph('rank/units-app.js',base);
+  assert.ok(!base.has(entry));
+  const extra=[...moduleGraph(entry)].filter(f=>!base.has(f));
+  const bytes=extra.reduce((sum,f)=>sum+size(f),0);
+  assert.ok(bytes<=26_000,'Rank challenge weighs '+bytes+' bytes ('+extra.join(', ')+')');
 });
 
 test('the Rank pounds-and-weeks chunk stays small', () => {

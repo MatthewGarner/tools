@@ -8,6 +8,8 @@ const pages={
  map:['/volvelle/guide.html#map','#plot img','map'],
  options:['/volvelle/guide.html#options','#plot img','options'],
  metrics:['/volvelle/guide.html#metrics','article','metrics'],
+ decisionStart:['/decisions/linked/#new','#try-case',/Try an evening service/],
+ switch:['/decisions/linked/#switch','.sw-trial h3',/Extend hours/],
  linked:['/decisions/linked/','.choice',/Book cover/],
  venue:['/decisions/linked/#festival','.experiments .answer h3',/Waitlist check adds/],
  target:['/decisions/linked/#target','.futures',/Find the lowest level/],

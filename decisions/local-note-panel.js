@@ -22,16 +22,16 @@ export function dialog(title,content){
 
 function inspect(text){
  try{
-  const {blocks}=scanFences(text,calculationInfo);
+  const {blocks}=scanFences(text,info=>info.trim()==='volvelle-boundary'?{tool:'boundary'}:calculationInfo(info));
   const n=blocks.length;
-  return n?n+' calculation'+(n===1?'':'s'):'No calculations found';
+  return n?n+' calculation'+(n===1?'':'s'):'';
  }catch(e){return e.message}
 }
 
 export function openNotes({notes,path,example,apply}){
  const existing=path?notes:new Map();
  const {el,get,cancel,warn}=dialog(path?'Add notes':'Open your notes',`
-  <p>Bring a decision and its inputs together. Only chosen files and pasted text are used. Copies stay in this tab until you leave.</p>
+  <p>Open linked calculations, a decision boundary or a saved priorities or capacity table. Only chosen files and pasted text are read.</p>
   <div class="bar methods"><button class="browse main-action">Choose Markdown files</button>
    <input type="file" multiple accept=".md,.markdown,text/markdown,text/plain" hidden>
    <button class="paste">Paste a note</button>
@@ -44,9 +44,12 @@ export function openNotes({notes,path,example,apply}){
   </div>`);
  const list=[],file=get('input'),open=get('.accept');
  get('.sample').hidden=!!path||!example;
+ function workingNotes(){return list.filter(item=>!item.tableOnly)}
  function update(){
+  const n=workingNotes().length;
+  open.hidden=get('.queued>p').hidden=!n;
   get('.queued').hidden=!list.length;
-  open.textContent='Open '+list.length+' note'+(list.length===1?'':'s');
+  open.textContent='Open '+n+' note'+(n===1?'':'s');
   warn('');
   get('.sample').hidden=!!path||!example||!!list.length;
  }
@@ -57,8 +60,46 @@ export function openNotes({notes,path,example,apply}){
    '<div class="bar"><span></span><button>Remove</button></div>';
   const input=item.querySelector('input'),info=item.querySelector('span');
   input.value=name;
-  info.textContent=inspect(text);
   const record={input,text};
+  const links=add(item,'div');
+  links.setAttribute('aria-live','polite');
+  let version=0;
+  async function review(){
+   const check=++version;
+   const summary=inspect(record.text);
+   const candidate=record.text.includes('[live table](');
+   links.replaceChildren();
+   record.tableOnly=candidate&&!summary;
+   input.parentElement.hidden=record.tableOnly;
+   info.textContent=summary||(candidate?(paste?'Saved table':name):'No calculations found');
+   update();
+   if(!candidate)return;
+   const current=()=>item.isConnected&&check===version;
+   try{
+    const {savedTables}=await import('./reopen-table.js');
+    if(!current())return;
+    const {tables,skipped}=await savedTables(record.text,location.origin);
+    if(!current())return;
+    if(!tables.length&&!skipped){
+     // A fenced example or escaped link is ordinary Markdown.
+     input.parentElement.hidden=record.tableOnly=false;
+     info.textContent=summary||'No calculations found';
+     update();return;
+    }
+    if(tables.length){
+     add(links,'p','Open the saved snapshot in a new tab to edit it. Later changes to the table or diagram in your note are separate.');
+     for(const {href,name,detail,line} of tables){
+      const row=add(links,'div','','bar');
+      const a=add(row,'a','Open '+name+' ↗');
+      a.href=href;a.target='_blank';a.rel='noopener noreferrer';
+      add(row,'span',detail+(tables.length>1?' · line '+line:''));
+     }
+    }
+    if(skipped)add(links,'p','Could not reopen '+(tables.length?'every':'this')+' table link. Use the original Markdown from Tools, with up to eight saved tables per note.');
+   }catch{
+    if(current())add(links,'p','Could not check the saved table. Try copying the original table again.');
+   }
+  }
   item.querySelector('button').onclick=()=>{
    list.splice(list.indexOf(record),1);item.remove();update();get('.browse').focus();
   };
@@ -68,13 +109,13 @@ export function openNotes({notes,path,example,apply}){
   if(paste){
    const area=document.createElement('textarea');
    area.setAttribute('aria-label','Paste Markdown for note '+list.length);
-   area.placeholder='Paste Markdown with volvelle-metrics or volvelle-decision blocks';
+   area.placeholder='Paste a decision, metric, decision boundary or saved table with its link';
    area.autocomplete='off';area.spellcheck=false;
-   area.oninput=()=>{record.text=area.value;info.textContent=inspect(record.text)};
+   area.oninput=()=>{record.text=area.value;review()};
    item.querySelector('.bar').before(area);
    area.focus();
   }
-  update();
+  review();
  }
  if(!path&&!example)queue('Draft',notes.get(''));
  get('.paste').onclick=()=>queue('Note '+(existing.size+list.length+1),'',true);
@@ -101,7 +142,7 @@ export function openNotes({notes,path,example,apply}){
  };
  open.onclick=()=>{
   try{
-   const additions=list.map(({input,text})=>{
+   const additions=workingNotes().map(({input,text})=>{
     if(!text.trim())throw Error('Paste Markdown or remove the empty note.');
     return {name:input.value,text};
    });
@@ -124,7 +165,7 @@ export function combinedCopy(entries,path){
  const result=collectFigures(entries,path);
  const {el,get,warn}=dialog('One independent note',`
   <p class="scope"></p>
-  <p>These calculations keep their live links, saved inputs and pins. Check the figure comments before sharing. Prose and other figures are excluded.</p>
+  <p>These calculations keep their live links, saved inputs and pins. Check the figure comments before sharing. Only linked decisions and metrics are included. Download the full note to keep decision boundaries, checklists and prose.</p>
   <label>Combined Markdown<textarea readonly spellcheck="false"></textarea></label>
   <div class="bar"><button class="save main-action">Download .md</button><button class="copy">Copy Markdown</button></div>`);
  get('.scope').textContent=result.count+' calculation'+(result.count===1?'':'s')+' from '+result.notes.join(', ')+'.';

@@ -56,12 +56,13 @@ export function nextID(entries,path,title){
 
 export const metricBlock=fields=>markdownBlock('volvelle-metrics',metricSource(fields));
 
+const workspaceInfo=info=>info.trim()==='volvelle-boundary'?{tool:'boundary'}:calculationInfo(info);
 export function appendCalculation(markdown,block){
- const {blocks}=scanFences(markdown,calculationInfo);
+ const {blocks}=scanFences(markdown,workspaceInfo);
  if(blocks.length>=32)throw Error('Use up to 32 calculations in one note.');
  const newline=markdown.match(/\r\n?|\n/)?.[0]||'\n';
  const next=markdown+(markdown?newline.repeat(/[\r\n]$/.test(markdown)?1:2):'')+block.replaceAll('\n',newline)+newline;
- if(scanFences(next,calculationInfo).blocks.length!==blocks.length+1)
+ if(scanFences(next,workspaceInfo).blocks.length!==blocks.length+1)
   throw Error('Close the unfinished Markdown block before adding a figure.');
  return next;
 }

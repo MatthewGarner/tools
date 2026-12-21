@@ -369,7 +369,10 @@ function renderResults(){
   const fc = flipCopy(flipAnalysis(state), state.ww);
   const fl = $('flipline');
   fl.className = 'flipline' + (fc.tone === 'fragile' ? ' fragile' : '');
-  fl.textContent = fc.text;
+  // The relative variation probe cannot turn a zero weight back on.
+  fl.textContent = state.ratings && state.criteria.some(c=>!c.w)
+    ? 'The trials leave zero weights at zero. Try a positive weight in “What could change this?” to bring that criterion back.'
+    : fc.text;
 
   const holder = $('rrows');
   const old = captureFlip(holder, 'data-item-idx');   // however the order changed (a typed score, a weight, an import), the rows glide
@@ -467,7 +470,7 @@ async function readHash(){
     if(journey){
       via=s.via;
       state.ratings=via==='offers';
-      intro=journey.mount(via,$,initial);
+      intro=journey.mount(via,$,initial,hashState,()=>U.finalPlan());
     }
     if(shape.left) note('This link has ' + (shape.rows.length + shape.left) + ' initiatives. Rank keeps the first ' + shape.rows.length + '.');
     state.criteria = s.c.map(p => ({name:String(p[0]), w:readWeight(p[1])}));
@@ -531,6 +534,7 @@ for(const id of ['oda', 'odb']) $(id).addEventListener('input', () => {
 /* ---------- wiring ---------- */
 let timer = null, hashTimer = null;
 function schedule(ms){
+  intro?.invalidate();
   clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
@@ -546,6 +550,7 @@ function schedule(ms){
 /* name-only edits (criterion/effort/initiative) skip the full resim
    entirely — they route here instead of schedule() (batch 7). */
 function scheduleHashOnly(ms){
+  intro?.invalidate();
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, ms);
 }

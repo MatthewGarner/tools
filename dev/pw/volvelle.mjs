@@ -1,3 +1,5 @@
+import {reopenTable} from './_reopen-table.mjs';
+import {exerciseChallenge} from './_challenge.mjs';
 import {figureEntry} from './_figure-entry.mjs';
 import {exerciseStructure} from './_structure.mjs';
 import {estimateJourney} from './_estimate.mjs';
@@ -333,6 +335,8 @@ try{
   s.querySelector('.result').getBoundingClientRect().bottom<=s.querySelector('.follow').getBoundingClientRect().top)));
  await metric.setViewportSize({width:320,height:740});
  const origin=new URL('/',url).origin;
+ await reopenTable(metric,origin);
+ await exerciseChallenge(metric,origin);
  await figureEntry(metric,origin);
  await exerciseStructure(metric,origin);
  await estimateJourney(metric,origin);
